@@ -1,19 +1,24 @@
 # XCII.353 / T11.55.6.1 — Specification of Go's `addMulVVW` family
 
+- **Revision:** XCII.357 (T11.56.6.1) — corrections applied. §9 lists the eight required
+  corrections and where each landed; the receipt is
+  `research/receipts/xcii357-go-spec-corrections.md`. The XCII.353 draft is preserved in
+  git at commit `b3adf95`.
 - **Repository:** `/mnt/1tb_kingston/Tekmerion`
 - **Branch:** `staging` (no branch created).
-- **Status:** specification drafted, no build, no proof run, no capture. This document is
-  the *published, mechanically-derivable specification* that must precede the blind run;
-  the run itself is **not executed** (memory gate: `available 26` GB, below the AGENTS §7a
-  36 GB gate — see §0).
+- **Status:** specification corrected, still unrun. This document is the *published,
+  mechanically-derivable specification* that must precede the run; the run itself is **not
+  executed** (memory gate: `available 22` GB at XCII.357, below the AGENTS §7a 36 GB gate —
+  see §0).
 - **Scope of this document:** derive the mathematical specification of Go's
-  `addMulVVW`/`mulAddVWW`/`addVV`/`addMulVVWW` carry-chain family from the known generic
+  `addMulVVW`/`mulAddVWW`/`addVV`/`addMulVVWW` carry-chain family from the documented generic
   fallback semantics and the known ABI, and state exactly which fields must be read from a
   *supplied compiled object* to bind the spec to a concrete machine routine. Every field that
-  cannot be fixed without an object is tagged **`to-derive-from-object`**.
-- **Not claimed here:** any proof of a Go object, any benchmark, any coverage row, any
-  statement about a model vendor. No Go source or object exists in this repository and none
-  was fetched (constraint: no network).
+  cannot be fixed without an object is tagged **`to-derive-from-object`**; every field that
+  must come from the pinned upstream source release is tagged **`to-derive`** (§2.6).
+- **Not claimed here:** any proof of a Go object, any benchmark, any differential test against
+  a Go binary, any coverage row, any statement about a model vendor. No Go source or object
+  exists in this repository and none was fetched (constraint: no network, no toolchain).
 
 ---
 
@@ -27,10 +32,23 @@ the tiny reference model of §3.2, which allocates a few MB):
 Mem:             125          99           9           0          16          26
 ```
 
-Available memory is **26 GB**, below the 36 GB = 3 × 12 GB gate of AGENTS §7a. Accordingly
-this task performs **no** `cargo`, HOL Light, `tools/cap.sh`, capture, or sweep. The reference
-model of §3.2 is a pure-Python integer model; it is not a build and allocates no more than a
-few MB.
+Available memory is **26 GB** at XCII.353, below the 36 GB = 3 × 12 GB gate of AGENTS §7a.
+Accordingly this task performs **no** `cargo`, HOL Light, `tools/cap.sh`, capture, or sweep. The
+reference model of §3.2 is a pure-Python integer model; it is not a build and allocates no more
+than a few MB.
+
+Measured again at the XCII.357 revision (verbatim, same command):
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125         102           5           0          15          22
+Swap:            125          69          55
+```
+
+Available memory is **22 GB**, still below the gate: the XCII.357 revision likewise performs no
+build, no Go toolchain run and no capture. Its only executable step is the committed Python
+oracle of §3.2 (`python3 research/specs/go_addmulvvw_oracle.py`, ≈1 s, a few MB of RSS), which
+validates the *model*, not a Go binary.
 
 ---
 
@@ -104,7 +122,10 @@ bound for the routine as called (`c_0 = 0`) is
 
 The coarse bound `c < B` holds unconditionally; the tight bound `c <= y` uses `c_0 = 0`. If
 the same per-limb chain is reused with an incoming carry `c_0 = cin < B` (the `mulAddVWW`
-case, §1.6), the bound relaxes to `c_N < B` and, more tightly, `c_N <= y + 1`.
+case, §1.6), the total is `X·y + cin <= (B^N - 1)·y + (B - 1) < B^N·(y + 1)`, so `c_N <= y`
+still holds and is tight (take `y = B - 1`). The XCII.353 text said the bound relaxed to
+`y + 1`; that was loose, not wrong. The oracle's `mulAddVWW` arm asserts the tight `c <= y`
+on every vector (§3.2, §3.3).
 
 The reference model of §3.2 asserts both (T)-derived digit bounds and (C) on every vector.
 
@@ -178,58 +199,170 @@ by `y < B` (so `a <= B` holds) and by the ABI binding (§2) that `y` is the thir
 the only place where machine state enters the mathematics; it is precisely the obligation stated
 in §5 as the expected first residual.
 
-### 1.5 The ADX two-chain case: two weighted potentials in one invariant
+### 1.5 The ADX path: one global potential over live quantities, not two folds
 
 The amd64 fast path uses `MULX` (BMI2 widening multiply: implicit `RDX` multiplicand, product
-split `hi:lo` into two GPRs) and the two independent ADX carry chains `ADCX` (carry flag, CF)
-and `ADOX` (overflow flag, OF). Because the chains are independent, two accumulations proceed
-in parallel. The single invariant of §1.4 resolves into **two weighted potentials whose sum is
-the same invariant**.
+split `hi:lo` into two GPRs) and the two ADX carry chains `ADCX` (carry flag, CF) and `ADOX`
+(overflow flag, OF). It is tempting to say "two independent chains, therefore two independent
+folds, therefore add the two conclusions". That inference is **not valid** and is withdrawn
+from the XCII.353 draft: the two chains may *share accumulator words*, a `hi` half of one
+product is added to a register that already holds part of the next column, and the CF/OF flags
+are consumed and redefined at different points of the unrolled schedule. A fold is a complete
+carry-propagation chain over a column set; the machine has two *flag* chains, not necessarily
+two complete column folds.
 
-`MULX` splits each product `x_k·y = hi_k·B + lo_k`. `lo_k` lands in column `k` (weight `B^k`);
-`hi_k` lands in column `k+1` (weight `B^{k+1}`). Assign one chain to each half; let
-`c^{lo}_k`, `c^{hi}_k` be the two carry streams. Define
+What is valid is a conservation argument over the whole live state, one decoded transition at
+a time.
+
+**Column and weight assignment.** Let `L(s)` be the finite set of live arithmetic quantities at
+decode state `s` inside the routine body. Each `v ∈ L(s)` is one of:
+
+- an *unconsumed multiplicand limb* `x_k`,
+- an *unabsorbed destination limb* `z_k` (a memory word),
+- a *committed digit* (a destination word already stored by the routine),
+- an *intermediate word* in a GPR: a product half `lo_k`/`hi_k`, or a partial column sum,
+- a *flag* — the CF or OF bit, i.e. a one-bit quantity with `val = bitval`.
+
+Each `v` carries a column `κ(v) ∈ {0, …, N}` and a multiplicity `μ_v`, and its weight is
 
 ```text
-P^{lo}_i = nsum_{k<i} B^k·s^{lo}_k   + B^i·c^{lo}_i          (CF chain,  weight B^k)
-P^{hi}_i = nsum_{k<i} B^{k+1}·s^{hi}_k + B^{i+1}·c^{hi}_i    (OF chain,  weight B^{k+1})
+w_v = μ_v · B^{κ(v)} ,      μ_v = y for an unconsumed multiplicand limb,  1 otherwise .
 ```
 
-Each potential independently satisfies a `MULADD_FOLD_N` shape (with `a = y`, `h = x`, and its
-own half of the product). The combined invariant carried by the routine is their sum:
+The multiplicand limb therefore enters with weight `y·B^k` (it stands for a contribution not
+yet multiplied), while a product half `lo_k` enters with weight `B^k` and `hi_k` with
+`B^{k+1}` — this is the correction to the XCII.353 draft, which gave the two halves no
+separate positional weights. A flag that will be added into column `k` has weight `B^k`. A
+committed digit sits at its own column, `κ = k`, `μ = 1`.
+
+**The global potential.**
 
 ```text
-P_i := P^{lo}_i + P^{hi}_i
-     = nsum_{k<i} B^k·z_k + y·nsum_{k<i} B^k·x_k  =: R_i .
+Φ(s) = Σ_{v ∈ L(s)} w_v · val_s(v) .                                          (Φ)
 ```
 
-i.e. **one invariant, two weighted potentials**: the `B`-shift (`δ = 1` limb) between the two
-chains is absorbed into the weight of the `hi` potential, and the observable output is the
-column-wise merge of the two digit streams. The final reconciliation instructions (the closing
-`adcx`/`adox` plus the residual `adc` that folds the last carries) are where the two terminal
-carries `B^N·c^{lo}_N` and `B^N·c^{hi}_N` are combined into the single returned `c`.
+`Φ` is a plain `num` for every reachable state; no term is interpreted, and the two chain
+flags are ordinary one-bit summands, so "which chain carries what" never enters the
+definition — only the columns do.
 
-This is the model the engine must recognise: a *sum* of fold potentials, not one fold. The
-concrete assignments — which chain sees `lo` vs `hi`, the exact offset `δ`, the unroll order,
-and the merge sequence — are **`to-derive-from-object`** (§2.4, §2.5). The generic (non-ADX)
-path is the single-potential `P_i = R_i` and is the direct §1.4 instance.
+**Per-transition conservation (the checked relation).** For every instruction of the routine
+body, the decoded step `s → s'` satisfies `Φ(s') = Φ(s)`. Each such equality is a checked
+arithmetic identity of one of three shapes:
 
-### 1.6 The `math/big` siblings
+1. **Widening multiply.** `MULX` replaces the contribution `y·B^k·x_k` by `B^k·lo_k + B^{k+1}·hi_k`,
+   which is the DIV/MOD identity `x·y = (x·y MOD B) + B·(x·y DIV B)`, with `μ` carried into
+   the weight. Kernel instance: the dividend identity underlying `MONT_FOLD_N`
+   (`tools/montredc_check.ml`), with the multiplier forced to `y`.
+2. **Carry-propagating add with a flag.** The accumulator `A = C + Zi + D` is rewritten as
+   `A = B·C' + znew` and the digit is committed: this is `NESTED_CONSERVATION`
+   (`tools/mul_forms_check.ml:761`, T11.30.8), a pure `num` rule for any `B`, `i` and
+   decomposition, with the flag's `bitval` as the `+D` term (its range `0 ≤ bitval ≤ 1 < B` is
+   the only side condition). The pure-carry steps (`ADCX`/`ADOX` with no addend beyond the
+   flag) are the `D = 0` instance `CONSERV_ZERO` (`tools/mul_forms_check.ml:782`).
+3. **Load/store of a destination limb.** A committed digit at weight `B^k` replaces the
+   unabsorbed destination limb `z_k` at the same weight, by radix-representation uniqueness
+   (`znew = A MOD B`, `0 ≤ znew < B`).
+
+Because `Φ` is finite and the body terminates (§4 item 4), the telescope closes:
+`Φ(start) = Φ(end)`. This — not a sum of two fold conclusions — is the invariant the engine
+must recognise for the ADX path. A two-potential decomposition is the *special case* in which
+the two chains happen to be complete folds over disjoint column sets; that case is detectable
+from the schedule and is `to-derive-from-object` (§2.4 item 8), never assumed.
+
+**Initial cut.** Nothing is committed and the live set is exactly the two input arrays:
+
+```text
+Φ(start) = Σ_{k<N} B^k·z_k  +  y·Σ_{k<N} B^k·x_k  =  Z + X·y  =:  D .
+```
+
+**Final cut and terminal weight.** At exit every digit is committed and the only live quantity
+is the returned carry word at column `N`, i.e. weight `B^N` (not `B^{N+1}`):
+
+```text
+Φ(end) = Σ_{k<N} B^k·z'_k  +  B^N·c .
+```
+
+The high (OF) chain's last product half `hi_{N-1}` also belongs to column `N`, so its terminal
+weight is `B^N` as well, and there is no carry out of column `N` because `c ≤ y < B` (§1.3).
+The closing reconciliation is where both chains' leftovers land in that single column-`N`
+quantity: if the schedule leaves two pending words at column `N`, they are **summed first**
+into one word (an `adc`/`add` whose own carry is provably zero by the bound) and returned as
+`c`. Two separate terminal carries `B^N·c^{lo}` and `B^N·c^{hi}` are not both available and
+must not be asserted; this is the correction to the draft's §1.5.
+
+**Conclusion.** `Φ(start) = Φ(end)` gives `Z' + B^N·c = Z + X·y`; with `0 ≤ z'_k < B` and
+`0 ≤ c ≤ y < B`, radix representation uniqueness yields the div/mod form of §1.1. The
+generic path is the one-chain special case, where `L(s)` keeps only the unconsumed `x_k`,
+the unabsorbed `z_k`, the single accumulator at column `i`, and the one flag — and the
+per-transition identities collapse to the `MONT_FOLD_N` induction of §1.4.
+
+### 1.6 The siblings: `addVV`, `mulAddVWW`, `addMulVVWW`
 
 The same fold family, generated by `go generate ./internal/asmgen` across architectures
-(geometry per the generated asm interface; exact signatures **`to-confirm-from-source`**):
+(geometry per the generated asm interface; exact signatures, argument order and whether the
+destination is *read* are **`to-derive`** from the pinned source release, §2.6):
 
-| routine | shape | fold instantiation |
+| routine | equation | fold instance |
 |---|---|---|
-| `addVV` | `z = x + y`, returns carry | addition fold: `MULADD_FOLD_ONE` (`a = 1`) with `h_i := x_i + y_i`, `cin = 0` |
-| `mulAddVWW` | `z = x·y + r`, `r` a word addend | `MULADD_FOLD_N` with `a = y`, `h = x`, `cin = r`, `z ≡ 0` |
-| `addMulVVWW` | `z = x·y + r`, additive addend `r` | additive-carry fold: `MONT_FOLD_N` (or §1.4) with the `r` term as `z` and/or `cin` |
-| `addMulVVW` | `z += x·y` (this target) | `MONT_FOLD_N`, `z` = destination pre-state, `cin = 0` |
+| `addVV` | `Z' = (X + Y) mod B^N`, `c = (X + Y) div B^N` | `MONT_FOLD_N` with `d := 1`, `m k := x k`, `z k := y k`, `cin := 0` |
+| `mulAddVWW` | `Z' = (X·y + r) mod B^N`, `c = (X·y + r) div B^N` | `MONT_FOLD_N` with `d := y`, `m k := x k`, `z k := 0`, `cin := r` |
+| `addMulVVWW` | `Z' = (X + m·Y + a) mod B^N`, `c = (X + m·Y + a) div B^N` | `MONT_FOLD_N` with `d := m`, `m k := y k`, `z k := x k`, `cin := a` |
+| `addMulVVW` | `Z' = (Z + X·y) mod B^N`, `c = (Z + X·y) div B^N` | `MONT_FOLD_N`, `z` = destination pre-state, `cin = 0` |
 
-`addVV` is the one member whose per-limb operand is a *sum of two limb streams* rather than a
-product; it still reduces to the `a = 1` fold with `h_i = x_i + y_i`. `mulAddVWW` is the clean
-`MULADD_FOLD_N` instance because it has no prior destination content, only the incoming addend
-`r = cin`. `addMulVVW` is the `MONT_FOLD_N` instance because of the additive destination.
+**`addVV` — correction to the draft.** The draft instantiated `MULADD_FOLD_ONE` with
+`h_i := x_i + y_i`. That is unsound as written: `MULADD_FOLD_ONE`
+(`tools/muladd_check.ml:301`) requires `!k. k < n ==> h k < B`, and `x_i + y_i` reaches
+`2B - 2`. The valid instantiation keeps both operand arrays as separate streams:
+
+```text
+MONT_FOLD_N  with  d := 1,  m k := x k,  z k := y k,  s k := z'_k,  cin := 0
+premises     d = 1 < B,  x_k < B,  y_k < B,  cin = 0 < B     — all discharged
+t_i = z_k + d·m_k + c_i = y_i + x_i + c_i                    — exactly the addVV limb step
+conclusion   Z' + B^N·c = Y + 1·X = X + Y
+```
+
+so `addVV` is a `MONT_FOLD_N` instance with multiplier one, not a one-stream `h_i`-fold. The
+symmetric choice `(m, z) := (y, x)` is equally valid. `MULADD_FOLD_ONE` is the right lemma
+only when the addend is forced into the *carry stream* as a single word (as in `mulAddVWW` with
+`cin = r`); it can never absorb a whole second limb stream, because a base-`B` digit cannot
+hold a sum of two digits.
+
+**`addMulVVWW` — correction to the draft.** `addMulVVWW_g` has **two** input arrays `X`, `Y`, a
+word multiplier `m`, and an incoming word addend `a`; it is not `x·y + r` with a single input
+array. The specified equation and recurrence are
+
+```text
+Z' = (X + m·Y + a) mod B^N ,        c = (X + m·Y + a) div B^N          (AWW)
+
+c_0 = a
+t_i      = x_i + m·y_i + c_i
+s_i      = t_i mod B                       (written back to z_i)
+c_{i+1}  = t_i div B
+```
+
+and the fold instance is `MONT_FOLD_N` with the fold's scalar `d := m` (the word multiplier —
+distinct from the fold's limb-stream binder also spelled `m`, which is bound to the `Y`
+limbs), `m k := y k`, `z k := x k`, `s k := z'_k`, `cin := a`. All premises hold:
+`m < B`, `y_k < B`, `x_k < B`, `a < B`. The conclusion is `Z' + B^N·c = X + m·Y + a`.
+
+Ranges: `t_i ≤ (B-1) + (B-1)² + (B-1) = B² - 1`, so every carried state is a digit. Final
+bound: `X + m·Y + a ≤ (B^N - 1) + m(B^N - 1) + (B - 1) = B^N(m + 1) + (B - 1 - m) < B^N(m + 2)`,
+hence
+
+```text
+0 <= c <= m + 1 < B .                                                          (C_AWW)
+```
+
+The `+1` is real and is not slack: `X + a` alone can reach `B^N` (take `X = B^N - 1`,
+`a = B - 1`, `m = 0` gives `c = 1 > m`). The XCII.357 oracle asserts `c <= m + 1` on every
+vector (§3.2), and the assertion has a witness. Note this is *not* the `addMulVVW` bound
+`c <= y`; the extra array input changes it.
+
+Whether the destination array in `addMulVVWW` is written from scratch (as (AWW) states) or
+read as an additional accumulator, and the argument order, are **`to-derive`** from the
+pinned pure-Go fallback (§2.6). If the supplied source turns out to read the destination, the
+equation acquires a `Z` term and the fold becomes the `addMulVVW` instance with `cin = a`
+shifted accordingly; that amendment is made *before* the freeze, never after a run.
 
 ---
 
@@ -320,9 +453,12 @@ supplied source):
 7. **Path identity.** Generic (`MULQ/ADDQ/ADCQ`), ADX (`MULX/ADCX/ADOX`), or arm64
    (`MUL/UMULH/ADDS/ADCS`); if both amd64 paths, the ADX feature-test predicate and branch.
    `to-derive-from-object`.
-8. **ADX chain assignment and offset.** Which chain (CF or OF) receives each product half, the
-   weight offset `δ` (in limbs) between the chains, the unroll factor, and the closing
-   reconciliation instruction sequence that produces `c`. `to-derive-from-object`.
+8. **ADX chain and column assignment.** For each accumulator word and each of the two flag
+   chains: the column `κ(v)` at each live point, which chain (CF or OF) receives each product
+   half, the unroll order, and the closing reconciliation sequence that produces `c`. The
+   *columns*, not a chain-to-half slogan, are what §1.5 consumes; if the schedule admits a
+two-fold decomposition (disjoint column sets), that must be established from the object, not
+   assumed. `to-derive-from-object`.
 9. **Store addressing.** Fixed displacements vs indexed (pointer induction); store width
    (expected 64-bit). `to-derive-from-object`.
 10. **Memory regions.** Base of `z`, base of `x`, and evidence that no access leaves
@@ -350,6 +486,56 @@ supplied source):
 The predicates must be evaluated on the *supplied* object and their offsets are
 `to-derive-from-object`; the list names the observations, it does not supply their values.
 
+**ISA-model coverage, verified against the local clone.** The upstream s2n-bignum x86 model
+covers `ADOX`; this was read from the local pinned checkout
+`.bench/s2n-bignum` at `5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240` (the revision measured in
+`research/receipts/v3-recount-5e0fc782.md`):
+
+```text
+x86/proofs/decode.ml:396   | (F, RepZ, SG0) -> SOME (ADOX reg rm,l)
+                           (one line above, :395, decodes ADCX)
+x86/proofs/x86.ml:839-843  let x86_ADOX = new_definition
+                             `x86_ADOX dest src s =
+                                let x = read dest s and y = read src s and c = bitval(read OF s) in
+                                let z = word_add (word_add x y) (word c) in
+                                (dest := (z:N word) ,,
+                                 OF := ~(val x + val y + c = val z)) s`
+x86/proofs/x86.ml:2841-2846  | ADOX dest src -> ... x86_ADOX (OPERAND64 dest s) ...   (execution)
+x86/proofs/x86.ml:4741       ADOX in X86_OPERATION_CLAUSES (the clause enumeration)
+x86/proofs/x86.ml:4771       INST_TYPE[`:32`,`:N`] x86_ADOX (32-bit backup)
+```
+
+Consequence for this target: **if Tekmerion refuses an ADX construct, the gap is in
+Tekmerion's own decoder/semantics table, not in the HOL x86 model.** A refusal is therefore
+never evidence about the upstream model; it is a defect in the local tool and must be
+recorded as such (§7 item 4). The same reading gives `MULX` a definition (`x86_MULX4`,
+`x86/proofs/x86.ml:1225`, execution at `:3127`, clause entry at `:4749`) and `ADCX` a
+definition and clause entry (`x86_ADCX_ALT` in the same list at `:4741`).
+
+### 2.6 Provenance: every field must be pinned to a supplied object or upstream revision
+
+No field in this specification may rest on remembered fallback semantics. The XCII.353 draft
+derived §1.2 from "the known generic fallback semantics"; at XCII.357 that is downgraded to a
+*hypothesis* held pending the pinned source. The following table is the complete provenance
+obligation. Every entry is **`to-derive`**: none is available in this repository, which
+contains no Go toolchain, no Go source, no Go object and no network.
+
+| # | field | status | must be pinned from |
+|---|---|---|---|
+| P1 | Go release / tag / commit SHA | `to-derive` | the released source tarball at a named tag, SHA-256 recorded |
+| P2 | Compiled object (`.o`/`.a`/binary) and its SHA-256 | `to-derive` | the object produced from P1 by a recorded command |
+| P3 | Build command and flags (go version, `GOARCH`/`GOAMD64`, `-trimpath`, `-buildmode`, ldflags) | `to-derive` | the build log that produced P2 |
+| P4 | Pure-Go fallback source (`addMulVVW_g`, `addMulVVWW_g`, `addVV_g`, `mulAddVWW_g`) at SHA of P1 | `to-derive` | file paths + SHA-256 of each file at P1 |
+| P5 | The generic recurrence and its argument order (R), including whether the destination is read | `to-derive-from-source` | P4 files; must be *read*, not recalled |
+| P6 | Symbol names, ABI convention, offsets/registers, entry/return PCs, `N`, path selection | `to-derive-from-object` | P2 (§2.4 items 1–7, 9–12) |
+| P7 | ADX live-set columns and reconciliation | `to-derive-from-object` | P2 (§2.4 item 8) |
+| P8 | Spec document and oracle hashes at freeze time | `to-derive` | `sha256sum` of this file and `go_addmulvvw_oracle.py` in the freeze receipt |
+
+Only after P1–P8 are recorded is the specification *bound*. Until then this document specifies
+a *family*, not a routine, and no run may be admitted against it. The differential harness of
+`research/specs/go_addmulvvw_difftest.md` is the mechanism that turns P4/P5 into a checked
+agreement; it is `pending-toolchain` and has **not** been run.
+
 ---
 
 ## 3. Mechanical derivation procedure
@@ -358,164 +544,115 @@ The specification is *derived*, not hand-written, in the following fixed order. 
 no object; steps 4–6 need the supplied object; step 7 is the cross-check.
 
 1. **Fix the constants.** `B = 2^64`; `N` from the symbol suffix (`16/24/32`); `c_0 = 0`.
-2. **Write the generic semantics.** The per-limb recurrence (R) with `c_0 = 0` is the Go generic
-   fallback: `z[i] += x[i]*y + carry; carry = ...` — read before write at each index, forward
-   only. This is documented, not inferred from the object (§1.2).
+2. **Write the generic semantics.** The per-limb recurrence (R) with `c_0 = 0` is the
+   *hypothesised* Go generic fallback: `z[i] += x[i]*y + carry; carry = ...` — read before
+   write at each index, forward only. It is a hypothesis until read from the pinned pure-Go
+   fallback (§2.6 P4/P5); it is **not** inferred from the object, and it must not be recalled
+   from memory. If P5 disagrees, the specification is amended before the freeze.
 3. **Instantiate the fold.** Substitute into the kernel-checked `MONT_FOLD_N` per §1.4:
    `d := y`, `m := x`, `z :=` destination-pre, `s :=` destination-post, `cin := 0`. Emit the
    HOL specification as a definition plus the two-part theorem
    `Z' = (Z + X·y) mod B^N  /\  c = (Z + X·y) div B^N`. The div/mod close uses (C) and
-   radix-representation uniqueness.
+   radix-representation uniqueness. For the siblings the substitution is the §1.6 table
+   (`addVV`: `d = 1`, both arrays as streams; `addMulVVWW`: `d = m`, `cin = a`).
 4. **Read the object's binding.** Fill every `to-derive-from-object` field of §2.4 from the
    supplied object (symbols, convention, offsets/registers, entry/return PCs, `N`, path, chain
-   data, store addressing, regions, aliasing, termination).
-5. **Select the path and emit its fold instance.** Generic → single `MONT_FOLD_N` instance.
-   ADX → two `MULADD_FOLD_N`-shaped potentials plus their sum (§1.5). arm64 → the generic
-   four-word instance, unrolled.
+   and column data, store addressing, regions, aliasing, termination), and every `to-derive`
+   field of §2.6 from the pinned source release.
+5. **Select the path and emit its invariant.** Generic → the single `MONT_FOLD_N` instance.
+   ADX → the global potential `Φ` of §1.5 over the decoded live set, closed by one
+   `NESTED_CONSERVATION`/`CONSERV_ZERO` step per carry-propagating transition, with the two
+   product halves carrying their own weights `B^k` and `B^{k+1}` and the terminal quantity at
+   column `N`. arm64 → the generic four-word instance, unrolled.
 6. **Bind memory to arrays.** Prove, per path, the correspondence
    `x_k = read64(x_ptr + 8k)`, `z_k = read64(z_ptr + 8k)` (pre-write), `s_k = write64(z_ptr + 8k)`
    and `c = return-slot` (or return register). This is the operand-forcing obligation.
-7. **Cross-check with the reference model.** Run the Python model of §3.2 against the object (or
-   its source) on the published vectors and random cases. The model is a *checking oracle for
-   the specification*, not a proof.
+7. **Cross-check with the reference model.** Run the committed Python oracle
+   `research/specs/go_addmulvvw_oracle.py` (§3.2) and compare with the supplied object's source
+   semantics through the differential harness of `go_addmulvvw_difftest.md`. The oracle
+   validates the *model*, not a Go binary; the harness is `pending-toolchain` until a toolchain
+   and object are supplied. Both are checks, not proofs.
 
 ### 3.1 Why this is mechanical
 
-Every step's input is either a constant fixed by the symbol (`N`), a documented semantic (step
-2), a kernel-checked lemma (step 3), or a field read from the object (step 4). No step requires
-the author to invent an invariant: the invariant of §1.4 is `MONT_FOLD_N` and that of §1.5 is
-its two-potential sum. The only authored artifact is the *mapping* from object fields to fold
-binders, which is fully enumerated in §2.4.
+Every step's input is either a constant fixed by the symbol (`N`), a sourced semantic (step 2,
+from §2.6 P5), a kernel-checked lemma (step 3), or a field read from the object (step 4). No
+step requires the author to invent an invariant: the generic invariant is `MONT_FOLD_N`, and
+the ADX invariant is the global potential `Φ` of §1.5, whose per-transition steps are
+themselves kernel-checked (`NESTED_CONSERVATION`, `CONSERV_ZERO`). The only authored artifact
+is the *mapping* from object fields to the potential's columns and the fold's binders, which is
+fully enumerated in §2.4 and §2.6.
 
-### 3.2 Python reference model (self-contained) and test vectors
+### 3.2 Committed reference model, seed, and reproduction
 
-The model below is the generic fallback semantics of §1.2 with a parametrised radix, so it can
-be checked at small radices (hand-auditable) and at `B = 2^64`. It was run once at task time
-(scratch copy `.bench/t115561/refmodel.py`, thousands of randomized cases; `.bench/` is
-git-ignored and not committed). The output is reproduced verbatim in §3.3.
+The model is **`research/specs/go_addmulvvw_oracle.py`** (committed, seeded). The XCII.353
+scratch copy under the git-ignored `.bench/t115561/refmodel.py` is superseded and was never
+committed; the committed file is the authoritative model and the one whose hash goes into the
+freeze receipt (§2.6 P8).
+
+It is the generic recurrences of §1.2 and §1.6 with a parametrised radix, so it can be checked
+at small radices (hand-auditable) and at `B = 2^64`, for all four shapes:
+
+| shape | function | identities asserted on every vector |
+|---|---|---|
+| `addMulVVW` | `addmulvvw` | `Z' = (Z + X·y) mod B^N`, `c = (Z + X·y) div B^N`, (R) per limb, (C) `c <= y` |
+| `addVV` | `addvv` | `Z' = (X + Y) mod B^N`, `c = (X + Y) div B^N`, `c <= 1` |
+| `mulAddVWW` | `muladdvww` | `Z' = (X·y + r) mod B^N`, `c = (X·y + r) div B^N`, tight `c <= y` |
+| `addMulVVWW` | `addmulvvww` | `Z' = (X + m·Y + a) mod B^N`, `c = (X + m·Y + a) div B^N`, (C_AWW) `c <= m + 1` |
+
+Core loops, verbatim from the committed file:
 
 ```python
-import random
-
-
 def addmulvvw(radix_bits, n, x_limbs, y, z_limbs):
-    """Generic per-limb semantics.
-
-    z += x * y (mod B**n); returns the final carry c = (Z + X*y) // B**n.
-    B = 2**radix_bits; z_limbs is not mutated (a copy is returned).
-    """
     B = 1 << radix_bits
-    mask = B - 1
     z = list(z_limbs)
     carry = 0
     for i in range(n):
         t = z[i] + x_limbs[i] * y + carry
-        z[i] = t & mask          # s_i = t mod B
-        carry = t >> radix_bits  # c_{i+1} = t div B
+        assert 0 <= t < B * B, "carried state left [0, B*B)  (bound T)"
+        z[i] = t % B              # s_i = t mod B
+        carry = t // B            # c_{i+1} = t div B
     return z, carry
 
 
-def from_limbs(radix_bits, limbs):
+def addmulvvww(radix_bits, n, x_limbs, m, y_limbs, a):
     B = 1 << radix_bits
-    v = 0
-    for l in reversed(limbs):
-        v = (v << radix_bits) | l
-    return v
-
-
-def check(radix_bits, n, x, y, z):
-    B = 1 << radix_bits
-    z2, c = addmulvvw(radix_bits, n, x, y, z)
-    # whole-array identity: Z' = (Z + X*y) mod B^n, c = (Z + X*y) div B^n
-    X = from_limbs(radix_bits, x)
-    Z = from_limbs(radix_bits, z)
-    S = Z + X * y
-    assert from_limbs(radix_bits, z2) == S % (B ** n), "low part mismatch"
-    assert c == S // (B ** n), "carry mismatch"
-    assert c <= y, "carry bound c <= y violated"          # bound (C)
-    carry = 0
+    assert 0 <= a < B
+    z = [0] * n
+    carry = a
     for i in range(n):
-        t = z[i] + x[i] * y + carry
-        # per-limb identity (R): s_i + B*c_{i+1} = z_i + x_i*y + c_i
-        assert B * (t // B) + (t % B) == t
-        assert z2[i] == t % B
+        t = x_limbs[i] + m * y_limbs[i] + carry
+        assert 0 <= t < B * B
+        z[i] = t % B
         carry = t // B
-    return z2, c
-
-
-def rand_case(radix_bits, n, rng):
-    B = 1 << radix_bits
-    x = [rng.randrange(B) for _ in range(n)]
-    z = [rng.randrange(B) for _ in range(n)]
-    y = rng.randrange(B)
-    return x, y, z
-
-
-if __name__ == "__main__":
-    # 1. Randomized cross-check against Python big integers, several radices.
-    rng = random.Random(20261208)
-    trials = 0
-    for bits in (8, 16, 32, 64):
-        for n in (1, 2, 3, 4, 5, 8, 16):
-            for _ in range(2000):
-                x, y, z = rand_case(bits, n, rng)
-                check(bits, n, x, y, z)
-                trials += 1
-    print("random_trials_ok", trials)
-
-    # 2. Small hand-auditable vector (N=2, B=2^64).
-    x = [0xffffffffffffffff, 0x0000000000000002]
-    y = 0x3
-    z = [0x0000000000000001, 0xfffffffffffffffe]
-    z2, c = check(64, 2, x, y, z)
-    print("V_small_B=2^64 N=2")
-    print("  X =", [hex(v) for v in x])
-    print("  y =", hex(y))
-    print("  Z =", [hex(v) for v in z])
-    print("  Z' =", [hex(v) for v in z2])
-    print("  c =", hex(c))
-
-    # 3. 1024-bit case (N=16), a structured all-ones-ish vector.
-    n = 16
-    x = [0xffffffffffffffff] * n
-    y = 0xffffffffffffffff
-    z = [(0x0123456789abcdef * (i + 1)) & 0xffffffffffffffff for i in range(n)]
-    z2, c = check(64, n, x, y, z)
-    print("V_1024_structured N=16")
-    print("  X =", [hex(v) for v in x])
-    print("  y =", hex(y))
-    print("  Z =", [hex(v) for v in z])
-    print("  Z' =", [hex(v) for v in z2])
-    print("  c =", hex(c))
-    print("  Z+X*y =", hex(from_limbs(64, z) + from_limbs(64, x) * y))
-
-    # 4. 1024-bit case (N=16), deterministic pseudo-random vector.
-    x = [rng.randrange(1 << 64) for _ in range(n)]
-    y = rng.randrange(1 << 64)
-    z = [rng.randrange(1 << 64) for _ in range(n)]
-    z2, c = check(64, n, x, y, z)
-    print("V_1024_random N=16 seed=20261208")
-    print("  X =", [hex(v) for v in x])
-    print("  y =", hex(y))
-    print("  Z =", [hex(v) for v in z])
-    print("  Z' =", [hex(v) for v in z2])
-    print("  c =", hex(c))
-
-    # 5. Edge cases for the carry bound.
-    n = 4
-    edge = [
-        ("all_zero", [0] * n, 0, [0] * n),
-        ("x_max_y_max_z_max", [2**64 - 1] * n, 2**64 - 1, [2**64 - 1] * n),
-        ("x_max_y_max_z_zero", [2**64 - 1] * n, 2**64 - 1, [0] * n),
-        ("y_zero", [2**64 - 1] * n, 0, [2**64 - 1] * n),
-        ("y_one_z_max", [2**64 - 1] * n, 1, [2**64 - 1] * n),
-    ]
-    for name, x, y, z in edge:
-        z2, c = check(64, n, x, y, z)
-        print("EDGE", name, "c =", hex(c), "bound c<=y:", c <= y)
+    return z, carry
 ```
 
-### 3.3 Verbatim model output (the vectors the HOL spec must match)
+**Reproduction command** (from the repository root; ≈1 s, a few MB of RSS, no build):
+
+```
+python3 research/specs/go_addmulvvw_oracle.py
+```
+
+Default sweep: seed **20261208**, radices `2^8, 2^16, 2^32, 2^64`, widths
+`N ∈ {1,2,3,4,5,8,16}`, 2000 random cases per (radix, width) pair per shape. The `addMulVVW`
+arm is therefore 4 × 7 × 2000 = **56 000** trials; the other three shapes add 56 000 each, for
+**224 000** randomized trials in total, plus four published vectors and five edge vectors. Any
+run that changes `--seed` or `--trials` is a different experiment and must say so.
+
+The oracle **validates the model, not a Go binary**. It cannot compare against Go's generic
+routines; that requires a supplied toolchain and object (see
+`research/specs/go_addmulvvw_difftest.md`, status `pending-toolchain`). It is also not a proof:
+it samples, and a sample cannot discharge §4's obligations. What it does establish is that the
+corrected equations of §1.5–1.6 are internally consistent and that the stated bounds hold
+exactly, including the two bounds the draft got wrong.
+
+### 3.3 Verbatim committed-oracle output (the vectors the HOL spec must match)
+
+Produced by the command above at XCII.357 on `staging`, seed 20261208, exit status 0. The
+`addMulVVW` block is byte-identical to the XCII.353 §3.3 output, so the previously-published
+vectors stand; the `addVV`/`mulAddVWW`/`addMulVVWW` blocks are new and are the evidence for the
+§1.6 corrections.
 
 ```
 random_trials_ok 56000
@@ -543,13 +680,35 @@ EDGE x_max_y_max_z_max c = 0xffffffffffffffff bound c<=y: True
 EDGE x_max_y_max_z_zero c = 0xfffffffffffffffe bound c<=y: True
 EDGE y_zero c = 0x0 bound c<=y: True
 EDGE y_one_z_max c = 0x1 bound c<=y: True
+addVV_random_trials_ok 56000
+V_addVV_max N=4
+  Z' = ['0xfffffffffffffffe', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff']
+  c = 0x1
+mulAddVWW_random_trials_ok 56000
+V_mulAddVWW_max N=4
+  Z' = ['0x0', '0x0', '0x0', '0x0']
+  c = 0xffffffffffffffff
+addMulVVWW_random_trials_ok 56000
+V_addMulVVWW_max N=4
+  Z' = ['0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff', '0xffffffffffffffff']
+  c = 0xffffffffffffffff
+OK
 ```
 
 The small vector is hand-auditable: `X = 3·2^64 − 1`, `y = 3`, `Z = 2^128 − 2^65 + 1`, so
 `Z + X·y = 2^128 + 7·2^64 − 2`, giving `Z' = 7·2^64 − 2 = [0xfffffffffffffffe, 0x6]` and
 `c = 1`. The structured vector attains the tight bound `c = y = 2^64 − 1` with `X` all-ones,
-confirming (C) is tight. The randomized arm covers 56 000 cases across radices `2^8 … 2^64`
-and `N ∈ {1,2,3,4,5,8,16}`.
+confirming (C) is tight. The randomized arms cover 56 000 cases per shape — 224 000 in total —
+across radices `2^8 … 2^64` and `N ∈ {1,2,3,4,5,8,16}`.
+
+Two consequences of the new blocks, both load-bearing for the corrected specification:
+
+- `V_addVV_max` gives `Z' = 2^256 − 2` with `c = 1` for `x = y = 2^256 − 1`, which is exactly
+the case a `MULADD_FOLD_ONE`-with-`h_i = x_i + y_i` model cannot state: the second operand is a
+stream, not a digit. The `MONT_FOLD_N(d = 1)` instance of §1.6 reproduces it.
+- `V_addMulVVWW_max` gives `c = 2^64 − 1 = m`, but the bound (C_AWW) `c ≤ m + 1` is required:
+with `m = 0`, `x = B^N − 1`, `y = 0`, `a = B − 1` the routine returns `c = 1 > m`. The oracle
+asserts `c ≤ m + 1`; the draft's single-input equation had no such term at all.
 
 ---
 
@@ -562,8 +721,13 @@ be judged against them; none is discharged here.
    bounds (T): prove
    `Z' = (Z + X·y) mod B^N  /\  c = (Z + X·y) div B^N`.
    The weighted identity is `MONT_FOLD_N` (§1.4); the div/mod close is radix-representation
-   uniqueness plus `c < B`. For the ADX path, prove the two-potential sum equals the same
-   `R_N` (§1.5) and the merge yields `c`.
+   uniqueness plus `c < B`. For the ADX path, prove `Φ(start) = Φ(end)` for the global
+   potential of §1.5: one checked conservation step per decoded carry-propagating transition
+   (`NESTED_CONSERVATION`, with `CONSERV_ZERO` for the pure-flag steps), the product halves at
+   weights `B^k` / `B^{k+1}` and the terminal quantity at column `N`. The obligation is a
+   *trace-local* one — every step, at the engine's own decode granularity — not a replay of a
+   two-fold decomposition that the schedule may not admit. For the siblings it is the §1.6
+   instance, including the `addVV` stream placement and the (AWW) addend.
 2. **Memory safety.** For all `0 <= i < N`: the reads `x_i` and `z_i` lie within `[x, x+8N)` and
    `[z, z+8N)`; the write `z'_i` lies within `[z, z+8N)`; the returned carry is written only to
    its result slot. No access is above the array bound, and the routine writes exactly `N`
@@ -587,76 +751,158 @@ be judged against them; none is discharged here.
 
 ## 5. Mapping to Tekmerion
 
-- **Applicable constructor.** The generic path's fold is `MONT_FOLD_N` (XCII.345,
+- **Applicable constructors.** The generic path's fold is `MONT_FOLD_N` (XCII.345,
   `tools/montredc_check.ml`), which already carries the additive destination term, with
   `(d, m, z) = (y, x, destination-pre)`. `MULADD_FOLD_N` (XCII.317, `tools/muladd_check.ml`)
-  is the `z ≡ 0` instance and matches `mulAddVWW` (with `cin = r`); `MULADD_FOLD_ONE` matches
-  `addVV` with `h_i = x_i + y_i`. No new arithmetic lemma is needed for the generic
-  `addMulVVW` fold; it is a substitution instance.
-- **What the two-chain ADX case needs.** The single `MONT_FOLD_N`/`MULADD_FOLD_N` instance
-  models one weighted potential. ADX needs the **sum of two potentials** with a one-limb weight
-  offset (§1.5). Two routes: (a) apply the fold twice, once per chain (each to its product half),
-  and add the two conclusions with an additive-combination lemma over the disjoint column sets;
-  or (b) a dedicated `MULADD_FOLD_N_DUAL` asset that carries `(c_lo, c_hi)` and offset `δ`
-  directly and concludes the summed invariant. Route (a) reuses the existing theorem verbatim;
-  route (b) is one new induction, structurally the same as `MULADD_FOLD_N` plus a second stream.
-  Either way the engine must recognise two carry streams and the closing reconciliation, and
-  must support a *sum* of potentials as a single invariant.
+  is the `z ≡ 0` instance and matches `mulAddVWW` (with `cin = r`) and the
+  `d = 1, m := x, z := y` instance matches `addVV`. `MULADD_FOLD_ONE` is **not** an `addVV`
+  constructor: its `h_k < B` premise cannot hold for `h_i = x_i + y_i`. No new arithmetic
+  lemma is needed for any of the four generic folds; each is a substitution instance.
+- **What the ADX case needs.** Not a second fold, and not a dedicated `MULADD_FOLD_N_DUAL`
+  carrying `(c_lo, c_hi)` and an offset `δ` — those were §1.5 of the withdrawn draft. It needs
+  the **global potential `Φ`** over the decoded live set and one kernel-checked conservation
+  step per transition. The arithmetic identities already exist: `NESTED_CONSERVATION`
+  (`tools/mul_forms_check.ml:761`, T11.30.8) advances an outer weighted invariant by one stored
+  limb with an arbitrary contribution `D`, and `CONSERV_ZERO` (`:782`) is its `D = 0` case;
+  `MONT_FOLD_N` supplies the multiply-side DIV/MOD identity. What is new is a *bookkeeping*
+  layer: enumerate `L(s)`, assign each live quantity its column and multiplicity (`μ = y` for
+  an unconsumed multiplicand limb), and check the three transition shapes. If — and only if —
+  the schedule makes the two chains complete folds over disjoint column sets, the same
+  obligation reduces to two `MULADD_FOLD_N`-shaped inductions, which is a *derived* fact about
+  the object, not a premise.
 - **What the specification parser must support.**
   - Two pointer arguments + one scalar operand + one scalar return (carry), with the scalar
-    operand forced to a constant stream (`force_y`, §1.4).
+    operand forced to a constant stream (`force_y`, §1.4); for `addMulVVWW`, two pointer
+    arguments, two word operands (`m`, `a`), one scalar return.
   - A fixed limb count `N` from the symbol, not a loop-derived bound (the ADX path is unrolled).
   - Forward-only, read-before-write per-index memory effects on the destination, and a
     read-only source array.
-  - **Two** named carry flags (CF via `adcx`, OF via `adox`) as distinct carry streams, each
-    with its own weight offset, plus the merge step that folds both terminal carries into the
-    returned carry.
+  - **Two** named carry flags (CF via `adcx`, OF via `adox`) as one-bit live quantities with
+    their own columns, and a final cut that reconciles both into the single column-`N` word
+    `c`. The parser must not require the two flags to form separate complete chains.
   - The `a ≤ B` / `y < B` typing of the forced scalar (so `MONT_FOLD_N`'s `d < B` premise is
-    discharged).
+    discharged), and `a < B` for the (AWW) addend.
 - **Expected first residual.** The **operand-forcing / memory-correspondence** obligation
   (§3 step 6): `x_k = read64(x_ptr + 8k)`, `z_k = read64(z_ptr + 8k)` pre-write,
   `s_k = write64(z_ptr + 8k)`, and `c =` the return slot/register. On the generic path this is
-  the first residual because the arithmetic close is already a lemma application; the binding
-  of memory limbs to the fold's `m`, `z`, `s` binders is what remains. On the ADX path the
-  first residual is expected to be the **chain merge** — reconciling the two terminal carries
-  into `c` — because that is the step the single-potential constructors do not yet model.
+  the first residual because the arithmetic close is already a lemma application. On the ADX
+  path the first residual is expected to be the **live-set and column assignment** — which
+  quantity is live at which program point, at which column, and where the final cut puts the
+  column-`N` word — because that is the step the current constructors do not enumerate; the
+  reconciliation itself is then a `NESTED_CONSERVATION`/`CONSERV_ZERO` instance.
+
+### 5.1 The nine-case matrix and its metrics
+
+The run is a 3 × 3 matrix: three widths × three paths. Every cell is **pending**; no cell has
+been run, and no number may be filled in except from a run receipt. The engine is **unchanged
+throughout**: one frozen engine commit and frozen-engine digest for all nine cells, no engine
+edit between cells, and the digest recorded in each cell's receipt.
+
+| # | width `N` | path | closure | mask | peak memory | construction time | primitive inferences | manual interventions | reused certificates |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1024 (16) | generic | pending | pending | pending | pending | pending | pending | pending |
+| 2 | 1024 (16) | ADX | pending | pending | pending | pending | pending | pending | pending |
+| 3 | 1024 (16) | arm64 | pending | pending | pending | pending | pending | pending | pending |
+| 4 | 1536 (24) | generic | pending | pending | pending | pending | pending | pending | pending |
+| 5 | 1536 (24) | ADX | pending | pending | pending | pending | pending | pending | pending |
+| 6 | 1536 (24) | arm64 | pending | pending | pending | pending | pending | pending | pending |
+| 7 | 2048 (32) | generic | pending | pending | pending | pending | pending | pending | pending |
+| 8 | 2048 (32) | ADX | pending | pending | pending | pending | pending | pending | pending |
+| 9 | 2048 (32) | arm64 | pending | pending | pending | pending | pending | pending | pending |
+
+Definitions, fixed now so the cells cannot be reinterpreted later:
+
+- **closure** — whether the emitted proof closes with no hypotheses left (the §4 obligations
+  all discharged), recorded as `closed` / `open:<residual>` / `capped` / `blocked:<reason>`.
+- **mask** — whether the standard theorem mask holds with zero hypotheses (the same mask the
+  fold assets report; `tools/montredc_check.ml` and `tools/muladd_check.ml` both end with it).
+- **peak memory** — the `sampled_group_peak_rss_kb` and `max_process_vmhwm_kb` fields of the
+  `tools/cap.sh` stderr line, quoted verbatim, with the cap used. A capped cell is recorded as
+  `capped` and is not re-run uncapped.
+- **construction time** — wall-clock for the cell's construction-plus-check, from the receipt,
+  not estimated.
+- **primitive inferences** — the inference count the engine reports for the cell.
+- **manual interventions** — every human edit, hint file, tactic override or prompt restart
+  needed; zero is a result, and each one is described.
+- **reused certificates** — the trusted-base lemmas used unchanged, by name (`MONT_FOLD_N`,
+  `MULADD_FOLD_N`, `NESTED_CONSERVATION`, `CONSERV_ZERO`, …). Growth of the trusted base is a
+  decision record, never a side effect.
+
+Because the matrix is 3 widths × 3 paths, the generic and ADX columns of one width share the
+same arithmetic (only the invariant differs), which is what makes the table diagnostic: a
+pattern in the `ADX` column that is absent from `generic` isolates the discovery step.
 
 ---
 
-## 6. Independence and trust
+## 6. What the experiment is: external implementation transfer of familiar mathematics
 
-**Why this is blind at both levels.** The engine has no HOL proof of Go's `addMulVVW`,
-`mulAddVWW`, `addVV`, or `addMulVVWW` to read, and no template learned from one. This
-repository contains no Go object, no Go proof, and no reference to `addMulVVW`/`math/big`
-(a content search over `research/`, `tools/`, `src/` returns only unrelated `FIPS 180-4`
-SHA-256 mentions). Therefore:
+This section replaces the XCII.353 "blind at L1/L2" framing. The experiment is **external
+implementation transfer of familiar mathematics**, not blind synthesis, and the earlier
+terminology invited a claim the design cannot support either way.
 
-- **L1 (no proof to read):** there is no human- or machine-checked proof of these routines in
-  the engine's input set, so the answer cannot be copied at the statement level.
-- **L2 (no learned template):** no prior proof of this family shaped a constructor, because no
-  such proof was ever in the corpus; the engine must derive the two-chain invariant from the
-  object and the published spec, not from a memorised pattern.
+**What is familiar.** The mathematics is a per-limb carry fold over radix `B`: weighted digit
+sums, DIV/MOD carry splits, a telescoping identity. This repository already has it
+kernel-checked (`MONT_FOLD_N`, `MULADD_FOLD_N`, `NESTED_CONSERVATION`, `CONSERV_ZERO`) and has
+used it on s2n-bignum targets. The engine is not being asked to invent arithmetic; it is being
+asked to recognise the same arithmetic inside an implementation it has never seen — Go's
+assembly and its runtime code-path selection.
 
-The trust question thus moves to the **specification**, which is why it must be published (this
+**What is external.** The implementation is external: a different language, assembler, calling
+convention, symbol mangling, build system and code-path selection. Nothing in the trusted base
+was derived from a Go routine.
+
+**Why "absence of a public proof" is neither necessary nor sufficient.** The property that
+matters is **exposure**, not publication:
+
+- A public formal proof of Go's assembly that the engine never saw does not reduce the engine's
+  independence — the engine cannot copy what is not in its inputs.
+- Conversely, a template, hint file, cache entry or corpus item shaped by a Go proof would
+  compromise the experiment whether or not any public proof exists.
+- Therefore "no public verification exists" is neither a requirement for admission nor
+  evidence of independence, and it is no longer a load-bearing claim (§7 item 5).
+
+What is recorded instead, at freeze time, is an **exposure statement**: a content search over
+the engine's inputs (corpus, templates, hint files, caches, `research/`, `tools/`, `src/`) for
+Go `addMulVVW`/`math/big`/`bigmod` material, its result, and a statement of what was supplied
+by the operator. A content search over `research/`, `tools/`, `src/` at XCII.357 returns no Go
+routine, no Go object and no Go proof: outside this specification set, the only matches are
+commit-message references in receipt headers. That is the *exposure* record, and it is
+checkable offline (the exact command and output are in the receipt, §4).
+
+**How the two paths are reported.**
+
+- The **generic path** is reported as **blind generalisation with certified-template
+  construction**. The invariant is `MONT_FOLD_N`; the engine must generalise the template to a
+  new operand shape (a word forced to a constant stream, a read-write array destination, a
+  scalar-return carry). A success here is evidence of transfer and of template generalisation —
+  it is *not* evidence of discovery, because the invariant was handed to it.
+- The **ADX path** is the **discovery test**. No template in the trusted base names a live-set
+  potential, a column assignment over two flag chains, or a column-`N` reconciliation; the
+  engine must discover them from the disassembly (§1.5). This is the arm that measures
+  something the repository did not already contain.
+
+The trust question moves to the **specification**, which is why it must be published (this
 file) and **frozen/timestamped before the run**: pin the engine commit and the frozen-engine
-digest, pin this document's hash, and register the run so that the spec and engine cannot be
-adjusted after seeing the first residual (T11.55.6.2, `tools/sealed_readbarrier.sh` for the
-physical barrier, T11.55.6.3).
+digest, pin this document's and the oracle's hashes (§2.6 P8), and register the run so that the
+spec and engine cannot be adjusted after seeing the first residual (T11.55.6.2,
+`tools/sealed_readbarrier.sh` for the physical barrier, T11.55.6.3).
 
 **Residual trust.** Even with a published spec, the result rests on:
 
-1. **The Go ABI binding.** That the supplied object at the bound symbols really implements the
-   documented semantics with the read-from-object argument layout (§2.4). A wrong offset or a
-   wrong `N` binds the spec to the wrong routine.
+1. **The Go ABI and source binding.** That the supplied object at the bound symbols really
+   implements the documented semantics, with the argument layout and the recurrence read from
+   the pinned source (§2.4, §2.6 P1–P7). A wrong offset, a wrong `N`, or a remembered fallback
+   binds the spec to the wrong routine.
 2. **The ISA model.** That the HOL x86/arm64 semantics are faithful for `MULQ`/`MULX`/`ADCX`/
    `ADOX`/`ADDS`/`ADCS`/`MUL`/`UMULH`. The repository records that `adox` once lacked a
-   semantics (XCII.2); coverage exists now but must be confirmed on the *frozen* engine.
-3. **The "no prior verification exists" claim.** See §7 item 5 — this is the load-bearing
-   assumption for blindness and must be checked (network) before the run; it cannot be verified
-   offline.
+   semantics (XCII.2); coverage exists now (`x86/proofs/x86.ml:839`, §2.5) and must be confirmed
+   on the *frozen* engine.
+3. **The exposure statement.** That the recorded search covers the engine's real inputs, and
+   that nothing Go-shaped was supplied out of band. This is an operator attestation plus a
+   searchable artefact, not something a proof can establish.
 
-The Python model of §3.2 is a *checking oracle for the specification only*; it is not trusted as
-a proof and confers no soundness on the HOL result.
+The Python oracle of §3.2 is a *checking oracle for the specification only*; it is not trusted
+as a proof and confers no soundness on the HOL result.
 
 ---
 
@@ -665,24 +911,27 @@ a proof and confers no soundness on the HOL result.
 1. **Go's ABI.** ABI0 (stack) vs ABIInternal (register) changes every argument binding; a wrong
    choice silently binds to the wrong operand. Mitigation: read the convention from the object
    (§2.4 items 2–4); do not assume the `z+0(FP), x+8(FP), y+16(FP), c+24(FP)` layout.
-2. **The ADX interleaving.** The two-chain model (§1.5) is correct at the mathematics level, but
-   the *assignment* of chain to product half, the weight offset `δ`, the unroll order, and the
-   merge sequence all vary with compiler version and are `to-derive-from-object`. A wrong `δ`
-   breaks the summed invariant. Mitigation: derive `δ` and the merge from the disassembly; do
-   not assume `δ = 1`.
+2. **The ADX interleaving.** The potential of §1.5 is correct at the mathematics level, but the
+   *live set*, the column of each quantity, which chain receives each product half, the unroll
+   order and the closing reconciliation all vary with compiler version and are
+   `to-derive-from-object`. A wrong column breaks the potential. Mitigation: derive the columns
+   from the decoded schedule; do not assume a one-limb offset or a two-fold split.
 3. **Unrolled loops.** The ADX path has no loop counter; `N` and the trip count come from the
    symbol suffix and the count of `MULX`/store sites. A miscount binds to a truncated routine.
    Mitigation: cross-check the suffix against the site count.
-4. **ISA-model coverage.** If the frozen engine's x86 ADX or arm64 widening-multiply semantics
-   is incomplete (the historical `adox`-without-semantics bug), the proof is vacuous or refuses
-   for the wrong reason. Mitigation: confirm coverage on the frozen engine before the run; a
-   refusal attributable to missing semantics is a *blocker*, not a residual.
-5. **The blindness claim may be wrong.** "No formal verification of these routines exists" is a
-   review assertion, not something this repository can confirm offline (no network, no Go
-   source). If a formal proof of Go's assembly exists and is public, the L1 blindness claim
-   fails and the target must be re-evaluated. This must be checked (with network) and recorded
-   in the run's freeze receipt before the run is admitted. Until then, "blind at L1/L2" is a
-   **conditional** claim.
+4. **Semantic coverage in *this* stack.** `ADOX` is covered by the upstream HOL x86 model
+   (verified in the local clone at `5e0fc782`: `x86/proofs/decode.ml:396`,
+   `x86/proofs/x86.ml:839-843`, execution at `:2841-2846`, clause entry at `:4741`; §2.5). If
+   Tekmerion refuses an ADX construct, the gap is therefore in **Tekmerion's own decoder or
+   semantics table**, not in the HOL model. Mitigation: confirm coverage on the frozen engine
+   before the run, and record a refusal as a *blocker attributed to the local tool*, with the
+   failing construct named. A refusal is not a residual and must not be reported as one.
+5. **The exposure claim may be mis-stated.** The experiment does not require that no public
+   proof exists; it requires that the engine's inputs contain no Go-shaped proof, template,
+   hint or cache entry. If that exposure search is incomplete or something was supplied out of
+   band, the result must be reported as *transfer with exposure*, not as independent. Mitigation:
+   record the search scope and result in the freeze receipt (§6), and state what the operator
+   supplied. "No public proof exists" is neither claimed nor needed.
 6. **Aliasing.** If any call site passes partially overlapping `z` and `x`, the whole-array
    formula does not hold and the spec's non-overlap premise is violated. Mitigation: enumerate
    call sites or restrict the theorem to disjoint-or-identical arguments (§4 item 3).
@@ -694,10 +943,47 @@ a proof and confers no soundness on the HOL result.
 - It does **not** prove, simulate, or adjudicate any Go object; no object exists in the tree and
   none was fetched.
 - It does **not** run `cargo`, HOL Light, `tools/cap.sh`, or any capture (memory gate, §0).
-- It does **not** fix any ABI offset, register, symbol name, `N`-confirmation, chain offset, or
-  store addressing for a concrete object; every such value is `to-derive-from-object` (§2.4).
-- It does **not** confirm the "no prior verification exists" claim; that is a residual trust
-  item to be checked (with network) before the run (§6, §7 item 5).
+- It does **not** run any Go toolchain, and it does **not** run the differential test against
+  Go's generic routines. That harness is specified in `go_addmulvvw_difftest.md` and is
+  **`pending-toolchain`**; no differential result is claimed.
+- The committed oracle (§3.2) validates the *model*, not a Go binary, and is not a proof.
+- It does **not** fix any ABI offset, register, symbol name, `N`-confirmation, live-set column,
+  Go release, object hash or fallback commit for a concrete object; every such value is
+  `to-derive` (§2.4, §2.6).
+- It does **not** claim that no public verification of Go's routines exists, and does not need
+  to; the experiment is an exposure-bounded transfer test (§6).
 - It does **not** claim constant-time security; that is out of scope (§4 item 5).
 - It does **not** modify `src/`, `tools/bridge.ml`, `BIGNUM_OPS`, any ledger, or any sealed
   artifact.
+
+---
+
+## 9. Revision record (XCII.357 / T11.56.6.1)
+
+The XCII.353 review found eight defects. Each is listed with the correction and where it landed.
+The receipt with the commands and verbatim output is
+`research/receipts/xcii357-go-spec-corrections.md`.
+
+| # | defect in XCII.353 | correction | where |
+|---|---|---|---|
+| 1 | `addVV` used `MULADD_FOLD_ONE` with `h_i := x_i + y_i`, violating `h_i < B` | `addVV` is `MONT_FOLD_N` with `d := 1`, `m := x`, `z := y`, `cin := 0`; the second array stays a stream | §1.6, §5; oracle `addVV` arm |
+| 2 | `addMulVVWW` was specified as `z = x·y + r` with one input stream | corrected to `Z' = (X + m·Y + a) mod B^N` with the matching recurrence, `c_0 = a`, and `c ≤ m + 1` | §1.6 (AWW), (C_AWW); oracle `addMulVVWW` arm |
+| 3 | the ADX case was "two independently complete folds whose potentials are added" | replaced by the global potential `Φ(s) = Σ_{v∈L(s)} w_v·val_s(v)` over live quantities with per-transition checked conservation; the two-fold split is a derived special case, not a premise; halves carry weights `B^k` / `B^{k+1}` | §1.5, §4 item 1, §5 |
+| 4 | the high potential's terminal weight was inconsistent with the reconciliation (`B^{i+1}·c^{hi}`) | terminal quantity is at column `N`, weight `B^N`; both chains' leftovers are summed into the single column-`N` word `c` | §1.5 (final cut), §4 item 1 |
+| 5 | provenance leaned on remembered fallback semantics | §2.6 provenance table P1–P8: Go release, object hash, build command, pure-Go fallback commit, ABI fields, live-set columns, spec/oracle hashes — all `to-derive` | §2.6, §3 step 2 |
+| 6 | the experiment was called "blind" | restated as **external implementation transfer of familiar mathematics**; generic path = blind generalisation with certified-template construction, ADX = the discovery test; exposure, not the existence of a public proof, is the criterion | §6, §7 item 5 |
+| 7 | no run matrix | nine-case matrix (3 widths × generic/ADX/arm64) with closure, mask, peak memory, construction time, primitive inferences, manual interventions, reused certificates; engine unchanged throughout | §5.1 |
+| 8 | ISA coverage asserted from memory | `ADOX` verified in the local s2n-bignum clone at `5e0fc782` (`decode.ml:396`, `x86.ml:839-843`, `:2841-2846`, `:4741`) — a refusal is a local decoder gap, not an upstream model gap | §2.5, §7 item 4 |
+
+Two further corrections were forced by the oracle while checking the above (they are small but
+load-bearing for the bounds):
+
+| # | item | correction |
+|---|---|---|
+| 9 | §1.3 said the incoming-carry reuse relaxes the final bound to `c_N ≤ y + 1` | the tight bound is still `c_N ≤ y` (`X·y + cin ≤ (B^N−1)y + B−1 < B^N(y+1)`); `y + 1` was loose, not wrong |
+| 10 | — | the (AWW) bound needs `+1`: `c ≤ m + 1`, with witness `m = 0, X = B^N − 1, Y = 0, a = B − 1 ⇒ c = 1` |
+
+**Not corrected, by design.** §2's ABI layout (`z+0(FP), x+8(FP), y+16(FP), c+24(FP)`, `$0-32`)
+remains a hypothesis, correctly tagged; §3.2's earlier scratch model is superseded by the
+committed oracle but its published `addMulVVW` vectors reproduce byte-identically (§3.3).
+Nothing in `src/`, `tools/bridge.ml`, `BIGNUM_OPS` or any ledger was touched.

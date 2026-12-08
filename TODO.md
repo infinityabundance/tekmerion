@@ -16609,19 +16609,30 @@ memory gate or an authorisation decision.
   carry/index clobbers, modulus alias) and the memory-nonoverlap theorem.
 
 ## T11.56.6 — Go external transfer
-- [ ] **T11.56.6.1** Correct the spec: `addVV` must not set `h_i = x_i+y_i` under the `h_i<B`
+- [x] **T11.56.6.1** Correct the spec: `addVV` must not set `h_i = x_i+y_i` under the `h_i<B`
   premise (use `MONT_FOLD_N` with multiplier one or the general fold); `addMulVVWW_g` is
   `Z' = (X + mY + a) mod B^N`, not a single input; ADX halves need separate weights and a
-  consistent terminal carry.
+  consistent terminal carry. — done at XCII.357: `research/specs/go-addmulvvw.md` §1.5/§1.6,
+  revision table in §9 (10 corrections incl. the `addMulVVWW` bound `c <= m+1` and the tightened
+  `c <= y` for the incoming-carry reuse). Receipt:
+  `research/receipts/xcii357-go-spec-corrections.md`. Tree checked; oracle re-run (§2 of the
+  receipt).
 - [ ] **T11.56.6.2** Pin the Go release and build the object reproducibly; record its hash; derive
-  the pure-Go fallback at the same commit.
+  the pure-Go fallback at the same commit. — **pending-toolchain**: no Go toolchain, no pinned
+  release, no network. The obligation is now enumerated as P1–P8 in `go-addmulvvw.md` §2.6; every
+  field is `to-derive`. Do not start until a release/object is supplied (§7a: any build capped).
 - [ ] **T11.56.6.3** Commit the Python oracle with its seed, differential-test it against Go's
-  generic function, publish and timestamp the spec before the run.
+  generic function, publish and timestamp the spec before the run. — **partial**: oracle
+  committed and seeded (`research/specs/go_addmulvvw_oracle.py`, seed 20261208, 224 000 trials
+  reproduced, exit 0) and the harness/procedure is written
+  (`research/specs/go_addmulvvw_difftest.md`); the differential test itself is
+  **`pending-toolchain`** and has not run, and the spec is not yet timestamped/frozen.
 - [ ] **T11.56.6.4** Nine-case matrix (3 widths × generic/ADX/arm64); record closure, mask, peak
   memory, time, inferences, interventions, reused certificates; engine unchanged.
 - [ ] **T11.56.6.5** Describe the experiment as **external implementation transfer of familiar
   mathematics**, not blind synthesis; report the generic path as blind generalisation
-  (certified-template) and ADX as the discovery test.
+  (certified-template) and ADX as the discovery test. — terminology written into
+  `research/specs/go-addmulvvw.md` §6/§7 at XCII.357; still open for the run reports and ledgers.
 
 ## T11.56.7 — Remaining integrity items before any freeze
 - [ ] **T11.56.7.1** Ledger facts written where the action happens (`strict_applied`, `construction`
