@@ -16728,3 +16728,131 @@ memory gate or an authorisation decision.
 - [ ] **T11.57.6.3** Obligation-local certificate adjudication.
 - [ ] **T11.57.6.4** Adjudicate the 37 alternative emissions (211 → 248 if all pass).
 - [ ] **T11.57.6.5** Typed postcondition AST and conversion of the 68 op-gated routes.
+
+# T11.58 — Intake 2026-12-08 (XCII.364 assessment: typed frontend, evidence identity, Go assembly, resource gate)
+
+## T11.58.0 — Facts of record (no action)
+- Accepted coverage **255/898 (28.40%)**, unchanged. Dependency closure 255/255, exact
+  reproducibility 211/255, evidence key 210/255, structural selection 40/255 static, 24/24
+  broken mutants refused, independent construction 0/44/211, external machine-code proofs 0.
+- XCII.360 Go differential: **14,344 cases, 0 mismatches**, exit 0, twice; reference-model
+  checks **615,684**. XCII.363: full offline Rust suite green at the 8G task-sized cap.
+  XCII.364: `src/tools/postcond.rs` AST foundation, lib suite **583** passing.
+- The AST is **not wired into production dispatch**; `main` remains behind `staging`.
+
+## T11.58.1 — P0: AST canonicalisation and semantic types (the review's concrete defect)
+- [x] **T11.58.1.1** Add the regression the reviewer supplied:
+  `shared_variables_preserve_commutativity` (`a + a + b` and `a + b + a` must share a key).
+  **Done.** Test added and passing (41 postcond tests).
+- [x] **T11.58.1.2** Replace the first-occurrence `intern`/`sort_by_fresh_key` canonicalisation
+  with a genuine associativity–commutativity + alpha canonical form that is invariant when
+  variables repeat (`a + a + b` = `a + b + a`; `a*b + b*a` = `a*b + a*b`), and add adversarial
+  regressions alongside the existing renaming tests. **Done.** `shape_key` now enumerates all
+  variable bijections (cap 8, documented deterministic fallback above it) and takes the
+  lexicographically minimal rendering; commutative operands are sorted. Tests cover repeated
+  variables, products, arbitrary (non-order-preserving) renaming, and structural distinction.
+- [x] **T11.58.1.3** Canonicalise variable identities by **semantic binding role** (quantified
+  arguments, memory relationships), or accept an externally supplied canonical variable order,
+  rather than by first occurrence inside a commutative expression. Document the limitation.
+  **Done by the stronger property:** full alpha-invariance no longer depends on binding-role
+  order; the variable-count cap and fallback limitation are documented in the module.
+- [x] **T11.58.1.4** Preserve `val` as an **explicit conversion node**: `val x` and `x` must no
+  longer collapse to the same AST (update the parser, tests, `shape_key`, `canonical_text`).
+  **Done.** `ArithmeticExpr::Val` added; `val x` differs in `PartialEq`, `shape_key` and
+  `canonical_text`; parser tests updated.
+- [x] **T11.58.1.5** Add a type layer that distinguishes natural numbers, integers and
+  fixed-width words (at least: typed `Val`/`Word`/numeric leaves; a checked typing function;
+  ill-typed coercions rejected where decidable). The module must stop presenting itself as a
+  fully typed IR until this is true. **Done.** `Ty {Nat, Int, Word}`, `TypeError`, and
+  `infer_type(&HashMap<String, Ty>)` with `Val: Word→Nat`, `Word` rejection in arithmetic, and
+  typed tests.
+- [x] **T11.58.1.6** Update module documentation and receipts; run the postcond tests under the
+  8G cap and report the actual count. **Done.** Module docs updated; `cap.sh 8G -- cargo test
+  --offline postcond` rc=0, 41 passed; lib suite 595 passed (reported by the subagent; the
+  orchestrator re-ran the postcond filter, rc=0).
+
+## T11.58.2 — P0: correct the kernel / engine / transcript evidence identity bindings
+- [ ] **T11.58.2.1** Stop identifying the kernel environment with
+  `frozen.json:manifest_sha256`: `tools/freeze_sealed_engine.py` computes that digest over
+  `research/sealed/targets.json`, so it is the **target-manifest** digest. Record the mismatch.
+- [ ] **T11.58.2.2** Establish separate identities: **target manifest**, **engine** (constructor
+  executable + dependency closure), **kernel environment** (HOL entry point, kernel/library and
+  loaded ISA semantics), **replay ledger**, and **per-adjudication transcript**. Each is derived
+  from its own artefact, not borrowed from another field.
+- [ ] **T11.58.2.3** Bind the transcript component to the **individual adjudication observation**
+  (the row's own recorded execution evidence), not the whole replay-ledger JSON; record it at
+  adjudication time, never retrospectively for historical proofs.
+- [ ] **T11.58.2.4** Update the evidence-key schema, `tools/current_evidence.py`,
+  `tools/evidence_dimensions.py`, their docs, and the 24+ self-test cases; keep fail-closed
+  behaviour on missing/malformed/stale components.
+- [ ] **T11.58.2.5** Re-run both self-tests and the production fold; report the actual evidence-key
+  availability (210/45 or the new measured number) and update CLAIMS only with measured values.
+
+## T11.58.3 — P0/P1: integrate the AST into live constructor selection and measure dynamically
+- [ ] **T11.58.3.1** Convert the **68 op-gated object classifiers** (mul/sqr 26, Montgomery 22,
+  mod 8, doubling 12) to dispatch on the typed AST rather than the `flat.contains` chain, starting
+  with the classes where a passing golden already exists; target ceiling **108** structural
+  (42.35%).
+- [ ] **T11.58.3.2** Delete each op gate only behind a passing golden and the
+  renaming/register-permutation gates; no golden is edited to make a conversion pass.
+- [ ] **T11.58.3.3** Run the **dynamic** structural-only baseline: disable the text-keyed sites and
+  re-emit all 255, recording the measured structural count and re-emission failures. Only the
+  measured number may replace the static 40/255 in README/CLAIMS.
+- [ ] **T11.58.3.4** Confirm the 255 accepted proofs are unchanged after the conversion, and record
+  the dynamic run in a receipt.
+
+## T11.58.4 — P0: free sufficient memory for HOL verification
+- [ ] **T11.58.4.1** Restart the editor and run it under an explicit memory limit
+  (`systemd-run --user --scope -p MemoryMax=12G zed`) or otherwise free the 65.2 GiB leak;
+  investigate why `zed-editor` retains aggregate RSS.
+- [ ] **T11.58.4.2** Record `free -g` at the start of every capped run; verify available memory is
+  ≥ 3× the cap before running; note that `RLIMIT_AS` is per-process and recommend cgroups for
+  aggregate accounting (already documented; do not claim aggregate enforcement).
+
+## T11.58.5 — P0/P1: x86 `madd`, `MONT_FOLD_N`, and Montgomery by discovery
+- [ ] **T11.58.5.1** Close x86 `madd` within the 12 GiB cap (target **256/898**), using the shared
+  `madd` machinery rather than a port.
+- [ ] **T11.58.5.2** Consume `MONT_FOLD_N` in a live, complete machine-code proof (G3).
+- [ ] **T11.58.5.3** Complete the live Montgomery fold application.
+- [ ] **T11.58.5.4** Try the Montgomery forward step **through discovery first**: outer invariant
+  `Z + W·C = X + n·Q` with `Q = Σ B^i q_i` a weighted-sum ghost and `q_i` an atom; keep
+  `MONT_FOLD_N` as the kernel closer. Only fall back to `MONT_FOLD_N` if discovery fails; record
+  the outcome as a discovery or a fallback.
+
+## T11.58.6 — P1: verify the Go assembly family (AMD64/ARM64, not only the generic source)
+- [ ] **T11.58.6.1** Pin the Go release and build the object reproducibly with the recorded
+  command and flags; record the object SHA-256 and the source hashes.
+- [ ] **T11.58.6.2** Bind `addMulVVW1024` from the **compiled bytes**: exact mangled symbols,
+  `st_value`/`st_size`, ABI, argument offsets/registers, limb count, entry/return PCs, path
+  identity, and the disassembly predicates in `go-addmulvvw.md` §2.4–§2.5.
+- [ ] **T11.58.6.3** Freeze the object/spec, then run the **generic path blind** as
+  certified-template generalisation; treat the **ADX path as the discovery test** (discovered only
+  if the invariant emerges from decoded semantics, not a target template).
+- [ ] **T11.58.6.4** Extend the checks to the optimised AMD64 (`MULQ/ADCQ` and `MULX/ADCX/ADOX`)
+  and ARM64 (`MUL/UMULH/ADDS/ADCS`) assembly routines; the current 14,344-case run covers only
+  the copied generic Go source.
+- [ ] **T11.58.6.5** Run the nine-case matrix (3 widths × generic/ADX/arm64), recording closure,
+  axiom mask, peak memory, time, inferences, interventions and reused certificates; the engine
+  stays unchanged.
+
+## T11.58.7 — P1: DSFB-driven multi-carry conservation discovery
+- [ ] **T11.58.7.1** Demonstrate a DSFB-driven multi-carry conservation discovery on a live
+  routine, with the conserved quantity derived from decoded transitions (not encoded by hand).
+- [ ] **T11.58.7.2** Establish the unified radix-weighted conservation theorem (the master fold)
+  with add/muladd/Montgomery as instantiations; distinguish mathematical quantities from physical
+  storage and anchor the potential at entry and exit.
+
+## T11.58.8 — CLAIMS generalisation table: the two missing rows
+- [ ] **T11.58.8.1** Add a **construction-split** row: `discovered / certified-template /
+  templated`. Today it must read **1 discovered** (madd P3); this is Pilot B's primary endpoint.
+- [ ] **T11.58.8.2** Add the **second half of the mutation row**: the acceptance rate on
+  semantics-preserving mutants, next to 24/24 broken mutants refused, so a decoder that refuses
+  everything cannot score perfectly.
+- [ ] **T11.58.8.3** Keep every dimension separate; no row implies another. Point each row at its
+  receipt; update only with measured values.
+
+## T11.58.9 — Verification, record, and commit
+- [ ] **T11.58.9.1** Re-run the decisive commands after each delegated task (postcond tests,
+  Python self-tests, dynamic baseline, capped proof/Go runs) and record verbatim output.
+- [ ] **T11.58.9.2** Commit to `staging` and push; `main` stays behind until release. Update
+  CHANGELOG/README claims only with measured numbers.
