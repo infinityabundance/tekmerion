@@ -16653,8 +16653,12 @@ memory gate or an authorisation decision.
 - [x] **T11.57.1.2** Close the replay TOCTOU. Done XCII.358: `load_with_digest()` reads the ledger
   once, hashes that buffer and parses the same buffer; the recorded digest is `SHA256(bytes
   actually parsed)` in both `current_evidence.py` and `evidence_dimensions.py`.
-- [ ] **T11.57.1.3** Bind each verdict to the exact statement, executable, proof artefact, kernel
-  environment and replay transcript (T11.56.1.4).
+- [x] **T11.57.1.3** Bind each verdict to the exact statement, executable, proof artefact, kernel
+  environment and replay transcript. Done XCII.362: the composite evidence key now folds seven
+  components (`artifact, statement, certificate, semantics, dependencies, transcript, kernel`); the
+  audit records `engine_manifest_sha256` and production refuses a missing/stale engine manifest.
+  Bindings present: statement 254/255, executable 255/255, certificate 211/255, kernel 255/255,
+  transcript 255/255; 210/45 admission unchanged; 24 self-test cases.
 - [x] **T11.57.1.4** Make the barrier log's creation a precondition of execution. Done XCII.359:
   `set -eu`; the log dir is created and the log written+re-parsed before launch (exit 4, command not
   run, on failure); `--registered` requires `TEKMERION_BWRAP_SHA256` (exit 3 otherwise); the command's

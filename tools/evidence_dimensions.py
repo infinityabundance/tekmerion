@@ -81,8 +81,9 @@ conjunction, not a label.  T11.16 corrects four schema defects:
                              `unknown` (never `yes`); a `no` conjunct makes it
                              `no`.
 
-Evidence key (T11.16.3).  A row also carries a computed `evidence_key`: the
-SHA-256 of a canonical encoding of five typed components, in the fixed order
+Evidence key (T11.16.3 + T11.57.1.3).  A row also carries a computed
+`evidence_key`: the SHA-256 of a canonical encoding of seven typed components,
+in the fixed order
 
     artifact      the compiled-object SHA-256 (only when artifact_bound == yes)
     statement     the expected/current statement SHA-256 (only when
@@ -94,6 +95,14 @@ SHA-256 of a canonical encoding of five typed components, in the fixed order
                   `research/receipts/ix76-disassembler-and-identity.md`)
     dependencies  the canonical dependency-closure digest (only when
                   dependency_closed == yes)
+    transcript    the SHA-256 of the replay-ledger bytes actually parsed (the
+                  same digest the audit records as `replay_sha256`)
+    kernel        the frozen engine descriptor's `manifest_sha256`
+                  (`research/sealed/frozen.json`, or `--frozen PATH`)
+
+The last two are global: identical for every row, but they bind the verdict to
+the exact kernel environment and replay transcript, so a verdict that cannot be
+tied to them is refused rather than assumed.
 
 Any `unknown` component makes the key unavailable.  Admission requires an
 available key that is identical across every observation of one task; a shared
@@ -108,6 +117,7 @@ an honest `unknown`, never coerced to `yes`.
 Usage:
     python3 tools/evidence_dimensions.py [--out PATH]
                                          [--audit PATH]
+                                         [--frozen PATH]
                                          [--require-resolver]
                                          [--artifact-bindings PATH]
                                          [--evidence-keys-out PATH]
@@ -124,6 +134,10 @@ nothing written) unless every accepted task's `--audit` identity equals the
 consumed.
 `--artifact-bindings` points the binding check at an alternate CSV (used by the
 corruption control); it never mutates the committed table.
+`--frozen` points the kernel binding at an alternate frozen engine descriptor
+(default `research/sealed/frozen.json`); a missing or malformed descriptor, or a
+`manifest_sha256` that is not a 64-hex digest, is a refusal (rc=2, nothing
+written).
 `--check-admission` reads a table of observations and exits non-zero when any
 task's observations do not share one available evidence key (or carry only a
 name).  `--check-emission` reads a current-emission table and exits non-zero
@@ -168,6 +182,8 @@ EXPECTED_STATEMENTS = os.path.join(ROOT, "research", "axis-a", "expected-stateme
 WITHHOLDING_PROTOCOL = os.path.join(ROOT, "research", "protocols", "withholding.json")
 OUT = os.path.join(ROOT, "research", "axis-a", "evidence-dimensions.csv")
 EVIDENCE_KEYS = os.path.join(ROOT, "research", "axis-a", "evidence-keys.csv")
+# The frozen engine descriptor pins the kernel environment a verdict is about.
+FROZEN = os.path.join(ROOT, "research", "sealed", "frozen.json")
 
 SEMANTICS_ROOT = os.path.join(ROOT, ".bench", "s2n-bignum")
 SEMANTICS_FILE = {"arm": "arm/proofs/base.ml", "x86": "x86/proofs/base.ml"}
@@ -239,6 +255,8 @@ EVIDENCE_KEY_COMPONENTS = [
     "certificate",
     "semantics",
     "dependencies",
+    "transcript",
+    "kernel",
 ]
 
 EMISSION_PATHS = ("standard", "inlined_answer")
@@ -309,6 +327,36 @@ def text_sha256(text: str) -> str:
 def is_hex64(value: str) -> bool:
     value = (value or "").strip().lower()
     return len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def load_kernel_manifest(path: str) -> str:
+    """Return the frozen engine descriptor's `manifest_sha256` (fail closed).
+
+    The kernel environment a verdict is about is identified by the frozen
+    descriptor's `manifest_sha256`.  A missing/unreadable/malformed descriptor,
+    an absent `manifest_sha256`, or a value that is not a 64-hex digest is a
+    refusal: a verdict that cannot be tied to an exact kernel environment must
+    not be produced.
+    """
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError as exc:
+        raise ValueError(f"cannot read frozen descriptor {path}: {exc}") from exc
+    try:
+        doc = json.loads(data)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"frozen descriptor {path} is not valid JSON: {exc}") from exc
+    if not isinstance(doc, dict):
+        raise ValueError(f"frozen descriptor {path} is not an object")
+    manifest = doc.get("manifest_sha256")
+    if manifest is None:
+        raise ValueError(f"frozen descriptor {path} has no manifest_sha256")
+    if not isinstance(manifest, str) or not is_hex64(manifest):
+        raise ValueError(
+            f"frozen descriptor {path} manifest_sha256 is not a 64-hex digest: {manifest!r}"
+        )
+    return manifest.strip().lower()
 
 
 def arch_of(task: str) -> str:
@@ -619,12 +667,16 @@ def evidence_components(
     reproducible: str,
     replay: dict[str, dict],
     dependency: str,
+    transcript: str,
+    kernel: str,
 ):
     """Return (components dict, reasons dict) for one task.
 
     Each component is a 64-hex digest or `None` (unavailable).  A component is
     only populated from the same evidence that made its dimension `yes`, so a
-    key never mixes `unknown` evidence into a hash.
+    key never mixes `unknown` evidence into a hash.  `transcript` (the digest of
+    the replay ledger bytes actually parsed) and `kernel` (the frozen engine
+    descriptor's `manifest_sha256`) are global bindings, identical for every row.
     """
     components: dict[str, str | None] = {}
     reasons: dict[str, str] = {}
@@ -695,11 +747,25 @@ def evidence_components(
         components["dependencies"] = None
         reasons["dependencies"] = f"dependencies-unavailable:{dependency}"
 
+    if is_hex64(transcript or ""):
+        components["transcript"] = transcript.strip().lower()
+        reasons["transcript"] = ""
+    else:
+        components["transcript"] = None
+        reasons["transcript"] = "transcript-digest-malformed"
+
+    if is_hex64(kernel or ""):
+        components["kernel"] = kernel.strip().lower()
+        reasons["kernel"] = ""
+    else:
+        components["kernel"] = None
+        reasons["kernel"] = "kernel-manifest-malformed"
+
     return components, reasons
 
 
 def compute_evidence_key(components: dict[str, str | None]):
-    """SHA-256 over the five typed components, or `unknown` if any is absent."""
+    """SHA-256 over the seven typed components, or `unknown` if any is absent."""
     missing = [
         name
         for name in EVIDENCE_KEY_COMPONENTS
@@ -716,22 +782,34 @@ def compute_evidence_key(components: dict[str, str | None]):
 def admission_result(rows: list[dict[str, str]]):
     """Admit a task only when every observation shares one available key.
 
-    `rows` are dicts with `task` and `evidence_key` (and optionally the five
+    `rows` are dicts with `task` and `evidence_key` (and optionally the
     components, from which the key is computed if `evidence_key` is absent).
     A task is admitted only if:
       * every observation has an available (64-hex) key, and
       * those keys are identical.
     A shared task name with an unavailable key is a name-only match and is
     refused; two observations with different keys are refused.
+
+    A checker table declares its own binding schema by its columns.  When no
+    `evidence_key` is supplied, the key is computed over exactly the canonical
+    components the row carries, so a legacy 5-component observation table stays
+    a meaningful observation table.  The production path always supplies an
+    explicit seven-component `evidence_key`, so this fallback never narrows a
+    production key.
     """
     by_task: dict[str, list[str | None]] = {}
     for row in rows:
         task = row.get("task", "")
         key = (row.get("evidence_key") or "").strip().lower()
         if not is_hex64(key):
-            components = {name: row.get(name) for name in EVIDENCE_KEY_COMPONENTS}
-            if all(v is not None for v in components.values()):
-                key, _ = compute_evidence_key(components)
+            names = [name for name in EVIDENCE_KEY_COMPONENTS if name in row]
+            values = [row.get(name) for name in names]
+            if names and all(is_hex64(value) for value in values):
+                material = KEY_MATERIAL_PREFIX + "".join(
+                    f"{name}={values[i].strip().lower()}\n"
+                    for i, name in enumerate(names)
+                )
+                key = text_sha256(material)
             else:
                 key = "unknown"
         by_task.setdefault(task, []).append(key if is_hex64(key) else None)
@@ -764,6 +842,7 @@ def parse_args(argv: list[str]):
         "audit": AUDIT,
         "artifacts": ARTIFACTS,
         "evidence_keys_out": EVIDENCE_KEYS,
+        "frozen": FROZEN,
         "check_admission": None,
         "check_emission": None,
         "check_withholding": None,
@@ -783,6 +862,9 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--evidence-keys-out":
             opts["evidence_keys_out"] = argv[i + 1]
+            i += 2
+        elif key == "--frozen":
+            opts["frozen"] = argv[i + 1]
             i += 2
         elif key == "--check-admission":
             opts["check_admission"] = argv[i + 1]
@@ -937,6 +1019,15 @@ def main(argv: list[str]) -> int:
         print("refusing: no official_accepted rows", file=sys.stderr)
         return 2
 
+    # Fail closed on the kernel environment before anything is read or written.
+    # A verdict that cannot be tied to the exact frozen engine manifest must not
+    # be produced.
+    try:
+        kernel_manifest = load_kernel_manifest(opts["frozen"])
+    except ValueError as exc:
+        print(f"refusing: {exc}", file=sys.stderr)
+        return 2
+
     audit_doc = load_json(opts["audit"])
     audit = {entry["task"]: entry for entry in audit_doc["tasks"]}
     replay_base, replay_digest = load_json_with_digest(REPLAY)
@@ -972,6 +1063,14 @@ def main(argv: list[str]) -> int:
                 f"(current {current_replay})",
                 file=sys.stderr,
             )
+            return 2
+        # The kernel binding is fresh only if the audit names the frozen engine
+        # manifest that this run is reading.
+        engine_ok, engine_reason = current_evidence.audit_engine_matches(
+            audit_doc, kernel_manifest
+        )
+        if not engine_ok:
+            print(f"refusing: {engine_reason}", file=sys.stderr)
             return 2
         resolved, _resolved_events, rejections = current_evidence.resolve(replay_base)
         if rejections:
@@ -1082,6 +1181,8 @@ def main(argv: list[str]) -> int:
             reproducible,
             replay,
             dependency,
+            replay_digest,
+            kernel_manifest,
         )
         evidence_key, key_reason = compute_evidence_key(components)
         key_observations.append({"task": task, "evidence_key": evidence_key})
@@ -1147,6 +1248,25 @@ def main(argv: list[str]) -> int:
 
     admitted, refusals = admission_result(key_observations)
 
+    # Binding census, derived from the rows actually written.  `executable` is
+    # the `artifact` component (the compiled object the proof is about).
+    binding_counts = {name: 0 for name in EVIDENCE_KEY_COMPONENTS}
+    for key_row in key_rows:
+        for index, name in enumerate(EVIDENCE_KEY_COMPONENTS):
+            if is_hex64(key_row[1 + index]):
+                binding_counts[name] += 1
+    total = len(key_rows)
+    census = [
+        (label, binding_counts[component])
+        for label, component in (
+            ("statement", "statement"),
+            ("executable", "artifact"),
+            ("certificate", "certificate"),
+            ("kernel", "kernel"),
+            ("transcript", "transcript"),
+        )
+    ]
+
     print(f"wrote {opts['out']}")
     print(f"wrote {opts['evidence_keys_out']}")
     print(f"rows {len(out_rows)}")
@@ -1156,6 +1276,10 @@ def main(argv: list[str]) -> int:
         print(f"{name}: yes={c['yes']} no={c['no']} unknown={c['unknown']}")
     print(f"evidence_key: available={key_counts['available']} unavailable={key_counts['unavailable']}")
     print(f"evidence_key_admitted {len(admitted)} refused {len(refusals)}")
+    print(
+        "bindings: "
+        + " ".join(f"{label}={count}/{total}" for label, count in census)
+    )
     return 0
 
 
