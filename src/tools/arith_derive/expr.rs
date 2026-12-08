@@ -980,14 +980,54 @@ impl Base {
     }
 }
 
-/// A coefficient polynomial in the limb base `B`, lowest degree first.
+fn trim_terms(mut terms: Vec<ExactInt>) -> Vec<ExactInt> {
+    while matches!(terms.last(), Some(c) if c.is_zero()) {
+        terms.pop();
+    }
+    terms
+}
+
+fn add_terms(left: &[ExactInt], right: &[ExactInt]) -> Vec<ExactInt> {
+    let n = left.len().max(right.len());
+    let mut out = vec![ExactInt::zero(); n];
+    for (i, c) in left.iter().enumerate() {
+        out[i] = out[i].add(c);
+    }
+    for (i, c) in right.iter().enumerate() {
+        out[i] = out[i].add(c);
+    }
+    trim_terms(out)
+}
+
+fn mul_terms(left: &[ExactInt], right: &[ExactInt]) -> Vec<ExactInt> {
+    if left.is_empty() || right.is_empty() {
+        return Vec::new();
+    }
+    let mut out = vec![ExactInt::zero(); left.len() + right.len() - 1];
+    for (i, a) in left.iter().enumerate() {
+        for (j, b) in right.iter().enumerate() {
+            out[i + j] = out[i + j].add(&a.mul(b));
+        }
+    }
+    trim_terms(out)
+}
+
+/// A coefficient in the extended ring `Z[B][N]`, lowest `N` degree first.
 ///
-/// `B` is `2^64`; the coefficient of `B^k` records a positional weight.  The
-/// zero polynomial has no coefficients.  Coefficients are [`ExactInt`]s, so a
-/// polynomial such as `B^2 = 2^128` is represented exactly.
+/// `levels[d]` is the exact `Z[B]` coefficient of `N^d`; `B` is `2^64` and the
+/// coefficient of `B^k` inside a level records a positional weight.  The ring is
+/// extended (T11.59.5.2) with the decoded **loop-invariant modulus** `N`, so a
+/// per-pass term such as `W*d*N` is a monomial `W*d` with coefficient `N`, and
+/// `N*Q` stays **linear** in `Q`.  A polynomial with no `N` has one level and
+/// behaves exactly as the old `Z[B]` type: [`BasePoly::coeffs`], `degree`,
+/// `as_constant` and `render` keep their `Z[B]` meaning byte for byte.
+///
+/// Coefficients are [`ExactInt`]s, so a polynomial such as `B^2 = 2^128` is
+/// represented exactly.  Both the inner `Z[B]` vectors and the outer level list
+/// are trimmed of trailing zeros, so equality is canonical.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BasePoly {
-    coeffs: Vec<ExactInt>,
+    levels: Vec<Vec<ExactInt>>,
 }
 
 impl BasePoly {
@@ -1006,70 +1046,130 @@ impl BasePoly {
         BasePoly::from_exact_coeffs(coeffs)
     }
 
+    /// The modulus indeterminate `N` of `Z[B][N]`.
+    pub fn modulus() -> BasePoly {
+        BasePoly::modulus_pow(1)
+    }
+
+    /// `N^degree`.
+    pub fn modulus_pow(degree: usize) -> BasePoly {
+        let mut levels: Vec<Vec<ExactInt>> = Vec::with_capacity(degree + 1);
+        for _ in 0..degree {
+            levels.push(Vec::new());
+        }
+        levels.push(vec![ExactInt::one()]);
+        BasePoly::from_levels(levels)
+    }
+
+    /// A polynomial with the given `N` levels, canonicalised.
+    pub fn from_levels(levels: Vec<Vec<ExactInt>>) -> BasePoly {
+        let mut levels: Vec<Vec<ExactInt>> = levels.into_iter().map(trim_terms).collect();
+        while matches!(levels.last(), Some(level) if level.is_empty()) {
+            levels.pop();
+        }
+        BasePoly { levels }
+    }
+
     pub fn from_coeffs(coeffs: Vec<i64>) -> BasePoly {
         BasePoly::from_exact_coeffs(coeffs.into_iter().map(ExactInt::from_i64).collect())
     }
 
-    /// The exact-coefficient constructor.
+    /// The exact-coefficient constructor for the `Z[B]`-only fragment.
     pub fn from_exact_coeffs(coeffs: Vec<ExactInt>) -> BasePoly {
-        let mut coeffs = coeffs;
-        while matches!(coeffs.last(), Some(c) if c.is_zero()) {
-            coeffs.pop();
-        }
-        BasePoly { coeffs }
+        BasePoly::from_levels(vec![coeffs])
     }
 
+    /// The `Z[B]` coefficient of `N^0`.  The full level list is
+    /// [`BasePoly::levels`]; this accessor keeps the old `Z[B]` view for the
+    /// code paths that never see the modulus indeterminate.
     pub fn coeffs(&self) -> &[ExactInt] {
-        &self.coeffs
+        self.levels.first().map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// Every `N` level: `levels()[d]` is the `Z[B]` coefficient of `N^d`.
+    pub fn levels(&self) -> &[Vec<ExactInt>] {
+        &self.levels
+    }
+
+    /// Whether this polynomial lies in the base ring `Z[B]` (no `N`).
+    pub fn is_n_free(&self) -> bool {
+        self.levels.len() <= 1
+    }
+
+    /// The highest `N` degree, if the polynomial is nonzero.
+    pub fn n_degree(&self) -> Option<usize> {
+        if self.levels.is_empty() {
+            None
+        } else {
+            Some(self.levels.len() - 1)
+        }
+    }
+
+    /// The `Z[B]` coefficient of `N^degree`, as a `Z[B]` polynomial.
+    pub fn n_coefficient(&self, degree: usize) -> BasePoly {
+        BasePoly::from_levels(vec![self.levels.get(degree).cloned().unwrap_or_default()])
     }
 
     pub fn is_zero(&self) -> bool {
-        self.coeffs.is_empty()
+        self.levels.is_empty()
     }
 
+    /// The `Z[B]` degree of the `N^0` part (the old meaning).
     pub fn degree(&self) -> Option<usize> {
-        if self.coeffs.is_empty() {
+        if self.coeffs().is_empty() {
             None
         } else {
-            Some(self.coeffs.len() - 1)
+            Some(self.coeffs().len() - 1)
         }
     }
 
+    /// The `Z[B]` coefficient of `B^degree` in the `N^0` part.
     pub fn coefficient(&self, degree: usize) -> ExactInt {
-        self.coeffs.get(degree).cloned().unwrap_or_default()
+        self.coeffs().get(degree).cloned().unwrap_or_default()
     }
 
-    /// The constant value, if the polynomial has degree zero (including zero).
+    /// The constant value, if the polynomial lies in `Z` (degree zero).
     pub fn as_constant(&self) -> Option<ExactInt> {
-        match self.coeffs.as_slice() {
+        if !self.is_n_free() {
+            return None;
+        }
+        match self.coeffs() {
             [] => Some(ExactInt::zero()),
             [c] => Some(c.clone()),
             _ => None,
         }
     }
 
-    /// The sign of the highest-degree nonzero coefficient (0 for zero).
+    /// The sign of the highest nonzero term under the `(N degree, B degree)`
+    /// order (0 for zero).  For a `Z[B]` polynomial this is the old
+    /// highest-`B`-degree sign.
     pub fn leading_sign(&self) -> i8 {
-        match self.coeffs.iter().rev().find(|c| !c.is_zero()) {
-            Some(c) => c.sign(),
-            None => 0,
+        for level in self.levels.iter().rev() {
+            if let Some(c) = level.iter().rev().find(|c| !c.is_zero()) {
+                return c.sign();
+            }
         }
+        0
     }
 
     pub fn add(&self, other: &BasePoly) -> BasePoly {
-        let n = self.coeffs.len().max(other.coeffs.len());
-        let mut coeffs = vec![ExactInt::zero(); n];
-        for (i, c) in self.coeffs.iter().enumerate() {
-            coeffs[i] = coeffs[i].add(c);
+        let n = self.levels.len().max(other.levels.len());
+        let mut levels = Vec::with_capacity(n);
+        for d in 0..n {
+            let left = self.levels.get(d).map(Vec::as_slice).unwrap_or(&[]);
+            let right = other.levels.get(d).map(Vec::as_slice).unwrap_or(&[]);
+            levels.push(add_terms(left, right));
         }
-        for (i, c) in other.coeffs.iter().enumerate() {
-            coeffs[i] = coeffs[i].add(c);
-        }
-        BasePoly::from_exact_coeffs(coeffs)
+        BasePoly::from_levels(levels)
     }
 
     pub fn neg(&self) -> BasePoly {
-        BasePoly::from_exact_coeffs(self.coeffs.iter().map(ExactInt::neg).collect())
+        BasePoly::from_levels(
+            self.levels
+                .iter()
+                .map(|level| level.iter().map(ExactInt::neg).collect())
+                .collect(),
+        )
     }
 
     pub fn scale(&self, k: i64) -> BasePoly {
@@ -1080,36 +1180,48 @@ impl BasePoly {
         if k.is_zero() {
             return BasePoly::zero();
         }
-        BasePoly::from_exact_coeffs(self.coeffs.iter().map(|c| c.mul(k)).collect())
+        BasePoly::from_levels(
+            self.levels
+                .iter()
+                .map(|level| level.iter().map(|c| c.mul(k)).collect())
+                .collect(),
+        )
     }
 
     pub fn mul(&self, other: &BasePoly) -> BasePoly {
         if self.is_zero() || other.is_zero() {
             return BasePoly::zero();
         }
-        let mut coeffs = vec![ExactInt::zero(); self.coeffs.len() + other.coeffs.len() - 1];
-        for (i, a) in self.coeffs.iter().enumerate() {
-            for (j, b) in other.coeffs.iter().enumerate() {
-                coeffs[i + j] = coeffs[i + j].add(&a.mul(b));
+        let mut levels = vec![Vec::new(); self.levels.len() + other.levels.len() - 1];
+        for (i, a) in self.levels.iter().enumerate() {
+            for (j, b) in other.levels.iter().enumerate() {
+                levels[i + j] = add_terms(&levels[i + j], &mul_terms(a, b));
             }
         }
-        BasePoly::from_exact_coeffs(coeffs)
+        BasePoly::from_levels(levels)
     }
 
-    /// The positive gcd of the coefficients (0 for the zero polynomial).
+    /// The positive gcd of every coefficient (0 for the zero polynomial).
     pub fn content(&self) -> ExactInt {
-        self.coeffs.iter().fold(ExactInt::zero(), |g, c| g.gcd(c))
+        self.levels
+            .iter()
+            .flat_map(|level| level.iter())
+            .fold(ExactInt::zero(), |g, c| g.gcd(c))
     }
 
     pub(crate) fn divide_exact(&self, divisor: &ExactInt) -> Option<BasePoly> {
         if divisor.is_zero() {
             return None;
         }
-        let mut coeffs = Vec::with_capacity(self.coeffs.len());
-        for c in &self.coeffs {
-            coeffs.push(c.div_exact(divisor)?);
+        let mut levels = Vec::with_capacity(self.levels.len());
+        for level in &self.levels {
+            let mut out = Vec::with_capacity(level.len());
+            for c in level {
+                out.push(c.div_exact(divisor)?);
+            }
+            levels.push(out);
         }
-        Some(BasePoly::from_exact_coeffs(coeffs))
+        Some(BasePoly::from_levels(levels))
     }
 
     /// The monomial `coefficient * B^degree`.
@@ -1124,6 +1236,12 @@ impl BasePoly {
     /// Used by the defect operator's correction solver, which must divide by a
     /// positional weight (a monomial such as `B^3`) exactly.
     pub(crate) fn div_exact_poly(&self, divisor: &BasePoly) -> Option<BasePoly> {
+        // Division is the univariate `Z[B]` operation.  A modulus-bearing
+        // coefficient is not in that class; refuse rather than guess a
+        // multivariate quotient.
+        if !self.is_n_free() || !divisor.is_n_free() {
+            return None;
+        }
         let divisor_degree = divisor.degree()?;
         let mut remainder = self.clone();
         let mut quotient = if let Some(degree) = remainder.degree() {
@@ -1155,36 +1273,32 @@ impl BasePoly {
     }
 
     fn is_one(&self) -> bool {
-        self.coeffs.len() == 1 && self.coeffs[0].is_one()
+        self.levels.len() == 1 && self.levels[0].len() == 1 && self.levels[0][0].is_one()
     }
 
-    /// `B`, `B-1`, `2*B`, `B^2-1`, ... (compact, no spaces).
+    /// `B`, `B-1`, `2*B`, `B^2-1`, `N`, `B*N`, ... (compact, no spaces).
     pub fn render(&self, base: Base) -> String {
         if self.is_zero() {
             return "0".to_string();
         }
         let b = base.render();
         let mut out = String::new();
-        for (degree, coeff) in self.coeffs.iter().enumerate().rev() {
-            if coeff.is_zero() {
-                continue;
-            }
-            let magnitude = coeff.abs();
-            let body = match degree {
-                0 => magnitude.to_string(),
-                1 if magnitude.is_one() => b.to_string(),
-                1 => format!("{magnitude}*{b}"),
-                d if magnitude.is_one() => format!("{b}^{d}"),
-                d => format!("{magnitude}*{b}^{d}"),
-            };
-            if out.is_empty() {
-                if coeff.is_negative() {
-                    out.push('-');
+        for (n_degree, level) in self.levels.iter().enumerate().rev() {
+            for (b_degree, coeff) in level.iter().enumerate().rev() {
+                if coeff.is_zero() {
+                    continue;
                 }
-                out.push_str(&body);
-            } else {
-                out.push(if coeff.is_negative() { '-' } else { '+' });
-                out.push_str(&body);
+                let magnitude = coeff.abs();
+                let body = render_term(b, n_degree, b_degree, &magnitude);
+                if out.is_empty() {
+                    if coeff.is_negative() {
+                        out.push('-');
+                    }
+                    out.push_str(&body);
+                } else {
+                    out.push(if coeff.is_negative() { '-' } else { '+' });
+                    out.push_str(&body);
+                }
             }
         }
         out
@@ -1199,21 +1313,29 @@ impl BasePoly {
         if let Some(c) = self.as_constant() {
             return Some(c.to_string());
         }
-        let nonzero: Vec<usize> = self
-            .coeffs
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| !c.is_zero())
-            .map(|(d, _)| d)
-            .collect();
-        if let [degree] = nonzero.as_slice() {
-            if self.coeffs[*degree].is_one() {
+        let mut nonzero: Vec<(usize, usize, &ExactInt)> = Vec::new();
+        for (n_degree, level) in self.levels.iter().enumerate() {
+            for (b_degree, c) in level.iter().enumerate() {
+                if !c.is_zero() {
+                    nonzero.push((n_degree, b_degree, c));
+                }
+            }
+        }
+        if let [(n_degree, b_degree, coefficient)] = nonzero.as_slice() {
+            if coefficient.is_one() {
                 let b = base.render();
-                return Some(match degree {
-                    0 => String::new(),
-                    1 => b.to_string(),
-                    d => format!("{b}^{d}"),
-                });
+                let mut parts: Vec<String> = Vec::new();
+                match b_degree {
+                    0 => {}
+                    1 => parts.push(b.to_string()),
+                    d => parts.push(format!("{b}^{d}")),
+                }
+                match n_degree {
+                    0 => {}
+                    1 => parts.push("N".to_string()),
+                    d => parts.push(format!("N^{d}")),
+                }
+                return Some(parts.join("*"));
             }
         }
         Some(format!("({})", self.render(base)))
@@ -1529,6 +1651,43 @@ impl ValueTerm {
     }
 }
 
+pub(crate) fn render_term(
+    b: &str,
+    n_degree: usize,
+    b_degree: usize,
+    magnitude: &ExactInt,
+) -> String {
+    let b_part = match b_degree {
+        0 => None,
+        1 if magnitude.is_one() => Some(b.to_string()),
+        1 => Some(format!("{magnitude}*{b}")),
+        d if magnitude.is_one() => Some(format!("{b}^{d}")),
+        d => Some(format!("{magnitude}*{b}^{d}")),
+    };
+    let n_part = match n_degree {
+        0 => None,
+        1 => Some("N".to_string()),
+        d => Some(format!("N^{d}")),
+    };
+    if n_part.is_none() {
+        return match b_part {
+            Some(text) => text,
+            None => magnitude.to_string(),
+        };
+    }
+    let mut parts: Vec<String> = Vec::new();
+    if b_degree == 0 && !magnitude.is_one() {
+        parts.push(magnitude.to_string());
+    }
+    if let Some(text) = b_part {
+        parts.push(text);
+    }
+    if let Some(text) = n_part {
+        parts.push(text);
+    }
+    parts.join("*")
+}
+
 pub(crate) fn render_weighted(poly: &BasePoly, quantity: &Quantity, base: Base) -> String {
     match poly.render_factor(base) {
         None => quantity.render(),
@@ -1562,6 +1721,20 @@ pub struct Monomial {
 }
 
 impl Monomial {
+    /// The identity monomial (no factors).  Multiplying by it leaves a monomial
+    /// unchanged; it is the "coefficient-only" rest a residual term leaves when
+    /// its quantity factors have all been stripped.
+    pub fn identity() -> Monomial {
+        Monomial {
+            factors: Vec::new(),
+        }
+    }
+
+    /// Whether this is the identity monomial.
+    pub fn is_identity(&self) -> bool {
+        self.factors.is_empty()
+    }
+
     /// The singleton monomial `q`.
     pub fn of(quantity: Quantity) -> Monomial {
         Monomial {

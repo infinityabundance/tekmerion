@@ -431,6 +431,31 @@ pub fn weighted_sum_invariant(
     relation
 }
 
+/// The same parameterised invariant, but with the coefficient `c` as an element
+/// of the extended coefficient ring `Z[B][N]` (T11.59.5.2).
+///
+/// With `coefficient = BasePoly::modulus()` this is `Z + W*C = X + N*Q`, where
+/// `N*Q` is the degree-1 monomial `Q` with coefficient `N` — the correction is
+/// **linear** in the weighted-sum ghost, not a ghost product.
+pub fn weighted_sum_invariant_with_coefficient(
+    whole: &Quantity,
+    weight: &ExponentialGhost,
+    carry: &Quantity,
+    source: &Quantity,
+    coefficient: &BasePoly,
+    sum: &WeightedSumGhost,
+) -> LinearEquation {
+    let mut relation = LinearEquation::zero();
+    relation.add_term(whole.clone(), BasePoly::constant(1));
+    relation.add_monomial(
+        Monomial::product(&weight.quantity(), carry),
+        BasePoly::constant(1),
+    );
+    relation.add_term(source.clone(), BasePoly::constant(-1));
+    relation.add_monomial(Monomial::of(sum.quantity()), coefficient.neg());
+    relation
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

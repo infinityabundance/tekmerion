@@ -31,6 +31,13 @@
  *   MULADD_CONSERVATION   z = 0, d = a, m = h, cin = cin (`MULADD_FOLD_N`)
  *   MONT_CONSERVATION     z = buffer, m = modulus, d = d (`MONT_FOLD_N`)
  *
+ * T11.59.5.1/.2 (XCII.364 continuation): `NSUM_LMUL_WEIGHTED` admits the exact
+ * `Σ_k B^k (c·f_k) = c·Σ_k B^k f_k` form (from the stamped `NSUM_LMUL`);
+ * `MONT_FOLD_DISTRIBUTED` states the inner fold with the product contribution
+ * still distributed and `MONT_FOLD_FACTOR` is the same theorem factored to
+ * `d·(Σ B^k m_k)`; `MONT_OUTER_LINEAR` is `N·Q = Σ_p N·(B^p d_p)`, i.e. the
+ * modulus `N` is a coefficient and `N·Q` is linear in `Q`.
+ *
  * Self-contained: it loads only the standard `Library/words.ml` and nothing from
  * the project tree (not `tools/bridge.ml`, not `csat_lib.ml`, not the s2n-bignum
  * base).  The ring normalisers `NUM_RING`/`ARITH_RULE` and the `nsum` library
@@ -308,6 +315,76 @@ let MONT_CONSERVATION = prove
   ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
+(* D9: the constant-factor law over a weighted positional sum.                 *)
+(*                                                                            *)
+(* `NSUM_LMUL` is a stamped-image library lemma:                              *)
+(*   !f c s. nsum s (\x. c * f(x)) = c * nsum s f                            *)
+(* Its weighted positional instance is the exact form the Montgomery fold     *)
+(* needs to turn `Σ_k B^k (d·m_k)` into `d · (Σ_k B^k m_k)`.  Proved directly *)
+(* from the library lemma, so the factoring is an admitted fact, not a new    *)
+(* axiom.                                                                     *)
+(* ------------------------------------------------------------------------- *)
+
+let NSUM_LMUL_WEIGHTED = prove
+ (`!B c n (f:num->num).
+     nsum {k | k < n} (\k. B EXP k * (c * f k))
+     = c * nsum {k | k < n} (\k. B EXP k * f k)`,
+  REPEAT GEN_TAC THEN
+  SUBGOAL_THEN
+   `nsum {k | k < n} (\k. B EXP k * (c * f k))
+    = nsum {k | k < n} (\k. c * (B EXP k * f k))` SUBST1_TAC THENL
+   [ MATCH_MP_TAC NSUM_EQ THEN
+     REPEAT GEN_TAC THEN STRIP_TAC THEN CONV_TAC NUM_RING ;
+     REWRITE_TAC[NSUM_LMUL] ]);;
+
+(* The Montgomery window fold with the product contribution still distributed:
+ * its right-hand side is `Σ_k B^k (d * m_k)`.  This is the form the decoded
+ * inner relation states; `NSUM_LMUL_WEIGHTED` then factors it to `d * N`.     *)
+let MONT_FOLD_DISTRIBUTED = prove
+ (`!B d n (m:num->num) (z:num->num) (s:num->num) (c:num->num) cin:num.
+     0 < B /\
+     c 0 = cin /\
+     (!k. k < n ==> c (k + 1) = (z k + d * m k + c k) DIV B) /\
+     (!k. k < n ==> s k = (z k + d * m k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * z k)
+           + nsum {k | k < n} (\k. B EXP k * (d * m k)) + cin`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  REWRITE_TAC[NSUM_LMUL_WEIGHTED] THEN
+  MATCH_MP_TAC (SPECL
+    [`B:num` ; `d:num` ; `n:num` ; `m:num->num` ; `z:num->num` ;
+     `s:num->num` ; `c:num->num` ; `cin:num`] RADIX_FOLD) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* The same theorem with the factored right-hand side, i.e. the inner        *)
+(* discovery object: `Σ B^k s_k + B^n c_n = Σ B^k z_k + d·N + cin`.           *)
+let MONT_FOLD_FACTOR = prove
+ (`!B d n (m:num->num) (z:num->num) (s:num->num) (c:num->num) cin:num.
+     0 < B /\
+     c 0 = cin /\
+     (!k. k < n ==> c (k + 1) = (z k + d * m k + c k) DIV B) /\
+     (!k. k < n ==> s k = (z k + d * m k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * z k)
+           + d * nsum {k | k < n} (\k. B EXP k * m k) + cin`,
+  MATCH_ACCEPT_TAC RADIX_FOLD);;
+
+(* ------------------------------------------------------------------------- *)
+(* D10: `N` is a coefficient, so `N·Q` is linear in `Q`.                      *)
+(*                                                                            *)
+(* With `Q = Σ_p B^p d_p`, the correction is the *coefficient-N* linear term  *)
+(* `N·Q = Σ_p N·(B^p d_p)`.  This is exactly `NSUM_LMUL` with `c = N` and     *)
+(* `f p = B^p d_p`; it is what licenses moving the loop-invariant modulus out  *)
+(* of the monomial and into the coefficient ring.                              *)
+(* ------------------------------------------------------------------------- *)
+
+let MONT_OUTER_LINEAR = prove
+ (`!B N d n:num.
+     N * nsum {p | p < n} (\p. B EXP p * d p)
+     = nsum {p | p < n} (\p. N * (B EXP p * d p))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[NSUM_LMUL]);;
+
+(* ------------------------------------------------------------------------- *)
 (* Report: every theorem must close with no hypotheses and the standard mask. *)
 (* ------------------------------------------------------------------------- *)
 
@@ -316,6 +393,10 @@ let conservation_theorems = [
   ("RADIX_FOLD", RADIX_FOLD);
   ("RADIX_FOLD_BOUNDED", RADIX_FOLD_BOUNDED);
   ("NSUM_FACTOR", NSUM_FACTOR);
+  ("NSUM_LMUL_WEIGHTED", NSUM_LMUL_WEIGHTED);
+  ("MONT_FOLD_DISTRIBUTED", MONT_FOLD_DISTRIBUTED);
+  ("MONT_FOLD_FACTOR", MONT_FOLD_FACTOR);
+  ("MONT_OUTER_LINEAR", MONT_OUTER_LINEAR);
   ("ADD_CONSERVATION", ADD_CONSERVATION);
   ("MULADD_CONSERVATION", MULADD_CONSERVATION);
   ("MONT_CONSERVATION", MONT_CONSERVATION);
