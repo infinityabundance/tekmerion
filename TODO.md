@@ -16072,6 +16072,16 @@ Append-only. Every item from both pasted reviews is recorded here with an owner.
   **Next gap:** the entry copy/pad simulation, the nested inner-loop Montgomery fold (a
   `MULADD_FOLD_N` analogue, to be proved `hyps=0`) and the corrective `MOD n` tail. The S3 dry-run
   gate is **not** yet satisfied (a 5-residual partial is not an observed strict ledger).
+  — **Fold asset (XCII.345):** the named inner-loop Montgomery fold is now kernel-checked.
+  `tools/montredc_check.ml` proves `MONT_FOLD_N` (the window fold
+  `nsum B^i·s_i + B^n·c_n = nsum B^i·z_i + d·nsum B^i·m_i + c_0`) plus `MONT_DIVMOD`,
+  `MONT_STEP`, `MONT_CARRY_BOUND`, all `hyps=0` with axiom mask `[1; 2; 3]`
+  (`===MONTREDC_FOLD_OK===`). It is the arithmetic heart of the forward obligation; the partial
+  route is **unchanged** and still reports **5 residuals** because consuming the fold in the
+  forward step still requires the nested inner-loop `[0xa4,0xd0]` simulation (the fold only
+  discharges the arithmetic once the simulation has produced the per-limb DIV/MOD facts).
+  Receipt `research/receipts/xcii345-montredc-fold.md`. The S3 dry-run gate remains **not**
+  satisfied.
 - [x] **T11.53.9.3** Run the pilot only when an exposed analogue in each targeted stratum produces an
   observed strict ledger with a firing control (the dry-run gate). — **Proven on the S2/muladd10
   stratum (XCII.323).** The gate now demonstrably fires outside `madd`: the exposed analogue's strict
@@ -16263,6 +16273,11 @@ existing T11.49/T11.53 items rather than duplicating their text.
     `arm.bignum_montredc` (typed decode + emitted invariant + capture). It is a captured
     **partial with 5 residuals**, not a strict ledger, so the S3 gate stays **open**; the route and
     its exact next gaps are recorded in `research/receipts/xcii344-arm-montredc-route.md`.
+  - *Fold asset:* **XCII.345** kernel-checks the inner Montgomery window fold `MONT_FOLD_N`
+    (`hyps=0`, axiom mask `[1;2;3]`) together with `MONT_DIVMOD`/`MONT_STEP`/`MONT_CARRY_BOUND`
+    in `tools/montredc_check.ml`. The route is still a 5-residual partial: the fold's digit/carry
+    hypotheses are produced by the nested inner-loop simulation, which is not yet rendered, so the
+    S3 gate stays **open**. Receipt `research/receipts/xcii345-montredc-fold.md`.
 - [ ] **T11.54.5.3** Prospective timestamped test: freeze, hash, tag and publish the engine (Zenodo
   DOI), then prove routines that land upstream after that date, ideally before the human proof is
   merged.
