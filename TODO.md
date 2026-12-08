@@ -16476,8 +16476,12 @@ memory gate or an authorisation decision.
   publish it before the run.
 - [ ] **T11.55.6.2** Time-based blindness: freeze/hash/tag the engine publicly, then prove
   bignum-family routines added upstream after that date (ideally before the human proof merges).
-- [ ] **T11.55.6.3** Physical read barrier: filesystem mounts/permissions and an access log, not only
-  a procedural rule; measure exposure.
+- [x] **T11.55.6.3** Physical read barrier: filesystem mounts/permissions and an access log, not only
+  a procedural rule; measure exposure. — **Done (XCII.352).** `tools/sealed_readbarrier.sh` runs the
+  command under `bwrap --unshare-all --cap-drop ALL`, mounts only the allow set, overwrites each
+  deny path with `/dev/null`, refuses an allow-inside-deny overlap, and writes a JSON reachable-set
+  log. Protocol §15 makes it mandatory for the registered run. Limits: process-level, and a
+  per-open trace is unavailable (`strace` not installed).
 - [ ] **T11.55.6.4** Third-party target selection after the constructor is frozen; keep the
   s2n-bignum Pilot B as a stretch measurement, not the blind claim.
 - [ ] **T11.55.6.5** Separate the three experiments: unseen implementation of familiar mathematics;
