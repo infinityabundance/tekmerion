@@ -75,3 +75,29 @@ test build under an 8G cap would fire the cap; a fired cap is a recorded result,
   full test, dynamic structural re-emission, x86 `madd`, Montgomery close) need a 12G-capped
   `cargo test`/proof run and remain blocked until memory is freed.
 - It **does not** change any gate, cap default, or AGENTS line.
+
+## Addendum (XCII.363) — the full test suite fits under the 8G task-sized cap
+
+The §4 conclusion that `cargo test` is "still blocked at 8G" is superseded by measurement. With
+`MemAvailable` at 25–27 GiB, the whole offline suite ran at the 8G cap:
+
+```console
+$ tools/cap.sh --timeout 1800 8G -- cargo test --offline
+... 183 test targets, 1789 passed; 0 failed; 9 ignored ...
+cap.sh: group=2333437 rc=0 sampled_group_peak_rss_kb=8470584 max_process_vmhwm_kb=488724
+```
+
+- **No cap fired.** rc=0; the highest single process (`max_process_vmhwm_kb`) was 488724 kB ≈ 477 MiB.
+- The sampled **group** RSS peak was 8470584 kB ≈ 8.08 GiB, marginally above the nominal 8G. This is the
+  documented property of `cap.sh` (RLIMIT_AS is per-process; the aggregate of live processes is not
+  bounded). No single process approached 8G and the run was not killed, so this is *not* a capped
+  result — but it must not be described as "comfortably under 8G" either. The aggregate peak is well
+  under the 25 GiB available, so there was no OOM exposure.
+- The incremental `cargo build --offline` also fits: 3.93 s, group peak 4.86 GiB, `max_process_vmhwm`
+  787 MB; and `cargo test --lib` is 563 passed at ~0.83 GiB group peak.
+
+**Revised decision.** Rust build and the full offline test suite are **unblocked at 8G** on this host.
+What remains gated is the **HOL Light proof** workload (3–8 GiB per proof, 12G default cap → 36 GiB
+AGENTS gate): that still requires the memory to be freed, or a recorded decision to run a specific
+proof under an 8G cap. The 68-op-gated-classifier conversion and the dynamic structural re-emission
+are now testable (`cargo test`) but re-emission needs the benchmark tree and is a separate workload.
