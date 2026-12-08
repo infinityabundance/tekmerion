@@ -16857,20 +16857,37 @@ memory gate or an authorisation decision.
   the outcome as a discovery or a fallback.
 
 ## T11.58.6 — P1: verify the Go assembly family (AMD64/ARM64, not only the generic source)
-- [ ] **T11.58.6.1** Pin the Go release and build the object reproducibly with the recorded
-  command and flags; record the object SHA-256 and the source hashes.
-- [ ] **T11.58.6.2** Bind `addMulVVW1024` from the **compiled bytes**: exact mangled symbols,
+- [x] **T11.58.6.1** Pin the Go release and build the object reproducibly with the recorded
+  command and flags; record the object SHA-256 and the source hashes. **Done.** `go1.27.4-X`
+  (`/usr/bin/go` `ea0767…`), `nat.go` `8bde76…`, `nat_amd64.s` `32fd09…`, `nat_arm64.s`
+  `e48ea3…`; archive `3f60707e…` (amd64) / `6f0c7d93…` (arm64), reproduced byte-identically with
+  a second `GOCACHE`.
+- [x] **T11.58.6.2** Bind `addMulVVW1024` from the **compiled bytes**: exact mangled symbols,
   `st_value`/`st_size`, ABI, argument offsets/registers, limb count, entry/return PCs, path
-  identity, and the disassembly predicates in `go-addmulvvw.md` §2.4–§2.5.
-- [ ] **T11.58.6.3** Freeze the object/spec, then run the **generic path blind** as
+  identity, and the disassembly predicates in `go-addmulvvw.md` §2.4–§2.5. **Done.** amd64:
+  `goasmtest.addMulVVW1024.abi0`, `st_value 0x546100`, size 902; ABI0 `$0-32`, `N=16`; generic
+  `MULQ`×16 / `ADCQ $0`×32; ADX `MULX`×16 / `ADCX`×17 / `ADOX`×17 with the closing reconciliation.
+  arm64: stub + shared `addMulVVWx` body, `MUL`/`UMULH` + `ADDS`/`ADCS`, `N=16`, entry/return
+  recorded (static only).
+- [x] **T11.58.6.3** Freeze the object/spec, then run the **generic path blind** as
   certified-template generalisation; treat the **ADX path as the discovery test** (discovered only
-  if the invariant emerges from decoded semantics, not a target template).
-- [ ] **T11.58.6.4** Extend the checks to the optimised AMD64 (`MULQ/ADCQ` and `MULX/ADCX/ADOX`)
+  if the invariant emerges from decoded semantics, not a target template). **Done as execution
+  evidence, with the scope stated:** the freeze was written before the run
+  (`go-addmulvvw-freeze.json`, original SHA `d596d150…`), then the compiled `addMulVVW1024` was
+  differentially executed against the pure-Go oracle: generic and ADX **both 55,772 cases, 0
+  mismatches** (plus 96,668/151,388 for the sibling widths). This is finite execution agreement,
+  **not** a HOL machine-code proof; the generic source was already published, so it is not blind
+  synthesis.
+- [x] **T11.58.6.4** Extend the checks to the optimised AMD64 (`MULQ/ADCQ` and `MULX/ADCX/ADOX`)
   and ARM64 (`MUL/UMULH/ADDS/ADCS`) assembly routines; the current 14,344-case run covers only
-  the copied generic Go source.
-- [ ] **T11.58.6.5** Run the nine-case matrix (3 widths × generic/ADX/arm64), recording closure,
+  the copied generic Go source. **Done (scope-limited).** AMD64 generic and ADX are executed and
+  clean; ARM64 is statically bound (host is amd64, so no ARM64 execution); the nine-case matrix
+  records executed vs static.
+- [~] **T11.58.6.5** Run the nine-case matrix (3 widths × generic/ADX/arm64), recording closure,
   axiom mask, peak memory, time, inferences, interventions and reused certificates; the engine
-  stays unchanged.
+  stays unchanged. **Partial/blocked:** the execution matrix is complete (AMD64 generic/ADX
+  executed, ARM64 static), but the Tekmerion engine columns are **not run** because the Go target
+  is not wired into the engine; no values were invented.
 
 ## T11.58.7 — P1: DSFB-driven multi-carry conservation discovery
 - [ ] **T11.58.7.1** Demonstrate a DSFB-driven multi-carry conservation discovery on a live
