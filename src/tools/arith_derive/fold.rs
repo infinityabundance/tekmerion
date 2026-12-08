@@ -3045,7 +3045,7 @@ mod tests {
     // Factoring a positional product and the ratio-B outer weighted sum
     // -----------------------------------------------------------------------
 
-    use super::super::weighted_sum::introduce_weighted_sum;
+    use super::super::weighted_sum::{introduce_weighted_sum, FactorClass};
 
     fn inner_load(destination: &str, base: &str, index: &str) -> MemoryRole {
         MemoryRole::Load {
@@ -3344,7 +3344,10 @@ mod tests {
             outer.render()
         );
 
-        let introduction = introduce_weighted_sum(&outer.residual, &outer.weight, &outer.atom, "P")
+        let introduction =
+            introduce_weighted_sum(&outer.residual, &outer.weight, &outer.atom, "P", |_| {
+                FactorClass::LoopInvariant
+            })
             .expect("the residual has the W*q shape with coefficient N");
         assert!(
             introduction.coefficient.is_identity(),
