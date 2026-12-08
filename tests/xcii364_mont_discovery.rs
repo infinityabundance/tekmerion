@@ -17,10 +17,10 @@
 //!    is labelled as such.
 
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_outer, compose_outer_fold, sum_over_bound, sum_weighted_fold_composition,
-    Arch, Base, BasePoly, BodyComposition, BoundDirection, ExponentialGhost, LinearEquation,
-    LoopBound, Monomial, OuterLoopContract, Quantity, SummationRefusal, SymbolicWeight,
-    WeightedSumGhost,
+    compose_body, compose_outer, compose_outer_fold, factor_positional_products,
+    sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition, Arch, Base, BasePoly,
+    BodyComposition, BoundDirection, ExponentialGhost, LinearEquation, LoopBound, MemoryRole,
+    Monomial, OuterLoopContract, Quantity, SummationRefusal, SymbolicWeight, WeightedSumGhost,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
 use tekmerion::tools::derive::Step;
@@ -586,6 +586,172 @@ fn the_fold_consuming_outer_composition_forms_and_a_candidate_is_sought() {
             );
         }
     }
+}
+
+// The named final bridge: factor the inner positional product
+// `Σ_k B^k (d·m_k)` to `d·N` (with `N = Σ_k B^k m_k` the modulus), then sum the
+// per-pass contribution over the decoded outer loop to form `N·Q` with the
+// existing weighted-sum ghost.  `introduce_weighted_sum` reads the modulus `N`
+// as the coefficient and proposes `N·Q`.  No register/task name is a key: the
+// counter and roles come from `decode_montredc`, the modulus from the decoded
+// load role, and the multiplier from the factored relation.
+#[test]
+fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
+    let steps = montredc_steps();
+    let plan = tekmerion::tools::arith_derive::decode_montredc(&steps)
+        .expect("the ARM montredc shape decodes");
+    let inner: Vec<Step> = steps
+        .iter()
+        .filter(|s| s.address >= plan.inner_head && s.address <= plan.inner_test)
+        .cloned()
+        .collect();
+    let composed = match compose_body(Arch::Arm, &inner) {
+        BodyComposition::Composed(composed) => composed,
+        BodyComposition::Missing(missing) => panic!("the inner body must compose: {missing}"),
+    };
+    let bound = LoopBound::from_decoded_in_region(
+        &steps,
+        "arm",
+        &plan.inner_counter,
+        plan.inner_head,
+        &plan.length,
+    )
+    .expect("the inner region certifies a bound");
+    let fold = sum_weighted_fold_composition(&composed, &bound).expect("the inner fold forms");
+
+    // Step 1: factor the inner positional product, recognising the modulus sum
+    // from the decoded load role.
+    let factored = factor_positional_products(&fold.relation, &composed.memory, &bound)
+        .expect("the inner product sum factors to a cofactor times the modulus");
+    println!("factored inner fold: {}", factored.render());
+    assert_eq!(factored.moduli.len(), 1, "exactly one modulus product");
+    let modulus = &factored.moduli[0];
+    println!(
+        "modulus N = {} ; cofactor d = {}",
+        modulus.modulus.render(),
+        modulus.cofactor.render()
+    );
+    assert!(
+        modulus.modulus.render().contains("x13") && modulus.modulus.render().contains("nsum"),
+        "N is the positional sum over the modulus limb load: {}",
+        modulus.modulus.render()
+    );
+    assert!(
+        modulus.cofactor.render().starts_with("x9"),
+        "d is the per-pass multiplier read from the relation: {}",
+        modulus.cofactor.render()
+    );
+    // The decoded roles support naming the summand as the modulus: its load base
+    // is the decoded modulus array, distinct from the destination array.
+    match &modulus.load {
+        MemoryRole::Load { base, .. } => {
+            assert!(
+                base.eq_ignore_ascii_case(&plan.modulus_base),
+                "N sums the decoded modulus array ({} vs {})",
+                base,
+                plan.modulus_base
+            );
+            assert!(
+                !base.eq_ignore_ascii_case(&plan.dest_base),
+                "the modulus array is not the destination array"
+            );
+        }
+        other => panic!("the modulus factor must be an indexed load, got {other:?}"),
+    }
+
+    // Step 2: outer composition with substitution (the boundary relation).
+    let branch_target = |step: &Step| -> Option<i64> {
+        let mnemonic = step.mnemonic.as_str();
+        if !(mnemonic.starts_with('b') || mnemonic == "cbz" || mnemonic == "cbnz") {
+            return None;
+        }
+        step.operands.iter().find_map(|operand| {
+            let head = operand.split_whitespace().next()?;
+            i64::from_str_radix(head.strip_prefix("0x")?, 16).ok()
+        })
+    };
+    let inner_latch = steps
+        .iter()
+        .find(|s| {
+            s.address > plan.inner_test
+                && s.address <= plan.outer_test
+                && branch_target(s) == Some(plan.inner_head)
+        })
+        .map(|s| s.address)
+        .expect("the inner latch is decoded");
+    let outer_steps: Vec<Step> = steps
+        .iter()
+        .filter(|s| s.address > inner_latch && s.address <= plan.outer_test)
+        .cloned()
+        .collect();
+    let outer = compose_outer_fold(&fold, &outer_steps, Arch::Arm)
+        .expect("the outer carry/source body composes and substitutes");
+    println!("outer composed relation: {}", render(&outer.outer.relation));
+
+    // Step 3: sum the per-pass contribution over the decoded outer loop.
+    let outer_bound = LoopBound::from_decoded_in_region(
+        &steps,
+        "arm",
+        &plan.outer_counter,
+        plan.outer_head,
+        &plan.outer_bound,
+    )
+    .expect("the outer region certifies a bound");
+    println!(
+        "outer region bound: counter={} direction={:?} extent={}",
+        outer_bound.counter, outer_bound.direction, outer_bound.extent
+    );
+    let weighted = sum_outer_weighted(&factored, &outer_bound, &plan.outer_counter)
+        .expect("the outer ratio-B weighted sum forms");
+    println!(
+        "outer weight W index = {} ; Q = {}",
+        weighted.weight.index(),
+        weighted.ghost.sum_term().render()
+    );
+    println!("outer weighted residual N*W*d: {}", weighted.render());
+
+    // Step 4: the introduction reads N from the residual and proposes N*Q.
+    let introduction = introduce_weighted_sum(
+        &weighted.residual,
+        &weighted.weight,
+        &weighted.atom,
+        &outer_bound.extent,
+    )
+    .expect("the outer residual has the N*W*d shape");
+    println!(
+        "DISCOVERED coefficient N = {}",
+        introduction.coefficient.render()
+    );
+    println!(
+        "DISCOVERED correction N*Q = {}",
+        introduction.generator.render()
+    );
+    assert_eq!(
+        introduction.coefficient,
+        Monomial::of(weighted.modulus.clone()),
+        "the modulus N is read from the residual"
+    );
+    assert_eq!(
+        introduction.generator,
+        Monomial::product(&weighted.modulus, &introduction.ghost.quantity()),
+        "the proposed correction is N*Q"
+    );
+
+    // The parameterised shape, instantiated with the discovered modulus N.  Z/C/X
+    // are placeholders for the not-yet-assembled outer boundary, not discovered
+    // atoms; the discovered content is N and Q.
+    let invariant = weighted_sum_invariant(
+        &Quantity::value("Z"),
+        &weighted.weight,
+        &Quantity::value("C"),
+        &Quantity::value("X"),
+        Some(&weighted.modulus),
+        &introduction.ghost,
+    );
+    println!(
+        "PARAMETERISED shape (Z/C/X placeholders): {}",
+        render(&invariant)
+    );
 }
 
 // The composed relation has a ratio-B carry pair and a unit-ratio digit/source

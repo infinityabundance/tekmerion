@@ -31,11 +31,13 @@
 use super::eliminate::Composition;
 use super::eliminate::{compose_body_general, CompositionRefusal, GeneralComposition};
 use super::expr::{
-    fresh_binder, split_version, Base, BasePoly, IndexVar, IndexedExpr, LinearEquation, Monomial,
-    ProductTerm, Quantity, RegionWrites, ValueTerm,
+    fresh_binder, split_version, Base, BasePoly, Expr, IndexVar, IndexedExpr, LinearEquation,
+    Monomial, ProductTerm, Quantity, RegionWrites, ValueTerm,
 };
+use super::ghost::ExponentialGhost;
 use super::lift::{Arch, MemoryRole};
 use super::sum::LoopBound;
+use super::weighted_sum::WeightedSumGhost;
 use crate::tools::derive::Step;
 
 /// One ratio-`B` carry pair `+B·after − before` in the composed relation.
@@ -137,6 +139,17 @@ pub enum FoldRefusal {
     MisroledPair { base: String, detail: String },
     /// A ratio more than one limb step is not a fold this rule covers.
     UnsupportedRatio { base: String, ratio: usize },
+    /// A positional product has no inner-loop-invariant cofactor to pull out
+    /// (both factors are inner-counter-indexed loads).
+    NonConstantCofactor { detail: String },
+    /// A positional product has no inner-counter-indexed factor to sum as the
+    /// modulus (neither factor is an indexed load).
+    NoIndexedFactor { detail: String },
+    /// The outer weighted sum needs exactly one factored modulus contribution.
+    MissingContribution,
+    /// More than one factored modulus contribution is present; the per-pass
+    /// contribution is not determined.
+    AmbiguousContribution { count: usize },
     /// The relation does not have the required shape.
     ShapeNotCovered { detail: String },
 }
@@ -598,6 +611,228 @@ pub fn compose_outer_fold(
     })
 }
 
+// ---------------------------------------------------------------------------
+// Factoring a positional product and the ratio-B outer weighted sum
+// ---------------------------------------------------------------------------
+
+/// One positional product `Σ_k B^k (c · m_k)` rewritten as `c · N`, where
+/// `N = Σ_k B^k m_k` is the modulus positional sum.
+///
+/// The split is decoded, not named: `m_k` is the factor that matches a
+/// [`MemoryRole::Load`] indexed by the fold's counter (the inner loop reloads it
+/// each pass), and `c` is the other factor, which the loop does not write.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FactoredModulus {
+    /// The inner-loop-invariant cofactor `c` (the per-pass multiplier).
+    pub cofactor: Quantity,
+    /// The modulus positional sum `N = Σ_k B^k m_k`.
+    pub modulus: Quantity,
+    /// The decoded load role that supplies `m_k` (indexed by the inner counter).
+    pub load: MemoryRole,
+    /// The coefficient of the product term in the source relation.
+    pub coefficient: BasePoly,
+}
+
+/// A relation with its positional product contributions factored.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FactoredProducts {
+    /// The rewritten relation (`Σ B^k (c·m_k)` replaced by `c·N`).
+    pub relation: LinearEquation,
+    /// The presentation order, over monomials (a factored term is degree-2).
+    pub order: Vec<Monomial>,
+    /// Every factored product; empty when the relation has no positional product.
+    pub moduli: Vec<FactoredModulus>,
+}
+
+impl FactoredProducts {
+    /// Render the factored relation in the symbolic-base style.
+    pub fn render(&self) -> String {
+        self.relation
+            .render_monomials_with(Base::Symbol, &self.order)
+    }
+}
+
+/// Factor every positional product `Σ_k B^k (c · m_k)` in `relation` to
+/// `c · Σ_k B^k m_k`.
+///
+/// A product is factored only when exactly one of its factors is an indexed
+/// load over `bound.counter` (the modulus limb `m_k`) and the other is not
+/// written by the loop (the invariant cofactor `c`).  A product whose two
+/// factors both vary (two indexed loads) is refused
+/// ([`FoldRefusal::NonConstantCofactor`]); a product with no indexed factor is
+/// refused ([`FoldRefusal::NoIndexedFactor`]).  Nothing is keyed on a routine,
+/// register or task name: the roles come from the decoded [`MemoryRole`]s and the
+/// counter from the decoded [`LoopBound`].
+pub fn factor_positional_products(
+    relation: &LinearEquation,
+    memory: &[MemoryRole],
+    bound: &LoopBound,
+) -> Result<FactoredProducts, FoldRefusal> {
+    let inner_counter = &bound.counter;
+    let load_of = |read: &super::expr::StateRead| -> Option<MemoryRole> {
+        let ValueTerm::Name(name) = read.quantity() else {
+            return None;
+        };
+        memory
+            .iter()
+            .find(|role| {
+                matches!(role, MemoryRole::Load { destination, index, .. }
+                    if destination == name && index.eq_ignore_ascii_case(inner_counter))
+            })
+            .cloned()
+    };
+    let mut out = LinearEquation::zero();
+    let mut order: Vec<Monomial> = Vec::new();
+    let mut moduli: Vec<FactoredModulus> = Vec::new();
+    for (monomial, coefficient) in relation.terms() {
+        if coefficient.is_zero() {
+            continue;
+        }
+        // A positional product sum is a single degree-1 `WeightedPartialSum`
+        // whose summand is a product of two state reads.
+        let product = match monomial.as_quantity() {
+            Some(Quantity::Value(ValueTerm::WeightedPartialSum {
+                body,
+                bound: sum_bound,
+            })) => match body.body() {
+                Expr::Mul(left, right) => match (left.as_ref(), right.as_ref()) {
+                    (Expr::StateRead(l), Expr::StateRead(r)) => {
+                        Some((l.as_ref(), r.as_ref(), sum_bound))
+                    }
+                    _ => None,
+                },
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some((left, right, sum_bound)) = product {
+            let left_load = load_of(left);
+            let right_load = load_of(right);
+            let (cofactor, modulus_read, load) = match (left_load, right_load) {
+                (Some(_), Some(_)) => {
+                    return Err(FoldRefusal::NonConstantCofactor {
+                        detail: format!(
+                            "both factors of `{}` are inner-counter-indexed loads",
+                            monomial.render()
+                        ),
+                    });
+                }
+                (None, None) => {
+                    return Err(FoldRefusal::NoIndexedFactor {
+                        detail: format!(
+                            "neither factor of `{}` is an inner-counter-indexed load",
+                            monomial.render()
+                        ),
+                    });
+                }
+                (Some(load), None) => (right, left, load),
+                (None, Some(load)) => (left, right, load),
+            };
+            let cofactor_quantity = Quantity::Value(cofactor.quantity().clone());
+            let modulus = positional(&Quantity::Value(modulus_read.quantity().clone()), sum_bound);
+            let factored = Monomial::product(&cofactor_quantity, &modulus);
+            out.add_monomial(factored.clone(), coefficient.clone());
+            order.push(factored);
+            moduli.push(FactoredModulus {
+                cofactor: cofactor_quantity,
+                modulus,
+                load,
+                coefficient: coefficient.clone(),
+            });
+            continue;
+        }
+        out.add_monomial(monomial.clone(), coefficient.clone());
+        order.push(monomial.clone());
+    }
+    Ok(FactoredProducts {
+        relation: out,
+        order,
+        moduli,
+    })
+}
+
+/// The outer weighted summation `N · Q` formed from a factored fold.
+///
+/// `Q = Σ_p B^p d_p` is the existing [`WeightedSumGhost`] over the decoded outer
+/// index, and `W = B^{outer_index}` is the matching [`ExponentialGhost`].  The
+/// residual term `N · W · d` is exactly what [`super::weighted_sum::introduce_weighted_sum`]
+/// reads to propose `N · Q`; the coefficient `N` (the modulus) is read from the
+/// residual, not supplied.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OuterWeightedSum {
+    /// The exponential ghost `W = B^{outer_index}`.
+    pub weight: ExponentialGhost,
+    /// The weighted-sum ghost `Q = Σ_p B^p d_p`.
+    pub ghost: WeightedSumGhost,
+    /// The per-pass multiplier `d_p` (the factored cofactor).
+    pub atom: Quantity,
+    /// The modulus positional sum `N`.
+    pub modulus: Quantity,
+    /// The residual term `N · W · d`.
+    pub residual: LinearEquation,
+}
+
+impl OuterWeightedSum {
+    /// Render the residual `N · W · d` in the symbolic-base style.
+    pub fn render(&self) -> String {
+        let order: Vec<Monomial> = self
+            .residual
+            .terms()
+            .iter()
+            .map(|(monomial, _)| monomial.clone())
+            .collect();
+        self.residual.render_monomials_with(Base::Symbol, &order)
+    }
+}
+
+/// Sum the per-pass contribution of a factored fold over the outer loop.
+///
+/// The single factored modulus `N · d_p` becomes the outer-weighted term
+/// `N · W · d_p` with `W = B^{outer_index}`; the indexed sum `Σ_p B^p d_p` is the
+/// existing [`WeightedSumGhost`].  A factored fold with no contribution, or with
+/// more than one, is refused rather than guessed.
+pub fn sum_outer_weighted(
+    factored: &FactoredProducts,
+    outer: &LoopBound,
+    outer_index: &str,
+) -> Result<OuterWeightedSum, FoldRefusal> {
+    let contribution = match factored.moduli.as_slice() {
+        [] => return Err(FoldRefusal::MissingContribution),
+        [one] => one,
+        many => return Err(FoldRefusal::AmbiguousContribution { count: many.len() }),
+    };
+    let weight = ExponentialGhost::for_index_expression(outer_index, 1).ok_or_else(|| {
+        FoldRefusal::ShapeNotCovered {
+            detail: format!("the outer index `{outer_index}` is not a symbolic step"),
+        }
+    })?;
+    let atom = contribution.cofactor.clone();
+    let ghost = WeightedSumGhost::for_decoded(outer_index, outer.extent.clone(), atom.clone())
+        .ok_or_else(|| FoldRefusal::ShapeNotCovered {
+            detail: format!(
+                "the atom `{}` and bound `{}` do not form a weighted sum",
+                atom.render(),
+                outer.extent
+            ),
+        })?;
+    let mut residual = LinearEquation::zero();
+    residual.add_monomial(
+        Monomial::from_factors(vec![
+            contribution.modulus.clone(),
+            weight.quantity(),
+            atom.clone(),
+        ]),
+        contribution.coefficient.clone(),
+    );
+    Ok(OuterWeightedSum {
+        weight,
+        ghost,
+        atom,
+        modulus: contribution.modulus.clone(),
+        residual,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -849,5 +1084,163 @@ mod tests {
                 composed.relation.render_with(Base::Symbol, &[])
             ),
         }
+    }
+
+    // -----------------------------------------------------------------------
+    // Factoring a positional product and the ratio-B outer weighted sum
+    // -----------------------------------------------------------------------
+
+    use super::super::weighted_sum::introduce_weighted_sum;
+
+    fn inner_load(destination: &str, base: &str, index: &str) -> MemoryRole {
+        MemoryRole::Load {
+            destination: destination.to_string(),
+            base: base.to_string(),
+            index: index.to_string(),
+        }
+    }
+
+    fn outer_bound() -> LoopBound {
+        use super::super::sum::BoundDirection;
+        LoopBound {
+            counter: "X7".to_string(),
+            direction: BoundDirection::Up,
+            extent: "P".to_string(),
+            region_blocks: 1,
+            update_offset: 0,
+        }
+    }
+
+    // A positional product `Σ_k B^k (c · m_k)` factors to `c · Σ_k B^k m_k` when
+    // exactly one factor is an inner-counter-indexed load (`m_k`) and the other
+    // is loop-invariant (`c`).  The modulus sum is recognised from the decoded
+    // load role, not a name.
+    #[test]
+    fn a_positional_product_factors_out_its_invariant_cofactor() {
+        let product = Quantity::Product(ProductTerm::new("x9@0", "x13@0"));
+        let mut relation = LinearEquation::zero();
+        relation.add_term(positional(&product, "N"), BasePoly::constant(1));
+        let memory = vec![inner_load("x13@0", "x4", "x8")];
+        let factored = factor_positional_products(&relation, &memory, &bound())
+            .expect("one invariant cofactor and one indexed load factor");
+        assert_eq!(factored.moduli.len(), 1);
+        let modulus = &factored.moduli[0];
+        assert_eq!(
+            modulus.cofactor,
+            q("x9@0"),
+            "the cofactor is the first factor"
+        );
+        assert_eq!(
+            modulus.modulus,
+            positional(&q("x13@0"), "N"),
+            "the modulus is the positional sum over the indexed load"
+        );
+        assert_eq!(modulus.load, inner_load("x13@0", "x4", "x8"));
+        let factored_monomial = Monomial::product(&q("x9@0"), &modulus.modulus);
+        assert_eq!(
+            factored.relation.coefficient_of(&factored_monomial),
+            Some(&BasePoly::constant(1)),
+            "the product is rewritten as c*N: {}",
+            factored.render()
+        );
+        assert!(
+            factored
+                .relation
+                .coefficient(&positional(&product, "N"))
+                .is_none(),
+            "the unfactored positional product is gone"
+        );
+        println!("factored products: {}", factored.render());
+    }
+
+    // Both factors indexed by the inner counter: neither can be pulled out, so
+    // the factoring is refused rather than guessed.
+    #[test]
+    fn a_non_constant_cofactor_is_refused() {
+        let product = Quantity::Product(ProductTerm::new("x9@0", "x13@0"));
+        let mut relation = LinearEquation::zero();
+        relation.add_term(positional(&product, "N"), BasePoly::constant(1));
+        let memory = vec![
+            inner_load("x9@0", "x3", "x8"),
+            inner_load("x13@0", "x4", "x8"),
+        ];
+        let refusal = factor_positional_products(&relation, &memory, &bound())
+            .expect_err("two varying factors cannot be factored");
+        assert!(
+            matches!(refusal, FoldRefusal::NonConstantCofactor { .. }),
+            "expected NonConstantCofactor, got {refusal:?}"
+        );
+    }
+
+    // A product with no inner-counter-indexed factor has no modulus limb to sum.
+    #[test]
+    fn a_product_without_an_indexed_factor_is_refused() {
+        let product = Quantity::Product(ProductTerm::new("x9@0", "x13@0"));
+        let mut relation = LinearEquation::zero();
+        relation.add_term(positional(&product, "N"), BasePoly::constant(1));
+        let refusal = factor_positional_products(&relation, &[], &bound())
+            .expect_err("no decoded load means no modulus limb");
+        assert!(
+            matches!(refusal, FoldRefusal::NoIndexedFactor { .. }),
+            "expected NoIndexedFactor, got {refusal:?}"
+        );
+    }
+
+    // The factored contribution `N · d` summed over the outer loop becomes
+    // `N · W · d` with `W = B^{X7}` and the weighted-sum ghost `Q = Σ_p B^p d_p`;
+    // `introduce_weighted_sum` reads the modulus `N` as the coefficient and
+    // proposes `N · Q`.
+    #[test]
+    fn the_outer_ratio_b_sum_forms_n_times_q() {
+        let product = Quantity::Product(ProductTerm::new("x9@0", "x13@0"));
+        let mut relation = LinearEquation::zero();
+        relation.add_term(positional(&product, "N"), BasePoly::constant(1));
+        let memory = vec![inner_load("x13@0", "x4", "x8")];
+        let factored =
+            factor_positional_products(&relation, &memory, &bound()).expect("the product factors");
+
+        let outer = sum_outer_weighted(&factored, &outer_bound(), "X7")
+            .expect("the outer weighted sum forms");
+        assert_eq!(outer.atom, q("x9@0"));
+        assert_eq!(outer.weight.index(), "X7");
+        assert_eq!(outer.ghost.index(), "X7");
+        assert_eq!(outer.ghost.bound(), "P");
+        let weighted = Monomial::from_factors(vec![
+            outer.modulus.clone(),
+            outer.weight.quantity(),
+            q("x9@0"),
+        ]);
+        assert!(
+            outer.residual.coefficient_of(&weighted).is_some(),
+            "the residual is N*W*d: {}",
+            outer.render()
+        );
+
+        let introduction = introduce_weighted_sum(&outer.residual, &outer.weight, &outer.atom, "P")
+            .expect("the residual has the N*W*q shape");
+        assert_eq!(
+            introduction.coefficient,
+            Monomial::of(outer.modulus.clone()),
+            "the modulus N is read from the residual, not supplied"
+        );
+        assert_eq!(
+            introduction.generator,
+            Monomial::product(&outer.modulus, &introduction.ghost.quantity()),
+            "the proposed correction is N*Q"
+        );
+        println!("outer N*Q: {}", introduction.generator.render());
+    }
+
+    // The outer weighted sum needs exactly one factored contribution.
+    #[test]
+    fn an_outer_sum_without_a_contribution_is_refused() {
+        let factored = FactoredProducts {
+            relation: LinearEquation::zero(),
+            order: Vec::new(),
+            moduli: Vec::new(),
+        };
+        let refusal = sum_outer_weighted(&factored, &outer_bound(), "X7")
+            .expect_err("no per-pass contribution");
+        assert!(matches!(refusal, FoldRefusal::MissingContribution));
     }
 }
