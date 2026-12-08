@@ -17358,12 +17358,11 @@ memory gate or an authorisation decision.
 ## T11.60.8 — P1: evidence-batch completion
 - [~] **T11.60.8.1** Reduce the 71 refusals from the 184/255 bound batch: 37 emitter-reproducibility
   drift, 26 sealed-perimeter helper theorems, 7 no route, 1 no expected statement. Re-run only the
-  repaired rows; never relax admission. **214/255 now.** 30 newly admitted: 25 of the 37 current
-  emissions pass against the same statement/object; 4 `mod_n` helper definitions (`n_256`, `n_384`)
-  were re-authored as an allowed definitions module; the missing expected statement was derived
-  (`x86.bignum_muladd10`, 255/255 statement-bound). **41 remain:** 30 target-local
-  `prove`/`WORD_RULE` helper/tactic dependencies (forbidden), 4 `*_WINDOWS` entry-offset answer
-  defects, 7 no-route builder failures.
+  repaired rows; never relax admission. **222/255 now.** 38 newly admitted overall: 25 current
+  emissions, 4 allowed `mod_n` definitions, 4 repaired Montgomery no-route tasks, 4 corrected
+  Windows object bindings, plus the expected-statement fix. **33 remain, all target-local
+  `prove`/`WORD_RULE` helpers (`mmlemma`, `BIGNUM_FROMBEBYTES_*`, `n_256` proofs, etc.)** that
+  cannot be loaded without reading the target's own proof; recorded, not worked around.
 - [x] **T11.60.8.2** Re-adjudicate the 37 alternative emissions (211→248 candidate) and report the
   actual admitted count. **Done.** 25 admitted as `certificate_origin: current-emission` with an
   explicit supersession block; 12 refused because the alternative answer needs a helper proved
