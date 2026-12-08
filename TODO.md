@@ -16698,11 +16698,12 @@ memory gate or an authorisation decision.
 - [ ] **T11.57.4.4** Pin the Go toolchain/source and run the differential test (external).
 
 ## T11.57.5 — Resource bottleneck
-- [ ] **T11.57.5.1** Resolve or document the host memory constraint. Diagnosis (XCII.358):
-  `zed-editor` holds ~68 GB RSS; available ~23 GB against the 36 GB gate. Record the measured peaks
-  (`cargo test` ~10.2 GB, debug build ~4.2 GB, release ~1.4 GB) and propose a per-task gate
-  recalibration (the T11.37.7 rule: a cap too low is as wrong as none). Do not change the binding
-  AGENTS rule without a recorded decision.
+- [~] **T11.57.5.1** Resolve or document the host memory constraint. **Documented XCII.358**
+  (`research/receipts/xcii358-resource-gate.md`): `zed-editor` holds 65.2 GiB RSS; available 24.06 GiB
+  < 36 GiB gate for a 12G cap. Per T11.37.7 the task-sized cap is `min(32, available/3) ≈ 8G`, which
+  clears the gate for **debug-build-only** work (measured 4.2 GiB) but is too low for `cargo test`
+  (measured 10.2 GiB). Underlying constraint **not resolved**: freeing the editor raises available to
+  ~85 GiB. AGENTS §7a unchanged; no gate lowered, no cap raised.
 
 ## T11.57.6 — Remaining P0s (build-gated)
 - [ ] **T11.57.6.1** x86 `madd` within 12 GiB and 256/898.
