@@ -7,15 +7,27 @@
 //! of an expression, not its mathematical structure, so it is fragile against
 //! variable renames and obfuscated spellings.
 //!
-//! This module is the typed replacement the classifier will later dispatch on.  It
-//! parses the flat, HOL-ish text of a postcondition into an [`ArithmeticExpr`], and
-//! offers two derived forms:
+//! This module is the typed expression *foundation* the classifier will later
+//! dispatch on.  It parses the flat, HOL-ish text of a postcondition into an
+//! [`ArithmeticExpr`], offers two derived forms, and infers a coarse arithmetic
+//! type:
 //!
-//! * [`ArithmeticExpr::shape_key`] — a renaming-invariant, order-insensitive
-//!   canonical key, so `a * b + c` and `x * y + z` collide while `a * b + c` and
-//!   `(a + b) * c` do not.
+//! * [`ArithmeticExpr::shape_key`] — a true AC+alpha canonical key.  It ignores
+//!   the order of `+`/`*` operands (associativity is normalised by the parser,
+//!   commutativity by sorting the rendered operands) and is invariant under
+//!   arbitrary relabelling of variables.  To achieve alpha-invariance it
+//!   enumerates every bijection from the expression's distinct variables to the
+//!   placeholders `#0, #1, …` and keeps the lexicographically smallest rendering.
+//!   Consequently `a * b + c` and `z * y + x` collide, `a + a + b` and
+//!   `a + b + b` collide (they differ only by the renaming `a ↔ b`), and
+//!   `a * b + c` differs from `(a + b) * c`.  For more than
+//!   [`ALPHA_VARIABLE_CAP`] distinct variables the enumeration is skipped and a
+//!   documented deterministic fallback is used instead.
 //! * [`ArithmeticExpr::canonical_text`] — a stable human-readable rendering for
-//!   debugging and receipts.
+//!   debugging and receipts (it keeps the real names).
+//! * [`ArithmeticExpr::infer_type`] — a small [`Ty`] checker over an environment
+//!   of variable types.  This is a typed foundation, **not** a full scoped IR: it
+//!   has no binders, quantifiers, or let-scoping.
 //!
 //! The parser is a small precedence-climbing recursive-descent parser over a
 //! token stream.  It uses only `std`; numerals are kept as canonical `String`s
@@ -35,8 +47,8 @@ use std::fmt;
 /// invariance is provided only by [`ArithmeticExpr::shape_key`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArithmeticExpr {
-    /// A named operand (`a`, `b`, `n`, `k`, `p`, …).  The `val x` wrapper is
-    /// folded so that `val x` and `x` are both `Var("x")`.
+    /// A named operand (`a`, `b`, `n`, `k`, `p`, …).  A `val x` wrapper is a
+    /// distinct [`ArithmeticExpr::Val`] node, so `val x` and `x` differ.
     Var(String),
     /// A canonicalised numeral or constant expression kept as text, e.g. `"64"`
     /// or `"2^256"` (a power of two numerals is folded to a constant).  An
@@ -78,6 +90,9 @@ pub enum ArithmeticExpr {
     },
     /// A word coercion, `word(V)`.
     Word(Box<ArithmeticExpr>),
+    /// The numeric value of a word, `val W`.  Distinct from the bare operand
+    /// inside it, so `val x` and `x` are not equal.
+    Val(Box<ArithmeticExpr>),
 }
 
 /// A parse failure.  Carries the byte offset into the input and a message.
@@ -353,10 +368,11 @@ impl<'a> Parser<'a> {
             }
             Tok::Ident(id) => match id.as_str() {
                 "val" => {
-                    // `val` extracts the numeric value of its operand; for the
-                    // shape it is transparent, so `val x` folds to `Var("x")`.
+                    // `val` extracts the numeric value of a word operand; keep it
+                    // as an explicit node so `val x` and `x` stay distinguishable.
                     self.idx += 1;
-                    self.parse_unary()
+                    let inner = self.parse_unary()?;
+                    Ok(ArithmeticExpr::Val(Box::new(inner)))
                 }
                 "word" => {
                     self.idx += 1;
@@ -513,64 +529,164 @@ pub fn parse(input: &str) -> Result<ArithmeticExpr, ParseError> {
 // Derived forms: shape key and canonical text
 // ---------------------------------------------------------------------------
 
+/// Maximum number of distinct variables for which [`ArithmeticExpr::shape_key`]
+/// enumerates all relabellings.  `8! = 40320` renderings, each linear in the
+/// expression size.
+pub const ALPHA_VARIABLE_CAP: usize = 8;
+
+/// Call `f` with every permutation of `items[k..]` (in place).  Backtracking over
+/// swaps; `items` is restored on return.
+fn for_each_permutation<F: FnMut(&[usize])>(items: &mut [usize], k: usize, f: &mut F) {
+    if k == items.len() {
+        f(items);
+        return;
+    }
+    for i in k..items.len() {
+        items.swap(k, i);
+        for_each_permutation(items, k + 1, f);
+        items.swap(k, i);
+    }
+}
+
 impl ArithmeticExpr {
-    /// A canonical key that is **invariant under variable renaming** and
-    /// insensitive to the operand order of `+` and `*`.
+    /// A true AC+alpha canonical key.
     ///
-    /// Distinct variable names are replaced by positional placeholders in
-    /// first-occurrence (canonical) order, so `a * b + c` and `x * y + z`
-    /// share a key, while `a * b + c` and `(a + b) * c` do not.  `Add`/`Mul`
-    /// operands are sorted by their own shape key, so `a + b` and `b + a`
-    /// agree.
+    /// Associativity is normalised by the parser (`Add`/`Mul` are flat) and
+    /// commutativity by rendering each node's operands and sorting the rendered
+    /// strings.  Alpha-invariance is obtained by enumerating every bijection from
+    /// the expression's distinct variables onto the placeholders `#0, #1, …`,
+    /// rendering the whole expression under each bijection, and keeping the
+    /// lexicographically smallest rendering.  The key therefore depends only on
+    /// the expression's structure up to arbitrary variable relabelling, so
+    /// `a * b + c` and `z * y + x` collide, `a + a + b` and `a + b + b` collide
+    /// (they differ only by the renaming `a ↔ b`), and `a * b + c` differs from
+    /// `(a + b) * c`.
+    ///
+    /// Enumeration is `n!` in the number `n` of distinct variables, so it is
+    /// capped at [`ALPHA_VARIABLE_CAP`] (`8`, i.e. at most 40320 renderings).
+    /// Above the cap we fall back to assigning placeholders by lexicographic rank
+    /// of the names; that fallback is deterministic but only invariant under
+    /// order-preserving relabelling, which is a documented limitation rather than
+    /// a claimed guarantee.
     pub fn shape_key(&self) -> String {
-        let mut env: HashMap<String, usize> = HashMap::new();
-        self.shape_key_with(&mut env)
+        let mut names: Vec<String> = Vec::new();
+        self.collect_vars(&mut names);
+        names.sort();
+        names.dedup();
+
+        if names.len() > ALPHA_VARIABLE_CAP {
+            // Deterministic fallback: fixed lexicographic-rank assignment.
+            let rank: HashMap<&str, usize> = names
+                .iter()
+                .enumerate()
+                .map(|(index, name)| (name.as_str(), index))
+                .collect();
+            return self.shape_key_ranked(&rank);
+        }
+
+        let mut assignment: Vec<usize> = (0..names.len()).collect();
+        let mut best: Option<String> = None;
+        for_each_permutation(&mut assignment, 0, &mut |perm| {
+            let mut rank: HashMap<&str, usize> = HashMap::new();
+            for (name, &placeholder) in names.iter().zip(perm.iter()) {
+                rank.insert(name.as_str(), placeholder);
+            }
+            let rendering = self.shape_key_ranked(&rank);
+            if best.as_ref().map_or(true, |current| rendering < *current) {
+                best = Some(rendering);
+            }
+        });
+        best.unwrap_or_default()
     }
 
-    fn shape_key_with(&self, env: &mut HashMap<String, usize>) -> String {
+    /// Collect every variable name occurring in the expression (with repeats).
+    fn collect_vars(&self, out: &mut Vec<String>) {
         match self {
-            ArithmeticExpr::Var(name) => format!("#{}", intern(env, name)),
+            ArithmeticExpr::Var(name) => out.push(name.clone()),
+            ArithmeticExpr::Constant(_) => {}
+            ArithmeticExpr::Add(operands) | ArithmeticExpr::Mul(operands) => {
+                for operand in operands {
+                    operand.collect_vars(out);
+                }
+            }
+            ArithmeticExpr::Sub(a, b) => {
+                a.collect_vars(out);
+                b.collect_vars(out);
+            }
+            ArithmeticExpr::Neg(a) | ArithmeticExpr::Word(a) | ArithmeticExpr::Val(a) => {
+                a.collect_vars(out)
+            }
+            ArithmeticExpr::Exp { base, exponent } => {
+                base.collect_vars(out);
+                exponent.collect_vars(out);
+            }
+            ArithmeticExpr::Div { value, divisor } => {
+                value.collect_vars(out);
+                divisor.collect_vars(out);
+            }
+            ArithmeticExpr::Mod { value, modulus } => {
+                value.collect_vars(out);
+                modulus.collect_vars(out);
+            }
+            ArithmeticExpr::LowDigits { value, count }
+            | ArithmeticExpr::HighDigits { value, count } => {
+                value.collect_vars(out);
+                count.collect_vars(out);
+            }
+        }
+    }
+
+    fn shape_key_ranked(&self, rank: &HashMap<&str, usize>) -> String {
+        match self {
+            ArithmeticExpr::Var(name) => {
+                format!("#{}", rank.get(name.as_str()).copied().unwrap_or(0))
+            }
             ArithmeticExpr::Constant(text) => format!("c({text})"),
             ArithmeticExpr::Add(operands) => {
-                let ordered = sort_by_fresh_key(operands);
-                let parts: Vec<String> = ordered.iter().map(|e| e.shape_key_with(env)).collect();
+                let mut parts: Vec<String> =
+                    operands.iter().map(|e| e.shape_key_ranked(rank)).collect();
+                parts.sort();
                 format!("({})", parts.join(" + "))
             }
             ArithmeticExpr::Mul(operands) => {
-                let ordered = sort_by_fresh_key(operands);
-                let parts: Vec<String> = ordered.iter().map(|e| e.shape_key_with(env)).collect();
+                let mut parts: Vec<String> =
+                    operands.iter().map(|e| e.shape_key_ranked(rank)).collect();
+                parts.sort();
                 format!("({})", parts.join(" * "))
             }
-            ArithmeticExpr::Sub(a, b) => {
-                format!("({} - {})", a.shape_key_with(env), b.shape_key_with(env))
-            }
-            ArithmeticExpr::Neg(a) => format!("(-{})", a.shape_key_with(env)),
+            ArithmeticExpr::Sub(a, b) => format!(
+                "({} - {})",
+                a.shape_key_ranked(rank),
+                b.shape_key_ranked(rank)
+            ),
+            ArithmeticExpr::Neg(a) => format!("(-{})", a.shape_key_ranked(rank)),
             ArithmeticExpr::Exp { base, exponent } => format!(
                 "({}^{})",
-                base.shape_key_with(env),
-                exponent.shape_key_with(env)
+                base.shape_key_ranked(rank),
+                exponent.shape_key_ranked(rank)
             ),
             ArithmeticExpr::Div { value, divisor } => format!(
                 "({} / {})",
-                value.shape_key_with(env),
-                divisor.shape_key_with(env)
+                value.shape_key_ranked(rank),
+                divisor.shape_key_ranked(rank)
             ),
             ArithmeticExpr::Mod { value, modulus } => format!(
                 "({} % {})",
-                value.shape_key_with(env),
-                modulus.shape_key_with(env)
+                value.shape_key_ranked(rank),
+                modulus.shape_key_ranked(rank)
             ),
             ArithmeticExpr::LowDigits { value, count } => format!(
                 "lowdigits({}, {})",
-                value.shape_key_with(env),
-                count.shape_key_with(env)
+                value.shape_key_ranked(rank),
+                count.shape_key_ranked(rank)
             ),
             ArithmeticExpr::HighDigits { value, count } => format!(
                 "highdigits({}, {})",
-                value.shape_key_with(env),
-                count.shape_key_with(env)
+                value.shape_key_ranked(rank),
+                count.shape_key_ranked(rank)
             ),
-            ArithmeticExpr::Word(a) => format!("word({})", a.shape_key_with(env)),
+            ArithmeticExpr::Word(a) => format!("word({})", a.shape_key_ranked(rank)),
+            ArithmeticExpr::Val(a) => format!("val({})", a.shape_key_ranked(rank)),
         }
     }
 
@@ -628,29 +744,174 @@ impl ArithmeticExpr {
                 )
             }
             ArithmeticExpr::Word(a) => format!("word({})", a.canonical_text()),
+            ArithmeticExpr::Val(a) => format!("val({})", a.canonical_text()),
         }
     }
 }
 
-/// Assign or look up a positional placeholder for a variable name, compacting
-/// so the first distinct name seen is `0`, the next `1`, and so on.
-fn intern(env: &mut HashMap<String, usize>, name: &str) -> usize {
-    if let Some(&index) = env.get(name) {
-        return index;
-    }
-    let index = env.len();
-    env.insert(name.to_string(), index);
-    index
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+/// The coarse arithmetic type of a postcondition sub-expression.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ty {
+    /// A natural number (HOL `num`).
+    Nat,
+    /// A signed integer.
+    Int,
+    /// A machine word.
+    Word,
 }
 
-/// Sort operands of a commutative node by their own (fresh-environment) shape
-/// key.  Because that key is renaming-invariant, isomorphic operands compare
-/// equal and the stable sort keeps their original order; the shared
-/// first-occurrence numbering then stays consistent across both spellings.
-fn sort_by_fresh_key(operands: &[ArithmeticExpr]) -> Vec<&ArithmeticExpr> {
-    let mut ordered: Vec<&ArithmeticExpr> = operands.iter().collect();
-    ordered.sort_by_key(|e| e.shape_key());
-    ordered
+/// A type failure produced by [`ArithmeticExpr::infer_type`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypeError {
+    /// Human-readable description of the type failure.
+    pub message: String,
+}
+
+impl TypeError {
+    fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+        }
+    }
+}
+
+impl fmt::Display for TypeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "type error: {}", self.message)
+    }
+}
+
+impl std::error::Error for TypeError {}
+
+impl ArithmeticExpr {
+    /// Infer the coarse arithmetic type of the expression.
+    ///
+    /// Numeric constants are [`Ty::Nat`]; free variables take their type from
+    /// `vars` and are an error when unbound.  `word(e)` has type [`Ty::Word`],
+    /// and `val(e)` requires `e : Word` and yields [`Ty::Nat`].  `+`/`*`/`-`
+    /// require their operands to be `Nat` or `Int`, to agree, and reject `Word`.
+    /// `-` (unary negation) yields [`Ty::Int`].  `EXP`, `DIV`, `MOD`, `lowdigits`
+    /// and `highdigits` are natural-number operations over natural operands.
+    pub fn infer_type(&self, vars: &HashMap<String, Ty>) -> Result<Ty, TypeError> {
+        match self {
+            ArithmeticExpr::Constant(_) => Ok(Ty::Nat),
+            ArithmeticExpr::Var(name) => vars
+                .get(name)
+                .copied()
+                .ok_or_else(|| TypeError::new(format!("unbound variable `{name}`"))),
+            ArithmeticExpr::Word(inner) => {
+                inner.infer_type(vars)?;
+                Ok(Ty::Word)
+            }
+            ArithmeticExpr::Val(inner) => match inner.infer_type(vars)? {
+                Ty::Word => Ok(Ty::Nat),
+                other => Err(TypeError::new(format!(
+                    "`val` requires a word operand, found {other:?}"
+                ))),
+            },
+            ArithmeticExpr::Add(operands) | ArithmeticExpr::Mul(operands) => {
+                infer_numeric_nary(operands, vars, "`+` or `*`")
+            }
+            ArithmeticExpr::Sub(a, b) => {
+                let left = a.infer_type(vars)?;
+                let right = b.infer_type(vars)?;
+                unify_numeric(left, right, "`-`")
+            }
+            ArithmeticExpr::Neg(a) => match a.infer_type(vars)? {
+                Ty::Word => Err(TypeError::new("`-` does not accept a word operand")),
+                _ => Ok(Ty::Int),
+            },
+            ArithmeticExpr::Exp { base, exponent } => {
+                require_nat(base, vars, "EXP")?;
+                require_nat(exponent, vars, "EXP")?;
+                Ok(Ty::Nat)
+            }
+            ArithmeticExpr::Div { value, divisor } => {
+                require_nat(value, vars, "DIV")?;
+                require_nat(divisor, vars, "DIV")?;
+                Ok(Ty::Nat)
+            }
+            ArithmeticExpr::Mod { value, modulus } => {
+                require_nat(value, vars, "MOD")?;
+                require_nat(modulus, vars, "MOD")?;
+                Ok(Ty::Nat)
+            }
+            ArithmeticExpr::LowDigits { value, count } => {
+                require_nat(value, vars, "lowdigits")?;
+                require_nat(count, vars, "lowdigits")?;
+                Ok(Ty::Nat)
+            }
+            ArithmeticExpr::HighDigits { value, count } => {
+                require_nat(value, vars, "highdigits")?;
+                require_nat(count, vars, "highdigits")?;
+                Ok(Ty::Nat)
+            }
+        }
+    }
+}
+
+/// Fold the operands of an n-ary `+`/`*` into a single `Nat` or `Int`, rejecting
+/// `Word` operands and disagreeing types.
+fn infer_numeric_nary(
+    operands: &[ArithmeticExpr],
+    vars: &HashMap<String, Ty>,
+    op: &str,
+) -> Result<Ty, TypeError> {
+    let mut acc: Option<Ty> = None;
+    for operand in operands {
+        let ty = operand.infer_type(vars)?;
+        let ty = match ty {
+            Ty::Nat | Ty::Int => ty,
+            Ty::Word => {
+                return Err(TypeError::new(format!(
+                    "{op} does not accept word operands"
+                )))
+            }
+        };
+        acc = Some(match acc {
+            None => ty,
+            Some(prev) if prev == ty => prev,
+            Some(prev) => {
+                return Err(TypeError::new(format!(
+                    "{op} operands have mismatched types {prev:?} and {ty:?}"
+                )))
+            }
+        });
+    }
+    Ok(acc.unwrap_or(Ty::Nat))
+}
+
+/// Require two operands of a `+`/`*`/`-` node to agree and be `Nat` or `Int`.
+fn unify_numeric(left: Ty, right: Ty, op: &str) -> Result<Ty, TypeError> {
+    if left == Ty::Word || right == Ty::Word {
+        return Err(TypeError::new(format!(
+            "{op} does not accept word operands"
+        )));
+    }
+    if left != right {
+        return Err(TypeError::new(format!(
+            "{op} operands have mismatched types {left:?} and {right:?}"
+        )));
+    }
+    Ok(left)
+}
+
+/// Require an operand of a natural-number operation to be [`Ty::Nat`].
+fn require_nat(
+    expr: &ArithmeticExpr,
+    vars: &HashMap<String, Ty>,
+    op: &str,
+) -> Result<(), TypeError> {
+    match expr.infer_type(vars)? {
+        Ty::Nat => Ok(()),
+        other => Err(TypeError::new(format!(
+            "{op} requires natural operands, found {other:?}"
+        ))),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -669,6 +930,13 @@ mod tests {
         ArithmeticExpr::Constant(text.to_string())
     }
 
+    fn env(pairs: &[(&str, Ty)]) -> HashMap<String, Ty> {
+        pairs
+            .iter()
+            .map(|(name, ty)| ((*name).to_string(), *ty))
+            .collect()
+    }
+
     #[test]
     fn parses_lowdigits_with_val_count() {
         let expr = parse("lowdigits (a * b + c) (val p)").expect("should parse");
@@ -677,7 +945,7 @@ mod tests {
                 ArithmeticExpr::Mul(vec![var("a"), var("b")]),
                 var("c"),
             ])),
-            count: Box::new(var("p")),
+            count: Box::new(ArithmeticExpr::Val(Box::new(var("p")))),
         };
         assert_eq!(expr, expected);
     }
@@ -703,7 +971,10 @@ mod tests {
             value: Box::new(ArithmeticExpr::Add(vec![var("a"), var("b")])),
             modulus: Box::new(ArithmeticExpr::Exp {
                 base: Box::new(konst("2")),
-                exponent: Box::new(ArithmeticExpr::Mul(vec![konst("64"), var("p")])),
+                exponent: Box::new(ArithmeticExpr::Mul(vec![
+                    konst("64"),
+                    ArithmeticExpr::Val(Box::new(var("p"))),
+                ])),
             }),
         };
         assert_eq!(expr, expected);
@@ -715,9 +986,9 @@ mod tests {
         let expected = ArithmeticExpr::LowDigits {
             value: Box::new(ArithmeticExpr::Exp {
                 base: Box::new(konst("2")),
-                exponent: Box::new(var("n")),
+                exponent: Box::new(ArithmeticExpr::Val(Box::new(var("n")))),
             }),
-            count: Box::new(var("k")),
+            count: Box::new(ArithmeticExpr::Val(Box::new(var("k")))),
         };
         assert_eq!(expr, expected);
     }
@@ -776,7 +1047,7 @@ mod tests {
         let expected = ArithmeticExpr::LowDigits {
             value: Box::new(ArithmeticExpr::Add(vec![
                 ArithmeticExpr::Mul(vec![konst("10"), var("n")]),
-                var("d"),
+                ArithmeticExpr::Val(Box::new(var("d"))),
             ])),
             count: Box::new(var("k")),
         };
@@ -806,7 +1077,10 @@ mod tests {
         let expr = parse("word(8 * val idx)").expect("should parse");
         assert_eq!(
             expr,
-            ArithmeticExpr::Word(Box::new(ArithmeticExpr::Mul(vec![konst("8"), var("idx"),])))
+            ArithmeticExpr::Word(Box::new(ArithmeticExpr::Mul(vec![
+                konst("8"),
+                ArithmeticExpr::Val(Box::new(var("idx"))),
+            ])))
         );
     }
 
@@ -845,10 +1119,58 @@ mod tests {
     }
 
     #[test]
-    fn shape_key_ignores_parenthesised_spelling() {
+    fn shared_variables_preserve_commutativity() {
+        let a = parse("a + a + b").unwrap();
+        let b = parse("a + b + a").unwrap();
+        assert_eq!(a.shape_key(), b.shape_key());
+    }
+
+    #[test]
+    fn shared_variables_preserve_commutativity_for_products() {
+        let lhs = parse("a * b + b * a").expect("lhs");
+        let rhs = parse("a * b + a * b").expect("rhs");
+        assert_eq!(lhs.shape_key(), rhs.shape_key());
+    }
+
+    #[test]
+    fn alpha_renaming_equates_repeated_variable_forms() {
+        // `a + a + b` and `a + b + b` are related by the renaming `a ↔ b`, so a
+        // genuinely alpha-invariant key must equate them.
+        let lhs = parse("a + a + b").expect("lhs");
+        let rhs = parse("a + b + b").expect("rhs");
+        assert_eq!(lhs.shape_key(), rhs.shape_key());
+    }
+
+    #[test]
+    fn shape_key_is_invariant_under_arbitrary_renaming() {
+        // `a,b,c -> z,y,x` is not order-preserving, so a lexicographic-rank
+        // assignment would fail here; the permutation-minimal form must not.
+        let lhs = parse("a * b + c").expect("lhs");
+        let rhs = parse("z * y + x").expect("rhs");
+        assert_eq!(lhs.shape_key(), rhs.shape_key());
+    }
+
+    #[test]
+    fn shape_key_agrees_on_simple_renaming() {
+        let lhs = parse("a + b").expect("lhs");
+        let rhs = parse("x + y").expect("rhs");
+        assert_eq!(lhs.shape_key(), rhs.shape_key());
+    }
+
+    #[test]
+    fn parenthesisation_changes_shape() {
+        let lhs = parse("(a + b) * c").expect("lhs");
+        let rhs = parse("a * b + c").expect("rhs");
+        assert_ne!(lhs.shape_key(), rhs.shape_key());
+    }
+
+    #[test]
+    fn shape_key_distinguishes_val_from_bare_var() {
+        // `val p` is a distinct node from the bare variable `p`, so the two
+        // spellings must not collapse to the same shape.
         let lhs = parse("lowdigits (a * b + c) p").expect("lhs");
         let rhs = parse("lowdigits (a * b + c) (val p)").expect("rhs");
-        assert_eq!(lhs.shape_key(), rhs.shape_key());
+        assert_ne!(lhs.shape_key(), rhs.shape_key());
     }
 
     #[test]
@@ -856,6 +1178,48 @@ mod tests {
         let lhs = parse("a + b").expect("lhs");
         let rhs = parse("b + a").expect("rhs");
         assert_eq!(lhs.canonical_text(), rhs.canonical_text());
+    }
+
+    #[test]
+    fn word_arithmetic_with_val_is_word() {
+        let expr = parse("word(8 * val idx)").expect("should parse");
+        let vars = env(&[("idx", Ty::Word)]);
+        assert_eq!(expr.infer_type(&vars), Ok(Ty::Word));
+    }
+
+    #[test]
+    fn val_of_word_is_nat() {
+        let expr = parse("val (word(x))").expect("should parse");
+        let vars = env(&[("x", Ty::Nat)]);
+        assert_eq!(expr.infer_type(&vars), Ok(Ty::Nat));
+    }
+
+    #[test]
+    fn val_requires_a_word_operand() {
+        let expr = parse("val x").expect("should parse");
+        let vars = env(&[("x", Ty::Nat)]);
+        assert!(expr.infer_type(&vars).is_err());
+    }
+
+    #[test]
+    fn integer_addition_is_integer() {
+        let expr = parse("x + y").expect("should parse");
+        let vars = env(&[("x", Ty::Int), ("y", Ty::Int)]);
+        assert_eq!(expr.infer_type(&vars), Ok(Ty::Int));
+    }
+
+    #[test]
+    fn word_addition_is_rejected() {
+        let expr = parse("word(x) + word(y)").expect("should parse");
+        let vars = env(&[("x", Ty::Nat), ("y", Ty::Nat)]);
+        assert!(expr.infer_type(&vars).is_err());
+    }
+
+    #[test]
+    fn negation_is_integer() {
+        let expr = parse("-x").expect("should parse");
+        let vars = env(&[("x", Ty::Int)]);
+        assert_eq!(expr.infer_type(&vars), Ok(Ty::Int));
     }
 
     #[test]
