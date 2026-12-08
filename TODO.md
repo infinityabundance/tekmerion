@@ -16643,3 +16643,68 @@ memory gate or an authorisation decision.
   returned by the closing path).
 - [ ] **T11.56.7.2** Adjudicate the 37 alternative emissions; if all pass, reproducibility 211→248.
 - [ ] **T11.56.7.3** Obligation-local certificate adjudication.
+
+# T11.57 — Intake 2026-12-08 (XCII.356/357 + the structural-baseline reviews)
+
+## T11.57.1 — Evidence admission hardening
+- [x] **T11.57.1.1** Physically separate historical mode from production publication. Done XCII.358:
+  `evidence_dimensions.py` refuses (rc 2) to write the production tables under `--historical-audit`;
+  historical analysis must pass explicit `--out`/`--evidence-keys-out`.
+- [x] **T11.57.1.2** Close the replay TOCTOU. Done XCII.358: `load_with_digest()` reads the ledger
+  once, hashes that buffer and parses the same buffer; the recorded digest is `SHA256(bytes
+  actually parsed)` in both `current_evidence.py` and `evidence_dimensions.py`.
+- [ ] **T11.57.1.3** Bind each verdict to the exact statement, executable, proof artefact, kernel
+  environment and replay transcript (T11.56.1.4).
+- [ ] **T11.57.1.4** Make the barrier log's creation a precondition of execution: use `set -eu` or
+  explicit checks; a logging failure must abort before the command runs. Make the `bwrap` digest pin
+  mandatory for a registered run (e.g. `--registered` requires `TEKMERION_BWRAP_SHA256`).
+- [ ] **T11.57.1.5** Finish the barrier's manifest-derived allow/deny set, minimise the system
+  mounts, and add explicit network-isolation negative controls.
+
+## T11.57.2 — Structural generality: publish, convert, measure
+- [ ] **T11.57.2.1** Publish the structural-dispatch count next to 255 in `CLAIMS.md` and
+  `README.md`: **40/255 static (15.69%)**, 215 text-keyed, with the 108 sensitivity under the
+  redundant-op-guard reading (40+68). Every future conversion is then visible.
+- [ ] **T11.57.2.2** Fix the sensitivity arithmetic in `xcii354-structural-baseline.md`: after the
+  baseline correction it is **108** (40+68), not 106; 42.35% of the corpus.
+- [ ] **T11.57.2.3** Convert the 68 op-gated object classifiers first (mul/sqr 26, mont 22, mod 8,
+  double 12): delete the op gate behind a passing golden and the renaming/register-permutation
+  gates; target ~108 structural.
+- [ ] **T11.57.2.4** Run the **dynamic** structural-only baseline (disable the text-keyed sites and
+  re-emit all 255). Only the measured number may replace the static one in CLAIMS.
+
+## T11.57.3 — Unified conservation discovery
+- [ ] **T11.57.3.1** Establish the unified radix-weighted conservation theorem (the master fold),
+  with add/muladd/Montgomery as instantiations.
+- [ ] **T11.57.3.2** Implement live-value conservation discovery: `Φ(s)=Σ_{v∈L(s)} w_v val_s(v)`.
+  Distinguish **mathematical quantities** from **physical storage** so aliases/copies/overwrites do
+  not duplicate contributions; anchor the potential at entry and exit (a conserved quantity alone
+  does not establish the desired one).
+- [ ] **T11.57.3.3** Recover the positional weights from the decoded transitions (carry semantics
+  gives `B^k u + B^k v + B^k c_in = B^k r + B^{k+1} c_out`) rather than encoding them by hand.
+- [ ] **T11.57.3.4** ADX counts as **discovered** only if the invariant emerges from decoded
+  semantics and the discovery mechanism, not from a target-specific template.
+
+## T11.57.4 — Go external transfer corrections
+- [ ] **T11.57.4.1** Correct the `addMulVVWW` carry-bound explanation: `S ≤ R(m+1)+B−2−m`, so the
+  exact maximum is `c_max = min(m+1, B−1)`; `c=m+1` is unattainable when `m=B−1`.
+- [ ] **T11.57.4.2** Fix the differential-harness type mismatch (`limbs(in.Y.([]any))` vs
+  `func limbs(xs []string)`): use typed case records or `json.RawMessage`; add limb counts 24 and
+  32 (1536/2048-bit).
+- [ ] **T11.57.4.3** Add exhaustive small-radix tests and deliberately constructed carry-boundary
+  cases to the oracle; uniform random sampling under-tests maximal-word interactions.
+- [ ] **T11.57.4.4** Pin the Go toolchain/source and run the differential test (external).
+
+## T11.57.5 — Resource bottleneck
+- [ ] **T11.57.5.1** Resolve or document the host memory constraint. Diagnosis (XCII.358):
+  `zed-editor` holds ~68 GB RSS; available ~23 GB against the 36 GB gate. Record the measured peaks
+  (`cargo test` ~10.2 GB, debug build ~4.2 GB, release ~1.4 GB) and propose a per-task gate
+  recalibration (the T11.37.7 rule: a cap too low is as wrong as none). Do not change the binding
+  AGENTS rule without a recorded decision.
+
+## T11.57.6 — Remaining P0s (build-gated)
+- [ ] **T11.57.6.1** x86 `madd` within 12 GiB and 256/898.
+- [ ] **T11.57.6.2** Consume `MONT_FOLD_N` in a live machine-code proof.
+- [ ] **T11.57.6.3** Obligation-local certificate adjudication.
+- [ ] **T11.57.6.4** Adjudicate the 37 alternative emissions (211 → 248 if all pass).
+- [ ] **T11.57.6.5** Typed postcondition AST and conversion of the 68 op-gated routes.

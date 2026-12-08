@@ -81,22 +81,28 @@ def admitted(doc: dict, rejections: list[str]) -> bool:
     return not rejections and not doc["missing"]
 
 
-def file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def load_with_digest(path: Path) -> tuple[dict, str]:
+    """Read once, hash the same bytes, and parse that same immutable buffer.
+
+    Hashing the file and parsing it in separate operations is a TOCTOU gap: the
+    bytes parsed need not be the bytes whose digest was recorded.
+    """
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        raise ResolveError(f"cannot read {path}: {exc}") from exc
+    digest = hashlib.sha256(data).hexdigest()
+    try:
+        parsed = json.loads(data)
+    except json.JSONDecodeError as exc:
+        raise ResolveError(f"cannot read {path}: {exc}") from exc
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("rows"), list):
+        raise ResolveError(f"{path}: expected an object with a `rows` list")
+    return parsed, digest
 
 
 def load(path: Path) -> dict:
-    try:
-        data = json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ResolveError(f"cannot read {path}: {exc}") from exc
-    if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
-        raise ResolveError(f"{path}: expected an object with a `rows` list")
-    return data
+    return load_with_digest(path)[0]
 
 
 def accepted_tasks(path: Path) -> list[str]:
@@ -380,14 +386,14 @@ def main(argv: list[str]) -> int:
         return self_test()
 
     try:
-        replay = load(args.replay)
+        replay, replay_digest = load_with_digest(args.replay)
         accepted = accepted_tasks(args.coverage)
     except ResolveError as exc:
         print(f"RESOLVE_ERROR {exc}", file=sys.stderr)
         return 2
 
     current, events, rejections = resolve(replay)
-    doc = audit(current, accepted, file_sha256(args.replay))
+    doc = audit(current, accepted, replay_digest)
     print(f"BASE_ROWS {len(replay['rows'])}")
     print(f"EVENTS_APPLIED {len(events)}")
     print(f"REJECTIONS {len(rejections)}")
