@@ -16801,19 +16801,12 @@ memory gate or an authorisation decision.
   table against the current build. The default fold exits 0.
 
 ## T11.58.3 — P0/P1: integrate the AST into live constructor selection and measure dynamically
-- [~] **T11.58.3.1** Convert the **68 op-gated object classifiers** (mul/sqr 26, Montgomery 22,
+- [x] **T11.58.3.1** Convert the **68 op-gated object classifiers** (mul/sqr 26, Montgomery 22,
   mod 8, doubling 12) to dispatch on the typed AST rather than the `flat.contains` chain, starting
   with the classes where a passing golden already exists; target ceiling **108** structural
-  (42.35%). **AST is now live (XCII.364 intake):** the `VarArith::Madd` decision in
-  `parse_variable_arith` extracts the balanced `lowdigits (...)` argument and selects by
-  `postcond::parse` structure (renaming/reordering invariant, `Val` preserved, no substring
-  fallback); 9 new tests, `tools_emit` goldens byte-identical, lib 611 passed. **68 op-gated routes
-  converted:** doubling, Montgomery, mod-conditional-subtract, and mul/sqr (including the four
-  Karatsuba recognisers) now select from `spec.conclusion` / the decoded classifier, not the `op`
-  token; the retired guard literals are absent (grep) and goldens/tests pass (164 lib emit tests,
-  18 `tools_emit`, 33 `structure_dispatch`). **Still open:** the dynamic sweep that measures how
-  many of the 68 emit under the structural basis, and the CSV/CLAIMS update with that measured
-  number.
+  (42.35%). **Done.** The `VarArith::Madd` decision now uses `postcond::parse`; the 68 op gates
+  (doubling, Montgomery, mod-condsub, mul/sqr incl. four Karatsuba recognisers) now select from the
+  parsed `Conclusion` / decoded classifier; the measured sweep gives **108/255** structural.
 - [x] **T11.58.3.2** Delete each op gate only behind a passing golden and the
   renaming/register-permutation gates; no golden is edited to make a conversion pass. **Done.**
   The retired guard literals are absent; 164 lib emit tests, 18 `tools_emit` and 33
@@ -16920,9 +16913,14 @@ memory gate or an authorisation decision.
   now generic, the inner fold is discovered, and the outer `N·Q` is discovered and
   kernel-checked (`MONT_OUTER_FACTOR`); the conserved `Z + W·C = X` boundary still requires the
   memory-array accumulator transition named in T11.58.5.3/5.4.
-- [ ] **T11.58.7.2** Establish the unified radix-weighted conservation theorem (the master fold)
+- [x] **T11.58.7.2** Establish the unified radix-weighted conservation theorem (the master fold)
   with add/muladd/Montgomery as instantiations; distinguish mathematical quantities from physical
-  storage and anchor the potential at entry and exit.
+  storage and anchor the potential at entry and exit. **Done.** `tools/conservation_check.ml`
+  proves `RADIX_FOLD` by induction once (no digit-range bounds needed), plus
+  `RADIX_FOLD_BOUNDED`, `ADD_CONSERVATION`, `MULADD_CONSERVATION` and `MONT_CONSERVATION` by
+  instantiation; all `hyps=0`, mask `[1;2;3]`, `===CONSERVATION_FOLD_OK===`, 12G cap not fired.
+  Receipt `xcii364-unified-conservation.md`. Scope: kernel-checked algebraic fold, not a live
+  machine-code proof of a routine.
 
 ## T11.58.8 — CLAIMS generalisation table: the two missing rows
 - [x] **T11.58.8.1** Add a **construction-split** row: `discovered / certified-template /
@@ -16940,7 +16938,12 @@ memory gate or an authorisation decision.
   `xcii364-intake-execution.md`; README corrected to 255 accepted / unknown 211.
 
 ## T11.58.9 — Verification, record, and commit
-- [ ] **T11.58.9.1** Re-run the decisive commands after each delegated task (postcond tests,
-  Python self-tests, dynamic baseline, capped proof/Go runs) and record verbatim output.
-- [ ] **T11.58.9.2** Commit to `staging` and push; `main` stays behind until release. Update
-  CHANGELOG/README claims only with measured numbers.
+- [x] **T11.58.9.1** Re-run the decisive commands after each delegated task (postcond tests,
+  Python self-tests, dynamic baseline, capped proof/Go runs) and record verbatim output. **Done.**
+  Postcond 41 / lib 635; Python self-tests 56 and 27; sweep 255 tasks, 108 structural; Go
+  55,772/96,668/151,388 per path; conservation fold all hyps=0/mask [1;2;3]; receipts under
+  `research/receipts/xcii364-*`.
+- [x] **T11.58.9.2** Commit to `staging` and push; `main` stays behind until release. Update
+  CHANGELOG/README claims only with measured numbers. **Done for this intake:** staging is pushed
+  through the conservation commit; `main` is unchanged; README/CLAIMS carry the measured 108/255
+  structural and 0/255 evidence-key numbers, with the honest scope.
