@@ -27458,13 +27458,35 @@ pub fn build_arm_with_spec(
     // environment variable remains the explicit per-task force.
     let gated = algebraic_close_requested(task)
         || solver_free_close_default("arm", &family, op);
-    // The operation whitelist is the fast path for the shapes it already names.
-    // A doubling operation takes the structural path: the decoded slice alone
-    // decides the class, and only a registered class may emit an answer.
-    let classified = if op == "double" {
+    // The doubling class is selected by the parsed conclusion, not by the
+    // operation token: only a `(2 * x) MOD p` postcondition has the additive
+    // doubling close, and the decoded slice alone decides the class. The
+    // structural route is taken only when the classifier's class is registered;
+    // an unregistered class keeps its refusal, so nothing unmatched is admitted
+    // as an answer and no `op` spelling can change the decision.
+    let classified = if is_doubling_conclusion(&spec.conclusion) {
         let shape = shape::classify(&steps);
         println!("{}", shape.route_record());
-        Some(shape)
+        match shape.route() {
+            Some(route) => Some(route),
+            None => {
+                println!(
+                    "ROUTE_REASON reason=no-route-registered-for-{}",
+                    shape.class.token()
+                );
+                if !shape.reason.is_empty() {
+                    println!("ROUTE_REASON detail={}", shape.reason);
+                }
+                return other(format!(
+                    "REFUSED by structure: class={} correction={} selector={} operands={} limbs={} has no registered route",
+                    shape.class.token(),
+                    shape.correction,
+                    shape.selector,
+                    shape.operands,
+                    shape.limbs
+                ));
+            }
+        }
     } else {
         None
     };
@@ -27483,7 +27505,9 @@ pub fn build_arm_with_spec(
     // the structural reason it computed.  See
     // research/receipts/xcii3-sqr48-obstruction.md for the two measured gaps
     // that still refuse the Karatsuba objects.
-    let mul_class = if matches!(op, "sqr" | "mul") {
+    let mul_class = if is_square_conclusion(&spec.conclusion)
+        || is_product_conclusion(&spec.conclusion)
+    {
         Some(shape::classify_mul(&steps))
     } else {
         None
@@ -27494,7 +27518,9 @@ pub fn build_arm_with_spec(
     // the `2^521` fold) and the correction chain, and returns the three region
     // boundaries.  It uses no task id, object name or operation spelling (the
     // operation comes from the parsed postcondition kind).
-    let modmul = if matches!(op, "sqr" | "mul") {
+    let modmul = if is_square_conclusion(&spec.conclusion)
+        || is_product_conclusion(&spec.conclusion)
+    {
         let kind = match &spec.conclusion {
             Conclusion::NatSquare { .. } | Conclusion::NatSquareMod { .. } => {
                 Some(shape::ModMulOp::Sqr)
@@ -27514,23 +27540,16 @@ pub fn build_arm_with_spec(
     // (p521, R = 2^576).  The recogniser reads the n'-constant multiply, the
     // shifted add and the correction; no task id, object name or operation
     // spelling participates (the operation comes from the parsed postcondition).
-    let mont = if matches!(op, "montmul" | "montsqr") {
-        let kind = match &spec.conclusion {
-            Conclusion::NatMontSqr { .. } => Some((shape::ModMulOp::Sqr, false)),
-            Conclusion::NatMontMul { .. } => Some((shape::ModMulOp::Mul, false)),
-            // The almost-Montgomery congruence reuses the reduced product's
-            // decoded object; only the final arithmetic tail differs.
-            Conclusion::NatAMontMul { .. } => Some((shape::ModMulOp::Mul, true)),
-            _ => None,
-        };
-        kind.map(|(k, almost)| shape::classify_mont(&steps, k, spec.digits, almost))
-    } else {
-        None
-    };
+    // The Montgomery kind comes from the parsed postcondition alone: the three
+    // congruence/equality variants decide the operation, so no `op` token is
+    // read here. The almost-Montgomery congruence reuses the reduced product's
+    // decoded object; only the final arithmetic tail differs.
+    let mont = montgomery_kind(&spec.conclusion)
+        .map(|(k, almost)| shape::classify_mont(&steps, k, spec.digits, almost));
     // The fixed-width reduction: a conditional subtract of the declared modulus
     // with a per-limb restore.  The recogniser returns the chain, the flag step
     // and the borrow direction; the modulus is the parsed statement's.
-    let mod_condsub = if op == "mod" {
+    let mod_condsub = if is_remainder_conclusion(&spec.conclusion) {
         Some(shape::classify_mod_condsub(&steps, spec.digits))
     } else {
         None
@@ -27554,7 +27573,7 @@ pub fn build_arm_with_spec(
     // `tools/bridge_signed.ml`.  A slice that does not match keeps the
     // schoolbook gate and the refusal below, so no accepted answer changes and
     // no unmatched object is admitted.
-    let karatsuba = if op == "sqr" {
+    let karatsuba = if is_square_conclusion(&spec.conclusion) {
         match (
             spec.inputs.first().map(|i| i.digits),
             arm_entry_and_end(&query),
@@ -27572,7 +27591,7 @@ pub fn build_arm_with_spec(
     // doubled cross is a signed 3x3 ADK product.  It is a different recursion
     // from the `sqr2` difference form above, so a separate recogniser reads its
     // decoded blocks and derives the accumulate set from the slice.
-    let karatsuba_adk = if op == "sqr" {
+    let karatsuba_adk = if is_square_conclusion(&spec.conclusion) {
         match (
             spec.inputs.first().map(|i| i.digits),
             arm_entry_and_end(&query),
@@ -27593,7 +27612,7 @@ pub fn build_arm_with_spec(
     // matching `mul` slice may take the signed-product close; `sqr` keeps its
     // own recogniser and every other slice keeps the schoolbook gate and the
     // refusal below.
-    let karatsuba_mul = if op == "mul" {
+    let karatsuba_mul = if is_product_conclusion(&spec.conclusion) {
         match (
             spec.inputs.first().map(|i| i.digits),
             arm_entry_and_end(&query),
@@ -27611,7 +27630,7 @@ pub fn build_arm_with_spec(
     // `muldiffnadd` corrections, a sign-magnitude difference, and the magnitude
     // product folded in with a sign register.  The recogniser gates the ported
     // staged close.
-    let karatsuba_mul_adk = if op == "mul" {
+    let karatsuba_mul_adk = if is_product_conclusion(&spec.conclusion) {
         match (
             spec.inputs.first().map(|i| i.digits),
             arm_entry_and_end(&query),
@@ -27647,7 +27666,7 @@ pub fn build_arm_with_spec(
             if let Some(Err(reason)) = &modmul {
                 println!("ROUTE_REASON reason=modmul-structure detail={reason}");
             }
-            if op == "mul"
+            if is_product_conclusion(&spec.conclusion)
                 && steps
                     .iter()
                     .any(|s| matches!(s.mnemonic.as_str(), "cneg" | "cinv"))
@@ -27919,32 +27938,7 @@ pub fn build_arm_with_spec(
         ]
         .join("\n")
     } else if let Some(classified) = classified {
-        let route = match classified.route() {
-            Some(route) => route,
-            None => {
-                println!(
-                    "ROUTE_REASON reason=no-route-registered-for-{}",
-                    classified.class.token()
-                );
-                if !classified.reason.is_empty() {
-                    println!("ROUTE_REASON detail={}", classified.reason);
-                }
-                return other(format!(
-                    "REFUSED by structure: class={} correction={} selector={} operands={} limbs={} has no registered route",
-                    classified.class.token(),
-                    classified.correction,
-                    classified.selector,
-                    classified.operands,
-                    classified.limbs
-                ));
-            }
-        };
-        let post = route_post_text(
-            route,
-            &format!("s{last}"),
-            &modulus,
-            matches!(spec.conclusion, Conclusion::NatMulN { k: 2, .. }),
-        );
+        let post = route_post_text(classified, &format!("s{last}"), &modulus, true);
         [
             format!("{} THEN", preamble(&spec)),
             format!(
@@ -28810,6 +28804,54 @@ pub fn last_store(steps: &[derive::Step], end: i64) -> std::result::Result<usize
     Ok(last)
 }
 
+// --- Structural selection predicates ---------------------------------------
+//
+// These predicates read only the parsed `Conclusion`; the operation token is
+// never an input. The decisive guards below use them, so a wrong `op` spelling
+// cannot change which recogniser runs. The `op` string remains only for
+// messages, logging and the CLI lookup.
+
+/// A doubling conclusion: `(2 * x) MOD p`, i.e. `NatMulN { k: 2, .. }`.
+fn is_doubling_conclusion(conclusion: &Conclusion) -> bool {
+    matches!(conclusion, Conclusion::NatMulN { k: 2, .. })
+}
+
+/// A squaring conclusion: `z = x EXP 2` or its reduced sibling
+/// `z = (x EXP 2) MOD p`.
+fn is_square_conclusion(conclusion: &Conclusion) -> bool {
+    matches!(
+        conclusion,
+        Conclusion::NatSquare { .. } | Conclusion::NatSquareMod { .. }
+    )
+}
+
+/// A product conclusion: `z = x * y` or its reduced sibling `z = (x * y) MOD p`.
+fn is_product_conclusion(conclusion: &Conclusion) -> bool {
+    matches!(
+        conclusion,
+        Conclusion::NatProduct { .. } | Conclusion::NatProductMod { .. }
+    )
+}
+
+/// The fixed-width remainder conclusion `n MOD p`, whose close is the
+/// conditional-subtract reduction.
+fn is_remainder_conclusion(conclusion: &Conclusion) -> bool {
+    matches!(conclusion, Conclusion::NatRemainder { .. })
+}
+
+/// The Montgomery operation a conclusion names, if any: the parsed
+/// `NatMontSqr`/`NatMontMul`/`NatAMontMul` decides, never an operation token.
+fn montgomery_kind(conclusion: &Conclusion) -> Option<(shape::ModMulOp, bool)> {
+    match conclusion {
+        Conclusion::NatMontSqr { .. } => Some((shape::ModMulOp::Sqr, false)),
+        Conclusion::NatMontMul { .. } => Some((shape::ModMulOp::Mul, false)),
+        // The almost-Montgomery congruence reuses the reduced product's decoded
+        // object; only the final arithmetic tail differs.
+        Conclusion::NatAMontMul { .. } => Some((shape::ModMulOp::Mul, true)),
+        _ => None,
+    }
+}
+
 /// The doubling decision for a parsed postcondition.
 ///
 /// `Ok(true)` — a doubled operand (`NatMulN { k: 2, .. }`); `Ok(false)` — any
@@ -29082,7 +29124,9 @@ pub fn build_x86_with_spec(
     let (entry, end) = entry_and_end(&query)?;
     let full_steps = disasm::disassemble(&obj, None, Some("x86"))?;
     let steps = disasm::enter_at(full_steps, entry)?;
-    let mul_class = if matches!(op, "sqr" | "mul") {
+    let mul_class = if is_square_conclusion(&spec.conclusion)
+        || is_product_conclusion(&spec.conclusion)
+    {
         Some(shape::classify_mul_x86(&steps))
     } else {
         None
@@ -29092,22 +29136,18 @@ pub fn build_x86_with_spec(
     // and 6-limb fields, a 9/55-bit `shrd` fold/rotation for the 9-limb field).
     // The recogniser uses decoded relations only; the operation comes from the
     // parsed postcondition.
-    let mont_x86 = if matches!(op, "montmul" | "montsqr") {
-        let kind = match &spec.conclusion {
-            Conclusion::NatMontSqr { .. } => Some((shape::ModMulOp::Sqr, false)),
-            Conclusion::NatMontMul { .. } => Some((shape::ModMulOp::Mul, false)),
-            Conclusion::NatAMontMul { .. } => Some((shape::ModMulOp::Mul, true)),
-            _ => None,
-        };
-        kind.map(|(k, almost)| shape::classify_mont_x86(&steps, k, spec.digits, almost))
-    } else {
-        None
-    };
+    // The x86 Montgomery kind comes from the parsed postcondition alone (the
+    // reduced product, reduced square and almost-Montgomery congruence); no
+    // `op` token is read, matching the ARM selection above.
+    let mont_x86 = montgomery_kind(&spec.conclusion)
+        .map(|(k, almost)| shape::classify_mont_x86(&steps, k, spec.digits, almost));
     // The x86 non-`alt` fastmul objects are `mulx` + dual-carry slices, which
     // the schoolbook rule refuses by construction.  The separate recogniser
     // reads the relations it needs; a slice it does not describe is still
     // refused with the schoolbook rule's named reason below.
-    let mulx_plan = if matches!(op, "sqr" | "mul") {
+    let mulx_plan = if is_square_conclusion(&spec.conclusion)
+        || is_product_conclusion(&spec.conclusion)
+    {
         Some(shape::classify_mulx_dual_carry(&steps))
     } else {
         None
@@ -29156,7 +29196,7 @@ pub fn build_x86_with_spec(
     // The fixed-width reduction: the chain's carry (borrow or carry-out), the
     // `sbb r,r` restore mask, and the arithmetic steps that write the stored
     // result words are all decoded; the modulus is the parsed statement's.
-    let mod_condsub_x86 = if op == "mod" {
+    let mod_condsub_x86 = if is_remainder_conclusion(&spec.conclusion) {
         Some(shape::classify_mod_condsub_x86(
             &steps,
             spec.digits,
@@ -29399,11 +29439,12 @@ pub fn build_x86_with_spec(
         ]
         .join("\n")
     } else {
-        if op == "double" {
-            return Err(EmitError::Other(format!(
-                "not a doubling postcondition for {task:?}"
-            )));
-        }
+        // A doubling postcondition is routed by `is_doubling` (parsed from the
+        // conclusion, never from the `op` token); this fallback keeps the
+        // reference routes for the remaining conclusions. If a task is labelled
+        // `double` but its conclusion is not a doubling, the reference route
+        // writes the unknown-operation placeholder and
+        // `ensure_no_unknown_operation` fails closed before anything is emitted.
         let state = format!("s{last}");
         // A GUARDED tripling (p521) uses the raw reference route: STRIP_TAC
         // turns the guard into the `val B < p` hypothesis the raw lemma
@@ -32299,5 +32340,167 @@ mod madd_shape_tests {
             source.contains("is_madd_postcondition(&flat)"),
             "the Madd branch is not selected by the structural predicate"
         );
+    }
+}
+
+#[cfg(test)]
+mod structural_selection_tests {
+    use super::*;
+
+    // The decisive selection predicates take only the parsed conclusion. These
+    // tests pin that input, so the route cannot depend on an `op` spelling.
+
+    #[test]
+    fn doubling_is_selected_from_the_conclusion_alone() {
+        assert!(is_doubling_conclusion(&Conclusion::NatMulN {
+            k: 2,
+            operand: "n".to_string(),
+            modulus: "p_25519".to_string(),
+        }));
+        assert!(!is_doubling_conclusion(&Conclusion::NatMulN {
+            k: 3,
+            operand: "n".to_string(),
+            modulus: "p_256".to_string(),
+        }));
+        assert!(!is_doubling_conclusion(&Conclusion::NatMod {
+            left: "m".to_string(),
+            right: "n".to_string(),
+            sum: "s".to_string(),
+            modulus: "p_25519".to_string(),
+        }));
+        // The x86 predicate is also conclusion-only.
+        assert_eq!(
+            doubling_flag(&Conclusion::NatMulN {
+                k: 2,
+                operand: "n".to_string(),
+                modulus: "p_25519".to_string(),
+            }),
+            Ok(true)
+        );
+        let _: fn(&Conclusion) -> bool = is_doubling_conclusion;
+        let _: fn(&Conclusion) -> std::result::Result<bool, u64> = doubling_flag;
+    }
+
+    #[test]
+    fn montgomery_is_selected_from_the_conclusion_alone() {
+        assert_eq!(
+            montgomery_kind(&Conclusion::NatMontSqr {
+                operand: "a".to_string(),
+                modulus: "p_256".to_string(),
+            }),
+            Some((shape::ModMulOp::Sqr, false))
+        );
+        assert_eq!(
+            montgomery_kind(&Conclusion::NatMontMul {
+                left: "a".to_string(),
+                right: "b".to_string(),
+                modulus: "p_256".to_string(),
+            }),
+            Some((shape::ModMulOp::Mul, false))
+        );
+        assert_eq!(
+            montgomery_kind(&Conclusion::NatAMontMul {
+                left: "a".to_string(),
+                right: "b".to_string(),
+                modulus: "p_256".to_string(),
+            }),
+            Some((shape::ModMulOp::Mul, true))
+        );
+        // A reduced product is not a Montgomery statement.
+        assert_eq!(
+            montgomery_kind(&Conclusion::NatProductMod {
+                left: "a".to_string(),
+                right: "b".to_string(),
+                modulus: "p_256".to_string(),
+            }),
+            None
+        );
+        let _: fn(&Conclusion) -> Option<(shape::ModMulOp, bool)> = montgomery_kind;
+    }
+
+    #[test]
+    fn the_fixed_width_remainder_is_selected_from_the_conclusion_alone() {
+        assert!(is_remainder_conclusion(&Conclusion::NatRemainder {
+            operand: "n".to_string(),
+            modulus: "p_256".to_string(),
+        }));
+        assert!(!is_remainder_conclusion(&Conclusion::NatModSelf {
+            minuend: "m".to_string(),
+            subtrahend: "n".to_string(),
+            modulus: "p_256".to_string(),
+        }));
+        assert!(!is_remainder_conclusion(&Conclusion::NatMontMul {
+            left: "a".to_string(),
+            right: "b".to_string(),
+            modulus: "p_256".to_string(),
+        }));
+        let _: fn(&Conclusion) -> bool = is_remainder_conclusion;
+    }
+
+    #[test]
+    fn square_and_product_selection_is_kept_distinct() {
+        let square = Conclusion::NatSquare {
+            operand: "a".to_string(),
+        };
+        let square_mod = Conclusion::NatSquareMod {
+            operand: "a".to_string(),
+            modulus: "p_256".to_string(),
+        };
+        let product = Conclusion::NatProduct {
+            left: "a".to_string(),
+            right: "b".to_string(),
+        };
+        let product_mod = Conclusion::NatProductMod {
+            left: "a".to_string(),
+            right: "b".to_string(),
+            modulus: "p_256".to_string(),
+        };
+        assert!(is_square_conclusion(&square));
+        assert!(is_square_conclusion(&square_mod));
+        assert!(!is_square_conclusion(&product));
+        assert!(!is_square_conclusion(&product_mod));
+        assert!(is_product_conclusion(&product));
+        assert!(is_product_conclusion(&product_mod));
+        assert!(!is_product_conclusion(&square));
+        assert!(!is_product_conclusion(&square_mod));
+        let _: fn(&Conclusion) -> bool = is_square_conclusion;
+        let _: fn(&Conclusion) -> bool = is_product_conclusion;
+    }
+
+    #[test]
+    fn the_retired_decisive_operation_token_guards_are_gone() {
+        let source = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/tools/emit.rs"
+        ))
+        .expect("read src/tools/emit.rs");
+        // Assemble each retired guard from pieces so this test's own source does
+        // not contain the literal it forbids.
+        let retired = [
+            concat!("op == ", "\"double\""),
+            concat!("matches!(op, ", "\"montmul\" | \"montsqr\"", ")"),
+            concat!("op == ", "\"mod\""),
+            concat!("matches!(op, ", "\"sqr\" | \"mul\"", ")"),
+            concat!("op == ", "\"sqr\""),
+            concat!("op == ", "\"mul\""),
+        ];
+        for guard in retired {
+            assert!(
+                !source.contains(guard),
+                "the retired decisive operation-token guard {guard:?} is still in emit.rs"
+            );
+        }
+        for predicate in [
+            "is_doubling_conclusion(&spec.conclusion)",
+            "is_square_conclusion(&spec.conclusion)",
+            "is_product_conclusion(&spec.conclusion)",
+            "is_remainder_conclusion(&spec.conclusion)",
+            "montgomery_kind(&spec.conclusion)",
+        ] {
+            assert!(
+                source.contains(predicate),
+                "the structural predicate {predicate:?} is not used in emit.rs"
+            );
+        }
     }
 }

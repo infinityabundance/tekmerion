@@ -16807,8 +16807,13 @@ memory gate or an authorisation decision.
   (42.35%). **AST is now live (XCII.364 intake):** the `VarArith::Madd` decision in
   `parse_variable_arith` extracts the balanced `lowdigits (...)` argument and selects by
   `postcond::parse` structure (renaming/reordering invariant, `Val` preserved, no substring
-  fallback); 9 new tests, `tools_emit` goldens byte-identical, lib 611 passed. **Still open:**
-  the 68 op-gated classifiers themselves (mul/sqr, mont, mod, doubling).
+  fallback); 9 new tests, `tools_emit` goldens byte-identical, lib 611 passed. **68 op-gated routes
+  converted:** doubling, Montgomery, mod-conditional-subtract, and mul/sqr (including the four
+  Karatsuba recognisers) now select from `spec.conclusion` / the decoded classifier, not the `op`
+  token; the retired guard literals are absent (grep) and goldens/tests pass (164 lib emit tests,
+  18 `tools_emit`, 33 `structure_dispatch`). **Still open:** the dynamic sweep that measures how
+  many of the 68 emit under the structural basis, and the CSV/CLAIMS update with that measured
+  number.
 - [ ] **T11.58.3.2** Delete each op gate only behind a passing golden and the
   renaming/register-permutation gates; no golden is edited to make a conversion pass.
 - [ ] **T11.58.3.3** Run the **dynamic** structural-only baseline: disable the text-keyed sites and
