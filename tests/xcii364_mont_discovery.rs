@@ -22,10 +22,10 @@ use tekmerion::tools::arith_derive::{
     multiplier_invariance, positional_correspondence, scoped_power_for, select_boundary_shape,
     shift_frame, sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition,
     weighted_shift_invariant, weighted_sum_invariant_with_coefficient, Arch, Base, BasePoly,
-    BodyComposition, BoundDirection, BoundaryShape, DiscoveryLabel, ExponentialGhost, FactorClass,
-    LinearEquation, LoopBound, LoopInvariance, MemoryRole, Monomial, OuterLoopContract,
-    ParameterKind, Quantity, RegionDefinitions, SummationRefusal, SymbolicWeight, WeightedSumGhost,
-    NSUM_LMUL_WEIGHTED,
+    BodyComposition, BoundDirection, BoundaryShape, CertificationLevel, ExponentialGhost,
+    FactorClass, LinearEquation, LoopBound, LoopInvariance, MemoryRole, Monomial,
+    OuterLoopContract, ParameterKind, Quantity, RegionDefinitions, SummationRefusal,
+    SymbolicWeight, WeightedSumGhost, NSUM_LMUL_WEIGHTED,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
 use tekmerion::tools::derive::Step;
@@ -889,9 +889,12 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     );
 
     // The label is produced at the fold's construction site (T11.59.5.3), not
-    // attached later by this test.
-    assert_eq!(fold.label, DiscoveryLabel::Discovered);
+    // attached later by this test.  Under T11.60.7.1 a construction-site label is
+    // a `DerivedCandidate`: it is not a certified discovery, whatever its name.
+    assert_eq!(fold.label.level(), CertificationLevel::DerivedCandidate);
+    assert!(!fold.label.counts_as_certified_discovery());
     let labelled = fold.discovered();
+    assert_eq!(labelled.level(), CertificationLevel::DerivedCandidate);
     assert_eq!(labelled.site, "sum_weighted_fold");
     assert_eq!(labelled.relation, fold.relation);
 

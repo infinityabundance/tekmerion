@@ -31,6 +31,7 @@
 //! An ambiguous or mis-roled pairing is **refused**, never guessed.  Nothing
 //! here runs the kernel; a [`FoldSummation`] is a candidate relation.
 
+use super::certification::{CertificationLevel, DiscoveryLabel};
 use super::eliminate::Composition;
 use super::eliminate::{compose_body_general, CompositionRefusal, GeneralComposition};
 use super::expr::{
@@ -88,21 +89,30 @@ pub struct FoldSummation {
     pub label: DiscoveryLabel,
 }
 
-/// The label a producer attaches to the relation it derived.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DiscoveryLabel {
-    /// The relation was produced from the decoded transitions at the site named
-    /// in [`LabelledRelation::site`].
-    Discovered,
-}
-
-/// The discovered relation together with its label and construction site.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The relation a producer derived, its label, and the construction site.
+///
+/// A fold is constructed by a discovery search, so the label it carries is a
+/// [`CertificationLevel::DerivedCandidate`] (T11.60.7.1).  The label type is
+/// opaque: see [`super::certification::DiscoveryLabel`].  It becomes a certified
+/// derivation only through a checker-minted witness, never by construction.
 pub struct LabelledRelation {
     pub label: DiscoveryLabel,
     pub relation: LinearEquation,
     /// The producer that emitted the label (the act-site rule).
     pub site: &'static str,
+}
+
+impl LabelledRelation {
+    /// The recorded certification level (a candidate when produced at the
+    /// construction site).
+    pub fn level(&self) -> CertificationLevel {
+        self.label.level()
+    }
+
+    /// Whether this record may contribute to the certified-discovery metric.
+    pub fn counts_as_certified_discovery(&self) -> bool {
+        self.label.counts_as_certified_discovery()
+    }
 }
 
 impl FoldSummation {
@@ -548,7 +558,7 @@ pub fn sum_weighted_fold(
         reload,
         carry_pairs,
         scale,
-        label: DiscoveryLabel::Discovered,
+        label: DiscoveryLabel::derived_candidate(),
     };
     fold.check()?;
     Ok(fold)
@@ -3478,7 +3488,8 @@ mod tests {
         let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
             .expect("the synthetic fold forms");
         let labelled = fold.discovered();
-        assert_eq!(labelled.label, DiscoveryLabel::Discovered);
+        assert_eq!(labelled.label.level(), CertificationLevel::DerivedCandidate);
+        assert!(!labelled.counts_as_certified_discovery());
         assert_eq!(labelled.site, "sum_weighted_fold");
         assert_eq!(labelled.relation, fold.relation);
         assert!(
@@ -3951,7 +3962,7 @@ mod tests {
             reload: load_x0("s@0"),
             carry_pairs: vec![pair("c1"), pair("c2")],
             scale: 0,
-            label: DiscoveryLabel::Discovered,
+            label: DiscoveryLabel::derived_candidate(),
         }
     }
 

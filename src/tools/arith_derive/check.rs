@@ -4,6 +4,7 @@
 //! It deliberately does not import the inference modules (`lift`, `sum`,
 //! `defect`, `eliminate`) or the emitter.
 
+use super::certification::{CertificationLevel, CertificationWitness};
 use super::expr::{
     BasePoly, LinearEquation, ProductSemantics, ProductTerm, Quantity, SignedProductSign,
 };
@@ -147,6 +148,26 @@ pub struct EliminationCertificate {
 }
 
 impl EliminationCertificate {
+    /// Replay the certificate and, only on success, mint the witness that can
+    /// raise a [`super::certification::DiscoveryLabel`] to
+    /// [`CertificationLevel::CertifiedDerivation`] (T11.60.7.1).
+    ///
+    /// An `EliminationCertificate` is publicly constructible, so holding one is
+    /// not evidence; the witness is minted only after [`Self::check`] succeeds.
+    pub fn certify(&self) -> Result<CertificationWitness, CertificateError> {
+        self.check()?;
+        Ok(CertificationWitness::mint())
+    }
+
+    /// The level this certificate has actually earned: a successful replay is a
+    /// certified derivation, otherwise the record remains a derived candidate.
+    pub fn certification_level(&self) -> CertificationLevel {
+        match self.check() {
+            Ok(()) => CertificationLevel::CertifiedDerivation,
+            Err(_) => CertificationLevel::DerivedCandidate,
+        }
+    }
+
     /// Replay the certificate from its own data.  The search that produced it
     /// is untrusted; this check is the boundary.
     pub fn check(&self) -> Result<(), CertificateError> {
