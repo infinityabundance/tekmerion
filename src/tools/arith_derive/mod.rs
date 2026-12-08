@@ -71,6 +71,7 @@ mod multiscale;
 mod partition;
 mod positional;
 mod range;
+pub mod range_engine;
 mod remainder;
 mod returned;
 mod signature;
@@ -112,6 +113,13 @@ pub use range::{
     assess_window, terminal_carry_max, AccumulatorDerivation, Bound as RangeBound, DiagonalExtent,
     RangeFact, RangeObligation, RangeRefusal, RangeReplay, SymbolTable, SymbolicExpr,
     WindowAssessment, WindowVerdict, LIMB_BASE_BITS,
+};
+pub use range_engine::{
+    derive_range_bound, go_adx_bounds, go_generic_bounds, montgomery_top_carry, x86_madd_bounds,
+    BoundSource, CertificateState, ConservationIdentity, EngineRefusal, GoAdxBounds, GoAdxSymbols,
+    GoGenericBounds, GoGenericSymbols, Interval, MontgomeryTopCarry, Poly, RangeAnswer,
+    RangeBound as EngineBound, RangeCertificate, RangeEngine,
+    RangeObligation as EngineRangeObligation, RefusalKind, X86MaddBounds,
 };
 pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};
