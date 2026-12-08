@@ -705,3 +705,126 @@ Neither step is done here; no full replay was launched.
   lemmas and the `x86_tsize` measurements (git-ignored, not committed).
 - `.bench/xcii364/bigdigit-correspondence/work/` — replay harness output.
 - `research/receipts/xcii364-x86-madd.md` — this section.
+
+## 16. T11.61.6 follow-up — the single-step wiring attempt: the wall is the `p=0` base case, not `s1`
+
+Scope: branch `staging`, **no commit/push**, no sealed target, **one** process at a time,
+every allocating command through `tools/cap.sh` at `12G`, and **no** full/unbounded replay
+of the 81 KB candidate. All runs below are instrumented scratch captures under the
+git-ignored `.bench/xcii364/s1probe/`; none is the emitted candidate.
+
+### 16.1 Resource record
+
+`free -g` before the runs (available stayed 79–95 GB, ≥ 3 × 12 GiB):
+
+```
+              total        used        free      shared  buff/cache   available
+Mem:             125          46          35           1          36          79
+Swap:            125          29          95
+```
+
+Disk `/dev/nvme1n1p1 1.3T 1.2T 118G 91%`. No HOL Light build; the genuine prelude and
+its `.cmx` were reused. The `c4` replay is the same capped harness as §15.
+
+### 16.2 What was attempted
+
+Two instrumented captures were built from the digit answer
+(`.bench/xcii364/x86madd-probe/digit.tactic`, `81125 / 9a70ec09…`):
+
+1. `s1probe/capture.ml` — the real prologue, then a probe immediately before
+   `X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false "s1"`; the probe prints the goal and
+   `exit 0`, so the `s1` step itself is never run.
+2. `s1probe/staged/`, `s1probe/nezero/`, `s1probe/pzero/`, `s1probe/pzero_metis/` —
+   markers that print/exit at successive boundaries (`inner-initial` end, body-branch
+   start, `p≠0` branch start, `p=0` after-simulation, `p=0` pre-`METIS`).
+
+An inline-candidate mirror (`s1probe/inline_pre/`, from the `81327 / c41a40fd…` answer)
+was run for comparison. Everything was wrapped in `tools/cap.sh --timeout 1200 12G`.
+
+### 16.3 Result: the cap is the `p=0` `ASM_METIS_TAC`
+
+| probe | wall | peak `vmhwm` | rc | output |
+| --- | ---: | ---: | ---: | --- |
+| digit, exit before `s1` | 16m22.6s | 12,317,500 KB | 134 | (no probe line; capped) |
+| digit, exit after `s1` | 16m19.7s | 12,317,124 KB | 134 | (no probe line; capped) |
+| inline, exit before `s1` | 16m11.7s | 12,317,340 KB | 134 | (no probe line; capped) |
+| staged (init-end / body-start) | 16m34.2s | 12,317,184 KB | 134 | neither marker |
+| `p≠0` start marker | 16m18.1s | 12,317,408 KB | 134 | marker not reached |
+| `p=0` exit after `X86_SIM_TAC … [1]` | 59.0s | 307,356 KB | 0 | **`REACHED_PZERO_AFTER_SIM TSIZE=207 HYPS=27`** |
+| `p=0` exit before `ASM_METIS_TAC` | 59.0s | 307,032 KB | 0 | **`REACHED_PZERO_PRE_METIS TSIZE=45 HYPS=27`** |
+
+The `p=0` start goal is `TSIZE=447 HYPS=14`; after its one-step/early-exit simulation it
+is `207 / 27`; after the `BIGNUM_FROM_MEMORY_BYTES` rewrites and the `m = 0`, `n = 0`
+substitutions it is `45 / 27`, reached in 59 s. The **only** tactic after that point in
+that branch is
+
+```
+ASM_METIS_TAC[MULT_CLAUSES; ADD_CLAUSES]
+```
+
+so the 12 GiB is consumed there. The success of the pre-`METIS` exit at 307 MB and the
+16-minute 12 GiB cap of every run that continues past it are the same experiment with and
+without that one tactic.
+
+Consequences:
+
+- **The isolated body `s1` step is never reached.** `ASM_CASES_TAC \`p = 0\`` is the first
+  `THENL` split, and its branch runs (and caps) before the `p ≠ 0` branch, the
+  `inner-initial` and the body.
+- **This corrects §4/§8 of this receipt.** The `Stepping to state s1` banner there is
+  printed by the `p=0` branch's `X86_SIM_TAC … [1]`, not by the body
+  `X86_VACCSTEP_KEEP_TAC … "s1"`. The earlier attribution of the cap to the body step is
+  not supported by these markers; the measured boundary is the `p=0` `ASM_METIS_TAC`.
+- The digit operand abstraction, `X86_MADD_INNER_SOURCE_READS`, `X86_MADD_INNER_DEST_READ`
+  and the `c4 = 0` channel are all downstream of the `p=0` branch and cannot be consumed
+  while it caps. The digit and inline candidates cap at the same place and the same peak
+  (`12,317,5xx` vs `12,317,3xx` KB), so the representation change is not the lever here.
+
+### 16.4 The `c4 = 0` arithmetic, proved standalone
+
+The per-step `c4` channel is the 192-bit accumulator's fourth word. Its arithmetic content
+is proved, independent of the step, in
+`.bench/xcii364/bigdigit-correspondence/correspondence.ml` (`ACC_BOUND_3WORD` is the
+candidate's own lemma, re-proved here against the prelude, and
+`X86_MADD_C4_STEP_ZERO` derives the `DIV 2^192 = 0` form):
+
+```
+X86_BIGDIGIT_MEMORY          hyps=0 mask=[1,2,3]
+X86_MADD_INNER_SOURCE_READS  hyps=0 mask=[1,2,3]
+X86_MADD_INNER_DEST_READ     hyps=0 mask=[1,2,3]
+X86_MADD_C4_STEP_ZERO        hyps=0 mask=[1,2,3]
+===REPLAY_OK===
+cap.sh: group=786128 rc=0 sampled_group_peak_rss_kb=299236 max_process_vmhwm_kb=299396
+real 0m55.180s
+```
+
+`X86_MADD_C4_STEP_ZERO` statement size `TSIZE_C4_ZERO=232`. So the `c4 = 0` arithmetic is
+ready; it is not inserted into the emitted tactic because the step it belongs to is not
+reached.
+
+### 16.5 Exact next blocker and next step
+
+**Blocker:** `ASM_METIS_TAC[MULT_CLAUSES; ADD_CLAUSES]` in the `p = 0` base case of the
+emitted tactic exhausts the 12 GiB cap on a 45-node goal with 27 hypotheses. Meson is being
+handed every assumption of the base case (the `bytes_loaded` term, the `ALL
+nonoverlapping` facts, the frame equations and the arithmetic bounds); it search-explodes
+rather than closing a goal that is essentially an arithmetic identity over the final
+reads.
+
+**Next step (not done here):** replace that `METIS` call with a directed close — e.g.
+`DISCARD_ASSUM` the `bytes_loaded`/code facts, then `ASM_REWRITE_TAC[MULT_CLAUSES;
+ADD_CLAUSES]` plus `ARITH_TAC`, or a `SUBGOAL_THEN` that isolates the needed
+`read`-value equations — and re-run the **one** capped p=0 case. Only after that closes
+can the `p ≠ 0` branch, the `inner-initial`, the body `s1` step and the §15 correspondence
+wiring be reached and measured. No full replay was launched.
+
+### 16.6 Files in this follow-up
+
+- `.bench/xcii364/s1probe/` — instrumented captures (digit/inline pre-`s1`, staged,
+  `p≠0` marker, `p=0` after-sim and pre-`METIS`) and their logs (git-ignored).
+- `.bench/xcii364/bigdigit-correspondence/correspondence.ml` — adds `ACC_BOUND_3WORD`
+  (re-proved) and `X86_MADD_C4_STEP_ZERO`, `TSIZE_C4_ZERO`.
+- `research/receipts/xcii364-x86-madd.md` — this section.
+
+Not claimed: an x86 `madd` answer, closure, a judge `OK`, a dependency-closed replay, or
+coverage 256 (still 255/898).
