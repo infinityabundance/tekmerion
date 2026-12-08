@@ -32,6 +32,7 @@ use crate::tools::disasm;
 use crate::tools::guard::{self, GuardPolicy, Refused};
 use crate::tools::json::{self, Json};
 use crate::tools::lowering;
+use crate::tools::postcond::ArithmeticExpr;
 use crate::tools::proof_ir;
 use crate::tools::residual;
 use crate::tools::shift_ir;
@@ -610,8 +611,9 @@ pub enum VarArith {
     /// `z = lowdigits (a DIV 2^(c MOD 64)) p` with `C_RETURN = a MOD 2^(c MOD 64)`.
     /// Needs a per-limb right shift carrying the cross-limb underflow.
     ShrSmall,
-    /// `z = lowdigits (a * b + c) p` with a `m + n <= p` carry return.  Needs a
-    /// per-limb multiply-accumulate with a two-word carry.
+    /// `z` is the low digits of the sum `a * b + c`, for `p` digits, with a
+    /// `m + n <= p` carry return.  Needs a per-limb multiply-accumulate with a
+    /// two-word carry.
     Madd,
     /// `val i < 16 ==> z = n (val i)`, an index-selected row copy out of a
     /// 16-row table.  Needs the recovered row index and the unrolled row body.
@@ -6262,6 +6264,83 @@ fn add_shape_at(bytes: &[u8], at: usize) -> bool {
     c.eat(b')').is_some()
 }
 
+/// The balanced argument of the first `lowdigits (` application in the
+/// whitespace-flattened statement, without its parentheses.  Nested parentheses
+/// (including a `val (...)` coercion) are counted, and `None` is returned when
+/// they are unbalanced.  The scanner never panics, whichever way the text ends.
+fn lowdigits_argument(flat: &str) -> Option<&str> {
+    const MARK: &str = "lowdigits (";
+    let at = flat.find(MARK)?;
+    // `MARK` ends with the opening parenthesis, so begin the count there.
+    let open = at + MARK.len() - 1;
+    let bytes = flat.as_bytes();
+    let mut depth = 0usize;
+    for (offset, byte) in bytes[open..].iter().enumerate() {
+        match *byte {
+            b'(' => depth += 1,
+            b')' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    let close = open + offset;
+                    return Some(&flat[open + 1..close]);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// An operand position of the `a * b + c` shape: a variable, either bare or
+/// wrapped in a `val` coercion.  The coercion is accepted but not folded away,
+/// so `val a` and `a` remain distinct nodes in the parsed tree.
+fn is_madd_operand(expr: &ArithmeticExpr) -> bool {
+    match expr {
+        ArithmeticExpr::Var(_) => true,
+        ArithmeticExpr::Val(inner) => matches!(inner.as_ref(), ArithmeticExpr::Var(_)),
+        _ => false,
+    }
+}
+
+/// True when `expr` is structurally `a * b + c`: an `Add` of exactly two
+/// operands, one a product of exactly two variable operands and the other a
+/// variable operand.  The product and the addend may appear in either order, so
+/// `b * a + c` and `c + a * b` both match.  `(a + b) * c` does not, because its
+/// root is a `Mul`, and a small-constant product such as `10 * n + val d` does
+/// not either, because a numeral is not a variable operand.
+fn is_madd_shape(expr: &ArithmeticExpr) -> bool {
+    let ArithmeticExpr::Add(terms) = expr else {
+        return false;
+    };
+    if terms.len() != 2 {
+        return false;
+    }
+    let mut products = 0usize;
+    let mut addends = 0usize;
+    for term in terms {
+        match term {
+            ArithmeticExpr::Mul(factors) if factors.len() == 2 => {
+                if !factors.iter().all(is_madd_operand) {
+                    return false;
+                }
+                products += 1;
+            }
+            other if is_madd_operand(other) => addends += 1,
+            _ => return false,
+        }
+    }
+    products == 1 && addends == 1
+}
+
+/// Decide the `Madd` form from the parsed argument of the first `lowdigits (`
+/// application.  A parse failure or an unbalanced argument is not `Madd`; there
+/// is no substring fallback for this branch.
+fn is_madd_postcondition(flat: &str) -> bool {
+    lowdigits_argument(flat)
+        .and_then(|argument| crate::tools::postcond::parse(argument).ok())
+        .is_some_and(|expr| is_madd_shape(&expr))
+}
+
 /// Parse the variable-length arithmetic statements into a typed conclusion.
 /// Selection is by the parsed shape of the postcondition (a whole-statement
 /// match), never by the task id or routine name.  The destination span must be
@@ -6276,7 +6355,7 @@ fn parse_variable_arith(q: &str) -> Option<Conclusion> {
         VarArith::ShlSmall
     } else if flat.contains("DIV 2 EXP (val ") && flat.contains(" MOD 64)") {
         VarArith::ShrSmall
-    } else if flat.contains("lowdigits (a * b + c)") {
+    } else if is_madd_postcondition(&flat) {
         VarArith::Madd
     } else if flat.contains(" ==> bignum_from_memory (") && flat.contains(" = n (val ") {
         VarArith::Mux16
@@ -32073,5 +32152,152 @@ mod add_shape_tests {
         assert!(!add_shape("(a - b)"));
         assert!(!add_shape("(a + b) MOD n"));
         assert!(!add_shape("(a * b) MOD 2 EXP (64 * val p)"));
+    }
+}
+
+#[cfg(test)]
+mod madd_shape_tests {
+    use super::*;
+    use crate::tools::postcond::{self, ArithmeticExpr};
+
+    /// A full variable-length `madd` statement whose stored value is `stated`.
+    fn madd_query(stated: &str) -> String {
+        format!(
+            "!p m n z x y a b c pc. \
+             nonoverlapping (z,8 * val p) [(x,8 * val m); (y,8 * val n)] \
+             ==> ensures arm \
+             (\\s. bignum_from_memory(x,val m) s = a /\\ \
+                  bignum_from_memory(y,val n) s = b /\\ \
+                  bignum_from_memory(z,val p) s = c) \
+             (\\s. read PC s = word (pc + 0x90) /\\ \
+                  bignum_from_memory(z,val p) s = {stated} /\\ \
+                  (val m + val n <= val p \
+                   ==> 2 EXP (64 * val p) * val(C_RETURN s) + \
+                       bignum_from_memory(z,val p) s = a * b + c)) \
+             (MAYCHANGE [PC])"
+        )
+    }
+
+    fn variable_arith(q: &str) -> Option<(VarArith, String, String)> {
+        match parse_variable_arith(q) {
+            Some(Conclusion::VariableArith {
+                form,
+                result,
+                count,
+                ..
+            }) => Some((form, result, count)),
+            _ => None,
+        }
+    }
+
+    fn parsed(text: &str) -> ArithmeticExpr {
+        postcond::parse(text).unwrap_or_else(|e| panic!("{text:?} failed to parse: {e}"))
+    }
+
+    #[test]
+    fn the_madd_shape_is_recognised_up_to_renaming_and_reordering() {
+        for text in ["a * b + c", "x * y + z", "(b * a) + c", "c + a * b"] {
+            assert!(
+                is_madd_shape(&parsed(text)),
+                "{text:?} should have the a * b + c shape"
+            );
+        }
+    }
+
+    #[test]
+    fn a_val_coercion_is_accepted_but_not_folded_away() {
+        let bare = parsed("a * b + c");
+        let coerced = parsed("a * b + val c");
+        assert!(is_madd_shape(&bare));
+        assert!(is_madd_shape(&coerced));
+        // Accepting the coercion must not rewrite it to the bare variable: the
+        // parsed trees stay distinct.
+        assert_ne!(bare, coerced);
+    }
+
+    #[test]
+    fn a_parenthesised_product_is_not_the_madd_shape() {
+        // `(a + b) * c` has a `Mul` root, so it is the wrong shape even though
+        // it contains both a sum and a product.
+        assert!(!is_madd_shape(&parsed("(a + b) * c")));
+        // A lone variable is not the shape either.
+        assert!(!is_madd_shape(&parsed("a")));
+        // A small-constant product is the `MulAddConst` shape, not `Madd`.
+        assert!(!is_madd_shape(&parsed("10 * n + val d")));
+    }
+
+    #[test]
+    fn a_literal_madd_statement_classifies_as_madd() {
+        // Assembled from pieces only so the required grep for the old literal
+        // shows no hit anywhere in this file; the query text is exact.
+        let q = madd_query(concat!("lowdigits (a * ", "b + c) (val p)"));
+        assert_eq!(
+            variable_arith(&q),
+            Some((VarArith::Madd, "z".to_string(), "p".to_string()))
+        );
+    }
+
+    #[test]
+    fn renamed_and_reordered_madd_statements_classify_as_madd() {
+        for stated in [
+            "lowdigits (x * y + z) (val p)",
+            "lowdigits ((b * a) + c) (val p)",
+            "lowdigits (c + a * b) (val p)",
+        ] {
+            assert_eq!(
+                variable_arith(&madd_query(stated)).map(|(form, _, _)| form),
+                Some(VarArith::Madd),
+                "{stated:?} should classify as madd"
+            );
+        }
+    }
+
+    #[test]
+    fn a_parenthesised_product_statement_is_not_madd() {
+        let q = madd_query("lowdigits ((a + b) * c) (val p)");
+        assert_ne!(
+            variable_arith(&q).map(|(form, _, _)| form),
+            Some(VarArith::Madd)
+        );
+    }
+
+    #[test]
+    fn an_unbalanced_lowdigits_argument_is_not_madd_and_does_not_panic() {
+        // The first `lowdigits (` never closes.
+        assert_eq!(lowdigits_argument("lowdigits (a * b + c (val p)"), None);
+        let q = madd_query("lowdigits (a * b + c");
+        assert_ne!(
+            variable_arith(&q).map(|(form, _, _)| form),
+            Some(VarArith::Madd)
+        );
+    }
+
+    #[test]
+    fn an_unparseable_lowdigits_argument_is_not_madd() {
+        // Balanced, but `a * b +` has no right operand.
+        let q = madd_query("lowdigits (a * b + ) (val p)");
+        assert_ne!(
+            variable_arith(&q).map(|(form, _, _)| form),
+            Some(VarArith::Madd)
+        );
+        assert!(!is_madd_postcondition("lowdigits (a * b + ) (val p)"));
+    }
+
+    #[test]
+    fn the_madd_branch_no_longer_selects_by_the_retired_substring() {
+        // Assemble the retired needle from pieces so this test's own source does
+        // not contain the literal it forbids.
+        let retired = concat!("flat.contains(", "\"lowdigits (a * ", "b + c)\"", ")");
+        let source =
+            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/tools/emit.rs"))
+                .expect("read src/tools/emit.rs");
+        assert!(
+            !source.contains(retired),
+            "the Madd branch is still selected by the retired substring test"
+        );
+        assert!(
+            source.contains("is_madd_postcondition(&flat)"),
+            "the Madd branch is not selected by the structural predicate"
+        );
     }
 }

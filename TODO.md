@@ -16801,10 +16801,14 @@ memory gate or an authorisation decision.
   table against the current build. The default fold exits 0.
 
 ## T11.58.3 — P0/P1: integrate the AST into live constructor selection and measure dynamically
-- [ ] **T11.58.3.1** Convert the **68 op-gated object classifiers** (mul/sqr 26, Montgomery 22,
+- [~] **T11.58.3.1** Convert the **68 op-gated object classifiers** (mul/sqr 26, Montgomery 22,
   mod 8, doubling 12) to dispatch on the typed AST rather than the `flat.contains` chain, starting
   with the classes where a passing golden already exists; target ceiling **108** structural
-  (42.35%).
+  (42.35%). **AST is now live (XCII.364 intake):** the `VarArith::Madd` decision in
+  `parse_variable_arith` extracts the balanced `lowdigits (...)` argument and selects by
+  `postcond::parse` structure (renaming/reordering invariant, `Val` preserved, no substring
+  fallback); 9 new tests, `tools_emit` goldens byte-identical, lib 611 passed. **Still open:**
+  the 68 op-gated classifiers themselves (mul/sqr, mont, mod, doubling).
 - [ ] **T11.58.3.2** Delete each op gate only behind a passing golden and the
   renaming/register-permutation gates; no golden is edited to make a conversion pass.
 - [ ] **T11.58.3.3** Run the **dynamic** structural-only baseline: disable the text-keyed sites and
