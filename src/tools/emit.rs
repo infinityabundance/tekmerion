@@ -27766,6 +27766,7 @@ pub fn build_arm_with_spec(
     } else if let Some(result) = &mod_condsub {
         match result {
             Ok(plan) => {
+                emit_route_selection("mod-condsub");
                 last = plan.last;
                 println!(
                     "ROUTE_REASON reason=mod-condsub relation={} limbs={} flag={} select={} last={}",
@@ -27807,7 +27808,10 @@ pub fn build_arm_with_spec(
         // Karatsuba variant) has no sound close, and the product routes would
         // emit a post for a different conclusion.
         let plan = match mont_plan {
-            Ok(plan) => plan,
+            Ok(plan) => {
+                emit_route_selection("montgomery");
+                plan
+            }
             Err(reason) => {
                 println!(
                     "ROUTE_REASON reason={reason} op={} limbs={}",
@@ -27851,6 +27855,7 @@ pub fn build_arm_with_spec(
             ))
         })?
     } else if let Some(Ok(plan)) = &modmul {
+        emit_route_selection("mul-sqr");
         last = plan.last;
         println!(
             "ROUTE_REASON reason=modmul-fold fold={} op={} product={}..{} fold={}..{} correction={}..{} interface={:?}",
@@ -27879,22 +27884,27 @@ pub fn build_arm_with_spec(
             }
         }
     } else if let Some(Ok(plan)) = &karatsuba {
+        emit_route_selection("mul-sqr");
         accumulate = plan.accumulate.clone();
         last = plan.last;
         karatsuba_sqr_tactic(plan, &exec_name, backend, &spec)
     } else if let Some(Ok(plan)) = &karatsuba_adk {
+        emit_route_selection("mul-sqr");
         accumulate = plan.accumulate.clone();
         last = plan.last;
         karatsuba_adk_sqr_tactic(plan, &exec_name, backend, &spec)
     } else if let Some(Ok(plan)) = &karatsuba_mul {
+        emit_route_selection("mul-sqr");
         accumulate = plan.accumulate.clone();
         last = plan.last;
         karatsuba_mul_tactic(plan, &exec_name, backend, &spec)
     } else if let Some(Ok(plan)) = &karatsuba_mul_adk {
+        emit_route_selection("mul-sqr");
         accumulate = plan.accumulate.clone();
         last = plan.last;
         karatsuba_mul_adk_tactic(&exec_name)
     } else if matches!(mul_class, Some(shape::MulClass::Schoolbook)) {
+        emit_route_selection("mul-sqr");
         // The queried entry and stop offsets, not the object length, decide how
         // many instructions are simulated.  A fastmul object may skip an ABI
         // prologue at entry (`entry > 0`) and stop before an epilogue
@@ -27938,6 +27948,7 @@ pub fn build_arm_with_spec(
         ]
         .join("\n")
     } else if let Some(classified) = classified {
+        emit_route_selection("doubling");
         let post = route_post_text(classified, &format!("s{last}"), &modulus, true);
         [
             format!("{} THEN", preamble(&spec)),
@@ -28852,6 +28863,14 @@ fn montgomery_kind(conclusion: &Conclusion) -> Option<(shape::ModMulOp, bool)> {
     }
 }
 
+/// XCII.364: the single runtime marker for a dispatch selected from the parsed
+/// conclusion (the structural path). It is printed only when that path is taken,
+/// so a captured re-emission can count the structural share without reading the
+/// `op` token. The class names are the four converted dispatches.
+fn emit_route_selection(class: &str) {
+    println!("ROUTE_SELECTION basis=conclusion class={class}");
+}
+
 /// The doubling decision for a parsed postcondition.
 ///
 /// `Ok(true)` — a doubled operand (`NatMulN { k: 2, .. }`); `Ok(false)` — any
@@ -29291,6 +29310,7 @@ pub fn build_x86_with_spec(
     } else if let Some(result) = &mod_condsub_x86 {
         match result {
             Ok(plan) => {
+                emit_route_selection("mod-condsub");
                 println!(
                     "ROUTE_REASON reason=mod-condsub-x86 relation={} limbs={} flag={} mask={} chain={:?} restore={:?} last={}",
                     plan.relation_token(),
@@ -29343,6 +29363,7 @@ pub fn build_x86_with_spec(
                 plan.last
             )));
         }
+        emit_route_selection("montgomery");
         println!(
             "ROUTE_REASON reason=montgomery-x86 idiom={} op={} product={}..{} reduction={}..{} correction={}..{} rotation={:?}..{:?} selects={} interface={:?}",
             plan.idiom.token(),
@@ -29371,6 +29392,7 @@ pub fn build_x86_with_spec(
             ))
         })?
     } else if is_x86_schoolbook || is_x86_mulx {
+        emit_route_selection("mul-sqr");
         // The x86 column-sum tail is the upstream human tail for these objects
         // (`.bench/s2n-bignum/x86/proofs/bignum_{mul,sqr}_{4_8,6_12,8_16}.ml`
         // and their `_alt` siblings): simulate with `X86_ACCSTEPS_TAC` over the
@@ -29406,6 +29428,7 @@ pub fn build_x86_with_spec(
         ]
         .join("\n")
     } else if is_doubling {
+        emit_route_selection("doubling");
         let shape = shape::classify_x86(&steps);
         println!("{}", shape.route_record());
         let route = match shape::x86_route(shape.class) {

@@ -71,16 +71,23 @@ with per-architecture accepted counts `arm: 120` of `463` and `x86: 135` of `435
 
 ### Structural dispatch, reported beside coverage (XCII.354/356)
 
-Coverage and *how a route is selected* are separate axes. Of the 255 accepted rows, a static
-source classification finds **40 (15.69%)** whose route is chosen with no text-keyed decision site
-and **215** that still read a benchmark name, an op token or a register spelling. The
-redundant-op-guard ceiling — if the 68 op-gated object classifiers are treated as already
-structural — is **108 (42.35%)**. These are static counts from
-`research/axis-a/structural-baseline.csv` (`research/receipts/xcii354-structural-baseline.md`).
-The **dynamic** structural-only re-emission (disable the text-keyed sites, re-emit all 255) is
-memory-gated and not yet measured; only that measured number may replace the static one here. A
-proof can be accepted while its route is text-keyed, so this figure can fall without coverage
-moving, and rise without new proofs.
+Coverage and *how a route is selected* are separate axes. A static source classification of the
+255 accepted rows finds **40 (15.69%)** whose route is chosen with no text-keyed decision site;
+the other **215** still read a benchmark name, an op token or a register spelling
+(`research/axis-a/structural-baseline.csv`, XCII.354/356). XCII.364 then converted four
+dispatches — doubling, Montgomery, mod-conditional-subtract and mul/sqr (including the four
+Karatsuba recognisers) — to select from the parsed `Conclusion` instead of the `op` token. A
+measured re-emission of all 255 accepted tasks with the current debug emitters (XCII.349 sweep)
+prints a runtime **`ROUTE_SELECTION basis=conclusion class=…`** marker *only when one of those
+four conclusion-based guards actually fires*: **68** tasks emitted it (12 doubling, 22 Montgomery,
+8 mod-condsub, 26 mul-sqr). Reclassifying exactly those 68 rows gives **108 / 255 (42.35%)
+structural** and **147 text-keyed**, 0 unknown. The 68 marked tasks are the **61** that re-emitted
+an answer plus **7** Montgomery `_alt` tasks that select the conclusion-based route and then refuse
+in the tactic builder (their selection is structural; no current answer is emitted). This is a
+**measured** count for those four dispatches only: the remaining **147** rows still read a
+text-keyed site, and no full 255-task text-keyed-site-disabled run was performed. Receipt:
+`research/receipts/xcii364-dynamic-structural.md`. A proof can be accepted while its route is
+text-keyed, so this figure can fall without coverage moving, and rise without new proofs.
 
 ### What would make it established
 
@@ -103,7 +110,7 @@ pointer and none implies another.
 | Dependency-closed replay | **255 / 255** accepted; **0** of the 643 unaccepted | `research/receipts/xcii25-dependency-closed-replay.json` |
 | Exact reproducibility | **211 yes / 37 no / 7 unknown** (255) | `research/axis-a/evidence-dimensions.csv` (`currently_reproducible`) |
 | Composite evidence key | **0 available / 255 unavailable** | `research/axis-a/evidence-keys.csv` (10 components: target manifest, engine and kernel separated; per-observation transcript; engine/kernel not recorded at adjudication, T11.58/XCII.362) |
-| Name independence / structural selection | **40 / 255** static (15.69%); **215** text-keyed; ceiling **108** (42.35%) | `research/axis-a/structural-baseline.csv` |
+| Name independence / structural selection | **108 / 255** measured (42.35%): **40** static structural + **68** conclusion-converted (doubling/Montgomery/mod-condsub/mul-sqr marker); **147** text-keyed | `research/axis-a/structural-baseline.csv`; `research/receipts/xcii364-dynamic-structural.md` |
 | Metamorphic robustness | **24 / 24** adversarial (broken-code) mutants refused; semantics-preserving variants are measured separately in the next row | `research/receipts/xcii346-decoder-hardening.md`; T11.56.5.1 |
 | Mutation acceptance (semantics-preserving) | **5 / 7 (71.4%)** accepted; **2** honest contract-boundary refusals (cmp-swap+invert, partial unroll); scope = **step-stream decoder tests**, not compiled assembly | `research/receipts/xcii364-mutation-acceptance.md` |
 | Independent construction | **yes 0 / no 44 / unknown 211** (255) | `research/axis-a/evidence-dimensions.csv` (`independently_constructed`) |
