@@ -17252,9 +17252,12 @@ memory gate or an authorisation decision.
   reproducibility restored to 211/37/7 after re-registering the emitters.
 
 ## T11.60.2 — P0: madd P3 re-run under the corrected telescoping rule
-- [ ] **T11.60.2.1** Re-run the madd P3 discovery with the corrected weighted-telescoping rule and
+- [x] **T11.60.2.1** Re-run the madd P3 discovery with the corrected weighted-telescoping rule and
   commit the output. Byte-compare the discovered certificate before/after the fix; if it changed,
-  say exactly how and whether the discovered count still stands.
+  say exactly how and whether the discovered count still stands. **Done.** `xcii179_monomials_w`
+  and `xcii216_construction` pass; the certificate is identical after whitespace normalisation
+  (only a trailing space on an empty `D_T I` RHS); the ratio-B pair is unaffected by the corrected
+  rule; the discovered count remains 1. Receipt `xcii364-madd-p3-rerun.md`.
 
 ## T11.60.3 — P0: Montgomery shift frame and cross-scale composition
 - [x] **T11.60.3.1** Decode the `j−1` store as a **shift-frame** equation `B·Z′ = Z + d·N + top
@@ -17309,10 +17312,12 @@ memory gate or an authorisation decision.
 - [x] **T11.60.5.4** Classify factor operands as `LoopInvariant | LoopVariant | Unknown`; only
   `LoopInvariant` is eligible for certified factor extraction. Test `d_{i+1}=d_i+1` (must refuse).
   **Done.** `FactorClass` tri-state wired through the API; `d_{i+1}=d_i+1` refuses.
-- [ ] **T11.60.5.5** Promote the general weighted recurrence `ρ_i c_{i+1} − c_i = f_i`,
+- [~] **T11.60.5.5** Promote the general weighted recurrence `ρ_i c_{i+1} − c_i = f_i`,
   `w_{i+1}=ρ_i w_i` into a standalone HOL theorem and make the Rust fold certificate reference it
   explicitly. Re-derive `MULADD_FOLD_N` and `MONT_FOLD_N` as corollaries of `RADIX_FOLD` so there
-  is one source of truth.
+  is one source of truth. **Partial.** `WEIGHTED_RECURRENCE`/`_SUB`, `SUB_FROM_ADD` and both
+  frozen folds are kernel-checked (18 theorems, hyps=0, mask [1;2;3]); the Rust fold certificate
+  does not yet name the HOL theorem explicitly.
 
 ## T11.60.6 — P0: certifying transformations
 - [x] **T11.60.6.1** `multiplier_invariance` must use CFG-aware reaching definitions, not writes in

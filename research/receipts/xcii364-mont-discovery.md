@@ -971,3 +971,211 @@ Modified only:
   through the API; only `LoopInvariant` is eligible; `d_{i+1} = d_i + 1` refuses.
 - All four required commands pass, capped at `8G`, one at a time; no cap fired.
 - No sealed target, no `TODO.md`/`research/axis-a/**` edit, no commit or push.
+
+## 12. T11.60.8 — the destination-array loop-carried frame and the top-carry conjunct
+
+This section is the follow-up requested on `staging`; the material above is left
+in place. **No sealed target was read, probed, constructed or emitted for.**
+`TODO.md` and `research/axis-a/**` are untouched (the `M TODO.md` in the working
+tree was present on entry and is not this task's edit). Generic mechanism only
+(no routine/register/task key, no hand-encoded invariant). No commit or push.
+
+### 12.1 What was added (generic)
+
+All in `src/tools/arith_derive/fold.rs`, and all derived from the decoded
+store/reload roles and their decoded shifts, never from a name.
+
+- **`loop_carried_frame(frame, store, reload) -> Result<LoopCarriedFrame, LoopCarriedRefusal>`.**
+  Derives the destination-array loop-carried frame `Z_{p+1} = Z'_p` from the
+  shift frame and the two decoded roles. It requires the store and reload to
+  name the **same** array base (`LoopCarriedRefusal::ArrayMismatch` otherwise)
+  and the store index to be **strictly below** the reload index
+  (`store_shift < reload_shift`, i.e. `-1 < 0`; `LoopCarriedRefusal::NotCarried`
+  otherwise, because a store at or above the reload index would need a division,
+  not a carry). The frame relation is exactly `Z_{p+1} - Z'_p = 0`.
+
+- **`telescope_loop_carried(shift, frame) -> PassTelescope`.** Substitutes the
+  frame `stored := successor` into the shift frame, giving the per-pass
+  recurrence `B·Z_{p+1} = Z_p + (contribution) + (top carry)`, and splits it by
+  typed shape: the only `WeightedPartialSum` left is the positional product
+  contribution (`Σ_k B^k (x9_k·x13_k)`), and every other remaining term is the
+  top carry. `PassTelescope::discovered()` labels the emerged telescope at its
+  producer (`site: "telescope_loop_carried"`) as a `DerivedCandidate`.
+
+- **`close_top_carry(telescope, relations, power) -> Result<TopCarryClosure, TopCarryRefusal>`.**
+  Exact, **rank-aware** elimination in the same `R`/shift coordinates: each
+  supplied relation contributes one rank (used once) and must state a top-carry
+  pivot with a unit (`±1`) coefficient. Substitution is monomial-aware, so a
+  relation about `x` closes a top carry `R·x` exactly (`R·x ↦ R·replacement`).
+  Anything that survives is named in `TopCarryRefusal::Unclosed`; the function
+  never equates an unclosed term to zero.
+
+### 12.2 The real `arm.bignum_montredc` pipeline (verbatim `--nocapture`)
+
+Run:
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --test xcii364_mont_discovery \
+    the_factoring_and_ratio_b_outer_sum_yield_the_candidate -- --nocapture
+```
+
+Lines unchanged from §10.3 are elided (`…`); the new lines are the frame, the
+per-pass recurrence, and the named top-carry leftover:
+
+```
+…
+shift frame: store shift -1 => B*Z_x1' ; reload shift 0 => 1*Z_x1
+shift-frame relation: R_X0*x10@2 + B*R_X0*x14@2 + B*Z_x1' = R_X0*x14@0 + R_X0*x13@0 + c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k)) + Z_x1
+loop-carried frame (shift -1 < reload 0): Z_x1_succ = Z_x1'
+per-pass recurrence: R_X0*x10@2 + B*R_X0*x14@2 + B*Z_x1_succ = R_X0*x14@0 + R_X0*x13@0 + c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k)) + Z_x1
+top carry unclosed (named): 1 R_X0*x10@X0 + 1 R_X0*c@X0 + -1 c0 + -1 x10@0
+…
+```
+
+Reading the run:
+
+- The **loop-carried array frame** emerges: `Z_x1_succ = Z_x1'`, i.e.
+  `Z_{p+1} = Z'_p`, from the decoded `j-1` store and `j` reload on the same
+  destination array (`X1`).
+- Substituting it gives the per-pass recurrence
+  `B·Z_{p+1} = Z_p + d·N + top-carry` (with the product sum the `d·N` term and
+  `contract` the contribution `Σ_k B^k (x9_k·x13_k)`).
+- The **top-carry closure does not emerge.** Using the outer transition relation
+  (rank one) removes `R·x10@2` and `B·R·x14@2` exactly; the survivor is
+  `R_X0*x10@X0 + R_X0*c@X0 - c0 - x10@0`, the inner-loop exit boundary,
+  named rather than set to zero.
+
+### 12.3 Does the closed `B^i·Z_i = X + N·Q_i` emerge? — No; precise obstruction
+
+The closed invariant does **not** emerge. What emerges is
+
+```
+B·Z_{p+1} = Z_p + d·N + T_p,     T_p = -(R·x10@X0 - x10@0) - (R·c@X0 - c0),
+```
+
+with `d·N` and `N·Q` as before. Summing over the outer passes (the kernel closer
+`OUTER_SHIFT_FOLD`, `Σ_p B^p(B·Z_{p+1} − Z_p) = B^P·Z_P − Z_0`) would give
+`B^P·Z_P = Z_0 + N·Q + Σ_p B^p·T_p`. The remaining conjunct is
+
+```
+Σ_p B^p · ((R·x10@X0_p - x10@0_p) + (R·c@X0_p - c0_p)) = X - Z_0,
+```
+
+and it does not close from the decoded relations: eliminating the inner exit
+with the fold relation returns exactly the fold residual `S_store − S_reload + P`
+(a tautology), because `T_p` **is** that residual. Closing it needs two pieces the
+current decode does not build:
+
+1. a **per-pass register frame** relating pass `p`'s inner-loop exit carries
+   (`x10@X0`, `c@X0`) to pass `p+1`'s inner-loop entry carries (`x10@0`, `c0`)
+   and the top-word store `str x10, [x1, (x0−1)<<3]` at `0xf8` (a second writer
+   to the destination array, above the inner store, that the inner store/reload
+   pair does not cover); and
+2. the **guarded source positional sum**: the source limb is the `b.hs`-guarded
+   `ldr x13, [x3, x8, lsl #3]` at `0xe8` (the branch path condition recorded in
+   §9.4), and its double positional sum over `(p, k)` is the `X` term.
+
+Neither is a register or routine name; both are the same “quantify over passes”
+step the array frame performs, applied to the carry registers and the source
+array. This is the next obstruction, not a hand-encoded invariant.
+
+### 12.4 Kernel check (verbatim)
+
+The array-frame telescope closer is `OUTER_SHIFT_FOLD` (proved from `RADIX_FOLD`);
+it is checked under strict mode even though the Montgomery boundary itself is not
+claimed (the top carry survives, §12.3). This does not add a Montgomery theorem.
+
+`free -g` before the kernel run (`available` 102 GB ≥ 3 × 12 GiB):
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125          22          93           0           9         102
+Swap:            125          28          97
+```
+
+Disk: `/dev/nvme1n1p1 1.3T 1.2T 118G 91%`. One process, capped:
+
+```
+$ tools/cap.sh --timeout 1800 12G -- sh -c 'cat tools/conservation_check.ml | LINE_EDITOR=env .bench/hol-light-stamp3/hol.sh'
+RADIX_FOLD hyps=0 stamp=[1; 2; 3]
+RADIX_FOLD_BOUNDED hyps=0 stamp=[1; 2; 3]
+…
+MONT_FOLD_FACTOR hyps=0 stamp=[1; 2; 3]
+MONT_OUTER_LINEAR hyps=0 stamp=[1; 2; 3]
+OUTER_SHIFT_FOLD hyps=0 stamp=[1; 2; 3]
+…
+===CONSERVATION_FOLD_OK===
+cap.sh: group=447541 rc=0 sampled_group_peak_rss_kb=245848 max_process_vmhwm_kb=234076
+```
+
+No cap fired. `OUTER_SHIFT_FOLD` closes with no hypotheses and the standard axiom
+mask `[1; 2; 3]`; it is the closer for the array frame with zero top carry, not a
+proof of the Montgomery boundary.
+
+### 12.5 Tests and lint (verbatim)
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --lib arith_derive
+running 158 tests
+test result: ok. 158 passed; 0 failed; 0 ignored; 0 measured; 547 filtered out
+cap.sh: group=445719 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
+
+$ tools/cap.sh 8G -- cargo test --offline --test xcii364_mont_discovery
+running 13 tests
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+cap.sh: group=445940 rc=0 sampled_group_peak_rss_kb=53544 max_process_vmhwm_kb=27464
+
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive
+running 147 tests
+test result: ok. 147 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+cap.sh: group=445998 rc=0 sampled_group_peak_rss_kb=115752 max_process_vmhwm_kb=109408
+
+$ tools/cap.sh 8G -- cargo clippy --offline --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.59s
+cap.sh: group=446295 rc=0 sampled_group_peak_rss_kb=2763784 max_process_vmhwm_kb=1284140
+```
+
+No cap fired. New focused tests:
+
+- `fold.rs`: `the_loop_carried_frame_identifies_the_next_pass_reload` (frame
+  equation `Z_{p+1} − Z'_p`), `a_destination_array_mismatch_is_refused`
+  (`LoopCarriedRefusal::ArrayMismatch`), `a_shift_that_does_not_carry_is_refused`
+  (`LoopCarriedRefusal::NotCarried`), `the_top_carry_is_closed_where_a_relation_licenses_it`
+  (a supplied transition fact closes the top carry exactly),
+  `an_unclosable_top_carry_is_named` (names `x10@X0`/`c@X0`).
+- `tests/xcii364_mont_discovery.rs`: the end-to-end test now pins the loop-carried
+  frame equation, the per-pass recurrence, the single positional-product
+  contribution, the labelled telescope at its producer, and the named inner-exit
+  top-carry leftover.
+
+### 12.6 Files changed and diff stat
+
+Modified only `src/tools/arith_derive/fold.rs` (the frame, telescope and
+closure) and `tests/xcii364_mont_discovery.rs` (the end-to-end wiring, 
+plus this receipt). `git --no-pager diff --stat` with the receipt still appended
+by this same write (code-only view, before the receipt lines):
+
+```
+ TODO.md                         |  13 +-      (present on entry; not this task)
+ src/tools/arith_derive/fold.rs  | 474 ++++++++
+ tests/xcii364_mont_discovery.rs | 121 ++++++---
+```
+
+`git --no-pager diff --numstat`: `474 0 fold.rs`, `103 18 xcii364_mont_discovery.rs`.
+`TODO.md` was already modified when this task started and was not touched.
+
+### 12.7 Acceptance summary
+
+- The destination-array loop-carried frame `Z_{p+1} = Z'_p` is decoded from the
+  roles and shifts and substituted into the per-pass relation; a mismatched base
+  and a non-carrying shift both refuse.
+- The top-carry closure is exact and rank-aware; on this routine it does not
+  close, and the surviving terms (`R·x10@X0 + R·c@X0 − c0 − x10@0`) are named.
+- The closed `B^i·Z_i = X + N·Q_i` does **not** emerge; the precise next
+  obstruction (per-pass register frame + guarded source double positional sum) is
+  recorded in §12.3. No invariant was hand-encoded.
+- The emerged telescope is labelled at its producer; the array-telescope closer
+  `OUTER_SHIFT_FOLD` is kernel-checked (no cap fired), without claiming the
+  Montgomery boundary.
+- All four required commands pass, capped at `8G`, one at a time. No commit or
+  push; no sealed target; no `research/axis-a/**` edit.
