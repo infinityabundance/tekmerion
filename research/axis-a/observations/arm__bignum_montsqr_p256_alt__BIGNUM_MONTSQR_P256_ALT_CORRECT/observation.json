@@ -1,0 +1,391 @@
+{
+ "adjudicated_at_utc": "2026-12-08T17:19:28+00:00",
+ "arch": "arm",
+ "artifact": {
+  "bytes": 1464,
+  "path": ".bench/s2n-bignum/arm/p256/bignum_montsqr_p256_alt.o",
+  "present": true,
+  "role": "compiled-object",
+  "sha256": "e6733ba2e1e3e5026b3f8fc912f979d78da2842deecde335ff0e9a010e24103a"
+ },
+ "certificate": {
+  "audit_answer_sha256": "15c837f46aa29592c3b5736cadf237ef504513b1851fa4ae091a6f76c26130aa",
+  "bytes": 3825,
+  "emission_path": "standard",
+  "emitted": {
+   "bytes": 3825,
+   "path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/emitted.answer",
+   "present": true,
+   "sha256": "7cfe4f4828ce11f64458657d2a8fc92437d3b100c96544454512a9a9a5c224e3"
+  },
+  "origin": "current-emission",
+  "path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/answer.fed",
+  "present": true,
+  "role": "answer-certificate",
+  "sha256": "7cfe4f4828ce11f64458657d2a8fc92437d3b100c96544454512a9a9a5c224e3",
+  "supersedes": {
+   "claim": "E11.60.1-current-artifact",
+   "current_emission_sha256": "7cfe4f4828ce11f64458657d2a8fc92437d3b100c96544454512a9a9a5c224e3",
+   "emission_row_matches": "no",
+   "historical_audit_answer_sha256": "15c837f46aa29592c3b5736cadf237ef504513b1851fa4ae091a6f76c26130aa",
+   "reason": "the audited certificate is not reproduced by the current emitter; the current emission was re-adjudicated against the same approved statement and object, and supersedes only for the current-artifact claim"
+  }
+ },
+ "certificate_origin": "current-emission",
+ "certificate_supersedes": {
+  "claim": "E11.60.1-current-artifact",
+  "current_emission_sha256": "7cfe4f4828ce11f64458657d2a8fc92437d3b100c96544454512a9a9a5c224e3",
+  "emission_row_matches": "no",
+  "historical_audit_answer_sha256": "15c837f46aa29592c3b5736cadf237ef504513b1851fa4ae091a6f76c26130aa",
+  "reason": "the audited certificate is not reproduced by the current emitter; the current emission was re-adjudicated against the same approved statement and object, and supersedes only for the current-artifact claim"
+ },
+ "command": "/mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh --task arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/statement.txt --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/answer.fed --cap 12G --timeout 1800 --workdir /mnt/1tb_kingston/Tekmerion/.bench/x364/capture/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT",
+ "configuration": {
+  "sha256": "f1eab82472cb392bc1001139222978d65cc0a96cc424daf50f22777799f8fd0e",
+  "source": {
+   "arch": "arm",
+   "emission_path": "standard",
+   "engine": {
+    "capture_driver": {
+     "bytes": 24765,
+     "in_identity": false,
+     "name": "sealed_capture",
+     "path": "tools/sealed_capture.sh",
+     "present": true,
+     "role": "capture-driver",
+     "sha256": "89067075ecf372f7e69debd6962ecb89edfcd32d7298c8faa6f6b7907abd48d0",
+     "sha256_at_capture": "89067075ecf372f7e69debd6962ecb89edfcd32d7298c8faa6f6b7907abd48d0",
+     "sha256_current": "89067075ecf372f7e69debd6962ecb89edfcd32d7298c8faa6f6b7907abd48d0"
+    }
+   },
+   "kernel": {
+    "exec_ctor": "ARM_MK_EXEC_RULE",
+    "exec_ctor_attempts": 1,
+    "exec_ctor_retried": false
+   }
+  }
+ },
+ "dependencies": {
+  "axiom_mask_ids": [
+   1,
+   2,
+   3
+  ],
+  "nfrees": 0,
+  "nhyps": 0,
+  "sha256": "c81b4f0e0d016a359e505b2dbf015fc69cb7390d193317ba0f5e15492819d0b7"
+ },
+ "engine": {
+  "capture_driver": {
+   "bytes": 24765,
+   "in_identity": false,
+   "name": "sealed_capture",
+   "path": "tools/sealed_capture.sh",
+   "present": true,
+   "role": "capture-driver",
+   "sha256": "89067075ecf372f7e69debd6962ecb89edfcd32d7298c8faa6f6b7907abd48d0",
+   "sha256_at_capture": "89067075ecf372f7e69debd6962ecb89edfcd32d7298c8faa6f6b7907abd48d0",
+   "sha256_current": "89067075ecf372f7e69debd6962ecb89edfcd32d7298c8faa6f6b7907abd48d0"
+  },
+  "doc": {
+   "cargo_lock": {
+    "bytes": 2392,
+    "path": "Cargo.lock",
+    "present": true,
+    "sha256": "d363bbf70e8b50a8dab7ed1ef72337e9420deaf09cf9c417572d7d1409c9e05a"
+   },
+   "dependency_closure": [
+    {
+     "name": "block-buffer",
+     "version": "0.10.4"
+    },
+    {
+     "name": "cfg-if",
+     "version": "1.0.5"
+    },
+    {
+     "name": "cpufeatures",
+     "version": "0.2.17"
+    },
+    {
+     "name": "crypto-common",
+     "version": "0.1.7"
+    },
+    {
+     "name": "digest",
+     "version": "0.10.7"
+    },
+    {
+     "name": "generic-array",
+     "version": "0.14.7"
+    },
+    {
+     "name": "libc",
+     "version": "0.2.191"
+    },
+    {
+     "name": "sha2",
+     "version": "0.10.9"
+    },
+    {
+     "name": "tekmerion",
+     "version": "0.4.1"
+    },
+    {
+     "name": "typenum",
+     "version": "1.20.1"
+    },
+    {
+     "name": "version_check",
+     "version": "0.9.5"
+    }
+   ],
+   "engine_binaries": [
+    {
+     "bytes": 125773200,
+     "name": "adjudicate",
+     "path": "target/debug/adjudicate",
+     "present": true,
+     "role": "verdict-adjudicator",
+     "sha256": "4b0a23a12df4e510d2b1007b53d71cacd26158cb411cf99f85bb99011f1415b8"
+    },
+    {
+     "bytes": 17409472,
+     "name": "ocamlc",
+     "path": ".bench/hol-light-stamp3/_opam/bin/ocamlc",
+     "present": true,
+     "role": "unit-typechecker",
+     "sha256": "892aa7b4679ad572ade8fd2ed800b574984e627b62c34ad312232eca6eac7a06"
+    },
+    {
+     "bytes": 4468813,
+     "name": "ocamlopt.byte",
+     "path": ".bench/hol-light-stamp3/_opam/bin/ocamlopt.byte",
+     "present": true,
+     "role": "kernel-compiler",
+     "sha256": "ffe9de50aaa5fd20c839e8a6bc8d3755dca64443d5640e9847861b4189f2f41a"
+    },
+    {
+     "bytes": 4520456,
+     "name": "ocamlfind",
+     "path": ".bench/hol-light-stamp3/_opam/bin/ocamlfind",
+     "present": true,
+     "role": "linker-driver",
+     "sha256": "6e28015642f09be5a9f1010ca3ca2a8b3f172d7a629693f135332e46f39286e4"
+    },
+    {
+     "bytes": 27590032,
+     "name": "sealed",
+     "path": ".bench/x364/capture/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/sealed.exe",
+     "present": true,
+     "role": "kernel-runner",
+     "sha256": "0bf02d12224ce6925de80ecd4ce67e4d01945734242ae6e591071767b0019881"
+    },
+    {
+     "bytes": 8218,
+     "name": "cap.sh",
+     "path": "tools/cap.sh",
+     "present": true,
+     "role": "resource-wrapper",
+     "sha256": "c5e2692312d1d44aed6a9f14507c7cab6f52a940d092e199519cf4af05237c47"
+    }
+   ]
+  },
+  "identity_sha256": "b9be18fa5ecb803a913c6b87fccbf9ff281366d3307506eb27e2f240fff410e1"
+ },
+ "kernel": {
+  "doc": {
+   "hol": {
+    "entry_point": {
+     "bytes": 1808,
+     "name": "hol.sh",
+     "path": ".bench/hol-light-stamp3/hol.sh",
+     "present": true,
+     "sha256": "acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e"
+    },
+    "library": [
+     {
+      "bytes": 3353,
+      "name": "hol_lib.cmxa",
+      "path": ".bench/hol-light-stamp3/hol_lib.cmxa",
+      "present": true,
+      "sha256": "789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970"
+     },
+     {
+      "bytes": 1320,
+      "name": "x25_defs.cmx",
+      "path": ".bench/xcii34/gen/x25_defs.cmx",
+      "present": true,
+      "sha256": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405"
+     },
+     {
+      "bytes": 1510,
+      "name": "x25_defs.cmi",
+      "path": ".bench/xcii34/gen/x25_defs.cmi",
+      "present": true,
+      "sha256": "8002e8e6d68d4eabb4d5fee37d698e072ddbf81004c99c1b75fc68656e8e8e62"
+     },
+     {
+      "bytes": 887,
+      "name": "x25_defs.ml",
+      "path": ".bench/xcii34/gen/x25_defs.ml",
+      "present": true,
+      "sha256": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+     },
+     {
+      "bytes": 272790,
+      "name": "x25_prelude_arm.cmx",
+      "path": ".bench/xcii34/gen/x25_prelude_arm.cmx",
+      "present": true,
+      "sha256": "77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f"
+     },
+     {
+      "bytes": 137422,
+      "name": "x25_prelude_arm.cmi",
+      "path": ".bench/xcii34/gen/x25_prelude_arm.cmi",
+      "present": true,
+      "sha256": "85a3bee8dad0afe29252cfec18fbbe68e3d7549e03556ee0f76c6cc1f259734b"
+     },
+     {
+      "bytes": 2147492,
+      "name": "x25_prelude_arm.ml",
+      "path": ".bench/xcii34/gen/x25_prelude_arm.ml",
+      "present": true,
+      "sha256": "1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e"
+     }
+    ]
+   },
+   "kernel_library": [
+    {
+     "bytes": 27507,
+     "name": "w1_hol_capture.ml",
+     "path": "tools/w1_hol_capture.ml",
+     "present": true,
+     "role": "structured-verdict-producer-source",
+     "sha256": "0844cba27688038947dcf78bc6bd148b2641220f3e95a97865c51d20fe0bd6f1"
+    },
+    {
+     "bytes": 16067,
+     "name": "sealed.ml",
+     "path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/run/sealed.ml",
+     "present": true,
+     "role": "run-script",
+     "sha256": "a8a33e6f9de0884c797e890a844d9684ea09c4542d02ab693257864433c7a8e1"
+    },
+    {
+     "bytes": 0,
+     "name": "sealed.mli",
+     "path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/run/sealed.mli",
+     "present": true,
+     "role": "run-interface",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+     "bytes": 135,
+     "name": "setup.stub",
+     "path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/run/setup.stub",
+     "present": true,
+     "role": "object-binding",
+     "sha256": "7ca5edde5fc8bac03ab805aa57faffb41980e316ef7b2155a0b756cdeb1a16b2"
+    }
+   ]
+  },
+  "exec_ctor": "ARM_MK_EXEC_RULE",
+  "exec_ctor_attempts": 1,
+  "exec_ctor_retried": false,
+  "identity_sha256": "1eaa6a502760503d547541b7c4996930f2605e19d5f7b824041c5fa69038b160"
+ },
+ "keys": {
+  "K_construction": "07056774ac5e1db718120edac7ff268d13ae87554d1f0a2baee3309e17be82ef",
+  "K_observation": "1fba6940f2be7d486095585f7104d298723a1f23e37754833261a1ce93d711c1",
+  "K_proof": "70631451c49b3e58fabfc48df7e3c42216a098605ff7d0d6d4309bfe37bb5155"
+ },
+ "observation": {
+  "answer_sha256": "7cfe4f4828ce11f64458657d2a8fc92437d3b100c96544454512a9a9a5c224e3",
+  "arch": "arm",
+  "axiom_mask_ids": [
+   1,
+   2,
+   3
+  ],
+  "identity": "sealed-capture-adjudication",
+  "nfrees": 0,
+  "nhyps": 0,
+  "sha256": "da8f5514d5a7d179ec99aab4bdd92f816918bd1aae81bc5d3b2a20279064882e",
+  "status": "checked",
+  "task": "arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT"
+ },
+ "resource": {
+  "available_g_before": 110,
+  "cap": "12G",
+  "free_g": [
+   "total        used        free      shared  buff/cache   available",
+   "Mem:             125          14          95           0          15         110",
+   "Swap:            125          23         101"
+  ],
+  "peak": {
+   "max_process_vmhwm_kb": 218520,
+   "sampled_group_peak_rss_kb": 218520
+  },
+  "timeout_s": 1800
+ },
+ "schema": "bound-observation/v1",
+ "semantics": {
+  "bytes": 3174,
+  "path": ".bench/s2n-bignum/arm/proofs/base.ml",
+  "present": true,
+  "role": "isa-semantics-model",
+  "sha256": "4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0"
+ },
+ "statement": {
+  "bytes": 753,
+  "expected_statement_sha256": "927174fabfca08dd8e08553ea064e5c35a00e6372995095269a040a5af44d56b",
+  "file_sha256": "832e8764e3b60fa8f60e7d8d668fc885ba428027fbbc17e2941b5d177d50769b",
+  "path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/statement.txt",
+  "present": true,
+  "role": "specification-statement",
+  "sha256": "832e8764e3b60fa8f60e7d8d668fc885ba428027fbbc17e2941b5d177d50769b",
+  "source": ".bench/problems.json#arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT.query"
+ },
+ "target_manifest": {
+  "bytes": 50878,
+  "path": "research/sealed/targets.json",
+  "present": true,
+  "role": "frozen-target-manifest",
+  "sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605"
+ },
+ "task": "arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT",
+ "transcript": {
+  "bytes": 795872,
+  "encoding": "gzip",
+  "path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/verdict.transcript.gz",
+  "sha256": "116acd08094da36700308540af876a2f5428b3c5807902e76b95c2c6129482bc",
+  "verdict_line": {
+   "axiom_mask": "1,2,3",
+   "conclusion_sha256": "927174fabfca08dd8e08553ea064e5c35a00e6372995095269a040a5af44d56b",
+   "frees": "0",
+   "hyp": "0",
+   "object_sha256": "e6733ba2e1e3e5026b3f8fc912f979d78da2842deecde335ff0e9a010e24103a",
+   "status": "checked",
+   "theorem": "BIGNUM_MONTSQR_P256_ALT_CORRECT"
+  },
+  "workdir_path": ".bench/x364/capture/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/verdict.transcript"
+ },
+ "verdict": {
+  "adjudicator_exit": 0,
+  "axiom_mask_ids": [
+   1,
+   2,
+   3
+  ],
+  "conclusion_sha256": "927174fabfca08dd8e08553ea064e5c35a00e6372995095269a040a5af44d56b",
+  "kernel_exit": 0,
+  "nfrees": 0,
+  "nhyps": 0,
+  "object_sha256": "e6733ba2e1e3e5026b3f8fc912f979d78da2842deecde335ff0e9a010e24103a",
+  "sha256": "7200b5d3c2b23d768f69608e315f4923d33e80b412a3e1968a6df71eb2ed73e9",
+  "status": "checked",
+  "theorem": "BIGNUM_MONTSQR_P256_ALT_CORRECT"
+ },
+ "workdir": ".bench/x364/capture/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT"
+}

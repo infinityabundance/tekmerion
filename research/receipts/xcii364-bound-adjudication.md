@@ -303,3 +303,198 @@ Changed: `tools/sealed_capture.sh` (dispatch + retry + manifest),
 `research/axis-a/evidence-dimensions.csv`, `research/CLAIMS.md`, `README.md`,
 this receipt; new `research/axis-a/observations/**` (255 task outcomes, 184
 records + 71 refusal records, `index.json`).
+
+---
+
+## 8. T11.60.8 follow-up — reducing the 71 refusals (measured, 2026-12-08 UTC)
+
+**Base:** `staging` @ `8b060d9`; this follow-up is uncommitted.
+**Tasks:** T11.60.8.1 (repair the 71 refusals), T11.60.8.2 (re-adjudicate the 37 alternatives).
+**Rule:** one capture at a time, every kernel proof under `tools/cap.sh 12G`, per-capture timeout
+1800 s. No target's upstream proof was placed on any load path.
+
+### 8.1 Resources (verbatim)
+
+```
+$ free -g
+              total        used        free      shared  buff/cache   available
+Mem:             125          14          96           0          15         110
+Swap:            125          23         101
+```
+
+Disk free before: 118 G. Peak per-process RSS observed by `cap.sh` on the repaired rows stayed
+below the 12 G cap (largest sampled `max_process_vmhwm_kb` in the new records is recorded per
+observation).
+
+### 8.2 Repair decisions
+
+**37 alternative emissions.** `tools/re_adjudicate.py` gained `--current-artifact`. When the live
+emitter reproduces the recorded *alternative* emission (`current-emission.csv` has `matches = no`
+and `emitted_sha256` equal to the live bytes) it binds that certificate, records
+`certificate_origin = "current-emission"` and a `certificate_supersedes` block naming the audited
+answer, and re-runs the real sealed capture against the **same approved statement and object**.
+The historical replay row is not rewritten; the record supersedes only for the current-artifact
+claim E11.60.1. Result: **25 admitted, 12 refused** (the 12 exposed further target-local helpers,
+below). The alternative emission was produced by the current build
+(`target/debug/emit` `ab21ff92…`, `emit_x86` `8c4aa4fe…`), whose bytes agree with the recorded
+census. Before the fold the recorded emitter binaries were restored
+(`991630eb…` / `8ed6338d…`) so `currently_reproducible` remains revision-bound; no observation
+binds the Rust emitter.
+
+**22 original helper obstructions.** Diagnosis of every symbol:
+
+| Tasks | Missing symbol | Defined where | Decision |
+|---|---|---|---|
+| 8 ARM + 8 x86 `bignum_{big,little}endian_{4,6}` | `BIGNUM_FROMBEBYTES_*_CORRECT`, `BIGNUM_FROMLEBYTES_*_CORRECT` | the **target's own** `proofs/<base>.ml` (a `prove`) | **forbidden** — do not add |
+| 2 ARM `shl_small`, `shr_small` | `lemma1` | the **target's own** `proofs/<base>.ml` (a `prove`) | **forbidden** — do not add |
+| 2 ARM + 2 x86 `bignum_mod_n{256_4,384_6}` | `n_256`, `n_384` | the target's own file, but only as **definitions** (`new_definition`), not proofs | **allowed** — re-authored from the published NIST group orders as `x25_bignum_defs.ml` |
+
+`x25_bignum_defs.ml` contains only the two `new_definition`s. It was compiled once into
+`.bench/xcii34/gen/` (`x25_bignum_defs.cmx/.cmi/.ml`), passed explicitly with
+`sealed_capture.sh --extra-module x25_bignum_defs`, and recorded in the observation's kernel
+identity. The four `mod_n` tasks were captured and **admitted**. The derived expected-statement
+digest still equals the pre-existing `expected-statements.csv` row (`b2de0828…`), confirming the
+constant definition does not change the statement identity.
+
+**Newly exposed target-local helpers (12).** Re-running the 37 exposed these symbols, each a
+`prove`/`WORD_RULE` in the target's own upstream file: `BIGNUM_FROM_MEMORY_LT_P521`
+(`arm.montmul_p521_alt`, `arm.montsqr_p521_alt`), `ADK_36_TAC` (`arm.mul_6_12`),
+`p256k1redlemma` (`arm.mul_p256k1_alt`, `arm.sqr_p256k1_alt`), `WORD_NEGMODINV_SEED_LEMMA_16`
+(`arm.word_negmodinv`, `x86.word_negmodinv`), `swlemma` (`x86.montmul_p384`,
+`x86.montmul_p384_alt` ×2, `x86.montsqr_p384`, `x86.montsqr_p384_alt`). All **forbidden**.
+`arm.mul_4_8` needed none and was admitted.
+
+**4 `*_WINDOWS` comparisons.** The emitted answer steps from `read RIP s = word pc` and its
+`X86_STEPS_TAC` cannot find the entry hypothesis; the statement starts at `read RIP s =
+word(pc + 0xe)` and the upstream tactic applies a `tac execth offset` (`+14/+16`). This is an
+emitter answer-generation defect, not a capture-dispatch defect (`X86_MK_EXEC_RULE` is the
+constructor the upstream proof uses). Failure, verbatim:
+`ANSWER_EXCEPTION: Failure("X86_CONV: can't find `read RIP .. = ..` from ths")`. Recorded, not
+worked around.
+
+**7 no-route.** The emitter selects a Montgomery route and then refuses to produce a script:
+`malformed ACCSTEPS_TAC …: no numeric '(lo--hi)' …`. Recorded; left refused.
+
+**1 expected statement.** `x86.bignum_muladd10` was derived from the specification text with
+`sealed_capture.sh --derive-expected` (no candidate):
+`===EXPECTED=== 3a8adf1b03d4ec5abac4f0aeef9fb793f4535d1647fad1c94ffa1382499327e3`.
+The row was added to `research/axis-a/expected-statements.csv`; the task was captured and
+**admitted**.
+
+### 8.3 Commands (verbatim)
+
+```
+# helper definitions (once), then linked explicitly per capture
+ocamlc -pp … -I "$H" -I "$L" -I +unix -c x25_bignum_defs.ml
+tools/cap.sh 12G -- ocamlopt.byte -pp … -I "$H" -I "$L" -I +unix -c "$H/hol_lib.cmxa" \
+    x25_bignum_defs.ml -w -a
+
+# expected statement (no candidate)
+tools/cap.sh --timeout 900 12G -- tools/sealed_capture.sh \
+    --task x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT --arch x86 \
+    --statement-from-problems .bench/problems.json \
+    --library-dir .bench/xcii34/gen --derive-expected --workdir "$W"
+
+# the repaired rows, sequential, resumable, capped
+timeout 14400 python3 tools/re_adjudicate.py \
+    --tasks-file .bench/x364/repair/tasks2.txt --force --current-artifact \
+    --cap 12G --timeout 1800
+
+# strict admission over the corpus
+python3 tools/evidence_dimensions.py --admit-strict research/axis-a/observations
+
+# the real fold
+python3 tools/evidence_dimensions.py --bound-observations research/axis-a/observations
+```
+
+### 8.4 Counts
+
+| Pass | Processed | Admitted | Refused |
+|---|---|---|---|
+| Before T11.60.8 | 255 | 184 | 71 |
+| This follow-up (42 repaired rows) | 42 | **+30** | 12 |
+| **Final index** | **255** | **214** | **41** |
+
+Admitted by architecture: **101 arm + 113 x86**. x86 constructor split among admitted:
+**104 × `X86_MK_CORE_EXEC_RULE` (retried) + 9 × `X86_MK_EXEC_RULE`**. Certificate origin among
+the 214: **189 audited + 25 current-emission**.
+
+Remaining 41 refusals by category:
+
+| Class | Count | Detail |
+|---|---|---|
+| target-local helper theorem/tactic | **30** | 18 original (`BIGNUM_*BYTES_*`, `lemma1`) + 12 exposed by the 37; each is a `prove`/`WORD_RULE` in the target's own `proofs/<base>.ml` |
+| `*_WINDOWS` entry-offset mismatch | **4** | `x86.bignum_{ge,gt,le,lt}.BIGNUM_*_WINDOWS_CORRECT`; emitted answer assumes entry at `pc` |
+| no emission route | **7** | the `montmul`/`montsqr` `_alt` rows with a malformed `ACCSTEPS_TAC` interval |
+| no expected statement | **0** | `x86.bignum_muladd10` is resolved |
+| audited answer not reproduced | **0** | 25 admitted under E11.60.1; 12 reclassified to target-local helpers |
+
+### 8.5 Verbatim strict admission
+
+```
+$ python3 tools/evidence_dimensions.py --admit-strict research/axis-a/observations
+admission_mode strict (every mandatory component present, recomputed, bytes verified)
+observations 214
+admitted 214
+refused 0
+engine_live_bytes mismatch=184 unknown=0 (construction pin retained; not a K_proof input)
+# exit 0
+```
+
+### 8.6 Verbatim fold output
+
+```
+$ python3 tools/evidence_dimensions.py --bound-observations research/axis-a/observations
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/evidence-dimensions.csv
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/evidence-keys.csv
+rows 255
+current_emission_rows 248
+historically_accepted: yes=255 no=0 unknown=0
+valid_proof: yes=255 no=0 unknown=0
+currently_reproducible: yes=211 no=37 unknown=7
+dependency_closed: yes=255 no=0 unknown=0
+artifact_bound: yes=255 no=0 unknown=0
+independently_constructed: yes=0 no=44 unknown=211
+statement_bound: yes=255 no=0 unknown=0
+revoked: yes=0 no=255 unknown=0
+currently_admissible: yes=255 no=0 unknown=0
+evidence_key: available=214 unavailable=41
+proof_key: available=214 unavailable=41
+construction_key: available=214 unavailable=41
+observation_key: available=214 unavailable=41
+collection_key: unknown reason=unavailable-observation-key n=255 type=ordered-log
+evidence_key_admitted 214 refused 41
+inventory_policy undeclared
+statement_unknown 0: -
+certificate_unavailable 19 transplanted 44 sets_equal=False subset_of_transplanted=True
+bound_observations: used=214 unavailable=0 current_artifact_superseded=25
+freeze_authenticity: yes
+bindings: statement=255/255 executable=255/255 certificate=236/255 semantics=255/255 dependencies=255/255 target_manifest=255/255 kernel=214/255 engine=214/255 configuration=214/255 ledger=255/255 observation=255/255 transcript=214/255 verdict=255/255
+# exit 0
+```
+
+### 8.7 Honest scope
+
+**Established:** the 30 repaired rows have a contemporaneously bound observation whose every
+component and all three keys reproduce from bytes; strict admission is **214 / 0**; the fold uses
+all 214 and reports `K_proof` 214, `K_construction` 214, `K_observation` 214. The 25
+emitted-answer-drift rows are bound to the current certificate and are explicitly marked
+`certificate-superseded-by-current-artifact-observation` in the evidence table; their historical
+replay rows are unchanged. The muladd10 expected statement is derived from the specification,
+not the candidate.
+
+**Not established:** 255/255. **41 remain refused**: 30 require a proof that exists only in the
+target's own upstream file (adding it would violate the sealed environment), 4 need emitter work
+for the Windows entry offset, and 7 need an emission route. `K_collection` remains unknown (41
+observation keys missing). `currently_reproducible` remains 211 yes / 37 no / 7 unknown; the
+current-artifact certificate does not assert that the audited answer was reproduced.
+
+**Files changed by this follow-up:** `tools/sealed_capture.sh` (`--extra-module`),
+`tools/re_adjudicate.py` (`--current-artifact`, construction/observation key fix, helper binding),
+`tools/evidence_dimensions.py` (current-artifact certificate supersession, diagnostic),
+`research/axis-a/expected-statements.csv` (muladd10 row), `research/axis-a/observations/**`
+(30 new/refreshed records), `research/axis-a/observations/index.json`,
+`research/axis-a/evidence-dimensions.csv`, `research/axis-a/evidence-keys.csv`,
+`research/CLAIMS.md`, `README.md`, this receipt. The helper definitions live in
+`.bench/xcii34/gen/x25_bignum_defs.{ml,cmx,cmi,o}` (git-ignored benchmark artefact; its digests
+are in each repaired `mod_n` observation).

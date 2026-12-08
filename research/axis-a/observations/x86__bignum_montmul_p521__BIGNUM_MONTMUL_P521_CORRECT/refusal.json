@@ -1,6 +1,0 @@
-{
- "observation": null,
- "reason": "emitted-answer-differs-from-audit:emitted=1d88750d758ac1a27c426e62d6bc578037e644ffbfa9f6ff094a53ce5a234616:audit=5f6aeb2e2a63bcd5210bab5096ef7dfab9dd91372efacd516a7746e6ac42dc9b",
- "status": "refused",
- "task": "x86.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT"
-}

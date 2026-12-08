@@ -83,6 +83,17 @@ PEAK_RE = re.compile(
 )
 ADMITTED_LINE = "sealed: ADMITTED:"
 
+# Targets whose specification statement names a mathematical constant that the
+# frozen prelude does not define.  The constant is an approved general
+# definition (not a helper theorem and not the target's proof), compiled once
+# into the approved library directory and opened explicitly for these tasks.
+HELPER_MODULE = {
+    "arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT": "x25_bignum_defs",
+    "arm.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT": "x25_bignum_defs",
+    "x86.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT": "x25_bignum_defs",
+    "x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT": "x25_bignum_defs",
+}
+
 
 def rel(path: str) -> str:
     """Repository-relative path when the file lives under the root."""
@@ -347,8 +358,12 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
             f"recorded={artifacts[task]['object_sha256']}:actual={artifact_sha}"
         )
 
-    # The answer must be the audited certificate, byte for byte.  A different
-    # emission is a different certificate and is not silently substituted.
+    # The certificate is the audited answer, byte for byte, unless the caller
+    # explicitly asks to re-adjudicate the *current* emission for the
+    # current-artifact claim.  A different emission is never silently
+    # substituted: the census must already record it as a reproducible-but
+    # different emission (`matches = no`), and the historical audited answer
+    # and replay row are left untouched.
     emitted_path = os.path.join(obs_dir, "emitted.answer")
     try:
         emit_rc = emit_answer(
@@ -364,10 +379,45 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
         return refuse(f"emitter-refused:rc={emit_rc}")
     answer_sha = sha256_file(emitted_path)
     audited = audit[task]["answer_sha256"].strip().lower()
+    certificate_origin = "audited"
+    certificate_supersedes = None
     if answer_sha != audited:
-        return refuse(
-            f"emitted-answer-differs-from-audit:emitted={answer_sha}:audit={audited}"
-        )
+        if not getattr(args, "current_artifact", False):
+            return refuse(
+                f"emitted-answer-differs-from-audit:emitted={answer_sha}:audit={audited}"
+            )
+        census = emission.get(task, {})
+        census_marks = (census.get("matches") or "").strip()
+        census_emitted = (census.get("emitted_sha256") or "").strip().lower()
+        census_audit = (census.get("audit_sha256") or "").strip().lower()
+        if census_marks != "no":
+            return refuse(
+                "emitted-answer-differs-without-different-emission-census:"
+                f"census-matches={census_marks!r}:emitted={answer_sha}:audit={audited}"
+            )
+        if census_emitted != answer_sha:
+            return refuse(
+                "current-emission-disagrees-with-census:"
+                f"live={answer_sha}:census={census_emitted}"
+            )
+        if census_audit != audited:
+            return refuse(
+                "census-audit-disagrees-with-audit:"
+                f"census={census_audit}:audit={audited}"
+            )
+        certificate_origin = "current-emission"
+        certificate_supersedes = {
+            "historical_audit_answer_sha256": audited,
+            "current_emission_sha256": answer_sha,
+            "emission_row_matches": census_marks,
+            "claim": "E11.60.1-current-artifact",
+            "reason": (
+                "the audited certificate is not reproduced by the current "
+                "emitter; the current emission was re-adjudicated against the "
+                "same approved statement and object, and supersedes only for "
+                "the current-artifact claim"
+            ),
+        }
     replay_answer = (replay_row.get("answer_sha256") or "").strip().lower()
     if replay_answer and replay_answer != audited:
         return refuse(
@@ -421,6 +471,9 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
         "--workdir",
         workdir,
     ]
+    extra_module = HELPER_MODULE.get(task)
+    if extra_module:
+        capture_command += ["--extra-module", extra_module]
     capture_log_path = os.path.join(obs_dir, "capture.log")
     print("  $ " + " ".join(capture_command))
     with open(capture_log_path, "w", encoding="utf-8") as log:
@@ -586,6 +639,13 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
             ),
         ],
     }
+    if extra_module:
+        for extension in ("cmx", "cmi", "ml"):
+            helper_path = os.path.join(LIBRARY_DIR, f"{extra_module}.{extension}")
+            if os.path.isfile(helper_path):
+                hol["library"].append(
+                    entry(helper_path, name=f"{extra_module}.{extension}", role="approved-helper-definitions")
+                )
     kernel_library = [
         entry(
             os.path.join(TOOLS, "w1_hol_capture.ml"),
@@ -658,9 +718,25 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
              "nhyps": 0, "nfrees": 0}
         ),
     }
+    ctor_info = load_exec_ctor(workdir, capture_log)
+    configuration_source = {
+        "arch": arch,
+        "emission_path": emission.get(task, {}).get("emission_path", ""),
+        "engine": {"capture_driver": driver},
+        "kernel": ctor_info,
+    }
+    configuration_sha = ed.configuration_identity(configuration_source)
+    if not ed.is_hex64(configuration_sha or ""):
+        return refuse("configuration-identity-unavailable")
+    construction_key, construction_reason = ed.compute_construction_key(
+        {"engine": engine_sha, "configuration": configuration_sha}
+    )
+    if not ed.is_hex64(construction_key):
+        return refuse(f"K_construction-unavailable:{construction_reason}")
     observation_key, observation_reason = ed.compute_observation_key(
         {
             "proof_key": proof_key,
+            "construction_key": construction_key,
             "observation_sha256": observation_sha,
             "transcript_sha256": transcript_sha,
             "verdict": verdict_fields["sha256"],
@@ -699,7 +775,15 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
             emitted=entry(emitted_path),
             emission_path=emission.get(task, {}).get("emission_path", ""),
             audit_answer_sha256=audited,
+            origin=certificate_origin,
+            **(
+                {"supersedes": certificate_supersedes}
+                if certificate_supersedes
+                else {}
+            ),
         ),
+        "certificate_origin": certificate_origin,
+        **({"certificate_supersedes": certificate_supersedes} if certificate_supersedes else {}),
         "semantics": entry(semantics_path, role="isa-semantics-model"),
         "dependencies": {
             "axiom_mask_ids": list(ed.FOUNDATIONAL_MASK),
@@ -716,7 +800,11 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
         "kernel": {
             "identity_sha256": kernel_sha,
             "doc": kernel_doc,
-            **load_exec_ctor(workdir, capture_log),
+            **ctor_info,
+        },
+        "configuration": {
+            "sha256": configuration_sha,
+            "source": configuration_source,
         },
         "transcript": {
             "path": rel(transcript_record_path),
@@ -739,7 +827,11 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
             "sha256": verdict_fields["sha256"],
         },
         "observation": {**observation_fields, "sha256": observation_sha},
-        "keys": {"K_proof": proof_key, "K_observation": observation_key},
+        "keys": {
+            "K_proof": proof_key,
+            "K_construction": construction_key,
+            "K_observation": observation_key,
+        },
     }
     with open(observation_path, "w", encoding="utf-8") as handle:
         json.dump(document, handle, indent=1, sort_keys=True)
@@ -759,6 +851,7 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
         "task": task,
         "status": "admitted",
         "observation": rel(observation_path),
+        "certificate_origin": certificate_origin,
         "transcript_sha256": transcript_sha,
         "transcript_bytes": len(transcript_raw),
         "K_proof": proof_key,
@@ -780,6 +873,16 @@ def main(argv):
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--force", action="store_true")
+    parser.add_argument(
+        "--current-artifact",
+        action="store_true",
+        help=(
+            "when the current emitter produces a different certificate from the "
+            "audited one, re-adjudicate that current certificate against the same "
+            "approved statement and object (claim E11.60.1 only); the historical "
+            "replay row is not rewritten"
+        ),
+    )
     parser.add_argument("--admit-only", action="store_true")
     args = parser.parse_args(argv)
 

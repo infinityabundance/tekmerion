@@ -1,6 +1,6 @@
 {
  "observation": null,
- "reason": "emitted-answer-differs-from-audit:emitted=58c19973a923b4ac14ccca3f1f74ef191ba184431e5551aa0fc146051c5a478c:audit=49a845a42d6ff7e1b8b4fe5c04a3c9c3c1f2ebb34ae464fb45871a7b98652bb9",
+ "reason": "capture-refused:rc=1:                                         ^^^^^^^^^^^^^^ | Error: Unbound value p256k1redlemma | cap.sh: group=377053 rc=2 sampled_group_peak_rss_kb=27604 max_process_vmhwm_kb=13920",
  "status": "refused",
  "task": "arm.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT"
 }

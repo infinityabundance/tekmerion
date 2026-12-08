@@ -1,6 +1,6 @@
 {
  "observation": null,
- "reason": "emitted-answer-differs-from-audit:emitted=0fa3f131d7b63ccf0af27206822477b047f9fe0ec085773134941d41b3223258:audit=0bbeb0dd1236a07c74046a00a3e960bf914f827572978109f501d552fd979ecc",
+ "reason": "capture-refused:rc=1:Error: Unbound value swlemma | Hint:   Did you mean mmlemma? | cap.sh: group=402017 rc=2 sampled_group_peak_rss_kb=27968 max_process_vmhwm_kb=13828",
  "status": "refused",
  "task": "x86.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT"
 }

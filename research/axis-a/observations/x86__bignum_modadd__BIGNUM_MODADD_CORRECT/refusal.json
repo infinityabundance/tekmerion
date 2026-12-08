@@ -1,6 +1,0 @@
-{
- "observation": null,
- "reason": "emitted-answer-differs-from-audit:emitted=3a2f9f2d7367ccb6b77dbc4477a8fdd3c1f11fbf6ae84d685cdc1718588ffff3:audit=8a05b6b00383dd365425fa534f9056d67f02165d1bf6c46ab14453e9a4d90c04",
- "status": "refused",
- "task": "x86.bignum_modadd.BIGNUM_MODADD_CORRECT"
-}
