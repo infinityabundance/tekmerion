@@ -19788,6 +19788,15 @@ fn build_short(
                                                                     );
                                                                 }
                                                             }
+                                                            // XCII.364: name the source-array limbs through the
+                                                            // mathematical operand the frame already records
+                                                            // (`bignum_from_memory(word x,m) s = a`), not through
+                                                            // a compound memory read.  `BIGDIGIT_BIGNUM_FROM_MEMORY`
+                                                            // relates the two; keeping the read out of the
+                                                            // stepped goal is the general term-size control.
+                                                            if arch == "x86" {
+                                                                roles = roles.with_digit_operands();
+                                                            }
                                                             // The inner phase's two loads are the product
                                                             // operands; map them to the two operand arrays in
                                                             // decoded order.  Their limb indices are the ones the
