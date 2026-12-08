@@ -411,5 +411,41 @@
       "execution agreement as a substitute for a proof",
       "blind synthesis: the generic Go source path was published in XCII.360"
     ]
+  },
+  "whole_body_specification": {
+    "task": "T11.61.5",
+    "statement_path": "research/specs/go-addmulvvw-statement.txt",
+    "statement_sha256": "9bb06238e5693ef1ea60036a76b95cf67fab46bf9df914277f1072403444121e",
+    "frozen_utc": "2026-12-08T19:56:22Z",
+    "frozen_before_run": true,
+    "run_kind": "specification-environment parse/derive; no proof, no candidate, no sealed target",
+    "whole_body_bytes": 902,
+    "body_sha256": "e34e3cc9a7456f281f56adbb6ba1059d58fc5109122434539da942faf1e428e7",
+    "abi0_frame": {
+      "frame": "$0-32",
+      "N": 16,
+      "z": "+0(FP) = 8(RSP), pointer to 16 limbs",
+      "x": "+8(FP) = 16(RSP), pointer to 16 limbs",
+      "y": "+16(FP) = 24(RSP), scalar multiplier",
+      "c": "+24(FP) = 32(RSP), returned carry"
+    },
+    "postcondition": "Z' + B^N c = Z + X*y, B=2^64, N=16; per limb s_i + B*c_{i+1} = z_i + x_i*y + c_i with c_0 = 0, s_i = z'_i, c_N = c; the statement also carries 0 <= cc(i+1) < B",
+    "branch_predicate": "decoded CMP (Memop Byte (Riprel ...)) (Imm8 (word 1)) then JE: the byte at the relocated supportADX address sadr equals 1 selects the ADX branch; every other byte value selects the generic branch. The statement splits on read (memory :> bytes8 (word sadr)) s = word 1 and on its negation; it does not name supportADX.",
+    "relocation": "the 902-byte code list is parameterised by sadr: bytes 0..1 are [word 128; word 61], bytes 2..5 are bytelist_of_int 4 (&sadr - (&pc + &7)), bytes 6..901 are the frozen suffix; so the decoder sees the relocated RIP-relative target instead of the object zero placeholder",
+    "alias_precondition": "(z = x \\/ nonoverlapping (z,8 * 16) (x,8 * 16)); partial overlap (z = x + k, 0 < |k| < 8*16) is excluded. Not yet established from a call-site contract.",
+    "code_and_stack_nonoverlap": "nonoverlapping (word pc,902) with each of (z,128) and (x,128); nonoverlapping (stk,40) with each of (z,128) and (x,128)",
+    "shared_postcondition": "PRE and POST are quantified once and appear in both ensures conjuncts, so the generic and ADX branches share one postcondition; POST includes read RIP s' = ra and read RSP s' = word_add stk (word 8) after RET",
+    "derive_trial": {
+      "command": "tools/sealed_capture.sh --task x86.go_addmulvvw1024.GO_ADDMULVVW1024_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/specs/go-addmulvvw-statement.txt --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen --object /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/go_addmulvvw1024_mc.o --derive-expected --cap 12G --timeout 1800 --workdir /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/sealed-derive-trial",
+      "expected_statement_sha256": "2dfcfdf61d1ac442f96a8bf4b425edc84a98059359cc1a0325d3f262dc67c8f5",
+      "note": "pre-freeze parse check; a specification-environment parse, not a proof"
+    },
+    "derive_official": {
+      "command": "tools/sealed_capture.sh --task x86.go_addmulvvw1024.GO_ADDMULVVW1024_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/specs/go-addmulvvw-statement.txt --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen --object /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/go_addmulvvw1024_mc.o --derive-expected --cap 12G --timeout 1800 --workdir /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/sealed-derive-official",
+      "run_utc": "2026-12-08T19:57:45Z",
+      "expected_statement_sha256": "2dfcfdf61d1ac442f96a8bf4b425edc84a98059359cc1a0325d3f262dc67c8f5",
+      "cap_line": "cap.sh: group=739940 rc=0 sampled_group_peak_rss_kb=308376 max_process_vmhwm_kb=308376",
+      "note": "post-freeze specification-environment derive; parses and canonicalises the statement, runs no proof and no candidate"
+    }
   }
 }
