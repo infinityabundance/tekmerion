@@ -16471,9 +16471,14 @@ memory gate or an authorisation decision.
   disabled, as a separate measurement.
 
 ## T11.55.6 — P0/P1: blind evaluation and the read barrier
-- [ ] **T11.55.6.1** Go FIPS `addMulVVW` (amd64 both paths, arm64) as the first target that is both
+- [~] **T11.55.6.1** Go FIPS `addMulVVW` (amd64 both paths, arm64) as the first target that is both
   blind and within competence; derive the specification mechanically from Go's generic fallback and
-  publish it before the run.
+  publish it before the run. — **Spec drafted (XCII.353), run not executed.** `research/specs/go-addmulvvw.md`
+  derives the div/mod spec and per-limb recurrence from the generic fallback, maps the generic path to the
+  kernel-checked `MONT_FOLD_N` (`MULADD_FOLD_N` is the `z ≡ 0` case) and the ADX path to a sum of two
+  weighted potentials, enumerates every `to-derive-from-object` ABI field, and ships a Python reference
+  model (56 000 randomized cases + published vectors). No build/capture: `available 26` GB is below the
+  §7a gate. The "no prior verification exists" blindness claim is marked to-check before the run.
 - [ ] **T11.55.6.2** Time-based blindness: freeze/hash/tag the engine publicly, then prove
   bignum-family routines added upstream after that date (ideally before the human proof merges).
 - [x] **T11.55.6.3** Physical read barrier: filesystem mounts/permissions and an access log, not only
