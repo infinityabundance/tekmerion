@@ -17473,10 +17473,11 @@ memory gate or an authorisation decision.
   digit abstraction against the prior candidate; do not launch another unbounded full proof.
   **Partial.** The isolated correspondence closes `hyps=0 mask=[1,2,3]`
   (`X86_BIGDIGIT_MEMORY`, `X86_MADD_INNER_SOURCE_READS`, `X86_MADD_INNER_DEST_READ`); digit terms
-  are 4.5–7× smaller than inline reads. The `s1` step is never reached: the `p=0` base case's
-  `ASM_METIS_TAC` caps at 12G after ~16 min (goal 45 nodes, 27 hyps), while the same branch through
-  the simulation/rewrites closes in 59 s. The standalone `X86_MADD_C4_STEP_ZERO` proves
-  `hyps=0 mask=[1,2,3]`. Next blocker: replace the `p=0` `ASM_METIS_TAC` with a directed close.
+  are 4.5–7× smaller than inline reads. **A real zero-trip bug was found and fixed:** x86 simulated
+  `[1]` step instead of `(1--4)`, producing a false `word(pc+0xd)=word(pc+0x84)` goal; with the
+  correct step count the `p=0` branch closes directly in **0.002 s** (peak 304 MB) and ARM output
+  is byte-identical. The `p≠0` branch is now reached; exact remaining blockers are the body
+  inner-step `X86_CONV` at `s13` and the exit obligation's `seqapply: Length mismatch` (no cap).
 - [x] **T11.61.7.1** Update the generalisation table with the measured **222/255** bound
   observations, the four refusal buckets, the **6/7** mutation rate, the 1 ADX derived candidate
   (not certified), and the distinction between the 18 generic theorems and a machine-code theorem.
