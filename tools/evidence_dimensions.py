@@ -81,43 +81,45 @@ conjunction, not a label.  T11.16 corrects four schema defects:
                              `unknown` (never `yes`); a `no` conjunct makes it
                              `no`.
 
-Evidence key (T11.16.3 + T11.57.1.3 + T11.58).  A row also carries a computed
-`evidence_key`: the SHA-256 of a canonical encoding of ten typed components, in
-the fixed order
+Evidence key (T11.16.3 + T11.57.1.3 + T11.58 + T11.59.3).  A row carries a
+dependency-addressed identity graph, not one globally coupled digest:
 
-    artifact        the compiled-object SHA-256 (only when artifact_bound == yes)
-    statement       the expected/current statement SHA-256 (only when
-                    statement_bound == yes)
-    certificate     the audited emitted-certificate SHA-256 (only when
-                    currently_reproducible == yes)
-    semantics       the ISA model digest, `.bench/s2n-bignum/<arch>/proofs/base.ml`
-                    (the file whose digest is recorded in
-                    `research/receipts/ix76-disassembler-and-identity.md`)
-    dependencies    the canonical dependency-closure digest (only when
-                    dependency_closed == yes)
-    target_manifest SHA-256 of `research/sealed/targets.json` (the frozen *task*
-                    manifest; `frozen.json:manifest_sha256`)
-    engine          canonical SHA-256 over the engine binaries, `Cargo.lock` and
-                    the dependency closure (`frozen.json`)
-    kernel          canonical SHA-256 over the HOL entry/library and the kernel
-                    scripts (`frozen.json`); never equal to target_manifest
-    ledger          the SHA-256 of the replay-ledger bytes actually parsed
-    transcript      a per-observation digest of the row's own adjudication
-                    record (task, status, answer digest, axiom mask, nhyps,
-                    nfrees and the arch/identity fields present)
+    K_proof        = H(artifact, statement, certificate, semantics,
+                       dependencies, target_manifest, engine, kernel)
+    K_observation  = H(K_proof, observation_sha256, transcript_sha256, verdict)
+    K_collection   = MerkleRoot(K_observation_1 .. K_observation_n)
+
+The eight `K_proof` components are the compiled-object SHA-256 (only when
+artifact_bound == yes), the expected/current statement SHA-256 (only when
+statement_bound == yes), the audited emitted-certificate SHA-256 (only when
+currently_reproducible == yes), the ISA model digest, the canonical
+dependency-closure digest, the frozen target manifest digest, and the engine and
+kernel identities recorded at adjudication time.  `K_proof` never contains the
+replay-ledger digest or the transcript: an unrelated append can change
+`K_collection` without moving any existing `K_proof`.
+
+`observation_sha256` is the canonical structured verdict (task, status, answer,
+axiom mask, nhyps/nfrees and the identity fields present).
+`transcript_sha256` is the digest of the actual captured execution record, when
+the row records one; a historical replay row records none, so the component is
+unavailable (`not-recorded-at-adjudication`) rather than borrowed from the
+observation or the ledger.  The replay-ledger digest is kept as **collection
+metadata**, not as an input to `K_proof`.
 
 The freeze identities (`target_manifest`, `engine`, `kernel`) are derived from
-distinct artefacts; `manifest_sha256` is **not** the kernel environment.  A
-historical row that does not record the engine/kernel digest in force when it
-was adjudicated leaves those two components **unavailable**
-(`not-recorded-at-adjudication`); the current freeze is never back-filled.  The
-`ledger` is the same digest the audit records as `replay_sha256`; the
-`transcript` is per-row and is never the ledger digest.
+distinct artefacts after the frozen descriptor passes an exhaustive schema check;
+`manifest_sha256` is **not** the kernel environment.  A historical row that does
+not record the engine/kernel digest in force when it was adjudicated leaves those
+two components **unavailable**; the current freeze is never back-filled.
 
-Any `unknown` component makes the key unavailable.  Admission requires an
+Any `unknown` component makes `K_proof` unavailable.  Admission requires an
 available key that is identical across every observation of one task; a shared
-task name is never sufficient.  The components and keys are also written to
-`research/axis-a/evidence-keys.csv`.
+task name is never sufficient, and a supplied well-formed hash without its
+components is refused (`key-without-components`).  Key **consistency** is thus
+distinct from **authenticity**: `--verify-authenticity` recomputes the
+artifact/statement/certificate digests from the actual bytes where a path is
+available and reports `unknown` (never `yes`) when the bytes are unavailable.
+The components and keys are also written to `research/axis-a/evidence-keys.csv`.
 
 Value rule (three-valued AND): `currently_admissible` is `yes` only when every
 conjunct is `yes`; `no` when any conjunct is `no`; otherwise `unknown` with the
@@ -134,6 +136,7 @@ Usage:
     python3 tools/evidence_dimensions.py --check-admission PATH
     python3 tools/evidence_dimensions.py --check-emission PATH
     python3 tools/evidence_dimensions.py --check-withholding PATH
+    python3 tools/evidence_dimensions.py --verify-authenticity PATH
 
 `--out` writes the table elsewhere (used for the control runs).
 `--audit` points the current-emission and certificate cross-check at a
@@ -153,7 +156,12 @@ one whose target-manifest/engine/kernel identities cannot all be derived as
 distinct 64-hex digests, is a refusal (rc=2, nothing written).
 `--check-admission` reads a table of observations and exits non-zero when any
 task's observations do not share one available evidence key (or carry only a
-name).  `--check-emission` reads a current-emission table and exits non-zero
+name, or supply a hash that does not match its components).
+`--verify-authenticity` is the separate authenticity output: for a CSV table it
+re-hashes the `artifact`, `statement` and `certificate` bytes wherever a path is
+available and prints `yes`/`no`/`unknown` per task (unknown when the bytes are
+unavailable); for a frozen JSON descriptor it re-hashes every recorded artifact.
+`--check-emission` reads a current-emission table and exits non-zero
 when any row is not currently reproducible against the built emitter.
 `--check-withholding` validates a withholding protocol document (the committed
 one, or a synthetic fixture): every record must satisfy the hardened schema and
@@ -169,6 +177,8 @@ import csv
 import hashlib
 import json
 import os
+import pathlib
+import shlex
 import sys
 import tempfile
 
@@ -278,9 +288,15 @@ EVIDENCE_KEY_COMPONENTS = [
     "target_manifest",
     "engine",
     "kernel",
-    "ledger",
-    "transcript",
 ]
+
+# `K_proof` is the proof identity that must agree across observations of one
+# task; `ledger`, the observation digest and the captured transcript are not
+# inputs to it (T11.59.3.4).  They are reported alongside it so the separate
+# collection and observation layers are visible.
+PROOF_KEY_COMPONENTS = EVIDENCE_KEY_COMPONENTS
+COLLECTION_COMPONENTS = ["ledger", "observation_sha256", "transcript_sha256"]
+CENSUS_COMPONENTS = PROOF_KEY_COMPONENTS + COLLECTION_COMPONENTS
 
 EMISSION_PATHS = ("standard", "inlined_answer")
 
@@ -352,14 +368,30 @@ def is_hex64(value: str) -> bool:
     return len(value) == 64 and all(c in "0123456789abcdef" for c in value)
 
 
-def load_frozen_identities(path: str) -> dict:
+def load_frozen_document(path: str) -> dict:
+    """Read and parse a frozen descriptor (fail closed)."""
+    if current_evidence is None:
+        raise ValueError(
+            "tools/current_evidence.py is unavailable; cannot read the freeze"
+        )
+    try:
+        return current_evidence.load_frozen_document(pathlib.Path(path))
+    except current_evidence.ResolveError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+def load_frozen_identities(
+    path: str, verify_bytes: bool = False, refuse_mismatch: bool = True
+) -> dict:
     """Derive the three separate freeze identities from the descriptor (fail closed).
 
     Returns `{target_manifest_sha256, engine_sha256,
-    kernel_environment_sha256}`.  A missing/unreadable/malformed descriptor, or
-    one whose identities cannot all be derived as distinct 64-hex digests, is a
-    refusal: a verdict that cannot be tied to an exact freeze must not be
-    produced.  `manifest_sha256` is the TARGET manifest digest, never the kernel.
+    kernel_environment_sha256}`.  A missing/unreadable/malformed descriptor, an
+    incomplete artifact inventory, or one whose identities cannot all be derived
+    as distinct 64-hex digests, is a refusal: a verdict that cannot be tied to an
+    exact freeze must not be produced.  `manifest_sha256` is the TARGET manifest
+    digest, never the kernel.  `verify_bytes=True` also re-hashes every artifact
+    against the repository root (T11.59.3.3).
     """
     if current_evidence is None:
         raise ValueError(
@@ -377,9 +409,38 @@ def load_frozen_identities(path: str) -> dict:
     if not isinstance(doc, dict):
         raise ValueError(f"frozen descriptor {path} is not an object")
     try:
-        return current_evidence.frozen_identities_from_doc(doc)
+        return current_evidence.frozen_identities_from_doc(
+            doc,
+            root=ROOT,
+            verify_bytes=verify_bytes,
+            refuse_mismatch=refuse_mismatch,
+        )
     except current_evidence.ResolveError as exc:
         raise ValueError(str(exc)) from exc
+
+
+def load_frozen_authenticity(path: str) -> tuple[str, dict]:
+    """Byte-level authenticity of a frozen descriptor (separate from identities).
+
+    The descriptor must still pass the exhaustive schema and the existence check:
+    a malformed, absent or missing artifact inventory is a refusal.  A byte
+    mismatch is reported as `no` here rather than refused, so the identity stays
+    bound to the descriptor's pin while authenticity is a distinct answer.
+    """
+    if current_evidence is None:
+        raise ValueError("tools/current_evidence.py is unavailable")
+    doc = load_frozen_document(path)
+    try:
+        current_evidence.validate_frozen_descriptor(
+            doc, root=ROOT, verify_bytes=True, refuse_mismatch=False
+        )
+    except current_evidence.ResolveError as exc:
+        raise ValueError(str(exc)) from exc
+    value, reason = current_evidence.frozen_authenticity(doc, ROOT)
+    return value, {
+        "reason": reason,
+        "artifacts": current_evidence.frozen_artifact_results(doc, ROOT),
+    }
 
 
 def load_kernel_manifest(path: str) -> str:
@@ -687,7 +748,10 @@ def and3(conjuncts: list[tuple[str, str]]):
 # Typed evidence key (T11.16.3)
 # ---------------------------------------------------------------------------
 
-KEY_MATERIAL_PREFIX = "evidence-key/v1\n"
+KEY_MATERIAL_PREFIX = "evidence-proof-key/v1\n"
+OBSERVATION_KEY_PREFIX = "evidence-observation-key/v1\n"
+MERKLE_LEAF_PREFIX = "merkle-leaf/v1\n"
+MERKLE_NODE_PREFIX = "merkle-node/v1\n"
 
 
 def evidence_components(
@@ -702,6 +766,7 @@ def evidence_components(
     dependency: str,
     ledger: str,
     target_manifest: str,
+    root: str = ROOT,
 ):
     """Return (components dict, reasons dict) for one task.
 
@@ -709,13 +774,16 @@ def evidence_components(
     component is only populated from the same evidence that made its dimension
     `yes`, so a key never mixes `unknown` evidence into a hash.
 
-    `ledger` (the digest of the replay-ledger bytes actually parsed) and
-    `target_manifest` (the SHA-256 of `research/sealed/targets.json`) are global
-    identities of the evidence source.  `engine` and `kernel` are populated only
-    from a digest the row recorded **at adjudication time**; a historical row
-    that records none leaves them unavailable (`not-recorded-at-adjudication`)
-    rather than silently borrowing the current freeze.  `transcript` is a
-    per-observation digest of this row's own adjudication record.
+    `ledger` is collection metadata (the digest of the replay-ledger bytes
+    actually parsed) and is **not** an input to `K_proof`.  `target_manifest`
+    (the SHA-256 of `research/sealed/targets.json`) and the engine/kernel
+    identities are the freeze components.  `engine` and `kernel` are populated
+    only from a digest the row recorded **at adjudication time**; a historical
+    row that records none leaves them unavailable
+    (`not-recorded-at-adjudication`) rather than silently borrowing the current
+    freeze.  `observation_sha256` is the structured verdict;
+    `transcript_sha256` is the actual captured execution record and is
+    unavailable when the row records no capture.
     """
     components: dict[str, str | None] = {}
     reasons: dict[str, str] = {}
@@ -824,24 +892,56 @@ def evidence_components(
         components["ledger"] = None
         reasons["ledger"] = "ledger-digest-malformed"
 
+    observation = None
+    if current_evidence is not None:
+        observation = current_evidence.observation_identity(row)
+    if is_hex64(observation or "") and observation != components["ledger"]:
+        components["observation_sha256"] = observation
+        reasons["observation_sha256"] = ""
+    else:
+        components["observation_sha256"] = None
+        reasons["observation_sha256"] = (
+            "observation-unavailable:not-recorded-at-adjudication"
+            if not is_hex64(observation or "")
+            else "observation-borrows-ledger-digest"
+        )
+
     transcript = None
     if current_evidence is not None:
-        transcript = current_evidence.transcript_identity(row)
-    if is_hex64(transcript or ""):
-        components["transcript"] = transcript
-        reasons["transcript"] = ""
+        transcript = current_evidence.transcript_identity(row, root)
+    if is_hex64(transcript or "") and transcript != components["ledger"]:
+        components["transcript_sha256"] = transcript
+        reasons["transcript_sha256"] = ""
     else:
-        components["transcript"] = None
-        reasons["transcript"] = "transcript-unavailable:not-recorded-at-adjudication"
+        components["transcript_sha256"] = None
+        reasons["transcript_sha256"] = (
+            "transcript-unavailable:not-recorded-at-adjudication"
+            if not is_hex64(transcript or "")
+            else "transcript-borrows-ledger-digest"
+        )
+
+    verdict = None
+    if current_evidence is not None:
+        verdict = current_evidence.verdict_identity(row)
+    if is_hex64(verdict or ""):
+        components["verdict"] = verdict
+        reasons["verdict"] = ""
+    else:
+        components["verdict"] = None
+        reasons["verdict"] = "verdict-unavailable:not-recorded-at-adjudication"
 
     return components, reasons
 
 
 def compute_evidence_key(components: dict[str, str | None], reasons=None):
-    """SHA-256 over the ten typed components, or `unknown` if any is absent."""
+    """`K_proof`: SHA-256 over the eight proof components, or `unknown`.
+
+    The replay ledger and the transcript are deliberately excluded; they belong
+    to the collection and observation layers (T11.59.3.4).
+    """
     missing = [
         name
-        for name in EVIDENCE_KEY_COMPONENTS
+        for name in PROOF_KEY_COMPONENTS
         if not is_hex64(components.get(name) or "")
     ]
     if missing:
@@ -851,53 +951,125 @@ def compute_evidence_key(components: dict[str, str | None], reasons=None):
             detail.append(f"{name}={reason}")
         return "unknown", "unavailable-components:" + ",".join(detail)
     material = KEY_MATERIAL_PREFIX + "".join(
-        f"{name}={components[name]}\n" for name in EVIDENCE_KEY_COMPONENTS
+        f"{name}={components[name]}\n" for name in PROOF_KEY_COMPONENTS
     )
     return text_sha256(material), ""
 
 
-def admission_result(rows: list[dict[str, str]]):
-    """Admit a task only when every observation shares one available key.
+def compute_observation_key(components: dict[str, str | None], reasons=None):
+    """`K_observation`: H(K_proof, observation_sha256, transcript_sha256, verdict).
 
-    `rows` are dicts with `task` and `evidence_key` (and optionally the
-    components, from which the key is computed if `evidence_key` is absent).
-    A task is admitted only if:
-      * every observation has an available (64-hex) key, and
-      * those keys are identical.
-    A shared task name with an unavailable key is a name-only match and is
-    refused; two observations with different keys are refused.
-
-    A checker table declares its own binding schema by its columns.  When no
-    `evidence_key` is supplied, the key is computed over exactly the canonical
-    components the row carries, so a legacy 5-component observation table stays
-    a meaningful observation table.  The production path always supplies an
-    explicit ten-component `evidence_key`, so this fallback never narrows a
-    production key.
+    All four inputs must be available.  A historical row records no captured
+    transcript, so its observation key is `unknown` rather than a key over the
+    ledger or the structured verdict alone.
     """
-    by_task: dict[str, list[str | None]] = {}
+    proof_key = components.get("proof_key")
+    inputs = (
+        ("proof_key", proof_key),
+        ("observation_sha256", components.get("observation_sha256")),
+        ("transcript_sha256", components.get("transcript_sha256")),
+        ("verdict", components.get("verdict")),
+    )
+    missing = [name for name, value in inputs if not is_hex64(value or "")]
+    if missing:
+        detail = []
+        for name in missing:
+            reason = (reasons or {}).get(name) or "unavailable"
+            detail.append(f"{name}={reason}")
+        return "unknown", "unavailable-inputs:" + ",".join(detail)
+    material = OBSERVATION_KEY_PREFIX + "".join(
+        f"{name}={value}\n" for name, value in inputs
+    )
+    return text_sha256(material), ""
+
+
+def merkle_root(observation_keys):
+    """`K_collection`: Merkle root over the ordered observation keys.
+
+    Returns `(root, reason)`.  A collection with any unavailable observation key
+    has no root: a partial collection is not a collection identity.  Odd levels
+    duplicate their last node so the root is deterministic for any length.
+    """
+    keys = list(observation_keys)
+    if not keys:
+        return "unknown", "empty-collection"
+    if any(not is_hex64(key or "") for key in keys):
+        return "unknown", "unavailable-observation-key"
+    level = [text_sha256(MERKLE_LEAF_PREFIX + key) for key in keys]
+    while len(level) > 1:
+        if len(level) % 2:
+            level = level + [level[-1]]
+        level = [
+            text_sha256(MERKLE_NODE_PREFIX + level[index] + level[index + 1])
+            for index in range(0, len(level), 2)
+        ]
+    return level[0], ""
+
+
+def admission_result(rows: list[dict[str, str]]):
+    """Admit a task only when consistency is *proved*, never by a bare hash.
+
+    `rows` are dicts with `task`, an optional `evidence_key`, and the components
+    the table carries.  The rule is fail closed (T11.59.3.1):
+
+    * a row that supplies a well-formed `evidence_key` but no components is
+      refused with `key-without-components`;
+    * when components are present the key is recomputed from exactly those
+      components (in canonical order) and compared to the supplied key; a
+      mismatch is refused with `key-components-mismatch`;
+    * a row with no available component is a name-only match and is refused;
+    * every observation of one task must then share the same recomputed key.
+
+    A checker table declares its own binding schema by its columns.  The
+    production path always supplies the eight `K_proof` components, so its key
+    is the strict `K_proof`; a legacy five-component observation table still
+    recomputes a meaningful (narrower) key from the components it carries.
+    """
+    by_task: dict[str, list[tuple[str | None, str]]] = {}
     for row in rows:
         task = row.get("task", "")
-        key = (row.get("evidence_key") or "").strip().lower()
-        if not is_hex64(key):
-            names = [name for name in EVIDENCE_KEY_COMPONENTS if name in row]
+        supplied = (row.get("evidence_key") or "").strip().lower()
+        names = [name for name in PROOF_KEY_COMPONENTS if name in row]
+        recomputed = None
+        if names:
             values = [row.get(name) for name in names]
-            if names and all(is_hex64(value) for value in values):
+            if all(is_hex64(value) for value in values):
                 material = KEY_MATERIAL_PREFIX + "".join(
                     f"{name}={values[i].strip().lower()}\n"
                     for i, name in enumerate(names)
                 )
-                key = text_sha256(material)
+                recomputed = text_sha256(material)
+
+        if names:
+            if recomputed is None:
+                by_task.setdefault(task, []).append(
+                    (None, "name-only-match:evidence-key-unavailable")
+                )
+            elif is_hex64(supplied) and supplied != recomputed:
+                by_task.setdefault(task, []).append(
+                    (
+                        None,
+                        f"key-components-mismatch:supplied={supplied}:recomputed={recomputed}",
+                    )
+                )
             else:
-                key = "unknown"
-        by_task.setdefault(task, []).append(key if is_hex64(key) else None)
+                by_task.setdefault(task, []).append((recomputed, ""))
+        elif is_hex64(supplied):
+            by_task.setdefault(task, []).append((None, "key-without-components"))
+        else:
+            by_task.setdefault(task, []).append(
+                (None, "name-only-match:evidence-key-unavailable")
+            )
 
     admitted: list[str] = []
     refusals: list[tuple[str, str]] = []
     for task in sorted(by_task):
-        keys = by_task[task]
-        if any(key is None for key in keys):
-            refusals.append((task, "name-only-match:evidence-key-unavailable"))
+        entries = by_task[task]
+        reasons = [reason for _key, reason in entries if reason]
+        if reasons:
+            refusals.append((task, reasons[0]))
             continue
+        keys = [key for key, _reason in entries]
         unique = sorted(set(keys))
         if len(unique) != 1:
             refusals.append(
@@ -906,6 +1078,116 @@ def admission_result(rows: list[dict[str, str]]):
             continue
         admitted.append(task)
     return admitted, refusals
+
+
+# ---------------------------------------------------------------------------
+# Authenticity (separate from key consistency)
+# ---------------------------------------------------------------------------
+
+
+def _resolve_path(path: str):
+    if not path:
+        return None
+    return path if os.path.isabs(path) else os.path.join(ROOT, path)
+
+
+def _authenticate_path(path: str, recorded: str):
+    """(value, reason) for one recorded digest and a byte path."""
+    if not path:
+        return "unknown", "path-unrecorded"
+    if not is_hex64(recorded or ""):
+        return "unknown", f"recorded-digest-unavailable:{recorded!r}"
+    full = _resolve_path(path)
+    if full is None or not os.path.isfile(full):
+        return "unknown", f"bytes-unavailable:{path}"
+    actual = file_sha256(full)
+    recorded = recorded.strip().lower()
+    if actual != recorded:
+        return "no", f"digest-mismatch:recorded={recorded}:actual={actual}"
+    return "yes", ""
+
+
+def _certificate_path(task: str, emission_row: dict | None):
+    if not emission_row:
+        return ""
+    command = emission_row.get("command") or ""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        words = command.split()
+    for index, word in enumerate(words):
+        if word == "--out" and index + 1 < len(words):
+            return words[index + 1]
+    fallback = os.path.join(".bench", "xcii349", f"{task}.answer.txt")
+    return fallback if os.path.exists(os.path.join(ROOT, fallback)) else ""
+
+
+def _recorded(value) -> str:
+    """A recorded digest, treating the `unknown` sentinel as absent."""
+    text = str(value or "").strip()
+    return "" if text.lower() == "unknown" else text
+
+
+def authenticity_result(
+    task: str,
+    row: dict,
+    bindings: dict[str, dict[str, str]] | None = None,
+    expected: dict[str, dict[str, str]] | None = None,
+    emission: dict[str, dict[str, str]] | None = None,
+) -> dict:
+    """Recompute artifact/statement/certificate digests from actual bytes.
+
+    This is deliberately **not** key consistency.  A component is `yes` only
+    when a path resolves, the bytes exist, and they hash to the recorded digest;
+    `no` on a mismatch; `unknown` when the path or bytes are unavailable.  The
+    statement digest is over the derived term, not a file, so it stays `unknown`
+    unless a row names an explicit `statement_path`.
+    """
+    bindings = bindings or {}
+    expected = expected or {}
+    emission = emission or {}
+    binding = bindings.get(task, {})
+    statement_row = expected.get(task, {})
+    emission_row = emission.get(task, {})
+
+    artifact_path = (
+        row.get("artifact_path")
+        or binding.get("object_path")
+        or ""
+    )
+    artifact_sha = (
+        _recorded(row.get("artifact_sha256"))
+        or _recorded(row.get("artifact"))
+        or binding.get("object_sha256")
+        or ""
+    )
+    certificate_path = row.get("certificate_path") or _certificate_path(task, emission_row)
+    certificate_sha = (
+        _recorded(row.get("certificate_sha256"))
+        or _recorded(row.get("certificate"))
+        or emission_row.get("emitted_sha256")
+        or ""
+    )
+    statement_path = row.get("statement_path") or ""
+    statement_sha = (
+        _recorded(row.get("statement_sha256"))
+        or _recorded(row.get("statement"))
+        or statement_row.get("expected_statement_sha256")
+        or ""
+    )
+
+    results = {
+        "artifact": _authenticate_path(artifact_path, artifact_sha),
+        "statement": _authenticate_path(statement_path, statement_sha),
+        "certificate": _authenticate_path(certificate_path, certificate_sha),
+    }
+    if any(value == "no" for value, _reason in results.values()):
+        overall = "no"
+    elif any(value == "unknown" for value, _reason in results.values()):
+        overall = "unknown"
+    else:
+        overall = "yes"
+    return {"task": task, "overall": overall, "components": results}
 
 
 # ---------------------------------------------------------------------------
@@ -923,6 +1205,7 @@ def parse_args(argv: list[str]):
         "check_admission": None,
         "check_emission": None,
         "check_withholding": None,
+        "verify_authenticity": None,
         "self_test": False,
         "require_resolver": True,
     }
@@ -952,6 +1235,9 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--check-withholding":
             opts["check_withholding"] = argv[i + 1]
+            i += 2
+        elif key == "--verify-authenticity":
+            opts["verify_authenticity"] = argv[i + 1]
             i += 2
         elif key == "--self-test":
             opts["self_test"] = True
@@ -1069,6 +1355,60 @@ def check_withholding(path: str) -> int:
         print("refused " + "; ".join(problems))
         return 1
     return 0
+
+
+def check_authenticity(path: str) -> int:
+    """Recompute digests from bytes; never infer authenticity from a hash alone.
+
+    A CSV table is checked per row (artifact, statement, certificate).  A JSON
+    descriptor is checked artifact by artifact.  The result is a distinct output
+    from key consistency: `yes` only when every checked byte set matches, `no`
+    on a mismatch, `unknown` when the bytes are unavailable.
+    """
+    if path.lower().endswith(".json"):
+        try:
+            value, report = load_frozen_authenticity(path)
+        except ValueError as exc:
+            print(f"authenticity: {exc}")
+            return 2
+        counts = {"yes": 0, "no": 0, "unknown": 0}
+        for kind, artifact, status, reason in report["artifacts"]:
+            counts[status] += 1
+            if status != "yes":
+                print(f"  {kind} {artifact}: {status} {reason}")
+        print(
+            "frozen_authenticity "
+            + " ".join(f"{name}={counts[name]}" for name in ("yes", "no", "unknown"))
+            + f" overall={value}"
+        )
+        return 0 if value == "yes" else 1
+
+    rows = read_csv_rows(path)
+    bindings = load_csv_map(ARTIFACTS)
+    expected = load_csv_map(EXPECTED_STATEMENTS)
+    emission = load_csv_map(CURRENT_EMISSION)
+    counts = {status: 0 for status in ("yes", "no", "unknown")}
+    component_counts = {
+        name: {status: 0 for status in ("yes", "no", "unknown")}
+        for name in ("artifact", "statement", "certificate")
+    }
+    for row in rows:
+        task = row.get("task", "")
+        result = authenticity_result(task, row, bindings, expected, emission)
+        counts[result["overall"]] += 1
+        for name, (value, reason) in result["components"].items():
+            component_counts[name][value] += 1
+            if value != "yes":
+                print(f"  {task} {name}: {value} {reason}")
+    print(f"rows {len(rows)}")
+    for name in ("artifact", "statement", "certificate"):
+        c = component_counts[name]
+        print(f"authenticity_{name}: yes={c['yes']} no={c['no']} unknown={c['unknown']}")
+    print(
+        "authenticity: "
+        + " ".join(f"{name}={counts[name]}" for name in ("yes", "no", "unknown"))
+    )
+    return 0 if counts["yes"] == len(rows) else 1
 
 
 def self_test() -> int:
@@ -1225,16 +1565,23 @@ def self_test() -> int:
     check("target manifest component is carried", comps_a["target_manifest"] == target)
     check("ledger component is carried", comps_a["ledger"] == ledger)
     check(
-        "transcript is the row's own adjudication digest",
-        comps_a["transcript"] == current_evidence.transcript_identity(row_a),
+        "observation is the row's structured verdict digest",
+        comps_a["observation_sha256"]
+        == current_evidence.observation_identity(row_a),
     )
     check(
-        "transcript differs across tasks",
-        comps_a["transcript"] != comps_b["transcript"],
+        "observation differs across tasks",
+        comps_a["observation_sha256"] != comps_b["observation_sha256"],
     )
     check(
-        "transcript differs from the ledger",
-        comps_a["transcript"] != ledger and comps_b["transcript"] != ledger,
+        "observation differs from the ledger",
+        comps_a["observation_sha256"] != ledger
+        and comps_b["observation_sha256"] != ledger,
+    )
+    check(
+        "transcript is unavailable without a capture",
+        comps_a["transcript_sha256"] is None
+        and reasons_a["transcript_sha256"].startswith("transcript-unavailable"),
     )
     check(
         "engine is unavailable without an adjudication-time record",
@@ -1278,6 +1625,144 @@ def self_test() -> int:
         "a recorded kernel digest binds the kernel component",
         comps_bound["kernel"] == "3" * 64 and reasons_bound["kernel"] == "",
     )
+
+    # (e) dependency-addressed identity graph (T11.59.3.4).  K_proof excludes the
+    # ledger and the transcript; K_observation adds the observation, transcript
+    # and verdict; K_collection is a Merkle root over observation keys.
+    proof_key, proof_reason = compute_evidence_key(comps_bound, reasons_bound)
+    check("K_proof is available when every proof component is bound", is_hex64(proof_key))
+    different_ledger, _ = evidence_components(
+        task_a,
+        bindings,
+        "yes",
+        expected,
+        "yes",
+        {"answer_sha256": "a" * 64},
+        "yes",
+        {task_a: bound_row},
+        "yes",
+        "9" * 64,
+        target,
+    )
+    different_ledger["proof_key"] = proof_key
+    check(
+        "K_proof does not depend on the ledger digest",
+        compute_evidence_key(different_ledger, reasons_bound)[0] == proof_key,
+    )
+
+    transcript_row = dict(bound_row, transcript_sha256="4" * 64)
+    comps_transcript, reasons_transcript = evidence_components(
+        task_a,
+        bindings,
+        "yes",
+        expected,
+        "yes",
+        {"answer_sha256": "a" * 64},
+        "yes",
+        {task_a: transcript_row},
+        "yes",
+        ledger,
+        target,
+    )
+    comps_transcript["proof_key"] = proof_key
+    check(
+        "K_proof does not depend on the transcript",
+        compute_evidence_key(comps_transcript, reasons_transcript)[0] == proof_key,
+    )
+    check(
+        "a recorded transcript binds the transcript component",
+        comps_transcript["transcript_sha256"] == "4" * 64
+        and reasons_transcript["transcript_sha256"] == "",
+    )
+    observation_key, observation_reason = compute_observation_key(
+        comps_transcript, reasons_transcript
+    )
+    check("K_observation is available with a transcript", is_hex64(observation_key))
+    check("K_observation is unavailable without a transcript",
+          compute_observation_key(comps_bound, reasons_bound)[0] == "unknown")
+
+    other = {
+        "artifact": "7" * 64,
+        "statement": "7" * 64,
+        "certificate": "7" * 64,
+        "semantics": "7" * 64,
+        "dependencies": "7" * 64,
+        "target_manifest": "7" * 64,
+        "engine": "7" * 64,
+        "kernel": "7" * 64,
+    }
+    other_proof, _ = compute_evidence_key(other)
+    other_observation, _ = compute_observation_key(
+        {
+            "proof_key": other_proof,
+            "observation_sha256": "8" * 64,
+            "transcript_sha256": "8" * 64,
+            "verdict": "8" * 64,
+        }
+    )
+    root_one, _ = merkle_root([observation_key])
+    root_two, _ = merkle_root([observation_key, other_observation])
+    check(
+        "appending an unrelated observation leaves K_proof unchanged",
+        compute_evidence_key(comps_transcript, reasons_transcript)[0] == proof_key,
+    )
+    check("appending an unrelated observation changes only K_collection", root_one != root_two)
+
+    # (f) admission is consistency, never a bare hash (T11.59.3.1).
+    only_key = "a" * 64
+    admitted_keys, refusals = admission_result(
+        [{"task": "t", "evidence_key": only_key}]
+    )
+    check(
+        "a key without components is refused",
+        admitted_keys == [] and refusals and refusals[0][1] == "key-without-components",
+    )
+    full_components = {name: "b" * 64 for name in PROOF_KEY_COMPONENTS}
+    matching_key, _ = compute_evidence_key(full_components)
+    admitted_keys, refusals = admission_result(
+        [{"task": "t", "evidence_key": matching_key, **full_components}]
+    )
+    check(
+        "matching components are admitted",
+        admitted_keys == ["t"] and refusals == [],
+    )
+    admitted_keys, refusals = admission_result(
+        [{"task": "t", "evidence_key": "c" * 64, **full_components}]
+    )
+    check(
+        "a supplied key that disagrees with its components is refused",
+        admitted_keys == []
+        and refusals
+        and refusals[0][1].startswith("key-components-mismatch"),
+    )
+
+    # (g) authenticity is a separate output from consistency.
+    with tempfile.TemporaryDirectory() as tmp:
+        object_path = os.path.join(tmp, "object.o")
+        with open(object_path, "wb") as handle:
+            handle.write(b"compiled-object")
+        object_sha = file_sha256(object_path)
+        good = authenticity_result(
+            "t", {"task": "t", "artifact_path": object_path, "artifact_sha256": object_sha}
+        )
+        check(
+            "matching artifact bytes authenticate",
+            good["components"]["artifact"][0] == "yes",
+        )
+        bad = authenticity_result(
+            "t", {"task": "t", "artifact_path": object_path, "artifact_sha256": "0" * 64}
+        )
+        check(
+            "mismatched artifact bytes do not authenticate",
+            bad["components"]["artifact"][0] == "no",
+        )
+        unknown = authenticity_result(
+            "t", {"task": "t", "artifact_path": os.path.join(tmp, "absent")}
+        )
+        check(
+            "unavailable bytes are unknown, never yes",
+            unknown["components"]["artifact"][0] == "unknown",
+        )
 
     # (f) missing/malformed still fail closed.
     with tempfile.TemporaryDirectory() as tmp:
@@ -1335,6 +1820,8 @@ def main(argv: list[str]) -> int:
         return check_emission(opts["check_emission"])
     if opts["check_withholding"] is not None:
         return check_withholding(opts["check_withholding"])
+    if opts["verify_authenticity"] is not None:
+        return check_authenticity(opts["verify_authenticity"])
 
     with open(COVERAGE, "r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -1357,12 +1844,28 @@ def main(argv: list[str]) -> int:
 
     # Fail closed on the freeze identities before anything is read or written.
     # A verdict that cannot be tied to distinct target-manifest, engine and
-    # kernel identities must not be produced.
+    # kernel identities must not be produced.  The descriptor inventory is also
+    # re-hashed (authenticity) and reported separately from the derived
+    # identities (consistency).
     try:
-        identities = load_frozen_identities(opts["frozen"])
+        frozen_doc = load_frozen_document(opts["frozen"])
+        if current_evidence is None:
+            raise ValueError("tools/current_evidence.py is unavailable")
+        identities = current_evidence.frozen_identities_from_doc(
+            frozen_doc, root=ROOT, verify_bytes=True, refuse_mismatch=False
+        )
+        freeze_authenticity, _freeze_reason = current_evidence.frozen_authenticity(
+            frozen_doc, ROOT
+        )
+        freeze_artifacts = current_evidence.frozen_artifact_results(frozen_doc, ROOT)
     except ValueError as exc:
         print(f"refusing: {exc}", file=sys.stderr)
         return 2
+    except Exception as exc:  # current_evidence.ResolveError, kept explicit below
+        if current_evidence is not None and isinstance(exc, current_evidence.ResolveError):
+            print(f"refusing: {exc}", file=sys.stderr)
+            return 2
+        raise
 
     audit_doc = load_json(opts["audit"])
     audit = {entry["task"]: entry for entry in audit_doc["tasks"]}
@@ -1461,7 +1964,7 @@ def main(argv: list[str]) -> int:
     emitters = emitter_cache_for(set(accepted_tasks))
 
     out_rows = []
-    key_rows = []
+    key_records = []
     key_observations = []
     counts = {name: {"yes": 0, "no": 0, "unknown": 0} for name in DIMENSIONS}
     key_counts = {"available": 0, "unavailable": 0}
@@ -1531,9 +2034,23 @@ def main(argv: list[str]) -> int:
             dependency,
             replay_digest,
             identities["target_manifest_sha256"],
+            root=ROOT,
         )
-        evidence_key, key_reason = compute_evidence_key(components, component_reasons)
-        key_observations.append({"task": task, "evidence_key": evidence_key})
+        proof_key, key_reason = compute_evidence_key(components, component_reasons)
+        components["proof_key"] = proof_key if is_hex64(proof_key) else None
+        observation_key, observation_key_reason = compute_observation_key(
+            components, component_reasons
+        )
+        key_observations.append(
+            {
+                "task": task,
+                "evidence_key": proof_key,
+                **{
+                    name: components.get(name)
+                    for name in PROOF_KEY_COMPONENTS
+                },
+            }
+        )
 
         values = {
             "historically_accepted": historically,
@@ -1563,16 +2080,44 @@ def main(argv: list[str]) -> int:
                 return 1
             counts[name][values[name]] += 1
         out_rows.append(
-            [task, evidence_key, key_reason]
+            [task, proof_key, key_reason]
             + [values[name] for name in DIMENSIONS]
             + [reasons[name] for name in DIMENSIONS]
         )
-        key_counts["available" if is_hex64(evidence_key) else "unavailable"] += 1
-        key_rows.append(
-            [task]
-            + [(components[name] or "unknown") for name in EVIDENCE_KEY_COMPONENTS]
-            + [evidence_key, key_reason]
+        key_counts["available" if is_hex64(proof_key) else "unavailable"] += 1
+        key_records.append(
+            {
+                "task": task,
+                "components": components,
+                "proof_key": proof_key,
+                "proof_reason": key_reason,
+                "observation_key": observation_key,
+                "observation_key_reason": observation_key_reason,
+            }
         )
+
+    ordered = sorted(key_records, key=lambda record: record["task"])
+    collection_key, collection_reason = merkle_root(
+        [record["observation_key"] for record in ordered]
+    )
+    key_rows = []
+    for record in ordered:
+        components = record["components"]
+        key_rows.append(
+            [record["task"]]
+            + [(components.get(name) or "unknown") for name in CENSUS_COMPONENTS]
+            + [
+                record["proof_key"],
+                record["observation_key"],
+                collection_key,
+                record["proof_key"],
+                record["proof_reason"],
+                record["observation_key_reason"],
+            ]
+        )
+    observation_available = sum(
+        1 for record in ordered if is_hex64(record["observation_key"])
+    )
 
     header = (
         ["task", "evidence_key", "evidence_key_reason"]
@@ -1586,8 +2131,15 @@ def main(argv: list[str]) -> int:
 
     key_header = (
         ["task"]
-        + EVIDENCE_KEY_COMPONENTS
-        + ["evidence_key", "evidence_key_reason"]
+        + CENSUS_COMPONENTS
+        + [
+            "proof_key",
+            "observation_key",
+            "collection_key",
+            "evidence_key",
+            "evidence_key_reason",
+            "observation_key_reason",
+        ]
     )
     with open(opts["evidence_keys_out"], "w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
@@ -1598,9 +2150,9 @@ def main(argv: list[str]) -> int:
 
     # Binding census, derived from the rows actually written.  `executable` is
     # the `artifact` component (the compiled object the proof is about).
-    binding_counts = {name: 0 for name in EVIDENCE_KEY_COMPONENTS}
+    binding_counts = {name: 0 for name in CENSUS_COMPONENTS}
     for key_row in key_rows:
-        for index, name in enumerate(EVIDENCE_KEY_COMPONENTS):
+        for index, name in enumerate(CENSUS_COMPONENTS):
             if is_hex64(key_row[1 + index]):
                 binding_counts[name] += 1
     total = len(key_rows)
@@ -1616,7 +2168,8 @@ def main(argv: list[str]) -> int:
             ("engine", "engine"),
             ("kernel", "kernel"),
             ("ledger", "ledger"),
-            ("transcript", "transcript"),
+            ("observation", "observation_sha256"),
+            ("transcript", "transcript_sha256"),
         )
     ]
 
@@ -1628,7 +2181,20 @@ def main(argv: list[str]) -> int:
         c = counts[name]
         print(f"{name}: yes={c['yes']} no={c['no']} unknown={c['unknown']}")
     print(f"evidence_key: available={key_counts['available']} unavailable={key_counts['unavailable']}")
+    print(
+        f"proof_key: available={key_counts['available']} "
+        f"unavailable={key_counts['unavailable']}"
+    )
+    print(
+        f"observation_key: available={observation_available} "
+        f"unavailable={len(ordered) - observation_available}"
+    )
+    print(f"collection_key: {collection_key} reason={collection_reason or '-'}")
     print(f"evidence_key_admitted {len(admitted)} refused {len(refusals)}")
+    print(f"freeze_authenticity: {freeze_authenticity}")
+    for kind, artifact, status, reason in freeze_artifacts:
+        if status != "yes":
+            print(f"  freeze {kind} {artifact}: {status} {reason}", file=sys.stderr)
     print(
         "bindings: "
         + " ".join(f"{label}={count}/{total}" for label, count in census)

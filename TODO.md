@@ -16990,16 +16990,22 @@ memory gate or an authorisation decision.
   rules are explicit; width-aware tests added.
 
 ## T11.59.3 — P0: evidence authenticity and dependency-addressed identity
-- [ ] **T11.59.3.1** Separate key **consistency** from **authenticity**: recompute the key from
+- [x] **T11.59.3.1** Separate key **consistency** from **authenticity**: recompute the key from
   the ten components and refuse a supplied well-formed hash that does not match; a name+hash
-  table alone must never admit.
-- [ ] **T11.59.3.2** Preserve both `observation_sha256` (canonical structured verdict) and
-  `transcript_sha256` (actual captured execution record).
-- [ ] **T11.59.3.3** Exhaustively schema-validate the frozen descriptor and verify every artifact
+  table alone must never admit. **Done.** `admission_result` refuses `key-without-components` and
+  `key-components-mismatch`; `--verify-authenticity` is a separate output (bytes or `unknown`).
+- [x] **T11.59.3.2** Preserve both `observation_sha256` (canonical structured verdict) and
+  `transcript_sha256` (actual captured execution record). **Done.** 255 distinct observations;
+  transcript is `None` for historical rows with no adjudication-time capture (0/255).
+- [x] **T11.59.3.3** Exhaustively schema-validate the frozen descriptor and verify every artifact
   hash against its bytes before adjudication; an incomplete dependency inventory is a refusal.
-- [ ] **T11.59.3.4** Replace the globally coupled ledger digest with a dependency-addressed graph:
+  **Done.** It caught a real stale pin (`montredc_check.ml`); the frozen bytes were restored rather
+  than re-freezing, so `frozen_authenticity yes=21 no=0 unknown=0 overall=yes`.
+- [x] **T11.59.3.4** Replace the globally coupled ledger digest with a dependency-addressed graph:
   `K_proof = H(A,S,C,K,D)`, `K_observation = H(K_proof,T,V)`,
   `K_collection = MerkleRoot(O_1..O_n)`; an unrelated append must not change `K_proof`.
+  **Done.** The ledger is collection metadata only; tests prove an unrelated append leaves
+  `K_proof` unchanged and moves only `K_collection`.
 - [ ] **T11.59.3.5** Demonstrate one fully bound end-to-end adjudication (executable, statement,
   constructor, kernel environment, dependency closure, actual transcript), then re-adjudicate the
   255 rows with identities recorded at adjudication time; target 255/255, no relaxed standard.

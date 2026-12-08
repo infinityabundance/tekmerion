@@ -108,8 +108,9 @@ pointer and none implies another.
 | --- | --- | --- |
 | Accepted coverage | **255 / 898** (28.40%) | `research/axis-a/coverage-summary.json` |
 | Dependency-closed replay | **255 / 255** accepted; **0** of the 643 unaccepted | `research/receipts/xcii25-dependency-closed-replay.json` |
-| Exact reproducibility | **211 yes / 37 no / 7 unknown** (255) | `research/axis-a/evidence-dimensions.csv` (`currently_reproducible`) |
-| Composite evidence key | **0 available / 255 unavailable** | `research/axis-a/evidence-keys.csv` (10 components: target manifest, engine and kernel separated; per-observation transcript; engine/kernel not recorded at adjudication, T11.58/XCII.362) |
+| Exact reproducibility | **211 yes / 37 no / 7 unknown** (255). The debug emitters were rebuilt and `current-emission.csv` regenerated from the actual binaries and HEAD, so the revision-bound cell binds to the current build; the 7 `unknown` are the refusals with no current-emission row | `research/axis-a/evidence-dimensions.csv` (`currently_reproducible`) |
+| Composite evidence key (`K_proof`) | **0 available / 255 unavailable**; `observation_sha256` **255 bound**, `transcript_sha256` **0 bound**, `K_observation` **0 available**, `K_collection` **unknown**; admission **0 admitted / 255 refused** | `research/axis-a/evidence-keys.csv` — `K_proof = H(artifact, statement, certificate, semantics, dependencies, target_manifest, engine, kernel)`; `K_observation = H(K_proof, observation_sha256, transcript_sha256, verdict)`; the replay-ledger digest is collection metadata and not a `K_proof` input. Engine/kernel are not recorded at adjudication (T11.59.3) |
+| Evidence authenticity (bytes) | artifact **255 yes**; certificate **248 yes / 7 unknown**; statement **0 yes / 255 unknown** (no byte path for the derived term); frozen descriptor **21 yes / 0 no** — `tools/montredc_check.ml` restored to its frozen bytes by moving the development-only `MONT_OUTER_FACTOR` lemma out of the sealed kernel script (T11.xcii364) | `python3 tools/evidence_dimensions.py --verify-authenticity research/axis-a/evidence-keys.csv`; `… --verify-authenticity research/sealed/frozen.json` (T11.59.3.1/.3) |
 | Name independence / structural selection | **108 / 255** measured (42.35%): **40** static structural + **68** conclusion-converted (doubling/Montgomery/mod-condsub/mul-sqr marker); **147** text-keyed | `research/axis-a/structural-baseline.csv`; `research/receipts/xcii364-dynamic-structural.md` |
 | Metamorphic robustness | **24 / 24** adversarial (broken-code) mutants refused; semantics-preserving variants are measured separately in the next row | `research/receipts/xcii346-decoder-hardening.md`; T11.56.5.1 |
 | Mutation acceptance (semantics-preserving) | **5 / 7 (71.4%)** accepted; **2** honest contract-boundary refusals (cmp-swap+invert, partial unroll); scope = **step-stream decoder tests**, not compiled assembly | `research/receipts/xcii364-mutation-acceptance.md` |
@@ -117,7 +118,8 @@ pointer and none implies another.
 | Construction split (per obligation) | **discovered 1 / certified-template 177 / templated 0**, plus **1** `template-with-discovered-ghost` — **179** certificate-ledger records over **176** emitted generated tasks; `discovered` = madd P3. A per-task construction split over the full **255**-row accepted corpus is **not recorded** | `research/receipts/xcii285-route-census.md` §"Ledger provenance"; `research/receipts/xcii332-endpoint-by-construction.md` §3; Pilot B primary endpoint per `research/receipts/xcii337-pilot-b-design.md` §6 |
 | Proof-checking cost | `muladd10` **0.997032×** the human reference; Curve25519 add **0.4698×**, sub **0.6894×**, neg **1.2242×** | `README.md` Results; `research/receipts/xcii343-muladd10-cost.md` |
 
-Reading the table: a proof can be accepted (255/898) and byte-reproducible (211) while being routed by
+Reading the table: a proof can be accepted (255/898) and byte-reproducible (211,
+with 7 `unknown` refusals that have no current-emission row) while being routed by
 a benchmark name (215 text-keyed) and built without blind independence (0 `yes`). Conversely, a
 structural route can produce an incomplete proof. The research objective is to move all of these
 axes in the right direction at once, and to replace the static structural count with the **measured**
