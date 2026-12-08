@@ -853,6 +853,155 @@ pub fn weighted_shift_invariant(
     relation
 }
 
+// ---------------------------------------------------------------------------
+// Direct potential assembly `I = W*Z - N*Q` with mechanical sign pinning
+// (T11.61.4.1)
+// ---------------------------------------------------------------------------
+//
+// The discovered correction `c*Q` must be oriented relative to the weighted
+// value `W*Z`, and the sign is not a modelling choice: it is fixed by the
+// residual the transition actually carries.  The residual states the per-pass
+// drift `k * W * q` (with `k` in the coefficient ring); the change added to the
+// candidate invariant that cancels it is `-k*Q`.  Hence the assembled potential
+// is
+//
+// ```text
+// I = W*value - k*Q,        D_T(I) = 0  on the ghost step,
+// ```
+//
+// and the sign of the `Q` term is exactly `-k`.  When the residual carries
+// `+N*W*d` (the contribution is on the left of the per-pass recurrence) the
+// potential is the requested `W*Z - N*Q`; when it carries `-N*W*d` the potential
+// is `W*Z + N*Q`.  Nothing here forces one orientation: the
+// [`ResidualCancellation`] certificate read off the residual decides it, and
+// [`assemble_potential_with_orientation`] refuses a claimed sign the certificate
+// does not support.
+
+/// The orientation of the `*Q` term in the assembled potential.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PotentialOrientation {
+    /// `I = W*value - c*Q`; the residual carries `+c*W*q`.
+    ValueMinusCorrection,
+    /// `I = W*value + c*Q`; the residual carries `-c*W*q`.
+    ValuePlusCorrection,
+}
+
+impl PotentialOrientation {
+    /// The orientation the signed coefficient `c` selects: a positive scalar
+    /// subtracts the correction, a negative scalar adds it.
+    pub fn for_coefficient(coefficient: &BasePoly) -> PotentialOrientation {
+        if coefficient.has_negative_coefficient() {
+            PotentialOrientation::ValuePlusCorrection
+        } else {
+            PotentialOrientation::ValueMinusCorrection
+        }
+    }
+}
+
+/// A potential assembled directly from a residual, with the orientation pinned
+/// by the local cancellation certificate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PotentialAssembly {
+    /// The weighted-sum ghost `Q` the correction is built from.
+    pub ghost: WeightedSumGhost,
+    /// The signed coefficient `c` read from the residual's `c*W*q` term.
+    pub coefficient: BasePoly,
+    /// The orientation of the `*Q` term, pinned by `coefficient`.
+    pub orientation: PotentialOrientation,
+    /// The assembled potential `W*value - c*Q = 0`.
+    pub potential: LinearEquation,
+    /// The full introduction (certificate, refinement, invariance).
+    pub introduction: WeightedSumIntroduction,
+}
+
+impl PotentialAssembly {
+    /// The exact local cancellation certificate `residual + D(-c*Q) + c*step = 0`.
+    pub fn certificate(&self) -> &ResidualCancellation {
+        &self.introduction.refinement.certificate
+    }
+
+    /// The part of the residual the ghost step does not cancel.
+    pub fn remaining(&self) -> &LinearEquation {
+        self.introduction.remaining()
+    }
+}
+
+/// Why a potential could not be assembled (or a claimed sign was refused).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PotentialRefusal {
+    /// The introduction found no `c*W*q` monomial, or its certificate failed.
+    NoCertificate,
+    /// The caller claimed an orientation the certificate does not support.
+    OrientationMismatch {
+        claimed: PotentialOrientation,
+        mechanical: PotentialOrientation,
+    },
+    /// The coefficient is zero, so neither orientation is meaningful.
+    ZeroCoefficient,
+}
+
+/// Assemble the potential `I = W*value - c*Q` directly from a residual, reading
+/// the coefficient `c` and the orientation from the residual rather than from a
+/// name.
+///
+/// `classify` places each factor of the coefficient monomial in the
+/// [`FactorClass`] tri-state (the modulus `N` is carried in the scalar, so the
+/// monomial is usually the identity and the classification vacuous).
+pub fn assemble_potential<F>(
+    residual: &LinearEquation,
+    weight: &ExponentialGhost,
+    value: &Quantity,
+    atom: &Quantity,
+    prefix_length: impl Into<String>,
+    classify: F,
+) -> Result<PotentialAssembly, PotentialRefusal>
+where
+    F: Fn(&Quantity) -> FactorClass,
+{
+    let introduction = introduce_weighted_sum(residual, weight, atom, prefix_length, classify)
+        .ok_or(PotentialRefusal::NoCertificate)?;
+    if introduction.scalar.is_zero() {
+        return Err(PotentialRefusal::ZeroCoefficient);
+    }
+    // The invariant that cancels the residual `c*W*q` adds `-c*Q`, so the
+    // potential is `W*value - c*Q` and the orientation is the sign of `c`.
+    let orientation = PotentialOrientation::for_coefficient(&introduction.scalar);
+    let potential =
+        weighted_shift_invariant(value, weight, &introduction.scalar, &introduction.ghost);
+    Ok(PotentialAssembly {
+        ghost: introduction.ghost.clone(),
+        coefficient: introduction.scalar.clone(),
+        orientation,
+        potential,
+        introduction,
+    })
+}
+
+/// Assemble the potential, refusing unless the certificate supports the claimed
+/// orientation.  This is the sign check: a caller that asserts `W*Z - N*Q` while
+/// the residual carries `-N*W*d` is refused rather than silently reversed.
+pub fn assemble_potential_with_orientation<F>(
+    residual: &LinearEquation,
+    weight: &ExponentialGhost,
+    value: &Quantity,
+    atom: &Quantity,
+    prefix_length: impl Into<String>,
+    classify: F,
+    claimed: PotentialOrientation,
+) -> Result<PotentialAssembly, PotentialRefusal>
+where
+    F: Fn(&Quantity) -> FactorClass,
+{
+    let assembly = assemble_potential(residual, weight, value, atom, prefix_length, classify)?;
+    if assembly.orientation != claimed {
+        return Err(PotentialRefusal::OrientationMismatch {
+            claimed,
+            mechanical: assembly.orientation,
+        });
+    }
+    Ok(assembly)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1458,6 +1607,100 @@ mod tests {
             invariant.coefficient(&sum.quantity()),
             Some(&BasePoly::modulus().neg()),
             "`N*Q` is the degree-1 monomial `Q` with coefficient `-N`"
+        );
+    }
+
+    // The potential is assembled directly as `I = W*Z - N*Q`, and the sign is
+    // pinned by the cancellation certificate, not by the caller.  A residual
+    // carrying `+N*W*d` (the contribution on the left of the recurrence) pins
+    // `W*Z - N*Q`; the certificate recomputes `residual + D(-N*Q) + N*step = 0`.
+    #[test]
+    fn the_potential_sign_is_pinned_by_the_certificate() {
+        let w = weight("j");
+        let atom = q("d");
+        let value = q("Z");
+        let mut residual = LinearEquation::zero();
+        residual.add_monomial(Monomial::product(&w.quantity(), &atom), BasePoly::modulus());
+        let assembly = assemble_potential(&residual, &w, &value, &atom, "K", |_| {
+            FactorClass::LoopInvariant
+        })
+        .expect("the residual carries +N*W*d");
+        assert_eq!(
+            assembly.coefficient,
+            BasePoly::modulus(),
+            "the coefficient read from the residual is +N"
+        );
+        assert_eq!(
+            assembly.orientation,
+            PotentialOrientation::ValueMinusCorrection,
+            "a positive coefficient pins `W*Z - N*Q`"
+        );
+        assert!(assembly.certificate().check(), "the cancellation is exact");
+        assert!(assembly.remaining().is_zero(), "nothing local is left over");
+        // The assembled potential is exactly `W*Z - N*Q`.
+        assert_eq!(
+            assembly
+                .potential
+                .coefficient_of(&Monomial::product(&w.quantity(), &value)),
+            Some(&BasePoly::constant(1)),
+            "`W*Z` is present: {}",
+            render(&assembly.potential)
+        );
+        assert_eq!(
+            assembly.potential.coefficient(&assembly.ghost.quantity()),
+            Some(&BasePoly::modulus().neg()),
+            "`N*Q` is subtracted: {}",
+            render(&assembly.potential)
+        );
+    }
+
+    // A claimed sign the certificate does not support is refused.  The same
+    // residual with the opposite sign (`-N*W*d`) mechanically pins
+    // `W*Z + N*Q`, so a caller claiming `W*Z - N*Q` is rejected.
+    #[test]
+    fn a_wrongly_claimed_sign_is_refused() {
+        let w = weight("j");
+        let atom = q("d");
+        let value = q("Z");
+        let mut negative = LinearEquation::zero();
+        negative.add_monomial(
+            Monomial::product(&w.quantity(), &atom),
+            BasePoly::modulus().neg(),
+        );
+        let refusal = assemble_potential_with_orientation(
+            &negative,
+            &w,
+            &value,
+            &atom,
+            "K",
+            |_| FactorClass::LoopInvariant,
+            PotentialOrientation::ValueMinusCorrection,
+        );
+        assert_eq!(
+            refusal,
+            Err(PotentialRefusal::OrientationMismatch {
+                claimed: PotentialOrientation::ValueMinusCorrection,
+                mechanical: PotentialOrientation::ValuePlusCorrection,
+            }),
+            "a negative residual coefficient cannot support `W*Z - N*Q`"
+        );
+        // Claiming the orientation the certificate does support succeeds, and the
+        // assembled potential is `W*Z + N*Q`.
+        let assembly = assemble_potential_with_orientation(
+            &negative,
+            &w,
+            &value,
+            &atom,
+            "K",
+            |_| FactorClass::LoopInvariant,
+            PotentialOrientation::ValuePlusCorrection,
+        )
+        .expect("the certificate supports the plus orientation");
+        assert_eq!(
+            assembly.potential.coefficient(&assembly.ghost.quantity()),
+            Some(&BasePoly::modulus()),
+            "the correction is added: {}",
+            render(&assembly.potential)
         );
     }
 }

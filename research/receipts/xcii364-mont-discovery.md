@@ -1179,3 +1179,268 @@ by this same write (code-only view, before the receipt lines):
   Montgomery boundary.
 - All four required commands pass, capped at `8G`, one at a time. No commit or
   push; no sealed target; no `research/axis-a/**` edit.
+
+## 13. T11.61.4 — the `W·Z − N·Q` potential, the top-word store frame, and the
+## guarded source prefix
+
+This section is the follow-up requested on `staging`; the material above is left
+in place. **No sealed target was read, probed, constructed or emitted for.**
+`TODO.md` and `research/axis-a/**` are untouched. Generic mechanism only (no
+routine, register or task name is a key; every atom comes from the decoded roles,
+shifts, bounds and branch path condition). No commit or push.
+
+### 13.1 Resource record
+
+`free -g` before the kernel and test/lint runs (`available` 98 GB, well above
+`3 × 12 GiB`):
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125          27          80           0          18          98
+Swap:            125          31          94
+```
+
+Disk: `/dev/nvme1n1p1 1.3T 1.2T 118G 91%` (≥ 3 GB free throughout). Every
+allocating command ran through `tools/cap.sh`, one process at a time: `8G` for
+the test runs, `12G` for clippy and the kernel proof.
+
+### 13.2 What was added (generic)
+
+#### 13.2.1 Direct potential assembly with a mechanically pinned sign
+(`weighted_sum.rs`, T11.61.4.1)
+
+`assemble_potential(residual, weight, value, atom, prefix_length, classify)` runs
+`introduce_weighted_sum` and reads the signed coefficient `k` from the residual's
+`k·W·q` term. The invariant that cancels the residual adds `−k·Q`, so the
+assembled potential is exactly
+
+```
+I = W·value − k·Q,
+```
+
+and the orientation of the `*Q` term is the sign of `k`
+(`PotentialOrientation::ValueMinusCorrection` for `k > 0`,
+`…ValuePlusCorrection` for `k < 0`). `ResidualCancellation::check()` recomputes
+`residual + D(−k·Q) + k·step = 0` and must fire for the assembly to be accepted.
+Nothing forces an orientation: the residual decides it.
+
+`assemble_potential_with_orientation(…, claimed)` refuses
+`PotentialRefusal::OrientationMismatch { claimed, mechanical }` when the claimed
+sign is not the one the certificate supports. This is the sign check, not a
+convention.
+
+#### 13.2.2 The top-word store register frame (`fold.rs`, T11.61.4.2)
+
+The destination-array loop-carried frame `Z_{p+1} = Z'_p` was **incomplete**: the
+shift frame's `Z'` is only the limbs the inner `j-1` store writes (positions
+`0 … k-2`). The top limb at position `k-1` is written by the second, shifted
+store in the outer body — the *top-word store* — whose value is a carried
+register. Three generic pieces now close that:
+
+- `top_word_store(steps, arch, dest_base, length)` decodes the
+  `<idx> = <length> − 1` and the `str <value>, [<dest_base>, <idx>, lsl #3]` that
+  uses it. (On this routine it is `sub x8, x0, #1` / `str x10, [x1, x8, lsl #3]`
+  at `0xf8`.) It tries every `<length> − 1` producer, so the inner loop's own
+  `sub x13, x0, #1` is not mistaken for it.
+- `exit_version(relation, base)` resolves the stored register to the highest SSA
+  version the composed body names (here `x10@2`), so the completion cancels the
+  exact term without assuming a numbering.
+- `complete_successor(carried, top, power)` states
+  `B·Z_{p+1} − B·Z'_p − R·top = 0` (with `R = B^k` the scoped power), and
+  `telescope_completed(shift, carried, completed)` substitutes
+  `B·Z'_p = B·Z_{p+1} − R·top` into the shift frame, cancelling the outer exit
+  `R·top` **exactly**. A top store on another array refuses
+  `CompletedSuccessorRefusal::ArrayMismatch`; nothing is set to zero.
+
+#### 13.2.3 The guarded source prefix (`fold.rs`, T11.61.4.2)
+
+`guarded_source_prefix(condition, outer, outer_index, power)` builds the per-pass
+source atom from the branch path condition (`source_contribution@0xe4 =
+(1 − guard_taken@0xe4)·x13`) and its positional sum over the outer index, then
+multiplies by the block weight `R = B^{block}`:
+
+```
+X_source = R · Σ_p B^p · src_p,      src_p = (1 − g_p)·limb.
+```
+
+It is a typed `WeightedPartialSum`; the guard is kept (both paths named), not
+assumed to run.
+
+### 13.3 The real `arm.bignum_montredc` pipeline (verbatim `--nocapture`)
+
+Lines unchanged from §12.2 are elided (`…`); the new lines are the potential, the
+top-word store completion, and the named completed top carry.
+
+```
+…
+aligned fold: nsum {k | k < X0} (\k. 2 EXP (64 * k) * store_x11_2 k) = c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * reload_x11_0 k) + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k))
+guarded source prefix: X_source = Q_X7_source_contribution_0xe4 * R_X0
+guarded source sum: nsum {i | i < X5} (\i. 2 EXP (64 * i) * source_contribution@0xe4 i) ; guard relation: source_contribution@0xe4 + guard_taken@0xe4*x13 = x13
+…
+shift-frame relation: R_X0*x10@2 + B*R_X0*x14@2 + B*Z_x1' = R_X0*x14@0 + R_X0*x13@0 + c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k)) + Z_x1
+potential orientation = ValueMinusCorrection ; coefficient N = N ; certificate = true
+assembled potential (I = W*Z - N*Q): W*Z_x1 = N*Q_X7_x9_0
+loop-carried frame (shift -1 < reload 0): Z_x1_succ = Z_x1'
+per-pass recurrence: R_X0*x10@2 + B*R_X0*x14@2 + B*Z_x1_succ = R_X0*x14@0 + R_X0*x13@0 + c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k)) + Z_x1
+top-word store: str x10@2 at 0xf8 to X1 [(k-1) limb]
+completed successor: B*Z_x1_succ = B*Z_x1' + R_X0*x10@2
+completed per-pass recurrence: B*R_X0*x14@2 + B*Z_x1_succ = R_X0*x14@0 + R_X0*x13@0 + c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k)) + Z_x1
+completed top carry unclosed (named): -1 R_X0*x14@0 + -1 R_X0*x13@0 + B R_X0*x14@2 + -1 c0 + -1 x10@0
+top carry unclosed (named): 1 R_X0*x10@X0 + 1 R_X0*c@X0 + -1 c0 + -1 x10@0
+…
+```
+
+Reading the run:
+
+- The potential is assembled **directly** as `W*Z_x1 = N*Q_X7_x9_0`, i.e.
+  `I = W·Z − N·Q`. The orientation is pinned mechanically: the drift residual is
+  `+N·W·d` (`weighted.residual` is `−N·W·d`, the fold's right-hand-side sign; it
+  is negated to the drift orientation), so the certificate chooses
+  `ValueMinusCorrection` with coefficient `N` (recorded above). Claiming
+  `W·Z − N·Q` for the opposite residual is refused with
+  `OrientationMismatch { claimed: ValueMinusCorrection, mechanical: ValuePlusCorrection }`.
+- The top-word store completes the successor: `B*Z_x1_succ = B*Z_x1' + R_X0*x10@2`,
+  and substituting it cancels the outer exit `R_X0*x10@2` in the per-pass
+  recurrence **exactly** (the completed recurrence no longer names `x10@2`).
+- The guarded source is a positional sum `X_source = R_X0 · Σ_p B^p src_p`.
+
+### 13.4 Does the closed `B^i·Z_i = X + N·Q_i` emerge? — Not as one closed relation;
+### the precise remainder
+
+The completed per-pass recurrence is
+
+```
+B·Z_{p+1} = Z_p + d·N + [ B·R·x14@2 − R·x14@0 − R·x13@0 − c0 − x10@0 ].
+```
+
+The inner-loop exits (`c@X0`, `x10@X0`) and the outer exit (`x10@2`) have all
+cancelled: the top-word store plus the outer transition removed them exactly. What
+survives is named, not zeroed:
+
+- `B·R·x14@2 − R·x14@0` — the **outer accumulator (`x14`) loop-carried frame**
+  (`x14@0` of pass `p` is `x14@2` of pass `p−1`);
+- `R·x13@0` — the **guarded source** per-pass term (its positional sum is
+  `X_source`, above);
+- `c0 + x10@0` — the **recomputed inner entry carries** (`c0 = z0 + low(d·m0)`,
+  `x10@0 = high(d·m0)` at the inner head).
+
+So the closed `B^i·Z_i = X + N·Q_i` is **not** claimed. The inner exit obstruction
+of §12.3 is gone (the top-word store cancelled it), and the guard/source prefix is
+now a positional sum; the remaining conjuncts are the outer accumulator frame and
+the inner-entry re-derivation. The latter is the precise next obstruction: `c0`
+and `x10@0` are the low and high words of `z0·m0` (a `mul`/`umulh` product), not a
+linear relation over the register reads the decode currently builds, so they
+cannot be eliminated exactly without introducing the multiplier's high/low
+product channels. Telescoping `x14` alone yields boundary terms (`x14@0` of the
+first pass, `x14@2` of the last), which are the `X − Z_0` closure one would still
+need to discharge. No invariant was hand-encoded.
+
+### 13.5 Kernel check (verbatim)
+
+The Montgomery boundary is not claimed (§13.4), so no Montgomery theorem is
+stated. The generic closer is re-checked under strict mode — `OUTER_SHIFT_FOLD`
+(the `RADIX_FOLD` instantiation for a vanishing top carry) closes the shift
+recursion when the remainder is zero; it is the closer this construction would
+use, not a proof of the boundary.
+
+`free -g` before the run: available 98 GB ≥ 3 × 12 GiB. One process, capped:
+
+```
+$ tools/cap.sh --timeout 1800 12G -- sh -c 'cat tools/conservation_check.ml | LINE_EDITOR=env .bench/hol-light-stamp3/hol.sh'
+RADIX_FOLD hyps=0 stamp=[1; 2; 3]
+RADIX_FOLD_BOUNDED hyps=0 stamp=[1; 2; 3]
+…
+NSUM_LMUL_WEIGHTED hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_FACTOR hyps=0 stamp=[1; 2; 3]
+MONT_OUTER_LINEAR hyps=0 stamp=[1; 2; 3]
+OUTER_SHIFT_FOLD hyps=0 stamp=[1; 2; 3]
+MONT_CONSERVATION hyps=0 stamp=[1; 2; 3]
+…
+===CONSERVATION_FOLD_OK===
+===WEIGHTED_RECURRENCE_OK===
+cap.sh: group=725311 rc=0 sampled_group_peak_rss_kb=244784 max_process_vmhwm_kb=233008
+```
+
+No cap fired. Every theorem closes with no hypotheses and the standard axiom mask
+`[1; 2; 3]`.
+
+### 13.6 Tests and lint (verbatim)
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --lib arith_derive
+test result: ok. 173 passed; 0 failed; 0 ignored; 0 measured; 550 filtered out; finished in 0.02s
+cap.sh: group=719576 rc=0 sampled_group_peak_rss_kb=2447912 max_process_vmhwm_kb=2523500
+
+$ tools/cap.sh 8G -- cargo test --offline --test xcii364_mont_discovery
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+cap.sh: group=719522 rc=0 sampled_group_peak_rss_kb=19064 max_process_vmhwm_kb=27412
+
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive
+test result: ok. 148 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+cap.sh: group=720420 rc=0 sampled_group_peak_rss_kb=364512 max_process_vmhwm_kb=309424
+
+$ tools/cap.sh 12G -- cargo clippy --offline --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.49s
+cap.sh: group=724063 rc=0 sampled_group_peak_rss_kb=2928152 max_process_vmhwm_kb=1322976
+```
+
+No cap fired. New focused tests:
+
+- `weighted_sum.rs`: `the_potential_sign_is_pinned_by_the_certificate` (the
+  `+N·W·d` drift pins `W·Z − N·Q`; the certificate passes; nothing is left over),
+  `a_wrongly_claimed_sign_is_refused` (`OrientationMismatch` for the opposite
+  residual; the supported orientation gives `W·Z + N·Q`).
+- `fold.rs`: `the_top_word_store_completes_the_successor` (decode `sub` + `str`,
+  `B·Z_{p+1} − B·Z'_p − R·top`), `the_top_word_store_cancels_the_outer_exit_term`
+  (the `R·x10@2` term is gone), `a_top_word_store_on_another_array_is_refused`
+  (`ArrayMismatch`), `the_guarded_source_prefix_is_a_positional_sum`.
+- `tests/xcii364_mont_discovery.rs`: the end-to-end test now pins the potential
+  orientation/coefficient and certificate, the assembled `W·Z − N·Q`, the
+  wrong-sign refusal, the top-word store register frame and its exact
+  cancellation of `R·x10@2`, the guarded source prefix, and the named completed
+  top carry.
+
+### 13.7 Files changed and diff stat
+
+Modified only:
+
+- `src/tools/arith_derive/weighted_sum.rs` — `PotentialOrientation`,
+  `PotentialAssembly`, `PotentialRefusal`, `assemble_potential`,
+  `assemble_potential_with_orientation`, plus the two tests.
+- `src/tools/arith_derive/fold.rs` — `TopWordStore`/`top_word_store`,
+  `exit_version`, `CompletedSuccessor`/`complete_successor`,
+  `telescope_completed`, `GuardedSourcePrefix`/`guarded_source_prefix`, plus four
+  tests.
+- `tests/xcii364_mont_discovery.rs` — the end-to-end wiring and assertions.
+- `research/receipts/xcii364-mont-discovery.md` — this section.
+
+`git --no-pager diff --stat` (code only, before this section was appended):
+
+```
+ src/tools/arith_derive/fold.rs         | 548 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+ src/tools/arith_derive/weighted_sum.rs | 243 ++++++++++++++++++++++++
+ tests/xcii364_mont_discovery.rs        | 230 ++++++++++++++++++++--
+ 3 files changed, 1008 insertions(+), 13 deletions(-)
+```
+
+`git --no-pager diff --numstat`: `548 0 fold.rs`, `243 0 weighted_sum.rs`,
+`217 13 xcii364_mont_discovery.rs`.
+
+### 13.8 Acceptance summary
+
+- T11.61.4.1: the potential is assembled directly as `I = W·Z − N·Q`, with the
+  orientation pinned mechanically by `ResidualCancellation`; the chosen sign and
+  coefficient (`ValueMinusCorrection`, `+N`) are recorded, and a claimed sign the
+  certificate does not support is refused.
+- T11.61.4.2: the top-word store register frame is decoded and completes the
+  destination-array successor, cancelling the inner exit `R·x10@2` exactly; the
+  guarded source prefix is a positional sum `X_source = R·Σ_p B^p src_p`. Nothing
+  is zeroed; a mismatch refuses.
+- The closed `B^i·Z_i = X + N·Q_i` does **not** emerge as one relation; the exact
+  completed per-pass recurrence and the named remaining conjuncts (outer `x14`
+  frame, guarded source, recomputed inner-entry carries) are reported in §13.4,
+  with the inner-entry re-derivation named as the precise next obstruction. No
+  hand-encoded invariant.
+- The generic closer `OUTER_SHIFT_FOLD`/`RADIX_FOLD` is kernel-checked under
+  strict mode, capped `12G`, one process; no cap fired.
+- No commit or push; no sealed target; no `TODO.md` or `research/axis-a/**` edit.

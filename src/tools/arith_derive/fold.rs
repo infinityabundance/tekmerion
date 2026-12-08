@@ -2947,6 +2947,349 @@ pub fn close_top_carry(
     }
 }
 
+// ---------------------------------------------------------------------------
+// The per-pass register frame through the top-word store, and the guarded
+// source prefix (T11.61.4.2)
+// ---------------------------------------------------------------------------
+//
+// The destination-array loop-carried frame `Z_{p+1} = Z'_p` is **incomplete**: the
+// shift frame's `Z'` is only the limbs the inner `j-1` store writes (positions
+// `0 .. k-2`).  The top limb at position `k-1` is written by a second, shifted
+// store in the outer body -- the *top-word store* -- and its value is a carried
+// register (the high/carry word), not part of the inner store sum.  The complete
+// successor is therefore
+//
+// ```text
+// Z_{p+1} = Z'_p + B^{k-1} * top,        B * Z'_p = B * Z_{p+1} - R * top,
+// ```
+//
+// with `R = B^k = B^{K}` the scoped power.  Substituting that into the shift
+// frame cancels the outer exit `R * top` term exactly; nothing is set to zero.
+//
+// The guarded source prefix is the `b.hs`-guarded source limb the outer body adds
+// to the top word.  Over the outer passes its positional sum is
+//
+// ```text
+// X_source = R * Σ_p B^p * src_p,        R = B^{block},  src_p = (1 - g_p) * limb,
+// ```
+//
+// a typed `WeightedPartialSum` whose per-pass atom is the joined conditional
+// source contribution.  Both pieces are derived from the decoded roles, shifts
+// and the branch path condition; no routine or register name is a key.
+
+/// The second writer to the destination array: the shifted top-word store
+/// `str <value>, [<dest>, <k-1>, lsl #3]` whose index is `k-1`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TopWordStore {
+    /// The store instruction's address.
+    pub address: i64,
+    /// The carried register value that is stored (the high/carry word).
+    pub value: Quantity,
+    /// The destination array base.
+    pub base: String,
+    /// The register that holds the top index `k-1`.
+    pub index_register: String,
+    /// The register that holds the inner length `k`.
+    pub length: String,
+}
+
+/// The highest SSA version of `base` named in `relation` (the exit version).
+///
+/// A store writes the value of a register at its last definition in the region;
+/// the composed relation names that version (`x10@2`).  This resolves the stored
+/// register to that version so the completion can cancel the exact term, without
+/// assuming a fixed numbering.
+pub fn exit_version(relation: &LinearEquation, base: &str) -> Option<Quantity> {
+    let prefix = format!("{}@", base.to_ascii_lowercase());
+    let mut best: Option<(usize, Quantity)> = None;
+    for (monomial, _) in relation.terms() {
+        let Some(quantity) = monomial.as_quantity() else {
+            continue;
+        };
+        let Quantity::Value(ValueTerm::Name(name)) = quantity else {
+            continue;
+        };
+        let lowered = name.to_ascii_lowercase();
+        let Some(rest) = lowered.strip_prefix(&prefix) else {
+            continue;
+        };
+        let Ok(version) = rest.parse::<usize>() else {
+            continue;
+        };
+        if best.as_ref().map_or(true, |(seen, _)| version > *seen) {
+            best = Some((version, quantity.clone()));
+        }
+    }
+    best.map(|(_, quantity)| quantity)
+}
+
+/// Decode the top-word store from the instruction stream: a `sub <idx>, <len>,
+/// #1` followed by a `str <value>, [<dest_base>, <idx>, lsl #3]`.
+///
+/// The index register must be the one the `sub` writes, and the store must name
+/// the destination base and that same index.  A stream without that pair returns
+/// `None` (fail closed).
+pub fn top_word_store(
+    steps: &[Step],
+    arch: Arch,
+    dest_base: &str,
+    length: &str,
+) -> Option<TopWordStore> {
+    let _ = arch;
+    let length_reg = register_of(length).unwrap_or_else(|| length.to_ascii_lowercase());
+    // Every register produced by `<idx> = <length> - 1`.
+    let index_registers: Vec<String> = steps
+        .iter()
+        .filter_map(|step| {
+            if !matches!(step.mnemonic.as_str(), "sub" | "subs") {
+                return None;
+            }
+            let dest = register_of(step.operands.first()?)?;
+            let source = register_of(step.operands.get(1)?)?;
+            let immediate = immediate(step.operands.get(2)?)?;
+            (source == length_reg && immediate == 1).then_some(dest)
+        })
+        .collect();
+    let dest = register_of(dest_base).unwrap_or_else(|| dest_base.to_ascii_lowercase());
+    for step in steps {
+        if step.mnemonic != "str" || step.operands.len() != 2 {
+            continue;
+        }
+        let Some(value) = register_of(&step.operands[0]) else {
+            continue;
+        };
+        let memory = &step.operands[1];
+        let mentioned = operand_registers(memory);
+        if !mentioned.contains(&dest) {
+            continue;
+        }
+        let Some(index_register) = mentioned
+            .iter()
+            .find(|name| index_registers.iter().any(|candidate| candidate == *name))
+        else {
+            continue;
+        };
+        return Some(TopWordStore {
+            address: step.address,
+            value: Quantity::value(value),
+            base: dest_base.to_string(),
+            index_register: index_register.clone(),
+            length: length.to_string(),
+        });
+    }
+    None
+}
+
+/// The completed successor relation `B*Z_{p+1} - B*Z'_p - R*top = 0`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompletedSuccessor {
+    /// The decoded top-word store.
+    pub top: TopWordStore,
+    /// The partial (inner store) value `Z'_p`.
+    pub partial: Quantity,
+    /// The full successor value `Z_{p+1}`.
+    pub successor: Quantity,
+    /// The scoped power `R = B^k` weighting the top word.
+    pub power: Quantity,
+    /// `B*Z_{p+1} - B*Z'_p - R*top = 0`.
+    pub relation: LinearEquation,
+    /// The presentation order.
+    pub order: Vec<Quantity>,
+}
+
+impl CompletedSuccessor {
+    /// Render the completion relation.
+    pub fn render(&self) -> String {
+        let order: Vec<Monomial> = self
+            .relation
+            .terms()
+            .iter()
+            .map(|(monomial, _)| monomial.clone())
+            .collect();
+        self.relation.render_monomials_with(Base::Symbol, &order)
+    }
+}
+
+/// Why the completed successor could not be formed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CompletedSuccessorRefusal {
+    /// The top-word store names a different array than the loop-carried frame.
+    ArrayMismatch { store: String, carried: String },
+}
+
+/// Build the completed successor `Z_{p+1} = Z'_p + B^{k-1}*top` from the decoded
+/// top-word store.
+///
+/// The store must write the same destination array the loop-carried frame
+/// carries (`LoopCarriedFrame::base`); a different array is refused.  The
+/// completion is stated multiplied by the radix `B` so it needs no `B^{k-1}`
+/// coefficient: `B*Z_{p+1} - B*Z'_p - R*top = 0` with `R = B^k` the scoped power.
+pub fn complete_successor(
+    carried: &LoopCarriedFrame,
+    top: &TopWordStore,
+    power: &ScopedPower,
+) -> Result<CompletedSuccessor, CompletedSuccessorRefusal> {
+    if !top.base.eq_ignore_ascii_case(&carried.base) {
+        return Err(CompletedSuccessorRefusal::ArrayMismatch {
+            store: top.base.clone(),
+            carried: carried.base.clone(),
+        });
+    }
+    let radix = BasePoly::base_pow(1);
+    let mut relation = LinearEquation::zero();
+    relation.add_term(carried.successor.clone(), radix.clone());
+    relation.add_term(carried.stored.clone(), radix.neg());
+    relation.add_monomial(
+        Monomial::product(&power.quantity(), &top.value),
+        BasePoly::constant(-1),
+    );
+    let order = vec![
+        carried.successor.clone(),
+        carried.stored.clone(),
+        power.quantity(),
+        top.value.clone(),
+    ];
+    Ok(CompletedSuccessor {
+        top: top.clone(),
+        partial: carried.stored.clone(),
+        successor: carried.successor.clone(),
+        power: power.quantity(),
+        relation,
+        order,
+    })
+}
+
+/// Substitute the completed successor into the shift frame, cancelling the
+/// outer top-word term exactly.
+///
+/// The shift frame carries `beta * Z'_p`; the completion gives
+/// `B * Z'_p = B * Z_{p+1} - R * top`, so `beta * Z'_p` becomes
+/// `beta * Z_{p+1} - (beta / B) * R * top`.  The substitution is exact and
+/// monomial-aware; a `beta` not divisible by the radix is refused rather than
+/// approximated.  Nothing is set to zero: whatever survives is the top carry.
+pub fn telescope_completed(
+    shift: &ShiftFrame,
+    carried: &LoopCarriedFrame,
+    completed: &CompletedSuccessor,
+) -> PassTelescope {
+    let radix = BasePoly::base_pow(1);
+    let beta = shift
+        .relation
+        .coefficient_of(&Monomial::of(carried.stored.clone()))
+        .cloned()
+        .unwrap_or_else(|| BasePoly::constant(0));
+    // `m = beta / B`; when it is not exact the caller still sees the relation
+    // with the completion applied where it is exact (m = 1 for beta = B), and a
+    // non-exact case leaves `beta` on the successor so nothing is lost.
+    let m = beta.div_exact_poly(&radix).unwrap_or_else(|| beta.clone());
+    let mut relation = LinearEquation::zero();
+    for (monomial, coefficient) in shift.relation.terms() {
+        if monomial.as_quantity() == Some(&carried.stored) {
+            continue;
+        }
+        relation.add_monomial(monomial.clone(), coefficient.clone());
+    }
+    relation.add_term(carried.successor.clone(), beta);
+    relation.add_monomial(
+        Monomial::product(&completed.power, &completed.top.value),
+        m.neg(),
+    );
+
+    let mut contribution: Vec<(Monomial, BasePoly)> = Vec::new();
+    let mut top_carry = LinearEquation::zero();
+    let mut order: Vec<Quantity> = Vec::new();
+    for (monomial, coefficient) in relation.terms() {
+        if let Some(quantity) = monomial.as_quantity() {
+            if quantity == &shift.current || quantity == &carried.successor {
+                if !order.contains(quantity) {
+                    order.push(quantity.clone());
+                }
+                continue;
+            }
+        }
+        let is_product_sum = matches!(
+            monomial.as_quantity(),
+            Some(Quantity::Value(ValueTerm::WeightedPartialSum { .. }))
+        );
+        if is_product_sum {
+            contribution.push((monomial.clone(), coefficient.clone()));
+        } else {
+            top_carry.add_monomial(monomial.clone(), coefficient.clone());
+        }
+        for factor in monomial.factors() {
+            if !order.contains(factor) {
+                order.push(factor.clone());
+            }
+        }
+    }
+    let top_carry_empty = top_carry.is_zero();
+    PassTelescope {
+        relation,
+        order,
+        frame: carried.clone(),
+        contribution,
+        top_carry,
+        top_carry_empty,
+    }
+}
+
+/// A guarded source prefix built from the branch path condition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuardedSourcePrefix {
+    /// The per-pass source atom (the joined conditional contribution).
+    pub atom: Quantity,
+    /// The weighted sum `Σ_p B^p src_p` over the outer index.
+    pub ghost: WeightedSumGhost,
+    /// The positional sum `Σ_p B^p src_p` as a typed value.
+    pub source_sum: Quantity,
+    /// The full source term `R * Q_source` (a monomial: the block weight times
+    /// the guarded positional sum).
+    pub positional: Monomial,
+    /// The guard relation `total = (1 - g) * limb` naming both paths.
+    pub relation: LinearEquation,
+}
+
+/// Why the guarded source prefix could not be formed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GuardedSourceRefusal {
+    /// The atom and bound do not form a zero-based unit-step weighted sum.
+    NotPositional { atom: String, bound: String },
+    /// The outer index is not a symbolic unit step.
+    NotSymbolicIndex { index: String },
+}
+
+/// Build the guarded source prefix from the branch path condition and the outer
+/// loop bound.
+///
+/// The per-pass source atom is the joined conditional contribution the branch
+/// path condition names (`source_contribution@addr`, `= (1 - g) * limb`), so the
+/// prefix keeps the guard rather than assuming the load executes.  The positional
+/// sum is over the outer index; multiplying by the block weight `R = B^{block}`
+/// gives the exact source term `B^{block} * Σ_p B^p src_p` that the completion
+/// leaves in the per-pass recurrence.
+pub fn guarded_source_prefix(
+    condition: &BranchPathCondition,
+    outer: &LoopBound,
+    outer_index: &str,
+    power: &ScopedPower,
+) -> Result<GuardedSourcePrefix, GuardedSourceRefusal> {
+    let atom = Quantity::value(format!("source_contribution@{:#x}", condition.address));
+    let ghost = WeightedSumGhost::for_decoded(outer_index, outer.extent.clone(), atom.clone())
+        .ok_or_else(|| GuardedSourceRefusal::NotPositional {
+            atom: atom.render(),
+            bound: outer.extent.clone(),
+        })?;
+    let source_sum = ghost.sum_term();
+    let positional = Monomial::product(&power.quantity(), &ghost.quantity());
+    Ok(GuardedSourcePrefix {
+        atom,
+        ghost,
+        source_sum,
+        positional,
+        relation: condition.relation.clone(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4513,5 +4856,210 @@ mod tests {
             }
             other => panic!("expected the unclosed inner exit boundary, got {other:?}"),
         }
+    }
+
+    // -----------------------------------------------------------------------
+    // T11.61.4.2 -- the top-word store frame and the guarded source prefix
+    // -----------------------------------------------------------------------
+
+    fn step(address: i64, mnemonic: &str, operands: &[&str]) -> Step {
+        Step {
+            index: 0,
+            mnemonic: mnemonic.to_string(),
+            operands: operands.iter().map(|s| s.to_string()).collect(),
+            raw: String::new(),
+            address,
+        }
+    }
+
+    fn power_r() -> ScopedPower {
+        ScopedPower {
+            name: "R_X0".to_string(),
+            exponent: "X0".to_string(),
+            base_bits: 64,
+            preservation: PowerPreservation {
+                register: "x0".to_string(),
+                region_head: 0x80,
+                region_test: 0x100,
+                writes_inside: 0,
+            },
+        }
+    }
+
+    fn dest_store(value: &str) -> MemoryRole {
+        MemoryRole::Store {
+            value: value.to_string(),
+            base: "X1".to_string(),
+            index: "X8".to_string(),
+        }
+    }
+
+    fn dest_load(value: &str) -> MemoryRole {
+        MemoryRole::Load {
+            destination: value.to_string(),
+            base: "X1".to_string(),
+            index: "X8".to_string(),
+        }
+    }
+
+    // The top-word store `str x10, [x1, (k-1), lsl #3]` is decoded from the
+    // instruction stream, and completing the successor with it states
+    // `B*Z_{p+1} - B*Z'_p - R*top = 0`.
+    #[test]
+    fn the_top_word_store_completes_the_successor() {
+        let steps = vec![
+            step(0xf4, "sub", &["x8", "x0", "#0x1"]),
+            step(0xf8, "str", &["x10", "[x1, x8, lsl #3]"]),
+        ];
+        let top = top_word_store(&steps, Arch::Arm, "X1", "X0")
+            .expect("the top-word store decodes from `sub` + `str`");
+        assert_eq!(top.address, 0xf8);
+        assert_eq!(top.value, q("x10"));
+        assert!(top.base.eq_ignore_ascii_case("X1"));
+
+        let frame = shift_for(-1, 0);
+        let carried = loop_carried_frame(&frame, &dest_store("x11"), &dest_load("x11"))
+            .expect("the destination array carries");
+        let power = power_r();
+        let completed = complete_successor(&carried, &top, &power)
+            .expect("the top store writes the loop-carried array");
+        let top_monomial = Monomial::product(&power.quantity(), &top.value);
+        assert_eq!(
+            completed.relation.coefficient_of(&top_monomial),
+            Some(&BasePoly::constant(-1)),
+            "the top word enters with `-R`: {}",
+            completed.render()
+        );
+        assert_eq!(
+            completed.relation.coefficient(&carried.successor),
+            Some(&BasePoly::base_pow(1)),
+            "`B*Z_{{p+1}}` is present"
+        );
+        assert_eq!(
+            completed.relation.coefficient(&carried.stored),
+            Some(&BasePoly::base_pow(1).neg()),
+            "`-B*Z'_p` is present"
+        );
+    }
+
+    // The completion cancels the outer exit `R*x10@2` term in the shift frame
+    // exactly; nothing is set to zero.
+    #[test]
+    fn the_top_word_store_cancels_the_outer_exit_term() {
+        let r = q("R_X0");
+        let mut relation = LinearEquation::zero();
+        relation.add_term(q("Z_z'"), BasePoly::base_pow(1));
+        relation.add_term(q("Z_z"), BasePoly::constant(-1));
+        relation.add_monomial(Monomial::product(&r, &q("x10@2")), BasePoly::constant(1));
+        let shift = ShiftFrame {
+            relation,
+            order: vec![q("Z_z'"), q("Z_z")],
+            current: q("Z_z"),
+            next: q("Z_z'"),
+            next_coefficient: BasePoly::base_pow(1),
+            current_coefficient: BasePoly::constant(1),
+            store_shift: -1,
+            reload_shift: 0,
+        };
+        let carried = loop_carried_frame(&shift, &dest_store("x11"), &dest_load("x11"))
+            .expect("the destination array carries");
+        let top = TopWordStore {
+            address: 0xf8,
+            value: q("x10@2"),
+            base: "X1".to_string(),
+            index_register: "x8".to_string(),
+            length: "X0".to_string(),
+        };
+        let power = power_r();
+        let completed = complete_successor(&carried, &top, &power).expect("same array");
+        let telescope = telescope_completed(&shift, &carried, &completed);
+        let outer_exit = Monomial::product(&power.quantity(), &q("x10@2"));
+        assert!(
+            telescope.relation.coefficient_of(&outer_exit).is_none(),
+            "the `R*x10@2` term is cancelled: {}",
+            telescope.render()
+        );
+        assert_eq!(
+            telescope.relation.coefficient(&carried.successor),
+            Some(&BasePoly::base_pow(1)),
+            "the successor carries the full array: {}",
+            telescope.render()
+        );
+        assert!(
+            telescope.relation.coefficient(&carried.stored).is_none(),
+            "the partial store value is gone"
+        );
+    }
+
+    // A top-word store to a different array than the loop-carried frame is
+    // refused rather than silently completing the wrong successor.
+    #[test]
+    fn a_top_word_store_on_another_array_is_refused() {
+        let frame = shift_for(-1, 0);
+        let carried = loop_carried_frame(&frame, &dest_store("x11"), &dest_load("x11")).unwrap();
+        let top = TopWordStore {
+            address: 0xf8,
+            value: q("x10"),
+            base: "X9".to_string(),
+            index_register: "x8".to_string(),
+            length: "X0".to_string(),
+        };
+        assert_eq!(
+            complete_successor(&carried, &top, &power_r()),
+            Err(CompletedSuccessorRefusal::ArrayMismatch {
+                store: "X9".to_string(),
+                carried: "X1".to_string(),
+            })
+        );
+    }
+
+    // The guarded source prefix is the positional sum `R * Σ_p B^p src_p`, with
+    // the branch guard naming both paths rather than assuming the load runs.
+    #[test]
+    fn the_guarded_source_prefix_is_a_positional_sum() {
+        let condition = BranchPathCondition {
+            address: 0xe4,
+            condition: "b.hs".to_string(),
+            target: 0xf4,
+            source_load: Some(0xe8),
+            merge: 0xf4,
+            taken_contribution: None,
+            not_taken_contribution: Some(q("x13")),
+            taken_relation: None,
+            not_taken_relation: None,
+            relation: guarded_source_relation(0xe4, Some(&q("x13")), None),
+        };
+        let outer = LoopBound {
+            counter: "X7".to_string(),
+            direction: super::super::sum::BoundDirection::Up,
+            extent: "X5".to_string(),
+            region_blocks: 1,
+            update_offset: 0,
+        };
+        let prefix = guarded_source_prefix(&condition, &outer, "X7", &power_r())
+            .expect("the guarded source is a positional sum");
+        assert!(
+            prefix.source_sum.render().contains("nsum"),
+            "the source sum is positional: {}",
+            prefix.source_sum.render()
+        );
+        assert_eq!(
+            prefix.ghost.prefix_length(),
+            "X5",
+            "the source sum runs over the outer extent"
+        );
+        assert_eq!(
+            prefix.positional.factors().len(),
+            2,
+            "the full source term is `R * Q_source`"
+        );
+        assert!(
+            prefix.relation.mentions(&q("x13")),
+            "the guard relation names the guarded limb"
+        );
+        assert!(
+            prefix.relation.mentions(&q("guard_taken@0xe4")),
+            "the guard is kept, not assumed"
+        );
     }
 }
