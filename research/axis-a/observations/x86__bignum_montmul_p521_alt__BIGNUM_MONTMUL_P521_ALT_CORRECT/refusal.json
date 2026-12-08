@@ -1,6 +1,0 @@
-{
- "observation": null,
- "reason": "emitter-refused:rc=1",
- "status": "refused",
- "task": "x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT"
-}

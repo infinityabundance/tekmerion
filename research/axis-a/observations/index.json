@@ -1,16 +1,16 @@
 {
- "admitted": 214,
+ "admitted": 222,
  "cap": "12G",
  "complete": true,
  "free_g_before": [
   "total        used        free      shared  buff/cache   available",
-  "Mem:             125          14          96           0          15         110",
-  "Swap:            125          23         101"
+  "Mem:             125          25          83           0          16          99",
+  "Swap:            125          28          97"
  ],
- "generated_at_utc": "2026-12-08T17:52:43+00:00",
+ "generated_at_utc": "2026-12-08T18:53:10+00:00",
  "processed": 255,
- "refused": 41,
- "run_tasks": 41,
+ "refused": 33,
+ "run_tasks": 4,
  "schema": "bound-observation-index/v1",
  "tasks": [
   {
@@ -757,13 +757,13 @@
   },
   {
    "observation": null,
-   "reason": "emitter-refused:rc=1",
+   "reason": "capture-refused:rc=1:                                              ^^^^^^^ | Error: Unbound value mmlemma | cap.sh: group=495974 rc=2 sampled_group_peak_rss_kb=28452 max_process_vmhwm_kb=13780",
    "status": "refused",
    "task": "arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT"
   },
   {
    "observation": null,
-   "reason": "emitter-refused:rc=1",
+   "reason": "capture-refused:rc=1:                                              ^^^^^^^ | Error: Unbound value mmlemma | cap.sh: group=496174 rc=2 sampled_group_peak_rss_kb=27896 max_process_vmhwm_kb=14040",
    "status": "refused",
    "task": "arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT"
   },
@@ -790,7 +790,7 @@
   },
   {
    "observation": null,
-   "reason": "emitter-refused:rc=1",
+   "reason": "capture-refused:rc=1:                                              ^^^^^^^ | Error: Unbound value mmlemma | cap.sh: group=496367 rc=2 sampled_group_peak_rss_kb=27848 max_process_vmhwm_kb=14044",
    "status": "refused",
    "task": "arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT"
   },
@@ -1973,16 +1973,19 @@
    "transcript_sha256": "f23259aa735a2f88a9dd5f929dde865108e7a835c351c5f289e4a24c0e1361c9"
   },
   {
-   "observation": null,
-   "reason": "capture-refused:rc=5:===EXEC CTOR=== ctor=X86_MK_EXEC_RULE retried=0 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
-   "refusal_transcript": {
-    "bytes": 788265,
-    "encoding": "gzip",
-    "path": "research/axis-a/observations/x86__bignum_ge__BIGNUM_GE_WINDOWS_CORRECT/verdict.transcript.gz",
-    "sha256": "d1aa1bf25720cfeefb6dbdf91018937c4469026bffb9c0a79a41084ad17974bd"
+   "K_observation": "d142e10b36c8ba29ca98feee04bd7bc36c20fd69f463e87734af3e84e34ca961",
+   "K_proof": "eb82a192711061a212b5f949d9c39d4468e5674549d494b53039618679950304",
+   "admission": "bound_observation x86.bignum_ge.BIGNUM_GE_WINDOWS_CORRECT\n  K_proof eb82a192711061a212b5f949d9c39d4468e5674549d494b53039618679950304\n  K_construction 3b64ef8a4adc290c983cb69cd9d14c346917ab91c1d62a4c9c8eae7e62b4b676\n  K_observation d142e10b36c8ba29ca98feee04bd7bc36c20fd69f463e87734af3e84e34ca961\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "audited",
+   "observation": "research/axis-a/observations/x86__bignum_ge__BIGNUM_GE_WINDOWS_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307528,
+    "sampled_group_peak_rss_kb": 307528
    },
-   "status": "refused",
-   "task": "x86.bignum_ge.BIGNUM_GE_WINDOWS_CORRECT"
+   "status": "admitted",
+   "task": "x86.bignum_ge.BIGNUM_GE_WINDOWS_CORRECT",
+   "transcript_bytes": 791117,
+   "transcript_sha256": "9d48914cbdb07cdb50223e977478cccccc08aeb4206d9d9a3fe8c95c1aca74fa"
   },
   {
    "K_observation": "6a150f22ddd9a362ae579660529ff26278280ec03321e9704534534f3edca8e8",
@@ -1999,16 +2002,19 @@
    "transcript_sha256": "4c3c0b91f2f4d805a503e1188be931420dbcd85e73f2a9a6fcd55ac0dcf09fe0"
   },
   {
-   "observation": null,
-   "reason": "capture-refused:rc=5:===EXEC CTOR=== ctor=X86_MK_EXEC_RULE retried=0 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
-   "refusal_transcript": {
-    "bytes": 788263,
-    "encoding": "gzip",
-    "path": "research/axis-a/observations/x86__bignum_gt__BIGNUM_GT_WINDOWS_CORRECT/verdict.transcript.gz",
-    "sha256": "5184958d6671c5876a25d96ea3bea0abc7b34401a89856ce06c49058656d7365"
+   "K_observation": "ed120a685a497089d431e6be1b68d8f72b7178b5be2247acec61dbc5f448ff7e",
+   "K_proof": "e4459dc64afa9492d85251ae30af67b9eac8ed034a744575b2e15389d388afbc",
+   "admission": "bound_observation x86.bignum_gt.BIGNUM_GT_WINDOWS_CORRECT\n  K_proof e4459dc64afa9492d85251ae30af67b9eac8ed034a744575b2e15389d388afbc\n  K_construction 6e0b9e8734958039b40b1625db8fa4dd7f859a91ae634386f43422779c3a5aa2\n  K_observation ed120a685a497089d431e6be1b68d8f72b7178b5be2247acec61dbc5f448ff7e\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "audited",
+   "observation": "research/axis-a/observations/x86__bignum_gt__BIGNUM_GT_WINDOWS_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306720,
+    "sampled_group_peak_rss_kb": 306720
    },
-   "status": "refused",
-   "task": "x86.bignum_gt.BIGNUM_GT_WINDOWS_CORRECT"
+   "status": "admitted",
+   "task": "x86.bignum_gt.BIGNUM_GT_WINDOWS_CORRECT",
+   "transcript_bytes": 790924,
+   "transcript_sha256": "00a7bf64b89736e979d052af0ebc8406c51ce6d45730c7ede9437865cdb974f3"
   },
   {
    "K_observation": "bdd1a7620df640909e0007341013298564753690066b8c8f3a04ca81a50e3577",
@@ -2109,16 +2115,19 @@
    "transcript_sha256": "debd35a4c1183ce9ee12d19c799edcd88b95497e3b10a8530d77d62ec32ae049"
   },
   {
-   "observation": null,
-   "reason": "capture-refused:rc=5:===EXEC CTOR=== ctor=X86_MK_EXEC_RULE retried=0 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
-   "refusal_transcript": {
-    "bytes": 788227,
-    "encoding": "gzip",
-    "path": "research/axis-a/observations/x86__bignum_le__BIGNUM_LE_WINDOWS_CORRECT/verdict.transcript.gz",
-    "sha256": "41e74e5f831346647cf01ecb6600a4e6cd2d4613f25f8e9b7e318c88bb98172f"
+   "K_observation": "02396451cede5a520ee319fe7443ff829e6624e354982e8a3f3747e57b1bf401",
+   "K_proof": "070adc157364fe592995f39db1c4d1703b4ea307b0b5fdf7b8fd36a29abfefd7",
+   "admission": "bound_observation x86.bignum_le.BIGNUM_LE_WINDOWS_CORRECT\n  K_proof 070adc157364fe592995f39db1c4d1703b4ea307b0b5fdf7b8fd36a29abfefd7\n  K_construction 34630b1eb7752dcac88b88b71e43a70f87e5ce3ae733da14e83a116c17c18846\n  K_observation 02396451cede5a520ee319fe7443ff829e6624e354982e8a3f3747e57b1bf401\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "audited",
+   "observation": "research/axis-a/observations/x86__bignum_le__BIGNUM_LE_WINDOWS_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 305956,
+    "sampled_group_peak_rss_kb": 305956
    },
-   "status": "refused",
-   "task": "x86.bignum_le.BIGNUM_LE_WINDOWS_CORRECT"
+   "status": "admitted",
+   "task": "x86.bignum_le.BIGNUM_LE_WINDOWS_CORRECT",
+   "transcript_bytes": 791070,
+   "transcript_sha256": "5b1c32badbab01e32a8fc4605139f9348b844eb4d79eff2225cde591e71c34e5"
   },
   {
    "K_observation": "f5e654cedb50ebdf78ffe7939dd21ead75ff6498075fdb3787e0dc28d963a641",
@@ -2187,16 +2196,19 @@
    "transcript_sha256": "f135101b688c851f081f0e29da231648c977c48a117daccce4f411a427107f8a"
   },
   {
-   "observation": null,
-   "reason": "capture-refused:rc=5:===EXEC CTOR=== ctor=X86_MK_EXEC_RULE retried=0 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
-   "refusal_transcript": {
-    "bytes": 788242,
-    "encoding": "gzip",
-    "path": "research/axis-a/observations/x86__bignum_lt__BIGNUM_LT_WINDOWS_CORRECT/verdict.transcript.gz",
-    "sha256": "d8e0598f51e9861f4651433a46fb47279e125e5279cad3b3273ab2f29416c89d"
+   "K_observation": "2cf04de4c5a6253b09363a7414d0f818c77743d5bfb9cd58fb824e0bfabb5591",
+   "K_proof": "7a2ecf0bca27544d53a9a1502dbf46189ad9a3be13cbab7423296ed1bdd8b2cf",
+   "admission": "bound_observation x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT\n  K_proof 7a2ecf0bca27544d53a9a1502dbf46189ad9a3be13cbab7423296ed1bdd8b2cf\n  K_construction 6700c306c5d5a7094737958e641c6a8490a89ec21793fd23872866c0aa7971a4\n  K_observation 2cf04de4c5a6253b09363a7414d0f818c77743d5bfb9cd58fb824e0bfabb5591\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "audited",
+   "observation": "research/axis-a/observations/x86__bignum_lt__BIGNUM_LT_WINDOWS_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306708,
+    "sampled_group_peak_rss_kb": 306708
    },
-   "status": "refused",
-   "task": "x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT"
+   "status": "admitted",
+   "task": "x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT",
+   "transcript_bytes": 790975,
+   "transcript_sha256": "1e346b59e42a5060b9b7121286c5a0626c64366664b775d5fd327a5f2fa53e3e"
   },
   {
    "K_observation": "9793f021fe21f6eb692ac055aac81407ae213b1c7aa56374298fe47338c8dccc",
@@ -2332,16 +2344,34 @@
    "transcript_sha256": "1302763dd71fa84bafe57f637410dc4b9ee3debf0fd697235eab0b00a93de643"
   },
   {
-   "observation": null,
-   "reason": "emitter-refused:rc=1",
-   "status": "refused",
-   "task": "x86.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT"
+   "K_observation": "6bd898ec1dc2f59317354bfcbc75216a16ec15e5a6eb80bdf86af311f65dec46",
+   "K_proof": "4ee7c21570950df2d9095626dbad15417e553145dfea4ccf5f911a8598691bf9",
+   "admission": "bound_observation x86.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT\n  K_proof 4ee7c21570950df2d9095626dbad15417e553145dfea4ccf5f911a8598691bf9\n  K_construction 0b422551ad3276afd158b6d1e27b425956a88f57da7567951343b378bcfbdeca\n  K_observation 6bd898ec1dc2f59317354bfcbc75216a16ec15e5a6eb80bdf86af311f65dec46\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_montmul_p256_alt__BIGNUM_AMONTMUL_P256_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 357204,
+    "sampled_group_peak_rss_kb": 357204
+   },
+   "status": "admitted",
+   "task": "x86.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT",
+   "transcript_bytes": 803144,
+   "transcript_sha256": "ca1386fff59b652e86dcc54991c0551bedbf34cc925e9f936771be88989edcf4"
   },
   {
-   "observation": null,
-   "reason": "emitter-refused:rc=1",
-   "status": "refused",
-   "task": "x86.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT"
+   "K_observation": "63e3c1958cc8c7e3ca4ea1b246464cf089a2513f53bd9e4d4472f17619d2fa1f",
+   "K_proof": "872cce77ba4c5b14e6247d5643af4d40b6cd9a33aa7d9c6b2efd7cc922b8c68a",
+   "admission": "bound_observation x86.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT\n  K_proof 872cce77ba4c5b14e6247d5643af4d40b6cd9a33aa7d9c6b2efd7cc922b8c68a\n  K_construction b7768c9606001468fc00de0d1239a6e843096463c94917dd7155e53e05a7a6ed\n  K_observation 63e3c1958cc8c7e3ca4ea1b246464cf089a2513f53bd9e4d4472f17619d2fa1f\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_montmul_p256_alt__BIGNUM_MONTMUL_P256_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 372012,
+    "sampled_group_peak_rss_kb": 372012
+   },
+   "status": "admitted",
+   "task": "x86.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT",
+   "transcript_bytes": 811170,
+   "transcript_sha256": "d77495433c03a7205c4c180901e5c3cd3ca225563338ff9c66fa2949c94697e3"
   },
   {
    "observation": null,
@@ -2377,10 +2407,19 @@
    "transcript_sha256": "21d3e9506f066c591de10cc333d25d7a27eddd93158216176cfe955bbd2191c4"
   },
   {
-   "observation": null,
-   "reason": "emitter-refused:rc=1",
-   "status": "refused",
-   "task": "x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT"
+   "K_observation": "d23867463b91ba557f47534c524decf20933751b8d64c1bb77a29eac4dd6ea7b",
+   "K_proof": "817ea9ca4da04299b07f67032ee06598f17b4d92f0ebcb10ed4dab7a3aab0901",
+   "admission": "bound_observation x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT\n  K_proof 817ea9ca4da04299b07f67032ee06598f17b4d92f0ebcb10ed4dab7a3aab0901\n  K_construction 297de8faa5d4afd0fe89abf935a2e639e338fe12133d0f8440a2aee1867e21e5\n  K_observation d23867463b91ba557f47534c524decf20933751b8d64c1bb77a29eac4dd6ea7b\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_montmul_p521_alt__BIGNUM_MONTMUL_P521_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1292148,
+    "sampled_group_peak_rss_kb": 1292148
+   },
+   "status": "admitted",
+   "task": "x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT",
+   "transcript_bytes": 845367,
+   "transcript_sha256": "10f51f819970106a540f12d7c51f5c3dea22209c868ff2ffbd6a41d80a4031e4"
   },
   {
    "K_observation": "059cde0ddebd3d012a1904852e686a3794bc9bdb029b74468315110ad2f03385",
@@ -2440,10 +2479,19 @@
    "transcript_sha256": "a74b152d429bc730e4805482609bba11f8cf96b7b85ae994306a8190ee0b2bc6"
   },
   {
-   "observation": null,
-   "reason": "emitter-refused:rc=1",
-   "status": "refused",
-   "task": "x86.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT"
+   "K_observation": "8d523d5436dc3565246e0f9687445d1bbfb9a747dee985e7a3e549ca952ff62b",
+   "K_proof": "516798884f3c893a8cf53c1e47b66b1887a08521b873fa9e4782151ac22a848a",
+   "admission": "bound_observation x86.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT\n  K_proof 516798884f3c893a8cf53c1e47b66b1887a08521b873fa9e4782151ac22a848a\n  K_construction 06f7477d0e0f1b5c53c75b06b958a5dcc47f785d248a409eaadb6533ad18f2f3\n  K_observation 8d523d5436dc3565246e0f9687445d1bbfb9a747dee985e7a3e549ca952ff62b\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_montsqr_p521_alt__BIGNUM_MONTSQR_P521_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 834204,
+    "sampled_group_peak_rss_kb": 834204
+   },
+   "status": "admitted",
+   "task": "x86.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT",
+   "transcript_bytes": 830103,
+   "transcript_sha256": "dc3ba607a0d30c3bb8435703329ef26fbfae17960e0f363220d3ed37b9faa245"
   },
   {
    "K_observation": "8b66c0411aad3097d142fab53d5d63854413da06f5b0810a9dc8f3dce0d7fc04",

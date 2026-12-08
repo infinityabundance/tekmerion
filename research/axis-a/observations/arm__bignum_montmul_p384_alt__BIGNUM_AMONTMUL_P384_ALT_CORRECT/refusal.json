@@ -1,6 +1,6 @@
 {
  "observation": null,
- "reason": "emitter-refused:rc=1",
+ "reason": "capture-refused:rc=1:                                              ^^^^^^^ | Error: Unbound value mmlemma | cap.sh: group=495974 rc=2 sampled_group_peak_rss_kb=28452 max_process_vmhwm_kb=13780",
  "status": "refused",
  "task": "arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT"
 }

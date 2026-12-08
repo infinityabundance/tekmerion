@@ -329,22 +329,26 @@ Apache-2.0 OR MIT, at your option.
   dependencies, target_manifest, kernel)` (the **engine is not a `K_proof` input**),
   `K_construction = H(engine, configuration)`, `K_observation = H(K_proof, K_construction,
   observation_sha256, transcript_sha256, verdict)` and `K_collection = H(domain, n, MerkleRoot)`
-  over the ordered log. The full 255-task pass processed every accepted task: **214 admitted /
-  41 refused** (101 arm + 113 x86). Recomputing the 214 records under the split keys gives
-  `K_proof` 214, `K_construction` 214 and `K_observation` 214 without re-running a proof; strict
+  over the ordered log. The full 255-task pass processed every accepted task: **222 admitted /
+  33 refused** (101 arm + 121 x86). Recomputing the 222 records under the split keys gives
+  `K_proof` 222, `K_construction` 222 and `K_observation` 222 without re-running a proof; strict
   admission of the records re-hashes every component and the captured transcript and admits
-  **214 / 0**. The `adjudicate` binary recorded in the 184 historical records was rebuilt after
-  capture, so its live bytes are reported separately (`engine_live_bytes mismatch = 184`) and do
-  not move `K_proof`; the 30 records added by T11.60.8 bind the current adjudicator. The x86
-  constructor dispatch is structural (default `X86_MK_EXEC_RULE`, one retry with
+  **222 / 0**. The `adjudicate` binary recorded in the 214 historical records was rebuilt after
+  capture, so its live bytes are reported separately (`engine_live_bytes mismatch = 214`) and do
+  not move `K_proof`; the 8 records added by the Montgomery and Windows repairs bind the current
+  adjudicator.
+  The x86 constructor dispatch is structural (default `X86_MK_EXEC_RULE`, one retry with
   `X86_MK_CORE_EXEC_RULE` when the first transcript contains the `can't find bytes_loaded`
-  signature); **104** admitted x86 tasks needed that retry and **9** did not. The 41 refusals are:
-  **30** requiring a theorem or tactic defined in the target's own upstream proof file (forbidden),
-  **4** Windows-ABI `ge/gt/le/lt` comparisons whose emitted answer steps from `pc` while the
-  statement enters at `pc+0xe`, and **7** with no emission route. Of the 37 audited answers the
-  emitter no longer reproduces, **25** were re-adjudicated from the current emission and admitted
-  under the current-artifact claim E11.60.1 (the historical replay row is unchanged) and **12**
-  still need a target-local helper. `currently_reproducible` remains 211/37/7. This is
-  **214/255**, never 255/255. Receipts:
+  signature); **108** admitted x86 tasks needed that retry and **13** did not. The 33 refusals are
+  all tasks requiring a theorem or tactic defined in the target's own upstream proof file
+  (forbidden), including the three ARM p384 `_alt` Montgomery closes that reference an undefined
+  `mmlemma`. The four Windows-ABI `ge/gt/le/lt` comparisons were repaired by binding them to the
+  Win64 `.obj` (the emitted answer already entered at `pc+0xe`) and now admit. There is **0**
+  remaining Windows or no-emission-route refusal. Of the 44 audited answers the emitter no longer reproduces, **29**
+  were re-adjudicated from the current emission and admitted under the current-artifact claim
+  E11.60.1 (the historical replay row is unchanged) and **15** still need a target-local helper.
+  `currently_reproducible` is **211 yes / 44 no / 0 unknown**. This is **222/255**, never 255/255.
+  Receipts:
   [`xcii364-bound-adjudication.md`](research/receipts/xcii364-bound-adjudication.md),
+  [`xcii364-evidence-repairs.md`](research/receipts/xcii364-evidence-repairs.md),
   [`xcii364-evidence-layering.md`](research/receipts/xcii364-evidence-layering.md).
