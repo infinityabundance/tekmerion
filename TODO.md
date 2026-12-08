@@ -17006,10 +17006,20 @@ memory gate or an authorisation decision.
   `K_collection = MerkleRoot(O_1..O_n)`; an unrelated append must not change `K_proof`.
   **Done.** The ledger is collection metadata only; tests prove an unrelated append leaves
   `K_proof` unchanged and moves only `K_collection`.
-- [ ] **T11.59.3.5** Demonstrate one fully bound end-to-end adjudication (executable, statement,
+- [~] **T11.59.3.5** Demonstrate one fully bound end-to-end adjudication (executable, statement,
   constructor, kernel environment, dependency closure, actual transcript), then re-adjudicate the
   255 rows with identities recorded at adjudication time; target 255/255, no relaxed standard.
-- [ ] **T11.59.3.6** Update CLAIMS only with measured numbers; admission stays 0 until re-run.
+  **184/255 achieved, not 255.** The vertical slice was admitted, then the full sequential batch
+  ran (12G cap, ~3h35m, max RSS 1.56 GiB): **184 admitted / 71 refused**. Refusal causes are
+  recorded: 37 audited answers the current emitter no longer reproduces, 26 fail at the sealed
+  perimeter (22 missing helper theorems, 4 `*_WINDOWS` tactics), 7 have no emission route, 1 has
+  no expected statement. The x86 constructor dispatch was fixed structurally (retry
+  `X86_MK_CORE_EXEC_RULE` only on the `bytes_loaded` failure; 90 admissions used it). Every
+  admitted record carries a real transcript digest, engine and kernel binding; `--admit-only`
+  re-admits all 184. Receipt `xcii364-bound-adjudication.md`.
+- [x] **T11.59.3.6** Update CLAIMS only with measured numbers; admission stays 0 until re-run.
+  **Done.** CLAIMS/README now report **184/255** bound observations and 71 refusals; the
+  historical-only projection remains 0 when the bound-observation directory is not supplied.
 
 ## T11.59.4 — P0: x86 `madd` (timeboxed, 32G diagnostic decision)
 - [ ] **T11.59.4.1** Record a 32G-cap decision and run **one** diagnostic attempt; report
