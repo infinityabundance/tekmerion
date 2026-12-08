@@ -1,0 +1,32 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_shl_small__BIGNUM_SHL_SMALL_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=shl phases=2 direction=up counter=X10 head=0x20 test=0x3c ret=0x74
+ROUTE_REASON reason=principal-loop principal=0 head=0x20 tail=0x40 test=0x3c counter=X10 direction=up carry=X7:lsr(["X7"]) nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0x20 tail=0x40 test=0x3c counter=X10 dir=up loads=1 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x60 tail=0x6c test=0x68 counter=X10 dir=up loads=0 base=None
+ROUTE_REASON reason=multitail-exits form=shl stated=0x74 decoded=0x74
+ROUTE_REASON reason=shift-small-shape form=shl result=z count=p operands=["a", "lowdigits"] phases=2
+ROUTE_REASON reason=residual form=shl conservation boundary=(c@5 * (2 EXP (64 * 5))) unresolved=c@5 recurrence=((c@5 * (2 EXP (64 * 5))) + ((-1 * ((2 EXP (64 * 4)) * 2^s*a@4)) + ((z@4 * (2 EXP (64 * 4))) + ((-1 * ((2 EXP (64 * 3)) * 2^s*a@3)) + ((z@3 * (2 EXP (64 * 3))) + ((-1 * ((2 EXP (2 * 64)) * 2^s*a@2)) + ((z@2 * (2 EXP (2 * 64))) + ((-1 * ((2 EXP (64 * 1)) * 2^s*a@1)) + ((z@1 * (2 EXP (64 * 1))) + (z@0 + (2^s*a@0 * -1))))))))))) obligation=back deps=[("read X7", "Producer"), ("c@5", "Boundary")] provenance=[(Some("0x2c"), Some("X7"), Some(5))] evidence=InterpretationEvidence { source: DecodedBody, detail: "telescoped decoded body" }
+ROUTE_REASON reason=per-iteration form=shl 1*z@0 - 1*2^s*a@0 + B^1*c@1 = 0
+ROUTE_REASON reason=telescope form=shl relation=2 EXP (c MOD 64) * lowdigits a k - bignum_from_memory (z,k) t = 2 EXP (64 * k) * (val(read X7 t)) boundary=B^5*val(read X7 t) discovered=true
+ROUTE_REASON reason=discovered-invariant form=shl inv=\j t. 2 EXP (64 * j) * (val(read X7 t)) + bignum_from_memory (z,j) t = 2 EXP (c MOD 64) * lowdigits a j
+ROUTE_REASON reason=candidate form=shl equation X9 = a@j
+ROUTE_REASON reason=candidate form=shl equation X6 = 2^s*(a@j) MOD 2^64
+ROUTE_REASON reason=candidate form=shl equation X6 = (2^s*(a@j) MOD 2^64) OR (c@j)
+ROUTE_REASON reason=candidate form=shl equation X7 = (a@j) DIV 2^(64-s)
+ROUTE_REASON reason=candidate form=shl equation X7 = mask*((a@j) DIV 2^(64-s))
+ROUTE_REASON reason=candidate form=shl processed low limbs 0..i (counter ascending); overflow carried to limb i+1
+ROUTE_REASON reason=candidate form=shl guard carry word is masked by bitval(~(s MOD 64 = 0))
+ROUTE_REASON reason=candidate form=shl telescope k=1 ablate=false survivors=[("c@1", 1, 1)]
+ROUTE_REASON reason=candidate form=shl telescope k=2 ablate=false survivors=[("c@2", 2, 1)]
+ROUTE_REASON reason=candidate form=shl telescope k=3 ablate=false survivors=[("c@3", 3, 1)]
+ROUTE_REASON reason=candidate form=shl telescope k=4 ablate=false survivors=[("c@4", 4, 1)]
+ROUTE_REASON reason=candidate form=shl telescope k=5 ablate=false survivors=[("c@5", 5, 1)]
+ROUTE_REASON reason=candidate form=shl boundary atom=c@5 weight=5 coeff=1 expr=val(read X7 t)
+ROUTE_REASON reason=lowering form=shl depth=2 attempts=2 lemmas=["VAL_WORD_OR_DISJOINT", "VAL_WORD_SHL", "NUM_RING"]
+ROUTE_REASON reason=lowering-step form=shl lemma=VAL_WORD_OR_DISJOINT head=word_or produces=["+"]
+ROUTE_REASON reason=lowering-step form=shl lemma=VAL_WORD_SHL head=word_shl produces=["MOD", "EXP", "*"]
+ROUTE_REASON reason=lowering-step form=shl lemma=NUM_RING head== produces=[]
+ROUTE_REASON reason=shift-assembled form=shl invariant=\j t. 2 EXP (64 * j) * (val(read X7 t)) + bignum_from_memory (z,j) t = 2 EXP (c MOD 64) * lowdigits a j lowering=["VAL_WORD_OR_DISJOINT", "VAL_WORD_SHL", "NUM_RING"]
+ROUTE_REASON reason=shift-close direction=shl obligations=["initialization", "inductive-step", "range-preservation", "memory-frame", "loop-exit", "carry-conservation", "modular-reduction"] relation=2 EXP (c MOD 64) * lowdigits a k - bignum_from_memory (z,k) t = 2 EXP (64 * k) * (val(read X7 t))
+ROUTE_REASON reason=variable-arith-close form=shl ret_step=29
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_shl_small__BIGNUM_SHL_SMALL_CORRECT/emitted.answer mode=answer task=arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT accumulate=[] bytes=10444

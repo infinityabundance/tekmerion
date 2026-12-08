@@ -325,8 +325,12 @@ Apache-2.0 OR MIT, at your option.
   binds one admitted capture to its artifact, statement, answer, ISA semantics, dependency
   closure, frozen target manifest, the exact engine binaries and the HOL entry/library/script
   digests actually loaded, and the actual `verdict.transcript` (`K_proof` and `K_observation`
-  recomputed from those bytes). In a five-task sample (arm add/madd/mul, x86 add, x86 mul)
-  **4 were admitted and 1 refused**; the refused x86 multiply needs `X86_MK_CORE_EXEC_RULE`, which
-  the capture harness does not yet dispatch. The historical per-task evidence CSV remains
-  **0/255** until the batch completes. Receipt:
+  recomputed from those bytes). The full 255-task pass processed every accepted task:
+  **184 admitted / 71 refused**. The x86 constructor dispatch is structural (default
+  `X86_MK_EXEC_RULE`, one retry with `X86_MK_CORE_EXEC_RULE` when the first transcript contains
+  the `can't find bytes_loaded` signature); **90** admitted x86 tasks needed that retry and **8**
+  did not. The 71 refusals are: **37** audited answers the current emitter no longer reproduces,
+  **26** that fail at the sealed perimeter (helper theorems absent from the approved prelude),
+  **7** with no emission route, and **1** with no independently derived expected statement. This
+  is **184/255**, never 255/255. Receipt:
   [`xcii364-bound-adjudication.md`](research/receipts/xcii364-bound-adjudication.md).

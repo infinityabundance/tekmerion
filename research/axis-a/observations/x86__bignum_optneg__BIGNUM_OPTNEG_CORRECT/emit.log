@@ -1,0 +1,7 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_optneg.BIGNUM_OPTNEG_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_optneg__BIGNUM_OPTNEG_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=optneg phases=1 direction=up counter=R9 head=0x14 test=0x2e ret=0x3a
+ROUTE_REASON reason=principal-loop principal=0 head=0x14 tail=0x31 test=0x2e counter=R9 direction=up carry=RAX:adc(["RAX"]) nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0x14 tail=0x31 test=0x2e counter=R9 dir=up loads=1 base=None
+ROUTE_REASON reason=multitail-exits form=optneg stated=0x3a decoded=0x3a
+ROUTE_REASON reason=variable-arith-close form=optneg ret_step=18
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_optneg__BIGNUM_OPTNEG_CORRECT/emitted.answer mode=answer task=x86.bignum_optneg.BIGNUM_OPTNEG_CORRECT entry=0 last=18 neg=false accumulate=[] bytes=5750

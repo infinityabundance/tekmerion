@@ -138,6 +138,7 @@ Usage:
     python3 tools/evidence_dimensions.py --check-withholding PATH
     python3 tools/evidence_dimensions.py --verify-authenticity PATH
     python3 tools/evidence_dimensions.py --admit-observation PATH
+    python3 tools/evidence_dimensions.py --bound-observations DIR
 
 `--out` writes the table elsewhere (used for the control runs).
 `--audit` points the current-emission and certificate cross-check at a
@@ -169,6 +170,15 @@ observation digest from the captured transcript, and admits the record only when
 all eight components and both `K_observation` inputs are available and equal to
 the recorded values.  A tampered or stale record is refused; nothing is taken
 from a recorded hash alone.
+`--bound-observations DIR` folds every recomputed `bound-observation/v1` record
+into the production table.  The six shared components (artifact, statement,
+certificate, semantics, dependencies, target manifest) must agree with the
+historical row first; when they do, the record supplies the adjudication-time
+engine, kernel, observation, transcript and verdict components, and `K_proof` /
+`K_observation` are recomputed from the combined set.  A record that fails
+recomputation, or disagrees on a shared component, is listed and left out; it
+never overrides the row.  Without this option the table is the historical fold
+and engine/kernel remain unrecorded.
 `--check-emission` reads a current-emission table and exits non-zero
 when any row is not currently reproducible against the built emitter.
 `--check-withholding` validates a withholding protocol document (the committed
@@ -1217,6 +1227,7 @@ def parse_args(argv: list[str]):
         "check_withholding": None,
         "verify_authenticity": None,
         "admit_observation": None,
+        "bound_observations": None,
         "self_test": False,
         "require_resolver": True,
     }
@@ -1252,6 +1263,9 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--admit-observation":
             opts["admit_observation"] = argv[i + 1]
+            i += 2
+        elif key == "--bound-observations":
+            opts["bound_observations"] = argv[i + 1]
             i += 2
         elif key == "--self-test":
             opts["self_test"] = True
@@ -1668,6 +1682,39 @@ def recompute_bound_observation(record: dict):
         "observation_reason": observation_reason,
     }
     return problems, recomputed
+
+
+def load_bound_observations(directory):
+    """Recompute every `bound-observation/v1` record in a directory.
+
+    Returns `(by_task, unavailable)`.  Only a record whose every component
+    re-hashes and whose keys reproduce is returned; a stale or tampered record
+    is listed as unavailable and the task falls back to the historical row.
+    """
+    by_task: dict[str, dict] = {}
+    unavailable: list[tuple[str, str]] = []
+    if not directory:
+        return by_task, unavailable
+    if not os.path.isdir(directory):
+        unavailable.append((directory, "bound-observations-directory-missing"))
+        return by_task, unavailable
+    for name in sorted(os.listdir(directory)):
+        path = os.path.join(directory, name, "observation.json")
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                record = json.load(handle)
+        except (OSError, json.JSONDecodeError) as exc:
+            unavailable.append((name, f"unreadable:{exc}"))
+            continue
+        problems, recomputed = recompute_bound_observation(record)
+        task = record.get("task") if isinstance(record, dict) else None
+        if problems:
+            unavailable.append((task or name, problems[0]))
+            continue
+        by_task[task] = recomputed
+    return by_task, unavailable
 
 
 def check_bound_observation(path: str) -> int:
@@ -2359,6 +2406,10 @@ def main(argv: list[str]) -> int:
     ok = official_ok_rows()
     emitters = emitter_cache_for(set(accepted_tasks))
 
+    bound_observations, bound_unavailable = load_bound_observations(
+        opts["bound_observations"]
+    )
+    bound_used = 0
     out_rows = []
     key_records = []
     key_observations = []
@@ -2432,6 +2483,37 @@ def main(argv: list[str]) -> int:
             identities["target_manifest_sha256"],
             root=ROOT,
         )
+        # T11.59.3.5: a contemporaneously bound observation supplies the freeze
+        # and capture-layer components the historical row cannot.  The six
+        # shared components must agree first; a disagreement leaves the record
+        # unused rather than mixing two evidence sets.
+        bound = bound_observations.get(task)
+        if bound is not None:
+            shared = (
+                "artifact",
+                "statement",
+                "certificate",
+                "semantics",
+                "dependencies",
+                "target_manifest",
+            )
+            mismatch = [
+                name
+                for name in shared
+                if bound["components"].get(name) != components.get(name)
+            ]
+            if mismatch:
+                bound_unavailable.append(
+                    (task, "components-disagree:" + ",".join(mismatch))
+                )
+            else:
+                for name in ("engine", "kernel"):
+                    components[name] = bound["components"].get(name)
+                    component_reasons[name] = ""
+                for name in ("observation_sha256", "transcript_sha256", "verdict"):
+                    components[name] = bound["components"].get(name)
+                    component_reasons[name] = ""
+                bound_used += 1
         proof_key, key_reason = compute_evidence_key(components, component_reasons)
         components["proof_key"] = proof_key if is_hex64(proof_key) else None
         observation_key, observation_key_reason = compute_observation_key(
@@ -2587,6 +2669,12 @@ def main(argv: list[str]) -> int:
     )
     print(f"collection_key: {collection_key} reason={collection_reason or '-'}")
     print(f"evidence_key_admitted {len(admitted)} refused {len(refusals)}")
+    print(
+        f"bound_observations: used={bound_used} "
+        f"unavailable={len(bound_unavailable)}"
+    )
+    for task, reason in bound_unavailable[:20]:
+        print(f"  bound-observation unavailable {task}: {reason}", file=sys.stderr)
     print(f"freeze_authenticity: {freeze_authenticity}")
     for kind, artifact, status, reason in freeze_artifacts:
         if status != "yes":

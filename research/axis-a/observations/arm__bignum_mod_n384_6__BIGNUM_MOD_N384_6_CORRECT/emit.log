@@ -1,0 +1,4 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mod_n384_6__BIGNUM_MOD_N384_6_CORRECT/emitted.answer
+ROUTE_SELECTION basis=conclusion class=mod-condsub
+ROUTE_REASON reason=mod-condsub relation=le limbs=6 flag=21 select=22 last=30
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mod_n384_6__BIGNUM_MOD_N384_6_CORRECT/emitted.answer mode=answer task=arm.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT accumulate=[16, 17, 18, 19, 20, 21] bytes=34420

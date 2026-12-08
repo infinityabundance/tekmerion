@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_half_p256k1_mc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/secp256k1/bignum_half_p256k1.o"

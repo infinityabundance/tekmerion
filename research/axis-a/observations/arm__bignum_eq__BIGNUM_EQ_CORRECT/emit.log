@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_eq.BIGNUM_EQ_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_eq__BIGNUM_EQ_CORRECT/emitted.answer
+ROUTE_REASON reason=compare-close relation=Eq arch=arm phases=3 pad=[true, true, false] exits=[92] windows=false entry=0x0
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_eq__BIGNUM_EQ_CORRECT/emitted.answer mode=answer task=arm.bignum_eq.BIGNUM_EQ_CORRECT accumulate=[] bytes=9207

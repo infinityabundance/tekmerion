@@ -1,0 +1,34 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_shr_small__BIGNUM_SHR_SMALL_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=shr phases=2 direction=down counter=X0 head=0x3c test=0x58 ret=0x60
+ROUTE_REASON reason=principal-loop principal=1 head=0x3c tail=0x58 test=0x58 counter=X0 direction=down carry=X7:lsl(["X7"]) nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0xc tail=0x18 test=0x14 counter=X0 dir=down loads=0 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x3c tail=0x58 test=0x58 counter=X0 dir=down loads=1 base=None
+ROUTE_REASON reason=multitail-exits form=shr stated=0x60 decoded=0x60
+ROUTE_REASON reason=shift-small-shape form=shr result=z count=p operands=["a", "lowdigits"] phases=2
+ROUTE_REASON reason=residual form=shr conservation boundary=((r@5 * (2 EXP (64 * 5))) * -1) unresolved=r@5 recurrence=((-1 * (r@5 * (2 EXP (64 * 5)))) + (((2 EXP (64 * 4)) * 2^s*z@4) + ((-1 * (a@4 * (2 EXP (64 * 4)))) + (((2 EXP (64 * 3)) * 2^s*z@3) + ((-1 * (a@3 * (2 EXP (64 * 3)))) + (((2 EXP (2 * 64)) * 2^s*z@2) + ((-1 * (a@2 * (2 EXP (2 * 64)))) + (((2 EXP (64 * 1)) * 2^s*z@1) + ((-1 * (a@1 * (2 EXP (64 * 1)))) + (r@0 + ((a@0 * -1) + 2^s*z@0))))))))))) obligation=back deps=[("read X7", "Producer"), ("r@5", "Boundary")] provenance=[(Some("0x4c"), Some("X7"), Some(5))] evidence=InterpretationEvidence { source: DecodedBody, detail: "telescoped decoded body" }
+ROUTE_REASON reason=per-iteration form=shr 1*2^s*z@0 - 1*a@0 + 1*r@0 - B^1*r@1 = 0
+ROUTE_REASON reason=telescope form=shr relation=2 EXP (c MOD 64) * bignum_from_memory (z,k) t - lowdigits a k = 2 EXP (64 * k) * (val(read X7 t) DIV 2 EXP (64 - c MOD 64)) - r_0 boundary=B^5*val(read X7 t) DIV 2 EXP (64 - c MOD 64) discovered=true
+ROUTE_REASON reason=discovered-invariant form=shr inv=\j t. 2 EXP (c MOD 64) * bignum_from_memory (z,j) t + r_0 = lowdigits a j + 2 EXP (64 * j) * (val(read X7 t) DIV 2 EXP (64 - c MOD 64))
+ROUTE_REASON reason=candidate form=shr equation X9 = a@j
+ROUTE_REASON reason=candidate form=shr equation X6 = (a@j) DIV 2^s
+ROUTE_REASON reason=candidate form=shr equation X6 = ((a@j) DIV 2^s) OR (c@j)
+ROUTE_REASON reason=candidate form=shr equation X7 = 2^(64-s)*(a@j)
+ROUTE_REASON reason=candidate form=shr equation X7 = mask*(2^(64-s)*(a@j))
+ROUTE_REASON reason=candidate form=shr processed high limbs n-1..n-i (counter descending); remainder carried to limb i-1
+ROUTE_REASON reason=candidate form=shr guard carry word is masked by bitval(~(s MOD 64 = 0))
+ROUTE_REASON reason=candidate form=shr telescope k=1 ablate=false survivors=[("r@0", 0, 1), ("r@1", 1, -1)]
+ROUTE_REASON reason=candidate form=shr telescope k=2 ablate=false survivors=[("r@0", 0, 1), ("r@2", 2, -1)]
+ROUTE_REASON reason=candidate form=shr telescope k=3 ablate=false survivors=[("r@0", 0, 1), ("r@3", 3, -1)]
+ROUTE_REASON reason=candidate form=shr telescope k=4 ablate=false survivors=[("r@0", 0, 1), ("r@4", 4, -1)]
+ROUTE_REASON reason=candidate form=shr telescope k=5 ablate=false survivors=[("r@0", 0, 1), ("r@5", 5, -1)]
+ROUTE_REASON reason=candidate form=shr boundary atom=r@5 weight=5 coeff=-1 expr=val(read X7 t) DIV 2 EXP (64 - c MOD 64)
+ROUTE_REASON reason=lowering form=shr depth=4 attempts=4 lemmas=["HIGHDIGITS_STEP", "WORD_OR_USHR_SHL", "VAL_WORD_SHL", "VAL_WORD_USHR", "NUM_RING"]
+ROUTE_REASON reason=lowering-step form=shr lemma=HIGHDIGITS_STEP head=highdigits produces=["DIV", "*", "+"]
+ROUTE_REASON reason=lowering-step form=shr lemma=WORD_OR_USHR_SHL head=word_or produces=["MOD", "DIV", "EXP", "*"]
+ROUTE_REASON reason=lowering-step form=shr lemma=VAL_WORD_SHL head=word_shl produces=["MOD", "EXP", "*"]
+ROUTE_REASON reason=lowering-step form=shr lemma=VAL_WORD_USHR head=word_ushr produces=["DIV", "EXP"]
+ROUTE_REASON reason=lowering-step form=shr lemma=NUM_RING head== produces=[]
+ROUTE_REASON reason=shift-assembled form=shr invariant=\j t. 2 EXP (c MOD 64) * bignum_from_memory (z,j) t + r_0 = lowdigits a j + 2 EXP (64 * j) * (val(read X7 t) DIV 2 EXP (64 - c MOD 64)) lowering=["HIGHDIGITS_STEP", "WORD_OR_USHR_SHL", "VAL_WORD_SHL", "VAL_WORD_USHR", "NUM_RING"]
+ROUTE_REASON reason=shift-close direction=shr obligations=["initialization", "inductive-step", "range-preservation", "memory-frame", "loop-exit", "cross-limb-recombination", "modular-reduction"] relation=2 EXP (c MOD 64) * bignum_from_memory (z,k) t - lowdigits a k = 2 EXP (64 * k) * (val(read X7 t) DIV 2 EXP (64 - c MOD 64)) - r_0
+ROUTE_REASON reason=variable-arith-close form=shr ret_step=24
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_shr_small__BIGNUM_SHR_SMALL_CORRECT/emitted.answer mode=answer task=arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT accumulate=[] bytes=12241

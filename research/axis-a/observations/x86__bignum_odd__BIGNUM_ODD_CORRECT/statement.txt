@@ -1,0 +1,9 @@
+`!k a x pc.
+        ensures x86
+          (\s. bytes_loaded s (word pc) (BUTLAST bignum_odd_tmc) /\
+               read RIP s = word pc /\
+               C_ARGUMENTS [k;a] s /\
+               bignum_from_memory(a,val k) s = x)
+          (\s. read RIP s = word (pc + 0xf) /\
+               C_RETURN s = if ODD x then word 1 else word 0)
+          (MAYCHANGE [RAX; RIP] ,, MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

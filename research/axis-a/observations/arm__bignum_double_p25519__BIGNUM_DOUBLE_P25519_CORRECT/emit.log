@@ -1,0 +1,4 @@
+$ target/debug/emit --task arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_double_p25519__BIGNUM_DOUBLE_P25519_CORRECT/emitted.answer --spent --spent-manifest .bench/xcii39/spent-union.json
+ROUTE class=D1 correction=add-constant-top-bit selector=per-limb-csel operands=equal limbs=4
+ROUTE_SELECTION basis=conclusion class=doubling
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_double_p25519__BIGNUM_DOUBLE_P25519_CORRECT/emitted.answer mode=answer task=arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT accumulate=[2, 3, 5, 6, 8, 9, 10, 11] bytes=178765

@@ -1,0 +1,13 @@
+(
+let bridge_notes_enabled = ref false
+in
+(fun g ->
+  try
+    (MAP_EVERY X_GEN_TAC [`a:int64`; `pc:num`] THEN
+REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN
+X86_SIM_TAC WORD_POPCOUNT_EXEC (1--19) THEN
+CONV_TAC BITBLAST_RULE) g
+  with e ->
+    Printf.printf "ANSWER_EXCEPTION: %s\n%!" (Printexc.to_string e);
+    raise e)
+)

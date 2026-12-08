@@ -1,0 +1,9 @@
+$ target/debug/emit --task arm.bignum_modadd.BIGNUM_MODADD_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_modadd__BIGNUM_MODADD_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=modadd phases=3 direction=down counter=X6 head=0x5c test=0x78 ret=0x7c
+ROUTE_REASON reason=principal-loop principal=2 head=0x5c tail=0x78 test=0x78 counter=X6 direction=down carry=- nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0xc tail=0x24 test=0x24 counter=X6 dir=down loads=2 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x34 tail=0x48 test=0x48 counter=X6 dir=down loads=2 base=None
+ROUTE_REASON reason=phase-detail idx=2 head=0x5c tail=0x78 test=0x78 counter=X6 dir=down loads=2 base=None
+ROUTE_REASON reason=multitail-exits form=modadd stated=0x7c decoded=0x7c
+ROUTE_REASON reason=variable-arith-close form=modadd ret_step=31
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_modadd__BIGNUM_MODADD_CORRECT/emitted.answer mode=answer task=arm.bignum_modadd.BIGNUM_MODADD_CORRECT accumulate=[] bytes=12229

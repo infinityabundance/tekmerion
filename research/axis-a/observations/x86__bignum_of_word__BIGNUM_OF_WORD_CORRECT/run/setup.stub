@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_of_word_tmc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/generic/bignum_of_word.o"

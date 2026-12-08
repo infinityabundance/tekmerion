@@ -3,6 +3,8 @@ mode=sealed
 task=x86.bignum_add.BIGNUM_ADD_CORRECT
 arch=x86
 kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_EXEC_RULE
+exec_ctor_mode=default
 library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
 library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
 library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6

@@ -1,0 +1,4 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT/emitted.answer
+ROUTE_SELECTION basis=conclusion class=montgomery
+ROUTE_REASON reason=montgomery idiom=montgomery-word-carry op=mul almost=false product=1..254 reduction=152..254 correction=255..270 rotation=None..None selects=6 interface="t + m*n = 0 (mod 2^64) per word with m = t0*n' (mod 2^64); 2^L*t = x*y (mod p), t < 2*p; correction selects t or t-p"
+malformed ACCSTEPS_TAC BIGNUM_MONTMUL_P384_ALT_EXEC: no numeric '(lo--hi)' accumulate range

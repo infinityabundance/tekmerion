@@ -1,0 +1,15 @@
+`!p z x y m n pc.
+     nonoverlapping (word pc,0x41) (z,8 * 4) /\
+     (x = z \/ nonoverlapping (x,8 * 4) (z,8 * 4)) /\
+     (y = z \/ nonoverlapping (y,8 * 4) (z,8 * 4))
+     ==> ensures x86
+           (\s. bytes_loaded s (word pc) (BUTLAST bignum_mux_4_tmc) /\
+                read RIP s = word pc /\
+                C_ARGUMENTS [p; z; x; y] s /\
+                bignum_from_memory (x,4) s = m /\
+                bignum_from_memory (y,4) s = n)
+           (\s. read RIP s = word (pc + 0x40) /\
+                bignum_from_memory (z,4) s =
+                  if ~(p = word 0) then m else n)
+          (MAYCHANGE [RIP; RAX; R8] ,, MAYCHANGE SOME_FLAGS ,,
+           MAYCHANGE [events] ,, MAYCHANGE [memory :> bignum(z,4)])`

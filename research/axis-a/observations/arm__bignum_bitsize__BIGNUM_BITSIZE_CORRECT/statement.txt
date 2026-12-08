@@ -1,0 +1,10 @@
+`!k a x pc.
+        ensures arm
+         (\s. aligned_bytes_loaded s (word pc) bignum_bitsize_mc /\
+              read PC s = word pc /\
+              C_ARGUMENTS [k;a] s /\
+              bignum_from_memory(a,val k) s = x)
+         (\s'. read PC s' = word (pc + 0x38) /\
+               C_RETURN s' = word(bitsize x))
+         (MAYCHANGE [PC; X0; X2; X3; X4; X5] ,,
+          MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

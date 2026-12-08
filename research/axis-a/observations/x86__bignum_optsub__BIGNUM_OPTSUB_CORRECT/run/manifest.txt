@@ -1,0 +1,21 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_optsub.BIGNUM_OPTSUB_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_CORE_EXEC_RULE
+exec_ctor_mode=retry-after-bytes-loaded-mismatch
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/generic/bignum_optsub.o sha256=e4b010c1ccb0ce8b95912cc71ee9f91eb95c3a7dda82a58e39f9c8d857569289
+statement=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_optsub__BIGNUM_OPTSUB_CORRECT/statement.txt sha256=f10563f6e014282dff63a3156f80700ea81fd3a418c1e1ff86efca858f6087ad
+expected_statement_sha256=aaf3292ae707b1b3c9245a1968e592d10f169248d867a9979a991c9b18d0c971
+expected_object_sha256=e4b010c1ccb0ce8b95912cc71ee9f91eb95c3a7dda82a58e39f9c8d857569289
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=15976e517ac6de42d29869c28e581b36504d9d06506fee02defb2dd3555d4aa5
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_optsub.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_optsub__BIGNUM_OPTSUB_CORRECT/answer.fed sha256=14a07d50bc3b7531bb3c1af059b2540c448e429230f985edafacc4ec8c3eb673
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/x364/capture/x86__bignum_optsub__BIGNUM_OPTSUB_CORRECT/answer.fed sha256=14a07d50bc3b7531bb3c1af059b2540c448e429230f985edafacc4ec8c3eb673
+===END MANIFEST===

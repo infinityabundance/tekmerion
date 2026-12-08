@@ -1,0 +1,12 @@
+{
+ "observation": null,
+ "reason": "capture-refused:rc=5:===EXEC CTOR=== ctor=X86_MK_EXEC_RULE retried=0 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
+ "refusal_transcript": {
+  "bytes": 788265,
+  "encoding": "gzip",
+  "path": "research/axis-a/observations/x86__bignum_ge__BIGNUM_GE_WINDOWS_CORRECT/verdict.transcript.gz",
+  "sha256": "d1aa1bf25720cfeefb6dbdf91018937c4469026bffb9c0a79a41084ad17974bd"
+ },
+ "status": "refused",
+ "task": "x86.bignum_ge.BIGNUM_GE_WINDOWS_CORRECT"
+}

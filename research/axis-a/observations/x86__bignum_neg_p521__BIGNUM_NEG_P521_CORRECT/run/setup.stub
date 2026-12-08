@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_neg_p521_tmc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/p521/bignum_neg_p521.o"

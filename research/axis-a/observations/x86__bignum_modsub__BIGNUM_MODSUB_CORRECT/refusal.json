@@ -1,0 +1,6 @@
+{
+ "observation": null,
+ "reason": "emitted-answer-differs-from-audit:emitted=110fb57f619bef5ca39052b91651dd0fdb635000de6a48cb8cb58cc3f8263377:audit=8af4fc00f45903515a49202c130d6c88b680262e5b5d7a567ce95b749b851073",
+ "status": "refused",
+ "task": "x86.bignum_modsub.BIGNUM_MODSUB_CORRECT"
+}

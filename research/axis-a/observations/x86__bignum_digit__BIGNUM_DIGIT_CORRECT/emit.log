@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_digit.BIGNUM_DIGIT_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_digit__BIGNUM_DIGIT_CORRECT/emitted.answer
+ROUTE_REASON reason=digit-close direction=up counter=RCX result=RAX bound=RDX loaded=R8 head=0xb test=0x19 preamble=4 body=4 back=2 exit=2
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_digit__BIGNUM_DIGIT_CORRECT/emitted.answer mode=answer task=x86.bignum_digit.BIGNUM_DIGIT_CORRECT entry=0 last=10 neg=false accumulate=[] bytes=2423

@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_triple_p521_mc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p521/bignum_triple_p521.o"

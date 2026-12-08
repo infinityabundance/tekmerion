@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_digitsize.BIGNUM_DIGITSIZE_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_digitsize__BIGNUM_DIGITSIZE_CORRECT/emitted.answer
+ROUTE_REASON reason=scan-witness form=digitsize direction=up counter=RDX index=RAX value=None limb=RCX index_init=Zero head=0xb tail=0x1c preamble=4 body=5 exit=1
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_digitsize__BIGNUM_DIGITSIZE_CORRECT/emitted.answer mode=answer task=x86.bignum_digitsize.BIGNUM_DIGITSIZE_CORRECT entry=0 last=10 neg=false accumulate=[] bytes=6766

@@ -1,0 +1,10 @@
+`!a pc.
+        ensures arm
+          (\s. aligned_bytes_loaded s (word pc) word_bytereverse_mc /\
+               read PC s = word pc /\
+               C_ARGUMENTS [a] s)
+          (\s. read PC s = word(pc + 0x34) /\
+               !i. i < 8
+                   ==> word_subword (C_RETURN s) (8 * i,8) :byte =
+                       word_subword a (8 * (7 - i),8))
+          (MAYCHANGE [PC; X0; X1; X2] ,, MAYCHANGE [events])`

@@ -1,0 +1,6 @@
+{
+ "observation": null,
+ "reason": "emitted-answer-differs-from-audit:emitted=e5a84c0efe713c99cd051f6e74626105d1c8648743571187bd61998043fdeb4f:audit=8c4bd8a5cae17266415cca34614c466639f132c315295e3dee468fe69a4b1537",
+ "status": "refused",
+ "task": "x86.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORRECT"
+}

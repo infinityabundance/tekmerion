@@ -1,0 +1,8 @@
+$ target/debug/emit --task arm.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_modoptneg__BIGNUM_MODOPTNEG_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=modoptneg phases=2 direction=up counter=X5 head=0x38 test=0x58 ret=0x5c
+ROUTE_REASON reason=principal-loop principal=1 head=0x38 tail=0x58 test=0x58 counter=X5 direction=up carry=- nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0xc tail=0x1c test=0x18 counter=X5 dir=up loads=1 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x38 tail=0x58 test=0x58 counter=X5 dir=up loads=2 base=None
+ROUTE_REASON reason=multitail-exits form=modoptneg stated=0x5c decoded=0x5c
+ROUTE_REASON reason=variable-arith-close form=modoptneg ret_step=23
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_modoptneg__BIGNUM_MODOPTNEG_CORRECT/emitted.answer mode=answer task=arm.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT accumulate=[] bytes=6351

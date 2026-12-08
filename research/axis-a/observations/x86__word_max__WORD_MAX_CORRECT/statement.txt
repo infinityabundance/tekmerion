@@ -1,0 +1,9 @@
+`!a b pc.
+        ensures x86
+          (\s. bytes_loaded s (word pc) (BUTLAST word_max_tmc) /\
+               read RIP s = word pc /\
+               C_ARGUMENTS [a; b] s)
+          (\s. read RIP s = word(pc + 0xa) /\
+               C_RETURN s = word_umax a b)
+          (MAYCHANGE [RIP; RAX] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

@@ -1,0 +1,5 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_double_p384__BIGNUM_DOUBLE_P384_CORRECT/emitted.answer
+ROUTE class=D2 correction=subtract-modulus selector=per-limb-csel operands=equal limbs=6
+ROUTE_SELECTION basis=conclusion class=doubling
+ROUTE_REASON reason=dependency-assembly-fallback detail=solver-free bridge reached a SAT definition in phrase 60: 
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_double_p384__BIGNUM_DOUBLE_P384_CORRECT/emitted.answer mode=answer task=arm.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT accumulate=[4, 5, 6, 7, 8, 9, 12, 14, 16, 17, 18, 19, 20] bytes=379707

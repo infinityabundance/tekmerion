@@ -1,0 +1,4 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_montmul_p256_alt__BIGNUM_AMONTMUL_P256_ALT_CORRECT/emitted.answer
+ROUTE_SELECTION basis=conclusion class=montgomery
+ROUTE_REASON reason=montgomery-x86 idiom=montgomery-word-carry op=mul product=1..48 reduction=49..149 correction=150..163 rotation=None..None selects=4 interface="t + m*n = 0 (mod 2^64) per word with m = t0*n' (mod 2^64); 2^L*t = x*y (mod p), t < 2^L + p; correction selects t or t-p and the conclusion is the congruence"
+unrecognised ACCSTEPS_TAC execution constant ""

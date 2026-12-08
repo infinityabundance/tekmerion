@@ -1,0 +1,4 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_mod_p256_4.BIGNUM_MOD_P256_4_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mod_p256_4__BIGNUM_MOD_P256_4_CORRECT/emitted.answer
+ROUTE_SELECTION basis=conclusion class=mod-condsub
+ROUTE_REASON reason=mod-condsub relation=lt limbs=4 flag=9 select=10 last=15
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mod_p256_4__BIGNUM_MOD_P256_4_CORRECT/emitted.answer mode=answer task=arm.bignum_mod_p256_4.BIGNUM_MOD_P256_4_CORRECT accumulate=[6, 7, 8, 9] bytes=34367

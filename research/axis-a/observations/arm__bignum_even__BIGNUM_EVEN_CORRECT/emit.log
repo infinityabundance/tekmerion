@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_even.BIGNUM_EVEN_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_even__BIGNUM_EVEN_CORRECT/emitted.answer
+ROUTE_REASON reason=parity-close branch_step=0 branch_target=3 ret_step=4 zero_case_sim=2
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_even__BIGNUM_EVEN_CORRECT/emitted.answer mode=answer task=arm.bignum_even.BIGNUM_EVEN_CORRECT accumulate=[] bytes=955

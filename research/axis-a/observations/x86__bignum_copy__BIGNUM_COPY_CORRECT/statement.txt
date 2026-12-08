@@ -1,0 +1,13 @@
+`!k z n x a pc.
+     nonoverlapping (word pc,0x34) (z,8 * val k) /\
+     (x = z \/ nonoverlapping (x,8 * MIN (val n) (val k)) (z,8 * val k))
+     ==> ensures x86
+           (\s. bytes_loaded s (word pc) (BUTLAST bignum_copy_tmc) /\
+                read RIP s = word pc /\
+                C_ARGUMENTS [k; z; n; x] s /\
+                bignum_from_memory (x,val n) s = a)
+           (\s. read RIP s = word (pc + 0x33) /\
+                bignum_from_memory (z,val k) s = lowdigits a (val k))
+          (MAYCHANGE [RIP; RAX; RDX; R8] ,, MAYCHANGE SOME_FLAGS ,,
+           MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bignum(z,val k)])`

@@ -1,0 +1,4 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_montmul_p521_alt__BIGNUM_MONTMUL_P521_ALT_CORRECT/emitted.answer
+ROUTE_SELECTION basis=conclusion class=montgomery
+ROUTE_REASON reason=montgomery-x86 idiom=montgomery-fold-rotate op=mul product=1..424 reduction=427..437 correction=438..458 rotation=Some(460)..Some(478) selects=0 interface="2^521*h + l = x*y; (x*y) MOD p = (h+l) MOD p; z = rot55((h+l) MOD p) = 2^-576*x*y (mod p)"
+malformed ACCSTEPS_TAC BIGNUM_MONTMUL_P521_ALT_EXEC: no numeric '(lo--hi)' simulation interval after the accumulate set

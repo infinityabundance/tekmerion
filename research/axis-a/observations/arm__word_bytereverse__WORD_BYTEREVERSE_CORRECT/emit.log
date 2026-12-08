@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.word_bytereverse.WORD_BYTEREVERSE_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__word_bytereverse__WORD_BYTEREVERSE_CORRECT/emitted.answer
+ROUTE_REASON reason=word-functional idiom=byte-reverse executed=13 operands=1
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__word_bytereverse__WORD_BYTEREVERSE_CORRECT/emitted.answer mode=answer task=arm.word_bytereverse.WORD_BYTEREVERSE_CORRECT accumulate=[] bytes=662

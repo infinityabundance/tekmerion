@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.word_ctz.WORD_CTZ_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__word_ctz__WORD_CTZ_CORRECT/emitted.answer
+ROUTE_REASON reason=word-functional idiom=trailing-zero executed=6 operands=1
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__word_ctz__WORD_CTZ_CORRECT/emitted.answer mode=answer task=arm.word_ctz.WORD_CTZ_CORRECT accumulate=[] bytes=457

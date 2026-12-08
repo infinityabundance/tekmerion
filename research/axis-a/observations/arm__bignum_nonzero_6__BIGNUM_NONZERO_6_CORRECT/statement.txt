@@ -1,0 +1,10 @@
+`!x n pc.
+        ensures arm
+          (\s. aligned_bytes_loaded s (word pc) bignum_nonzero_6_mc /\
+               read PC s = word pc /\
+               C_ARGUMENTS [x] s /\
+               bignum_from_memory(x,6) s = n)
+          (\s. read PC s = word(pc + 0x28) /\
+               C_RETURN s = if ~(n = 0) then word 1 else word 0)
+          (MAYCHANGE [PC; X0; X1; X2; X3] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

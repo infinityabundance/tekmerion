@@ -1,0 +1,4 @@
+$ target/debug/emit --task arm.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mul_p256k1_alt__BIGNUM_MUL_P256K1_ALT_CORRECT/emitted.answer --spent --spent-manifest .bench/xcii39/spent-union.json
+ROUTE_SELECTION basis=conclusion class=mul-sqr
+ROUTE_REASON reason=modmul-fold fold=pseudo-mersenne-256 op=mul product=1..67 fold=68..86 correction=94..98 interface="2^256*h + l = x*y; (2^256*h+l) MOD p = (c*h+l) MOD p, c = 2^32+977"
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mul_p256k1_alt__BIGNUM_MUL_P256K1_ALT_CORRECT/emitted.answer mode=answer task=arm.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT accumulate=[7, 11, 14, 15, 18, 20, 22, 24, 26, 28, 30, 32, 33, 35, 37, 39, 41, 43, 45, 47, 49, 50, 52, 54, 56, 58, 60, 62, 64, 66, 67, 72, 75, 78, 81, 83, 84, 85, 86, 90, 91, 92, 93, 95, 96, 97, 98] bytes=4953

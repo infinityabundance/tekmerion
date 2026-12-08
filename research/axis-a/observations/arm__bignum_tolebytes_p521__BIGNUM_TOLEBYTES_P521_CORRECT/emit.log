@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_tolebytes_p521__BIGNUM_TOLEBYTES_P521_CORRECT/emitted.answer
+ROUTE_REASON reason=byte-order input=WordList output=ByteList perm=identity limbs=9 width=66 executed=132
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_tolebytes_p521__BIGNUM_TOLEBYTES_P521_CORRECT/emitted.answer mode=answer task=arm.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT accumulate=[] bytes=2223

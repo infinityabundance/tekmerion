@@ -1,0 +1,4 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_mod_n384_6__BIGNUM_MOD_N384_6_CORRECT/emitted.answer
+ROUTE_SELECTION basis=conclusion class=mod-condsub
+ROUTE_REASON reason=mod-condsub-x86 relation=le limbs=6 flag=13 mask=14 chain=[3, 5, 7, 9, 11, 13] restore=[17, 23, 29, 31, 33, 35] last=36
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_mod_n384_6__BIGNUM_MOD_N384_6_CORRECT/emitted.answer mode=answer task=x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT entry=0 last=36 neg=true accumulate=[3, 5, 7, 9, 11, 13, 17, 23, 29, 31, 33, 35] bytes=2485

@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_nonzero_6__BIGNUM_NONZERO_6_CORRECT/emitted.answer
+ROUTE_REASON reason=fixed-width idiom=fixed-nonzero executed=9 limbs=6
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_nonzero_6__BIGNUM_NONZERO_6_CORRECT/emitted.answer mode=answer task=x86.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT entry=0 last=9 neg=false accumulate=[] bytes=755

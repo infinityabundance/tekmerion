@@ -1,0 +1,15 @@
+`!k z p x a pc.
+       nonoverlapping (word pc,0x40) (z,8 * val k) /\
+       (x = z \/ nonoverlapping(x,8 * val k) (z,8 * val k))
+       ==> ensures arm
+            (\s. aligned_bytes_loaded s (word pc) bignum_optneg_mc /\
+                 read PC s = word pc /\
+                 C_ARGUMENTS [k;z;p;x] s /\
+                 bignum_from_memory (x,val k) s = a)
+            (\s. read PC s = word(pc + 0x3c) /\
+                 bignum_from_memory(z,val k) s =
+                 (if p = word 0 \/ a = 0 then a else 2 EXP (64 * val k) - a) /\
+                 C_RETURN s = word(bitval(~(p = word 0) /\ ~(a = 0))))
+            (MAYCHANGE [PC; X0; X2; X4; X5] ,,
+             MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+             MAYCHANGE [memory :> bignum(z,val k)])`

@@ -50,6 +50,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -161,14 +162,37 @@ def load_inputs():
     return coverage, audit, resolved, artifacts, expected, emission, frozen
 
 
-def emit_answer(task: str, arch: str, out_path: str, log_path: str) -> int:
-    emitter = ed.EMITTER[arch]
-    command = [emitter, "--task", task, "--mode", "answer", "--out", out_path]
+def emit_answer(task: str, arch: str, out_path: str, log_path: str, emission_row: dict):
+    """Emit with the exact command the committed emission record names.
+
+    `current-emission.csv` records the command that produced the audited bytes,
+    including `--spent --spent-manifest ...` for held-out tasks.  Reconstructing
+    the command from the task name would use the wrong path for those tasks, so
+    the recorded command is used structurally; only `--out` is redirected.
+    """
+    recorded = (emission_row.get("command") or "").strip()
+    command = None
+    if recorded:
+        argv = shlex.split(recorded)
+        name = os.path.basename(argv[0]) if argv else ""
+        if name not in ("emit", "emit_x86"):
+            raise ValueError(f"unrecognised emitter command: {recorded}")
+        if "--task" not in argv or argv[argv.index("--task") + 1] != task:
+            raise ValueError(f"recorded command names a different task: {recorded}")
+        if "--mode" not in argv or argv[argv.index("--mode") + 1] != "answer":
+            raise ValueError(f"recorded command is not an answer emission: {recorded}")
+        command = list(argv)
+    if command is None:
+        command = [ed.EMITTER[arch], "--task", task, "--mode", "answer"]
+    if "--out" in command:
+        command[command.index("--out") + 1] = out_path
+    else:
+        command += ["--out", out_path]
     with open(log_path, "w", encoding="utf-8") as log:
         log.write("$ " + " ".join(command) + "\n")
         log.flush()
         completed = subprocess.run(
-            command, stdout=log, stderr=subprocess.STDOUT, check=False
+            command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False
         )
     return completed.returncode
 
@@ -181,6 +205,36 @@ def copy_statement(task: str, out_path: str):
         raise ValueError(f"no query field for {task}")
     with open(out_path, "w", encoding="utf-8") as handle:
         handle.write(record["query"])
+
+
+def write_refusal(obs_dir: str, payload: dict):
+    path = os.path.join(obs_dir, "refusal.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=1, sort_keys=True)
+        handle.write("\n")
+    return path
+
+
+def read_refusal(obs_dir: str):
+    path = os.path.join(obs_dir, "refusal.json")
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def exec_ctor_from_manifest(workdir: str):
+    path = os.path.join(workdir, "manifest.txt")
+    if not os.path.isfile(path):
+        return None
+    with open(path, "r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            if line.startswith("exec_ctor="):
+                return line.split("=", 1)[1].strip()
+    return None
 
 
 def persist_capture_evidence(obs_dir: str, workdir: str, capture_log_path: str):
@@ -231,6 +285,16 @@ def admit(path: str):
     return completed.returncode, completed.stdout + completed.stderr
 
 
+def load_exec_ctor(workdir: str, capture_log: str):
+    ctor = exec_ctor_from_manifest(workdir)
+    retried = 0
+    attempts = 1
+    for match in re.findall(r"===EXEC CTOR=== ctor=(\S+) retried=(\d+)", capture_log):
+        ctor, retried = match[0], int(match[1])
+        attempts = 1 + retried
+    return {"exec_ctor": ctor, "exec_ctor_retried": bool(retried), "exec_ctor_attempts": attempts}
+
+
 def capture_task(task: str, args, inputs, out_dir: str) -> dict:
     coverage, audit, replay, artifacts, expected, emission, frozen = inputs
     arch = task.split(".", 1)[0]
@@ -238,14 +302,17 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
     os.makedirs(obs_dir, exist_ok=True)
     observation_path = os.path.join(obs_dir, "observation.json")
 
-    def refuse(reason: str) -> dict:
+    def refuse(reason: str, **extra) -> dict:
         print(f"  refuse {task}: {reason}")
-        return {
+        payload = {
             "task": task,
             "status": "refused",
             "reason": reason,
             "observation": rel(observation_path) if os.path.exists(observation_path) else None,
+            **extra,
         }
+        write_refusal(obs_dir, payload)
+        return payload
 
     if task not in coverage or coverage[task].get("status") != "official_accepted":
         return refuse("not-official-accepted")
@@ -283,7 +350,16 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
     # The answer must be the audited certificate, byte for byte.  A different
     # emission is a different certificate and is not silently substituted.
     emitted_path = os.path.join(obs_dir, "emitted.answer")
-    emit_rc = emit_answer(task, arch, emitted_path, os.path.join(obs_dir, "emit.log"))
+    try:
+        emit_rc = emit_answer(
+            task,
+            arch,
+            emitted_path,
+            os.path.join(obs_dir, "emit.log"),
+            emission.get(task, {}),
+        )
+    except ValueError as exc:
+        return refuse(f"emitter-command-unusable:{exc}")
     if emit_rc != 0:
         return refuse(f"emitter-refused:rc={emit_rc}")
     answer_sha = sha256_file(emitted_path)
@@ -372,10 +448,10 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
         transcript_record = persist_capture_evidence(
             obs_dir, workdir, capture_log_path
         )
-        result = refuse(f"capture-refused:rc={capture_rc}:{tail}")
-        if transcript_record:
-            result["refusal_transcript"] = transcript_record
-        return result
+        return refuse(
+            f"capture-refused:rc={capture_rc}:{tail}",
+            **({"refusal_transcript": transcript_record} if transcript_record else {}),
+        )
     with open(capture_log_path, "r", encoding="utf-8", errors="replace") as handle:
         capture_log = handle.read()
     if ADMITTED_LINE not in capture_log:
@@ -435,7 +511,14 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
     # itself is not durable.
     run_dir = os.path.join(obs_dir, "run")
     os.makedirs(run_dir, exist_ok=True)
-    for name in ("sealed.ml", "sealed.mli", "setup.stub", "manifest.txt"):
+    for name in (
+        "sealed.ml",
+        "sealed.mli",
+        "setup.stub",
+        "manifest.txt",
+        "sealed.attempt1.ml",
+        "manifest.attempt1.txt",
+    ):
         source = os.path.join(workdir, name)
         if os.path.isfile(source):
             shutil.copyfile(source, os.path.join(run_dir, name))
@@ -459,7 +542,6 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
             role="linker-driver",
         ),
         entry(os.path.join(workdir, "sealed.exe"), name="sealed", role="kernel-runner"),
-        entry(CAPTURE, name="sealed_capture", role="capture-driver"),
         entry(os.path.join(TOOLS, "cap.sh"), name="cap.sh", role="resource-wrapper"),
     ]
     cargo_lock = entry(os.path.join(ROOT, "Cargo.lock"))
@@ -471,6 +553,12 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
     engine_sha = current_evidence.engine_identity_from_doc(engine_doc)
     if not ed.is_hex64(engine_sha or ""):
         return refuse("engine-identity-unavailable")
+    # The capture driver orchestrates; it is not part of the proof-computing
+    # engine.  Record it as provenance so a driver fix cannot invalidate a proof
+    # about the same adjudicator, compilers, kernel runner and HOL units.
+    driver = entry(CAPTURE, name="sealed_capture", role="capture-driver", in_identity=False)
+    driver["sha256_at_capture"] = driver["sha256"]
+    driver["sha256_current"] = sha256_file(CAPTURE)
 
     # ---------------------------------------------------------------- kernel
     def hol_entry(*parts, **extra):
@@ -620,8 +708,16 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
             "sha256": dependency_sha,
         },
         "target_manifest": entry(targets_path, role="frozen-target-manifest"),
-        "engine": {"identity_sha256": engine_sha, "doc": engine_doc},
-        "kernel": {"identity_sha256": kernel_sha, "doc": kernel_doc},
+        "engine": {
+            "identity_sha256": engine_sha,
+            "doc": engine_doc,
+            "capture_driver": driver,
+        },
+        "kernel": {
+            "identity_sha256": kernel_sha,
+            "doc": kernel_doc,
+            **load_exec_ctor(workdir, capture_log),
+        },
         "transcript": {
             "path": rel(transcript_record_path),
             "encoding": "gzip",
@@ -648,17 +744,17 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
     with open(observation_path, "w", encoding="utf-8") as handle:
         json.dump(document, handle, indent=1, sort_keys=True)
         handle.write("\n")
+    stale = os.path.join(obs_dir, "refusal.json")
+    if os.path.isfile(stale):
+        os.remove(stale)
 
     admission_rc, admission_out = admit(observation_path)
     print("  " + admission_out.strip().replace("\n", "\n  "))
     if admission_rc != 0:
-        return {
-            "task": task,
-            "status": "refused",
-            "reason": f"admission-refused:rc={admission_rc}",
-            "observation": rel(observation_path),
-            "admission": admission_out.strip(),
-        }
+        return refuse(
+            f"admission-refused:rc={admission_rc}",
+            admission=admission_out.strip(),
+        )
     return {
         "task": task,
         "status": "admitted",
@@ -733,8 +829,57 @@ def main(argv):
         parser.error("give --sample, --tasks or --tasks-file")
 
     inputs = load_inputs()
-    results = []
+    coverage = inputs[0]
+    accepted_all = sorted(
+        task for task, row in coverage.items() if row.get("status") == "official_accepted"
+    )
     free_text, available = free_g()
+    index_path = os.path.join(args.out_dir, "index.json")
+    results_map: dict[str, dict] = {}
+    invocation: list[dict] = []
+    if os.path.isfile(index_path):
+        try:
+            with open(index_path, "r", encoding="utf-8") as handle:
+                previous = json.load(handle)
+            for entry in previous.get("tasks") or []:
+                if isinstance(entry, dict) and entry.get("task"):
+                    results_map[entry["task"]] = entry
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    def record(entry: dict):
+        results_map[entry["task"]] = entry
+        invocation.append(entry)
+
+    def write_index(complete: bool | None = None):
+        """Merge this run into index.json after every task (resumable)."""
+        entries = [results_map[task] for task in sorted(results_map)]
+        admitted = sum(1 for r in entries if r["status"] == "admitted")
+        refused = len(entries) - admitted
+        done = set(results_map) >= set(accepted_all)
+        summary = {
+            "schema": "bound-observation-index/v1",
+            "generated_at_utc": datetime.datetime.now(datetime.timezone.utc)
+            .replace(microsecond=0)
+            .isoformat(),
+            "cap": args.cap,
+            "timeout_s": args.timeout,
+            "free_g_before": free_text.splitlines(),
+            "tasks": entries,
+            "processed": len(entries),
+            "total_requested": len(accepted_all) if accepted_all else len(tasks),
+            "complete": done if complete is None else complete,
+            "admitted": admitted,
+            "refused": refused,
+            "run_tasks": len(invocation),
+        }
+        temporary = index_path + ".tmp"
+        with open(temporary, "w", encoding="utf-8") as handle:
+            json.dump(summary, handle, indent=1, sort_keys=True)
+            handle.write("\n")
+        os.replace(temporary, index_path)
+        return admitted, refused
+
     print("=== free -g ===")
     print(free_text)
     for task in tasks:
@@ -745,7 +890,7 @@ def main(argv):
             record = peek_observation(observation_path) or {}
             if rc == 0:
                 print(f"  admitted (existing record) {task}")
-                results.append(
+                record(
                     {
                         "task": task,
                         "status": "admitted",
@@ -758,33 +903,25 @@ def main(argv):
                         "admission": out.strip(),
                     }
                 )
+                write_index()
                 continue
-        results.append(capture_task(task, args, inputs, args.out_dir))
+        if not args.force:
+            cached = read_refusal(os.path.join(args.out_dir, slug(task)))
+            if cached is not None:
+                print(f"  refused (cached) {task}: {cached.get('reason', '')}")
+                record({**cached, "cached": True})
+                write_index()
+                continue
+        record(capture_task(task, args, inputs, args.out_dir))
+        write_index()
 
-    admitted = sum(1 for r in results if r["status"] == "admitted")
-    refused = len(results) - admitted
-    summary = {
-        "schema": "bound-observation-index/v1",
-        "generated_at_utc": datetime.datetime.now(datetime.timezone.utc)
-        .replace(microsecond=0)
-        .isoformat(),
-        "cap": args.cap,
-        "timeout_s": args.timeout,
-        "free_g_before": free_text.splitlines(),
-        "tasks": results,
-        "admitted": admitted,
-        "refused": refused,
-    }
-    index_path = os.path.join(args.out_dir, "index.json")
-    with open(index_path, "w", encoding="utf-8") as handle:
-        json.dump(summary, handle, indent=1, sort_keys=True)
-        handle.write("\n")
+    admitted, refused = write_index()
     print(f"=== summary")
-    for result in results:
+    for result in invocation:
         detail = result.get("reason", "")
         print(f"{result['status']:8s} {result['task']} {detail}".rstrip())
-    print(f"observations {len(results)}")
-    print(f"admitted {admitted} refused {refused}")
+    print(f"this_run {len(invocation)}")
+    print(f"index processed {len(results_map)} admitted {admitted} refused {refused}")
     print(f"wrote {rel(index_path)}")
     return 0 if refused == 0 else 1
 

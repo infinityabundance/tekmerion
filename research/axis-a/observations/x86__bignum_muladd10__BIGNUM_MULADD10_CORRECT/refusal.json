@@ -1,0 +1,6 @@
+{
+ "observation": null,
+ "reason": "no-expected-statement-digest",
+ "status": "refused",
+ "task": "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT"
+}
