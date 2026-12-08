@@ -17211,3 +17211,132 @@ memory gate or an authorisation decision.
   Every capped run recorded ≥98 GiB; the 12G proof cap and the one authorised 32G diagnostic ran.
 - [x] **T11.59.11.2** `main` remains behind `staging`; push after every verified task. **Done.**
   Staging is pushed through `628eb60`; `main` is unchanged.
+
+# T11.60 — Intake 2026-12-08 (post-ea1e669: evidence layering, P3 re-run, Montgomery shift frame)
+
+## T11.60.1 — P0: evidence identity layering and strict admission
+- [x] **T11.60.1.1** Move the **engine** out of `K_proof`. `K_proof` must bind only what makes the
+  proof valid: artifact, statement, certificate, semantics, dependencies, target manifest and
+  **kernel**. Put the engine in the observation/provenance layer (or a separate construction key).
+  Add a test: identical proof bytes under two engine versions share `K_proof` and differ in the
+  construction/observation identity; a kernel change changes `K_proof`. **Done.** `K_proof` now
+  omits the engine; `K_construction = H(engine, configuration)` and `K_observation` include it;
+  self-tests cover both cases.
+- [x] **T11.60.1.2** Separate `check_consistency` (historical/partial schemas) from `admit_strict`
+  (all mandatory components present, each recomputed, authenticity verified). A partial identity
+  is never a complete proof identity. Reject an empty admission table (no success-by-vacuity).
+  **Done.** `--check-admission` is consistency-only; `--admit-strict` requires the mandatory set,
+  re-hashes bytes, and refuses empty tables.
+- [x] **T11.60.1.3** Bind the collection length and define the collection type: at minimum
+  `K_collection = H(domain, n, MerkleRoot)`; document ordered log vs set vs multiset. Add the
+  `(A,B,C)` vs `(A,B,C,C)` regression so the two cannot share a root. **Done.** Ordered-log
+  collection with length binding; the regression proves the bare roots coincide but the collection
+  identities differ and order matters.
+- [x] **T11.60.1.4** Require transcript byte verification for strict admission: the recorded
+  `transcript_sha256` must match the captured bytes; a digest is not trusted because it appears in
+  JSON. **Done.** Strict admission hashes the gzip-aware captured bytes; 184/184 pass.
+- [x] **T11.60.1.5** Add a dependency-completeness policy: validating every listed artifact is not
+  proof that every required artifact was listed. Record the policy and mark the 21/21 result as
+  "relative to the recorded inventory", not exhaustive closure. **Done.**
+  `--inventory-policy relative-to-recorded-inventory`; `--require-inventory-policy` refuses an
+  undeclared policy; 21/21 is labelled inventory-relative.
+- [x] **T11.60.1.6** Name the one `statement_bound`/`currently_admissible` unknown row and resolve
+  it (or record the exact reason). Record explicitly that `certificate=211/255` is the 44
+  transplanted rows, not an unexplained gap. **Done.** The unknown is
+  `x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT` (no row in `expected-statements.csv`); the 44
+  certificate-unavailable rows are exactly the 44 transplanted rows (`sets_equal=True`).
+- [x] **T11.60.1.7** Recompute the existing 184 bound observations under the new layer split; the
+  measured counts must be re-emitted, not hand-edited. Keep 184/255 honest and update CLAIMS only
+  with the new numbers. **Done.** `K_proof`/`K_construction`/`K_observation` = 184/71;
+  `K_collection` unknown (n=255 ordered log); strict admission 184 admitted / 0 refused;
+  reproducibility restored to 211/37/7 after re-registering the emitters.
+
+## T11.60.2 — P0: madd P3 re-run under the corrected telescoping rule
+- [ ] **T11.60.2.1** Re-run the madd P3 discovery with the corrected weighted-telescoping rule and
+  commit the output. Byte-compare the discovered certificate before/after the fix; if it changed,
+  say exactly how and whether the discovered count still stands.
+
+## T11.60.3 — P0: Montgomery shift frame and cross-scale composition
+- [ ] **T11.60.3.1** Decode the `j−1` store as a **shift-frame** equation `B·Z′ = Z + d·N + top
+  carry`, not madd's in-place update. Introduce a scoped `R = B^K` parameter with a preservation
+  certificate; eliminate boundary quantities in `B·Z′` coordinates so the `B^K c` vs `c` weights
+  align (`PositionalWeightMismatch`).
+- [ ] **T11.60.3.2** Allow the generator `W·Z` alongside `W·C`; let the residual choose. Run the
+  outer candidate `B^i·Z_i = X + N·Q_i` (plus top-carry terms). If it emerges, mark it discovered
+  at the construction site and kernel-check under strict mode with `RADIX_FOLD` as the closer.
+- [ ] **T11.60.3.3** Certify the cross-scale composition generically (`S + Rc = T`, `c + u = v`
+  ⇒ `S + Rv = T + Ru`) rather than a Montgomery branch.
+
+## T11.60.4 — P0: general coefficient parameters
+- [ ] **T11.60.4.1** Replace the pattern-specific modulus detector with the general rule: any value
+  whose reaching definition is outside the loop and which has no writes inside the loop becomes a
+  coefficient parameter. The ring becomes `Z[B][p_1,…,p_r]`; this covers muladd's multiplier,
+  Go's `y`, Montgomery's inverse/modulus.
+- [ ] **T11.60.4.2** Give each coefficient symbol a unique mathematical identity and a certified
+  preservation relation; two independent invariants `M_1`, `M_2` must not collapse to one `N`.
+- [ ] **T11.60.4.3** Make univariate projections explicit/fallible: `coeffs()`/`degree()` must not
+  silently describe a nonzero multivariate polynomial as empty/zero. Separate univariate and
+  multivariate types or return `Result`.
+
+## T11.60.5 — P0/P1: ghost and recurrence semantics
+- [ ] **T11.60.5.1** Represent the ghost's current iteration, initial index and terminal extent as
+  independent quantities; a unit-step counter's terminal value is not its iteration count unless
+  the initial value is zero.
+- [ ] **T11.60.5.2** Return a `ResidualRefinement { original, correction, remaining, certificate }`;
+  local cancellation is not complete invariant preservation. Closure only when `remaining`
+  vanishes under the certified transition assumptions.
+- [ ] **T11.60.5.3** Certify coefficient invariance across the transition: `n'Q' − nQ =
+  n(Q'−Q) + (n'−n)Q'`; the missing term must be discharged, not assumed.
+- [ ] **T11.60.5.4** Classify factor operands as `LoopInvariant | LoopVariant | Unknown`; only
+  `LoopInvariant` is eligible for certified factor extraction. Test `d_{i+1}=d_i+1` (must refuse).
+- [ ] **T11.60.5.5** Promote the general weighted recurrence `ρ_i c_{i+1} − c_i = f_i`,
+  `w_{i+1}=ρ_i w_i` into a standalone HOL theorem and make the Rust fold certificate reference it
+  explicitly. Re-derive `MULADD_FOLD_N` and `MONT_FOLD_N` as corollaries of `RADIX_FOLD` so there
+  is one source of truth.
+
+## T11.60.6 — P0: certifying transformations
+- [ ] **T11.60.6.1** `multiplier_invariance` must use CFG-aware reaching definitions, not writes in
+  an address interval.
+- [ ] **T11.60.6.2** `positional_correspondence` must establish that the index value survives to
+  the memory access.
+- [ ] **T11.60.6.3** `conditional_source_block` must compose both branch paths.
+- [ ] **T11.60.6.4** `eliminate_inner_exit` must use rank-aware exact elimination and verify the
+  final relation contains none of the quantities claimed eliminated (test two shared boundaries).
+- [ ] **T11.60.6.5** `factor_positional_products` must require the multiplier-preservation
+  certificate, not merely record the factoring theorem.
+
+## T11.60.7 — P0/P1: discovery vs certification and longitudinal records
+- [ ] **T11.60.7.1** Distinguish `DerivedCandidate`, `CertifiedDerivation` and `AdmittedTheorem`;
+  only the last two contribute to certified-discovery and accepted-proof metrics. A publicly
+  constructible `DiscoveryLabel` is not proof of discovery.
+- [ ] **T11.60.7.2** Make experiment receipts append-only; do not rewrite prior Montgomery receipts
+  in place. Add a supersedes/superseded-by chain.
+- [ ] **T11.60.7.3** Complete the live Montgomery machine-code proof, then move discovered 1→2
+  only if the mechanism produced the invariant.
+- [ ] **T11.60.7.4** Transfer the same calculus to Go ADX distributed carries (`c_{i+1}=h_i+F_i+O_i`)
+  and derive `c_i≤y<B`; do not encode the formula and label it discovered.
+
+## T11.60.8 — P1: evidence-batch completion
+- [ ] **T11.60.8.1** Reduce the 71 refusals from the 184/255 bound batch: 37 emitter-reproducibility
+  drift, 26 sealed-perimeter helper theorems, 7 no route, 1 no expected statement. Re-run only the
+  repaired rows; never relax admission.
+- [ ] **T11.60.8.2** Re-adjudicate the 37 alternative emissions (211→248 candidate) and report the
+  actual admitted count.
+- [ ] **T11.60.8.3** Keep theorem, certificate, construction, observation and collection identities
+  distinct; rebuilding the constructor or expanding the target set must not change a proof
+  identity.
+
+## T11.60.9 — P1: prospective evaluation and strategy
+- [ ] **T11.60.9.1** Pre-register the controlled arms A–G, datasets, budgets and statistics; measure
+  construction success, time, memory, inferences, kernel calls, certificate size and human
+  interventions.
+- [ ] **T11.60.9.2** Prepare the prospective ≥100-target frozen evaluation (G4) and one industrial
+  flagship (G5); do not claim either before it runs.
+- [ ] **T11.60.9.3** Evaluate the certificate-backend route for agentic provers and send the
+  CHEAT_TAC-in-setup finding to the benchmark authors with a minimal reproducer.
+- [ ] **T11.60.9.4** Add relational/constant-time, NTT/finite-field and multi-domain obligations as
+  future theory families.
+
+## T11.60.10 — Housekeeping
+- [ ] **T11.60.10.1** `main` remains behind `staging`; push after every verified task and record
+  `free -g` before every capped run.

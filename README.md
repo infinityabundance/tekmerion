@@ -324,13 +324,22 @@ Apache-2.0 OR MIT, at your option.
 - **Adjudication-time binding (separate from the four axes).** A `bound-observation/v1` record
   binds one admitted capture to its artifact, statement, answer, ISA semantics, dependency
   closure, frozen target manifest, the exact engine binaries and the HOL entry/library/script
-  digests actually loaded, and the actual `verdict.transcript` (`K_proof` and `K_observation`
-  recomputed from those bytes). The full 255-task pass processed every accepted task:
-  **184 admitted / 71 refused**. The x86 constructor dispatch is structural (default
-  `X86_MK_EXEC_RULE`, one retry with `X86_MK_CORE_EXEC_RULE` when the first transcript contains
-  the `can't find bytes_loaded` signature); **90** admitted x86 tasks needed that retry and **8**
-  did not. The 71 refusals are: **37** audited answers the current emitter no longer reproduces,
-  **26** that fail at the sealed perimeter (helper theorems absent from the approved prelude),
-  **7** with no emission route, and **1** with no independently derived expected statement. This
-  is **184/255**, never 255/255. Receipt:
-  [`xcii364-bound-adjudication.md`](research/receipts/xcii364-bound-adjudication.md).
+  digests actually loaded, the construction recipe, and the actual `verdict.transcript`. The
+  proof identity is layered: `K_proof = H(artifact, statement, certificate, semantics,
+  dependencies, target_manifest, kernel)` (the **engine is not a `K_proof` input**),
+  `K_construction = H(engine, configuration)`, `K_observation = H(K_proof, K_construction,
+  observation_sha256, transcript_sha256, verdict)` and `K_collection = H(domain, n, MerkleRoot)`
+  over the ordered log. The full 255-task pass processed every accepted task: **184 admitted /
+  71 refused**. Recomputing the 184 records under the split keys gives `K_proof` 184,
+  `K_construction` 184 and `K_observation` 184 without re-running a proof; strict admission of the
+  records re-hashes every component and the captured transcript and admits **184 / 0**. The
+  `adjudicate` binary recorded in all 184 records was rebuilt after capture, so its live bytes are
+  reported separately (`engine_live_bytes mismatch = 184`) and do not move `K_proof`. The x86
+  constructor dispatch is structural (default `X86_MK_EXEC_RULE`, one retry with
+  `X86_MK_CORE_EXEC_RULE` when the first transcript contains the `can't find bytes_loaded`
+  signature); **90** admitted x86 tasks needed that retry and **8** did not. The 71 refusals are:
+  **37** audited answers the emitter no longer reproduces, **26** that fail at the sealed perimeter
+  (helper theorems absent from the approved prelude), **7** with no emission route, and **1** with
+  no independently derived expected statement. This is **184/255**, never 255/255. Receipts:
+  [`xcii364-bound-adjudication.md`](research/receipts/xcii364-bound-adjudication.md),
+  [`xcii364-evidence-layering.md`](research/receipts/xcii364-evidence-layering.md).
