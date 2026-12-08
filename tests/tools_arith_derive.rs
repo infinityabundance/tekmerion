@@ -1411,7 +1411,9 @@ fn the_composed_body_relation_eliminates_the_intermediate_register() {
         .coefficient(&Quantity::carry_label("c1"))
         .expect("the shared carry survives with a weighted coefficient");
     assert_eq!(
-        coefficient.coeffs(),
+        coefficient
+            .coeffs()
+            .expect("the shared carry's coefficient is Z[B]"),
         [ExactInt::from_i64(-1), ExactInt::from_i64(1)],
         "the shared carry's coefficient is the polynomial B-1"
     );
@@ -2935,7 +2937,10 @@ fn the_defect_of_the_accumulator_without_overflow_is_minus_b_cubed_q() {
     let coefficient = defect.coefficient(&channel).expect("the coefficient");
     let mut evaluated = ExactInt::zero();
     let mut power = ExactInt::one();
-    for term in coefficient.coeffs() {
+    for term in coefficient
+        .coeffs()
+        .expect("the defect coefficient is Z[B]")
+    {
         evaluated = evaluated.add(&term.mul(&power));
         power = power.mul(&b);
     }
@@ -2983,7 +2988,10 @@ fn the_defect_operator_recovers_the_overflow_correction() {
         "the solved coefficient is the exact -B^3"
     );
     assert_eq!(
-        chosen[0].1.coeffs(),
+        chosen[0]
+            .1
+            .coeffs()
+            .expect("the solved coefficient is Z[B]"),
         [
             ExactInt::zero(),
             ExactInt::zero(),

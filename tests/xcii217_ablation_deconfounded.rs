@@ -260,7 +260,10 @@ fn the_full_arm_still_returns_the_discovered_candidate() {
                 let rendered = m.render();
                 rendered.contains("C_k")
                     && rendered.contains("W")
-                    && c.coefficient(0).to_string() == "-1"
+                    && c.coefficient(0)
+                        .expect("the potential's coefficient is Z[B]")
+                        .to_string()
+                        == "-1"
             });
             assert!(
                 negative_generator,

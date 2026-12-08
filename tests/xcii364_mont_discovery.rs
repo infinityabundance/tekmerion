@@ -23,8 +23,8 @@ use tekmerion::tools::arith_derive::{
     shift_frame, sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition,
     weighted_shift_invariant, weighted_sum_invariant_with_coefficient, Arch, Base, BasePoly,
     BodyComposition, BoundDirection, BoundaryShape, DiscoveryLabel, ExponentialGhost,
-    LinearEquation, LoopBound, MemoryRole, Monomial, OuterLoopContract, Quantity, SummationRefusal,
-    SymbolicWeight, WeightedSumGhost, NSUM_LMUL_WEIGHTED,
+    LinearEquation, LoopBound, MemoryRole, Monomial, OuterLoopContract, ParameterKind, Quantity,
+    RegionDefinitions, SummationRefusal, SymbolicWeight, WeightedSumGhost, NSUM_LMUL_WEIGHTED,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
 use tekmerion::tools::derive::Step;
@@ -691,9 +691,26 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     .expect("the inner region certifies a bound");
     let fold = sum_weighted_fold_composition(&composed, &bound).expect("the inner fold forms");
 
-    // Step 1: factor the inner positional product, recognising the modulus sum
-    // from the decoded load role.
-    let factored = factor_positional_products(&fold.relation, &composed.memory, &bound)
+    // The decoded region definitions/uses: the general coefficient rule
+    // classifies each factor by whether the inner region writes it, not by a
+    // modulus-load pattern.  The bases are the memory-role values and the
+    // decoded multiplier; the counts come from the instruction effect model.
+    let base_of = |name: &str| name.split('@').next().unwrap_or(name).to_string();
+    let mut bases: Vec<String> = Vec::new();
+    for role in &composed.memory {
+        match role {
+            MemoryRole::Load { destination, .. } => bases.push(base_of(destination)),
+            MemoryRole::Store { value, .. } => bases.push(base_of(value)),
+        }
+    }
+    bases.push(plan.multiplier.to_ascii_lowercase());
+    let region =
+        RegionDefinitions::from_steps(&steps, Arch::Arm, plan.inner_head, plan.inner_test, bases);
+
+    // Step 1: factor the inner positional product under the one general rule:
+    // the invariant factor (the multiplier) becomes the coefficient `d`, and the
+    // variant limb's positional sum becomes the coefficient parameter `N`.
+    let factored = factor_positional_products(&fold.relation, &composed.memory, &bound, &region)
         .expect("the inner product sum factors to a cofactor times the modulus");
     println!("factored inner fold: {}", factored.render());
     assert_eq!(factored.moduli.len(), 1, "exactly one modulus product");
@@ -717,6 +734,27 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     // T11.59.5.2: `N` lands in the coefficient, not in the monomial.
     assert_eq!(modulus.justification, NSUM_LMUL_WEIGHTED);
     assert_eq!(modulus.modulus_coefficient, BasePoly::modulus());
+    // The one general rule: the multiplier `d` is decoded as invariant (no write
+    // inside the inner region) and the modulus `N` is the positional sum of the
+    // variant limb.  They are two distinct parameters with distinct identities.
+    assert_eq!(modulus.cofactor_parameter.kind, ParameterKind::Invariant);
+    assert_eq!(
+        modulus.cofactor_parameter.preservation.writes_inside, 0,
+        "the multiplier is not written inside the inner region"
+    );
+    assert!(
+        modulus.cofactor_parameter.preservation.definitions_before >= 1,
+        "the multiplier has a reaching definition outside the inner region"
+    );
+    assert_eq!(modulus.modulus_parameter.kind, ParameterKind::PositionalSum);
+    assert!(
+        modulus.modulus_parameter.preservation.writes_inside >= 1,
+        "the modulus limb is written inside the inner region"
+    );
+    assert_ne!(
+        modulus.cofactor_parameter.identity, modulus.modulus_parameter.identity,
+        "the multiplier and the modulus are independent parameters"
+    );
     let factored_term = Monomial::of(modulus.cofactor.clone());
     assert_eq!(
         factored.relation.coefficient_of(&factored_term),
@@ -735,7 +773,7 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     // The decoded roles support naming the summand as the modulus: its load base
     // is the decoded modulus array, distinct from the destination array.
     match &modulus.load {
-        MemoryRole::Load { base, .. } => {
+        Some(MemoryRole::Load { base, .. }) => {
             assert!(
                 base.eq_ignore_ascii_case(&plan.modulus_base),
                 "N sums the decoded modulus array ({} vs {})",

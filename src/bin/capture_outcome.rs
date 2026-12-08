@@ -296,12 +296,17 @@ impl SymbolicResidual {
             .coefficients
             .iter()
             .map(|poly| {
-                let coeffs = poly
-                    .coeffs()
-                    .iter()
-                    .map(|coefficient| format!("\"{coefficient}\""))
-                    .collect::<Vec<_>>()
-                    .join(",");
+                let coeffs = match poly.coeffs() {
+                    Ok(coeffs) => coeffs
+                        .iter()
+                        .map(|coefficient| format!("\"{coefficient}\""))
+                        .collect::<Vec<_>>()
+                        .join(","),
+                    Err(_) => format!(
+                        "\"{}\"",
+                        poly.render(tekmerion::tools::arith_derive::Base::Symbol)
+                    ),
+                };
                 format!("[{coeffs}]")
             })
             .collect::<Vec<_>>()
@@ -1519,9 +1524,7 @@ fn run_classify(args: &[String]) -> Result<u8, String> {
             );
         }
         (None, None) => {}
-        _ => {
-            return Err("--ledger-in and --observed-out must be given together".to_string())
-        }
+        _ => return Err("--ledger-in and --observed-out must be given together".to_string()),
     }
     Ok(outcome.exit_code())
 }

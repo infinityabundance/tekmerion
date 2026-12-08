@@ -17276,15 +17276,21 @@ memory gate or an authorisation decision.
   generic; `OUTER_SHIFT_FOLD` is the kernel-checked closer.
 
 ## T11.60.4 — P0: general coefficient parameters
-- [ ] **T11.60.4.1** Replace the pattern-specific modulus detector with the general rule: any value
+- [x] **T11.60.4.1** Replace the pattern-specific modulus detector with the general rule: any value
   whose reaching definition is outside the loop and which has no writes inside the loop becomes a
   coefficient parameter. The ring becomes `Z[B][p_1,…,p_r]`; this covers muladd's multiplier,
-  Go's `y`, Montgomery's inverse/modulus.
-- [ ] **T11.60.4.2** Give each coefficient symbol a unique mathematical identity and a certified
+  Go's `y`, Montgomery's inverse/modulus. **Done.** `RegionDefinitions` classifies each factor as
+  `Invariant`/`Variant`/`Undecoded`; no Montgomery-specific detector remains; `N·Q` is still
+  recovered byte-identically.
+- [x] **T11.60.4.2** Give each coefficient symbol a unique mathematical identity and a certified
   preservation relation; two independent invariants `M_1`, `M_2` must not collapse to one `N`.
-- [ ] **T11.60.4.3** Make univariate projections explicit/fallible: `coeffs()`/`degree()` must not
+  **Done.** `ParameterIdentity{value,site}` + `ParameterPreservation`; labels `N`, `N_2`, …;
+  `M_1·d − M_2·d` is not simplified to zero.
+- [x] **T11.60.4.3** Make univariate projections explicit/fallible: `coeffs()`/`degree()` must not
   silently describe a nonzero multivariate polynomial as empty/zero. Separate univariate and
-  multivariate types or return `Result`.
+  multivariate types or return `Result`. **Done.** `coeffs()/degree()/coefficient()` return
+  `Result<_, ProjectionError>`; polynomial `N` and `B^2·N` refuse the univariate projection;
+  `Z[B]` still projects exactly.
 
 ## T11.60.5 — P0/P1: ghost and recurrence semantics
 - [ ] **T11.60.5.1** Represent the ghost's current iteration, initial index and terminal extent as

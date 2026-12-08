@@ -528,12 +528,15 @@ fn a_huge_b_to_the_four_coefficient_agrees_between_constructor_and_checker() {
         ExactInt::one(),
     ]);
     assert_eq!(constructed, rebuilt, "B^4 polynomial construction agrees");
-    assert_eq!(constructed.coeffs()[4], ExactInt::one());
+    assert_eq!(
+        constructed.coeffs().expect("B^4 is Z[B]")[4],
+        ExactInt::one()
+    );
 
     // A *coefficient* of B^4 is the huge value: the multiplier is a constant
     // polynomial whose single exact coefficient is 2^256.
     let huge = BasePoly::from_exact_coeffs(vec![b4.clone()]);
-    assert_eq!(huge.coeffs(), &[b4]);
+    assert_eq!(huge.coeffs().expect("a constant is Z[B]"), &[b4]);
 
     // The checker replays a certificate whose multiplier is exactly B^4:
     //   first  = x + t - a
