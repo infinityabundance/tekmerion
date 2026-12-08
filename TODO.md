@@ -17022,19 +17022,35 @@ memory gate or an authorisation decision.
   historical-only projection remains 0 when the bound-observation directory is not supplied.
 
 ## T11.59.4 — P0: x86 `madd` (timeboxed, 32G diagnostic decision)
-- [ ] **T11.59.4.1** Record a 32G-cap decision and run **one** diagnostic attempt; report
+- [x] **T11.59.4.1** Record a 32G-cap decision and run **one** diagnostic attempt; report
   hypotheses/term size/peak and distinguish a ~15 GB need from unbounded growth. A cap is a result.
-- [ ] **T11.59.4.2** Bind each memory-operand read to a fresh variable before stepping, or split
-  a memory-operand instruction into a load plus the register form.
-- [ ] **T11.59.4.3** Certify the diagonal product index
+  **Done.** One 32G/2400s run did not complete the first inner-body step to `s1`; peak was not
+  observed because the inner `cap.sh` `setsid`s the capture, and the cap-proportional history
+  (3G→2.8G, 12G→11.75G) plus 40 min at 32G indicates **growth without a demonstrated bound**.
+- [x] **T11.59.4.2** Bind each memory-operand read to a fresh variable before stepping, or split
+  a memory-operand instruction into a load plus the register form. **Done (opt-in).**
+  `StateRoleMap::with_digit_operands` renders source limbs as `bigdigit value index`; enabled for
+  x86 `madd`; the `BIGDIGIT_BIGNUM_FROM_MEMORY` bridge is cited. The candidate parses/typechecks
+  (`fails=0 total=508`) but was not proof-run.
+- [x] **T11.59.4.3** Certify the diagonal product index
   `P_j = Σ_{u+v=j, u<m, v<n} a_u b_v`; a matching-index product `Σ a_k b_k` is a semantic defect.
-- [ ] **T11.59.4.4** Prove `c4 = 0` from the column-sum bound, reusing the ARM proof, and add the
-  conjunct to the x86 inner summary; do not rebuild it.
-- [ ] **T11.59.4.5** Introduce stable mathematical digits (`A_u = bigdigit(A,u)`) with certified
+  **Done.** The decoder had folded `rbx` into `rdx = r10 − rbx`, degenerating both operands; the
+  invariant now certifies `operand_left + operand_right == sum` and renders the diagonal;
+  regression `the_x86_diagonal_uses_the_decoded_offset_and_not_matching_indices`; ARM bytes
+  identical.
+- [~] **T11.59.4.4** Prove `c4 = 0` from the column-sum bound, reusing the ARM proof, and add the
+  conjunct to the x86 inner summary; do not rebuild it. **Partial.** The `c4 t = 0` conjunct is
+  now appended to the lowered inner summary and `ACC_BOUND_3WORD` is cited, but the per-step
+  discharge of the conjunct is not yet in the emitted tactic.
+- [~] **T11.59.4.5** Introduce stable mathematical digits (`A_u = bigdigit(A,u)`) with certified
   memory bindings; run the A/B/C/D representation experiment (current, digits, digits+c4,
   digits+c4+retention) measuring peak memory, term size, inferences, time and closure.
-- [ ] **T11.59.4.6** If it does not close, park it with the blockers written down; no further
-  rendering-only cycles.
+  **Partial.** The digit abstraction is implemented (A/B candidate bytes `81125`, SHA `9a70ec09…`,
+  508 quotations parse/typecheck); C/D and the measured A/B comparison were not run because the
+  one authorised 32G run was spent on A and A did not terminate.
+- [x] **T11.59.4.6** If it does not close, park it with the blockers written down; no further
+  rendering-only cycles. **Done.** Parked with the three precise blockers in
+  `xcii364-x86-madd.md`; coverage remains 255/898 and no x86 `madd` answer/OK is claimed.
 
 ## T11.59.5 — P0/P1: Montgomery calculus and discovery
 - [x] **T11.59.5.1** Admit `NSUM_LMUL` as a decoded library fact and factor

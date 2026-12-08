@@ -879,11 +879,23 @@ fn the_x86_madd_invariant_is_lowered_and_the_arm_answer_is_unchanged() {
             "the {name} block names the target state: {block}"
         );
     }
-    // The product operands are the source-array limbs, not decoded spellings.
+    // The product operands are the source operands' mathematical digits
+    // (XCII.364), not decoded spellings and not inline memory reads.
     let invariant = section("invariant:", "induction:");
     assert!(
-        invariant.contains("word_add (word x)") && invariant.contains("word_add (word y)"),
-        "the x86 product reads its operand arrays: {invariant}"
+        invariant.contains("bigdigit a (") && invariant.contains("bigdigit b ("),
+        "the x86 product reads its operand arrays as bigdigits: {invariant}"
+    );
+    // The schoolbook diagonal is complementary, never a_k * b_k.
+    assert!(
+        !invariant.contains("(bigdigit a (((r101 - n) + k1))) * bigdigit a"),
+        "the product is not a single operand squared: {invariant}"
+    );
+    // The overflow channel is constrained over the completed prefix.
+    let induction = section("induction:", "exit:");
+    assert!(
+        induction.contains("c4 t = 0"),
+        "the inner summary carries the zero-overflow conjunct: {induction}"
     );
 
     // ARM byte-identity: the same shared lowering leaves the accepted answer

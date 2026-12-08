@@ -305,3 +305,218 @@ The guard's `render_positional_relation(` count remains exactly 1.
   rendering for x86 after the role map is complete (ARM unchanged).
 - `tests/tools_derive.rs` — the regression test above.
 - `research/receipts/xcii364-x86-madd.md` — this receipt.
+
+## 8. The authorised 32 GiB diagnostic run (T11.59 follow-up)
+
+Decision recorded before the run: **one** diagnostic run at a 32 GiB cap was authorised
+(available memory 110 GB, > 3 × 32 GiB). It is not a retry of the 12 GiB run and was not
+repeated. `free -g` immediately before:
+
+```
+              total        used        free      shared  buff/cache   available
+Mem:             125          14         100           0          11         110
+Swap:            125          14         111
+```
+
+Command (the committed capture driver; the candidate is the pre-change `c41a40fd…`
+artifact):
+
+```
+$ tools/cap.sh --timeout 2400 32G -- tools/capture_emitted.sh \
+    --task x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 --mode answer \
+    --object .bench/s2n-bignum/x86/generic/bignum_madd.o \
+    --query .bench/xcii339/x86madd/query.txt \
+    --emit-bin /tmp/emit_x86_xcii364_32g --cap 32G --timeout 2400 \
+    --workdir .bench/xcii364/x86madd-answer-32g
+emitted tactic: ... bytes=81327 sha256=c41a40fd215e557fa6abf64d124ca2d24693f4327b096de74b20e2b02b606197
+...
+cap.sh: TIMEOUT after 2400s; process group 3667470 signalled (TERM then KILL)
+cap.sh: group=3667470 rc=124 sampled_group_peak_rss_kb=142076 max_process_vmhwm_kb=136960
+```
+
+The captured console ends at:
+
+```
+1 basis elements and 0 critical pairs
+Generating HOL version of proof
+Stepping to state s1
+CPU time (user): 0.006892
+```
+
+Facts and their limits:
+
+- **It did not complete the first inner-body `X86_VACCSTEP_KEEP_TAC` step to `s1`** in
+  2400 s. There is no `===RESIDUAL===`, no `Fatal error`, and no inner `cap.sh: group=` line.
+- **It did not exhaust the 32 GiB cap in the 40 minutes.** The outer wrapper's sampled peak
+  (`142076` KB) is not the proof's peak: the capture driver invokes its own
+  `tools/cap.sh`, which `setsid`s the `capture.exe`, leaving the outer sampled group; that
+  is the documented tree-sampling limitation. The inner peak is therefore **not measured**
+  for this run — reported as such, not inferred.
+- **Interpretation:** a fixed requirement of ~15 GiB is contradicted by the earlier
+  cap-scaling pair (XCII.341: 3 GiB cap → 2.8 GiB peak; 12 GiB cap → 11.75 GiB peak) and by
+  40 minutes without completion at 32 GiB. The step is **growing without a demonstrated
+  bound** (or growing far beyond any reasonable bound); this one run cannot separate
+  "unbounded" from "very large but finite". The term/hypothesis size at the step was **not
+  obtained**; the run was killed at the step banner. No second 32 GiB run was made.
+
+Per the decision, the result is recorded as `timeout/no-completion at 32G`, not retried.
+
+## 9. The product index was the `a_k * b_k` defect — fixed
+
+Before the fix, `inner_operand_indices` refused on the live x86 contract:
+
+```
+XDEBUG inner_indices=Err(NotADiagonal { left: 0, right: 0 })
+  contract=OuterIndexRelation { outer_counter: "r10", inner_counter: "rbx", dest_index: "r10",
+    store_base: "rsi",
+    operand_left: LimbIndex { constant: -1, terms: {"r10": 1} },
+    operand_right: LimbIndex { constant: 0, terms: {} },
+    sum: LimbIndex { constant: -1, terms: {"r10": 1} },
+    positional_exponent: "r10", positional_offset: -1, ... }
+```
+
+The decoder had folded the inner counter into a pointer base (`rdx = r10 - rbx`), leaving the
+recorded per-operand forms degenerate (`0`,`0`) while the recorded **sum** was the correct
+decoded diagonal `r10 - 1`. The lowering fell back to the bare binder for both operands, so
+the invariant read `x[k] * y[k]` — a semantic defect, not a rendering choice.
+
+Fix in `inner_operand_indices` (`src/tools/arith_derive/positional.rs`):
+
+- certify the diagonal from the recorded decomposition
+  (`operand_left + operand_right == sum`) and from the decoded diagonal
+  (`sum == outer_counter + positional_offset`); refuse otherwise;
+- derive the pair from the diagonal `D = outer + positional_offset`:
+  `a = D + 1 - n`, `left = a + k`, `right = D - left`.
+
+The x86 invariant now reads (`digit` form, §11):
+
+```
+nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)}
+  (\k1. (bigdigit b (((r101 - 1) - ((r101 - n) + k1)))
+        * bigdigit a (((r101 - n) + k1))))
+```
+
+i.e. `u + v = r101 - 1` with opposite indices, exactly the decoded x86 store limb
+(`r10 - 1`). The ARM pair is unchanged because offset `0` reproduces
+`a = outer + 1 - n`, `right = outer - left` byte-for-byte. Regression:
+`xcii340_tests::the_x86_diagonal_uses_the_decoded_offset_and_not_matching_indices`, which
+also refuses an inconsistent decomposition; the existing ARM index test still asserts the
+old pair verbatim.
+
+## 10. The `c4 = 0` conjunct on the inner summary
+
+`inner_summary_lowered` now appends, for every summed unbound carry label it finds
+(`nsum {k | k < N} (\k. c4 k)`), the prefix fact
+
+```
+(!t. t < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1) ==> c4 t = 0)
+```
+
+(the binder is freshened against the surrounding names). This is the overflow channel beyond
+the three-word accumulator, and it is what the per-step simulation needs; without it `c4`
+stayed a free `num -> num` (XCII.341 §5).
+
+Bound and premises reused — **not rebuilt**:
+
+- `ACC_BOUND_3WORD` (T11.27.2, already cited by `PositionalRelation::inner_body_obligation`):
+  `C + z + N*(B-1)^2 <= B^3 - 2B^2 + 4B - 3 < B^3` for `C <= B^2-1`, `z <= B-1`,
+  `N <= B-1` (no `m + n <= p` premise).
+- The inner-body obligation cites that window at its `ENSURES_INIT_TAC`/`ARM_ACCSTEPS_TAC`
+  step and discharges the 192-bit accumulator congruence with
+  `ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC; GSYM ACCUMULATE_MUL]`.
+
+**Where it is discharged:** the 192-bit congruence is discharged there; the *new*
+`c4 t = 0` conjunct is **not yet separately discharged** in the emitted tactic. It is now an
+explicit, visible obligation of the inner P rule rather than a free function mismatch. This
+is a real gap, recorded, not a claimed closure.
+
+## 11. The general digit abstraction (term-size control)
+
+Instead of a task-specific rewrite, `StateRoleMap` gained an opt-in `digit_operands` mode
+(`with_digit_operands`). In that mode `element_read` renders a **source** array limb whose
+value the frame already records as
+
+```
+bigdigit <value> (<index>)
+```
+
+instead of `val (read (memory :> bytes64 (word_add ...))) s`. The frame already carries the
+correspondence `bignum_from_memory(word x,m) s = a` / `... = b`, and
+`BIGDIGIT_BIGNUM_FROM_MEMORY` (present in the genuine x86 prelude,
+`.bench/xcii34/gen/x25_prelude_x86.ml:45927`, not rebuilt) relates `bigdigit a u` to the
+memory read for `u < m` and to `0` otherwise. This is the human proof's shape
+(`bigdigit a i * bigdigit b j`) and keeps the compound `:>` read out of the stepped goal.
+Destination limbs, the accumulator and the frame are unchanged; ARM does not enable the
+mode, so the ARM answer is byte-identical.
+
+Enabled for x86 `madd` (`roles = roles.with_digit_operands()` at the shared role-map site).
+The resulting candidate is
+
+```
+81125 bytes  sha256=9a70ec09074a9b8724e477ce53c659d80345a69b4e1c466ca894244c27e81e16
+```
+
+The per-quotation parse/typecheck harness over all 508 quotations of that candidate:
+
+```
+===PARSE_DONE fails=0 total=508===
+```
+
+**Not claimed:** that this controls the blow-up in practice. The new candidate was **not**
+proof-run: the one authorised 32 GiB run was spent on the pre-change artifact (§8), and the
+32 GiB cap has not been raised or re-used. Making the stepper consume the `bigdigit` form
+(the correspondence rewrite / the split load form) is the parked next step.
+
+## 12. Validation at this HEAD
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --test tools_derive
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+
+$ tools/cap.sh 8G -- cargo test --offline --lib arith_derive
+test result: ok. 124 passed; 0 failed; 0 ignored; 0 measured; 537 filtered out
+
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive
+test result: ok. 138 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+
+$ tools/cap.sh --timeout 1200 8G -- cargo clippy --offline --lib -- -D warnings
+Finished `dev` profile … rc=0
+```
+
+ARM byte-identity re-checked after the changes:
+
+```
+$ target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out …
+123653 bytes  f6397ed4224164151ddd6a1ad2e3a7cd338369a8360453904cafa16603551c05
+$ cmp … .bench/xcii340/goldens/arm.bignum_madd
+ARM_IDENTICAL
+```
+
+## 13. Park decision and precise blockers
+
+Parked, not closed. The precise blockers, in order:
+
+1. **The inner-body first step does not terminate**: at 32 GiB it was still at
+   `Stepping to state s1` after 2400 s; the 3 GiB/12 GiB runs scaled with the cap. The
+   requirement is not a fixed ~15 GiB; no bound is demonstrated. The `bigdigit` candidate
+   (§11) is the intended control but has not been run.
+2. **`c4 = 0` is stated, not discharged**: the prefix conjunct is in the inner summary; the
+   per-step `c4 t = 0` step under `ACC_BOUND_3WORD` is not in the emitted tactic.
+3. **The digit-to-memory correspondence is not yet consumed by the stepper**: the candidate
+   parses/typechecks, but the `X86_VACCSTEP` rewrite that replaces `bigdigit a u` with the
+   loaded word (or the split load form) is the remaining wiring.
+
+**Not claimed:** an x86 `madd` answer, closure, a judge `OK`, a dependency-closed replay, or
+coverage 256. Coverage stays 255/898. No sealed target was read, probed or emitted; the x86
+`madd` is the exposed analogue. No further 32 GiB run was made, and no rendering-only cycle
+is proposed as a close.
+
+## 14. Files in this follow-up
+
+- `src/tools/arith_derive/positional.rs` — decoded-offset diagonal
+  (`inner_operand_indices`), `summed_carry_labels` + `c4 = 0` prefix conjunct,
+  `StateRoleMap::digit_operands` / `with_digit_operands` + `bigdigit` element rendering,
+  the new regression test.
+- `src/tools/emit.rs` — enable `digit_operands` for x86 `madd`.
+- `tests/tools_derive.rs` — the regression test now pins `bigdigit a/b` and the `c4` conjunct.
+- `research/receipts/xcii364-x86-madd.md` — this receipt (32 GiB decision and follow-up).

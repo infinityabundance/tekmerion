@@ -1015,7 +1015,23 @@ impl PositionalRelation {
                 }
             }
         }
-        Ok(format!("{} = {}", lhs.join(" + "), rhs.join(" + ")))
+        let mut relation = format!("{} = {}", lhs.join(" + "), rhs.join(" + "));
+        // A summed unbound carry is the accumulator's overflow channel.  Over
+        // the completed prefix it is zero: the three-word window cannot carry
+        // out (`ACC_BOUND_3WORD`), so the inner summary carries that premise
+        // explicitly instead of leaving a free `num -> num` the step cannot
+        // match.  The discharge is the inner-body `ACCUMULATE_ADC` step under the
+        // cited window, not a new lemma.
+        for label in summed_carry_labels(inner) {
+            let binder = super::expr::fresh_binder(
+                "t",
+                &[&bound, &plan.body_index, &plan.outer_index, &label],
+            );
+            relation = format!(
+                "({relation}) /\\ (!{binder}. {binder} < {bound} ==> {label} {binder} = 0)"
+            );
+        }
+        Ok(relation)
     }
 
     /// The accumulator value at the inner loop entry: the carried endpoint `V`
@@ -1703,55 +1719,92 @@ impl IndexExpr {
     }
 }
 
-/// The derived inner operand indices `x[a + i]`, `y[k - a - i]` with
-/// `(a + i) + (k - a - i) = k`, read from the decoded outer index relation and
-/// the decoded diagonal start `a = max(0, k + 1 - n)`.
+/// The derived inner operand indices `x[a + i]`, `y[D - a - i]` with
+/// `(a + i) + (D - a - i) = D`, read from the decoded outer index relation.
 ///
-/// `operand_left` and `operand_right` are the affine limb indices the decoded
-/// loads produce; `OuterIndexRelation::derive` has already established that they
-/// sum to the outer counter.  Those forms mention the inner counter `x10` and
-/// the stop register `x12`, but both are overwritten by the loads inside the
-/// loop, so the state cannot name them.  The *pair* they induce is stable: the
-/// first operand is post-incremented from `x[a]` (its index advances by one per
-/// pass) so its index is `a + progress`, and the second is
-/// `outer - (a + progress)`.  The lower bound `a = min(k + 1, m) - N_k` is the
-/// decoded diagonal start; dropping it (the XCII.147 emission) read the first
-/// operand at `progress` instead of `a + progress`, which is the wrong limb for
-/// every diagonal with `a > 0`.  The coefficients on the inner counter must be
-/// the opposite pair (`-1`,`+1`); otherwise the operands are not walking a
-/// diagonal and the pair is refused.
+/// `D = outer_counter + positional_offset` is the destination limb the diagonal
+/// contributes to (the key fact, not the outer counter itself): the ARM indexed
+/// store writes limb `k` (offset `0`), while the x86 role-X pointer-stride RMW
+/// writes `k - 1` (offset `-1`, XCII.253).  The diagonal start is `a = D + 1 - n`
+/// (the decoded `outer - n` on x86, `outer + 1 - n` on ARM) and the pair is
+/// `(a + i, D - (a + i))`.  Dropping either the start (XCII.147) or the offset
+/// read the wrong limbs; using both operands at the same binder is the
+/// `a_k * b_k` defect, not the schoolbook diagonal.
+///
+/// `operand_left` and `operand_right` mention the inner counter and the stop
+/// register, both overwritten by the loads inside the loop, so the state cannot
+/// name those forms.  The decoder may also fold the counter into a pointer base
+/// (x86 `rdx = outer - rbx`), leaving the recorded per-operand counter
+/// coefficients degenerate (`0`,`0`); the diagonal is therefore certified from
+/// the recorded `sum`, and the pair is refused unless the per-operand
+/// decomposition is consistent with it (`left + right = sum = D`).
 pub fn inner_operand_indices(
     index: &OuterIndexRelation,
     len_n: &str,
 ) -> Result<(IndexExpr, IndexExpr), LoweringRefusal> {
     let inner = &index.inner_counter;
-    let left = index.operand_left.coefficient(inner);
-    let right = index.operand_right.coefficient(inner);
-    // The two loads walk the diagonal in opposite directions.  Which decoded
-    // operand is the increasing one depends on the load order (ARM loads the
-    // post-incremented pointer first, x86 the indexed load first), so the guard
-    // is orientation-agnostic; only the returned (increasing, decreasing)
-    // transforms are fixed, and the caller binds each to the operand array its
-    // address is based on.
-    if !((left < 0 && right > 0) || (left > 0 && right < 0)) {
-        return Err(LoweringRefusal::NotADiagonal { left, right });
+    let left_coefficient = index.operand_left.coefficient(inner);
+    let right_coefficient = index.operand_right.coefficient(inner);
+    // The decoded diagonal.  A pair whose recorded decomposition does not add
+    // up to it is not a diagonal product and is refused, never guessed.
+    let diagonal = LimbIndex::symbol(index.outer_counter.clone())
+        .add(&LimbIndex::constant(index.positional_offset));
+    if index.operand_left.add(&index.operand_right) != index.sum || index.sum != diagonal {
+        return Err(LoweringRefusal::NotADiagonal {
+            left: left_coefficient,
+            right: right_coefficient,
+        });
     }
-    // The decoded diagonal start `a = max(0, k + 1 - n)`, expressed in the
-    // surrounding outer-counter variable so it follows the same rename the rest
-    // of the summand does: `i` inside the body, the sum binder outside it.
+    // `outer + delta`, written without a negative numeral so the HOL quotation
+    // stays in `num` arithmetic.
+    let plus = |delta: i64| -> IndexExpr {
+        let base = IndexExpr::Register(index.outer_counter.clone());
+        match delta {
+            0 => base,
+            d if d > 0 => IndexExpr::Add(Box::new(base), Box::new(IndexExpr::Const(d))),
+            d => IndexExpr::Sub(Box::new(base), Box::new(IndexExpr::Const(-d))),
+        }
+    };
+    // The decoded diagonal start `a = D + 1 - n`, expressed in the surrounding
+    // outer-counter variable so it follows the same rename the rest of the
+    // summand does: `i` inside the body, the sum binder outside it.
     let start = IndexExpr::Sub(
-        Box::new(IndexExpr::Add(
-            Box::new(IndexExpr::Register(index.outer_counter.clone())),
-            Box::new(IndexExpr::Const(1)),
-        )),
+        Box::new(plus(index.positional_offset + 1)),
         Box::new(IndexExpr::Term(len_n.to_string())),
     );
     let left = IndexExpr::Add(Box::new(start), Box::new(IndexExpr::Binder));
-    let right = IndexExpr::Sub(
-        Box::new(IndexExpr::Register(index.outer_counter.clone())),
-        Box::new(left.clone()),
-    );
+    let right = IndexExpr::Sub(Box::new(plus(index.positional_offset)), Box::new(left.clone()));
     Ok((left, right))
+}
+
+/// The carry labels the inner summary sums as a free function
+/// (`nsum {k | k < N} (\k. c4 k)`).
+///
+/// They are the overflow channels beyond the accumulator's top word.  The
+/// invariant constrains every completed step's channel to zero; the shared ARM
+/// window bound `ACC_BOUND_3WORD` is what discharges each new term
+/// (`C + z + N*(B-1)^2 <= B^3 - 2B^2 + 4B - 3 < B^3` under `C <= B^2-1`,
+/// `z <= B-1`, `N <= B-1`), so no lemma is restated here.
+fn summed_carry_labels(equation: &LinearEquation) -> Vec<String> {
+    let mut labels: Vec<String> = Vec::new();
+    for (quantity, _) in equation.quantity_terms() {
+        let Quantity::Value(ValueTerm::PartialSum { body, .. }) = quantity else {
+            continue;
+        };
+        let Expr::StateRead(read) = body.body() else {
+            continue;
+        };
+        let ValueTerm::Name(name) = read.quantity() else {
+            continue;
+        };
+        let is_carry = name
+            .strip_prefix('c')
+            .is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()));
+        if is_carry && !labels.iter().any(|seen| seen == name) {
+            labels.push(name.clone());
+        }
+    }
+    labels
 }
 
 // ---------------------------------------------------------------------------
@@ -2422,6 +2475,14 @@ pub struct StateRoleMap {
     /// fails to typecheck.  Empty for ARM, whose decoded lowercase tokens are not
     /// prelude constants.
     pub reserved_binders: BTreeSet<String>,
+    /// Render a source-array limb as `bigdigit <value> <index>` rather than as an
+    /// inline `val (read (memory :> bytes64 ...))` (XCII.364).  The value is the
+    /// mathematical operand the frame already records
+    /// (`bignum_from_memory(word x,m) s = a`), so `BIGDIGIT_BIGNUM_FROM_MEMORY`
+    /// relates the two without a second state read.  This keeps the compound
+    /// read out of the stepped goal, which is what makes the inner simulation
+    /// tractable; it is a rendering rule, not a routine rule.
+    pub digit_operands: bool,
 }
 
 impl StateRoleMap {
@@ -2438,12 +2499,20 @@ impl StateRoleMap {
             renames: BTreeMap::new(),
             pointers: Vec::new(),
             reserved_binders: BTreeSet::new(),
+            digit_operands: false,
         }
     }
 
     /// Record a prelude constant name a rendered binder must avoid.
     pub fn with_reserved_binder(mut self, name: impl Into<String>) -> StateRoleMap {
         self.reserved_binders.insert(role_key(&name.into()));
+        self
+    }
+
+    /// Render source-array limbs as `bigdigit` values over the operand the frame
+    /// records, instead of inline memory reads (XCII.364).
+    pub fn with_digit_operands(mut self) -> StateRoleMap {
+        self.digit_operands = true;
         self
     }
 
@@ -2699,6 +2768,11 @@ impl StateRoleMap {
         if point == ProgramPoint::Current {
             if let Some(name) = self.operand_functions.get(&role_key(&array.register)) {
                 return format!("{name} ({index})");
+            }
+            if self.digit_operands {
+                if let Some(value) = &array.source_value {
+                    return format!("bigdigit {value} ({index})");
+                }
             }
         }
         format!(
@@ -3986,14 +4060,18 @@ mod xcii340_tests {
     /// (increasing, decreasing) in the outer counter.
     #[test]
     fn the_inner_index_relation_accepts_both_orientations() {
+        // The recorded decomposition must sum to the decoded diagonal
+        // `outer + positional_offset`; the counter coefficients alone are not
+        // the certificate (the x86 decoder can fold them into a pointer base).
+        let diagonal = LimbIndex::symbol("r10").add(&LimbIndex::constant(-1));
         let relation = |left: LimbIndex, right: LimbIndex| OuterIndexRelation {
             outer_counter: "r10".into(),
             inner_counter: "rbx".into(),
             dest_index: "r10".into(),
             store_base: "rsi".into(),
-            operand_left: left,
+            operand_left: diagonal.clone().add(&left),
             operand_right: right,
-            sum: LimbIndex::zero(),
+            sum: diagonal.clone(),
             positional_exponent: "r10".into(),
             positional_offset: -1,
             outer_region_blocks: 1,
@@ -4015,6 +4093,54 @@ mod xcii340_tests {
             "n"
         )
         .is_err());
+    }
+
+    /// XCII.364: the x86 decoder can fold the inner counter into a pointer base
+    /// (`rdx = r10 - rbx`), leaving `operand_left`/`operand_right` degenerate in
+    /// `rbx`.  The diagonal is still the decoded `sum = r10 - 1`, so the pair is
+    /// `(r10 - n) + k` and `(r10 - 1) - ((r10 - n) + k)` — opposite indices, not
+    /// the `a_k * b_k` pair the fallback produced when the coefficients refused.
+    #[test]
+    fn the_x86_diagonal_uses_the_decoded_offset_and_not_matching_indices() {
+        let relation = OuterIndexRelation {
+            outer_counter: "r10".into(),
+            inner_counter: "rbx".into(),
+            dest_index: "r10".into(),
+            store_base: "rsi".into(),
+            // Degenerate per-operand forms, as the live x86 contract records
+            // them: the counter is folded into r11's base and r12's base is 0.
+            operand_left: LimbIndex::symbol("r10").add(&LimbIndex::constant(-1)),
+            operand_right: LimbIndex::zero(),
+            sum: LimbIndex::symbol("r10").add(&LimbIndex::constant(-1)),
+            positional_exponent: "r10".into(),
+            positional_offset: -1,
+            outer_region_blocks: 4,
+            inner_region_blocks: 1,
+        };
+        let roles = StateRoleMap::new("s", "s0");
+        let (left, right) = inner_operand_indices(&relation, "n")
+            .expect("the decoded diagonal is certified even with degenerate operands");
+        assert_eq!(
+            left.render(&roles, "k", ProgramPoint::Current),
+            "((r10 - n) + k)",
+            "the x index starts at the decoded r10 - n"
+        );
+        assert_eq!(
+            right.render(&roles, "k", ProgramPoint::Current),
+            "((r10 - 1) - ((r10 - n) + k))",
+            "the y index is the complement on the decoded r10 - 1 diagonal"
+        );
+        // The two indices differ, so the product is a[j] * b[k - j], not a[k] * b[k].
+        let left_text = left.render(&roles, "k", ProgramPoint::Current);
+        let right_text = right.render(&roles, "k", ProgramPoint::Current);
+        assert_ne!(left_text, right_text);
+        // A decomposition that does not add up to the diagonal is refused.
+        let mut inconsistent = relation.clone();
+        inconsistent.operand_right = LimbIndex::symbol("rbx");
+        assert!(matches!(
+            inner_operand_indices(&inconsistent, "n"),
+            Err(LoweringRefusal::NotADiagonal { .. })
+        ));
     }
 
     /// A sum binder must not shadow a prelude constant (`r10` on x86); without a
