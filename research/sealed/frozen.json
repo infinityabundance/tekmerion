@@ -55,20 +55,20 @@
   "egress": "unverified",
   "engine_binaries": [
     {
-      "bytes": 5510320,
+      "bytes": 5524440,
       "name": "emit",
       "path": "target/release/emit",
       "present": true,
       "profile": "release",
-      "sha256": "331e13ebe599d08eea2817ebd91178583da23c957e49b29cade27c1408deeebb"
+      "sha256": "203227c26df9dacc573f30c598ac7bf218cfb35dc4867df9412fd4574d8d8f88"
     },
     {
-      "bytes": 5368520,
+      "bytes": 5380296,
       "name": "emit_x86",
       "path": "target/release/emit_x86",
       "present": true,
       "profile": "release",
-      "sha256": "8cf9b0744350b2f24742475dbe5c8d8c38d77b88e0891adec88a30ad3ebe982e"
+      "sha256": "6202a6e5eb006917427203ae5dadf70754e8f9fbaed450a4699a3c9988222f65"
     }
   ],
   "engine_profile": "release",

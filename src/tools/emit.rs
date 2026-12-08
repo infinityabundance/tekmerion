@@ -12393,6 +12393,75 @@ fn montredc_partial_tactic(
     )))
 }
 
+/// Parse the small constant multiplier out of the postcondition's
+/// `lowdigits (<a> * <original> ...)` and `highdigits (<a> * <original> ...)`
+/// structure.
+///
+/// There is no postcondition expression AST in the tree (see
+/// `research/receipts/xcii336-structural-dispatch-audit.md` §2.2), so the numeral
+/// is parsed explicitly rather than substring-matched: the token after
+/// `lowdigits (`/`highdigits (` must be a decimal numeral, followed by `*` and
+/// exactly the `original` variable name, and every such occurrence must state
+/// the same numeral.  A statement lacking the structure returns `None`; it is
+/// never guessed at.
+fn spec_muladd_multiplier(query: &str, original: &str) -> Option<usize> {
+    let flat = query.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut value: Option<usize> = None;
+    for keyword in ["lowdigits (", "highdigits ("] {
+        let mut from = 0;
+        let mut seen = 0;
+        while let Some(position) = flat[from..].find(keyword) {
+            let after = flat[from + position + keyword.len()..].trim_start();
+            let digits: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if digits.is_empty() {
+                return None;
+            }
+            let parsed: usize = digits.parse().ok()?;
+            let rest = after[digits.len()..].trim_start();
+            let rest = rest.strip_prefix('*')?.trim_start();
+            let ident: String = rest
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '\'')
+                .collect();
+            if ident != original {
+                return None;
+            }
+            match value {
+                Some(existing) if existing != parsed => return None,
+                _ => value = Some(parsed),
+            }
+            seen += 1;
+            from += position + keyword.len();
+        }
+        if seen == 0 {
+            return None;
+        }
+    }
+    value
+}
+
+/// Compare the specification's parsed multiplier with the decoded immediate.
+///
+/// Returns the parsed numeral on agreement and a human-readable refusal reason
+/// on a missing structure or a disagreement, so a route is never promoted on a
+/// substring match.
+fn muladd_multiplier_guard(
+    query: &str,
+    original: &str,
+    decoded: usize,
+) -> std::result::Result<usize, String> {
+    match spec_muladd_multiplier(query, original) {
+        None => Err(
+            "the muladd_const postcondition does not state `lowdigits/highdigits (<constant> * <original> ...)`"
+                .to_string(),
+        ),
+        Some(value) if value != decoded => Err(format!(
+            "decoded multiplier {decoded} but the postcondition states {value}"
+        )),
+        Some(value) => Ok(value),
+    }
+}
+
 /// The XCII.318 typed partial candidate for the exposed x86 analogue
 /// `bignum_muladd10` (`VarArith::MulAddConst`).
 ///
@@ -12465,6 +12534,14 @@ fn muladd_const_partial_tactic(
             "REFUSED by structure: the muladd_const count {count:?} is not an argument register"
         ))
     })?;
+    // The decoded loop bound must be the count argument register, not some
+    // other register the counter happens to be compared against.
+    if count_reg != decoded.bound {
+        return other(format!(
+            "REFUSED by structure: the loop bound register {} is not the count argument register {count_reg}",
+            decoded.bound
+        ));
+    }
     let cargs = c_arguments(query)
         .ok_or_else(|| EmitError::Other("muladd_const: no C_ARGUMENTS list".into()))?;
     let addend_var = cargs.get(2).cloned().ok_or_else(|| {
@@ -12496,14 +12573,10 @@ fn muladd_const_partial_tactic(
                     .into(),
             )
         })?;
-    // The statement's own multiplier literal must agree with the decoded one.
-    let literal = format!("lowdigits ({} * {}", decoded.multiplier, original);
-    if !query.replace('\n', " ").contains(&literal) {
-        return other(format!(
-            "REFUSED by structure: decoded multiplier {} but the postcondition does not state `{literal}`",
-            decoded.multiplier
-        ));
-    }
+    // The statement's multiplier must parse to the decoded immediate: a typed
+    // comparison of the parsed numeral, not a substring of the statement text.
+    muladd_multiplier_guard(query, &original, decoded.multiplier)
+        .map_err(|reason| EmitError::Other(format!("REFUSED by structure: {reason}")))?;
     let exit = stated_exit_offsets(query).into_iter().next().unwrap_or(0);
     let a = decoded.multiplier;
     let m = decoded.stride;
@@ -31733,6 +31806,41 @@ mod sealed_spec_shape_tests {
         let (form, result, count) = variable_arith(q);
         assert_eq!(form, VarArith::MulAddConst);
         assert_eq!((result.as_str(), count.as_str()), ("z", "k"));
+    }
+
+    #[test]
+    fn the_muladd_spec_multiplier_is_parsed_not_substring_matched() {
+        let q = r#"lowdigits (10 * n + val d) (val k) /\
+            C_RETURN s = word(highdigits (10 * n + val d) (val k))"#;
+        assert_eq!(spec_muladd_multiplier(q, "n"), Some(10));
+        // A reflowed statement still parses.
+        let reflowed = r#"lowdigits (
+            10
+            * n + val d) (val k) /\
+            C_RETURN s = word(highdigits (10 * n + val d) (val k))"#;
+        assert_eq!(spec_muladd_multiplier(reflowed, "n"), Some(10));
+        // A structurally different statement is not guessed.
+        assert_eq!(spec_muladd_multiplier("lowdigits (val d) k", "n"), None);
+    }
+
+    #[test]
+    fn a_spec_multiplier_that_differs_from_the_decoded_immediate_is_refused() {
+        // The decoder reads 10 from the seeding `mov`; a statement stating 11
+        // must not be admitted by a substring match.
+        let q = r#"lowdigits (11 * n + val d) (val k) /\
+            C_RETURN s = word(highdigits (11 * n + val d) (val k))"#;
+        assert_eq!(spec_muladd_multiplier(q, "n"), Some(11));
+        let refusal = muladd_multiplier_guard(q, "n", 10)
+            .expect_err("a multiplier disagreement must be refused");
+        assert!(
+            refusal.contains("postcondition states 11"),
+            "the refusal names the stated multiplier: {refusal}"
+        );
+        // Both occurrences must agree with each other.
+        let mixed = r#"lowdigits (10 * n + val d) (val k) /\
+            C_RETURN s = word(highdigits (11 * n + val d) (val k))"#;
+        assert_eq!(spec_muladd_multiplier(mixed, "n"), None);
+        assert!(muladd_multiplier_guard(mixed, "n", 10).is_err());
     }
 
     #[test]

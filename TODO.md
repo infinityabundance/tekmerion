@@ -16236,12 +16236,19 @@ existing T11.49/T11.53 items rather than duplicating their text.
   Closed in XCII.342 (`research/receipts/xcii342-structural-dispatch.md`): the gate is gone,
   the route is selected by `VarArith::MulAddConst` plus the decoded shape gate, the token is
   derived from the resolved object, and both paths still emit 5760 / `9c605873…`.
-- [ ] **T11.54.3.3** Harden `decode_muladd_const`: verify limb width and stride (not any positive
+- [x] **T11.54.3.3** Harden `decode_muladd_const`: verify limb width and stride (not any positive
   stride), operand widths and aliases, exact loop-bound semantics, instruction ordering / reaching
   definitions / intervening clobbers, implicit x86 `mul` RAX/RDX semantics, and a typed multiplier
   comparison instead of a substring match.
-- [ ] **T11.54.3.4** Add adversarial mutation tests for the decoder (intervening write to the
+  Closed in XCII.346 (`research/receipts/xcii346-decoder-hardening.md`): whole 64-bit operands and an
+  exact one-limb stride, the unsigned-below bound, single pre-head definitions with no in-loop clobber,
+  the RDX:RAX `mul` halves, and a parsed multiplier numeral; `decode_montredc` gets the analogous
+  role/width/reaching-definition checks. The four goldens and the ARM `montredc` partial are
+  byte-identical.
+- [x] **T11.54.3.4** Add adversarial mutation tests for the decoder (intervening write to the
   multiplier, wrong stride, off-by-one bound, wrong carry source, second store).
+  Closed in XCII.346: 24 new tests (14 `muladd` decoder mutations, 8 `montredc` mutations, 2 typed
+  multiplier checks) all pass; the full suite is 1789 passed / 0 failed / 9 ignored.
 - [ ] **T11.54.3.5** Generalise constant multiply-add beyond multiplier 10 and x86: runtime-word
   multipliers, other register allocations, ARM.
 - [ ] **T11.54.3.6** Add the generality steering metric: fraction of closed obligations whose
