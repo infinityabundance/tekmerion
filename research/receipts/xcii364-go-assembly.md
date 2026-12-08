@@ -642,3 +642,47 @@ Current freeze SHA-256:
 `31efe53b7b170975de88022c5be4b39c7a8c3e9a4360fc218c7852b18d61e24c`. The two
 `freeze_amendments` entries record the arm64 and upstream/HOL additions; no original
 field was edited.
+
+---
+
+# Follow-up 3: ADX distributed-carry discovery run
+
+Detailed receipt: `research/receipts/xcii364-go-adx.md`. The decoded 902-byte body
+(SHA-256 `e34e3cc9…`) was turned into two `Step` streams from
+`tests/fixtures/go_addmulvvw1024.steps.tsv`; the `CMPB supportADX`/`JE` selector is
+resolved by its edges (`fallthrough 0xd`, `target 0x1f2`), giving 133 generic and 72
+ADX instructions.
+
+Generic path, existing pipeline:
+
+- `lift_step` refuses: 32 carry-threading `ADCQ` writers of `RDX`.
+- `compose_body_general` refuses the unrolled stream at instruction 10 (`rdi`
+  overwritten between equations).
+- One iteration composes to
+  `B^2*c2 + rax@3 + B*rdx@3 + B^2*c4 = rax@1 + qword ptr [rcx] + B*rdx@1 + rdi@0`.
+  The one-limb recurrence appears only after the top-word carries `c2,c4` are
+  discharged from the limb bound; the engine cannot do that here. Missing capability:
+  top-carry discharge / bound-aware per-iteration slice, not the formula.
+
+ADX path, new generic two-flag capability (`src/tools/arith_derive/multiflag.rs`):
+separate `CF`/`OF` reaching definitions, exact composition of the two chains, and a
+refusal when a live chain is clobbered. It recovers:
+
+```text
+I0:      r8@2 + B*CF@3 + B*OF@3 = lo@0 + qword ptr [rax]
+I1:      r8@4 + B*CF@4 + B*OF@4 = lo@1 + hi@0 + qword ptr [rax+0x8] + CF@3 + OF@3
+RECON:   rbx@2 + B*CF@19 + B*OF@19 = hi@15 + CF@18 + OF@18
+```
+
+Reading the structural names, `I1` is
+`r_i + B*(F_i+O_i) = l_i + h_{i-1} + z_i + F_{i-1} + O_{i-1}`, and the incoming
+terms identify `c_{i+1} = h_i + F_i + O_i`. `I0` has no `CF@0`/`OF@0`/`hi@-1`
+because the two prologue `XOR`s are zero definitions, so `c_0 = 0`.
+
+Scope: the relations are construction-site `DerivedCandidate`s only
+(`certified=false`, `accepted=false`); no machine-code proof, engine closure, axiom
+mask or sealed result is claimed. The range `0 <= c <= y < B` follows arithmetically
+from the prefix conservation (premise stated in the ADX receipt) but is **not**
+engine-derived; the obstruction is recorded. ARM64 remains static-only and aliasing
+unresolved. Targeted tests (3 unit + 1 integration) pass and clippy is clean with
+`-D warnings`.
