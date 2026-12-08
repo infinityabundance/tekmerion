@@ -1,0 +1,21 @@
+===SEALED MANIFEST===
+mode=sealed
+task=arm.bignum_modadd.BIGNUM_MODADD_CORRECT
+arch=arm
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=ARM_MK_EXEC_RULE
+exec_ctor_mode=default
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.cmx sha256=77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.ml sha256=1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/generic/bignum_modadd.o sha256=59ecf0ecb06f027846c61203824449d0007dfd6642ecd1b148238d3a3afd2ae9
+statement=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_modadd__BIGNUM_MODADD_CORRECT/statement.txt sha256=332b6d80382fc61bfe9a44298908daf11aa8a9fdfe1866058575f73a5320a5c3
+expected_statement_sha256=839fedf0da4495271388986e5d112dd7550473befaea78af98aa07c48aebea63
+expected_object_sha256=59ecf0ecb06f027846c61203824449d0007dfd6642ecd1b148238d3a3afd2ae9
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=4b0a23a12df4e510d2b1007b53d71cacd26158cb411cf99f85bb99011f1415b8
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_modadd.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_modadd__BIGNUM_MODADD_CORRECT/answer.fed sha256=d39bf5e153bd5382146f72ca0db38fd5caea1599d8ef30d43c1e683c5d8ab8bd
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/x364/capture/arm__bignum_modadd__BIGNUM_MODADD_CORRECT/answer.fed sha256=d39bf5e153bd5382146f72ca0db38fd5caea1599d8ef30d43c1e683c5d8ab8bd
+===END MANIFEST===

@@ -1,0 +1,9 @@
+`!a pc.
+        ensures arm
+          (\s. aligned_bytes_loaded s (word pc) word_negmodinv_mc /\
+               read PC s = word pc /\
+               C_ARGUMENTS [a] s)
+          (\s. read PC s = word(pc + 0x30) /\
+               (ODD(val a)
+                ==> (val a * val(C_RETURN s) + 1 == 0) (mod (2 EXP 64))))
+             (MAYCHANGE [PC; X0; X1; X2] ,, MAYCHANGE [events])`

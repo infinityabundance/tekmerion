@@ -1,6 +1,0 @@
-{
- "observation": null,
- "reason": "emitted-answer-differs-from-audit:emitted=4660d941fa3abcb543f254ed8406002293772619e5f087005a751c503d0115f3:audit=019ea84891293a250151f36a0e7d045b978713a3dbe7bb26948ab91d42bb251a",
- "status": "refused",
- "task": "x86.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT"
-}

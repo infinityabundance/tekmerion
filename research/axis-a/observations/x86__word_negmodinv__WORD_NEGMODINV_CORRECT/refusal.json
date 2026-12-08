@@ -1,6 +1,6 @@
 {
  "observation": null,
- "reason": "emitted-answer-differs-from-audit:emitted=8ffa31bbfe65089a29bc38183275dbf91d5c0774ee904f0e4040ed28340827cd:audit=93ceaf49d4a033bcc43f0c6570f5f2aa2f95445bd40b56bc4d3b4079de0feb41",
+ "reason": "capture-refused:rc=1:                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value WORD_NEGMODINV_SEED_LEMMA_16 | cap.sh: group=423764 rc=2 sampled_group_peak_rss_kb=28076 max_process_vmhwm_kb=14168",
  "status": "refused",
  "task": "x86.word_negmodinv.WORD_NEGMODINV_CORRECT"
 }

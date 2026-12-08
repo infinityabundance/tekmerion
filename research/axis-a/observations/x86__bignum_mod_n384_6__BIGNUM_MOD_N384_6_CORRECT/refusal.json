@@ -1,6 +1,0 @@
-{
- "observation": null,
- "reason": "capture-refused:rc=1:Error: Unbound value n_384 | Hint:   Did you mean p_384? | cap.sh: group=3462050 rc=2 sampled_group_peak_rss_kb=28008 max_process_vmhwm_kb=14076",
- "status": "refused",
- "task": "x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT"
-}

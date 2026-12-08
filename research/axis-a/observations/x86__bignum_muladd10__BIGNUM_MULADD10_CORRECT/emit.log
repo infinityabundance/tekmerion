@@ -1,0 +1,10 @@
+$ target/debug/emit_x86 --task x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_muladd10__BIGNUM_MULADD10_CORRECT/emitted.answer
+ROUTE_REASON reason=deferred-op task=x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT
+ROUTE_REASON reason=variable-arith form=muladd_const phases=1 direction=up counter=R8 head=0x11 test=0x29 ret=0x31
+ROUTE_REASON reason=principal-loop principal=0 head=0x11 tail=0x2c test=0x29 counter=R8 direction=up carry=RDX:adc(["RCX", "RDX"]) nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0x11 tail=0x2c test=0x29 counter=R8 dir=up loads=1 base=None
+ROUTE_REASON reason=multitail-exits form=muladd_const stated=0x31 decoded=0x31
+ROUTE_REASON reason=muladd_const-partial counter=R8 base=RSI stride=8 multiplier=10 mult_reg=R9 carry=RCX addend=RDX result_reg=RAX exit=0x31 head=0x11 test=0x29 invariant=\i s. read RDI s = word k /\ read RSI s = z /\ read R9 s = word 10 /\ read R8 s = word i /\ 2 EXP (64 * i) * val(read RCX s) + bignum_from_memory(z,i) s = 10 * lowdigits n i + d /\ bignum_from_memory(word_add z (word (8 * i)),k - i) s = highdigits n i
+PARTIAL_CLOSED form=muladd_const markers=[forward-step: ghosted prefix/tail memory frames + per-limb digit/carry congruence] reason=the ghosted prefix and tail byte reads are carried through the store as orthogonal components, so the forward step closes and the emitted partial tactic has no residual; zero-trip, entry, backward, forward and exit are rendered
+ANSWER_CLOSED form=muladd_const counter=R8 base=RSI stride=8 multiplier=10 mult_reg=R9 carry=RCX addend=RDX result_reg=RAX writes=1
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_muladd10__BIGNUM_MULADD10_CORRECT/emitted.answer mode=answer task=x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT entry=0 last=15 neg=false accumulate=[] bytes=5760

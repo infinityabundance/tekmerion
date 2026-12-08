@@ -1,6 +1,0 @@
-{
- "observation": null,
- "reason": "emitted-answer-differs-from-audit:emitted=fe4df93e38dd87b9c1a0e49c1f098319fc90d3a380381c1b04a5b6d8c40acefe:audit=ceef3954e64806d2343e1f3d273ed4acd6e87c3ac277f032570d7ae14a11c2b7",
- "status": "refused",
- "task": "arm.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT"
-}

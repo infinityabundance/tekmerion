@@ -2204,6 +2204,51 @@ def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
     return problems, recomputed
 
 
+def current_artifact_supersession(record, task, components, emission, audit):
+    """Whether a bound record may supply the certificate for the current artifact.
+
+    This is deliberately narrow.  The historical row must have **no**
+    certificate (the audited answer is not reproduced by the current emitter,
+    so `certificate_evidence` returned `None`); the emission census must record a
+    different current emission (`matches = no`); the bound record must bind
+    exactly that current emission as its certificate; and the historical audit
+    digest must agree on both sides.  Anything else is a contradiction and
+    leaves the record unused.
+    """
+    if not isinstance(record, dict):
+        return False
+    if record.get("certificate_origin") != "current-emission":
+        return False
+    if is_hex64(components.get("certificate") or ""):
+        return False
+    census = emission.get(task) or {}
+    if (census.get("matches") or "").strip() != "no":
+        return False
+    census_emitted = (census.get("emitted_sha256") or "").strip().lower()
+    census_audit = (census.get("audit_sha256") or "").strip().lower()
+    if not is_hex64(census_emitted) or not is_hex64(census_audit):
+        return False
+    if census_emitted == census_audit:
+        return False
+    audited = ((audit or {}).get("answer_sha256") or "").strip().lower()
+    if is_hex64(audited) and census_audit != audited:
+        return False
+    certificate = record.get("certificate") or {}
+    bound_certificate = (certificate.get("sha256") or "").strip().lower()
+    if bound_certificate != census_emitted:
+        return False
+    if (certificate.get("audit_answer_sha256") or "").strip().lower() != census_audit:
+        return False
+    supersedes = record.get("certificate_supersedes") or {}
+    if (supersedes.get("current_emission_sha256") or "").strip().lower() != census_emitted:
+        return False
+    if (
+        supersedes.get("historical_audit_answer_sha256") or ""
+    ).strip().lower() != census_audit:
+        return False
+    return True
+
+
 def load_bound_observations(directory):
     """Recompute every `bound-observation/v1` record in a directory.
 
@@ -2233,6 +2278,7 @@ def load_bound_observations(directory):
         if problems:
             unavailable.append((task or name, problems[0]))
             continue
+        recomputed["record"] = record
         by_task[task] = recomputed
     return by_task, unavailable
 
@@ -3302,6 +3348,7 @@ def main(argv: list[str]) -> int:
         opts["bound_observations"]
     )
     bound_used = 0
+    bound_superseded = 0
     out_rows = []
     key_records = []
     key_observations = []
@@ -3385,6 +3432,7 @@ def main(argv: list[str]) -> int:
         # shared components must agree first; a disagreement leaves the record
         # unused rather than mixing two evidence sets.
         bound = bound_observations.get(task)
+        certificate_superseded = False
         if bound is not None:
             shared = (
                 "artifact",
@@ -3394,11 +3442,25 @@ def main(argv: list[str]) -> int:
                 "dependencies",
                 "target_manifest",
             )
-            mismatch = [
-                name
-                for name in shared
-                if bound["components"].get(name) != components.get(name)
-            ]
+            mismatch = []
+            for name in shared:
+                if name == "certificate":
+                    continue
+                if bound["components"].get(name) != components.get(name):
+                    mismatch.append(name)
+            bound_certificate = bound["components"].get("certificate")
+            if bound_certificate != components.get("certificate"):
+                if current_artifact_supersession(
+                    bound.get("record"), task, components, emission, audit.get(task)
+                ):
+                    components["certificate"] = bound_certificate
+                    component_reasons["certificate"] = (
+                        "current-artifact-certificate-supersedes-unreproduced-audit"
+                    )
+                    certificate_superseded = True
+                    bound_superseded += 1
+                else:
+                    mismatch.append("certificate")
             if mismatch:
                 bound_unavailable.append(
                     (task, "components-disagree:" + ",".join(mismatch))
@@ -3412,6 +3474,14 @@ def main(argv: list[str]) -> int:
                     component_reasons[name] = ""
                 bound_used += 1
         proof_key, key_reason = compute_evidence_key(components, component_reasons)
+        if certificate_superseded and is_hex64(proof_key):
+            # Keep the historical proof identity distinct: this key is for the
+            # current artifact with the current certificate (claim E11.60.1),
+            # and the reason says so in the evidence table.
+            key_reason = (
+                "certificate-superseded-by-current-artifact-observation:"
+                + (components.get("certificate") or "")
+            )
         components["proof_key"] = proof_key if is_hex64(proof_key) else None
         construction_key, construction_key_reason = compute_construction_key(
             components, component_reasons
@@ -3614,11 +3684,13 @@ def main(argv: list[str]) -> int:
     print(
         f"certificate_unavailable {len(certificate_unknown)} "
         f"transplanted {len(transplanted)} "
-        f"sets_equal={set(certificate_unknown) == transplanted}"
+        f"sets_equal={set(certificate_unknown) == transplanted} "
+        f"subset_of_transplanted={set(certificate_unknown) <= transplanted}"
     )
     print(
         f"bound_observations: used={bound_used} "
-        f"unavailable={len(bound_unavailable)}"
+        f"unavailable={len(bound_unavailable)} "
+        f"current_artifact_superseded={bound_superseded}"
     )
     for task, reason in bound_unavailable[:20]:
         print(f"  bound-observation unavailable {task}: {reason}", file=sys.stderr)

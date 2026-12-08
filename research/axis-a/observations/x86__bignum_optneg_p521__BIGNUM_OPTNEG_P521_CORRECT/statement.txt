@@ -1,0 +1,15 @@
+`!z q x n pc.
+        nonoverlapping (word pc,0x94) (z,8 * 9) /\
+        (x = z \/ nonoverlapping (x,8 * 9) (z,8 * 9))
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_optneg_p521_tmc) /\
+                  read RIP s = word pc /\
+                  C_ARGUMENTS [z; q; x] s /\
+                  bignum_from_memory (x,9) s = n)
+             (\s. read RIP s = word (pc + 0x93) /\
+                  (n < p_521
+                   ==> (bignum_from_memory (z,9) s =
+                        if ~(q = word 0) then (p_521 - n) MOD p_521 else n)))
+          (MAYCHANGE [RIP; RAX; RCX; R8; R9; R10; R11] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bignum(z,9)])`

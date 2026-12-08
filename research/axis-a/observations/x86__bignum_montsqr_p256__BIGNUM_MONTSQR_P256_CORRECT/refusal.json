@@ -1,6 +1,0 @@
-{
- "observation": null,
- "reason": "emitted-answer-differs-from-audit:emitted=8d356088d2d79959dfab0889b3a5dfc6a97fa6ad161d1ab1ef352427ac820d8f:audit=2a1e9f8091e81ee92c6b4b504c3d41d942d59985393a7f89c2880082fe8f2c2b",
- "status": "refused",
- "task": "x86.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT"
-}

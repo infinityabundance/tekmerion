@@ -1,16 +1,16 @@
 {
- "admitted": 184,
+ "admitted": 214,
  "cap": "12G",
  "complete": true,
  "free_g_before": [
   "total        used        free      shared  buff/cache   available",
-  "Mem:             125          14         102           0           9         111",
-  "Swap:            125          13         111"
+  "Mem:             125          14          96           0          15         110",
+  "Swap:            125          23         101"
  ],
- "generated_at_utc": "2026-12-08T12:34:24+00:00",
+ "generated_at_utc": "2026-12-08T17:52:43+00:00",
  "processed": 255,
- "refused": 71,
- "run_tasks": 77,
+ "refused": 41,
+ "run_tasks": 41,
  "schema": "bound-observation-index/v1",
  "tasks": [
   {
@@ -608,16 +608,34 @@
    "transcript_sha256": "2c71bd3afa8514c56a0e4996d2ace9f8b96959e20b78694d2439a8c2eb7a1ca5"
   },
   {
-   "observation": null,
-   "reason": "capture-refused:rc=1:Error: Unbound value n_256 | Hint:   Did you mean p_256? | cap.sh: group=3341671 rc=2 sampled_group_peak_rss_kb=28540 max_process_vmhwm_kb=14180",
-   "status": "refused",
-   "task": "arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT"
+   "K_observation": "2a065be8bb2b31c70c0e0cf622985dadc1240fc778bdb15ced94aac8ced484db",
+   "K_proof": "df6a67ea2d6eefeff88e493f7ee19a006bb4eb310b30e0aca2b5248ca5487930",
+   "admission": "bound_observation arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT\n  K_proof df6a67ea2d6eefeff88e493f7ee19a006bb4eb310b30e0aca2b5248ca5487930\n  K_construction 239c8a21931eb855ec84ee499a2fde8b7346fda5c67512cc9104193eb8713063\n  K_observation 2a065be8bb2b31c70c0e0cf622985dadc1240fc778bdb15ced94aac8ced484db\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "audited",
+   "observation": "research/axis-a/observations/arm__bignum_mod_n256_4__BIGNUM_MOD_N256_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 174732,
+    "sampled_group_peak_rss_kb": 174604
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT",
+   "transcript_bytes": 785434,
+   "transcript_sha256": "3b27514a22a6c9cbe5f4c260f642cc91183a9b52596fdc416df6f09bc8a894bf"
   },
   {
-   "observation": null,
-   "reason": "capture-refused:rc=1:Error: Unbound value n_384 | Hint:   Did you mean p_384? | cap.sh: group=3341826 rc=2 sampled_group_peak_rss_kb=28392 max_process_vmhwm_kb=14068",
-   "status": "refused",
-   "task": "arm.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT"
+   "K_observation": "8b13255a6f89f82b094e2f4b7129eda5f92d370ae8fe07b03c120cdbab0ce669",
+   "K_proof": "dfda90ac4e812fbd60ca23bd5aefd270d1a5b17b0beb94c75abe7ed328cec708",
+   "admission": "bound_observation arm.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT\n  K_proof dfda90ac4e812fbd60ca23bd5aefd270d1a5b17b0beb94c75abe7ed328cec708\n  K_construction 80797dd143b9457ddbd6405ea307ac6fce73eecacd56010dca4bde90267aac6f\n  K_observation 8b13255a6f89f82b094e2f4b7129eda5f92d370ae8fe07b03c120cdbab0ce669\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "audited",
+   "observation": "research/axis-a/observations/arm__bignum_mod_n384_6__BIGNUM_MOD_N384_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 180976,
+    "sampled_group_peak_rss_kb": 180976
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT",
+   "transcript_bytes": 785737,
+   "transcript_sha256": "d335194afda236e5977d79d17f4a9965378b022d7d4bde5c1f123deead994994"
   },
   {
    "K_observation": "5ea78de7dba720d50d5d803c05edef468c33727b3213c51afe276e75f40f80d6",
@@ -648,40 +666,94 @@
    "transcript_sha256": "d82551309bf5b27a92fbe800294d789de671aac28eea247677fe5d7c03870314"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=d39bf5e153bd5382146f72ca0db38fd5caea1599d8ef30d43c1e683c5d8ab8bd:audit=5a688adad15c7a95391445e2e967aba13e8e44d8d0d2e42a28331ee3850a4453",
-   "status": "refused",
-   "task": "arm.bignum_modadd.BIGNUM_MODADD_CORRECT"
+   "K_observation": "d403af856752005811c98080751a397f94607678a21730d64edfc24387ac5ed1",
+   "K_proof": "dee4b936f2af5bf793a62b77e05566833ec2bc5bdb09f6b7e7262867448b5bc0",
+   "admission": "bound_observation arm.bignum_modadd.BIGNUM_MODADD_CORRECT\n  K_proof dee4b936f2af5bf793a62b77e05566833ec2bc5bdb09f6b7e7262867448b5bc0\n  K_construction 0d6ea48bed50bfc3b661ca964266ead6b4a84735e5e578637c00c0764699d683\n  K_observation d403af856752005811c98080751a397f94607678a21730d64edfc24387ac5ed1\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_modadd__BIGNUM_MODADD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 180120,
+    "sampled_group_peak_rss_kb": 179960
+   },
+   "status": "admitted",
+   "task": "arm.bignum_modadd.BIGNUM_MODADD_CORRECT",
+   "transcript_bytes": 786917,
+   "transcript_sha256": "fe448f8f40db270f5e66c0a9be9201f07409a716b2df53a613506fb56ef83811"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=20a0ce47872e1671487a78a3dac3767fc4e810bde6a1321a2d56e5b474a8700c:audit=cfd0d47a08727d1a70d9028485448358f9aeafdaa0c9e9501cf3aff75854d308",
-   "status": "refused",
-   "task": "arm.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT"
+   "K_observation": "06462be7b07a57ddc39cbff9aaf21b05a978b421a9a4ef19e6b5c9f9eb74ab1b",
+   "K_proof": "12ca5cf2872e31c5366e62c8c34875b0fd33c6e2736433f6dd526e47558264bf",
+   "admission": "bound_observation arm.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT\n  K_proof 12ca5cf2872e31c5366e62c8c34875b0fd33c6e2736433f6dd526e47558264bf\n  K_construction 4b2a25237044fcde21894f7db764078427834368923d2758d416c801fb5f9617\n  K_observation 06462be7b07a57ddc39cbff9aaf21b05a978b421a9a4ef19e6b5c9f9eb74ab1b\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_moddouble__BIGNUM_MODDOUBLE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 178012,
+    "sampled_group_peak_rss_kb": 178012
+   },
+   "status": "admitted",
+   "task": "arm.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT",
+   "transcript_bytes": 787026,
+   "transcript_sha256": "87a878d3e60b32f353bb9715e0eeffedccd0e2d1e976d1345fb5841811a4aa8d"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=157528e5dc4355d8a16b9d48d93edf1377163dbd1530dbe074d5b88fabd57e1e:audit=4b568fa39a85363859196fcde8ac2a60723b37a519853f32abc462a671e3bb37",
-   "status": "refused",
-   "task": "arm.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT"
+   "K_observation": "36d1ac60859b2308372fd80d4bb5fda40d3eeba953dae49afff8ed86f5b470ff",
+   "K_proof": "7966f5502ec3eca424293c36ba42d69d31af1bcf78e8eb7249249d9c98dc75b6",
+   "admission": "bound_observation arm.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT\n  K_proof 7966f5502ec3eca424293c36ba42d69d31af1bcf78e8eb7249249d9c98dc75b6\n  K_construction 08fb02d0f8ed75031627f91a89a06d3f3efdd5ce13be39a2ca1d39140e06d4bf\n  K_observation 36d1ac60859b2308372fd80d4bb5fda40d3eeba953dae49afff8ed86f5b470ff\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_modoptneg__BIGNUM_MODOPTNEG_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 175988,
+    "sampled_group_peak_rss_kb": 175988
+   },
+   "status": "admitted",
+   "task": "arm.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT",
+   "transcript_bytes": 786343,
+   "transcript_sha256": "f9ecdf53c1fe7a4a77014a31f6508acec883850531f30c98a8057bb0a14c85c4"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=197def0d81d22734610d25a21466996a968ac266b3c3413f3f7d42bb27acfbfe:audit=f20b4cc0865b6d90f596a2af0959eaf461a37786309e19c7eb76ce80bbccab49",
-   "status": "refused",
-   "task": "arm.bignum_modsub.BIGNUM_MODSUB_CORRECT"
+   "K_observation": "8cdf76685e673fad8d5ccf686c20392d529b05556ec1919b8faa4e4bd6277a11",
+   "K_proof": "9af2d54c2debaad00376e03cc4f381dbb0ce42dcadbc9c5d8e0055ec2efa7cd6",
+   "admission": "bound_observation arm.bignum_modsub.BIGNUM_MODSUB_CORRECT\n  K_proof 9af2d54c2debaad00376e03cc4f381dbb0ce42dcadbc9c5d8e0055ec2efa7cd6\n  K_construction 341f7995426aaabb6b8e78e6f0b063ca60bafa563e50344aeeb3da8c508bbdf9\n  K_observation 8cdf76685e673fad8d5ccf686c20392d529b05556ec1919b8faa4e4bd6277a11\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_modsub__BIGNUM_MODSUB_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 174936,
+    "sampled_group_peak_rss_kb": 174936
+   },
+   "status": "admitted",
+   "task": "arm.bignum_modsub.BIGNUM_MODSUB_CORRECT",
+   "transcript_bytes": 786258,
+   "transcript_sha256": "f1db495477940025ecd14f687bf23ba4e4419ca6f3a3aa6089582945c182deb4"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=b34d9e289c5200575cfa3fafe523668edc1a60bb3369f2f4a4053a2c1fab803d:audit=3cb873095288518b2ef1f12c7344f773036dbe5d75a238e999c1883f896f0ecd",
-   "status": "refused",
-   "task": "arm.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT"
+   "K_observation": "d60849239e19d852613c9fc4a2ffd4e779da3c930700ce66756d6c5909b44705",
+   "K_proof": "2abe596849b90e2365c4506ec70c63778ee63d0cb0905337b504e34421665ff5",
+   "admission": "bound_observation arm.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT\n  K_proof 2abe596849b90e2365c4506ec70c63778ee63d0cb0905337b504e34421665ff5\n  K_construction 45b05e20e1c767eac85ad37f0c6ffd344ae9f71bfcbb0ac7b413a1791b0ac229\n  K_observation d60849239e19d852613c9fc4a2ffd4e779da3c930700ce66756d6c5909b44705\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_montmul_p256_alt__BIGNUM_AMONTMUL_P256_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 241804,
+    "sampled_group_peak_rss_kb": 241804
+   },
+   "status": "admitted",
+   "task": "arm.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT",
+   "transcript_bytes": 793188,
+   "transcript_sha256": "5d1037774ffd4bf34eec27721d8b27999f76c407f471c4f36692a03332a16bbf"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=43d01c702aa81c51e7a65175942e5f883e7c66dbe54036b51e7330a1b2efb7d1:audit=3492d473b0e7a82531c29f9f234e2f3af21a00c13447a0882b5812949561f0de",
-   "status": "refused",
-   "task": "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT"
+   "K_observation": "d7b10b9e5bc6556f4eb90bdd28524080850f5f74c7e273f84914cfa09d3021c5",
+   "K_proof": "42c696fde43636834710cef093857ed41c73729ae972af923240bad6853b5e14",
+   "admission": "bound_observation arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT\n  K_proof 42c696fde43636834710cef093857ed41c73729ae972af923240bad6853b5e14\n  K_construction 3ebb323e7d621b50c0bdfd9aaa673b1ec4a15ca89e8191dc4f90a0842a57bdc3\n  K_observation d7b10b9e5bc6556f4eb90bdd28524080850f5f74c7e273f84914cfa09d3021c5\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_montmul_p256_alt__BIGNUM_MONTMUL_P256_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 231708,
+    "sampled_group_peak_rss_kb": 231708
+   },
+   "status": "admitted",
+   "task": "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT",
+   "transcript_bytes": 798580,
+   "transcript_sha256": "36cd343da128ab69c89d93f18134e2a0dde1e75f7fb7fbab0246fcf3bb788381"
   },
   {
    "observation": null,
@@ -697,15 +769,24 @@
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=23147335305949822740444ea08fb63db01539aeca8ff22892a8236034257680:audit=1eca6e34f84c32b802a709ff5da5acbf5192c683441b3251f7b0a0d8c3ca770e",
+   "reason": "capture-refused:rc=1:                      ^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROM_MEMORY_LT_P521 | cap.sh: group=374575 rc=2 sampled_group_peak_rss_kb=27888 max_process_vmhwm_kb=14128",
    "status": "refused",
    "task": "arm.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=7cfe4f4828ce11f64458657d2a8fc92437d3b100c96544454512a9a9a5c224e3:audit=15c837f46aa29592c3b5736cadf237ef504513b1851fa4ae091a6f76c26130aa",
-   "status": "refused",
-   "task": "arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT"
+   "K_observation": "1fba6940f2be7d486095585f7104d298723a1f23e37754833261a1ce93d711c1",
+   "K_proof": "70631451c49b3e58fabfc48df7e3c42216a098605ff7d0d6d4309bfe37bb5155",
+   "admission": "bound_observation arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT\n  K_proof 70631451c49b3e58fabfc48df7e3c42216a098605ff7d0d6d4309bfe37bb5155\n  K_construction 07056774ac5e1db718120edac7ff268d13ae87554d1f0a2baee3309e17be82ef\n  K_observation 1fba6940f2be7d486095585f7104d298723a1f23e37754833261a1ce93d711c1\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 218520,
+    "sampled_group_peak_rss_kb": 218520
+   },
+   "status": "admitted",
+   "task": "arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT",
+   "transcript_bytes": 795872,
+   "transcript_sha256": "116acd08094da36700308540af876a2f5428b3c5807902e76b95c2c6129482bc"
   },
   {
    "observation": null,
@@ -715,15 +796,24 @@
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=97ee1f8168644f704c13316878d9604d2c5252d73468918ae128f0e294aa67e3:audit=fe6e03c835f0e9df69f3dfdd964093fa19bf1169bcc27c1c0f7ddb38f75dca19",
+   "reason": "capture-refused:rc=1:                      ^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROM_MEMORY_LT_P521 | cap.sh: group=375727 rc=2 sampled_group_peak_rss_kb=28044 max_process_vmhwm_kb=13948",
    "status": "refused",
    "task": "arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=dc2031410cfdea4de7e5f3c05dee2ae9a279ea5e274aa13a3c57ef91059e0f6e:audit=b6b40f58cb969e0b13ea9510f01165c3cff1f1a6412e89f0b7202fc9be8aaa3c",
-   "status": "refused",
-   "task": "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT"
+   "K_observation": "7c5e949bcf54d5a231cc39dcce50a19834885c684b5a750cb263a0f78171e7d3",
+   "K_proof": "e754e921e4bcd48f2dee8f4f2238aed711a9aa062b26d1dc101f8976ec654246",
+   "admission": "bound_observation arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT\n  K_proof e754e921e4bcd48f2dee8f4f2238aed711a9aa062b26d1dc101f8976ec654246\n  K_construction d43c69b1851caa723d04036b0955456dbdd3abcd9e08254a7f264093a749e664\n  K_observation 7c5e949bcf54d5a231cc39dcce50a19834885c684b5a750cb263a0f78171e7d3\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 227444,
+    "sampled_group_peak_rss_kb": 227444
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
+   "transcript_bytes": 790827,
+   "transcript_sha256": "fca86987050371271845a29bf07dc80a4892758911cde201efe635862af430ca"
   },
   {
    "K_observation": "fdc05104422f974ec24c654d4ee189b9fa03df25df3d3b383db3100868c20f40",
@@ -741,7 +831,7 @@
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=b2bb697b8e19668fde7dab84f4339fba8e5756a0ba3652df137ee470523c3f5f:audit=2e51ad89861dc4aa7052225f35556106454eb1543edb5cbb4f0dee29f620ce38",
+   "reason": "capture-refused:rc=1:          ^^^^^^^^^^ | Error: Unbound value ADK_36_TAC | cap.sh: group=376878 rc=2 sampled_group_peak_rss_kb=27672 max_process_vmhwm_kb=13868",
    "status": "refused",
    "task": "arm.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT"
   },
@@ -775,15 +865,24 @@
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=58c19973a923b4ac14ccca3f1f74ef191ba184431e5551aa0fc146051c5a478c:audit=49a845a42d6ff7e1b8b4fe5c04a3c9c3c1f2ebb34ae464fb45871a7b98652bb9",
+   "reason": "capture-refused:rc=1:                                         ^^^^^^^^^^^^^^ | Error: Unbound value p256k1redlemma | cap.sh: group=377053 rc=2 sampled_group_peak_rss_kb=27604 max_process_vmhwm_kb=13920",
    "status": "refused",
    "task": "arm.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=2f087f3c8daa0ea04593668134b78b51120d3f0886a1a9fec49da8487e941e38:audit=9753e4be3817d61091f045887ec04a926f3a32c37ac969d5313c02882a3d84d9",
-   "status": "refused",
-   "task": "arm.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT"
+   "K_observation": "5a74efe976e86fb908bcc88e944b9800e65ea5a38ca41f6a8fb8118f85d3ffce",
+   "K_proof": "72b7596b1aac5a1ab3d581e93ec85c90fc44c13bc809bc103ca59eaf12ec3dea",
+   "admission": "bound_observation arm.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT\n  K_proof 72b7596b1aac5a1ab3d581e93ec85c90fc44c13bc809bc103ca59eaf12ec3dea\n  K_construction 26d16d7fe6cc6cc5e81680a1f1d563599a7c4c08a5f0e8f449904f41d9a1b9bd\n  K_observation 5a74efe976e86fb908bcc88e944b9800e65ea5a38ca41f6a8fb8118f85d3ffce\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_mul_p521_alt__BIGNUM_MUL_P521_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 822056,
+    "sampled_group_peak_rss_kb": 822056
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT",
+   "transcript_bytes": 830087,
+   "transcript_sha256": "2f20d75cb208de25025a233af64ba6a2e7ae1cca0d2ab53c1caa6c53d09a4e88"
   },
   {
    "K_observation": "497dcd5dfffaff61fa1d9e62611a720c592432677954f021cee675b2de8ee319",
@@ -1010,22 +1109,49 @@
    "transcript_sha256": "d45a6da58e20f8bd3fa8ceace7c59a0605bc12f8f6f164090c2230fb706d43c6"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=d1ab273a8977c3c448369b3a6643869c4322be42c1b13ef40561d15f07b902ba:audit=8162fecfd9d49af4c5ca12bce6b9f2300d7d5c3b7cdd73a7381b9ac703199b31",
-   "status": "refused",
-   "task": "arm.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT"
+   "K_observation": "21361a30b48227086da61c8697ec9850417460c482aacb0e7c054492233aac90",
+   "K_proof": "8d2332cbfdf9dedf59cf6784c9bd6f044d4db1bbafa8be6de97a3b5adc1a6165",
+   "admission": "bound_observation arm.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT\n  K_proof 8d2332cbfdf9dedf59cf6784c9bd6f044d4db1bbafa8be6de97a3b5adc1a6165\n  K_construction 794defbc3cf38dbd872a17df64d17d86dc7d241523fb545ec31c65494e9b41b9\n  K_observation 21361a30b48227086da61c8697ec9850417460c482aacb0e7c054492233aac90\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_optneg_p256__BIGNUM_OPTNEG_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 175044,
+    "sampled_group_peak_rss_kb": 175044
+   },
+   "status": "admitted",
+   "task": "arm.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT",
+   "transcript_bytes": 785783,
+   "transcript_sha256": "7501c4386d590eefd7f6e91cc47ae191c427e8c40eef33fb6a00c12c827d82a2"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=137713f7899a43e13519ad0cd30064f538c49704c8bbb2cd50a4b0e41a55fb59:audit=263cd7cdc040d93f0095ac5bb9be0142b25efe577febd4a282f6db43ca4cb23d",
-   "status": "refused",
-   "task": "arm.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT"
+   "K_observation": "6c0052b439e002a6bb4642c26d4c85e1431c5fd16e237ad379798e4431ada31a",
+   "K_proof": "42cfee345c057a9e96b794faad6b6ee3fbb4ca5b0a5b4086dc7538213f77cfee",
+   "admission": "bound_observation arm.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT\n  K_proof 42cfee345c057a9e96b794faad6b6ee3fbb4ca5b0a5b4086dc7538213f77cfee\n  K_construction 1092af450338dbf0d2ac0a91442c6a905a120c5e18a7599d9b6e2d70edaf8d7c\n  K_observation 6c0052b439e002a6bb4642c26d4c85e1431c5fd16e237ad379798e4431ada31a\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_optneg_p384__BIGNUM_OPTNEG_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 180548,
+    "sampled_group_peak_rss_kb": 180548
+   },
+   "status": "admitted",
+   "task": "arm.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT",
+   "transcript_bytes": 786207,
+   "transcript_sha256": "69485211c690a33d6ccda16ad9f51f6f04395f60b972d4729bf7dccf158e1e2f"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=8c90398976e2da4ac82a949c3724ec450a1dac5357d26740a8c666c3fd33f763:audit=1c5ba139c95e0b530492a36b5749f5c6bdd6ad85be3344a664b1a06b6072dee0",
-   "status": "refused",
-   "task": "arm.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT"
+   "K_observation": "1fcc26ddcc62b22e0ee04ed1de769e49b0d33f096ef121a0dc82f8c94d729d84",
+   "K_proof": "e00fb437c87c2cd23de41d164baed2928a9b5ab39f20d28c648f01f18cd25fcc",
+   "admission": "bound_observation arm.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT\n  K_proof e00fb437c87c2cd23de41d164baed2928a9b5ab39f20d28c648f01f18cd25fcc\n  K_construction 26551c069f28ef4f14db23c0e5ca5e1cbda5a08c074639c629a037b03f31417c\n  K_observation 1fcc26ddcc62b22e0ee04ed1de769e49b0d33f096ef121a0dc82f8c94d729d84\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_optneg_p521__BIGNUM_OPTNEG_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 181380,
+    "sampled_group_peak_rss_kb": 181284
+   },
+   "status": "admitted",
+   "task": "arm.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT",
+   "transcript_bytes": 786343,
+   "transcript_sha256": "7e02bacc607020844d99d2886b9b91d027ecdb1b9d5b2e44a8ea785b8def4b9a"
   },
   {
    "K_observation": "3ab2cb898cd749c2656f9205722eda8d9c1d2bfe672a7228879e368bb5f86871",
@@ -1139,15 +1265,24 @@
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=ce2a1c9bfc6337d8510302d6990981331e6d34485c031aa3297e8d33c660ae56:audit=9d99b6e804912e7c35bc5a596f3e0f77ef09733054cc2f7148e2e2cfc200b4b7",
+   "reason": "capture-refused:rc=1:                                         ^^^^^^^^^^^^^^ | Error: Unbound value p256k1redlemma | cap.sh: group=382625 rc=2 sampled_group_peak_rss_kb=27924 max_process_vmhwm_kb=14124",
    "status": "refused",
    "task": "arm.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=fe4df93e38dd87b9c1a0e49c1f098319fc90d3a380381c1b04a5b6d8c40acefe:audit=ceef3954e64806d2343e1f3d273ed4acd6e87c3ac277f032570d7ae14a11c2b7",
-   "status": "refused",
-   "task": "arm.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT"
+   "K_observation": "31d65b53ecb22e7624037c4a3db74f1ba7086ca8b4853d26043dbd6384bf8c2d",
+   "K_proof": "345b6d2841005a4c5bbb4e92f1b50578b783d9668b8e1b4c96bbb177a67df4aa",
+   "admission": "bound_observation arm.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT\n  K_proof 345b6d2841005a4c5bbb4e92f1b50578b783d9668b8e1b4c96bbb177a67df4aa\n  K_construction 3d2ff50a6348012b7ff090a9f3aabfd3dfda690fe4c81768c5cca068a3befd95\n  K_observation 31d65b53ecb22e7624037c4a3db74f1ba7086ca8b4853d26043dbd6384bf8c2d\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/arm__bignum_sqr_p521_alt__BIGNUM_SQR_P521_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 436512,
+    "sampled_group_peak_rss_kb": 436512
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT",
+   "transcript_bytes": 812940,
+   "transcript_sha256": "752e7b5eafbd4ce7f6426ca350c412f65071244d7a1fc5cd8b3db7302828aa34"
   },
   {
    "K_observation": "99b1d3e75a2a2392d949e48b5ee74d11c796be96f12644422b0470e9bf2866ba",
@@ -1403,7 +1538,7 @@
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=d8687d0596af489c1e40d4bd8757ace1c8317a4bd39f8d397d3d01a3d7d600db:audit=42efa518bd9ca239934a3246f3b5eaa548724bc6ab001624c4ee25d4b87558ff",
+   "reason": "capture-refused:rc=1:                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value WORD_NEGMODINV_SEED_LEMMA_16 | cap.sh: group=384274 rc=2 sampled_group_peak_rss_kb=28024 max_process_vmhwm_kb=14220",
    "status": "refused",
    "task": "arm.word_negmodinv.WORD_NEGMODINV_CORRECT"
   },
@@ -2064,16 +2199,34 @@
    "task": "x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT"
   },
   {
-   "observation": null,
-   "reason": "capture-refused:rc=1:Error: Unbound value n_256 | Hint:   Did you mean p_256? | cap.sh: group=3461936 rc=2 sampled_group_peak_rss_kb=28072 max_process_vmhwm_kb=13972",
-   "status": "refused",
-   "task": "x86.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT"
+   "K_observation": "9793f021fe21f6eb692ac055aac81407ae213b1c7aa56374298fe47338c8dccc",
+   "K_proof": "a73c288aa8604ee73854fac70f3615bf962c7e99fb3420395055333f75e26c0c",
+   "admission": "bound_observation x86.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT\n  K_proof a73c288aa8604ee73854fac70f3615bf962c7e99fb3420395055333f75e26c0c\n  K_construction e1dc701ae61868c7e1474f943a8c7fa8af023a973b67920994a38c26bb0ede67\n  K_observation 9793f021fe21f6eb692ac055aac81407ae213b1c7aa56374298fe47338c8dccc\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "audited",
+   "observation": "research/axis-a/observations/x86__bignum_mod_n256_4__BIGNUM_MOD_N256_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 305704,
+    "sampled_group_peak_rss_kb": 305704
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT",
+   "transcript_bytes": 787774,
+   "transcript_sha256": "0d335fdd238241954315c39f3e4981b5c498f7414f298a4e0abfb01ea6004e1f"
   },
   {
-   "observation": null,
-   "reason": "capture-refused:rc=1:Error: Unbound value n_384 | Hint:   Did you mean p_384? | cap.sh: group=3462050 rc=2 sampled_group_peak_rss_kb=28008 max_process_vmhwm_kb=14076",
-   "status": "refused",
-   "task": "x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT"
+   "K_observation": "69973cd20ea4c80ad476c2a097e672d6c10cf986a45d5cca0463da1cc39feb6d",
+   "K_proof": "de39f7850a140d8aa891250635792ec6ca05e9187cd423fc1ee93e5a8d8fa062",
+   "admission": "bound_observation x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT\n  K_proof de39f7850a140d8aa891250635792ec6ca05e9187cd423fc1ee93e5a8d8fa062\n  K_construction 71434c01399e11df43c5cc8ffb9532d483b4259bd6513c98b756d2ced9b2c256\n  K_observation 69973cd20ea4c80ad476c2a097e672d6c10cf986a45d5cca0463da1cc39feb6d\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "audited",
+   "observation": "research/axis-a/observations/x86__bignum_mod_n384_6__BIGNUM_MOD_N384_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 308176,
+    "sampled_group_peak_rss_kb": 308176
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT",
+   "transcript_bytes": 788432,
+   "transcript_sha256": "b1c39027e3e9304520053648dab66fab6ed116ccf11a969681db755f74bbbc21"
   },
   {
    "K_observation": "1d44d0a713714c4526d65943717583f164586a67233fe2c954d5b7396a206486",
@@ -2104,34 +2257,79 @@
    "transcript_sha256": "3710a3d35e7e7fbc361d0e03c6534d6ade95886579cf07a7ed11c3286d012474"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=3a2f9f2d7367ccb6b77dbc4477a8fdd3c1f11fbf6ae84d685cdc1718588ffff3:audit=8a05b6b00383dd365425fa534f9056d67f02165d1bf6c46ab14453e9a4d90c04",
-   "status": "refused",
-   "task": "x86.bignum_modadd.BIGNUM_MODADD_CORRECT"
+   "K_observation": "98e0430b4a76abce0af792b621c5f606c188df018271753ad73ee93c7211b9b9",
+   "K_proof": "088c01b4860b2fffc9d7089a38235fc48170602968ff4755ee2e3b8c5a44d260",
+   "admission": "bound_observation x86.bignum_modadd.BIGNUM_MODADD_CORRECT\n  K_proof 088c01b4860b2fffc9d7089a38235fc48170602968ff4755ee2e3b8c5a44d260\n  K_construction 696cba532e0bcf0ff2083bb17536ae0467cb0d492b86549b4891679cea24e167\n  K_observation 98e0430b4a76abce0af792b621c5f606c188df018271753ad73ee93c7211b9b9\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_modadd__BIGNUM_MODADD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306912,
+    "sampled_group_peak_rss_kb": 306912
+   },
+   "status": "admitted",
+   "task": "x86.bignum_modadd.BIGNUM_MODADD_CORRECT",
+   "transcript_bytes": 788808,
+   "transcript_sha256": "67fd1cfa82f6102f4a443d1702955c7836677dc1c73df6142d9b29a7708802fc"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=4660d941fa3abcb543f254ed8406002293772619e5f087005a751c503d0115f3:audit=019ea84891293a250151f36a0e7d045b978713a3dbe7bb26948ab91d42bb251a",
-   "status": "refused",
-   "task": "x86.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT"
+   "K_observation": "ef75fd5b419ac584d66db664355e037348b36b8e66851f7eb0ada433ee0f13a7",
+   "K_proof": "78c41871f80d70c237044a8b39505f8354b3f98daa516c03f082607ced0c5451",
+   "admission": "bound_observation x86.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT\n  K_proof 78c41871f80d70c237044a8b39505f8354b3f98daa516c03f082607ced0c5451\n  K_construction f74421875070b0863879acc24d79d13efcbcf3a7c5a30439c5aabdd3d8254e11\n  K_observation ef75fd5b419ac584d66db664355e037348b36b8e66851f7eb0ada433ee0f13a7\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_moddouble__BIGNUM_MODDOUBLE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306408,
+    "sampled_group_peak_rss_kb": 306408
+   },
+   "status": "admitted",
+   "task": "x86.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT",
+   "transcript_bytes": 789662,
+   "transcript_sha256": "0d3048a32fe7185b092ef530aabe8f0e708525615f2a1de4917b4d13c1d2a669"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=7bfc2b3f887d1a2eeb6a925b4af0f85c52d442454c6a345137ea8471a9d2ad79:audit=94fbca5678bafb30bb44b18efe6ee833e9a1cf03dd7309a495c007e84685920e",
-   "status": "refused",
-   "task": "x86.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT"
+   "K_observation": "c69dd49248c15f75763a9dbe74376aa3d24a567b74e5a56a7640012bb68fdba5",
+   "K_proof": "601dc65d7c38af7774ff3df470a2f436f2e569cd7ccffb45a378f9c2d7a08fdc",
+   "admission": "bound_observation x86.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT\n  K_proof 601dc65d7c38af7774ff3df470a2f436f2e569cd7ccffb45a378f9c2d7a08fdc\n  K_construction 4cb7c00b3700beac26e323163fc6afd53868ea73b6dce46c6f841bbba29a3f37\n  K_observation c69dd49248c15f75763a9dbe74376aa3d24a567b74e5a56a7640012bb68fdba5\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_modoptneg__BIGNUM_MODOPTNEG_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 305904,
+    "sampled_group_peak_rss_kb": 305904
+   },
+   "status": "admitted",
+   "task": "x86.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT",
+   "transcript_bytes": 788478,
+   "transcript_sha256": "f72d5d647eb7bb9581aca01976aece6047310d7b9ed88e49593d858d256507fd"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=110fb57f619bef5ca39052b91651dd0fdb635000de6a48cb8cb58cc3f8263377:audit=8af4fc00f45903515a49202c130d6c88b680262e5b5d7a567ce95b749b851073",
-   "status": "refused",
-   "task": "x86.bignum_modsub.BIGNUM_MODSUB_CORRECT"
+   "K_observation": "56957db008a3fc2a9a0b82fc895d8bf91dc3f212d562f18b7a9bff1dc646e6dc",
+   "K_proof": "b77876ad08ad698959f27b94b5f74f816d3b0b66114a381f5726b2880b1ae221",
+   "admission": "bound_observation x86.bignum_modsub.BIGNUM_MODSUB_CORRECT\n  K_proof b77876ad08ad698959f27b94b5f74f816d3b0b66114a381f5726b2880b1ae221\n  K_construction be222caed01bdd0a2b0bab6690fb54080e2d6ea99dee01c3cd2068e9b704a540\n  K_observation 56957db008a3fc2a9a0b82fc895d8bf91dc3f212d562f18b7a9bff1dc646e6dc\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_modsub__BIGNUM_MODSUB_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 304556,
+    "sampled_group_peak_rss_kb": 304556
+   },
+   "status": "admitted",
+   "task": "x86.bignum_modsub.BIGNUM_MODSUB_CORRECT",
+   "transcript_bytes": 788206,
+   "transcript_sha256": "5423f4536ca4d0e2e402ab478de39f0388773916e6370f05cdc92506442dce5c"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=5cec74afc7327248360ebb516b0dfb4f20d70a958259288f63737a81253e9a32:audit=c7319337bd67e279d334adaf39c4421c314cc68066c9051c2145f890e5e5eef8",
-   "status": "refused",
-   "task": "x86.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORRECT"
+   "K_observation": "f6a305c498b40593fe05f52eb35cc203874771c848f801fb8a641eb9384dae37",
+   "K_proof": "26d68f6a017b45a9f2021c64497c1c27553bf0d035a29001cfc76d7beffde561",
+   "admission": "bound_observation x86.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORRECT\n  K_proof 26d68f6a017b45a9f2021c64497c1c27553bf0d035a29001cfc76d7beffde561\n  K_construction 53694a48cbabebb37498e9abb616a10d107322b3df29d12dd254b990cedcb853\n  K_observation f6a305c498b40593fe05f52eb35cc203874771c848f801fb8a641eb9384dae37\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_montmul_p256__BIGNUM_MONTMUL_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 349448,
+    "sampled_group_peak_rss_kb": 349448
+   },
+   "status": "admitted",
+   "task": "x86.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORRECT",
+   "transcript_bytes": 799946,
+   "transcript_sha256": "1302763dd71fa84bafe57f637410dc4b9ee3debf0fd697235eab0b00a93de643"
   },
   {
    "observation": null,
@@ -2147,27 +2345,36 @@
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=e5a84c0efe713c99cd051f6e74626105d1c8648743571187bd61998043fdeb4f:audit=8c4bd8a5cae17266415cca34614c466639f132c315295e3dee468fe69a4b1537",
+   "reason": "capture-refused:rc=1:Error: Unbound value swlemma | Hint:   Did you mean mmlemma? | cap.sh: group=401842 rc=2 sampled_group_peak_rss_kb=28028 max_process_vmhwm_kb=13820",
    "status": "refused",
    "task": "x86.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORRECT"
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=0fa3f131d7b63ccf0af27206822477b047f9fe0ec085773134941d41b3223258:audit=0bbeb0dd1236a07c74046a00a3e960bf914f827572978109f501d552fd979ecc",
+   "reason": "capture-refused:rc=1:Error: Unbound value swlemma | Hint:   Did you mean mmlemma? | cap.sh: group=402017 rc=2 sampled_group_peak_rss_kb=27968 max_process_vmhwm_kb=13828",
    "status": "refused",
    "task": "x86.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT"
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=2dc1536f00049a206d8c0cc726f3f03761a6f9531d7251774faec97588b52578:audit=69feb8d424597a35e3dec2fe9290fd95f5a2040f6499f764ac3a5c6937e11e3f",
+   "reason": "capture-refused:rc=1:Error: Unbound value swlemma | Hint:   Did you mean mmlemma? | cap.sh: group=402192 rc=2 sampled_group_peak_rss_kb=28044 max_process_vmhwm_kb=14012",
    "status": "refused",
    "task": "x86.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=1d88750d758ac1a27c426e62d6bc578037e644ffbfa9f6ff094a53ce5a234616:audit=5f6aeb2e2a63bcd5210bab5096ef7dfab9dd91372efacd516a7746e6ac42dc9b",
-   "status": "refused",
-   "task": "x86.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT"
+   "K_observation": "cf5b4d197ae116057b4355b4f4bf6532488e21ec7374736deb3f6490855b5f6c",
+   "K_proof": "c503818524c8b207da6ad17d781909a1abe29911a3cabf533b830a61a4684cc4",
+   "admission": "bound_observation x86.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT\n  K_proof c503818524c8b207da6ad17d781909a1abe29911a3cabf533b830a61a4684cc4\n  K_construction 8e5e9d39510f1951878c9b953ba0d60063c7f419ba213d424f9e6648f083c60d\n  K_observation cf5b4d197ae116057b4355b4f4bf6532488e21ec7374736deb3f6490855b5f6c\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_montmul_p521__BIGNUM_MONTMUL_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 852008,
+    "sampled_group_peak_rss_kb": 852008
+   },
+   "status": "admitted",
+   "task": "x86.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT",
+   "transcript_bytes": 826756,
+   "transcript_sha256": "21d3e9506f066c591de10cc333d25d7a27eddd93158216176cfe955bbd2191c4"
   },
   {
    "observation": null,
@@ -2176,34 +2383,61 @@
    "task": "x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=8d356088d2d79959dfab0889b3a5dfc6a97fa6ad161d1ab1ef352427ac820d8f:audit=2a1e9f8091e81ee92c6b4b504c3d41d942d59985393a7f89c2880082fe8f2c2b",
-   "status": "refused",
-   "task": "x86.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT"
+   "K_observation": "059cde0ddebd3d012a1904852e686a3794bc9bdb029b74468315110ad2f03385",
+   "K_proof": "57b9ffd2dc798c4019d345bfeb92eba4f76567bb4fe41d4d68bf2cbea63ffa79",
+   "admission": "bound_observation x86.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT\n  K_proof 57b9ffd2dc798c4019d345bfeb92eba4f76567bb4fe41d4d68bf2cbea63ffa79\n  K_construction cef8b730603cbcbcf319ae54d859d321a39431995688d24fd461f17a59684218\n  K_observation 059cde0ddebd3d012a1904852e686a3794bc9bdb029b74468315110ad2f03385\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_montsqr_p256__BIGNUM_MONTSQR_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 344992,
+    "sampled_group_peak_rss_kb": 344992
+   },
+   "status": "admitted",
+   "task": "x86.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT",
+   "transcript_bytes": 798277,
+   "transcript_sha256": "f5719a77cc3640d5e4f0fcf0dc13bd5e2ac8611acd3f8564bede56d3666d790a"
+  },
+  {
+   "K_observation": "b2293332e98545559215ad7d67adb14135a97826c1fc77c699ec7b9eedc28e49",
+   "K_proof": "27104f0aa039ca3907dc0ca2338547420886928f5d777603e92ed4871b3de63f",
+   "admission": "bound_observation x86.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT\n  K_proof 27104f0aa039ca3907dc0ca2338547420886928f5d777603e92ed4871b3de63f\n  K_construction 693e60b258435b19e469f276ea8ac654de06b3e331317be18fe02325177c0911\n  K_observation b2293332e98545559215ad7d67adb14135a97826c1fc77c699ec7b9eedc28e49\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 354428,
+    "sampled_group_peak_rss_kb": 354428
+   },
+   "status": "admitted",
+   "task": "x86.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT",
+   "transcript_bytes": 806434,
+   "transcript_sha256": "1cb031bb18da18c245d6e2894d1ce1513fc179437174f27b6a8de33ac5245068"
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=5826a9d8f8b210d29f03258165304eb8c3cd472926027816b53182d814a25c87:audit=1d573c64d3c87e572266c3e95bd5e4d0eef9cc61d67fb3eadd56ab5798b8bb5e",
-   "status": "refused",
-   "task": "x86.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT"
-  },
-  {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=29715a4c6d24d40390134a959242460191295dc4412109b115050b26e09ee48d:audit=4afffb8762c2af497d823ad3996ac39b6db99f891cb55c9035154af5d704f9ba",
+   "reason": "capture-refused:rc=1:Error: Unbound value swlemma | Hint:   Did you mean mmlemma? | cap.sh: group=411504 rc=2 sampled_group_peak_rss_kb=27872 max_process_vmhwm_kb=14064",
    "status": "refused",
    "task": "x86.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_CORRECT"
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=2a73cf014cd7a2c647a11977f53e21045ccee72a3af3c52f60800e0e8d73324e:audit=970467fe25e9c140fca0cd89e50e280c26c1669ee2aa8ab04c958fde1b0e9868",
+   "reason": "capture-refused:rc=1:Error: Unbound value swlemma | Hint:   Did you mean mmlemma? | cap.sh: group=411679 rc=2 sampled_group_peak_rss_kb=27960 max_process_vmhwm_kb=13928",
    "status": "refused",
    "task": "x86.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=af829e53ace78d0f321bd0a6aba80ce2d7eb14b581d917c40698972276ad8c9e:audit=43961cd0e0f3f2057d3b3a27ef5057b911a162da7d7597c3dd62d1355e97b3d4",
-   "status": "refused",
-   "task": "x86.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_CORRECT"
+   "K_observation": "da48081d01996cf688c0e329df0a3ae81abdd097cf772e7050d53100073a5b88",
+   "K_proof": "59ac3c9fa0597ffd892976afd3f5a53095a7f493912503af9ac9b5bdc66e8529",
+   "admission": "bound_observation x86.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_CORRECT\n  K_proof 59ac3c9fa0597ffd892976afd3f5a53095a7f493912503af9ac9b5bdc66e8529\n  K_construction 7c3743b531f3b82a8fd61cee659b234d143e97b1337ffac56582f8ae6a6137ba\n  K_observation da48081d01996cf688c0e329df0a3ae81abdd097cf772e7050d53100073a5b88\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_montsqr_p521__BIGNUM_MONTSQR_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 622732,
+    "sampled_group_peak_rss_kb": 622732
+   },
+   "status": "admitted",
+   "task": "x86.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_CORRECT",
+   "transcript_bytes": 815678,
+   "transcript_sha256": "a74b152d429bc730e4805482609bba11f8cf96b7b85ae994306a8190ee0b2bc6"
   },
   {
    "observation": null,
@@ -2296,10 +2530,19 @@
    "transcript_sha256": "fc1b08cc52ff144a2dd0c34278631933cea0605bb2dbb565c32ed42ec5eb9187"
   },
   {
-   "observation": null,
-   "reason": "no-expected-statement-digest",
-   "status": "refused",
-   "task": "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT"
+   "K_observation": "e03140316f6b87e3efdf32a8393c50ac41da2529291fb7d3e49a9dd22c8b45cc",
+   "K_proof": "3d0d9573f7bd2ae4f32284ea52308d984c22f6685e1e8785e399f3ddb911d1d1",
+   "admission": "bound_observation x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT\n  K_proof 3d0d9573f7bd2ae4f32284ea52308d984c22f6685e1e8785e399f3ddb911d1d1\n  K_construction 5510924ffe6bdf276a95a7fac6548137895cb8d8bdb84fe2b4567610cb120ce8\n  K_observation e03140316f6b87e3efdf32a8393c50ac41da2529291fb7d3e49a9dd22c8b45cc\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "audited",
+   "observation": "research/axis-a/observations/x86__bignum_muladd10__BIGNUM_MULADD10_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 305944,
+    "sampled_group_peak_rss_kb": 305944
+   },
+   "status": "admitted",
+   "task": "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+   "transcript_bytes": 787614,
+   "transcript_sha256": "274874c929b924643b8d50a4bdbb23b2283966ebca90b69295507c8d6a2de640"
   },
   {
    "K_observation": "54bf3f3ee35b2e24dee9d635f460ffe22f25378091c096bcd1706c3e7009b2ab",
@@ -2526,22 +2769,49 @@
    "transcript_sha256": "8757949fdbde57c7753f08be8046c6b659ab558a9674daff32fba82e86e1323f"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=0743d0199e88fcb2b66ad530c94a5b202b724563655ee05f379f3d5ca8761509:audit=e8dd288c11bb30fe4802ee858603c3ccd10cb28f533443a27fbfb071eb7d57b5",
-   "status": "refused",
-   "task": "x86.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT"
+   "K_observation": "26f1814fa69c5cd30659e9477e15d07bf720eddf71bef8067134104203165aeb",
+   "K_proof": "807ce0ea1129c05dc00bdf8068454a2e6675c11958e34a2b56b23ac56fcac08e",
+   "admission": "bound_observation x86.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT\n  K_proof 807ce0ea1129c05dc00bdf8068454a2e6675c11958e34a2b56b23ac56fcac08e\n  K_construction b08d8251fc3bcc2b19aba02c5040f0420673d823838ef3bb64846b79c4c7a1ca\n  K_observation 26f1814fa69c5cd30659e9477e15d07bf720eddf71bef8067134104203165aeb\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_optneg_p256__BIGNUM_OPTNEG_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306120,
+    "sampled_group_peak_rss_kb": 306120
+   },
+   "status": "admitted",
+   "task": "x86.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT",
+   "transcript_bytes": 787980,
+   "transcript_sha256": "ab7f1e2f2625180d061bbc8066ecd20fcd323cec6bef665ba0a12713680ffa4b"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=1e8862e99396b2c79df081a5df40debc86e32435035ec4076d225f2b2c02bf61:audit=bf4eb48f71e0dfd14560d9c44b01f0ff44ea410c4f50198a1fc2ba5575ed87e7",
-   "status": "refused",
-   "task": "x86.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT"
+   "K_observation": "0d4af5063ac44327b05117290a29469640ab40a13d490a59de96182e31d1ab90",
+   "K_proof": "953edd1021ab289f123ed855078dab8d1a1f75bc08b105b3d0a12e262bd0a030",
+   "admission": "bound_observation x86.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT\n  K_proof 953edd1021ab289f123ed855078dab8d1a1f75bc08b105b3d0a12e262bd0a030\n  K_construction 9160e294818afaa22a00eed90a125c48dca059f31452afee5b9b1890128e9513\n  K_observation 0d4af5063ac44327b05117290a29469640ab40a13d490a59de96182e31d1ab90\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_optneg_p384__BIGNUM_OPTNEG_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306916,
+    "sampled_group_peak_rss_kb": 306916
+   },
+   "status": "admitted",
+   "task": "x86.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT",
+   "transcript_bytes": 788536,
+   "transcript_sha256": "03d066f133b2f039e075d60cdeec170245174ad478b5b2458d281396bd72c933"
   },
   {
-   "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=940bff5a0628bd64fc7eb30739c5f90fb9fe812f2facbfa129260f9379e77f02:audit=16e2c11f2e3cd25987e10eb4dc67a47d5a906c57f556ceeca90ebf78d95609ff",
-   "status": "refused",
-   "task": "x86.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT"
+   "K_observation": "bb4f3f02526665f8c379dccef412adc0c10eab19cd00584d5708df7b193853db",
+   "K_proof": "de85893d672e4dc1aa24d7f87207a0b67592e923719948542d04d71d8f0a7ecf",
+   "admission": "bound_observation x86.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT\n  K_proof de85893d672e4dc1aa24d7f87207a0b67592e923719948542d04d71d8f0a7ecf\n  K_construction aa2d3f8af4ca2ca3e2e86f65e76bb784ed9a96d73c7f6b0ec1fd14de2e6dd6f1\n  K_observation bb4f3f02526665f8c379dccef412adc0c10eab19cd00584d5708df7b193853db\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_optneg_p521__BIGNUM_OPTNEG_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306052,
+    "sampled_group_peak_rss_kb": 306052
+   },
+   "status": "admitted",
+   "task": "x86.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT",
+   "transcript_bytes": 788501,
+   "transcript_sha256": "4c835edf53f95b1c6ca0c1276c4538efdfc4c4cc57499cedf604deada384d4a7"
   },
   {
    "K_observation": "470823fbed45a604c03bdaf290fc0536d7db4d54cdbbb59fe937d5ac2a3363f9",
@@ -3021,7 +3291,7 @@
   },
   {
    "observation": null,
-   "reason": "emitted-answer-differs-from-audit:emitted=8ffa31bbfe65089a29bc38183275dbf91d5c0774ee904f0e4040ed28340827cd:audit=93ceaf49d4a033bcc43f0c6570f5f2aa2f95445bd40b56bc4d3b4079de0feb41",
+   "reason": "capture-refused:rc=1:                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value WORD_NEGMODINV_SEED_LEMMA_16 | cap.sh: group=423764 rc=2 sampled_group_peak_rss_kb=28076 max_process_vmhwm_kb=14168",
    "status": "refused",
    "task": "x86.word_negmodinv.WORD_NEGMODINV_CORRECT"
   },

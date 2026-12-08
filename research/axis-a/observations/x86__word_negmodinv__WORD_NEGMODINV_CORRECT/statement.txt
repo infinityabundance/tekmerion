@@ -1,0 +1,10 @@
+`!a pc.
+        ensures x86
+          (\s. bytes_loaded s (word pc) (BUTLAST word_negmodinv_tmc) /\
+               read RIP s = word pc /\
+               C_ARGUMENTS [a] s)
+          (\s. read RIP s = word(pc + 0x58) /\
+               (ODD(val a)
+                ==> (val a * val(C_RETURN s) + 1 == 0) (mod (2 EXP 64))))
+          (MAYCHANGE [RIP; RAX; RCX; RDX] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`
