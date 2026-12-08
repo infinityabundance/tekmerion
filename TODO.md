@@ -16603,9 +16603,10 @@ memory gate or an authorisation decision.
   keeps the ARM rows text-keyed (their recogniser does use the `cset x0` check).
 - [ ] **T11.56.4.3** Generalise the 68 op-gated object classifiers (mul/sqr 26, mont 22, mod 8,
   doubling 12) into structural selection; target 106 structural, not 38.
-- [ ] **T11.56.4.4** Add the permanent generalisation metrics: accepted coverage, exact
-  reproducibility, name independence, structural selection, metamorphic robustness, independent
-  construction, proof-checking cost — tracked separately.
+- [x] **T11.56.4.4** Add the permanent generalisation metrics. Done XCII.364: `research/CLAIMS.md`
+  now has a "generalisation metrics (tracked separately)" table — accepted coverage, dependency
+  closure, exact reproducibility, evidence key, structural selection, metamorphic robustness,
+  independent construction and proof-checking cost — each with its own pointer and explicit non-implication.
 
 ## T11.56.5 — Metamorphic and decoder generality
 - [ ] **T11.56.5.1** Add semantics-preserving mutations that must be **accepted**: register

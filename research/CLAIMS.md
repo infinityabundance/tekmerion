@@ -87,7 +87,32 @@ moving, and rise without new proofs.
 Close the remaining **642** tasks under a single frozen compiler, with the
 official evaluator returning `OK` for each and no unsupported rows, and publish the
 per-task verdict CSV plus a ledger whose accepted set equals those verdicts. The
-643 additional closures must not change the denominator or the corpus pin.
+The 643 additional closures must not change the denominator or the corpus pin.
+
+---
+
+## The generalisation metrics (tracked separately, never collapsed)
+
+A single number hides the difference between *what is verified*, *how the verifier is selected*, and
+*how trustworthy the evidence is*. The programme tracks these axes separately; each has its own
+pointer and none implies another.
+
+| Metric | Current value | Pointer |
+| --- | --- | --- |
+| Accepted coverage | **255 / 898** (28.40%) | `research/axis-a/coverage-summary.json` |
+| Dependency-closed replay | **255 / 255** accepted; **0** of the 643 unaccepted | `research/receipts/xcii25-dependency-closed-replay.json` |
+| Exact reproducibility | **211 yes / 37 no / 7 unknown** (255) | `research/axis-a/evidence-dimensions.csv` (`currently_reproducible`) |
+| Composite evidence key | **210 available / 45 unavailable** | `research/axis-a/evidence-keys.csv` (7 components incl. kernel + transcript, XCII.362) |
+| Name independence / structural selection | **40 / 255** static (15.69%); **215** text-keyed; ceiling **108** (42.35%) | `research/axis-a/structural-baseline.csv` |
+| Metamorphic robustness | **24 / 24** adversarial (broken-code) mutants refused; semantics-preserving **acceptance** rate not yet measured | `research/receipts/xcii346-decoder-hardening.md`; T11.56.5.1 |
+| Independent construction | **yes 0 / no 44 / unknown 211** (255) | `research/axis-a/evidence-dimensions.csv` (`independently_constructed`) |
+| Proof-checking cost | `muladd10` **0.997032×** the human reference; Curve25519 add **0.4698×**, sub **0.6894×**, neg **1.2242×** | `README.md` Results; `research/receipts/xcii343-muladd10-cost.md` |
+
+Reading the table: a proof can be accepted (255/898) and byte-reproducible (211) while being routed by
+a benchmark name (215 text-keyed) and built without blind independence (0 `yes`). Conversely, a
+structural route can produce an incomplete proof. The research objective is to move all of these
+axes in the right direction at once, and to replace the static structural count with the **measured**
+dynamic one before any stronger claim is made.
 
 ---
 
