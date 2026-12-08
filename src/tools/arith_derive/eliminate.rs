@@ -1479,36 +1479,51 @@ fn canon_reg(token: &str) -> Option<String> {
     derive::canonical_register(token).map(|(register, _)| register)
 }
 
+/// The canonical name of a **whole 64-bit** register operand (`None` for a
+/// partial-width alias such as `eax`, `r9d`, `ax`, `al`, or for a
+/// non-register).  A limb load, store or `mul` operand names a whole word; the
+/// decoder refuses a partial register where a 64-bit limb is required.
+fn canon_limb_reg(token: &str) -> Option<String> {
+    derive::canonical_register(token)
+        .and_then(|(register, width)| (width == 64).then_some(register))
+}
+
+/// Whether `step` writes the canonical register `register`.
+///
+/// Uses the typed effect model ([`derive::written_registers`]).  An unmodelled
+/// mnemonic is treated as a write (fail closed): the decoder must never admit a
+/// stream whose clobber set it cannot account for.
+fn step_writes_register(step: &Step, arch: &str, register: &str) -> bool {
+    match derive::written_registers(step, arch) {
+        Ok(registers) => registers.iter().any(|written| written == register),
+        Err(_) => true,
+    }
+}
+
+/// Whether `step` writes architectural flags.
+fn step_writes_flags(step: &Step, arch: &str) -> bool {
+    derive::instruction_effects(step, arch)
+        .map(|effects| effects.writes_flags)
+        .unwrap_or(true)
+}
+
+/// The byte width of one 64-bit limb.
+const X86_LIMB_BYTES: usize = 8;
+
 /// The upper-case HOL spelling of a canonical lower-case register name.
 fn hol_reg_name(register: &str) -> String {
     register.to_ascii_uppercase()
 }
 
-/// Whether `mnemonic` is a loop-back conditional branch.  The decoder only
-/// needs the family; the branch target is checked against the loop head.
-fn is_loop_back_branch(mnemonic: &str) -> bool {
-    matches!(
-        mnemonic,
-        "jb" | "jnae"
-            | "jc"
-            | "jbe"
-            | "jna"
-            | "jne"
-            | "jnz"
-            | "jae"
-            | "jnb"
-            | "jnc"
-            | "ja"
-            | "jnbe"
-            | "jle"
-            | "jng"
-            | "jge"
-            | "jnl"
-            | "jl"
-            | "jnge"
-            | "jg"
-            | "jnle"
-    )
+/// Whether `mnemonic` is the x86 unsigned-below conditional branch (`jb` and
+/// its aliases `jc`, `jnae`).
+///
+/// An up-counted `cmp <counter>, <bound>; jb` loop continues exactly while
+/// `counter < bound`.  `jbe`/`jne`/`jle` and the rest name a different
+/// comparison (an off-by-one bound or a different condition), so the decoder
+/// accepts only this family.
+fn is_unsigned_below_branch(mnemonic: &str) -> bool {
+    matches!(mnemonic, "jb" | "jc" | "jnae")
 }
 
 /// Parse the leading hex address of a decoded branch operand (`11 <label>`)
@@ -1533,6 +1548,8 @@ fn branch_target(token: &str) -> Option<i64> {
 pub struct MulAddConstPlan {
     /// Loop counter advanced by `inc` and tested by `cmp` (HOL spelling, `R8`).
     pub counter: String,
+    /// The bound the counter is compared against (HOL spelling, `RDI`).
+    pub bound: String,
     /// Source/destination base of the indexed limb access (`RSI`).
     pub base: String,
     /// Byte stride of the limb index (`8`).
@@ -1566,26 +1583,42 @@ pub struct MulAddConstPlan {
 /// exactly one `mul` seeded by an immediate `mov`, an `add` consuming the carry
 /// into the accumulator, an `adc <high>, 0`, a `mov <carry>, <high>`, an
 /// `inc`/`cmp` induction whose loop-back branch targets the load, a pre-loop
-/// `mov <carry>, <addend>` and a post-loop `mov <result>, <carry>`.  Any
-/// deviation returns `None` (fail closed).
+/// `mov <carry>, <addend>` and a post-loop `mov <result>, <carry>`.
+///
+/// The decode is hardened so it fails closed before a route is promoted: limb
+/// accesses are whole 64-bit (`qword ptr`) with an exact one-limb stride; the
+/// `mul` operand and both consumers are whole registers; the low/high consumers
+/// read the x86 `mul` halves RDX:RAX; and the reaching definitions are checked
+/// (the multiplier is written only by its pre-head seed, the counter only by its
+/// pre-head initialisation and the tail `inc`, the pointer base is never
+/// written, and neither the bound nor the carry is clobbered in the body).
+/// Any deviation returns `None` (fail closed).
 pub fn decode_muladd_const(steps: &[Step]) -> Option<MulAddConstPlan> {
-    // (a) Exactly one indexed limb load `mov <acc>, qword ptr [<base>+<idx>*<s>]`.
+    // (a) Exactly one indexed limb load `mov <acc>, qword ptr [<base>+<idx>*8]`.
+    //     The accumulator, base and index name whole 64-bit registers, the
+    //     memory operand is `qword ptr` (one 8-byte limb), and the index scale is
+    //     exactly one limb: a positive-but-wrong stride is refused here.
     let mut loads = steps.iter().filter_map(|step| {
         if step.mnemonic != "mov" {
             return None;
         }
-        let accumulator = canon_reg(step.operands.first()?)?;
+        let accumulator = canon_limb_reg(step.operands.first()?)?;
         let (base, index) = parse_x86_memory_operand(step.operands.get(1)?)?;
         let (counter, stride) = index?;
-        (stride > 0).then_some((step, accumulator, base, counter, stride))
+        if stride != X86_LIMB_BYTES {
+            return None;
+        }
+        let base = canon_limb_reg(&base)?;
+        let counter = canon_limb_reg(&counter)?;
+        Some((step, accumulator, base, counter, stride))
     });
     let (load, accumulator, base, counter, stride) = loads.next()?;
     if loads.next().is_some() {
         return None;
     }
 
-    // (b) The matching indexed store `mov qword ptr [<base>+<idx>*<s>], <acc>`
-    //     after the load, writing back the accumulator.
+    // (b) The matching indexed store `mov qword ptr [<base>+<idx>*8], <acc>`
+    //     after the load: same base/index/scale, and a whole 64-bit source.
     let mut stores = steps.iter().filter_map(|step| {
         if step.mnemonic != "mov" || step.index <= load.index {
             return None;
@@ -1595,15 +1628,18 @@ pub fn decode_muladd_const(steps: &[Step]) -> Option<MulAddConstPlan> {
         if store_base != base || store_index != counter || store_scale != stride {
             return None;
         }
-        (canon_reg(step.operands.get(1)?)? == accumulator).then_some(step)
+        (canon_limb_reg(step.operands.get(1)?)? == accumulator).then_some(step)
     });
     let store = stores.next()?;
     if stores.next().is_some() {
         return None;
     }
 
-    // (c) Exactly one `mul <reg>` after the load; the multiplier is the
-    //     immediate of the `mov` that seeds it before the `mul`.
+    // (c) Exactly one `mul <reg>` after the load, its operand a whole 64-bit
+    //     register.  The multiplier is the immediate of the single `mov` that
+    //     seeds that register *before the loop head*.  The register is written
+    //     exactly once in the routine, so it is neither re-seeded nor clobbered
+    //     inside the loop.
     let muls: Vec<&Step> = steps
         .iter()
         .filter(|step| step.mnemonic == "mul" && step.index > load.index)
@@ -1612,33 +1648,32 @@ pub fn decode_muladd_const(steps: &[Step]) -> Option<MulAddConstPlan> {
         return None;
     }
     let mul = muls[0];
-    let multiplier_register = canon_reg(mul.operands.first()?)?;
-    let mut seeds = steps.iter().filter_map(|step| {
-        if step.mnemonic != "mov" || step.index >= mul.index {
-            return None;
-        }
-        if canon_reg(step.operands.first()?)? != multiplier_register {
-            return None;
-        }
-        x86_immediate(step.operands.get(1)?).map(|value| (step, value))
-    });
-    let (_seed, multiplier) = seeds.next()?;
-    if seeds.next().is_some() {
+    let multiplier_register = canon_limb_reg(mul.operands.first()?)?;
+    let seed_writes: Vec<&Step> = steps
+        .iter()
+        .filter(|step| step_writes_register(step, "x86", &multiplier_register))
+        .collect();
+    if seed_writes.len() != 1 {
         return None;
     }
+    let seed = seed_writes[0];
+    if seed.index >= load.index || seed.mnemonic != "mov" {
+        return None;
+    }
+    let multiplier = x86_immediate(seed.operands.get(1)?)?;
 
     // (d) `add <acc>, <carry>` after the mul, the carry consumed from the
-    //     previous iteration.
+    //     previous iteration.  Both operands are whole 64-bit registers.
     let mut adds = steps.iter().filter_map(|step| {
         if step.mnemonic != "add" || step.index <= mul.index {
             return None;
         }
-        if canon_reg(step.operands.first()?)? != accumulator {
+        if canon_limb_reg(step.operands.first()?)? != accumulator {
             return None;
         }
-        canon_reg(step.operands.get(1)?).map(|carry| (step, carry))
+        canon_limb_reg(step.operands.get(1)?).map(|carry| (step, carry))
     });
-    let (_add, carry) = adds.next()?;
+    let (add, carry) = adds.next()?;
     if adds.next().is_some() {
         return None;
     }
@@ -1651,7 +1686,7 @@ pub fn decode_muladd_const(steps: &[Step]) -> Option<MulAddConstPlan> {
         if x86_immediate(step.operands.get(1)?)? != 0 {
             return None;
         }
-        canon_reg(step.operands.first()?).map(|high| (step, high))
+        canon_limb_reg(step.operands.first()?).map(|high| (step, high))
     });
     let (adc, high) = adcs.next()?;
     if adcs.next().is_some() {
@@ -1663,32 +1698,60 @@ pub fn decode_muladd_const(steps: &[Step]) -> Option<MulAddConstPlan> {
         if step.mnemonic != "mov" || step.index <= adc.index {
             return None;
         }
-        if canon_reg(step.operands.first()?)? != carry {
+        if canon_limb_reg(step.operands.first()?)? != carry {
             return None;
         }
-        (canon_reg(step.operands.get(1)?)? == high).then_some(step)
+        (canon_limb_reg(step.operands.get(1)?)? == high).then_some(step)
     });
     let update = updates.next()?;
     if updates.next().is_some() {
         return None;
     }
 
-    // (g) `inc <counter>`, then `cmp <counter>, <bound>`, then the loop-back
-    //     branch, which must target the load.
+    // (f1) x86 `mul` semantics.  `mul <reg>` computes RDX:RAX, so the low
+    //      consumer must read RAX and the high consumer RDX.  A product whose
+    //      halves are not the decoded RDX:RAX pair is a different instruction
+    //      and is refused.  The `adc` must fold the `add`'s carry: no
+    //      flag-writing instruction may lie strictly between them (the
+    //      intervening `mov` store leaves the flags alone).
+    if accumulator != "rax" || high != "rdx" {
+        return None;
+    }
+    if steps.iter().any(|step| {
+        step.index > add.index && step.index < adc.index && step_writes_flags(step, "x86")
+    }) {
+        return None;
+    }
+
+    // (g) `inc <counter>`, then `cmp <counter>, <bound>`, then the unsigned-below
+    //     loop-back branch, which must target the load.
     let inc = steps.iter().find(|step| {
         step.index > update.index
             && step.mnemonic == "inc"
-            && step.operands.first().and_then(|o| canon_reg(o)).as_deref() == Some(counter.as_str())
+            && step
+                .operands
+                .first()
+                .and_then(|o| canon_limb_reg(o))
+                .as_deref()
+                == Some(counter.as_str())
     })?;
-    let test = steps.iter().find(|step| {
-        step.index > inc.index
-            && step.mnemonic == "cmp"
-            && step.operands.first().and_then(|o| canon_reg(o)).as_deref() == Some(counter.as_str())
-            && step.operands.get(1).and_then(|o| canon_reg(o)).is_some()
+    let (test, bound) = steps.iter().find_map(|step| {
+        if step.index <= inc.index || step.mnemonic != "cmp" {
+            return None;
+        }
+        let lhs = canon_limb_reg(step.operands.first()?)?;
+        if lhs != counter {
+            return None;
+        }
+        let bound = canon_limb_reg(step.operands.get(1)?)?;
+        Some((step, bound))
     })?;
+    if bound == counter {
+        return None;
+    }
     let branch = steps
         .iter()
-        .find(|step| step.index > test.index && is_loop_back_branch(&step.mnemonic))?;
+        .find(|step| step.index > test.index && is_unsigned_below_branch(&step.mnemonic))?;
     // The branch operand still names the *untrimmed* object address, while the
     // decoded step addresses are shifted by the dropped `endbr64`; accept either
     // coordinate so the check holds for the trimmed object and a synthetic
@@ -1698,26 +1761,88 @@ pub fn decode_muladd_const(steps: &[Step]) -> Option<MulAddConstPlan> {
         return None;
     }
 
-    // (h) The addend is the source of the pre-loop `mov <carry>, <addend>`.
-    let init = steps.iter().find(|step| {
-        step.index < load.index
-            && step.mnemonic == "mov"
-            && step.operands.first().and_then(|o| canon_reg(o)).as_deref() == Some(carry.as_str())
-            && step.operands.get(1).and_then(|o| canon_reg(o)).is_some()
-    })?;
-    let addend = canon_reg(init.operands.get(1)?)?;
+    // (h) The addend is the source of the single pre-loop
+    //     `mov <carry>, <addend>`.
+    let mut inits = steps.iter().filter_map(|step| {
+        if step.mnemonic != "mov" || step.index >= load.index {
+            return None;
+        }
+        if canon_limb_reg(step.operands.first()?)? != carry {
+            return None;
+        }
+        canon_limb_reg(step.operands.get(1)?).map(|addend| (step, addend))
+    });
+    let (_init, addend) = inits.next()?;
+    if inits.next().is_some() {
+        return None;
+    }
 
     // (i) The return `mov <result>, <carry>` after the loop, before the `ret`.
     let result = steps.iter().find_map(|step| {
         if step.index <= branch.index || step.mnemonic != "mov" {
             return None;
         }
-        let destination = canon_reg(step.operands.first()?)?;
-        (canon_reg(step.operands.get(1)?)? == carry).then_some(destination)
+        let destination = canon_limb_reg(step.operands.first()?)?;
+        (canon_limb_reg(step.operands.get(1)?)? == carry).then_some(destination)
     })?;
+
+    // (j) Reaching definitions.  The pointer base is never written; the counter
+    //     is initialised once before the head and stepped only by the tail
+    //     `inc`; the bound and the carry are not clobbered inside the body
+    //     except by the tail carry update.
+    if steps
+        .iter()
+        .any(|step| step_writes_register(step, "x86", &base))
+    {
+        return None;
+    }
+    let counter_writes: Vec<&Step> = steps
+        .iter()
+        .filter(|step| step_writes_register(step, "x86", &counter))
+        .collect();
+    let pre_init = counter_writes
+        .iter()
+        .filter(|step| step.index < load.index)
+        .count();
+    let in_loop: Vec<&&Step> = counter_writes
+        .iter()
+        .filter(|step| step.index >= load.index && step.index <= branch.index)
+        .collect();
+    if pre_init != 1 || in_loop.len() != 1 || in_loop[0].index != inc.index {
+        return None;
+    }
+    if steps.iter().any(|step| {
+        step.index >= load.index
+            && step.index <= branch.index
+            && step.index != update.index
+            && (step_writes_register(step, "x86", &bound)
+                || step_writes_register(step, "x86", &carry))
+    }) {
+        return None;
+    }
+
+    // (k) The decoded roles name distinct registers; an aliased role (for
+    //     example a multiplier that reuses the accumulator) is a different
+    //     shape.
+    let roles = [
+        &counter,
+        &base,
+        &accumulator,
+        &multiplier_register,
+        &carry,
+        &high,
+    ];
+    for (position, first) in roles.iter().enumerate() {
+        for second in roles.iter().skip(position + 1) {
+            if first == second {
+                return None;
+            }
+        }
+    }
 
     Some(MulAddConstPlan {
         counter: hol_reg_name(&counter),
+        bound: hol_reg_name(&bound),
         base: hol_reg_name(&base),
         stride,
         multiplier,
@@ -1851,6 +1976,13 @@ fn arm_indexed_limb_operand(text: &str) -> Option<(String, String)> {
     if !compact.contains("lsl#3") {
         return None;
     }
+    // A limb array is an array of whole 64-bit words.  A `w`-width base or
+    // index (`[w1, w8, lsl #3]`) is not such an access and is refused.
+    if derive::canonical_register(&memory.base)?.1 != 64
+        || derive::canonical_register(&index)?.1 != 64
+    {
+        return None;
+    }
     Some((hol_reg_name(&memory.base), hol_reg_name(&index)))
 }
 
@@ -1875,15 +2007,17 @@ fn nearest_register_cmp(steps: &[Step], head: usize, tail: usize) -> Option<(i64
 fn mont_shifted_store(steps: &[Step], head: usize, tail: usize) -> Option<(String, String, i64)> {
     let body = &steps[head..=tail];
     let inner_counter = arm_indexed_limb_operand(steps[head].operands.get(1)?)?.1;
+    let counter = inner_counter.to_ascii_lowercase();
     let shift = body.iter().find_map(|s| {
         if s.mnemonic != "sub" {
             return None;
         }
-        let dest = canon_reg(s.operands.first()?)?;
-        let source = canon_reg(s.operands.get(1)?)?;
+        let dest = canon_limb_reg(s.operands.first()?)?;
+        let source = canon_limb_reg(s.operands.get(1)?)?;
         let immediate = parse_immediate(s.operands.get(2)?)?;
-        (source == inner_counter.to_ascii_lowercase() && immediate == 1)
-            .then_some(hol_reg_name(&dest))
+        // The index is `inner_counter - 1`.  The shift destination must not
+        // alias the counter itself, or the `sub` would step the loop variable.
+        (source == counter && immediate == 1 && dest != counter).then_some(hol_reg_name(&dest))
     })?;
     body.iter().find_map(|s| {
         if s.mnemonic != "str" {
@@ -1893,7 +2027,7 @@ fn mont_shifted_store(steps: &[Step], head: usize, tail: usize) -> Option<(Strin
         if index != shift {
             return None;
         }
-        let value = canon_reg(s.operands.first()?)?;
+        let value = canon_limb_reg(s.operands.first()?)?;
         Some((base, hol_reg_name(&value), s.address))
     })
 }
@@ -1911,21 +2045,76 @@ fn mont_inner_loop(
     if steps[head].mnemonic != "ldr" {
         return None;
     }
+    // The loaded limb is a whole 64-bit word.
+    canon_limb_reg(steps[head].operands.first()?)?;
     let (modulus_base, inner_counter) = arm_indexed_limb_operand(steps[head].operands.get(1)?)?;
+    let counter = inner_counter.to_ascii_lowercase();
     let body = &steps[head..=tail];
     if !body.iter().any(|s| s.mnemonic == "umulh") {
         return None;
     }
     let (dest_base, accumulator, _address) = mont_shifted_store(steps, head, tail)?;
-    let length = (head..tail).rev().find_map(|i| {
+    // The counted test `sub <tmp>, <inner_counter>, <length>` and the tail
+    // branch that loops while `<tmp> != 0`.  A different branch condition (or a
+    // branch on a different register) changes the trip count and is refused.
+    let (test_index, test_dest, length) = (head..tail).rev().find_map(|i| {
         let s = &steps[i];
         if s.mnemonic != "sub" {
             return None;
         }
-        let source = canon_reg(s.operands.get(1)?)?;
-        let length = canon_reg(s.operands.get(2)?)?;
-        (source == inner_counter.to_ascii_lowercase()).then_some(hol_reg_name(&length))
+        let dest = canon_limb_reg(s.operands.first()?)?;
+        let source = canon_limb_reg(s.operands.get(1)?)?;
+        let length = canon_limb_reg(s.operands.get(2)?)?;
+        (source == counter).then_some((i, dest, hol_reg_name(&length)))
     })?;
+    let tail_step = &steps[tail];
+    let tests_test_register = tail_step
+        .operands
+        .first()
+        .and_then(|operand| canon_limb_reg(operand))
+        .as_deref()
+        == Some(test_dest.as_str());
+    if !tests_test_register || !matches!(tail_step.mnemonic.as_str(), "cbnz" | "b.ne" | "b.nz") {
+        return None;
+    }
+    // The counter is stepped exactly once, by `add <counter>, <counter>, #1`,
+    // before the test; no other write to it occurs in the body.
+    let counter_steps: Vec<usize> = (head..test_index)
+        .filter(|&i| step_writes_register(&steps[i], "arm", &counter))
+        .collect();
+    if counter_steps.len() != 1 {
+        return None;
+    }
+    let step = &steps[counter_steps[0]];
+    let increments = step.mnemonic == "add"
+        && step
+            .operands
+            .first()
+            .and_then(|operand| canon_limb_reg(operand))
+            .as_deref()
+            == Some(counter.as_str())
+        && step
+            .operands
+            .get(1)
+            .and_then(|operand| canon_limb_reg(operand))
+            .as_deref()
+            == Some(counter.as_str())
+        && step.operands.get(2).and_then(|o| parse_immediate(o)) == Some(1);
+    if !increments {
+        return None;
+    }
+    // The loop variable is initialised before the head (a preamble write).
+    if !steps[..head]
+        .iter()
+        .any(|s| step_writes_register(s, "arm", &counter))
+    {
+        return None;
+    }
+    // The length bound is not clobbered inside the loop.
+    let length_reg = length.to_ascii_lowercase();
+    if (head..=tail).any(|i| step_writes_register(&steps[i], "arm", &length_reg)) {
+        return None;
+    }
     Some((
         head,
         tail,
@@ -1982,6 +2171,52 @@ pub fn decode_montredc(steps: &[Step]) -> Option<MontRedcPlan> {
     let (outer_test, outer_counter, outer_bound) = nearest_register_cmp(steps, out_head, out_tail)?;
     let outer_head = steps[out_head].address;
 
+    // (c1) Outer-loop semantics.  The bound is a distinct register and is not
+    //      clobbered in the body; the counter is initialised before the head and
+    //      stepped exactly once, by `add <counter>, <counter>, #1`, at the tail;
+    //      the loop-back branch is the unsigned-below family.
+    if outer_bound == outer_counter {
+        return None;
+    }
+    let outer_counter_reg = outer_counter.to_ascii_lowercase();
+    let outer_bound_reg = outer_bound.to_ascii_lowercase();
+    let outer_counter_steps: Vec<usize> = (out_head..=out_tail)
+        .filter(|&i| step_writes_register(&steps[i], "arm", &outer_counter_reg))
+        .collect();
+    if outer_counter_steps.len() != 1 {
+        return None;
+    }
+    let outer_step = &steps[outer_counter_steps[0]];
+    let outer_increments = outer_step.mnemonic == "add"
+        && outer_step
+            .operands
+            .first()
+            .and_then(|operand| canon_limb_reg(operand))
+            .as_deref()
+            == Some(outer_counter_reg.as_str())
+        && outer_step
+            .operands
+            .get(1)
+            .and_then(|operand| canon_limb_reg(operand))
+            .as_deref()
+            == Some(outer_counter_reg.as_str())
+        && outer_step.operands.get(2).and_then(|o| parse_immediate(o)) == Some(1);
+    if !outer_increments {
+        return None;
+    }
+    if !steps[..out_head]
+        .iter()
+        .any(|s| step_writes_register(s, "arm", &outer_counter_reg))
+    {
+        return None;
+    }
+    if (out_head..=out_tail).any(|i| step_writes_register(&steps[i], "arm", &outer_bound_reg)) {
+        return None;
+    }
+    if !matches!(steps[out_tail].mnemonic.as_str(), "b.lo" | "b.cc") {
+        return None;
+    }
+
     // (d) The top carry: `adc <carry>, xzr, xzr` in the outer body.
     let carry = (out_head..=out_tail).find_map(|i| {
         let s = &steps[i];
@@ -1991,7 +2226,7 @@ pub fn decode_montredc(steps: &[Step]) -> Option<MontRedcPlan> {
         if s.operands[1].trim() != "xzr" || s.operands[2].trim() != "xzr" {
             return None;
         }
-        canon_reg(&s.operands[0]).map(|r| hol_reg_name(&r))
+        canon_limb_reg(&s.operands[0]).map(|r| hol_reg_name(&r))
     })?;
 
     // (e) The multiplier `d = z_0 * w`: a base-only `ldr <z0>, [<dest>]` then
@@ -2005,16 +2240,16 @@ pub fn decode_montredc(steps: &[Step]) -> Option<MontRedcPlan> {
         if memory.index.is_some() || hol_reg_name(&memory.base) != dest_base {
             return None;
         }
-        canon_reg(s.operands.first()?)
+        canon_limb_reg(s.operands.first()?)
     })?;
     let (multiplier, inverse) = (out_head..=out_tail).find_map(|i| {
         let s = &steps[i];
         if s.mnemonic != "mul" {
             return None;
         }
-        let dest = canon_reg(s.operands.first()?)?;
-        let first = canon_reg(s.operands.get(1)?)?;
-        let second = canon_reg(s.operands.get(2)?)?;
+        let dest = canon_limb_reg(s.operands.first()?)?;
+        let first = canon_limb_reg(s.operands.get(1)?)?;
+        let second = canon_limb_reg(s.operands.get(2)?)?;
         (first == z0).then(|| (hol_reg_name(&dest), hol_reg_name(&second)))
     })?;
 
@@ -2024,10 +2259,31 @@ pub fn decode_montredc(steps: &[Step]) -> Option<MontRedcPlan> {
         if s.mnemonic != "umulh" {
             return None;
         }
-        let dest = canon_reg(s.operands.first()?)?;
-        let first = canon_reg(s.operands.get(1)?)?;
+        let dest = canon_limb_reg(s.operands.first()?)?;
+        let first = canon_limb_reg(s.operands.get(1)?)?;
         (hol_reg_name(&first) == multiplier).then(|| hol_reg_name(&dest))
     })?;
+
+    // (f1) The Montgomery inverse `w` is a precomputed constant: it has a
+    //      reaching definition before the outer head and is not clobbered
+    //      inside the outer body.  The per-pass multiplier `d` is produced
+    //      exactly once.
+    let inverse_reg = inverse.to_ascii_lowercase();
+    if !steps[..out_head]
+        .iter()
+        .any(|s| step_writes_register(s, "arm", &inverse_reg))
+    {
+        return None;
+    }
+    if (out_head..=out_tail).any(|i| step_writes_register(&steps[i], "arm", &inverse_reg)) {
+        return None;
+    }
+    let multiplier_writes = (out_head..=out_tail)
+        .filter(|&i| step_writes_register(&steps[i], "arm", &multiplier.to_ascii_lowercase()))
+        .count();
+    if multiplier_writes != 1 {
+        return None;
+    }
 
     // (g) The outer top-word store `str <high>, [<dest>, <k-1>, lsl #3]`.
     let outer_store_address = (out_head..=out_tail)
@@ -2037,7 +2293,7 @@ pub fn decode_montredc(steps: &[Step]) -> Option<MontRedcPlan> {
                 return false;
             }
             match (
-                canon_reg(&s.operands[0]),
+                canon_limb_reg(&s.operands[0]),
                 arm_indexed_limb_operand(&s.operands[1]),
             ) {
                 (Some(value), Some((base, _))) => hol_reg_name(&value) == high && base == dest_base,
@@ -2075,6 +2331,11 @@ pub fn decode_montredc(steps: &[Step]) -> Option<MontRedcPlan> {
         });
         matched.then_some(source)
     })?;
+
+    // (h1) The three array roles name distinct registers.
+    if dest_base == source_base || dest_base == modulus_base || source_base == modulus_base {
+        return None;
+    }
 
     // (i) The preamble copy and pad loops (before the outer loop), and the
     //     corrective compare loop (after it).
@@ -3780,10 +4041,12 @@ mod tests {
 
     #[test]
     fn the_muladd_answer_gate_refuses_an_unexpected_memory_write() {
-        // A write to a different region decodes as the limb loop but is not the
-        // single destination store the answer path requires.
+        // A write to a different region, outside the loop, decodes as the limb
+        // loop but is not the single destination store the answer path requires.
+        // It is placed after the loop so it does not disturb the inner carry
+        // chain; the answer gate must still refuse the two-write footprint.
         let mut steps = muladd10_steps();
-        steps.insert(9, astep(9, 0x1b, "add", &["qword ptr [rdi]", "rax"]));
+        steps.push(astep(17, 0x33, "add", &["qword ptr [rdi]", "rax"]));
         assert!(
             decode_muladd_const(&steps).is_some(),
             "the limb loop still decodes"
@@ -3815,6 +4078,137 @@ mod tests {
         steps.insert(10, astep(10, 0x1f, "mov", &["qword ptr [rsi+r8*8]", "rax"]));
         assert_eq!(decode_muladd_const(&steps), None);
         assert_eq!(decode_muladd_const_answer(&steps), None);
+    }
+
+    // --- XCII.346 adversarial mutations: the decoder must fail closed -------
+
+    fn find_step_mut(steps: &mut [Step], index: usize) -> &mut Step {
+        steps
+            .iter_mut()
+            .find(|step| step.index == index)
+            .expect("the step is present")
+    }
+
+    #[test]
+    fn an_intervening_write_to_the_multiplier_refuses_the_muladd_plan() {
+        // The multiplier register is written exactly once, by its pre-head seed;
+        // an extra write inside the loop is a clobber.
+        let mut steps = muladd10_steps();
+        steps.insert(7, astep(7, 0x17, "mov", &["r9", "r8"]));
+        assert_eq!(decode_muladd_const(&steps), None);
+        assert_eq!(decode_muladd_const_answer(&steps), None);
+    }
+
+    #[test]
+    fn a_wrong_stride_limb_load_refuses_the_muladd_plan() {
+        // A positive-but-wrong stride (`*4`) is not one 8-byte limb.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 6).operands[1] = "qword ptr [rsi+r8*4]".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn a_partial_width_limb_load_refuses_the_muladd_plan() {
+        // `eax` loads only half of the limb register RAX.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 6).operands[0] = "eax".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn a_partial_width_limb_store_refuses_the_muladd_plan() {
+        // `eax` stores only half of the limb register RAX.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 9).operands[1] = "eax".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn an_off_by_one_loop_bound_refuses_the_muladd_plan() {
+        // `jbe` continues while `counter <= bound`: one extra iteration.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 14).mnemonic = "jbe".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn a_non_below_loop_branch_refuses_the_muladd_plan() {
+        // A non-equality / non-below branch names a different loop condition.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 14).mnemonic = "jne".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn a_wrong_carry_source_refuses_the_muladd_plan() {
+        // The low `add` must read the running carry; reading the high word
+        // leaves the carry update `mov rcx, rdx` unmatched.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 8).operands[1] = "rdx".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn a_wrong_adc_consumer_refuses_the_muladd_plan() {
+        // The high consumer no longer reads RDX: the `mul` halves are wrong.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 10).operands[0] = "rbx".to_string();
+        find_step_mut(&mut steps, 11).operands[1] = "rbx".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn a_second_destination_store_refuses_the_muladd_plan() {
+        // A second store to the same indexed destination is two stores, not the
+        // single per-limb write.
+        let mut steps = muladd10_steps();
+        steps.insert(11, astep(11, 0x23, "mov", &["qword ptr [rsi+r8*8]", "rax"]));
+        assert_eq!(decode_muladd_const(&steps), None);
+        assert_eq!(decode_muladd_const_answer(&steps), None);
+    }
+
+    #[test]
+    fn a_non_rdx_rax_low_half_refuses_the_muladd_plan() {
+        // The low consumer reads RBX, not the `mul` low half RAX.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 6).operands[0] = "rbx".to_string();
+        find_step_mut(&mut steps, 8).operands[0] = "rbx".to_string();
+        find_step_mut(&mut steps, 9).operands[1] = "rbx".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn consuming_rax_as_the_high_word_refuses_the_muladd_plan() {
+        // The high consumer reads RAX (the low half), not the `mul` high half.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 10).operands[0] = "rax".to_string();
+        find_step_mut(&mut steps, 11).operands[1] = "rax".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn a_clobbered_pointer_base_refuses_the_muladd_plan() {
+        // The indexed base is never written between setup and the limb access.
+        let mut steps = muladd10_steps();
+        steps.insert(6, astep(6, 0x11, "mov", &["rsi", "r8"]));
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn a_counter_stepped_outside_the_tail_refuses_the_muladd_plan() {
+        // The counter is stepped only by the tail `inc`; a second `inc` inside
+        // the body is a different induction.
+        let mut steps = muladd10_steps();
+        steps.insert(6, astep(6, 0x11, "inc", &["r8"]));
+        assert_eq!(decode_muladd_const(&steps), None);
+    }
+
+    #[test]
+    fn a_bound_clobbered_inside_the_loop_refuses_the_muladd_plan() {
+        // The compare bound is not written inside the loop.
+        let mut steps = muladd10_steps();
+        steps.insert(7, astep(7, 0x17, "mov", &["rdi", "r8"]));
+        assert_eq!(decode_muladd_const(&steps), None);
     }
 
     // --- XCII.344 ARM Montgomery-reduction decoder --------------------------
@@ -4030,6 +4424,80 @@ mod tests {
         assert_eq!(plan.inverse, "X6");
         assert_eq!(plan.outer_head, 0x80);
         assert_eq!(plan.outer_test, 0x100);
+    }
+
+    // --- XCII.346 adversarial mutations: the Montgomery decode fails closed ---
+
+    fn find_mont_step_mut<'a>(steps: &'a mut [Step], address: i64, mnemonic: &str) -> &'a mut Step {
+        steps
+            .iter_mut()
+            .find(|step| step.address == address && step.mnemonic == mnemonic)
+            .expect("the step is present")
+    }
+
+    #[test]
+    fn an_intervening_write_to_the_montgomery_inverse_refuses_the_plan() {
+        // The inverse `w` is a precomputed constant; a write inside the outer
+        // body breaks its reaching definition.
+        let mut steps = montredc_steps();
+        steps.insert(34, astep(86, 0x84, "mov", &["x6", "x9"]));
+        assert_eq!(decode_montredc(&steps), None);
+    }
+
+    #[test]
+    fn a_wrong_shift_amount_refuses_the_montredc_plan() {
+        // The shifted store index is `inner_counter - 1`, not `- 2`.
+        let mut steps = montredc_steps();
+        find_mont_step_mut(&mut steps, 0xc0, "sub").operands[2] = "#0x2".to_string();
+        assert_eq!(decode_montredc(&steps), None);
+    }
+
+    #[test]
+    fn a_wrong_stride_limb_access_refuses_the_montredc_plan() {
+        // `lsl #2` is not one 8-byte limb.
+        let mut steps = montredc_steps();
+        find_mont_step_mut(&mut steps, 0xa4, "ldr").operands[1] = "[x4, x8, lsl #2]".to_string();
+        assert_eq!(decode_montredc(&steps), None);
+    }
+
+    #[test]
+    fn a_w_width_limb_access_refuses_the_montredc_plan() {
+        // `w13` loads only 32 bits of a 64-bit limb.
+        let mut steps = montredc_steps();
+        find_mont_step_mut(&mut steps, 0xa4, "ldr").operands[0] = "w13".to_string();
+        assert_eq!(decode_montredc(&steps), None);
+    }
+
+    #[test]
+    fn an_inverted_inner_branch_refuses_the_montredc_plan() {
+        // `cbz` instead of `cbnz` changes the counted-loop trip condition.
+        let mut steps = montredc_steps();
+        find_mont_step_mut(&mut steps, 0xd0, "cbnz").mnemonic = "cbz".to_string();
+        assert_eq!(decode_montredc(&steps), None);
+    }
+
+    #[test]
+    fn a_wrong_outer_branch_refuses_the_montredc_plan() {
+        // The up-counted outer loop is `b.lo`; `b.hs` is a different condition.
+        let mut steps = montredc_steps();
+        find_mont_step_mut(&mut steps, 0x104, "b.lo").mnemonic = "b.hs".to_string();
+        assert_eq!(decode_montredc(&steps), None);
+    }
+
+    #[test]
+    fn a_modulus_aliasing_the_destination_refuses_the_montredc_plan() {
+        // The modulus, source and destination must be distinct arrays.
+        let mut steps = montredc_steps();
+        find_mont_step_mut(&mut steps, 0xa4, "ldr").operands[1] = "[x1, x8, lsl #3]".to_string();
+        assert_eq!(decode_montredc(&steps), None);
+    }
+
+    #[test]
+    fn a_bound_clobbered_inside_the_outer_loop_refuses_the_montredc_plan() {
+        // The outer compare bound is not written inside the body.
+        let mut steps = montredc_steps();
+        steps.insert(34, astep(86, 0x84, "mov", &["x5", "x7"]));
+        assert_eq!(decode_montredc(&steps), None);
     }
 
     // --- XCII.291 role-X fallback tests ------------------------------------
