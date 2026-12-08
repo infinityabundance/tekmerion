@@ -13,6 +13,9 @@ use tekmerion::tools::arith_derive::{
     SymbolTable, SymbolicExpr, WindowAssessment, WindowVerdict,
 };
 use tekmerion::tools::arith_derive::{
+    certified_discovery_count, CertificationLevel, Derivation, DerivationRecord, DiscoveryLabel,
+};
+use tekmerion::tools::arith_derive::{
     compose_body, compose_body_general, compose_outer, compose_steps, derive_overflow_correction,
     derive_return_transition, discover_primitive_correction, lift_body, lift_step, reduce_residual,
     solve_correction_channels, state_effects, sum_over_bound, sum_over_bound_with_region,
@@ -5954,4 +5957,117 @@ fn a_generated_misaligned_unrolled_copy_is_refused() {
         tekmerion::tools::arith_derive::decode_muladd_const(&steps),
         None
     );
+}
+
+// ---------------------------------------------------------------------------
+// T11.60.7.1 — discovery labels are candidates until certified
+// ---------------------------------------------------------------------------
+
+// A label produced at a construction site is a `DerivedCandidate`; it must not
+// contribute to the certified-discovery or accepted-proof metrics.
+#[test]
+fn a_derived_candidate_is_not_a_certified_discovery() {
+    let label = DiscoveryLabel::derived_candidate();
+    assert_eq!(label.level(), CertificationLevel::DerivedCandidate);
+    assert!(!label.counts_as_certified_discovery());
+    assert!(!label.counts_as_accepted_proof());
+    assert_eq!(certified_discovery_count([label.level()]), 0);
+}
+
+// A certificate that replays mints the witness that alone raises the label to a
+// `CertifiedDerivation`, which does count.
+#[test]
+fn a_replayed_certificate_yields_a_counted_certification() {
+    let (first, second) = two_write_chain();
+    let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+    let witness = composed
+        .certificate
+        .certify()
+        .expect("the certificate replays");
+    let label = DiscoveryLabel::derived_candidate().certified_derivation(witness);
+    assert_eq!(label.level(), CertificationLevel::CertifiedDerivation);
+    assert!(label.counts_as_certified_discovery());
+    assert!(label.counts_as_accepted_proof());
+    assert_eq!(certified_discovery_count([label.level()]), 1);
+}
+
+// A hand-constructed candidate cannot masquerade as certified: a certificate
+// that does not replay mints no witness, and a label built by hand is stuck at
+// the candidate level.
+#[test]
+fn a_hand_constructed_candidate_cannot_masquerade_as_certified() {
+    let (first, second) = two_write_chain();
+    let mut tampered = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+    tampered.certificate.result.terms[0].coefficient = BasePoly::constant(2);
+    assert!(
+        tampered.certificate.certify().is_err(),
+        "a certificate that does not replay must not mint a witness"
+    );
+
+    let label = DiscoveryLabel::derived_candidate();
+    assert_eq!(label.level(), CertificationLevel::DerivedCandidate);
+    assert!(!label.counts_as_certified_discovery());
+    assert_eq!(certified_discovery_count([label.level()]), 0);
+}
+
+// The construction record carries the level next to the provenance; an existing
+// construction is not reclassified, it gains an explicit level.
+#[test]
+fn the_construction_record_records_its_certification_level() {
+    assert_eq!(
+        Derivation::Discovered.certification_level(),
+        CertificationLevel::CertifiedDerivation
+    );
+    assert_eq!(
+        Derivation::Fallback.certification_level(),
+        CertificationLevel::DerivedCandidate
+    );
+    assert_eq!(
+        Derivation::Unchecked("mismatch".to_string()).certification_level(),
+        CertificationLevel::DerivedCandidate
+    );
+    assert_eq!(
+        Derivation::Unsupported("no inputs".to_string()).certification_level(),
+        CertificationLevel::DerivedCandidate
+    );
+
+    let mut decoded = LinearEquation::zero();
+    decoded.add_term(Quantity::value("a"), BasePoly::constant(1));
+    decoded.add_term(Quantity::value("b"), BasePoly::constant(-1));
+    let mut step = LinearEquation::zero();
+    step.add_term(Quantity::value("A"), BasePoly::constant(1));
+    step.add_term(Quantity::value("B"), BasePoly::constant(-1));
+    let empty = LinearEquation::zero();
+
+    let record = DerivationRecord::check(
+        &decoded,
+        &step,
+        &decoded,
+        &step,
+        &step,
+        &empty,
+        vec![
+            ("a".to_string(), "A".to_string()),
+            ("b".to_string(), "B".to_string()),
+        ],
+    );
+    assert_eq!(record.construction, Derivation::Discovered);
+    assert_eq!(
+        record.certification,
+        CertificationLevel::CertifiedDerivation
+    );
+
+    let wrong = DerivationRecord::check(
+        &decoded,
+        &step,
+        &decoded,
+        &step,
+        &step,
+        &empty,
+        vec![
+            ("a".to_string(), "C".to_string()),
+            ("b".to_string(), "B".to_string()),
+        ],
+    );
+    assert_eq!(wrong.certification, CertificationLevel::DerivedCandidate);
 }

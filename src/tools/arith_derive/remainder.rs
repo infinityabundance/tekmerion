@@ -41,6 +41,7 @@
 
 use std::collections::BTreeMap;
 
+use super::certification::CertificationLevel;
 use super::defect::{CertifiedFact, CertifiedFactSet, FactOrigin, SemanticTransition};
 use super::eliminate::OuterComposition;
 use super::expr::{Base, BasePoly, LinearEquation, Monomial, Quantity, SymbolicWeight, ValueTerm};
@@ -85,6 +86,24 @@ pub enum Derivation {
     Unsupported(String),
 }
 
+impl Derivation {
+    /// The certification level this construction provenance earns (T11.60.7.1).
+    ///
+    /// [`Derivation::Discovered`] records that a checked substitution reproduced
+    /// the relation, so it is a [`CertificationLevel::CertifiedDerivation`].  A
+    /// fallback, an unchecked relabelling or an unsupported input remains a
+    /// [`CertificationLevel::DerivedCandidate`].  The level is recorded *next to*
+    /// the provenance; it never rewrites it.
+    pub fn certification_level(&self) -> CertificationLevel {
+        match self {
+            Derivation::Discovered => CertificationLevel::CertifiedDerivation,
+            Derivation::Fallback | Derivation::Unchecked(_) | Derivation::Unsupported(_) => {
+                CertificationLevel::DerivedCandidate
+            }
+        }
+    }
+}
+
 /// The receipt that accompanies a [`MaddRelations`] construction.
 ///
 /// `relabelling` is the recorded map `decoded atom -> discovery atom`.  The
@@ -108,6 +127,10 @@ pub struct DerivationRecord {
     pub carrier_combination: Vec<(String, i64)>,
     /// The overall construction class, derived from the three checks.
     pub construction: Derivation,
+    /// How far that construction is certified (T11.60.7.1).  Recorded next to
+    /// `construction`: `Discovered` is a certified derivation, everything else
+    /// is a derived candidate.  Existing provenance is never reclassified.
+    pub certification: CertificationLevel,
 }
 
 impl DerivationRecord {
@@ -179,6 +202,7 @@ impl DerivationRecord {
             inner_check,
             carrier_check,
             carrier_combination,
+            certification: construction.certification_level(),
             construction,
         }
     }
