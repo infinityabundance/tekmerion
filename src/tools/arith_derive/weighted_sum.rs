@@ -52,12 +52,34 @@ pub struct WeightedSumGhost {
     step: i64,
 }
 
+/// A deterministic, scoped ghost name derived from the decoded index and atom.
+///
+/// A bare `Q` collides across recurrences; scoping the name to the index and atom
+/// keeps two weighted sums distinct without a global mutable counter (which would
+/// make the same recurrence compare unequal when it is introduced twice).
+fn scoped_name(index: &str, atom: &Quantity) -> String {
+    let sanitize = |text: &str| -> String {
+        text.chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+            .collect::<String>()
+            .trim_matches('_')
+            .to_string()
+    };
+    format!("Q_{}_{}", sanitize(index), sanitize(&atom.render()))
+}
+
 impl WeightedSumGhost {
     /// Build `Q` for the weighted recurrence over `atom` at `index`, bounded by
     /// `bound`, whose index steps by `step` per pass.
     ///
-    /// Returns `None` for an empty index/bound, a zero step, or an empty atom,
-    /// rather than manufacturing an uninterpretable atom.
+    /// Only the **unit** step is representable: the definition is
+    /// `Q = Σ_{i<bound} B^i q_i`, whose increment is `B^index·q` exactly when the
+    /// counter advances by one.  A non-unit step would need `B^{step·index}`
+    /// (the generic `w_{i+1} = ρ·w_i` recurrence); it is refused rather than
+    /// silently defined by the wrong weight.
+    ///
+    /// Returns `None` for an empty index/bound, a non-unit step, or an empty
+    /// atom, rather than manufacturing an uninterpretable atom.
     pub fn new(
         index: impl Into<String>,
         bound: impl Into<String>,
@@ -66,14 +88,15 @@ impl WeightedSumGhost {
     ) -> Option<WeightedSumGhost> {
         let index = index.into();
         let bound = bound.into();
-        if index.trim().is_empty() || bound.trim().is_empty() || step == 0 {
+        if index.trim().is_empty() || bound.trim().is_empty() || step != 1 {
             return None;
         }
         if atom.render().trim().is_empty() {
             return None;
         }
+        let name = scoped_name(&index, &atom);
         Some(WeightedSumGhost {
-            name: "Q".to_string(),
+            name,
             index,
             bound,
             atom,
@@ -101,8 +124,24 @@ impl WeightedSumGhost {
         &self.index
     }
 
-    /// The decoded loop extent (`K`, `val X0`, ...).
+    /// The decoded loop extent (`K`, `val X0`, ...) as the **prefix length**:
+    /// the number of passes the positional sum ranges over.
     pub fn bound(&self) -> &str {
+        &self.bound
+    }
+
+    /// The number of passes (the prefix length) of the positional sum.
+    pub fn prefix_length(&self) -> &str {
+        &self.bound
+    }
+
+    /// The terminal counter value after the last pass.
+    ///
+    /// With the unit index step this equals [`prefix_length`](Self::prefix_length);
+    /// separating the two names keeps callers from conflating a count with an
+    /// index.  A non-unit step is refused by [`new`](Self::new), so no caller can
+    /// observe a divergent terminal extent here.
+    pub fn terminal_extent(&self) -> &str {
         &self.bound
     }
 
@@ -159,7 +198,7 @@ impl WeightedSumGhost {
     /// the sum's increment is `B^index * q`, so a weight for another exponent
     /// would not be the same recurrence.
     pub fn step_relation(&self, weight: &ExponentialGhost) -> Option<LinearEquation> {
-        if weight.index() != self.index || weight.step() != self.step {
+        if self.step != 1 || weight.index() != self.index || weight.step() != self.step {
             return None;
         }
         let mut relation = LinearEquation::zero();
@@ -195,24 +234,98 @@ impl WeightedSumGhost {
     }
 }
 
+/// The exact cancellation of a residual term by a weighted-sum correction.
+///
+/// Writing `residual = k·W·q` and `delta = −k·Q` (the change added to the
+/// candidate invariant), the ghost step `Q' − Q − W·q = 0` gives
+/// `D(delta) = −k·(Q'−Q)`, hence `residual + D(delta) = −k·(Q'−Q−W·q)`, which is
+/// exactly `−k·step`.  [`check`](Self::check) recomputes both sides and verifies
+/// `residual + D(delta) + k·step = 0`, i.e. `D_T(I + ΔI) = 0` on the ghost step.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResidualCancellation {
+    /// The matched residual term `k·W·q`, including its scalar.
+    pub residual: LinearEquation,
+    /// The correction `k·Q` before the sign is applied to the invariant.
+    pub correction: LinearEquation,
+    /// The ghost step `Q' − Q − W·q = 0`.
+    pub step: LinearEquation,
+    /// `k` without its scalar (the non-ghost, non-weight factors).
+    pub coefficient: Monomial,
+    /// The exact scalar of `k` in `Z[B]` (sign and radix power preserved).
+    pub scalar: BasePoly,
+    /// The ghost's pre-state `Q`.
+    pub before: Quantity,
+    /// The ghost's post-state `Q'`.
+    pub after: Quantity,
+}
+
+impl ResidualCancellation {
+    /// `D(k·Q) = k·(Q' − Q)`, computed by bumping the pre-state ghost.
+    pub fn correction_defect(&self) -> LinearEquation {
+        let mut post = LinearEquation::zero();
+        post.add_term(self.after.clone(), BasePoly::constant(1));
+        let bumped = self.correction.substitute(&self.before, &post);
+        bumped.add(&self.correction.scale(&BasePoly::constant(-1)))
+    }
+
+    /// The exact engine check: `residual + D(ΔI) + k·step = 0`, with
+    /// `ΔI = −correction`.  This is `D_T(I + ΔI) = 0` because the ghost step is
+    /// zero by construction; nothing is assumed about the surrounding frame.
+    pub fn check(&self) -> bool {
+        if self.step.is_zero() {
+            return false;
+        }
+        let delta = self.correction.scale(&BasePoly::constant(-1));
+        let mut post = LinearEquation::zero();
+        post.add_term(self.after.clone(), BasePoly::constant(1));
+        let bumped = delta.substitute(&self.before, &post);
+        let defect = bumped.add(&delta.scale(&BasePoly::constant(-1)));
+        let mut combined = self.residual.add(&defect);
+        combined = combined.add(
+            &self
+                .step
+                .multiply_monomial(&self.coefficient)
+                .scale(&self.scalar),
+        );
+        combined.is_zero()
+    }
+}
+
 /// A weighted-sum ghost read out of a residual, together with the discovered
 /// coefficient and the correction it proposes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WeightedSumIntroduction {
     /// The introduced ghost `Q`.
     pub ghost: WeightedSumGhost,
-    /// `c`, the non-ghost part of the residual monomial `c * W * q`.
+    /// `c` without its scalar: the non-ghost, non-weight factors of `c·W·q`.
     pub coefficient: Monomial,
-    /// The proposed correction `c * Q`.
+    /// The exact scalar of `c` in `Z[B]` (sign and radix power preserved).
+    pub scalar: BasePoly,
+    /// The monomial part of the proposed correction `c·Q` (without the scalar).
     pub generator: Monomial,
+    /// The exact residual-cancellation certificate `D_T(I + ΔI) = 0`.
+    pub cancellation: ResidualCancellation,
+}
+
+impl WeightedSumIntroduction {
+    /// The proposed correction `scalar · generator`, exactly.
+    pub fn correction(&self) -> LinearEquation {
+        let mut correction = LinearEquation::zero();
+        correction.add_monomial(self.generator.clone(), self.scalar.clone());
+        correction
+    }
 }
 
 /// Introduce `Q` from a residual monomial `c * W * q`.
 ///
 /// `weight` and `atom` are the decoded weight and per-pass contribution; the
-/// coefficient `c` is read from the residual, not supplied.  The function
-/// returns the first residual monomial containing both `W` and `q`; everything
-/// left after removing them is `c`.  It refuses when no such monomial exists.
+/// scalar and the non-ghost factors of `c` are read from the residual, not
+/// supplied.  The residual must contain **exactly one** monomial with both `W`
+/// and `q`, and no other monomial may mention either factor: a second weighted
+/// contribution, or an unexplained occurrence of the atom, makes the
+/// coefficient ambiguous and the introduction refuses.  The scalar magnitude,
+/// sign and radix power are preserved in [`WeightedSumIntroduction::scalar`] and
+/// [`WeightedSumIntroduction::correction`].
 ///
 /// This is the generic step the frame discovery lacks for a forward
 /// accumulation: a residual term `n * W * d` proposes the correction `n * Q`,
@@ -228,24 +341,63 @@ pub fn introduce_weighted_sum(
     if w == *atom {
         return None;
     }
+
+    // The complete residual is checked: a single monomial carries both `W` and
+    // `q`, and no competing monomial mentions either factor.
+    let mut matching: Option<(Monomial, BasePoly)> = None;
     for (monomial, coefficient) in residual.terms() {
         if coefficient.is_zero() {
             continue;
         }
-        if !monomial.contains(&w) || !monomial.contains(atom) {
-            continue;
+        if monomial.contains(&ghost.quantity()) || monomial.contains(&ghost.next_quantity()) {
+            // The residual already mentions this recurrence's ghost; a second
+            // introduction would collide with it.
+            return None;
         }
-        let stripped = monomial.without(&w).without(atom);
-        let mut generator_factors = stripped.factors().to_vec();
-        generator_factors.push(ghost.quantity());
-        let generator = Monomial::from_factors(generator_factors);
-        return Some(WeightedSumIntroduction {
-            ghost,
-            coefficient: stripped,
-            generator,
-        });
+        let has_weight = monomial.contains(&w);
+        let has_atom = monomial.contains(atom);
+        if has_weight && has_atom {
+            if matching.is_some() {
+                return None;
+            }
+            matching = Some((monomial.clone(), coefficient.clone()));
+        } else if has_weight || has_atom {
+            return None;
+        }
     }
-    None
+    let (monomial, scalar) = matching?;
+    let stripped = monomial.without(&w).without(atom);
+    if stripped.contains(&w) || stripped.contains(atom) {
+        return None;
+    }
+
+    let step = ghost.step_relation(weight)?;
+    let mut residual_term = LinearEquation::zero();
+    residual_term.add_monomial(monomial, scalar.clone());
+    let mut correction_factors = stripped.factors().to_vec();
+    correction_factors.push(ghost.quantity());
+    let generator = Monomial::from_factors(correction_factors);
+    let mut correction = LinearEquation::zero();
+    correction.add_monomial(generator.clone(), scalar.clone());
+    let cancellation = ResidualCancellation {
+        residual: residual_term,
+        correction,
+        step,
+        coefficient: stripped.clone(),
+        scalar: scalar.clone(),
+        before: ghost.quantity(),
+        after: ghost.next_quantity(),
+    };
+    if !cancellation.check() {
+        return None;
+    }
+    Some(WeightedSumIntroduction {
+        ghost,
+        coefficient: stripped,
+        scalar,
+        generator,
+        cancellation,
+    })
 }
 
 /// The proposed accumulator invariant `whole + W*carry = source + c*Q`.
@@ -496,6 +648,139 @@ mod tests {
         assert!(
             introduce_weighted_sum(&residual, &w, &q("d"), "K").is_none(),
             "no W*q monomial means no weighted-sum ghost"
+        );
+    }
+
+    // The weighted-sum ghost is the unit-step recurrence; a non-unit index step
+    // would need the generic `w_{i+1}=rho*w_i` weight and is refused.
+    #[test]
+    fn a_non_unit_index_step_is_refused() {
+        assert!(
+            WeightedSumGhost::new("j", "K", q("d"), 2).is_none(),
+            "a step of 2 is not the B^i positional sum"
+        );
+        let w = ExponentialGhost::for_index_expression("j", 2)
+            .expect("the exponential ghost admits step 2");
+        let mut residual = LinearEquation::zero();
+        residual.add_monomial(
+            Monomial::from_factors(vec![q("n"), w.quantity(), q("d")]),
+            BasePoly::constant(1),
+        );
+        assert!(
+            introduce_weighted_sum(&residual, &w, &q("d"), "K").is_none(),
+            "a non-unit weight step cannot introduce the unit-step sum"
+        );
+    }
+
+    // The prefix length (number of passes) and the terminal counter value are
+    // distinct names; with the unit step they coincide.
+    #[test]
+    fn a_weighted_sum_separates_prefix_length_from_terminal_extent() {
+        let ghost = WeightedSumGhost::for_decoded("j", "K", q("d")).expect("a valid ghost");
+        assert_eq!(ghost.prefix_length(), "K");
+        assert_eq!(ghost.terminal_extent(), "K");
+        assert_eq!(ghost.step(), 1);
+        assert_ne!(ghost.name(), "Q", "the ghost name is scoped, not global");
+        assert!(
+            ghost.name().starts_with("Q_j"),
+            "the name is scoped to the decoded index: {}",
+            ghost.name()
+        );
+    }
+
+    // The residual scalar is preserved exactly: `-2*n*W*d` proposes `-2*n*Q`,
+    // not `n*Q` (the old code dropped the BasePoly coefficient).
+    #[test]
+    fn the_introduction_preserves_the_residual_scalar() {
+        let w = weight("j");
+        let atom = q("d");
+        let monomial = Monomial::from_factors(vec![q("n"), w.quantity(), atom.clone()]);
+        for (value, expected) in [(1i64, 1i64), (-2, -2)] {
+            let mut residual = LinearEquation::zero();
+            residual.add_monomial(monomial.clone(), BasePoly::constant(value));
+            let introduction = introduce_weighted_sum(&residual, &w, &atom, "K")
+                .expect("the residual has one c*W*d monomial");
+            assert_eq!(introduction.scalar, BasePoly::constant(expected));
+            assert_eq!(introduction.coefficient, Monomial::of(q("n")));
+            assert_eq!(
+                introduction.generator,
+                Monomial::product(&q("n"), &introduction.ghost.quantity())
+            );
+            assert_eq!(
+                introduction
+                    .correction()
+                    .coefficient_of(&introduction.generator),
+                Some(&BasePoly::constant(expected)),
+                "the correction keeps the scalar sign and magnitude"
+            );
+            assert!(introduction.cancellation.check());
+        }
+    }
+
+    // A second weighted contribution, or an unexplained occurrence of the atom,
+    // makes the coefficient ambiguous; the whole residual is checked.
+    #[test]
+    fn competing_weighted_monomials_are_refused() {
+        let w = weight("j");
+        let atom = q("d");
+        let mut residual = LinearEquation::zero();
+        residual.add_monomial(
+            Monomial::from_factors(vec![q("n"), w.quantity(), atom.clone()]),
+            BasePoly::constant(1),
+        );
+        residual.add_monomial(
+            Monomial::from_factors(vec![q("m"), w.quantity(), q("e")]),
+            BasePoly::constant(1),
+        );
+        assert!(
+            introduce_weighted_sum(&residual, &w, &atom, "K").is_none(),
+            "a second weighted contribution makes the coefficient ambiguous"
+        );
+
+        let mut residual = LinearEquation::zero();
+        residual.add_monomial(
+            Monomial::from_factors(vec![q("n"), w.quantity(), atom.clone()]),
+            BasePoly::constant(1),
+        );
+        residual.add_term(atom.clone(), BasePoly::constant(1));
+        assert!(
+            introduce_weighted_sum(&residual, &w, &atom, "K").is_none(),
+            "an unexplained occurrence of the atom is competing"
+        );
+
+        // A residual that already carries this recurrence's ghost is refused.
+        let ghost = WeightedSumGhost::new("j", "K", atom.clone(), 1).expect("a valid ghost");
+        let mut residual = LinearEquation::zero();
+        residual.add_monomial(
+            Monomial::from_factors(vec![q("n"), w.quantity(), atom.clone()]),
+            BasePoly::constant(1),
+        );
+        residual.add_term(ghost.quantity(), BasePoly::constant(1));
+        assert!(
+            introduce_weighted_sum(&residual, &w, &atom, "K").is_none(),
+            "an existing ghost of the same recurrence is competing"
+        );
+    }
+
+    // The cancellation certificate is an exact check, not a tautology: changing
+    // the recorded scalar makes `D_T(I+ΔI)` non-zero.
+    #[test]
+    fn the_cancellation_certificate_rejects_a_changed_scalar() {
+        let w = weight("j");
+        let atom = q("d");
+        let mut residual = LinearEquation::zero();
+        residual.add_monomial(
+            Monomial::from_factors(vec![q("n"), w.quantity(), atom.clone()]),
+            BasePoly::constant(2),
+        );
+        let introduction =
+            introduce_weighted_sum(&residual, &w, &atom, "K").expect("2*n*W*d is readable");
+        assert!(introduction.cancellation.check());
+        let mut corrupted = introduction.cancellation.clone();
+        corrupted.scalar = BasePoly::constant(3);
+        assert!(
+            !corrupted.check(),
+            "the certificate verifies residual + D(delta) + k*step = 0"
         );
     }
 }

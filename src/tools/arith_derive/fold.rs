@@ -19,10 +19,13 @@
 //! * a **unit-ratio pair** whose after-version is a store value and whose
 //!   before-version is a reload destination is **positional** on both sides
 //!   (it is not telescoped — a reloaded register is not a carried value);
-//! * a **unit-ratio pair** with no memory role is a true carried value and
-//!   telescopes to `after@N − before@0`;
-//! * a **ratio-`B` pair** (`after = −before·B`) telescopes geometrically to
-//!   `before@0 − before·B^N·after@N`;
+//! * a **carried pair** `after = −ρ·before` is summed with the exact weighted
+//!   telescope
+//!   `c0·(a_0 − B^N·a_N + (B−ρ)·Σ_{i<N}B^i·a_{i+1})`.  For `ρ = B` this is the
+//!   geometric `B^N·after@N − before@0`; for `ρ = 1` it is **not**
+//!   `after@N − before@0` (that is the unweighted rule) — the
+//!   `(B−1)·Σ_{i<N}B^i·a_{i+1}` correction is required.  The unit case is the
+//!   `B = 1` special case of the same identity;
 //! * everything else (products, singleton values) is summed positionally.
 //!
 //! An ambiguous or mis-roled pairing is **refused**, never guessed.  Nothing
@@ -40,7 +43,7 @@ use super::sum::LoopBound;
 use super::weighted_sum::WeightedSumGhost;
 use crate::tools::derive::Step;
 
-/// One ratio-`B` carry pair `+B·after − before` in the composed relation.
+/// One carried pair `after = −ρ·before` in the composed relation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FoldCarryPair {
     /// The base name (`x10`, `c`).
@@ -49,10 +52,13 @@ pub struct FoldCarryPair {
     pub before: Quantity,
     /// The post-iteration carried value (`x10@2`, `c2`).
     pub after: Quantity,
-    /// The exact after coefficient (`B` after normalisation).
+    /// The exact after coefficient (`B` for a ratio-`B` carry).
     pub after_coefficient: BasePoly,
     /// The exact before coefficient (`−1` after normalisation).
     pub before_coefficient: BasePoly,
+    /// The exact recurrence ratio `ρ = −after / before` (`B` for a ratio-`B`
+    /// carry, `1` for a unit-ratio carried value).
+    pub rho: BasePoly,
 }
 
 /// A positional weighted fold, ready to be checked or fed to the discovery.
@@ -83,18 +89,19 @@ impl FoldSummation {
     }
 
     /// Re-check the recognition invariants: every carry pair is
-    /// `after = −before·B`, the relation mentions both memory roles, and the
-    /// store/reload values are not telescoped to an `@N` boundary.
+    /// `after = −ρ·before` for its recorded ratio, the relation mentions both
+    /// memory roles, and the store/reload values are not telescoped to an `@N`
+    /// boundary.
     pub fn check(&self) -> Result<(), FoldRefusal> {
         if self.carry_pairs.is_empty() {
             return Err(FoldRefusal::NoCarryPair);
         }
         for pair in &self.carry_pairs {
-            let expected = pair.before_coefficient.neg().mul(&BasePoly::base_pow(1));
+            let expected = pair.before_coefficient.neg().mul(&pair.rho);
             if pair.after_coefficient != expected {
                 return Err(FoldRefusal::ShapeNotCovered {
                     detail: format!(
-                        "the carry pair `{}` is not a ratio-B front: after {} vs expected {}",
+                        "the carry pair `{}` is not a ratio front: after {} vs expected {}",
                         pair.base,
                         pair.after_coefficient.render(Base::Symbol),
                         expected.render(Base::Symbol)
@@ -131,14 +138,12 @@ pub enum FoldRefusal {
     AmbiguousStore { values: Vec<String> },
     /// More than one distinct reload value is mentioned.
     AmbiguousReload { values: Vec<String> },
-    /// No ratio-`B` carry pair exists.
+    /// No carried pair exists.
     NoCarryPair,
-    /// A two-version pair is neither a unit front nor a ratio-`B` front.
+    /// A two-version pair has no exact recurrence ratio `after = −ρ·before`.
     UnrecognisedPair { base: String, detail: String },
     /// A pair mixes a memory role with the wrong partner.
     MisroledPair { base: String, detail: String },
-    /// A ratio more than one limb step is not a fold this rule covers.
-    UnsupportedRatio { base: String, ratio: usize },
     /// A positional product has no inner-loop-invariant cofactor to pull out
     /// (both factors are inner-counter-indexed loads).
     NonConstantCofactor { detail: String },
@@ -411,81 +416,73 @@ pub fn sum_weighted_fold(
             continue;
         };
         let neg_c0 = c0.neg();
-        if c1 == neg_c0 {
-            // Unit-ratio pair.
-            let store_is_after = q1 == store_quantity;
-            let reload_is_before = q0 == reload_quantity;
-            let touches_memory = q0 == store_quantity
-                || q1 == store_quantity
-                || q0 == reload_quantity
-                || q1 == reload_quantity;
-            if store_is_after && reload_is_before {
-                // Positional digit/source pair: sum both sides, do not telescope.
-                let after = positional_for(&q1);
-                out.add_term(after.clone(), c1);
-                order.push(after);
-                let before = positional_for(&q0);
-                out.add_term(before.clone(), c0);
-                order.push(before);
-                continue;
-            }
-            if touches_memory {
-                return Err(FoldRefusal::MisroledPair {
-                    base,
-                    detail: "a unit pair mixes a memory role with the wrong partner".to_string(),
-                });
-            }
-            // A true carried value: telescope to after@N - before@0.
-            let exit = weighted_exit(&base, 0, bound_text);
-            out.add_term(exit.clone(), c1);
-            order.push(exit);
-            out.add_term(q0.clone(), c0);
-            order.push(q0);
+        let store_is_after = q1 == store_quantity;
+        let reload_is_before = q0 == reload_quantity;
+        let touches_memory = q0 == store_quantity
+            || q1 == store_quantity
+            || q0 == reload_quantity
+            || q1 == reload_quantity;
+        // A unit digit/source pair is positional on both sides: a reloaded
+        // register is not a carried value.
+        if c1 == neg_c0 && store_is_after && reload_is_before {
+            let after = positional_for(&q1);
+            out.add_term(after.clone(), c1);
+            order.push(after);
+            let before = positional_for(&q0);
+            out.add_term(before.clone(), c0);
+            order.push(before);
             continue;
         }
-        // Ratio-B pair.
-        let mut ratio = None;
-        for candidate in 1..=4usize {
-            if c1 == neg_c0.mul(&BasePoly::base_pow(candidate)) {
-                ratio = Some(candidate);
-                break;
-            }
+        if touches_memory {
+            return Err(FoldRefusal::MisroledPair {
+                base,
+                detail: "a memory role is carried by a pair it does not pair with".to_string(),
+            });
         }
-        let Some(ratio) = ratio else {
+        // The pair is `c1·after + c0·before` with `after = −ρ·before`, i.e.
+        // `c1 = −ρ·c0`.  Derive ρ exactly; a pair without an exact ratio is
+        // refused rather than guessed.
+        let Some(rho) = c1.neg().div_exact_poly(&c0) else {
             return Err(FoldRefusal::UnrecognisedPair {
                 base,
                 detail: format!(
-                    "the after coefficient {} is neither the negative before coefficient {} nor its ratio-B multiple",
+                    "the after coefficient {} is not an exact multiple of the before coefficient {}",
                     c1.render(Base::Symbol),
                     c0.render(Base::Symbol)
                 ),
             });
         };
-        if ratio != 1 {
-            return Err(FoldRefusal::UnsupportedRatio { base, ratio });
-        }
-        if q0 == store_quantity
-            || q1 == store_quantity
-            || q0 == reload_quantity
-            || q1 == reload_quantity
-        {
-            return Err(FoldRefusal::MisroledPair {
-                base,
-                detail: "a memory role carries a ratio-B pair".to_string(),
-            });
-        }
-        // Geometric telescope: -before_coefficient * B^N * after@N + before_coefficient * before@0
-        let exit = weighted_exit(&base, ratio, bound_text);
+        // Exact weighted telescope:
+        //
+        //   Σ_{i<N} B^i (c1·a_{i+1} + c0·a_i)
+        //     = c0·(a_0 − B^N·a_N + (B−ρ)·Σ_{i<N} B^i·a_{i+1}).
+        //
+        // For ρ = B the correction vanishes (the geometric ratio-B carry); for
+        // ρ = 1 it is `−(B−1)·Σ_{i<N} B^i·a_{i+1}`, so the unit pair is *not*
+        // `a_N − a_0` inside a radix-weighted sum.  Nothing here is keyed on a
+        // routine or register name.
+        let exit = weighted_exit(&base, 1, bound_text);
         out.add_term(exit.clone(), neg_c0);
         order.push(exit);
         out.add_term(q0.clone(), c0.clone());
         order.push(q0.clone());
+        let correction = c0.mul(&BasePoly::base_pow(1).add(&rho.neg()));
+        if !correction.is_zero() {
+            // `positional` keeps the versioned `after` quantity in the typed
+            // `StateRead`, so this is exactly `P = Σ_{i<N} B^i·a_{i+1}` (the
+            // renderer strips SSA versions, but the typed term is distinct from
+            // `Σ B^i·a_i`).
+            let after_sum = positional(&q1, bound_text);
+            out.add_term(after_sum.clone(), correction);
+            order.push(after_sum);
+        }
         carry_pairs.push(FoldCarryPair {
             base,
             before: q0,
             after: q1,
             after_coefficient: c1,
             before_coefficient: c0,
+            rho,
         });
     }
 
@@ -836,6 +833,7 @@ pub fn sum_outer_weighted(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tools::arith_derive::ExactInt;
 
     fn q(name: &str) -> Quantity {
         Quantity::value(name)
@@ -875,6 +873,104 @@ mod tests {
         relation
     }
 
+    /// Evaluate a `BasePoly` at a concrete radix `b`, exactly.
+    fn eval_poly(poly: &BasePoly, b: i64) -> ExactInt {
+        let base = ExactInt::from_i64(b);
+        let mut power = ExactInt::one();
+        let mut total = ExactInt::zero();
+        for coefficient in poly.coeffs() {
+            total = total.add(&coefficient.mul(&power));
+            power = power.mul(&base);
+        }
+        total
+    }
+
+    fn pow_i64(b: i64, exponent: i64) -> Option<i64> {
+        if exponent < 0 {
+            return None;
+        }
+        let mut out = 1i64;
+        for _ in 0..exponent {
+            out = out.checked_mul(b)?;
+        }
+        Some(out)
+    }
+
+    /// The version of `base@version`; a non-numeric version is the terminal `N`.
+    fn version_of(name: &str, base: &str, n: usize) -> Option<usize> {
+        let rest = name.strip_prefix(&format!("{base}@"))?;
+        match rest.parse() {
+            Ok(version) => Some(version),
+            Err(_) if rest == "N" => Some(n),
+            Err(_) => None,
+        }
+    }
+
+    /// A small symbolic bound expression (`N`, `1 * N`, `N - 1`) at `N = n`.
+    fn bound_at(expr: &str, n: usize) -> Option<i64> {
+        let compact: String = expr.chars().filter(|c| !c.is_whitespace()).collect();
+        if compact == "N" {
+            return Some(n as i64);
+        }
+        if let Some(factor) = compact.strip_suffix("*N") {
+            return factor.parse::<i64>().ok().map(|k| k * n as i64);
+        }
+        if let Some(offset) = compact.strip_prefix("N-") {
+            return offset.parse::<i64>().ok().map(|k| n as i64 - k);
+        }
+        compact.parse().ok()
+    }
+
+    /// Evaluate one quantity of the carried `base` family at radix `b`, prefix
+    /// length `n`, and concrete values `a[0..]`.
+    fn eval_quantity(q: &Quantity, base: &str, b: i64, n: usize, a: &[i64]) -> Option<ExactInt> {
+        match q {
+            Quantity::Value(ValueTerm::Name(name)) => {
+                let index = version_of(name, base, n)?;
+                Some(ExactInt::from_i64(*a.get(index)?))
+            }
+            Quantity::Value(ValueTerm::WeightedBoundary { name, bound }) => {
+                let index = version_of(name, base, n)?;
+                let weight = pow_i64(b, bound_at(bound, n)?)?;
+                Some(ExactInt::from_i64(weight * *a.get(index)?))
+            }
+            Quantity::Value(ValueTerm::WeightedPartialSum { body, bound }) => {
+                let length = bound_at(bound, n)?;
+                let reads = body.reads();
+                if reads.len() != 1 {
+                    return None;
+                }
+                let ValueTerm::Name(name) = reads[0].quantity() else {
+                    return None;
+                };
+                let shift = version_of(name, base, n)?;
+                let mut total = ExactInt::zero();
+                for k in 0..length {
+                    let index = (k as usize).checked_add(shift)?;
+                    let weight = pow_i64(b, k)?;
+                    total = total.add(&ExactInt::from_i64(weight * *a.get(index)?));
+                }
+                Some(total)
+            }
+            _ => None,
+        }
+    }
+
+    /// Sum only the carried `base` family of a fold relation at a concrete radix.
+    fn eval_family(fold: &FoldSummation, base: &str, b: i64, n: usize, a: &[i64]) -> ExactInt {
+        let mut total = ExactInt::zero();
+        for (monomial, coefficient) in fold.relation.terms() {
+            let Some(quantity) = monomial.as_quantity() else {
+                continue;
+            };
+            let Some(value) = eval_quantity(quantity, base, b, n, a) else {
+                continue;
+            };
+            total = total.add(&eval_poly(coefficient, b).mul(&value));
+        }
+        total
+    }
+
     // A store-vs-reload unit pair is summed positionally on both sides; it is
     // never telescoped to an @N boundary.
     #[test]
@@ -905,7 +1001,10 @@ mod tests {
         println!("store/reload fold: {text}");
     }
 
-    // A unit pair with no memory role is a true carried value and telescopes.
+    // A unit carried pair inside a radix-weighted sum uses the exact weighted
+    // rule
+    //   c0*(a_0 - B^N*a_N + (B-1)*Sum_{i<N} B^i*a_{i+1}),
+    // not the unweighted `a_N - a_0` (which is only the B = 1 special case).
     #[test]
     fn a_true_carried_value_still_telescopes() {
         let mut relation = linear(&[("a@1", 1), ("a@0", -1), ("s@1", 1), ("s@0", -1)]);
@@ -915,15 +1014,36 @@ mod tests {
             .expect("the carried value folds");
         let text = fold.render();
         assert_eq!(
-            fold.relation.coefficient(&q("a@N")),
+            fold.relation.coefficient(&weighted_exit("a", 1, "N")),
             Some(&BasePoly::constant(1)),
-            "the carried value telescopes to a@N: {text}"
+            "the carried value exits at B^N*a@N: {text}"
+        );
+        assert!(
+            fold.relation.coefficient(&q("a@N")).is_none(),
+            "the wrong plain a@N boundary is gone: {text}"
         );
         assert_eq!(
             fold.relation.coefficient(&q("a@0")),
             Some(&BasePoly::constant(-1)),
             "the carried value starts at a@0: {text}"
         );
+        let after_sum = positional(&q("a@1"), "N");
+        assert_ne!(
+            after_sum,
+            positional(&q("a@0"), "N"),
+            "the correction is typed on the after-version, not the before-version"
+        );
+        assert_eq!(
+            fold.relation.coefficient(&after_sum),
+            Some(&BasePoly::constant(1).add(&BasePoly::base_pow(1).neg())),
+            "the correction is -(B-1)*Sum B^i a_(i+1): {text}"
+        );
+        let pair = fold
+            .carry_pairs
+            .iter()
+            .find(|pair| pair.base == "a")
+            .expect("the unit carried pair is recorded");
+        assert_eq!(pair.rho, BasePoly::constant(1));
         assert_eq!(
             fold.relation
                 .coefficient(&positional_named(&atom_name("store", &q("s@1")), "N")),
@@ -931,6 +1051,69 @@ mod tests {
             "the memory pair stays positional: {text}"
         );
         println!("carried-value fold: {text}");
+    }
+
+    // Reviewer's minimal counterexample: B=2, a=[0,1,2], N=2.
+    // The weighted sum is 1*(1-0) + 2*(2-1) = 3, whereas a_N - a_0 is 2.
+    #[test]
+    fn a_unit_carried_pair_is_not_the_plain_difference() {
+        let mut relation = linear(&[("a@1", 1), ("a@0", -1), ("s@1", 1), ("s@0", -1)]);
+        relation.add_term(q("c@1"), BasePoly::base_pow(1));
+        relation.add_term(q("c@0"), BasePoly::constant(-1));
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
+            .expect("the carried value folds");
+        let value = eval_family(&fold, "a", 2, 2, &[0, 1, 2]);
+        assert_eq!(
+            value,
+            ExactInt::from_i64(3),
+            "B=2, a=[0,1,2], N=2: the weighted sum is 3"
+        );
+        assert_ne!(
+            value,
+            ExactInt::from_i64(2),
+            "the old `a_N - a_0` rule would give 2"
+        );
+    }
+
+    // The unit-ratio rule is the B = 1 special case: the correction vanishes,
+    // so the same emitted relation reduces to a_N - a_0.
+    #[test]
+    fn a_unit_carried_pair_with_unit_radix_is_the_plain_difference() {
+        let mut relation = linear(&[("a@1", 1), ("a@0", -1), ("s@1", 1), ("s@0", -1)]);
+        relation.add_term(q("c@1"), BasePoly::base_pow(1));
+        relation.add_term(q("c@0"), BasePoly::constant(-1));
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
+            .expect("the carried value folds");
+        let value = eval_family(&fold, "a", 1, 2, &[0, 1, 2]);
+        assert_eq!(
+            value,
+            ExactInt::from_i64(2),
+            "at B=1 the weighted correction vanishes: a_2 - a_0 = 2"
+        );
+    }
+
+    // The general recurrence `rho*a_{i+1} - a_i` is supported for any exact
+    // ratio rho, with the `(B - rho)*Sigma B^i a_{i+1}` correction.
+    #[test]
+    fn a_general_ratio_carried_pair_uses_the_weighted_correction() {
+        let mut relation = linear(&[("a@1", 2), ("a@0", -1), ("s@1", 1), ("s@0", -1)]);
+        relation.add_term(q("c@1"), BasePoly::base_pow(1));
+        relation.add_term(q("c@0"), BasePoly::constant(-1));
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
+            .expect("a rho = 2 carried pair folds");
+        let pair = fold
+            .carry_pairs
+            .iter()
+            .find(|pair| pair.base == "a")
+            .expect("the rho = 2 pair is recorded");
+        assert_eq!(pair.rho, BasePoly::constant(2));
+        let after_sum = positional(&q("a@1"), "N");
+        assert_eq!(
+            fold.relation.coefficient(&after_sum),
+            Some(&BasePoly::constant(2).add(&BasePoly::base_pow(1).neg())),
+            "the correction is (2-B)*Sum B^i a_(i+1): {}",
+            fold.render()
+        );
     }
 
     // A unit pair whose after is a store value but whose before is not the

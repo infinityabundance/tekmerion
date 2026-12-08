@@ -17027,15 +17027,21 @@ memory gate or an authorisation decision.
   `B` and `N`), so the outer residual exposes `N·Q`; run the `Z + W·C − N·Q = X` candidate.
 - [ ] **T11.59.5.3** Label the discovered fold at its construction site and kernel-check both
   folds under strict mode so the ledger records the discovery.
-- [ ] **T11.59.5.4** Fix the weighted telescoping defect: a unit-ratio pair inside a radix-weighted
+- [x] **T11.59.5.4** Fix the weighted telescoping defect: a unit-ratio pair inside a radix-weighted
   sum is **not** `a_N−a_0`; implement
   `B^{N-1}a_N − a_0 − (B−1)Σ_{i=1}^{N-1}B^{i-1}a_i`, correct
   `a_true_carried_value_still_telescopes`, and certify the general `ρ c_{i+1}−c_i=f_i`,
-  `w_{i+1}=ρ w_i` recurrence.
-- [ ] **T11.59.5.5** Harden `WeightedSumGhost`: reject non-unit index steps, separate prefix from
+  `w_{i+1}=ρ w_i` recurrence. **Done.** The general form is now
+  `c0·(a_0 − B^N·a_N + (B−ρ)·Σ B^i·a_{i+1})`, derived by exact division; the B=2 counterexample
+  (3, not 2) and the B=1 collapse are tests; the discovered Montgomery fold uses only the
+  ratio-B pair (correction identically zero), so no discovered coefficient changed.
+- [x] **T11.59.5.5** Harden `WeightedSumGhost`: reject non-unit index steps, separate prefix from
   terminal extent, check the complete residual and competing contributions, preserve coefficient
   magnitude/radix power/sign, allocate fresh scoped names, and carry an exact residual-cancellation
-  certificate `D_T(I+ΔI)=0`.
+  certificate `D_T(I+ΔI)=0`. **Done.** Non-unit steps refused; `prefix_length`/`terminal_extent`
+  separated; complete-residual and competing-monomial checks; `scalar` preserves sign/radix;
+  scoped `Q_<index>_<atom>` names; `ResidualCancellation::check()`; `-2nWd` vs `nWd` and changed-
+  scalar refusal tests.
 - [ ] **T11.59.5.6** Complete the outer composition: prove multiplier invariance
   (`∀k<K, d_k=d`) from reaching definitions/frame, establish source/destination/shift/iteration
   positional correspondence, encode branch path conditions, and eliminate boundary quantities by

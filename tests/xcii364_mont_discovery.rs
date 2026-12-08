@@ -417,6 +417,74 @@ fn the_decoded_montredc_inner_recurrence_folds_positionally() {
     );
 }
 
+// The discovered inner fold uses only the ratio-B carry rule.  Its carried
+// bases are `c` and `x10` with `after = -B*before`; the digit/source pair is
+// positional.  No unit-ratio carried value is present, so the corrected
+// unit-ratio weighted telescope (T11.59.5.4) leaves this accepted output
+// unchanged.
+#[test]
+fn the_decoded_montredc_fold_uses_only_the_ratio_b_carry_rule() {
+    let steps = montredc_steps();
+    let plan = tekmerion::tools::arith_derive::decode_montredc(&steps)
+        .expect("the ARM montredc shape decodes");
+    let inner: Vec<Step> = steps
+        .iter()
+        .filter(|s| s.address >= plan.inner_head && s.address <= plan.inner_test)
+        .cloned()
+        .collect();
+    let composed = match compose_body(Arch::Arm, &inner) {
+        BodyComposition::Composed(composed) => composed,
+        BodyComposition::Missing(missing) => panic!("the inner body must compose: {missing}"),
+    };
+    let bound = LoopBound::from_decoded_in_region(
+        &steps,
+        "arm",
+        &plan.inner_counter,
+        plan.inner_head,
+        &plan.length,
+    )
+    .expect("the inner region certifies a bound");
+    let fold = sum_weighted_fold_composition(&composed, &bound).expect("the inner fold forms");
+
+    let ratio_b = BasePoly::base_pow(1);
+    assert!(!fold.carry_pairs.is_empty(), "the fold has carry pairs");
+    for pair in &fold.carry_pairs {
+        assert_eq!(
+            pair.rho, ratio_b,
+            "the discovered carry `{}` is ratio-B, not unit",
+            pair.base
+        );
+        assert_eq!(
+            pair.after_coefficient,
+            pair.before_coefficient.neg().mul(&ratio_b),
+            "after = -B*before for `{}`",
+            pair.base
+        );
+    }
+    assert!(
+        !fold
+            .carry_pairs
+            .iter()
+            .any(|pair| pair.rho == BasePoly::constant(1)),
+        "no unit-ratio carried value is present: {:?}",
+        fold.carry_pairs
+    );
+    assert!(
+        fold.relation
+            .coefficient(&Quantity::value("x11@N"))
+            .is_none(),
+        "the reloaded digit is not telescoped: {}",
+        fold.render()
+    );
+    println!(
+        "discovered carries: {:?} (all ratio-B)",
+        fold.carry_pairs
+            .iter()
+            .map(|pair| (pair.base.clone(), pair.rho.render(Base::Symbol)))
+            .collect::<Vec<_>>()
+    );
+}
+
 // The fold is the **inner loop**.  The outer per-pass relation (the source add
 // `a[k+j]` and the outer carry update) lies outside the inner region, so no outer
 // residual exists yet for `introduce_weighted_sum` to consume.  This is the
