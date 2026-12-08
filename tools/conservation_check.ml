@@ -1,0 +1,338 @@
+(* tools/conservation_check.ml -- the unified radix-weighted conservation law
+ * (the master fold), kernel-checked once on the stamped HOL Light image, with
+ * addition, constant multiply-add, and Montgomery reduction as instantiations.
+ *
+ * `MONT_FOLD_N` in `tools/montredc_check.ml` (XCII.345) and `MULADD_FOLD_N` in
+ * `tools/muladd_check.ml` (XCII.317) are the same telescoping identity seen from
+ * two angles: a radix-`B` carry chain whose per-limb window is
+ * `z k + d * m k + c k`, with the truncated digit `s k = window MOD B` and the
+ * outgoing carry `c (k+1) = window DIV B`.  The identity is
+ *
+ *   nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+ *     = nsum {k | k < n} (\k. B EXP k * z k)
+ *       + d * nsum {k | k < n} (\k. B EXP k * m k) + cin
+ *
+ * under `c 0 = cin` and the two recurrences.  This is `RADIX_FOLD`.
+ *
+ * Unlike `MONT_FOLD_N`, `RADIX_FOLD` carries **no digit-range bounds**.  The
+ * identity is an algebraic consequence of `DIVISION_SIMP` alone: the "carry is a
+ * digit" facts (`cin < B`, `d < B`, `m k < B`, `z k < B`) certify that the
+ * stored limbs are proper radix digits; they are not used by the telescoping
+ * argument.  (This is the same observation recorded in the header of
+ * `MULADD_FOLD_N`.)  Stating the master with the minimal hypotheses therefore
+ * gives a *stronger* theorem, and lets every instantiation below avoid adding a
+ * side condition of its own.  `RADIX_FOLD_BOUNDED` re-adds the bounds and is
+ * exactly the `MONT_FOLD_N` hypothesis set, as a corollary.
+ *
+ * Instantiations (each obtained by `SPECL` of `RADIX_FOLD` + rewriting; the
+ * master is proved by induction exactly once):
+ *
+ *   ADD_CONSERVATION      z = x, m = y, d = 1, cin = 0   (the addition law)
+ *   MULADD_CONSERVATION   z = 0, d = a, m = h, cin = cin (`MULADD_FOLD_N`)
+ *   MONT_CONSERVATION     z = buffer, m = modulus, d = d (`MONT_FOLD_N`)
+ *
+ * Self-contained: it loads only the standard `Library/words.ml` and nothing from
+ * the project tree (not `tools/bridge.ml`, not `csat_lib.ml`, not the s2n-bignum
+ * base).  The ring normalisers `NUM_RING`/`ARITH_RULE` and the `nsum` library
+ * lemmas (`NSUM_CLAUSES_NUMSEG_LT`, `NSUM_LMUL`, `NSUM_0`) are part of the
+ * stamped image.
+ *
+ * Run (the existing stamped HOL Light image; no rebuild):
+ *
+ *   cat tools/conservation_check.ml | LINE_EDITOR=env .bench/hol-light-stamp3/hol.sh
+ *
+ * `stamp_of : thm -> int list` is the stamped per-theorem axiom mask.  Axiom ids
+ * are allocated by `new_axiom`, so the three permitted axioms are
+ * 1 = ETA_AX, 2 = SELECT_AX, 3 = INFINITY_AX.
+ *)
+
+needs "Library/words.ml";;
+
+(* ------------------------------------------------------------------------- *)
+(* D0: the division identity in the digit-compatible sum order.               *)
+(* ------------------------------------------------------------------------- *)
+
+let RADIX_DIVMOD = prove
+ (`!B x:num. x MOD B + B * (x DIV B) = x`,
+  REPEAT GEN_TAC THEN
+  SUBGOAL_THEN `x MOD B + B * (x DIV B) = B * (x DIV B) + x MOD B`
+    SUBST1_TAC THENL
+   [ MATCH_ACCEPT_TAC
+       (SPECL [`x MOD B:num`; `B * (x DIV B):num`] ADD_SYM) ;
+     ALL_TAC ] THEN
+  MATCH_ACCEPT_TAC
+    (SPECL [`x:num`; `B:num`] (CONJUNCT2 DIVISION_SIMP)));;
+
+(* ------------------------------------------------------------------------- *)
+(* D1: binder-free ring helpers for the one-limb fold step.  Keeping these over *)
+(* opaque numeral atoms avoids any dependence on the binder names the goal's  *)
+(* `nsum` / set abstractors receive after rewriting.                          *)
+(* ------------------------------------------------------------------------- *)
+
+let RADIX_FOLD_H1 = prove
+ (`!(B:num) p cc. (B * p) * cc = p * (B * cc)`,
+  REPEAT GEN_TAC THEN CONV_TAC NUM_RING);;
+
+let RADIX_FOLD_H2 = prove
+ (`!(S:num) P s B cc. (S + P * s) + P * (B * cc) = S + P * (s + B * cc)`,
+  REPEAT GEN_TAC THEN CONV_TAC NUM_RING);;
+
+let RADIX_FOLD_H3 = prove
+ (`!(S:num) P z d m c.
+     S + P * (z + d * m + c) = (S + P * c) + P * z + P * (d * m)`,
+  REPEAT GEN_TAC THEN CONV_TAC NUM_RING);;
+
+let RADIX_FOLD_H4 = prove
+ (`!(Z:num) d M cin P z m.
+     (Z + d * M + cin) + P * z + P * (d * m) =
+     (Z + P * z) + d * (M + P * m) + cin`,
+  REPEAT GEN_TAC THEN CONV_TAC NUM_RING);;
+
+(* ------------------------------------------------------------------------- *)
+(* D2: the arbitrary-limb radix-weighted conservation fold (induction).       *)
+(*                                                                            *)
+(* The step folds one limb with the digit identity                            *)
+(*   s n + B * c (SUC n) = z n + d * m n + c n                                *)
+(* (from `RADIX_DIVMOD`) and the ring chain `H1`-`H4`.  No digit-range bound is *)
+(* used; only `0 < B` and the recurrences are in the hypothesis set.          *)
+(* ------------------------------------------------------------------------- *)
+
+let RADIX_FOLD_AUX = prove
+ (`!B d (m:num->num) (z:num->num) (s:num->num) (c:num->num) cin:num n:num.
+     0 < B /\
+     c 0 = cin /\
+     (!k. k < n ==> c (k + 1) = (z k + d * m k + c k) DIV B) /\
+     (!k. k < n ==> s k = (z k + d * m k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * z k)
+           + d * nsum {k | k < n} (\k. B EXP k * m k) + cin`,
+  GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN
+  GEN_TAC THEN INDUCT_TAC THENL
+   [ (* base n = 0 *)
+     REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; EXP; MULT_CLAUSES; ADD_CLAUSES] THEN
+     REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] ;
+     (* step n -> SUC n *)
+     REPEAT STRIP_TAC THEN
+     SUBGOAL_THEN `s (n:num) = (z (n:num) + d * m (n:num) + c (n:num)) MOD B`
+       ASSUME_TAC THENL
+      [ ACCEPT_TAC (MATCH_MP
+          (SPEC `n:num`
+            (ASSUME `!k:num. k < SUC n ==> s k = (z k + d * m k + c k) MOD B`))
+          (ARITH_RULE `n < SUC n`)) ;
+        ALL_TAC ] THEN
+     SUBGOAL_THEN `c ((n:num) + 1) = (z (n:num) + d * m (n:num) + c (n:num)) DIV B`
+       ASSUME_TAC THENL
+      [ ACCEPT_TAC (MATCH_MP
+          (SPEC `n:num`
+            (ASSUME `!k:num. k < SUC n ==> c (k + 1) = (z k + d * m k + c k) DIV B`))
+          (ARITH_RULE `n < SUC n`)) ;
+        ALL_TAC ] THEN
+     (* digit identity at k = n *)
+     SUBGOAL_THEN
+       `s (n:num) + B * c (SUC n) = z (n:num) + d * m (n:num) + c (n:num)`
+       (LABEL_TAC "dig") THENL
+      [ REWRITE_TAC[ADD1] THEN ASM_REWRITE_TAC[] THEN
+        REWRITE_TAC[RADIX_DIVMOD] ;
+        ALL_TAC ] THEN
+     (* the induction hypothesis, restricted to k < n *)
+     SUBGOAL_THEN
+      `0 < B /\
+       c 0 = cin /\
+       (!k. k < n ==> c (k + 1) = (z k + d * m k + c k) DIV B) /\
+       (!k. k < n ==> s k = (z k + d * m k + c k) MOD B)` ASSUME_TAC THENL
+      [ REPEAT CONJ_TAC THENL
+         [ FIRST_ASSUM ACCEPT_TAC ;
+           FIRST_ASSUM ACCEPT_TAC ;
+           REPEAT STRIP_TAC THEN
+             MATCH_MP_TAC
+               (SPEC `k:num`
+                 (ASSUME `!k:num. k < SUC n ==> c (k + 1) = (z k + d * m k + c k) DIV B`)) THEN
+             ASM_ARITH_TAC ;
+           REPEAT STRIP_TAC THEN
+             MATCH_MP_TAC
+               (SPEC `k:num`
+                 (ASSUME `!k:num. k < SUC n ==> s k = (z k + d * m k + c k) MOD B`)) THEN
+             ASM_ARITH_TAC ] ;
+        ALL_TAC ] THEN
+     (* the induction hypothesis itself *)
+     SUBGOAL_THEN
+      `nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+       = nsum {k | k < n} (\k. B EXP k * z k)
+         + d * nsum {k | k < n} (\k. B EXP k * m k) + cin` (LABEL_TAC "ih") THENL
+      [ FIRST_X_ASSUM MATCH_MP_TAC THEN FIRST_ASSUM ACCEPT_TAC ;
+        ALL_TAC ] THEN
+     (* fold one limb by binder-free ring rewrites, then the IH *)
+     REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; EXP; BETA_THM] THEN
+     REWRITE_TAC[RADIX_FOLD_H1] THEN
+     REWRITE_TAC[RADIX_FOLD_H2] THEN
+     USE_THEN "dig" (fun th -> REWRITE_TAC[th]) THEN
+     REWRITE_TAC[RADIX_FOLD_H3] THEN
+     USE_THEN "ih" (fun th -> REWRITE_TAC[th]) THEN
+     REWRITE_TAC[RADIX_FOLD_H4] ]);;
+
+(* ------------------------------------------------------------------------- *)
+(* D3: the master theorem, `RADIX_FOLD`.                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let RADIX_FOLD = prove
+ (`!B d n (m:num->num) (z:num->num) (s:num->num) (c:num->num) cin:num.
+     0 < B /\
+     c 0 = cin /\
+     (!k. k < n ==> c (k + 1) = (z k + d * m k + c k) DIV B) /\
+     (!k. k < n ==> s k = (z k + d * m k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * z k)
+           + d * nsum {k | k < n} (\k. B EXP k * m k) + cin`,
+  REPEAT GEN_TAC THEN
+  MATCH_ACCEPT_TAC (SPECL
+    [`B:num` ; `d:num` ; `m:num->num` ; `z:num->num` ; `s:num->num` ;
+     `c:num->num` ; `cin:num` ; `n:num`] RADIX_FOLD_AUX));;
+
+(* ------------------------------------------------------------------------- *)
+(* D4: `RADIX_FOLD_BOUNDED` -- the master with the `MONT_FOLD_N` bounds.       *)
+(*                                                                            *)
+(* A corollary only: the bounds are discarded by the master.  This exhibits   *)
+(* the literal "digit/carry recurrences and bounds" hypothesis set of         *)
+(* `MONT_FOLD_N` as an instance of the bound-free algebra.                    *)
+(* ------------------------------------------------------------------------- *)
+
+let RADIX_FOLD_BOUNDED = prove
+ (`!B d n (m:num->num) (z:num->num) (s:num->num) (c:num->num) cin:num.
+     0 < B /\ cin < B /\ d < B /\
+     (!k. k < n ==> m k < B) /\ (!k. k < n ==> z k < B) /\
+     c 0 = cin /\
+     (!k. k < n ==> c (k + 1) = (z k + d * m k + c k) DIV B) /\
+     (!k. k < n ==> s k = (z k + d * m k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * z k)
+           + d * nsum {k | k < n} (\k. B EXP k * m k) + cin`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC (SPECL
+    [`B:num` ; `d:num` ; `n:num` ; `m:num->num` ; `z:num->num` ;
+     `s:num->num` ; `c:num->num` ; `cin:num`] RADIX_FOLD) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* D5: the constant-factor law over a weighted positional sum.                *)
+(*                                                                            *)
+(* Brings the master's `d * nsum ... m` into the distributed form             *)
+(* `nsum ... (d * m)` that `MULADD_FOLD_N` states.  (Same law as              *)
+(* `MONT_OUTER_FACTOR` in `tools/montredc_check.ml`, proved here because this *)
+(* script is self-contained.)                                                 *)
+(* ------------------------------------------------------------------------- *)
+
+let NSUM_FACTOR = prove
+ (`!B a n (h:num->num).
+     a * nsum {k | k < n} (\k. B EXP k * h k)
+     = nsum {k | k < n} (\k. B EXP k * (a * h k))`,
+  REPEAT GEN_TAC THEN
+  SUBGOAL_THEN
+   `nsum {k | k < n} (\k. B EXP k * (a * h k))
+    = nsum {k | k < n} (\k. a * (B EXP k * h k))` SUBST1_TAC THENL
+   [ MATCH_MP_TAC NSUM_EQ THEN
+     REPEAT GEN_TAC THEN STRIP_TAC THEN CONV_TAC NUM_RING ;
+     REWRITE_TAC[NSUM_LMUL] ]);;
+
+(* ------------------------------------------------------------------------- *)
+(* D6: addition conservation.                                                 *)
+(*                                                                            *)
+(* z = x, m = y, d = 1, cin = 0.  The window is `x k + 1 * y k + c k`, which  *)
+(* rewrites to `x k + y k + c k`; the conclusion is the addition law          *)
+(*   weighted digit sum of the sum + B^n * carry-out = weighted x sum         *)
+(*                                                     + weighted y sum.      *)
+(* ------------------------------------------------------------------------- *)
+
+let ADD_CONSERVATION = prove
+ (`!B n (x:num->num) (y:num->num) (s:num->num) (c:num->num).
+     0 < B /\
+     c 0 = 0 /\
+     (!k. k < n ==> c (k + 1) = (x k + y k + c k) DIV B) /\
+     (!k. k < n ==> s k = (x k + y k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * x k)
+           + nsum {k | k < n} (\k. B EXP k * y k)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC (REWRITE_RULE[MULT_CLAUSES; ADD_CLAUSES]
+    (SPECL [`B:num` ; `1` ; `n:num` ; `y:num->num` ; `x:num->num` ;
+            `s:num->num` ; `c:num->num` ; `0`] RADIX_FOLD)) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* D7: constant multiply-add conservation (`MULADD_FOLD_N`).                  *)
+(*                                                                            *)
+(* z = 0 (the zero function), d = a, m = h, cin = cin.  The `z` digit sum     *)
+(* vanishes (`NSUM_0`), giving                                                *)
+(*   weighted s sum + B^n * c n = nsum (B^k * (a * h k)) + cin.               *)
+(* The bounds `cin < B`, `a <= B`, `h k < B` are carried as in `MULADD_FOLD_N`*)
+(* but are not consulted; the master discards them.                            *)
+(* ------------------------------------------------------------------------- *)
+
+let MULADD_CONSERVATION = prove
+ (`!B a n (h:num->num) (s:num->num) (c:num->num) cin:num.
+     0 < B /\ cin < B /\ a <= B /\
+     (!k. k < n ==> h k < B) /\
+     c 0 = cin /\
+     (!k. k < n ==> c (k + 1) = (a * h k + c k) DIV B) /\
+     (!k. k < n ==> s k = (a * h k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * (a * h k)) + cin`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC (REWRITE_RULE[MULT_CLAUSES; ADD_CLAUSES; NSUM_0; NSUM_FACTOR]
+    (SPECL [`B:num` ; `a:num` ; `n:num` ; `h:num->num` ;
+            `(\k. 0):num->num` ; `s:num->num` ; `c:num->num` ; `cin:num`]
+           RADIX_FOLD)) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* D8: Montgomery reduction conservation (`MONT_FOLD_N`).                     *)
+(*                                                                            *)
+(* z = buffer, m = modulus, d = the decoded Montgomery multiplier.  The       *)
+(* conclusion is `MONT_FOLD_N` verbatim.  Again the digit-range bounds are    *)
+(* carried but not needed: the master supplies the identity without them.     *)
+(* ------------------------------------------------------------------------- *)
+
+let MONT_CONSERVATION = prove
+ (`!B d n (md:num->num) (buf:num->num) (s:num->num) (c:num->num) cin:num.
+     0 < B /\ cin < B /\ d < B /\
+     (!k. k < n ==> md k < B) /\ (!k. k < n ==> buf k < B) /\
+     c 0 = cin /\
+     (!k. k < n ==> c (k + 1) = (buf k + d * md k + c k) DIV B) /\
+     (!k. k < n ==> s k = (buf k + d * md k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * buf k)
+           + d * nsum {k | k < n} (\k. B EXP k * md k) + cin`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC (SPECL
+    [`B:num` ; `d:num` ; `n:num` ; `md:num->num` ; `buf:num->num` ;
+     `s:num->num` ; `c:num->num` ; `cin:num`] RADIX_FOLD) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Report: every theorem must close with no hypotheses and the standard mask. *)
+(* ------------------------------------------------------------------------- *)
+
+let conservation_theorems = [
+  ("RADIX_DIVMOD", RADIX_DIVMOD);
+  ("RADIX_FOLD", RADIX_FOLD);
+  ("RADIX_FOLD_BOUNDED", RADIX_FOLD_BOUNDED);
+  ("NSUM_FACTOR", NSUM_FACTOR);
+  ("ADD_CONSERVATION", ADD_CONSERVATION);
+  ("MULADD_CONSERVATION", MULADD_CONSERVATION);
+  ("MONT_CONSERVATION", MONT_CONSERVATION);
+];;
+
+List.iter (fun (name, th) ->
+  Printf.printf "%s hyps=%d stamp=[%s]\n%!"
+    name (List.length (hyp th))
+    (String.concat "; " (List.map string_of_int (stamp_of th))))
+  conservation_theorems;;
+
+check_axioms ();;
+
+let standard_mask th = stamp_of th = [1; 2; 3];;
+
+if List.for_all (fun (_, th) -> hyp th = []) conservation_theorems
+then (if List.for_all (fun (_, th) -> standard_mask th) conservation_theorems
+      then Printf.printf "===CONSERVATION_FOLD_OK===\n%!"
+      else failwith "CONSERVATION: a theorem carries an axiom outside [ETA_AX; SELECT_AX; INFINITY_AX]")
+else failwith "CONSERVATION: a theorem retained hypotheses";;
