@@ -5754,3 +5754,196 @@ fn the_remainder_complement_is_state_parametric() {
         x86.expression()
     );
 }
+
+// ---------------------------------------------------------------------------
+// T11.59.7.1 — generated unrolled `muladd10` streams
+// ---------------------------------------------------------------------------
+
+fn x86_step(index: usize, address: i64, mnemonic: &str, operands: &[&str]) -> Step {
+    Step {
+        index,
+        mnemonic: mnemonic.to_string(),
+        operands: operands.iter().map(|s| s.to_string()).collect(),
+        raw: String::new(),
+        address,
+    }
+}
+
+/// Build a guarded unrolled `muladd10` step stream: `k` copies of the limb
+/// step, a `cmp <counter>, <bound>; jae <shared test>` guard after every copy
+/// but the last, the shared `cmp`/`jb` back edge, and the return move.  The
+/// zero-trip `je` targets the return move, so the stream is semantics-preserving
+/// for every trip count.  The constant addresses are irrelevant to the decoder;
+/// only their ordering and the branch targets matter.
+fn muladd_unrolled_steps(k: usize) -> Vec<Step> {
+    let preamble = 5usize;
+    let windows = k * 7;
+    let guards = k.saturating_sub(1) * 2;
+    let head_addr = (preamble * 4) as i64;
+    let test_addr = head_addr + ((windows + guards) * 4) as i64;
+    let result_addr = test_addr + 8;
+    let mut steps = Vec::new();
+    let mut index = 0usize;
+    let mut push = |mnemonic: &str, operands: &[String]| {
+        steps.push(x86_step(
+            index + 1,
+            (index * 4) as i64,
+            mnemonic,
+            &operands.iter().map(String::as_str).collect::<Vec<_>>(),
+        ));
+        index += 1;
+    };
+    let op = |s: &str| s.to_string();
+    push("mov", &[op("rcx"), op("rdx")]);
+    push("test", &[op("rdi"), op("rdi")]);
+    push("je", &[format!("0x{result_addr:x} <return>")]);
+    push("xor", &[op("r8"), op("r8")]);
+    push("mov", &[op("r9d"), op("0xa")]);
+    for copy in 0..k {
+        push("mov", &[op("rax"), op("qword ptr [rsi+r8*8]")]);
+        push("mul", &[op("r9")]);
+        push("add", &[op("rax"), op("rcx")]);
+        push("mov", &[op("qword ptr [rsi+r8*8]"), op("rax")]);
+        push("adc", &[op("rdx"), op("0x0")]);
+        push("mov", &[op("rcx"), op("rdx")]);
+        push("inc", &[op("r8")]);
+        if copy + 1 < k {
+            push("cmp", &[op("r8"), op("rdi")]);
+            push("jae", &[format!("0x{test_addr:x} <test>")]);
+        }
+    }
+    push("cmp", &[op("r8"), op("rdi")]);
+    push("jb", &[format!("0x{head_addr:x} <loop>")]);
+    push("mov", &[op("rax"), op("rcx")]);
+    push("ret", &[]);
+    steps
+}
+
+/// The positions of the indexed limb loads in a generated stream, in order.
+fn muladd_load_positions(steps: &[Step]) -> Vec<usize> {
+    steps
+        .iter()
+        .enumerate()
+        .filter(|(_, step)| {
+            step.mnemonic == "mov"
+                && step.operands.first().map(String::as_str) == Some("rax")
+                && step
+                    .operands
+                    .get(1)
+                    .map(|operand| operand.starts_with("qword ptr [rsi+r8*"))
+                    .unwrap_or(false)
+        })
+        .map(|(position, _)| position)
+        .collect()
+}
+
+#[test]
+fn a_generated_single_copy_muladd_stream_still_decodes_as_k_one() {
+    let steps = muladd_unrolled_steps(1);
+    let plan = tekmerion::tools::arith_derive::decode_muladd_const(&steps)
+        .expect("the k=1 generated stream decodes exactly as before");
+    assert_eq!(plan.unroll_factor, 1);
+    assert_eq!(
+        plan.limb_stride, 1,
+        "a single-copy invariant steps by B, not B^k"
+    );
+    assert_eq!(plan.copy_offsets, vec![0]);
+    assert_eq!(plan.copy_load_steps, vec![plan.load_step]);
+    assert_eq!(plan.copy_store_steps, vec![plan.store_step]);
+    assert_eq!(plan.counter, "R8");
+    assert_eq!(plan.base, "RSI");
+    assert_eq!(plan.stride, 8);
+    assert_eq!(plan.multiplier, 10);
+    assert_eq!(plan.multiplier_register, "R9");
+    assert_eq!(plan.carry, "RCX");
+    assert_eq!(plan.accumulator, "RAX");
+    assert_eq!(plan.high, "RDX");
+    assert_eq!(plan.addend, "RDX");
+    assert_eq!(plan.result, "RAX");
+    assert!(
+        tekmerion::tools::arith_derive::decode_muladd_const_answer(&steps).is_some(),
+        "the single destination store is still the answer footprint"
+    );
+}
+
+#[test]
+fn a_generated_two_and_four_copy_muladd_stream_decodes_with_the_right_weight() {
+    for k in [2usize, 4] {
+        let steps = muladd_unrolled_steps(k);
+        let plan = tekmerion::tools::arith_derive::decode_muladd_const(&steps)
+            .unwrap_or_else(|| panic!("the guarded {k}-copy unroll decodes"));
+        assert_eq!(plan.unroll_factor, k);
+        assert_eq!(
+            plan.limb_stride, k,
+            "the shared invariant advances the limb index by {k}, weight B^{k}, not B"
+        );
+        assert_eq!(plan.copy_offsets.len(), k, "one offset per limb copy");
+        assert_eq!(plan.copy_load_steps.len(), k);
+        assert_eq!(plan.copy_store_steps.len(), k);
+        // A copy is seven arithmetic steps; the guarded gap is two steps.
+        let expected: Vec<usize> = (0..k).map(|copy| copy * 9).collect();
+        assert_eq!(plan.copy_offsets, expected);
+        // The limbs processed per full iteration are k, not one.
+        assert_eq!(plan.limb_stride, plan.unroll_factor);
+        assert!(
+            tekmerion::tools::arith_derive::decode_muladd_const_answer(&steps).is_some(),
+            "the {k} destination stores are the answer footprint"
+        );
+    }
+}
+
+#[test]
+fn a_generated_unrolled_copy_with_a_wrong_stride_is_refused() {
+    let mut steps = muladd_unrolled_steps(2);
+    let loads = muladd_load_positions(&steps);
+    steps[loads[1]].operands[1] = "qword ptr [rsi+r8*4]".to_string();
+    let reason = tekmerion::tools::arith_derive::decode_muladd_const_detailed(&steps)
+        .expect_err("a disagreeing stride must be refused");
+    assert!(
+        reason.contains("unrolled copy 1 differs from copy 0 at relative step 0"),
+        "the refusal names the copy and step: {reason}"
+    );
+    assert_eq!(
+        tekmerion::tools::arith_derive::decode_muladd_const(&steps),
+        None
+    );
+}
+
+#[test]
+fn a_generated_unrolled_copy_with_a_wrong_register_is_refused() {
+    let mut steps = muladd_unrolled_steps(2);
+    let loads = muladd_load_positions(&steps);
+    steps[loads[1]].operands[0] = "rbx".to_string();
+    let reason = tekmerion::tools::arith_derive::decode_muladd_const_detailed(&steps)
+        .expect_err("a disagreeing register must be refused");
+    assert!(
+        reason.contains("unrolled copy 1 differs from copy 0 at relative step 0"),
+        "the refusal names the copy and step: {reason}"
+    );
+    assert_eq!(
+        tekmerion::tools::arith_derive::decode_muladd_const(&steps),
+        None
+    );
+}
+
+#[test]
+fn a_generated_misaligned_unrolled_copy_is_refused() {
+    let mut steps = muladd_unrolled_steps(2);
+    // Insert an extra step inside the guard gap after the first copy: the next
+    // copy's load then starts three steps later instead of two.
+    let guard = steps
+        .iter()
+        .position(|step| step.mnemonic == "jae")
+        .expect("the guarded unroll has a guard branch");
+    steps.insert(guard + 1, x86_step(0, steps[guard].address, "nop", &[]));
+    let reason = tekmerion::tools::arith_derive::decode_muladd_const_detailed(&steps)
+        .expect_err("a misaligned copy must be refused");
+    assert!(
+        reason.contains("partial or misaligned copy"),
+        "the refusal names the misalignment: {reason}"
+    );
+    assert_eq!(
+        tekmerion::tools::arith_derive::decode_muladd_const(&steps),
+        None
+    );
+}

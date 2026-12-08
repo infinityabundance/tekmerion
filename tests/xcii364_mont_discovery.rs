@@ -1083,3 +1083,159 @@ fn a_symbolic_weighted_atom_is_not_a_ghost_product() {
         "B^j*d and W*d are distinct typed keys until the ghost is introduced"
     );
 }
+
+// ---------------------------------------------------------------------------
+// T11.59.7.1 — generated unrolled inner Montgomery window
+// ---------------------------------------------------------------------------
+
+/// Duplicate the inner Montgomery window (head `0xa4` through the trailing
+/// `add x8, x8, #1` at `0xc8`) `k` times, re-addressing the tail and retargeting
+/// every branch that crosses the insertion point.  The result carries a clean
+/// `k`-copy inner body with one shared `sub`/`cbnz` count test, so the decoder's
+/// unroll factor and `B^k` weight can be checked from the generated stream.
+/// (The stream models complete windows: a guarded/remainder unroll for arbitrary
+/// trip counts is future work.)
+fn unrolled_montredc_steps(k: usize) -> Vec<Step> {
+    let base = montredc_steps();
+    let head = base
+        .iter()
+        .position(|step| step.address == 0xa4)
+        .expect("the inner head is at 0xa4");
+    let window_end = base
+        .iter()
+        .position(|step| step.address == 0xc8 && step.mnemonic == "add")
+        .expect("the inner window ends with `add x8, x8, #1` at 0xc8");
+    let insertion = base[window_end + 1].address;
+    let window: Vec<Step> = base[head..=window_end].to_vec();
+    let delta = ((k - 1) * window.len() * 4) as i64;
+
+    let retarget = |operand: &str| -> String {
+        let mut parts = operand.split_whitespace();
+        let Some(target) = parts.next() else {
+            return operand.to_string();
+        };
+        let Some(body) = target.strip_prefix("0x") else {
+            return operand.to_string();
+        };
+        let Ok(value) = i64::from_str_radix(body, 16) else {
+            return operand.to_string();
+        };
+        let label: String = parts.collect::<Vec<_>>().join(" ");
+        let shifted = if value >= insertion {
+            value + delta
+        } else {
+            value
+        };
+        if label.is_empty() {
+            format!("0x{shifted:x}")
+        } else {
+            format!("0x{shifted:x} {label}")
+        }
+    };
+
+    let mut steps: Vec<Step> = Vec::new();
+    for step in &base[..head] {
+        let mut copy = step.clone();
+        copy.operands = copy
+            .operands
+            .iter()
+            .map(|operand| retarget(operand))
+            .collect();
+        steps.push(copy);
+    }
+    let mut address = base[head].address;
+    for _ in 0..k {
+        for step in &window {
+            let mut copy = step.clone();
+            copy.address = address;
+            address += 4;
+            copy.operands = copy
+                .operands
+                .iter()
+                .map(|operand| retarget(operand))
+                .collect();
+            steps.push(copy);
+        }
+    }
+    for step in &base[window_end + 1..] {
+        let mut copy = step.clone();
+        copy.address += delta;
+        copy.operands = copy
+            .operands
+            .iter()
+            .map(|operand| retarget(operand))
+            .collect();
+        steps.push(copy);
+    }
+    for (i, step) in steps.iter_mut().enumerate() {
+        step.index = i + 1;
+    }
+    steps
+}
+
+#[test]
+fn the_unrolled_inner_montredc_window_decodes_with_k_two() {
+    let steps = unrolled_montredc_steps(2);
+    let plan = tekmerion::tools::arith_derive::decode_montredc(&steps)
+        .expect("the two-copy inner Montgomery window decodes");
+    assert_eq!(plan.unroll_factor, 2);
+    assert_eq!(
+        plan.limb_stride, 2,
+        "the inner invariant advances by two limbs, weight B^2, not B"
+    );
+    assert_eq!(plan.copy_offsets, vec![0, 10], "a window is ten steps");
+    assert_eq!(plan.copy_load_steps.len(), 2);
+    assert_eq!(plan.inner_head, 0xa4);
+    assert_eq!(plan.inner_test, 0xf4, "the shared test shifted by 0x28");
+    // The single-copy stream still decodes with k=1, unchanged.
+    let single = tekmerion::tools::arith_derive::decode_montredc(&montredc_steps())
+        .expect("the single-copy stream still decodes");
+    assert_eq!(single.unroll_factor, 1);
+    assert_eq!(single.limb_stride, 1);
+    assert_eq!(single.copy_offsets, vec![0]);
+}
+
+#[test]
+fn a_disagreeing_unrolled_montredc_window_is_refused() {
+    let mut steps = unrolled_montredc_steps(2);
+    let second_head = steps
+        .iter()
+        .position(|step| step.address == 0xa4 + 40)
+        .expect("the second copy starts at 0xcc");
+    // A window is ten steps; the trailing `add x8, x8, #1` is the last one.
+    assert_eq!(steps[second_head + 9].mnemonic, "add");
+    steps[second_head + 9].operands[2] = "#0x2".to_string();
+    let reason = tekmerion::tools::arith_derive::decode_montredc_detailed(&steps)
+        .expect_err("a disagreeing window must be refused");
+    assert!(
+        reason.contains("inner window 1 differs from window 0 at relative step 9"),
+        "the refusal names the copy and step: {reason}"
+    );
+    assert_eq!(
+        tekmerion::tools::arith_derive::decode_montredc(&steps),
+        None
+    );
+}
+
+#[test]
+fn a_misaligned_unrolled_montredc_window_is_refused() {
+    let mut steps = unrolled_montredc_steps(2);
+    let second_head = steps
+        .iter()
+        .position(|step| step.address == 0xa4 + 40)
+        .expect("the second copy starts at 0xcc");
+    let mut nop = steps[second_head].clone();
+    nop.mnemonic = "nop".to_string();
+    nop.operands.clear();
+    steps.insert(second_head, nop);
+    let reason = tekmerion::tools::arith_derive::decode_montredc_detailed(&steps)
+        .expect_err("a misaligned window must be refused");
+    assert!(
+        reason.contains("partial or misaligned copy"),
+        "the refusal names the misalignment: {reason}"
+    );
+    assert_eq!(
+        tekmerion::tools::arith_derive::decode_montredc(&steps),
+        None
+    );
+}

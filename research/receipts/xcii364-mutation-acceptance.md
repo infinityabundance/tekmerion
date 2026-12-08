@@ -14,6 +14,43 @@
   `tools/cap.sh 8G --`, as required by AGENTS §7a. Memory was ~3× the cap or more;
   the run finished with `rc=0`.
 
+## 0. Correction (2026-12-08) — the original 5/7 was a false rejection
+
+This receipt's original acceptance rate (§4) is **superseded**. The original
+**5 / 7 (71.4 %)** counted the partial-unroll variant as a rejection, but that
+rejection was a **fixture defect**, not a decoder contract boundary:
+
+- The synthetic unrolled stream's zero-trip `je` targeted `0x22` (parsed from
+  `22 <...end>`), an address inside the first limb window, while the return move
+  was at `0x4c`. The zero-count path therefore did not return the addend, so the
+  fixture never established semantic preservation.
+- The corrected fixture targets the return move at `0x49` and keeps the same
+  arithmetic and ABI. Its `jae` guard targets the shared test and skips the
+  second window on a short tail; the loop-back `jb` returns to the head `0x11`.
+  It preserves the result for every trip count `n`, including zero.
+- The decoders now accept `k` identical copies of the step (with an optional
+  two-step guard between copies) and expose the `B^k` weight
+  (`unroll_factor`, `copy_offsets`, `limb_stride`). The corrected `k = 2` unroll
+  is accepted by both `decode_muladd_const` and `decode_muladd_const_answer`.
+
+Corrected measurement over the **same seven transformations** (denominator
+unchanged at 7):
+
+- **Accepted: 6 / 7 = 85.7 %**
+- The one remaining refusal is the compare-operand swap + inverted branch
+  (`cmp r8, rdi; jb` → `cmp rdi, r8; ja`), a genuine contract boundary.
+- muladd (x86): 4 / 5 (only the compare swap is rejected);
+  montredc (ARM): 2 / 2.
+
+The generated unroll suite in `research/receipts/xcii364-unrolled-decoder.md` is
+a **separate** sample with its own denominator: **9 generated streams — 4
+accepted** (the `k = 1` identity regression, `k = 2` and `k = 4` guarded
+`muladd`, and the `k = 2` inner-window `montredc`) **and 5 malformed streams
+refused** (wrong stride, wrong register, misaligned `muladd`; disagreeing and
+misaligned `montredc`). The two rates are **not merged**: this receipt reports
+the 6/7 mutation-acceptance rate; the new receipt reports the 4 accepted / 5
+refused generated-stream shape suite. `research/CLAIMS.md` cites both.
+
 ## 1. What changed
 
 Only two files were touched:
@@ -93,6 +130,11 @@ Structural checks asserted on acceptance (selected):
   so the refusal is not a collapsed fixture.
 
 ## 4. Acceptance rate
+
+> **Superseded — see §0 (2026-12-08).** The 5/7 below is the historical
+> measurement; its partial-unroll rejection was a fixture defect. The corrected
+> rate is **6/7 (85.7%)** over the same seven transformations, with the
+> compare-operand swap as the only remaining refusal.
 
 Counted over the **7 semantics-preserving variants actually attempted above**
 (the two rejected ones are in the denominator, not excluded):
