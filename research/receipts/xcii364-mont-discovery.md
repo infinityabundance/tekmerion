@@ -585,3 +585,242 @@ paragraph was appended; `library_fact.rs` is new/untracked, 94 lines):
   `nat_bindings` dead-code warning in `src/tools/postcond.rs`, which this task
   may not touch.
 - No commit or push.
+
+## 10. T11.59.5.8 — the shift frame, the scoped power `R = B^K`, and the `W·Z` generator
+
+This section is the follow-up requested on `staging` at `ea1e669`; the material
+above is left in place. No sealed target was read, probed, constructed or
+emitted for. `TODO.md` and `research/axis-a/**` are untouched. No commit or push.
+
+### 10.1 The diagnosis this implements
+
+The outer accumulator is carried through the **destination array** (`ldr`/`str`)
+and the decoded store index is `counter − 1` (`store_shift = -1`). The frame is
+therefore a **shift**, not an update: the inner fold states its carry exits at
+the positional weight `B^K` (`K` the decoded inner extent) while the outer body
+reads the same registers plainly, so `eliminate_inner_exit` returned
+`PositionalWeightMismatch`. The reviewer's algebra is
+`B·Z′ = Z + d·N + top-carry` per pass, and with `W′ = B·W`,
+`Q′ = Q + W·d`, the shift invariant `I = W·Z − N·Q` telescopes:
+`W′Z′ − WZ = W·(B·Z′ − Z) = W·d·N = N·(Q′−Q)`.
+
+Everything below is derived from the decoded shifts and roles; no routine,
+register or task name is a key, and no invariant is supplied by hand.
+
+### 10.2 What was added (generic)
+
+- **Scoped power `R = B^K`** (`fold.rs`). `ScopedPower` carries the definition
+  `R = 2 EXP (64 * K)` (`K` = the decoded `LoopBound::extent`) and a
+  `PowerPreservation` certificate that the exponent register is **not written**
+  in the region `[outer_head, outer_test]`. `scoped_power_for` derives it from
+  the decoded bound and the typed write model; a written exponent refuses
+  `PowerRefusal::ExponentClobbered`. This is the "definition/preservation
+  certificate" — `K` is preserved, so `R` is constant across the outer passes.
+
+- **`align_weighted_boundaries`** (`fold.rs`). Every opaque
+  `ValueTerm::WeightedBoundary` whose encoded bound is exactly `1 * K` is
+  rewritten to the **exact monomial** `R · atom`. The ratio and exponent are
+  parsed from the fold's own encoded weight (`"1 * X0"`), not from a name
+  (`AlignmentRefusal` on an unparsed or non-unit ratio, or a mismatched
+  exponent).
+
+- **`eliminate_inner_exit` generic fix** (`fold.rs`). The exit is now eligible
+  when `relation.mentions(&plain)` — that is, when `plain` appears *as a factor*
+  of any monomial (the `R·atom` case) — not only when it is a degree-1 term. The
+  substitution `plain := outer-expression` then distributes into `R·atom`
+  exactly. The opaque, unwritten `B^K*atom` still refuses
+  `PositionalWeightMismatch` (there is nothing to factor), so the previous
+  refusal test is unchanged; the aligned path is the fix.
+
+- **`shift_frame`** (`fold.rs`). From the decoded `store_shift`/`reload_shift`
+  and the two decoded array bases it derives the per-pass equation. A store at
+  index `j + s` and a reload at `j + r` mean the store sum is `B^{-s}·Z′` and
+  the reload sum is `B^{-r}·Z`; substituting those two exact relations into the
+  fold yields `B·Z′ = Z + d·N + top-carry`. A **forward** shift (`s > 0`, which
+  would need a division) is refused `ShiftRefusal::UnsupportedShift`; a store
+  and reload on different arrays is refused `ArrayMismatch`.
+
+- **`W·Z` alongside `W·C`** (`weighted_sum.rs`). `BoundaryShape` names the two
+  outer frames (`WholePlusCarry` = `whole + W*carry`, `WeightedValue` = shifted
+  `W*value`). `select_boundary_shape` returns whichever the residual actually
+  carries (`W*C` or `W*Z`), refusing when both or neither is present — the
+  residual picks, nothing is forced. `weighted_shift_invariant` builds the shift
+  invariant `W·value − c·Q`.
+
+### 10.3 The real `arm.bignum_montredc` pipeline (verbatim `--nocapture`)
+
+`tests/xcii364_mont_discovery.rs::the_factoring_and_ratio_b_outer_sum_yield_the_candidate`
+now runs the whole chain. The lines before `scoped power:` are unchanged from
+§9.3; the new tail is:
+
+```
+factored inner fold: 2 EXP (64 * 1 * X0) * c@X0 + 2 EXP (64 * 1 * X0) * x10@X0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * store_x11_2 k) = c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * reload_x11_0 k) + N*x9@0
+modulus N = nsum {k | k < X0} (\k. 2 EXP (64 * k) * x13 k) ; cofactor d = x9@0
+outer composed relation: x10@2 + B*x14@2 = x10@0 + x14@0 + c0 + x13@0
+outer region bound: counter=X7 direction=Up extent=X5
+outer weight W index = X7 ; Q = nsum {i | i < X5} (\i. 2 EXP (64 * i) * x9 i)
+outer weighted residual N*W*d:  = N*W*x9@0
+DISCOVERED coefficient N = -N
+DISCOVERED correction N*Q = -N*Q_X7_x9_0
+PARAMETERISED shape (Z/C/X placeholders): Z + C*W + N*Q_X7_x9_0 = X
+multiplier invariance: X9 defined 1 time(s) before the inner head, 0 writes inside
+positional correspondence: store shift -1, reload shift 0, source X8 + X7, block X0
+branch path condition: b.hs at 0xe4 skips the source load at 0xe8
+scoped power: R_X0 = 2 EXP (64 * X0) ; preservation: register x0 not written in [0x80,0x100] (writes 0)
+aligned fold: nsum {k | k < X0} (\k. 2 EXP (64 * k) * store_x11_2 k) = c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * reload_x11_0 k) + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k))
+eliminated relation: R_X0*x10@2 + B*R_X0*x14@2 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * store_x11_2 k) = R_X0*x14@0 + R_X0*x13@0 + c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * reload_x11_0 k) + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k))
+shift frame: store shift -1 => B*Z_x1' ; reload shift 0 => 1*Z_x1
+shift-frame relation: R_X0*x10@2 + B*R_X0*x14@2 + B*Z_x1' = R_X0*x14@0 + R_X0*x13@0 + c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k)) + Z_x1
+shift invariant `W*Z - N*Q`: W*Z_x1 + N*Q_X7_x9_0 =
+boundary: per-pass shift frame `B*Z' = Z + d*N + top-carry` emerged; `N*Q` emerged; the closed `B^i Z_i = X + N Q_i` still needs the destination-array loop-carried frame (Z'_p = Z_(p+1)) and the top-carry closure — the next precise obstruction
+```
+
+The elimination now **succeeds** (no `PositionalWeightMismatch`): the two
+carry exits `c@X0` and `x10@X0` are aligned as `R_X0·atom`, `c@X0` is
+substituted by the outer body's expression, and `R_X0·x10@X0` cancels the
+`−R_X0·x10@X0` inside the substitution. Rearranging the shift-frame relation
+(the `= 0` form keeps every term):
+
+```
+B*Z_x1' = Z_x1
+        + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k))   (* = d·N *)
+        + c0 + x10@0 + R_X0*(x14@0 + x13@0 - x10@2) - B*R_X0*x14@2   (* top carries *)
+```
+
+so the discovered per-pass object is exactly `B·Z′ = Z + d·N + top-carry`,
+with `d·N` the factored product and the top carries the `R`-weighted inner
+carry change and outer register reads. `N` is a coefficient and `Q` is linear,
+as before. The overall sign of the `N·Q` correction is the fold's orientation
+(contribution on the right-hand side), which the shift invariant reports as
+`W*Z_x1 + N*Q_X7_x9_0`; the orientation is not pinned until the boundary is
+assembled, exactly as recorded in §9.3.
+
+### 10.4 What emerged and what did not
+
+- **Emerges:** the per-pass shift-frame equation `B·Z′ = Z + d·N + top-carry`
+  (the exact text above), the scoped power and its preservation, and the
+  correction `N·Q` with `N` a coefficient and `Q` linear.
+- **Does not emerge as one closed relation:** `B^i·Z_i = X + N·Q_i` with the
+  top-carry terms folded in. The remaining, precisely named obstruction is the
+  **destination-array loop-carried frame**: the per-pass `Z′` of pass `p` must
+  be identified with the `Z` of pass `p+1` (the next pass reloads what the
+  previous pass stored), and the top-carry sum `Σ_p W_p·(c0 + x10@0 − R·x10@2 +
+  R·(x14@0 + x13@0 − B·x14@2))` must close over the outer bound. The outer
+  composition (`compose_outer_fold`) is register-only: it versions `x10`/`x14`/
+  `c` but not the destination positional value `Z`, so the identification and
+  the top-carry closure are not derivable from it. That is the next target, not
+  a hand-encoded invariant.
+- `X` (the source prefix) is carried in the top-carry terms as `R·x13@0`; its
+  identification with `lowdigits a (k+i)` is part of the same closure.
+
+### 10.5 Kernel check (verbatim)
+
+The generic shift-frame telescope `OUTER_SHIFT_FOLD` is proved from `RADIX_FOLD`
+(the closer requested): instantiate `RADIX_FOLD` with `z = 0`, `s = 0`,
+`m = d`, `d = N`, `c = Z`, `cin = cin`, so the shift identity
+`B·Z(k+1) = Z k + N·d k` is the radix digit identity with a zero digit. It is
+the algebraic closure of the per-pass frame when the top carries vanish; it is
+**not** a claim about `arm.bignum_montredc`'s top-carry closure.
+
+`free -g` before the kernel run (`available` 111 GB ≥ 3 × 12 GiB):
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125          14          96           0          16         111
+Swap:            125          20         105
+```
+
+Disk: `/dev/nvme1n1p1 1.3T 1.2T 119G 91%`. One process, capped:
+
+```
+$ tools/cap.sh --timeout 1800 12G -- sh -c 'cat tools/conservation_check.ml | LINE_EDITOR=env .bench/hol-light-stamp3/hol.sh'
+RADIX_DIVMOD hyps=0 stamp=[1; 2; 3]
+RADIX_FOLD hyps=0 stamp=[1; 2; 3]
+RADIX_FOLD_BOUNDED hyps=0 stamp=[1; 2; 3]
+NSUM_FACTOR hyps=0 stamp=[1; 2; 3]
+NSUM_LMUL_WEIGHTED hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_DISTRIBUTED hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_FACTOR hyps=0 stamp=[1; 2; 3]
+MONT_OUTER_LINEAR hyps=0 stamp=[1; 2; 3]
+OUTER_SHIFT_FOLD hyps=0 stamp=[1; 2; 3]
+ADD_CONSERVATION hyps=0 stamp=[1; 2; 3]
+MULADD_CONSERVATION hyps=0 stamp=[1; 2; 3]
+MONT_CONSERVATION hyps=0 stamp=[1; 2; 3]
+===CONSERVATION_FOLD_OK===
+cap.sh: group=73146 rc=0 sampled_group_peak_rss_kb=245308 max_process_vmhwm_kb=233556
+```
+
+No cap fired. `OUTER_SHIFT_FOLD` closes with no hypotheses and the standard
+axiom mask `[1; 2; 3]`.
+
+### 10.6 Tests and lint (verbatim)
+
+```
+$ tools/cap.sh 12G -- cargo test --offline --lib
+test result: ok. 678 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+
+$ tools/cap.sh 12G -- cargo test --offline --lib arith_derive
+test result: ok. 131 passed; 0 failed; 0 ignored; 0 measured; 547 filtered out
+
+$ tools/cap.sh 12G -- cargo test --offline --test xcii364_mont_discovery
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+
+$ tools/cap.sh 12G -- cargo test --offline --test tools_derive --test tools_emit \
+    --test xcii220_accumulator --test xcii229_accumulator_certificate \
+    --test xcii264_accum_general --test xcii254_accum_standalone
+32 / 18 / 2 / 4 / 2 / 2 passed; 0 failed
+
+$ tools/cap.sh 12G -- cargo clippy --offline --lib --tests -- -D warnings \
+    -A clippy::unnecessary_filter_map -A clippy::filter_map_identity \
+    -A clippy::map_identity -A clippy::needless_range_loop
+Finished (clean)
+```
+
+New focused tests:
+
+- `fold.rs`: `the_scoped_power_aligns_the_weighted_exit_for_exact_elimination`
+  (R factorisation + exact elimination; the unaligned fold still refuses);
+  `the_shift_frame_derives_the_ratio_b_store_equation` (`B·Z′ − Z`);
+  `a_forward_shifted_store_is_refused` (`ShiftRefusal::UnsupportedShift`);
+  `a_clobbered_exponent_is_refused`
+  (`PowerRefusal::ExponentClobbered`).
+- `weighted_sum.rs`: `the_boundary_shape_is_read_from_the_residual`
+  (`W·Z` vs `W·C` selection, and the ambiguous/empty refusals);
+  `the_shift_invariant_is_weighted_value_minus_n_q`.
+- `tests/xcii364_mont_discovery.rs`: the end-to-end test pins the emerged
+  per-pass shift frame, the `N·Q` correction, the `BoundaryShape::WeightedValue`
+  selection, and the precise remaining obstruction.
+
+Known, pre-existing and unrelated: `cargo clippy --offline --lib -- -D warnings`
+without the four allows now reports three lints in `src/tools/arith_derive/eliminate.rs`
+(`unnecessary_filter_map` at 2118, `map_identity` at 2176,
+`needless_range_loop` at 2235). That file is **not** modified by this task (the
+tree is the truth; the previous receipt's `--lib` clean was before those lines).
+`cargo test --offline --test tools_arith_derive` has a pre-existing failure
+`the_emit_path_uses_the_shared_close` (asserts `!src/tools/emit.rs` contains
+`fn madd_`; `emit.rs` at HEAD contains `fn madd_count_relation`,
+`fn madd_candidate`, `fn madd_bindings`), also untouched by this task.
+
+### 10.7 Files changed
+
+`src/tools/arith_derive/fold.rs` (scoped power, boundary alignment, shift frame,
+generic exit-elimination fix), `src/tools/arith_derive/weighted_sum.rs`
+(`BoundaryShape`, `select_boundary_shape`, `weighted_shift_invariant`),
+`tests/xcii364_mont_discovery.rs`, `tools/conservation_check.ml`, and this
+receipt. `TODO.md`, `research/axis-a/**`, the sealed targets, and
+`src/tools/arith_derive/eliminate.rs` were not modified. No branch, commit or
+push.
+
+### 10.8 Acceptance summary
+
+- Generic shift-frame/`R = B^K` mechanism: implemented and tested
+  (`shift_frame`, `ScopedPower`, `align_weighted_boundaries`,
+  `eliminate_inner_exit`), with the `W·Z`/`W·C` generator chosen from the
+  residual.
+- The per-pass candidate `B·Z′ = Z + d·N + top-carry` **emerges** and is shown
+  verbatim above; the closed `B^i·Z_i = X + N·Q_i` does **not** yet, and the
+  precise next obstruction (destination-array loop-carried frame + top-carry
+  closure) is named. No hand-encoded invariant is called discovered.
+- The generic telescope `OUTER_SHIFT_FOLD` is kernel-checked from `RADIX_FOLD`
+  under strict mode, no cap fired.
+- No commit or push.

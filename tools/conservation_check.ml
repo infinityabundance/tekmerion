@@ -386,6 +386,71 @@ let MONT_OUTER_LINEAR = prove
      = nsum {p | p < n} (\p. N * (B EXP p * d p))`,
   REPEAT GEN_TAC THEN REWRITE_TAC[NSUM_LMUL]);;
 
+(* --------------------------------------------------------------------------- *)
+(* D11: the destination-array shift frame, closed by `RADIX_FOLD`.             *)
+(*                                                                            *)
+(* The Montgomery reduction's outer accumulator is carried through the         *)
+(* destination array under a `j-1` store: each pass satisfies                  *)
+(*   B * Z (k+1) = Z k + N * d k                                               *)
+(* (`Z k` the array positional value the pass reads, `Z(k+1)` the value it     *)
+(* writes shifted by one limb, `N*d k` the per-pass contribution).  Summing    *)
+(* and telescoping gives `B EXP n * Z n = N * nsum (B^k d k) + cin`.  This      *)
+(* is `RADIX_FOLD` with `z = 0`, `s = 0`, `m = d`, `d = N`, `c = Z`, `cin =    *)
+(* cin`: the shift *is* the radix fold with a zero digit, so the discovered    *)
+(* per-pass frame telescopes to `B^i Z_i = N*Q_i + Z_0`, exactly the outer     *)
+(* candidate's shape (`X` is `Z_0` plus the source prefix).                    *)
+(* --------------------------------------------------------------------------- *)
+
+let OUTER_SHIFT_DIV = prove
+ (`!B z:num. 0 < B ==> (B * z) DIV B = z`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[LT_NZ] THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[DIV_MULT]);;
+
+let OUTER_SHIFT_MOD = prove
+ (`!B z:num. 0 < B ==> (B * z) MOD B = 0`,
+  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[MOD_MULT]);;
+
+(* The shift equation `B * Z (k+1) = Z k + N * d k` is the radix digit
+ * identity with a zero digit: it gives both the quotient and the zero
+ * remainder.  Kept as two facts so the master instantiation has no arithmetic
+ * side condition of its own. *)
+let OUTER_SHIFT_REC_DIV = prove
+ (`!B N (d:num->num) (Z:num->num) k.
+     0 < B /\ B * Z (k + 1) = Z k + N * d k
+     ==> Z (k + 1) = (N * d k + Z k) DIV B`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `N * d (k:num) + Z k = B * Z (k + 1)` SUBST1_TAC THENL
+   [ ASM_REWRITE_TAC[ADD_AC] ;
+     ASM_SIMP_TAC[OUTER_SHIFT_DIV] ]);;
+
+let OUTER_SHIFT_REC_MOD = prove
+ (`!B N (d:num->num) (Z:num->num) k.
+     0 < B /\ B * Z (k + 1) = Z k + N * d k
+     ==> 0 = (N * d k + Z k) MOD B`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `N * d (k:num) + Z k = B * Z (k + 1)` SUBST1_TAC THENL
+   [ ASM_REWRITE_TAC[ADD_AC] ;
+     ASM_SIMP_TAC[OUTER_SHIFT_MOD] ]);;
+
+let OUTER_SHIFT_FOLD = prove
+ (`!B N (d:num->num) (Z:num->num) n cin:num.
+     0 < B /\
+     Z 0 = cin /\
+     (!k. k < n ==> B * Z (k + 1) = Z k + N * d k)
+     ==> B EXP n * Z n = N * nsum {k | k < n} (\k. B EXP k * d k) + cin`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC (REWRITE_RULE[MULT_CLAUSES; ADD_CLAUSES; NSUM_0; BETA_THM]
+    (SPECL [`B:num` ; `N:num` ; `n:num` ; `d:num->num` ;
+            `(\k. 0):num->num` ; `(\k. 0):num->num` ;
+            `Z:num->num` ; `cin:num`] RADIX_FOLD)) THEN
+  REPEAT CONJ_TAC THENL
+   [ FIRST_ASSUM ACCEPT_TAC ;
+     FIRST_ASSUM ACCEPT_TAC ;
+     REPEAT STRIP_TAC THEN MATCH_MP_TAC OUTER_SHIFT_REC_DIV THEN
+     ASM_SIMP_TAC[] ;
+     REPEAT STRIP_TAC THEN MATCH_MP_TAC OUTER_SHIFT_REC_MOD THEN
+     ASM_SIMP_TAC[] ]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Report: every theorem must close with no hypotheses and the standard mask. *)
 (* ------------------------------------------------------------------------- *)
@@ -399,6 +464,7 @@ let conservation_theorems = [
   ("MONT_FOLD_DISTRIBUTED", MONT_FOLD_DISTRIBUTED);
   ("MONT_FOLD_FACTOR", MONT_FOLD_FACTOR);
   ("MONT_OUTER_LINEAR", MONT_OUTER_LINEAR);
+  ("OUTER_SHIFT_FOLD", OUTER_SHIFT_FOLD);
   ("ADD_CONSERVATION", ADD_CONSERVATION);
   ("MULADD_CONSERVATION", MULADD_CONSERVATION);
   ("MONT_CONSERVATION", MONT_CONSERVATION);

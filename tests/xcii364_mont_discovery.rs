@@ -17,13 +17,14 @@
 //!    is labelled as such.
 
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_outer, compose_outer_fold, conditional_source_block,
-    eliminate_inner_exit, factor_positional_products, multiplier_invariance,
-    positional_correspondence, sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition,
-    weighted_sum_invariant_with_coefficient, Arch, Base, BasePoly, BodyComposition, BoundDirection,
-    DiscoveryLabel, ExponentialGhost, InnerExitRefusal, LinearEquation, LoopBound, MemoryRole,
-    Monomial, OuterLoopContract, Quantity, SummationRefusal, SymbolicWeight, WeightedSumGhost,
-    NSUM_LMUL_WEIGHTED,
+    align_weighted_boundaries, compose_body, compose_outer, compose_outer_fold,
+    conditional_source_block, eliminate_inner_exit, factor_positional_products,
+    multiplier_invariance, positional_correspondence, scoped_power_for, select_boundary_shape,
+    shift_frame, sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition,
+    weighted_shift_invariant, weighted_sum_invariant_with_coefficient, Arch, Base, BasePoly,
+    BodyComposition, BoundDirection, BoundaryShape, DiscoveryLabel, ExponentialGhost,
+    LinearEquation, LoopBound, MemoryRole, Monomial, OuterLoopContract, Quantity, SummationRefusal,
+    SymbolicWeight, WeightedSumGhost, NSUM_LMUL_WEIGHTED,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
 use tekmerion::tools::derive::Step;
@@ -911,49 +912,149 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     );
     assert_eq!(condition.condition, "b.hs");
 
-    // (d) Exact coefficient-driven elimination of the inner exit quantities.
-    //     The fold states the exit at `B^K`; the outer relation names the same
-    //     atoms plainly.  Equating `B^K*atom` with `atom` is false, so the exact
-    //     elimination blocks and is named here instead of hand-encoded.
-    match eliminate_inner_exit(&fold, &outer.substituted) {
-        Ok(eliminated) => {
-            println!(
-                "eliminated inner exits: {:?}",
-                eliminated
-                    .eliminated
-                    .iter()
-                    .map(|(quantity, coefficient)| (
-                        quantity.render(),
-                        coefficient.render(Base::Symbol)
-                    ))
-                    .collect::<Vec<_>>()
-            );
-            println!(
-                "post-elimination relation: {}",
-                eliminated
-                    .relation
-                    .render_with(Base::Symbol, &eliminated.order)
-            );
-        }
-        Err(refusal @ InnerExitRefusal::PositionalWeightMismatch { .. }) => {
-            println!("inner exit elimination blocked: {refusal:?}");
-            // The obstruction is the cross-weighting: the fold's `B^K` boundary
-            // versus the outer body's unweighted register read.
-        }
-        Err(other) => panic!("unexpected inner-exit refusal: {other:?}"),
-    }
-
-    // The remaining obstruction, named precisely.  The composition still needs
-    // the outer loop-carried frame that identifies `Z_p` (the reload sum) with
-    // the previous pass's `Z_next`, the pre-inner remainder `c0 + x10@0`, and the
-    // source prefix `X = lowdigits a (k+i)`; and the inner exit is at `B^K` while
-    // the outer body reads it unweighted.  Without those the composed relation
-    // cannot be summed over the outer loop, so `Z + W*C - N*Q = X` is not
-    // asserted here.
+    // (d) The shift frame and the aligned elimination.
+    //
+    // The fold states each inner carry exit at `B^K * atom` (an opaque
+    // `WeightedBoundary`); the outer body reads the same atom plainly.  These
+    // name the same program point, so the weight is the inner extent `K`.  The
+    // scoped power `R = B^K` (with its definition and preservation certificate)
+    // factors the boundary as `R * atom`; the exact elimination then substitutes
+    // the outer read for `atom` instead of equating `B^K*atom` with `atom`.  That
+    // is the generic fix for `PositionalWeightMismatch`.
+    let power = scoped_power_for(&fold, &steps, Arch::Arm, plan.outer_head, plan.outer_test)
+        .expect("the inner extent is preserved across the outer region");
     println!(
-        "boundary not assembled: cross-weighting on the inner exit (B^K*atom vs atom), \
-         the outer loop-carried frame (Z_p <-> Z_next), and the source prefix remain; \
-         the discovered content is N (coefficient) and Q (linear)"
+        "scoped power: {} ; preservation: register {} not written in [{:#x},{:#x}] (writes {})",
+        power.definition(),
+        power.preservation.register,
+        power.preservation.region_head,
+        power.preservation.region_test,
+        power.preservation.writes_inside
+    );
+    assert_eq!(power.preservation.writes_inside, 0);
+    let aligned = align_weighted_boundaries(&fold, &power)
+        .expect("the fold's `B^K` boundaries factor as `R * atom`");
+    assert_eq!(aligned.aligned.len(), 2, "both carry exits are aligned");
+    println!(
+        "aligned fold: {}",
+        aligned.relation.render_with(Base::Symbol, &aligned.order)
+    );
+
+    let mut aligned_fold = fold.clone();
+    aligned_fold.relation = aligned.relation.clone();
+    aligned_fold.order = aligned.order.clone();
+    let eliminated = eliminate_inner_exit(&aligned_fold, &outer.substituted)
+        .expect("the aligned exit is eliminated exactly (no PositionalWeightMismatch)");
+    assert!(
+        eliminated
+            .relation
+            .coefficient(&Quantity::value("c@X0"))
+            .is_none(),
+        "the inner carry exit is gone: {}",
+        render(&eliminated.relation)
+    );
+    assert!(
+        eliminated.relation.mentions(&Quantity::value("x10@2")),
+        "the outer read takes its place"
+    );
+    println!("eliminated relation: {}", render(&eliminated.relation));
+
+    // The frame is a **shift**, not an update: the store is at `j-1` so it says
+    // `B*Z'`, and the reload at `j` says `Z`.  Deriving that from the decoded
+    // shifts (never from a name) gives the per-pass equation.
+    let frame = shift_frame(
+        &eliminated.relation,
+        &eliminated.order,
+        &fold.store,
+        &fold.reload,
+        &bound,
+        &correspondence,
+    )
+    .expect("the decoded `j-1` store and `j` reload form a shift frame");
+    println!(
+        "shift frame: store shift {} => {}*{} ; reload shift {} => {}*{}",
+        frame.store_shift,
+        frame.next_coefficient.render(Base::Symbol),
+        frame.next.render(),
+        frame.reload_shift,
+        frame.current_coefficient.render(Base::Symbol),
+        frame.current.render()
+    );
+    println!("shift-frame relation: {}", frame.render());
+    assert_eq!(frame.store_shift, -1);
+    assert_eq!(frame.next_coefficient, BasePoly::base_pow(1));
+    assert_eq!(frame.current_coefficient, BasePoly::constant(1));
+    assert!(
+        frame.relation.coefficient(&frame.next).is_some()
+            && frame.relation.coefficient(&frame.current).is_some(),
+        "the shift frame relates Z' and Z: {}",
+        frame.render()
+    );
+
+    // Task 3: the generator `W*Z` is allowed alongside `W*C`, and the residual
+    // picks.  A residual carrying only `W*Z` selects the shift value; one
+    // carrying only `W*C` selects the register carry.  Neither is forced.
+    let value_only = |carry_only: bool| {
+        let mut relation = LinearEquation::zero();
+        let atom = if carry_only {
+            Quantity::value("C")
+        } else {
+            frame.current.clone()
+        };
+        relation.add_monomial(
+            Monomial::product(&weighted.weight.quantity(), &atom),
+            BasePoly::constant(1),
+        );
+        relation
+    };
+    let vres = value_only(false);
+    let cres = value_only(true);
+    assert_eq!(
+        select_boundary_shape(
+            &vres,
+            &weighted.weight,
+            &Quantity::value("C"),
+            &frame.current
+        ),
+        Some(BoundaryShape::WeightedValue),
+        "a residual carrying `W*Z` selects the shift value"
+    );
+    assert_eq!(
+        select_boundary_shape(
+            &cres,
+            &weighted.weight,
+            &Quantity::value("C"),
+            &frame.current
+        ),
+        Some(BoundaryShape::WholePlusCarry),
+        "a residual carrying `W*C` selects the register carry"
+    );
+    // For this frame the destination value is the carried one, so the residual
+    // supports `W*Z`; the shift invariant is `W*Z - N*Q`.
+    let shift_invariant = weighted_shift_invariant(
+        &frame.current,
+        &weighted.weight,
+        &introduction.scalar,
+        &introduction.ghost,
+    );
+    println!("shift invariant `W*Z - N*Q`: {}", render(&shift_invariant));
+
+    // The per-pass shift frame emerges exactly: `B*Z' = Z + d*N + top-carry`.
+    // The discovered content is the shift `B*Z' - Z`, the correction `N*Q` with
+    // `N` a coefficient, and `Q` linear.  The *closed* `B^i Z_i = X + N Q_i`
+    // additionally needs the outer loop-carried frame (identifying pass `p`'s
+    // `Z'` with pass `p+1`'s `Z`) and the top-carry closure; the outer
+    // composition here is register-only, so it does not version the destination
+    // value per pass.  That is the precise next obstruction, not a hand-encoded
+    // invariant.
+    assert!(
+        frame.relation.mentions(&frame.next) && !frame.relation.is_zero(),
+        "the per-pass shift frame is a real relation"
+    );
+    println!(
+        "boundary: per-pass shift frame `B*Z' = Z + d*N + top-carry` emerged; `N*Q` emerged; \
+         the closed `B^i Z_i = X + N Q_i` still needs the destination-array loop-carried frame \
+         (Z'_p = Z_(p+1)) and the top-carry closure — the next precise obstruction"
     );
 }
 

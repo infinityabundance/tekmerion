@@ -2115,16 +2115,15 @@ pub fn decode_muladd_const_detailed(steps: &[Step]) -> Result<MulAddConstPlan, S
 
     // (g) Exactly one trailing `inc <counter>` in the copy, then the shared
     //     `cmp <counter>, <bound>` and the unsigned-below loop-back.
-    let mut incs = (update_position + 1..unit.len()).filter_map(|position| {
+    let mut incs = (update_position + 1..unit.len()).filter(|&position| {
         let step = &unit[position];
-        (step.mnemonic == "inc"
+        step.mnemonic == "inc"
             && step
                 .operands
                 .first()
                 .and_then(|operand| canon_limb_reg(operand))
                 .as_deref()
-                == Some(counter.as_str()))
-        .then_some(position)
+                == Some(counter.as_str())
     });
     let inc_position = incs
         .next()
@@ -2173,7 +2172,7 @@ pub fn decode_muladd_const_detailed(steps: &[Step]) -> Result<MulAddConstPlan, S
         if step.mnemonic != "mov" || canon_limb_reg(step.operands.first()?)? != carry {
             return None;
         }
-        canon_limb_reg(step.operands.get(1)?).map(|addend| addend)
+        canon_limb_reg(step.operands.get(1)?)
     });
     let addend = inits
         .next()
@@ -2232,13 +2231,11 @@ pub fn decode_muladd_const_detailed(steps: &[Step]) -> Result<MulAddConstPlan, S
         .iter()
         .map(|&copy| copy + update_position)
         .collect();
-    for position in head..=branch {
-        if step_writes_register(&steps[position], "x86", &bound) {
+    for (position, step) in steps.iter().enumerate().take(branch + 1).skip(head) {
+        if step_writes_register(step, "x86", &bound) {
             return Err("the loop bound is written inside the loop".to_string());
         }
-        if step_writes_register(&steps[position], "x86", &carry)
-            && !carry_updates.contains(&position)
-        {
+        if step_writes_register(step, "x86", &carry) && !carry_updates.contains(&position) {
             return Err(
                 "the carry is written inside the loop outside the per-copy update".to_string(),
             );

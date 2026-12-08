@@ -456,6 +456,66 @@ pub fn weighted_sum_invariant_with_coefficient(
     relation
 }
 
+/// The outer frame shape an invariant may use.
+///
+/// A register-carried accumulator uses `whole + W*carry`; an accumulator carried
+/// through the destination array under a shifted store uses `W*value`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BoundaryShape {
+    /// `whole + W*carry` (the `madd` register frame).
+    WholePlusCarry,
+    /// `W*value` (the shifted destination-array frame).
+    WeightedValue,
+}
+
+/// Select the outer frame shape the residual actually supports.
+///
+/// `WholePlusCarry` is supported when the residual mentions `W*carry`;
+/// `WeightedValue` when it mentions `W*value`.  The residual decides: neither
+/// shape is preferred, and `None` is returned when neither (or both, ambiguously)
+/// is present.  This is the generic choice between `W*C` and `W*Z`; the caller
+/// passes both candidate atoms and does not force one.
+pub fn select_boundary_shape(
+    residual: &LinearEquation,
+    weight: &ExponentialGhost,
+    carry: &Quantity,
+    value: &Quantity,
+) -> Option<BoundaryShape> {
+    let w = weight.quantity();
+    let has_weighted_carry = residual
+        .coefficient_of(&Monomial::product(&w, carry))
+        .is_some();
+    let has_weighted_value = residual
+        .coefficient_of(&Monomial::product(&w, value))
+        .is_some();
+    match (has_weighted_carry, has_weighted_value) {
+        (true, false) => Some(BoundaryShape::WholePlusCarry),
+        (false, true) => Some(BoundaryShape::WeightedValue),
+        _ => None,
+    }
+}
+
+/// The shift-frame invariant `W*value - c*Q = 0`: the destination-array value
+/// weighted by the outer pass weight, minus the coefficient-weighted sum.
+///
+/// This is the `W*Z` generator that sits alongside the `W*C` generator of
+/// [`weighted_sum_invariant_with_coefficient`].  Which one a discovery uses is
+/// decided by [`select_boundary_shape`] from the residual, not forced here.
+pub fn weighted_shift_invariant(
+    value: &Quantity,
+    weight: &ExponentialGhost,
+    coefficient: &BasePoly,
+    sum: &WeightedSumGhost,
+) -> LinearEquation {
+    let mut relation = LinearEquation::zero();
+    relation.add_monomial(
+        Monomial::product(&weight.quantity(), value),
+        BasePoly::constant(1),
+    );
+    relation.add_monomial(Monomial::of(sum.quantity()), coefficient.neg());
+    relation
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -806,6 +866,66 @@ mod tests {
         assert!(
             !corrupted.check(),
             "the certificate verifies residual + D(delta) + k*step = 0"
+        );
+    }
+
+    // The residual decides between the `W*C` (register carry) and `W*Z` (shifted
+    // destination value) generators; neither is forced.
+    #[test]
+    fn the_boundary_shape_is_read_from_the_residual() {
+        let w = weight("j");
+        let carry = q("C");
+        let value = q("Z");
+
+        let mut only_value = LinearEquation::zero();
+        only_value.add_monomial(
+            Monomial::product(&w.quantity(), &value),
+            BasePoly::constant(1),
+        );
+        assert_eq!(
+            select_boundary_shape(&only_value, &w, &carry, &value),
+            Some(BoundaryShape::WeightedValue),
+            "a residual carrying `W*Z` selects the shifted value"
+        );
+
+        let mut only_carry = LinearEquation::zero();
+        only_carry.add_monomial(
+            Monomial::product(&w.quantity(), &carry),
+            BasePoly::constant(1),
+        );
+        assert_eq!(
+            select_boundary_shape(&only_carry, &w, &carry, &value),
+            Some(BoundaryShape::WholePlusCarry),
+            "a residual carrying `W*C` selects the register carry"
+        );
+
+        // Both (or neither) is ambiguous: the selector refuses rather than guess.
+        let both = only_value.add(&only_carry);
+        assert_eq!(select_boundary_shape(&both, &w, &carry, &value), None);
+        assert_eq!(
+            select_boundary_shape(&LinearEquation::zero(), &w, &carry, &value),
+            None
+        );
+    }
+
+    // The shift invariant is `W*value - N*Q`, the `W*Z` generator alongside the
+    // `W*C` generator of the parameterised whole-plus-carry invariant.
+    #[test]
+    fn the_shift_invariant_is_weighted_value_minus_n_q() {
+        let w = weight("j");
+        let sum = WeightedSumGhost::for_decoded("j", "K", q("d")).expect("a valid ghost");
+        let value = q("Z");
+        let invariant = weighted_shift_invariant(&value, &w, &BasePoly::modulus(), &sum);
+        assert_eq!(
+            invariant.coefficient_of(&Monomial::product(&w.quantity(), &value)),
+            Some(&BasePoly::constant(1)),
+            "`W*Z` has a unit coefficient: {}",
+            render(&invariant)
+        );
+        assert_eq!(
+            invariant.coefficient(&sum.quantity()),
+            Some(&BasePoly::modulus().neg()),
+            "`N*Q` is the degree-1 monomial `Q` with coefficient `-N`"
         );
     }
 }
