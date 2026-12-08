@@ -1,0 +1,14 @@
+`!z x y a b pc.
+     nonoverlapping (word pc,0x120) (z,8 * 8)
+     ==> ensures arm
+          (\s. aligned_bytes_loaded s (word pc) bignum_mul_4_8_alt_mc /\
+               read PC s = word pc /\
+               C_ARGUMENTS [z; x; y] s /\
+               bignum_from_memory (x,4) s = a /\
+               bignum_from_memory (y,4) s = b)
+          (\s. read PC s = word (pc + 0x11c) /\
+               bignum_from_memory (z,8) s = a * b)
+          (MAYCHANGE [PC; X3; X4; X5; X6; X7; X8; X9;
+                      X10; X11; X12; X13; X14; X15; X16] ,,
+           MAYCHANGE [memory :> bytes(z,8 * 8)] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`
