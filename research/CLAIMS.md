@@ -102,7 +102,7 @@ pointer and none implies another.
 | Accepted coverage | **255 / 898** (28.40%) | `research/axis-a/coverage-summary.json` |
 | Dependency-closed replay | **255 / 255** accepted; **0** of the 643 unaccepted | `research/receipts/xcii25-dependency-closed-replay.json` |
 | Exact reproducibility | **211 yes / 37 no / 7 unknown** (255) | `research/axis-a/evidence-dimensions.csv` (`currently_reproducible`) |
-| Composite evidence key | **210 available / 45 unavailable** | `research/axis-a/evidence-keys.csv` (7 components incl. kernel + transcript, XCII.362) |
+| Composite evidence key | **0 available / 255 unavailable** | `research/axis-a/evidence-keys.csv` (10 components: target manifest, engine and kernel separated; per-observation transcript; engine/kernel not recorded at adjudication, T11.58/XCII.362) |
 | Name independence / structural selection | **40 / 255** static (15.69%); **215** text-keyed; ceiling **108** (42.35%) | `research/axis-a/structural-baseline.csv` |
 | Metamorphic robustness | **24 / 24** adversarial (broken-code) mutants refused; semantics-preserving **acceptance** rate not yet measured | `research/receipts/xcii346-decoder-hardening.md`; T11.56.5.1 |
 | Independent construction | **yes 0 / no 44 / unknown 211** (255) | `research/axis-a/evidence-dimensions.csv` (`independently_constructed`) |

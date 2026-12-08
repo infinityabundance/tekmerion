@@ -1,11 +1,15 @@
 {
  "engine_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+ "engine_sha256": "72dd940b069133a657270f35c9032e3395e9845c756581e38a46efba5bb31cb3",
  "generated_by": "tools/current_evidence.py",
+ "kernel_environment_sha256": "1e9f1b3901ced3a0c23b869542e4023ff4d0fa77c2a49d706ec320ca268506d4",
+ "ledger_sha256": "149980ff92b0321126350ee4f6d35a9e7ecd8c3e67263542e7f7924c9d3a51e3",
  "missing": [],
  "note": "answer_sha256 is the accepted/current identity after folding the validated identity-rebinding extensions over the base replay rows; it is not a fresh emission",
  "replay_sha256": "149980ff92b0321126350ee4f6d35a9e7ecd8c3e67263542e7f7924c9d3a51e3",
  "schema": "tekmerion.current-identity-audit.v1",
  "source": "research/receipts/xcii25-dependency-closed-replay.json",
+ "target_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
  "tasks": [
   {
    "answer_sha256": "8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14",
