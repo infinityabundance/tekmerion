@@ -16688,14 +16688,20 @@ memory gate or an authorisation decision.
   semantics and the discovery mechanism, not from a target-specific template.
 
 ## T11.57.4 — Go external transfer corrections
-- [ ] **T11.57.4.1** Correct the `addMulVVWW` carry-bound explanation: `S ≤ R(m+1)+B−2−m`, so the
-  exact maximum is `c_max = min(m+1, B−1)`; `c=m+1` is unattainable when `m=B−1`.
-- [ ] **T11.57.4.2** Fix the differential-harness type mismatch (`limbs(in.Y.([]any))` vs
-  `func limbs(xs []string)`): use typed case records or `json.RawMessage`; add limb counts 24 and
-  32 (1536/2048-bit).
-- [ ] **T11.57.4.3** Add exhaustive small-radix tests and deliberately constructed carry-boundary
-  cases to the oracle; uniform random sampling under-tests maximal-word interactions.
-- [ ] **T11.57.4.4** Pin the Go toolchain/source and run the differential test (external).
+- [x] **T11.57.4.1** Correct the `addMulVVWW` carry-bound explanation. Done XCII.360: derived
+  `S ≤ R(m+1)+B−2−m`, so `c_max = min(m+1, B−1)`; `c=m+1` is unattainable when `m=B−1`; the
+  oracle asserts the corrected cap.
+- [x] **T11.57.4.2** Fix the differential-harness type mismatch. Done XCII.360: typed `wireCase`
+  records with `json.RawMessage` decoding (no `[]any`→`[]string`); limb counts 24 (1536-bit) and 32
+  (2048-bit) added.
+- [x] **T11.57.4.3** Add exhaustive small-radix tests and carry-boundary cases. Done XCII.360:
+  exhaustive sweep `B∈{2,4,8,16}, N≤3` plus a constructed maximal/alternating-word corpus; aggregate
+  615,684 checks, seeded totals unchanged (deterministic).
+- [x] **T11.57.4.4** Pin the Go toolchain/source and run the differential test. Done XCII.360:
+  `go1.27.4-X` pinned (`sha256 /usr/bin/go = ea0767…`, `nat.go = 8bde76…`); the `godiff` harness
+  differential-tested Go's generic `addMulVVW` body over 14,344 cases (widths incl. 24, 32),
+  **0 mismatches**, capped at 4G. Scoped to the generic algorithm at the recorded SHA, not a
+  compiled assembly routine.
 
 ## T11.57.5 — Resource bottleneck
 - [~] **T11.57.5.1** Resolve or document the host memory constraint. **Documented XCII.358**
