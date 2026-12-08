@@ -308,3 +308,33 @@ carry the blind claim.
 **What this does not change.** The 12 targets, the manifest digest, the endpoint and the strata are
 unchanged. This section records a read status and a labelling rule; it does not alter the
 experiment.
+
+## 15. Physical read barrier for the registered run (XCII.352)
+
+§13 made the no-probe rule procedural; §14 recorded the upstream-proof read status. This section
+makes the barrier **physical** for the registered run.
+
+**The rule.** The registered sealed run must execute inside `tools/sealed_readbarrier.sh`, with an
+explicit allow set and deny set:
+
+- allow (read-only): the stamped HOL tree, the capture prelude (`x25_prelude_<arch>`, `x25_defs`),
+  the target object, the approved specification, and the permitted lemma scripts;
+- allow (read-write): the work directory only;
+- deny: every target's upstream proof file, every sealed query/proof under
+  `research/sealed/queries/`, and the repository source that is not needed by the run.
+
+The wrapper refuses to start if an allow path is inside a deny path. It runs the command under a
+user-namespace mount view (`bwrap --unshare-all --die-with-parent --cap-drop ALL`): the network, PID
+and IPC namespaces are dropped, the allow paths are the only ones mounted, and each deny path is
+overwritten with `/dev/null` inside the view. A barrier log (JSON) is written and committed with the
+run; a registered run without its barrier log is void.
+
+**What it does and does not do.** It enforces reachability at the process level without root. It is
+not a host-level sandbox: a root process outside the namespace can still read anything. It records
+the **reachable set**, not a trace of every `open`; `strace` is not installed on this host, so a
+per-open access log is not available. The reachable-set log is the exposure measure the protocol can
+actually produce here, and it is stronger than a prose rule.
+
+**Verified controls (XCII.352).** `cat` of an allowed file succeeds; `cat` of a denied file is
+`Permission denied`; an allow path inside a deny path exits 2; a read-write work directory can be
+written and read back.
