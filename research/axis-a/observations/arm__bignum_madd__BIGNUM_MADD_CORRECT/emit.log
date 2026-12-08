@@ -1,0 +1,9 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_madd__BIGNUM_MADD_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=madd phases=2 direction=up counter=X9 head=0x10 test=0x84 ret=0x90
+ROUTE_REASON reason=principal-loop principal=1 head=0x10 tail=0x88 test=0x84 counter=X9 direction=up carry=X7:adcs(["X6", "X7"]) nested=[1:X8:adc]
+ROUTE_REASON reason=phase-detail idx=0 head=0x50 tail=0x70 test=0x70 counter=X10 dir=down loads=2 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x10 tail=0x88 test=0x84 counter=X9 dir=up loads=3 base=None
+ROUTE_REASON reason=multitail-exits form=madd stated=0x90 decoded=0x90
+ROUTE_REASON reason=madd-answer bytes=88490 count=p outer_head=pc + 0x10 outer_test=pc + 0x84 inner_head=pc + 0x50 inner_test=pc + 0x70 ret=0x90
+ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=88490 outer_composed=true summed=["X10"]
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_madd__BIGNUM_MADD_CORRECT/emitted.answer mode=answer task=arm.bignum_madd.BIGNUM_MADD_CORRECT accumulate=[] bytes=123653

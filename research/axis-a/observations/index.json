@@ -1,0 +1,83 @@
+{
+ "admitted": 4,
+ "cap": "12G",
+ "free_g_before": [
+  "total        used        free      shared  buff/cache   available",
+  "Mem:             125          25          69           0          30         100",
+  "Swap:            125          17         108"
+ ],
+ "generated_at_utc": "2026-12-08T07:49:27+00:00",
+ "refused": 1,
+ "schema": "bound-observation-index/v1",
+ "tasks": [
+  {
+   "K_observation": "0cb4e28e16511eae005a6d55902e5db0826026e996e36ac3f7ce62b042a5ce2c",
+   "K_proof": "9087bbd288bc7e95057ffdde803787f2cd6d2daaed3f92730032b7e14311568f",
+   "admission": "bound_observation arm.bignum_add.BIGNUM_ADD_CORRECT\n  K_proof 9087bbd288bc7e95057ffdde803787f2cd6d2daaed3f92730032b7e14311568f\n  K_observation 0cb4e28e16511eae005a6d55902e5db0826026e996e36ac3f7ce62b042a5ce2c\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 199700,
+    "sampled_group_peak_rss_kb": 199700
+   },
+   "status": "admitted",
+   "task": "arm.bignum_add.BIGNUM_ADD_CORRECT",
+   "transcript_bytes": 790068,
+   "transcript_sha256": "4824fcec5022b65c714c161fe9fd8807942bafeb63d34188b63f77a6c7d37a26"
+  },
+  {
+   "K_observation": "5da6c7065bb6db01a633208504c1c7c4482c6cdcab51f662443f5f60802b679c",
+   "K_proof": "24dcbde16d9a7d46d813d468b2f09cd1c3fc3069c77a806b736dff9ee3064484",
+   "admission": "bound_observation arm.bignum_madd.BIGNUM_MADD_CORRECT\n  K_proof 24dcbde16d9a7d46d813d468b2f09cd1c3fc3069c77a806b736dff9ee3064484\n  K_observation 5da6c7065bb6db01a633208504c1c7c4482c6cdcab51f662443f5f60802b679c\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_madd__BIGNUM_MADD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 206900,
+    "sampled_group_peak_rss_kb": 206900
+   },
+   "status": "admitted",
+   "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT",
+   "transcript_bytes": 786170,
+   "transcript_sha256": "d9088c682fc48a45ee6fa1ce4580ac3cb2179e4112e263eaec259926b82344b0"
+  },
+  {
+   "K_observation": "7faa750e525372c0c8e4ddbbc2851861e04b887d76dfedefed487da243a421e9",
+   "K_proof": "2598abcf48ad751c03681ec767d8701a894628c8865319d768e2f46ea131f0b4",
+   "admission": "bound_observation arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT\n  K_proof 2598abcf48ad751c03681ec767d8701a894628c8865319d768e2f46ea131f0b4\n  K_observation 7faa750e525372c0c8e4ddbbc2851861e04b887d76dfedefed487da243a421e9\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 208712,
+    "sampled_group_peak_rss_kb": 208712
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
+   "transcript_bytes": 787931,
+   "transcript_sha256": "686976ccab4b78e26eb38018a01ef592448f249b0daa8ab166d3d762e2a48c7c"
+  },
+  {
+   "K_observation": "5dae8e4b04f3a7601a5e414ef854a2672b3df14352bdaad7c40f06ad94f4e666",
+   "K_proof": "3613888106770618070526f61fb308c1b81b2bc432a1a1fd298b54cc3aa08f59",
+   "admission": "bound_observation x86.bignum_add.BIGNUM_ADD_CORRECT\n  K_proof 3613888106770618070526f61fb308c1b81b2bc432a1a1fd298b54cc3aa08f59\n  K_observation 5dae8e4b04f3a7601a5e414ef854a2672b3df14352bdaad7c40f06ad94f4e666\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 314504,
+    "sampled_group_peak_rss_kb": 314504
+   },
+   "status": "admitted",
+   "task": "x86.bignum_add.BIGNUM_ADD_CORRECT",
+   "transcript_bytes": 792451,
+   "transcript_sha256": "9fc01f3e12bdc682861604a4cee5e4c366ce311a9696e158665ba98261b159c3"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=5:cap.sh: group=3280975 rc=0 sampled_group_peak_rss_kb=305696 max_process_vmhwm_kb=305696 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
+   "refusal_transcript": {
+    "bytes": 787381,
+    "encoding": "gzip",
+    "path": "research/axis-a/observations/x86__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT/verdict.transcript.gz",
+    "sha256": "7a6310312a84df106135e79dce1adcd93f77ac64acbfa18e6ca5ceed97c46247"
+   },
+   "status": "refused",
+   "task": "x86.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT"
+  }
+ ],
+ "timeout_s": 1800
+}

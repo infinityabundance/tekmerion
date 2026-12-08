@@ -137,6 +137,7 @@ Usage:
     python3 tools/evidence_dimensions.py --check-emission PATH
     python3 tools/evidence_dimensions.py --check-withholding PATH
     python3 tools/evidence_dimensions.py --verify-authenticity PATH
+    python3 tools/evidence_dimensions.py --admit-observation PATH
 
 `--out` writes the table elsewhere (used for the control runs).
 `--audit` points the current-emission and certificate cross-check at a
@@ -161,6 +162,13 @@ name, or supply a hash that does not match its components).
 re-hashes the `artifact`, `statement` and `certificate` bytes wherever a path is
 available and prints `yes`/`no`/`unknown` per task (unknown when the bytes are
 unavailable); for a frozen JSON descriptor it re-hashes every recorded artifact.
+`--admit-observation` reads one `bound-observation/v1` record (written by
+`tools/re_adjudicate.py` after a real sealed capture), recomputes every `K_proof`
+component from the bytes it names, re-derives the structured verdict and the
+observation digest from the captured transcript, and admits the record only when
+all eight components and both `K_observation` inputs are available and equal to
+the recorded values.  A tampered or stale record is refused; nothing is taken
+from a recorded hash alone.
 `--check-emission` reads a current-emission table and exits non-zero
 when any row is not currently reproducible against the built emitter.
 `--check-withholding` validates a withholding protocol document (the committed
@@ -174,10 +182,12 @@ Writes: research/axis-a/evidence-dimensions.csv (or `--out`) and
 from __future__ import annotations
 
 import csv
+import gzip
 import hashlib
 import json
 import os
 import pathlib
+import re
 import shlex
 import sys
 import tempfile
@@ -1206,6 +1216,7 @@ def parse_args(argv: list[str]):
         "check_emission": None,
         "check_withholding": None,
         "verify_authenticity": None,
+        "admit_observation": None,
         "self_test": False,
         "require_resolver": True,
     }
@@ -1238,6 +1249,9 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--verify-authenticity":
             opts["verify_authenticity"] = argv[i + 1]
+            i += 2
+        elif key == "--admit-observation":
+            opts["admit_observation"] = argv[i + 1]
             i += 2
         elif key == "--self-test":
             opts["self_test"] = True
@@ -1297,6 +1311,386 @@ def check_admission(path: str) -> int:
     for task, reason in refusals:
         print(f"  refuse {task}: {reason}")
     return 0 if not refusals else 1
+
+
+BOUND_OBSERVATION_SCHEMA = "bound-observation/v1"
+VERDICT_LINE_RE = re.compile(r"^===VERDICT=== (.+)$", re.MULTILINE)
+
+
+def _record_path(path):
+    if not isinstance(path, str) or not path.strip():
+        return None
+    return path if os.path.isabs(path) else os.path.join(ROOT, path)
+
+
+def _digest_of_recorded_bytes(problems, label, entry, field="sha256"):
+    """Re-hash one `{path, bytes, sha256}` artifact; return its digest or None.
+
+    A missing file, a byte-count disagreement or a digest disagreement is a
+    refusal.  Nothing is inferred from the recorded digest alone.
+    """
+    if not isinstance(entry, dict):
+        problems.append(f"{label}:not-an-object")
+        return None
+    path = _record_path(entry.get("path"))
+    if path is None or not os.path.isfile(path):
+        problems.append(f"{label}:bytes-unavailable:{entry.get('path')!r}")
+        return None
+    actual_bytes = os.path.getsize(path)
+    actual_sha = file_sha256(path)
+    if entry.get("present") is False:
+        problems.append(f"{label}:recorded-absent")
+    if "bytes" in entry and entry.get("bytes") != actual_bytes:
+        problems.append(
+            f"{label}:bytes-mismatch:recorded={entry.get('bytes')}:actual={actual_bytes}"
+        )
+    recorded = (entry.get(field) or "").strip().lower()
+    if not is_hex64(recorded):
+        problems.append(f"{label}:digest-unrecorded:{recorded!r}")
+        return None
+    if recorded != actual_sha:
+        problems.append(
+            f"{label}:sha256-mismatch:recorded={recorded}:actual={actual_sha}"
+        )
+        return None
+    return actual_sha
+
+
+def _dependency_closure_digest(mask, nhyps, nfrees) -> str:
+    """The same canonical closure digest `evidence_components` computes."""
+    material = (
+        "dependency-closure/v1\n"
+        + json.dumps(
+            {"axiom_mask_ids": mask, "nhyps": nhyps, "nfrees": nfrees},
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        + "\n"
+    )
+    return text_sha256(material)
+
+
+def parse_verdict_line(text: str):
+    """Parse the last `===VERDICT===` line of a captured kernel transcript."""
+    matches = VERDICT_LINE_RE.findall(text)
+    if not matches:
+        return None
+    fields = {}
+    for part in matches[-1].split():
+        if "=" in part:
+            key, value = part.split("=", 1)
+            fields[key] = value
+    return fields
+
+
+def recompute_bound_observation(record: dict):
+    """Recompute every component of one bound observation from its bytes.
+
+    Returns `(problems, recomputed)`.  `problems` is empty only when each of
+    the eight `K_proof` components, both observation-layer digests and both
+    keys agree with what is recorded.  The transcript's own verdict line is also
+    required to name the bound statement, artifact, mask, hypothesis count and
+    free-variable count: the structured verdict is never taken on trust.
+    """
+    problems: list[str] = []
+    if not isinstance(record, dict):
+        return ["record:not-an-object"], {}
+    if record.get("schema") != BOUND_OBSERVATION_SCHEMA:
+        problems.append(f"schema:{record.get('schema')!r}")
+    task = record.get("task")
+    arch = record.get("arch")
+    if not isinstance(task, str) or not task:
+        problems.append("task:missing")
+    if arch not in ("arm", "x86"):
+        problems.append(f"arch:{arch!r}")
+    if problems:
+        return problems, {}
+
+    components: dict[str, str | None] = {}
+
+    artifact = record.get("artifact") or {}
+    components["artifact"] = _digest_of_recorded_bytes(problems, "artifact", artifact)
+
+    statement = record.get("statement") or {}
+    statement_file_sha = _digest_of_recorded_bytes(
+        problems, "statement-file", statement, field="file_sha256"
+    )
+    expected = load_csv_map(EXPECTED_STATEMENTS).get(task, {})
+    expected_sha = (expected.get("expected_statement_sha256") or "").strip().lower()
+    if not is_hex64(expected_sha):
+        problems.append("statement:no-expected-digest-for-task")
+        components["statement"] = None
+    else:
+        recorded = (statement.get("expected_statement_sha256") or "").strip().lower()
+        if recorded != expected_sha:
+            problems.append(
+                "statement:expected-digest-mismatch:"
+                f"recorded={recorded}:table={expected_sha}"
+            )
+        components["statement"] = expected_sha
+    if statement_file_sha is None:
+        components["statement"] = None
+
+    certificate = record.get("certificate") or {}
+    components["certificate"] = _digest_of_recorded_bytes(
+        problems, "certificate", certificate
+    )
+
+    semantics = record.get("semantics") or {}
+    components["semantics"] = _digest_of_recorded_bytes(problems, "semantics", semantics)
+    expected_semantics = SEMANTICS_FILE.get(arch)
+    if expected_semantics and not str(semantics.get("path", "")).endswith(expected_semantics):
+        problems.append(
+            "semantics:wrong-model:"
+            f"recorded={semantics.get('path')!r}:expected-suffix={expected_semantics}"
+        )
+
+    dependencies = record.get("dependencies") or {}
+    mask = dependencies.get("axiom_mask_ids")
+    nhyps = dependencies.get("nhyps")
+    nfrees = dependencies.get("nfrees")
+    if mask != FOUNDATIONAL_MASK or nhyps != 0 or nfrees != 0:
+        problems.append(
+            f"dependencies:not-foundational:mask={mask!r}:nhyps={nhyps!r}:nfrees={nfrees!r}"
+        )
+        components["dependencies"] = None
+    else:
+        digest = _dependency_closure_digest(mask, nhyps, nfrees)
+        recorded = (dependencies.get("sha256") or "").strip().lower()
+        if recorded != digest:
+            problems.append(
+                f"dependencies:digest-mismatch:recorded={recorded}:recomputed={digest}"
+            )
+        components["dependencies"] = digest
+
+    target = record.get("target_manifest") or {}
+    manifest_sha = _digest_of_recorded_bytes(problems, "target-manifest", target)
+    frozen_doc = None
+    try:
+        with open(FROZEN, "rb") as handle:
+            frozen_doc = json.loads(handle.read())
+    except (OSError, json.JSONDecodeError) as exc:
+        problems.append(f"frozen-descriptor-unreadable:{exc}")
+    if isinstance(frozen_doc, dict) and manifest_sha is not None:
+        frozen_manifest = (frozen_doc.get("manifest_sha256") or "").strip().lower()
+        if frozen_manifest != manifest_sha:
+            problems.append(
+                "target-manifest:disagrees-with-freeze:"
+                f"recorded={manifest_sha}:frozen={frozen_manifest}"
+            )
+    components["target_manifest"] = manifest_sha
+
+    if current_evidence is None:
+        problems.append("current_evidence-unavailable")
+        components["engine"] = None
+        components["kernel"] = None
+    else:
+        engine = record.get("engine") or {}
+        engine_doc = engine.get("doc") or {}
+        for index, entry in enumerate(engine_doc.get("engine_binaries") or []):
+            _digest_of_recorded_bytes(problems, f"engine.binaries[{index}]", entry)
+        cargo_lock_sha = _digest_of_recorded_bytes(
+            problems, "engine.cargo_lock", engine_doc.get("cargo_lock") or {}
+        )
+        if isinstance(frozen_doc, dict):
+            frozen_lock = (frozen_doc.get("cargo_lock") or {}).get("sha256", "")
+            if (cargo_lock_sha or "").strip().lower() != frozen_lock.strip().lower():
+                problems.append(
+                    "engine.cargo_lock-disagrees-with-freeze:"
+                    f"recorded={cargo_lock_sha}:frozen={frozen_lock}"
+                )
+            if engine_doc.get("dependency_closure") != frozen_doc.get(
+                "dependency_closure"
+            ):
+                problems.append("engine.dependency_closure-disagrees-with-freeze")
+        try:
+            engine_sha = current_evidence.engine_identity_from_doc(engine_doc)
+        except Exception as exc:  # pragma: no cover - defensive
+            engine_sha = None
+            problems.append(f"engine:identity-error:{exc}")
+        recorded_engine = (engine.get("identity_sha256") or "").strip().lower()
+        if not is_hex64(engine_sha or ""):
+            problems.append("engine:identity-unavailable")
+        elif recorded_engine != engine_sha:
+            problems.append(
+                f"engine:identity-mismatch:recorded={recorded_engine}:recomputed={engine_sha}"
+            )
+        components["engine"] = engine_sha if is_hex64(engine_sha or "") else None
+
+        kernel = record.get("kernel") or {}
+        kernel_doc = kernel.get("doc") or {}
+        hol = kernel_doc.get("hol") or {}
+        _digest_of_recorded_bytes(
+            problems, "kernel.hol.entry_point", hol.get("entry_point") or {}
+        )
+        for index, entry in enumerate(hol.get("library") or []):
+            _digest_of_recorded_bytes(problems, f"kernel.hol.library[{index}]", entry)
+        for index, entry in enumerate(kernel_doc.get("kernel_library") or []):
+            _digest_of_recorded_bytes(problems, f"kernel.scripts[{index}]", entry)
+        try:
+            kernel_sha = current_evidence.kernel_identity_from_doc(kernel_doc)
+        except Exception as exc:  # pragma: no cover - defensive
+            kernel_sha = None
+            problems.append(f"kernel:identity-error:{exc}")
+        recorded_kernel = (kernel.get("identity_sha256") or "").strip().lower()
+        if not is_hex64(kernel_sha or ""):
+            problems.append("kernel:identity-unavailable")
+        elif recorded_kernel != kernel_sha:
+            problems.append(
+                f"kernel:identity-mismatch:recorded={recorded_kernel}:recomputed={kernel_sha}"
+            )
+        components["kernel"] = kernel_sha if is_hex64(kernel_sha or "") else None
+
+    transcript = record.get("transcript") or {}
+    transcript_text = None
+    transcript_sha = None
+    transcript_len = None
+    path = _record_path(transcript.get("path"))
+    if path is None or not os.path.isfile(path):
+        problems.append(f"transcript:bytes-unavailable:{transcript.get('path')!r}")
+    else:
+        try:
+            with open(path, "rb") as handle:
+                raw = handle.read()
+            if (transcript.get("encoding") or "") == "gzip":
+                raw = gzip.decompress(raw)
+            transcript_len = len(raw)
+            transcript_text = raw.decode("utf-8", "replace")
+            transcript_sha = hashlib.sha256(raw).hexdigest()
+        except (OSError, gzip.BadGzipFile) as exc:
+            problems.append(f"transcript:unreadable:{exc}")
+    if transcript_text is not None:
+        if transcript.get("bytes") != transcript_len:
+            problems.append(
+                "transcript:bytes-mismatch:"
+                f"recorded={transcript.get('bytes')!r}:actual={transcript_len}"
+            )
+        recorded = (transcript.get("sha256") or "").strip().lower()
+        if recorded != transcript_sha:
+            problems.append(
+                f"transcript:sha256-mismatch:recorded={recorded}:actual={transcript_sha}"
+            )
+    components["transcript_sha256"] = transcript_sha
+
+    verdict = record.get("verdict") or {}
+    observation = record.get("observation") or {}
+    if transcript_text is not None:
+        line = parse_verdict_line(transcript_text)
+        if line is None:
+            problems.append("transcript:no-verdict-line")
+        else:
+            checks = (
+                ("status", line.get("status"), verdict.get("status")),
+                ("theorem", line.get("theorem"), task.rsplit(".", 1)[-1]),
+                (
+                    "conclusion_sha256",
+                    (line.get("conclusion_sha256") or "").lower(),
+                    components.get("statement"),
+                ),
+                (
+                    "object_sha256",
+                    (line.get("object_sha256") or "").lower(),
+                    components.get("artifact"),
+                ),
+                ("hyp", line.get("hyp"), str(verdict.get("nhyps"))),
+                ("frees", line.get("frees"), str(verdict.get("nfrees"))),
+                ("axiom_mask", line.get("axiom_mask"), ",".join(str(i) for i in FOUNDATIONAL_MASK)),
+            )
+            for name, got, want in checks:
+                if got != want:
+                    problems.append(
+                        f"transcript:verdict-{name}-mismatch:line={got!r}:recorded={want!r}"
+                    )
+
+    if verdict.get("status") != "checked":
+        problems.append(f"verdict:not-checked:{verdict.get('status')!r}")
+    if verdict.get("adjudicator_exit") != 0 or verdict.get("kernel_exit") != 0:
+        problems.append(
+            "verdict:nonzero-exit:"
+            f"adjudicator={verdict.get('adjudicator_exit')!r}:"
+            f"kernel={verdict.get('kernel_exit')!r}"
+        )
+    if verdict.get("axiom_mask_ids") != FOUNDATIONAL_MASK:
+        problems.append(f"verdict:axiom-mask:{verdict.get('axiom_mask_ids')!r}")
+    if verdict.get("nhyps") != 0 or verdict.get("nfrees") != 0:
+        problems.append(
+            f"verdict:counts:hyp={verdict.get('nhyps')!r}:frees={verdict.get('nfrees')!r}"
+        )
+    verdict_sha = current_evidence.verdict_identity(verdict) if current_evidence else None
+    recorded_verdict = (verdict.get("sha256") or "").strip().lower()
+    if not is_hex64(verdict_sha or ""):
+        problems.append("verdict:digest-unavailable")
+    elif recorded_verdict != verdict_sha:
+        problems.append(
+            f"verdict:digest-mismatch:recorded={recorded_verdict}:recomputed={verdict_sha}"
+        )
+    components["verdict"] = verdict_sha
+
+    observation_sha = (
+        current_evidence.observation_identity(observation) if current_evidence else None
+    )
+    recorded_observation = (observation.get("sha256") or "").strip().lower()
+    if not is_hex64(observation_sha or ""):
+        problems.append("observation:digest-unavailable")
+    elif recorded_observation != observation_sha:
+        problems.append(
+            "observation:digest-mismatch:"
+            f"recorded={recorded_observation}:recomputed={observation_sha}"
+        )
+    components["observation_sha256"] = observation_sha
+
+    proof_key, proof_reason = compute_evidence_key(components)
+    components["proof_key"] = proof_key if is_hex64(proof_key) else None
+    observation_key, observation_reason = compute_observation_key(components)
+    keys = record.get("keys") or {}
+    recorded_proof = (keys.get("K_proof") or "").strip().lower()
+    recorded_observation_key = (keys.get("K_observation") or "").strip().lower()
+    if not is_hex64(proof_key):
+        problems.append(f"K_proof:unavailable:{proof_reason}")
+    elif recorded_proof != proof_key:
+        problems.append(
+            f"K_proof:mismatch:recorded={recorded_proof}:recomputed={proof_key}"
+        )
+    if not is_hex64(observation_key):
+        problems.append(f"K_observation:unavailable:{observation_reason}")
+    elif recorded_observation_key != observation_key:
+        problems.append(
+            "K_observation:mismatch:"
+            f"recorded={recorded_observation_key}:recomputed={observation_key}"
+        )
+
+    recomputed = {
+        "task": task,
+        "components": components,
+        "K_proof": proof_key,
+        "K_observation": observation_key,
+        "proof_reason": proof_reason,
+        "observation_reason": observation_reason,
+    }
+    return problems, recomputed
+
+
+def check_bound_observation(path: str) -> int:
+    """`--admit-observation`: recompute one bound observation and admit it."""
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            record = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"refused 1")
+        print(f"  refuse {path}: unreadable: {exc}")
+        return 2
+    problems, recomputed = recompute_bound_observation(record)
+    task = (record or {}).get("task", "?") if isinstance(record, dict) else "?"
+    print(f"bound_observation {task}")
+    if problems:
+        print(f"refused 1")
+        for problem in problems:
+            print(f"  refuse {task}: {problem}")
+        return 1
+    print(f"  K_proof {recomputed['K_proof']}")
+    print(f"  K_observation {recomputed['K_observation']}")
+    print("admitted 1")
+    return 0
 
 
 def check_emission(path: str) -> int:
@@ -1822,6 +2216,8 @@ def main(argv: list[str]) -> int:
         return check_withholding(opts["check_withholding"])
     if opts["verify_authenticity"] is not None:
         return check_authenticity(opts["verify_authenticity"])
+    if opts["admit_observation"] is not None:
+        return check_bound_observation(opts["admit_observation"])
 
     with open(COVERAGE, "r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
