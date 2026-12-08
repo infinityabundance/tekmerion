@@ -343,6 +343,27 @@ impl LoopBound {
         let certificate = LoopDomainCertificate::from_decoded(steps, arch, counter)?;
         Ok(certificate.bound_with(extent))
     }
+
+    /// Recover the bound of the loop whose **header** is at `region_head`.
+    ///
+    /// A register may be reused as the induction variable of several loops in one
+    /// decoded slice (the Montgomery inner loop shares its counter register with
+    /// the preamble and corrective loops).  [`LoopBound::from_decoded`] refuses
+    /// that ambiguity; this variant selects the loop from the decoded region's
+    /// header address, which the plan already contains, and then requires exactly
+    /// one unit update **inside that region**.  The selection is structural: no
+    /// register name, routine name or task id is consulted.
+    pub fn from_decoded_in_region(
+        steps: &[Step],
+        arch: &str,
+        counter: &str,
+        region_head: i64,
+        extent: impl Into<String>,
+    ) -> Result<LoopBound, BoundRefusal> {
+        let certificate =
+            LoopDomainCertificate::from_decoded_in_region(steps, arch, counter, region_head)?;
+        Ok(certificate.bound_with(extent))
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -555,8 +576,52 @@ impl LoopDomainCertificate {
         arch: &str,
         counter: &str,
     ) -> Result<LoopDomainCertificate, LoopDomainRefusal> {
+        Self::from_decoded_with_region(steps, arch, counter, None)
+    }
+
+    /// Establish the domain of the loop whose header is at `region_head`.
+    ///
+    /// A register may be the induction variable of several loops in one decoded
+    /// slice (the Montgomery inner loop shares its counter with the preamble and
+    /// corrective loops).  Selecting the decoded region's header is structural and
+    /// disambiguates them without consulting a register name, routine name or task
+    /// id; the update scan is then restricted to that region's body.
+    pub fn from_decoded_in_region(
+        steps: &[Step],
+        arch: &str,
+        counter: &str,
+        region_head: i64,
+    ) -> Result<LoopDomainCertificate, LoopDomainRefusal> {
+        Self::from_decoded_with_region(steps, arch, counter, Some(region_head))
+    }
+
+    fn from_decoded_with_region(
+        steps: &[Step],
+        arch: &str,
+        counter: &str,
+        region_head: Option<i64>,
+    ) -> Result<LoopDomainCertificate, LoopDomainRefusal> {
         let counter_text = counter.to_string();
         let graph = cfg::build(steps, arch);
+
+        // When a region is named, select it by its decoded header address before
+        // scanning updates.  This is what makes a counter reused by several loops
+        // unambiguous: only the selected region's updates count.
+        let selected = match region_head {
+            Some(head) => {
+                let Some(loop_) = graph
+                    .loops
+                    .iter()
+                    .find(|loop_| steps[graph.blocks[loop_.header].start].address == head)
+                else {
+                    return Err(LoopDomainRefusal::NoLoop {
+                        counter: counter_text,
+                    });
+                };
+                Some(loop_)
+            }
+            None => None,
+        };
 
         // (2) The counter transition: exactly one monotone unit update.
         let mut updates: Vec<(usize, BoundDirection)> = Vec::new();
@@ -564,6 +629,12 @@ impl LoopDomainCertificate {
             if let Some((register, direction, unit)) = classify_counter_update(step, arch) {
                 if !register.eq_ignore_ascii_case(counter) {
                     continue;
+                }
+                if let Some(loop_) = selected {
+                    let block = graph.block_of_step(index);
+                    if !loop_.body.contains(&block) {
+                        continue;
+                    }
                 }
                 if !unit {
                     return Err(LoopDomainRefusal::NonMonotone {
@@ -596,7 +667,7 @@ impl LoopDomainCertificate {
             return Err(LoopDomainRefusal::NonMonotone {
                 counter: counter_text,
                 detail: format!(
-                    "the counter is updated {} times in the decoded slice; one update per pass is required",
+                    "the counter is updated {} times in the decoded region; one update per pass is required",
                     updates.len()
                 ),
             });
@@ -604,16 +675,23 @@ impl LoopDomainCertificate {
         let (update_step, direction) = updates[0];
         let update_block = graph.block_of_step(update_step);
 
-        // The innermost CFG region that contains the update.
-        let Some(loop_) = graph
-            .loops
-            .iter()
-            .filter(|loop_| loop_.body.contains(&update_block))
-            .min_by_key(|loop_| loop_.body.len())
-        else {
-            return Err(LoopDomainRefusal::NoLoop {
-                counter: counter_text,
-            });
+        // The selected region, or the innermost CFG region that contains the
+        // update when no region was named.
+        let loop_ = match selected {
+            Some(loop_) => loop_,
+            None => {
+                let Some(loop_) = graph
+                    .loops
+                    .iter()
+                    .filter(|loop_| loop_.body.contains(&update_block))
+                    .min_by_key(|loop_| loop_.body.len())
+                else {
+                    return Err(LoopDomainRefusal::NoLoop {
+                        counter: counter_text,
+                    });
+                };
+                loop_
+            }
         };
         if loop_.latches.len() != 1 {
             return Err(LoopDomainRefusal::NonMonotone {
@@ -823,6 +901,35 @@ fn parse_exit_bound(operand: &str) -> ExitBound {
     }
 }
 
+/// Recognise `tested = counter - bound` (or `bound - counter`) in the latch's
+/// preceding instruction.
+///
+/// This is the counted-loop form `sub <tested>,<counter>,<bound>; cbnz <tested>`:
+/// the branch is taken while the difference is nonzero, i.e. until the counter
+/// reaches the bound.  The equality is symmetric, so either operand order is
+/// admitted.  The recognition is structural (mnemonic, destination and operands),
+/// never keyed on a register name or a routine.
+fn difference_exit_bound(step: &Step, tested: &str, counter: &str) -> Option<ExitBound> {
+    if !matches!(step.mnemonic.as_str(), "sub" | "subs") || step.operands.len() != 3 {
+        return None;
+    }
+    let destination = register_upper(&step.operands[0]);
+    let tested_upper = register_upper(tested);
+    let counter_upper = register_upper(counter);
+    if destination != tested_upper {
+        return None;
+    }
+    let left = register_upper(&step.operands[1]);
+    let right = register_upper(&step.operands[2]);
+    if left == counter_upper && right != tested_upper {
+        return Some(parse_exit_bound(&step.operands[2]));
+    }
+    if right == counter_upper && left != tested_upper {
+        return Some(parse_exit_bound(&step.operands[1]));
+    }
+    None
+}
+
 /// Whether `step` is the counter's own unit update, whose flags the latch branch
 /// tests (the `subs x10,x10,#1; b.ne` shape).
 fn is_zero_test_update(step: &Step, arch: &str, counter: &str) -> bool {
@@ -885,6 +992,15 @@ fn exit_predicate(
             });
         }
         if !related(tested) {
+            // A difference test `sub <tested>,<counter>,<bound>; cbnz <tested>`
+            // is a counted loop whose exit value is `<bound>`.  The counter is the
+            // domain; the difference register is how the predicate reaches it.
+            if term_index > block.start {
+                let previous = &steps[term_index - 1];
+                if let Some(bound) = difference_exit_bound(previous, tested, counter) {
+                    return Ok((counter_upper.clone(), bound, ExitTest::NotEqual));
+                }
+            }
             return Err(LoopDomainRefusal::ExitPredicateUnrelatedToCounter {
                 counter: counter.to_string(),
                 tested: register_upper(tested),

@@ -866,6 +866,28 @@ pub enum StateEffectKind {
     Unmodelled,
 }
 
+/// A decoded load or store of a limb-array element.
+///
+/// `destination`/`value` is the **SSA version** of the register the load defines
+/// or the store writes (e.g. `x11@0`, `x11@2`), so the role can be matched
+/// against the composed relation exactly.  `base` and `index` are the decoded
+/// address registers (lower case), never a routine or task name.  Both are
+/// recorded only for an indexed `lsl #3` limb access; a base-only or write-back
+/// access is not a limb-array element and is not recorded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MemoryRole {
+    Load {
+        destination: String,
+        base: String,
+        index: String,
+    },
+    Store {
+        value: String,
+        base: String,
+        index: String,
+    },
+}
+
 /// The live state an instruction overwrites without contributing a modelled
 /// equation (T11.22.3).  Register names are canonical bases (`x11`, `rax`),
 /// not SSA versions, because the invalidation is about the architectural value.
@@ -894,6 +916,9 @@ pub(crate) struct BodyLift {
     pub(crate) unsupported: Vec<(String, Vec<String>)>,
     pub(crate) flag: Option<String>,
     pub(crate) effects: Vec<StateEffect>,
+    /// The decoded load/store roles, in program order (T11.58.5.4).  Empty when
+    /// the body has no indexed limb access.
+    pub(crate) memory: Vec<MemoryRole>,
 }
 
 pub(crate) enum WideningShape {
@@ -1389,6 +1414,73 @@ fn classify_unmodelled(arch: Arch, step: &Step) -> OperandAction {
     action
 }
 
+/// Parse an indexed limb operand `[base, index, lsl #3]` into `(base, index)`.
+///
+/// A base-only access, a post/pre-index write-back (`[x], #8`), or any other
+/// shift is not a limb-array element and returns `None`.
+fn indexed_limb_operand(text: &str) -> Option<(String, String)> {
+    let inner = text.trim().strip_prefix('[')?.strip_suffix(']')?;
+    let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
+    if parts.len() < 3 {
+        return None;
+    }
+    let shift: String = parts[2].chars().filter(|c| !c.is_whitespace()).collect();
+    if shift != "lsl#3" {
+        return None;
+    }
+    let base = versioned_register(parts[0]);
+    let index = versioned_register(parts[1]);
+    if !derive::is_general_register(&base) || !derive::is_general_register(&index) {
+        return None;
+    }
+    Some((base, index))
+}
+
+/// The memory role of an indexed limb load/store, if the instruction is one.
+///
+/// The destination/value is recorded at its SSA version so it can be matched
+/// against the composed relation exactly.  Only the structural shape is used:
+/// the mnemonic, the first operand and the `[base, index, lsl #3]` address.
+fn memory_role_of(
+    arch: Arch,
+    step: &Step,
+    versions: &BTreeMap<String, usize>,
+    action: &OperandAction,
+) -> Option<MemoryRole> {
+    if arch != Arch::Arm {
+        return None;
+    }
+    match action.class {
+        OperandClass::Load if step.mnemonic == "ldr" => {
+            let destination = step.operands.first()?;
+            let (base, index) = indexed_limb_operand(step.operands.get(1)?)?;
+            let register = versioned_register(destination);
+            if !derive::is_general_register(&register) {
+                return None;
+            }
+            let version = versions.get(&register).copied().unwrap_or(0);
+            Some(MemoryRole::Load {
+                destination: format!("{register}@{version}"),
+                base,
+                index,
+            })
+        }
+        OperandClass::Store if step.mnemonic == "str" => {
+            let value = step.operands.first()?;
+            let (base, index) = indexed_limb_operand(step.operands.get(1)?)?;
+            if !derive::is_general_register(value) {
+                return None;
+            }
+            Some(MemoryRole::Store {
+                value: versioned_read(versions, value),
+                base,
+                index,
+            })
+        }
+        _ => None,
+    }
+}
+
 /// Version every live register an unmodelled instruction overwrites and
 /// return the typed invalidation, if it overwrote anything that was live.
 fn apply_unmodelled_writes(
@@ -1463,6 +1555,46 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
         return Err(LiftRefusal::AmbiguousForm { candidates });
     }
 
+    // Carry-flag liveness over the body (generic, decoded from the semantics).
+    // An arithmetic instruction that writes the carry flag is *carry-live* when
+    // a later carry-reading instruction consumes that flag before any intervening
+    // write clobbers it.  This decides whether a non-carry, product-free
+    // `adds`/`subs` is a digit add in an accumulator chain (its carry is
+    // threaded into a following `adc`) or loop-control arithmetic that must be
+    // kept out of the chain.  A `cmp`/`cmn` and an unmodelled flag writer clobber
+    // the flag; a widening multiply writes no carry and is not a clobber (it is
+    // accounted for by its own channel).
+    let writes_carry_flag: Vec<bool> = body
+        .iter()
+        .map(|step| {
+            if !matches!(widening_shape(arch, step), WideningShape::NotWidening) {
+                return false;
+            }
+            let info = semantic(step);
+            if info.form.is_some() {
+                info.writes_carry
+            } else {
+                classify_unmodelled(arch, step).writes_flags
+            }
+        })
+        .collect();
+    let reads_carry_flag: Vec<bool> = body.iter().map(|step| semantic(step).reads_carry).collect();
+    let mut carry_live = vec![false; body.len()];
+    for i in 0..body.len() {
+        if !writes_carry_flag[i] {
+            continue;
+        }
+        for j in (i + 1)..body.len() {
+            if reads_carry_flag[j] {
+                carry_live[i] = true;
+                break;
+            }
+            if writes_carry_flag[j] {
+                break;
+            }
+        }
+    }
+
     let flag = derive::carried_flag_register(arch.as_str(), body);
     let mut register_version: BTreeMap<String, usize> = BTreeMap::new();
     let mut carry_writes: usize = 0;
@@ -1478,6 +1610,7 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
     let mut effects: Vec<StateEffect> = Vec::new();
     let mut mentioned: BTreeSet<String> = BTreeSet::new();
     let mut flags_mentioned = false;
+    let mut memory: Vec<MemoryRole> = Vec::new();
 
     for (instruction, step) in body.iter().enumerate() {
         match widening_shape(arch, step) {
@@ -1676,6 +1809,12 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             if action.reads_flags || action.writes_flags {
                 flags_mentioned = true;
             }
+            // Record the indexed limb access, if any.  A load defines its
+            // destination at the post-write SSA version; a store reads its value
+            // at the current version.  The parser is structural (`[b,i,lsl #3]`).
+            if let Some(role) = memory_role_of(arch, step, &register_version, &action) {
+                memory.push(role);
+            }
             effects.push(StateEffect {
                 instruction,
                 kind,
@@ -1699,7 +1838,33 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             continue;
         }
 
-        let dest = info.dest.ok_or(LiftRefusal::UnsupportedShape)?;
+        let Some(dest) = info.dest else {
+            // A flag-only arithmetic form: `cmp`/`cmn` (and the `ccmp`/`ccmn`
+            // conditionals).  It reads its sources and writes the carry flag but
+            // produces no value, so it is a chain boundary, not a digit sum.  Its
+            // write is recorded so a carry that is actually live across it is a
+            // typed refusal rather than a silently joined chain; a dead carry is
+            // not disturbed (the invalidation is checked for liveness in
+            // `invalidated_across_equations`).
+            for &idx in info.sources {
+                if let Some(operand) = step.operands.get(idx) {
+                    let read = source_symbol(&register_version, operand);
+                    mention(&mut mentioned, &read);
+                }
+            }
+            let invalidation = flags_mentioned.then(|| Invalidation {
+                flags: true,
+                ..Invalidation::default()
+            });
+            flags_mentioned = true;
+            effects.push(StateEffect {
+                instruction,
+                kind: StateEffectKind::FlagWrite,
+                invalidation,
+            });
+            continue;
+        };
+
         let (left_ix, right_ix) = match info.sources {
             [left, right] => (*left, *right),
             _ => return Err(LiftRefusal::UnsupportedShape),
@@ -1743,7 +1908,7 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             flags_mentioned = true;
         }
 
-        if !reads_carry && !consumes_product {
+        if !reads_carry && !consumes_product && !carry_live[instruction] {
             effects.push(StateEffect {
                 instruction,
                 kind: StateEffectKind::Arithmetic { equation: None },
@@ -1802,6 +1967,7 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
         unsupported,
         flag,
         effects,
+        memory,
     })
 }
 

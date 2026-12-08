@@ -13,7 +13,7 @@ use super::expr::{
 };
 use super::lift::{
     base_register, is_zero_operand, lift_body_events, pair_widening_writes, Arch, BodyLift,
-    CarryTerm, LiftRefusal, Role, StepEquation,
+    CarryTerm, LiftRefusal, MemoryRole, Role, StepEquation,
 };
 use super::sum::{
     classify_counter_update, parse_immediate, KernelLemma, KernelLemmaBinding, LoopBound,
@@ -197,6 +197,10 @@ pub struct Composition {
     pub relation: LinearEquation,
     pub order: Vec<Quantity>,
     pub certificate: EliminationCertificate,
+    /// The decoded load/store roles of the composed body, in program order
+    /// (T11.58.5.4).  Each role carries the SSA version of its register value so
+    /// a fold summation can match it against `relation` without a register name.
+    pub memory: Vec<MemoryRole>,
 }
 
 impl Composition {
@@ -351,6 +355,7 @@ pub fn compose(
         relation,
         order,
         certificate,
+        memory: Vec::new(),
     })
 }
 
@@ -404,6 +409,7 @@ fn compose_preserving_ancestry(
         relation: step.relation,
         order: step.order,
         certificate,
+        memory: Vec::new(),
     })
 }
 
@@ -673,27 +679,48 @@ fn invalidated_across_equations(lifted: &BodyLift) -> Option<CompositionRefusal>
                 });
             }
         }
-        if invalidation.flags {
-            let carries_before = lifted
-                .equations
-                .iter()
-                .zip(&lifted.equation_instructions)
-                .any(|(equation, &at)| {
-                    at < position && (equation.carry_in.is_some() || equation.carry_out.is_some())
-                });
-            let carries_after = lifted
-                .equations
-                .iter()
-                .zip(&lifted.equation_instructions)
-                .any(|(equation, &at)| at > position && equation.carry_in.is_some());
-            if carries_before && carries_after {
-                return Some(CompositionRefusal::FlagInvalidated {
-                    instruction: position,
-                });
-            }
+        if invalidation.flags && carry_live_across(lifted, position) {
+            return Some(CompositionRefusal::FlagInvalidated {
+                instruction: position,
+            });
         }
     }
     None
+}
+
+/// Whether any carry the equations thread is live across `position`.
+///
+/// A carry is live across a point when a later equation consumes it as a
+/// carry-in and its producer is an earlier equation — or, for the loop-entry
+/// carry `c0`, sits outside the body.  A carry that is already dead at
+/// `position` (defined and consumed before it, or defined only afterwards) is
+/// not disturbed by a flag write there, so a `cmp` between two independent carry
+/// runs is not a continuity refusal.  Carry names are assigned one per writing
+/// step, so each name has at most one producer in the body.
+fn carry_live_across(lifted: &BodyLift, position: usize) -> bool {
+    for (consumer, &consumer_at) in lifted.equations.iter().zip(&lifted.equation_instructions) {
+        if consumer_at <= position {
+            continue;
+        }
+        let Some(carry_in) = &consumer.carry_in else {
+            continue;
+        };
+        let producer_at = lifted
+            .equations
+            .iter()
+            .zip(&lifted.equation_instructions)
+            .find_map(|(equation, &at)| {
+                equation
+                    .carry_out
+                    .as_ref()
+                    .filter(|carry_out| carry_out.register == carry_in.register)
+                    .map(|_| at)
+            });
+        if producer_at.map(|at| at < position).unwrap_or(true) {
+            return true;
+        }
+    }
+    false
 }
 
 /// Attempt to compose the arithmetic transitions of a decoded body.
@@ -740,9 +767,13 @@ pub fn compose_body(arch: Arch, body: &[Step]) -> BodyComposition {
             reason: LiftRefusal::NoCarryFlag,
         });
     }
+    let with_memory = |mut composition: Composition| {
+        composition.memory = lifted.memory.clone();
+        BodyComposition::Composed(composition)
+    };
     if lifted.widening.is_empty() {
         return match compose_chain(&lifted.equations, LIMB_BITS) {
-            Ok(composition) => BodyComposition::Composed(composition),
+            Ok(composition) => with_memory(composition),
             Err(refusal) => BodyComposition::Missing(refusal),
         };
     }
@@ -751,9 +782,170 @@ pub fn compose_body(arch: Arch, body: &[Step]) -> BodyComposition {
         Err(refusal) => return BodyComposition::Missing(refusal),
     };
     match compose_product_body(&lifted.equations, &pairs, LIMB_BITS) {
-        Ok(composition) => BodyComposition::Composed(composition),
+        Ok(composition) => with_memory(composition),
         Err(refusal) => BodyComposition::Missing(refusal),
     }
+}
+
+/// A body composition that is not restricted to a linear register chain.
+///
+/// The relation is produced by eliminating every shared quantity between pairs
+/// of lifted equations (a small DAG elimination), so a carry-flag chain
+/// (`adcs`/`adc`) composed with a digit add is covered even when the equations do
+/// not share a destination register.  The per-step certificates are exact; the
+/// flat ancestry of [`compose_body`] is not retained.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GeneralComposition {
+    /// The composed per-pass relation.
+    pub relation: LinearEquation,
+    /// The presentation order.
+    pub order: Vec<Quantity>,
+    /// The decoded load/store roles of the composed body.
+    pub memory: Vec<MemoryRole>,
+}
+
+/// Build the side conditions a composition certificate needs for `equations`.
+fn composition_side_conditions(equations: &[StepEquation], base_bits: u32) -> Vec<SideCondition> {
+    let mut side_conditions = vec![SideCondition::LimbBase { base_bits }];
+    for equation in equations {
+        for (quantity, _) in equation.linear_over_labels().quantity_terms() {
+            if matches!(quantity, Quantity::Value(_))
+                && !side_conditions.iter().any(|condition| {
+                    matches!(condition,
+                        SideCondition::OperandWidth { quantity: known, .. } if known == quantity)
+                })
+            {
+                side_conditions.push(SideCondition::OperandWidth {
+                    quantity: quantity.clone(),
+                    width: base_bits,
+                });
+            }
+        }
+    }
+    if let Some(initial) = equations
+        .first()
+        .and_then(|equation| equation.carry_in.as_ref())
+        .map(|carry_in| Quantity::carry_label(&carry_in.register))
+    {
+        side_conditions.push(SideCondition::InitialCarry {
+            carry: initial,
+            established: false,
+        });
+    }
+    side_conditions
+}
+
+/// Eliminate shared quantities between pairs of equations until one remains.
+fn compose_all(
+    mut equations: Vec<LinearEquation>,
+    base_bits: u32,
+    side_conditions: &[SideCondition],
+) -> Result<LinearEquation, CompositionRefusal> {
+    while equations.len() > 1 {
+        // Prefer a carry label (the flag link) before a register, so a carry
+        // chain contracts before its register links are touched.  Any shared
+        // quantity is exact, so this only fixes the order.
+        let mut chosen: Option<(usize, usize, Quantity)> = None;
+        'search: for carry_first in [true, false] {
+            for (i, first) in equations.iter().enumerate() {
+                for (quantity, _) in first.quantity_terms() {
+                    let is_carry = matches!(quantity, Quantity::Carry(_) | Quantity::CarryLabel(_));
+                    if is_carry != carry_first {
+                        continue;
+                    }
+                    for (offset, second) in equations[i + 1..].iter().enumerate() {
+                        let j = i + 1 + offset;
+                        if second.coefficient(quantity).is_some() {
+                            chosen = Some((i, j, quantity.clone()));
+                            break 'search;
+                        }
+                    }
+                }
+            }
+        }
+        let Some((i, j, quantity)) = chosen else {
+            break;
+        };
+        let second = equations.remove(j);
+        let first = equations.remove(i);
+        let result = second
+            .quantity_terms()
+            .next()
+            .map(|(quantity, _)| quantity.clone())
+            .unwrap_or_else(|| quantity.clone());
+        let spec = ComposeSpec {
+            eliminate: vec![quantity],
+            result,
+            base_bits,
+            // An intermediate elimination that does not touch the loop-entry
+            // carry must not be held to the `InitialCarry` side condition: the
+            // sub-chain it produces legitimately does not mention `c0`.  The
+            // condition is kept for a pair that actually contains the carry, so
+            // a boundary dropped by a cancellation is still a refusal.
+            side_conditions: side_conditions
+                .iter()
+                .filter(|condition| match condition {
+                    SideCondition::InitialCarry { carry, .. } => {
+                        first.coefficient(carry).is_some() || second.coefficient(carry).is_some()
+                    }
+                    _ => true,
+                })
+                .cloned()
+                .collect(),
+        };
+        let composed = compose(&first, &second, &spec)?;
+        equations.push(composed.relation);
+    }
+    let mut relation = LinearEquation::zero();
+    for equation in equations {
+        relation = relation.add(&equation);
+    }
+    Ok(relation)
+}
+
+/// Compose every lifted arithmetic equation of a straight-line body by
+/// eliminating shared quantities (a DAG elimination).
+///
+/// This is the general counterpart of [`compose_body`]: it does not assume the
+/// equations form a register-consumption chain, so a carry-flag chain
+/// (`adcs`/`adc`) and a loaded-operand digit add compose too.  A body with a
+/// backward branch or an unpaired widening product is still refused.
+pub fn compose_body_general(
+    arch: Arch,
+    body: &[Step],
+) -> Result<GeneralComposition, CompositionRefusal> {
+    if has_backward_branch(body) {
+        return Err(CompositionRefusal::NestedRecurrenceNotSummed {
+            inner_counter: None,
+        });
+    }
+    let lifted = lift_body_events(arch, body)
+        .map_err(|reason| CompositionRefusal::LiftRefused { reason })?;
+    if let Some(refusal) = invalidated_across_equations(&lifted) {
+        return Err(refusal);
+    }
+    if let Some((mnemonic, operands)) = lifted.unsupported.first() {
+        return Err(CompositionRefusal::WideningProductUnchanneled {
+            mnemonic: mnemonic.clone(),
+            operands: operands.clone(),
+        });
+    }
+    let side_conditions = composition_side_conditions(&lifted.equations, LIMB_BITS);
+    let linears: Vec<LinearEquation> = lifted
+        .equations
+        .iter()
+        .map(StepEquation::linear_over_labels)
+        .collect();
+    let relation = compose_all(linears, LIMB_BITS, &side_conditions)?;
+    let order = relation
+        .quantity_terms()
+        .map(|(quantity, _)| quantity.clone())
+        .collect();
+    Ok(GeneralComposition {
+        relation,
+        order,
+        memory: lifted.memory,
+    })
 }
 
 /// A backward branch inside the slice means the slice contains an inner loop;

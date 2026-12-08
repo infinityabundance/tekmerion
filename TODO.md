@@ -16854,12 +16854,26 @@ memory gate or an authorisation decision.
   `X86_VACCSTEP_KEEP_TAC` step (`sampled_group_peak_rss_kb=12317128`, rc=134, allocation failure),
   and independently the inner summary's `c4` overflow channel is unbound (XCII.341 §5). No x86
   `madd` answer / `OK` / coverage 256 is claimed. Receipt `xcii364-x86-madd.md`.
-- [ ] **T11.58.5.2** Consume `MONT_FOLD_N` in a live, complete machine-code proof (G3).
-- [ ] **T11.58.5.3** Complete the live Montgomery fold application.
-- [ ] **T11.58.5.4** Try the Montgomery forward step **through discovery first**: outer invariant
+- [~] **T11.58.5.2** Consume `MONT_FOLD_N` in a live, complete machine-code proof (G3).
+  **Partial:** `MONT_FOLD_N` reconfirmed (hyps=0, mask [1;2;3]) under a 12G cap; the discovered
+  inner fold has the exact `MONT_FOLD_N` shape, but no proof artifact connects the discovered
+  outer invariant to it yet (the outer bridge below is missing).
+- [~] **T11.58.5.3** Complete the live Montgomery fold application. **Partial:** the decoded body
+  now yields the positional inner fold
+  (`Σ B^k store_k + B^N(carry) = Σ B^k reload_k + d·Σ B^k m_k + cin`), the outer body lifts and
+  composes with the fold substituted, and the per-pass residual forms. The remaining gap is the
+  generic `Σ B^k(d·m_k) → d·(Σ B^k m_k)` factoring plus outer weighted summation
+  (`d_p`, `N·Σ B^p d_p = N·Q`); `compose_outer` consumes a unit-front `Summation`, not a
+  ratio-`B` `FoldSummation`.
+- [~] **T11.58.5.4** Try the Montgomery forward step **through discovery first**: outer invariant
   `Z + W·C = X + n·Q` with `Q = Σ B^i q_i` a weighted-sum ghost and `q_i` an atom; keep
   `MONT_FOLD_N` as the kernel closer. Only fall back to `MONT_FOLD_N` if discovery fails; record
-  the outcome as a discovery or a fallback.
+  the outcome as a discovery or a fallback. **Attempted; precise negative, no fallback.** Added
+  generic capabilities: `WeightedSumGhost` (`Q`), region-scoped loop bounds, difference-test exit
+  predicates, memory roles, `sum_weighted_fold`, carry-flag liveness, and fold-consuming outer
+  composition. The inner fold is discovered from decoded semantics; the outer `Z+W·C=X+n·Q` is
+  not yet discovered because of the two named bridges. No hand-encoded invariant was substituted.
+  Receipt `xcii364-mont-discovery.md`.
 
 ## T11.58.6 — P1: verify the Go assembly family (AMD64/ARM64, not only the generic source)
 - [x] **T11.58.6.1** Pin the Go release and build the object reproducibly with the recorded
@@ -16895,8 +16909,11 @@ memory gate or an authorisation decision.
   is not wired into the engine; no values were invented.
 
 ## T11.58.7 — P1: DSFB-driven multi-carry conservation discovery
-- [ ] **T11.58.7.1** Demonstrate a DSFB-driven multi-carry conservation discovery on a live
+- [~] **T11.58.7.1** Demonstrate a DSFB-driven multi-carry conservation discovery on a live
   routine, with the conserved quantity derived from decoded transitions (not encoded by hand).
+  **Partial/blocked on the same bridge:** the multi-carry fold and carry-liveness machinery is
+  now generic and the Montgomery inner fold is discovered, but the outer weighted summation that
+  would yield the conserved quantity is the named obstruction in T11.58.5.3/5.4.
 - [ ] **T11.58.7.2** Establish the unified radix-weighted conservation theorem (the master fold)
   with add/muladd/Montgomery as instantiations; distinguish mathematical quantities from physical
   storage and anchor the potential at entry and exit.

@@ -1,0 +1,716 @@
+//! XCII.364 — weighted-sum ghosts, positional folds, and the Montgomery
+//! discovery attempt (T11.56.3.2 / T11.58.5.4).
+//!
+//! This file does three things, and keeps them apart:
+//!
+//! 1. It exercises the new generic [`WeightedSumGhost`] on a **real decoded**
+//!    routine with the weighted structure (`madd`'s running sum
+//!    `S_{k+1} = S_k + B^k P_k`), proving the mechanism is not Montgomery-only.
+//! 2. It decodes the exposed analogue `arm.bignum_montredc`, certifies the inner
+//!    loop's bound from the decoded region, and applies the new positional-fold
+//!    rule [`sum_weighted_fold_composition`]: the store/reload pair is summed
+//!    positionally and the ratio-`B` carry telescopes geometrically, producing
+//!    the `MONT_FOLD_N` shape from the decoded roles.
+//! 3. It records the remaining outer-invariant gap. No hand-encoded invariant is
+//!    presented as discovery: the only invariant text printed here is built from
+//!    the *parameterised* accumulator helper, on a **constructed** residual, and
+//!    is labelled as such.
+
+use tekmerion::tools::arith_derive::{
+    compose_body, compose_outer, compose_outer_fold, sum_over_bound, sum_weighted_fold_composition,
+    Arch, Base, BasePoly, BodyComposition, BoundDirection, ExponentialGhost, LinearEquation,
+    LoopBound, Monomial, OuterLoopContract, Quantity, SummationRefusal, SymbolicWeight,
+    WeightedSumGhost,
+};
+use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
+use tekmerion::tools::derive::Step;
+use tekmerion::tools::disasm::{disassemble, parse_disassembly};
+
+// ---------------------------------------------------------------------------
+// The exposed analogue's step stream (transcribed from the object disassembly)
+// ---------------------------------------------------------------------------
+
+fn montredc_steps() -> Vec<Step> {
+    let mut steps: Vec<Step> = Vec::new();
+    let mut push = |i: usize, a: i64, m: &str, o: &[&str]| {
+        steps.push(Step {
+            index: i,
+            mnemonic: m.to_string(),
+            operands: o.iter().map(|s| s.to_string()).collect(),
+            raw: String::new(),
+            address: a,
+        });
+    };
+    push(1, 0x0, "cbz", &["x0", "0x150 <end>"]);
+    push(2, 0x4, "ldr", &["x13", "[x4]"]);
+    push(3, 0x8, "lsl", &["x6", "x13", "#0x2"]);
+    push(4, 0xc, "sub", &["x6", "x13", "x6"]);
+    push(5, 0x10, "eor", &["x6", "x6", "#0x2"]);
+    push(6, 0x14, "mov", &["x7", "#0x1"]);
+    push(7, 0x18, "madd", &["x7", "x13", "x6", "x7"]);
+    push(8, 0x1c, "mul", &["x8", "x7", "x7"]);
+    push(9, 0x20, "madd", &["x6", "x7", "x6", "x6"]);
+    push(10, 0x24, "mul", &["x7", "x8", "x8"]);
+    push(11, 0x28, "madd", &["x6", "x8", "x6", "x6"]);
+    push(12, 0x2c, "mul", &["x8", "x7", "x7"]);
+    push(13, 0x30, "madd", &["x6", "x7", "x6", "x6"]);
+    push(14, 0x34, "madd", &["x6", "x8", "x6", "x6"]);
+    push(15, 0x38, "cmp", &["x2", "x0"]);
+    push(16, 0x3c, "csel", &["x8", "x0", "x2", "hs"]);
+    push(17, 0x40, "mov", &["x7", "xzr"]);
+    push(18, 0x44, "cbz", &["x8", "0x64 <padloop>"]);
+    push(19, 0x48, "ldr", &["x13", "[x3, x7, lsl #3]"]);
+    push(20, 0x4c, "str", &["x13", "[x1, x7, lsl #3]"]);
+    push(21, 0x50, "add", &["x7", "x7", "#0x1"]);
+    push(22, 0x54, "cmp", &["x7", "x8"]);
+    push(23, 0x58, "b.lo", &["0x48 <copyloop>"]);
+    push(24, 0x5c, "cmp", &["x7", "x0"]);
+    push(25, 0x60, "b.hs", &["0x74 <initialized>"]);
+    push(26, 0x64, "str", &["xzr", "[x1, x7, lsl #3]"]);
+    push(27, 0x68, "add", &["x7", "x7", "#0x1"]);
+    push(28, 0x6c, "cmp", &["x7", "x0"]);
+    push(29, 0x70, "b.lo", &["0x64 <padloop>"]);
+    push(30, 0x74, "mov", &["x14", "xzr"]);
+    push(31, 0x78, "cbz", &["x5", "0x108 <corrective>"]);
+    push(32, 0x7c, "mov", &["x7", "xzr"]);
+    push(33, 0x80, "ldr", &["x11", "[x1]"]);
+    push(34, 0x84, "mul", &["x9", "x11", "x6"]);
+    push(35, 0x88, "ldr", &["x13", "[x4]"]);
+    push(36, 0x8c, "mul", &["x12", "x9", "x13"]);
+    push(37, 0x90, "umulh", &["x10", "x9", "x13"]);
+    push(38, 0x94, "adds", &["x11", "x11", "x12"]);
+    push(39, 0x98, "mov", &["x8", "#0x1"]);
+    push(40, 0x9c, "sub", &["x13", "x0", "#0x1"]);
+    push(41, 0xa0, "cbz", &["x13", "0xd4 <montend>"]);
+    push(42, 0xa4, "ldr", &["x13", "[x4, x8, lsl #3]"]);
+    push(43, 0xa8, "ldr", &["x11", "[x1, x8, lsl #3]"]);
+    push(44, 0xac, "mul", &["x12", "x9", "x13"]);
+    push(45, 0xb0, "adcs", &["x11", "x11", "x10"]);
+    push(46, 0xb4, "umulh", &["x10", "x9", "x13"]);
+    push(47, 0xb8, "adc", &["x10", "x10", "xzr"]);
+    push(48, 0xbc, "adds", &["x11", "x11", "x12"]);
+    push(49, 0xc0, "sub", &["x12", "x8", "#0x1"]);
+    push(50, 0xc4, "str", &["x11", "[x1, x12, lsl #3]"]);
+    push(51, 0xc8, "add", &["x8", "x8", "#0x1"]);
+    push(52, 0xcc, "sub", &["x13", "x8", "x0"]);
+    push(53, 0xd0, "cbnz", &["x13", "0xa4 <montloop>"]);
+    push(54, 0xd4, "adcs", &["x10", "x10", "x14"]);
+    push(55, 0xd8, "adc", &["x14", "xzr", "xzr"]);
+    push(56, 0xdc, "add", &["x8", "x8", "x7"]);
+    push(57, 0xe0, "cmp", &["x8", "x2"]);
+    push(58, 0xe4, "b.hs", &["0xf4 <offtheend>"]);
+    push(59, 0xe8, "ldr", &["x13", "[x3, x8, lsl #3]"]);
+    push(60, 0xec, "adds", &["x10", "x10", "x13"]);
+    push(61, 0xf0, "adc", &["x14", "x14", "xzr"]);
+    push(62, 0xf4, "sub", &["x8", "x0", "#0x1"]);
+    push(63, 0xf8, "str", &["x10", "[x1, x8, lsl #3]"]);
+    push(64, 0xfc, "add", &["x7", "x7", "#0x1"]);
+    push(65, 0x100, "cmp", &["x7", "x5"]);
+    push(66, 0x104, "b.lo", &["0x80 <outerloop>"]);
+    push(67, 0x108, "negs", &["x8", "xzr"]);
+    push(68, 0x10c, "ldr", &["x13", "[x1, x8, lsl #3]"]);
+    push(69, 0x110, "ldr", &["x11", "[x4, x8, lsl #3]"]);
+    push(70, 0x114, "sbcs", &["xzr", "x13", "x11"]);
+    push(71, 0x118, "add", &["x8", "x8", "#0x1"]);
+    push(72, 0x11c, "sub", &["x13", "x8", "x0"]);
+    push(73, 0x120, "cbnz", &["x13", "0x10c <cmploop>"]);
+    push(74, 0x124, "sbcs", &["xzr", "x14", "xzr"]);
+    push(75, 0x128, "csetm", &["x14", "hs"]);
+    push(76, 0x12c, "negs", &["x8", "xzr"]);
+    push(77, 0x130, "ldr", &["x13", "[x1, x8, lsl #3]"]);
+    push(78, 0x134, "ldr", &["x11", "[x4, x8, lsl #3]"]);
+    push(79, 0x138, "and", &["x11", "x11", "x14"]);
+    push(80, 0x13c, "sbcs", &["x13", "x13", "x11"]);
+    push(81, 0x140, "str", &["x13", "[x1, x8, lsl #3]"]);
+    push(82, 0x144, "add", &["x8", "x8", "#0x1"]);
+    push(83, 0x148, "sub", &["x13", "x8", "x0"]);
+    push(84, 0x14c, "cbnz", &["x13", "0x130 <corrloop>"]);
+    push(85, 0x150, "ret", &[]);
+    steps
+}
+
+fn order_of(relation: &LinearEquation) -> Vec<Monomial> {
+    relation
+        .terms()
+        .iter()
+        .map(|(monomial, _)| monomial.clone())
+        .collect()
+}
+
+fn render(relation: &LinearEquation) -> String {
+    relation.render_monomials_with(Base::Symbol, &order_of(relation))
+}
+
+// ---------------------------------------------------------------------------
+// 1. The capability on a real decoded weighted recurrence: madd's running sum
+// ---------------------------------------------------------------------------
+
+fn madd_slice() -> Vec<Step> {
+    let text = "\
+0000000000000000 <bignum_madd>:\n\
+   0: cbz x0, 0x90 <Lbignum_madd_end>\n\
+   4: mov x6, xzr\n\
+   8: mov x7, xzr\n\
+   c: mov x9, xzr\n\
+  10: ldr x8, [x1, x9, lsl #3]\n\
+  14: adds x6, x6, x8\n\
+  18: adcs x7, x7, xzr\n\
+  1c: adc x8, xzr, xzr\n\
+  20: add x11, x9, #0x1\n\
+  24: cmp x11, x2\n\
+  28: csel x12, x11, x2, lo\n\
+  2c: subs x11, x11, x4\n\
+  30: csel x11, x11, xzr, hs\n\
+  34: subs x10, x12, x11\n\
+  38: b.ls 0x74 <Lbignum_madd_innerend>\n\
+  3c: lsl x14, x11, #3\n\
+  40: add x14, x14, x3\n\
+  44: sub x15, x9, x12\n\
+  48: lsl x15, x15, #3\n\
+  4c: add x15, x15, x5\n\
+  50: ldr x11, [x14], #0x8\n\
+  54: ldr x12, [x15, x10, lsl #3]\n\
+  58: mul x13, x11, x12\n\
+  5c: umulh x11, x11, x12\n\
+  60: adds x6, x6, x13\n\
+  64: adcs x7, x7, x11\n\
+  68: adc x8, x8, xzr\n\
+  6c: subs x10, x10, #0x1\n\
+  70: b.ne 0x50 <Lbignum_madd_innerloop>\n\
+  74: str x6, [x1, x9, lsl #3]\n\
+  78: mov x6, x7\n\
+  7c: mov x7, x8\n\
+  80: add x9, x9, #0x1\n\
+  84: cmp x9, x0\n\
+  88: b.lo 0x10 <Lbignum_madd_outerloop>\n\
+  8c: mov x0, x6\n\
+  90: ret\n";
+    parse_disassembly(text)
+}
+
+fn decoded_madd() -> (
+    tekmerion::tools::arith_derive::Summation,
+    tekmerion::tools::arith_derive::OuterComposition,
+) {
+    let steps = madd_slice();
+    let inner: Vec<Step> = steps
+        .iter()
+        .filter(|step| (0x50..0x6c).contains(&step.address))
+        .cloned()
+        .collect();
+    let composed = match compose_body(Arch::Arm, &inner) {
+        BodyComposition::Composed(composed) => composed,
+        BodyComposition::Missing(missing) => panic!("the madd inner body must compose: {missing}"),
+    };
+    let bound = LoopBound::from_decoded(&steps, "arm", "x10", "N")
+        .expect("the decoded inner counter bounds the inner loop");
+    let summation = sum_over_bound(&composed.relation, &bound).expect("the inner recurrence sums");
+    let contract = OuterLoopContract::from_decoded(&steps, "arm", "x9", "x10", "P", "N")
+        .expect("the outer contract is decoded from the CFG");
+    let outer = compose_outer(&summation, &contract).expect("the inner summary composes");
+    (summation, outer)
+}
+
+// The weighted-sum ghost is triggerable from the *decoded* madd chain: the index
+// is the decoded outer counter, the atom is the decoded inner contribution and
+// the definition is the positional sum. This is the generality claim: the
+// mechanism is not Montgomery-specific.
+#[test]
+fn the_weighted_sum_ghost_applies_to_the_real_decoded_madd_chain() {
+    let (summation, outer) = decoded_madd();
+    let relations = tekmerion::tools::arith_derive::decoded_madd_relations(&outer, &summation)
+        .expect("the decoded madd chain determines its relations");
+    let ghost = WeightedSumGhost::for_decoded(
+        &relations.outer_index,
+        &relations.inner_extent,
+        relations.contribution.clone(),
+    )
+    .expect("the decoded index, bound and atom form a weighted-sum ghost");
+
+    assert_eq!(ghost.index(), relations.outer_index);
+    assert_eq!(ghost.bound(), relations.inner_extent);
+    assert_eq!(ghost.atom(), &relations.contribution);
+    let definition = ghost.definition();
+    assert_eq!(
+        definition.coefficient(&ghost.quantity()),
+        Some(&BasePoly::constant(1))
+    );
+    let text = ghost.sum_term().render();
+    assert!(
+        text.contains("2 EXP (64 *") && text.contains("nsum"),
+        "the definition is the typed positional sum: {text}"
+    );
+    println!(
+        "madd weighted-sum ghost: index={} bound={} atom={}",
+        ghost.index(),
+        ghost.bound(),
+        ghost.atom().render()
+    );
+    println!("madd Q definition: {text}");
+}
+
+// ---------------------------------------------------------------------------
+// 2. The Montgomery attempt on the exposed analogue
+// ---------------------------------------------------------------------------
+
+#[test]
+fn the_montredc_plan_decodes_and_names_the_weighted_structure() {
+    let steps = montredc_steps();
+    let plan = tekmerion::tools::arith_derive::decode_montredc(&steps)
+        .expect("the ARM montredc shape decodes");
+    assert_eq!(plan.outer_counter, "X7");
+    assert_eq!(plan.length, "X0");
+    assert_eq!(plan.multiplier, "X9");
+    assert_eq!(plan.carry, "X14");
+
+    // Optional live-object confirmation (hermetic when `.bench` is absent).
+    let path = tekmerion::tools::guard::repo_root()
+        .join(".bench/s2n-bignum/arm/generic/bignum_montredc.o");
+    if path.is_file() {
+        let live = disassemble(&path, None, Some("arm")).expect("the object disassembles");
+        let live_plan = tekmerion::tools::arith_derive::decode_montredc(&live)
+            .expect("the live object decodes");
+        assert_eq!(live_plan.outer_counter, plan.outer_counter);
+        assert_eq!(live_plan.multiplier, plan.multiplier);
+        println!("live object decoded: {:?}", live_plan);
+    }
+
+    // The weighted-sum ghost is representable over the decoded roles.
+    let weight = ExponentialGhost::for_index_expression(&plan.outer_counter, 1)
+        .expect("the decoded outer counter is a symbolic index");
+    let atom = Quantity::value(&plan.multiplier);
+    let ghost = WeightedSumGhost::for_decoded(&plan.outer_counter, &plan.length, atom.clone())
+        .expect("the decoded index/bound/atom form a weighted-sum ghost");
+    let step = ghost
+        .step_relation(&weight)
+        .expect("the weight index matches the ghost");
+    println!(
+        "decoded plan: outer={} bound={} multiplier={} carry={}",
+        plan.outer_counter, plan.outer_bound, plan.multiplier, plan.carry
+    );
+    println!(
+        "weighted-sum ghost definition: {}",
+        ghost.sum_term().render()
+    );
+    println!("weighted-sum ghost step: {}", render(&step));
+}
+
+// The per-pass fold must come from the decoded recurrence. The existing
+// composition accepts the inner body, but the bound decoder and the summation
+// refuse: this is the precise structural gap.
+#[test]
+fn the_decoded_montredc_inner_recurrence_folds_positionally() {
+    let steps = montredc_steps();
+    let plan = tekmerion::tools::arith_derive::decode_montredc(&steps)
+        .expect("the ARM montredc shape decodes");
+
+    let inner: Vec<Step> = steps
+        .iter()
+        .filter(|s| s.address >= plan.inner_head && s.address <= plan.inner_test)
+        .cloned()
+        .collect();
+    let composed = match compose_body(Arch::Arm, &inner) {
+        BodyComposition::Composed(composed) => composed,
+        BodyComposition::Missing(missing) => {
+            panic!("the decoded inner body must compose first: {missing}")
+        }
+    };
+    println!(
+        "inner body composed ({} instructions); relation = {}",
+        inner.len(),
+        render(&composed.relation)
+    );
+
+    // (a) The whole-slice bound decoder refuses: the counter is reused by the
+    //     preamble/corrective loops, so the update is ambiguous.
+    let bound = LoopBound::from_decoded(&steps, "arm", &plan.inner_counter, &plan.length);
+    match &bound {
+        Ok(_) => panic!("the reused counter must not silently decode a single whole-slice bound"),
+        Err(other) => println!("whole-slice LoopBound::from_decoded refused: {other:?}"),
+    }
+    assert!(
+        bound.is_err(),
+        "the whole-slice bound decoder refuses the ambiguity"
+    );
+
+    // (b) Region-scoped certification: select the decoded inner loop by its
+    //     header address, then decode the difference exit test.  This is the new
+    //     capability, and it succeeds.
+    let region_bound = LoopBound::from_decoded_in_region(
+        &steps,
+        "arm",
+        &plan.inner_counter,
+        plan.inner_head,
+        &plan.length,
+    )
+    .expect("the decoded inner region certifies a loop bound");
+    println!(
+        "region-scoped bound: counter={} direction={:?} extent={} blocks={} update=0x{:x}",
+        region_bound.counter,
+        region_bound.direction,
+        region_bound.extent,
+        region_bound.region_blocks,
+        region_bound.update_offset
+    );
+    assert_eq!(region_bound.counter, "X8");
+    assert_eq!(region_bound.direction, BoundDirection::Up);
+
+    // (c) The unit-front telescoper refuses (it is the wrong rule: a reloaded
+    //     register is not a carried value), but the positional fold rule
+    //     recognises the decoded store/reload roles and the ratio-B carry pair
+    //     and emits the fold.
+    match sum_over_bound(&composed.relation, &region_bound) {
+        Ok(_) => panic!("the weighted digit/carry relation must not be summed as a unit front"),
+        Err(refusal) => {
+            println!("sum_over_bound refused: {refusal:?}");
+            assert_eq!(
+                refusal,
+                SummationRefusal::NoTelescopingFront,
+                "the unit-front rule is structurally wrong for this loop"
+            );
+        }
+    }
+    let fold = sum_weighted_fold_composition(&composed, &region_bound)
+        .expect("the decoded store/reload roles and ratio-B carry form a fold");
+    println!("discovered fold: {}", fold.render());
+    println!(
+        "fold scale={} carry_pairs={:?}",
+        fold.scale,
+        fold.carry_pairs
+            .iter()
+            .map(|pair| pair.base.clone())
+            .collect::<Vec<_>>()
+    );
+    assert!(
+        !fold.carry_pairs.is_empty(),
+        "the fold has a ratio-B carry pair: {}",
+        fold.render()
+    );
+    assert!(
+        fold.render().contains("store_") && fold.render().contains("reload_"),
+        "the store and reload are summed positionally: {}",
+        fold.render()
+    );
+    assert!(
+        fold.relation
+            .coefficient(&Quantity::value("x11@N"))
+            .is_none(),
+        "no reloaded register is telescoped: {}",
+        fold.render()
+    );
+
+    // The fold is not itself the outer residual: `introduce_weighted_sum` wants
+    // a `c*W*q` monomial and the outer pass has not been composed, so the
+    // candidate invariant cannot emerge from the inner fold alone.
+    let outer_weight = ExponentialGhost::for_index_expression(&plan.outer_counter, 1)
+        .expect("the outer counter is a symbolic index");
+    assert!(
+        introduce_weighted_sum(
+            &fold.relation,
+            &outer_weight,
+            &Quantity::value(&plan.multiplier),
+            &plan.length,
+        )
+        .is_none(),
+        "the inner fold does not contain an outer c*W*q residual: {}",
+        fold.render()
+    );
+}
+
+// The fold is the **inner loop**.  The outer per-pass relation (the source add
+// `a[k+j]` and the outer carry update) lies outside the inner region, so no outer
+// residual exists yet for `introduce_weighted_sum` to consume.  This is the
+// precise remaining gap to the candidate invariant.
+#[test]
+fn the_outer_pass_is_not_part_of_the_inner_fold() {
+    let steps = montredc_steps();
+    let plan = tekmerion::tools::arith_derive::decode_montredc(&steps)
+        .expect("the ARM montredc shape decodes");
+    let after_inner: Vec<(i64, String)> = steps
+        .iter()
+        .filter(|s| s.address > plan.inner_test && s.address <= plan.outer_test)
+        .map(|s| (s.address, s.mnemonic.clone()))
+        .collect();
+    println!("outer steps after the inner loop: {after_inner:?}");
+    assert!(
+        after_inner.iter().any(|(_, m)| m == "adcs" || m == "adc"),
+        "the outer carry update is outside the inner fold"
+    );
+    assert!(
+        after_inner.iter().any(|(address, _)| *address == 0xec),
+        "the source add `a[k+j]` is outside the inner fold"
+    );
+}
+
+// The decoded outer body (the `adcs`/`adc` top-carry update and the
+// `adds … a[k+j]` source add) is now composed after the inner fold, using the
+// liveness-aware carry-chain lifter.  Substituting the inner fold into the outer
+// relation and subtracting the positional store/reload pair forms the outer
+// per-pass residual `D_T F`.  The test reports whether the residual contains the
+// `c*W*q` monomial `introduce_weighted_sum` reads; a negative is a recorded
+// observation, not a fabricated candidate.
+#[test]
+fn the_fold_consuming_outer_composition_forms_and_a_candidate_is_sought() {
+    let steps = montredc_steps();
+    let plan = tekmerion::tools::arith_derive::decode_montredc(&steps)
+        .expect("the ARM montredc shape decodes");
+    let inner: Vec<Step> = steps
+        .iter()
+        .filter(|s| s.address >= plan.inner_head && s.address <= plan.inner_test)
+        .cloned()
+        .collect();
+    let composed = match compose_body(Arch::Arm, &inner) {
+        BodyComposition::Composed(composed) => composed,
+        BodyComposition::Missing(missing) => panic!("the inner body must compose: {missing}"),
+    };
+    let bound = LoopBound::from_decoded_in_region(
+        &steps,
+        "arm",
+        &plan.inner_counter,
+        plan.inner_head,
+        &plan.length,
+    )
+    .expect("the inner region certifies a bound");
+    let fold = sum_weighted_fold_composition(&composed, &bound).expect("the inner fold forms");
+
+    // The inner latch (the backward branch to `inner_head`) belongs to the inner
+    // loop; the outer body starts after it and ends at the outer test.
+    let branch_target = |step: &Step| -> Option<i64> {
+        let mnemonic = step.mnemonic.as_str();
+        if !(mnemonic.starts_with('b') || mnemonic == "cbz" || mnemonic == "cbnz") {
+            return None;
+        }
+        step.operands.iter().find_map(|operand| {
+            let head = operand.split_whitespace().next()?;
+            i64::from_str_radix(head.strip_prefix("0x")?, 16).ok()
+        })
+    };
+    let inner_latch = steps
+        .iter()
+        .find(|s| {
+            s.address > plan.inner_test
+                && s.address <= plan.outer_test
+                && branch_target(s) == Some(plan.inner_head)
+        })
+        .map(|s| s.address)
+        .expect("the inner latch is decoded");
+    let outer_steps: Vec<Step> = steps
+        .iter()
+        .filter(|s| s.address > inner_latch && s.address <= plan.outer_test)
+        .cloned()
+        .collect();
+    println!(
+        "outer body steps ({}): {:?}",
+        outer_steps.len(),
+        outer_steps
+            .iter()
+            .map(|s| (s.address, s.mnemonic.clone()))
+            .collect::<Vec<_>>()
+    );
+
+    let outer = compose_outer_fold(&fold, &outer_steps, Arch::Arm)
+        .expect("the outer carry/source body now composes and substitutes");
+    println!("outer composed relation: {}", render(&outer.outer.relation));
+    println!(
+        "substitution: {:?}",
+        outer
+            .substitution
+            .iter()
+            .map(|(entry, exit)| (entry.render(), exit.render()))
+            .collect::<Vec<_>>()
+    );
+    println!(
+        "combined relation (fold + outer): {}",
+        render(&outer.relation)
+    );
+    assert!(
+        outer
+            .substitution
+            .iter()
+            .any(|(entry, exit)| entry == &Quantity::value("x10@0")
+                && exit.render().starts_with("x10@")),
+        "the inner accumulator carries into the outer pass: {:?}",
+        outer.substitution
+    );
+
+    let residual = outer
+        .residual()
+        .expect("the outer per-pass residual D_T F forms");
+    println!("outer per-pass residual D_T F: {}", render(&residual));
+    assert!(
+        !residual.is_zero(),
+        "the residual is the outer carry/source term"
+    );
+
+    let outer_weight = ExponentialGhost::for_index_expression(&plan.outer_counter, 1)
+        .expect("the outer counter is a symbolic index");
+    let atom = Quantity::value(&plan.multiplier);
+    // The current boundary, pinned as a structural fact rather than a guess: the
+    // per-pass multiplier appears only inside the inner positional product sum
+    // (`Σ_k B^k (d·m_k)`), never as a free factor, and the outer exponential
+    // weight is not introduced by a single-pass residual.  Both are needed for
+    // the `c*W*q` monomial `introduce_weighted_sum` reads.
+    assert!(
+        residual.coefficient(&atom).is_none(),
+        "the multiplier is not yet a free factor of the residual: {}",
+        render(&residual)
+    );
+    assert!(
+        residual.coefficient(&outer_weight.quantity()).is_none(),
+        "the outer exponential weight is not yet in the residual: {}",
+        render(&residual)
+    );
+    match introduce_weighted_sum(&residual, &outer_weight, &atom, &plan.length) {
+        Some(introduction) => {
+            println!(
+                "DISCOVERED c*W*q: coefficient={} correction={}",
+                introduction.coefficient.render(),
+                introduction.generator.render()
+            );
+            if let Some(coefficient) = introduction.coefficient.as_quantity() {
+                let invariant = weighted_sum_invariant(
+                    &Quantity::value("Z"),
+                    &outer_weight,
+                    &Quantity::value("C"),
+                    &Quantity::value("X"),
+                    Some(coefficient),
+                    &introduction.ghost,
+                );
+                println!("DISCOVERED candidate invariant: {}", render(&invariant));
+            }
+        }
+        None => {
+            println!(
+                "NO c*W*q monomial in the residual (recorded negative, not fabricated): {}",
+                render(&residual)
+            );
+        }
+    }
+}
+
+// The composed relation has a ratio-B carry pair and a unit-ratio digit/source
+// pair; the front telescoper accepts neither as a unit front.  This pins the
+// obstruction without manufacturing a hand-encoded fold.
+#[test]
+fn the_composed_inner_relation_is_not_a_unit_ratio_front() {
+    let steps = montredc_steps();
+    let plan = tekmerion::tools::arith_derive::decode_montredc(&steps)
+        .expect("the ARM montredc shape decodes");
+    let inner: Vec<Step> = steps
+        .iter()
+        .filter(|s| s.address >= plan.inner_head && s.address <= plan.inner_test)
+        .cloned()
+        .collect();
+    let composed = match compose_body(Arch::Arm, &inner) {
+        BodyComposition::Composed(composed) => composed,
+        BodyComposition::Missing(missing) => panic!("the inner body must compose: {missing}"),
+    };
+    let relation = &composed.relation;
+
+    // The carry pair has a positional ratio: the after coefficient is `B` times
+    // the before coefficient and they are opposite in sign only after scaling.
+    let carry_after = Quantity::value("x10@2");
+    let carry_before = Quantity::value("x10@0");
+    let after = relation
+        .coefficient(&carry_after)
+        .expect("the carry after-version is present");
+    let before = relation
+        .coefficient(&carry_before)
+        .expect("the carry before-version is present");
+    assert_eq!(
+        after,
+        &before.scale(-1).mul(&BasePoly::base_pow(1)),
+        "the carry pair is `+B*c' - c`, a ratio-B front: {} vs {}",
+        after.render(Base::Symbol),
+        before.render(Base::Symbol)
+    );
+
+    // The digit/source pair has unit ratio and opposite signs, but it is not a
+    // carried value: `x11@0` is a memory reload and `x11@2` is the stored digit.
+    let digit = relation
+        .coefficient(&Quantity::value("x11@2"))
+        .expect("the stored digit is present");
+    let source = relation
+        .coefficient(&Quantity::value("x11@0"))
+        .expect("the reloaded source is present");
+    assert_eq!(
+        digit,
+        &source.scale(-1),
+        "the digit/source pair has unit ratio, so a literal front rule would telescope it"
+    );
+    println!("carry pair ratio B and digit/source unit pair confirmed");
+}
+
+// The mechanism *would* consume the per-pass residual `n*W*d` (the coefficient is
+// read from the residual and the correction is `n*Q`). This is a constructed
+// residual, explicitly not a discovered one: the decoded recurrence could not be
+// summed (previous test), so no such residual was produced by the pipeline.
+#[test]
+fn the_weighted_sum_introduction_would_close_the_constructed_residual() {
+    let plan = tekmerion::tools::arith_derive::decode_montredc(&montredc_steps())
+        .expect("the ARM montredc shape decodes");
+    let weight =
+        ExponentialGhost::for_index_expression(&plan.outer_counter, 1).expect("a symbolic index");
+    let atom = Quantity::value(&plan.multiplier);
+
+    // CONSTRUCTED residual `n * W * d` (the document / modulus value `n` is an
+    // atom here). It is not claimed to be derived from the decoded steps.
+    let mut residual = LinearEquation::zero();
+    residual.add_monomial(
+        Monomial::from_factors(vec![Quantity::value("n"), weight.quantity(), atom.clone()]),
+        BasePoly::constant(1),
+    );
+    let introduction = introduce_weighted_sum(&residual, &weight, &atom, &plan.length)
+        .expect("the constructed residual has the c*W*q shape");
+    assert_eq!(introduction.coefficient, Monomial::of(Quantity::value("n")));
+    assert_eq!(
+        introduction.generator,
+        Monomial::product(&Quantity::value("n"), &introduction.ghost.quantity())
+    );
+
+    let invariant = weighted_sum_invariant(
+        &Quantity::value("Z"),
+        &weight,
+        &Quantity::value("C"),
+        &Quantity::value("X"),
+        Some(&Quantity::value("n")),
+        &introduction.ghost,
+    );
+    println!(
+        "CONSTRUCTED residual (not discovered): {}",
+        render(&residual)
+    );
+    println!(
+        "CONSTRUCTED correction n*Q: {}",
+        introduction.generator.render()
+    );
+    println!(
+        "CONSTRUCTED invariant Z + W*C - X - n*Q: {}",
+        render(&invariant)
+    );
+    assert_eq!(
+        invariant.coefficient_of(&Monomial::from_factors(vec![
+            Quantity::value("n"),
+            introduction.ghost.quantity(),
+        ])),
+        Some(&BasePoly::constant(-1))
+    );
+}
+
+// A guard test: the exposed plan's symbolic weight and the weighted sum are
+// distinct typed atoms. `B^j * P` (a WeightedAtom) is not `W*P` (a product of
+// the ghost and the atom), which is why the coarsening step refuses to regroup a
+// symbolic weight inside a weighted atom.
+#[test]
+fn a_symbolic_weighted_atom_is_not_a_ghost_product() {
+    let atom = Quantity::value("d");
+    let weighted_atom = atom.clone().weighted(SymbolicWeight::symbolic("j"));
+    let weight =
+        ExponentialGhost::for_index_expression("j", 1).expect("a symbolic index admits a ghost");
+    let product = Monomial::product(&weight.quantity(), &atom);
+    assert_ne!(
+        Monomial::of(weighted_atom),
+        product,
+        "B^j*d and W*d are distinct typed keys until the ghost is introduced"
+    );
+}
