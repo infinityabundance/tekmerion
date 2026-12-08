@@ -16256,8 +16256,14 @@ existing T11.49/T11.53 items rather than duplicating their text.
 ## T11.54.6 — P1: cost
 - [ ] **T11.54.6.1** Per-phase split of the ARM `madd` excess: simulation vs arithmetic closes;
   a per-phase inference profiler.
-- [ ] **T11.54.6.2** Measure `x86.bignum_muladd10`'s inference count against the human proof now
-  (5,760-byte answer; it may already win the loop cost axis).
+- [x] **T11.54.6.2** Measure `x86.bignum_muladd10`'s inference count against the human proof now
+  (5,760-byte answer; it may already win the loop cost axis). — **Done (XCII.343).** Same-engine,
+  theorem-body scope: human `STAMP_INF_BODY` **1,451,047**, generated **1,446,741**, **ratio
+  0.997032× (−4,306 inferences, −0.2968%)** — a **marginal win**, essentially at parity and
+  just **under** the human baseline (not the 2.169× `madd` loss; different task/architecture, not
+  comparable to it). Both closed (`THM_HYPS 0`, `MAKE_RC 0`; no cap), identical
+  `STAMP_INF_BODY_BEFORE` 81,604,780 on both sides. Receipt `research/receipts/xcii343-muladd10-cost.md`;
+  row added to the `lxxxvi` `STAMP_INF_BODY` cost table.
 - [ ] **T11.54.6.3** Reduce ARM `madd` below 3,373,698 body inferences (remove ≥54.33% of
   7,386,915); test the state-free `MATCH_MP` pattern.
 - [ ] **T11.54.6.4** Do not claim that smaller proof artefacts imply lower inference cost.

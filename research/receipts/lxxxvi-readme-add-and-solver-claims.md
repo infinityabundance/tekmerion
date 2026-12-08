@@ -337,10 +337,20 @@ straight-line.
 | route | generated `STAMP_INF_BODY` | human on Tekmerion engine | ratio | source of human cell |
 |---|---:|---:|---:|---|
 | madd p25519 (loop) | 7,318,388 | 3,373,698 | 2.169248 | `xcii281-madd-cost.md` §4 |
+| x86 muladd10 (const-mult loop) | 1,446,741 | 1,451,047 | 0.997032 | `xcii343-muladd10-cost.md` §4 |
 
-The generated answer takes ~2.17× the human proof's primitive inferences on the
-same engine — a **loss** on `madd`, recorded as such. Both proofs closed with
+The generated `madd` answer takes ~2.17× the human proof's primitive inferences on
+the same engine — a **loss** on `madd`, recorded as such. Both proofs closed with
 `THM_HYPS 0` and `MAKE_RC 0`; no cap fired. This is a same-engine, in-sample,
 task-only comparison on one development-exposed routine and is not a
 frontier-superiority result; the `madd` answer is contaminated by the `W*C`
 term, which accounts for part of the extra inference.
+
+The x86 `bignum_muladd10` row (XCII.343) is a **different task on a different
+architecture** and must not be compared against the `madd` row as if they were the
+same task. On its own task it is a **marginal win**: generated body 1,446,741 vs
+human 1,451,047, i.e. 4,306 fewer primitive inferences (0.997032×, −0.2968%), which
+is essentially at parity, marginally **under** the human baseline. Both closed
+(`THM_HYPS 0`, `MAKE_RC 0`; no cap), with an identical `STAMP_INF_BODY_BEFORE`
+(81,604,780) on both sides. Same scope as the `madd` row: same-engine, in-sample,
+theorem-body only, one development-exposed routine.
