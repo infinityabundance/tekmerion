@@ -17097,20 +17097,28 @@ memory gate or an authorisation decision.
   hand-supplied invariant. If the outer candidate emerges, move discovered 1→2.
 
 ## T11.59.6 — P1: external Go verification
-- [ ] **T11.59.6.1** Build the standard library `bigmod` package with the pinned toolchain, extract
+- [x] **T11.59.6.1** Build the standard library `bigmod` package with the pinned toolchain, extract
   `addMulVVW1024`'s body, and confirm its 902 bytes equal the scratch body (relocations aside);
-  bind the upstream symbol and object hash.
-- [ ] **T11.59.6.2** Decode the 902 bytes in the s2n-bignum x86 HOL model, including VEX
-  `MULX`/`ADCX`/`ADOX`, and write the ABI0 specification from the stack frame.
-- [ ] **T11.59.6.3** Publish the reproducible harness/input generator and an immutable prospective
-  freeze/timestamp; distinguish the frozen engine from the scratch build.
+  bind the upstream symbol and object hash. **Done.** Upstream archive `e1a0c89a…`, object
+  `8a4a884b…`; symbol `crypto/internal/fips140/bigmod.addMulVVW1024` at `0x1662`, size 902; body
+  SHA `e34e3cc9…`; **BYTE_IDENTICAL, 0 differing offsets**.
+- [x] **T11.59.6.2** Decode the 902 bytes in the s2n-bignum x86 HOL model, including VEX
+  `MULX`/`ADCX`/`ADOX`, and write the ABI0 specification from the stack frame. **Done.**
+  **209/209 instructions decode, 0 failures**, including 16 `MULX`, 17 `ADCX`, 17 `ADOX`; ABI0
+  `$0-32` with `z+0`, `x+8`, `y+16`, `c+24`, N=16; result relation `Z' + B^N c = Z + X*y` and the
+  alias precondition stated as unresolved.
+- [~] **T11.59.6.3** Publish the reproducible harness/input generator and an immutable prospective
+  freeze/timestamp; distinguish the frozen engine from the scratch build. **Partial.** The freeze
+  JSON now records upstream/object/decode fields; the harness lives under git-ignored `.bench` and
+  is not yet published; the upstream archive was not executed.
 - [ ] **T11.59.6.4** Run the generic path first (straight-line closure of code with no human HOL
   proof), then ADX as the discovery test; capture the exact hashed binary.
 - [ ] **T11.59.6.5** Recover the ADX distributed carry `c_{i+1}=h_i+F_i+O_i` and the combined
   recurrence automatically; derive `c_i≤y<B`; do not encode the formula and label it discovered.
-- [ ] **T11.59.6.6** ARM64: teach the four-limb unrolled window (`Σ_{j<4} B^j r_{i+j}+B^4 c_{i+4}
+- [~] **T11.59.6.6** ARM64: teach the four-limb unrolled window (`Σ_{j<4} B^j r_{i+j}+B^4 c_{i+4}
   = Σ B^j(z_{i+j}+x_{i+j}y)+c_i`); execute the differential if possible, otherwise static +
-  formal; add a certified Go ABI adapter and an aliasing contract.
+  formal; add a certified Go ABI adapter and an aliasing contract. **Partial:** ARM64 is
+  statically bound; the four-limb window, execution and ABI adapter remain open.
 - [ ] **T11.59.6.7** Record the nine-case matrix; engine columns may be "not run" only with the
   reason.
 
