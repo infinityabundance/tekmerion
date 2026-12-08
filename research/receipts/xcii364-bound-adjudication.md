@@ -498,3 +498,277 @@ current-artifact certificate does not assert that the audited answer was reprodu
 `research/CLAIMS.md`, `README.md`, this receipt. The helper definitions live in
 `.bench/xcii34/gen/x25_bignum_defs.{ml,cmx,cmi,o}` (git-ignored benchmark artefact; its digests
 are in each repaired `mod_n` observation).
+
+---
+
+## 9. T11.61.2 — the adjudication event binds the certificate; constructor binaries preserved (2026-12-08 UTC)
+
+**Base:** `staging` @ `4bcb043`; this follow-up is uncommitted.
+**Tasks:** T11.61.2.1 (certificate binding in the authoritative adjudication
+event), T11.61.2.2 (historical constructor-binary preservation), T11.61.2.3
+(tightened re-validation of the 222 records), T11.61.2.4 (self-tests and
+receipt).
+
+### 9.1 The defect and the rule
+
+Before this change a bound record bound the artifact, statement, answer,
+semantics, dependency closure, target manifest, engine, kernel, construction
+recipe and the kernel `verdict.transcript`. The kernel transcript checks the
+*statement* and the *object*, not the answer bytes that produced the script;
+the answer digest appeared only in the record (`certificate.sha256`) and in the
+`capture.log.gz` adjudication event. A record whose answer bytes were replaced,
+with every record hash and key recomputed, therefore admitted while retaining
+the old successful transcript: the certificate had no byte-level tie to the
+verdict that consumed it.
+
+A `bound-observation/v1` record now carries an `adjudication` block built from
+the committed `capture.log.gz`:
+
+```
+path, encoding, bytes, sha256            # the event bytes themselves
+answer_sha256, conclusion_sha256,
+object_sha256, statement_file_sha256     # what the adjudicator consumed
+adjudicator_sha256, kernel_path,
+adjudicator_exit, kernel_exit, task,
+checked_verdict                          # the adjudicator's own line
+```
+
+`--recompute-records`, `--admit-observation` and `--admit-strict DIR` re-hash the
+event bytes and require **all** of:
+
+* the manifest `answer_fed=… sha256=…` digest,
+* the adjudicator's `CheckedVerdict … answer_sha256=…` digest,
+* the record's `certificate.sha256`, `adjudication.answer_sha256`, and the
+  certificate bytes;
+
+to name one digest, and the event's conclusion/object/statement-file/task/source/
+adjudicator to equal the record. A record without the block is
+`adjudication:not-recorded`; a substituted certificate is
+`adjudication:answer_sha256-mismatch`. The kernel transcript remains checked as
+before; the event adds the missing certificate binding. `tools/re_adjudicate.py`
+writes the block at capture time from the same log, so a future capture cannot
+omit it.
+
+### 9.2 Re-validation of the 222 existing records
+
+Under the tightened check, the untouched records fail closed because they do not
+carry the binding yet:
+
+```
+$ python3 tools/evidence_dimensions.py --admit-strict research/axis-a/observations
+admission_mode strict (every mandatory component present, recomputed, bytes verified)
+observations 222
+admitted 0
+refused 222
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: adjudication:not-recorded
+...
+engine_live_bytes mismatch=222 unknown=0 (construction pin retained; not a K_proof input)
+# exit 1
+```
+
+`--recompute-records` then derives the block from each record's **committed**
+`capture.log.gz` and rewrites only `adjudication` and `keys`; a record whose log
+does not exist or does not name its certificate is reported and left untouched.
+
+```
+$ python3 tools/evidence_dimensions.py --recompute-records research/axis-a/observations
+records 222
+recomputed 222
+adjudication_bound 222
+failed 0
+# exit 0
+```
+
+No existing record's event disagreed with its certificate: all 222 committed
+capture logs contain both `answer_fed` and `CheckedVerdict.answer_sha256`, and
+both equal the record's certificate digest. The 222 records therefore fail
+**only** because the binding was absent, not because any transcript checked a
+different certificate. After the faithful binding:
+
+```
+$ python3 tools/evidence_dimensions.py --admit-strict research/axis-a/observations
+admission_mode strict (every mandatory component present, recomputed, bytes verified)
+observations 222
+admitted 222
+...
+refused 0
+engine_live_bytes mismatch=222 unknown=0 (construction pin retained; not a K_proof input)
+# exit 0
+```
+
+`git diff --stat -- research/axis-a/observations` is **222 files changed,
+3552 insertions(+), 0 deletions(-)** (16 added lines per record: the
+`adjudication` block; the transcripts, answers, statements and keys are
+byte-identical).
+
+### 9.3 The substitution control (real record, not only a unit fixture)
+
+A copy of the valid `arm.bignum_add.BIGNUM_ADD_CORRECT` record was taken, its
+answer bytes replaced with `substituted-answer-bytes`, and every record hash and
+key recomputed — `certificate.sha256/bytes`, `certificate.emitted`,
+`observation.answer_sha256/sha256`, `K_proof`, `K_construction`,
+`K_observation`, and even `adjudication.answer_sha256` — while the old
+successful transcript and `capture.log.gz` were retained. Strict admission
+refuses it:
+
+```
+$ python3 tools/evidence_dimensions.py --admit-strict \
+    .bench/x364/substitution/arm__bignum_add__BIGNUM_ADD_CORRECT/observation.json
+admission_mode strict (every mandatory component present, recomputed, bytes verified)
+observations 1
+admitted 0
+refused 1
+  refuse arm.bignum_add.BIGNUM_ADD_CORRECT: adjudication:answer_sha256-mismatch:event='8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14':record='e0c65177d887fa5565a813b496d80d131b7fadfce3db8e6b45016ca3de9c234a'; adjudication:answer_fed_sha256-mismatch:event='8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14':record='e0c65177d887fa5565a813b496d80d131b7fadfce3db8e6b45016ca3de9c234a'
+engine_live_bytes mismatch=1 unknown=0 (construction pin retained; not a K_proof input)
+# exit 1
+```
+
+The same code path is exercised in `tools/evidence_dimensions.py --self-test`
+(synthetic valid record; certificate substitution; compiled-object substitution;
+strict `refused 1`), so the refusal is not only demonstrated on one real record.
+
+### 9.4 Historical constructor binaries
+
+`tools/preserve_binaries.py` collects every historical constructor identity from
+the bound observations (adjudicator, capture driver) and from
+`current-emission.csv` (the two emitters), records its SHA-256 and size, finds a
+file that still hashes to that identity (including earlier committed versions of
+the text driver), copies it to the content-addressed store
+`.bench/historical-binaries/<sha256>` (git-ignored, 192 M), verifies the copy,
+and writes `research/axis-a/construction-binaries.csv`.  The adjudicator and
+driver sizes are the sizes recorded at capture; the census records the emitter
+digest but not a size, so the emitter sizes are measured from the digest-matching
+bytes and the manifest note says so.
+
+```
+$ python3 tools/preserve_binaries.py
+wrote research/axis-a/construction-binaries.csv
+rows 7
+available 3 unavailable 4
+retrievable 3 not_retrievable 4
+  adjudicate      15976e517ac6de42d29869c28e581b36504d9d06506fee02defb2dd3555d4aa5 size=120954024 records=184 available=no retrievable=no
+  adjudicate      4b0a23a12df4e510d2b1007b53d71cacd26158cb411cf99f85bb99011f1415b8 size=125773200 records=30 available=no retrievable=no
+  adjudicate      c9420d108017a17dabdcff1b6a86e78f9669b1ce8b3a2fd069d7178ffb968e3c size=127143040 records=8 available=no retrievable=no
+  capture-driver  745e05cb6a18c637606016d66abd3b07332d69278bb74ee69fa7ae7cac5a2fd0 size=23466 records=184 available=no retrievable=no
+  capture-driver  89067075ecf372f7e69debd6962ecb89edfcd32d7298c8faa6f6b7907abd48d0 size=24765 records=38 available=yes retrievable=yes
+  emit            c31578c0bfdc757d5623f1014b0461cdbd140d67bed7125861bd9294ed4aa3c6 size=100838648 records=120 available=yes retrievable=yes
+  emit_x86        1f7170b5f742eb0a655f63d87d4b3a59e0618c0fea5f58c91954b2825e738271 size=100341584 records=135 available=yes retrievable=yes
+manifest validation ok
+
+$ python3 tools/preserve_binaries.py --check
+manifest research/axis-a/construction-binaries.csv
+valid yes
+```
+
+What is and is not preserved, stated plainly:
+
+* **Preserved (bytes verified):** the two historical emitters
+  (`c31578c0…` arm, `1f7170b5…` x86, copied from `target/debug/deps/`) and the
+  current capture driver `89067075…`.
+* **Not retrievable:** all three historical adjudicators (`15976e51…` 184
+  captures, `4b0a23a1…` 30, `c9420d10…` 8) and the 184-capture driver
+  `745e05cb…` (23,466 B). No file on the volume, and no committed driver
+  version, hashes to either value. The manifest records
+  `available=no, retrievable=no`; **no preservation is claimed**.
+* **Rebuilt after capture:** the live `target/debug/adjudicate` is now
+  `1b46916d…`, different from every recorded adjudicator. `--admit-strict`
+  reports this as `engine_live_bytes mismatch = 222, unknown = 0`; it does not
+  move `K_proof` because the engine is construction provenance. The notes in
+  `construction-binaries.csv` carry the live digest per role.
+* **Restoration for the revision-bound measurement:** the two preserved
+  emitters were copied back to `target/debug/emit` / `emit_x86` (digests
+  re-verified) before the fold. Without them the live rebuilds made every
+  `currently_reproducible` cell `unknown`; with them the measured result is
+  **211 yes / 44 no / 0 unknown**, as recorded in §4/CLAIMS. No proof or
+  transcript was re-run.
+
+### 9.5 Regenerated tables and measured counts
+
+```
+$ python3 tools/evidence_dimensions.py --bound-observations research/axis-a/observations
+rows 255
+currently_reproducible: yes=211 no=44 unknown=0
+evidence_key: available=222 unavailable=33
+proof_key: available=222 unavailable=33
+construction_key: available=222 unavailable=33
+observation_key: available=222 unavailable=33
+collection_key: unknown reason=unavailable-observation-key n=255 type=ordered-log
+evidence_key_admitted 222 refused 33
+bound_observations: used=222 unavailable=0 current_artifact_superseded=29
+freeze_authenticity: yes
+bindings: statement=255/255 executable=255/255 certificate=240/255 semantics=255/255 dependencies=255/255 target_manifest=255/255 kernel=222/255 engine=222/255 configuration=222/255 ledger=255/255 observation=255/255 transcript=222/255 verdict=255/255
+```
+
+`python3 tools/evidence_dimensions.py --check-admission
+research/axis-a/evidence-keys.csv` prints `observations 255 / admitted 222 /
+refused 33`; `--admit-strict research/axis-a/evidence-keys.csv` prints
+`observations 255 / admitted 0 / refused 255` (the CSV projection has no byte
+paths, so it cannot authenticate; unchanged). The two regenerated tables are
+**byte-identical to HEAD** — `git diff --stat` lists no change for
+`evidence-dimensions.csv` or `evidence-keys.csv`; the tightened check did not
+move any measured row.
+
+### 9.6 Self-tests (verbatim tails)
+
+```
+$ python3 tools/current_evidence.py --self-test
+self-test ok: 75 cases
+
+$ python3 tools/evidence_dimensions.py --self-test
+self-test ok: 72 cases
+
+$ python3 tools/preserve_binaries.py --self-test
+self-test ok: 6 cases
+```
+
+The `evidence_dimensions` cases added here are: a bound record builds from the
+adjudication event; a record whose event binds its certificate is admitted; a
+substituted certificate with recomputed record hashes is refused; strict
+`--admit-strict` refuses it (`refused 1`); a substituted compiled object is
+refused; strict admits the unmodified record; and five manifest cases (valid,
+changed preserved bytes, missing preserved bytes, unavailable-but-retrievable,
+malformed identity).
+
+### 9.7 Resources
+
+```
+$ free -g
+              total        used        free      shared  buff/cache   available
+Mem:             125          26          69           0          29          98
+Swap:            125          17         108
+
+$ df -h /mnt/1tb_kingston/Tekmerion
+/dev/nvme1n1p1  1.3T  1.2T  118G  91% /mnt/1tb_kingston
+```
+
+No proof was run. The only allocations were file hashing (single process) and
+the 192 M content-addressed copy; the 12 G proof cap was not needed.
+
+### 9.8 Honest scope
+
+**Established:** the authoritative adjudication event now binds the certificate
+digest the adjudicator consumed; strict admission refuses a record whose
+transcript checked different certificate bytes, even when every record hash and
+key was recomputed; all 222 existing records were re-validated under the
+tightened check and 222/222 admit with 0 failures; the two historical emitters
+and the current driver are preserved with verified bytes.
+
+**Not established:** preservation of the historical adjudicator or of the
+184-capture driver — those bytes are unavailable, and the manifest says so. No
+new proof, emission or capture was produced; the 33 refusals, 211/44
+reproducibility, certificate 240/255 and `K_collection unknown` are unchanged.
+The certificate binding is only as strong as the adjudicator's own printed
+`CheckedVerdict` line and the manifest's `answer_fed` line, both of which are
+now re-hashed as part of the event.
+
+### 9.9 Files
+
+Changed: `tools/evidence_dimensions.py` (adjudication parser and strict check;
+`--recompute-records` rebuilds the binding), `tools/re_adjudicate.py` (records
+the event and construction binaries at capture time), 222
+`research/axis-a/observations/*/observation.json` (`adjudication` block only),
+`research/CLAIMS.md`, `README.md`, this receipt. New:
+`tools/preserve_binaries.py`,
+`research/axis-a/construction-binaries.csv`; git-ignored preserved copies under
+`.bench/historical-binaries/`. Not changed: the captured transcripts, answers,
+statements, `evidence-dimensions.csv`, `evidence-keys.csv`, `src/**`.

@@ -140,7 +140,12 @@ Admission has two explicit modes (T11.60.1.2):
                         them, and authenticity verified from the actual bytes.
                         A recorded transcript digest is not trusted merely
                         because it appears in JSON: the captured bytes must
-                        hash to it.  An empty table is refused (no
+                        hash to it.  A bound record must additionally carry an
+                        `adjudication` event whose `CheckedVerdict` and
+                        `answer_fed` digests name the certificate bytes; a
+                        record whose transcript checked a different certificate
+                        is refused even when every recorded hash was recomputed
+                        (T11.61.2).  An empty table is refused (no
                         success-by-vacuity).
 
 Key **consistency** is thus distinct from **authenticity**:
@@ -210,14 +215,19 @@ unavailable); for a frozen JSON descriptor it re-hashes every recorded artifact.
 component from the bytes it names, re-derives the structured verdict and the
 observation digest from the captured transcript, and admits the record only when
 all seven `K_proof` components, both `K_construction` inputs and both
-`K_observation` inputs are available and equal to the recorded values.  A
-tampered or stale record is refused; nothing is taken from a recorded hash
-alone.
+`K_observation` inputs are available and equal to the recorded values.  It also
+requires the record's `adjudication` block: the capture log is re-hashed and its
+`CheckedVerdict.answer_sha256` and manifest `answer_fed` digest must equal the
+certificate bytes' digest and the statement/object/task/adjudicator the record
+names.  A tampered or stale record is refused; nothing is taken from a recorded
+hash alone.
 `--recompute-records DIR` re-derives every `bound-observation/v1` record in a
-directory from its stored bytes and rewrites only its `keys` block
-(`K_proof`, `K_construction`, `K_observation`); the captured transcripts are
-never modified.  It is the controlled migration for a key-split change, not a
-re-capture.
+directory from its stored bytes and rewrites its `adjudication` block (built
+from the record's committed capture log) and its `keys` block (`K_proof`,
+`K_construction`, `K_observation`); the captured transcripts are never modified.
+A record whose capture log does not bind its certificate is reported and left
+untouched.  It is the controlled migration for a key-split or certificate-binding
+change, not a re-capture.
 `--bound-observations DIR` folds every recomputed `bound-observation/v1` record
 into the production table.  The six shared components (artifact, statement,
 certificate, semantics, dependencies, target manifest) must agree with the
@@ -1775,6 +1785,27 @@ def check_admission_strict(path: str) -> int:
 
 BOUND_OBSERVATION_SCHEMA = "bound-observation/v1"
 VERDICT_LINE_RE = re.compile(r"^===VERDICT=== (.+)$", re.MULTILINE)
+# The authoritative adjudication event is the capture log written by
+# `tools/sealed_capture.sh`: the sealed manifest, the exec constructor and the
+# adjudicator's own `CheckedVerdict` line.  The kernel transcript alone does not
+# carry the certificate digest (the kernel checks the statement, not the answer
+# bytes that produced it), so the certificate digest is parsed from this event
+# and bound to the record (T11.61.2).
+CHECKED_VERDICT_RE = re.compile(r"^CheckedVerdict (.+)$", re.MULTILINE)
+ADMITTED_RE = re.compile(
+    r"^sealed: ADMITTED: kernel rc=(-?\d+), adjudicator rc=(-?\d+)$",
+    re.MULTILINE,
+)
+CHECKED_VERDICT_FIELDS = {
+    "theorem": re.compile(r"\btheorem=(\S+)"),
+    "conclusion_sha256": re.compile(r"\bconclusion_sha256=([0-9a-fA-F]{64})\b"),
+    "answer_sha256": re.compile(r"\banswer_sha256=([0-9a-fA-F]{64})\b"),
+    "object_sha256": re.compile(r"\bobject_sha256=([0-9a-fA-F]{64})\b"),
+    "hyp": re.compile(r"\bhyp=(\S+)"),
+    "frees": re.compile(r"\bfrees=(\S+)"),
+    "axiom_mask": re.compile(r"\bmask=\[([0-9,\s]+)\]"),
+    "source": re.compile(r"\bsource=(\S+)"),
+}
 
 
 def _record_path(path):
@@ -1843,6 +1874,234 @@ def parse_verdict_line(text: str):
     return fields
 
 
+def _last_manifest_value(text: str, name: str):
+    """The last `name=value` line of a sealed manifest, or None."""
+    value = None
+    prefix = name + "="
+    for line in text.splitlines():
+        if line.startswith(prefix):
+            value = line[len(prefix):].strip()
+    return value
+
+
+def parse_adjudication_event(text: str):
+    """Parse the authoritative adjudication event from a capture log.
+
+    The event is the sealed manifest together with the adjudicator's
+    `CheckedVerdict` line.  `answer_fed` is the answer copy the adjudicator was
+    handed and `CheckedVerdict ... answer_sha256` is the digest the adjudicator
+    consumed; both must exist and agree.  Returns a dict, or None when the log
+    has no `CheckedVerdict` line.
+    """
+    matches = CHECKED_VERDICT_RE.findall(text)
+    if not matches:
+        return None
+    line = matches[-1]
+    parsed = {"checked_verdict": line}
+    for name, pattern in CHECKED_VERDICT_FIELDS.items():
+        found = pattern.search(line)
+        if found:
+            parsed[name] = found.group(1)
+    admitted = ADMITTED_RE.findall(text)
+    if admitted:
+        parsed["kernel_exit"] = int(admitted[-1][0])
+        parsed["adjudicator_exit"] = int(admitted[-1][1])
+    for name in (
+        "task",
+        "kernel",
+        "adjudicator",
+        "answer_fed",
+        "statement",
+        "object",
+        "expected_statement_sha256",
+        "expected_object_sha256",
+    ):
+        value = _last_manifest_value(text, name)
+        if value is not None:
+            parsed[f"manifest_{name}"] = value
+    for name in (
+        "answer_fed",
+        "adjudicator",
+        "statement",
+        "object",
+    ):
+        value = parsed.get(f"manifest_{name}")
+        if value is not None:
+            digest = re.search(r"sha256=([0-9a-fA-F]{64})\b", value)
+            if digest:
+                parsed[f"manifest_{name}_sha256"] = digest.group(1)
+    return parsed
+
+
+def adjudication_event_entry(
+    rel_path: str,
+    text: str,
+    *,
+    task: str,
+    certificate_sha: str,
+    statement_sha: str,
+    artifact_sha: str,
+    statement_file_sha: str,
+    adjudicator_sha: str,
+):
+    """Build the record's adjudication binding from the capture-log text.
+
+    Returns `(entry, problems)`.  `entry` is only usable when `problems` is
+    empty: the manifest's `answer_fed` digest, the adjudicator's
+    `CheckedVerdict.answer_sha256` and the certificate bytes must name one
+    digest, and the event must name the same statement, object, task and
+    adjudicator as the record.  Nothing is taken from a recorded hash alone:
+    the caller verifies `entry['sha256']` against the actual gzip bytes.
+    """
+    problems: list[str] = []
+    parsed = parse_adjudication_event(text)
+    if parsed is None:
+        return None, ["adjudication:no-checked-verdict-line"]
+    cert = (certificate_sha or "").strip().lower()
+    if not is_hex64(cert):
+        problems.append(f"adjudication:certificate-digest-unavailable:{cert!r}")
+    checks = (
+        ("answer_sha256", parsed.get("answer_sha256", "").lower(), cert),
+        (
+            "answer_fed_sha256",
+            parsed.get("manifest_answer_fed_sha256", "").lower(),
+            cert,
+        ),
+        (
+            "conclusion_sha256",
+            parsed.get("conclusion_sha256", "").lower(),
+            (statement_sha or "").lower(),
+        ),
+        (
+            "object_sha256",
+            parsed.get("object_sha256", "").lower(),
+            (artifact_sha or "").lower(),
+        ),
+        (
+            "expected_statement_sha256",
+            parsed.get("manifest_expected_statement_sha256", "").lower(),
+            (statement_sha or "").lower(),
+        ),
+        (
+            "expected_object_sha256",
+            parsed.get("manifest_expected_object_sha256", "").lower(),
+            (artifact_sha or "").lower(),
+        ),
+        (
+            "statement_file_sha256",
+            parsed.get("manifest_statement_sha256", "").lower(),
+            (statement_file_sha or "").lower(),
+        ),
+        ("task", parsed.get("manifest_task"), task),
+        ("source", parsed.get("source"), task),
+        (
+            "adjudicator_sha256",
+            parsed.get("manifest_adjudicator_sha256", "").lower(),
+            (adjudicator_sha or "").lower(),
+        ),
+    )
+    for label, got, want in checks:
+        if got != want:
+            problems.append(
+                f"adjudication:{label}-mismatch:event={got!r}:record={want!r}"
+            )
+    if parsed.get("hyp") != "0" or parsed.get("frees") != "0":
+        problems.append(
+            "adjudication:not-closed:"
+            f"hyp={parsed.get('hyp')!r}:frees={parsed.get('frees')!r}"
+        )
+    mask = re.sub(r"\s+", "", parsed.get("axiom_mask") or "")
+    if mask != "1,2,3":
+        problems.append(f"adjudication:axiom-mask:{mask!r}")
+    if parsed.get("kernel_exit") != 0 or parsed.get("adjudicator_exit") != 0:
+        problems.append(
+            "adjudication:nonzero-exit:"
+            f"kernel={parsed.get('kernel_exit')!r}:"
+            f"adjudicator={parsed.get('adjudicator_exit')!r}"
+        )
+    data = text.encode("utf-8")
+    entry = {
+        "path": rel_path,
+        "encoding": "gzip",
+        "bytes": len(data),
+        "sha256": text_sha256(text),
+        "task": task,
+        "answer_sha256": cert,
+        "conclusion_sha256": (statement_sha or "").lower(),
+        "object_sha256": (artifact_sha or "").lower(),
+        "statement_file_sha256": (statement_file_sha or "").lower(),
+        "adjudicator_sha256": (adjudicator_sha or "").lower(),
+        "kernel_path": parsed.get("manifest_kernel", ""),
+        "adjudicator_exit": parsed.get("adjudicator_exit"),
+        "kernel_exit": parsed.get("kernel_exit"),
+        "checked_verdict": parsed.get("checked_verdict", ""),
+    }
+    return entry, problems
+
+
+def _adjudication_source_path(record: dict):
+    """The capture-log path a record names, or the sibling of its transcript."""
+    adjudication = record.get("adjudication")
+    if isinstance(adjudication, dict) and adjudication.get("path"):
+        return _record_path(adjudication.get("path"))
+    transcript = record.get("transcript") or {}
+    transcript_path = _record_path(transcript.get("path"))
+    if transcript_path:
+        candidate = os.path.join(os.path.dirname(transcript_path), "capture.log.gz")
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def _rel_to_root(path: str) -> str:
+    absolute = os.path.abspath(path)
+    if absolute == ROOT or absolute.startswith(ROOT + os.sep):
+        return os.path.relpath(absolute, ROOT)
+    return absolute
+
+
+def _record_adjudicator_sha(record: dict) -> str:
+    engine = record.get("engine") or {}
+    doc = engine.get("doc") or {} if isinstance(engine, dict) else {}
+    for entry in doc.get("engine_binaries") or []:
+        if isinstance(entry, dict) and entry.get("name") == "adjudicate":
+            return (entry.get("sha256") or "").strip().lower()
+    return ""
+
+
+def build_adjudication_for_record(record: dict):
+    """Read a record's capture log and build its adjudication binding.
+
+    Returns `(entry, problems)`.  A missing log, or an event that does not name
+    the record's certificate, statement, object, statement file and adjudicator,
+    is reported; the record is not silently given a binding.
+    """
+    path = _adjudication_source_path(record)
+    if path is None or not os.path.isfile(path):
+        return None, [f"capture-log-unavailable:{path!r}"]
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read()
+        text = gzip.decompress(raw).decode("utf-8", "replace")
+    except (OSError, gzip.BadGzipFile, EOFError) as exc:
+        return None, [f"capture-log-unreadable:{exc}"]
+    statement = record.get("statement") or {}
+    certificate = record.get("certificate") or {}
+    artifact = record.get("artifact") or {}
+    return adjudication_event_entry(
+        _rel_to_root(path),
+        text,
+        task=record.get("task") or "",
+        certificate_sha=(certificate.get("sha256") or "").strip().lower(),
+        statement_sha=(statement.get("expected_statement_sha256") or "")
+        .strip()
+        .lower(),
+        artifact_sha=(artifact.get("sha256") or "").strip().lower(),
+        statement_file_sha=(statement.get("file_sha256") or "").strip().lower(),
+        adjudicator_sha=_record_adjudicator_sha(record),
+    )
+
+
 def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
     """Recompute every component of one bound observation from its bytes.
 
@@ -1851,7 +2110,9 @@ def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
     `K_observation` inputs and all three keys agree with what is recorded.  The
     transcript's own verdict line is also required to name the bound statement,
     artifact, mask, hypothesis count and free-variable count: the structured
-    verdict is never taken on trust.
+    verdict is never taken on trust.  The `adjudication` event is required too:
+    its recorded bytes are re-hashed, and its `CheckedVerdict.answer_sha256` and
+    manifest `answer_fed` digest must equal the certificate component (T11.61.2).
 
     `check_recorded_keys=False` skips only the comparison against the record's
     stored `keys` block; every byte and every component is still recomputed.
@@ -2135,6 +2396,134 @@ def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
         problems.append(
             f"verdict:counts:hyp={verdict.get('nhyps')!r}:frees={verdict.get('nfrees')!r}"
         )
+
+    # T11.61.2: the adjudication event must bind the certificate digest the
+    # adjudicator consumed.  The certificate file, the event's
+    # `CheckedVerdict.answer_sha256` and its `answer_fed` manifest digest must
+    # all name one digest; a record whose transcript checked different
+    # certificate bytes is refused even when every recorded hash was recomputed.
+    adjudication = record.get("adjudication") or {}
+    adjudication_text = None
+    if not isinstance(adjudication, dict) or not adjudication:
+        problems.append("adjudication:not-recorded")
+    else:
+        adjudication_path = _record_path(adjudication.get("path"))
+        if adjudication_path is None or not os.path.isfile(adjudication_path):
+            problems.append(
+                f"adjudication:bytes-unavailable:{adjudication.get('path')!r}"
+            )
+        else:
+            try:
+                with open(adjudication_path, "rb") as handle:
+                    raw = handle.read()
+                if (adjudication.get("encoding") or "") == "gzip":
+                    raw = gzip.decompress(raw)
+                adjudication_text = raw.decode("utf-8", "replace")
+                actual_len = len(raw)
+                actual_sha = hashlib.sha256(raw).hexdigest()
+            except (OSError, gzip.BadGzipFile, EOFError) as exc:
+                problems.append(f"adjudication:unreadable:{exc}")
+            else:
+                if adjudication.get("bytes") != actual_len:
+                    problems.append(
+                        "adjudication:bytes-mismatch:"
+                        f"recorded={adjudication.get('bytes')!r}:actual={actual_len}"
+                    )
+                recorded = (adjudication.get("sha256") or "").strip().lower()
+                if recorded != actual_sha:
+                    problems.append(
+                        "adjudication:sha256-mismatch:"
+                        f"recorded={recorded}:actual={actual_sha}"
+                    )
+    if adjudication_text is not None:
+        parsed = parse_adjudication_event(adjudication_text)
+        cert_component = components.get("certificate")
+        recorded_answer = (adjudication.get("answer_sha256") or "").strip().lower()
+        if not is_hex64(recorded_answer):
+            problems.append(
+                f"adjudication:answer-digest-unrecorded:{recorded_answer!r}"
+            )
+        elif cert_component and recorded_answer != cert_component:
+            problems.append(
+                "adjudication:answer-digest-disagrees-with-certificate:"
+                f"recorded={recorded_answer}:certificate={cert_component}"
+            )
+        if parsed is None:
+            problems.append("adjudication:no-checked-verdict-line")
+        else:
+            mask = re.sub(r"\s+", "", parsed.get("axiom_mask") or "")
+            checks = (
+                (
+                    "answer_sha256",
+                    parsed.get("answer_sha256", "").lower(),
+                    cert_component,
+                ),
+                (
+                    "answer_fed_sha256",
+                    parsed.get("manifest_answer_fed_sha256", "").lower(),
+                    cert_component,
+                ),
+                (
+                    "conclusion_sha256",
+                    parsed.get("conclusion_sha256", "").lower(),
+                    components.get("statement"),
+                ),
+                (
+                    "object_sha256",
+                    parsed.get("object_sha256", "").lower(),
+                    components.get("artifact"),
+                ),
+                (
+                    "expected_statement_sha256",
+                    parsed.get("manifest_expected_statement_sha256", "").lower(),
+                    components.get("statement"),
+                ),
+                (
+                    "expected_object_sha256",
+                    parsed.get("manifest_expected_object_sha256", "").lower(),
+                    components.get("artifact"),
+                ),
+                (
+                    "statement_file_sha256",
+                    parsed.get("manifest_statement_sha256", "").lower(),
+                    (statement.get("file_sha256") or "").strip().lower(),
+                ),
+                ("task", parsed.get("manifest_task"), task),
+                ("source", parsed.get("source"), task),
+                (
+                    "adjudicator_sha256",
+                    parsed.get("manifest_adjudicator_sha256", "").lower(),
+                    _record_adjudicator_sha(record),
+                ),
+            )
+            for name, got, want in checks:
+                if got != want:
+                    problems.append(
+                        f"adjudication:{name}-mismatch:event={got!r}:record={want!r}"
+                    )
+            if parsed.get("hyp") != "0" or parsed.get("frees") != "0":
+                problems.append(
+                    "adjudication:not-closed:"
+                    f"hyp={parsed.get('hyp')!r}:frees={parsed.get('frees')!r}"
+                )
+            if mask != "1,2,3":
+                problems.append(f"adjudication:axiom-mask:{mask!r}")
+            if (
+                parsed.get("kernel_exit") != 0
+                or parsed.get("adjudicator_exit") != 0
+            ):
+                problems.append(
+                    "adjudication:nonzero-exit:"
+                    f"kernel={parsed.get('kernel_exit')!r}:"
+                    f"adjudicator={parsed.get('adjudicator_exit')!r}"
+                )
+            recorded_kernel = adjudication.get("kernel_path")
+            if recorded_kernel and parsed.get("manifest_kernel") != recorded_kernel:
+                problems.append(
+                    "adjudication:kernel-path-mismatch:"
+                    f"event={parsed.get('manifest_kernel')!r}:"
+                    f"record={recorded_kernel!r}"
+                )
     verdict_sha = current_evidence.verdict_identity(verdict) if current_evidence else None
     recorded_verdict = (verdict.get("sha256") or "").strip().lower()
     if not is_hex64(verdict_sha or ""):
@@ -2321,7 +2710,9 @@ def check_bound_observations_strict(path: str) -> int:
     binaries, HOL entry/library/scripts, the captured transcript).  All seven
     `K_proof` components, both `K_construction` inputs and both remaining
     `K_observation` inputs must be present and the three keys must reproduce.
-    An empty directory is refused.
+    The record's `adjudication` block must also bind the certificate digest the
+    capture transcript consumed; a record without it, or one whose event names
+    different certificate bytes, is refused.  An empty directory is refused.
     """
     if os.path.isdir(path):
         entries = []
@@ -2385,19 +2776,21 @@ def check_bound_observations_strict(path: str) -> int:
 
 
 def recompute_records(directory: str) -> int:
-    """`--recompute-records DIR`: re-derive every record's keys from its bytes.
+    """`--recompute-records DIR`: re-derive every record from its bytes.
 
-    Only the `keys` block is rewritten (`K_proof`, `K_construction`,
-    `K_observation`).  The captured transcripts, answers, statements and every
-    other recorded field are left byte-identical.  A record whose bytes no
-    longer reproduce is reported and left untouched: the migration never
-    fabricates a key.
+    The `adjudication` block is rebuilt from the record's capture log and the
+    `keys` block (`K_proof`, `K_construction`, `K_observation`) is recomputed.
+    The captured kernel transcript, answers, statements and every other recorded
+    field are left byte-identical.  A record whose bytes no longer reproduce, or
+    whose adjudication event does not bind its certificate, is reported and left
+    untouched: the migration never fabricates a binding or a key.
     """
     if not os.path.isdir(directory):
         print(f"refusing: not a directory: {directory}")
         return 2
     total = 0
     updated = 0
+    rebound = 0
     failed: list[tuple[str, str]] = []
     for name in sorted(os.listdir(directory)):
         record_path = os.path.join(directory, name, "observation.json")
@@ -2410,6 +2803,14 @@ def recompute_records(directory: str) -> int:
         except (OSError, json.JSONDecodeError) as exc:
             failed.append((name, f"unreadable:{exc}"))
             continue
+        adjudication, adjudication_problems = build_adjudication_for_record(record)
+        if adjudication_problems:
+            failed.append(
+                (record.get("task", name), "; ".join(adjudication_problems[:3]))
+            )
+            continue
+        had_adjudication = bool(record.get("adjudication"))
+        record["adjudication"] = adjudication
         problems, recomputed = recompute_bound_observation(
             record, check_recorded_keys=False
         )
@@ -2427,9 +2828,12 @@ def recompute_records(directory: str) -> int:
             handle.write("\n")
         os.replace(temporary, record_path)
         updated += 1
+        if not had_adjudication:
+            rebound += 1
 
     print(f"records {total}")
     print(f"recomputed {updated}")
+    print(f"adjudication_bound {rebound}")
     print(f"failed {len(failed)}")
     for task, reason in failed:
         print(f"  failed {task}: {reason}")
@@ -3083,6 +3487,504 @@ def self_test() -> int:
             admitted_keys == []
             and any("authenticity-unavailable:transcript" in r for _t, r in refusals),
         )
+
+    # T11.61.2: the adjudication event binds the certificate digest.  A valid
+    # record is admitted; replacing the answer bytes and recomputing every
+    # recorded hash while retaining the old successful transcript is refused.
+    def _synthetic_bound_fixture(root):
+        task = "arm.test.T_CORRECT"
+        theorem = "T_CORRECT"
+        statement_term = "a" * 64
+
+        def write(name, data):
+            path = os.path.join(root, name)
+            parent = os.path.dirname(path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            with open(path, "wb") as handle:
+                handle.write(data)
+            return path, hashlib.sha256(data).hexdigest(), len(data)
+
+        sem_path, sem_sha, sem_bytes = write("arm/proofs/base.ml", b"semantics")
+        obj_path, obj_sha, obj_bytes = write("object.o", b"compiled-object")
+        stmt_path, stmt_file_sha, stmt_bytes = write("statement.txt", b"spec")
+        cert_path, cert_sha, cert_bytes = write("answer.fed", b"answer")
+        emit_path, emit_sha, emit_bytes = write("emitted.answer", b"answer")
+        adj_path, adj_sha, adj_bytes = write("adjudicate", b"adjudicator")
+        runner_path, runner_sha, runner_bytes = write("sealed.exe", b"runner")
+        hol_path, hol_sha, hol_bytes = write("hol.sh", b"hol")
+        lib_path, lib_sha, lib_bytes = write("hol_lib.cmxa", b"lib")
+        kscript_path, kscript_sha, kscript_bytes = write("sealed.ml", b"script")
+        targets_path, targets_sha, targets_bytes = write("targets.json", b"targets")
+        cargo_path, cargo_sha, cargo_bytes = write("Cargo.lock", b"lock")
+
+        closure = [{"name": "tekmerion", "version": "0.4.1"}]
+        frozen_doc = {
+            "manifest_sha256": targets_sha,
+            "cargo_lock": {
+                "path": cargo_path,
+                "bytes": cargo_bytes,
+                "sha256": cargo_sha,
+                "present": True,
+            },
+            "dependency_closure": closure,
+        }
+        frozen_path = os.path.join(root, "frozen.json")
+        with open(frozen_path, "w", encoding="utf-8") as handle:
+            json.dump(frozen_doc, handle)
+        expected_path = os.path.join(root, "expected-statements.csv")
+        with open(expected_path, "w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(
+                ["task", "statement_source", "expected_statement_sha256", "derivation"]
+            )
+            writer.writerow([task, "spec", statement_term, "cmd"])
+
+        engine_binaries = [
+            {
+                "name": "adjudicate",
+                "path": adj_path,
+                "bytes": adj_bytes,
+                "sha256": adj_sha,
+                "present": True,
+                "role": "verdict-adjudicator",
+            },
+            {
+                "name": "sealed",
+                "path": runner_path,
+                "bytes": runner_bytes,
+                "sha256": runner_sha,
+                "present": True,
+            },
+        ]
+        cargo_lock = {
+            "path": cargo_path,
+            "bytes": cargo_bytes,
+            "sha256": cargo_sha,
+            "present": True,
+        }
+        engine_doc = {
+            "engine_binaries": engine_binaries,
+            "cargo_lock": cargo_lock,
+            "dependency_closure": closure,
+        }
+        engine_sha = current_evidence.engine_identity_from_doc(engine_doc)
+        kernel_doc = {
+            "hol": {
+                "entry_point": {
+                    "path": hol_path,
+                    "bytes": hol_bytes,
+                    "sha256": hol_sha,
+                    "present": True,
+                },
+                "library": [
+                    {
+                        "path": lib_path,
+                        "bytes": lib_bytes,
+                        "sha256": lib_sha,
+                        "present": True,
+                    }
+                ],
+            },
+            "kernel_library": [
+                {
+                    "path": kscript_path,
+                    "bytes": kscript_bytes,
+                    "sha256": kscript_sha,
+                    "present": True,
+                }
+            ],
+        }
+        kernel_sha = current_evidence.kernel_identity_from_doc(kernel_doc)
+
+        verdict_text = (
+            f"===VERDICT=== status=checked theorem={theorem} "
+            f"conclusion_sha256={statement_term} hyp=0 frees=0 "
+            f"axiom_mask=1,2,3 object_sha256={obj_sha}\n"
+            "===RESIDUAL===\n===CLOSED===\n===END===\n"
+        )
+        raw_transcript = verdict_text.encode("utf-8")
+        transcript_path = os.path.join(root, "verdict.transcript.gz")
+        with open(transcript_path, "wb") as handle:
+            handle.write(gzip.compress(raw_transcript, 9))
+
+        capture_text = (
+            "===SEALED MANIFEST===\n"
+            f"task={task}\n"
+            f"kernel={root}/hol\n"
+            f"adjudicator={adj_path} sha256={adj_sha}\n"
+            f"answer={cert_path} sha256={cert_sha}\n"
+            f"answer_fed={root}/fed/answer.fed sha256={cert_sha}\n"
+            f"statement={stmt_path} sha256={stmt_file_sha}\n"
+            f"object={obj_path} sha256={obj_sha}\n"
+            f"expected_statement_sha256={statement_term}\n"
+            f"expected_object_sha256={obj_sha}\n"
+            "===END MANIFEST===\n"
+            "===EXEC CTOR=== ctor=ARM_MK_EXEC_RULE retried=0\n"
+            f"CheckedVerdict theorem={theorem} "
+            f"conclusion_sha256={statement_term} answer_sha256={cert_sha} "
+            f"object_sha256={obj_sha} hyp=0 frees=0 mask=[1, 2, 3] "
+            f"source={task}\n"
+            "sealed: ADMITTED: kernel rc=0, adjudicator rc=0\n"
+        )
+        capture_path = os.path.join(root, "capture.log.gz")
+        with open(capture_path, "wb") as handle:
+            handle.write(gzip.compress(capture_text.encode("utf-8"), 9))
+
+        verdict = {
+            "status": "checked",
+            "theorem": theorem,
+            "conclusion_sha256": statement_term,
+            "object_sha256": obj_sha,
+            "axiom_mask_ids": list(FOUNDATIONAL_MASK),
+            "nhyps": 0,
+            "nfrees": 0,
+            "adjudicator_exit": 0,
+            "kernel_exit": 0,
+        }
+        verdict["sha256"] = current_evidence.verdict_identity(verdict)
+        observation = {
+            "task": task,
+            "status": "checked",
+            "answer_sha256": cert_sha,
+            "axiom_mask_ids": list(FOUNDATIONAL_MASK),
+            "nhyps": 0,
+            "nfrees": 0,
+            "arch": "arm",
+            "identity": "sealed-capture-adjudication",
+        }
+        observation["sha256"] = current_evidence.observation_identity(observation)
+        record = {
+            "schema": BOUND_OBSERVATION_SCHEMA,
+            "task": task,
+            "arch": "arm",
+            "artifact": {
+                "path": obj_path,
+                "bytes": obj_bytes,
+                "sha256": obj_sha,
+                "present": True,
+                "role": "compiled-object",
+            },
+            "statement": {
+                "path": stmt_path,
+                "bytes": stmt_bytes,
+                "sha256": stmt_file_sha,
+                "file_sha256": stmt_file_sha,
+                "present": True,
+                "expected_statement_sha256": statement_term,
+                "source": "spec",
+            },
+            "certificate": {
+                "path": cert_path,
+                "bytes": cert_bytes,
+                "sha256": cert_sha,
+                "present": True,
+                "emitted": {
+                    "path": emit_path,
+                    "bytes": emit_bytes,
+                    "sha256": emit_sha,
+                    "present": True,
+                },
+                "emission_path": "standard",
+                "audit_answer_sha256": cert_sha,
+                "origin": "audited",
+            },
+            "semantics": {
+                "path": sem_path,
+                "bytes": sem_bytes,
+                "sha256": sem_sha,
+                "present": True,
+            },
+            "dependencies": {
+                "axiom_mask_ids": list(FOUNDATIONAL_MASK),
+                "nhyps": 0,
+                "nfrees": 0,
+                "sha256": _dependency_closure_digest(FOUNDATIONAL_MASK, 0, 0),
+            },
+            "target_manifest": {
+                "path": targets_path,
+                "bytes": targets_bytes,
+                "sha256": targets_sha,
+                "present": True,
+            },
+            "engine": {
+                "identity_sha256": engine_sha,
+                "doc": engine_doc,
+                "capture_driver": {
+                    "name": "sealed_capture",
+                    "role": "capture-driver",
+                    "in_identity": False,
+                    "path": "tools/sealed_capture.sh",
+                    "bytes": 1,
+                    "sha256": "b" * 64,
+                    "present": True,
+                    "sha256_at_capture": "b" * 64,
+                },
+            },
+            "kernel": {
+                "identity_sha256": kernel_sha,
+                "doc": kernel_doc,
+                "exec_ctor": "ARM_MK_EXEC_RULE",
+                "exec_ctor_retried": False,
+                "exec_ctor_attempts": 1,
+            },
+            "transcript": {
+                "path": transcript_path,
+                "encoding": "gzip",
+                "bytes": len(raw_transcript),
+                "sha256": hashlib.sha256(raw_transcript).hexdigest(),
+                "verdict_line": parse_verdict_line(verdict_text),
+            },
+            "verdict": verdict,
+            "observation": observation,
+        }
+        record["configuration"] = {"sha256": configuration_identity(record)}
+        entry, entry_problems = adjudication_event_entry(
+            capture_path,
+            capture_text,
+            task=task,
+            certificate_sha=cert_sha,
+            statement_sha=statement_term,
+            artifact_sha=obj_sha,
+            statement_file_sha=stmt_file_sha,
+            adjudicator_sha=adj_sha,
+        )
+        record["adjudication"] = entry
+        problems, recomputed = recompute_bound_observation(
+            record, check_recorded_keys=False
+        )
+        record["keys"] = {
+            "K_proof": recomputed.get("K_proof"),
+            "K_construction": recomputed.get("K_construction"),
+            "K_observation": recomputed.get("K_observation"),
+        }
+        observation_dir = os.path.join(root, "observations", "t")
+        os.makedirs(observation_dir, exist_ok=True)
+        record_path = os.path.join(observation_dir, "observation.json")
+        with open(record_path, "w", encoding="utf-8") as handle:
+            json.dump(record, handle, indent=1, sort_keys=True)
+        return (
+            record,
+            record_path,
+            os.path.dirname(observation_dir),
+            entry_problems,
+            problems,
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        saved_frozen = FROZEN
+        saved_expected = EXPECTED_STATEMENTS
+        try:
+            globals()["FROZEN"] = os.path.join(tmp, "frozen.json")
+            globals()["EXPECTED_STATEMENTS"] = os.path.join(
+                tmp, "expected-statements.csv"
+            )
+            record, record_path, obs_root, entry_problems, build_problems = (
+                _synthetic_bound_fixture(tmp)
+            )
+            check(
+                "a bound record builds from the adjudication event",
+                entry_problems == [] and build_problems == [],
+            )
+            problems, _ = recompute_bound_observation(record)
+            check(
+                "a record whose adjudication event binds its certificate is admitted",
+                problems == [],
+            )
+
+            # Certificate substitution: replace the answer bytes and recompute
+            # every recorded hash, including the adjudication field, while the
+            # old transcript/event bytes stay.  Only the event's own digest can
+            # catch this; strict admission must refuse it.
+            substituted = json.loads(json.dumps(record))
+            new_answer = b"substituted-answer"
+            with open(record["certificate"]["path"], "wb") as handle:
+                handle.write(new_answer)
+            new_sha = hashlib.sha256(new_answer).hexdigest()
+            substituted["certificate"]["sha256"] = new_sha
+            substituted["certificate"]["bytes"] = len(new_answer)
+            substituted["certificate"]["emitted"]["sha256"] = new_sha
+            substituted["certificate"]["emitted"]["bytes"] = len(new_answer)
+            substituted["observation"]["answer_sha256"] = new_sha
+            substituted["observation"]["sha256"] = (
+                current_evidence.observation_identity(substituted["observation"])
+            )
+            substituted["adjudication"]["answer_sha256"] = new_sha
+            components = {
+                "artifact": substituted["artifact"]["sha256"],
+                "statement": substituted["statement"]["expected_statement_sha256"],
+                "certificate": new_sha,
+                "semantics": substituted["semantics"]["sha256"],
+                "dependencies": substituted["dependencies"]["sha256"],
+                "target_manifest": substituted["target_manifest"]["sha256"],
+                "kernel": substituted["kernel"]["identity_sha256"],
+            }
+            proof_key, _ = compute_evidence_key(components)
+            construction_key, _ = compute_construction_key(
+                {
+                    "engine": substituted["engine"]["identity_sha256"],
+                    "configuration": substituted["configuration"]["sha256"],
+                }
+            )
+            observation_key, _ = compute_observation_key(
+                {
+                    "proof_key": proof_key,
+                    "construction_key": construction_key,
+                    "observation_sha256": substituted["observation"]["sha256"],
+                    "transcript_sha256": substituted["transcript"]["sha256"],
+                    "verdict": substituted["verdict"]["sha256"],
+                }
+            )
+            substituted["keys"] = {
+                "K_proof": proof_key,
+                "K_construction": construction_key,
+                "K_observation": observation_key,
+            }
+            problems, _ = recompute_bound_observation(substituted)
+            check(
+                "a substituted certificate with recomputed record hashes is refused",
+                any(
+                    problem.startswith("adjudication:answer")
+                    or problem.startswith("adjudication:answer_fed")
+                    for problem in problems
+                ),
+            )
+            bad_dir = os.path.join(tmp, "observations_bad", "t")
+            os.makedirs(bad_dir, exist_ok=True)
+            with open(
+                os.path.join(bad_dir, "observation.json"), "w", encoding="utf-8"
+            ) as handle:
+                json.dump(substituted, handle, indent=1, sort_keys=True)
+            import contextlib
+            import io
+
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                rc = check_bound_observations_strict(
+                    os.path.join(tmp, "observations_bad")
+                )
+            check(
+                "strict admission refuses the substituted certificate",
+                rc == 1 and "refused 1" in buffer.getvalue(),
+            )
+
+            # Restore the original answer bytes so the unmodified record (which
+            # points at the same path) still admits through the same code path.
+            with open(record["certificate"]["path"], "wb") as handle:
+                handle.write(b"answer")
+
+            # The unsubstituted record still admits through the same path.
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                rc = check_bound_observations_strict(obs_root)
+            check(
+                "strict admission admits the unmodified record",
+                rc == 0 and "admitted 1" in buffer.getvalue(),
+            )
+
+            # The same refusal covers a substituted compiled object: the
+            # transcript and adjudication event still name the old object.
+            substituted_object = json.loads(json.dumps(record))
+            new_object = b"substituted-compiled-object"
+            with open(record["artifact"]["path"], "wb") as handle:
+                handle.write(new_object)
+            substituted_object["artifact"]["sha256"] = hashlib.sha256(
+                new_object
+            ).hexdigest()
+            substituted_object["artifact"]["bytes"] = len(new_object)
+            problems, _ = recompute_bound_observation(substituted_object)
+            check(
+                "a substituted compiled object with recomputed hashes is refused",
+                any("object" in problem for problem in problems),
+            )
+
+            # Historical-binary manifest self-test (T11.61.2).
+            try:
+                import preserve_binaries
+            except Exception:  # pragma: no cover - the tool is committed beside this file
+                preserve_binaries = None
+            if preserve_binaries is not None:
+                store = os.path.join(tmp, ".bench", "historical-binaries")
+                os.makedirs(store, exist_ok=True)
+                blob = b"historical-constructor"
+                blob_sha = hashlib.sha256(blob).hexdigest()
+                preserved = os.path.join(store, blob_sha)
+                with open(preserved, "wb") as handle:
+                    handle.write(blob)
+                manifest = os.path.join(tmp, "construction-binaries.csv")
+                header = preserve_binaries.MANIFEST_COLUMNS
+
+                def write_manifest(rows):
+                    with open(manifest, "w", encoding="utf-8", newline="") as handle:
+                        writer = csv.writer(handle)
+                        writer.writerow(header)
+                        writer.writerows(rows)
+
+                base_row = [
+                    "emit",
+                    "arm",
+                    blob_sha,
+                    len(blob),
+                    "available-here",
+                    "1",
+                    "",
+                    "yes",
+                    "yes",
+                    "preserved",
+                ]
+                # Column order: role, arch, identity, size, source, records,
+                # preserved_path, available, retrievable, note.
+                base_row[6] = os.path.join(".bench", "historical-binaries", blob_sha)
+                write_manifest([base_row])
+                ok, problems = preserve_binaries.validate_manifest(
+                    manifest, root=tmp, store=store
+                )
+                check("a valid historical-binary manifest validates", ok,)
+                check(
+                    "the manifest validator reports no problems for valid rows",
+                    problems == [],
+                )
+                tampered = list(base_row)
+                write_manifest([tampered])
+                with open(preserved, "wb") as handle:
+                    handle.write(b"changed")
+                ok, _problems = preserve_binaries.validate_manifest(
+                    manifest, root=tmp, store=store
+                )
+                check("a changed preserved binary fails the manifest", not ok)
+
+                missing = list(base_row)
+                os.remove(preserved)
+                write_manifest([missing])
+                ok, _problems = preserve_binaries.validate_manifest(
+                    manifest, root=tmp, store=store
+                )
+                check("a claimed preservation with missing bytes fails", not ok)
+
+                dishonest = list(base_row)
+                dishonest[7] = "no"
+                dishonest[8] = "yes"
+                write_manifest([dishonest])
+                ok, _problems = preserve_binaries.validate_manifest(
+                    manifest, root=tmp, store=store
+                )
+                check(
+                    "a row that is unavailable but claims retrievable bytes fails",
+                    not ok,
+                )
+
+                malformed = list(base_row)
+                malformed[2] = "not-a-digest"
+                write_manifest([malformed])
+                ok, _problems = preserve_binaries.validate_manifest(
+                    manifest, root=tmp, store=store
+                )
+                check("a malformed identity fails the manifest", not ok)
+            else:
+                check("the historical-binary manifest validator is available", False)
+        finally:
+            globals()["FROZEN"] = saved_frozen
+            globals()["EXPECTED_STATEMENTS"] = saved_expected
 
     # (g) authenticity is a separate output from consistency.
     with tempfile.TemporaryDirectory() as tmp:

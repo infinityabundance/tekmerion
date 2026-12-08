@@ -1,5 +1,21 @@
 {
  "adjudicated_at_utc": "2026-12-08T08:34:11+00:00",
+ "adjudication": {
+  "adjudicator_exit": 0,
+  "adjudicator_sha256": "15976e517ac6de42d29869c28e581b36504d9d06506fee02defb2dd3555d4aa5",
+  "answer_sha256": "b3b926675c489f63c786922ba8cb4dd537a0ed39ba804774e58cb28199c37678",
+  "bytes": 810279,
+  "checked_verdict": "theorem=BIGNUM_SQR_6_12_CORRECT conclusion_sha256=71b6504c577cacfa0d7d87b749fdacd0f8a6af213a951e11ed03becc0ca02cbd answer_sha256=b3b926675c489f63c786922ba8cb4dd537a0ed39ba804774e58cb28199c37678 object_sha256=33a331c97072a881481e14ea713aa0998465126c6adf71739b99faa39a236f68 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT",
+  "conclusion_sha256": "71b6504c577cacfa0d7d87b749fdacd0f8a6af213a951e11ed03becc0ca02cbd",
+  "encoding": "gzip",
+  "kernel_exit": 0,
+  "kernel_path": "/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3",
+  "object_sha256": "33a331c97072a881481e14ea713aa0998465126c6adf71739b99faa39a236f68",
+  "path": "research/axis-a/observations/arm__bignum_sqr_6_12__BIGNUM_SQR_6_12_CORRECT/capture.log.gz",
+  "sha256": "08bc1f5de8debf02a1350a4d6fb31d1a95c0af25e93e4e91e2c73d76098ac766",
+  "statement_file_sha256": "3974a010273a1d6a5dff568b7d9654491df2abed8d020f5a86d3bede596140ff",
+  "task": "arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT"
+ },
  "arch": "arm",
  "artifact": {
   "bytes": 1736,
