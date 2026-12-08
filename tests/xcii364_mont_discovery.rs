@@ -17,10 +17,13 @@
 //!    is labelled as such.
 
 use tekmerion::tools::arith_derive::{
-    compose_body, compose_outer, compose_outer_fold, factor_positional_products,
-    sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition, Arch, Base, BasePoly,
-    BodyComposition, BoundDirection, ExponentialGhost, LinearEquation, LoopBound, MemoryRole,
+    compose_body, compose_outer, compose_outer_fold, conditional_source_block,
+    eliminate_inner_exit, factor_positional_products, multiplier_invariance,
+    positional_correspondence, sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition,
+    weighted_sum_invariant_with_coefficient, Arch, Base, BasePoly, BodyComposition, BoundDirection,
+    DiscoveryLabel, ExponentialGhost, InnerExitRefusal, LinearEquation, LoopBound, MemoryRole,
     Monomial, OuterLoopContract, Quantity, SummationRefusal, SymbolicWeight, WeightedSumGhost,
+    NSUM_LMUL_WEIGHTED,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
 use tekmerion::tools::derive::Step;
@@ -709,6 +712,25 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         "d is the per-pass multiplier read from the relation: {}",
         modulus.cofactor.render()
     );
+    // T11.59.5.1: the factoring is justified by the admitted library fact, and
+    // T11.59.5.2: `N` lands in the coefficient, not in the monomial.
+    assert_eq!(modulus.justification, NSUM_LMUL_WEIGHTED);
+    assert_eq!(modulus.modulus_coefficient, BasePoly::modulus());
+    let factored_term = Monomial::of(modulus.cofactor.clone());
+    assert_eq!(
+        factored.relation.coefficient_of(&factored_term),
+        Some(&BasePoly::modulus().neg()),
+        "the product is `d` with coefficient `N` (sign from the fold's right-hand side): {}",
+        factored.render()
+    );
+    assert!(
+        factored
+            .relation
+            .terms()
+            .iter()
+            .all(|(monomial, _)| monomial.degree() <= 2),
+        "N is a coefficient, so no monomial exceeds degree 2"
+    );
     // The decoded roles support naming the summand as the modulus: its load base
     // is the decoded modulus array, distinct from the destination array.
     match &modulus.load {
@@ -778,47 +800,160 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     );
     println!("outer weighted residual N*W*d: {}", weighted.render());
 
-    // Step 4: the introduction reads N from the residual and proposes N*Q.
+    // Step 4: the introduction reads N from the coefficient and proposes N*Q.
     let introduction = introduce_weighted_sum(
         &weighted.residual,
         &weighted.weight,
         &weighted.atom,
         &outer_bound.extent,
     )
-    .expect("the outer residual has the N*W*d shape");
+    .expect("the outer residual has the W*d shape with coefficient N");
     println!(
         "DISCOVERED coefficient N = {}",
-        introduction.coefficient.render()
+        introduction.scalar.render(Base::Symbol)
     );
     println!(
-        "DISCOVERED correction N*Q = {}",
+        "DISCOVERED correction N*Q = {}*{}",
+        introduction.scalar.render(Base::Symbol),
         introduction.generator.render()
     );
+    assert!(
+        introduction.coefficient.is_identity(),
+        "the non-ghost, non-weight part is the identity monomial: {}",
+        introduction.coefficient.render()
+    );
     assert_eq!(
-        introduction.coefficient,
-        Monomial::of(weighted.modulus.clone()),
-        "the modulus N is read from the residual"
+        introduction.scalar,
+        BasePoly::modulus().neg(),
+        "the modulus N is read from the coefficient, not supplied (sign from the fold's RHS)"
     );
     assert_eq!(
         introduction.generator,
-        Monomial::product(&weighted.modulus, &introduction.ghost.quantity()),
-        "the proposed correction is N*Q"
+        Monomial::of(introduction.ghost.quantity()),
+        "the proposed correction is N*Q, linear in Q"
     );
 
-    // The parameterised shape, instantiated with the discovered modulus N.  Z/C/X
-    // are placeholders for the not-yet-assembled outer boundary, not discovered
-    // atoms; the discovered content is N and Q.
-    let invariant = weighted_sum_invariant(
+    // The label is produced at the fold's construction site (T11.59.5.3), not
+    // attached later by this test.
+    assert_eq!(fold.label, DiscoveryLabel::Discovered);
+    let labelled = fold.discovered();
+    assert_eq!(labelled.site, "sum_weighted_fold");
+    assert_eq!(labelled.relation, fold.relation);
+
+    // The parameterised shape, now with `N` as a coefficient in Z[B][N].  The
+    // sign of the coefficient is the decoded residual's sign (the contribution
+    // sits on the fold's right-hand side); the overall boundary orientation is
+    // not pinned until the loop-carried frame is assembled.  Z/C/X are
+    // placeholders for that boundary.  The discovered structural content is `N`
+    // (coefficient) and `Q` (linear).
+    let invariant = weighted_sum_invariant_with_coefficient(
         &Quantity::value("Z"),
         &weighted.weight,
         &Quantity::value("C"),
         &Quantity::value("X"),
-        Some(&weighted.modulus),
+        &introduction.scalar,
         &introduction.ghost,
     );
     println!(
         "PARAMETERISED shape (Z/C/X placeholders): {}",
         render(&invariant)
+    );
+    assert!(
+        invariant
+            .coefficient_of(&Monomial::of(introduction.ghost.quantity()))
+            .is_some(),
+        "N*Q is the degree-1 monomial Q with coefficient N"
+    );
+
+    // ------------------------------------------------------------------
+    // T11.59.5.6: the outer composition obligations, as far as they decode.
+    // ------------------------------------------------------------------
+
+    // (a) Multiplier invariance `forall k<K, d_k = d`: `x9` has a reaching
+    //     definition before the inner head and no write inside the inner loop.
+    let invariance = multiplier_invariance(
+        &steps,
+        Arch::Arm,
+        plan.inner_head,
+        plan.inner_test,
+        &plan.multiplier,
+    )
+    .expect("the per-pass multiplier is invariant across the inner loop");
+    println!(
+        "multiplier invariance: {} defined {} time(s) before the inner head, {} writes inside",
+        invariance.register, invariance.definitions_before, invariance.writes_inside
+    );
+    assert_eq!(invariance.writes_inside, 0);
+
+    // (b) Positional correspondence: the store is at `k-1`, the reload at `k`,
+    //     and the outer source index is the block base plus the outer counter.
+    let correspondence = positional_correspondence(&steps, &bound, &composed.memory, &outer_steps)
+        .expect("the store shift and outer source step decode");
+    println!(
+        "positional correspondence: store shift {}, reload shift {}, source {} + {}, block {}",
+        correspondence.store_shift,
+        correspondence.reload_shift,
+        correspondence.source.base,
+        correspondence.source.outer,
+        correspondence.block
+    );
+    assert_eq!(correspondence.store_shift, -1);
+    assert_eq!(correspondence.reload_shift, 0);
+
+    // (c) Branch path condition around the conditional source load/add.
+    let condition = conditional_source_block(&steps, &plan.source_base, inner_latch)
+        .expect("a forward branch guards the source load");
+    println!(
+        "branch path condition: {} at 0x{:x} skips the source load at 0x{:x}",
+        condition.condition,
+        condition.address,
+        condition.source_load.unwrap_or(0)
+    );
+    assert_eq!(condition.condition, "b.hs");
+
+    // (d) Exact coefficient-driven elimination of the inner exit quantities.
+    //     The fold states the exit at `B^K`; the outer relation names the same
+    //     atoms plainly.  Equating `B^K*atom` with `atom` is false, so the exact
+    //     elimination blocks and is named here instead of hand-encoded.
+    match eliminate_inner_exit(&fold, &outer.substituted) {
+        Ok(eliminated) => {
+            println!(
+                "eliminated inner exits: {:?}",
+                eliminated
+                    .eliminated
+                    .iter()
+                    .map(|(quantity, coefficient)| (
+                        quantity.render(),
+                        coefficient.render(Base::Symbol)
+                    ))
+                    .collect::<Vec<_>>()
+            );
+            println!(
+                "post-elimination relation: {}",
+                eliminated
+                    .relation
+                    .render_with(Base::Symbol, &eliminated.order)
+            );
+        }
+        Err(refusal @ InnerExitRefusal::PositionalWeightMismatch { .. }) => {
+            println!("inner exit elimination blocked: {refusal:?}");
+            // The obstruction is the cross-weighting: the fold's `B^K` boundary
+            // versus the outer body's unweighted register read.
+        }
+        Err(other) => panic!("unexpected inner-exit refusal: {other:?}"),
+    }
+
+    // The remaining obstruction, named precisely.  The composition still needs
+    // the outer loop-carried frame that identifies `Z_p` (the reload sum) with
+    // the previous pass's `Z_next`, the pre-inner remainder `c0 + x10@0`, and the
+    // source prefix `X = lowdigits a (k+i)`; and the inner exit is at `B^K` while
+    // the outer body reads it unweighted.  Without those the composed relation
+    // cannot be summed over the outer loop, so `Z + W*C - N*Q = X` is not
+    // asserted here.
+    println!(
+        "boundary not assembled: cross-weighting on the inner exit (B^K*atom vs atom), \
+         the outer loop-carried frame (Z_p <-> Z_next), and the source prefix remain; \
+         the discovered content is N (coefficient) and Q (linear)"
     );
 }
 

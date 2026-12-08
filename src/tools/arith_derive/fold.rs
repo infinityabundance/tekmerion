@@ -38,6 +38,7 @@ use super::expr::{
     Monomial, ProductTerm, Quantity, RegionWrites, ValueTerm,
 };
 use super::ghost::ExponentialGhost;
+use super::library_fact::{LibraryFact, NSUM_LMUL_WEIGHTED};
 use super::lift::{Arch, MemoryRole};
 use super::sum::LoopBound;
 use super::weighted_sum::WeightedSumGhost;
@@ -80,9 +81,38 @@ pub struct FoldSummation {
     /// The common positional factor removed from the decoded relation (0 or 1
     /// for a limb loop).
     pub scale: usize,
+    /// The discovery label produced at this construction site (T11.59.5.3).
+    /// Only [`sum_weighted_fold`] sets it; a hand-supplied relation has no fold
+    /// object and so cannot borrow the label.
+    pub label: DiscoveryLabel,
+}
+
+/// The label a producer attaches to the relation it derived.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiscoveryLabel {
+    /// The relation was produced from the decoded transitions at the site named
+    /// in [`LabelledRelation::site`].
+    Discovered,
+}
+
+/// The discovered relation together with its label and construction site.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LabelledRelation {
+    pub label: DiscoveryLabel,
+    pub relation: LinearEquation,
+    /// The producer that emitted the label (the act-site rule).
+    pub site: &'static str,
 }
 
 impl FoldSummation {
+    /// The discovered relation, labelled at this construction site.
+    pub fn discovered(&self) -> LabelledRelation {
+        LabelledRelation {
+            label: self.label,
+            relation: self.relation.clone(),
+            site: "sum_weighted_fold",
+        }
+    }
     /// Render the fold in the symbolic-base style.
     pub fn render(&self) -> String {
         self.relation.render_with(Base::Symbol, &self.order)
@@ -510,6 +540,7 @@ pub fn sum_weighted_fold(
         reload,
         carry_pairs,
         scale,
+        label: DiscoveryLabel::Discovered,
     };
     fold.check()?;
     Ok(fold)
@@ -534,6 +565,10 @@ pub struct OuterFoldComposition {
     /// `fold.relation + outer.relation`, with the outer entry versions of the
     /// fold's carry bases relabelled to the fold exit versions.
     pub relation: LinearEquation,
+    /// The outer relation after the entry-to-exit relabelling (without the fold
+    /// relation added).  This is the relation `eliminate_inner_exit` solves for
+    /// the inner exits.
+    pub substituted: LinearEquation,
     /// The relabelling `(outer entry -> fold exit)` actually applied.
     pub substitution: Vec<(Quantity, Quantity)>,
 }
@@ -604,7 +639,389 @@ pub fn compose_outer_fold(
         fold: fold.clone(),
         outer,
         relation,
+        substituted: outer_relation,
         substitution,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Outer composition obligations (T11.59.5.6)
+// ---------------------------------------------------------------------------
+
+/// The result of eliminating the inner exit quantities from the fold with the
+/// composed outer relation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InnerExitElimination {
+    /// The fold relation with every eligible exit replaced by the outer
+    /// expression.
+    pub relation: LinearEquation,
+    /// The exits that were eliminated, with the unit coefficient that licensed
+    /// the exact solve.
+    pub eliminated: Vec<(Quantity, BasePoly)>,
+    /// The presentation order after elimination.
+    pub order: Vec<Quantity>,
+}
+
+/// Why an inner exit could not be eliminated exactly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum InnerExitRefusal {
+    /// The fold states the exit at positional weight `B^N` (a
+    /// [`ValueTerm::WeightedBoundary`]) while the outer relation names the same
+    /// atom plainly.  Eliminating exactly would require equating `B^N*atom`
+    /// with `atom`, which is false for `N != 0`; the per-pass weight must be
+    /// applied to the outer relation first, and that weight is the outer block
+    /// factor.  This is the precise cross-weighting obstruction.
+    PositionalWeightMismatch {
+        fold_exit: Quantity,
+        outer_exit: Quantity,
+        weight: String,
+    },
+    /// The outer relation carries the exit with a coefficient that is not a
+    /// unit, so the solve would not be exact in `Z[B]`.
+    NonUnitCoefficient {
+        exit: Quantity,
+        coefficient: BasePoly,
+    },
+    /// No fold exit is mentioned by the outer relation at all.
+    NoExit { detail: String },
+}
+
+/// Eliminate the inner exit quantities from the fold using the outer relation
+/// (the exact coefficient-driven step, where it is exact).
+///
+/// For every fold carry-pair exit that the outer relation mentions with a unit
+/// coefficient **at the same positional weight**, solve the outer relation for
+/// the exit and substitute the solution into the fold relation.  When the fold
+/// states the exit as `B^N * atom` and the outer relation names `atom` plainly,
+/// that is a [`InnerExitRefusal::PositionalWeightMismatch`], not an identity:
+/// the two are different quantities and equating them would be a hand-encoded
+/// assumption, so the function refuses.
+#[allow(clippy::result_large_err)]
+pub fn eliminate_inner_exit(
+    fold: &FoldSummation,
+    outer: &LinearEquation,
+) -> Result<InnerExitElimination, InnerExitRefusal> {
+    let mut relation = fold.relation.clone();
+    let mut order = fold.order.clone();
+    let mut eliminated: Vec<(Quantity, BasePoly)> = Vec::new();
+    for pair in &fold.carry_pairs {
+        let plain = Quantity::value(format!("{}@{}", pair.base, fold.bound.extent));
+        let weighted = weighted_exit(&pair.base, 1, &fold.bound.extent);
+        let Some(coefficient) = outer.coefficient(&plain) else {
+            continue;
+        };
+        // The fold may state the exit plainly or at `B^N`.  Only the plain case
+        // is the same quantity the outer relation names.
+        let fold_exit = if relation.coefficient(&plain).is_some() {
+            plain.clone()
+        } else if relation.coefficient(&weighted).is_some() {
+            return Err(InnerExitRefusal::PositionalWeightMismatch {
+                fold_exit: weighted,
+                outer_exit: plain,
+                weight: format!("2 EXP (64 * {})", fold.bound.extent),
+            });
+        } else {
+            continue;
+        };
+        let candidate = &coefficient;
+        let unit = candidate
+            .as_constant()
+            .filter(|c| c.is_one() || c.is_minus_one());
+        let Some(unit) = unit else {
+            return Err(InnerExitRefusal::NonUnitCoefficient {
+                exit: plain,
+                coefficient: coefficient.clone(),
+            });
+        };
+        let sign = unit.sign() as i64;
+        let mut replacement = LinearEquation::zero();
+        for (monomial, other) in outer.terms() {
+            if monomial == &Monomial::of(plain.clone()) {
+                continue;
+            }
+            // `unit*exit + Σ other = 0`  =>  `exit = Σ (-other/unit)`.
+            // For `unit = ±1`, `1/unit = unit`, so scale by `-sign`.
+            replacement.add_monomial(monomial.clone(), other.neg().scale(sign));
+        }
+        relation = relation.substitute(&fold_exit, &replacement);
+        for (monomial, _) in replacement.terms() {
+            if let Some(quantity) = monomial.as_quantity() {
+                order.push(quantity.clone());
+            }
+        }
+        eliminated.push((plain, coefficient.clone()));
+    }
+    if eliminated.is_empty() {
+        return Err(InnerExitRefusal::NoExit {
+            detail: "the outer relation reads no fold exit".to_string(),
+        });
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    order.retain(|quantity| {
+        relation.coefficient(quantity).is_some() && seen.insert(quantity.clone())
+    });
+    Ok(InnerExitElimination {
+        relation,
+        eliminated,
+        order,
+    })
+}
+
+/// Evidence that the per-pass multiplier `d` is invariant across the inner
+/// loop: it has a reaching definition before the region head and **no** write
+/// inside `[head, test]`, so `∀k<K, d_k = d`.  This is a frame fact derived from
+/// the decoded writes, not from a repeated register name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MultiplierInvariance {
+    /// The canonical register that supplies `d`.
+    pub register: String,
+    /// Number of decoded writes before the region head (at least one).
+    pub definitions_before: usize,
+    /// Number of decoded writes inside the region (must be zero).
+    pub writes_inside: usize,
+}
+
+/// Why the multiplier-invariance frame fact could not be established.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FrameRefusal {
+    /// The register has no decoded write before the region head.
+    NotDefinedBefore { register: String },
+    /// The register is written inside the region, so `d` changes per pass.
+    ClobberedInside { register: String, writes: usize },
+}
+
+/// Establish `∀k<K, d_k = d` for the inner loop `[head, test]` from the decoded
+/// writes of `register`.
+pub fn multiplier_invariance(
+    steps: &[Step],
+    arch: Arch,
+    head: i64,
+    test: i64,
+    register: &str,
+) -> Result<MultiplierInvariance, FrameRefusal> {
+    let canonical = register.to_ascii_lowercase();
+    let writes_inside = steps
+        .iter()
+        .filter(|step| step.address >= head && step.address <= test)
+        .filter(|step| super::eliminate::step_writes_register(step, arch.as_str(), &canonical))
+        .count();
+    let definitions_before = steps
+        .iter()
+        .filter(|step| step.address < head)
+        .filter(|step| super::eliminate::step_writes_register(step, arch.as_str(), &canonical))
+        .count();
+    if definitions_before == 0 {
+        return Err(FrameRefusal::NotDefinedBefore {
+            register: register.to_string(),
+        });
+    }
+    if writes_inside != 0 {
+        return Err(FrameRefusal::ClobberedInside {
+            register: register.to_string(),
+            writes: writes_inside,
+        });
+    }
+    Ok(MultiplierInvariance {
+        register: register.to_string(),
+        definitions_before,
+        writes_inside,
+    })
+}
+
+/// How the inner store/reload and the outer source line up with the iteration
+/// counters, decoded from the instructions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PositionalCorrespondence {
+    /// The store index offset relative to the inner counter (`-1` for the
+    /// right-shifted store, `0` when it stores at the counter).
+    pub store_shift: i64,
+    /// The reload index offset relative to the inner counter.
+    pub reload_shift: i64,
+    /// The decoded counter update (bytes).
+    pub counter_step: i64,
+    /// The outer source index: `base + outer`.
+    pub source: SourceStep,
+    /// The inner length (limbs per block).
+    pub block: String,
+}
+
+/// The outer source index expression `base + outer`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceStep {
+    /// The register that holds the block base (`counter at exit`).
+    pub base: String,
+    /// The outer loop counter added to it.
+    pub outer: String,
+}
+
+/// Why the positional correspondence could not be decoded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CorrespondenceRefusal {
+    MissingStore,
+    MissingReload,
+    IndexNotShiftOfCounter { index: String, counter: String },
+    MissingSourceStep,
+}
+
+fn immediate(token: &str) -> Option<i64> {
+    super::sum::parse_immediate(token)
+}
+
+fn register_of(token: &str) -> Option<String> {
+    crate::tools::derive::canonical_register(token).map(|(name, _)| name)
+}
+
+/// Decode the store/reload shift and the outer source step.
+///
+/// The store index is either the counter itself or a register written by
+/// `sub|add <index>, <counter>, #c`; the same for the reload.  The outer source
+/// step is the same-register `add <s>, <s>, <o>` in the outer body whose third
+/// operand is a register.  Nothing is keyed on a routine name.
+pub fn positional_correspondence(
+    steps: &[Step],
+    bound: &LoopBound,
+    roles: &[MemoryRole],
+    outer_steps: &[Step],
+) -> Result<PositionalCorrespondence, CorrespondenceRefusal> {
+    let store = roles
+        .iter()
+        .find_map(|role| match role {
+            MemoryRole::Store { index, .. } => Some(index.clone()),
+            _ => None,
+        })
+        .ok_or(CorrespondenceRefusal::MissingStore)?;
+    let reload = roles
+        .iter()
+        .find_map(|role| match role {
+            MemoryRole::Load { index, .. } => Some(index.clone()),
+            _ => None,
+        })
+        .ok_or(CorrespondenceRefusal::MissingReload)?;
+    let shift_of = |index: &str| -> Result<i64, CorrespondenceRefusal> {
+        if index.eq_ignore_ascii_case(&bound.counter) {
+            return Ok(0);
+        }
+        let target = index.to_ascii_lowercase();
+        let counter = bound.counter.to_ascii_lowercase();
+        for step in steps {
+            if !matches!(step.mnemonic.as_str(), "sub" | "subs" | "add" | "adds") {
+                continue;
+            }
+            let dest = step.operands.first().and_then(|o| register_of(o));
+            let source = step.operands.get(1).and_then(|o| register_of(o));
+            let offset = step.operands.get(2).and_then(|o| immediate(o));
+            if dest.as_deref() == Some(target.as_str())
+                && source.as_deref() == Some(counter.as_str())
+            {
+                if let Some(offset) = offset {
+                    let signed = if matches!(step.mnemonic.as_str(), "sub" | "subs") {
+                        -offset
+                    } else {
+                        offset
+                    };
+                    return Ok(signed);
+                }
+            }
+        }
+        Err(CorrespondenceRefusal::IndexNotShiftOfCounter {
+            index: index.to_string(),
+            counter: bound.counter.clone(),
+        })
+    };
+    let store_shift = shift_of(&store)?;
+    let reload_shift = shift_of(&reload)?;
+    let source = outer_steps
+        .iter()
+        .find_map(|step| {
+            if step.mnemonic != "add" {
+                return None;
+            }
+            let dest = step.operands.first().and_then(|o| register_of(o))?;
+            let left = step.operands.get(1).and_then(|o| register_of(o))?;
+            let right = step.operands.get(2).and_then(|o| register_of(o))?;
+            (dest == left && dest != right).then(|| SourceStep {
+                base: dest.to_ascii_uppercase(),
+                outer: right.to_ascii_uppercase(),
+            })
+        })
+        .ok_or(CorrespondenceRefusal::MissingSourceStep)?;
+    Ok(PositionalCorrespondence {
+        store_shift,
+        reload_shift,
+        counter_step: bound.update_offset,
+        source,
+        block: bound.extent.clone(),
+    })
+}
+
+/// A conditional block in the outer body: a forward branch over a source load.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BranchPathCondition {
+    /// The branch instruction's address.
+    pub address: i64,
+    /// The decoded condition mnemonic (`b.hs`, `b.lo`, ...).
+    pub condition: String,
+    /// The branch target (the block is skipped when the branch is taken).
+    pub target: i64,
+    /// The guarded source load address, when one is inside the skipped block.
+    pub source_load: Option<i64>,
+}
+
+fn step_branch_target(step: &Step) -> Option<i64> {
+    let mnemonic = step.mnemonic.as_str();
+    if !(mnemonic.starts_with('b') || mnemonic == "cbz" || mnemonic == "cbnz") {
+        return None;
+    }
+    step.operands.iter().find_map(|operand| {
+        let head = operand.split_whitespace().next()?;
+        if head.starts_with('#') {
+            return None;
+        }
+        i64::from_str_radix(head.strip_prefix("0x")?, 16).ok()
+    })
+}
+
+/// Encode the branch path condition around the conditional source load/add.
+///
+/// A forward conditional branch (`b.hs`/`b.lo`) in the outer body that skips a
+/// load from `source_base` is returned with its condition and guarded range.  The
+/// generated composition treats the source add as unconditional; this record is
+/// the missing premise it would need.
+pub fn conditional_source_block(
+    steps: &[Step],
+    source_base: &str,
+    head: i64,
+) -> Result<BranchPathCondition, FoldRefusal> {
+    let needle = format!("[{}", source_base.to_ascii_lowercase());
+    for step in steps.iter().filter(|step| step.address > head) {
+        let Some(target) = step_branch_target(step) else {
+            continue;
+        };
+        if target <= step.address {
+            continue;
+        }
+        let source_load = steps
+            .iter()
+            .filter(|inner| inner.address > step.address && inner.address < target)
+            .find(|inner| {
+                inner.mnemonic.starts_with("ldr")
+                    && inner
+                        .operands
+                        .iter()
+                        .any(|operand| operand.to_ascii_lowercase().contains(&needle))
+            })
+            .map(|inner| inner.address);
+        if source_load.is_some() {
+            return Ok(BranchPathCondition {
+                address: step.address,
+                condition: step.mnemonic.clone(),
+                target,
+                source_load,
+            });
+        }
+    }
+    Err(FoldRefusal::ShapeNotCovered {
+        detail: "no forward conditional branch guards a source load".to_string(),
     })
 }
 
@@ -613,7 +1030,8 @@ pub fn compose_outer_fold(
 // ---------------------------------------------------------------------------
 
 /// One positional product `Σ_k B^k (c · m_k)` rewritten as `c · N`, where
-/// `N = Σ_k B^k m_k` is the modulus positional sum.
+/// `N = Σ_k B^k m_k` is the modulus positional sum and is carried as a
+/// **coefficient** in the extended ring `Z[B][N]` (T11.59.5.2).
 ///
 /// The split is decoded, not named: `m_k` is the factor that matches a
 /// [`MemoryRole::Load`] indexed by the fold's counter (the inner loop reloads it
@@ -622,20 +1040,26 @@ pub fn compose_outer_fold(
 pub struct FactoredModulus {
     /// The inner-loop-invariant cofactor `c` (the per-pass multiplier).
     pub cofactor: Quantity,
-    /// The modulus positional sum `N = Σ_k B^k m_k`.
+    /// The modulus positional sum `N = Σ_k B^k m_k` (its defining value).
     pub modulus: Quantity,
+    /// `N` as an element of the coefficient ring `Z[B][N]`.
+    pub modulus_coefficient: BasePoly,
     /// The decoded load role that supplies `m_k` (indexed by the inner counter).
     pub load: MemoryRole,
     /// The coefficient of the product term in the source relation.
     pub coefficient: BasePoly,
+    /// The admitted library fact that justifies the factoring
+    /// (`NSUM_LMUL`, the weighted positional instance).
+    pub justification: LibraryFact,
 }
 
 /// A relation with its positional product contributions factored.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FactoredProducts {
-    /// The rewritten relation (`Σ B^k (c·m_k)` replaced by `c·N`).
+    /// The rewritten relation (`Σ B^k (c·m_k)` replaced by `c` with coefficient
+    /// `N`).
     pub relation: LinearEquation,
-    /// The presentation order, over monomials (a factored term is degree-2).
+    /// The presentation order, over monomials.
     pub order: Vec<Monomial>,
     /// Every factored product; empty when the relation has no positional product.
     pub moduli: Vec<FactoredModulus>,
@@ -727,14 +1151,19 @@ pub fn factor_positional_products(
             };
             let cofactor_quantity = Quantity::Value(cofactor.quantity().clone());
             let modulus = positional(&Quantity::Value(modulus_read.quantity().clone()), sum_bound);
-            let factored = Monomial::product(&cofactor_quantity, &modulus);
-            out.add_monomial(factored.clone(), coefficient.clone());
+            // The factoring moves `N` out of the monomial and into the
+            // coefficient: the term is `cofactor` with coefficient `c·N`.
+            let modulus_coefficient = BasePoly::modulus();
+            let factored = Monomial::of(cofactor_quantity.clone());
+            out.add_monomial(factored.clone(), coefficient.mul(&modulus_coefficient));
             order.push(factored);
             moduli.push(FactoredModulus {
                 cofactor: cofactor_quantity,
                 modulus,
+                modulus_coefficient,
                 load,
                 coefficient: coefficient.clone(),
+                justification: NSUM_LMUL_WEIGHTED,
             });
             continue;
         }
@@ -763,9 +1192,12 @@ pub struct OuterWeightedSum {
     pub ghost: WeightedSumGhost,
     /// The per-pass multiplier `d_p` (the factored cofactor).
     pub atom: Quantity,
-    /// The modulus positional sum `N`.
+    /// The modulus positional sum `N` (its defining value).
     pub modulus: Quantity,
-    /// The residual term `N · W · d`.
+    /// `N` as an element of the coefficient ring `Z[B][N]`.
+    pub modulus_coefficient: BasePoly,
+    /// The residual term `W · d` with coefficient `c·N`.  `N` is a coefficient,
+    /// so the monomial stays degree 2 and the introduction reads `Q` linearly.
     pub residual: LinearEquation,
 }
 
@@ -812,20 +1244,18 @@ pub fn sum_outer_weighted(
                 outer.extent
             ),
         })?;
+    // `N` is a coefficient in `Z[B][N]`, so the per-pass term is the degree-2
+    // monomial `W*d` with coefficient `c*N`, not a degree-3 `c*N*W*d`.
+    let modulus_coefficient = contribution.modulus_coefficient.clone();
+    let scalar = contribution.coefficient.mul(&modulus_coefficient);
     let mut residual = LinearEquation::zero();
-    residual.add_monomial(
-        Monomial::from_factors(vec![
-            contribution.modulus.clone(),
-            weight.quantity(),
-            atom.clone(),
-        ]),
-        contribution.coefficient.clone(),
-    );
+    residual.add_monomial(Monomial::product(&weight.quantity(), &atom), scalar);
     Ok(OuterWeightedSum {
         weight,
         ghost,
         atom,
         modulus: contribution.modulus.clone(),
+        modulus_coefficient,
         residual,
     })
 }
@@ -1319,13 +1749,16 @@ mod tests {
             "the modulus is the positional sum over the indexed load"
         );
         assert_eq!(modulus.load, inner_load("x13@0", "x4", "x8"));
-        let factored_monomial = Monomial::product(&q("x9@0"), &modulus.modulus);
+        // `N` is a coefficient: the factored monomial is `c` alone.
+        let factored_monomial = Monomial::of(q("x9@0"));
         assert_eq!(
             factored.relation.coefficient_of(&factored_monomial),
-            Some(&BasePoly::constant(1)),
-            "the product is rewritten as c*N: {}",
+            Some(&BasePoly::modulus()),
+            "the product is rewritten as c with coefficient N: {}",
             factored.render()
         );
+        assert_eq!(modulus.modulus_coefficient, BasePoly::modulus());
+        assert_eq!(modulus.justification, NSUM_LMUL_WEIGHTED);
         assert!(
             factored
                 .relation
@@ -1388,28 +1821,40 @@ mod tests {
         assert_eq!(outer.weight.index(), "X7");
         assert_eq!(outer.ghost.index(), "X7");
         assert_eq!(outer.ghost.bound(), "P");
-        let weighted = Monomial::from_factors(vec![
-            outer.modulus.clone(),
-            outer.weight.quantity(),
-            q("x9@0"),
-        ]);
+        let weighted = Monomial::product(&outer.weight.quantity(), &q("x9@0"));
+        assert_eq!(
+            outer.residual.coefficient_of(&weighted),
+            Some(&BasePoly::modulus()),
+            "the residual is W*d with coefficient N: {}",
+            outer.render()
+        );
         assert!(
-            outer.residual.coefficient_of(&weighted).is_some(),
-            "the residual is N*W*d: {}",
+            outer.residual.coefficient_of(&weighted).is_some()
+                && outer
+                    .residual
+                    .terms()
+                    .iter()
+                    .all(|(monomial, _)| monomial.degree() <= 2),
+            "N is a coefficient, so the monomial stays degree 2: {}",
             outer.render()
         );
 
         let introduction = introduce_weighted_sum(&outer.residual, &outer.weight, &outer.atom, "P")
-            .expect("the residual has the N*W*q shape");
+            .expect("the residual has the W*q shape with coefficient N");
+        assert!(
+            introduction.coefficient.is_identity(),
+            "the non-ghost, non-weight part is the identity: {}",
+            introduction.coefficient.render()
+        );
         assert_eq!(
-            introduction.coefficient,
-            Monomial::of(outer.modulus.clone()),
-            "the modulus N is read from the residual, not supplied"
+            introduction.scalar,
+            BasePoly::modulus(),
+            "the modulus N is read from the coefficient, not supplied"
         );
         assert_eq!(
             introduction.generator,
-            Monomial::product(&outer.modulus, &introduction.ghost.quantity()),
-            "the proposed correction is N*Q"
+            Monomial::of(introduction.ghost.quantity()),
+            "the proposed correction is N*Q, linear in Q"
         );
         println!("outer N*Q: {}", introduction.generator.render());
     }
@@ -1425,5 +1870,196 @@ mod tests {
         let refusal = sum_outer_weighted(&factored, &outer_bound(), "X7")
             .expect_err("no per-pass contribution");
         assert!(matches!(refusal, FoldRefusal::MissingContribution));
+    }
+
+    // -----------------------------------------------------------------------
+    // The coefficient ring Z[B][N] and the construction-site label
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn the_modulus_is_a_coefficient_indeterminate() {
+        let modulus = BasePoly::modulus();
+        assert_eq!(modulus.render(Base::Symbol), "N");
+        assert_eq!(
+            modulus.add(&BasePoly::base_pow(1)).render(Base::Symbol),
+            "N+B"
+        );
+        assert_eq!(
+            BasePoly::base_pow(1).mul(&modulus).render(Base::Symbol),
+            "B*N"
+        );
+        assert_eq!(
+            BasePoly::constant(2)
+                .mul(&BasePoly::modulus())
+                .render(Base::Symbol),
+            "2*N"
+        );
+        assert_eq!(
+            modulus.add(&BasePoly::constant(-1)).render(Base::Symbol),
+            "N-1"
+        );
+        assert!(modulus.add(&modulus.neg()).is_zero());
+        assert!(!modulus.is_n_free());
+        assert_eq!(modulus.n_degree(), Some(1));
+        // A Z[B] polynomial is unchanged by the extension.
+        assert_eq!(
+            BasePoly::constant(2)
+                .mul(&BasePoly::base_pow(2))
+                .add(&BasePoly::constant(-1))
+                .render(Base::Symbol),
+            "2*B^2-1"
+        );
+        // Univariate exact division is refused for a modulus-bearing operand.
+        assert!(BasePoly::base_pow(1)
+            .mul(&modulus)
+            .div_exact_poly(&BasePoly::base_pow(1))
+            .is_none());
+    }
+
+    #[test]
+    fn the_discovered_fold_is_labelled_at_its_construction_site() {
+        let mut relation = linear(&[("s@1", 1), ("s@0", -1)]);
+        relation.add_term(q("x10@1"), BasePoly::base_pow(1));
+        relation.add_term(q("x10@0"), BasePoly::constant(-1));
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
+            .expect("the synthetic fold forms");
+        let labelled = fold.discovered();
+        assert_eq!(labelled.label, DiscoveryLabel::Discovered);
+        assert_eq!(labelled.site, "sum_weighted_fold");
+        assert_eq!(labelled.relation, fold.relation);
+        assert!(
+            labelled.relation.same_as(&fold.relation),
+            "the label travels with the relation the producer built"
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // Outer composition obligations
+    // -----------------------------------------------------------------------
+
+    fn mk(i: usize, a: i64, m: &str, o: &[&str]) -> Step {
+        Step {
+            index: i,
+            mnemonic: m.to_string(),
+            operands: o.iter().map(|s| s.to_string()).collect(),
+            raw: String::new(),
+            address: a,
+        }
+    }
+
+    #[test]
+    fn the_multiplier_is_invariant_across_the_inner_loop() {
+        let steps = vec![
+            mk(1, 0, "mul", &["x9", "x11", "x6"]),
+            mk(2, 4, "ldr", &["x13", "[x4, x8, lsl #3]"]),
+            mk(3, 8, "mul", &["x12", "x9", "x13"]),
+        ];
+        let invariance = multiplier_invariance(&steps, Arch::Arm, 4, 8, "X9")
+            .expect("x9 is defined before the loop and never written inside");
+        assert_eq!(invariance.writes_inside, 0);
+        assert!(invariance.definitions_before >= 1);
+
+        let mut clobbered = steps.clone();
+        clobbered.push(mk(4, 12, "add", &["x9", "x9", "#0x1"]));
+        assert!(matches!(
+            multiplier_invariance(&clobbered, Arch::Arm, 4, 12, "X9"),
+            Err(FrameRefusal::ClobberedInside { .. })
+        ));
+    }
+
+    #[test]
+    fn the_positional_correspondence_is_decoded() {
+        use super::super::sum::BoundDirection;
+        let steps = vec![mk(1, 0, "sub", &["x12", "x8", "#0x1"])];
+        let outer_steps = vec![mk(2, 4, "add", &["x8", "x8", "x7"])];
+        let bound = LoopBound {
+            counter: "X8".to_string(),
+            direction: BoundDirection::Up,
+            extent: "X0".to_string(),
+            region_blocks: 1,
+            update_offset: 4,
+        };
+        let roles = vec![
+            MemoryRole::Store {
+                value: "x11@2".to_string(),
+                base: "x1".to_string(),
+                index: "X12".to_string(),
+            },
+            MemoryRole::Load {
+                destination: "x11@0".to_string(),
+                base: "x1".to_string(),
+                index: "X8".to_string(),
+            },
+        ];
+        let correspondence = positional_correspondence(&steps, &bound, &roles, &outer_steps)
+            .expect("the store shift and source step decode");
+        assert_eq!(correspondence.store_shift, -1, "the store is at k-1");
+        assert_eq!(correspondence.reload_shift, 0, "the reload is at k");
+        assert_eq!(correspondence.block, "X0");
+        assert_eq!(correspondence.source.base, "X8");
+        assert_eq!(correspondence.source.outer, "X7");
+    }
+
+    #[test]
+    fn the_conditional_source_block_is_encoded() {
+        let steps = vec![
+            mk(1, 0xe0, "cmp", &["x8", "x2"]),
+            mk(2, 0xe4, "b.hs", &["0xf4 <offtheend>"]),
+            mk(3, 0xe8, "ldr", &["x13", "[x3, x8, lsl #3]"]),
+            mk(4, 0xec, "adds", &["x10", "x10", "x13"]),
+            mk(5, 0xf4, "sub", &["x8", "x0", "#0x1"]),
+        ];
+        let condition = conditional_source_block(&steps, "X3", 0xdc)
+            .expect("the source load is guarded by a forward branch");
+        assert_eq!(condition.condition, "b.hs");
+        assert_eq!(condition.target, 0xf4);
+        assert_eq!(condition.source_load, Some(0xe8));
+    }
+
+    #[test]
+    fn the_inner_exit_elimination_names_the_cross_weighting_block() {
+        let mut relation = linear(&[("s@1", 1), ("s@0", -1)]);
+        relation.add_term(q("x10@1"), BasePoly::base_pow(1));
+        relation.add_term(q("x10@0"), BasePoly::constant(-1));
+        let fold = sum_weighted_fold(&relation, &[store("s@1"), load("s@0")], &bound())
+            .expect("the synthetic fold forms");
+
+        // The fold states the exit at `B^N`; the outer names it plainly.  That is
+        // not an identity, so the elimination refuses and names it.
+        let mut outer = LinearEquation::zero();
+        outer.add_term(q("x10@N"), BasePoly::constant(-1));
+        outer.add_term(q("x10@2"), BasePoly::constant(1));
+        match eliminate_inner_exit(&fold, &outer) {
+            Err(InnerExitRefusal::PositionalWeightMismatch {
+                fold_exit,
+                outer_exit,
+                ..
+            }) => {
+                assert!(fold_exit.render().contains("2 EXP"));
+                assert_eq!(outer_exit, q("x10@N"));
+            }
+            other => panic!("expected the cross-weighting refusal, got {other:?}"),
+        }
+
+        // When both relations state the exit plainly, the unit-coefficient solve
+        // is exact and removes it.  This pins the mechanism itself, separately
+        // from the Montgomery positional obstruction above.
+        let mut plain_fold = fold.clone();
+        let mut plain_relation = LinearEquation::zero();
+        plain_relation.add_term(q("x10@N"), BasePoly::base_pow(1));
+        plain_relation.add_term(q("x10@0"), BasePoly::constant(-1));
+        plain_fold.relation = plain_relation;
+        plain_fold.order = vec![q("x10@N"), q("x10@0")];
+        let eliminated = eliminate_inner_exit(&plain_fold, &outer)
+            .expect("the plain exit has a unit coefficient");
+        assert_eq!(eliminated.eliminated.len(), 1);
+        assert!(
+            eliminated.relation.coefficient(&q("x10@N")).is_none(),
+            "the inner exit is gone"
+        );
+        assert!(
+            eliminated.relation.coefficient(&q("x10@2")).is_some(),
+            "its position is taken by the outer read"
+        );
     }
 }

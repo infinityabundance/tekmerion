@@ -17021,12 +17021,20 @@ memory gate or an authorisation decision.
   rendering-only cycles.
 
 ## T11.59.5 — P0/P1: Montgomery calculus and discovery
-- [ ] **T11.59.5.1** Admit `NSUM_LMUL` as a decoded library fact and factor
-  `Σ B^k(d·m_k)` to `d·(Σ B^k m_k)`.
-- [ ] **T11.59.5.2** Add the loop-invariant modulus `N` to the coefficient ring (polynomials in
+- [x] **T11.59.5.1** Admit `NSUM_LMUL` as a decoded library fact and factor
+  `Σ B^k(d·m_k)` to `d·(Σ B^k m_k)`. **Done.** `NSUM_LMUL_WEIGHTED` proved from the stamped
+  `NSUM_LMUL`; `MONT_FOLD_DISTRIBUTED`/`MONT_FOLD_FACTOR` kernel-checked; `library_fact.rs`
+  records the admitted fact and `factor_positional_products` attaches its justification.
+- [x] **T11.59.5.2** Add the loop-invariant modulus `N` to the coefficient ring (polynomials in
   `B` and `N`), so the outer residual exposes `N·Q`; run the `Z + W·C − N·Q = X` candidate.
-- [ ] **T11.59.5.3** Label the discovered fold at its construction site and kernel-check both
-  folds under strict mode so the ledger records the discovery.
+  **Done for the N·Q component.** `BasePoly` is now `Z[B][N]`; the outer residual is a degree-2
+  `W·d` monomial with coefficient `N`; `introduce_weighted_sum` yields `N·Q`; `MONT_OUTER_LINEAR`
+  is kernel-checked. The full `Z + W·C = X` boundary is still blocked (5.6/5.7).
+- [~] **T11.59.5.3** Label the discovered fold at its construction site and kernel-check both
+  folds under strict mode so the ledger records the discovery. **Partial.** `FoldSummation`
+  carries `label: DiscoveryLabel`, set only by `sum_weighted_fold` (`discovered()` site named);
+  the 11 conservation theorems are hyps=0/mask [1;2;3]. The outer discovered invariant is not yet
+  formed, so there is no second live fold to record in the ledger.
 - [x] **T11.59.5.4** Fix the weighted telescoping defect: a unit-ratio pair inside a radix-weighted
   sum is **not** `a_N−a_0`; implement
   `B^{N-1}a_N − a_0 − (B−1)Σ_{i=1}^{N-1}B^{i-1}a_i`, correct
@@ -17042,13 +17050,17 @@ memory gate or an authorisation decision.
   separated; complete-residual and competing-monomial checks; `scalar` preserves sign/radix;
   scoped `Q_<index>_<atom>` names; `ResidualCancellation::check()`; `-2nWd` vs `nWd` and changed-
   scalar refusal tests.
-- [ ] **T11.59.5.6** Complete the outer composition: prove multiplier invariance
+- [~] **T11.59.5.6** Complete the outer composition: prove multiplier invariance
   (`∀k<K, d_k=d`) from reaching definitions/frame, establish source/destination/shift/iteration
   positional correspondence, encode branch path conditions, and eliminate boundary quantities by
-  exact coefficient-driven elimination.
-- [ ] **T11.59.5.7** Target the invariant `B^j T_j = A_j + n Q_j`, `Q_0=0`,
+  exact coefficient-driven elimination. **Partial.** Multiplier invariance from decoded writes,
+  store/reload/source shifts, block width and the `b.hs` branch guard are recovered. **Blocked:**
+  exact inner-exit elimination refuses `PositionalWeightMismatch` (`B^X0·c@X0` in the fold vs a
+  plain `c@X0` read in the outer body), and the outer loop-carried frame is unbuilt.
+- [~] **T11.59.5.7** Target the invariant `B^j T_j = A_j + n Q_j`, `Q_0=0`,
   `Q_{j+1}=Q_j+B^j d_j`, `0≤Q_j<B^j`, plus the final correction; separate arithmetic, range,
-  memory and control-flow certificates until composition.
+  memory and control-flow certificates until composition. **Partial:** `Q` and `N·Q` are
+  recovered; the full accumulator boundary, range and final correction remain open.
 - [ ] **T11.59.5.8** Only call a family "discovered" when the mechanism produced it; do not label a
   hand-supplied invariant. If the outer candidate emerges, move discovered 1→2.
 

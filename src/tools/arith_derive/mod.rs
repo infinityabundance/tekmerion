@@ -62,6 +62,7 @@ mod fold;
 mod ghost;
 mod history;
 mod inverse;
+mod library_fact;
 mod lift;
 mod madd_library;
 mod multiscale;
@@ -91,6 +92,9 @@ pub use fold::*;
 pub use ghost::*;
 pub use history::*;
 pub use inverse::*;
+pub use library_fact::{
+    LibraryFact, MONT_FOLD_FACTOR, MONT_OUTER_LINEAR, NSUM_FACTOR, NSUM_LMUL, NSUM_LMUL_WEIGHTED,
+};
 pub use lift::*;
 pub use madd_library::{
     madd_library_from_repo, madd_library_from_repo_for_state, madd_library_from_sources,

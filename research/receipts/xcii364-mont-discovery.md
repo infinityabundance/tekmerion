@@ -322,3 +322,266 @@ this receipt.  `TODO.md`, `research/axis-a/**`, `sum.rs`, `eliminate.rs`,
 `ghost.rs` and the sealed targets were not modified.  No branch, commit or push.
 The final `git --no-pager diff --stat` is in the run log for this task, not
 transcribed here (transcribing it would change the line counts it reports).
+
+## 9. T11.59.5.1/.2/.3/.6/.7 — NSUM_LMUL admission, N in the coefficient ring, and the named outer obstruction
+
+This section is the follow-up requested on `staging` at `ea1e669`; the material
+above (XCII.364) is left in place. No sealed target was read, probed,
+constructed or emitted for. No commit or push.
+
+### 9.1 `NSUM_LMUL` admitted (T11.59.5.1)
+
+`NSUM_LMUL` is a stamped-image library lemma
+(`!f c s. nsum s (\x. c * f(x)) = c * nsum s f`, `Library/iterate.ml`). The
+exact weighted positional form is now a checked theorem in
+`tools/conservation_check.ml`:
+
+```
+NSUM_LMUL_WEIGHTED
+  !B c n f. nsum {k | k < n} (\k. B EXP k * (c * f k))
+          = c * nsum {k | k < n} (\k. B EXP k * f k)
+```
+
+It is proved directly from `NSUM_LMUL` (no new axiom). `MONT_FOLD_DISTRIBUTED`
+states the inner Montgomery fold with the product contribution still distributed
+(`Σ_k B^k (d·m_k)`), and `MONT_FOLD_FACTOR` is the same statement factored to
+`d·(Σ_k B^k m_k)`. In Rust the factoring carries the admitted fact on
+`FactoredModulus::justification` (`super::library_fact::NSUM_LMUL_WEIGHTED`), so
+the rewrite is not applied silently: `factor_positional_products` records the
+theorem id, exact statement and source it relies on.
+
+### 9.2 `N` is a coefficient of `Z[B][N]` (T11.59.5.2)
+
+`BasePoly` was extended from `Z[B]` to `Z[B][N]`: `levels[d]` is the exact
+`Z[B]` coefficient of `N^d`. A polynomial with no `N` has one level, so every
+existing accessor (`coeffs`, `degree`, `as_constant`, `render`) keeps its
+`Z[B]` meaning byte for byte; univariate exact division refuses a
+modulus-bearing operand rather than guessing a multivariate quotient. The new
+`BasePoly::modulus()` is the indeterminate `N`.
+
+`factor_positional_products` now moves `N` out of the monomial: the factored
+term is `d` with coefficient `c·N`, so the monomial stays degree 1. The
+outer-weighted residual is `W·d` with coefficient `c·N` — degree 2, inside the
+admitted class — instead of the old degree-3 `c·N·W·d`. `introduce_weighted_sum`
+reads the scalar `N` from the coefficient and proposes a correction that is the
+**degree-1** monomial `Q` with coefficient `N`, i.e. `N·Q` is linear in `Q`.
+`weighted_sum_invariant_with_coefficient` builds the coefficient-N candidate.
+The generic kernel lemma
+
+```
+MONT_OUTER_LINEAR
+  !B N d n. N * nsum {p | p < n} (\p. B EXP p * d p)
+          = nsum {p | p < n} (\p. N * (B EXP p * d p))
+```
+
+is that move checked (`NSUM_LMUL` with `c = N`, `f p = B^p·d_p`).
+
+### 9.3 The real `arm.bignum_montredc` pipeline (verbatim)
+
+The end-to-end test `the_factoring_and_ratio_b_outer_sum_yield_the_candidate`
+(`--nocapture`) now prints:
+
+```
+factored inner fold: 2 EXP (64 * 1 * X0) * c@X0 + 2 EXP (64 * 1 * X0) * x10@X0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * store_x11_2 k) = c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * reload_x11_0 k) + N*x9@0
+modulus N = nsum {k | k < X0} (\k. 2 EXP (64 * k) * x13 k) ; cofactor d = x9@0
+outer composed relation: x10@2 + B*x14@2 = x10@0 + x14@0 + c0 + x13@0
+outer region bound: counter=X7 direction=Up extent=X5
+outer weight W index = X7 ; Q = nsum {i | i < X5} (\i. 2 EXP (64 * i) * x9 i)
+outer weighted residual N*W*d:  = N*W*x9@0
+DISCOVERED coefficient N = -N
+DISCOVERED correction N*Q = -N*Q_X7_x9_0
+PARAMETERISED shape (Z/C/X placeholders): Z + C*W + N*Q_X7_x9_0 = X
+multiplier invariance: X9 defined 1 time(s) before the inner head, 0 writes inside
+positional correspondence: store shift -1, reload shift 0, source X8 + X7, block X0
+branch path condition: b.hs at 0xe4 skips the source load at 0xe8
+inner exit elimination blocked: PositionalWeightMismatch { fold_exit: Value(WeightedBoundary { name: "c@X0", bound: "1 * X0" }), outer_exit: Value(Name("c@X0")), weight: "2 EXP (64 * X0)" }
+boundary not assembled: cross-weighting on the inner exit (B^K*atom vs atom), the outer loop-carried frame (Z_p <-> Z_next), and the source prefix remain; the discovered content is N (coefficient) and Q (linear)
+```
+
+The exact discovered object is
+
+```
+N · Q,   N = Σ_{k<X0} B^k·m_k (the modulus, now a coefficient),
+         Q = Σ_{p<X5} B^p·d_p (a degree-1 monomial; N·Q is linear in Q),
+         d_p = x9 (the per-pass multiplier).
+```
+
+The sign of the coefficient is `-N`: the fold states `+d·N` on its
+right-hand side, so the homogeneous residual carries `-N·W·d` and
+`introduce_weighted_sum` proposes `-N·Q`. The overall boundary orientation
+(whether the assembled target is `Z + W·C − N·Q = X` or
+`Z + W·C = X − N·Q`) is therefore **not pinned** until the boundary is
+assembled; the structural content (`N` is a coefficient, `Q` is linear) is
+independent of that sign.
+
+### 9.4 Outer composition obligations (T11.59.5.6) — what completed and what blocks
+
+- **Multiplier invariance `∀k<K, d_k = d`.** Completed from the decoded writes:
+  `multiplier_invariance` counts the writes of the multiplier register before
+  the inner head and inside `[head, test]` (via the typed effect model
+  `derive::written_registers`). `x9` has one definition before the inner head
+  and zero writes inside, so it is constant across the inner loop. This is the
+  frame fact the factoring consumes; it is not a repeated register name. A
+  write inside refuses `FrameRefusal::ClobberedInside`.
+- **Source/destination/shift/iteration positional correspondence.** Completed as
+  a typed decode: the store index is `counter − 1` (`store_shift = -1`), the
+  reload is at the counter (`reload_shift = 0`), the outer source index is
+  `block + outer` (`X8 + X7`), and the block is the inner length `X0`. A store
+  or reload index that is not the counter or a decoded `sub`/`add` of it refuses
+  `CorrespondenceRefusal`.
+- **Branch path conditions around the conditional source load/add.** Completed
+  as a typed decode: the forward branch `b.hs at 0xe4` skips the source load
+  `ldr x13,[x3,x8,lsl#3] at 0xe8` (and the following `adds`/`adc`). The
+  generated composition treats the source add as unconditional; this record is
+  the missing premise it would need.
+- **Exact coefficient-driven elimination of inner boundary quantities.** The
+  mechanism is implemented (`eliminate_inner_exit`): a unit-coefficient solve of
+  the outer relation removes an exit exactly, and its sibling's term cancels.
+  It is **blocked on this fold**, precisely:
+
+  > The fold states the inner exit at positional weight `B^X0`
+  > (`ValueTerm::WeightedBoundary`, `2 EXP (64 * X0) * c@X0`), while the outer
+  > body reads the same register plainly (`c@X0`). These are different
+  > quantities: equating them would be a hand-encoded assumption, so the
+  > function returns `InnerExitRefusal::PositionalWeightMismatch`. Applying the
+  > per-pass weight to the outer relation first is a symbolic-`B^N` scaling that
+  > `LinearEquation` (coefficients in `Z[B][N]`, not symbolic exponents) does not
+  > represent.
+
+  A companion unit test pins the mechanism on a relation where both sides state
+  the exit plainly, so the refusal above is about this fold, not about the
+  elimination code.
+
+The remaining outer boundary is **not assembled**, so `Z + W·C − N·Q = X` is
+not claimed. The two remaining pieces are named: (i) the cross-weighting on the
+inner exit (`B^K·atom` versus `atom`), and (ii) the outer loop-carried frame
+that identifies `Z_p` (the reload sum) with the previous pass's `Z_next`, the
+pre-inner remainder `c0 + x10@0`, and the source prefix
+`lowdigits a (k+i)`. No hand-supplied invariant is called discovered.
+
+### 9.5 Discovery label at the construction site (T11.59.5.3)
+
+`FoldSummation` carries `label: DiscoveryLabel`, set to `Discovered` only by the
+producer `sum_weighted_fold`; `FoldSummation::discovered()` returns the
+`LabelledRelation { label, relation, site: "sum_weighted_fold" }`. Tests
+`the_discovered_fold_is_labelled_at_its_construction_site` (unit) and the
+end-to-end assertion check that the label travels with the relation the producer
+built. No downstream renderer attaches the label.
+
+### 9.6 Kernel check (verbatim)
+
+Command (one process, capped, after `free -g`):
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          21          86           0          17         104
+Swap:            125          18         106
+$ tools/cap.sh --timeout 1800 12G -- sh -c 'cat tools/conservation_check.ml | LINE_EDITOR=env .bench/hol-light-stamp3/hol.sh'
+```
+
+Result (theorem lines, one per checked theorem):
+
+```
+RADIX_DIVMOD hyps=0 stamp=[1; 2; 3]
+RADIX_FOLD hyps=0 stamp=[1; 2; 3]
+RADIX_FOLD_BOUNDED hyps=0 stamp=[1; 2; 3]
+NSUM_FACTOR hyps=0 stamp=[1; 2; 3]
+NSUM_LMUL_WEIGHTED hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_DISTRIBUTED hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_FACTOR hyps=0 stamp=[1; 2; 3]
+MONT_OUTER_LINEAR hyps=0 stamp=[1; 2; 3]
+ADD_CONSERVATION hyps=0 stamp=[1; 2; 3]
+MULADD_CONSERVATION hyps=0 stamp=[1; 2; 3]
+MONT_CONSERVATION hyps=0 stamp=[1; 2; 3]
+===CONSERVATION_FOLD_OK===
+cap.sh: group=3236767 rc=0 sampled_group_peak_rss_kb=243484 max_process_vmhwm_kb=231732
+```
+
+No cap fired. The discovered inner fold (`MONT_FOLD_FACTOR`, i.e. `RADIX_FOLD`)
+and the coefficient-N outer linearity (`MONT_OUTER_LINEAR`) are kernel-checked
+under strict mode. The full boundary `Z + W·C − N·Q = X` is not kernel-checked
+because it is not discovered (§9.4).
+
+### 9.7 Tests and lint (verbatim)
+
+```
+$ tools/cap.sh 12G -- cargo test --offline --lib
+test result: ok. 660 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+cap.sh: group=3239213 rc=0 sampled_group_peak_rss_kb=157148 max_process_vmhwm_kb=92900
+
+$ tools/cap.sh 12G -- cargo test --offline --lib arith_derive
+test result: ok. 123 passed; 0 failed; 0 ignored; 0 measured; 537 filtered out
+cap.sh: group=3229848 rc=0 sampled_group_peak_rss_kb=2543992 max_process_vmhwm_kb=2610668
+
+$ tools/cap.sh 12G -- cargo test --offline --test xcii364_mont_discovery
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+
+$ tools/cap.sh 12G -- cargo test --offline --test tools_arith_derive --test tools_derive --test tools_emit
+138 / 32 / 18 passed; 0 failed
+
+$ tools/cap.sh 12G -- cargo test --offline --test xcii220_accumulator \
+    --test xcii229_accumulator_certificate --test xcii264_accum_general \
+    --test xcii254_accum_standalone
+2 / 4 / 2 / 2 passed; 0 failed
+
+$ tools/cap.sh 12G -- cargo clippy --offline --lib -- -D warnings
+rc=0
+```
+
+`cargo clippy --offline --all-targets -- -D warnings` does **not** pass, but the
+only diagnostic is pre-existing and unrelated:
+
+```
+error: function `nat_bindings` is never used
+    --> src/tools/postcond.rs:1393:8
+```
+
+`nat_bindings` is present and unused at `HEAD` (`git show HEAD:src/tools/postcond.rs`
+contains exactly one occurrence, the definition) and is outside the files this
+task may touch. The two clippy diagnostics introduced by this work
+(`needless_borrow` in `render_term`, `result_large_err` on
+`eliminate_inner_exit`) were fixed; `--lib` is clean.
+
+### 9.8 Files changed
+
+`src/tools/arith_derive/expr.rs` (the `Z[B][N]` coefficient ring),
+`src/tools/arith_derive/fold.rs` (N-in-coefficient factoring, the discovery
+label, the composition obligations), `src/tools/arith_derive/weighted_sum.rs`
+(the coefficient-N invariant), `src/tools/arith_derive/library_fact.rs` (new:
+admitted facts), `src/tools/arith_derive/mod.rs` (exports),
+`src/tools/arith_derive/eliminate.rs` (`step_writes_register` visibility only),
+`tests/xcii364_mont_discovery.rs`, `tools/conservation_check.ml` and this
+receipt. `TODO.md`, `research/axis-a/**`, `src/tools/postcond.rs` and the sealed
+targets were not modified. No branch, commit or push.
+
+`git --no-pager diff --stat` at the end of this task (before this final
+paragraph was appended; `library_fact.rs` is new/untracked, 94 lines):
+
+```
+ research/receipts/xcii364-mont-discovery.md | 232 ++++++++++++++++
+ src/tools/arith_derive/eliminate.rs         |   2 +-
+ src/tools/arith_derive/expr.rs              | 329 +++++++++++++++++++++------
+ src/tools/arith_derive/fold.rs              | 700 +++++++++++++++++++++++++++++++++++++++++++++---
+ src/tools/arith_derive/mod.rs               |   4 +
+ src/tools/arith_derive/weighted_sum.rs      |  25 ++
+ tests/xcii364_mont_discovery.rs             | 169 ++++++++++++--
+ tools/conservation_check.ml                 |  81 ++++++
+ 8 files changed, 1414 insertions(+), 128 deletions(-)
+```
+
+### 9.9 Acceptance summary
+
+- `NSUM_LMUL` admitted as `NSUM_LMUL_WEIGHTED` and recorded on the factoring.
+- `N` is a coefficient of `Z[B][N]`; `W·d·N` is a coefficient-`N` degree-2
+  monomial and `N·Q` is linear in `Q`.
+- The outer candidate is **not** fully discovered: the exact emerged object is
+  `N·Q` (with `N` the modulus coefficient and `Q = Σ_p B^p d_p`), and the
+  remaining obstruction is named precisely in §9.4. No hand-encoded invariant is
+  called discovered.
+- The discovery label is produced at the construction site and tested.
+- Tests pass; the kernel check passes (`===CONSERVATION_FOLD_OK===`, no cap
+  fired). `clippy --all-targets` fails only on the pre-existing, unrelated
+  `nat_bindings` dead-code warning in `src/tools/postcond.rs`, which this task
+  may not touch.
+- No commit or push.

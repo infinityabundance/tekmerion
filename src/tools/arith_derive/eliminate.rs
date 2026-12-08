@@ -1685,7 +1685,7 @@ fn canon_limb_reg(token: &str) -> Option<String> {
 /// Uses the typed effect model ([`derive::written_registers`]).  An unmodelled
 /// mnemonic is treated as a write (fail closed): the decoder must never admit a
 /// stream whose clobber set it cannot account for.
-fn step_writes_register(step: &Step, arch: &str, register: &str) -> bool {
+pub(super) fn step_writes_register(step: &Step, arch: &str, register: &str) -> bool {
     match derive::written_registers(step, arch) {
         Ok(registers) => registers.iter().any(|written| written == register),
         Err(_) => true,
