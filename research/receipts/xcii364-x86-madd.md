@@ -828,3 +828,151 @@ wiring be reached and measured. No full replay was launched.
 
 Not claimed: an x86 `madd` answer, closure, a judge `OK`, a dependency-closed replay, or
 coverage 256 (still 255/898).
+
+## 17. T11.61.6 follow-up — the `p = 0` cap was under-simulation, not meson (XCII.364)
+
+Scope: branch `staging`, **no commit/push**, no sealed target, **one** process at a
+time, every allocating command through `tools/cap.sh` at `12G`, and **no**
+full/unbounded replay of the candidate. All runs are instrumented scratch captures
+under the git-ignored `.bench/xcii364/s1probe/`; none is the emitted x86 artifact.
+
+### 17.1 Resource record
+
+`free -g` before the first run (available `78` GB, >= 3 x 12 GiB), before the
+`p != 0` run, and after the last run:
+
+```
+# before the first run
+              total        used        free      shared  buff/cache   available
+Mem:             125          47          34           1          37          78
+Swap:            125          29          95
+# before the p != 0 run
+Mem:             125          48          33           1          37          77
+Swap:            125          29          96
+# after the last run
+Mem:             125          47          46           1          25          78
+Swap:            125          31          93
+```
+
+Disk `/dev/nvme1n1p1 1.3T 1.2T 117G 91%`. No HOL Light build; the stamp3 prelude
+and its `.cmx` were reused. Every proof run is the same capped harness as §15/§16
+(`build_run_dir.sh`, `--timeout 1200 12G`).
+
+### 17.2 The corrected diagnosis: the residual is a false RIP equality
+
+§16.5 named the blocker `ASM_METIS_TAC[MULT_CLAUSES; ADD_CLAUSES]` on "a 45-node
+goal with 27 hypotheses" and inferred the goal was "an arithmetic identity over the
+final reads". Dumping the goal (rather than only its size) refutes that: after the
+emitted one-step simulation the residual is
+
+```
+word (pc + 13) = word (pc + 132)          TSIZE=45  HYPS=27
+```
+
+i.e. `word (pc + 0xd) = word (pc + 0x84)` (decoded from the raw constructor tree:
+`word` applied to `+ pc 13` and `+ pc 132`). The statement entry is `pc + 0xa`
+(`mov %rdx,%rbp`, trimmed address `0xa`); after **one** instruction RIP is
+`pc + 0xd`. The ensures demands `pc + 0x84`. The equality is **false**, so meson does
+not fail fast — it searches a proof that does not exist until the 12 GiB cap.
+
+The p=0 early return is `mov %rdx,%rbp; xor %rax,%rax; test %rdi,%rdi; je 0x88`
+(four instructions; `je` target trimmed `0x84 = pc + 0x84`). The emitted `[1]`
+under-simulates it. This corrects §16.5: the close was never the blocker, and no
+directed close (`DISCARD_ASSUM` + `ARITH_TAC`, or `SUBGOAL_THEN` on the reads) can
+discharge a false goal.
+
+### 17.3 Root cause and fix
+
+Two changes in `src/tools/emit.rs`:
+
+1. **The early-return length is derived, not fixed.** `pub fn zero_trip_steps(
+   arch, query, steps)` counts the decoded steps from the statement entry (the first
+   `read RIP/PC s = word(pc + ...)`; offset `0` on ARM, where the statement enters at
+   `word pc`) to the first conditional branch, inclusive. ARM enters *at* the branch
+   (`cbz p, Lend`), so the length is `1`; x86 enters before the `mov`/`xor`/`test`
+   prologue, so the length is `4`. `zero_trip` emits `[1]` when the length is `1`
+   (ARM byte-identical) and `(1--n)` otherwise.
+2. **The `p = 0` close is directed on x86.** With the correct length the branch leaves
+   exactly **one** goal, `0 = a * b + c`, with the operand equations `0 = a`, `0 = b`,
+   `0 = c` (`TSIZE=15 HYPS=36`). `ARITH_TAC` cannot close it (non-linear) and
+   `ASM_REWRITE_TAC` rewrites the hypothesis `0 = a` the wrong way (`0 -> a`). The
+   directed close substitutes the `0 = t` hypotheses with `SUBST_ALL_TAC (SYM th)` and
+   finishes with `ASM_REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES]`. It is emitted for x86
+   only; ARM keeps the previous `ASM_METIS_TAC` byte-for-byte.
+
+The recipe is unchanged; only the simulation length and (on x86) the final close
+change. Every step is a kernel tactic, so the proof stays sound: no axiom, no new
+hypothesis.
+
+### 17.4 The one capped `p = 0` case now closes
+
+Re-run of the single branch (`.bench/xcii364/s1probe/`):
+
+| capture | simulation | residual | close | peak `vmhwm` | closes |
+| --- | --- | --- | ---: | ---: | :--: |
+| `pzero_dump` (as §16) | `[1]` | `word (pc + 13) = word (pc + 132)`, 45 / 27 | — (capped in §16 at 16m22.6s) | 12,317,500 KB | no |
+| `pzero_close` | `(1--4)` | `0 = a * b + c`, 15 / 36 | `ASM_METIS_TAC`: **4.710 s** | 356,528 KB | **yes** |
+| `pzero_directed` | `(1--4)` | `0 = a * b + c`, 15 / 36 | directed: **0.002 s** | 304,180 KB | **yes** |
+
+`METIS_ELAPSED=4.710 LEFT=0` and `METIS_ELAPSED=0.002 LEFT=0` are the timings of the
+two closers on the single residual goal. Running the full tail in-context
+(`pnezero_directed`) also reaches the `p != 0` branch, so the branch closes rather
+than only the isolated residual.
+
+### 17.5 The `p != 0` branch: reached, then fails (no cap)
+
+With `p = 0` closed, the `ASM_CASES` sibling runs:
+
+```
+REACHED_PNEZERO_START TSIZE=447 HYPS=14
+```
+
+`REPEAT CONJ_TAC` yields exactly four obligations (four `AFTER_CONJ` markers). Then:
+
+- **Body** (`TSIZE=1418`): the inner-step simulation runs `s1 .. s13` and fails with
+  `Failure("X86_CONV: can't find `read RIP .. = ..` from ths")` — the XCII.340
+  inner-body symptom, caught by the branch `TRY` guard.
+- **Exit** (`TSIZE=887`): `X86_SIM_TAC (1--9)` runs, then
+  `Failure("seqapply: Length mismatch")` — a `THENL` branch-count mismatch inside the
+  discovered-invariant exit — propagates out of `e` and aborts the attempt.
+
+Peak `313,464 KB` (`max_process_vmhwm_kb=308,728`): **no cap**. The exact next
+blocker is the `p != 0` **exit** obligation's `seqapply: Length mismatch`, preceded
+by the body's inner-step `X86_CONV` failure at `s13`. Neither is a memory problem.
+
+### 17.6 Tests and goldens
+
+- New `tests/xcii364_x86_madd_zero_trip.rs`: five tests, all pass, including the
+  committed objects (`x86 -> 4`, `arm -> 1`) and the no-branch fallback.
+- Existing `tests/xcii210_body.rs`, `tests/xcii245_zero_trip.rs`,
+  `tests/xcii253_x86_madd_decode.rs`: all pass.
+- **ARM is byte-identical.** `emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT
+  --object .bench/s2n-bignum/arm/generic/bignum_madd.o --mode answer` regenerated
+  `123,653` bytes, `diff -q` identical to `.bench/xcii364/arm.madd.answer`. The
+  zero-trip fragment is the same 495 bytes, and the x86-only directed close does not
+  occur in the ARM answer.
+- The **x86 emitted artifact is unchanged**: `assemble_madd_candidate` still returns
+  the fail-closed refusal before `zero_trip`, so `(1--4)` and the directed close are
+  latent until that refusal is lifted. This run did not lift it and did not emit an
+  x86 candidate.
+
+### 17.7 What is and is not claimed
+
+Claimed/measured: the `p = 0` base case closes under a `12G` cap (`4.710 s / 356 MB`
+with the existing meson, `0.002 s / 304 MB` with the directed close); the §16.5
+attribution ("meson exhausts the cap on an arithmetic identity") is corrected to
+"a fixed `[1]` under-simulates a four-step early return, so the residual is false";
+the exact next blocker is the `p != 0` exit `seqapply: Length mismatch`.
+
+Not claimed: an x86 `madd` answer, closure, a judge `OK`, a dependency-closed replay,
+a full-candidate run, or **coverage 256** (still 255/898).
+
+### 17.8 Files in this follow-up
+
+- `src/tools/emit.rs` — `zero_trip_steps`, and `zero_trip` uses it (ARM `[1]`, x86
+  `(1--4)`; directed close on x86).
+- `tests/xcii364_x86_madd_zero_trip.rs` — the focused test.
+- `.bench/xcii364/s1probe/{pzero_dump,pzero_close,pzero_directed,pnezero,pnezero_directed}`
+  and `.bench/xcii364/arm_madd_now2.answer` — captures and the regenerated ARM answer
+  (git-ignored).
+- `research/receipts/xcii364-x86-madd.md` — this section.
