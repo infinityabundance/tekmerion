@@ -43,6 +43,7 @@ use super::lift::{Arch, MemoryRole};
 use super::sum::LoopBound;
 use super::weighted_sum::WeightedSumGhost;
 use crate::tools::derive::Step;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// One carried pair `after = −ρ·before` in the composed relation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -183,6 +184,10 @@ pub enum FoldRefusal {
     /// The region has no decoded definition/use for a factor, so its invariance
     /// cannot be certified.
     UndecodedValue { detail: String },
+    /// The cofactor has no preservation certificate (or its certificate does not
+    /// support `Invariant`: no dominating definition, or a clobber is
+    /// reachable).  A bare indexed-load provenance is not a certificate.
+    UncertifiedCofactor { value: String, detail: String },
     /// The outer weighted sum needs exactly one factored modulus contribution.
     MissingContribution,
     /// More than one factored modulus contribution is present; the per-pass
@@ -687,6 +692,13 @@ pub enum InnerExitRefusal {
     },
     /// No fold exit is mentioned by the outer relation at all.
     NoExit { detail: String },
+    /// The pivot equation has no rank left: a second still-present exit would
+    /// need the same single equation, so the two cannot both be reported as
+    /// independently eliminated from one relation.
+    RankDeficient { exit: Quantity, rank: usize },
+    /// A quantity the elimination claims to have removed is still present in the
+    /// final relation.  The elimination is rejected rather than reported.
+    EliminationIncomplete { exit: Quantity },
 }
 
 /// Eliminate the inner exit quantities from the fold using the outer relation
@@ -699,6 +711,15 @@ pub enum InnerExitRefusal {
 /// that is a [`InnerExitRefusal::PositionalWeightMismatch`], not an identity:
 /// the two are different quantities and equating them would be a hand-encoded
 /// assumption, so the function refuses.
+///
+/// The elimination is **rank-aware**.  The outer relation is one exact equation,
+/// so it has rank one over the exit quantities: at most one still-present exit
+/// can be independently solved from it.  A dependent second exit may disappear
+/// from the fold as a consequence of the first substitution; that is observed,
+/// not claimed.  A second exit that is still present is
+/// [`InnerExitRefusal::RankDeficient`], never a second "elimination".  After the
+/// solve the function checks that no quantity it claims to have eliminated is
+/// still in the relation ([`InnerExitRefusal::EliminationIncomplete`]).
 #[allow(clippy::result_large_err)]
 pub fn eliminate_inner_exit(
     fold: &FoldSummation,
@@ -707,6 +728,9 @@ pub fn eliminate_inner_exit(
     let mut relation = fold.relation.clone();
     let mut order = fold.order.clone();
     let mut eliminated: Vec<(Quantity, BasePoly)> = Vec::new();
+    // The outer relation is a single equation: its rank over the exits is one.
+    let pivot_rank = 1usize;
+    let mut rank_used = 0usize;
     for pair in &fold.carry_pairs {
         let plain = Quantity::value(format!("{}@{}", pair.base, fold.bound.extent));
         let weighted = weighted_exit(&pair.base, 1, &fold.bound.extent);
@@ -728,8 +752,16 @@ pub fn eliminate_inner_exit(
                 weight: format!("2 EXP (64 * {})", fold.bound.extent),
             });
         } else {
+            // The substitution already removed this exit as a consequence of an
+            // earlier solve; it is not a second independent elimination.
             continue;
         };
+        if rank_used >= pivot_rank {
+            return Err(InnerExitRefusal::RankDeficient {
+                exit: plain,
+                rank: pivot_rank,
+            });
+        }
         let candidate = &coefficient;
         let unit = candidate
             .as_constant()
@@ -757,13 +789,21 @@ pub fn eliminate_inner_exit(
             }
         }
         eliminated.push((plain, coefficient.clone()));
+        rank_used += 1;
     }
     if eliminated.is_empty() {
         return Err(InnerExitRefusal::NoExit {
             detail: "the outer relation reads no fold exit".to_string(),
         });
     }
-    let mut seen = std::collections::BTreeSet::new();
+    // Verify the claim, not just the substitution: no quantity reported as
+    // eliminated may survive in the final relation.
+    for (exit, _) in &eliminated {
+        if relation.mentions(exit) {
+            return Err(InnerExitRefusal::EliminationIncomplete { exit: exit.clone() });
+        }
+    }
+    let mut seen = BTreeSet::new();
     order.retain(|quantity| {
         relation.coefficient(quantity).is_some() && seen.insert(quantity.clone())
     });
@@ -774,31 +814,306 @@ pub fn eliminate_inner_exit(
     })
 }
 
+// ---------------------------------------------------------------------------
+// CFG-aware reaching definitions (T11.60.6.1)
+// ---------------------------------------------------------------------------
+//
+// A register is invariant across a loop region only when every use in the
+// region is reached by a definition outside it and **no** definition inside
+// the region can reach a use.  Counting writes in the address interval
+// `[head, test]` is not that: a write on a branch that is never taken on the
+// way to the use does not clobber it, and a write on one arm of a conditional
+// that *is* reachable does.  The analysis below builds the decoded control-flow
+// graph, closes the region as a loop at its test, and runs a forward
+// may-reaching-definition dataflow.  A definition branch that carries no known
+// successor is conservatively given its fall-through edge so paths are never
+// under-approximated.
+
+/// The control-flow role of a decoded step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FlowKind {
+    /// Falls through to the next decoded step.
+    Straight,
+    /// A conditional branch to the given address (plus fall-through).
+    Conditional(i64),
+    /// An unconditional branch to the given address (no fall-through).
+    Unconditional(i64),
+    /// A return: no successor.
+    Return,
+}
+
+fn branch_target_of(operand: &str) -> Option<i64> {
+    let head = operand.split_whitespace().next()?.trim();
+    let body = head.strip_prefix("0x").unwrap_or(head);
+    i64::from_str_radix(body, 16).ok()
+}
+
+fn flow_kind(step: &Step) -> FlowKind {
+    let lower = step.mnemonic.to_ascii_lowercase();
+    if lower == "ret" || lower.starts_with("ret") {
+        return FlowKind::Return;
+    }
+    let target = step
+        .operands
+        .iter()
+        .find_map(|operand| branch_target_of(operand));
+    let unconditional = matches!(lower.as_str(), "b" | "jmp" | "br");
+    let conditional = matches!(lower.as_str(), "cbz" | "cbnz" | "tbz" | "tbnz")
+        || lower.starts_with("b.")
+        || (lower.starts_with('j') && lower != "jmp");
+    if unconditional {
+        return target.map_or(FlowKind::Straight, FlowKind::Unconditional);
+    }
+    if conditional {
+        // A conditional branch whose target does not decode still falls through;
+        // keep that edge so a reaching definition is never missed.
+        return target.map_or(FlowKind::Straight, FlowKind::Conditional);
+    }
+    FlowKind::Straight
+}
+
+/// The distinct canonical registers mentioned by one operand (a memory operand
+/// `[x4, x8, lsl #3]` mentions two).
+fn operand_registers(operand: &str) -> Vec<String> {
+    operand
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter_map(register_of)
+        .collect()
+}
+
+/// Whether `step` reads `register`.  The destination operand of an instruction
+/// that writes the register is a definition, not a use, unless the register also
+/// appears in a source operand (`add x9, x9, #1`).
+fn step_reads_register(step: &Step, arch: Arch, register: &str) -> bool {
+    let register = register.to_ascii_lowercase();
+    let writes = super::eliminate::step_writes_register(step, arch.as_str(), &register);
+    for (index, operand) in step.operands.iter().enumerate() {
+        if !operand_registers(operand)
+            .iter()
+            .any(|name| name == &register)
+        {
+            continue;
+        }
+        if writes && index == 0 {
+            continue;
+        }
+        return true;
+    }
+    false
+}
+
+/// The decoded control-flow graph used by the invariance and preservation
+/// checks.
+struct StepCfg {
+    steps: Vec<Step>,
+    succ: Vec<Vec<usize>>,
+}
+
+impl StepCfg {
+    /// Build the CFG over the decoded steps and close the region `[head, test]`
+    /// as a loop body.  The closure is what makes a write at the end of the
+    /// region reach the use at the top on the next iteration, even when the
+    /// latch branch itself is outside the decoded region slice.
+    fn build(steps: &[Step], head: i64, test: i64) -> StepCfg {
+        let mut steps: Vec<Step> = steps.to_vec();
+        steps.sort_by_key(|step| step.address);
+        let node_of: BTreeMap<i64, usize> = steps
+            .iter()
+            .enumerate()
+            .map(|(index, step)| (step.address, index))
+            .collect();
+        let mut succ = vec![Vec::new(); steps.len()];
+        for (index, step) in steps.iter().enumerate() {
+            let fallthrough = (index + 1 < steps.len()).then_some(index + 1);
+            let push = |to: usize, succ: &mut Vec<Vec<usize>>| {
+                if !succ[index].contains(&to) {
+                    succ[index].push(to);
+                }
+            };
+            match flow_kind(step) {
+                FlowKind::Return => {}
+                FlowKind::Straight => {
+                    if let Some(next) = fallthrough {
+                        push(next, &mut succ);
+                    }
+                }
+                FlowKind::Unconditional(target) => {
+                    if let Some(&to) = node_of.get(&target) {
+                        push(to, &mut succ);
+                    }
+                }
+                FlowKind::Conditional(target) => {
+                    if let Some(next) = fallthrough {
+                        push(next, &mut succ);
+                    }
+                    if let Some(&to) = node_of.get(&target) {
+                        push(to, &mut succ);
+                    }
+                }
+            }
+        }
+        if let Some(&head_node) = node_of.get(&head) {
+            if let Some(test_node) = steps
+                .iter()
+                .rposition(|step| step.address >= head && step.address <= test)
+            {
+                let is_return = matches!(flow_kind(&steps[test_node]), FlowKind::Return);
+                if !is_return && head_node != test_node && !succ[test_node].contains(&head_node) {
+                    succ[test_node].push(head_node);
+                }
+            }
+        }
+        StepCfg { steps, succ }
+    }
+
+    /// The reaching-definition facts of `register`.  A definition reaches a use
+    /// either from before the region, from inside it, or not at all (the entry
+    /// marker `None`).
+    fn reaching(&self, arch: Arch, register: &str, head: i64, test: i64) -> ReachingFacts {
+        let register = register.to_ascii_lowercase();
+        let node_count = self.steps.len();
+        let writes: Vec<bool> = self
+            .steps
+            .iter()
+            .map(|step| super::eliminate::step_writes_register(step, arch.as_str(), &register))
+            .collect();
+        let mut in_sets: Vec<BTreeSet<Option<usize>>> = vec![BTreeSet::new(); node_count];
+        let mut out_sets: Vec<BTreeSet<Option<usize>>> = vec![BTreeSet::new(); node_count];
+        if node_count > 0 {
+            in_sets[0].insert(None);
+        }
+        // Forward may-reachability to a fixpoint.  The step bound is generous
+        // (each iteration either adds a definition to an IN set or settles), and
+        // a design with a longer chain than this is outside the decoded loops.
+        let mut changed = true;
+        let mut rounds = 0usize;
+        let limit = node_count.saturating_mul(node_count).saturating_mul(4) + 16;
+        while changed && rounds <= limit {
+            changed = false;
+            rounds += 1;
+            for index in 0..node_count {
+                let new_out: BTreeSet<Option<usize>> = if writes[index] {
+                    std::iter::once(Some(index)).collect()
+                } else {
+                    in_sets[index].clone()
+                };
+                if new_out != out_sets[index] {
+                    out_sets[index] = new_out;
+                    changed = true;
+                }
+                for &to in &self.succ[index] {
+                    let before = in_sets[to].len();
+                    in_sets[to].extend(out_sets[index].iter().copied());
+                    if in_sets[to].len() != before {
+                        changed = true;
+                    }
+                }
+            }
+        }
+
+        let mut facts = ReachingFacts::default();
+        for (index, step) in self.steps.iter().enumerate() {
+            if writes[index] && step.address >= head && step.address <= test {
+                facts.writes_inside += 1;
+            }
+            if writes[index] && step.address < head {
+                facts.definitions_before += 1;
+            }
+            if step.address < head
+                || step.address > test
+                || !step_reads_register(step, arch, &register)
+            {
+                continue;
+            }
+            facts.uses += 1;
+            if in_sets[index].is_empty() {
+                facts.unreachable_uses += 1;
+                continue;
+            }
+            for definition in &in_sets[index] {
+                match definition {
+                    None => facts.undefined_reaches = true,
+                    Some(source) if self.steps[*source].address < head => {
+                        facts.external_reaching.insert(*source);
+                    }
+                    Some(source) => {
+                        // A definition that is not before the region head and
+                        // still reaches a use is a clobber: it is either inside
+                        // `[head, test]` or in the loop body after the test and
+                        // reaches back through the loop edge.
+                        facts.clobbering.insert(*source);
+                    }
+                }
+            }
+        }
+        facts
+    }
+}
+
+/// The reaching-definition facts of one value over a loop region.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct ReachingFacts {
+    definitions_before: usize,
+    writes_inside: usize,
+    uses: usize,
+    unreachable_uses: usize,
+    /// The undefined entry marker reaches a use: some path reaches the use with
+    /// no definition at all.
+    undefined_reaches: bool,
+    /// Definitions that are not before the region head but reach a use (inside
+    /// the region or in the loop body after its test).
+    clobbering: BTreeSet<usize>,
+    /// Definitions before the region head that reach a use.
+    external_reaching: BTreeSet<usize>,
+}
+
+impl ReachingFacts {
+    /// Every reachable use is reached by a real definition and none by the
+    /// undefined entry; an unreachable use cannot be certified either.
+    fn dominated(&self) -> bool {
+        self.uses > 0
+            && !self.undefined_reaches
+            && self.unreachable_uses == 0
+            && !self.external_reaching.is_empty()
+    }
+
+    fn clobber_reachable(&self) -> bool {
+        !self.clobbering.is_empty()
+    }
+
+    fn invariant(&self) -> bool {
+        self.dominated() && !self.clobber_reachable() && self.definitions_before > 0
+    }
+}
+
 /// Evidence that the per-pass multiplier `d` is invariant across the inner
-/// loop: it has a reaching definition before the region head and **no** write
-/// inside `[head, test]`, so `∀k<K, d_k = d`.  This is a frame fact derived from
-/// the decoded writes, not from a repeated register name.
+/// loop: every use is dominated by a reaching definition before the region head
+/// and **no** definition inside `[head, test]` can reach a use, so
+/// `∀k<K, d_k = d`.  This is a frame fact derived from the decoded control-flow
+/// graph, not from the address interval or a repeated register name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MultiplierInvariance {
     /// The canonical register that supplies `d`.
     pub register: String,
     /// Number of decoded writes before the region head (at least one).
     pub definitions_before: usize,
-    /// Number of decoded writes inside the region (must be zero).
+    /// Number of definitions inside the region that reach a use (must be zero).
     pub writes_inside: usize,
 }
 
 /// Why the multiplier-invariance frame fact could not be established.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FrameRefusal {
-    /// The register has no decoded write before the region head.
+    /// No definition dominates the use: the register is not written before the
+    /// region on every path (or a use is unreachable).
     NotDefinedBefore { register: String },
-    /// The register is written inside the region, so `d` changes per pass.
+    /// A definition inside the region reaches a use, so `d` changes per pass.
+    /// A conditional clobber on a reachable branch is included here.
     ClobberedInside { register: String, writes: usize },
 }
 
 /// Establish `∀k<K, d_k = d` for the inner loop `[head, test]` from the decoded
-/// writes of `register`.
+/// control-flow graph and the reaching definitions of `register`.
 pub fn multiplier_invariance(
     steps: &[Step],
     arch: Arch,
@@ -806,32 +1121,23 @@ pub fn multiplier_invariance(
     test: i64,
     register: &str,
 ) -> Result<MultiplierInvariance, FrameRefusal> {
-    let canonical = register.to_ascii_lowercase();
-    let writes_inside = steps
-        .iter()
-        .filter(|step| step.address >= head && step.address <= test)
-        .filter(|step| super::eliminate::step_writes_register(step, arch.as_str(), &canonical))
-        .count();
-    let definitions_before = steps
-        .iter()
-        .filter(|step| step.address < head)
-        .filter(|step| super::eliminate::step_writes_register(step, arch.as_str(), &canonical))
-        .count();
-    if definitions_before == 0 {
+    let cfg = StepCfg::build(steps, head, test);
+    let facts = cfg.reaching(arch, register, head, test);
+    if facts.definitions_before == 0 || !facts.dominated() {
         return Err(FrameRefusal::NotDefinedBefore {
             register: register.to_string(),
         });
     }
-    if writes_inside != 0 {
+    if facts.clobber_reachable() {
         return Err(FrameRefusal::ClobberedInside {
             register: register.to_string(),
-            writes: writes_inside,
+            writes: facts.clobbering.len(),
         });
     }
     Ok(MultiplierInvariance {
         register: register.to_string(),
-        definitions_before,
-        writes_inside,
+        definitions_before: facts.definitions_before,
+        writes_inside: 0,
     })
 }
 
@@ -866,8 +1172,20 @@ pub struct SourceStep {
 pub enum CorrespondenceRefusal {
     MissingStore,
     MissingReload,
-    IndexNotShiftOfCounter { index: String, counter: String },
+    IndexNotShiftOfCounter {
+        index: String,
+        counter: String,
+    },
     MissingSourceStep,
+    /// The index register is written between the instruction that produces it
+    /// and the memory access that consumes it, so the decoded shift does not
+    /// describe the address actually used.
+    IndexClobberedBeforeAccess {
+        index: String,
+        producer: Option<i64>,
+        access: i64,
+        writes: usize,
+    },
 }
 
 fn immediate(token: &str) -> Option<i64> {
@@ -878,14 +1196,69 @@ fn register_of(token: &str) -> Option<String> {
     crate::tools::derive::canonical_register(token).map(|(name, _)| name)
 }
 
+/// The canonical registers mentioned by the memory operand of `step`.
+fn memory_operand_registers(step: &Step) -> Vec<String> {
+    step.operands
+        .iter()
+        .filter(|operand| operand.contains('['))
+        .flat_map(|operand| operand_registers(operand))
+        .collect()
+}
+
+/// The decoded memory access of the given kind whose address mode names both
+/// `base` and `index`.
+fn find_memory_access<'a>(
+    steps: &'a [Step],
+    mnemonic_prefix: &str,
+    base: &str,
+    index: &str,
+    after: Option<i64>,
+) -> Option<&'a Step> {
+    let base = register_of(base).unwrap_or_else(|| base.to_ascii_lowercase());
+    let index = register_of(index).unwrap_or_else(|| index.to_ascii_lowercase());
+    steps.iter().find(|step| {
+        after.map_or(true, |after| step.address > after)
+            && step.mnemonic.starts_with(mnemonic_prefix)
+            && step.operands.iter().any(|operand| operand.contains('['))
+            && {
+                let mentioned = memory_operand_registers(step);
+                mentioned.iter().any(|name| name == &base)
+                    && mentioned.iter().any(|name| name == &index)
+            }
+    })
+}
+
+/// The start of the smallest decoded backward-branch body containing `access`.
+fn enclosing_loop_start(steps: &[Step], access: i64) -> Option<i64> {
+    let mut start: Option<i64> = None;
+    for step in steps {
+        let Some(target) = step_branch_target(step) else {
+            continue;
+        };
+        if target < step.address && target <= access && access <= step.address {
+            start = Some(start.map_or(target, |best| best.max(target)));
+        }
+    }
+    start
+}
+
 /// Decode the store/reload shift and the outer source step.
 ///
 /// The store index is either the counter itself or a register written by
 /// `sub|add <index>, <counter>, #c`; the same for the reload.  The outer source
 /// step is the same-register `add <s>, <s>, <o>` in the outer body whose third
 /// operand is a register.  Nothing is keyed on a routine name.
+///
+/// The decoded shift is only a statement about the address if the index value
+/// survives from its producer to the memory access.  The producing instruction
+/// is located (or, for the counter itself, the enclosing loop's head), and any
+/// write to the index register strictly between it and the decoded access is
+/// refused ([`CorrespondenceRefusal::IndexClobberedBeforeAccess`]).  When the
+/// access itself is not present in the decoded slice the survival step is
+/// skipped, because there is no address to compare against.
 pub fn positional_correspondence(
     steps: &[Step],
+    arch: Arch,
     bound: &LoopBound,
     roles: &[MemoryRole],
     outer_steps: &[Step],
@@ -904,9 +1277,23 @@ pub fn positional_correspondence(
             _ => None,
         })
         .ok_or(CorrespondenceRefusal::MissingReload)?;
-    let shift_of = |index: &str| -> Result<i64, CorrespondenceRefusal> {
+    let store_base = roles
+        .iter()
+        .find_map(|role| match role {
+            MemoryRole::Store { base, .. } => Some(base.clone()),
+            _ => None,
+        })
+        .ok_or(CorrespondenceRefusal::MissingStore)?;
+    let reload_base = roles
+        .iter()
+        .find_map(|role| match role {
+            MemoryRole::Load { base, .. } => Some(base.clone()),
+            _ => None,
+        })
+        .ok_or(CorrespondenceRefusal::MissingReload)?;
+    let shift_of = |index: &str| -> Result<(i64, Option<i64>), CorrespondenceRefusal> {
         if index.eq_ignore_ascii_case(&bound.counter) {
-            return Ok(0);
+            return Ok((0, None));
         }
         let target = index.to_ascii_lowercase();
         let counter = bound.counter.to_ascii_lowercase();
@@ -926,7 +1313,7 @@ pub fn positional_correspondence(
                     } else {
                         offset
                     };
-                    return Ok(signed);
+                    return Ok((signed, Some(step.address)));
                 }
             }
         }
@@ -935,8 +1322,54 @@ pub fn positional_correspondence(
             counter: bound.counter.clone(),
         })
     };
-    let store_shift = shift_of(&store)?;
-    let reload_shift = shift_of(&reload)?;
+    let (store_shift, store_producer) = shift_of(&store)?;
+    let (reload_shift, reload_producer) = shift_of(&reload)?;
+
+    // The index value must survive to the access that uses it.
+    let check_survival = |index: &str,
+                          producer: Option<i64>,
+                          mnemonic: &str,
+                          base: &str|
+     -> Result<(), CorrespondenceRefusal> {
+        let Some(access) = find_memory_access(steps, mnemonic, base, index, producer) else {
+            return Ok(());
+        };
+        let loop_start = if producer.is_none() {
+            enclosing_loop_start(steps, access.address)
+        } else {
+            None
+        };
+        let writes = steps
+            .iter()
+            .filter(|step| {
+                step.address < access.address
+                    && match producer {
+                        // Strictly after the producing instruction: the producer
+                        // is the definition, not a clobber.
+                        Some(producer) => step.address > producer,
+                        // For the counter itself, from the enclosing loop head.
+                        None => loop_start.map_or(true, |start| step.address >= start),
+                    }
+                    && super::eliminate::step_writes_register(
+                        step,
+                        arch.as_str(),
+                        &index.to_ascii_lowercase(),
+                    )
+            })
+            .count();
+        if writes > 0 {
+            return Err(CorrespondenceRefusal::IndexClobberedBeforeAccess {
+                index: index.to_string(),
+                producer,
+                access: access.address,
+                writes,
+            });
+        }
+        Ok(())
+    };
+    check_survival(&store, store_producer, "str", &store_base)?;
+    check_survival(&reload, reload_producer, "ldr", &reload_base)?;
+
     let source = outer_steps
         .iter()
         .find_map(|step| {
@@ -961,7 +1394,8 @@ pub fn positional_correspondence(
     })
 }
 
-/// A conditional block in the outer body: a forward branch over a source load.
+/// A conditional block in the outer body: a forward branch over a source load,
+/// with **both** execution paths composed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BranchPathCondition {
     /// The branch instruction's address.
@@ -972,6 +1406,21 @@ pub struct BranchPathCondition {
     pub target: i64,
     /// The guarded source load address, when one is inside the skipped block.
     pub source_load: Option<i64>,
+    /// Where the taken and not-taken paths rejoin (the branch target when the
+    /// guarded block has no explicit else branch).
+    pub merge: i64,
+    /// The source contribution loaded on the taken path.
+    pub taken_contribution: Option<Quantity>,
+    /// The source contribution loaded on the not-taken (fall-through) path.
+    pub not_taken_contribution: Option<Quantity>,
+    /// The composed relation of the taken path, when it composes.
+    pub taken_relation: Option<LinearEquation>,
+    /// The composed relation of the not-taken path, when it composes.
+    pub not_taken_relation: Option<LinearEquation>,
+    /// The joined conditional relation.  It names **both** path contributions
+    /// under the branch guard:
+    /// `contribution = (1 - g)*not_taken + g*taken` with `g = guard_taken`.
+    pub relation: LinearEquation,
 }
 
 fn step_branch_target(step: &Step) -> Option<i64> {
@@ -988,14 +1437,82 @@ fn step_branch_target(step: &Step) -> Option<i64> {
     })
 }
 
-/// Encode the branch path condition around the conditional source load/add.
+/// The source contribution loaded on one execution path: the destination of
+/// the first load, preferring a load from `source_base`.
+fn path_source_contribution(steps: &[Step], source_base: &str) -> Option<Quantity> {
+    let needle = format!("[{}", source_base.to_ascii_lowercase());
+    let from_source = steps.iter().find(|step| {
+        step.mnemonic.starts_with("ldr")
+            && step
+                .operands
+                .iter()
+                .any(|operand| operand.to_ascii_lowercase().contains(&needle))
+    });
+    let chosen = from_source.or_else(|| steps.iter().find(|step| step.mnemonic.starts_with("ldr")));
+    chosen
+        .and_then(|step| step.operands.first())
+        .and_then(|operand| register_of(operand))
+        .map(Quantity::value)
+}
+
+/// Compose one straight-line path, tolerating a path the DAG lifter cannot
+/// compose (the contribution is still recorded).
+fn composed_path_relation(arch: Arch, steps: &[Step]) -> Option<LinearEquation> {
+    if steps.is_empty() {
+        return None;
+    }
+    compose_body_general(arch, steps)
+        .ok()
+        .map(|composed| composed.relation)
+}
+
+/// The joined conditional-source relation.  With `g` the taken guard,
+/// `contribution = (1 - g)*not_taken + g*taken`, written as
+/// `contribution - not_taken - g*(taken - not_taken) = 0`.  Both path
+/// contributions are present when they differ (and the guard names the taken
+/// path even when its contribution is zero).
+fn guarded_source_relation(
+    address: i64,
+    not_taken: Option<&Quantity>,
+    taken: Option<&Quantity>,
+) -> LinearEquation {
+    let guard = Quantity::value(format!("guard_taken@{address:#x}"));
+    let total = Quantity::value(format!("source_contribution@{address:#x}"));
+    let mut relation = LinearEquation::zero();
+    relation.add_term(total, BasePoly::constant(1));
+    if let Some(not_taken) = not_taken {
+        relation.add_term(not_taken.clone(), BasePoly::constant(-1));
+    }
+    match (taken, not_taken) {
+        (Some(taken), Some(not_taken)) => {
+            relation.add_monomial(Monomial::product(&guard, taken), BasePoly::constant(-1));
+            relation.add_monomial(Monomial::product(&guard, not_taken), BasePoly::constant(1));
+        }
+        (Some(taken), None) => {
+            relation.add_monomial(Monomial::product(&guard, taken), BasePoly::constant(-1));
+        }
+        (None, Some(not_taken)) => {
+            relation.add_monomial(Monomial::product(&guard, not_taken), BasePoly::constant(1));
+        }
+        (None, None) => {
+            relation.add_term(guard, BasePoly::constant(1));
+        }
+    }
+    relation
+}
+
+/// Encode the branch path condition around the conditional source load/add and
+/// **compose both execution paths**.
 ///
-/// A forward conditional branch (`b.hs`/`b.lo`) in the outer body that skips a
-/// load from `source_base` is returned with its condition and guarded range.  The
-/// generated composition treats the source add as unconditional; this record is
-/// the missing premise it would need.
+/// The fall-through (not-taken) path executes the guarded block; the taken path
+/// jumps to the branch target (or to an else block when the guarded block ends
+/// with an unconditional jump to a later merge).  Each path's source
+/// contribution and, where the DAG lifter can compose it, its relation are
+/// recorded.  The joined `relation` contains both contributions under the branch
+/// guard — identifying the guarded region is no longer enough.
 pub fn conditional_source_block(
     steps: &[Step],
+    arch: Arch,
     source_base: &str,
     head: i64,
 ) -> Result<BranchPathCondition, FoldRefusal> {
@@ -1018,14 +1535,57 @@ pub fn conditional_source_block(
                         .any(|operand| operand.to_ascii_lowercase().contains(&needle))
             })
             .map(|inner| inner.address);
-        if source_load.is_some() {
-            return Ok(BranchPathCondition {
-                address: step.address,
-                condition: step.mnemonic.clone(),
-                target,
-                source_load,
-            });
+        if source_load.is_none() {
+            continue;
         }
+        // An unconditional jump at the end of the fall-through block marks an
+        // explicit else block; its target is the merge.  Without one, the two
+        // paths rejoin at the branch target.
+        let then_jump = steps
+            .iter()
+            .filter(|inner| inner.address > step.address && inner.address < target)
+            .find(|inner| inner.mnemonic == "b")
+            .and_then(|inner| step_branch_target(inner).map(|merge| (inner.address, merge)))
+            .filter(|(_, merge)| *merge >= target);
+        let (then_end, merge) = match then_jump {
+            Some((jump, merge)) => (jump, merge),
+            None => (target, target),
+        };
+        let not_taken_steps: Vec<Step> = steps
+            .iter()
+            .filter(|inner| inner.address > step.address && inner.address < then_end)
+            .cloned()
+            .collect();
+        let taken_steps: Vec<Step> = if merge > target {
+            steps
+                .iter()
+                .filter(|inner| inner.address >= target && inner.address < merge)
+                .cloned()
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let not_taken_contribution = path_source_contribution(&not_taken_steps, source_base);
+        let taken_contribution = path_source_contribution(&taken_steps, source_base);
+        let not_taken_relation = composed_path_relation(arch, &not_taken_steps);
+        let taken_relation = composed_path_relation(arch, &taken_steps);
+        let relation = guarded_source_relation(
+            step.address,
+            not_taken_contribution.as_ref(),
+            taken_contribution.as_ref(),
+        );
+        return Ok(BranchPathCondition {
+            address: step.address,
+            condition: step.mnemonic.clone(),
+            target,
+            source_load,
+            merge,
+            taken_contribution,
+            not_taken_contribution,
+            taken_relation,
+            not_taken_relation,
+            relation,
+        });
     }
     Err(FoldRefusal::ShapeNotCovered {
         detail: "no forward conditional branch guards a source load".to_string(),
@@ -1063,6 +1623,26 @@ pub struct ValueDefinitions {
     pub writes_inside: usize,
 }
 
+/// The preservation certificate behind a value's loop classification.
+///
+/// It records the *evidence*, not just the write counts: a definition that
+/// dominates every use and the absence of a clobber reachable to a use.  A value
+/// that is merely named by an indexed load (a bare provenance) has no
+/// certificate and cannot be pulled out as an invariant cofactor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreservationCertificate {
+    /// The classification the certificate supports.
+    pub invariance: LoopInvariance,
+    /// Writes strictly before the region head.
+    pub definitions_before: usize,
+    /// Writes inside the region.
+    pub writes_inside: usize,
+    /// Every reachable use is reached by a real definition outside the region.
+    pub dominated: bool,
+    /// A definition inside the region reaches a use.
+    pub clobber_reachable: bool,
+}
+
 /// The classification of a value with respect to a loop region.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LoopInvariance {
@@ -1087,7 +1667,8 @@ pub struct RegionDefinitions {
     pub head: i64,
     /// Region test (inclusive), a decoded step address.
     pub test: i64,
-    entries: std::collections::BTreeMap<String, ValueDefinitions>,
+    entries: BTreeMap<String, ValueDefinitions>,
+    certificates: BTreeMap<String, PreservationCertificate>,
 }
 
 impl RegionDefinitions {
@@ -1096,12 +1677,54 @@ impl RegionDefinitions {
         RegionDefinitions {
             head,
             test,
-            entries: std::collections::BTreeMap::new(),
+            entries: BTreeMap::new(),
+            certificates: BTreeMap::new(),
         }
     }
 
-    /// Declare a value's decoded write counts (builder form).
+    /// Declare a value's decoded write counts and the preservation certificate
+    /// they entail (builder form).  This is the synthetic/test entry point; the
+    /// decoded path is [`RegionDefinitions::from_steps`], which derives the same
+    /// certificate from the control-flow graph.
     pub fn declare(
+        mut self,
+        base: impl Into<String>,
+        definitions_before: usize,
+        writes_inside: usize,
+    ) -> RegionDefinitions {
+        let base = base.into().to_ascii_lowercase();
+        let invariance = if writes_inside > 0 {
+            LoopInvariance::Variant
+        } else if definitions_before > 0 {
+            LoopInvariance::Invariant
+        } else {
+            LoopInvariance::Undecoded
+        };
+        self.entries.insert(
+            base.clone(),
+            ValueDefinitions {
+                definitions_before,
+                writes_inside,
+            },
+        );
+        self.certificates.insert(
+            base,
+            PreservationCertificate {
+                invariance,
+                definitions_before,
+                writes_inside,
+                dominated: definitions_before > 0,
+                clobber_reachable: writes_inside > 0,
+            },
+        );
+        self
+    }
+
+    /// Record a value's counts **without** a preservation certificate.  The value
+    /// is still classified by [`Self::invariance`] (so a factor can look
+    /// invariant), but [`Self::certificate`] is absent, so the factoring refuses
+    /// rather than trusting a bare indexed-load provenance.
+    pub fn declare_counts(
         mut self,
         base: impl Into<String>,
         definitions_before: usize,
@@ -1117,10 +1740,12 @@ impl RegionDefinitions {
         self
     }
 
-    /// Decode the write counts of `bases` over `[head, test]` from the steps.
+    /// Decode the definitions/uses of `bases` over `[head, test]` from the steps.
     ///
-    /// The bases are canonical registers/values; the counts come from the same
-    /// instruction effect model used by the multiplier-invariance frame fact.
+    /// The bases are canonical registers/values.  Each certificate is derived
+    /// from the CFG-aware reaching definitions used by the multiplier-invariance
+    /// frame fact: a definition must dominate every use and no definition inside
+    /// the region may reach one.
     pub fn from_steps(
         steps: &[Step],
         arch: Arch,
@@ -1128,24 +1753,35 @@ impl RegionDefinitions {
         test: i64,
         bases: impl IntoIterator<Item = String>,
     ) -> RegionDefinitions {
+        let cfg = StepCfg::build(steps, head, test);
         let mut region = RegionDefinitions::new(head, test);
         for base in bases {
             let canonical = base.to_ascii_lowercase();
-            let writes_inside = steps
-                .iter()
-                .filter(|step| step.address >= head && step.address <= test)
-                .filter(|step| {
-                    super::eliminate::step_writes_register(step, arch.as_str(), &canonical)
-                })
-                .count();
-            let definitions_before = steps
-                .iter()
-                .filter(|step| step.address < head)
-                .filter(|step| {
-                    super::eliminate::step_writes_register(step, arch.as_str(), &canonical)
-                })
-                .count();
-            region = region.declare(canonical, definitions_before, writes_inside);
+            let facts = cfg.reaching(arch, &canonical, head, test);
+            let invariance = if facts.invariant() {
+                LoopInvariance::Invariant
+            } else if facts.writes_inside > 0 || facts.clobber_reachable() {
+                LoopInvariance::Variant
+            } else {
+                LoopInvariance::Undecoded
+            };
+            region.entries.insert(
+                canonical.clone(),
+                ValueDefinitions {
+                    definitions_before: facts.definitions_before,
+                    writes_inside: facts.writes_inside,
+                },
+            );
+            region.certificates.insert(
+                canonical,
+                PreservationCertificate {
+                    invariance,
+                    definitions_before: facts.definitions_before,
+                    writes_inside: facts.writes_inside,
+                    dominated: facts.dominated(),
+                    clobber_reachable: facts.clobber_reachable(),
+                },
+            );
         }
         region
     }
@@ -1156,6 +1792,12 @@ impl RegionDefinitions {
             .get(&base.to_ascii_lowercase())
             .copied()
             .unwrap_or_default()
+    }
+
+    /// The preservation certificate of a value, when one was derived or
+    /// declared.
+    pub fn certificate(&self, base: &str) -> Option<&PreservationCertificate> {
+        self.certificates.get(&base.to_ascii_lowercase())
     }
 
     /// Classify a value base with respect to the region.
@@ -1377,6 +2019,32 @@ pub fn factor_positional_products(
             }
         };
         let modulus_base = value_base(modulus_read.quantity());
+        // Requirement (T11.60.6.5): a factor may be pulled out as the invariant
+        // cofactor only when the region carries a preservation certificate for it
+        // — a dominating definition and no clobber reachable to a use.  The
+        // indexed-load `MemoryRole` recorded below is provenance, never a
+        // certificate.
+        let certificate = region
+            .certificate(&cofactor_base)
+            .ok_or_else(|| FoldRefusal::UncertifiedCofactor {
+                value: cofactor_base.clone(),
+                detail: format!(
+                    "the region has no preservation certificate for the cofactor `{cofactor_base}` of `{}`",
+                    monomial.render()
+                ),
+            })?;
+        if certificate.invariance != LoopInvariance::Invariant
+            || !certificate.dominated
+            || certificate.clobber_reachable
+        {
+            return Err(FoldRefusal::UncertifiedCofactor {
+                value: cofactor_base.clone(),
+                detail: format!(
+                    "the preservation certificate for the cofactor `{cofactor_base}` is not invariant (dominated {}, clobber reachable {})",
+                    certificate.dominated, certificate.clobber_reachable
+                ),
+            });
+        }
         let cofactor_quantity = Quantity::Value(cofactor.quantity().clone());
         let modulus = positional(&Quantity::Value(modulus_read.quantity().clone()), sum_bound);
         // Assign a unique label to the modulus positional sum; a second,
@@ -2874,8 +3542,9 @@ mod tests {
                 index: "X8".to_string(),
             },
         ];
-        let correspondence = positional_correspondence(&steps, &bound, &roles, &outer_steps)
-            .expect("the store shift and source step decode");
+        let correspondence =
+            positional_correspondence(&steps, Arch::Arm, &bound, &roles, &outer_steps)
+                .expect("the store shift and source step decode");
         assert_eq!(correspondence.store_shift, -1, "the store is at k-1");
         assert_eq!(correspondence.reload_shift, 0, "the reload is at k");
         assert_eq!(correspondence.block, "X0");
@@ -2892,7 +3561,7 @@ mod tests {
             mk(4, 0xec, "adds", &["x10", "x10", "x13"]),
             mk(5, 0xf4, "sub", &["x8", "x0", "#0x1"]),
         ];
-        let condition = conditional_source_block(&steps, "X3", 0xdc)
+        let condition = conditional_source_block(&steps, Arch::Arm, "X3", 0xdc)
             .expect("the source load is guarded by a forward branch");
         assert_eq!(condition.condition, "b.hs");
         assert_eq!(condition.target, 0xf4);
@@ -3122,6 +3791,227 @@ mod tests {
                 register: "x0".to_string(),
                 writes: 1
             })
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // T11.60.6.1 — CFG-aware multiplier invariance
+    // -----------------------------------------------------------------------
+
+    // A write on one arm of a conditional that is reachable from the use is a
+    // clobber, even though a path that skips it exists.  Interval counting would
+    // also refuse this; the CFG makes the reason precise.
+    #[test]
+    fn a_conditional_clobber_reachable_from_the_use_is_refused() {
+        let steps = vec![
+            mk(1, 0x0, "mov", &["x9", "#0x7"]),
+            mk(2, 0x4, "cmp", &["x1", "x2"]),
+            mk(3, 0x8, "b.hs", &["0x10 <use>"]),
+            mk(4, 0xc, "mov", &["x9", "#0x0"]),
+            mk(5, 0x10, "mul", &["x12", "x9", "x13"]),
+        ];
+        match multiplier_invariance(&steps, Arch::Arm, 0x4, 0x10, "X9") {
+            Err(FrameRefusal::ClobberedInside { register, writes }) => {
+                assert_eq!(register, "X9");
+                assert_eq!(
+                    writes, 1,
+                    "the store on the fall-through arm reaches the use"
+                );
+            }
+            other => panic!("expected ClobberedInside, got {other:?}"),
+        }
+    }
+
+    // A write inside `[head, test]` on an arm that cannot reach any use is not a
+    // clobber.  Only the CFG can tell this from a count of the interval.
+    #[test]
+    fn a_clobber_on_an_arm_that_cannot_reach_the_use_is_not_a_clobber() {
+        let steps = vec![
+            mk(1, 0x0, "mov", &["x9", "#0x7"]),
+            mk(2, 0x4, "cmp", &["x1", "x2"]),
+            mk(3, 0x8, "b.hs", &["0x14 <use>"]),
+            mk(4, 0xc, "mov", &["x9", "#0x0"]),
+            mk(5, 0x10, "b", &["0x20 <exit>"]),
+            mk(6, 0x14, "mul", &["x12", "x9", "x13"]),
+            mk(7, 0x20, "ret", &[]),
+        ];
+        let invariance = multiplier_invariance(&steps, Arch::Arm, 0x4, 0x14, "X9")
+            .expect("the clobber arm exits the loop and cannot reach the use");
+        assert_eq!(invariance.writes_inside, 0);
+        assert!(invariance.definitions_before >= 1);
+    }
+
+    // -----------------------------------------------------------------------
+    // T11.60.6.2 — the index value must survive to the memory access
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn an_index_clobbered_before_the_access_is_refused() {
+        let steps = vec![
+            mk(1, 0x0, "sub", &["x12", "x8", "#0x1"]),
+            mk(2, 0x4, "mov", &["x12", "#0x0"]),
+            mk(3, 0x8, "str", &["x11", "[x1, x12, lsl #3]"]),
+            mk(4, 0xc, "ldr", &["x11", "[x1, x8, lsl #3]"]),
+        ];
+        let outer_steps = vec![mk(5, 0x10, "add", &["x8", "x8", "x7"])];
+        let bound = LoopBound {
+            counter: "X8".to_string(),
+            direction: super::super::sum::BoundDirection::Up,
+            extent: "X0".to_string(),
+            region_blocks: 1,
+            update_offset: 4,
+        };
+        let roles = vec![
+            MemoryRole::Store {
+                value: "x11@2".to_string(),
+                base: "x1".to_string(),
+                index: "X12".to_string(),
+            },
+            MemoryRole::Load {
+                destination: "x11@0".to_string(),
+                base: "x1".to_string(),
+                index: "X8".to_string(),
+            },
+        ];
+        match positional_correspondence(&steps, Arch::Arm, &bound, &roles, &outer_steps) {
+            Err(CorrespondenceRefusal::IndexClobberedBeforeAccess {
+                index,
+                producer,
+                access,
+                writes,
+            }) => {
+                assert_eq!(index, "X12");
+                assert_eq!(producer, Some(0));
+                assert_eq!(access, 0x8);
+                assert_eq!(writes, 1);
+            }
+            other => panic!("expected IndexClobberedBeforeAccess, got {other:?}"),
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // T11.60.6.3 — both conditional-source paths are composed
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn the_conditional_source_block_composes_both_paths() {
+        let steps = vec![
+            mk(1, 0x00, "cmp", &["x8", "x2"]),
+            mk(2, 0x04, "b.hs", &["0x14 <else>"]),
+            mk(3, 0x08, "ldr", &["x13", "[x3, x8, lsl #3]"]),
+            mk(4, 0x0c, "adds", &["x10", "x10", "x13"]),
+            mk(5, 0x10, "b", &["0x1c <merge>"]),
+            mk(6, 0x14, "ldr", &["x15", "[x6, x8, lsl #3]"]),
+            mk(7, 0x18, "adds", &["x10", "x10", "x15"]),
+            mk(8, 0x1c, "sub", &["x8", "x0", "#0x1"]),
+        ];
+        let condition = conditional_source_block(&steps, Arch::Arm, "X3", 0x00)
+            .expect("the guarded source block is decoded");
+        assert_eq!(condition.target, 0x14);
+        assert_eq!(condition.merge, 0x1c, "the else block rejoins at the merge");
+        assert_eq!(condition.not_taken_contribution, Some(q("x13")));
+        assert_eq!(condition.taken_contribution, Some(q("x15")));
+        // The joined relation contains both path contributions under the guard.
+        assert!(
+            condition.relation.mentions(&q("x13")) && condition.relation.mentions(&q("x15")),
+            "both source contributions are in the relation"
+        );
+        let guard = Quantity::value("guard_taken@0x4");
+        assert!(
+            condition.relation.mentions(&guard),
+            "the taken path is named by its guard"
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // T11.60.6.4 — rank-aware exact elimination
+    // -----------------------------------------------------------------------
+
+    fn shared_boundary_fold() -> FoldSummation {
+        let pair = |base: &str| FoldCarryPair {
+            base: base.to_string(),
+            before: q(&format!("{base}0")),
+            after: q(&format!("{base}@X0")),
+            after_coefficient: BasePoly::constant(1),
+            before_coefficient: BasePoly::constant(-1),
+            rho: BasePoly::constant(-1),
+        };
+        let mut relation = LinearEquation::zero();
+        relation.add_term(q("c1@X0"), BasePoly::constant(1));
+        relation.add_term(q("c2@X0"), BasePoly::constant(1));
+        relation.add_term(q("tail"), BasePoly::constant(1));
+        FoldSummation {
+            relation,
+            order: vec![q("c1@X0"), q("c2@X0"), q("tail")],
+            bound: bound_x0(),
+            store: store_x0("s@1"),
+            reload: load_x0("s@0"),
+            carry_pairs: vec![pair("c1"), pair("c2")],
+            scale: 0,
+            label: DiscoveryLabel::Discovered,
+        }
+    }
+
+    // One equation relating `c1` and `c2` has rank one over the exits.  Solving
+    // for `c1` and then `c2` from the same equation reintroduces `c1`; the
+    // mechanism must not report both as eliminated.
+    #[test]
+    fn a_second_shared_boundary_from_one_equation_is_not_eliminated() {
+        let fold = shared_boundary_fold();
+        // `c1@X0 - c2@X0 - 1 = 0`: one equation, two exits.
+        let mut outer = LinearEquation::zero();
+        outer.add_term(q("c1@X0"), BasePoly::constant(1));
+        outer.add_term(q("c2@X0"), BasePoly::constant(-1));
+        outer.add_term(q("k"), BasePoly::constant(-1));
+        match eliminate_inner_exit(&fold, &outer) {
+            Err(InnerExitRefusal::RankDeficient { exit, rank }) => {
+                assert_eq!(exit, q("c2@X0"), "the second still-present exit is refused");
+                assert_eq!(rank, 1, "a single equation has rank one");
+            }
+            other => panic!("one equation must not eliminate both exits: {other:?}"),
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // T11.60.6.5 — factoring requires the preservation certificate
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_cofactor_without_a_preservation_certificate_is_refused() {
+        let product = Quantity::Product(ProductTerm::new("x9@0", "x13@0"));
+        let mut relation = LinearEquation::zero();
+        relation.add_term(positional(&product, "N"), BasePoly::constant(1));
+        // A load provenance exists, and the counts even look invariant — but no
+        // preservation certificate was derived.
+        let memory = vec![inner_load("x13@0", "x4", "x8")];
+        let region = RegionDefinitions::new(0, 64)
+            .declare_counts("x9", 1, 0)
+            .declare("x13", 0, 1);
+        let refusal = factor_positional_products(&relation, &memory, &bound(), &region)
+            .expect_err("a bare indexed-load provenance is not a certificate");
+        assert!(
+            matches!(refusal, FoldRefusal::UncertifiedCofactor { .. }),
+            "expected UncertifiedCofactor, got {refusal:?}"
+        );
+    }
+
+    #[test]
+    fn a_variant_cofactor_is_refused() {
+        let product = Quantity::Product(ProductTerm::new("d@0", "m@0"));
+        let mut relation = LinearEquation::zero();
+        relation.add_term(positional(&product, "N"), BasePoly::constant(1));
+        let memory = vec![inner_load("d@0", "x3", "x8"), inner_load("m@0", "x4", "x8")];
+        // `d_{i+1} = d_i + 1`: `d` is written inside the region, so it is not an
+        // invariant cofactor.  With both factors variant the rule refuses rather
+        // than choosing one.
+        let region = RegionDefinitions::new(0, 64)
+            .declare("d", 1, 1)
+            .declare("m", 0, 1);
+        let refusal = factor_positional_products(&relation, &memory, &bound(), &region)
+            .expect_err("a variant cofactor cannot be pulled out");
+        assert!(
+            matches!(refusal, FoldRefusal::NonConstantCofactor { .. }),
+            "expected NonConstantCofactor, got {refusal:?}"
         );
     }
 }

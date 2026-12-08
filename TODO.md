@@ -17309,15 +17309,23 @@ memory gate or an authorisation decision.
   is one source of truth.
 
 ## T11.60.6 — P0: certifying transformations
-- [ ] **T11.60.6.1** `multiplier_invariance` must use CFG-aware reaching definitions, not writes in
-  an address interval.
-- [ ] **T11.60.6.2** `positional_correspondence` must establish that the index value survives to
-  the memory access.
-- [ ] **T11.60.6.3** `conditional_source_block` must compose both branch paths.
-- [ ] **T11.60.6.4** `eliminate_inner_exit` must use rank-aware exact elimination and verify the
+- [x] **T11.60.6.1** `multiplier_invariance` must use CFG-aware reaching definitions, not writes in
+  an address interval. **Done.** `StepCfg` + forward may-reaching-definition dataflow; tests for a
+  reachable conditional clobber and an unreachable ARM clobber.
+- [x] **T11.60.6.2** `positional_correspondence` must establish that the index value survives to
+  the memory access. **Done.** `shift_of` + `find_memory_access`; `IndexClobberedBeforeAccess`;
+  test added.
+- [x] **T11.60.6.3** `conditional_source_block` must compose both branch paths. **Done.**
+  `BranchPathCondition` carries merge/taken/not-taken contributions and the joined relation; test
+  with different loads on each path.
+- [x] **T11.60.6.4** `eliminate_inner_exit` must use rank-aware exact elimination and verify the
   final relation contains none of the quantities claimed eliminated (test two shared boundaries).
-- [ ] **T11.60.6.5** `factor_positional_products` must require the multiplier-preservation
-  certificate, not merely record the factoring theorem.
+  **Done.** `RankDeficient` and `EliminationIncomplete` refusals; the two-boundary test leaves a
+  residual instead of claiming both eliminated.
+- [x] **T11.60.6.5** `factor_positional_products` must require the multiplier-preservation
+  certificate, not merely record the factoring theorem. **Done.** `PreservationCertificate`
+  (invariance/dominated/clobber-reachable) is required; `UncertifiedCofactor` and variant-cofactor
+  refusals added.
 
 ## T11.60.7 — P0/P1: discovery vs certification and longitudinal records
 - [ ] **T11.60.7.1** Distinguish `DerivedCandidate`, `CertifiedDerivation` and `AdmittedTheorem`;

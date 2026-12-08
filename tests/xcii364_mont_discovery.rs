@@ -23,8 +23,9 @@ use tekmerion::tools::arith_derive::{
     shift_frame, sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition,
     weighted_shift_invariant, weighted_sum_invariant_with_coefficient, Arch, Base, BasePoly,
     BodyComposition, BoundDirection, BoundaryShape, DiscoveryLabel, ExponentialGhost,
-    LinearEquation, LoopBound, MemoryRole, Monomial, OuterLoopContract, ParameterKind, Quantity,
-    RegionDefinitions, SummationRefusal, SymbolicWeight, WeightedSumGhost, NSUM_LMUL_WEIGHTED,
+    LinearEquation, LoopBound, LoopInvariance, MemoryRole, Monomial, OuterLoopContract,
+    ParameterKind, Quantity, RegionDefinitions, SummationRefusal, SymbolicWeight, WeightedSumGhost,
+    NSUM_LMUL_WEIGHTED,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
 use tekmerion::tools::derive::Step;
@@ -707,6 +708,17 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     let region =
         RegionDefinitions::from_steps(&steps, Arch::Arm, plan.inner_head, plan.inner_test, bases);
 
+    // T11.60.6.5: the factoring consumes the cofactor's preservation certificate
+    // (a dominating definition, no reachable clobber), not the indexed-load
+    // provenance.  `from_steps` derives it from the CFG-aware reaching
+    // definitions, so a clobber on a reachable arm would refuse here.
+    let cofactor_certificate = region
+        .certificate("x9")
+        .expect("the multiplier has a decoded preservation certificate");
+    assert_eq!(cofactor_certificate.invariance, LoopInvariance::Invariant);
+    assert!(cofactor_certificate.dominated);
+    assert!(!cofactor_certificate.clobber_reachable);
+
     // Step 1: factor the inner positional product under the one general rule:
     // the invariant factor (the multiplier) becomes the coefficient `d`, and the
     // variant limb's positional sum becomes the coefficient parameter `N`.
@@ -926,8 +938,9 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
 
     // (b) Positional correspondence: the store is at `k-1`, the reload at `k`,
     //     and the outer source index is the block base plus the outer counter.
-    let correspondence = positional_correspondence(&steps, &bound, &composed.memory, &outer_steps)
-        .expect("the store shift and outer source step decode");
+    let correspondence =
+        positional_correspondence(&steps, Arch::Arm, &bound, &composed.memory, &outer_steps)
+            .expect("the store shift and outer source step decode");
     println!(
         "positional correspondence: store shift {}, reload shift {}, source {} + {}, block {}",
         correspondence.store_shift,
@@ -940,7 +953,7 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     assert_eq!(correspondence.reload_shift, 0);
 
     // (c) Branch path condition around the conditional source load/add.
-    let condition = conditional_source_block(&steps, &plan.source_base, inner_latch)
+    let condition = conditional_source_block(&steps, Arch::Arm, &plan.source_base, inner_latch)
         .expect("a forward branch guards the source load");
     println!(
         "branch path condition: {} at 0x{:x} skips the source load at 0x{:x}",
@@ -949,6 +962,20 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         condition.source_load.unwrap_or(0)
     );
     assert_eq!(condition.condition, "b.hs");
+    // T11.60.6.3: both paths compose into the joined relation.  The not-taken
+    // path executes the guarded `ldr x13, [x3, …]`; the taken path skips it (no
+    // source contribution).  The relation names both: the guarded contribution
+    // and the taken guard.
+    assert_eq!(
+        condition.not_taken_contribution,
+        Some(Quantity::value("x13"))
+    );
+    assert_eq!(condition.taken_contribution, None);
+    assert!(condition.relation.mentions(&Quantity::value("x13")));
+    assert!(condition.relation.mentions(&Quantity::value(format!(
+        "guard_taken@{:#x}",
+        condition.address
+    ))));
 
     // (d) The shift frame and the aligned elimination.
     //
