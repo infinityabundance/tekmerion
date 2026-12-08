@@ -17,6 +17,7 @@ printf 'this is a secret\n' > /tmp/secret.txt
 mkdir -p /tmp/rbwork
 rm -f /tmp/SHOULD_NOT_EXIST /tmp/rb1.log /tmp/rb2.log /tmp/rb3.log \
       /tmp/rb4.log /tmp/rb5.log /tmp/rb6.log /tmp/rbwork/x
+rm -f /tmp/rb7.log /tmp/rbC0.log /tmp/rbC1.log /tmp/rbC2.log /tmp/rbC3.log
 
 echo
 echo "=== 1. log required (no --log) -> expect 2 ==="
@@ -96,3 +97,51 @@ echo
 echo "=== bash -n ==="
 bash -n "$RB"
 echo "bash -n rc=$?"
+
+echo
+echo "=== C0. bwrap args contain --unshare-all (implies --unshare-net) ==="
+echo "\$ $RB --allow /etc/hostname --log /tmp/rbC0.log --print-args -- true"
+ARGS_LINE="$($RB --allow /etc/hostname --log /tmp/rbC0.log --print-args -- true)"
+rc=$?
+echo "rc=$rc"
+echo "bwrap args: $ARGS_LINE"
+case "$ARGS_LINE" in
+  *--unshare-all*) echo "OK: --unshare-all present in bwrap args (it implies --unshare-net)";;
+  *) echo "FAIL: --unshare-all missing from bwrap args";;
+esac
+
+echo
+echo "=== C1. outbound connect is blocked inside the barrier -> expect non-zero ==="
+echo "\$ $RB --allow /etc/hostname --log /tmp/rbC1.log -- python3 -c \"import socket; s=socket.socket(); s.settimeout(3); s.connect(('1.1.1.1',53))\""
+$RB --allow /etc/hostname --log /tmp/rbC1.log -- python3 -c "import socket; s=socket.socket(); s.settimeout(3); s.connect(('1.1.1.1',53))"
+rc=$?
+echo "rc=$rc"
+if [ "$rc" -eq 0 ]; then
+  echo "FAIL: C1 connect unexpectedly succeeded (network is NOT isolated)"
+else
+  echo "OK: C1 connect failed as required (network is isolated)"
+fi
+
+echo
+echo "=== C2. DNS resolution is blocked inside the barrier -> expect non-zero ==="
+echo "\$ $RB --allow /etc/hostname --log /tmp/rbC2.log -- python3 -c \"import socket; print(socket.gethostbyname('example.com'))\""
+$RB --allow /etc/hostname --log /tmp/rbC2.log -- python3 -c "import socket; print(socket.gethostbyname('example.com'))"
+rc=$?
+echo "rc=$rc"
+if [ "$rc" -eq 0 ]; then
+  echo "FAIL: C2 DNS resolution unexpectedly succeeded (network is NOT isolated)"
+else
+  echo "OK: C2 DNS resolution failed as required (network is isolated)"
+fi
+
+echo
+echo "=== C3. positive control: an allowed read still succeeds -> expect 0 ==="
+echo "\$ $RB --allow /etc/hostname --log /tmp/rbC3.log -- cat /etc/hostname"
+$RB --allow /etc/hostname --log /tmp/rbC3.log -- cat /etc/hostname
+rc=$?
+echo "rc=$rc"
+if [ "$rc" -eq 0 ]; then
+  echo "OK: C3 allowed read succeeded, so C1/C2 are not vacuous"
+else
+  echo "FAIL: C3 allowed read failed; the barrier is broken, not isolating"
+fi

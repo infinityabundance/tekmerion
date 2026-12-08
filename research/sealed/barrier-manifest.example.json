@@ -1,0 +1,18 @@
+{
+  "note": "Example barrier manifest for tools/sealed_readbarrier.sh. The paths are illustrative placeholders for a registered run; the example is not meant to be executed against the real sealed tree. Replace the allow set with the frozen dependency closure for the run (HOL tree, prelude, object, specification, permitted lemmas), set allow_rw to the run's scratch directory, and set deny to every target's upstream proof and every sealed query/proof. The validator checks schema, absolute paths and two-way non-overlap; it cannot judge whether the allow set is complete.",
+  "run_id": "example-not-a-registered-run",
+  "allow": [
+    "/opt/hol-light",
+    "/srv/tekmerion/prelude.thy",
+    "/srv/tekmerion/object.thy",
+    "/srv/tekmerion/specification.thy"
+  ],
+  "allow_rw": [
+    "/tmp/tekmerion-work"
+  ],
+  "deny": [
+    "/home",
+    "/srv/tekmerion/sealed",
+    "/srv/tekmerion/upstream"
+  ]
+}
