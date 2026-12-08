@@ -16567,10 +16567,14 @@ memory gate or an authorisation decision.
   (mismatch exits 3).
 - [ ] **T11.56.2.2** Run development-agent sessions inside the barrier whenever they touch anything
   near Pilot B or the Go targets (the muladd10 exposure happened during development).
-- [ ] **T11.56.2.3** Pin and verify the `bwrap` executable; derive allow/deny from an independently
+- [~] **T11.56.2.3** Pin and verify the `bwrap` executable; derive allow/deny from an independently
   validated manifest; inventory and minimise the broad system-directory mounts; add negative
-  controls for network isolation.
-- [ ] **T11.56.2.4** Record actual launch, exit status and result identity in the barrier log.
+  controls for network isolation. — **Partial (XCII.356):** the wrapper records the `bwrap` SHA-256
+  and accepts a pinned `TEKMERION_BWRAP_SHA256` (mismatch exits 3). Still open: manifest-derived
+  allow/deny, minimising `/usr`/`/etc`, and explicit network negative controls.
+- [~] **T11.56.2.4** Record actual launch, exit status and result identity in the barrier log. —
+  **Partial (XCII.356):** `exit_status` is recorded in the log; the result identity (artifact digest)
+  is not yet bound.
 
 ## T11.56.3 — Montgomery (G3)
 - [x] **T11.56.3.1** Record the same-op relation now: ARM `bignum_montredc` is the same op as the
@@ -16617,11 +16621,11 @@ memory gate or an authorisation decision.
   `c <= y` for the incoming-carry reuse). Receipt:
   `research/receipts/xcii357-go-spec-corrections.md`. Tree checked; oracle re-run (§2 of the
   receipt).
-- [ ] **T11.56.6.2** Pin the Go release and build the object reproducibly; record its hash; derive
+- [!] **T11.56.6.2** Pin the Go release and build the object reproducibly; record its hash; derive
   the pure-Go fallback at the same commit. — **pending-toolchain**: no Go toolchain, no pinned
   release, no network. The obligation is now enumerated as P1–P8 in `go-addmulvvw.md` §2.6; every
   field is `to-derive`. Do not start until a release/object is supplied (§7a: any build capped).
-- [ ] **T11.56.6.3** Commit the Python oracle with its seed, differential-test it against Go's
+- [~] **T11.56.6.3** Commit the Python oracle with its seed, differential-test it against Go's
   generic function, publish and timestamp the spec before the run. — **partial**: oracle
   committed and seeded (`research/specs/go_addmulvvw_oracle.py`, seed 20261208, 224 000 trials
   reproduced, exit 0) and the harness/procedure is written
