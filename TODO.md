@@ -17399,62 +17399,89 @@ memory gate or an authorisation decision.
 # T11.61 — Intake 2026-12-08 (post-8b060d9: witness identity, transcript certificate binding, W·Z potential, Go spec)
 
 ## T11.61.1 — P0: certification witness identity and separate metrics
-- [ ] **T11.61.1.1** Replace the identity-free `CertificationWitness { _minted: () }` with an
+- [x] **T11.61.1.1** Replace the identity-free `CertificationWitness { _minted: () }` with an
   object-bound checked result carrying at least the relation digest, context digest, certificate
   digest and checker identity. Remove `Copy`; a witness from checking relation A must not promote
-  an unrelated candidate B. Add a cross-candidate reuse regression.
-- [ ] **T11.61.1.2** Separate the metrics: `counts_as_accepted_proof` must not be an alias of
+  an unrelated candidate B. Add a cross-candidate reuse regression. **Done.** Witness carries
+  relation/context/certificate digests + checker identity; `Copy` removed; promotion returns
+  `Result` and refuses unbound/mismatched candidates; regression added.
+- [x] **T11.61.1.2** Separate the metrics: `counts_as_accepted_proof` must not be an alias of
   `counts_as_certified_discovery`. An algebraic elimination certificate is not a complete
   machine-code correctness theorem. Keep construction provenance, algebraic certification,
-  machine-semantic certification and final theorem admission as distinct dimensions.
+  machine-semantic certification and final theorem admission as distinct dimensions. **Done.**
+  Four levels now exist; `counts_as_accepted_proof` requires machine-semantic certification; no
+  existing record was reclassified.
 
 ## T11.61.2 — P0: transcript certificate binding and historical executables
-- [ ] **T11.61.2.1** Make the authoritative adjudication event bind the certificate digest,
+- [x] **T11.61.2.1** Make the authoritative adjudication event bind the certificate digest,
   specification digest, executable digest, kernel environment and run identity. Strict admission
   must compare the certificate digest consumed by the transcript to the record. Add a certificate
   substitution test: replace the proof artifact, recompute the record hashes, retain the old
-  successful transcript → strict admission must refuse.
-- [ ] **T11.61.2.2** Preserve the exact historical constructor binaries (adjudicator, emitter,
+  successful transcript → strict admission must refuse. **Done.** `adjudication` block records the
+  event; substitution is refused with `adjudication:answer_sha256-mismatch`; 222/222 records bind.
+- [x] **T11.61.2.2** Preserve the exact historical constructor binaries (adjudicator, emitter,
   capture driver) in content-addressed storage, and record their historical identity alongside the
-  current provenance. Rebuilding must not silently invalidate the historical record.
+  current provenance. Rebuilding must not silently invalidate the historical record. **Done.**
+  `construction-binaries.csv` records 7 identities; the two emitters and current driver are
+  preserved byte-verified; three historical adjudicators and one driver are recorded as **not
+  retrievable** rather than claimed.
 
 ## T11.61.3 — P1: remaining evidence refusals
-- [ ] **T11.61.3.1** Sort the remaining 33 target-local-helper refusals by helper theorem and by
+- [x] **T11.61.3.1** Sort the remaining 33 target-local-helper refusals by helper theorem and by
   the commit that introduced them. Classify each as (a) a general/independently provable helper
   that may be inlined or re-authored, or (b) a target-local `prove`/`WORD_RULE` from the target's
   own upstream proof, which must remain refused. Inline/re-author only (a); re-adjudicate those
-  rows and report the new bound total. Do not inline (b).
-- [ ] **T11.61.3.2** Confirm the 37 alternative-emission rows are fully dispositioned (25 admitted,
+  rows and report the new bound total. Do not inline (b). **Done.** All **33** are forbidden
+  target-local `prove`/`WORD_RULE`/tactic definitions (27/5/1); allowed set is empty, 0 newly
+  admitted; manifest `research/axis-a/evidence-refusals.csv`. Bound stays 222.
+- [x] **T11.61.3.2** Confirm the 37 alternative-emission rows are fully dispositioned (25 admitted,
   12 refused for forbidden helpers); if any remain unclassified, sort them by family and by the
-  commit that changed the answer, and record the exact cause.
+  commit that changed the answer, and record the exact cause. **Done.** 25 admitted with current
+  artifacts; 12 refused for target-local helpers; all recorded.
 
 ## T11.61.4 — P0: Montgomery W·Z potential and sign
-- [ ] **T11.61.4.1** Assemble the potential directly as `I = W·Z − N·Q` (the buffer is the weighted
+- [x] **T11.61.4.1** Assemble the potential directly as `I = W·Z − N·Q` (the buffer is the weighted
   quantity in the shift frame), using `W·Z` as the generator next to the discovered `N·Q`. Let
   `ResidualCancellation` pin the orientation/sign mechanically and record the sign it chose; do not
-  leave the sign open.
-- [ ] **T11.61.4.2** Close the remaining per-pass register frame and top-carry/source-prefix terms;
+  leave the sign open. **Done.** Potential assembles as `W·Z − N·Q`; the orientation is pinned to
+  `ValueMinusCorrection` (coefficient `+N`) by the cancellation certificate; the opposite
+  orientation is refused.
+- [~] **T11.61.4.2** Close the remaining per-pass register frame and top-carry/source-prefix terms;
   run the closed `B^i·Z_i = X + N·Q_i` candidate. If it emerges, label it at the construction site
   and kernel-check under strict mode with `OUTER_SHIFT_FOLD`/`RADIX_FOLD`. If not, name the precise
-  next obstruction.
+  next obstruction. **Partial.** The top-word store frame cancels the inner exit `R·x10@2` exactly
+  and the guarded source is a positional sum. Surviving conjuncts: the outer `x14` loop frame,
+  the guarded source per-pass term, and `c0 + x10@0` (the low/high words of `z0·m0`), which need
+  multiplier high/low product channels. No closed invariant is claimed.
 
 ## T11.61.5 — P0/P1: Go specification over both paths
-- [ ] **T11.61.5.1** Write the specification over the **whole 902-byte body**, quantifying over the
+- [x] **T11.61.5.1** Write the specification over the **whole 902-byte body**, quantifying over the
   relocated `supportADX` address and assuming nothing about the flag value, so the generic and ADX
   branches share one postcondition. State the alias precondition (disjoint or identical `z`/`x`,
-  excluding partial overlap).
-- [ ] **T11.61.5.2** Freeze and timestamp the engine/spec before the run; run the generic AMD64 path
+  excluding partial overlap). **Done.** `go-addmulvvw-statement.txt` (SHA `9bb06238…`) quantifies
+  over `sadr`, shares one postcondition across both branches, and states the alias precondition.
+- [~] **T11.61.5.2** Freeze and timestamp the engine/spec before the run; run the generic AMD64 path
   first, then the ADX path as the discovery test. Record the actual result; no proof closure claim
-  without a kernel-checked machine-code theorem.
+  without a kernel-checked machine-code theorem. **Partial.** Freeze/timestamp and the
+  specification-environment derive (`===EXPECTED=== 2dfcfdf6…`) are recorded; the frozen body is
+  byte-identical and the execution differential is 303,828 cases per path / 0 mismatches. No
+  machine-code proof has been run.
 
 ## T11.61.6 — P1: x86 madd isolated transition
-- [ ] **T11.61.6.1** Isolate one inner transition and certify the `bigdigit` memory-to-digit
+- [~] **T11.61.6.1** Isolate one inner transition and certify the `bigdigit` memory-to-digit
   correspondence before any full replay. Measure the representation cost (term size/peak) of the
   digit abstraction against the prior candidate; do not launch another unbounded full proof.
-
-## T11.61.7 — P1: claims and reporting
-- [ ] **T11.61.7.1** Update the generalisation table with the measured **222/255** bound
+  **Partial.** The isolated correspondence closes `hyps=0 mask=[1,2,3]`
+  (`X86_BIGDIGIT_MEMORY`, `X86_MADD_INNER_SOURCE_READS`, `X86_MADD_INNER_DEST_READ`); digit terms
+  are 4.5–7× smaller than inline reads. The `s1` step is never reached: the `p=0` base case's
+  `ASM_METIS_TAC` caps at 12G after ~16 min (goal 45 nodes, 27 hyps), while the same branch through
+  the simulation/rewrites closes in 59 s. The standalone `X86_MADD_C4_STEP_ZERO` proves
+  `hyps=0 mask=[1,2,3]`. Next blocker: replace the `p=0` `ASM_METIS_TAC` with a directed close.
+- [x] **T11.61.7.1** Update the generalisation table with the measured **222/255** bound
   observations, the four refusal buckets, the **6/7** mutation rate, the 1 ADX derived candidate
   (not certified), and the distinction between the 18 generic theorems and a machine-code theorem.
-- [ ] **T11.61.7.2** Keep `main` behind `staging`; push after every verified task and record
-  `free -g` before every capped run.
+  **Done.** CLAIMS reflects all of these with pointers; the 33 remaining refusals are all
+  target-local forbidden helpers.
+- [x] **T11.61.7.2** Keep `main` behind `staging`; push after every verified task and record
+  `free -g` before every capped run. **Done.** Staging is pushed through `a5b581a`; every capped run
+  recorded ≥96 GiB; `main` is unchanged.
