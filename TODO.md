@@ -17334,11 +17334,14 @@ memory gate or an authorisation decision.
   refusals added.
 
 ## T11.60.7 — P0/P1: discovery vs certification and longitudinal records
-- [ ] **T11.60.7.1** Distinguish `DerivedCandidate`, `CertifiedDerivation` and `AdmittedTheorem`;
+- [x] **T11.60.7.1** Distinguish `DerivedCandidate`, `CertifiedDerivation` and `AdmittedTheorem`;
   only the last two contribute to certified-discovery and accepted-proof metrics. A publicly
-  constructible `DiscoveryLabel` is not proof of discovery.
-- [ ] **T11.60.7.2** Make experiment receipts append-only; do not rewrite prior Montgomery receipts
-  in place. Add a supersedes/superseded-by chain.
+  constructible `DiscoveryLabel` is not proof of discovery. **Done.** Opaque `DiscoveryLabel` with
+  a private level; checker-minted witnesses raise it; CLAIMS states the discovered count is a
+  `DerivedCandidate` and yields **0 certified discoveries** until certified.
+- [x] **T11.60.7.2** Make experiment receipts append-only; do not rewrite prior Montgomery receipts
+  in place. Add a supersedes/superseded-by chain. **Done.** `research/receipts/README.md` policy;
+  new receipts declare `supersedes`/`superseded_by`; the Montgomery receipt was appended.
 - [ ] **T11.60.7.3** Complete the live Montgomery machine-code proof, then move discovered 1→2
   only if the mechanism produced the invariant.
 - [ ] **T11.60.7.4** Transfer the same calculus to Go ADX distributed carries (`c_{i+1}=h_i+F_i+O_i`)
