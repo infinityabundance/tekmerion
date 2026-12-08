@@ -35,21 +35,51 @@ use super::expr::{
     fresh_binder, BasePoly, IndexVar, IndexedExpr, LinearEquation, Monomial, Quantity,
     RegionWrites, ValueTerm,
 };
+use super::fold::{LoopInvariance, RegionDefinitions};
 use super::ghost::ExponentialGhost;
 
 /// The ghost atom `Q = Σ_{i<bound} B^i q_i`.
 ///
-/// `index` is the counter whose unit step supplies the weight `W = B^index`
-/// (the same index the [`ExponentialGhost`] carries); `bound` is the decoded
-/// loop extent; `atom` is the per-pass contribution `q_i`.
+/// Three counter quantities are kept **independent**, because conflating them
+/// is a real soundness bug (T11.60.5.1):
+///
+/// * `prefix_length` — the *iteration count*: the number of passes the sum
+///   ranges over (the positional bound);
+/// * `initial_index` — the counter's value at the first pass;
+/// * `terminal_extent` (derived) — the counter's value *after* the last pass,
+///   `initial_index + step · prefix_length`.
+///
+/// A unit-step counter's terminal value equals its iteration count **only when
+/// the initial value is zero**. [`terminal_extent`](Self::terminal_extent) is
+/// therefore not [`prefix_length`](Self::prefix_length) in general, and
+/// [`new`](Self::new) admits only the zero-based unit-step counter whose plain
+/// positional sum `Σ_{i<prefix_length} B^i q_i` is exact. `index` is the counter
+/// that supplies the weight `W = B^index` (the same index the
+/// [`ExponentialGhost`] carries); `atom` is the per-pass contribution `q_i`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WeightedSumGhost {
     name: String,
     index: String,
-    bound: String,
+    prefix_length: String,
+    initial_index: i64,
+    step: i64,
     atom: Quantity,
     base_bits: u32,
-    step: i64,
+}
+
+/// Render the terminal counter value `initial_index + step · prefix_length`.
+///
+/// `prefix_length` may be symbolic (`K`, `X5`); the result is its symbolic
+/// expression, simplified when a term is zero or one. This is deliberately a
+/// **counter value**, not an iteration count: for a unit-step counter it equals
+/// `prefix_length` only when `initial_index` is zero.
+fn terminal_extent_expr(prefix_length: &str, initial_index: i64, step: i64) -> String {
+    match (initial_index, step) {
+        (0, 1) => prefix_length.to_string(),
+        (0, s) => format!("{s}*{prefix_length}"),
+        (i, 1) => format!("{prefix_length} + {i}"),
+        (i, s) => format!("{i} + {s}*{prefix_length}"),
+    }
 }
 
 /// A deterministic, scoped ghost name derived from the decoded index and atom.
@@ -70,25 +100,29 @@ fn scoped_name(index: &str, atom: &Quantity) -> String {
 
 impl WeightedSumGhost {
     /// Build `Q` for the weighted recurrence over `atom` at `index`, bounded by
-    /// `bound`, whose index steps by `step` per pass.
+    /// `prefix_length` passes, whose index steps by `step` per pass and starts at
+    /// zero.
     ///
-    /// Only the **unit** step is representable: the definition is
-    /// `Q = Σ_{i<bound} B^i q_i`, whose increment is `B^index·q` exactly when the
-    /// counter advances by one.  A non-unit step would need `B^{step·index}`
-    /// (the generic `w_{i+1} = ρ·w_i` recurrence); it is refused rather than
-    /// silently defined by the wrong weight.
+    /// Only the **zero-based unit** step is representable by the plain positional
+    /// sum `Q = Σ_{i<prefix_length} B^i q_i`: its increment is `B^index·q`
+    /// exactly when the counter starts at zero and advances by one. A non-unit
+    /// step would need `B^{step·index}` (the generic `w_{i+1} = ρ·w_i`
+    /// recurrence), and a nonzero initial index needs the `B^initial` factor;
+    /// both are refused here rather than silently defined by the wrong weight.
+    /// (A nonzero initial index with a unit step is representable through
+    /// [`with_initial_index`](Self::with_initial_index).)
     ///
     /// Returns `None` for an empty index/bound, a non-unit step, or an empty
     /// atom, rather than manufacturing an uninterpretable atom.
     pub fn new(
         index: impl Into<String>,
-        bound: impl Into<String>,
+        prefix_length: impl Into<String>,
         atom: Quantity,
         step: i64,
     ) -> Option<WeightedSumGhost> {
         let index = index.into();
-        let bound = bound.into();
-        if index.trim().is_empty() || bound.trim().is_empty() || step != 1 {
+        let prefix_length = prefix_length.into();
+        if index.trim().is_empty() || prefix_length.trim().is_empty() || step != 1 {
             return None;
         }
         if atom.render().trim().is_empty() {
@@ -98,10 +132,49 @@ impl WeightedSumGhost {
         Some(WeightedSumGhost {
             name,
             index,
-            bound,
+            prefix_length,
+            initial_index: 0,
+            step,
             atom,
             base_bits: super::expr::LIMB_BITS,
-            step,
+        })
+    }
+
+    /// Build a unit-step ghost whose counter starts at `initial_index`.
+    ///
+    /// With `initial_index = a` the positional sum is
+    /// `Q = B^a · Σ_{i<prefix_length} B^i q_i`, which the typed definition
+    /// records exactly (the `B^a` factor is an element of `Z[B]`). This is the
+    /// case the plain [`new`](Self::new) refuses, and it is where
+    /// [`terminal_extent`](Self::terminal_extent) stops coinciding with
+    /// [`prefix_length`](Self::prefix_length). A negative initial index would
+    /// need `B^{-a}`, which is not a polynomial, and is refused.
+    pub fn with_initial_index(
+        index: impl Into<String>,
+        prefix_length: impl Into<String>,
+        initial_index: i64,
+        atom: Quantity,
+    ) -> Option<WeightedSumGhost> {
+        if initial_index < 0 {
+            return None;
+        }
+        let index = index.into();
+        let prefix_length = prefix_length.into();
+        if index.trim().is_empty()
+            || prefix_length.trim().is_empty()
+            || atom.render().trim().is_empty()
+        {
+            return None;
+        }
+        let name = scoped_name(&index, &atom);
+        Some(WeightedSumGhost {
+            name,
+            index,
+            prefix_length,
+            initial_index,
+            step: 1,
+            atom,
+            base_bits: super::expr::LIMB_BITS,
         })
     }
 
@@ -124,25 +197,50 @@ impl WeightedSumGhost {
         &self.index
     }
 
-    /// The decoded loop extent (`K`, `val X0`, ...) as the **prefix length**:
+    /// The positional bound (`K`, `val X0`, ...) as the **iteration count**:
     /// the number of passes the positional sum ranges over.
     pub fn bound(&self) -> &str {
-        &self.bound
+        &self.prefix_length
     }
 
-    /// The number of passes (the prefix length) of the positional sum.
-    pub fn prefix_length(&self) -> &str {
-        &self.bound
-    }
-
-    /// The terminal counter value after the last pass.
+    /// The number of passes (the iteration count) of the positional sum.
     ///
-    /// With the unit index step this equals [`prefix_length`](Self::prefix_length);
-    /// separating the two names keeps callers from conflating a count with an
-    /// index.  A non-unit step is refused by [`new`](Self::new), so no caller can
-    /// observe a divergent terminal extent here.
-    pub fn terminal_extent(&self) -> &str {
-        &self.bound
+    /// This is **not** [`terminal_extent`](Self::terminal_extent): it is the trip
+    /// count, not the counter's value after the last pass.
+    pub fn prefix_length(&self) -> &str {
+        &self.prefix_length
+    }
+
+    /// The counter's current iteration count in the loop body: the number of
+    /// completed passes, which is the index the positional weight is keyed on.
+    pub fn current_iteration(&self) -> &str {
+        &self.prefix_length
+    }
+
+    /// The counter's value at the first pass.
+    pub fn initial_index(&self) -> i64 {
+        self.initial_index
+    }
+
+    /// The counter's value *after* the last pass: `initial_index + step ·
+    /// prefix_length`, rendered as an expression.
+    ///
+    /// This is a **counter value**, not an iteration count. It equals
+    /// [`prefix_length`](Self::prefix_length) only for a zero-based unit-step
+    /// counter; see [`terminal_equals_prefix_length`](Self::terminal_equals_prefix_length).
+    pub fn terminal_extent(&self) -> String {
+        terminal_extent_expr(&self.prefix_length, self.initial_index, self.step)
+    }
+
+    /// Whether the terminal counter value coincides with the iteration count.
+    /// True exactly for a zero-based unit-step counter.
+    pub fn terminal_equals_prefix_length(&self) -> bool {
+        self.initial_index == 0 && self.step == 1
+    }
+
+    /// Whether the counter starts at zero.
+    pub fn is_zero_based(&self) -> bool {
+        self.initial_index == 0
     }
 
     /// The per-pass contribution `q_i`.
@@ -170,25 +268,34 @@ impl WeightedSumGhost {
         Quantity::value(format!("{}'", self.name))
     }
 
-    /// The typed positional sum `Σ_{i<bound} B^i q_i` this ghost denotes.
+    /// The typed positional sum `Σ_{i<prefix_length} B^i q_i` this ghost is keyed
+    /// on.
     ///
-    /// The binder is chosen fresh against the bound and index so the rendered
-    /// sum cannot capture either.
+    /// For a zero-based counter this *is* the ghost's value. For a nonzero
+    /// initial index the ghost's value is `B^initial_index` times this inner sum;
+    /// [`definition`](Self::definition) records that factor. The binder is chosen
+    /// fresh against the prefix length and index so the rendered sum cannot
+    /// capture either.
     pub fn sum_term(&self) -> Quantity {
-        let binder = fresh_binder("i", &[&self.bound, &self.index]);
+        let binder = fresh_binder("i", &[&self.prefix_length, &self.index]);
         let body =
             IndexedExpr::of_quantity(&self.atom, &IndexVar::new(binder), &RegionWrites::unknown());
         Quantity::Value(ValueTerm::WeightedPartialSum {
             body: Box::new(body),
-            bound: self.bound.clone(),
+            bound: self.prefix_length.clone(),
         })
     }
 
-    /// The definition `Q - Σ_{i<bound} B^i q_i = 0`, exactly.
+    /// The definition `Q - B^initial_index · Σ_{i<prefix_length} B^i q_i = 0`,
+    /// exactly.
+    ///
+    /// For a zero-based counter the `B^initial_index` factor is `1` (the plain
+    /// positional sum).
     pub fn definition(&self) -> LinearEquation {
         let mut relation = LinearEquation::zero();
         relation.add_term(self.quantity(), BasePoly::constant(1));
-        relation.add_term(self.sum_term(), BasePoly::constant(-1));
+        let scale = BasePoly::base_pow(self.initial_index as usize);
+        relation.add_term(self.sum_term(), scale.neg());
         relation
     }
 
@@ -211,27 +318,163 @@ impl WeightedSumGhost {
         Some(relation)
     }
 
-    /// The exact coarsening `Q := Σ_{i<bound} B^i q_i`.
+    /// The exact coarsening `Q := B^initial_index · Σ_{i<prefix_length} B^i q_i`.
     ///
     /// The expansion is a one-term `LinearEquation` holding the typed positional
-    /// sum, so [`CoarseDefinition::lift`] is the exact inverse of the definition.
+    /// sum (with the `B^initial_index` factor folded into its coefficient), so
+    /// [`CoarseDefinition::lift`] is the exact inverse of the definition.
     pub fn coarse_definition(&self) -> CoarseDefinition {
         let mut expansion = LinearEquation::zero();
-        expansion.add_term(self.sum_term(), BasePoly::constant(1));
+        expansion.add_term(
+            self.sum_term(),
+            BasePoly::base_pow(self.initial_index as usize),
+        );
         CoarseDefinition::new(self.quantity(), expansion)
     }
 
     /// The recorded expansion, for receipts and diagnostics.
     pub fn expansion(&self) -> String {
+        let shift = if self.initial_index == 0 {
+            String::new()
+        } else {
+            format!("B^{}·", self.initial_index)
+        };
         format!(
-            "{name} := Σ_{{i<{bound}}} B^i·{atom}  (a running weighted sum over the decoded index \
-             {index}; {name}' - {name} = B^{index}·{atom})",
+            "{name} := {shift}Σ_{{i<{prefix}}} B^i·{atom}  (a running weighted sum over the decoded \
+             index {index}; {name}' - {name} = B^{index}·{atom}; initial index {initial}, terminal \
+             extent {terminal})",
             name = self.name,
-            bound = self.bound,
+            prefix = self.prefix_length,
             atom = self.atom.render(),
             index = self.index,
+            initial = self.initial_index,
+            terminal = self.terminal_extent(),
         )
     }
+}
+
+/// The tri-state classification of a factor operand with respect to the loop
+/// region (T11.60.5.4): only a [`LoopInvariant`](FactorClass::LoopInvariant)
+/// operand may be certified as a coefficient / factored out.
+///
+/// This is the public name for the T11.60.4 [`LoopInvariance`] classification,
+/// so callers of the weighted-sum API speak the same tri-state the region
+/// definitions already compute.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FactorClass {
+    /// A reaching definition exists before the region head and the region does
+    /// not write the operand: constant across the loop.
+    LoopInvariant,
+    /// The region writes the operand (`d_{i+1} = d_i + 1`): it varies per pass.
+    LoopVariant,
+    /// No decoded definition before the region and no write inside it: the
+    /// invariance cannot be certified.
+    Unknown,
+}
+
+impl FactorClass {
+    /// Only a loop-invariant operand is eligible for certified extraction.
+    pub fn is_eligible(self) -> bool {
+        matches!(self, FactorClass::LoopInvariant)
+    }
+}
+
+impl From<LoopInvariance> for FactorClass {
+    fn from(value: LoopInvariance) -> Self {
+        match value {
+            LoopInvariance::Invariant => FactorClass::LoopInvariant,
+            LoopInvariance::Variant => FactorClass::LoopVariant,
+            LoopInvariance::Undecoded => FactorClass::Unknown,
+        }
+    }
+}
+
+/// The base a decoded quantity is classified under: the part before `@` (a
+/// versioned read like `x9@0` classifies as `x9`).
+fn quantity_base(quantity: &Quantity) -> String {
+    let text = quantity.render();
+    text.split('@').next().unwrap_or(&text).trim().to_string()
+}
+
+/// Classify a factor operand through the T11.60.4 region definitions.
+///
+/// A product is invariant only when every operand is; a definitely varying
+/// operand dominates an undecoded one. This is the tri-state wired into the
+/// weighted-sum API so a caller cannot treat a varying operand as a certified
+/// invariant coefficient.
+pub fn classify_factor(region: &RegionDefinitions, quantity: &Quantity) -> FactorClass {
+    if let Quantity::Product(product) = quantity {
+        let left = classify_factor(region, &Quantity::value(product.left.clone()));
+        let right = classify_factor(region, &Quantity::value(product.right.clone()));
+        return if left == FactorClass::LoopVariant || right == FactorClass::LoopVariant {
+            FactorClass::LoopVariant
+        } else if left == FactorClass::LoopInvariant && right == FactorClass::LoopInvariant {
+            FactorClass::LoopInvariant
+        } else {
+            FactorClass::Unknown
+        };
+    }
+    FactorClass::from(region.invariance(&quantity_base(quantity)))
+}
+
+/// The coefficient classification recorded by the introduction.
+///
+/// Across the transition `n'Q' − nQ = n(Q'−Q) + (n'−n)Q'`. The local ghost step
+/// only discharges the first term; the second, `(n'−n)Q'`, is discharged here
+/// only when **every** factor of `n` is [`LoopInvariant`](FactorClass::LoopInvariant)
+/// (so `n' = n`). If any factor varies or is undecoded, the term stays
+/// undischarged and the introduction refuses rather than assuming `n' = n`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoefficientInvariance {
+    /// Each factor of `n` and its classification.
+    pub factors: Vec<(Quantity, FactorClass)>,
+    /// True when every factor is `LoopInvariant`, so `(n'−n)Q' = 0`.
+    pub invariant: bool,
+}
+
+impl CoefficientInvariance {
+    /// Build the certificate from a coefficient monomial and a classifier.
+    pub fn certify<F>(coefficient: &Monomial, classify: F) -> CoefficientInvariance
+    where
+        F: Fn(&Quantity) -> FactorClass,
+    {
+        let factors: Vec<(Quantity, FactorClass)> = coefficient
+            .factors()
+            .iter()
+            .map(|factor| (factor.clone(), classify(factor)))
+            .collect();
+        let invariant = factors.iter().all(|(_, class)| class.is_eligible());
+        CoefficientInvariance { factors, invariant }
+    }
+}
+
+/// The coefficient-transition identity `n'Q' − nQ = n(Q'−Q) + (n'−n)Q'`,
+/// returned as the difference that is identically zero.
+///
+/// This certifies the split used by [`CoefficientInvariance`]: the `n(Q'−Q)`
+/// part is what the ghost step supplies, and the `(n'−n)Q'` part is exactly the
+/// term a varying coefficient adds. It is zero for **any** quantities, so the
+/// identity is checked, not assumed.
+pub fn coefficient_transition_defect(
+    coefficient: &Quantity,
+    next_coefficient: &Quantity,
+    sum: &Quantity,
+    next_sum: &Quantity,
+) -> LinearEquation {
+    let n_q_next = Monomial::product(coefficient, next_sum);
+    let n_q = Monomial::product(coefficient, sum);
+    let n_next_q_next = Monomial::product(next_coefficient, next_sum);
+    let mut lhs = LinearEquation::zero();
+    lhs.add_monomial(n_next_q_next.clone(), BasePoly::constant(1));
+    lhs.add_monomial(n_q.clone(), BasePoly::constant(-1));
+    // rhs = n(Q'−Q) + (n'−n)Q'
+    //     = (n·Q' − n·Q) + (n'·Q' − n·Q')
+    let mut rhs = LinearEquation::zero();
+    rhs.add_monomial(n_q_next.clone(), BasePoly::constant(1));
+    rhs.add_monomial(n_q, BasePoly::constant(-1));
+    rhs.add_monomial(n_next_q_next, BasePoly::constant(1));
+    rhs.add_monomial(n_q_next, BasePoly::constant(-1));
+    lhs.add(&rhs.scale(&BasePoly::constant(-1)))
 }
 
 /// The exact cancellation of a residual term by a weighted-sum correction.
@@ -291,8 +534,44 @@ impl ResidualCancellation {
     }
 }
 
+/// The result of applying the proposed correction to the residual: what was
+/// refined, the correction, what is **left over**, and the exact local
+/// certificate (T11.60.5.2).
+///
+/// Local cancellation of a single `n·W·d` term is **not** complete invariant
+/// preservation. The caller must inspect [`remaining`](Self::remaining):
+/// closure holds only when it vanishes under the certified transition
+/// assumptions ([`is_closed`](Self::is_closed)).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResidualRefinement {
+    /// The whole residual passed to the introduction, not just the matched
+    /// term.
+    pub original: LinearEquation,
+    /// The proposed correction `c·Q` (positive orientation).
+    pub correction: LinearEquation,
+    /// `original + D(−correction) + c·(Q'−Q−W·d)`: the part of the residual the
+    /// ghost step does not cancel. For `original = n·W·d + u` this is exactly
+    /// `u`.
+    pub remaining: LinearEquation,
+    /// The exact local cancellation certificate for the matched term.
+    pub certificate: ResidualCancellation,
+}
+
+impl ResidualRefinement {
+    /// The part of the residual not cancelled by the ghost step.
+    pub fn remaining(&self) -> &LinearEquation {
+        &self.remaining
+    }
+
+    /// Complete invariant preservation: `remaining` vanishes. Local cancellation
+    /// alone is not enough.
+    pub fn is_closed(&self) -> bool {
+        self.remaining.is_zero()
+    }
+}
+
 /// A weighted-sum ghost read out of a residual, together with the discovered
-/// coefficient and the correction it proposes.
+/// coefficient, the correction it proposes, and the residual it leaves behind.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WeightedSumIntroduction {
     /// The introduced ghost `Q`.
@@ -303,8 +582,13 @@ pub struct WeightedSumIntroduction {
     pub scalar: BasePoly,
     /// The monomial part of the proposed correction `c·Q` (without the scalar).
     pub generator: Monomial,
-    /// The exact residual-cancellation certificate `D_T(I + ΔI) = 0`.
-    pub cancellation: ResidualCancellation,
+    /// The coefficient-invariance certificate: `n' = n`, so `(n'−n)Q'` is
+    /// discharged (T11.60.5.3). It is always turned on for an accepted
+    /// introduction.
+    pub coefficient_invariance: CoefficientInvariance,
+    /// The original residual, the correction, the leftover residual and the
+    /// exact local certificate (T11.60.5.2).
+    pub refinement: ResidualRefinement,
 }
 
 impl WeightedSumIntroduction {
@@ -313,6 +597,16 @@ impl WeightedSumIntroduction {
         let mut correction = LinearEquation::zero();
         correction.add_monomial(self.generator.clone(), self.scalar.clone());
         correction
+    }
+
+    /// The part of the residual the local ghost step does not cancel.
+    pub fn remaining(&self) -> &LinearEquation {
+        &self.refinement.remaining
+    }
+
+    /// Complete invariant preservation: the leftover residual vanishes.
+    pub fn is_closed(&self) -> bool {
+        self.refinement.is_closed()
     }
 }
 
@@ -327,16 +621,29 @@ impl WeightedSumIntroduction {
 /// sign and radix power are preserved in [`WeightedSumIntroduction::scalar`] and
 /// [`WeightedSumIntroduction::correction`].
 ///
-/// This is the generic step the frame discovery lacks for a forward
-/// accumulation: a residual term `n * W * d` proposes the correction `n * Q`,
-/// where `Q` is the weighted sum of the `d`s.
-pub fn introduce_weighted_sum(
+/// `classify` places each factor of the coefficient `n` in the
+/// [`FactorClass`] tri-state; **every** factor must be
+/// [`LoopInvariant`](FactorClass::LoopInvariant), otherwise the `(n'−n)Q'` term
+/// is undischarged and the introduction refuses rather than assuming `n' = n`
+/// (T11.60.5.3).
+///
+/// The returned introduction carries the [`ResidualRefinement`]: the leftover
+/// residual is exposed rather than assumed zero, so the caller can see that
+/// local cancellation is not complete preservation. This is the generic step
+/// the frame discovery lacks for a forward accumulation: a residual term
+/// `n * W * d` proposes the correction `n * Q`, where `Q` is the weighted sum of
+/// the `d`s.
+pub fn introduce_weighted_sum<F>(
     residual: &LinearEquation,
     weight: &ExponentialGhost,
     atom: &Quantity,
-    bound: impl Into<String>,
-) -> Option<WeightedSumIntroduction> {
-    let ghost = WeightedSumGhost::new(weight.index(), bound, atom.clone(), weight.step())?;
+    prefix_length: impl Into<String>,
+    classify: F,
+) -> Option<WeightedSumIntroduction>
+where
+    F: Fn(&Quantity) -> FactorClass,
+{
+    let ghost = WeightedSumGhost::new(weight.index(), prefix_length, atom.clone(), weight.step())?;
     let w = weight.quantity();
     if w == *atom {
         return None;
@@ -371,6 +678,14 @@ pub fn introduce_weighted_sum(
         return None;
     }
 
+    // T11.60.5.3: `n'Q' − nQ = n(Q'−Q) + (n'−n)Q'`. The local ghost step only
+    // supplies `n(Q'−Q)`; the `(n'−n)Q'` term is discharged only when every
+    // factor of `n` is certified loop-invariant (so `n' = n`).
+    let coefficient_invariance = CoefficientInvariance::certify(&stripped, &classify);
+    if !coefficient_invariance.invariant {
+        return None;
+    }
+
     let step = ghost.step_relation(weight)?;
     let mut residual_term = LinearEquation::zero();
     residual_term.add_monomial(monomial, scalar.clone());
@@ -391,12 +706,34 @@ pub fn introduce_weighted_sum(
     if !cancellation.check() {
         return None;
     }
+
+    // T11.60.5.2: apply the correction and reduce by the ghost step, keeping the
+    // leftover residual instead of assuming it is zero. With
+    // `original = n·W·d + u` this leaves exactly `u`.
+    let delta = cancellation.correction.scale(&BasePoly::constant(-1));
+    let mut post = LinearEquation::zero();
+    post.add_term(cancellation.after.clone(), BasePoly::constant(1));
+    let bumped = delta.substitute(&cancellation.before, &post);
+    let defect = bumped.add(&delta.scale(&BasePoly::constant(-1)));
+    let step_term = cancellation
+        .step
+        .multiply_monomial(&cancellation.coefficient)
+        .scale(&cancellation.scalar);
+    let remaining = residual.clone().add(&defect).add(&step_term);
+    let refinement = ResidualRefinement {
+        original: residual.clone(),
+        correction: cancellation.correction.clone(),
+        remaining,
+        certificate: cancellation,
+    };
+
     Some(WeightedSumIntroduction {
         ghost,
         coefficient: stripped,
         scalar,
         generator,
-        cancellation,
+        coefficient_invariance,
+        refinement,
     })
 }
 
@@ -707,8 +1044,10 @@ mod tests {
             BasePoly::constant(1),
         );
 
+        let region = RegionDefinitions::new(0, 64).declare("n", 1, 0);
         let introduction =
-            introduce_weighted_sum(&residual, &w, &atom, "K").expect("the residual has c*W*q");
+            introduce_weighted_sum(&residual, &w, &atom, "K", |f| classify_factor(&region, f))
+                .expect("the residual has c*W*q");
         assert_eq!(introduction.ghost.index(), "j");
         assert_eq!(introduction.ghost.atom(), &atom);
         assert_eq!(
@@ -722,6 +1061,15 @@ mod tests {
             "the proposed correction is n*Q"
         );
         assert_eq!(introduction.ghost.bound(), "K");
+        assert!(
+            introduction.coefficient_invariance.invariant,
+            "n is certified loop-invariant, so (n'-n)Q' is discharged"
+        );
+        assert!(
+            introduction.is_closed(),
+            "the residual is fully preserved: {}",
+            render(introduction.remaining())
+        );
     }
 
     // A residual with no weighted contribution does not propose a ghost.
@@ -731,7 +1079,7 @@ mod tests {
         let mut residual = LinearEquation::zero();
         residual.add_term(q("C"), BasePoly::constant(1));
         assert!(
-            introduce_weighted_sum(&residual, &w, &q("d"), "K").is_none(),
+            introduce_weighted_sum(&residual, &w, &q("d"), "K", |_| FactorClass::Unknown).is_none(),
             "no W*q monomial means no weighted-sum ghost"
         );
     }
@@ -752,24 +1100,84 @@ mod tests {
             BasePoly::constant(1),
         );
         assert!(
-            introduce_weighted_sum(&residual, &w, &q("d"), "K").is_none(),
+            introduce_weighted_sum(&residual, &w, &q("d"), "K", |_| FactorClass::Unknown).is_none(),
             "a non-unit weight step cannot introduce the unit-step sum"
         );
     }
 
     // The prefix length (number of passes) and the terminal counter value are
-    // distinct names; with the unit step they coincide.
+    // independent: they coincide only for a zero-based unit-step counter.
     #[test]
     fn a_weighted_sum_separates_prefix_length_from_terminal_extent() {
         let ghost = WeightedSumGhost::for_decoded("j", "K", q("d")).expect("a valid ghost");
         assert_eq!(ghost.prefix_length(), "K");
-        assert_eq!(ghost.terminal_extent(), "K");
+        assert_eq!(ghost.current_iteration(), "K");
+        assert_eq!(ghost.initial_index(), 0);
+        assert_eq!(ghost.terminal_extent().as_str(), "K");
+        assert!(
+            ghost.terminal_equals_prefix_length(),
+            "a zero-based unit-step counter has terminal == iteration count"
+        );
         assert_eq!(ghost.step(), 1);
         assert_ne!(ghost.name(), "Q", "the ghost name is scoped, not global");
         assert!(
             ghost.name().starts_with("Q_j"),
             "the name is scoped to the decoded index: {}",
             ghost.name()
+        );
+    }
+
+    // A nonzero initial index breaks the prefix/terminal coincidence: the
+    // terminal value is `initial + step*prefix`, not the iteration count. A
+    // non-unit step is not representable by the plain positional sum and is
+    // refused, while its terminal expression is still encoded and checked.
+    #[test]
+    fn a_nonzero_initial_index_and_a_non_unit_step_are_kept_apart() {
+        let shifted = WeightedSumGhost::with_initial_index("j", "K", 3, q("d"))
+            .expect("a unit-step ghost with a nonzero initial index");
+        assert_eq!(shifted.prefix_length(), "K");
+        assert_eq!(shifted.initial_index(), 3);
+        assert_eq!(shifted.step(), 1);
+        assert_eq!(
+            shifted.terminal_extent().as_str(),
+            "K + 3",
+            "the terminal value is the counter value, not the iteration count"
+        );
+        assert!(
+            !shifted.terminal_equals_prefix_length(),
+            "a nonzero initial index separates the terminal value from the count"
+        );
+        // The definition records the `B^3` shift exactly.
+        let definition = shifted.definition();
+        let expected = BasePoly::base_pow(3).neg();
+        assert_eq!(
+            definition.coefficient(&shifted.sum_term()),
+            Some(&expected),
+            "Q - B^3 * sum = 0"
+        );
+        // The step relation is unchanged by the initial index.
+        let w = weight("j");
+        assert!(shifted.step_relation(&w).is_some());
+
+        // A non-unit step is refused by the exact positional constructors...
+        assert!(
+            WeightedSumGhost::new("j", "K", q("d"), 2).is_none(),
+            "a step of 2 is not the B^i positional sum"
+        );
+        // ...but the terminal expression still encodes it.
+        assert_eq!(
+            terminal_extent_expr("K", 0, 2),
+            "2*K",
+            "a step-2 counter starting at zero reaches 2*K"
+        );
+        assert_eq!(
+            terminal_extent_expr("K", 3, 2),
+            "3 + 2*K",
+            "a step-2 counter starting at 3 reaches 3 + 2*K"
+        );
+        assert!(
+            !WeightedSumGhost::with_initial_index("j", "K", -1, q("d")).is_some(),
+            "a negative initial index would need B^-1 and is refused"
         );
     }
 
@@ -780,11 +1188,13 @@ mod tests {
         let w = weight("j");
         let atom = q("d");
         let monomial = Monomial::from_factors(vec![q("n"), w.quantity(), atom.clone()]);
+        let region = RegionDefinitions::new(0, 64).declare("n", 1, 0);
         for (value, expected) in [(1i64, 1i64), (-2, -2)] {
             let mut residual = LinearEquation::zero();
             residual.add_monomial(monomial.clone(), BasePoly::constant(value));
-            let introduction = introduce_weighted_sum(&residual, &w, &atom, "K")
-                .expect("the residual has one c*W*d monomial");
+            let introduction =
+                introduce_weighted_sum(&residual, &w, &atom, "K", |f| classify_factor(&region, f))
+                    .expect("the residual has one c*W*d monomial");
             assert_eq!(introduction.scalar, BasePoly::constant(expected));
             assert_eq!(introduction.coefficient, Monomial::of(q("n")));
             assert_eq!(
@@ -798,7 +1208,7 @@ mod tests {
                 Some(&BasePoly::constant(expected)),
                 "the correction keeps the scalar sign and magnitude"
             );
-            assert!(introduction.cancellation.check());
+            assert!(introduction.refinement.certificate.check());
         }
     }
 
@@ -818,7 +1228,8 @@ mod tests {
             BasePoly::constant(1),
         );
         assert!(
-            introduce_weighted_sum(&residual, &w, &atom, "K").is_none(),
+            introduce_weighted_sum(&residual, &w, &atom, "K", |_| FactorClass::LoopInvariant)
+                .is_none(),
             "a second weighted contribution makes the coefficient ambiguous"
         );
 
@@ -829,7 +1240,8 @@ mod tests {
         );
         residual.add_term(atom.clone(), BasePoly::constant(1));
         assert!(
-            introduce_weighted_sum(&residual, &w, &atom, "K").is_none(),
+            introduce_weighted_sum(&residual, &w, &atom, "K", |_| FactorClass::LoopInvariant)
+                .is_none(),
             "an unexplained occurrence of the atom is competing"
         );
 
@@ -842,7 +1254,8 @@ mod tests {
         );
         residual.add_term(ghost.quantity(), BasePoly::constant(1));
         assert!(
-            introduce_weighted_sum(&residual, &w, &atom, "K").is_none(),
+            introduce_weighted_sum(&residual, &w, &atom, "K", |_| FactorClass::LoopInvariant)
+                .is_none(),
             "an existing ghost of the same recurrence is competing"
         );
     }
@@ -858,15 +1271,134 @@ mod tests {
             Monomial::from_factors(vec![q("n"), w.quantity(), atom.clone()]),
             BasePoly::constant(2),
         );
+        let region = RegionDefinitions::new(0, 64).declare("n", 1, 0);
         let introduction =
-            introduce_weighted_sum(&residual, &w, &atom, "K").expect("2*n*W*d is readable");
-        assert!(introduction.cancellation.check());
-        let mut corrupted = introduction.cancellation.clone();
+            introduce_weighted_sum(&residual, &w, &atom, "K", |f| classify_factor(&region, f))
+                .expect("2*n*W*d is readable");
+        assert!(introduction.refinement.certificate.check());
+        let mut corrupted = introduction.refinement.certificate.clone();
         corrupted.scalar = BasePoly::constant(3);
         assert!(
             !corrupted.check(),
             "the certificate verifies residual + D(delta) + k*step = 0"
         );
+    }
+
+    // Local cancellation of `n*W*d` is not complete invariant preservation: the
+    // leftover residual is returned, and `R = n*W*d + u` leaves exactly `u`.
+    #[test]
+    fn the_refinement_exposes_the_remaining_residual() {
+        let w = weight("j");
+        let atom = q("d");
+        let region = RegionDefinitions::new(0, 64).declare("n", 1, 0);
+
+        let mut matched = LinearEquation::zero();
+        matched.add_monomial(
+            Monomial::from_factors(vec![q("n"), w.quantity(), atom.clone()]),
+            BasePoly::constant(1),
+        );
+        let closed =
+            introduce_weighted_sum(&matched, &w, &atom, "K", |f| classify_factor(&region, f))
+                .expect("the residual has n*W*d");
+        assert!(
+            closed.is_closed(),
+            "no leftover: {}",
+            render(closed.remaining())
+        );
+        assert_eq!(closed.refinement.original, matched);
+
+        let mut with_extra = matched.clone();
+        with_extra.add_term(q("u"), BasePoly::constant(1));
+        let refined =
+            introduce_weighted_sum(&with_extra, &w, &atom, "K", |f| classify_factor(&region, f))
+                .expect("n*W*d plus an unrelated u");
+        assert!(
+            !refined.is_closed(),
+            "local cancellation did not preserve the residual"
+        );
+        let mut expected = LinearEquation::zero();
+        expected.add_term(q("u"), BasePoly::constant(1));
+        assert!(
+            refined.remaining().same_as(&expected),
+            "R = n*W*d + u leaves remaining = u: {}",
+            render(refined.remaining())
+        );
+        assert_eq!(refined.refinement.original, with_extra);
+        assert!(refined.refinement.certificate.check());
+    }
+
+    // The `(n'-n)Q'` term must be discharged: a varying coefficient is refused,
+    // and the identity that splits the transition is certified.
+    #[test]
+    fn a_varying_coefficient_is_refused_until_discharged() {
+        let w = weight("j");
+        let atom = q("d");
+        let mut residual = LinearEquation::zero();
+        residual.add_monomial(
+            Monomial::from_factors(vec![q("n"), w.quantity(), atom.clone()]),
+            BasePoly::constant(1),
+        );
+        let varying = RegionDefinitions::new(0, 64).declare("n", 1, 1);
+        assert!(
+            introduce_weighted_sum(&residual, &w, &atom, "K", |f| classify_factor(&varying, f))
+                .is_none(),
+            "a varying coefficient leaves (n'-n)Q' undischarged"
+        );
+        let invariant = RegionDefinitions::new(0, 64).declare("n", 1, 0);
+        let accepted = introduce_weighted_sum(&residual, &w, &atom, "K", |f| {
+            classify_factor(&invariant, f)
+        })
+        .expect("an invariant coefficient discharges the term");
+        assert!(accepted.coefficient_invariance.invariant);
+
+        // The split itself is certified: n'Q' - nQ - [n(Q'-Q) + (n'-n)Q'] = 0.
+        let defect = coefficient_transition_defect(&q("n"), &q("n1"), &q("Q"), &q("Q1"));
+        assert!(
+            defect.is_zero(),
+            "the coefficient-transition split is an identity: {}",
+            render(&defect)
+        );
+    }
+
+    // Only a loop-invariant factor operand is eligible for certified extraction;
+    // `d_{i+1} = d_i + 1` is variant and must refuse.
+    #[test]
+    fn the_factor_tri_state_gates_certified_extraction() {
+        let region = RegionDefinitions::new(0, 64)
+            .declare("d", 1, 1) // d_{i+1} = d_i + 1
+            .declare("e", 1, 0);
+        assert_eq!(classify_factor(&region, &q("d")), FactorClass::LoopVariant);
+        assert_eq!(
+            classify_factor(&region, &q("e")),
+            FactorClass::LoopInvariant
+        );
+        assert_eq!(classify_factor(&region, &q("u")), FactorClass::Unknown);
+        assert!(!FactorClass::LoopVariant.is_eligible());
+        assert!(!FactorClass::Unknown.is_eligible());
+        assert!(FactorClass::LoopInvariant.is_eligible());
+
+        // As a coefficient, `d` is ineligible; `e` is eligible.
+        let w = weight("j");
+        let atom = q("x");
+        let mut residual = LinearEquation::zero();
+        residual.add_monomial(
+            Monomial::from_factors(vec![q("d"), w.quantity(), atom.clone()]),
+            BasePoly::constant(1),
+        );
+        assert!(
+            introduce_weighted_sum(&residual, &w, &atom, "K", |f| classify_factor(&region, f))
+                .is_none(),
+            "the variant operand d_{{i+1}}=d_i+1 cannot be extracted as a coefficient"
+        );
+        let mut residual = LinearEquation::zero();
+        residual.add_monomial(
+            Monomial::from_factors(vec![q("e"), w.quantity(), atom.clone()]),
+            BasePoly::constant(1),
+        );
+        let accepted =
+            introduce_weighted_sum(&residual, &w, &atom, "K", |f| classify_factor(&region, f))
+                .expect("the invariant operand e is eligible");
+        assert!(accepted.coefficient_invariance.invariant);
     }
 
     // The residual decides between the `W*C` (register carry) and `W*Z` (shifted

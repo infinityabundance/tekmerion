@@ -17293,16 +17293,22 @@ memory gate or an authorisation decision.
   `Z[B]` still projects exactly.
 
 ## T11.60.5 — P0/P1: ghost and recurrence semantics
-- [ ] **T11.60.5.1** Represent the ghost's current iteration, initial index and terminal extent as
+- [x] **T11.60.5.1** Represent the ghost's current iteration, initial index and terminal extent as
   independent quantities; a unit-step counter's terminal value is not its iteration count unless
-  the initial value is zero.
-- [ ] **T11.60.5.2** Return a `ResidualRefinement { original, correction, remaining, certificate }`;
+  the initial value is zero. **Done.** `prefix_length`, `initial_index`, `step` are independent;
+  `terminal_extent = initial + step·prefix`; `terminal_equals_prefix_length()` only for zero-based
+  unit steps; tests for nonzero initial/non-unit step.
+- [x] **T11.60.5.2** Return a `ResidualRefinement { original, correction, remaining, certificate }`;
   local cancellation is not complete invariant preservation. Closure only when `remaining`
-  vanishes under the certified transition assumptions.
-- [ ] **T11.60.5.3** Certify coefficient invariance across the transition: `n'Q' − nQ =
-  n(Q'−Q) + (n'−n)Q'`; the missing term must be discharged, not assumed.
-- [ ] **T11.60.5.4** Classify factor operands as `LoopInvariant | LoopVariant | Unknown`; only
+  vanishes under the certified transition assumptions. **Done.** The `R = nWd + u` case exposes
+  `remaining = u`; `is_closed()` requires a zero remainder.
+- [x] **T11.60.5.3** Certify coefficient invariance across the transition: `n'Q' − nQ =
+  n(Q'−Q) + (n'−n)Q'`; the missing term must be discharged, not assumed. **Done.**
+  `CoefficientInvariance` classifies every factor; a varying coefficient is refused until the
+  `(n'−n)Q'` term is discharged; `coefficient_transition_defect` certifies the identity.
+- [x] **T11.60.5.4** Classify factor operands as `LoopInvariant | LoopVariant | Unknown`; only
   `LoopInvariant` is eligible for certified factor extraction. Test `d_{i+1}=d_i+1` (must refuse).
+  **Done.** `FactorClass` tri-state wired through the API; `d_{i+1}=d_i+1` refuses.
 - [ ] **T11.60.5.5** Promote the general weighted recurrence `ρ_i c_{i+1} − c_i = f_i`,
   `w_{i+1}=ρ_i w_i` into a standalone HOL theorem and make the Rust fold certificate reference it
   explicitly. Re-derive `MULADD_FOLD_N` and `MONT_FOLD_N` as corollaries of `RADIX_FOLD` so there

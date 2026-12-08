@@ -824,3 +824,150 @@ push.
 - The generic telescope `OUTER_SHIFT_FOLD` is kernel-checked from `RADIX_FOLD`
   under strict mode, no cap fired.
 - No commit or push.
+
+## 11. T11.60.5.1–.4 — ghost counter fields, residual refinement, coefficient invariance, factor tri-state
+
+This section is the follow-up requested on `staging`; the material above is left
+in place. **No sealed target was read, probed, constructed or emitted for.**
+`TODO.md` and `research/axis-a/**` are untouched. Generic mechanism only (no
+routine/register/task key). No commit or push.
+
+### 11.1 Independent counter fields (T11.60.5.1)
+
+`WeightedSumGhost` no longer stores a single `bound`. It keeps three
+independent fields:
+
+- `prefix_length` — the *iteration count* (the positional bound);
+- `initial_index` — the counter value at the first pass;
+- `step` — the constant increment.
+
+`terminal_extent()` is derived as `initial_index + step · prefix_length` and is
+returned as a rendered expression, so it is **not** `prefix_length()` in
+general. `terminal_equals_prefix_length()` is true exactly for a zero-based
+unit-step counter. `new` admits only that plain positional case; a unit-step
+counter with a nonzero initial index is represented by `with_initial_index`,
+whose definition records the exact `B^initial` shift
+(`Q − B^a·Σ_{i<L} B^i q_i = 0`). A non-unit step has no plain positional
+representation and is refused, while `terminal_extent_expr` still encodes its
+terminal value (`terminal_extent_expr("K", 3, 2) = "3 + 2*K"`). A negative
+initial index (which would need `B^{-a}`) is refused.
+
+Tests: `a_weighted_sum_separates_prefix_length_from_terminal_extent`,
+`a_nonzero_initial_index_and_a_non_unit_step_are_kept_apart`.
+
+### 11.2 `ResidualRefinement` (T11.60.5.2)
+
+`introduce_weighted_sum` now returns a `WeightedSumIntroduction` carrying a
+`ResidualRefinement { original, correction, remaining, certificate }`. Local
+cancellation of the matched `n·W·d` term is not complete invariant preservation:
+the caller sees `remaining`, and `is_closed()` is true only when it vanishes
+under the certified transition assumptions. `remaining` is computed exactly as
+`original + D(−correction) + c·(Q′−Q−W·d)`, so for `R = n·W·d + u` it is
+exactly `u`.
+
+Test: `the_refinement_exposes_the_remaining_residual` (zero leftover for the
+matched residual; `remaining = u` for `R = n·W·d + u`).
+
+### 11.3 Coefficient invariance across the transition (T11.60.5.3)
+
+The introduction certifies `n′Q′ − nQ = n(Q′−Q) + (n′−n)Q′` instead of assuming
+`n′ = n`. Each factor of the discovered coefficient `n` is classified; only when
+**every** factor is `LoopInvariant` (so `n′ = n`) is the `(n′−n)Q′` term
+discharged and the introduction accepted. A varying or undecoded factor makes
+the introduction refuse. `coefficient_transition_defect(n, n′, Q, Q′)` returns
+the split's difference, which is identically zero and is asserted in the test.
+
+Test: `a_varying_coefficient_is_refused_until_discharged`.
+
+### 11.4 Factor tri-state (T11.60.5.4)
+
+`FactorClass { LoopInvariant, LoopVariant, Unknown }` is the public name for the
+T11.60.4 `LoopInvariance` classification (`From<LoopInvariance>`).
+`classify_factor(&RegionDefinitions, &Quantity)` wires the tri-state through the
+weighted-sum API; `FactorClass::is_eligible()` is true only for
+`LoopInvariant`. A product is invariant only when every operand is; a variant
+operand dominates an undecoded one.
+
+Test: `the_factor_tri_state_gates_certified_extraction` — `d_{i+1} = d_i + 1`
+classifies as `LoopVariant` and is refused as a coefficient; an invariant operand
+is accepted.
+
+### 11.5 Runs for this task (verbatim)
+
+`free -g` before the runs (`available` 111 GB ≥ 3 × 8 GiB):
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125          13         102           0          10         111
+Swap:            125          24         101
+```
+
+Disk: `/dev/nvme1n1p1 1.3T 1.2T 119G 91%`. Every command ran through
+`tools/cap.sh` at `8G`, one process at a time.
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --lib arith_derive
+running 147 tests
+test result: ok. 147 passed; 0 failed; 0 ignored; 0 measured; 547 filtered out; finished in 0.01s
+cap.sh: group=250759 rc=0 sampled_group_peak_rss_kb=1376992 max_process_vmhwm_kb=1374448
+
+$ tools/cap.sh 8G -- cargo test --offline --test xcii364_mont_discovery
+running 13 tests
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+cap.sh: group=251274 rc=0 sampled_group_peak_rss_kb=6879004 max_process_vmhwm_kb=3521756
+
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive
+running 143 tests
+test result: ok. 143 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+cap.sh: group=253884 rc=0 sampled_group_peak_rss_kb=440016 max_process_vmhwm_kb=453864
+
+$ tools/cap.sh 8G -- cargo clippy --offline --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.53s
+cap.sh: group=254240 rc=0 sampled_group_peak_rss_kb=3680444 max_process_vmhwm_kb=1303032
+```
+
+No cap fired. The previously recorded pre-existing `tools_arith_derive` failure
+and the `eliminate.rs` clippy lints are **not** present in this tree (the tree is
+the truth): `tools_arith_derive` passes 143/143 and clippy `-D warnings` is clean
+over `--all-targets`.
+
+### 11.6 Files changed and diff stat
+
+Modified only:
+
+- `src/tools/arith_derive/weighted_sum.rs` — independent counter fields,
+  `ResidualRefinement`, `CoefficientInvariance`,
+  `coefficient_transition_defect`, `FactorClass`/`classify_factor`, and the new
+  introduction signature.
+- `src/tools/arith_derive/fold.rs` — the one test call site passes a classifier.
+- `tests/xcii364_mont_discovery.rs` — call sites pass a classifier and import
+  the tri-state.
+- `research/receipts/xcii364-mont-discovery.md` — this section.
+
+`git --no-pager diff --stat`:
+
+```
+ src/tools/arith_derive/fold.rs         |   7 +-
+ src/tools/arith_derive/weighted_sum.rs | 662 +++++++++++++++++++++++++++++++++++++++++++++++------
+ tests/xcii364_mont_discovery.rs        |  17 +-
+ 3 files changed, 614 insertions(+), 72 deletions(-)
+```
+
+(`git --no-pager diff --numstat`: `5 2 fold.rs`, `597 65 weighted_sum.rs`,
+`12 5 xcii364_mont_discovery.rs`.)
+
+### 11.7 Acceptance summary
+
+- T11.60.5.1: iteration count, initial index and terminal extent are independent;
+  `terminal_extent()` is derived and differs from `prefix_length()` for a
+  nonzero initial index; unit-step/non-unit-step behaviour is tested.
+- T11.60.5.2: the introduction returns `ResidualRefinement`; `remaining` is
+  exposed and `R = n·W·d + u` leaves `remaining = u`; closure is
+  `remaining.is_zero()`.
+- T11.60.5.3: `(n′−n)Q′` is discharged only under a certified invariant
+  coefficient, otherwise the introduction refuses; the split identity is
+  certified in a test.
+- T11.60.5.4: the `LoopInvariant | LoopVariant | Unknown` tri-state is wired
+  through the API; only `LoopInvariant` is eligible; `d_{i+1} = d_i + 1` refuses.
+- All four required commands pass, capped at `8G`, one at a time; no cap fired.
+- No sealed target, no `TODO.md`/`research/axis-a/**` edit, no commit or push.

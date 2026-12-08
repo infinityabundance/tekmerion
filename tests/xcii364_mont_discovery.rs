@@ -17,12 +17,12 @@
 //!    is labelled as such.
 
 use tekmerion::tools::arith_derive::{
-    align_weighted_boundaries, compose_body, compose_outer, compose_outer_fold,
+    align_weighted_boundaries, classify_factor, compose_body, compose_outer, compose_outer_fold,
     conditional_source_block, eliminate_inner_exit, factor_positional_products,
     multiplier_invariance, positional_correspondence, scoped_power_for, select_boundary_shape,
     shift_frame, sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition,
     weighted_shift_invariant, weighted_sum_invariant_with_coefficient, Arch, Base, BasePoly,
-    BodyComposition, BoundDirection, BoundaryShape, DiscoveryLabel, ExponentialGhost,
+    BodyComposition, BoundDirection, BoundaryShape, DiscoveryLabel, ExponentialGhost, FactorClass,
     LinearEquation, LoopBound, LoopInvariance, MemoryRole, Monomial, OuterLoopContract,
     ParameterKind, Quantity, RegionDefinitions, SummationRefusal, SymbolicWeight, WeightedSumGhost,
     NSUM_LMUL_WEIGHTED,
@@ -415,6 +415,7 @@ fn the_decoded_montredc_inner_recurrence_folds_positionally() {
             &outer_weight,
             &Quantity::value(&plan.multiplier),
             &plan.length,
+            |_| FactorClass::Unknown,
         )
         .is_none(),
         "the inner fold does not contain an outer c*W*q residual: {}",
@@ -633,7 +634,9 @@ fn the_fold_consuming_outer_composition_forms_and_a_candidate_is_sought() {
         "the outer exponential weight is not yet in the residual: {}",
         render(&residual)
     );
-    match introduce_weighted_sum(&residual, &outer_weight, &atom, &plan.length) {
+    match introduce_weighted_sum(&residual, &outer_weight, &atom, &plan.length, |_| {
+        FactorClass::Unknown
+    }) {
         Some(introduction) => {
             println!(
                 "DISCOVERED c*W*q: coefficient={} correction={}",
@@ -857,6 +860,7 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         &weighted.weight,
         &weighted.atom,
         &outer_bound.extent,
+        |_| FactorClass::Unknown,
     )
     .expect("the outer residual has the W*d shape with coefficient N");
     println!(
@@ -1195,8 +1199,11 @@ fn the_weighted_sum_introduction_would_close_the_constructed_residual() {
         Monomial::from_factors(vec![Quantity::value("n"), weight.quantity(), atom.clone()]),
         BasePoly::constant(1),
     );
-    let introduction = introduce_weighted_sum(&residual, &weight, &atom, &plan.length)
-        .expect("the constructed residual has the c*W*q shape");
+    let coefficient_region = RegionDefinitions::new(0, 64).declare("n", 1, 0);
+    let introduction = introduce_weighted_sum(&residual, &weight, &atom, &plan.length, |factor| {
+        classify_factor(&coefficient_region, factor)
+    })
+    .expect("the constructed residual has the c*W*q shape");
     assert_eq!(introduction.coefficient, Monomial::of(Quantity::value("n")));
     assert_eq!(
         introduction.generator,
