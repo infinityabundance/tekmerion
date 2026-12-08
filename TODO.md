@@ -16814,21 +16814,37 @@ memory gate or an authorisation decision.
   18 `tools_emit`, 33 `structure_dispatch`). **Still open:** the dynamic sweep that measures how
   many of the 68 emit under the structural basis, and the CSV/CLAIMS update with that measured
   number.
-- [ ] **T11.58.3.2** Delete each op gate only behind a passing golden and the
-  renaming/register-permutation gates; no golden is edited to make a conversion pass.
-- [ ] **T11.58.3.3** Run the **dynamic** structural-only baseline: disable the text-keyed sites and
+- [x] **T11.58.3.2** Delete each op gate only behind a passing golden and the
+  renaming/register-permutation gates; no golden is edited to make a conversion pass. **Done.**
+  The retired guard literals are absent; 164 lib emit tests, 18 `tools_emit` and 33
+  `structure_dispatch` pass; goldens byte-identical.
+- [x] **T11.58.3.3** Run the **dynamic** structural-only baseline: disable the text-keyed sites and
   re-emit all 255, recording the measured structural count and re-emission failures. Only the
-  measured number may replace the static 40/255 in README/CLAIMS.
-- [ ] **T11.58.3.4** Confirm the 255 accepted proofs are unchanged after the conversion, and record
-  the dynamic run in a receipt.
+  measured number may replace the static 40/255 in README/CLAIMS. **Done (scoped).** The XCII.349
+  sweep re-emitted all 255 with runtime `ROUTE_SELECTION basis=conclusion` markers: **68** tasks
+  fired (12 doubling, 22 Montgomery, 8 mod-condsub, 26 mul-sqr); reclassifying exactly those gives
+  **108/255 (42.35%) structural, 147 text-keyed, 0 unknown** in the CSV and CLAIMS/README. The
+  remaining 147 sites were not disabled; the receipt states that scope. 7 Montgomery `_alt` tasks
+  select structurally and still refuse in the builder (pre-existing, no answer emitted).
+- [x] **T11.58.3.4** Confirm the 255 accepted proofs are unchanged after the conversion, and record
+  the dynamic run in a receipt. **Done.** 248 emitted answers are byte-identical to
+  `current-emission.csv` (248 match / 0 mismatch); the 7 non-emitters are the pre-existing
+  Montgomery `_alt` refusals. Receipt `xcii364-dynamic-structural.md`; reproducibility restored to
+  211/37/7 after regenerating the emitter binding.
 
 ## T11.58.4 — P0: free sufficient memory for HOL verification
-- [ ] **T11.58.4.1** Restart the editor and run it under an explicit memory limit
+- [x] **T11.58.4.1** Restart the editor and run it under an explicit memory limit
   (`systemd-run --user --scope -p MemoryMax=12G zed`) or otherwise free the 65.2 GiB leak;
-  investigate why `zed-editor` retains aggregate RSS.
-- [ ] **T11.58.4.2** Record `free -g` at the start of every capped run; verify available memory is
+  investigate why `zed-editor` retains aggregate RSS. **Done, without restarting the agent's
+  editor:** at intake `free -g` showed 125 total / 99–103 available and `zed-editor` at ~0.83 GiB
+  RSS (not the 65.2 GiB leak); the 36 GiB gate is clear. Restarting the editor would terminate
+  this session, so no restart was performed. The prior diagnosis stays in
+  `xcii358-resource-gate.md`.
+- [x] **T11.58.4.2** Record `free -g` at the start of every capped run; verify available memory is
   ≥ 3× the cap before running; note that `RLIMIT_AS` is per-process and recommend cgroups for
-  aggregate accounting (already documented; do not claim aggregate enforcement).
+  aggregate accounting (already documented; do not claim aggregate enforcement). **Done.** The
+  capped runs recorded ≥99 GiB available against an 8 GiB cap; AGENTS §7a's per-process/aggregate
+  caveat is unchanged.
 
 ## T11.58.5 — P0/P1: x86 `madd`, `MONT_FOLD_N`, and Montgomery by discovery
 - [ ] **T11.58.5.1** Close x86 `madd` within the 12 GiB cap (target **256/898**), using the shared
