@@ -1,0 +1,3 @@
+$ target/debug/emit --task arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_add_p256k1__BIGNUM_ADD_P256K1_CORRECT/emitted.answer --spent --spent-manifest .bench/xcii39/spent-union.json
+ROUTE_REASON reason=dependency-assembly-fallback detail=solver-free bridge reached a SAT definition in phrase 60: 
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_add_p256k1__BIGNUM_ADD_P256K1_CORRECT/emitted.answer mode=answer task=arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT accumulate=[3, 4, 7, 9, 14, 15, 16, 18, 19, 20, 21] bytes=379767

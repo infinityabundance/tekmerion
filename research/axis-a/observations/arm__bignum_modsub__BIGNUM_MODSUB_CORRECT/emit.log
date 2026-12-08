@@ -1,0 +1,8 @@
+$ target/debug/emit --task arm.bignum_modsub.BIGNUM_MODSUB_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_modsub__BIGNUM_MODSUB_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=modsub phases=2 direction=down counter=X6 head=0x34 test=0x50 ret=0x54
+ROUTE_REASON reason=principal-loop principal=1 head=0x34 tail=0x50 test=0x50 counter=X6 direction=down carry=- nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0xc tail=0x24 test=0x24 counter=X6 dir=down loads=2 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x34 tail=0x50 test=0x50 counter=X6 dir=down loads=2 base=None
+ROUTE_REASON reason=multitail-exits form=modsub stated=0x54 decoded=0x54
+ROUTE_REASON reason=variable-arith-close form=modsub ret_step=21
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_modsub__BIGNUM_MODSUB_CORRECT/emitted.answer mode=answer task=arm.bignum_modsub.BIGNUM_MODSUB_CORRECT accumulate=[] bytes=9739

@@ -1,0 +1,12 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_WINDOWS_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=add phases=5 direction=down counter=RDX head=0x82 test=0x94 ret=0xd2
+ROUTE_REASON reason=principal-loop principal=2 head=0x82 tail=0x94 test=0x94 counter=RDX direction=down carry=- nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0x3c tail=0x4e test=0x4e counter=R8 dir=down loads=2 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x52 tail=0x64 test=0x64 counter=RDX dir=down loads=1 base=None
+ROUTE_REASON reason=phase-detail idx=2 head=0x82 tail=0x94 test=0x94 counter=RDX dir=down loads=2 base=None
+ROUTE_REASON reason=phase-detail idx=3 head=0x96 tail=0xa8 test=0xa8 counter=R8 dir=down loads=1 base=None
+ROUTE_REASON reason=phase-detail idx=4 head=0xc4 tail=0xce test=0xce counter=RDI dir=down loads=0 base=None
+ROUTE_REASON reason=verify-region convention=win64 entry=0x18 args={"m": "RDX", "n": "R8", "p": "RDI", "x": "RCX", "y": "R9", "z": "RSI"} stack=[("n", 56), ("y", 64)] preserved=["RDI", "RSI"] exits=0x74,0xb8,0xd0 span=0x18..0xd0 rsp_constant=true
+ROUTE_REASON reason=multitail-exits form=add stated=0x74,0xb8,0xd0 decoded=0x74,0xb8,0xd0
+ROUTE_REASON reason=arith-close form=add arch=x86 body=plan-derived phases=5 principal_bound=MIN(m,n) branch=a|b shared=arith_close_x86
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_WINDOWS_CORRECT/emitted.answer mode=answer task=x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT entry=0 last=31 neg=false accumulate=[] bytes=26521

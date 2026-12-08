@@ -1,0 +1,3 @@
+$ target/debug/emit_x86 --task x86.bignum_triple_p256k1_alt.BIGNUM_TRIPLE_P256K1_ALT_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_triple_p256k1_alt__BIGNUM_TRIPLE_P256K1_ALT_CORRECT/emitted.answer --spent --spent-manifest .bench/xcii39/spent-union.json
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=47 total=346
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_triple_p256k1_alt__BIGNUM_TRIPLE_P256K1_ALT_CORRECT/emitted.answer mode=answer task=x86.bignum_triple_p256k1_alt.BIGNUM_TRIPLE_P256K1_ALT_CORRECT entry=0 last=35 neg=false accumulate=[9, 10, 13, 14, 18, 19, 23, 24, 25, 26, 28, 30, 32, 34] bytes=370540

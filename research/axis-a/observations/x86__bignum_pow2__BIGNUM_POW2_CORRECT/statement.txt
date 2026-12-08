@@ -1,0 +1,12 @@
+`!k z n pc.
+        nonoverlapping (word pc,0x2e) (z,8 * val k)
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_pow2_tmc) /\
+                  read RIP s = word pc /\
+                  C_ARGUMENTS [k;z;n] s)
+             (\s. read RIP s = word(pc + 0x2d) /\
+                  bignum_from_memory (z,val k) s =
+                  lowdigits (2 EXP (val n)) (val k))
+             (MAYCHANGE [RIP; RDX; RAX; RCX; R8] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+              MAYCHANGE [memory :> bignum(z,val k)])`

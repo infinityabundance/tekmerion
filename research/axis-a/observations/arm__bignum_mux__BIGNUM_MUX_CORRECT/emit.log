@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_mux.BIGNUM_MUX_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mux__BIGNUM_MUX_CORRECT/emitted.answer
+ROUTE_REASON reason=select-close direction=down counter=X1 index=X1 x=X3 y=X4 z=X2 sel=b head=0x8 test=0x1c preamble=2 body=5 back=1 exit=1
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mux__BIGNUM_MUX_CORRECT/emitted.answer mode=answer task=arm.bignum_mux.BIGNUM_MUX_CORRECT accumulate=[] bytes=3287

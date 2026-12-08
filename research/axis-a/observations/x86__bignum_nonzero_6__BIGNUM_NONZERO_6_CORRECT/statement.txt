@@ -1,0 +1,10 @@
+`!x n pc.
+        ensures x86
+          (\s. bytes_loaded s (word pc) (BUTLAST bignum_nonzero_6_tmc) /\
+               read RIP s = word pc /\
+               C_ARGUMENTS [x] s /\
+               bignum_from_memory(x,6) s = n)
+          (\s. read RIP s = word(pc + 0x23) /\
+               C_RETURN s = if ~(n = 0) then word 1 else word 0)
+          (MAYCHANGE [RIP; RAX; RDX] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

@@ -1,0 +1,9 @@
+`!k a x pc.
+        ensures arm
+          (\s. aligned_bytes_loaded s (word pc) bignum_odd_mc /\
+               read PC s = word pc /\
+               C_ARGUMENTS [k;a] s /\
+               bignum_from_memory(a,val k) s = x)
+          (\s. read PC s = word (pc + 12) /\
+               C_RETURN s = if ODD x then word 1 else word 0)
+          (MAYCHANGE [PC; X0] ,, MAYCHANGE [events])`

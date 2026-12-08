@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_sqr_8_16_tmc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/fastmul/bignum_sqr_8_16.o"

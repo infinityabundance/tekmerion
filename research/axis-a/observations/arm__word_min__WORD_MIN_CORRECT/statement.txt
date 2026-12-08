@@ -1,0 +1,9 @@
+`!a b pc.
+        ensures arm
+          (\s. aligned_bytes_loaded s (word pc) word_min_mc /\
+               read PC s = word pc /\
+               C_ARGUMENTS [a; b] s)
+          (\s. read PC s = word(pc + 0x8) /\
+               C_RETURN s = word_umin a b)
+          (MAYCHANGE [PC; X0] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

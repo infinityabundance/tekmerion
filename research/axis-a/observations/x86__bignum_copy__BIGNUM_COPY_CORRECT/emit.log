@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_copy.BIGNUM_COPY_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_copy__BIGNUM_COPY_CORRECT/emitted.answer
+ROUTE_REASON reason=copy-close phases=2 count=RDI z=RSI n=RDX x=RCX value=a head=0xf
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_copy__BIGNUM_COPY_CORRECT/emitted.answer mode=answer task=x86.bignum_copy.BIGNUM_COPY_CORRECT entry=0 last=17 neg=false accumulate=[] bytes=5067

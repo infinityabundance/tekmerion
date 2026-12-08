@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_sub_p521__BIGNUM_SUB_P521_CORRECT/emitted.answer
+ROUTE_REASON reason=dependency-assembly-fallback detail=solver-free bridge reached a SAT definition in phrase 60: 
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_sub_p521__BIGNUM_SUB_P521_CORRECT/emitted.answer mode=answer task=x86.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT entry=3 last=37 neg=false accumulate=[2, 4, 6, 8, 10, 12, 14, 16, 18, 19, 21, 23, 25, 27, 29, 31, 33, 35] bytes=347596

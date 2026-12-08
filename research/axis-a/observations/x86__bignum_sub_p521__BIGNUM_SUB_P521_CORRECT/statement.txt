@@ -1,0 +1,14 @@
+`!z x y m n pc.
+        nonoverlapping (word pc,0x9b) (z,8 * 9)
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_sub_p521_tmc) /\
+                  read RIP s = word(pc + 0x3) /\
+                  C_ARGUMENTS [z; x; y] s /\
+                  bignum_from_memory (x,9) s = m /\
+                  bignum_from_memory (y,9) s = n)
+             (\s. read RIP s = word (pc + 0x97) /\
+                  (m < p_521 /\ n < p_521
+                   ==> &(bignum_from_memory (z,9) s) = (&m - &n) rem &p_521))
+          (MAYCHANGE [RIP; RSI; RAX; RCX; R8; R9; R10; R11; RBX; R12] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bignum(z,9)])`

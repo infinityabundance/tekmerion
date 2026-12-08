@@ -1,0 +1,5 @@
+$ target/debug/emit --task arm.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_double_p256k1__BIGNUM_DOUBLE_P256K1_CORRECT/emitted.answer --spent --spent-manifest .bench/xcii39/spent-union.json
+ROUTE class=D3 correction=single-constant selector=single-csel operands=same-shifted limbs=4
+ROUTE_SELECTION basis=conclusion class=doubling
+ROUTE_REASON reason=dependency-assembly-fallback detail=solver-free bridge reached a SAT definition in phrase 60: 
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_double_p256k1__BIGNUM_DOUBLE_P256K1_CORRECT/emitted.answer mode=answer task=arm.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT accumulate=[12, 13, 14, 16, 17, 18, 19] bytes=379699

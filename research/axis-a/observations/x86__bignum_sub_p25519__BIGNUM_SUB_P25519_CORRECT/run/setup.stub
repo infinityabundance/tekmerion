@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_sub_p25519_tmc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/curve25519/bignum_sub_p25519.o"

@@ -1,0 +1,9 @@
+`!a pc.
+        ensures x86
+          (\s. bytes_loaded s (word pc) (BUTLAST word_popcount_tmc) /\
+               read RIP s = word pc /\
+               C_ARGUMENTS [a] s)
+          (\s. read RIP s = word(pc + 0x59) /\
+               C_RETURN s = word(word_popcount a))
+          (MAYCHANGE [RIP; RAX; RDX; RDI] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

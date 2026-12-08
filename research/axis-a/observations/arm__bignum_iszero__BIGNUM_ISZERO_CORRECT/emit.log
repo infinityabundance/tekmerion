@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_iszero.BIGNUM_ISZERO_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_iszero__BIGNUM_ISZERO_CORRECT/emitted.answer
+ROUTE_REASON reason=zero-test-close direction=down counter=X0 head=0x8 tail=0x14 acc=Some("X3") source_reg=X1 preamble=2 body=3 postamble=3
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_iszero__BIGNUM_ISZERO_CORRECT/emitted.answer mode=answer task=arm.bignum_iszero.BIGNUM_ISZERO_CORRECT accumulate=[] bytes=1660

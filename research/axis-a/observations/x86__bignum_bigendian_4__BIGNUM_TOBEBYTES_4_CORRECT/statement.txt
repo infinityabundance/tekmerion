@@ -1,0 +1,13 @@
+`!z x n pc.
+      nonoverlapping (word pc,0x2b) (z,8 * 4) /\
+      (x = z \/ nonoverlapping (x,8 * 4) (z,8 * 4))
+      ==> ensures x86
+           (\s. bytes_loaded s (word pc) (BUTLAST bignum_bigendian_4_tmc) /\
+                read RIP s = word pc /\
+                C_ARGUMENTS [z; x] s /\
+                bignum_from_memory(x,4) s = n)
+           (\s. read RIP s = word (pc + 0x2a) /\
+                read (memory :> bytelist(z,32)) s =
+                REVERSE(bytelist_of_num 32 n))
+          (MAYCHANGE [RIP; RAX; RDX] ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bignum(z,4)])`

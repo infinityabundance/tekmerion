@@ -1,0 +1,29 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_shl_small__BIGNUM_SHL_SMALL_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=shl phases=2 direction=up counter=R11 head=0x18 test=0x2d ret=0x5c
+ROUTE_REASON reason=principal-loop principal=0 head=0x18 tail=0x30 test=0x2d counter=R11 direction=up carry=RAX:mov(["RAX"]) nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0x18 tail=0x30 test=0x2d counter=R11 dir=up loads=1 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x50 tail=0x5a test=0x57 counter=R11 dir=up loads=0 base=None
+ROUTE_REASON reason=multitail-exits form=shl stated=0x5c decoded=0x5c
+ROUTE_REASON reason=shift-small-shape form=shl result=z count=p operands=["a", "lowdigits"] phases=2
+ROUTE_REASON reason=residual form=shl conservation boundary=(c@5 DIV 2 EXP (64 - s) * (2 EXP (64 * 5))) unresolved=c@5 DIV 2 EXP (64 - s) recurrence=((c@5 DIV 2 EXP (64 - s) * (2 EXP (64 * 5))) + ((-1 * ((2 EXP (64 * 4)) * 2^s*a@4)) + ((z@4 * (2 EXP (64 * 4))) + ((-1 * ((2 EXP (64 * 3)) * 2^s*a@3)) + ((z@3 * (2 EXP (64 * 3))) + ((-1 * ((2 EXP (2 * 64)) * 2^s*a@2)) + ((z@2 * (2 EXP (2 * 64))) + ((-1 * ((2 EXP (64 * 1)) * 2^s*a@1)) + ((z@1 * (2 EXP (64 * 1))) + (z@0 + (2^s*a@0 * -1))))))))))) obligation=back deps=[("read RAX", "Producer"), ("c@5 DIV 2 EXP (64 - s)", "Boundary")] provenance=[(Some("0x27"), Some("RAX"), Some(5))] evidence=InterpretationEvidence { source: DecodedBody, detail: "telescoped decoded body" }
+ROUTE_REASON reason=per-iteration form=shl 1*z@0 - 1*2^s*a@0 + B^1*c@1 DIV 2 EXP (64 - s) = 0
+ROUTE_REASON reason=telescope form=shl relation=2 EXP (c MOD 64) * lowdigits a k - bignum_from_memory (z,k) t = 2 EXP (64 * k) * (val(read RAX t) DIV 2 EXP (64 - c MOD 64)) boundary=B^5*val(read RAX t) DIV 2 EXP (64 - c MOD 64) discovered=true
+ROUTE_REASON reason=discovered-invariant form=shl inv=\j t. 2 EXP (64 * j) * (val(read RAX t) DIV 2 EXP (64 - c MOD 64)) + bignum_from_memory (z,j) t = 2 EXP (c MOD 64) * lowdigits a j
+ROUTE_REASON reason=candidate form=shl equation R10 = a@j
+ROUTE_REASON reason=candidate form=shl equation R8 = a@j
+ROUTE_REASON reason=candidate form=shl equation R10 = (2^s*(a@j) MOD 2^64) OR ((c@j) DIV 2^(64-s))
+ROUTE_REASON reason=candidate form=shl equation RAX = a@j
+ROUTE_REASON reason=candidate form=shl processed low limbs 0..i (counter ascending); overflow carried to limb i+1
+ROUTE_REASON reason=candidate form=shl telescope k=1 ablate=false survivors=[("c@1 DIV 2 EXP (64 - s)", 1, 1)]
+ROUTE_REASON reason=candidate form=shl telescope k=2 ablate=false survivors=[("c@2 DIV 2 EXP (64 - s)", 2, 1)]
+ROUTE_REASON reason=candidate form=shl telescope k=3 ablate=false survivors=[("c@3 DIV 2 EXP (64 - s)", 3, 1)]
+ROUTE_REASON reason=candidate form=shl telescope k=4 ablate=false survivors=[("c@4 DIV 2 EXP (64 - s)", 4, 1)]
+ROUTE_REASON reason=candidate form=shl telescope k=5 ablate=false survivors=[("c@5 DIV 2 EXP (64 - s)", 5, 1)]
+ROUTE_REASON reason=candidate form=shl boundary atom=c@5 DIV 2 EXP (64 - s) weight=5 coeff=1 expr=val(read RAX t) DIV 2 EXP (64 - c MOD 64)
+ROUTE_REASON reason=lowering form=shl depth=1 attempts=1 lemmas=["VAL_WORD_SUBWORD_JOIN_64", "NUM_RING"]
+ROUTE_REASON reason=lowering-step form=shl lemma=VAL_WORD_SUBWORD_JOIN_64 head=word_subword produces=["MOD", "DIV", "EXP"]
+ROUTE_REASON reason=lowering-step form=shl lemma=NUM_RING head== produces=[]
+ROUTE_REASON reason=shift-assembled form=shl invariant=\j t. 2 EXP (64 * j) * (val(read RAX t) DIV 2 EXP (64 - c MOD 64)) + bignum_from_memory (z,j) t = 2 EXP (c MOD 64) * lowdigits a j lowering=["VAL_WORD_SUBWORD_JOIN_64", "NUM_RING"]
+ROUTE_REASON reason=shift-close direction=shl obligations=["initialization", "inductive-step", "range-preservation", "memory-frame", "loop-exit", "carry-conservation", "modular-reduction"] relation=2 EXP (c MOD 64) * lowdigits a k - bignum_from_memory (z,k) t = 2 EXP (64 * k) * (val(read RAX t) DIV 2 EXP (64 - c MOD 64))
+ROUTE_REASON reason=variable-arith-close form=shl ret_step=30
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_shl_small__BIGNUM_SHL_SMALL_CORRECT/emitted.answer mode=answer task=x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT entry=0 last=30 neg=false accumulate=[] bytes=9030

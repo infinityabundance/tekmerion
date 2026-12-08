@@ -1,0 +1,6 @@
+{
+ "observation": null,
+ "reason": "emitted-answer-differs-from-audit:emitted=d1ab273a8977c3c448369b3a6643869c4322be42c1b13ef40561d15f07b902ba:audit=8162fecfd9d49af4c5ca12bce6b9f2300d7d5c3b7cdd73a7381b9ac703199b31",
+ "status": "refused",
+ "task": "arm.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT"
+}

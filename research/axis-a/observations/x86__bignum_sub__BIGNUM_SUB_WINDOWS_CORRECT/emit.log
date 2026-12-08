@@ -1,0 +1,14 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_sub__BIGNUM_SUB_WINDOWS_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=sub phases=6 direction=down counter=RDI head=0x6e test=0xb7 ret=0xc1
+ROUTE_REASON reason=principal-loop principal=5 head=0x6e tail=0xba test=0xb7 counter=RDI direction=down carry=RDX:dec(["RAX", "RDX"]) nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0x3c tail=0x4e test=0x4e counter=R8 dir=down loads=2 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x52 tail=0x64 test=0x64 counter=RDX dir=down loads=1 base=None
+ROUTE_REASON reason=phase-detail idx=2 head=0x6e tail=0x78 test=0x78 counter=RDI dir=down loads=0 base=None
+ROUTE_REASON reason=phase-detail idx=3 head=0x8b tail=0x9d test=0x9d counter=RDX dir=down loads=2 base=None
+ROUTE_REASON reason=phase-detail idx=4 head=0x9f tail=0xb2 test=0xb2 counter=R8 dir=down loads=1 base=None
+ROUTE_REASON reason=phase-detail idx=5 head=0x6e tail=0xba test=0xb7 counter=RDI dir=down loads=2 base=None
+ROUTE_REASON reason=verify-region convention=win64 entry=0x18 args={"m": "RDX", "n": "R8", "p": "RDI", "x": "RCX", "y": "R9", "z": "RSI"} stack=[("n", 56), ("y", 64)] preserved=["RDI", "RSI"] exits=0x7d,0xbf span=0x18..0xbf rsp_constant=true
+ROUTE_REASON reason=multitail-exits form=sub stated=0x7d,0xbf decoded=0x7d,0xbf
+ROUTE_REASON reason=arith-close-sub form=sub arch=x86 body=plan-derived phases=6 fill=0x6e..0x78 mask=RAX exits=0x7d,0xbf
+ROUTE_REASON reason=arith-close form=sub arch=x86 body=plan-derived phases=6 fill_merged=true branch=a|b shared=arith_close_x86_sub
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_sub__BIGNUM_SUB_WINDOWS_CORRECT/emitted.answer mode=answer task=x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT entry=0 last=35 neg=false accumulate=[] bytes=30550

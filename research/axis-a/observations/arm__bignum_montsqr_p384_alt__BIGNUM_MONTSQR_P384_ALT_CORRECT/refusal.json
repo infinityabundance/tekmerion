@@ -1,0 +1,6 @@
+{
+ "observation": null,
+ "reason": "emitter-refused:rc=1",
+ "status": "refused",
+ "task": "arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT"
+}

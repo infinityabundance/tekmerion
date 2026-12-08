@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_pow2.BIGNUM_POW2_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_pow2__BIGNUM_POW2_CORRECT/emitted.answer
+ROUTE_REASON reason=pow2-close direction=up counter=X4 dest=X1 div=X2 power=X3 store=X5 head=0x14 test=0x24 preamble=5 body=4 back=2 exit=2 zero_steps=1
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_pow2__BIGNUM_POW2_CORRECT/emitted.answer mode=answer task=arm.bignum_pow2.BIGNUM_POW2_CORRECT accumulate=[] bytes=3213

@@ -1,0 +1,7 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_optsub.BIGNUM_OPTSUB_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_optsub__BIGNUM_OPTSUB_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=optsub phases=1 direction=down counter=X0 head=0x10 test=0x2c ret=0x34
+ROUTE_REASON reason=principal-loop principal=0 head=0x10 tail=0x2c test=0x2c counter=X0 direction=down carry=- nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0x10 tail=0x2c test=0x2c counter=X0 dir=down loads=2 base=None
+ROUTE_REASON reason=multitail-exits form=optsub stated=0x34 decoded=0x34
+ROUTE_REASON reason=variable-arith-close form=optsub ret_step=13
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_optsub__BIGNUM_OPTSUB_CORRECT/emitted.answer mode=answer task=arm.bignum_optsub.BIGNUM_OPTSUB_CORRECT accumulate=[] bytes=5446

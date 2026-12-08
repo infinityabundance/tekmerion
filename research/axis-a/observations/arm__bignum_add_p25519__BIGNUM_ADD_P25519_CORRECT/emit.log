@@ -1,0 +1,2 @@
+$ target/debug/emit --task arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_add_p25519__BIGNUM_ADD_P25519_CORRECT/emitted.answer --spent --spent-manifest .bench/xcii39/spent-union.json
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_add_p25519__BIGNUM_ADD_P25519_CORRECT/emitted.answer mode=answer task=arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT accumulate=[3, 4, 7, 8, 10, 11, 12, 13] bytes=178827

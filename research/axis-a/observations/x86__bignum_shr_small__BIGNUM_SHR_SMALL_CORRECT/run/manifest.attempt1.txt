@@ -1,0 +1,21 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_EXEC_RULE
+exec_ctor_mode=default
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/generic/bignum_shr_small.o sha256=ce18966b00035a0b13afb99884e8dda32b9ce2df5619629d0709be26645e0d28
+statement=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_shr_small__BIGNUM_SHR_SMALL_CORRECT/statement.txt sha256=02612ad2ca942f18d580e45b588f5f604d23082bdb2de124b0e6199fe4ecfd98
+expected_statement_sha256=9434210c402ce93459926f0cec7a292a4f78793704595650fd3db6dcbb3d74ce
+expected_object_sha256=ce18966b00035a0b13afb99884e8dda32b9ce2df5619629d0709be26645e0d28
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=15976e517ac6de42d29869c28e581b36504d9d06506fee02defb2dd3555d4aa5
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_shr_small.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_shr_small__BIGNUM_SHR_SMALL_CORRECT/answer.fed sha256=b4183769c16b4226ba4a7afb6fde5e84c9b7b63a7113eb12929d084f46de39d5
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/x364/capture/x86__bignum_shr_small__BIGNUM_SHR_SMALL_CORRECT/answer.fed sha256=b4183769c16b4226ba4a7afb6fde5e84c9b7b63a7113eb12929d084f46de39d5
+===END MANIFEST===

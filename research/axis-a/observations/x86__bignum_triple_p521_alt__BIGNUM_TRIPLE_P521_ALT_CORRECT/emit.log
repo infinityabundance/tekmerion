@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_triple_p521_alt.BIGNUM_TRIPLE_P521_ALT_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_triple_p521_alt__BIGNUM_TRIPLE_P521_ALT_CORRECT/emitted.answer
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=47 total=346
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_triple_p521_alt__BIGNUM_TRIPLE_P521_ALT_CORRECT/emitted.answer mode=answer task=x86.bignum_triple_p521_alt.BIGNUM_TRIPLE_P521_ALT_CORRECT entry=4 last=70 neg=false accumulate=[8, 9, 13, 14, 18, 19, 23, 24, 28, 29, 33, 34, 39, 40, 45, 46, 47, 48, 49, 50, 51, 52, 54, 56, 58, 60, 62, 64, 66, 68] bytes=370602

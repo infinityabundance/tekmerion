@@ -1,0 +1,8 @@
+$ target/debug/emit_x86 --task x86.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_modoptneg__BIGNUM_MODOPTNEG_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=modoptneg phases=2 direction=up counter=R11 head=0x2b test=0x49 ret=0x4e
+ROUTE_REASON reason=principal-loop principal=1 head=0x2b tail=0x4c test=0x49 counter=R11 direction=up carry=RAX:neg(["RAX"]) nested=[]
+ROUTE_REASON reason=phase-detail idx=0 head=0xb tail=0x15 test=0x12 counter=R11 dir=up loads=1 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x2b tail=0x4c test=0x49 counter=R11 dir=up loads=2 base=None
+ROUTE_REASON reason=multitail-exits form=modoptneg stated=0x4e decoded=0x4e
+ROUTE_REASON reason=variable-arith-close form=modoptneg ret_step=25
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_modoptneg__BIGNUM_MODOPTNEG_CORRECT/emitted.answer mode=answer task=x86.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT entry=0 last=25 neg=false accumulate=[] bytes=6874

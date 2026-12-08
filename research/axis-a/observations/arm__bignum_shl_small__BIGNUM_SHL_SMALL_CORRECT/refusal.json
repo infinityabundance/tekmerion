@@ -1,0 +1,6 @@
+{
+ "observation": null,
+ "reason": "capture-refused:rc=1:                                                   ^^^^^^ | Error: Unbound value lemma1 | cap.sh: group=3362047 rc=2 sampled_group_peak_rss_kb=28480 max_process_vmhwm_kb=14092",
+ "status": "refused",
+ "task": "arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT"
+}

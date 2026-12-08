@@ -1,0 +1,21 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_EXEC_RULE
+exec_ctor_mode=default
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/fastmul/bignum_mul_4_8_alt.o sha256=ea9903471cf587980379e35d873662a5de6d44ae82bdb220018c2755f7e8c88f
+statement=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/statement.txt sha256=48457282d586a477b9db14a0a12e7d7fc1857be8cfb25b22d937e383686b7d7b
+expected_statement_sha256=0eff93b225891a4fabd1caa51e0d104e443919b43e3d9413a0bdc846af8983b1
+expected_object_sha256=ea9903471cf587980379e35d873662a5de6d44ae82bdb220018c2755f7e8c88f
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=15976e517ac6de42d29869c28e581b36504d9d06506fee02defb2dd3555d4aa5
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_mul_4_8_alt.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/answer.fed sha256=5bc0ee09b59d6efac6c4d219179d6013e8ead713c51be0e6404fdf54164caa12
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/x364/capture/x86__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/answer.fed sha256=5bc0ee09b59d6efac6c4d219179d6013e8ead713c51be0e6404fdf54164caa12
+===END MANIFEST===

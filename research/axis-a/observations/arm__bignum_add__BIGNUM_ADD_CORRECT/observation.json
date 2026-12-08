@@ -1,5 +1,5 @@
 {
- "adjudicated_at_utc": "2026-12-08T07:44:00+00:00",
+ "adjudicated_at_utc": "2026-12-08T07:57:47+00:00",
  "arch": "arm",
  "artifact": {
   "bytes": 1800,
@@ -35,6 +35,17 @@
   "sha256": "c81b4f0e0d016a359e505b2dbf015fc69cb7390d193317ba0f5e15492819d0b7"
  },
  "engine": {
+  "capture_driver": {
+   "bytes": 23466,
+   "in_identity": false,
+   "name": "sealed_capture",
+   "path": "tools/sealed_capture.sh",
+   "present": true,
+   "role": "capture-driver",
+   "sha256": "745e05cb6a18c637606016d66abd3b07332d69278bb74ee69fa7ae7cac5a2fd0",
+   "sha256_at_capture": "745e05cb6a18c637606016d66abd3b07332d69278bb74ee69fa7ae7cac5a2fd0",
+   "sha256_current": "034d2aa5d1f85fbc5aa7d7f2a31f3c4d478893ae037d4c9ef5066ac01e11a00b"
+  },
   "doc": {
    "cargo_lock": {
     "bytes": 2392,
@@ -130,14 +141,6 @@
      "sha256": "b75cefbb8e0d4e8eacf188cce1ce7b9af4f1ea699f4ef8fdd9f8f5dbbda39eec"
     },
     {
-     "bytes": 19715,
-     "name": "sealed_capture",
-     "path": "tools/sealed_capture.sh",
-     "present": true,
-     "role": "capture-driver",
-     "sha256": "d9bcb38b6c14cfc536a4d142684df7d8cbec3027a97c91a6238b056b34e107b2"
-    },
-    {
      "bytes": 8218,
      "name": "cap.sh",
      "path": "tools/cap.sh",
@@ -147,7 +150,7 @@
     }
    ]
   },
-  "identity_sha256": "b28308437058bb61453addc37d0fd65397cc6332f2679e0c5fe45b7e9957bf64"
+  "identity_sha256": "b578ecea8c8ab848a574a1a0344576c1cd913c26f383a0c5e7736ca81cf203cc"
  },
  "kernel": {
   "doc": {
@@ -246,11 +249,14 @@
     }
    ]
   },
+  "exec_ctor": "ARM_MK_EXEC_RULE",
+  "exec_ctor_attempts": 1,
+  "exec_ctor_retried": false,
   "identity_sha256": "5b2ca77851e0fe7881bdaba939a747334a63720b7771fa48b0ded59afad56135"
  },
  "keys": {
-  "K_observation": "0cb4e28e16511eae005a6d55902e5db0826026e996e36ac3f7ce62b042a5ce2c",
-  "K_proof": "9087bbd288bc7e95057ffdde803787f2cd6d2daaed3f92730032b7e14311568f"
+  "K_observation": "c192343e200940cf27ac3b6559dbc0b5dddcc29d2c35d0919493a4259d1d98f7",
+  "K_proof": "af67f43f07500940ee6f18075b9efde63a5e7a93ed707fe39035aa7bfef4e7f8"
  },
  "observation": {
   "answer_sha256": "8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14",
@@ -268,16 +274,16 @@
   "task": "arm.bignum_add.BIGNUM_ADD_CORRECT"
  },
  "resource": {
-  "available_g_before": 99,
+  "available_g_before": 97,
   "cap": "12G",
   "free_g": [
    "total        used        free      shared  buff/cache   available",
-   "Mem:             125          25          69           0          29          99",
-   "Swap:            125          17         108"
+   "Mem:             125          28          82           0          12          97",
+   "Swap:            125          16         108"
   ],
   "peak": {
-   "max_process_vmhwm_kb": 199700,
-   "sampled_group_peak_rss_kb": 199700
+   "max_process_vmhwm_kb": 199788,
+   "sampled_group_peak_rss_kb": 199788
   },
   "timeout_s": 1800
  },
@@ -308,10 +314,10 @@
  },
  "task": "arm.bignum_add.BIGNUM_ADD_CORRECT",
  "transcript": {
-  "bytes": 790068,
+  "bytes": 790084,
   "encoding": "gzip",
   "path": "research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/verdict.transcript.gz",
-  "sha256": "4824fcec5022b65c714c161fe9fd8807942bafeb63d34188b63f77a6c7d37a26",
+  "sha256": "94be3640b1c7651da7f599573fb6390480637c4edfaaffed854128965249cefc",
   "verdict_line": {
    "axiom_mask": "1,2,3",
    "conclusion_sha256": "9d9ec47e4885b1d3a26c56ebcdb18f56d6779833a21e8d053c848328d5c85c36",

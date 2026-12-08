@@ -1,0 +1,3 @@
+$ /mnt/1tb_kingston/Tekmerion/target/debug/emit --task arm.bignum_clz.BIGNUM_CLZ_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_clz__BIGNUM_CLZ_CORRECT/emitted.answer
+ROUTE_REASON reason=scan-witness form=clz direction=up counter=X5 index=X2 value=Some("X3") limb=X4 index_init=Zero head=0x10 tail=0x28 preamble=4 body=6 exit=5
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_clz__BIGNUM_CLZ_CORRECT/emitted.answer mode=answer task=arm.bignum_clz.BIGNUM_CLZ_CORRECT accumulate=[] bytes=7815

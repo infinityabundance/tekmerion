@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_triple_p256k1_alt_tmc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/secp256k1/bignum_triple_p256k1_alt.o"

@@ -1,0 +1,8 @@
+`!a pc.
+        ensures arm
+          (\s. aligned_bytes_loaded s (word pc) word_popcount_mc /\
+               read PC s = word pc /\
+               C_ARGUMENTS [a] s)
+          (\s. read PC s = word(pc + 0x28) /\
+               C_RETURN s = word(word_popcount a))
+          (MAYCHANGE [PC; X0; X1] ,, MAYCHANGE [events])`

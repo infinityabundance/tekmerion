@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_cld_mc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/generic/bignum_cld.o"

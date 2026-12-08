@@ -1,0 +1,10 @@
+`!a pc.
+        ensures x86
+          (\s. bytes_loaded s (word pc) (BUTLAST word_bytereverse_tmc) /\
+               read RIP s = word pc /\
+               C_ARGUMENTS [a] s)
+          (\s. read RIP s = word(pc + 0x6) /\
+               !i. i < 8
+                   ==> word_subword (C_RETURN s) (8 * i,8) :byte =
+                       word_subword a (8 * (7 - i),8))
+          (MAYCHANGE [RIP; RAX])`

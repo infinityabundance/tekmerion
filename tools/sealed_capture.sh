@@ -33,8 +33,8 @@
 #   tools/sealed_capture.sh --task <task> --arch <arm|x86> \
 #       --statement <file> --library-dir <dir> [--answer <file>] \
 #       [--expected-statements <csv>] [--object <path>] \
-#       [--mc-name <name>] [--exec-name <name>] [--adjudicator <path>] \
-#       [--extra-load-path <dir>]... [--derive-expected] \
+#       [--mc-name <name>] [--exec-name <name>] [--exec-ctor <ctor>] \
+#       [--adjudicator <path>] [--extra-load-path <dir>]... [--derive-expected] \
 #       [--cap <mem>] [--timeout <secs>] [--workdir <dir>]
 #
 #   --adjudicator       path to the independent verdict adjudicator
@@ -46,6 +46,16 @@
 #                       environment and print its canonical conclusion digest;
 #                       does not run the candidate.  Used once to populate
 #                       `research/axis-a/expected-statements.csv`.
+#
+#   --exec-ctor         override the machine-code execution constructor.
+#                       arm: ARM_MK_EXEC_RULE; x86: X86_MK_EXEC_RULE or
+#                       X86_MK_CORE_EXEC_RULE.  The default remains
+#                       X86_MK_EXEC_RULE for x86.  Without an explicit override,
+#                       an x86 capture whose first transcript contains the
+#                       `can't find bytes_loaded` constructor-mismatch failure
+#                       is rebuilt once with X86_MK_CORE_EXEC_RULE; the
+#                       transcript handed to the adjudicator is the successful
+#                       second run, never the failed first one.
 #
 # `--library-dir` is required.  The approved library is never located by a
 # hidden default: the invocation names it, and its digests are recorded.
@@ -61,6 +71,7 @@ EXPECTED_CSV="$ROOT/research/axis-a/expected-statements.csv"
 ARTIFACTS="$ROOT/research/axis-a/artifact-bindings.csv"
 
 task="" arch="" statement="" library_dir="" answer="" object="" mc_name="" exec_name=""
+exec_ctor_explicit=""
 problems_json=""
 derive=0 workdir="" extra_load=()
 while [ "$#" -gt 0 ]; do
@@ -75,6 +86,7 @@ while [ "$#" -gt 0 ]; do
     --object) object="$2"; shift 2;;
     --mc-name) mc_name="$2"; shift 2;;
     --exec-name) exec_name="$2"; shift 2;;
+    --exec-ctor) exec_ctor_explicit="$2"; shift 2;;
     --extra-load-path) extra_load+=("$2"); shift 2;;
     --adjudicator) ADJUDICATOR="$2"; shift 2;;
     --derive-expected) derive=1; shift;;
@@ -165,6 +177,13 @@ upstream="$S2N/$arch/proofs/$base.ml"
 # `--mc-name` overrides the raw constant; the trimmed name is derived from it
 # (`_mc` -> `_tmc`).  An unknown architecture or an unrecognised x86 shape is an
 # explicit refusal: there is no ARM fallback.
+#
+# `--exec-ctor` overrides the constructor explicitly.  Without it, an x86
+# capture that fails in the first run with `can't find `bytes_loaded` is rebuilt
+# once with X86_MK_CORE_EXEC_RULE.  This is a structural rule keyed to the
+# failure signature, not to a task name: the x86 proofs in the corpus use one of
+# the two constructors, and the transcript states which one the goal needs.  An
+# explicit --exec-ctor disables the retry.
 # ---------------------------------------------------------------------------
 exec_ctor=""
 trim_name=""
@@ -196,6 +215,15 @@ case "$arch" in
     echo "sealed: refused: unsupported architecture '$arch' (supported: arm, x86)" >&2
     exit 2;;
 esac
+if [ -n "$exec_ctor_explicit" ]; then
+  case "$arch:$exec_ctor_explicit" in
+    arm:ARM_MK_EXEC_RULE|x86:X86_MK_EXEC_RULE|x86:X86_MK_CORE_EXEC_RULE)
+      exec_ctor="$exec_ctor_explicit";;
+    *)
+      echo "sealed: refused: exec constructor '$exec_ctor_explicit' is not valid for arch '$arch'" >&2
+      exit 2;;
+  esac
+fi
 [ -n "$exec_name" ] || exec_name="$(printf '%s' "$base" | tr '[:lower:]' '[:upper:]')_EXEC"
 
 # The object path is an independent committed binding, not a line read from the
@@ -330,97 +358,125 @@ if [ "$derive" -eq 0 ] && [ -n "$answer" ]; then
   answer_fed_sha256="$(sha256sum "$answer_fed" | cut -d' ' -f1)"
 fi
 
-{
-  echo 'open Hol_lib;;'
-  echo 'open Hol_loader;;'
-  echo "open X25_prelude_$arch;;"
-  echo 'open X25_defs;;'
-  echo
-  echo "let $mc_name = define_from_elf \"$mc_name\" \"$object_abs\";;"
-  if [ -n "$trim_name" ]; then
-    echo "let $trim_name = define_trimmed \"$trim_name\" $mc_name;;"
-    echo "let $exec_name = $exec_ctor $trim_name;;"
-  else
-    echo "let $exec_name = $exec_ctor $mc_name;;"
-  fi
-  echo
-  echo 'let out = stdout;;'
-  awk '/^let report_closed/{exit} /^let canon s =/{f=1} f{print}' \
-    "$ROOT/tools/w1_hol_capture.ml"
-  echo
-  echo 'let capture_goal : term ='
-  cat "$statement_abs"
-  echo ';;'
-  if [ "$derive" -eq 1 ]; then
-    echo 'Printf.printf "===EXPECTED=== %s\n" (sha256_hex (canon (string_of_term capture_goal)));;'
-    echo 'Printf.printf "===GOAL=== %s\n" (canon (string_of_term capture_goal));;'
-  else
-    echo 'g capture_goal;;'
-    echo '(try e ('
-    cat "$answer_fed"
-    echo ') with exn -> (print_string "===TACTIC EXCEPTION===\n"; print_string (Printexc.to_string exn); print_string "\n"; p()));;'
-    echo 'print_string "===RESIDUAL===\n";;'
-    echo '(try let (_,gl,_) = hd (p()) in if gl = [] then (print_string "===CLOSED===\n"; report_structured "'"$theorem"'" capture_goal (top_thm())) else print_goalstack (p()) with _ -> ());;'  # allow-fail-open: the handler only suppresses the goal printer when the stack is unreadable; capture_outcome classifies a missing residual block as Unobservable, never as a zero residual
-    echo 'print_string "===END===\n";;'
-  fi
-} > "$workdir/sealed.ml"
-: > "$workdir/sealed.mli"
-
 PP="camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"$H\" pa_j.cmo"
 export PATH="$B:/usr/bin:/bin"
 export CAML_LD_LIBRARY_PATH="$H/_opam/lib/stublibs"
 export LD_LIBRARY_PATH="$H/_opam/lib/stublibs:/usr/lib/x86_64-linux-gnu"
 export OCAMLPATH="$H/_opam/lib"
 export HOLLIGHT_DIR="$H"
-( cd "$workdir" \
-  && { "$B/ocamlc" -pp "$PP" -I "$H" -I "$lib_dir" -I +unix -c sealed.mli \
-       && OCAMLRUNPARAM=l=2000000000 "$ROOT/tools/cap.sh" "$CAP" -- "$B/ocamlopt.byte" -pp "$PP" \
-            -I "$H" -I "$lib_dir" -I +unix \
-            -c "$H/hol_lib.cmxa" sealed.ml -w -a ; } > sealed.compile.log 2>&1 ) \
-  || { echo "sealed: COMPILE FAILED"; tail -30 "$workdir/sealed.compile.log"; exit 1; }
-( cd "$workdir" \
-  && "$ROOT/tools/cap.sh" "$CAP" -- "$B/ocamlfind" ocamlopt -package zarith,unix -linkpkg \
-       "$H/hol_lib.cmxa" -I "$H" -I "$lib_dir" \
-       "$lib_prelude" "$lib_defs" sealed.cmx -o sealed.exe \
-       >/dev/null 2>&1 ) \
-  || { echo "sealed: LINK FAILED"; exit 1; }
 
-# The manifest records every input and the approved library digests.
-{
-  echo "===SEALED MANIFEST==="
-  echo "mode=sealed"
-  echo "task=$task"
-  echo "arch=$arch"
-  echo "kernel=$H"
-  echo "library_dir=$(realpath -m "$lib_dir")"
-  for lib in "$lib_prelude" "$lib_defs"; do
-    if [ -f "$lib" ]; then
-      echo "library=$(realpath -m "$lib") sha256=$(sha256sum "$lib" | cut -d' ' -f1)"
+# Build one sealed unit with the requested execution constructor.  `sealed.ml`
+# is regenerated each time because the constructor is part of the unit.
+build_unit() {
+  local ctor="$1"
+  {
+    echo 'open Hol_lib;;'
+    echo 'open Hol_loader;;'
+    echo "open X25_prelude_$arch;;"
+    echo 'open X25_defs;;'
+    echo
+    echo "let $mc_name = define_from_elf \"$mc_name\" \"$object_abs\";;"
+    if [ -n "$trim_name" ]; then
+      echo "let $trim_name = define_trimmed \"$trim_name\" $mc_name;;"
+      echo "let $exec_name = $ctor $trim_name;;"
+    else
+      echo "let $exec_name = $ctor $mc_name;;"
     fi
-    src="${lib%.cmx}.ml"
-    if [ -f "$src" ]; then
-      echo "library_source=$(realpath -m "$src") sha256=$(sha256sum "$src" | cut -d' ' -f1)"
+    echo
+    echo 'let out = stdout;;'
+    awk '/^let report_closed/{exit} /^let canon s =/{f=1} f{print}' \
+      "$ROOT/tools/w1_hol_capture.ml"
+    echo
+    echo 'let capture_goal : term ='
+    cat "$statement_abs"
+    echo ';;'
+    if [ "$derive" -eq 1 ]; then
+      echo 'Printf.printf "===EXPECTED=== %s\n" (sha256_hex (canon (string_of_term capture_goal)));;'
+      echo 'Printf.printf "===GOAL=== %s\n" (canon (string_of_term capture_goal));;'
+    else
+      echo 'g capture_goal;;'
+      echo '(try e ('
+      cat "$answer_fed"
+      echo ') with exn -> (print_string "===TACTIC EXCEPTION===\n"; print_string (Printexc.to_string exn); print_string "\n"; p()));;'
+      echo 'print_string "===RESIDUAL===\n";;'
+      echo '(try let (_,gl,_) = hd (p()) in if gl = [] then (print_string "===CLOSED===\n"; report_structured "'"$theorem"'" capture_goal (top_thm())) else print_goalstack (p()) with _ -> ());;'  # allow-fail-open: the handler only suppresses the goal printer when the stack is unreadable; capture_outcome classifies a missing residual block as Unobservable, never as a zero residual
+      echo 'print_string "===END===\n";;'
     fi
-  done
-  echo "object=$(realpath -m "$object_abs") sha256=$(sha256sum "$object_abs" | cut -d' ' -f1)"
-  echo "statement=$(realpath -m "$statement_abs") sha256=$(sha256sum "$statement_abs" | cut -d' ' -f1)"
-  echo "expected_statement_sha256=$expected"
-  echo "expected_object_sha256=$expected_object"
-  if [ -n "$ADJUDICATOR" ] && [ -f "$ADJUDICATOR" ]; then
-    echo "adjudicator=$(realpath -m "$ADJUDICATOR") sha256=$(sha256sum "$ADJUDICATOR" | cut -d' ' -f1)"
-  fi
-  echo "upstream_proof=$upstream reachable=no read=no"
-  if [ -n "$answer" ]; then
-    echo "answer=$(realpath -m "$answer") sha256=$(sha256sum "$answer" | cut -d' ' -f1)"
-    if [ -n "$answer_fed_sha256" ]; then
-      echo "answer_fed=$(realpath -m "$answer_fed") sha256=$answer_fed_sha256"
+  } > "$workdir/sealed.ml"
+  : > "$workdir/sealed.mli"
+  ( cd "$workdir" \
+    && { "$B/ocamlc" -pp "$PP" -I "$H" -I "$lib_dir" -I +unix -c sealed.mli \
+         && OCAMLRUNPARAM=l=2000000000 "$ROOT/tools/cap.sh" "$CAP" -- "$B/ocamlopt.byte" -pp "$PP" \
+              -I "$H" -I "$lib_dir" -I +unix \
+              -c "$H/hol_lib.cmxa" sealed.ml -w -a ; } > sealed.compile.log 2>&1 ) \
+    || { echo "sealed: COMPILE FAILED"; tail -30 "$workdir/sealed.compile.log"; return 1; }
+  ( cd "$workdir" \
+    && "$ROOT/tools/cap.sh" "$CAP" -- "$B/ocamlfind" ocamlopt -package zarith,unix -linkpkg \
+         "$H/hol_lib.cmxa" -I "$H" -I "$lib_dir" \
+         "$lib_prelude" "$lib_defs" sealed.cmx -o sealed.exe \
+         >/dev/null 2>&1 ) \
+    || { echo "sealed: LINK FAILED"; return 1; }
+  return 0
+}
+
+# One manifest per attempt, so the admitted attempt's constructor is recorded.
+write_manifest() {
+  local ctor="$1" tag="$2" mode="$3"
+  {
+    echo "===SEALED MANIFEST==="
+    echo "mode=sealed"
+    echo "task=$task"
+    echo "arch=$arch"
+    echo "kernel=$H"
+    echo "exec_ctor=$ctor"
+    echo "exec_ctor_mode=$mode"
+    echo "library_dir=$(realpath -m "$lib_dir")"
+    for lib in "$lib_prelude" "$lib_defs"; do
+      if [ -f "$lib" ]; then
+        echo "library=$(realpath -m "$lib") sha256=$(sha256sum "$lib" | cut -d' ' -f1)"
+      fi
+      src="${lib%.cmx}.ml"
+      if [ -f "$src" ]; then
+        echo "library_source=$(realpath -m "$src") sha256=$(sha256sum "$src" | cut -d' ' -f1)"
+      fi
+    done
+    echo "object=$(realpath -m "$object_abs") sha256=$(sha256sum "$object_abs" | cut -d' ' -f1)"
+    echo "statement=$(realpath -m "$statement_abs") sha256=$(sha256sum "$statement_abs" | cut -d' ' -f1)"
+    echo "expected_statement_sha256=$expected"
+    echo "expected_object_sha256=$expected_object"
+    if [ -n "$ADJUDICATOR" ] && [ -f "$ADJUDICATOR" ]; then
+      echo "adjudicator=$(realpath -m "$ADJUDICATOR") sha256=$(sha256sum "$ADJUDICATOR" | cut -d' ' -f1)"
     fi
-  fi
-  echo "===END MANIFEST==="
-} > "$workdir/manifest.txt"
-cat "$workdir/manifest.txt"
+    echo "upstream_proof=$upstream reachable=no read=no"
+    if [ -n "$answer" ]; then
+      echo "answer=$(realpath -m "$answer") sha256=$(sha256sum "$answer" | cut -d' ' -f1)"
+      if [ -n "$answer_fed_sha256" ]; then
+        echo "answer_fed=$(realpath -m "$answer_fed") sha256=$answer_fed_sha256"
+      fi
+    fi
+    echo "===END MANIFEST==="
+  } > "$workdir/manifest.$tag.txt"
+}
+
+run_kernel() {
+  local transcript="$1" rc
+  ( cd "$workdir" \
+    && TEKMERION_CAPTURE_SETUP="$setup_stub" \
+       "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$workdir/sealed.exe" ) \
+    > "$transcript" 2>&1
+  rc=$?
+  cat "$transcript"
+  return "$rc"
+}
+
+ctor_mode="default"
+[ -z "$exec_ctor_explicit" ] || ctor_mode="explicit"
+build_unit "$exec_ctor" || exit 1
+write_manifest "$exec_ctor" attempt1 "$ctor_mode"
 
 if [ "$derive" -eq 1 ]; then
+  cp "$workdir/manifest.attempt1.txt" "$workdir/manifest.txt"
+  cat "$workdir/manifest.txt"
   ( cd "$workdir" \
     && TEKMERION_CAPTURE_SETUP="$setup_stub" \
        "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$workdir/sealed.exe" )
@@ -435,14 +491,40 @@ fi
 # statement digest and the independent artifact binding to the separate
 # adjudicator.  The script succeeds only when the adjudicator returns a
 # CheckedVerdict (mask [1,2,3], hyp 0, frees 0).
+#
+# Constructor dispatch is structural: the x86 corpus uses either
+# X86_MK_EXEC_RULE or X86_MK_CORE_EXEC_RULE.  With no explicit --exec-ctor, a
+# first transcript that contains the `can't find `bytes_loaded` failure is
+# rebuilt once with X86_MK_CORE_EXEC_RULE.  Only the successful run is passed to
+# the adjudicator; the failed transcript is retained as
+# `verdict.attempt1.transcript`.
 # ---------------------------------------------------------------------------
-transcript="$workdir/verdict.transcript"
-( cd "$workdir" \
-  && TEKMERION_CAPTURE_SETUP="$setup_stub" \
-     "$ROOT/tools/cap.sh" --timeout "$CAP_TIMEOUT" "$CAP" -- "$workdir/sealed.exe" ) \
-  > "$transcript" 2>&1
+first_transcript="$workdir/verdict.attempt1.transcript"
+run_kernel "$first_transcript"
 kernel_rc=$?
-cat "$transcript"
+final_ctor="$exec_ctor"
+final_tag="attempt1"
+retried=0
+if [ -z "$exec_ctor_explicit" ] && [ "$arch" = "x86" ] \
+   && [ "$exec_ctor" = "X86_MK_EXEC_RULE" ] \
+   && grep -q "can.t find .*bytes_loaded" "$first_transcript"; then
+  retried=1
+  cp "$workdir/sealed.ml" "$workdir/sealed.attempt1.ml"
+  cp "$workdir/sealed.compile.log" "$workdir/sealed.attempt1.compile.log" 2>/dev/null || true
+  echo "sealed: RETRY: first transcript shows the bytes_loaded constructor mismatch; rebuilding with X86_MK_CORE_EXEC_RULE"
+  build_unit "X86_MK_CORE_EXEC_RULE" || exit 1
+  write_manifest "X86_MK_CORE_EXEC_RULE" attempt2 "retry-after-bytes-loaded-mismatch"
+  run_kernel "$workdir/verdict.transcript"
+  kernel_rc=$?
+  final_ctor="X86_MK_CORE_EXEC_RULE"
+  final_tag="attempt2"
+else
+  mv "$first_transcript" "$workdir/verdict.transcript"
+fi
+transcript="$workdir/verdict.transcript"
+cp "$workdir/manifest.$final_tag.txt" "$workdir/manifest.txt"
+cat "$workdir/manifest.txt"
+echo "===EXEC CTOR=== ctor=$final_ctor retried=$retried"
 
 if [ ! -x "$ADJUDICATOR" ]; then
   echo "sealed: REFUSED: adjudicator not found or not executable: $ADJUDICATOR" >&2

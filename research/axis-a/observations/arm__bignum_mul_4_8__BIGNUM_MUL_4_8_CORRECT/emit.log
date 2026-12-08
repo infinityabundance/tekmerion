@@ -1,0 +1,3 @@
+$ target/debug/emit --task arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT/emitted.answer
+ROUTE_SELECTION basis=conclusion class=mul-sqr
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT/emitted.answer mode=answer task=arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT accumulate=[9, 11, 12, 14, 15, 20, 21, 25, 27, 28, 29, 32, 34, 35, 44, 46, 47, 49, 50, 55, 56, 60, 62, 63, 64, 67, 69, 70, 73, 74, 77, 78, 81, 83, 85, 87, 89, 90, 91, 92, 93, 95, 100, 101, 105, 107, 108, 109, 112, 114, 115, 116, 117, 118, 119, 120, 121, 124, 126, 128, 130, 131, 132] bytes=58329

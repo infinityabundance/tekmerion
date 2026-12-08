@@ -1,0 +1,21 @@
+===SEALED MANIFEST===
+mode=sealed
+task=arm.bignum_nonzero_4.BIGNUM_NONZERO_4_CORRECT
+arch=arm
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=ARM_MK_EXEC_RULE
+exec_ctor_mode=default
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.cmx sha256=77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.ml sha256=1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p256/bignum_nonzero_4.o sha256=3db308f92e407ecb8c23a9eafeefad1b9fd982775adc2beacf5fc2881a7aa815
+statement=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_nonzero_4__BIGNUM_NONZERO_4_CORRECT/statement.txt sha256=d9f586eaf5afd80049626c4353798168a681205ea54821afcb74a41b6a2c562f
+expected_statement_sha256=8ab40a818e6c2f2bae0b1fe1b91a05dbf107f3d27eaadbaa4a8746ab8e886666
+expected_object_sha256=3db308f92e407ecb8c23a9eafeefad1b9fd982775adc2beacf5fc2881a7aa815
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=15976e517ac6de42d29869c28e581b36504d9d06506fee02defb2dd3555d4aa5
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_nonzero_4.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_nonzero_4__BIGNUM_NONZERO_4_CORRECT/answer.fed sha256=e7630d7e1584993afb6eb35245ae96a710d87cc5d552e6612635f07da6a10408
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/x364/capture/arm__bignum_nonzero_4__BIGNUM_NONZERO_4_CORRECT/answer.fed sha256=e7630d7e1584993afb6eb35245ae96a710d87cc5d552e6612635f07da6a10408
+===END MANIFEST===

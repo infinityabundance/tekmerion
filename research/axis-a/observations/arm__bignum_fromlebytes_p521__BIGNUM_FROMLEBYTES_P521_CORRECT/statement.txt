@@ -1,0 +1,12 @@
+`!z x l pc.
+      nonoverlapping (word pc,0x238) (z,8 * 9) /\
+      (x = z \/ nonoverlapping (x,66) (z,8 * 9))
+      ==> ensures arm
+           (\s. aligned_bytes_loaded s (word pc) bignum_fromlebytes_p521_mc /\
+                read PC s = word pc /\
+                C_ARGUMENTS [z; x] s /\
+                read (memory :> bytelist(x,66)) s = l)
+           (\s. read PC s = word (pc + 0x234) /\
+                bignum_from_memory(z,9) s = num_of_bytelist l)
+          (MAYCHANGE [PC; X2; X3] ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bignum(z,9)])`

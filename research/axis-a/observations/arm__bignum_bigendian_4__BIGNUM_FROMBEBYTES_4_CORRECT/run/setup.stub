@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_bigendian_4_mc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p256/bignum_bigendian_4.o"

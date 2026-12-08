@@ -1,83 +1,3045 @@
 {
- "admitted": 4,
+ "admitted": 184,
  "cap": "12G",
+ "complete": true,
  "free_g_before": [
   "total        used        free      shared  buff/cache   available",
-  "Mem:             125          25          69           0          30         100",
-  "Swap:            125          17         108"
+  "Mem:             125          14         102           0           9         111",
+  "Swap:            125          13         111"
  ],
- "generated_at_utc": "2026-12-08T07:49:27+00:00",
- "refused": 1,
+ "generated_at_utc": "2026-12-08T12:34:24+00:00",
+ "processed": 255,
+ "refused": 71,
+ "run_tasks": 77,
  "schema": "bound-observation-index/v1",
  "tasks": [
   {
-   "K_observation": "0cb4e28e16511eae005a6d55902e5db0826026e996e36ac3f7ce62b042a5ce2c",
-   "K_proof": "9087bbd288bc7e95057ffdde803787f2cd6d2daaed3f92730032b7e14311568f",
-   "admission": "bound_observation arm.bignum_add.BIGNUM_ADD_CORRECT\n  K_proof 9087bbd288bc7e95057ffdde803787f2cd6d2daaed3f92730032b7e14311568f\n  K_observation 0cb4e28e16511eae005a6d55902e5db0826026e996e36ac3f7ce62b042a5ce2c\nadmitted 1",
+   "K_observation": "9e309af8ba56434b497408d0774c2c7ce60e25cf60f0aa67692926386226ae66",
+   "K_proof": "6b134e2a710bd3cd2d01d32866906dfb29cbef11e0ee9c986017444d7b39085b",
+   "admission": "bound_observation arm.bignum_add.BIGNUM_ADD_CORRECT\n  K_proof 6b134e2a710bd3cd2d01d32866906dfb29cbef11e0ee9c986017444d7b39085b\n  K_observation 9e309af8ba56434b497408d0774c2c7ce60e25cf60f0aa67692926386226ae66\nadmitted 1",
    "observation": "research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
    "peak": {
-    "max_process_vmhwm_kb": 199700,
-    "sampled_group_peak_rss_kb": 199700
+    "max_process_vmhwm_kb": 199788,
+    "sampled_group_peak_rss_kb": 199788
    },
    "status": "admitted",
    "task": "arm.bignum_add.BIGNUM_ADD_CORRECT",
-   "transcript_bytes": 790068,
-   "transcript_sha256": "4824fcec5022b65c714c161fe9fd8807942bafeb63d34188b63f77a6c7d37a26"
+   "transcript_bytes": 790084,
+   "transcript_sha256": "94be3640b1c7651da7f599573fb6390480637c4edfaaffed854128965249cefc"
   },
   {
-   "K_observation": "5da6c7065bb6db01a633208504c1c7c4482c6cdcab51f662443f5f60802b679c",
-   "K_proof": "24dcbde16d9a7d46d813d468b2f09cd1c3fc3069c77a806b736dff9ee3064484",
-   "admission": "bound_observation arm.bignum_madd.BIGNUM_MADD_CORRECT\n  K_proof 24dcbde16d9a7d46d813d468b2f09cd1c3fc3069c77a806b736dff9ee3064484\n  K_observation 5da6c7065bb6db01a633208504c1c7c4482c6cdcab51f662443f5f60802b679c\nadmitted 1",
-   "observation": "research/axis-a/observations/arm__bignum_madd__BIGNUM_MADD_CORRECT/observation.json",
+   "K_observation": "aca6bbd7e4a432005de9ca45d19d922ee3edc5dc0a330adc3081aa340e24d094",
+   "K_proof": "011945fef87f39af50c3c87b070edb7eb758869b7534d7415e03cbb373772c81",
+   "admission": "bound_observation arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT\n  K_proof 011945fef87f39af50c3c87b070edb7eb758869b7534d7415e03cbb373772c81\n  K_observation aca6bbd7e4a432005de9ca45d19d922ee3edc5dc0a330adc3081aa340e24d094\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_add_p25519__BIGNUM_ADD_P25519_CORRECT/observation.json",
    "peak": {
-    "max_process_vmhwm_kb": 206900,
-    "sampled_group_peak_rss_kb": 206900
+    "max_process_vmhwm_kb": 172936,
+    "sampled_group_peak_rss_kb": 172904
    },
    "status": "admitted",
-   "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT",
-   "transcript_bytes": 786170,
-   "transcript_sha256": "d9088c682fc48a45ee6fa1ce4580ac3cb2179e4112e263eaec259926b82344b0"
+   "task": "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
+   "transcript_bytes": 785298,
+   "transcript_sha256": "51f241d4a66443939824fcd5ce3ed897f3dee86c4c2bd3b72d56f8800fd16470"
   },
   {
-   "K_observation": "7faa750e525372c0c8e4ddbbc2851861e04b887d76dfedefed487da243a421e9",
-   "K_proof": "2598abcf48ad751c03681ec767d8701a894628c8865319d768e2f46ea131f0b4",
-   "admission": "bound_observation arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT\n  K_proof 2598abcf48ad751c03681ec767d8701a894628c8865319d768e2f46ea131f0b4\n  K_observation 7faa750e525372c0c8e4ddbbc2851861e04b887d76dfedefed487da243a421e9\nadmitted 1",
-   "observation": "research/axis-a/observations/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/observation.json",
+   "K_observation": "248708f6b344f8687263c47f1f4cc441288a9dcce12241e7c104bddc0ff922b3",
+   "K_proof": "9671a1c5889d9b9ffcf62124ae0633ca6341b558094c279256e1991ca812c75e",
+   "admission": "bound_observation arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT\n  K_proof 9671a1c5889d9b9ffcf62124ae0633ca6341b558094c279256e1991ca812c75e\n  K_observation 248708f6b344f8687263c47f1f4cc441288a9dcce12241e7c104bddc0ff922b3\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_add_p256__BIGNUM_ADD_P256_CORRECT/observation.json",
    "peak": {
-    "max_process_vmhwm_kb": 208712,
-    "sampled_group_peak_rss_kb": 208712
+    "max_process_vmhwm_kb": 423772,
+    "sampled_group_peak_rss_kb": 440464
    },
    "status": "admitted",
-   "task": "arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
-   "transcript_bytes": 787931,
-   "transcript_sha256": "686976ccab4b78e26eb38018a01ef592448f249b0daa8ab166d3d762e2a48c7c"
+   "task": "arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT",
+   "transcript_bytes": 785780,
+   "transcript_sha256": "27ec948d4cc3491c322efba48566f7fb873e0d8193196ff7709ccd3ab7f091f1"
   },
   {
-   "K_observation": "5dae8e4b04f3a7601a5e414ef854a2672b3df14352bdaad7c40f06ad94f4e666",
-   "K_proof": "3613888106770618070526f61fb308c1b81b2bc432a1a1fd298b54cc3aa08f59",
-   "admission": "bound_observation x86.bignum_add.BIGNUM_ADD_CORRECT\n  K_proof 3613888106770618070526f61fb308c1b81b2bc432a1a1fd298b54cc3aa08f59\n  K_observation 5dae8e4b04f3a7601a5e414ef854a2672b3df14352bdaad7c40f06ad94f4e666\nadmitted 1",
-   "observation": "research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
+   "K_observation": "6b9f7cee0d0e21fe989374889a2d3b5aa468f72412f5a6a78f1abd4540b82657",
+   "K_proof": "d8f0fc704487de4f672e2144ec886bb6b441ce2befb44da1b22f7ead38ea321d",
+   "admission": "bound_observation arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT\n  K_proof d8f0fc704487de4f672e2144ec886bb6b441ce2befb44da1b22f7ead38ea321d\n  K_observation 6b9f7cee0d0e21fe989374889a2d3b5aa468f72412f5a6a78f1abd4540b82657\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_add_p256k1__BIGNUM_ADD_P256K1_CORRECT/observation.json",
    "peak": {
-    "max_process_vmhwm_kb": 314504,
-    "sampled_group_peak_rss_kb": 314504
+    "max_process_vmhwm_kb": 461772,
+    "sampled_group_peak_rss_kb": 482356
    },
    "status": "admitted",
-   "task": "x86.bignum_add.BIGNUM_ADD_CORRECT",
-   "transcript_bytes": 792451,
-   "transcript_sha256": "9fc01f3e12bdc682861604a4cee5e4c366ce311a9696e158665ba98261b159c3"
+   "task": "arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT",
+   "transcript_bytes": 785752,
+   "transcript_sha256": "e6bc7fe2e6a010b5c3781d6708ef6f62ef6d58123982a44dfde72eb615587ad6"
+  },
+  {
+   "K_observation": "cdbafb92af4485b5e28aa85ffc650f694247e5a260fa2fb5214f1b0fe36f383c",
+   "K_proof": "65f543376ebb1793d8f9f6e0939d10feb5068809e694c67d1e93fc668cec5eb8",
+   "admission": "bound_observation arm.bignum_add_p384.BIGNUM_ADD_P384_CORRECT\n  K_proof 65f543376ebb1793d8f9f6e0939d10feb5068809e694c67d1e93fc668cec5eb8\n  K_observation cdbafb92af4485b5e28aa85ffc650f694247e5a260fa2fb5214f1b0fe36f383c\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_add_p384__BIGNUM_ADD_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 732928,
+    "sampled_group_peak_rss_kb": 779524
+   },
+   "status": "admitted",
+   "task": "arm.bignum_add_p384.BIGNUM_ADD_P384_CORRECT",
+   "transcript_bytes": 786151,
+   "transcript_sha256": "ece4b3cf61ef92c461b96b18ecedf046c31848382077ca40c23caf122420b03b"
+  },
+  {
+   "K_observation": "4542ec1edf6de8efa530987102abd2ce5cfa08d0ed997d8942ff7131603502e5",
+   "K_proof": "6c88aee08152882904ed4145d219271f53d71e0cb8389b34ebe727468229966b",
+   "admission": "bound_observation arm.bignum_add_p521.BIGNUM_ADD_P521_CORRECT\n  K_proof 6c88aee08152882904ed4145d219271f53d71e0cb8389b34ebe727468229966b\n  K_observation 4542ec1edf6de8efa530987102abd2ce5cfa08d0ed997d8942ff7131603502e5\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_add_p521__BIGNUM_ADD_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1476112,
+    "sampled_group_peak_rss_kb": 1476112
+   },
+   "status": "admitted",
+   "task": "arm.bignum_add_p521.BIGNUM_ADD_P521_CORRECT",
+   "transcript_bytes": 786144,
+   "transcript_sha256": "3e190fb36fce0e1b402dc79eef3b22c97d5a1649079a6682045ec8911449f4c3"
+  },
+  {
+   "K_observation": "82242df8b4eafa3a8c11fa5f8b2c2bd76f57d918833462a5ac23979fe4a99e76",
+   "K_proof": "cdf864276feae13d9288a2b99f4763e17c5d48fe7047018f1f5c8203cd692c76",
+   "admission": "bound_observation arm.bignum_add_sm2.BIGNUM_ADD_SM2_CORRECT\n  K_proof cdf864276feae13d9288a2b99f4763e17c5d48fe7047018f1f5c8203cd692c76\n  K_observation 82242df8b4eafa3a8c11fa5f8b2c2bd76f57d918833462a5ac23979fe4a99e76\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_add_sm2__BIGNUM_ADD_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 449288,
+    "sampled_group_peak_rss_kb": 483728
+   },
+   "status": "admitted",
+   "task": "arm.bignum_add_sm2.BIGNUM_ADD_SM2_CORRECT",
+   "transcript_bytes": 785700,
+   "transcript_sha256": "12eeae7f5714d3fa27aeab12ed84ccd94dc2d1bbd1efd0d2e648bbd24287e94c"
   },
   {
    "observation": null,
-   "reason": "capture-refused:rc=5:cap.sh: group=3280975 rc=0 sampled_group_peak_rss_kb=305696 max_process_vmhwm_kb=305696 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMBEBYTES_4_CORRECT | cap.sh: group=3302825 rc=2 sampled_group_peak_rss_kb=29568 max_process_vmhwm_kb=14056",
+   "status": "refused",
+   "task": "arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT"
+  },
+  {
+   "K_observation": "c802564a0fb32a4f57b5ca5cbebc2b6dba3561be1f660abcfa7522c05b86c890",
+   "K_proof": "6fa2b8b1f5e337cd8b15ef5f80c819263534dd5f7a6a509ee554774eaf0a80b0",
+   "admission": "bound_observation arm.bignum_bigendian_4.BIGNUM_FROMBEBYTES_4_CORRECT\n  K_proof 6fa2b8b1f5e337cd8b15ef5f80c819263534dd5f7a6a509ee554774eaf0a80b0\n  K_observation c802564a0fb32a4f57b5ca5cbebc2b6dba3561be1f660abcfa7522c05b86c890\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_FROMBEBYTES_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 204476,
+    "sampled_group_peak_rss_kb": 204476
+   },
+   "status": "admitted",
+   "task": "arm.bignum_bigendian_4.BIGNUM_FROMBEBYTES_4_CORRECT",
+   "transcript_bytes": 788040,
+   "transcript_sha256": "c03cadaaebb857ff5905cf92a7f8539b9c177aac057605564c1c9d374f0f3c39"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMBEBYTES_4_CORRECT | cap.sh: group=3304496 rc=2 sampled_group_peak_rss_kb=29636 max_process_vmhwm_kb=14092",
+   "status": "refused",
+   "task": "arm.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMBEBYTES_6_CORRECT | cap.sh: group=3304612 rc=2 sampled_group_peak_rss_kb=19224 max_process_vmhwm_kb=14136",
+   "status": "refused",
+   "task": "arm.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT"
+  },
+  {
+   "K_observation": "3cb01d78ce03d866d28fde0d5d34771dd453fcdbae235d56f19bc1fc073ab626",
+   "K_proof": "c40e1436188a30ba5c2a4129a6e078cfa7df6eb9ecc0551844b03c55f58fdb54",
+   "admission": "bound_observation arm.bignum_bigendian_6.BIGNUM_FROMBEBYTES_6_CORRECT\n  K_proof c40e1436188a30ba5c2a4129a6e078cfa7df6eb9ecc0551844b03c55f58fdb54\n  K_observation 3cb01d78ce03d866d28fde0d5d34771dd453fcdbae235d56f19bc1fc073ab626\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_FROMBEBYTES_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 219336,
+    "sampled_group_peak_rss_kb": 219336
+   },
+   "status": "admitted",
+   "task": "arm.bignum_bigendian_6.BIGNUM_FROMBEBYTES_6_CORRECT",
+   "transcript_bytes": 789663,
+   "transcript_sha256": "e8ecb58d875667dddee0337740a0cd6e7b71c7203fada029f9347f8ff7373143"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMBEBYTES_6_CORRECT | cap.sh: group=3306058 rc=2 sampled_group_peak_rss_kb=29584 max_process_vmhwm_kb=14120",
+   "status": "refused",
+   "task": "arm.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT"
+  },
+  {
+   "K_observation": "cd67d36867212010e30a4f32043c2cd91ebe7b00520987acbe436be63103e33b",
+   "K_proof": "4a6c5791dfc52865d6c2b05a5829b9db5c9d8d33c43ff6b7ea560e77939b7762",
+   "admission": "bound_observation arm.bignum_bitsize.BIGNUM_BITSIZE_CORRECT\n  K_proof 4a6c5791dfc52865d6c2b05a5829b9db5c9d8d33c43ff6b7ea560e77939b7762\n  K_observation cd67d36867212010e30a4f32043c2cd91ebe7b00520987acbe436be63103e33b\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_bitsize__BIGNUM_BITSIZE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159044,
+    "sampled_group_peak_rss_kb": 159044
+   },
+   "status": "admitted",
+   "task": "arm.bignum_bitsize.BIGNUM_BITSIZE_CORRECT",
+   "transcript_bytes": 785800,
+   "transcript_sha256": "d3c94030a0ac790e79334ef1670522ae9232dd87d066bffc69fba55c9da13754"
+  },
+  {
+   "K_observation": "a81d710cb0af7878e768836ec061c1f612a3f9c710648aa98979a5b662858694",
+   "K_proof": "e858a59133d65654bb54b640cdf31668230382fde0a6b440f603b9b83bee4eaa",
+   "admission": "bound_observation arm.bignum_cld.BIGNUM_CLD_CORRECT\n  K_proof e858a59133d65654bb54b640cdf31668230382fde0a6b440f603b9b83bee4eaa\n  K_observation a81d710cb0af7878e768836ec061c1f612a3f9c710648aa98979a5b662858694\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_cld__BIGNUM_CLD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 162552,
+    "sampled_group_peak_rss_kb": 162552
+   },
+   "status": "admitted",
+   "task": "arm.bignum_cld.BIGNUM_CLD_CORRECT",
+   "transcript_bytes": 785498,
+   "transcript_sha256": "55bf4c102d7c021af43866dee9fac8654fe0dd7fdce5eaa413309d600c32a238"
+  },
+  {
+   "K_observation": "ba33be0557eb67824c209bb95d2345981d573ff1a9bd0cec951600514bca9b39",
+   "K_proof": "e2e5b656d153ebb6d0ac275a09d415c58eef14bd9fb9eea70b0e410833217336",
+   "admission": "bound_observation arm.bignum_clz.BIGNUM_CLZ_CORRECT\n  K_proof e2e5b656d153ebb6d0ac275a09d415c58eef14bd9fb9eea70b0e410833217336\n  K_observation ba33be0557eb67824c209bb95d2345981d573ff1a9bd0cec951600514bca9b39\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_clz__BIGNUM_CLZ_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 158752,
+    "sampled_group_peak_rss_kb": 158752
+   },
+   "status": "admitted",
+   "task": "arm.bignum_clz.BIGNUM_CLZ_CORRECT",
+   "transcript_bytes": 785840,
+   "transcript_sha256": "d6bff0f8cf80d4435319c707f7f523ee9651428dafd671150d5e35b62c23140b"
+  },
+  {
+   "K_observation": "0b26064c747efd1c156962481cf5683b46081c89c17dc55aea350646d3b4d6c9",
+   "K_proof": "107c2f6e62565575fda99606b9552ddd3cedbcf26c6a72dc0c749bd2c66010fe",
+   "admission": "bound_observation arm.bignum_copy.BIGNUM_COPY_CORRECT\n  K_proof 107c2f6e62565575fda99606b9552ddd3cedbcf26c6a72dc0c749bd2c66010fe\n  K_observation 0b26064c747efd1c156962481cf5683b46081c89c17dc55aea350646d3b4d6c9\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_copy__BIGNUM_COPY_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 166756,
+    "sampled_group_peak_rss_kb": 166564
+   },
+   "status": "admitted",
+   "task": "arm.bignum_copy.BIGNUM_COPY_CORRECT",
+   "transcript_bytes": 785884,
+   "transcript_sha256": "80a0ad9bf00a8b90d162407d6c25876f0129494f55e1625d344f4e9ad4aa5aa0"
+  },
+  {
+   "K_observation": "0cfe601e48b21143aed6cab9297ce8ab2a230a12313acbff7e749b7f080c0351",
+   "K_proof": "adc9f3a6964840742a2853caaaf32b28323732b0775ec789a1a7ad03a62f70ab",
+   "admission": "bound_observation arm.bignum_ctd.BIGNUM_CTD_CORRECT\n  K_proof adc9f3a6964840742a2853caaaf32b28323732b0775ec789a1a7ad03a62f70ab\n  K_observation 0cfe601e48b21143aed6cab9297ce8ab2a230a12313acbff7e749b7f080c0351\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_ctd__BIGNUM_CTD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159560,
+    "sampled_group_peak_rss_kb": 159560
+   },
+   "status": "admitted",
+   "task": "arm.bignum_ctd.BIGNUM_CTD_CORRECT",
+   "transcript_bytes": 785393,
+   "transcript_sha256": "89cf14746d6eb4efffffc8b45d8efaa47357ecc7474e31e7262dddecfdf67d8b"
+  },
+  {
+   "K_observation": "e59d50a18bac80cb8ffd12a4051f33383528234c409fec009d48b3dcbcab30ee",
+   "K_proof": "7fe6ea5a35bb10628bc2647edde338340e8153505a3056929e011f98cb19a9e2",
+   "admission": "bound_observation arm.bignum_ctz.BIGNUM_CTZ_CORRECT\n  K_proof 7fe6ea5a35bb10628bc2647edde338340e8153505a3056929e011f98cb19a9e2\n  K_observation e59d50a18bac80cb8ffd12a4051f33383528234c409fec009d48b3dcbcab30ee\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_ctz__BIGNUM_CTZ_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 158420,
+    "sampled_group_peak_rss_kb": 158420
+   },
+   "status": "admitted",
+   "task": "arm.bignum_ctz.BIGNUM_CTZ_CORRECT",
+   "transcript_bytes": 785911,
+   "transcript_sha256": "3068f7f37e7ef7770ebdab3085370b1e7a2b1625a11e9768d7e4c90bf90115e6"
+  },
+  {
+   "K_observation": "577fa137949a686821a6fa5a5e74a381a16ba90227a516b84e85b6300caf2122",
+   "K_proof": "aae9f67714995cc2e93cc6d3ff3ba6581329d530aab849bae3a3401f19359e30",
+   "admission": "bound_observation arm.bignum_digit.BIGNUM_DIGIT_CORRECT\n  K_proof aae9f67714995cc2e93cc6d3ff3ba6581329d530aab849bae3a3401f19359e30\n  K_observation 577fa137949a686821a6fa5a5e74a381a16ba90227a516b84e85b6300caf2122\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_digit__BIGNUM_DIGIT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 158876,
+    "sampled_group_peak_rss_kb": 158876
+   },
+   "status": "admitted",
+   "task": "arm.bignum_digit.BIGNUM_DIGIT_CORRECT",
+   "transcript_bytes": 785384,
+   "transcript_sha256": "36974d2188e73dc6978bd8e155a00d7de6604aed1c47166ff9f7b3eed11a759f"
+  },
+  {
+   "K_observation": "d9e1832b8257ae8bf775c5f23b4aa93e3b25d9ff6451b34a56eec5461d6ed7ba",
+   "K_proof": "8e3d9b5fcb2d08ec2031ceec3ff1e86ff689b6b6bfb8f0e54a987a6f8150482e",
+   "admission": "bound_observation arm.bignum_digitsize.BIGNUM_DIGITSIZE_CORRECT\n  K_proof 8e3d9b5fcb2d08ec2031ceec3ff1e86ff689b6b6bfb8f0e54a987a6f8150482e\n  K_observation d9e1832b8257ae8bf775c5f23b4aa93e3b25d9ff6451b34a56eec5461d6ed7ba\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_digitsize__BIGNUM_DIGITSIZE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159004,
+    "sampled_group_peak_rss_kb": 159004
+   },
+   "status": "admitted",
+   "task": "arm.bignum_digitsize.BIGNUM_DIGITSIZE_CORRECT",
+   "transcript_bytes": 785555,
+   "transcript_sha256": "be59417f2208d5c2d22ffd40bd1d7d680e474e12f8158ac8ebb7b989f66df9a2"
+  },
+  {
+   "K_observation": "35c6896a38064bb198258ad3c843758e260a59c667ca5b0011a8144f627ee451",
+   "K_proof": "eab5dfcc8f8fbd9d74dca675477fb951e22c636e7e3fedb7688abe350e7e37c9",
+   "admission": "bound_observation arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT\n  K_proof eab5dfcc8f8fbd9d74dca675477fb951e22c636e7e3fedb7688abe350e7e37c9\n  K_observation 35c6896a38064bb198258ad3c843758e260a59c667ca5b0011a8144f627ee451\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_double_p25519__BIGNUM_DOUBLE_P25519_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 169648,
+    "sampled_group_peak_rss_kb": 169648
+   },
+   "status": "admitted",
+   "task": "arm.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT",
+   "transcript_bytes": 785238,
+   "transcript_sha256": "0f68fee134dfb95814a49838e444b3dda15500fd532561926b868e5cefcccfd6"
+  },
+  {
+   "K_observation": "bbd139f141642a42882649620e4db2afb8dfb0c7810fb4c37cd1c36e1fe4f024",
+   "K_proof": "311511672f9256339774148957ffcc32c47d651a9b171908fbd05417477b75bb",
+   "admission": "bound_observation arm.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT\n  K_proof 311511672f9256339774148957ffcc32c47d651a9b171908fbd05417477b75bb\n  K_observation bbd139f141642a42882649620e4db2afb8dfb0c7810fb4c37cd1c36e1fe4f024\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_double_p256__BIGNUM_DOUBLE_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 317728,
+    "sampled_group_peak_rss_kb": 317696
+   },
+   "status": "admitted",
+   "task": "arm.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT",
+   "transcript_bytes": 785686,
+   "transcript_sha256": "e45dc5a2c1e74afac4ae71170f96fded308b9ca3d293beb87f1848f530bc3f5f"
+  },
+  {
+   "K_observation": "c1406ce1ac168b6adea12784eefeb2d59a6f66ed15ef800e729935186551f220",
+   "K_proof": "0e57b499585f9e4ba2e321457d4bc7379f81437946ce5baa76f24dbfcfc4408d",
+   "admission": "bound_observation arm.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT\n  K_proof 0e57b499585f9e4ba2e321457d4bc7379f81437946ce5baa76f24dbfcfc4408d\n  K_observation c1406ce1ac168b6adea12784eefeb2d59a6f66ed15ef800e729935186551f220\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_double_p256k1__BIGNUM_DOUBLE_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 294188,
+    "sampled_group_peak_rss_kb": 294188
+   },
+   "status": "admitted",
+   "task": "arm.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT",
+   "transcript_bytes": 785687,
+   "transcript_sha256": "1c1cd16f66d3cbe03d6850d2e5be64ba7fa169e41ee5c5f4e484cdb7767241bd"
+  },
+  {
+   "K_observation": "d0bbb1d6de6e6425327cdc2c0b0114f6f5a5603c77a01dc83b6be8e32894c0c9",
+   "K_proof": "bd90adb0a2b5267fbbcbf50cd0348f23ba6b23487dafadeafd4bfeecf0b3e6f9",
+   "admission": "bound_observation arm.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT\n  K_proof bd90adb0a2b5267fbbcbf50cd0348f23ba6b23487dafadeafd4bfeecf0b3e6f9\n  K_observation d0bbb1d6de6e6425327cdc2c0b0114f6f5a5603c77a01dc83b6be8e32894c0c9\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_double_p384__BIGNUM_DOUBLE_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 457888,
+    "sampled_group_peak_rss_kb": 446708
+   },
+   "status": "admitted",
+   "task": "arm.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT",
+   "transcript_bytes": 785921,
+   "transcript_sha256": "73d71d17644a8780e9903eb09e946ac532a87ebd1ab092933ff431a485672eaf"
+  },
+  {
+   "K_observation": "847c7b505f9c6d6aa1327fd33cfd3002946086b3f91ce1ca825e8d335109d9c6",
+   "K_proof": "6a01673368299b22ba2188c337a942a2d63285a244c41d77ee98487f405def9a",
+   "admission": "bound_observation arm.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT\n  K_proof 6a01673368299b22ba2188c337a942a2d63285a244c41d77ee98487f405def9a\n  K_observation 847c7b505f9c6d6aa1327fd33cfd3002946086b3f91ce1ca825e8d335109d9c6\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_double_p521__BIGNUM_DOUBLE_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 635392,
+    "sampled_group_peak_rss_kb": 635392
+   },
+   "status": "admitted",
+   "task": "arm.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT",
+   "transcript_bytes": 785538,
+   "transcript_sha256": "e743a6ee3064fd645f7df23f0b3001bbdb1a14da4db5c6b152c91ae193607626"
+  },
+  {
+   "K_observation": "e413a4dfd9f1ce282a54fb276b465598bae7698b1e9717de20d90f7e9462b3b5",
+   "K_proof": "2527445124fbdbdceac814240f5adf3da8ddd8c7eaa253124746052a31a4b9d4",
+   "admission": "bound_observation arm.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT\n  K_proof 2527445124fbdbdceac814240f5adf3da8ddd8c7eaa253124746052a31a4b9d4\n  K_observation e413a4dfd9f1ce282a54fb276b465598bae7698b1e9717de20d90f7e9462b3b5\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_double_sm2__BIGNUM_DOUBLE_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 318884,
+    "sampled_group_peak_rss_kb": 318628
+   },
+   "status": "admitted",
+   "task": "arm.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT",
+   "transcript_bytes": 785702,
+   "transcript_sha256": "7aee2f80e62afeaa9b75d8bb4283ecb51ebb2bc6ae39a1e607f9638e3dbb58ae"
+  },
+  {
+   "K_observation": "ef51f90cd6276ab60dced576346739d5b8360c1b2df2f10a3fb699d462ee32f7",
+   "K_proof": "c3c36b7e08c81be6d87b215cc59f13407a8368488547c3958f2192342e820028",
+   "admission": "bound_observation arm.bignum_eq.BIGNUM_EQ_CORRECT\n  K_proof c3c36b7e08c81be6d87b215cc59f13407a8368488547c3958f2192342e820028\n  K_observation ef51f90cd6276ab60dced576346739d5b8360c1b2df2f10a3fb699d462ee32f7\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_eq__BIGNUM_EQ_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 176984,
+    "sampled_group_peak_rss_kb": 176984
+   },
+   "status": "admitted",
+   "task": "arm.bignum_eq.BIGNUM_EQ_CORRECT",
+   "transcript_bytes": 786901,
+   "transcript_sha256": "da05751adc5e048ea18a99dece1596aae42d734aaa41e248019deb36f35c6e9e"
+  },
+  {
+   "K_observation": "b7dcacc44dffe3bc75aa194e2a660b2cde335a15d83c865cfdb7a1ef5c013696",
+   "K_proof": "905347960e1a22be28172879859cd8c4c4d46a575dbc8d65f5e03ae36d6f753f",
+   "admission": "bound_observation arm.bignum_even.BIGNUM_EVEN_CORRECT\n  K_proof 905347960e1a22be28172879859cd8c4c4d46a575dbc8d65f5e03ae36d6f753f\n  K_observation b7dcacc44dffe3bc75aa194e2a660b2cde335a15d83c865cfdb7a1ef5c013696\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_even__BIGNUM_EVEN_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159208,
+    "sampled_group_peak_rss_kb": 159176
+   },
+   "status": "admitted",
+   "task": "arm.bignum_even.BIGNUM_EVEN_CORRECT",
+   "transcript_bytes": 785070,
+   "transcript_sha256": "f4280fee475abef3162339bab539f5f806a0fb4eb4df56eb6123d354c0af76a5"
+  },
+  {
+   "K_observation": "02b079688f87dc895e5d6cbf54842992f73f668f188a78deeb6fe4516fba9b50",
+   "K_proof": "ab5ebd6431fc45ec80b646dd127b2fffa29ebb1494959e575448cc0412d6cc2b",
+   "admission": "bound_observation arm.bignum_fromlebytes_p521.BIGNUM_FROMLEBYTES_P521_CORRECT\n  K_proof ab5ebd6431fc45ec80b646dd127b2fffa29ebb1494959e575448cc0412d6cc2b\n  K_observation 02b079688f87dc895e5d6cbf54842992f73f668f188a78deeb6fe4516fba9b50\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_fromlebytes_p521__BIGNUM_FROMLEBYTES_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 227720,
+    "sampled_group_peak_rss_kb": 227720
+   },
+   "status": "admitted",
+   "task": "arm.bignum_fromlebytes_p521.BIGNUM_FROMLEBYTES_P521_CORRECT",
+   "transcript_bytes": 791621,
+   "transcript_sha256": "0516279c555609f4287f6ed7fbd2bb25f06de8dee42d23efe6234e3c66c1f9f9"
+  },
+  {
+   "K_observation": "86164208cc5c67b66f95907317567b15fbb19eb0ceac09c4757a1f76e0859368",
+   "K_proof": "3561ff255b3cefd0253444302c47673d6f05facab4a14d3d7a447489ee8dbc16",
+   "admission": "bound_observation arm.bignum_ge.BIGNUM_GE_CORRECT\n  K_proof 3561ff255b3cefd0253444302c47673d6f05facab4a14d3d7a447489ee8dbc16\n  K_observation 86164208cc5c67b66f95907317567b15fbb19eb0ceac09c4757a1f76e0859368\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_ge__BIGNUM_GE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 182184,
+    "sampled_group_peak_rss_kb": 182184
+   },
+   "status": "admitted",
+   "task": "arm.bignum_ge.BIGNUM_GE_CORRECT",
+   "transcript_bytes": 788062,
+   "transcript_sha256": "44901f1d15fe1f1b6b33b490873251b549bb177bfdd03779037dfb7046178974"
+  },
+  {
+   "K_observation": "000d9050e9a952c7c254ed96af0275f76576eea01bf4d29e75a2610a0c95a93b",
+   "K_proof": "9c4748a21f0272f6ab686323c397a7ec7f574d4c909ef48f2ea966adac251e2e",
+   "admission": "bound_observation arm.bignum_gt.BIGNUM_GT_CORRECT\n  K_proof 9c4748a21f0272f6ab686323c397a7ec7f574d4c909ef48f2ea966adac251e2e\n  K_observation 000d9050e9a952c7c254ed96af0275f76576eea01bf4d29e75a2610a0c95a93b\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_gt__BIGNUM_GT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 183252,
+    "sampled_group_peak_rss_kb": 183252
+   },
+   "status": "admitted",
+   "task": "arm.bignum_gt.BIGNUM_GT_CORRECT",
+   "transcript_bytes": 788052,
+   "transcript_sha256": "2c64f4eb21433054e3ecb7b96bdcc0703b70812a00c743c77b8de83cf35beaf3"
+  },
+  {
+   "K_observation": "202e36f638092ca7a81aa2e45739b1976b233ee1b33f3daca9a17ff5aa82393f",
+   "K_proof": "0c06cc41b03a8515d146666ac718acb66911176c7e659b7a893c3376b9ba3a35",
+   "admission": "bound_observation arm.bignum_half_p256.BIGNUM_HALF_P256_CORRECT\n  K_proof 0c06cc41b03a8515d146666ac718acb66911176c7e659b7a893c3376b9ba3a35\n  K_observation 202e36f638092ca7a81aa2e45739b1976b233ee1b33f3daca9a17ff5aa82393f\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_half_p256__BIGNUM_HALF_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 179368,
+    "sampled_group_peak_rss_kb": 179368
+   },
+   "status": "admitted",
+   "task": "arm.bignum_half_p256.BIGNUM_HALF_P256_CORRECT",
+   "transcript_bytes": 785350,
+   "transcript_sha256": "1d20d798107db0a54e65fa74f784c9ccec7a8dbeac519ea52891d5322e882a6e"
+  },
+  {
+   "K_observation": "ae68b4f8a6919492285161c5b3a5bec0b00f71b2335e3406818fbbe52aa0f9c1",
+   "K_proof": "4e7fac94b04c4b693789c9e6aea5a1add1e3754cf02cc452e0867467ee85167d",
+   "admission": "bound_observation arm.bignum_half_p256k1.BIGNUM_HALF_P256K1_CORRECT\n  K_proof 4e7fac94b04c4b693789c9e6aea5a1add1e3754cf02cc452e0867467ee85167d\n  K_observation ae68b4f8a6919492285161c5b3a5bec0b00f71b2335e3406818fbbe52aa0f9c1\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_half_p256k1__BIGNUM_HALF_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 228772,
+    "sampled_group_peak_rss_kb": 225932
+   },
+   "status": "admitted",
+   "task": "arm.bignum_half_p256k1.BIGNUM_HALF_P256K1_CORRECT",
+   "transcript_bytes": 785429,
+   "transcript_sha256": "0e4b1c35826eb5e32825deae2a8445dcab7d8c4144a59ff6dfbc0cba31d97ddb"
+  },
+  {
+   "K_observation": "ffe3d263c84151a050279f467ee09d7f080bbf1cb029d7ebcb4051703de5ed6f",
+   "K_proof": "721425313b09ef36f1c00a9d08d2496683bda6fe6c0e523439c2ddaeb28f6931",
+   "admission": "bound_observation arm.bignum_half_p384.BIGNUM_HALF_P384_CORRECT\n  K_proof 721425313b09ef36f1c00a9d08d2496683bda6fe6c0e523439c2ddaeb28f6931\n  K_observation ffe3d263c84151a050279f467ee09d7f080bbf1cb029d7ebcb4051703de5ed6f\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_half_p384__BIGNUM_HALF_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 295536,
+    "sampled_group_peak_rss_kb": 293616
+   },
+   "status": "admitted",
+   "task": "arm.bignum_half_p384.BIGNUM_HALF_P384_CORRECT",
+   "transcript_bytes": 785568,
+   "transcript_sha256": "b163d9091fa3c6e30116634571f9948c6b2e170a7ea3cc79932ccfdceced6dc7"
+  },
+  {
+   "K_observation": "3820db1a8e39d47fadf830315b6735e0ee01c5c8389b12c5a53c3b6ae7bfb0b2",
+   "K_proof": "c64d70025be7cb2b5e28955f9f51ade2a69cd584081a03f630221756ce9d5825",
+   "admission": "bound_observation arm.bignum_half_p521.BIGNUM_HALF_P521_CORRECT\n  K_proof c64d70025be7cb2b5e28955f9f51ade2a69cd584081a03f630221756ce9d5825\n  K_observation 3820db1a8e39d47fadf830315b6735e0ee01c5c8389b12c5a53c3b6ae7bfb0b2\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_half_p521__BIGNUM_HALF_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 227532,
+    "sampled_group_peak_rss_kb": 254920
+   },
+   "status": "admitted",
+   "task": "arm.bignum_half_p521.BIGNUM_HALF_P521_CORRECT",
+   "transcript_bytes": 785956,
+   "transcript_sha256": "f91e68b4989b8e2d5a411e6ac8e31a24f1e51012c4dd8a4d4c8774c93af211f6"
+  },
+  {
+   "K_observation": "2ed86a04f191cbe71ba3439b11fc272f8745afc5e84a67ab9cd9bd1590749280",
+   "K_proof": "7957c0defff64a0e6327abdcb0db5ffc2243ac3c8484692df606fcc3466ddd41",
+   "admission": "bound_observation arm.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT\n  K_proof 7957c0defff64a0e6327abdcb0db5ffc2243ac3c8484692df606fcc3466ddd41\n  K_observation 2ed86a04f191cbe71ba3439b11fc272f8745afc5e84a67ab9cd9bd1590749280\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_half_sm2__BIGNUM_HALF_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 184228,
+    "sampled_group_peak_rss_kb": 184008
+   },
+   "status": "admitted",
+   "task": "arm.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT",
+   "transcript_bytes": 785362,
+   "transcript_sha256": "1689f2442102d3dcf3b53ba8c0d4bb395177b33860e7b01b0a3c5abb12503f8f"
+  },
+  {
+   "K_observation": "234fde69077df5237162210782c51bb0796da08b01b21fe73d9c346cd6796701",
+   "K_proof": "d472f4d1b3f2cd0d7c99e0bc1933f0f15beebcd00b51697e28a59e52c4f231de",
+   "admission": "bound_observation arm.bignum_iszero.BIGNUM_ISZERO_CORRECT\n  K_proof d472f4d1b3f2cd0d7c99e0bc1933f0f15beebcd00b51697e28a59e52c4f231de\n  K_observation 234fde69077df5237162210782c51bb0796da08b01b21fe73d9c346cd6796701\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_iszero__BIGNUM_ISZERO_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159444,
+    "sampled_group_peak_rss_kb": 159444
+   },
+   "status": "admitted",
+   "task": "arm.bignum_iszero.BIGNUM_ISZERO_CORRECT",
+   "transcript_bytes": 785460,
+   "transcript_sha256": "a62aca9ff34870f4062eb8dc68a62913a4f2dceebe884b96e71ff1a8f75ae386"
+  },
+  {
+   "K_observation": "67b678741d8101c99fc0b527d763104ae2eb2325cad0e0f489c372fcd06c0b2f",
+   "K_proof": "3c73fc83c952ad9ee457261e9b0ac494b2b431fa8dda2b3f6e0ae5d27b994d54",
+   "admission": "bound_observation arm.bignum_le.BIGNUM_LE_CORRECT\n  K_proof 3c73fc83c952ad9ee457261e9b0ac494b2b431fa8dda2b3f6e0ae5d27b994d54\n  K_observation 67b678741d8101c99fc0b527d763104ae2eb2325cad0e0f489c372fcd06c0b2f\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_le__BIGNUM_LE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 182120,
+    "sampled_group_peak_rss_kb": 182056
+   },
+   "status": "admitted",
+   "task": "arm.bignum_le.BIGNUM_LE_CORRECT",
+   "transcript_bytes": 788049,
+   "transcript_sha256": "f2a189523f311004819b242de631951d70022e3a430b6b74291e33a2693217a5"
+  },
+  {
+   "K_observation": "3bd39c3e35aff24dfe44deaf2bc6e3c699f75e50cadc0444f6b947aa84979cfd",
+   "K_proof": "4b74ded4a95354bb4af69ec1d89ccce03cf5429dd05143db2623425eae8bf62a",
+   "admission": "bound_observation arm.bignum_littleendian_4.BIGNUM_FROMLEBYTES_4_CORRECT\n  K_proof 4b74ded4a95354bb4af69ec1d89ccce03cf5429dd05143db2623425eae8bf62a\n  K_observation 3bd39c3e35aff24dfe44deaf2bc6e3c699f75e50cadc0444f6b947aa84979cfd\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_FROMLEBYTES_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 203904,
+    "sampled_group_peak_rss_kb": 203904
+   },
+   "status": "admitted",
+   "task": "arm.bignum_littleendian_4.BIGNUM_FROMLEBYTES_4_CORRECT",
+   "transcript_bytes": 788061,
+   "transcript_sha256": "3cccce24c2827043eca5d59b2f7430ff637dd06810af113361bc4490cde1a2cd"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMLEBYTES_4_CORRECT | cap.sh: group=3336979 rc=2 sampled_group_peak_rss_kb=28008 max_process_vmhwm_kb=14160",
+   "status": "refused",
+   "task": "arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMLEBYTES_4_CORRECT | cap.sh: group=3337095 rc=2 sampled_group_peak_rss_kb=28172 max_process_vmhwm_kb=14176",
+   "status": "refused",
+   "task": "arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT"
+  },
+  {
+   "K_observation": "7f6a61367fff662c1fd164bbf00116768f3925b550ddae58ae2a353512040eeb",
+   "K_proof": "e10704866985a246db003d3e802985f6f7e12e01f49c9f4999c34f4fd1bca562",
+   "admission": "bound_observation arm.bignum_littleendian_6.BIGNUM_FROMLEBYTES_6_CORRECT\n  K_proof e10704866985a246db003d3e802985f6f7e12e01f49c9f4999c34f4fd1bca562\n  K_observation 7f6a61367fff662c1fd164bbf00116768f3925b550ddae58ae2a353512040eeb\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_FROMLEBYTES_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 219476,
+    "sampled_group_peak_rss_kb": 219472
+   },
+   "status": "admitted",
+   "task": "arm.bignum_littleendian_6.BIGNUM_FROMLEBYTES_6_CORRECT",
+   "transcript_bytes": 789691,
+   "transcript_sha256": "e73d8aaebf38de1b8ededed3d3495cbff6bee51ba91bad81f83744e06ea38fa7"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMLEBYTES_6_CORRECT | cap.sh: group=3339530 rc=2 sampled_group_peak_rss_kb=28392 max_process_vmhwm_kb=14092",
+   "status": "refused",
+   "task": "arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMLEBYTES_6_CORRECT | cap.sh: group=3339645 rc=2 sampled_group_peak_rss_kb=28432 max_process_vmhwm_kb=13816",
+   "status": "refused",
+   "task": "arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT"
+  },
+  {
+   "K_observation": "03108ed0df6365d559a8198f4df83cb5161f28677a9b608d6d1a4d83304457c1",
+   "K_proof": "06475296b935c0e9b8b345deab032c3a3a70f755a41ab0afe2c272dcdb87ad92",
+   "admission": "bound_observation arm.bignum_lt.BIGNUM_LT_CORRECT\n  K_proof 06475296b935c0e9b8b345deab032c3a3a70f755a41ab0afe2c272dcdb87ad92\n  K_observation 03108ed0df6365d559a8198f4df83cb5161f28677a9b608d6d1a4d83304457c1\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_lt__BIGNUM_LT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 182564,
+    "sampled_group_peak_rss_kb": 182468
+   },
+   "status": "admitted",
+   "task": "arm.bignum_lt.BIGNUM_LT_CORRECT",
+   "transcript_bytes": 788052,
+   "transcript_sha256": "8eb56200dbd153022db49faa411022300de7c9466725279b63b98a70ee6b2db0"
+  },
+  {
+   "K_observation": "b7623c433dc0255c33fb1510176ad5ca3b78ecc6ccaf6a3ad707d2b3dabb89c5",
+   "K_proof": "13277e4c89f812817bd7810e0fa949afa15ff1d2002aa05d22d6b342e877616f",
+   "admission": "bound_observation arm.bignum_madd.BIGNUM_MADD_CORRECT\n  K_proof 13277e4c89f812817bd7810e0fa949afa15ff1d2002aa05d22d6b342e877616f\n  K_observation b7623c433dc0255c33fb1510176ad5ca3b78ecc6ccaf6a3ad707d2b3dabb89c5\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_madd__BIGNUM_MADD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 206932,
+    "sampled_group_peak_rss_kb": 206932
+   },
+   "status": "admitted",
+   "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT",
+   "transcript_bytes": 786167,
+   "transcript_sha256": "2c71bd3afa8514c56a0e4996d2ace9f8b96959e20b78694d2439a8c2eb7a1ca5"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:Error: Unbound value n_256 | Hint:   Did you mean p_256? | cap.sh: group=3341671 rc=2 sampled_group_peak_rss_kb=28540 max_process_vmhwm_kb=14180",
+   "status": "refused",
+   "task": "arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:Error: Unbound value n_384 | Hint:   Did you mean p_384? | cap.sh: group=3341826 rc=2 sampled_group_peak_rss_kb=28392 max_process_vmhwm_kb=14068",
+   "status": "refused",
+   "task": "arm.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT"
+  },
+  {
+   "K_observation": "5ea78de7dba720d50d5d803c05edef468c33727b3213c51afe276e75f40f80d6",
+   "K_proof": "4e89145082341f7bd283e5c12c499dad1d2ef1b30f76f40e0c340cc83a436975",
+   "admission": "bound_observation arm.bignum_mod_p256_4.BIGNUM_MOD_P256_4_CORRECT\n  K_proof 4e89145082341f7bd283e5c12c499dad1d2ef1b30f76f40e0c340cc83a436975\n  K_observation 5ea78de7dba720d50d5d803c05edef468c33727b3213c51afe276e75f40f80d6\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_mod_p256_4__BIGNUM_MOD_P256_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 167392,
+    "sampled_group_peak_rss_kb": 167360
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mod_p256_4.BIGNUM_MOD_P256_4_CORRECT",
+   "transcript_bytes": 785278,
+   "transcript_sha256": "eccff5490b7200887bbd3d89c109e181f812b4261acbcc243ad67cbeed9c12e1"
+  },
+  {
+   "K_observation": "eec7e8f3d3ff59dbe173066b7dbb031f6db17a4ccab250293529bb5b92dff550",
+   "K_proof": "3f8ed51bebae13c0a36c84f6fd5671073b41b3a69c6f0e9bdf49cc2767f8de61",
+   "admission": "bound_observation arm.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT\n  K_proof 3f8ed51bebae13c0a36c84f6fd5671073b41b3a69c6f0e9bdf49cc2767f8de61\n  K_observation eec7e8f3d3ff59dbe173066b7dbb031f6db17a4ccab250293529bb5b92dff550\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_mod_p384_6__BIGNUM_MOD_P384_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 175852,
+    "sampled_group_peak_rss_kb": 175852
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT",
+   "transcript_bytes": 785482,
+   "transcript_sha256": "d82551309bf5b27a92fbe800294d789de671aac28eea247677fe5d7c03870314"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=d39bf5e153bd5382146f72ca0db38fd5caea1599d8ef30d43c1e683c5d8ab8bd:audit=5a688adad15c7a95391445e2e967aba13e8e44d8d0d2e42a28331ee3850a4453",
+   "status": "refused",
+   "task": "arm.bignum_modadd.BIGNUM_MODADD_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=20a0ce47872e1671487a78a3dac3767fc4e810bde6a1321a2d56e5b474a8700c:audit=cfd0d47a08727d1a70d9028485448358f9aeafdaa0c9e9501cf3aff75854d308",
+   "status": "refused",
+   "task": "arm.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=157528e5dc4355d8a16b9d48d93edf1377163dbd1530dbe074d5b88fabd57e1e:audit=4b568fa39a85363859196fcde8ac2a60723b37a519853f32abc462a671e3bb37",
+   "status": "refused",
+   "task": "arm.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=197def0d81d22734610d25a21466996a968ac266b3c3413f3f7d42bb27acfbfe:audit=f20b4cc0865b6d90f596a2af0959eaf461a37786309e19c7eb76ce80bbccab49",
+   "status": "refused",
+   "task": "arm.bignum_modsub.BIGNUM_MODSUB_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=b34d9e289c5200575cfa3fafe523668edc1a60bb3369f2f4a4053a2c1fab803d:audit=3cb873095288518b2ef1f12c7344f773036dbe5d75a238e999c1883f896f0ecd",
+   "status": "refused",
+   "task": "arm.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=43d01c702aa81c51e7a65175942e5f883e7c66dbe54036b51e7330a1b2efb7d1:audit=3492d473b0e7a82531c29f9f234e2f3af21a00c13447a0882b5812949561f0de",
+   "status": "refused",
+   "task": "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitter-refused:rc=1",
+   "status": "refused",
+   "task": "arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitter-refused:rc=1",
+   "status": "refused",
+   "task": "arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=23147335305949822740444ea08fb63db01539aeca8ff22892a8236034257680:audit=1eca6e34f84c32b802a709ff5da5acbf5192c683441b3251f7b0a0d8c3ca770e",
+   "status": "refused",
+   "task": "arm.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=7cfe4f4828ce11f64458657d2a8fc92437d3b100c96544454512a9a9a5c224e3:audit=15c837f46aa29592c3b5736cadf237ef504513b1851fa4ae091a6f76c26130aa",
+   "status": "refused",
+   "task": "arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitter-refused:rc=1",
+   "status": "refused",
+   "task": "arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=97ee1f8168644f704c13316878d9604d2c5252d73468918ae128f0e294aa67e3:audit=fe6e03c835f0e9df69f3dfdd964093fa19bf1169bcc27c1c0f7ddb38f75dca19",
+   "status": "refused",
+   "task": "arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=dc2031410cfdea4de7e5f3c05dee2ae9a279ea5e274aa13a3c57ef91059e0f6e:audit=b6b40f58cb969e0b13ea9510f01165c3cff1f1a6412e89f0b7202fc9be8aaa3c",
+   "status": "refused",
+   "task": "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT"
+  },
+  {
+   "K_observation": "fdc05104422f974ec24c654d4ee189b9fa03df25df3d3b383db3100868c20f40",
+   "K_proof": "db28ae4c6867be0f369c0d1d316d3af0523e413bcbbf2c782eae056cbcf0390e",
+   "admission": "bound_observation arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT\n  K_proof db28ae4c6867be0f369c0d1d316d3af0523e413bcbbf2c782eae056cbcf0390e\n  K_observation fdc05104422f974ec24c654d4ee189b9fa03df25df3d3b383db3100868c20f40\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 209584,
+    "sampled_group_peak_rss_kb": 209584
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
+   "transcript_bytes": 787884,
+   "transcript_sha256": "6f71be2db2e8b1215c6ce74fc2b6f5ef300653db24ea78dee3425311052e7dd2"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=b2bb697b8e19668fde7dab84f4339fba8e5756a0ba3652df137ee470523c3f5f:audit=2e51ad89861dc4aa7052225f35556106454eb1543edb5cbb4f0dee29f620ce38",
+   "status": "refused",
+   "task": "arm.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT"
+  },
+  {
+   "K_observation": "3ef03b8fc4ed14fb5f22310492d8bbbc3a0ddfb75345606960128322f8a22f01",
+   "K_proof": "07dd48a9485e19f7039c591d7821e4364a7e149d1de9a6c523d0f5d3a3afd43d",
+   "admission": "bound_observation arm.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT\n  K_proof 07dd48a9485e19f7039c591d7821e4364a7e149d1de9a6c523d0f5d3a3afd43d\n  K_observation 3ef03b8fc4ed14fb5f22310492d8bbbc3a0ddfb75345606960128322f8a22f01\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_mul_6_12_alt__BIGNUM_MUL_6_12_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 263632,
+    "sampled_group_peak_rss_kb": 263632
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT",
+   "transcript_bytes": 791566,
+   "transcript_sha256": "2a51bc939453475a8015f45a7e856abf78ecd3b6cb18c2f75ba9c224f9f359fa"
+  },
+  {
+   "K_observation": "6a461c346baf1949d0b6935aab8730ab9d93bdb002ceaf1bddd503a0aa103237",
+   "K_proof": "2c9cbf88082e284882366a061fd875ecc24770c894f64caa693807a668079068",
+   "admission": "bound_observation arm.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT\n  K_proof 2c9cbf88082e284882366a061fd875ecc24770c894f64caa693807a668079068\n  K_observation 6a461c346baf1949d0b6935aab8730ab9d93bdb002ceaf1bddd503a0aa103237\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_mul_8_16_alt__BIGNUM_MUL_8_16_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 451444,
+    "sampled_group_peak_rss_kb": 451444
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT",
+   "transcript_bytes": 796714,
+   "transcript_sha256": "2c93fe6ba6aacf7e7642e44d60aa6e69b2de457e6746539f4fa767bb0ec70710"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=58c19973a923b4ac14ccca3f1f74ef191ba184431e5551aa0fc146051c5a478c:audit=49a845a42d6ff7e1b8b4fe5c04a3c9c3c1f2ebb34ae464fb45871a7b98652bb9",
+   "status": "refused",
+   "task": "arm.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=2f087f3c8daa0ea04593668134b78b51120d3f0886a1a9fec49da8487e941e38:audit=9753e4be3817d61091f045887ec04a926f3a32c37ac969d5313c02882a3d84d9",
+   "status": "refused",
+   "task": "arm.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT"
+  },
+  {
+   "K_observation": "497dcd5dfffaff61fa1d9e62611a720c592432677954f021cee675b2de8ee319",
+   "K_proof": "1e4d395d13d98464952ac1a772014bc7d8ae2189ca1a93d7d996619f9122e2b4",
+   "admission": "bound_observation arm.bignum_mux.BIGNUM_MUX_CORRECT\n  K_proof 1e4d395d13d98464952ac1a772014bc7d8ae2189ca1a93d7d996619f9122e2b4\n  K_observation 497dcd5dfffaff61fa1d9e62611a720c592432677954f021cee675b2de8ee319\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_mux__BIGNUM_MUX_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 161736,
+    "sampled_group_peak_rss_kb": 161576
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mux.BIGNUM_MUX_CORRECT",
+   "transcript_bytes": 785313,
+   "transcript_sha256": "4ea9692af525983407153a2591cbd391f74b428a412e43f5baa0a8ce8fe524f4"
+  },
+  {
+   "K_observation": "5a200eaf018c14fdaed5f56cc5fd46e098bd0a5461f2fb6cfe2fe1661902606f",
+   "K_proof": "09f382860709a8a91bc085cb3f5082d14afd64bc229bdc1833b8c53fffe05bdc",
+   "admission": "bound_observation arm.bignum_mux_4.BIGNUM_MUX_4_CORRECT\n  K_proof 09f382860709a8a91bc085cb3f5082d14afd64bc229bdc1833b8c53fffe05bdc\n  K_observation 5a200eaf018c14fdaed5f56cc5fd46e098bd0a5461f2fb6cfe2fe1661902606f\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_mux_4__BIGNUM_MUX_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 169604,
+    "sampled_group_peak_rss_kb": 169480
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mux_4.BIGNUM_MUX_4_CORRECT",
+   "transcript_bytes": 785621,
+   "transcript_sha256": "be10c9215d1550c2900a267e1761090e02a2fc48585baecc7393c547f05affa5"
+  },
+  {
+   "K_observation": "95e16366db4b36587342580c55ab84493c5f4ef36c3083f79a25315f8a73b72a",
+   "K_proof": "88e41e6d7da754fd07632e0fe02946d32db4cb256dcc8b1771dfc1f17a6e036f",
+   "admission": "bound_observation arm.bignum_mux_6.BIGNUM_MUX_6_CORRECT\n  K_proof 88e41e6d7da754fd07632e0fe02946d32db4cb256dcc8b1771dfc1f17a6e036f\n  K_observation 95e16366db4b36587342580c55ab84493c5f4ef36c3083f79a25315f8a73b72a\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_mux_6__BIGNUM_MUX_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 158936,
+    "sampled_group_peak_rss_kb": 158936
+   },
+   "status": "admitted",
+   "task": "arm.bignum_mux_6.BIGNUM_MUX_6_CORRECT",
+   "transcript_bytes": 785966,
+   "transcript_sha256": "e9c2216d75180452419100aacd6606bfca8ae256f146bb57303908f196bec656"
+  },
+  {
+   "K_observation": "f30eda5137c44adb6c2b733ef00002a582935309180fe01255dedbcd43cbc215",
+   "K_proof": "3a326c7abe263a1ae373472f9b612f36fdb846b51274821fbec15a4230fb926e",
+   "admission": "bound_observation arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT\n  K_proof 3a326c7abe263a1ae373472f9b612f36fdb846b51274821fbec15a4230fb926e\n  K_observation f30eda5137c44adb6c2b733ef00002a582935309180fe01255dedbcd43cbc215\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_neg_p25519__BIGNUM_NEG_P25519_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 173204,
+    "sampled_group_peak_rss_kb": 173204
+   },
+   "status": "admitted",
+   "task": "arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
+   "transcript_bytes": 785325,
+   "transcript_sha256": "407fd7a08c89715902375edee01074cb3f8750f3337195d0812a288224416d89"
+  },
+  {
+   "K_observation": "5fb17988775982cba104d2ffbf37621b86a3cb5c232ad8c40c36db3a21771d4f",
+   "K_proof": "27909c0bedf79ca3e6c78cc5804060b131fde424801e9503e97fbeded1ccdf73",
+   "admission": "bound_observation arm.bignum_neg_p256.BIGNUM_NEG_P256_CORRECT\n  K_proof 27909c0bedf79ca3e6c78cc5804060b131fde424801e9503e97fbeded1ccdf73\n  K_observation 5fb17988775982cba104d2ffbf37621b86a3cb5c232ad8c40c36db3a21771d4f\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_neg_p256__BIGNUM_NEG_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 245952,
+    "sampled_group_peak_rss_kb": 245952
+   },
+   "status": "admitted",
+   "task": "arm.bignum_neg_p256.BIGNUM_NEG_P256_CORRECT",
+   "transcript_bytes": 785531,
+   "transcript_sha256": "71813fe6a878b66de7da5bc91ee36dc84252521e6b4399464fd7b8da958b4b57"
+  },
+  {
+   "K_observation": "1a1712f0bd3fe8fa40568e2e7324a91298c9b9ae901c4149e45eb5ca1cc32111",
+   "K_proof": "bb2d2a212e0c1b5e0e8d52ffde3d6655d2f2206bf4d0aeb687904fcc623808a8",
+   "admission": "bound_observation arm.bignum_neg_p256k1.BIGNUM_NEG_P256K1_CORRECT\n  K_proof bb2d2a212e0c1b5e0e8d52ffde3d6655d2f2206bf4d0aeb687904fcc623808a8\n  K_observation 1a1712f0bd3fe8fa40568e2e7324a91298c9b9ae901c4149e45eb5ca1cc32111\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_neg_p256k1__BIGNUM_NEG_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 238768,
+    "sampled_group_peak_rss_kb": 238768
+   },
+   "status": "admitted",
+   "task": "arm.bignum_neg_p256k1.BIGNUM_NEG_P256K1_CORRECT",
+   "transcript_bytes": 785549,
+   "transcript_sha256": "c79315e038041dceba97dfe9633db52a995b6ed5a5280c32bba7ef87de7f469f"
+  },
+  {
+   "K_observation": "a2750de104aeb889f6ff9454ac22fa13f34c7ca13b6b1e0e2bf0dc665c98a24b",
+   "K_proof": "6e4674551b2d4cb0a9bd517e8f6ec5bb381df5775d0cd9d5de5233b5308a3c05",
+   "admission": "bound_observation arm.bignum_neg_p384.BIGNUM_NEG_P384_CORRECT\n  K_proof 6e4674551b2d4cb0a9bd517e8f6ec5bb381df5775d0cd9d5de5233b5308a3c05\n  K_observation a2750de104aeb889f6ff9454ac22fa13f34c7ca13b6b1e0e2bf0dc665c98a24b\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_neg_p384__BIGNUM_NEG_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 303564,
+    "sampled_group_peak_rss_kb": 309064
+   },
+   "status": "admitted",
+   "task": "arm.bignum_neg_p384.BIGNUM_NEG_P384_CORRECT",
+   "transcript_bytes": 785683,
+   "transcript_sha256": "80b47015f3c8aabe269c74a07019cd4ade949aad792496df83902b55d83d8ac1"
+  },
+  {
+   "K_observation": "19c36fed91266d1d4a172c79053f76786ae90574ae2a51728c826b00f21c9c65",
+   "K_proof": "ffccda61612da11b699ea9976b5a1cf27df1a83c9dcf633ff65e718c6b15fe26",
+   "admission": "bound_observation arm.bignum_neg_p521.BIGNUM_NEG_P521_CORRECT\n  K_proof ffccda61612da11b699ea9976b5a1cf27df1a83c9dcf633ff65e718c6b15fe26\n  K_observation 19c36fed91266d1d4a172c79053f76786ae90574ae2a51728c826b00f21c9c65\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_neg_p521__BIGNUM_NEG_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 334652,
+    "sampled_group_peak_rss_kb": 360508
+   },
+   "status": "admitted",
+   "task": "arm.bignum_neg_p521.BIGNUM_NEG_P521_CORRECT",
+   "transcript_bytes": 786564,
+   "transcript_sha256": "3cdae24b7b2301f6ef7f6ad35799b2c73ae36614c84dc18747355035d03abcb0"
+  },
+  {
+   "K_observation": "a1c49ea4a9ccf393503bd5bfce358f9548115ef8208f1b93df51af94f3485800",
+   "K_proof": "25f4c1572ef2484ba686e5039a4208015015696b5567fce4d44905edc9a325e3",
+   "admission": "bound_observation arm.bignum_neg_sm2.BIGNUM_NEG_SM2_CORRECT\n  K_proof 25f4c1572ef2484ba686e5039a4208015015696b5567fce4d44905edc9a325e3\n  K_observation a1c49ea4a9ccf393503bd5bfce358f9548115ef8208f1b93df51af94f3485800\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_neg_sm2__BIGNUM_NEG_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 250240,
+    "sampled_group_peak_rss_kb": 250240
+   },
+   "status": "admitted",
+   "task": "arm.bignum_neg_sm2.BIGNUM_NEG_SM2_CORRECT",
+   "transcript_bytes": 785478,
+   "transcript_sha256": "ff10cdb9f9071910ba7da8916b12c69595a9842aede8267672707b614bac36e9"
+  },
+  {
+   "K_observation": "0f9d3ece58e2df7fcc1432190ba28f6467d8237f3aa2b056cc075b719bf4a3f5",
+   "K_proof": "95ed0f2710d94bcc55f95df12b008c6568e89e83e02ca4e294882462bb4bf8f7",
+   "admission": "bound_observation arm.bignum_nonzero.BIGNUM_NONZERO_CORRECT\n  K_proof 95ed0f2710d94bcc55f95df12b008c6568e89e83e02ca4e294882462bb4bf8f7\n  K_observation 0f9d3ece58e2df7fcc1432190ba28f6467d8237f3aa2b056cc075b719bf4a3f5\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_nonzero__BIGNUM_NONZERO_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 158724,
+    "sampled_group_peak_rss_kb": 158692
+   },
+   "status": "admitted",
+   "task": "arm.bignum_nonzero.BIGNUM_NONZERO_CORRECT",
+   "transcript_bytes": 785374,
+   "transcript_sha256": "26c693dabfac22c1924e9212fe2e80c53eaa7c78e34676da9a5aded227e20561"
+  },
+  {
+   "K_observation": "31a0e58b4ecf427b5dd8e7d2b43848d606e3d4d9169b79f1ee8a22399f292cf4",
+   "K_proof": "a609af213d75205d3c8a2cf0a835eea8b567cd7a9f4a8c20af9edab5d9c53a62",
+   "admission": "bound_observation arm.bignum_nonzero_4.BIGNUM_NONZERO_4_CORRECT\n  K_proof a609af213d75205d3c8a2cf0a835eea8b567cd7a9f4a8c20af9edab5d9c53a62\n  K_observation 31a0e58b4ecf427b5dd8e7d2b43848d606e3d4d9169b79f1ee8a22399f292cf4\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_nonzero_4__BIGNUM_NONZERO_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159500,
+    "sampled_group_peak_rss_kb": 159500
+   },
+   "status": "admitted",
+   "task": "arm.bignum_nonzero_4.BIGNUM_NONZERO_4_CORRECT",
+   "transcript_bytes": 785106,
+   "transcript_sha256": "d133e06440ff20d7dfe270b6ac02f5bc2233607b987bbc9b4330b8dcb108533a"
+  },
+  {
+   "K_observation": "6af6f231f69e7589d3a00997881d64917b071643f773afb387510b3a2f5a715e",
+   "K_proof": "8794387765f47c41bcff8392ed7f3cf60d6fc8eca674584955f92dc632cdc14e",
+   "admission": "bound_observation arm.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT\n  K_proof 8794387765f47c41bcff8392ed7f3cf60d6fc8eca674584955f92dc632cdc14e\n  K_observation 6af6f231f69e7589d3a00997881d64917b071643f773afb387510b3a2f5a715e\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_nonzero_6__BIGNUM_NONZERO_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159120,
+    "sampled_group_peak_rss_kb": 159120
+   },
+   "status": "admitted",
+   "task": "arm.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT",
+   "transcript_bytes": 785309,
+   "transcript_sha256": "0afcfb285f8b915cafe4a14fcbff020e628c1715cfe83d74706ae39599f68b22"
+  },
+  {
+   "K_observation": "4f0792ca48fe9d679e91de61ac22171450c4c64d51e39998b8e36fab87443b89",
+   "K_proof": "cb1834cc5369526cdf6bec0f9954d5bece25ed0647c2072389c47e7158bdb92d",
+   "admission": "bound_observation arm.bignum_odd.BIGNUM_ODD_CORRECT\n  K_proof cb1834cc5369526cdf6bec0f9954d5bece25ed0647c2072389c47e7158bdb92d\n  K_observation 4f0792ca48fe9d679e91de61ac22171450c4c64d51e39998b8e36fab87443b89\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_odd__BIGNUM_ODD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 158276,
+    "sampled_group_peak_rss_kb": 158276
+   },
+   "status": "admitted",
+   "task": "arm.bignum_odd.BIGNUM_ODD_CORRECT",
+   "transcript_bytes": 785041,
+   "transcript_sha256": "c718b7ad7ba61ea7e88836448ce831496b19331eb44ec407f104b23da324cd8d"
+  },
+  {
+   "K_observation": "180853da181cdbd0ba03d25d1d62ec0e6b2344b9aa7332b55dbfed8f681db95c",
+   "K_proof": "8be1c8fa7bee07258d9168d72d9ef364b95860c160c629a9b73a18a0c7ef52ac",
+   "admission": "bound_observation arm.bignum_of_word.BIGNUM_OF_WORD_CORRECT\n  K_proof 8be1c8fa7bee07258d9168d72d9ef364b95860c160c629a9b73a18a0c7ef52ac\n  K_observation 180853da181cdbd0ba03d25d1d62ec0e6b2344b9aa7332b55dbfed8f681db95c\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_of_word__BIGNUM_OF_WORD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 158840,
+    "sampled_group_peak_rss_kb": 158840
+   },
+   "status": "admitted",
+   "task": "arm.bignum_of_word.BIGNUM_OF_WORD_CORRECT",
+   "transcript_bytes": 785479,
+   "transcript_sha256": "bcd70bc9b65987c4bfea62d843cb7ad702b9d67e4536c3b6ac20746a3dff1278"
+  },
+  {
+   "K_observation": "91922d54856d96cc585eb0d19a0ffee147573931eddcdaaa2dfbdb5864d59b85",
+   "K_proof": "4e1891252e976eea0a88c61654f2b8f06ea43ebb32df3cc73b573a014d72e7f8",
+   "admission": "bound_observation arm.bignum_optadd.BIGNUM_OPTADD_CORRECT\n  K_proof 4e1891252e976eea0a88c61654f2b8f06ea43ebb32df3cc73b573a014d72e7f8\n  K_observation 91922d54856d96cc585eb0d19a0ffee147573931eddcdaaa2dfbdb5864d59b85\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_optadd__BIGNUM_OPTADD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 165324,
+    "sampled_group_peak_rss_kb": 165292
+   },
+   "status": "admitted",
+   "task": "arm.bignum_optadd.BIGNUM_OPTADD_CORRECT",
+   "transcript_bytes": 785514,
+   "transcript_sha256": "0bf393b900051159f0b5521ac5ef9f7ec48f6f4731cfeea67b01c69ef9c4586e"
+  },
+  {
+   "K_observation": "f3ecaed03c205ed29d2335eb3537e09a1797c375242b44e61fdffe02eb6f9327",
+   "K_proof": "3640ca7f4bd2d09c7fe8d7a076906bb9c2c2a7f1308c61113ffd32239fc85910",
+   "admission": "bound_observation arm.bignum_optneg.BIGNUM_OPTNEG_CORRECT\n  K_proof 3640ca7f4bd2d09c7fe8d7a076906bb9c2c2a7f1308c61113ffd32239fc85910\n  K_observation f3ecaed03c205ed29d2335eb3537e09a1797c375242b44e61fdffe02eb6f9327\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_optneg__BIGNUM_OPTNEG_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159056,
+    "sampled_group_peak_rss_kb": 159056
+   },
+   "status": "admitted",
+   "task": "arm.bignum_optneg.BIGNUM_OPTNEG_CORRECT",
+   "transcript_bytes": 785636,
+   "transcript_sha256": "d45a6da58e20f8bd3fa8ceace7c59a0605bc12f8f6f164090c2230fb706d43c6"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=d1ab273a8977c3c448369b3a6643869c4322be42c1b13ef40561d15f07b902ba:audit=8162fecfd9d49af4c5ca12bce6b9f2300d7d5c3b7cdd73a7381b9ac703199b31",
+   "status": "refused",
+   "task": "arm.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=137713f7899a43e13519ad0cd30064f538c49704c8bbb2cd50a4b0e41a55fb59:audit=263cd7cdc040d93f0095ac5bb9be0142b25efe577febd4a282f6db43ca4cb23d",
+   "status": "refused",
+   "task": "arm.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=8c90398976e2da4ac82a949c3724ec450a1dac5357d26740a8c666c3fd33f763:audit=1c5ba139c95e0b530492a36b5749f5c6bdd6ad85be3344a664b1a06b6072dee0",
+   "status": "refused",
+   "task": "arm.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT"
+  },
+  {
+   "K_observation": "3ab2cb898cd749c2656f9205722eda8d9c1d2bfe672a7228879e368bb5f86871",
+   "K_proof": "c05196445184c4badf6cdc00fd50246f5388a15cf2eeb8e11f28f08a3ac0c80c",
+   "admission": "bound_observation arm.bignum_optsub.BIGNUM_OPTSUB_CORRECT\n  K_proof c05196445184c4badf6cdc00fd50246f5388a15cf2eeb8e11f28f08a3ac0c80c\n  K_observation 3ab2cb898cd749c2656f9205722eda8d9c1d2bfe672a7228879e368bb5f86871\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_optsub__BIGNUM_OPTSUB_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159532,
+    "sampled_group_peak_rss_kb": 159532
+   },
+   "status": "admitted",
+   "task": "arm.bignum_optsub.BIGNUM_OPTSUB_CORRECT",
+   "transcript_bytes": 785530,
+   "transcript_sha256": "9e25e40e96be5aa54982d621b6b9fa3b6c5e29cce503585b999462fb7dce7b15"
+  },
+  {
+   "K_observation": "dffa5a083da4d2a31563e531665afa6e5a7ca4e7f68a9f4fe44342e95740f3c0",
+   "K_proof": "38ad804478c4807327daea4f19def25f712721aa7f04893c5ced2b01169542be",
+   "admission": "bound_observation arm.bignum_pow2.BIGNUM_POW2_CORRECT\n  K_proof 38ad804478c4807327daea4f19def25f712721aa7f04893c5ced2b01169542be\n  K_observation dffa5a083da4d2a31563e531665afa6e5a7ca4e7f68a9f4fe44342e95740f3c0\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_pow2__BIGNUM_POW2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159600,
+    "sampled_group_peak_rss_kb": 159600
+   },
+   "status": "admitted",
+   "task": "arm.bignum_pow2.BIGNUM_POW2_CORRECT",
+   "transcript_bytes": 785503,
+   "transcript_sha256": "c983892925d9c734856f26eb29e3a7bde4baf007c7f379bdfbfb4d18b4d3c270"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                   ^^^^^^ | Error: Unbound value lemma1 | cap.sh: group=3362047 rc=2 sampled_group_peak_rss_kb=28480 max_process_vmhwm_kb=14092",
+   "status": "refused",
+   "task": "arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                         ^^^^^^ | Error: Unbound value lemma1 | cap.sh: group=3362161 rc=2 sampled_group_peak_rss_kb=19152 max_process_vmhwm_kb=13860",
+   "status": "refused",
+   "task": "arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT"
+  },
+  {
+   "K_observation": "eea1c50b5f6607f0869a322395708abc5737ad5c1c5bad9177416639f37e3ebe",
+   "K_proof": "771bbd5b3d03e7f95c9fb5b30c22b1612e708313d04a15c7af7568de1887acf9",
+   "admission": "bound_observation arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT\n  K_proof 771bbd5b3d03e7f95c9fb5b30c22b1612e708313d04a15c7af7568de1887acf9\n  K_observation eea1c50b5f6607f0869a322395708abc5737ad5c1c5bad9177416639f37e3ebe\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sqr_4_8__BIGNUM_SQR_4_8_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 219904,
+    "sampled_group_peak_rss_kb": 219904
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT",
+   "transcript_bytes": 792942,
+   "transcript_sha256": "d65d712ad00a8b7a16a2d1d1a47a7c15be30222085553a816dae338fcdfa9c1d"
+  },
+  {
+   "K_observation": "30a31f87631344bdfffc3d7ec15098fbe15735415918eb5fad672524d1df668f",
+   "K_proof": "878004c74cf41e65e7089a9463c3d726cb524eecb046f78bb4ef68794f7be940",
+   "admission": "bound_observation arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT\n  K_proof 878004c74cf41e65e7089a9463c3d726cb524eecb046f78bb4ef68794f7be940\n  K_observation 30a31f87631344bdfffc3d7ec15098fbe15735415918eb5fad672524d1df668f\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sqr_4_8_alt__BIGNUM_SQR_4_8_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 197360,
+    "sampled_group_peak_rss_kb": 197360
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT",
+   "transcript_bytes": 786865,
+   "transcript_sha256": "70cb7ed60f2a4d9e6f6c0ea5cc6b17385b1bd443fb9b5d811dc2f0bdc1419add"
+  },
+  {
+   "K_observation": "70a32531fbc031d654d535a6a243a88fa0ef3c0976767442f7fe668c5f89f8e9",
+   "K_proof": "deda4920c6d222d7183cbfcf450a7b2b56f0c14c110ee5abcb8074233f2be8e4",
+   "admission": "bound_observation arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT\n  K_proof deda4920c6d222d7183cbfcf450a7b2b56f0c14c110ee5abcb8074233f2be8e4\n  K_observation 70a32531fbc031d654d535a6a243a88fa0ef3c0976767442f7fe668c5f89f8e9\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sqr_6_12__BIGNUM_SQR_6_12_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 293144,
+    "sampled_group_peak_rss_kb": 293144
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT",
+   "transcript_bytes": 807236,
+   "transcript_sha256": "a0f52b286e0e2395975f5834af64094292f91af2dc71e778625a2f8c56c6672b"
+  },
+  {
+   "K_observation": "8979ed3a545735373d098959212367037d2c3945f295de9a700778a096e77d85",
+   "K_proof": "43281fdd2a22b5b0a361a3002d35af112f9fa6ca5d44450aa820beaa873fda0d",
+   "admission": "bound_observation arm.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT\n  K_proof 43281fdd2a22b5b0a361a3002d35af112f9fa6ca5d44450aa820beaa873fda0d\n  K_observation 8979ed3a545735373d098959212367037d2c3945f295de9a700778a096e77d85\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sqr_6_12_alt__BIGNUM_SQR_6_12_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 228060,
+    "sampled_group_peak_rss_kb": 228060
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT",
+   "transcript_bytes": 789196,
+   "transcript_sha256": "4f2a4666a0b968c58a30a94b2e7ea2c168020948f04a849d6000d749ead8dc49"
+  },
+  {
+   "K_observation": "3a9b3c613824ac79e5d679dcd32fa376283c20a236f00f633a036d1d0ded47ef",
+   "K_proof": "eebbeb9c7481927af4accaf350c6354af9f34af00ef9c1e471f74b3acb101b81",
+   "admission": "bound_observation arm.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT\n  K_proof eebbeb9c7481927af4accaf350c6354af9f34af00ef9c1e471f74b3acb101b81\n  K_observation 3a9b3c613824ac79e5d679dcd32fa376283c20a236f00f633a036d1d0ded47ef\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sqr_8_16_alt__BIGNUM_SQR_8_16_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 309788,
+    "sampled_group_peak_rss_kb": 309788
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT",
+   "transcript_bytes": 792154,
+   "transcript_sha256": "d8974f92756f86023a8235c4f5f8c75b37ce8a8e8989ae3d1a1dc1a288eac889"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=ce2a1c9bfc6337d8510302d6990981331e6d34485c031aa3297e8d33c660ae56:audit=9d99b6e804912e7c35bc5a596f3e0f77ef09733054cc2f7148e2e2cfc200b4b7",
+   "status": "refused",
+   "task": "arm.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=fe4df93e38dd87b9c1a0e49c1f098319fc90d3a380381c1b04a5b6d8c40acefe:audit=ceef3954e64806d2343e1f3d273ed4acd6e87c3ac277f032570d7ae14a11c2b7",
+   "status": "refused",
+   "task": "arm.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT"
+  },
+  {
+   "K_observation": "99b1d3e75a2a2392d949e48b5ee74d11c796be96f12644422b0470e9bf2866ba",
+   "K_proof": "33ef1659b0e92ee2141f4ec2248b0e1b153a014ac3111d97b163a0cb2ef7c476",
+   "admission": "bound_observation arm.bignum_sub.BIGNUM_SUB_CORRECT\n  K_proof 33ef1659b0e92ee2141f4ec2248b0e1b153a014ac3111d97b163a0cb2ef7c476\n  K_observation 99b1d3e75a2a2392d949e48b5ee74d11c796be96f12644422b0470e9bf2866ba\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sub__BIGNUM_SUB_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 199236,
+    "sampled_group_peak_rss_kb": 199236
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sub.BIGNUM_SUB_CORRECT",
+   "transcript_bytes": 789477,
+   "transcript_sha256": "3fecfe6b3e5e831daaa96b35c795e6cffb50d305e89b56830b7b5591de90e311"
+  },
+  {
+   "K_observation": "15994ce743fa9b0e6579457dffd9f686d2d69961202617bedf1615d396de4621",
+   "K_proof": "dccf48620a59eb5aa10e165036a107a13cd505a0e1165f5d68eeae1713210ee7",
+   "admission": "bound_observation arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT\n  K_proof dccf48620a59eb5aa10e165036a107a13cd505a0e1165f5d68eeae1713210ee7\n  K_observation 15994ce743fa9b0e6579457dffd9f686d2d69961202617bedf1615d396de4621\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sub_p25519__BIGNUM_SUB_P25519_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 164136,
+    "sampled_group_peak_rss_kb": 163144
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
+   "transcript_bytes": 785244,
+   "transcript_sha256": "d9ad2b5fd4e8f1ff28ae5e75f0b380114f9eaa8ce5c30db12657211069f1aeb4"
+  },
+  {
+   "K_observation": "0ffebbe3ace103a982c92aa38d7194e015dafd6afb1edd7e5ed5abd31edde426",
+   "K_proof": "f945d298bbe019dee978afbb17fc984b33338cc4955b790395a65dfda4c8cb59",
+   "admission": "bound_observation arm.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT\n  K_proof f945d298bbe019dee978afbb17fc984b33338cc4955b790395a65dfda4c8cb59\n  K_observation 0ffebbe3ace103a982c92aa38d7194e015dafd6afb1edd7e5ed5abd31edde426\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sub_p256__BIGNUM_SUB_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 351456,
+    "sampled_group_peak_rss_kb": 377136
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT",
+   "transcript_bytes": 785625,
+   "transcript_sha256": "caa48cd6ac995ea4449a6997dd95eb8a065bec0c6d9c282b0881b836964174f5"
+  },
+  {
+   "K_observation": "7d44174545780d66ce43e1a6916425d142beaf31a660f83acfd7735b6f37a289",
+   "K_proof": "9eead9fff677b1ea7a8627e72d4216b982f930aa5f86c8f81e1dc6e254607e7f",
+   "admission": "bound_observation arm.bignum_sub_p256k1.BIGNUM_SUB_P256K1_CORRECT\n  K_proof 9eead9fff677b1ea7a8627e72d4216b982f930aa5f86c8f81e1dc6e254607e7f\n  K_observation 7d44174545780d66ce43e1a6916425d142beaf31a660f83acfd7735b6f37a289\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sub_p256k1__BIGNUM_SUB_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 383600,
+    "sampled_group_peak_rss_kb": 387160
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sub_p256k1.BIGNUM_SUB_P256K1_CORRECT",
+   "transcript_bytes": 785568,
+   "transcript_sha256": "1c76cd8b120f37aca76345e987de52cd5503cc541b097d8a90d50d22de29b32f"
+  },
+  {
+   "K_observation": "4a4d4c6deaefca546021fd0043320d8dfc56ae3da1f22c993607e86d709027b6",
+   "K_proof": "6986c66c183b52e68f6bdbc3a80e202d035c4ab141b3be50fe0b2c191962622a",
+   "admission": "bound_observation arm.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT\n  K_proof 6986c66c183b52e68f6bdbc3a80e202d035c4ab141b3be50fe0b2c191962622a\n  K_observation 4a4d4c6deaefca546021fd0043320d8dfc56ae3da1f22c993607e86d709027b6\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sub_p384__BIGNUM_SUB_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 647480,
+    "sampled_group_peak_rss_kb": 683612
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT",
+   "transcript_bytes": 785857,
+   "transcript_sha256": "7306fa81ec6b1bef76362409a0d1c975d17edd05fc453f6b066d79da7404839b"
+  },
+  {
+   "K_observation": "4140e69e18f5c8c1032885be8877eb0c1ad027fba247d2bfb42937a13b742111",
+   "K_proof": "347ffff7a5aefcdb5269acd1193bc0cc20347ac41c04b108a7e7150fb2fde4b9",
+   "admission": "bound_observation arm.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT\n  K_proof 347ffff7a5aefcdb5269acd1193bc0cc20347ac41c04b108a7e7150fb2fde4b9\n  K_observation 4140e69e18f5c8c1032885be8877eb0c1ad027fba247d2bfb42937a13b742111\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sub_p521__BIGNUM_SUB_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1016012,
+    "sampled_group_peak_rss_kb": 1042724
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT",
+   "transcript_bytes": 785861,
+   "transcript_sha256": "bcc3f239b51c554a567cf57e71f56c8f0974ceb5e7c311c5f581c34fefbc0656"
+  },
+  {
+   "K_observation": "1c559ee5369ac96e149e5b81b67fe40724a6bb118012297a9d7970da0e765545",
+   "K_proof": "ab05e80a93ce499c35a04e7c867e273305a3bc690e023f801a02f442c7a36e8b",
+   "admission": "bound_observation arm.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT\n  K_proof ab05e80a93ce499c35a04e7c867e273305a3bc690e023f801a02f442c7a36e8b\n  K_observation 1c559ee5369ac96e149e5b81b67fe40724a6bb118012297a9d7970da0e765545\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_sub_sm2__BIGNUM_SUB_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 359568,
+    "sampled_group_peak_rss_kb": 359568
+   },
+   "status": "admitted",
+   "task": "arm.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT",
+   "transcript_bytes": 785616,
+   "transcript_sha256": "e48c052be09a308cb65dc481995f424275367ad50ce5acf266fe7d03e3fba548"
+  },
+  {
+   "K_observation": "a91a2a6270399558fbe86ee38b85aa97368bcc8d2d20200a476735c705df9af1",
+   "K_proof": "4c3997c24162ba6fda276226b5ef28d085ee6ca9e6cd952356d4608cf1d0b6b4",
+   "admission": "bound_observation arm.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT\n  K_proof 4c3997c24162ba6fda276226b5ef28d085ee6ca9e6cd952356d4608cf1d0b6b4\n  K_observation a91a2a6270399558fbe86ee38b85aa97368bcc8d2d20200a476735c705df9af1\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_tolebytes_p521__BIGNUM_TOLEBYTES_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 227296,
+    "sampled_group_peak_rss_kb": 227296
+   },
+   "status": "admitted",
+   "task": "arm.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT",
+   "transcript_bytes": 791379,
+   "transcript_sha256": "ed8cdf9703646b9fa007b643d363243f0185381f7cc0afdda7869e07f4f23d25"
+  },
+  {
+   "K_observation": "32504510a9479cfa3984a56822b59ad433f60284ef8a9c602c4ac496a8d5536b",
+   "K_proof": "03a3d53f021e16439589edfc10bdaeae57ceb124ab6208c8e19c3d4016359912",
+   "admission": "bound_observation arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT\n  K_proof 03a3d53f021e16439589edfc10bdaeae57ceb124ab6208c8e19c3d4016359912\n  K_observation 32504510a9479cfa3984a56822b59ad433f60284ef8a9c602c4ac496a8d5536b\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_triple_p256__BIGNUM_TRIPLE_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 671864,
+    "sampled_group_peak_rss_kb": 709984
+   },
+   "status": "admitted",
+   "task": "arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
+   "transcript_bytes": 786370,
+   "transcript_sha256": "06cd167011991ab89ef67210c82827462c1e6271cf9560ada632f67292af0a83"
+  },
+  {
+   "K_observation": "72698ea75fae55a5dffd6d7de193bf624369bb6b68cd726a54951c5d99afb214",
+   "K_proof": "a71d01337df4ef482715136347780ea488415c90faa2b55ddd63a9c0a0774f40",
+   "admission": "bound_observation arm.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT\n  K_proof a71d01337df4ef482715136347780ea488415c90faa2b55ddd63a9c0a0774f40\n  K_observation 72698ea75fae55a5dffd6d7de193bf624369bb6b68cd726a54951c5d99afb214\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_triple_p256k1__BIGNUM_TRIPLE_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 744952,
+    "sampled_group_peak_rss_kb": 744952
+   },
+   "status": "admitted",
+   "task": "arm.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT",
+   "transcript_bytes": 786768,
+   "transcript_sha256": "8abbc3a26bbdc7349706a2ea5ad96bc85cdb3bdbda224b987233001617a7e371"
+  },
+  {
+   "K_observation": "1a54e4678464bf888ce4de915e17b40f0105de9903c1cbe02685e7b3181fe601",
+   "K_proof": "295c18e698c1cb408452ae94efcf6338079d872beba357bab1016588a5e7d67c",
+   "admission": "bound_observation arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT\n  K_proof 295c18e698c1cb408452ae94efcf6338079d872beba357bab1016588a5e7d67c\n  K_observation 1a54e4678464bf888ce4de915e17b40f0105de9903c1cbe02685e7b3181fe601\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_triple_p384__BIGNUM_TRIPLE_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1006240,
+    "sampled_group_peak_rss_kb": 1006240
+   },
+   "status": "admitted",
+   "task": "arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
+   "transcript_bytes": 787232,
+   "transcript_sha256": "a307bf28b297f643728290023d3a37df5dd13621e787261ad5f20598ac59a3b2"
+  },
+  {
+   "K_observation": "87ab0f32ceb7e6ab1a1a68c6c5510f7f10ec9821d3dcf7db11c96336a3c813eb",
+   "K_proof": "8a27a929bafcdd56337d2f01f0bea6e6f89b93dcdc87db57d7bbe6b75ebb0f1f",
+   "admission": "bound_observation arm.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT\n  K_proof 8a27a929bafcdd56337d2f01f0bea6e6f89b93dcdc87db57d7bbe6b75ebb0f1f\n  K_observation 87ab0f32ceb7e6ab1a1a68c6c5510f7f10ec9821d3dcf7db11c96336a3c813eb\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_triple_p521__BIGNUM_TRIPLE_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1083140,
+    "sampled_group_peak_rss_kb": 1083140
+   },
+   "status": "admitted",
+   "task": "arm.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT",
+   "transcript_bytes": 786673,
+   "transcript_sha256": "81662f03a874bda766f81b2123f9629b5df799abcbbe12f6547b56403c7388a3"
+  },
+  {
+   "K_observation": "41daba263164551dc8c20517ac9ead19f3a460f8df61a6d18cc78be6e5d3eaf3",
+   "K_proof": "8451f842ef69073f2ce923b2564a4af4ca8c700e87b519a441446b395c82780b",
+   "admission": "bound_observation arm.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT\n  K_proof 8451f842ef69073f2ce923b2564a4af4ca8c700e87b519a441446b395c82780b\n  K_observation 41daba263164551dc8c20517ac9ead19f3a460f8df61a6d18cc78be6e5d3eaf3\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__bignum_triple_sm2__BIGNUM_TRIPLE_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 624040,
+    "sampled_group_peak_rss_kb": 642164
+   },
+   "status": "admitted",
+   "task": "arm.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT",
+   "transcript_bytes": 786878,
+   "transcript_sha256": "b3132ec599269c2e771b76827755b0f2b156dcda2d48cafd509fc6da8c295dd5"
+  },
+  {
+   "K_observation": "0cd6dc6f7deb4f420b828a371c68fa319bd6993f82a43ce32589ef1b125c4a0b",
+   "K_proof": "6d358672f7a0c452169ee55d69f4776984de2276e0bacc37e315a6ca438212a5",
+   "admission": "bound_observation arm.word_bytereverse.WORD_BYTEREVERSE_CORRECT\n  K_proof 6d358672f7a0c452169ee55d69f4776984de2276e0bacc37e315a6ca438212a5\n  K_observation 0cd6dc6f7deb4f420b828a371c68fa319bd6993f82a43ce32589ef1b125c4a0b\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__word_bytereverse__WORD_BYTEREVERSE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 163956,
+    "sampled_group_peak_rss_kb": 163924
+   },
+   "status": "admitted",
+   "task": "arm.word_bytereverse.WORD_BYTEREVERSE_CORRECT",
+   "transcript_bytes": 785381,
+   "transcript_sha256": "9250bfa4f2e00fa2da3b6633ee7f928c75dd4a3facb34801362892580797c00f"
+  },
+  {
+   "K_observation": "f3756c6a09f01c24797ae32de1d695bbd077aa092ae4e4f1f3eb460a575e3034",
+   "K_proof": "6f9bad2387d6890051f81ce71066e1c5966b23ab8282b4608dee7b4880ffb6cc",
+   "admission": "bound_observation arm.word_clz.WORD_CLZ_CORRECT\n  K_proof 6f9bad2387d6890051f81ce71066e1c5966b23ab8282b4608dee7b4880ffb6cc\n  K_observation f3756c6a09f01c24797ae32de1d695bbd077aa092ae4e4f1f3eb460a575e3034\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__word_clz__WORD_CLZ_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 159700,
+    "sampled_group_peak_rss_kb": 159696
+   },
+   "status": "admitted",
+   "task": "arm.word_clz.WORD_CLZ_CORRECT",
+   "transcript_bytes": 784808,
+   "transcript_sha256": "4b213de42039cc21137aed64686d8c8fd4a021f6bb19f0e7b858ace670151738"
+  },
+  {
+   "K_observation": "40438789f8a93b8a9c7e456bec1e15e2c77a132b0571bad6204fddbfdc7e55d4",
+   "K_proof": "69a4ed75ce52e33edfb7efae3e9291a518b945cd94ae9bc277e86cd0fa068788",
+   "admission": "bound_observation arm.word_ctz.WORD_CTZ_CORRECT\n  K_proof 69a4ed75ce52e33edfb7efae3e9291a518b945cd94ae9bc277e86cd0fa068788\n  K_observation 40438789f8a93b8a9c7e456bec1e15e2c77a132b0571bad6204fddbfdc7e55d4\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__word_ctz__WORD_CTZ_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 158824,
+    "sampled_group_peak_rss_kb": 158824
+   },
+   "status": "admitted",
+   "task": "arm.word_ctz.WORD_CTZ_CORRECT",
+   "transcript_bytes": 785088,
+   "transcript_sha256": "885eeb787c44a5931f4eb8bde093cbdcd7abcee5c35eafe26d846dba6c61a624"
+  },
+  {
+   "K_observation": "51f4594290501c5f460a93fab9e754d297790d49bb0ae5d397cd436e6a64390f",
+   "K_proof": "72dbf845d858a6c643669d2c3a492bc33d7dd49905077718b8d7ebbfbaa9420b",
+   "admission": "bound_observation arm.word_max.WORD_MAX_CORRECT\n  K_proof 72dbf845d858a6c643669d2c3a492bc33d7dd49905077718b8d7ebbfbaa9420b\n  K_observation 51f4594290501c5f460a93fab9e754d297790d49bb0ae5d397cd436e6a64390f\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__word_max__WORD_MAX_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 158996,
+    "sampled_group_peak_rss_kb": 158996
+   },
+   "status": "admitted",
+   "task": "arm.word_max.WORD_MAX_CORRECT",
+   "transcript_bytes": 784864,
+   "transcript_sha256": "2262a426212408eab67782de14c5640429cd288ee5eecc44f0cd25eeeb6ed59e"
+  },
+  {
+   "K_observation": "1185c935da807b0fd907dd509f539e8d64efa71debf223f1adcc9a1a3e874a8c",
+   "K_proof": "f0dec2b7ecf56076a783ac7272fdbbd41fd8e401e8399fc9940495d442df694f",
+   "admission": "bound_observation arm.word_min.WORD_MIN_CORRECT\n  K_proof f0dec2b7ecf56076a783ac7272fdbbd41fd8e401e8399fc9940495d442df694f\n  K_observation 1185c935da807b0fd907dd509f539e8d64efa71debf223f1adcc9a1a3e874a8c\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__word_min__WORD_MIN_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 158956,
+    "sampled_group_peak_rss_kb": 158956
+   },
+   "status": "admitted",
+   "task": "arm.word_min.WORD_MIN_CORRECT",
+   "transcript_bytes": 784916,
+   "transcript_sha256": "04528f1891060da06538b178b4468c8eecdbdeab7432d54af849e248fd471dee"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=d8687d0596af489c1e40d4bd8757ace1c8317a4bd39f8d397d3d01a3d7d600db:audit=42efa518bd9ca239934a3246f3b5eaa548724bc6ab001624c4ee25d4b87558ff",
+   "status": "refused",
+   "task": "arm.word_negmodinv.WORD_NEGMODINV_CORRECT"
+  },
+  {
+   "K_observation": "62939628df52851deb57f2cbdec28e1c9fe0ce158418c62c1175f38751ed3c4e",
+   "K_proof": "d9c7f4ef391ebf3143103c2678a9a29928d6f3f1c537e2ad37f4194d661cce77",
+   "admission": "bound_observation arm.word_popcount.WORD_POPCOUNT_CORRECT\n  K_proof d9c7f4ef391ebf3143103c2678a9a29928d6f3f1c537e2ad37f4194d661cce77\n  K_observation 62939628df52851deb57f2cbdec28e1c9fe0ce158418c62c1175f38751ed3c4e\nadmitted 1",
+   "observation": "research/axis-a/observations/arm__word_popcount__WORD_POPCOUNT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 311108,
+    "sampled_group_peak_rss_kb": 310756
+   },
+   "status": "admitted",
+   "task": "arm.word_popcount.WORD_POPCOUNT_CORRECT",
+   "transcript_bytes": 785348,
+   "transcript_sha256": "4af1bff66c814b3f5b9e11b9092e1ae110f6ff2411fa11053f36bad12daf77ae"
+  },
+  {
+   "K_observation": "980e2908fbf074dbb85f8e54d80e17e052e97d42d5e88f5c2b22bcc68db97eac",
+   "K_proof": "89363cd51386ef754af7bfc6a925b107caaca6f7e5f0e97660dc7c4c1195234e",
+   "admission": "bound_observation x86.bignum_add.BIGNUM_ADD_CORRECT\n  K_proof 89363cd51386ef754af7bfc6a925b107caaca6f7e5f0e97660dc7c4c1195234e\n  K_observation 980e2908fbf074dbb85f8e54d80e17e052e97d42d5e88f5c2b22bcc68db97eac\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 310916,
+    "sampled_group_peak_rss_kb": 310916
+   },
+   "status": "admitted",
+   "task": "x86.bignum_add.BIGNUM_ADD_CORRECT",
+   "transcript_bytes": 792464,
+   "transcript_sha256": "9909cf184a3f4bb7edb462d88fc76d288488f1fe6a057c98cc81b60e29fdd56a"
+  },
+  {
+   "K_observation": "8a2c5ab86d35fb62fdeb4851496b9a83687a4c2171b183a7fcead4e69cce8c52",
+   "K_proof": "2c16d735686e688112213d96f4bf2dfe01498357c74212eb67a6f571d6d65784",
+   "admission": "bound_observation x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT\n  K_proof 2c16d735686e688112213d96f4bf2dfe01498357c74212eb67a6f571d6d65784\n  K_observation 8a2c5ab86d35fb62fdeb4851496b9a83687a4c2171b183a7fcead4e69cce8c52\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_WINDOWS_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 322088,
+    "sampled_group_peak_rss_kb": 322024
+   },
+   "status": "admitted",
+   "task": "x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT",
+   "transcript_bytes": 792428,
+   "transcript_sha256": "f8415fc7d7ee5d5d0b4d8e709e7c9bf75da4fb187b828dcf86d819247d4385cf"
+  },
+  {
+   "K_observation": "f10491786aa085304ffbe086d6bf3c92e41ad1d4b750504571195550ead5f0bd",
+   "K_proof": "d5b18982694b2927e67582b3152f983bab0a5636db50fa771b18cee66ccf8ab3",
+   "admission": "bound_observation x86.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT\n  K_proof d5b18982694b2927e67582b3152f983bab0a5636db50fa771b18cee66ccf8ab3\n  K_observation f10491786aa085304ffbe086d6bf3c92e41ad1d4b750504571195550ead5f0bd\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_add_p25519__BIGNUM_ADD_P25519_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 599984,
+    "sampled_group_peak_rss_kb": 626008
+   },
+   "status": "admitted",
+   "task": "x86.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",
+   "transcript_bytes": 788070,
+   "transcript_sha256": "08104a0a72c7af05d78e864a8d8be7c76c33e5dce461f47c0c9b764074b3d28c"
+  },
+  {
+   "K_observation": "2ee1468b0520b86b0b3c45db83d4bbe94fadac26d0e379e785c81e43500c93ef",
+   "K_proof": "edb695072c4d6245e400729a0e49b7cfe29a80522de387fe3b481e913d8d1a01",
+   "admission": "bound_observation x86.bignum_add_p256.BIGNUM_ADD_P256_CORRECT\n  K_proof edb695072c4d6245e400729a0e49b7cfe29a80522de387fe3b481e913d8d1a01\n  K_observation 2ee1468b0520b86b0b3c45db83d4bbe94fadac26d0e379e785c81e43500c93ef\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_add_p256__BIGNUM_ADD_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 714836,
+    "sampled_group_peak_rss_kb": 714836
+   },
+   "status": "admitted",
+   "task": "x86.bignum_add_p256.BIGNUM_ADD_P256_CORRECT",
+   "transcript_bytes": 788015,
+   "transcript_sha256": "bededd949868b9d836a2f9bc020820023d6e62720b3a91ea171896faa28623c7"
+  },
+  {
+   "K_observation": "4bdc1daee86a8bd6cccc03c551661696d477a503105693077a44d27777e5e283",
+   "K_proof": "4d481b8076a707e5193ab80e7b02db547e0a1a438dc90c732bb70db20e6afac2",
+   "admission": "bound_observation x86.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT\n  K_proof 4d481b8076a707e5193ab80e7b02db547e0a1a438dc90c732bb70db20e6afac2\n  K_observation 4bdc1daee86a8bd6cccc03c551661696d477a503105693077a44d27777e5e283\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_add_p256k1__BIGNUM_ADD_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 604544,
+    "sampled_group_peak_rss_kb": 617740
+   },
+   "status": "admitted",
+   "task": "x86.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT",
+   "transcript_bytes": 788154,
+   "transcript_sha256": "1a77dca7f10f69645cd660fe46c0b65ace69954e339cdd389e703d855e347ff4"
+  },
+  {
+   "K_observation": "096641c563e5f484508b5921ece7e05b7efced6bad08b45021f4884643836ea7",
+   "K_proof": "e0cd30523835ce6901a2d31e8f5d44fcf836fa33c8ea9695090f2bb8c800b9a9",
+   "admission": "bound_observation x86.bignum_add_p384.BIGNUM_ADD_P384_CORRECT\n  K_proof e0cd30523835ce6901a2d31e8f5d44fcf836fa33c8ea9695090f2bb8c800b9a9\n  K_observation 096641c563e5f484508b5921ece7e05b7efced6bad08b45021f4884643836ea7\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_add_p384__BIGNUM_ADD_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1051032,
+    "sampled_group_peak_rss_kb": 1051032
+   },
+   "status": "admitted",
+   "task": "x86.bignum_add_p384.BIGNUM_ADD_P384_CORRECT",
+   "transcript_bytes": 788717,
+   "transcript_sha256": "c54197b583e3c0244aab705ad6f48bdbbe3d7f09a0ac1875546f11b80aeef3f1"
+  },
+  {
+   "K_observation": "47ec9d4e2b55ffe3d8b2dac3b1b49ec6ee3df294c78052e8c1db4dee16e1b7d0",
+   "K_proof": "31237cb9879eba5c1c677ab30eb5ecbb9f6b2e11a9a3af5a8718c683e245a278",
+   "admission": "bound_observation x86.bignum_add_p521.BIGNUM_ADD_P521_CORRECT\n  K_proof 31237cb9879eba5c1c677ab30eb5ecbb9f6b2e11a9a3af5a8718c683e245a278\n  K_observation 47ec9d4e2b55ffe3d8b2dac3b1b49ec6ee3df294c78052e8c1db4dee16e1b7d0\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_add_p521__BIGNUM_ADD_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1636632,
+    "sampled_group_peak_rss_kb": 1636632
+   },
+   "status": "admitted",
+   "task": "x86.bignum_add_p521.BIGNUM_ADD_P521_CORRECT",
+   "transcript_bytes": 788648,
+   "transcript_sha256": "1377f51ae35a61b308d30afa277f76a95f631710022ecbdabcb2027a0809c815"
+  },
+  {
+   "K_observation": "82f5dfda88ce484e7aa3d5bb7345908017d1d60df78f477e2b069f24b3b028ed",
+   "K_proof": "5c6c635899a9fd9f55c097a0d61cc208d1c745af0174a9fed2625bd1b3ebc0f1",
+   "admission": "bound_observation x86.bignum_add_sm2.BIGNUM_ADD_SM2_CORRECT\n  K_proof 5c6c635899a9fd9f55c097a0d61cc208d1c745af0174a9fed2625bd1b3ebc0f1\n  K_observation 82f5dfda88ce484e7aa3d5bb7345908017d1d60df78f477e2b069f24b3b028ed\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_add_sm2__BIGNUM_ADD_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 737076,
+    "sampled_group_peak_rss_kb": 737076
+   },
+   "status": "admitted",
+   "task": "x86.bignum_add_sm2.BIGNUM_ADD_SM2_CORRECT",
+   "transcript_bytes": 788073,
+   "transcript_sha256": "bfec8b78348abafa57fe1bc883b8320e8a1c762a7b19c176916748a72dad34e2"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMBEBYTES_4_CORRECT | cap.sh: group=3396825 rc=2 sampled_group_peak_rss_kb=28084 max_process_vmhwm_kb=14108",
+   "status": "refused",
+   "task": "x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT"
+  },
+  {
+   "K_observation": "108dad8239313bc1fba24f4fc9fa8312ee4ba513deac53a6cbc5edb92349c321",
+   "K_proof": "82c146e2b3279ad8733c6df366898156321a0bf9eaf4b2e99d3bc2f39e0c6111",
+   "admission": "bound_observation x86.bignum_bigendian_4.BIGNUM_FROMBEBYTES_4_CORRECT\n  K_proof 82c146e2b3279ad8733c6df366898156321a0bf9eaf4b2e99d3bc2f39e0c6111\n  K_observation 108dad8239313bc1fba24f4fc9fa8312ee4ba513deac53a6cbc5edb92349c321\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_FROMBEBYTES_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 308324,
+    "sampled_group_peak_rss_kb": 308324
+   },
+   "status": "admitted",
+   "task": "x86.bignum_bigendian_4.BIGNUM_FROMBEBYTES_4_CORRECT",
+   "transcript_bytes": 787123,
+   "transcript_sha256": "9477045fbd4d5d33590c580221f31d5eb1778e940dc1ec6f8f8a2f9f46b28039"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMBEBYTES_4_CORRECT | cap.sh: group=3399287 rc=2 sampled_group_peak_rss_kb=28028 max_process_vmhwm_kb=14064",
+   "status": "refused",
+   "task": "x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMBEBYTES_6_CORRECT | cap.sh: group=3399401 rc=2 sampled_group_peak_rss_kb=27932 max_process_vmhwm_kb=13976",
+   "status": "refused",
+   "task": "x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT"
+  },
+  {
+   "K_observation": "bd04b53555cabec7c4296407175d6ff2618d4a6ca8a59bc2b85297c8c803054a",
+   "K_proof": "8405d6315d22b9c49adbf593d6ce5f9f95ded7a1bfe6bdf4c5eeae0845255f8c",
+   "admission": "bound_observation x86.bignum_bigendian_6.BIGNUM_FROMBEBYTES_6_CORRECT\n  K_proof 8405d6315d22b9c49adbf593d6ce5f9f95ded7a1bfe6bdf4c5eeae0845255f8c\n  K_observation bd04b53555cabec7c4296407175d6ff2618d4a6ca8a59bc2b85297c8c803054a\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_FROMBEBYTES_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 308600,
+    "sampled_group_peak_rss_kb": 308600
+   },
+   "status": "admitted",
+   "task": "x86.bignum_bigendian_6.BIGNUM_FROMBEBYTES_6_CORRECT",
+   "transcript_bytes": 787407,
+   "transcript_sha256": "e7234d48fc185c68e4ee6308968a9e43143320ae99a271078f282dba359f36af"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMBEBYTES_6_CORRECT | cap.sh: group=3401887 rc=2 sampled_group_peak_rss_kb=28056 max_process_vmhwm_kb=14240",
+   "status": "refused",
+   "task": "x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT"
+  },
+  {
+   "K_observation": "79582a69b4d75d3852d9291cb384ae7cacef74bcb713c0e056315835ccff768b",
+   "K_proof": "5459a10780b892515678fd87090cb96de70ae89614fcc1534e5df49a59c3fb38",
+   "admission": "bound_observation x86.bignum_bitsize.BIGNUM_BITSIZE_CORRECT\n  K_proof 5459a10780b892515678fd87090cb96de70ae89614fcc1534e5df49a59c3fb38\n  K_observation 79582a69b4d75d3852d9291cb384ae7cacef74bcb713c0e056315835ccff768b\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_bitsize__BIGNUM_BITSIZE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307776,
+    "sampled_group_peak_rss_kb": 307776
+   },
+   "status": "admitted",
+   "task": "x86.bignum_bitsize.BIGNUM_BITSIZE_CORRECT",
+   "transcript_bytes": 791097,
+   "transcript_sha256": "448b802cf35a68d0ce1a00e38fafb619fc0f57cc01e4d51a6ee9a51f54c8f5b6"
+  },
+  {
+   "K_observation": "8a2ac99bbdfd3df2e3a5bdc19e5b60716e52a128676ffc5e376bd5113c7269d2",
+   "K_proof": "ec5326a8ad86f3a6c3c115f3b6dca71bc1bd861411de0ed3ca03edb60a68cced",
+   "admission": "bound_observation x86.bignum_cld.BIGNUM_CLD_CORRECT\n  K_proof ec5326a8ad86f3a6c3c115f3b6dca71bc1bd861411de0ed3ca03edb60a68cced\n  K_observation 8a2ac99bbdfd3df2e3a5bdc19e5b60716e52a128676ffc5e376bd5113c7269d2\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_cld__BIGNUM_CLD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 304320,
+    "sampled_group_peak_rss_kb": 304320
+   },
+   "status": "admitted",
+   "task": "x86.bignum_cld.BIGNUM_CLD_CORRECT",
+   "transcript_bytes": 787508,
+   "transcript_sha256": "2fb432ec7df9076f9250e5cda4324120c72417398314b1c4a4cbc15243668b68"
+  },
+  {
+   "K_observation": "828be4948f2b52a1438d385e663f8df8466dfbddf4458d9bd0f4d6a9af604843",
+   "K_proof": "f53592b8fb6d561b7c69fde20a0278b13ec6d3f410a9e50a8373dad517da17e0",
+   "admission": "bound_observation x86.bignum_clz.BIGNUM_CLZ_CORRECT\n  K_proof f53592b8fb6d561b7c69fde20a0278b13ec6d3f410a9e50a8373dad517da17e0\n  K_observation 828be4948f2b52a1438d385e663f8df8466dfbddf4458d9bd0f4d6a9af604843\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_clz__BIGNUM_CLZ_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307080,
+    "sampled_group_peak_rss_kb": 307080
+   },
+   "status": "admitted",
+   "task": "x86.bignum_clz.BIGNUM_CLZ_CORRECT",
+   "transcript_bytes": 791208,
+   "transcript_sha256": "d4deb25be68cf0d3d9d786e0e5ce186197c341919791d08054a8d6a87be564a7"
+  },
+  {
+   "K_observation": "adb1f16b9b5a4e5de6cf6669c8781c2cf4f4ed4bd49d3d3a7b123e06546814ac",
+   "K_proof": "eba4c3f9e8d40e1655163518a316dcd196c7167ec564381f04c799f7b0257f13",
+   "admission": "bound_observation x86.bignum_copy.BIGNUM_COPY_CORRECT\n  K_proof eba4c3f9e8d40e1655163518a316dcd196c7167ec564381f04c799f7b0257f13\n  K_observation adb1f16b9b5a4e5de6cf6669c8781c2cf4f4ed4bd49d3d3a7b123e06546814ac\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_copy__BIGNUM_COPY_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 305764,
+    "sampled_group_peak_rss_kb": 305764
+   },
+   "status": "admitted",
+   "task": "x86.bignum_copy.BIGNUM_COPY_CORRECT",
+   "transcript_bytes": 787740,
+   "transcript_sha256": "9beb3712c63b71c7c234940c7f119a30c3e3f46bb44ef50773cc81172307ad2d"
+  },
+  {
+   "K_observation": "05a114fb9c79e004d22e6ba6a00d1d5ea2a2ff37aec5765f6d0e8c1e0544c1fb",
+   "K_proof": "ae14d8569f2b1acabc12afc86a5bc2d819d60118ff833e07554aaf86ed5a31bf",
+   "admission": "bound_observation x86.bignum_ctd.BIGNUM_CTD_CORRECT\n  K_proof ae14d8569f2b1acabc12afc86a5bc2d819d60118ff833e07554aaf86ed5a31bf\n  K_observation 05a114fb9c79e004d22e6ba6a00d1d5ea2a2ff37aec5765f6d0e8c1e0544c1fb\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_ctd__BIGNUM_CTD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306084,
+    "sampled_group_peak_rss_kb": 306084
+   },
+   "status": "admitted",
+   "task": "x86.bignum_ctd.BIGNUM_CTD_CORRECT",
+   "transcript_bytes": 788914,
+   "transcript_sha256": "755c8d36373b5a13d4c8e1775345ced26361f05e16e0338beaf26fef52c9504b"
+  },
+  {
+   "K_observation": "52d085fccb2cc4ecb66813139dc2bd86e4e4195ba765a71bc4782a5df28698d1",
+   "K_proof": "9ff2228496b0910d495848cf189391dcc2be14ff3e4d84859b248330cc9eacb0",
+   "admission": "bound_observation x86.bignum_ctz.BIGNUM_CTZ_CORRECT\n  K_proof 9ff2228496b0910d495848cf189391dcc2be14ff3e4d84859b248330cc9eacb0\n  K_observation 52d085fccb2cc4ecb66813139dc2bd86e4e4195ba765a71bc4782a5df28698d1\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_ctz__BIGNUM_CTZ_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 315748,
+    "sampled_group_peak_rss_kb": 315748
+   },
+   "status": "admitted",
+   "task": "x86.bignum_ctz.BIGNUM_CTZ_CORRECT",
+   "transcript_bytes": 797379,
+   "transcript_sha256": "be99b4abe6ff3c753397626b5db7b4aa32c64a37ba88062d1af847ab4928b312"
+  },
+  {
+   "K_observation": "a5d43f08dca3fee9f2a4339c0f3404e62af7f9d9559ff8a7b0174c1099543582",
+   "K_proof": "536848e413bc702b3672372fc7a406e56112024c720891a757b0872ae8737667",
+   "admission": "bound_observation x86.bignum_digit.BIGNUM_DIGIT_CORRECT\n  K_proof 536848e413bc702b3672372fc7a406e56112024c720891a757b0872ae8737667\n  K_observation a5d43f08dca3fee9f2a4339c0f3404e62af7f9d9559ff8a7b0174c1099543582\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_digit__BIGNUM_DIGIT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 305964,
+    "sampled_group_peak_rss_kb": 305836
+   },
+   "status": "admitted",
+   "task": "x86.bignum_digit.BIGNUM_DIGIT_CORRECT",
+   "transcript_bytes": 787276,
+   "transcript_sha256": "7d248fb6d8f48d7ec3367090caa59bf37ae58c32d43a12452ba128139b480e99"
+  },
+  {
+   "K_observation": "f86b22c01c954be3085f6c969abff046b877a541477c1b82691ee2dcaa68a75f",
+   "K_proof": "13adfd37c64c59349b2e2c765634e8d59d06bb9a364a4c464db5a13204146486",
+   "admission": "bound_observation x86.bignum_digitsize.BIGNUM_DIGITSIZE_CORRECT\n  K_proof 13adfd37c64c59349b2e2c765634e8d59d06bb9a364a4c464db5a13204146486\n  K_observation f86b22c01c954be3085f6c969abff046b877a541477c1b82691ee2dcaa68a75f\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_digitsize__BIGNUM_DIGITSIZE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306904,
+    "sampled_group_peak_rss_kb": 306904
+   },
+   "status": "admitted",
+   "task": "x86.bignum_digitsize.BIGNUM_DIGITSIZE_CORRECT",
+   "transcript_bytes": 787418,
+   "transcript_sha256": "86dfaf16ea55c2adcbc4a6786083b989fbab53e7cbad543ae08fc2d9738cd66b"
+  },
+  {
+   "K_observation": "2e8bbb152704df727c1633a004b9207e6fb39b07205b83709a17a51b39623940",
+   "K_proof": "d301258bf68e22b77d04e5b000c44af31734e2eb1475ab2d3a3f330a96769b1d",
+   "admission": "bound_observation x86.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT\n  K_proof d301258bf68e22b77d04e5b000c44af31734e2eb1475ab2d3a3f330a96769b1d\n  K_observation 2e8bbb152704df727c1633a004b9207e6fb39b07205b83709a17a51b39623940\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_double_p25519__BIGNUM_DOUBLE_P25519_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 450200,
+    "sampled_group_peak_rss_kb": 450200
+   },
+   "status": "admitted",
+   "task": "x86.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT",
+   "transcript_bytes": 788032,
+   "transcript_sha256": "04fa90fc778d1a0d3fb683e016434c5a2c828abe614524ba1e625ffee4528ae5"
+  },
+  {
+   "K_observation": "191d64f55affe8db281cbc824d91601e66ec55b51dfee0fb72575d69e9313101",
+   "K_proof": "cedeb55c57f33a899fd51a59dd6ca66553a40c6603369302adb34328990ba431",
+   "admission": "bound_observation x86.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT\n  K_proof cedeb55c57f33a899fd51a59dd6ca66553a40c6603369302adb34328990ba431\n  K_observation 191d64f55affe8db281cbc824d91601e66ec55b51dfee0fb72575d69e9313101\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_double_p256__BIGNUM_DOUBLE_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 521416,
+    "sampled_group_peak_rss_kb": 521416
+   },
+   "status": "admitted",
+   "task": "x86.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT",
+   "transcript_bytes": 788000,
+   "transcript_sha256": "b2929620ba6c2efa0f4d84500950c4bc2b3cbd3928d1888f3b3ca163679596cc"
+  },
+  {
+   "K_observation": "c608cf8d606e60fb445f7598eb95631aa0b2b52e6592038022294188c8ba1aba",
+   "K_proof": "ee29a6e9c7f686af85e2b641e24943a19e39277f8f1c629e8d2828232373dc4d",
+   "admission": "bound_observation x86.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT\n  K_proof ee29a6e9c7f686af85e2b641e24943a19e39277f8f1c629e8d2828232373dc4d\n  K_observation c608cf8d606e60fb445f7598eb95631aa0b2b52e6592038022294188c8ba1aba\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_double_p256k1__BIGNUM_DOUBLE_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 396676,
+    "sampled_group_peak_rss_kb": 396420
+   },
+   "status": "admitted",
+   "task": "x86.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT",
+   "transcript_bytes": 788176,
+   "transcript_sha256": "6e37f52aa4b52af2f08c839b91af16e4f64d7134915a983fae96ea487a96b0b0"
+  },
+  {
+   "K_observation": "7b62ec9e8065fc8eb1fe890e491bc924dc270da3801c77c6a8c22ce5ced28f49",
+   "K_proof": "ecd807d1a1207da5c45fb5e59c3a07474341b74ee2be754b18d2ddbcba3f6b73",
+   "admission": "bound_observation x86.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT\n  K_proof ecd807d1a1207da5c45fb5e59c3a07474341b74ee2be754b18d2ddbcba3f6b73\n  K_observation 7b62ec9e8065fc8eb1fe890e491bc924dc270da3801c77c6a8c22ce5ced28f49\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_double_p384__BIGNUM_DOUBLE_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 665896,
+    "sampled_group_peak_rss_kb": 668612
+   },
+   "status": "admitted",
+   "task": "x86.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT",
+   "transcript_bytes": 788711,
+   "transcript_sha256": "9b8e6f14de3ab678fafddf8e60b380265f63ab0dd6f9cfd07b956ad0f223a3af"
+  },
+  {
+   "K_observation": "cdf355127d9526680bf10a3e4012d0290105518dc5fe8d19075208b303d90915",
+   "K_proof": "e9f44f17f395063649aef5e3e8cb8aeaff74958edd3a0de00b6f4ad944372dc0",
+   "admission": "bound_observation x86.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT\n  K_proof e9f44f17f395063649aef5e3e8cb8aeaff74958edd3a0de00b6f4ad944372dc0\n  K_observation cdf355127d9526680bf10a3e4012d0290105518dc5fe8d19075208b303d90915\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_double_p521__BIGNUM_DOUBLE_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 643232,
+    "sampled_group_peak_rss_kb": 673776
+   },
+   "status": "admitted",
+   "task": "x86.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT",
+   "transcript_bytes": 788106,
+   "transcript_sha256": "3a75f82950b5ce1400d7e35a2a21110d83bd11f19f4430e3bd9fecb4d9049c81"
+  },
+  {
+   "K_observation": "7db7ff0c46cd4fe255c69039fba923c83985fba2459004ff196b7b431b8e130e",
+   "K_proof": "8c8ce2e7718ac08bf2993a614c8669baea594e07b8613fd7d3091c0ec8b51609",
+   "admission": "bound_observation x86.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT\n  K_proof 8c8ce2e7718ac08bf2993a614c8669baea594e07b8613fd7d3091c0ec8b51609\n  K_observation 7db7ff0c46cd4fe255c69039fba923c83985fba2459004ff196b7b431b8e130e\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_double_sm2__BIGNUM_DOUBLE_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 481952,
+    "sampled_group_peak_rss_kb": 481952
+   },
+   "status": "admitted",
+   "task": "x86.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT",
+   "transcript_bytes": 788056,
+   "transcript_sha256": "1f34913751eb59e064b1b56a1da5ab3d02897572b811723b3d371f87357ca3f9"
+  },
+  {
+   "K_observation": "39ae0c23f53587ca14afd7cf145acc17985b86c9d0216c299ebf16d658e944fe",
+   "K_proof": "be261e42fe7e0596d4af8ff12b8488e7cda9ee5e608cecf194d1e71b026c3230",
+   "admission": "bound_observation x86.bignum_eq.BIGNUM_EQ_CORRECT\n  K_proof be261e42fe7e0596d4af8ff12b8488e7cda9ee5e608cecf194d1e71b026c3230\n  K_observation 39ae0c23f53587ca14afd7cf145acc17985b86c9d0216c299ebf16d658e944fe\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_eq__BIGNUM_EQ_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 304220,
+    "sampled_group_peak_rss_kb": 304220
+   },
+   "status": "admitted",
+   "task": "x86.bignum_eq.BIGNUM_EQ_CORRECT",
+   "transcript_bytes": 788768,
+   "transcript_sha256": "a9c174a9297dc75ff9193d86424e4b67f2a787853c02e60705233db9013a9c26"
+  },
+  {
+   "K_observation": "03e3f9c4fbdcb9336fa41f88c8e1e3e3d539426da02bd59cf725c519f03cade9",
+   "K_proof": "7ac44f51e9a984471b0dd8abdfbae02d9c2fa8006bee0f8ad6601aef7235332f",
+   "admission": "bound_observation x86.bignum_even.BIGNUM_EVEN_CORRECT\n  K_proof 7ac44f51e9a984471b0dd8abdfbae02d9c2fa8006bee0f8ad6601aef7235332f\n  K_observation 03e3f9c4fbdcb9336fa41f88c8e1e3e3d539426da02bd59cf725c519f03cade9\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_even__BIGNUM_EVEN_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306980,
+    "sampled_group_peak_rss_kb": 306756
+   },
+   "status": "admitted",
+   "task": "x86.bignum_even.BIGNUM_EVEN_CORRECT",
+   "transcript_bytes": 786959,
+   "transcript_sha256": "4d03f5f6e8d6fdea18f232a3207055abbcdb7756e4acd09e867e7c1ac690106a"
+  },
+  {
+   "K_observation": "6e7dd5a84a2badc065a50b01cb72df1c9f4e5fa2d8a94c19f95f1067367cbd00",
+   "K_proof": "d11c5c79dacee21b1985e2f62d2e41c515dfc3a502fcbc2634426082257e2ca2",
+   "admission": "bound_observation x86.bignum_fromlebytes_p521.BIGNUM_FROMLEBYTES_P521_CORRECT\n  K_proof d11c5c79dacee21b1985e2f62d2e41c515dfc3a502fcbc2634426082257e2ca2\n  K_observation 6e7dd5a84a2badc065a50b01cb72df1c9f4e5fa2d8a94c19f95f1067367cbd00\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_fromlebytes_p521__BIGNUM_FROMLEBYTES_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 305644,
+    "sampled_group_peak_rss_kb": 305644
+   },
+   "status": "admitted",
+   "task": "x86.bignum_fromlebytes_p521.BIGNUM_FROMLEBYTES_P521_CORRECT",
+   "transcript_bytes": 787417,
+   "transcript_sha256": "1981211223aa773d6f50928bb00840ac3d8d17f81995f54b86a04cd2d0de62fc"
+  },
+  {
+   "K_observation": "54b0bd55503e70dd37931a3ef7e74a64ca2f2a761dcf92d60b5c1d843ecd16e1",
+   "K_proof": "82e66dbae5a2493aa1470fd3b41b6d9ed4d31ecd679994d0ba51a32ce35c97e9",
+   "admission": "bound_observation x86.bignum_ge.BIGNUM_GE_CORRECT\n  K_proof 82e66dbae5a2493aa1470fd3b41b6d9ed4d31ecd679994d0ba51a32ce35c97e9\n  K_observation 54b0bd55503e70dd37931a3ef7e74a64ca2f2a761dcf92d60b5c1d843ecd16e1\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_ge__BIGNUM_GE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 304604,
+    "sampled_group_peak_rss_kb": 304604
+   },
+   "status": "admitted",
+   "task": "x86.bignum_ge.BIGNUM_GE_CORRECT",
+   "transcript_bytes": 791130,
+   "transcript_sha256": "f23259aa735a2f88a9dd5f929dde865108e7a835c351c5f289e4a24c0e1361c9"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=5:===EXEC CTOR=== ctor=X86_MK_EXEC_RULE retried=0 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
    "refusal_transcript": {
-    "bytes": 787381,
+    "bytes": 788265,
     "encoding": "gzip",
-    "path": "research/axis-a/observations/x86__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT/verdict.transcript.gz",
-    "sha256": "7a6310312a84df106135e79dce1adcd93f77ac64acbfa18e6ca5ceed97c46247"
+    "path": "research/axis-a/observations/x86__bignum_ge__BIGNUM_GE_WINDOWS_CORRECT/verdict.transcript.gz",
+    "sha256": "d1aa1bf25720cfeefb6dbdf91018937c4469026bffb9c0a79a41084ad17974bd"
    },
    "status": "refused",
-   "task": "x86.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT"
+   "task": "x86.bignum_ge.BIGNUM_GE_WINDOWS_CORRECT"
+  },
+  {
+   "K_observation": "6a150f22ddd9a362ae579660529ff26278280ec03321e9704534534f3edca8e8",
+   "K_proof": "a7a9a1e4f6ddc134e901aa1eec4cd3018412bb7701632447fee38fa8bd26aa52",
+   "admission": "bound_observation x86.bignum_gt.BIGNUM_GT_CORRECT\n  K_proof a7a9a1e4f6ddc134e901aa1eec4cd3018412bb7701632447fee38fa8bd26aa52\n  K_observation 6a150f22ddd9a362ae579660529ff26278280ec03321e9704534534f3edca8e8\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_gt__BIGNUM_GT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 308240,
+    "sampled_group_peak_rss_kb": 308240
+   },
+   "status": "admitted",
+   "task": "x86.bignum_gt.BIGNUM_GT_CORRECT",
+   "transcript_bytes": 790906,
+   "transcript_sha256": "4c3c0b91f2f4d805a503e1188be931420dbcd85e73f2a9a6fcd55ac0dcf09fe0"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=5:===EXEC CTOR=== ctor=X86_MK_EXEC_RULE retried=0 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
+   "refusal_transcript": {
+    "bytes": 788263,
+    "encoding": "gzip",
+    "path": "research/axis-a/observations/x86__bignum_gt__BIGNUM_GT_WINDOWS_CORRECT/verdict.transcript.gz",
+    "sha256": "5184958d6671c5876a25d96ea3bea0abc7b34401a89856ce06c49058656d7365"
+   },
+   "status": "refused",
+   "task": "x86.bignum_gt.BIGNUM_GT_WINDOWS_CORRECT"
+  },
+  {
+   "K_observation": "bdd1a7620df640909e0007341013298564753690066b8c8f3a04ca81a50e3577",
+   "K_proof": "f8e82dcf6f1259c8efa94444cedd4c47f7c1db3b1f64d070ddfcef2233979cf9",
+   "admission": "bound_observation x86.bignum_half_p256.BIGNUM_HALF_P256_CORRECT\n  K_proof f8e82dcf6f1259c8efa94444cedd4c47f7c1db3b1f64d070ddfcef2233979cf9\n  K_observation bdd1a7620df640909e0007341013298564753690066b8c8f3a04ca81a50e3577\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_half_p256__BIGNUM_HALF_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 315056,
+    "sampled_group_peak_rss_kb": 336760
+   },
+   "status": "admitted",
+   "task": "x86.bignum_half_p256.BIGNUM_HALF_P256_CORRECT",
+   "transcript_bytes": 787718,
+   "transcript_sha256": "d56d134ae2f5384fe0d100674daa78ab3bb84bd63d3659c2cbaee890e0a26101"
+  },
+  {
+   "K_observation": "da943864795b7d1cd853ca6a14655ea802a1c4ecedfa3fd4c9d5606e35dd71e8",
+   "K_proof": "6e4d3ac0257557a471b5c4f9b0ecb32ecb501e2251954f80b3dc0019365a03da",
+   "admission": "bound_observation x86.bignum_half_p256k1.BIGNUM_HALF_P256K1_CORRECT\n  K_proof 6e4d3ac0257557a471b5c4f9b0ecb32ecb501e2251954f80b3dc0019365a03da\n  K_observation da943864795b7d1cd853ca6a14655ea802a1c4ecedfa3fd4c9d5606e35dd71e8\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_half_p256k1__BIGNUM_HALF_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 342440,
+    "sampled_group_peak_rss_kb": 348188
+   },
+   "status": "admitted",
+   "task": "x86.bignum_half_p256k1.BIGNUM_HALF_P256K1_CORRECT",
+   "transcript_bytes": 787698,
+   "transcript_sha256": "3453adefbb22ee424e7ebfa16a2af9f17dcb2a664dbfc7c33c39b3196aa3a923"
+  },
+  {
+   "K_observation": "ac9dc61bc442a32d65fdf72bd5615df2b7e0f0ffad36cb48be3434c5f43f62ed",
+   "K_proof": "ab7d925d8c94df6ee25c66ffc626690e25dc2043cde87b82a34998cf728bbb69",
+   "admission": "bound_observation x86.bignum_half_p384.BIGNUM_HALF_P384_CORRECT\n  K_proof ab7d925d8c94df6ee25c66ffc626690e25dc2043cde87b82a34998cf728bbb69\n  K_observation ac9dc61bc442a32d65fdf72bd5615df2b7e0f0ffad36cb48be3434c5f43f62ed\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_half_p384__BIGNUM_HALF_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 386548,
+    "sampled_group_peak_rss_kb": 386068
+   },
+   "status": "admitted",
+   "task": "x86.bignum_half_p384.BIGNUM_HALF_P384_CORRECT",
+   "transcript_bytes": 788180,
+   "transcript_sha256": "51cd8cfe1dddfb3759ed43445fa1e97b038601570eedd88a811751d0fb97e5e8"
+  },
+  {
+   "K_observation": "edc4762ac651bb70cedd3476ffc60ca27e26105581ed4d2ae6b12845ad96cf50",
+   "K_proof": "109044294fa64787c19fe1d10ed4fdbc73ce81ec826d1576d3a4bbe5aa0f3d5a",
+   "admission": "bound_observation x86.bignum_half_p521.BIGNUM_HALF_P521_CORRECT\n  K_proof 109044294fa64787c19fe1d10ed4fdbc73ce81ec826d1576d3a4bbe5aa0f3d5a\n  K_observation edc4762ac651bb70cedd3476ffc60ca27e26105581ed4d2ae6b12845ad96cf50\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_half_p521__BIGNUM_HALF_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 360484,
+    "sampled_group_peak_rss_kb": 360484
+   },
+   "status": "admitted",
+   "task": "x86.bignum_half_p521.BIGNUM_HALF_P521_CORRECT",
+   "transcript_bytes": 788075,
+   "transcript_sha256": "6818781104bd701a5b58dac379afc489f28a7cec3cb6c0b044c1c35d3871fae2"
+  },
+  {
+   "K_observation": "8dcd917b3314c906a1e88ef7b88d1aaa1fcdff227381cc02b0eb81d4f01e7872",
+   "K_proof": "2980bbbf84b39afb7aec05ac8cd2830f9abf2621b2fcfdfb637a84d44f23c4ba",
+   "admission": "bound_observation x86.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT\n  K_proof 2980bbbf84b39afb7aec05ac8cd2830f9abf2621b2fcfdfb637a84d44f23c4ba\n  K_observation 8dcd917b3314c906a1e88ef7b88d1aaa1fcdff227381cc02b0eb81d4f01e7872\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_half_sm2__BIGNUM_HALF_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 339888,
+    "sampled_group_peak_rss_kb": 339888
+   },
+   "status": "admitted",
+   "task": "x86.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT",
+   "transcript_bytes": 787740,
+   "transcript_sha256": "7af0ae7ca6125ebd07cb1f6616d7db445e0aa6601679a69149cda5ab4279382d"
+  },
+  {
+   "K_observation": "ce0e68a0d2a69dfd95cc307a7e56b7df72c59ed2c4f16f430e5fd6c2d7e25f2e",
+   "K_proof": "fb9f12d6a1075a5127e7f32c956e0c3a16a054f33e960b98e5a7440b4f610493",
+   "admission": "bound_observation x86.bignum_iszero.BIGNUM_ISZERO_CORRECT\n  K_proof fb9f12d6a1075a5127e7f32c956e0c3a16a054f33e960b98e5a7440b4f610493\n  K_observation ce0e68a0d2a69dfd95cc307a7e56b7df72c59ed2c4f16f430e5fd6c2d7e25f2e\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_iszero__BIGNUM_ISZERO_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306768,
+    "sampled_group_peak_rss_kb": 306768
+   },
+   "status": "admitted",
+   "task": "x86.bignum_iszero.BIGNUM_ISZERO_CORRECT",
+   "transcript_bytes": 787267,
+   "transcript_sha256": "f87ccda987cc80660923fcbcbe54723ed4f259aae6765f69a21995ca720dacd3"
+  },
+  {
+   "K_observation": "e3100a3a0ad80d95be130749cc6f93f9594d5d24e1b8b7c237ee76c94149b815",
+   "K_proof": "4806046e6715f4e34a62b04a1efc78c8b6d0940bec404d7727b69bbc3fb14924",
+   "admission": "bound_observation x86.bignum_le.BIGNUM_LE_CORRECT\n  K_proof 4806046e6715f4e34a62b04a1efc78c8b6d0940bec404d7727b69bbc3fb14924\n  K_observation e3100a3a0ad80d95be130749cc6f93f9594d5d24e1b8b7c237ee76c94149b815\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_le__BIGNUM_LE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306824,
+    "sampled_group_peak_rss_kb": 306824
+   },
+   "status": "admitted",
+   "task": "x86.bignum_le.BIGNUM_LE_CORRECT",
+   "transcript_bytes": 791128,
+   "transcript_sha256": "debd35a4c1183ce9ee12d19c799edcd88b95497e3b10a8530d77d62ec32ae049"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=5:===EXEC CTOR=== ctor=X86_MK_EXEC_RULE retried=0 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
+   "refusal_transcript": {
+    "bytes": 788227,
+    "encoding": "gzip",
+    "path": "research/axis-a/observations/x86__bignum_le__BIGNUM_LE_WINDOWS_CORRECT/verdict.transcript.gz",
+    "sha256": "41e74e5f831346647cf01ecb6600a4e6cd2d4613f25f8e9b7e318c88bb98172f"
+   },
+   "status": "refused",
+   "task": "x86.bignum_le.BIGNUM_LE_WINDOWS_CORRECT"
+  },
+  {
+   "K_observation": "f5e654cedb50ebdf78ffe7939dd21ead75ff6498075fdb3787e0dc28d963a641",
+   "K_proof": "b0b7ccac07675f72f4ca95090112b4613d95fcd08fba5690ee330ed9fc36fa1d",
+   "admission": "bound_observation x86.bignum_littleendian_4.BIGNUM_FROMLEBYTES_4_CORRECT\n  K_proof b0b7ccac07675f72f4ca95090112b4613d95fcd08fba5690ee330ed9fc36fa1d\n  K_observation f5e654cedb50ebdf78ffe7939dd21ead75ff6498075fdb3787e0dc28d963a641\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_FROMLEBYTES_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 305028,
+    "sampled_group_peak_rss_kb": 305028
+   },
+   "status": "admitted",
+   "task": "x86.bignum_littleendian_4.BIGNUM_FROMLEBYTES_4_CORRECT",
+   "transcript_bytes": 786882,
+   "transcript_sha256": "ceaaa9af2c9d194c02c4d1ccff8e53229e43fbe1dae1f952ed87adfa503da616"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMLEBYTES_4_CORRECT | cap.sh: group=3456650 rc=2 sampled_group_peak_rss_kb=28064 max_process_vmhwm_kb=13916",
+   "status": "refused",
+   "task": "x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMLEBYTES_4_CORRECT | cap.sh: group=3456764 rc=2 sampled_group_peak_rss_kb=28012 max_process_vmhwm_kb=14076",
+   "status": "refused",
+   "task": "x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT"
+  },
+  {
+   "K_observation": "6226d85af2be772a2e772c3b11591560a4f0324f7df07a1e6355c7dc54bcb38c",
+   "K_proof": "45cd6c3d622ae0b0974819430a56d0b080a1717d357606c36303288ee89acb9b",
+   "admission": "bound_observation x86.bignum_littleendian_6.BIGNUM_FROMLEBYTES_6_CORRECT\n  K_proof 45cd6c3d622ae0b0974819430a56d0b080a1717d357606c36303288ee89acb9b\n  K_observation 6226d85af2be772a2e772c3b11591560a4f0324f7df07a1e6355c7dc54bcb38c\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_FROMLEBYTES_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 308284,
+    "sampled_group_peak_rss_kb": 308284
+   },
+   "status": "admitted",
+   "task": "x86.bignum_littleendian_6.BIGNUM_FROMLEBYTES_6_CORRECT",
+   "transcript_bytes": 787115,
+   "transcript_sha256": "93146ebb9cbbfa4112e29d391128ecde7d9a54d8c279a5eaee7861f243a065e0"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMLEBYTES_6_CORRECT | cap.sh: group=3459240 rc=2 sampled_group_peak_rss_kb=28040 max_process_vmhwm_kb=14132",
+   "status": "refused",
+   "task": "x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | Error: Unbound value BIGNUM_FROMLEBYTES_6_CORRECT | cap.sh: group=3459354 rc=2 sampled_group_peak_rss_kb=28016 max_process_vmhwm_kb=14204",
+   "status": "refused",
+   "task": "x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT"
+  },
+  {
+   "K_observation": "1028fbe939bc010bb9d4a671ca4dff86c068857bfc1d7d2b360868f1fc1bce2d",
+   "K_proof": "a1d27b6b453afdbab134b2307f4356d428e84bbb38846c338229a64db8fed50d",
+   "admission": "bound_observation x86.bignum_lt.BIGNUM_LT_CORRECT\n  K_proof a1d27b6b453afdbab134b2307f4356d428e84bbb38846c338229a64db8fed50d\n  K_observation 1028fbe939bc010bb9d4a671ca4dff86c068857bfc1d7d2b360868f1fc1bce2d\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_lt__BIGNUM_LT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307696,
+    "sampled_group_peak_rss_kb": 307696
+   },
+   "status": "admitted",
+   "task": "x86.bignum_lt.BIGNUM_LT_CORRECT",
+   "transcript_bytes": 790942,
+   "transcript_sha256": "f135101b688c851f081f0e29da231648c977c48a117daccce4f411a427107f8a"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=5:===EXEC CTOR=== ctor=X86_MK_EXEC_RULE retried=0 | Rejection: TacticException { detail: Diagnostic { text: \"the capture recorded a tactic exception\" } } | sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)",
+   "refusal_transcript": {
+    "bytes": 788242,
+    "encoding": "gzip",
+    "path": "research/axis-a/observations/x86__bignum_lt__BIGNUM_LT_WINDOWS_CORRECT/verdict.transcript.gz",
+    "sha256": "d8e0598f51e9861f4651433a46fb47279e125e5279cad3b3273ab2f29416c89d"
+   },
+   "status": "refused",
+   "task": "x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:Error: Unbound value n_256 | Hint:   Did you mean p_256? | cap.sh: group=3461936 rc=2 sampled_group_peak_rss_kb=28072 max_process_vmhwm_kb=13972",
+   "status": "refused",
+   "task": "x86.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "capture-refused:rc=1:Error: Unbound value n_384 | Hint:   Did you mean p_384? | cap.sh: group=3462050 rc=2 sampled_group_peak_rss_kb=28008 max_process_vmhwm_kb=14076",
+   "status": "refused",
+   "task": "x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT"
+  },
+  {
+   "K_observation": "1d44d0a713714c4526d65943717583f164586a67233fe2c954d5b7396a206486",
+   "K_proof": "393373d3f0922b1b098f3e8c893b96de210ed897975197d9af7aaf6edb97d158",
+   "admission": "bound_observation x86.bignum_mod_p256_4.BIGNUM_MOD_P256_4_CORRECT\n  K_proof 393373d3f0922b1b098f3e8c893b96de210ed897975197d9af7aaf6edb97d158\n  K_observation 1d44d0a713714c4526d65943717583f164586a67233fe2c954d5b7396a206486\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mod_p256_4__BIGNUM_MOD_P256_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306128,
+    "sampled_group_peak_rss_kb": 306128
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mod_p256_4.BIGNUM_MOD_P256_4_CORRECT",
+   "transcript_bytes": 787628,
+   "transcript_sha256": "134f6ad9fb568f199eb7532fbe273c6d909eb78458560a9f92016a040290aa35"
+  },
+  {
+   "K_observation": "61e324a8024d8d01981a4046e1c2ece4dfe0e7d75ce4105bf9348dec5ac3c553",
+   "K_proof": "fa059ce8c70eb3e93d9507f7264de4bbc1773dfb221e98560dc11cfc74f7b4a6",
+   "admission": "bound_observation x86.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT\n  K_proof fa059ce8c70eb3e93d9507f7264de4bbc1773dfb221e98560dc11cfc74f7b4a6\n  K_observation 61e324a8024d8d01981a4046e1c2ece4dfe0e7d75ce4105bf9348dec5ac3c553\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mod_p384_6__BIGNUM_MOD_P384_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306232,
+    "sampled_group_peak_rss_kb": 306232
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT",
+   "transcript_bytes": 788356,
+   "transcript_sha256": "3710a3d35e7e7fbc361d0e03c6534d6ade95886579cf07a7ed11c3286d012474"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=3a2f9f2d7367ccb6b77dbc4477a8fdd3c1f11fbf6ae84d685cdc1718588ffff3:audit=8a05b6b00383dd365425fa534f9056d67f02165d1bf6c46ab14453e9a4d90c04",
+   "status": "refused",
+   "task": "x86.bignum_modadd.BIGNUM_MODADD_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=4660d941fa3abcb543f254ed8406002293772619e5f087005a751c503d0115f3:audit=019ea84891293a250151f36a0e7d045b978713a3dbe7bb26948ab91d42bb251a",
+   "status": "refused",
+   "task": "x86.bignum_moddouble.BIGNUM_MODDOUBLE_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=7bfc2b3f887d1a2eeb6a925b4af0f85c52d442454c6a345137ea8471a9d2ad79:audit=94fbca5678bafb30bb44b18efe6ee833e9a1cf03dd7309a495c007e84685920e",
+   "status": "refused",
+   "task": "x86.bignum_modoptneg.BIGNUM_MODOPTNEG_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=110fb57f619bef5ca39052b91651dd0fdb635000de6a48cb8cb58cc3f8263377:audit=8af4fc00f45903515a49202c130d6c88b680262e5b5d7a567ce95b749b851073",
+   "status": "refused",
+   "task": "x86.bignum_modsub.BIGNUM_MODSUB_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=5cec74afc7327248360ebb516b0dfb4f20d70a958259288f63737a81253e9a32:audit=c7319337bd67e279d334adaf39c4421c314cc68066c9051c2145f890e5e5eef8",
+   "status": "refused",
+   "task": "x86.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitter-refused:rc=1",
+   "status": "refused",
+   "task": "x86.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitter-refused:rc=1",
+   "status": "refused",
+   "task": "x86.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=e5a84c0efe713c99cd051f6e74626105d1c8648743571187bd61998043fdeb4f:audit=8c4bd8a5cae17266415cca34614c466639f132c315295e3dee468fe69a4b1537",
+   "status": "refused",
+   "task": "x86.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=0fa3f131d7b63ccf0af27206822477b047f9fe0ec085773134941d41b3223258:audit=0bbeb0dd1236a07c74046a00a3e960bf914f827572978109f501d552fd979ecc",
+   "status": "refused",
+   "task": "x86.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=2dc1536f00049a206d8c0cc726f3f03761a6f9531d7251774faec97588b52578:audit=69feb8d424597a35e3dec2fe9290fd95f5a2040f6499f764ac3a5c6937e11e3f",
+   "status": "refused",
+   "task": "x86.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=1d88750d758ac1a27c426e62d6bc578037e644ffbfa9f6ff094a53ce5a234616:audit=5f6aeb2e2a63bcd5210bab5096ef7dfab9dd91372efacd516a7746e6ac42dc9b",
+   "status": "refused",
+   "task": "x86.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitter-refused:rc=1",
+   "status": "refused",
+   "task": "x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=8d356088d2d79959dfab0889b3a5dfc6a97fa6ad161d1ab1ef352427ac820d8f:audit=2a1e9f8091e81ee92c6b4b504c3d41d942d59985393a7f89c2880082fe8f2c2b",
+   "status": "refused",
+   "task": "x86.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=5826a9d8f8b210d29f03258165304eb8c3cd472926027816b53182d814a25c87:audit=1d573c64d3c87e572266c3e95bd5e4d0eef9cc61d67fb3eadd56ab5798b8bb5e",
+   "status": "refused",
+   "task": "x86.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=29715a4c6d24d40390134a959242460191295dc4412109b115050b26e09ee48d:audit=4afffb8762c2af497d823ad3996ac39b6db99f891cb55c9035154af5d704f9ba",
+   "status": "refused",
+   "task": "x86.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=2a73cf014cd7a2c647a11977f53e21045ccee72a3af3c52f60800e0e8d73324e:audit=970467fe25e9c140fca0cd89e50e280c26c1669ee2aa8ab04c958fde1b0e9868",
+   "status": "refused",
+   "task": "x86.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=af829e53ace78d0f321bd0a6aba80ce2d7eb14b581d917c40698972276ad8c9e:audit=43961cd0e0f3f2057d3b3a27ef5057b911a162da7d7597c3dd62d1355e97b3d4",
+   "status": "refused",
+   "task": "x86.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitter-refused:rc=1",
+   "status": "refused",
+   "task": "x86.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT"
+  },
+  {
+   "K_observation": "8b66c0411aad3097d142fab53d5d63854413da06f5b0810a9dc8f3dce0d7fc04",
+   "K_proof": "990d54230d05a1186addc0c568ed9982855433d80a52574de02f9fd41b462aa2",
+   "admission": "bound_observation x86.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT\n  K_proof 990d54230d05a1186addc0c568ed9982855433d80a52574de02f9fd41b462aa2\n  K_observation 8b66c0411aad3097d142fab53d5d63854413da06f5b0810a9dc8f3dce0d7fc04\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 312380,
+    "sampled_group_peak_rss_kb": 312380
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
+   "transcript_bytes": 790786,
+   "transcript_sha256": "dab4359606149a00b33a360838fc0e4209eda40e7f7a64f962fc6f30e832dbc3"
+  },
+  {
+   "K_observation": "4d50e8f89b022cb365cbd01f19c3db8e437299ef166fd3559ad08e40d8e03717",
+   "K_proof": "abfcf0faac402b2d4cd3f564161e9c6966ed63872aaea3e00685342044044d0c",
+   "admission": "bound_observation x86.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT\n  K_proof abfcf0faac402b2d4cd3f564161e9c6966ed63872aaea3e00685342044044d0c\n  K_observation 4d50e8f89b022cb365cbd01f19c3db8e437299ef166fd3559ad08e40d8e03717\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 328788,
+    "sampled_group_peak_rss_kb": 328788
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
+   "transcript_bytes": 792370,
+   "transcript_sha256": "549eb821df7888fd0d80016899212ae2f0fd15a5fca6e472b1c098ce3046d77e"
+  },
+  {
+   "K_observation": "074e09f4f316b64246dfef6b56a509a822f1888ba797f594990786aab8af63e2",
+   "K_proof": "0f8b04f5a86b71cbf31c0a944dc5e490aada1d0ba36c95285dc7e6e6396aae43",
+   "admission": "bound_observation x86.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT\n  K_proof 0f8b04f5a86b71cbf31c0a944dc5e490aada1d0ba36c95285dc7e6e6396aae43\n  K_observation 074e09f4f316b64246dfef6b56a509a822f1888ba797f594990786aab8af63e2\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mul_6_12__BIGNUM_MUL_6_12_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 390696,
+    "sampled_group_peak_rss_kb": 390696
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT",
+   "transcript_bytes": 795736,
+   "transcript_sha256": "ef3dcafc7ba9abb0eec7ab67322e217035b9988ffec2dc4f3c81e77dbbcc4ec8"
+  },
+  {
+   "K_observation": "01a9e0d16ac9e633b735c06a0edda1d012d34c9a32310c1e0f4d59ea3605337c",
+   "K_proof": "e1f819cf7ec261c4233098a9bc93e464b45d9a04f4e18f22c3553a44411770a1",
+   "admission": "bound_observation x86.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT\n  K_proof e1f819cf7ec261c4233098a9bc93e464b45d9a04f4e18f22c3553a44411770a1\n  K_observation 01a9e0d16ac9e633b735c06a0edda1d012d34c9a32310c1e0f4d59ea3605337c\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mul_6_12_alt__BIGNUM_MUL_6_12_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 431472,
+    "sampled_group_peak_rss_kb": 431472
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT",
+   "transcript_bytes": 799661,
+   "transcript_sha256": "a884a29c3e113b3601728cc0f37d0333e9d0c4d8ff422559478fc852819bf221"
+  },
+  {
+   "K_observation": "9f19fea713fe58da6166b48bcc1aa023e64651b22e82eeba34be781bd5bfe4a6",
+   "K_proof": "2de93cdc327d51d27ef59dadfb9a4477244c246ec8ee935a6d6f199a720d9f3c",
+   "admission": "bound_observation x86.bignum_mul_8_16.BIGNUM_MUL_8_16_CORRECT\n  K_proof 2de93cdc327d51d27ef59dadfb9a4477244c246ec8ee935a6d6f199a720d9f3c\n  K_observation 9f19fea713fe58da6166b48bcc1aa023e64651b22e82eeba34be781bd5bfe4a6\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mul_8_16__BIGNUM_MUL_8_16_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 559452,
+    "sampled_group_peak_rss_kb": 559452
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mul_8_16.BIGNUM_MUL_8_16_CORRECT",
+   "transcript_bytes": 802788,
+   "transcript_sha256": "5d0a80dedae281fbc40babcd27a9233b60b1cf160e553ea2411cfb5c8a75abb9"
+  },
+  {
+   "K_observation": "7fb02512a1abe957b291cd95a2e79ab3ff9dfb0b7350e33b1e44ce359b342f04",
+   "K_proof": "619024178f66dc3c6ad76ab2a87318868bb309f82f0ab8a59adbf5427345e44c",
+   "admission": "bound_observation x86.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT\n  K_proof 619024178f66dc3c6ad76ab2a87318868bb309f82f0ab8a59adbf5427345e44c\n  K_observation 7fb02512a1abe957b291cd95a2e79ab3ff9dfb0b7350e33b1e44ce359b342f04\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mul_8_16_alt__BIGNUM_MUL_8_16_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 658448,
+    "sampled_group_peak_rss_kb": 658448
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mul_8_16_alt.BIGNUM_MUL_8_16_ALT_CORRECT",
+   "transcript_bytes": 810191,
+   "transcript_sha256": "fc1b08cc52ff144a2dd0c34278631933cea0605bb2dbb565c32ed42ec5eb9187"
+  },
+  {
+   "observation": null,
+   "reason": "no-expected-statement-digest",
+   "status": "refused",
+   "task": "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT"
+  },
+  {
+   "K_observation": "54bf3f3ee35b2e24dee9d635f460ffe22f25378091c096bcd1706c3e7009b2ab",
+   "K_proof": "22aaf5712ba6b831b4da9e4d33a0f89e9995ca3affd8d5ee0690f194327bb780",
+   "admission": "bound_observation x86.bignum_mux.BIGNUM_MUX_CORRECT\n  K_proof 22aaf5712ba6b831b4da9e4d33a0f89e9995ca3affd8d5ee0690f194327bb780\n  K_observation 54bf3f3ee35b2e24dee9d635f460ffe22f25378091c096bcd1706c3e7009b2ab\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mux__BIGNUM_MUX_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 305272,
+    "sampled_group_peak_rss_kb": 305272
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mux.BIGNUM_MUX_CORRECT",
+   "transcript_bytes": 787251,
+   "transcript_sha256": "6066b99316758a91ac043fa2ce82bd3befe5e6c2a4b21624d7dac2ad8437e79e"
+  },
+  {
+   "K_observation": "2952432496e26a519697364f09b52ea952d1efb04b74b31563d9d616adbfa180",
+   "K_proof": "1930f13ee99d32775ceb7b113adc5f94200c9fb361ea12866022b05508b210d4",
+   "admission": "bound_observation x86.bignum_mux_4.BIGNUM_MUX_4_CORRECT\n  K_proof 1930f13ee99d32775ceb7b113adc5f94200c9fb361ea12866022b05508b210d4\n  K_observation 2952432496e26a519697364f09b52ea952d1efb04b74b31563d9d616adbfa180\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mux_4__BIGNUM_MUX_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307324,
+    "sampled_group_peak_rss_kb": 307324
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mux_4.BIGNUM_MUX_4_CORRECT",
+   "transcript_bytes": 787346,
+   "transcript_sha256": "16cd5d6e215226e24c308ab78d5cc8b97406f99c9ccd1cf4eb88ae7ac4a297d9"
+  },
+  {
+   "K_observation": "e36eeb31fc87219d060850b2cf19d0b4bf3f3982c765ec8c52a59dcb285418f7",
+   "K_proof": "d784aecac9fb91bf079cd6a7f6891aa1a9df6640bd283e8f069afdcf162f246d",
+   "admission": "bound_observation x86.bignum_mux_6.BIGNUM_MUX_6_CORRECT\n  K_proof d784aecac9fb91bf079cd6a7f6891aa1a9df6640bd283e8f069afdcf162f246d\n  K_observation e36eeb31fc87219d060850b2cf19d0b4bf3f3982c765ec8c52a59dcb285418f7\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_mux_6__BIGNUM_MUX_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 308044,
+    "sampled_group_peak_rss_kb": 308044
+   },
+   "status": "admitted",
+   "task": "x86.bignum_mux_6.BIGNUM_MUX_6_CORRECT",
+   "transcript_bytes": 787757,
+   "transcript_sha256": "4bf227cdadd08003fbab7e5c3cba94567f94af778854d44cf4de627a45ce6393"
+  },
+  {
+   "K_observation": "34108f3810a03a23b8ec1dcc1b35beb750564112f8acad96043d46dee1047406",
+   "K_proof": "2fe091ab14f3113aedd0e9765018cfd5b5a7956270eb9e973c4e1464e57eac7e",
+   "admission": "bound_observation x86.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT\n  K_proof 2fe091ab14f3113aedd0e9765018cfd5b5a7956270eb9e973c4e1464e57eac7e\n  K_observation 34108f3810a03a23b8ec1dcc1b35beb750564112f8acad96043d46dee1047406\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_neg_p25519__BIGNUM_NEG_P25519_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 327852,
+    "sampled_group_peak_rss_kb": 327852
+   },
+   "status": "admitted",
+   "task": "x86.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
+   "transcript_bytes": 787812,
+   "transcript_sha256": "61be275f5d781b3eca3af9b7dc48daf3044e346d2542d1757d3ef0016a85b62b"
+  },
+  {
+   "K_observation": "d1b8d0c867fe5870b957ddf4a22119ea20b38f0b6590dd9300df377814f8cd9d",
+   "K_proof": "6f9a84f8a06f347d54a372b3b37fed5449cde8647a51c12b4ebe413ad37ac346",
+   "admission": "bound_observation x86.bignum_neg_p256.BIGNUM_NEG_P256_CORRECT\n  K_proof 6f9a84f8a06f347d54a372b3b37fed5449cde8647a51c12b4ebe413ad37ac346\n  K_observation d1b8d0c867fe5870b957ddf4a22119ea20b38f0b6590dd9300df377814f8cd9d\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_neg_p256__BIGNUM_NEG_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 330768,
+    "sampled_group_peak_rss_kb": 330760
+   },
+   "status": "admitted",
+   "task": "x86.bignum_neg_p256.BIGNUM_NEG_P256_CORRECT",
+   "transcript_bytes": 787893,
+   "transcript_sha256": "a7155a1ccd9697b2c15650d1081eca9f9f175d1133055135677aa57b9e205b39"
+  },
+  {
+   "K_observation": "95238820ba0c442517a7417bcb23cf51bc95fbbc39c4961c3785aa4c0a2cc6c4",
+   "K_proof": "c567cb52db02da763540a42dba0f593843862fbfe56b56d5012b074f970aa0d2",
+   "admission": "bound_observation x86.bignum_neg_p256k1.BIGNUM_NEG_P256K1_CORRECT\n  K_proof c567cb52db02da763540a42dba0f593843862fbfe56b56d5012b074f970aa0d2\n  K_observation 95238820ba0c442517a7417bcb23cf51bc95fbbc39c4961c3785aa4c0a2cc6c4\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_neg_p256k1__BIGNUM_NEG_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 313632,
+    "sampled_group_peak_rss_kb": 313632
+   },
+   "status": "admitted",
+   "task": "x86.bignum_neg_p256k1.BIGNUM_NEG_P256K1_CORRECT",
+   "transcript_bytes": 787758,
+   "transcript_sha256": "53109b67ba716937383f9f28ca37b975f065f0c565183f2db0223cf6c0498c34"
+  },
+  {
+   "K_observation": "18852d43fdeb7e27f81fb9eb0df1c216a7b38e25fe030697affd5391b7d6940e",
+   "K_proof": "dbbf4afa069c9be63a61354e54d94e94705ad64f0f0cd7993cf7395390819034",
+   "admission": "bound_observation x86.bignum_neg_p384.BIGNUM_NEG_P384_CORRECT\n  K_proof dbbf4afa069c9be63a61354e54d94e94705ad64f0f0cd7993cf7395390819034\n  K_observation 18852d43fdeb7e27f81fb9eb0df1c216a7b38e25fe030697affd5391b7d6940e\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_neg_p384__BIGNUM_NEG_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 383552,
+    "sampled_group_peak_rss_kb": 383552
+   },
+   "status": "admitted",
+   "task": "x86.bignum_neg_p384.BIGNUM_NEG_P384_CORRECT",
+   "transcript_bytes": 788213,
+   "transcript_sha256": "07eb3582c9a37cc5519e5830893f323e66442f8a69ab85ad3c4c2f3b809d9418"
+  },
+  {
+   "K_observation": "0d6f6df8df737c0404d955a6bed7405875221de2c3897877db40f790679261c4",
+   "K_proof": "d2f9f5d7aa550b535e21690852c66cdbc0688aba1bef4c26e8ca8ca06017922e",
+   "admission": "bound_observation x86.bignum_neg_p521.BIGNUM_NEG_P521_CORRECT\n  K_proof d2f9f5d7aa550b535e21690852c66cdbc0688aba1bef4c26e8ca8ca06017922e\n  K_observation 0d6f6df8df737c0404d955a6bed7405875221de2c3897877db40f790679261c4\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_neg_p521__BIGNUM_NEG_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 346400,
+    "sampled_group_peak_rss_kb": 377544
+   },
+   "status": "admitted",
+   "task": "x86.bignum_neg_p521.BIGNUM_NEG_P521_CORRECT",
+   "transcript_bytes": 788478,
+   "transcript_sha256": "f137a449f4ff7e57e3e6f96279e8e13464ca17169c5a46ce05abcee8c7c0ec6c"
+  },
+  {
+   "K_observation": "60eb2cf1ed3820a40c5a17f7827ee0edb2adffe56e7d54fd1aab1eecda4188f0",
+   "K_proof": "be04b5aedf2eb8dd1999117a74dc214a7cb719f1248cbd565496e375c62fe976",
+   "admission": "bound_observation x86.bignum_neg_sm2.BIGNUM_NEG_SM2_CORRECT\n  K_proof be04b5aedf2eb8dd1999117a74dc214a7cb719f1248cbd565496e375c62fe976\n  K_observation 60eb2cf1ed3820a40c5a17f7827ee0edb2adffe56e7d54fd1aab1eecda4188f0\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_neg_sm2__BIGNUM_NEG_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 309024,
+    "sampled_group_peak_rss_kb": 309024
+   },
+   "status": "admitted",
+   "task": "x86.bignum_neg_sm2.BIGNUM_NEG_SM2_CORRECT",
+   "transcript_bytes": 787812,
+   "transcript_sha256": "8b4fc4ba81d5ccf18aa41c3564c46ccfad4989805f6b54a325fc5fd662cbb4cf"
+  },
+  {
+   "K_observation": "ad51ae4cb518384987670853ab825436e62ec506d07c2683c1b19ac7dc5cb239",
+   "K_proof": "b9c34f7ff32fe9d9bf290241763a6d1c5b6a83dfb898164261804c93114d9642",
+   "admission": "bound_observation x86.bignum_nonzero.BIGNUM_NONZERO_CORRECT\n  K_proof b9c34f7ff32fe9d9bf290241763a6d1c5b6a83dfb898164261804c93114d9642\n  K_observation ad51ae4cb518384987670853ab825436e62ec506d07c2683c1b19ac7dc5cb239\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_nonzero__BIGNUM_NONZERO_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307680,
+    "sampled_group_peak_rss_kb": 307680
+   },
+   "status": "admitted",
+   "task": "x86.bignum_nonzero.BIGNUM_NONZERO_CORRECT",
+   "transcript_bytes": 787226,
+   "transcript_sha256": "a3ee399ab7e36d2494f089d586d5079208a5c3c86dbce3e17c5fee235862f7a4"
+  },
+  {
+   "K_observation": "3828907f94c3d921a01aeb0521a51c62fd81be95d0dcc79121eaabf8cb4454b2",
+   "K_proof": "cf4dfd4de8f897904250ba5f249342fbf5241a06bad0cc397af35e7bdcd0f457",
+   "admission": "bound_observation x86.bignum_nonzero_4.BIGNUM_NONZERO_4_CORRECT\n  K_proof cf4dfd4de8f897904250ba5f249342fbf5241a06bad0cc397af35e7bdcd0f457\n  K_observation 3828907f94c3d921a01aeb0521a51c62fd81be95d0dcc79121eaabf8cb4454b2\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_nonzero_4__BIGNUM_NONZERO_4_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306836,
+    "sampled_group_peak_rss_kb": 306836
+   },
+   "status": "admitted",
+   "task": "x86.bignum_nonzero_4.BIGNUM_NONZERO_4_CORRECT",
+   "transcript_bytes": 786837,
+   "transcript_sha256": "bde13fba67e7c803cb137f2c95902d4c71d9348080aa1b0f2138e5626c9909ec"
+  },
+  {
+   "K_observation": "ca8f6014ffd03a416355766e8eca25db67896faf907cd416ba28ebed8b10163f",
+   "K_proof": "365e995e9092f22d3fa08fa12a0089f542e4cd130cab68d24a745b58a4596373",
+   "admission": "bound_observation x86.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT\n  K_proof 365e995e9092f22d3fa08fa12a0089f542e4cd130cab68d24a745b58a4596373\n  K_observation ca8f6014ffd03a416355766e8eca25db67896faf907cd416ba28ebed8b10163f\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_nonzero_6__BIGNUM_NONZERO_6_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307008,
+    "sampled_group_peak_rss_kb": 307008
+   },
+   "status": "admitted",
+   "task": "x86.bignum_nonzero_6.BIGNUM_NONZERO_6_CORRECT",
+   "transcript_bytes": 786974,
+   "transcript_sha256": "0e0336ffffe3e224e7cc4949ac2b2039e355ebf5191932de6dbc4b3a1909f1bd"
+  },
+  {
+   "K_observation": "2f5a1820ac6156a43d88b061382d9727263b0ddff7ef187bf10e5a3a78263d61",
+   "K_proof": "7e7bbd0cb061dd82f337932e4b8ea714ba3cbdc4963eb585e877fe52520a3319",
+   "admission": "bound_observation x86.bignum_odd.BIGNUM_ODD_CORRECT\n  K_proof 7e7bbd0cb061dd82f337932e4b8ea714ba3cbdc4963eb585e877fe52520a3319\n  K_observation 2f5a1820ac6156a43d88b061382d9727263b0ddff7ef187bf10e5a3a78263d61\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_odd__BIGNUM_ODD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 304336,
+    "sampled_group_peak_rss_kb": 304336
+   },
+   "status": "admitted",
+   "task": "x86.bignum_odd.BIGNUM_ODD_CORRECT",
+   "transcript_bytes": 786896,
+   "transcript_sha256": "286de8631dacf93c5750ced89b1b7afd09a140a54d34c168cd38f11251a52e8a"
+  },
+  {
+   "K_observation": "ef2941d6a4f1c20575cc0ab1b5bc5e5e100842ae16df3f86a69690ddbad2d7a1",
+   "K_proof": "8a9308d2dd0c355fad6ce9cccba89eb3a738d480a7c524b2fd2091586431add7",
+   "admission": "bound_observation x86.bignum_of_word.BIGNUM_OF_WORD_CORRECT\n  K_proof 8a9308d2dd0c355fad6ce9cccba89eb3a738d480a7c524b2fd2091586431add7\n  K_observation ef2941d6a4f1c20575cc0ab1b5bc5e5e100842ae16df3f86a69690ddbad2d7a1\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_of_word__BIGNUM_OF_WORD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 305644,
+    "sampled_group_peak_rss_kb": 305644
+   },
+   "status": "admitted",
+   "task": "x86.bignum_of_word.BIGNUM_OF_WORD_CORRECT",
+   "transcript_bytes": 787440,
+   "transcript_sha256": "80bd5594bf06b15a2b0e3383715be3d58222e428a551c7313de314ae19fe9b2f"
+  },
+  {
+   "K_observation": "f55626535446b75da0448b0fb04921cd2d8bee5d3df1f010e4d3292805a0a781",
+   "K_proof": "25a450e8a7e2561eae406ba071fd0f5205f968aa45a08562ce178a63ee63c968",
+   "admission": "bound_observation x86.bignum_optadd.BIGNUM_OPTADD_CORRECT\n  K_proof 25a450e8a7e2561eae406ba071fd0f5205f968aa45a08562ce178a63ee63c968\n  K_observation f55626535446b75da0448b0fb04921cd2d8bee5d3df1f010e4d3292805a0a781\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_optadd__BIGNUM_OPTADD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 308168,
+    "sampled_group_peak_rss_kb": 308168
+   },
+   "status": "admitted",
+   "task": "x86.bignum_optadd.BIGNUM_OPTADD_CORRECT",
+   "transcript_bytes": 787832,
+   "transcript_sha256": "56addbe1d9a64fc4635b4bc0d04b608d4a1eb4af78f05b7a63d34029cacfe090"
+  },
+  {
+   "K_observation": "b102f8a92a7c062e1479c2822c1b6c7a3d35bd85a49d5d7063841d980653f414",
+   "K_proof": "b59a69e3680585d8a481430ce0a4e0c86d57d73ac677d19225e5c450a4a9c5e3",
+   "admission": "bound_observation x86.bignum_optneg.BIGNUM_OPTNEG_CORRECT\n  K_proof b59a69e3680585d8a481430ce0a4e0c86d57d73ac677d19225e5c450a4a9c5e3\n  K_observation b102f8a92a7c062e1479c2822c1b6c7a3d35bd85a49d5d7063841d980653f414\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_optneg__BIGNUM_OPTNEG_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306260,
+    "sampled_group_peak_rss_kb": 306260
+   },
+   "status": "admitted",
+   "task": "x86.bignum_optneg.BIGNUM_OPTNEG_CORRECT",
+   "transcript_bytes": 787599,
+   "transcript_sha256": "8757949fdbde57c7753f08be8046c6b659ab558a9674daff32fba82e86e1323f"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=0743d0199e88fcb2b66ad530c94a5b202b724563655ee05f379f3d5ca8761509:audit=e8dd288c11bb30fe4802ee858603c3ccd10cb28f533443a27fbfb071eb7d57b5",
+   "status": "refused",
+   "task": "x86.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=1e8862e99396b2c79df081a5df40debc86e32435035ec4076d225f2b2c02bf61:audit=bf4eb48f71e0dfd14560d9c44b01f0ff44ea410c4f50198a1fc2ba5575ed87e7",
+   "status": "refused",
+   "task": "x86.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=940bff5a0628bd64fc7eb30739c5f90fb9fe812f2facbfa129260f9379e77f02:audit=16e2c11f2e3cd25987e10eb4dc67a47d5a906c57f556ceeca90ebf78d95609ff",
+   "status": "refused",
+   "task": "x86.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT"
+  },
+  {
+   "K_observation": "470823fbed45a604c03bdaf290fc0536d7db4d54cdbbb59fe937d5ac2a3363f9",
+   "K_proof": "26be5c8f6257d6d91e00f752189197b58c7faeafeaa0f35dbcf8740b24144fb7",
+   "admission": "bound_observation x86.bignum_optsub.BIGNUM_OPTSUB_CORRECT\n  K_proof 26be5c8f6257d6d91e00f752189197b58c7faeafeaa0f35dbcf8740b24144fb7\n  K_observation 470823fbed45a604c03bdaf290fc0536d7db4d54cdbbb59fe937d5ac2a3363f9\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_optsub__BIGNUM_OPTSUB_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307060,
+    "sampled_group_peak_rss_kb": 307060
+   },
+   "status": "admitted",
+   "task": "x86.bignum_optsub.BIGNUM_OPTSUB_CORRECT",
+   "transcript_bytes": 788080,
+   "transcript_sha256": "6033ae11dfeccefdc6f03ac3a1f1ca527b33556a4c4cb79f698801b5c42bd6bd"
+  },
+  {
+   "K_observation": "0599ac84cf0f903f99eae4dd1abcc3b60c43bdd37db6418a60ddbf0c80dbefb4",
+   "K_proof": "bac1c0eabb5edd359be3040dc4f0eca904f50f2b0361f9532e2661cbba7502bf",
+   "admission": "bound_observation x86.bignum_pow2.BIGNUM_POW2_CORRECT\n  K_proof bac1c0eabb5edd359be3040dc4f0eca904f50f2b0361f9532e2661cbba7502bf\n  K_observation 0599ac84cf0f903f99eae4dd1abcc3b60c43bdd37db6418a60ddbf0c80dbefb4\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_pow2__BIGNUM_POW2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307420,
+    "sampled_group_peak_rss_kb": 307420
+   },
+   "status": "admitted",
+   "task": "x86.bignum_pow2.BIGNUM_POW2_CORRECT",
+   "transcript_bytes": 787436,
+   "transcript_sha256": "47d4be333801d771d9a66b60433c8946e315e585a78298d3d7d0f92b1c019a06"
+  },
+  {
+   "K_observation": "15e13468dbd20b7d496102bc26d6bd56be42a220eceacf9b09fe6735b594c98c",
+   "K_proof": "e830ee5dedfa978fa6729c4e546435c4965d7afae152693a3f8cd4fe007a3814",
+   "admission": "bound_observation x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT\n  K_proof e830ee5dedfa978fa6729c4e546435c4965d7afae152693a3f8cd4fe007a3814\n  K_observation 15e13468dbd20b7d496102bc26d6bd56be42a220eceacf9b09fe6735b594c98c\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_shl_small__BIGNUM_SHL_SMALL_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307228,
+    "sampled_group_peak_rss_kb": 307228
+   },
+   "status": "admitted",
+   "task": "x86.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT",
+   "transcript_bytes": 788754,
+   "transcript_sha256": "a9e5527fd4e675682797f424a658952d7a1cb211e1d73d170552e7bc2c60c115"
+  },
+  {
+   "K_observation": "d4aa5d286e217d92dd0cf04203515e85c49d3c5558f5255c88ec58a378556d95",
+   "K_proof": "5f1360ee1162bdf43c534c3f0709d9661c5f62249c562c0c07155940961a649a",
+   "admission": "bound_observation x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT\n  K_proof 5f1360ee1162bdf43c534c3f0709d9661c5f62249c562c0c07155940961a649a\n  K_observation d4aa5d286e217d92dd0cf04203515e85c49d3c5558f5255c88ec58a378556d95\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_shr_small__BIGNUM_SHR_SMALL_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306780,
+    "sampled_group_peak_rss_kb": 306780
+   },
+   "status": "admitted",
+   "task": "x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT",
+   "transcript_bytes": 788524,
+   "transcript_sha256": "ea5d7fa81bfd457839d4e7f7d4b1f19a11154f113c6dc3f19234500928176a7c"
+  },
+  {
+   "K_observation": "564a1aa27e3f238b99149588c6c5a6ef96cfe4d0d04030cf2945ea6eb7efe1a4",
+   "K_proof": "f7c33d7a5696506cf034ef254f7dc7fcfc590ddc3f4c32507d6b40cab671b595",
+   "admission": "bound_observation x86.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT\n  K_proof f7c33d7a5696506cf034ef254f7dc7fcfc590ddc3f4c32507d6b40cab671b595\n  K_observation 564a1aa27e3f238b99149588c6c5a6ef96cfe4d0d04030cf2945ea6eb7efe1a4\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sqr_4_8__BIGNUM_SQR_4_8_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 310992,
+    "sampled_group_peak_rss_kb": 310832
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT",
+   "transcript_bytes": 789789,
+   "transcript_sha256": "9060b3e87e1e735a7c91d9fb1b9866dd6a7069b3b4426769d0b20413f1518f28"
+  },
+  {
+   "K_observation": "512f10b21723dbbdf5354ed400ba03e6848cfd478522353955cd05956e8aa804",
+   "K_proof": "f34dddf4a5ecfd60a8735b0db8007d3a14df44d65a730f8f4e660fc2e1f62f7a",
+   "admission": "bound_observation x86.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT\n  K_proof f34dddf4a5ecfd60a8735b0db8007d3a14df44d65a730f8f4e660fc2e1f62f7a\n  K_observation 512f10b21723dbbdf5354ed400ba03e6848cfd478522353955cd05956e8aa804\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sqr_4_8_alt__BIGNUM_SQR_4_8_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 311248,
+    "sampled_group_peak_rss_kb": 311248
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT",
+   "transcript_bytes": 791627,
+   "transcript_sha256": "d702d3cb8220dd10592873b3ba4d25a99db7c846808ce7d37086de37d9941fdb"
+  },
+  {
+   "K_observation": "2a8f6b61cf1624de13b80df9858bc91e6ef527fbd0552cfdc3088f2bb5bc1cf9",
+   "K_proof": "939f2e023181db7fbfa6f7e72fc036fb542b8007875bf7352d75f84b683f94f9",
+   "admission": "bound_observation x86.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT\n  K_proof 939f2e023181db7fbfa6f7e72fc036fb542b8007875bf7352d75f84b683f94f9\n  K_observation 2a8f6b61cf1624de13b80df9858bc91e6ef527fbd0552cfdc3088f2bb5bc1cf9\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sqr_6_12__BIGNUM_SQR_6_12_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 339244,
+    "sampled_group_peak_rss_kb": 338988
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT",
+   "transcript_bytes": 793150,
+   "transcript_sha256": "01f742f95fe45850287930f8d0adc12a660e32486bf8b5fb91f3e3bf45259533"
+  },
+  {
+   "K_observation": "a2fd25b7ff7a883adc5a2e22ba635da2a1bb830af81c12afbb922d8249b93efb",
+   "K_proof": "83c6795c90801c2542847c0e2ece955b0193189b4a75b2e728bfada26533bfb1",
+   "admission": "bound_observation x86.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT\n  K_proof 83c6795c90801c2542847c0e2ece955b0193189b4a75b2e728bfada26533bfb1\n  K_observation a2fd25b7ff7a883adc5a2e22ba635da2a1bb830af81c12afbb922d8249b93efb\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sqr_6_12_alt__BIGNUM_SQR_6_12_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 379000,
+    "sampled_group_peak_rss_kb": 379000
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT",
+   "transcript_bytes": 796875,
+   "transcript_sha256": "b28b5e88be0cb03c129db47c2521cb5a95c623dc95c3b7391691d229edaf6f6c"
+  },
+  {
+   "K_observation": "fc41118173863063bf8ef2703986705291965d8f8743b3e5f22d4a45cc8e1d13",
+   "K_proof": "13e8ce8d8cce5f10732e912589bb9a4f4e739c4d58f5453c40cf1859d513520d",
+   "admission": "bound_observation x86.bignum_sqr_8_16.BIGNUM_SQR_8_16_CORRECT\n  K_proof 13e8ce8d8cce5f10732e912589bb9a4f4e739c4d58f5453c40cf1859d513520d\n  K_observation fc41118173863063bf8ef2703986705291965d8f8743b3e5f22d4a45cc8e1d13\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sqr_8_16__BIGNUM_SQR_8_16_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 436452,
+    "sampled_group_peak_rss_kb": 436452
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sqr_8_16.BIGNUM_SQR_8_16_CORRECT",
+   "transcript_bytes": 797868,
+   "transcript_sha256": "38343e0b55593dd714559af37220bec44c8fbae6bed15a5fd7177313fc9f281b"
+  },
+  {
+   "K_observation": "41729c88e9bb1ba5ace4c6427842454faae1e69f5beb468ab04187d765572e2e",
+   "K_proof": "0373a60c18fa3ca81eab0741bfef035d792e883cfe76d7c7ef9666a6670d8497",
+   "admission": "bound_observation x86.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT\n  K_proof 0373a60c18fa3ca81eab0741bfef035d792e883cfe76d7c7ef9666a6670d8497\n  K_observation 41729c88e9bb1ba5ace4c6427842454faae1e69f5beb468ab04187d765572e2e\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sqr_8_16_alt__BIGNUM_SQR_8_16_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 494892,
+    "sampled_group_peak_rss_kb": 494892
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT",
+   "transcript_bytes": 804052,
+   "transcript_sha256": "c36d0b1801bf53ee7154a6cc0d2f8a65da6d28ce5e0c280af72bdeffa141e500"
+  },
+  {
+   "K_observation": "828c948cbce2dd0226a19193286c939f27031d756b36f094d52e4386d243753c",
+   "K_proof": "de7a74efb2d63e83e0639754d48a03f736af5f9287f306a3b681be3666ebf2d0",
+   "admission": "bound_observation x86.bignum_sub.BIGNUM_SUB_CORRECT\n  K_proof de7a74efb2d63e83e0639754d48a03f736af5f9287f306a3b681be3666ebf2d0\n  K_observation 828c948cbce2dd0226a19193286c939f27031d756b36f094d52e4386d243753c\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sub__BIGNUM_SUB_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 312188,
+    "sampled_group_peak_rss_kb": 312188
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sub.BIGNUM_SUB_CORRECT",
+   "transcript_bytes": 791720,
+   "transcript_sha256": "e0022a89126c35e50b4d074ad8742f8d5bb1cc4211a027c7b63ac38d1af71d1a"
+  },
+  {
+   "K_observation": "3f1cd686d6bc1f42eb46cd6ee2f2be5b1989b837bb441447746aed99d7920741",
+   "K_proof": "5cf59d5e174a3142bc848751b1ba16ec145d70f0d1cc1e7e5ca068420b2bcaa0",
+   "admission": "bound_observation x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT\n  K_proof 5cf59d5e174a3142bc848751b1ba16ec145d70f0d1cc1e7e5ca068420b2bcaa0\n  K_observation 3f1cd686d6bc1f42eb46cd6ee2f2be5b1989b837bb441447746aed99d7920741\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sub__BIGNUM_SUB_WINDOWS_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 312752,
+    "sampled_group_peak_rss_kb": 312752
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT",
+   "transcript_bytes": 791790,
+   "transcript_sha256": "b3bf65416a87b377de95c5f4ad678280960fce5177b224ebdd2747951b441222"
+  },
+  {
+   "K_observation": "3b41dfc470c8f15a11c65b1136a9d68631a764c330d4b8e0764d05dbc0f341f1",
+   "K_proof": "a815befd6b6d74d88be49bbfed982dae1acb054999190606e93d200babf8776f",
+   "admission": "bound_observation x86.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT\n  K_proof a815befd6b6d74d88be49bbfed982dae1acb054999190606e93d200babf8776f\n  K_observation 3b41dfc470c8f15a11c65b1136a9d68631a764c330d4b8e0764d05dbc0f341f1\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sub_p25519__BIGNUM_SUB_P25519_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 498760,
+    "sampled_group_peak_rss_kb": 498760
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT",
+   "transcript_bytes": 787691,
+   "transcript_sha256": "8c0684e1c073008d0b09b5a86f148dfb3b265723eb12c7ebe82398c04f3a9ebd"
+  },
+  {
+   "K_observation": "ae7e864bda4518e82b010fd971c7515bc65a15ae923922819b0addfa55c0a71e",
+   "K_proof": "01bcb91eea9b19ceb30e6544ce74ecfdee4102756def534a0060dd31819e7caf",
+   "admission": "bound_observation x86.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT\n  K_proof 01bcb91eea9b19ceb30e6544ce74ecfdee4102756def534a0060dd31819e7caf\n  K_observation ae7e864bda4518e82b010fd971c7515bc65a15ae923922819b0addfa55c0a71e\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sub_p256__BIGNUM_SUB_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 492432,
+    "sampled_group_peak_rss_kb": 492432
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT",
+   "transcript_bytes": 787773,
+   "transcript_sha256": "665bceca34540305f1d2c744f2c4c08df51f6d181b42eb462e78b580e42f34ef"
+  },
+  {
+   "K_observation": "93a80ba88a20d8f2d1e1b8695f42528486dea2280a7d152742e3b6abc9e6e1af",
+   "K_proof": "f204dd4af1caba355b75b688d4f2d3e347be43c000e72b329e3c23ee525bad1e",
+   "admission": "bound_observation x86.bignum_sub_p256k1.BIGNUM_SUB_P256K1_CORRECT\n  K_proof f204dd4af1caba355b75b688d4f2d3e347be43c000e72b329e3c23ee525bad1e\n  K_observation 93a80ba88a20d8f2d1e1b8695f42528486dea2280a7d152742e3b6abc9e6e1af\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sub_p256k1__BIGNUM_SUB_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 519556,
+    "sampled_group_peak_rss_kb": 532640
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sub_p256k1.BIGNUM_SUB_P256K1_CORRECT",
+   "transcript_bytes": 787779,
+   "transcript_sha256": "40e2e81b8be38596708d0a86bd11a47356e62a34bb4e476b3a755b98ecc59f04"
+  },
+  {
+   "K_observation": "a370519103df928be8f98636ae7feb7c66b6df097dc3220e4f536ae3bf03733b",
+   "K_proof": "7d8bc5515687b0034f938a021c678d5ee52c66e79ffbf92198414a4c899eeb89",
+   "admission": "bound_observation x86.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT\n  K_proof 7d8bc5515687b0034f938a021c678d5ee52c66e79ffbf92198414a4c899eeb89\n  K_observation a370519103df928be8f98636ae7feb7c66b6df097dc3220e4f536ae3bf03733b\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sub_p384__BIGNUM_SUB_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 675716,
+    "sampled_group_peak_rss_kb": 704600
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT",
+   "transcript_bytes": 788294,
+   "transcript_sha256": "3bb721beae47f5246bef3d6542d6c98b1ac83d7fb9ad75af83edd5b58ea6d04a"
+  },
+  {
+   "K_observation": "796945a943434bfaa04fb31bca5cf9f7daf17b8cf631ac0c7d6b6ceb0667a759",
+   "K_proof": "0feaab0ae9f260f2cb9c3c5ab5daa5bc5d78c156aa1ec8ba9a329b8ae06925ee",
+   "admission": "bound_observation x86.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT\n  K_proof 0feaab0ae9f260f2cb9c3c5ab5daa5bc5d78c156aa1ec8ba9a329b8ae06925ee\n  K_observation 796945a943434bfaa04fb31bca5cf9f7daf17b8cf631ac0c7d6b6ceb0667a759\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sub_p521__BIGNUM_SUB_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1026092,
+    "sampled_group_peak_rss_kb": 1054476
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT",
+   "transcript_bytes": 788481,
+   "transcript_sha256": "38b43b18ef844b424d52ee3d66b432c891e6605fc0988ae8eb773df5deea66ce"
+  },
+  {
+   "K_observation": "9fe99f265f646ac69a61e9e9ad13721511717f2a4b5ebe7490d9ab34f9a457f0",
+   "K_proof": "fad3c99600166f444a45554d75f214cb8dcda0a77c9fcc9a157c07aef103bf7c",
+   "admission": "bound_observation x86.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT\n  K_proof fad3c99600166f444a45554d75f214cb8dcda0a77c9fcc9a157c07aef103bf7c\n  K_observation 9fe99f265f646ac69a61e9e9ad13721511717f2a4b5ebe7490d9ab34f9a457f0\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_sub_sm2__BIGNUM_SUB_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 477552,
+    "sampled_group_peak_rss_kb": 477552
+   },
+   "status": "admitted",
+   "task": "x86.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT",
+   "transcript_bytes": 787717,
+   "transcript_sha256": "126813def398cdf248ab37f456d7cb550fef94cbd0cc710a58faddb2d1de7868"
+  },
+  {
+   "K_observation": "1c6da7c4398bbccdd2816d3959829d633eefb1d16ee76a231eb4ce19b5fde834",
+   "K_proof": "2d2bfbef34c7d543145bc5c55f6eaf2410c8056989a709147c1ff9dd7311d177",
+   "admission": "bound_observation x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT\n  K_proof 2d2bfbef34c7d543145bc5c55f6eaf2410c8056989a709147c1ff9dd7311d177\n  K_observation 1c6da7c4398bbccdd2816d3959829d633eefb1d16ee76a231eb4ce19b5fde834\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_tolebytes_p521__BIGNUM_TOLEBYTES_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307812,
+    "sampled_group_peak_rss_kb": 307812
+   },
+   "status": "admitted",
+   "task": "x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT",
+   "transcript_bytes": 787577,
+   "transcript_sha256": "e093445aa30f8470bc11fb0b97327faa9b25e91ff01d043dc636bc5b15703c4b"
+  },
+  {
+   "K_observation": "72a3b68a42fd30bc4ffe566fb282c9a7d3f079a350ec84b9c798986b422b0f9d",
+   "K_proof": "ca895553501802d3ed4292bb89db626b08b8e4ae31d310188d458aadd985d746",
+   "admission": "bound_observation x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT\n  K_proof ca895553501802d3ed4292bb89db626b08b8e4ae31d310188d458aadd985d746\n  K_observation 72a3b68a42fd30bc4ffe566fb282c9a7d3f079a350ec84b9c798986b422b0f9d\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_triple_p256__BIGNUM_TRIPLE_P256_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1103204,
+    "sampled_group_peak_rss_kb": 1103204
+   },
+   "status": "admitted",
+   "task": "x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
+   "transcript_bytes": 789421,
+   "transcript_sha256": "f24f033a15c8d94dd467f259acf884a665759532373c80dec0bba15b32d9085d"
+  },
+  {
+   "K_observation": "4ea68c57153ee11874fa018e1ff5011d262daf4350df7d0ca6a757dabc6521a2",
+   "K_proof": "8ffdf24339fae516600aa3e5971485e0b3eca6d7e461678c3b89830911ff188a",
+   "admission": "bound_observation x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT\n  K_proof 8ffdf24339fae516600aa3e5971485e0b3eca6d7e461678c3b89830911ff188a\n  K_observation 4ea68c57153ee11874fa018e1ff5011d262daf4350df7d0ca6a757dabc6521a2\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_triple_p256_alt__BIGNUM_TRIPLE_P256_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 990404,
+    "sampled_group_peak_rss_kb": 1012616
+   },
+   "status": "admitted",
+   "task": "x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT",
+   "transcript_bytes": 789340,
+   "transcript_sha256": "3c965930e3a9521ad068af8497b3b936e7de24b40dc93c86b32705b682feec6c"
+  },
+  {
+   "K_observation": "4426b34607b73a940b4b500793dcf8cc302cb58fbc5b897f7ac2d57dca1b79c2",
+   "K_proof": "c0bd7c6da28555e8c27dd95021be8408790c55e0562ac6d16e6069c677c5cff2",
+   "admission": "bound_observation x86.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT\n  K_proof c0bd7c6da28555e8c27dd95021be8408790c55e0562ac6d16e6069c677c5cff2\n  K_observation 4426b34607b73a940b4b500793dcf8cc302cb58fbc5b897f7ac2d57dca1b79c2\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_triple_p256k1__BIGNUM_TRIPLE_P256K1_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 960252,
+    "sampled_group_peak_rss_kb": 987384
+   },
+   "status": "admitted",
+   "task": "x86.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT",
+   "transcript_bytes": 789595,
+   "transcript_sha256": "5a7c7ab4182c22f3f9c08b72ad3607dd0bbd6bb69945614a4cb010c385dc1dec"
+  },
+  {
+   "K_observation": "2aee3667d19af58806118bd95498aeb04e1b5b151f7ca61909829634f252fd0f",
+   "K_proof": "27437d0fb005748f2268860455abed47ceeb2073dfa36ccf468252eb2a1dfa14",
+   "admission": "bound_observation x86.bignum_triple_p256k1_alt.BIGNUM_TRIPLE_P256K1_ALT_CORRECT\n  K_proof 27437d0fb005748f2268860455abed47ceeb2073dfa36ccf468252eb2a1dfa14\n  K_observation 2aee3667d19af58806118bd95498aeb04e1b5b151f7ca61909829634f252fd0f\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_triple_p256k1_alt__BIGNUM_TRIPLE_P256K1_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 880992,
+    "sampled_group_peak_rss_kb": 883572
+   },
+   "status": "admitted",
+   "task": "x86.bignum_triple_p256k1_alt.BIGNUM_TRIPLE_P256K1_ALT_CORRECT",
+   "transcript_bytes": 789540,
+   "transcript_sha256": "ecc8c14ca2167330fe671812e0df8e37edeb8664eb13f744ef31ab806e7991e6"
+  },
+  {
+   "K_observation": "58a00ac23d02cc7bfb9b6cf2904019cca522d6c6a7c9e6ac5530a0e4567fd5fb",
+   "K_proof": "58cdc68099b728ab67d19afafa21c7f070cf50ad4ba9baad0ec04362175496d7",
+   "admission": "bound_observation x86.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT\n  K_proof 58cdc68099b728ab67d19afafa21c7f070cf50ad4ba9baad0ec04362175496d7\n  K_observation 58a00ac23d02cc7bfb9b6cf2904019cca522d6c6a7c9e6ac5530a0e4567fd5fb\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_triple_p384__BIGNUM_TRIPLE_P384_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1520720,
+    "sampled_group_peak_rss_kb": 1520720
+   },
+   "status": "admitted",
+   "task": "x86.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
+   "transcript_bytes": 790117,
+   "transcript_sha256": "1787e111680af2bb78f56291efe0df189379822a2050a44f7b741f864f1f22a5"
+  },
+  {
+   "K_observation": "fc38ac0404fc731dec8718c04c5047a42e8e95b8c59060587202b37973b8138a",
+   "K_proof": "88d6a717f22655b95c773b3d1b1a0e064948992c055759c8d9b917ffe029443a",
+   "admission": "bound_observation x86.bignum_triple_p384_alt.BIGNUM_TRIPLE_P384_ALT_CORRECT\n  K_proof 88d6a717f22655b95c773b3d1b1a0e064948992c055759c8d9b917ffe029443a\n  K_observation fc38ac0404fc731dec8718c04c5047a42e8e95b8c59060587202b37973b8138a\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_triple_p384_alt__BIGNUM_TRIPLE_P384_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1358904,
+    "sampled_group_peak_rss_kb": 1376864
+   },
+   "status": "admitted",
+   "task": "x86.bignum_triple_p384_alt.BIGNUM_TRIPLE_P384_ALT_CORRECT",
+   "transcript_bytes": 790166,
+   "transcript_sha256": "0052aa04d98084c625c22ee8a0674ce39bfa6e20616e264d71f5cd49ff7691a9"
+  },
+  {
+   "K_observation": "8254aa2ac0ca2e8f93a08a988a5d08f2e93b42201ce2cf36babbadfc9b7fd12e",
+   "K_proof": "f9ee9aee0f54b7cf8a8c08106822468ef639b74beff6662c420d0b24b90b1ac2",
+   "admission": "bound_observation x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT\n  K_proof f9ee9aee0f54b7cf8a8c08106822468ef639b74beff6662c420d0b24b90b1ac2\n  K_observation 8254aa2ac0ca2e8f93a08a988a5d08f2e93b42201ce2cf36babbadfc9b7fd12e\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_triple_p521__BIGNUM_TRIPLE_P521_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1460508,
+    "sampled_group_peak_rss_kb": 1460508
+   },
+   "status": "admitted",
+   "task": "x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT",
+   "transcript_bytes": 790036,
+   "transcript_sha256": "33820c86ef27125cb5ab25676d5770b2bb0d5a85eed1793fbbe3b191d667013c"
+  },
+  {
+   "K_observation": "2935e6aa60c8725254e1b1f40d744e4ed80d30454e4103f35fdfe56d20e16dca",
+   "K_proof": "169db036e5a01d1e607eaee7199d98be100eda558ddfcecd5be4a7d51e36589a",
+   "admission": "bound_observation x86.bignum_triple_p521_alt.BIGNUM_TRIPLE_P521_ALT_CORRECT\n  K_proof 169db036e5a01d1e607eaee7199d98be100eda558ddfcecd5be4a7d51e36589a\n  K_observation 2935e6aa60c8725254e1b1f40d744e4ed80d30454e4103f35fdfe56d20e16dca\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_triple_p521_alt__BIGNUM_TRIPLE_P521_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 1358140,
+    "sampled_group_peak_rss_kb": 1384668
+   },
+   "status": "admitted",
+   "task": "x86.bignum_triple_p521_alt.BIGNUM_TRIPLE_P521_ALT_CORRECT",
+   "transcript_bytes": 790317,
+   "transcript_sha256": "7b2119a023c53d48f817e89ecc7f5fa98df7b1464096e3d27717d03accd8298c"
+  },
+  {
+   "K_observation": "2b52fa7b3007760eb5ae8c40d3eabf7ed7a96db2909709ed3c969184a93efc4c",
+   "K_proof": "0ca1f539d8786977d7f5f57fa11b380fb62b2d6278bc7d912ed4393e1674d5e0",
+   "admission": "bound_observation x86.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT\n  K_proof 0ca1f539d8786977d7f5f57fa11b380fb62b2d6278bc7d912ed4393e1674d5e0\n  K_observation 2b52fa7b3007760eb5ae8c40d3eabf7ed7a96db2909709ed3c969184a93efc4c\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_triple_sm2__BIGNUM_TRIPLE_SM2_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 949396,
+    "sampled_group_peak_rss_kb": 948408
+   },
+   "status": "admitted",
+   "task": "x86.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT",
+   "transcript_bytes": 789318,
+   "transcript_sha256": "73a6a2898c3a7e025e6e1d5a272d5097f34903a9a790c2076e333b83ebe5d993"
+  },
+  {
+   "K_observation": "85cbfb96b647fc6cffcc11d30eeb2ca6f3b14c24682c83561ebee4662fac2224",
+   "K_proof": "41f1ba3754d86d90209e9643b8d05a31e1d8cebd8b55fa6ffb92706fdb002a35",
+   "admission": "bound_observation x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT\n  K_proof 41f1ba3754d86d90209e9643b8d05a31e1d8cebd8b55fa6ffb92706fdb002a35\n  K_observation 85cbfb96b647fc6cffcc11d30eeb2ca6f3b14c24682c83561ebee4662fac2224\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__bignum_triple_sm2_alt__BIGNUM_TRIPLE_SM2_ALT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 756768,
+    "sampled_group_peak_rss_kb": 792340
+   },
+   "status": "admitted",
+   "task": "x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT",
+   "transcript_bytes": 789256,
+   "transcript_sha256": "e30d6d6c00df7bd6d16e4ef00f4555d10f9d302f8d8f772169d4308381f50901"
+  },
+  {
+   "K_observation": "3bc6925979560c41a2cb7fd827b578e450c5be9daab41ffbd3ad5a8b89433737",
+   "K_proof": "ffc4ede6d11a7a0d1c650ef05fd54c83874122e98c322d8fc167bfef2bf65dcc",
+   "admission": "bound_observation x86.word_bytereverse.WORD_BYTEREVERSE_CORRECT\n  K_proof ffc4ede6d11a7a0d1c650ef05fd54c83874122e98c322d8fc167bfef2bf65dcc\n  K_observation 3bc6925979560c41a2cb7fd827b578e450c5be9daab41ffbd3ad5a8b89433737\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__word_bytereverse__WORD_BYTEREVERSE_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 307448,
+    "sampled_group_peak_rss_kb": 307448
+   },
+   "status": "admitted",
+   "task": "x86.word_bytereverse.WORD_BYTEREVERSE_CORRECT",
+   "transcript_bytes": 786663,
+   "transcript_sha256": "fe35393c081202b9a0495ef745dda8ed69d7a3b7dc0250d3392268d0e0e8c880"
+  },
+  {
+   "K_observation": "19f0e20d04701b17d9c5e21b6603dc7d659394afa599f3b56cd8561274f1e946",
+   "K_proof": "58527fee9ae9a41885986ead76af273694d560d822134c5656dca8a648e481a6",
+   "admission": "bound_observation x86.word_clz.WORD_CLZ_CORRECT\n  K_proof 58527fee9ae9a41885986ead76af273694d560d822134c5656dca8a648e481a6\n  K_observation 19f0e20d04701b17d9c5e21b6603dc7d659394afa599f3b56cd8561274f1e946\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__word_clz__WORD_CLZ_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 303588,
+    "sampled_group_peak_rss_kb": 303588
+   },
+   "status": "admitted",
+   "task": "x86.word_clz.WORD_CLZ_CORRECT",
+   "transcript_bytes": 786805,
+   "transcript_sha256": "0d534275f5392f555e80d7dbe19292db4b307650a48a18bd5816ffa674a76f3f"
+  },
+  {
+   "K_observation": "545104f550f26471d075b303aebda6a85339b75849c006392d41ab6589d54b09",
+   "K_proof": "f0b3df7642ad5a35454da8969ef4814c0afa3e391256bc12f903aff23af4bab6",
+   "admission": "bound_observation x86.word_ctz.WORD_CTZ_CORRECT\n  K_proof f0b3df7642ad5a35454da8969ef4814c0afa3e391256bc12f903aff23af4bab6\n  K_observation 545104f550f26471d075b303aebda6a85339b75849c006392d41ab6589d54b09\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__word_ctz__WORD_CTZ_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 303308,
+    "sampled_group_peak_rss_kb": 303308
+   },
+   "status": "admitted",
+   "task": "x86.word_ctz.WORD_CTZ_CORRECT",
+   "transcript_bytes": 786750,
+   "transcript_sha256": "554d75681f89d4713b787edf3a5d36780f5ba0ed59a7f679088b068bd04bfe0d"
+  },
+  {
+   "K_observation": "7d35e030c9225a0003cc4bd1a471412ebe1633b8eb08bcdd6e4f8b00315f96b4",
+   "K_proof": "263d7a95c9c36ccf4164a760abdb2de93629842279f7aef32fbfdd9175fa3577",
+   "admission": "bound_observation x86.word_max.WORD_MAX_CORRECT\n  K_proof 263d7a95c9c36ccf4164a760abdb2de93629842279f7aef32fbfdd9175fa3577\n  K_observation 7d35e030c9225a0003cc4bd1a471412ebe1633b8eb08bcdd6e4f8b00315f96b4\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__word_max__WORD_MAX_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 306896,
+    "sampled_group_peak_rss_kb": 306896
+   },
+   "status": "admitted",
+   "task": "x86.word_max.WORD_MAX_CORRECT",
+   "transcript_bytes": 786652,
+   "transcript_sha256": "b42f63185408a587d5e67e923aac9a27207579c57cffbad55b8c2b79ebbf58d7"
+  },
+  {
+   "K_observation": "26db472cced02ed0c120d00f48b3d3d35a7ba10829ef3f237b89b802392fe0d6",
+   "K_proof": "0d566b80db197e0309b3bc1c13b7bc41444fbcd1245f4e59b884dca2752a341d",
+   "admission": "bound_observation x86.word_min.WORD_MIN_CORRECT\n  K_proof 0d566b80db197e0309b3bc1c13b7bc41444fbcd1245f4e59b884dca2752a341d\n  K_observation 26db472cced02ed0c120d00f48b3d3d35a7ba10829ef3f237b89b802392fe0d6\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__word_min__WORD_MIN_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 389528,
+    "sampled_group_peak_rss_kb": 389496
+   },
+   "status": "admitted",
+   "task": "x86.word_min.WORD_MIN_CORRECT",
+   "transcript_bytes": 786685,
+   "transcript_sha256": "2600419bbc72a436a6fc4e7db278de63db45c252703296c5ad44fd560fcbbf4f"
+  },
+  {
+   "observation": null,
+   "reason": "emitted-answer-differs-from-audit:emitted=8ffa31bbfe65089a29bc38183275dbf91d5c0774ee904f0e4040ed28340827cd:audit=93ceaf49d4a033bcc43f0c6570f5f2aa2f95445bd40b56bc4d3b4079de0feb41",
+   "status": "refused",
+   "task": "x86.word_negmodinv.WORD_NEGMODINV_CORRECT"
+  },
+  {
+   "K_observation": "e904f54d0614a624c8617d51e9f85931213e1419b1c04438780bcc18fc36385b",
+   "K_proof": "aa4bb4b462f8aa6da498e0db91fbcb66729daf0bf114c546edbc95d2a55063ec",
+   "admission": "bound_observation x86.word_popcount.WORD_POPCOUNT_CORRECT\n  K_proof aa4bb4b462f8aa6da498e0db91fbcb66729daf0bf114c546edbc95d2a55063ec\n  K_observation e904f54d0614a624c8617d51e9f85931213e1419b1c04438780bcc18fc36385b\nadmitted 1",
+   "observation": "research/axis-a/observations/x86__word_popcount__WORD_POPCOUNT_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 322680,
+    "sampled_group_peak_rss_kb": 321848
+   },
+   "status": "admitted",
+   "task": "x86.word_popcount.WORD_POPCOUNT_CORRECT",
+   "transcript_bytes": 787575,
+   "transcript_sha256": "a868c5587952b030791b8f16e4fe3d8c317c530ca3d2e193214600909f4ee0f8"
   }
  ],
- "timeout_s": 1800
+ "timeout_s": 1800,
+ "total_requested": 255
 }

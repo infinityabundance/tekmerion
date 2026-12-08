@@ -1,0 +1,3 @@
+$ target/debug/emit --task arm.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_optneg_p256__BIGNUM_OPTNEG_P256_CORRECT/emitted.answer
+ROUTE_REASON reason=fixed-width idiom=fixed-neg-borrow executed=21 limbs=4
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_optneg_p256__BIGNUM_OPTNEG_P256_CORRECT/emitted.answer mode=answer task=arm.bignum_optneg_p256.BIGNUM_OPTNEG_P256_CORRECT accumulate=[] bytes=2388
