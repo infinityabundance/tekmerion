@@ -31,6 +31,7 @@ use tekmerion::tools::arith_derive::{
     TopCarryRefusal, WeightedSumGhost, NSUM_LMUL_WEIGHTED,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
+use tekmerion::tools::arith_derive::{montgomery_top_carry, RangeAnswer, RefusalKind};
 use tekmerion::tools::derive::Step;
 use tekmerion::tools::disasm::{disassemble, parse_disassembly};
 
@@ -1711,4 +1712,26 @@ fn a_misaligned_unrolled_montredc_window_is_refused() {
         tekmerion::tools::arith_derive::decode_montredc(&steps),
         None
     );
+}
+
+// T11.62.1: the Montgomery top carry is instantiated in the range engine and
+// refused with the exact goal the discovery pipeline printed.  The refusal is
+// typed: the missing premise is the destination-array loop-carried frame and
+// the outer boundary, not the inverse precondition (which the entry carries
+// consume separately, T11.62.4.1).
+#[test]
+fn the_range_engine_refuses_the_montgomery_top_carry_with_its_exact_goal() {
+    let mut mont = montgomery_top_carry(64);
+    assert!(!mont.depends_on_inverse_precondition);
+    let mut obligation = mont.top_carry.clone();
+    match mont.engine.close(&mut obligation) {
+        RangeAnswer::Refused(refusal) => {
+            assert_eq!(refusal.kind, RefusalKind::MissingConservationPremise);
+            assert!(
+                refusal.exact_goal.contains("B*R*x14@2") && refusal.exact_goal.contains("x13@0"),
+                "the exact top-carry goal is recorded: {refusal:?}"
+            );
+        }
+        other => panic!("the Montgomery top carry is not closed: {other:?}"),
+    }
 }

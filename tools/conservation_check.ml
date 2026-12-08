@@ -684,3 +684,123 @@ else failwith "CONSERVATION: a theorem retained hypotheses";;
 if List.for_all (fun (_, th) -> hyp th = [] && standard_mask th) weighted_theorems
 then Printf.printf "===WEIGHTED_RECURRENCE_OK===\n%!"
 else failwith "WEIGHTED_RECURRENCE: hypotheses retained or a nonstandard axiom";;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.62.1: the Go generic per-limb range bound.                              *)
+(*                                                                            *)
+(* The range engine derives `z + x*y + c <= B*(y+1)-1` from the decoded limb   *)
+(* widths and the incoming-carry premise `c <= y`; this is the kernel         *)
+(* certificate the engine cites (no target constant, no routine name).  The   *)
+(* carry bound `(... ) DIV B <= y` is the same statement after one division.  *)
+(* ------------------------------------------------------------------------- *)
+
+let GO_CARRY_IDENTITY = prove
+ (`!(B:num) y. 0 < B ==> (B - 1) + (B - 1) * y + y = B * (y + 1) - 1`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[LEFT_ADD_DISTRIB; MULT_CLAUSES] THEN
+  SUBGOAL_THEN `(B - 1) * y + y = (B - 1) * y + 1 * y` SUBST1_TAC THENL
+   [ REWRITE_TAC[MULT_CLAUSES] ; ALL_TAC ] THEN
+  REWRITE_TAC[GSYM RIGHT_ADD_DISTRIB] THEN
+  SUBGOAL_THEN `(B - 1) + 1 = B` SUBST1_TAC THENL
+   [ ASM_ARITH_TAC ; ASM_ARITH_TAC ]);;
+
+let GO_CARRY_STEP1 = prove
+ (`!B x y:num. 0 < B /\ x < B /\ y < B ==> x * y <= (B - 1) * y`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `x <= B - 1` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `y <= B - 1` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  MATCH_MP_TAC LE_MULT2 THEN ASM_REWRITE_TAC[LE_REFL]);;
+
+let GO_CARRY_STEP2 = prove
+ (`!B x y z c:num.
+      x * y <= (B - 1) * y /\ z <= B - 1 /\ c <= y
+      ==> z + x * y + c <= (B - 1) + (B - 1) * y + y`,
+  REPEAT STRIP_TAC THEN ASM_ARITH_TAC);;
+
+let GO_GENERIC_LIMB_BOUND = prove
+ (`!B x y z c:num.
+      0 < B /\ x < B /\ y < B /\ z < B /\ c <= y
+      ==> z + x * y + c <= B * (y + 1) - 1`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `x * y <= (B - 1) * y` ASSUME_TAC THENL
+   [ ASM_MESON_TAC[GO_CARRY_STEP1] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `z <= B - 1` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `z + x * y + c <= (B - 1) + (B - 1) * y + y` ASSUME_TAC THENL
+   [ ASM_MESON_TAC[GO_CARRY_STEP2] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `(B - 1) + (B - 1) * y + y = B * (y + 1) - 1` ASSUME_TAC THENL
+   [ ASM_MESON_TAC[GO_CARRY_IDENTITY] ; ASM_MESON_TAC[] ]);;
+
+let GO_GENERIC_CARRY_BOUND = prove
+ (`!B x y z c:num.
+      0 < B /\ x < B /\ y < B /\ z < B /\ c <= y
+      ==> (z + x * y + c) DIV B <= y`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `0 < B * (y + 1)` ASSUME_TAC THENL
+   [ REWRITE_TAC[LT_MULT] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `B * ((z + x * y + c) DIV B) <= z + x * y + c` ASSUME_TAC THENL
+   [ MATCH_ACCEPT_TAC (SPECL [`z + x * y + c:num`; `B:num`] DIV_MUL_LE) ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `z + x * y + c < B * (y + 1)` ASSUME_TAC THENL
+   [ SUBGOAL_THEN `z + x * y + c <= B * (y + 1) - 1` ASSUME_TAC THENL
+      [ ASM_MESON_TAC[GO_GENERIC_LIMB_BOUND] ; ASM_ARITH_TAC ] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `B * ((z + x * y + c) DIV B) < B * (y + 1)` ASSUME_TAC THENL
+   [ ASM_MESON_TAC[LET_TRANS] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `(z + x * y + c) DIV B < y + 1` ASSUME_TAC THENL
+   [ POP_ASSUM (fun th -> MP_TAC th) THEN REWRITE_TAC[LT_MULT_LCANCEL] THEN
+     STRIP_TAC THEN ASM_ARITH_TAC ;
+     ASM_ARITH_TAC ]);;
+
+let go_generic_theorems = [
+  ("GO_GENERIC_LIMB_BOUND", GO_GENERIC_LIMB_BOUND);
+  ("GO_GENERIC_CARRY_BOUND", GO_GENERIC_CARRY_BOUND);
+];;
+
+List.iter (fun (name, th) ->
+  Printf.printf "%s hyps=%d stamp=[%s]\n%!"
+    name (List.length (hyp th))
+    (String.concat "; " (List.map string_of_int (stamp_of th))))
+  go_generic_theorems;;
+
+if List.for_all (fun (_, th) -> hyp th = [] && standard_mask th) go_generic_theorems
+then Printf.printf "===GO_GENERIC_RANGE_OK===\n%!"
+else failwith "GO_GENERIC_RANGE: hypotheses retained or a nonstandard axiom";;
+
+(* T11.62.1: the two corollaries the range engine cites separately: the same *)
+(* bound read as `B^2 - 1`, and the carry as strictly below the base.        *)
+
+let GO_GENERIC_TWO_LIMB_BOUND = prove
+ (`!B x y z c:num.
+      0 < B /\ x < B /\ y < B /\ z < B /\ c <= y
+      ==> z + x * y + c <= B * B - 1`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `z + x * y + c <= B * (y + 1) - 1` ASSUME_TAC THENL
+   [ ASM_MESON_TAC[GO_GENERIC_LIMB_BOUND] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `y + 1 <= B` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `B * (y + 1) <= B * B` ASSUME_TAC THENL
+   [ MATCH_MP_TAC LE_MULT2 THEN ASM_REWRITE_TAC[LE_REFL] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `B * (y + 1) - 1 <= B * B - 1` ASSUME_TAC THENL
+   [ ASM_ARITH_TAC ; ASM_ARITH_TAC ]);;
+
+let GO_GENERIC_CARRY_BELOW_B = prove
+ (`!B x y z c:num.
+      0 < B /\ x < B /\ y < B /\ z < B /\ c <= y
+      ==> (z + x * y + c) DIV B < B`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `(z + x * y + c) DIV B <= y` ASSUME_TAC THENL
+   [ ASM_MESON_TAC[GO_GENERIC_CARRY_BOUND] ; ASM_ARITH_TAC ]);;
+
+let go_generic_corollaries = [
+  ("GO_GENERIC_TWO_LIMB_BOUND", GO_GENERIC_TWO_LIMB_BOUND);
+  ("GO_GENERIC_CARRY_BELOW_B", GO_GENERIC_CARRY_BELOW_B);
+];;
+
+List.iter (fun (name, th) ->
+  Printf.printf "%s hyps=%d stamp=[%s]\n%!"
+    name (List.length (hyp th))
+    (String.concat "; " (List.map string_of_int (stamp_of th))))
+  go_generic_corollaries;;
+
+if List.for_all (fun (_, th) -> hyp th = [] && standard_mask th) go_generic_corollaries
+then Printf.printf "===GO_GENERIC_COROLLARIES_OK===\n%!"
+else failwith "GO_GENERIC_COROLLARIES: hypotheses retained or a nonstandard axiom";;

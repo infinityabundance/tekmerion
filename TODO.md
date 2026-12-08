@@ -17486,3 +17486,87 @@ memory gate or an authorisation decision.
 - [x] **T11.61.7.2** Keep `main` behind `staging`; push after every verified task and record
   `free -g` before every capped run. **Done.** Staging is pushed through `a5b581a`; every capped run
   recorded ≥96 GiB; `main` is unchanged.
+
+# T11.62 — Intake 2026-12-08 (post-9b067a4: range engine, Go spec correction, abstracting bigdigit)
+
+## T11.62.1 — P0: certified range-aware arithmetic composition engine
+- [ ] **T11.62.1.1** Build one general range engine: derive digit/carry bounds from decoded
+  operand widths and conservation (`Z + X*y < B^(N+1)` ⇒ `c < B`), emit `RangeObligation`s, and
+  close them with `ARITH` or the bounded `RADIX_FOLD` corollary. No target-specific branches.
+- [ ] **T11.62.1.2** Instantiate and test the four blocked bounds: Go generic `0≤c_i≤y<B` and no
+  overflow past two limbs; Go ADX final `CF@19`/`OF@19` zero; x86 `madd` `c4=0`; Montgomery top
+  carry. Report each as closed/refused with the exact goal.
+- [ ] **T11.62.1.3** Prove the Go bound from `0≤x_i,z_i,y<B`, `0≤c_i≤y`:
+  `z_i+x_i y+c_i ≤ B(y+1)-1 ≤ B^2-1`, hence `c_{i+1}≤y`; connect it to the conservation theory.
+
+## T11.62.2 — P0: correct the Go specification
+- [ ] **T11.62.2.1** Fix the byte/limb defect: `bignum_from_memory (x,8*16)` → `(x,16)`,
+  `bignum_from_memory (z,8*16)` → `(z,16)`, `MAYCHANGE bignum(z,8*16)` → `bignum(z,16)`;
+  `nonoverlapping` stays in bytes (`8*16`). Record the counterexample (x_16=1, y=1, z=0 ⇒
+  false `0=B^16`), issue a new statement with a new digest, and supersede the old freeze
+  transparently (`supersedes`/reason), keeping the historical record.
+- [ ] **T11.62.2.2** Add the RIP displacement representability condition
+  `-2^31 ≤ sadr-(pc+7) < 2^31` (or the exact modular form) and the code/stack separation
+  `nonoverlapping (word pc,902) (stk,40)`; strengthen the postcondition with `0≤c≤y<B`.
+- [ ] **T11.62.2.3** Introduce dimensionally distinct types (`ByteCount`, `LimbCount`,
+  `LimbWidth`, `BitCount`) with checked conversions, and verify `16 limbs = 128 bytes = 1024 bits`
+  for this routine; reject a bytes/limbs confusion.
+- [ ] **T11.62.2.4** Anchor the freeze hash outside the repository (OpenTimestamps / Software
+  Heritage / Zenodo). Resolve the "no commit" vs `133900c` discrepancy; if the network is
+  unavailable, record the exact blocked state rather than claiming an external anchor.
+
+## T11.62.3 — P0: x86 madd abstracting direction
+- [ ] **T11.62.3.1** Wire the `bigdigit` facts in the **abstracting** direction: put
+  `read (memory :> bytes64 (x + 8k)) s0 = word (bigdigit a k)` (and `y[i−k]`, `z[i]`) into the
+  step context before stepping, unfold `bigdigit` only at the arithmetic close, and measure the
+  size of the **stepping goal itself**. Re-run one capped step.
+- [ ] **T11.62.3.2** Move the correspondence lemmas out of git-ignored `.bench` into a tracked,
+  reproducible mathematical library; record the exact script/commands.
+- [ ] **T11.62.3.3** Discharge `c4=0` through the range engine (T11.62.1), not madd-specific code.
+  Then attack the `p≠0` body `X86_CONV` at `s13` and exit `seqapply` mismatch.
+
+## T11.62.4 — P0: Montgomery entry carries and combined accumulator
+- [ ] **T11.62.4.1** Admit the specification precondition `n0*m0 ≡ -1 (mod B)` as a decoded
+  equation (like `NSUM_LMUL`); derive `z0 + q*n0 = B*carry`, so the entry carries `c0`/`x10@0`
+  cancel.
+- [ ] **T11.62.4.2** Represent the combined accumulator `T_j = Z_j + B^K C_j` and target
+  `B*T_{j+1} = T_j + n*d_j + B^K*a_{K+j}` (source digit zero when the guarded load is not taken);
+  derive `B^j*T_j = A_j + n*Q_j`. Derive the reported recurrence from the canonical equation, not
+  a manual transcription; check the sign of the top-carry bracket.
+- [ ] **T11.62.4.3** Close the discovered potential under strict mode with
+  `RADIX_FOLD`/`OUTER_SHIFT_FOLD`; report the kernel result or the exact surviving conjuncts.
+
+## T11.62.5 — P1: Go fixture and proofs
+- [ ] **T11.62.5.1** Cross-check the 209-row ADX TSV fixture against the HOL `DECODE_CONV`
+  output instruction by instruction (or regenerate the fixture from the HOL decode). The GO ADX
+  candidate is not evidence until this matches.
+- [ ] **T11.62.5.2** Construct the generic AMD64 machine-code proof first, then the ADX path,
+  using the range engine and the corrected specification; record closure, hyps, mask and peak.
+
+## T11.62.6 — P0/P1: certification context and flag model
+- [ ] **T11.62.6.1** Make promotion compare **context** and **certificate** digests, not only the
+  relation and checker; retain the complete checked object in the promoted label; bind
+  `AdmissionWitness` equivalently.
+- [ ] **T11.62.6.2** Derive flag reads/writes/undefinedness from one authoritative ISA effect
+  model: `ADC/ADD/SUB/NEG` write OF too; `INC/DEC` OF; nonzeroing `XOR` destination; refuse
+  unsupported instructions instead of skipping; memory-state identities; operand widths (not a
+  fixed 64-bit radix).
+
+## T11.62.7 — P1: provenance and the remaining evidence
+- [ ] **T11.62.7.1** Recover the 16 byte-order rows by generating the sibling
+  `BIGNUM_FROM{BE,LE}BYTES_{4,6}_CORRECT` theorems with Tekmerion's own structural route and
+  inlining them. Record 0 rows taken from the human proof.
+- [ ] **T11.62.7.2** For the 17 arithmetic helpers, record provenance as "helper statement chosen
+  by the human proof, proof constructed independently"; only a helper the residual itself names
+  counts as independent. Do not re-prove them before the provenance row exists.
+- [ ] **T11.62.7.3** Add the human-proof-dependent row to CLAIMS, split into the 16 byte-order
+  rows and the 17 arithmetic-helper rows, alongside the 44 transplanted rows.
+
+## T11.62.8 — P1: closed proof targets
+- [ ] **T11.62.8.1** Go generic AMD64 machine-code proof, then ADX; 8.2 x86 `madd` toward
+  256/898; 8.3 complete live Montgomery proof. No closure claim without independent kernel
+  acceptance.
+
+## T11.62.9 — Housekeeping
+- [ ] **T11.62.9.1** `main` remains behind `staging`; push after every verified task and record
+  `free -g` before capped runs.

@@ -41,6 +41,9 @@ use tekmerion::tools::arith_derive::{
     ArrayRole, BodyDecomposition, IndexExpr, KernelPlan, PositionalRefusal, PositionalRelation,
     PositionalRole, PositionalSum, ProgramPoint, RegisterRole, StateRoleMap,
 };
+use tekmerion::tools::arith_derive::{
+    EngineBound, EngineRangeObligation, Poly, RangeAnswer, RangeEngine,
+};
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
 use tekmerion::tools::emit::shape::analyze_loop;
@@ -6129,4 +6132,28 @@ fn the_construction_record_records_its_certification_level() {
         ],
     );
     assert_eq!(wrong.certification, CertificationLevel::DerivedCandidate);
+}
+
+// T11.62.1: the new range engine is reachable from the existing range-fact
+// pipeline.  A decoded-width fact (`RangeFact::limb`) is adopted as an engine
+// upper bound and the same `x < B` obligation is derived.
+#[test]
+fn the_range_engine_adopts_the_existing_range_fact_layer() {
+    let fact = RangeFact::limb(Quantity::value("x"), 64);
+    let mut engine = RangeEngine::new(64);
+    let x = engine.declare("x");
+    engine
+        .adopt_upper(x, fact.upper.as_ref().expect("a limb has an upper bound"))
+        .expect("the concrete limb bound is adoptable");
+
+    let obligation = EngineRangeObligation::arithmetic(
+        Quantity::value("x"),
+        Poly::symbol(x),
+        EngineBound::LessThanBasePower(1),
+        "the adopted RangeFact::limb bound",
+    );
+    match engine.derive(&obligation) {
+        RangeAnswer::Certified(_) => {}
+        other => panic!("the adopted fact must close x < B: {other:?}"),
+    }
 }
