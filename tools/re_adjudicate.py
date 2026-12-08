@@ -205,7 +205,7 @@ def emit_answer(task: str, arch: str, out_path: str, log_path: str, emission_row
         completed = subprocess.run(
             command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False
         )
-    return completed.returncode
+    return completed.returncode, command
 
 
 def copy_statement(task: str, out_path: str):
@@ -366,7 +366,7 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
     # and replay row are left untouched.
     emitted_path = os.path.join(obs_dir, "emitted.answer")
     try:
-        emit_rc = emit_answer(
+        emit_rc, emit_command = emit_answer(
             task,
             arch,
             emitted_path,
@@ -613,6 +613,45 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
     driver["sha256_at_capture"] = driver["sha256"]
     driver["sha256_current"] = sha256_file(CAPTURE)
 
+    # T11.61.2: preserve the exact constructor identities this capture ran.  The
+    # emitter is construction provenance like the driver: it answers what was
+    # run, not what makes the theorem true, so it is recorded outside the engine
+    # identity and outside K_construction.
+    emitter_path = emit_command[0]
+    if not os.path.isabs(emitter_path):
+        emitter_path = os.path.join(ROOT, emitter_path)
+    emitter_record = (
+        entry(emitter_path, name=os.path.basename(emitter_path), role="answer-emitter")
+        if os.path.isfile(emitter_path)
+        else {
+            "path": rel(emitter_path),
+            "present": False,
+            "name": os.path.basename(emitter_path),
+            "role": "answer-emitter",
+        }
+    )
+
+    # T11.61.2: the authoritative adjudication event must bind the certificate
+    # digest the adjudicator consumed, alongside the statement, object, task and
+    # adjudicator identity.  The event is the capture log written above; its
+    # gzip bytes are hashed by the record and re-hashed at admission.
+    capture_log_record_path = capture_log_path + ".gz"
+    adjudication_entry, adjudication_problems = ed.adjudication_event_entry(
+        rel(capture_log_record_path),
+        capture_log,
+        task=task,
+        certificate_sha=answer_sha,
+        statement_sha=expected_sha,
+        artifact_sha=artifact_sha,
+        statement_file_sha=statement_sha,
+        adjudicator_sha=engine_binaries[0]["sha256"],
+    )
+    if adjudication_problems:
+        return refuse(
+            "adjudication-event-mismatch:"
+            + "; ".join(adjudication_problems[:3])
+        )
+
     # ---------------------------------------------------------------- kernel
     def hol_entry(*parts, **extra):
         return entry(os.path.join(HOL, *parts), **extra)
@@ -813,6 +852,12 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
             "sha256": transcript_sha,
             "workdir_path": rel(transcript_path),
             "verdict_line": verdict_line,
+        },
+        "adjudication": adjudication_entry,
+        "construction_binaries": {
+            "adjudicator": engine_binaries[0],
+            "emitter": emitter_record,
+            "capture_driver": driver,
         },
         "verdict": {
             "status": "checked",

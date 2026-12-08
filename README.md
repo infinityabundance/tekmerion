@@ -324,19 +324,28 @@ Apache-2.0 OR MIT, at your option.
 - **Adjudication-time binding (separate from the four axes).** A `bound-observation/v1` record
   binds one admitted capture to its artifact, statement, answer, ISA semantics, dependency
   closure, frozen target manifest, the exact engine binaries and the HOL entry/library/script
-  digests actually loaded, the construction recipe, and the actual `verdict.transcript`. The
-  proof identity is layered: `K_proof = H(artifact, statement, certificate, semantics,
+  digests actually loaded, the construction recipe, the actual `verdict.transcript`, and the
+  authoritative adjudication event (`capture.log.gz`) whose `CheckedVerdict.answer_sha256` and
+  manifest `answer_fed` digest equal the certificate bytes. The proof identity is layered:
+  `K_proof = H(artifact, statement, certificate, semantics,
   dependencies, target_manifest, kernel)` (the **engine is not a `K_proof` input**),
   `K_construction = H(engine, configuration)`, `K_observation = H(K_proof, K_construction,
   observation_sha256, transcript_sha256, verdict)` and `K_collection = H(domain, n, MerkleRoot)`
   over the ordered log. The full 255-task pass processed every accepted task: **222 admitted /
-  33 refused** (101 arm + 121 x86). Recomputing the 222 records under the split keys gives
-  `K_proof` 222, `K_construction` 222 and `K_observation` 222 without re-running a proof; strict
-  admission of the records re-hashes every component and the captured transcript and admits
-  **222 / 0**. The `adjudicate` binary recorded in the 214 historical records was rebuilt after
-  capture, so its live bytes are reported separately (`engine_live_bytes mismatch = 214`) and do
-  not move `K_proof`; the 8 records added by the Montgomery and Windows repairs bind the current
-  adjudicator.
+  33 refused** (101 arm + 121 x86). Recomputing the 222 records under the split keys and the
+  certificate binding gives `K_proof` 222, `K_construction` 222 and `K_observation` 222 without
+  re-running a proof; strict admission of the records re-hashes every component, the captured
+  transcript and the adjudication event, and admits **222 / 0**. Substituting the answer bytes and
+  recomputing every record hash while retaining the old successful transcript is refused with
+  `adjudication:answer_sha256-mismatch`. The records name three historical adjudicator identities
+  (`15976e51…` 184, `4b0a23a1…` 30, `c9420d10…` 8) and the live `target/debug/adjudicate` is
+  `1b46916d…` (rebuilt after every capture), so its live bytes are reported separately
+  (`engine_live_bytes mismatch = 222, unknown = 0`) and do not move `K_proof`. The historical
+  adjudicator bytes are **not** retrievable; the two emitter identities (`c31578c0…` arm,
+  `1f7170b5…` x86) and the current capture driver are preserved under
+  `.bench/historical-binaries/` and recorded in `research/axis-a/construction-binaries.csv`.
+  `currently_reproducible` is **211 yes / 44 no / 0 unknown** with the recorded emitter binaries
+  restored.
   The x86 constructor dispatch is structural (default `X86_MK_EXEC_RULE`, one retry with
   `X86_MK_CORE_EXEC_RULE` when the first transcript contains the `can't find bytes_loaded`
   signature); **108** admitted x86 tasks needed that retry and **13** did not. The 33 refusals are
