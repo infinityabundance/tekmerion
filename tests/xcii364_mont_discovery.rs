@@ -17,16 +17,18 @@
 //!    is labelled as such.
 
 use tekmerion::tools::arith_derive::{
-    align_weighted_boundaries, classify_factor, close_top_carry, compose_body, compose_outer,
-    compose_outer_fold, conditional_source_block, eliminate_inner_exit, factor_positional_products,
-    loop_carried_frame, multiplier_invariance, positional_correspondence, scoped_power_for,
-    select_boundary_shape, shift_frame, sum_outer_weighted, sum_over_bound,
-    sum_weighted_fold_composition, telescope_loop_carried, weighted_shift_invariant,
+    align_weighted_boundaries, assemble_potential, assemble_potential_with_orientation,
+    classify_factor, close_top_carry, complete_successor, compose_body, compose_outer,
+    compose_outer_fold, conditional_source_block, eliminate_inner_exit, exit_version,
+    factor_positional_products, guarded_source_prefix, loop_carried_frame, multiplier_invariance,
+    positional_correspondence, scoped_power_for, select_boundary_shape, shift_frame,
+    sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition, telescope_completed,
+    telescope_loop_carried, top_word_store, weighted_shift_invariant,
     weighted_sum_invariant_with_coefficient, Arch, Base, BasePoly, BodyComposition, BoundDirection,
     BoundaryShape, CertificationLevel, ExponentialGhost, FactorClass, LinearEquation, LoopBound,
-    LoopInvariance, MemoryRole, Monomial, OuterLoopContract, ParameterKind, Quantity,
-    RegionDefinitions, SummationRefusal, SymbolicWeight, TopCarryRefusal, WeightedSumGhost,
-    NSUM_LMUL_WEIGHTED,
+    LoopInvariance, MemoryRole, Monomial, OuterLoopContract, ParameterKind, PotentialOrientation,
+    PotentialRefusal, Quantity, RegionDefinitions, SummationRefusal, SymbolicWeight,
+    TopCarryRefusal, WeightedSumGhost, NSUM_LMUL_WEIGHTED,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
 use tekmerion::tools::derive::Step;
@@ -1018,6 +1020,37 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         aligned.relation.render_with(Base::Symbol, &aligned.order)
     );
 
+    // (d1) T11.61.4.2: the guarded source prefix.  The outer body's source limb is
+    //      the `b.hs`-guarded `ldr x13, [x3, (k+p)<<3]`; the branch path condition
+    //      names both paths (`src_p = (1 - g_p) * limb`).  The full source term is
+    //      the positional sum `X_source = R * Σ_p B^p src_p`, with `R = B^k` the
+    //      block weight -- the `X` the closed invariant carries.
+    let source_prefix =
+        guarded_source_prefix(&condition, &outer_bound, &plan.outer_counter, &power)
+            .expect("the guarded source forms a positional sum over the outer index");
+    println!(
+        "guarded source prefix: X_source = {} * {}",
+        source_prefix.positional.factors()[0].render(),
+        source_prefix.positional.factors()[1].render()
+    );
+    println!(
+        "guarded source sum: {} ; guard relation: {}",
+        source_prefix.source_sum.render(),
+        render(&source_prefix.relation)
+    );
+    assert_eq!(source_prefix.ghost.prefix_length(), outer_bound.extent);
+    assert!(
+        source_prefix.relation.mentions(&Quantity::value("x13")),
+        "the guarded limb is named, not assumed"
+    );
+    assert!(
+        source_prefix.relation.mentions(&Quantity::value(format!(
+            "guard_taken@{:#x}",
+            condition.address
+        ))),
+        "the guard is kept"
+    );
+
     let mut aligned_fold = fold.clone();
     aligned_fold.relation = aligned.relation.clone();
     aligned_fold.order = aligned.order.clone();
@@ -1069,6 +1102,76 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         frame.render()
     );
 
+    // (d2) T11.61.4.1: assemble the potential **directly** as `I = W*Z - N*Q`.
+    //      The `W*Z` generator sits next to the discovered `N*Q`; the sign is not
+    //      left open.  The residual the transition carries is the drift of
+    //      `W*Z`, `+N*W*d` (the contribution sits on the left of the per-pass
+    //      recurrence); the fold states it on the right, so `weighted.residual`
+    //      is negated to its drift orientation.  `ResidualCancellation` then
+    //      pins the orientation mechanically and the sign it chose is recorded.
+    let drift = weighted.residual.scale(&BasePoly::constant(-1));
+    let potential = assemble_potential(
+        &drift,
+        &weighted.weight,
+        &frame.current,
+        &weighted.atom,
+        &outer_bound.extent,
+        |_| FactorClass::LoopInvariant,
+    )
+    .expect("the +N*W*d drift pins the potential orientation");
+    println!(
+        "potential orientation = {:?} ; coefficient N = {} ; certificate = {}",
+        potential.orientation,
+        potential.coefficient.render(Base::Symbol),
+        potential.certificate().check()
+    );
+    println!(
+        "assembled potential (I = W*Z - N*Q): {}",
+        render(&potential.potential)
+    );
+    assert_eq!(
+        potential.orientation,
+        PotentialOrientation::ValueMinusCorrection,
+        "the +N*W*d drift subtracts the correction"
+    );
+    assert_eq!(potential.coefficient, BasePoly::modulus());
+    assert!(potential.certificate().check());
+    assert!(potential.remaining().is_zero());
+    assert_eq!(
+        potential.potential.coefficient_of(&Monomial::product(
+            &weighted.weight.quantity(),
+            &frame.current
+        )),
+        Some(&BasePoly::constant(1)),
+        "the `W*Z` generator has a unit coefficient"
+    );
+    assert_eq!(
+        potential.potential.coefficient(&potential.ghost.quantity()),
+        Some(&BasePoly::modulus().neg()),
+        "the assembled potential subtracts `N*Q`: {}",
+        render(&potential.potential)
+    );
+    // The sign is checked, not assumed: the same residual in its opposite
+    // orientation has the opposite mechanical sign, so a caller claiming
+    // `W*Z - N*Q` for it is refused.
+    let refusal = assemble_potential_with_orientation(
+        &weighted.residual,
+        &weighted.weight,
+        &frame.current,
+        &weighted.atom,
+        &outer_bound.extent,
+        |_| FactorClass::LoopInvariant,
+        PotentialOrientation::ValueMinusCorrection,
+    );
+    assert_eq!(
+        refusal,
+        Err(PotentialRefusal::OrientationMismatch {
+            claimed: PotentialOrientation::ValueMinusCorrection,
+            mechanical: PotentialOrientation::ValuePlusCorrection,
+        }),
+        "the opposite residual cannot support the claimed sign"
+    );
+
     // (e) The destination-array loop-carried frame `Z_{p+1} = Z'_p`.  Pass `p`
     //     stores the positional value `Z'_p`; pass `p+1` reloads it as
     //     `Z_{p+1}`.  The frame is derived from the decoded store/reload roles
@@ -1110,6 +1213,99 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         "the top carries are not empty on this routine: {}",
         render(&telescope.top_carry)
     );
+
+    // (e2) T11.61.4.2: the per-pass **register frame** through the top-word store.
+    //      The shift frame's `Z'` is only the inner store's low limbs; the top
+    //      limb at position `k-1` is written by the second, shifted store
+    //      `str x10, [x1, (k-1)<<3]` at 0xf8.  Completing the successor with that
+    //      store states `B*Z_{p+1} = B*Z'_p + R*x10@2`, whose substitution into
+    //      the shift frame cancels the outer exit `R*x10@2` exactly.  The stored
+    //      register is resolved to its decoded SSA exit version (`x10@2`), never
+    //      assumed.
+    let mut top = top_word_store(&steps, Arch::Arm, &plan.dest_base, &plan.length)
+        .expect("the top-word store decodes from `sub` + `str`");
+    let stored_exit = exit_version(&outer.substituted, &top.value.render())
+        .expect("the stored high word is an exit version of the composed body");
+    top.value = stored_exit;
+    println!(
+        "top-word store: str {} at 0x{:x} to {} [(k-1) limb]",
+        top.value.render(),
+        top.address,
+        top.base
+    );
+    let completed = complete_successor(&carried, &top, &power)
+        .expect("the top store writes the loop-carried destination array");
+    println!("completed successor: {}", completed.render());
+    let completed_telescope = telescope_completed(&frame, &carried, &completed);
+    println!(
+        "completed per-pass recurrence: {}",
+        completed_telescope.render()
+    );
+    assert!(
+        completed_telescope
+            .relation
+            .coefficient_of(&Monomial::product(&power.quantity(), &top.value))
+            .is_none(),
+        "the outer exit `R*{:?}` is cancelled exactly: {}",
+        top.value.render(),
+        completed_telescope.render()
+    );
+    assert_eq!(
+        completed_telescope.relation.coefficient(&carried.successor),
+        Some(&BasePoly::base_pow(1)),
+        "the successor is the full array"
+    );
+
+    // The register frame `B*Z_{p+1} - B*Z'_p - R*top = 0` is the equation, and it
+    // is what completes the destination-array carry.
+    assert_eq!(
+        completed.relation.coefficient(&carried.successor),
+        Some(&BasePoly::base_pow(1))
+    );
+    assert_eq!(
+        completed.relation.coefficient(&carried.stored),
+        Some(&BasePoly::base_pow(1).neg())
+    );
+    assert_eq!(
+        completed
+            .relation
+            .coefficient_of(&Monomial::product(&power.quantity(), &top.value)),
+        Some(&BasePoly::constant(-1))
+    );
+
+    // Name the remaining top carry of the *completed* recurrence.  The inner
+    // exit `R*x10@2` is gone (cancelled by the top-word store); what is left is
+    // the outer accumulator frame `B*R*x14@2 - R*x14@0`, the guarded source
+    // per-pass term `R*x13@0`, and the inner entry carries `c0 + x10@0`.  These
+    // are named, never zeroed; re-using the outer transition here would
+    // re-introduce the `R*x10@2` we just cancelled, so it is not used again.
+    match close_top_carry(&completed_telescope, &[], Some(&power.quantity())) {
+        Ok(closed) => {
+            println!("completed top carry closed: {}", render(&closed.remaining));
+        }
+        Err(TopCarryRefusal::Unclosed { terms }) => {
+            let joined = terms.join(" + ");
+            assert!(
+                !joined.contains("x10@2"),
+                "the completed top carry no longer names the outer exit: {joined}"
+            );
+            assert!(
+                joined.contains("x14@2") && joined.contains("x13@0"),
+                "the surviving conjuncts are the outer frame and the source: {joined}"
+            );
+            println!("completed top carry unclosed (named): {joined}");
+        }
+    }
+
+    // The completed telescope is labelled at its producer, still a
+    // `DerivedCandidate`: the top-word framing removed the inner exit, but the
+    // outer accumulator/source conjuncts remain unless the carry closes.
+    let completed_labelled = completed_telescope.discovered();
+    assert_eq!(
+        completed_labelled.level(),
+        CertificationLevel::DerivedCandidate
+    );
+    assert!(!completed_labelled.counts_as_accepted_proof());
 
     // (f) Close the top carries exactly, in the same `R` coordinates, with the
     //     outer transition relation (rank one).  The outer read `R*x10@2` and
@@ -1215,11 +1411,19 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         "the per-pass shift frame is a real relation"
     );
     println!(
-        "boundary: per-pass shift frame `B*Z' = Z + d*N + top-carry` emerged; `N*Q` emerged; \
-         the loop-carried array frame `Z_(p+1) = Z'_p` emerged and substitutes into it; \
-         the top-carry closure does not emerge (leftover is the inner exit boundary \
-         `R*x10@X0 + R*c@X0 - c0 - x10@0` at rho, requiring a per-pass register frame \
-         and the guarded source positional sum) — the closed `B^i Z_i = X + N Q_i` is not claimed"
+        "boundary: potential `I = W*Z - N*Q` assembled with sign pinned by ResidualCancellation \
+         (orientation {:?}, coefficient {}); the loop-carried array frame `Z_(p+1) = Z'_p` and \
+         the top-word store register frame `B*Z_(p+1) = B*Z'_p + R*x10@2` emerged and cancelled the \
+         outer exit `R*x10@2` exactly; the guarded source prefix `X_source = R * sum_p B^p src_p` \
+         is a positional sum. The completed per-pass recurrence is \
+         `B*Z_(p+1) = Z_p + d*N + (B*R*x14@2 - R*x14@0 - R*x13@0 - c0 - x10@0)`; the remaining \
+         top-carry conjuncts are the outer accumulator frame `B*R*x14@2 - R*x14@0`, the guarded \
+         source `R*x13@0`, and the recomputed inner entry carries `c0 + x10@0`. The closed \
+         `B^i Z_i = X + N Q_i` is therefore not claimed: the inner exits cancel, but the outer \
+         accumulator frame and the inner-entry re-derivation (`c0 = z0 + low(d*m0)`, \
+         `x10@0 = high(d*m0)`) are not linear relations the decode builds.",
+        potential.orientation,
+        potential.coefficient.render(Base::Symbol)
     );
 }
 
