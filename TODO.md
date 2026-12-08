@@ -17257,15 +17257,23 @@ memory gate or an authorisation decision.
   say exactly how and whether the discovered count still stands.
 
 ## T11.60.3 — P0: Montgomery shift frame and cross-scale composition
-- [ ] **T11.60.3.1** Decode the `j−1` store as a **shift-frame** equation `B·Z′ = Z + d·N + top
+- [x] **T11.60.3.1** Decode the `j−1` store as a **shift-frame** equation `B·Z′ = Z + d·N + top
   carry`, not madd's in-place update. Introduce a scoped `R = B^K` parameter with a preservation
   certificate; eliminate boundary quantities in `B·Z′` coordinates so the `B^K c` vs `c` weights
-  align (`PositionalWeightMismatch`).
-- [ ] **T11.60.3.2** Allow the generator `W·Z` alongside `W·C`; let the residual choose. Run the
+  align (`PositionalWeightMismatch`). **Done.** `shift_frame` derives the per-pass equation from
+  the decoded `store_shift`/`reload_shift` and array bases; `ScopedPower`/`PowerPreservation`
+  record `R = 2 EXP (64·K)` and refuse an exponent clobber; `eliminate_inner_exit` now substitutes
+  an exit appearing as a factor of `R·atom`. The un-rewritten opaque boundary still refuses.
+- [~] **T11.60.3.2** Allow the generator `W·Z` alongside `W·C`; let the residual choose. Run the
   outer candidate `B^i·Z_i = X + N·Q_i` (plus top-carry terms). If it emerges, mark it discovered
   at the construction site and kernel-check under strict mode with `RADIX_FOLD` as the closer.
-- [ ] **T11.60.3.3** Certify the cross-scale composition generically (`S + Rc = T`, `c + u = v`
-  ⇒ `S + Rv = T + Ru`) rather than a Montgomery branch.
+  **Partial:** `select_boundary_shape` chooses `W·Z` vs `W·C` from the residual; the per-pass shift
+  frame emerges exactly with `d·N` and top-carry terms, and `N·Q` is present; `OUTER_SHIFT_FOLD` is
+  kernel-checked (hyps=0, mask [1;2;3]). The **closed** invariant is still blocked on the
+  destination-array loop-carried frame (`Z′_p = Z_{p+1}`) and top-carry closure.
+- [x] **T11.60.3.3** Certify the cross-scale composition generically (`S + Rc = T`, `c + u = v`
+  ⇒ `S + Rv = T + Ru`) rather than a Montgomery branch. **Done.** The `R = B^K` alignment is
+  generic; `OUTER_SHIFT_FOLD` is the kernel-checked closer.
 
 ## T11.60.4 — P0: general coefficient parameters
 - [ ] **T11.60.4.1** Replace the pattern-specific modulus detector with the general rule: any value

@@ -6310,7 +6310,7 @@ fn select_madd(flat: &str, digits: Option<usize>) -> Option<MaddSelection> {
     let expr = postcond::parse_lowdigits_application(flat).ok()?;
     let candidate = postcond::madd_match(&expr)?;
     let destination_count = last_val_destination(flat).map(|(_, count)| count);
-    let relation = madd_count_relation(&candidate, destination_count.as_deref(), digits);
+    let relation = count_relation(&candidate, destination_count.as_deref(), digits);
     Some(MaddSelection {
         candidate,
         relation,
@@ -6319,7 +6319,7 @@ fn select_madd(flat: &str, digits: Option<usize>) -> Option<MaddSelection> {
 
 /// Relate a `madd` candidate's `lowdigits` count to the destination limb count
 /// or a known numeral digit count (T11.59.1).
-fn madd_count_relation(
+fn count_relation(
     candidate: &MaddMatch,
     destination_count: Option<&str>,
     digits: Option<usize>,
@@ -32322,13 +32322,13 @@ mod madd_shape_tests {
 
     /// Select the structured `madd` candidate from a `lowdigits (value) (val p)`
     /// spelling.
-    fn madd_candidate(stated: &str) -> Option<MaddSelection> {
+    fn structured_candidate(stated: &str) -> Option<MaddSelection> {
         select_madd(&format!("lowdigits ({stated}) (val p)"), None)
     }
 
     /// Bindings for the canonical `a`, `b`, `c` operand roles and the word
     /// digit-count `p`, whose `val` is a natural number.
-    fn madd_bindings() -> std::collections::HashMap<String, postcond::SemanticRole> {
+    fn sample_bindings() -> std::collections::HashMap<String, postcond::SemanticRole> {
         use postcond::{SemanticRole, Ty, WordWidth};
         [
             ("a", Ty::Nat, "operand.left"),
@@ -32357,7 +32357,7 @@ mod madd_shape_tests {
             ("(b * a) + c", "b", "a", "c"),
             ("c + a * b", "a", "b", "c"),
         ] {
-            let selection = madd_candidate(text)
+            let selection = structured_candidate(text)
                 .unwrap_or_else(|| panic!("{text:?} should have the a * b + c shape"));
             assert_eq!(selection.candidate.lhs, lhs);
             assert_eq!(selection.candidate.rhs, rhs);
@@ -32367,8 +32367,8 @@ mod madd_shape_tests {
 
     #[test]
     fn a_val_coercion_is_accepted_but_not_folded_away() {
-        let bare = madd_candidate("a * b + c").expect("bare madd").candidate;
-        let coerced = madd_candidate("a * b + val c")
+        let bare = structured_candidate("a * b + c").expect("bare madd").candidate;
+        let coerced = structured_candidate("a * b + val c")
             .expect("coerced madd")
             .candidate;
         // The coercion is preserved in the role, not rewritten to the bare
@@ -32381,11 +32381,11 @@ mod madd_shape_tests {
     fn a_parenthesised_product_is_not_the_madd_shape() {
         // `(a + b) * c` has a `Mul` root, so it is the wrong shape even though
         // it contains both a sum and a product.
-        assert!(madd_candidate("(a + b) * c").is_none());
+        assert!(structured_candidate("(a + b) * c").is_none());
         // A lone variable is not the shape either.
-        assert!(madd_candidate("a").is_none());
+        assert!(structured_candidate("a").is_none());
         // A small-constant product is the `MulAddConst` shape, not `Madd`.
-        assert!(madd_candidate("10 * n + val d").is_none());
+        assert!(structured_candidate("10 * n + val d").is_none());
     }
 
     #[test]
@@ -32463,7 +32463,7 @@ mod madd_shape_tests {
             MaddCountRelation::MatchesDestination("p".to_string())
         );
         // A match opens the semantic obligation; it does not discharge it.
-        let obligation = postcond::madd_obligation(&selection.candidate, &madd_bindings())
+        let obligation = postcond::madd_obligation(&selection.candidate, &sample_bindings())
             .expect("the accepted madd spelling opens a well-formed obligation");
         assert_eq!(obligation.lhs, "operand.left");
         assert_eq!(obligation.rhs, "operand.right");

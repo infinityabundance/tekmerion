@@ -710,9 +710,13 @@ pub fn eliminate_inner_exit(
         let Some(coefficient) = outer.coefficient(&plain) else {
             continue;
         };
-        // The fold may state the exit plainly or at `B^N`.  Only the plain case
-        // is the same quantity the outer relation names.
-        let fold_exit = if relation.coefficient(&plain).is_some() {
+        // The fold may state the exit plainly, as a factor of a weighted
+        // monomial (e.g. `R*atom` after the shift frame), or as an opaque
+        // `B^N*atom` (a [`ValueTerm::WeightedBoundary`]).  `mentions` covers the
+        // first two: in both, `plain` is a factor and substituting the outer
+        // expression for it is exact.  Only the opaque weighted boundary cannot
+        // be aligned without factoring out `B^N` (which the scoped `R` does).
+        let fold_exit = if relation.mentions(&plain) {
             plain.clone()
         } else if relation.coefficient(&weighted).is_some() {
             return Err(InnerExitRefusal::PositionalWeightMismatch {
@@ -1257,6 +1261,394 @@ pub fn sum_outer_weighted(
         modulus: contribution.modulus.clone(),
         modulus_coefficient,
         residual,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// The shift frame `B*Z' = Z + d*N + top-carry` and the scoped power `R = B^K`
+// (T11.59.5.8)
+// ---------------------------------------------------------------------------
+//
+// The Montgomery reduction's outer accumulator is carried through the
+// **destination array**, not through a register pair: each pass reloads the
+// array at index `j` and stores the next value at index `j-1`.  That is a
+// *shift* frame, not an update frame, and the inner fold states its carry exits
+// at the positional weight `B^K` while the outer body reads the same registers
+// plainly.  The two pieces below make the alignment exact and generic:
+//
+//  * a [`ScopedPower`] `R = B^K`, whose exponent `K` is the decoded inner
+//    extent and whose preservation certificate says `K` is not written in the
+//    region where `R` is used as constant;
+//  * [`align_weighted_boundaries`], which factors every opaque `B^K * atom`
+//    exit (`ValueTerm::WeightedBoundary`) into the exact monomial `R * atom`, so
+//    [`eliminate_inner_exit`] can substitute the outer body's plain read of
+//    `atom` (no `PositionalWeightMismatch`);
+//  * [`shift_frame`], which turns the decoded `store_shift`/`reload_shift` into
+//    the per-pass equation `B^{1-s} * Z' = Z + d*N + top-carry`, with `Z'` and
+//    `Z` the destination-array positional values.
+
+fn sanitize_ident(text: &str) -> String {
+    text.chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect::<String>()
+        .trim_matches('_')
+        .to_string()
+}
+
+/// The scoped positional power `R = B^K`, with its definition and the
+/// certificate that `K` is preserved across the region it is used over.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScopedPower {
+    /// The scoped atom (`R_X0`).
+    pub name: String,
+    /// The decoded exponent (`X0`), the inner loop extent.
+    pub exponent: String,
+    /// The limb base exponent (64).
+    pub base_bits: u32,
+    /// The certificate that the exponent register is not written in the region.
+    pub preservation: PowerPreservation,
+}
+
+/// The certificate that the scoped power's exponent register is not written in
+/// the region where `R = B^K` is treated as constant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PowerPreservation {
+    /// The exponent register (`x0`).
+    pub register: String,
+    /// The region `[head, test]` over which `R` is constant.
+    pub region_head: i64,
+    pub region_test: i64,
+    /// Number of writes to the exponent register inside the region (must be 0).
+    pub writes_inside: usize,
+}
+
+impl ScopedPower {
+    /// The scoped atom `R` as a quantity.
+    pub fn quantity(&self) -> Quantity {
+        Quantity::value(self.name.clone())
+    }
+
+    /// The definition `R = 2 EXP (64 * K)`.
+    pub fn definition(&self) -> String {
+        format!(
+            "{} = 2 EXP ({} * {})",
+            self.name, self.base_bits, self.exponent
+        )
+    }
+}
+
+/// Why a scoped power could not be formed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PowerRefusal {
+    /// The extent is not a decoded register, so there is no preservation
+    /// register to certify.
+    NotARegister { extent: String },
+    /// The exponent register is written inside the region, so `R` is not
+    /// constant there.
+    ExponentClobbered { register: String, writes: usize },
+}
+
+/// Derive the scoped power `R = B^K` for a fold's positional exits, certifying
+/// that the inner extent `K` is not written in `[region_head, region_test]`.
+///
+/// The exponent and the register come from the decoded [`LoopBound::extent`],
+/// never from a routine, register or task name.
+pub fn scoped_power_for(
+    fold: &FoldSummation,
+    steps: &[Step],
+    arch: Arch,
+    region_head: i64,
+    region_test: i64,
+) -> Result<ScopedPower, PowerRefusal> {
+    let exponent = fold.bound.extent.clone();
+    let register = crate::tools::derive::canonical_register(&exponent)
+        .map(|(name, _)| name)
+        .ok_or_else(|| PowerRefusal::NotARegister {
+            extent: exponent.clone(),
+        })?;
+    let writes_inside = steps
+        .iter()
+        .filter(|step| step.address >= region_head && step.address <= region_test)
+        .filter(|step| super::eliminate::step_writes_register(step, arch.as_str(), &register))
+        .count();
+    if writes_inside != 0 {
+        return Err(PowerRefusal::ExponentClobbered {
+            register,
+            writes: writes_inside,
+        });
+    }
+    let name = format!("R_{}", sanitize_ident(&exponent));
+    Ok(ScopedPower {
+        name,
+        exponent,
+        base_bits: super::expr::LIMB_BITS,
+        preservation: PowerPreservation {
+            register,
+            region_head,
+            region_test,
+            writes_inside,
+        },
+    })
+}
+
+/// A fold relation with its `B^K` weighted boundaries factored as `R * atom`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AlignedBoundaries {
+    /// The rewritten relation.
+    pub relation: LinearEquation,
+    /// The presentation order after rewriting.
+    pub order: Vec<Quantity>,
+    /// Every rewritten boundary: the exit atom and the scoped `R` atom it is
+    /// multiplied by.
+    pub aligned: Vec<(String, Quantity)>,
+    /// The scoped power that was applied.
+    pub power: ScopedPower,
+}
+
+/// Why a weighted boundary could not be aligned.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AlignmentRefusal {
+    /// A weighted boundary's exponent is not the scoped power's exponent.
+    ExponentMismatch {
+        boundary: String,
+        bound: String,
+        exponent: String,
+    },
+    /// A weighted boundary's `bound` is not a `ratio * exponent` pair.
+    UnparsedBoundary { boundary: String, bound: String },
+    /// A weighted boundary has a ratio other than one; `R^ratio` is needed.
+    UnsupportedRatio { boundary: String, ratio: String },
+}
+
+/// Split a [`ValueTerm::WeightedBoundary`]'s `bound` (`"1 * X0"`) into its ratio
+/// and exponent, deriving from the fold's own encoded weight rather than a name.
+fn split_boundary_bound(bound: &str) -> Option<(String, String)> {
+    let (ratio, exponent) = bound.split_once('*')?;
+    Some((ratio.trim().to_string(), exponent.trim().to_string()))
+}
+
+/// Rewrite every `B^K * atom` weighted boundary in `fold.relation` to `R * atom`,
+/// where `R = B^K` is the scoped power.
+///
+/// This is the exact factoring that lets [`eliminate_inner_exit`] match the
+/// outer body's plain read of `atom`: after the rewrite the exit is a factor of
+/// a monomial, so substituting the outer relation's expression for it is a
+/// substitution, not a guess.  The definition `R = B^K` is recorded on
+/// [`ScopedPower`], so the weight is not invented.
+pub fn align_weighted_boundaries(
+    fold: &FoldSummation,
+    power: &ScopedPower,
+) -> Result<AlignedBoundaries, AlignmentRefusal> {
+    let r = power.quantity();
+    let mut relation = LinearEquation::zero();
+    let mut order: Vec<Quantity> = Vec::new();
+    let mut aligned: Vec<(String, Quantity)> = Vec::new();
+    for (monomial, coefficient) in fold.relation.terms() {
+        if let Some(Quantity::Value(ValueTerm::WeightedBoundary { name, bound })) =
+            monomial.as_quantity()
+        {
+            let (ratio, exponent) =
+                split_boundary_bound(bound).ok_or_else(|| AlignmentRefusal::UnparsedBoundary {
+                    boundary: name.clone(),
+                    bound: bound.clone(),
+                })?;
+            if ratio != "1" {
+                return Err(AlignmentRefusal::UnsupportedRatio {
+                    boundary: name.clone(),
+                    ratio,
+                });
+            }
+            if exponent != power.exponent {
+                return Err(AlignmentRefusal::ExponentMismatch {
+                    boundary: name.clone(),
+                    bound: bound.clone(),
+                    exponent: power.exponent.clone(),
+                });
+            }
+            let atom = Quantity::value(name.clone());
+            let factored = Monomial::product(&r, &atom);
+            relation.add_monomial(factored, coefficient.clone());
+            if !order.contains(&atom) {
+                order.push(atom.clone());
+            }
+            aligned.push((name.clone(), r.clone()));
+            continue;
+        }
+        relation.add_monomial(monomial.clone(), coefficient.clone());
+        if let Some(quantity) = monomial.as_quantity() {
+            if !order.contains(quantity) {
+                order.push(quantity.clone());
+            }
+        }
+    }
+    Ok(AlignedBoundaries {
+        relation,
+        order,
+        aligned,
+        power: power.clone(),
+    })
+}
+
+/// The per-pass shift frame `B^{1-s} * Z' = Z + (contribution) + top-carry`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShiftFrame {
+    /// The per-pass relation in `= 0` form.
+    pub relation: LinearEquation,
+    /// The presentation order.
+    pub order: Vec<Quantity>,
+    /// The old destination-array positional value `Z` (the reload sum).
+    pub current: Quantity,
+    /// The new destination-array positional value `Z'` (the shifted store sum).
+    pub next: Quantity,
+    /// The multiplier on `next` (`B` for the `j-1` store).
+    pub next_coefficient: BasePoly,
+    /// The multiplier on `current` (`1` for the `j` reload).
+    pub current_coefficient: BasePoly,
+    /// The decoded store shift (`-1`).
+    pub store_shift: i64,
+    /// The decoded reload shift (`0`).
+    pub reload_shift: i64,
+}
+
+impl ShiftFrame {
+    /// Render the frame in the symbolic-base style, over every monomial (the
+    /// top-carry terms are `R`-weighted products and must not be dropped).
+    pub fn render(&self) -> String {
+        let order: Vec<Monomial> = self
+            .relation
+            .terms()
+            .iter()
+            .map(|(monomial, _)| monomial.clone())
+            .collect();
+        self.relation.render_monomials_with(Base::Symbol, &order)
+    }
+}
+
+/// Why a shift frame could not be formed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShiftRefusal {
+    /// A store or reload index is shifted forward, which would need a division
+    /// by `B` rather than a multiplication.
+    UnsupportedShift { role: &'static str, shift: i64 },
+    /// The store and reload roles name different arrays, so there is no single
+    /// carried value.
+    ArrayMismatch { store: String, reload: String },
+    /// The relation does not contain the decoded store positional sum.
+    MissingStoreSum,
+    /// The relation does not contain the decoded reload positional sum.
+    MissingReloadSum,
+}
+
+fn role_base(role: &MemoryRole) -> &str {
+    match role {
+        MemoryRole::Load { base, .. } | MemoryRole::Store { base, .. } => base,
+    }
+}
+
+/// Derive the per-pass shift frame from the decoded store/reload roles and their
+/// shifts.
+///
+/// The fold (or any relation carrying the fold's store and reload positional
+/// sums) states `S_store` on one side and `S_reload` on the other.  A store at
+/// index `j + s` and a reload at index `j + r` mean the store sum is
+/// `B^{-s} * Z'` and the reload sum is `B^{-r} * Z`, where `Z'`/`Z` are the
+/// destination-array positional values.  Substituting those two exact relations
+/// into the fold yields the shift-frame equation; nothing is keyed on a routine
+/// or register name, only on the decoded shifts and the decoded array bases.
+pub fn shift_frame(
+    relation: &LinearEquation,
+    order: &[Quantity],
+    store: &MemoryRole,
+    reload: &MemoryRole,
+    bound: &LoopBound,
+    correspondence: &PositionalCorrespondence,
+) -> Result<ShiftFrame, ShiftRefusal> {
+    if !role_base(store).eq_ignore_ascii_case(role_base(reload)) {
+        return Err(ShiftRefusal::ArrayMismatch {
+            store: role_base(store).to_string(),
+            reload: role_base(reload).to_string(),
+        });
+    }
+    let store_shift = correspondence.store_shift;
+    let reload_shift = correspondence.reload_shift;
+    if store_shift > 0 {
+        return Err(ShiftRefusal::UnsupportedShift {
+            role: "store",
+            shift: store_shift,
+        });
+    }
+    if reload_shift > 0 {
+        return Err(ShiftRefusal::UnsupportedShift {
+            role: "reload",
+            shift: reload_shift,
+        });
+    }
+    let store_quantity = match store {
+        MemoryRole::Store { value, .. } => Quantity::value(value.clone()),
+        MemoryRole::Load { .. } => return Err(ShiftRefusal::MissingStoreSum),
+    };
+    let reload_quantity = match reload {
+        MemoryRole::Load { destination, .. } => Quantity::value(destination.clone()),
+        MemoryRole::Store { .. } => return Err(ShiftRefusal::MissingReloadSum),
+    };
+    let store_sum = positional_named(&atom_name("store", &store_quantity), &bound.extent);
+    let reload_sum = positional_named(&atom_name("reload", &reload_quantity), &bound.extent);
+
+    let base = sanitize_ident(role_base(store));
+    let current = Quantity::value(format!("Z_{base}"));
+    let next = Quantity::value(format!("Z_{base}'"));
+    let next_coefficient = BasePoly::base_pow((-store_shift) as usize);
+    let current_coefficient = BasePoly::base_pow((-reload_shift) as usize);
+
+    let mut store_coefficient: Option<BasePoly> = None;
+    let mut reload_coefficient: Option<BasePoly> = None;
+    let mut out = LinearEquation::zero();
+    for (monomial, coefficient) in relation.terms() {
+        if monomial.as_quantity() == Some(&store_sum) {
+            store_coefficient = Some(coefficient.clone());
+            continue;
+        }
+        if monomial.as_quantity() == Some(&reload_sum) {
+            reload_coefficient = Some(coefficient.clone());
+            continue;
+        }
+        out.add_monomial(monomial.clone(), coefficient.clone());
+    }
+    let store_coefficient = store_coefficient.ok_or(ShiftRefusal::MissingStoreSum)?;
+    let reload_coefficient = reload_coefficient.ok_or(ShiftRefusal::MissingReloadSum)?;
+    out.add_term(next.clone(), store_coefficient.mul(&next_coefficient));
+    out.add_term(
+        current.clone(),
+        reload_coefficient.mul(&current_coefficient),
+    );
+
+    let mut new_order: Vec<Quantity> = Vec::new();
+    for quantity in order {
+        let quantity = if *quantity == store_sum {
+            next.clone()
+        } else if *quantity == reload_sum {
+            current.clone()
+        } else {
+            quantity.clone()
+        };
+        if !new_order.contains(&quantity) {
+            new_order.push(quantity);
+        }
+    }
+    for quantity in [next.clone(), current.clone()] {
+        if !new_order.contains(&quantity) {
+            new_order.push(quantity);
+        }
+    }
+    Ok(ShiftFrame {
+        relation: out,
+        order: new_order,
+        current,
+        next,
+        next_coefficient,
+        current_coefficient,
+        store_shift,
+        reload_shift,
     })
 }
 
@@ -2060,6 +2452,185 @@ mod tests {
         assert!(
             eliminated.relation.coefficient(&q("x10@2")).is_some(),
             "its position is taken by the outer read"
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // The shift frame and the scoped power R = B^K (T11.59.5.8)
+    // -----------------------------------------------------------------------
+
+    fn bound_x0() -> LoopBound {
+        LoopBound {
+            counter: "X8".to_string(),
+            direction: super::super::sum::BoundDirection::Up,
+            extent: "X0".to_string(),
+            region_blocks: 1,
+            update_offset: 4,
+        }
+    }
+
+    fn store_x0(value: &str) -> MemoryRole {
+        MemoryRole::Store {
+            value: value.to_string(),
+            base: "z".to_string(),
+            index: "X8".to_string(),
+        }
+    }
+
+    fn load_x0(destination: &str) -> MemoryRole {
+        MemoryRole::Load {
+            destination: destination.to_string(),
+            base: "z".to_string(),
+            index: "X8".to_string(),
+        }
+    }
+
+    fn carry_fold_x0() -> FoldSummation {
+        let mut relation = linear(&[("s@1", 1), ("s@0", -1)]);
+        relation.add_term(q("x10@1"), BasePoly::base_pow(1));
+        relation.add_term(q("x10@0"), BasePoly::constant(-1));
+        sum_weighted_fold(&relation, &[store_x0("s@1"), load_x0("s@0")], &bound_x0())
+            .expect("the synthetic fold forms")
+    }
+
+    #[test]
+    fn the_scoped_power_aligns_the_weighted_exit_for_exact_elimination() {
+        let steps = vec![mk(1, 0, "cmp", &["x8", "x0"])];
+        let fold = carry_fold_x0();
+        let power = scoped_power_for(&fold, &steps, Arch::Arm, 0, 8)
+            .expect("the extent register is not written in the region");
+        assert_eq!(power.exponent, "X0");
+        assert_eq!(power.preservation.writes_inside, 0);
+        assert_eq!(power.definition(), "R_X0 = 2 EXP (64 * X0)");
+
+        let aligned = align_weighted_boundaries(&fold, &power)
+            .expect("the `B^X0` exit factors as `R_X0 * atom`");
+        assert_eq!(
+            aligned.aligned,
+            vec![("x10@X0".to_string(), power.quantity())]
+        );
+        assert!(
+            aligned
+                .relation
+                .coefficient_of(&Monomial::product(&power.quantity(), &q("x10@X0")))
+                .is_some(),
+            "the exit is now a factor of `R*atom`: {}",
+            aligned.relation.render_with(Base::Symbol, &aligned.order)
+        );
+
+        // Without alignment the elimination refuses (the opaque `B^K*atom` is a
+        // different quantity from the plain atom); with it, the substitution is
+        // exact and the exit disappears.
+        let mut outer = LinearEquation::zero();
+        outer.add_term(q("x10@X0"), BasePoly::constant(-1));
+        outer.add_term(q("x10@2"), BasePoly::constant(1));
+        assert!(matches!(
+            eliminate_inner_exit(&fold, &outer),
+            Err(InnerExitRefusal::PositionalWeightMismatch { .. })
+        ));
+
+        let mut aligned_fold = fold.clone();
+        aligned_fold.relation = aligned.relation;
+        aligned_fold.order = aligned.order;
+        let eliminated = eliminate_inner_exit(&aligned_fold, &outer)
+            .expect("the aligned exit is eliminated exactly");
+        assert!(
+            eliminated.relation.coefficient(&q("x10@X0")).is_none(),
+            "the exit is gone"
+        );
+        assert!(
+            eliminated
+                .relation
+                .coefficient_of(&Monomial::product(&power.quantity(), &q("x10@2")))
+                .is_some(),
+            "the outer read takes its place inside `R*atom`"
+        );
+    }
+
+    #[test]
+    fn the_shift_frame_derives_the_ratio_b_store_equation() {
+        let fold = carry_fold_x0();
+        let correspondence = PositionalCorrespondence {
+            store_shift: -1,
+            reload_shift: 0,
+            counter_step: 4,
+            source: SourceStep {
+                base: "X8".to_string(),
+                outer: "X7".to_string(),
+            },
+            block: "X0".to_string(),
+        };
+        let frame = shift_frame(
+            &fold.relation,
+            &fold.order,
+            &fold.store,
+            &fold.reload,
+            &fold.bound,
+            &correspondence,
+        )
+        .expect("the `j-1` store and `j` reload form a shift frame");
+        assert_eq!(frame.store_shift, -1);
+        assert_eq!(frame.reload_shift, 0);
+        assert_eq!(frame.next_coefficient, BasePoly::base_pow(1));
+        assert_eq!(frame.current_coefficient, BasePoly::constant(1));
+        assert_eq!(frame.next.render(), "Z_z'");
+        assert_eq!(frame.current.render(), "Z_z");
+        // The store sum became `B*Z'` and the reload sum `Z`: `B*Z' - Z` on the
+        // left of the =0 form (the carry pair `B*x10@1 - x10@0` remains).
+        assert_eq!(
+            frame.relation.coefficient(&frame.next),
+            Some(&BasePoly::base_pow(1))
+        );
+        assert_eq!(
+            frame.relation.coefficient(&frame.current),
+            Some(&BasePoly::constant(-1))
+        );
+        assert!(
+            frame.render().contains("B*Z_z'") && frame.render().contains("Z_z"),
+            "the shift relations are `B*Z'` and `Z`: {}",
+            frame.render()
+        );
+    }
+
+    #[test]
+    fn a_forward_shifted_store_is_refused() {
+        let fold = carry_fold_x0();
+        let correspondence = PositionalCorrespondence {
+            store_shift: 1,
+            reload_shift: 0,
+            counter_step: 4,
+            source: SourceStep {
+                base: "X8".to_string(),
+                outer: "X7".to_string(),
+            },
+            block: "X0".to_string(),
+        };
+        assert_eq!(
+            shift_frame(
+                &fold.relation,
+                &fold.order,
+                &fold.store,
+                &fold.reload,
+                &fold.bound,
+                &correspondence,
+            ),
+            Err(ShiftRefusal::UnsupportedShift {
+                role: "store",
+                shift: 1
+            })
+        );
+    }
+
+    #[test]
+    fn a_clobbered_exponent_is_refused() {
+        let fold = carry_fold_x0();
+        let steps = vec![mk(1, 4, "mov", &["x0", "#0x1"])];
+        assert_eq!(
+            scoped_power_for(&fold, &steps, Arch::Arm, 0, 8),
+            Err(PowerRefusal::ExponentClobbered {
+                register: "x0".to_string(),
+                writes: 1
+            })
         );
     }
 }
