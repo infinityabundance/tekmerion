@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 import re
@@ -80,6 +81,14 @@ def admitted(doc: dict, rejections: list[str]) -> bool:
     return not rejections and not doc["missing"]
 
 
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def load(path: Path) -> dict:
     try:
         data = json.loads(path.read_text())
@@ -93,13 +102,20 @@ def load(path: Path) -> dict:
 def accepted_tasks(path: Path) -> list[str]:
     try:
         with open(path, newline="", encoding="utf-8") as handle:
-            return [
-                row["task"]
-                for row in csv.DictReader(handle)
-                if row.get("status") == "official_accepted"
-            ]
+            reader = csv.DictReader(handle)
+            header = set(reader.fieldnames or [])
+            required = {"task", "status"}
+            if not required.issubset(header):
+                raise ResolveError(
+                    f"{path}: coverage schema missing {sorted(required - header)}"
+                )
+            rows = list(reader)
     except OSError as exc:
         raise ResolveError(f"cannot read {path}: {exc}") from exc
+    tasks = [row["task"] for row in rows if row.get("status") == "official_accepted"]
+    if not tasks:
+        raise ResolveError(f"{path}: no official_accepted rows (empty or wrong schema)")
+    return tasks
 
 
 def resolve(replay: dict) -> tuple[dict, list[dict], list[str]]:
@@ -210,7 +226,7 @@ def resolve(replay: dict) -> tuple[dict, list[dict], list[str]]:
     return current, events, rejections
 
 
-def audit(current: dict, accepted: list[str]) -> dict:
+def audit(current: dict, accepted: list[str], replay_sha256: str = "") -> dict:
     tasks = []
     missing = []
     for task in sorted(accepted):
@@ -229,6 +245,7 @@ def audit(current: dict, accepted: list[str]) -> dict:
     return {
         "schema": SCHEMA,
         "generated_by": "tools/current_evidence.py",
+        "replay_sha256": replay_sha256,
         "note": (
             "answer_sha256 is the accepted/current identity after folding the validated "
             "identity-rebinding extensions over the base replay rows; it is not a fresh emission"
@@ -370,7 +387,7 @@ def main(argv: list[str]) -> int:
         return 2
 
     current, events, rejections = resolve(replay)
-    doc = audit(current, accepted)
+    doc = audit(current, accepted, file_sha256(args.replay))
     print(f"BASE_ROWS {len(replay['rows'])}")
     print(f"EVENTS_APPLIED {len(events)}")
     print(f"REJECTIONS {len(rejections)}")

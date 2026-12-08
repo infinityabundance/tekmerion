@@ -16535,3 +16535,96 @@ memory gate or an authorisation decision.
 
 ## T11.55.10 — Administration
 - [ ] **T11.55.10.1** Send the `CHEAT_TAC` disclosure before 2026-12-09 (draft published XCII.334).
+
+# T11.56 — Intake 2026-12-08 (XCII.348/352/353/354 assessments + the night review)
+
+## T11.56.0 — Delivery gates (the reviewer's five)
+- **G1** Canonical evidence admission integrated end to end.
+- **G2** x86 `madd` closed within the 12 GiB budget.
+- **G3** `MONT_FOLD_N` consumed in a complete machine-code proof.
+- **G4** One general constructor verifies several distinct implementations.
+- **G5** An independently selected external implementation verified after a public freeze.
+
+## T11.56.1 — Evidence admission (G1)
+- [x] **T11.56.1.1** Make canonical resolution mandatory for production generation; historical
+  analysis needs an explicit separate mode. — **Done (XCII.355).** `require_resolver` defaults to
+  `True`; `--historical-audit` is the explicit opt-out; the production path folds the resolver and
+  refuses a stale audit (no `replay_sha256` or a mismatch).
+- [x] **T11.56.1.2** Fix the `want is None and got is None` pass. — **Done (XCII.355).** An audit
+  missing an accepted task now refuses (`audit=None, resolver=…`).
+- [x] **T11.56.1.3** Bind the audit to the replay document (freshness) and validate the coverage
+  schema. — **Done (XCII.355).** The audit carries `replay_sha256`; a malformed coverage header is
+  refused (`coverage schema missing ['status']`), not treated as an empty accepted set.
+- [ ] **T11.56.1.4** Bind the recorded verdict to the exact statement, executable, proof artefact,
+  kernel environment and replay transcript (not just the recorded fields).
+- [ ] **T11.56.1.5** Encode constructor / checker / admission boundaries in Rust types so an
+  untrusted constructor cannot mint a checked certificate or an admitted record.
+
+## T11.56.2 — Read barrier hardening
+- [x] **T11.56.2.1** Make the barrier log unconditional: the wrapper must refuse to run without
+  `--log`. — **Done (XCII.356).** `tools/sealed_readbarrier.sh` exits 2 without `--log`, records the
+  `bwrap` digest and the command's exit status, and accepts a pinned `TEKMERION_BWRAP_SHA256`
+  (mismatch exits 3).
+- [ ] **T11.56.2.2** Run development-agent sessions inside the barrier whenever they touch anything
+  near Pilot B or the Go targets (the muladd10 exposure happened during development).
+- [ ] **T11.56.2.3** Pin and verify the `bwrap` executable; derive allow/deny from an independently
+  validated manifest; inventory and minimise the broad system-directory mounts; add negative
+  controls for network isolation.
+- [ ] **T11.56.2.4** Record actual launch, exit status and result identity in the barrier log.
+
+## T11.56.3 — Montgomery (G3)
+- [x] **T11.56.3.1** Record the same-op relation now: ARM `bignum_montredc` is the same op as the
+  sealed `x86.bignum_montredc`; a montredc close does **not** satisfy the S3 gate, and x86
+  montredc's Pilot A outcome is **cross-ISA transfer**. Append to protocol §16 before any result. —
+  **Done (XCII.356).** `research/protocols/tekmerion-sealed.md` §16 records the rule, requires the
+  barrier for development sessions touching Pilot B/Go targets, and leaves the target set unchanged.
+- [ ] **T11.56.3.2** Try the forward step through **discovery** before another closed form: the
+  outer invariant `Z + W·C = X + n·Q` with `Q = Σ B^i q_i` a weighted-sum ghost and `q_i` an atom;
+  keep `MONT_FOLD_N` as the kernel closer. A discovered Montgomery invariant is the strongest
+  generality evidence available.
+- [ ] **T11.56.3.3** Consume `MONT_FOLD_N` in the live proof (correspondence bridge).
+
+## T11.56.4 — Structural generalisation and the spec AST
+- [ ] **T11.56.4.1** Typed postcondition-expression AST (`ArithmeticExpr`: Variable, Constant,
+  Add, Multiply, Modulo, LowDigits, HighDigits) with types/scopes/word-vs-nat semantics; select
+  constructors by structure, not substrings. This unblocks the 25 name-keyed sites, the obfuscated
+  queries, and the Go spec.
+- [x] **T11.56.4.2** Correct the structural census: x86 `nonzero_4`/`nonzero_6` are structural
+  (`fixed_nonzero_x86` uses `cmovne`, not the ARM `cset x0` check), so the baseline is 40/215, not
+  38/217. Distinguish a legitimate ABI constraint (result in X0) from an incidental register
+  spelling. — **Done (XCII.356).** The two x86 rows are reclassified in
+  `research/axis-a/structural-baseline.csv`; the receipt's correction section records 40/215 and
+  keeps the ARM rows text-keyed (their recogniser does use the `cset x0` check).
+- [ ] **T11.56.4.3** Generalise the 68 op-gated object classifiers (mul/sqr 26, mont 22, mod 8,
+  doubling 12) into structural selection; target 106 structural, not 38.
+- [ ] **T11.56.4.4** Add the permanent generalisation metrics: accepted coverage, exact
+  reproducibility, name independence, structural selection, metamorphic robustness, independent
+  construction, proof-checking cost — tracked separately.
+
+## T11.56.5 — Metamorphic and decoder generality
+- [ ] **T11.56.5.1** Add semantics-preserving mutations that must be **accepted**: register
+  permutation, instruction rescheduling (SLOTHY), equivalent branch forms, partial unrolling. Report
+  both the refusal rate on broken mutants and the acceptance rate on correct variants.
+- [ ] **T11.56.5.2** Add the remaining decoder mutations (counter initialised to one, RAX/RDX/flags/
+  carry/index clobbers, modulus alias) and the memory-nonoverlap theorem.
+
+## T11.56.6 — Go external transfer
+- [ ] **T11.56.6.1** Correct the spec: `addVV` must not set `h_i = x_i+y_i` under the `h_i<B`
+  premise (use `MONT_FOLD_N` with multiplier one or the general fold); `addMulVVWW_g` is
+  `Z' = (X + mY + a) mod B^N`, not a single input; ADX halves need separate weights and a
+  consistent terminal carry.
+- [ ] **T11.56.6.2** Pin the Go release and build the object reproducibly; record its hash; derive
+  the pure-Go fallback at the same commit.
+- [ ] **T11.56.6.3** Commit the Python oracle with its seed, differential-test it against Go's
+  generic function, publish and timestamp the spec before the run.
+- [ ] **T11.56.6.4** Nine-case matrix (3 widths × generic/ADX/arm64); record closure, mask, peak
+  memory, time, inferences, interventions, reused certificates; engine unchanged.
+- [ ] **T11.56.6.5** Describe the experiment as **external implementation transfer of familiar
+  mathematics**, not blind synthesis; report the generic path as blind generalisation
+  (certified-template) and ADX as the discovery test.
+
+## T11.56.7 — Remaining integrity items before any freeze
+- [ ] **T11.56.7.1** Ledger facts written where the action happens (`strict_applied`, `construction`
+  returned by the closing path).
+- [ ] **T11.56.7.2** Adjudicate the 37 alternative emissions; if all pass, reproducibility 211→248.
+- [ ] **T11.56.7.3** Obligation-local certificate adjudication.

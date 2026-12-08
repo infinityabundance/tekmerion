@@ -221,3 +221,36 @@ The per-task rows are in `research/axis-a/structural-baseline.csv`
 - It **does not** claim the sites can be removed. That requires the postcondition expression parser
   XCII.336 §2.2 names (for B1–B17) and the measured certificate registry §2.1 names (for A5/A6/A9/A10),
   plus a build and re-emission.
+
+## Correction — the x86 fixed-width nonzero tasks are structural (XCII.356)
+
+The static table classified **both x86** fixed-width `nonzero` tasks as text-keyed because of
+`shape.rs:5130`'s ARM check `cset.operands.first() == "x0"` (B23). That check is in
+`fixed_nonzero_arm`. The x86 recogniser is a different function, `fixed_nonzero_x86`
+(`shape.rs:5280`), which recognises `cmovne`, the `mov`, the immediate one and the OR count; it
+never reads `cset x0`.
+
+Corrected rows:
+
+| task | class | basis |
+| --- | --- | --- |
+| `x86.bignum_nonzero_4` | **structural** | `fixed_nonzero_x86` (cmovne/mov/imm/OR count) |
+| `x86.bignum_nonzero_6` | **structural** | same |
+
+Corrected counts:
+
+| class | published | corrected |
+| --- | ---: | ---: |
+| structural | 38 | **40** |
+| text-keyed | 217 | **215** |
+| unknown | 0 | 0 |
+| total | 255 | 255 |
+
+The ARM `nonzero_4`/`nonzero_6` remain text-keyed: their recogniser does use the `cset x0`
+destination check. The distinction the audit should preserve is between a **legitimate ABI
+constraint** (the result is required to be in `X0` by the verified calling convention) and an
+**incidental register spelling**; the ARM check as written is the latter because it does not consult
+the ABI predicate.
+
+The 68 op-gated sensitivity (106 structural under the redundant-op-guard reading) is unchanged.
+The dynamic structural-only re-emission is still memory-gated.

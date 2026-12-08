@@ -760,7 +760,7 @@ def parse_args(argv: list[str]):
         "check_admission": None,
         "check_emission": None,
         "check_withholding": None,
-        "require_resolver": False,
+        "require_resolver": True,
     }
     i = 0
     while i < len(argv):
@@ -788,6 +788,12 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--require-resolver":
             opts["require_resolver"] = True
+            i += 1
+        elif key == "--historical-audit":
+            # Explicit opt-out: historical analysis only. This mode cannot publish
+            # current assurance claims; production generation must use the
+            # canonical resolver.
+            opts["require_resolver"] = False
             i += 1
         else:
             raise SystemExit(f"unknown argument {key!r}")
@@ -906,32 +912,66 @@ def main(argv: list[str]) -> int:
         return check_withholding(opts["check_withholding"])
 
     with open(COVERAGE, "r", encoding="utf-8", newline="") as handle:
-        coverage = list(csv.DictReader(handle))
+        reader = csv.DictReader(handle)
+        header = set(reader.fieldnames or [])
+        required = {"task", "status", "arch"}
+        if not required.issubset(header):
+            print(
+                "refusing: coverage schema missing "
+                + ", ".join(sorted(required - header)),
+                file=sys.stderr,
+            )
+            return 2
+        coverage = list(reader)
 
     accepted = [row for row in coverage if row["status"] == "official_accepted"]
     accepted.sort(key=lambda row: row["task"])
+    if not accepted:
+        print("refusing: no official_accepted rows", file=sys.stderr)
+        return 2
 
-    audit = {entry["task"]: entry for entry in load_json(opts["audit"])["tasks"]}
+    audit_doc = load_json(opts["audit"])
+    audit = {entry["task"]: entry for entry in audit_doc["tasks"]}
     replay_base = load_json(REPLAY)
-    # The base `rows` are historical. Fold the validated identity-rebinding
-    # extensions (XCII.347) so the evidence dimensions read the current rows.
-    if current_evidence is None:
-        print("refusing: tools/current_evidence.py is unavailable", file=sys.stderr)
-        return 2
-    resolved, _resolved_events, rejections = current_evidence.resolve(replay_base)
-    if rejections:
-        print(
-            "refusing: current-evidence resolver rejected "
-            + ", ".join(rejections[:5]),
-            file=sys.stderr,
-        )
-        return 2
-    replay = resolved
-    if opts["require_resolver"]:
+    # The base `rows` are historical. Production generation folds the validated
+    # identity-rebinding extensions (XCII.347/349) and requires the audit to be
+    # bound to the same replay document. `--historical-audit` is the explicit
+    # opt-out for historical analysis only.
+    if not opts["require_resolver"]:
+        replay = {row["task"]: row for row in replay_base["rows"]}
+    else:
+        if current_evidence is None:
+            print("refusing: tools/current_evidence.py is unavailable", file=sys.stderr)
+            return 2
+        recorded_replay = (audit_doc.get("replay_sha256") or "").strip().lower()
+        current_replay = file_sha256(REPLAY)
+        if not recorded_replay:
+            print(
+                "refusing: the audit records no replay_sha256; regenerate it with "
+                "tools/current_evidence.py --out",
+                file=sys.stderr,
+            )
+            return 2
+        if recorded_replay != current_replay:
+            print(
+                f"refusing: audit replay_sha256={recorded_replay} is stale "
+                f"(current {current_replay})",
+                file=sys.stderr,
+            )
+            return 2
+        resolved, _resolved_events, rejections = current_evidence.resolve(replay_base)
+        if rejections:
+            print(
+                "refusing: current-evidence resolver rejected "
+                + ", ".join(rejections[:5]),
+                file=sys.stderr,
+            )
+            return 2
+        replay = resolved
         for task in (row["task"] for row in accepted):
             want = (audit.get(task) or {}).get("answer_sha256")
             got = (resolved.get(task) or {}).get("answer_sha256")
-            if want != got:
+            if want is None or got is None or want != got:
                 print(
                     f"refusing: audit identity for {task} does not match the resolver "
                     f"(audit={want}, resolver={got})",

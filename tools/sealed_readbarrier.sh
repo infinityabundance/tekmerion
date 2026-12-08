@@ -51,6 +51,16 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 [ "$#" -gt 0 ] || { echo "sealed_readbarrier: no command after --" >&2; exit 2; }
+[ -n "$log" ] || {
+  echo "sealed_readbarrier: --log is required (a run without a barrier log is void)" >&2
+  exit 2
+}
+BWRAP_BIN="$(command -v "$BWRAP")"
+BWRAP_SHA="$(sha256sum "$BWRAP_BIN" | cut -d' ' -f1)"
+if [ -n "${TEKMERION_BWRAP_SHA256:-}" ] && [ "${TEKMERION_BWRAP_SHA256}" != "$BWRAP_SHA" ]; then
+  echo "sealed_readbarrier: bwrap digest ${BWRAP_SHA} does not match the pinned ${TEKMERION_BWRAP_SHA256}" >&2
+  exit 3
+fi
 
 realpath_m() { realpath -m "$1"; }
 for a in "${allows[@]:-}" "${rw_allows[@]:-}"; do
@@ -102,7 +112,7 @@ if [ -n "$log" ]; then
   RB_ALLOW="$(for a in "${allows[@]:-}"; do [ -n "$a" ] && realpath_m "$a"; done | sort -u)"
   RB_ALLOW_RW="$(for a in "${rw_allows[@]:-}"; do [ -n "$a" ] && realpath_m "$a"; done | sort -u)"
   RB_DENY="$(for d in "${denies[@]:-}"; do [ -n "$d" ] && realpath_m "$d"; done | sort -u)"
-  export RB_ALLOW RB_ALLOW_RW RB_DENY
+  export RB_ALLOW RB_ALLOW_RW RB_DENY RB_BWRAP="$BWRAP_BIN" RB_BWRAP_SHA="$BWRAP_SHA"
   python3 - "$log" "$cwd" "$*" <<'PY'
 import json, os, sys, time
 
@@ -113,6 +123,8 @@ log, cwd, command = sys.argv[1], sys.argv[2], sys.argv[3]
 json.dump(
     {
         "barrier": "bubblewrap",
+        "bwrap": os.environ.get("RB_BWRAP", ""),
+        "bwrap_sha256": os.environ.get("RB_BWRAP_SHA", ""),
         "cwd": cwd,
         "command": command,
         "allow": lines("RB_ALLOW"),
@@ -128,4 +140,13 @@ open(log, "a").write("\n")
 PY
 fi
 
-exec "$BWRAP" "${args[@]}"
+"$BWRAP" "${args[@]}"
+rc=$?
+python3 - "$log" "$rc" <<'PY'
+import json, sys
+path, rc = sys.argv[1], int(sys.argv[2])
+doc = json.load(open(path))
+doc["exit_status"] = rc
+open(path, "w").write(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+PY
+exit "$rc"

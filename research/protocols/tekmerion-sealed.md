@@ -338,3 +338,27 @@ actually produce here, and it is stronger than a prose rule.
 **Verified controls (XCII.352).** `cat` of an allowed file succeeds; `cat` of a denied file is
 `Permission denied`; an allow path inside a deny path exits 2; a read-write work directory can be
 written and read back.
+
+## 16. Same-operation relation for Montgomery, and the development barrier (XCII.356)
+
+**The same-op rule, applied before any result exists.** The exposed `arm.bignum_montredc` route is
+the **same operation** as the sealed `x86.bignum_montredc` (both are Montgomery reduction of a
+multi-limb value). The XCII.333/§14 rule for `muladd10` applies here without modification:
+
+- a `montredc` close on the exposed ARM routine does **not** satisfy the S3 dry-run gate for the
+  sealed x86 operation; S3 must be passed on a **different op**;
+- the sealed `x86.bignum_montredc` outcome in Pilot A is **cross-ISA transfer**, not discovery;
+- Pilot B must not use `montredc` as a blind target. It may report the ARM close as transfer.
+
+This is recorded now, before the route closes, so the label cannot be chosen after the fact.
+
+**Development agents run inside the barrier too.** The muladd10 exposure happened during
+development, when a worker read a sibling proof. §15's wrapper is mandatory for the registered run;
+it is also required for any development session that touches a Pilot B or Go target, or the
+sibling of a sealed target. The barrier log is now **mandatory** (the wrapper refuses to run
+without `--log`), records the `bwrap` binary digest and the command's exit status, and can be pinned
+with `TEKMERION_BWRAP_SHA256`. A development session that cannot produce a barrier log must not be
+treated as exposure-free.
+
+**What this does not change.** The 12 targets, the manifest, the endpoint and the strata are
+unchanged. This section records a labelling rule and a development-discipline rule.
