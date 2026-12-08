@@ -16655,9 +16655,10 @@ memory gate or an authorisation decision.
   actually parsed)` in both `current_evidence.py` and `evidence_dimensions.py`.
 - [ ] **T11.57.1.3** Bind each verdict to the exact statement, executable, proof artefact, kernel
   environment and replay transcript (T11.56.1.4).
-- [ ] **T11.57.1.4** Make the barrier log's creation a precondition of execution: use `set -eu` or
-  explicit checks; a logging failure must abort before the command runs. Make the `bwrap` digest pin
-  mandatory for a registered run (e.g. `--registered` requires `TEKMERION_BWRAP_SHA256`).
+- [x] **T11.57.1.4** Make the barrier log's creation a precondition of execution. Done XCII.359:
+  `set -eu`; the log dir is created and the log written+re-parsed before launch (exit 4, command not
+  run, on failure); `--registered` requires `TEKMERION_BWRAP_SHA256` (exit 3 otherwise); the command's
+  real exit status is recorded and passed through. Controls in `tools/barrier_selfcheck.sh`.
 - [ ] **T11.57.1.5** Finish the barrier's manifest-derived allow/deny set, minimise the system
   mounts, and add explicit network-isolation negative controls.
 
