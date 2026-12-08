@@ -45,8 +45,19 @@
 //! rather than pulling in a bigint dependency.  Malformed input yields a
 //! [`ParseError`] — the parser never panics.
 //!
-//! **Not yet wired in.**  The `emit.rs` classifier is unchanged; dispatching on
-//! `shape_key` is the follow-up (T11.57.2.3).
+//! The `madd` branch of the `emit.rs` classifier now dispatches on
+//! [`madd_match`] (a structured shape candidate) and [`madd_obligation`] (the
+//! semantic obligation a candidate opens), rather than on a substring.  The
+//! other arithmetic shapes still use the text chain; dispatching all of them on
+//! `shape_key` remains the follow-up (T11.57.2.3).
+//!
+//! **Remaining gap (T11.59.1.4).**  The full postcondition — a HOL statement
+//! with quantifiers, `ensures`, state lambdas and `MAYCHANGE` — is **not**
+//! parsed as one token tree.  [`parse_lowdigits_application`] and
+//! [`parse_lowdigits_argument`] locate the first balanced `lowdigits (...)`
+//! application by scanning the flattened text and parse only that application;
+//! they never guess at the surrounding statement.  A truthful whole-statement
+//! parser that carries `lowdigits` through a token tree is not implemented.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -534,6 +545,142 @@ pub fn parse(input: &str) -> Result<ArithmeticExpr, ParseError> {
         });
     }
     Ok(expr)
+}
+
+// ---------------------------------------------------------------------------
+// Structured `madd` selection and the `lowdigits` text scan (T11.59.1.4)
+// ---------------------------------------------------------------------------
+
+/// Collapse every whitespace run to a single space: the form the text scan and
+/// the `emit.rs` classifier read.
+fn flatten_whitespace(input: &str) -> String {
+    input.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Take one application argument (a primary) from the start of `text`: a
+/// parenthesised group, a numeral, or an identifier optionally prefixed by
+/// `val`.  Returns the argument's text without surrounding whitespace.
+fn take_primary(text: &str) -> Option<&str> {
+    let text = text.trim_start();
+    let bytes = text.as_bytes();
+    match bytes.first()? {
+        b'(' => {
+            let mut depth = 0usize;
+            for (offset, byte) in bytes.iter().enumerate() {
+                match *byte {
+                    b'(' => depth += 1,
+                    b')' => {
+                        depth = depth.checked_sub(1)?;
+                        if depth == 0 {
+                            return Some(&text[..=offset]);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            None
+        }
+        b if b.is_ascii_digit() => {
+            let end = text.bytes().take_while(|c| c.is_ascii_digit()).count();
+            Some(&text[..end])
+        }
+        _ => {
+            let end = text
+                .bytes()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == b'_')
+                .count();
+            if end == 0 {
+                return None;
+            }
+            if &text[..end] == "val" {
+                let rest = text[end..].trim_start();
+                let inner = take_primary(rest)?;
+                let consumed = text.len() - rest.len() + inner.len();
+                return Some(&text[..consumed]);
+            }
+            Some(&text[..end])
+        }
+    }
+}
+
+/// Split the first `lowdigits (...) (...)`, application in `postcondition` into
+/// its balanced value argument and its count argument, both as text.
+///
+/// This is a targeted scan for one application, not a parse of the whole
+/// statement: it finds `lowdigits (`, balances the parentheses, and reads the
+/// following primary.  It returns `None` when the application is absent, the
+/// value argument is unbalanced, or no count follows.
+fn lowdigits_parts(postcondition: &str) -> Option<(String, String)> {
+    const MARK: &str = "lowdigits (";
+    let flat = flatten_whitespace(postcondition);
+    let at = flat.find(MARK)?;
+    // `MARK` ends with the opening parenthesis, so begin the count there.
+    let open = at + MARK.len() - 1;
+    let bytes = flat.as_bytes();
+    let mut depth = 0usize;
+    let mut close = None;
+    for (offset, byte) in bytes[open..].iter().enumerate() {
+        match *byte {
+            b'(' => depth += 1,
+            b')' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    close = Some(open + offset);
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let close = close?;
+    let value = flat[open + 1..close].to_string();
+    let count = take_primary(&flat[close + 1..])?.to_string();
+    Some((value, count))
+}
+
+/// The balanced argument of the first `lowdigits (` application in the
+/// postcondition, without its parentheses (T11.59.1.4).
+///
+/// The argument is returned as text; use [`parse_lowdigits_argument`] to parse
+/// it.  The surrounding statement is not parsed, so this helper must not be
+/// read as a whole-statement parser.
+pub fn lowdigits_argument(postcondition: &str) -> Option<String> {
+    lowdigits_parts(postcondition).map(|(value, _)| value)
+}
+
+/// Extract the balanced argument of the first `lowdigits (` application from the
+/// full postcondition text and parse it as an [`ArithmeticExpr`] (T11.59.1.4).
+///
+/// Only the argument is parsed.  The full postcondition is not yet parsed as one
+/// tree; see [`parse_lowdigits_application`] for the version that also reads the
+/// digit count, and the module documentation for the remaining gap.
+pub fn parse_lowdigits_argument(postcondition: &str) -> Result<ArithmeticExpr, ParseError> {
+    let (value, _) = lowdigits_parts(postcondition).ok_or_else(no_lowdigits_error)?;
+    parse(&value)
+}
+
+/// Extract the first `lowdigits (value) count` application from the full
+/// postcondition text and parse it as an [`ArithmeticExpr::LowDigits`] tree
+/// (T11.59.1.4).
+///
+/// The value argument and the count are located by the targeted scan, not by
+/// parsing the surrounding statement.  A truthful whole-statement parse remains
+/// the gap documented at the top of the module.
+pub fn parse_lowdigits_application(postcondition: &str) -> Result<ArithmeticExpr, ParseError> {
+    let (value, count) = lowdigits_parts(postcondition).ok_or_else(no_lowdigits_error)?;
+    let value = parse(&value)?;
+    let count = parse(&count)?;
+    Ok(ArithmeticExpr::LowDigits {
+        value: Box::new(value),
+        count: Box::new(count),
+    })
+}
+
+fn no_lowdigits_error() -> ParseError {
+    ParseError {
+        position: 0,
+        message: "no balanced `lowdigits (...)` application with a count found".to_string(),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1074,6 +1221,44 @@ impl fmt::Display for TypeError {
 
 impl std::error::Error for TypeError {}
 
+/// A structured shape candidate for the reified multiply-accumulate form
+/// `lowdigits (lhs * rhs + accumulator) count`.
+///
+/// This is a **shape candidate only**.  It records that the parsed tree has the
+/// multiply-accumulate form and names the syntactic roles exactly as written
+/// (a `val` coercion is preserved, never folded away).  It makes no claim that
+/// the operands are bound, well typed or distinct: [`madd_obligation`] turns a
+/// candidate into the semantic obligation the postcondition opens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MaddMatch {
+    /// The left multiplicand, as written (`a` or `val a`).
+    pub lhs: String,
+    /// The right multiplicand, as written.
+    pub rhs: String,
+    /// The additive accumulator, as written.
+    pub accumulator: String,
+    /// The digit count, kept as the parsed expression.
+    pub count: Box<ArithmeticExpr>,
+}
+
+/// The semantic obligation opened by a [`MaddMatch`].
+///
+/// A match **opens** an obligation; it does not discharge one.  The fields name
+/// the binding roles of the three source operands and the digit count, so a
+/// later proof step can refer to them.  When the count is not a single bound
+/// variable its canonical text is recorded instead of a role.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MaddObligation {
+    /// Binding role of the left multiplicand.
+    pub lhs: String,
+    /// Binding role of the right multiplicand.
+    pub rhs: String,
+    /// Binding role of the accumulator.
+    pub accumulator: String,
+    /// Binding role of the digit count (or its canonical text).
+    pub count: String,
+}
+
 impl ArithmeticExpr {
     /// Infer the coarse arithmetic type of the expression.
     ///
@@ -1254,6 +1439,173 @@ impl ArithmeticExpr {
             ArithmeticExpr::Word(a) => Ok(format!("word({})", a.semantic_render(bindings)?)),
             ArithmeticExpr::Val(a) => Ok(format!("val({})", a.semantic_render(bindings)?)),
         }
+    }
+}
+
+/// An operand of the `madd` shape: a bare variable or a `val`-coerced variable.
+/// The coercion is accepted but not folded, so `val a` and `a` stay distinct.
+fn is_madd_operand(expr: &ArithmeticExpr) -> bool {
+    match expr {
+        ArithmeticExpr::Var(_) => true,
+        ArithmeticExpr::Val(inner) => matches!(inner.as_ref(), ArithmeticExpr::Var(_)),
+        _ => false,
+    }
+}
+
+/// Match the reified multiply-accumulate shape
+/// `lowdigits (lhs * rhs + accumulator) count` (T11.59.1).
+///
+/// The `lowdigits` value must be an `Add` of exactly two operands: a product of
+/// exactly two variable operands and a variable operand, in either order, so
+/// `a * b + c`, `b * a + c` and `c + a * b` all match.  `(a + b) * c` does not
+/// (its root is a `Mul`), nor does `10 * n + val d` (a numeral is not a variable
+/// operand).  This is a shape candidate: it never checks bindings or types.
+pub fn madd_match(expr: &ArithmeticExpr) -> Option<MaddMatch> {
+    let ArithmeticExpr::LowDigits { value, count } = expr else {
+        return None;
+    };
+    let ArithmeticExpr::Add(terms) = value.as_ref() else {
+        return None;
+    };
+    if terms.len() != 2 {
+        return None;
+    }
+    let mut product: Option<&[ArithmeticExpr]> = None;
+    let mut accumulator: Option<&ArithmeticExpr> = None;
+    for term in terms {
+        match term {
+            ArithmeticExpr::Mul(factors) if factors.len() == 2 => {
+                if product.is_some() || !factors.iter().all(is_madd_operand) {
+                    return None;
+                }
+                product = Some(factors);
+            }
+            other if is_madd_operand(other) => {
+                if accumulator.is_some() {
+                    return None;
+                }
+                accumulator = Some(other);
+            }
+            _ => return None,
+        }
+    }
+    let factors = product?;
+    let accumulator = accumulator?;
+    Some(MaddMatch {
+        lhs: factors[0].canonical_text(),
+        rhs: factors[1].canonical_text(),
+        accumulator: accumulator.canonical_text(),
+        count: count.clone(),
+    })
+}
+
+/// Turn a [`MaddMatch`] into the named semantic obligation it opens.
+///
+/// The three source operands must be bound, must be numeric (`Nat`/`Int`) and
+/// must agree in type; the digit count must be [`Ty::Nat`]; and the two
+/// multiplicands must be distinct source operands, so `a * a + b` is rejected as
+/// a square-plus-addend rather than accepted as a multiply-accumulate.  A match
+/// opens the obligation; discharging it is a proof step, not this function's
+/// job.
+pub fn madd_obligation(
+    m: &MaddMatch,
+    bindings: &HashMap<String, SemanticRole>,
+) -> Result<MaddObligation, TypeError> {
+    let lhs_var = madd_operand_variable(&m.lhs)?;
+    let rhs_var = madd_operand_variable(&m.rhs)?;
+    let accumulator_var = madd_operand_variable(&m.accumulator)?;
+
+    let lhs_role = madd_binding(bindings, lhs_var)?;
+    let rhs_role = madd_binding(bindings, rhs_var)?;
+    let accumulator_role = madd_binding(bindings, accumulator_var)?;
+
+    let operand_types = [lhs_role.ty, rhs_role.ty, accumulator_role.ty];
+    for ty in operand_types {
+        if !matches!(ty, Ty::Nat | Ty::Int) {
+            return Err(TypeError::new(format!(
+                "madd operand must be Nat or Int, found {ty:?}"
+            )));
+        }
+    }
+    if operand_types[0] != operand_types[1] || operand_types[0] != operand_types[2] {
+        return Err(TypeError::new(format!(
+            "madd operands have mismatched types {:?}, {:?} and {:?}",
+            operand_types[0], operand_types[1], operand_types[2]
+        )));
+    }
+
+    let types: HashMap<String, Ty> = bindings
+        .iter()
+        .map(|(name, binding)| (name.clone(), binding.ty))
+        .collect();
+    match m.count.infer_type(&types)? {
+        Ty::Nat => {}
+        other => {
+            return Err(TypeError::new(format!(
+                "madd digit count must be Nat, found {other:?}"
+            )))
+        }
+    }
+
+    if lhs_var == rhs_var {
+        return Err(TypeError::new(format!(
+            "madd multiplicands must be distinct source operands, both are `{lhs_var}`"
+        )));
+    }
+
+    Ok(MaddObligation {
+        lhs: lhs_role.role.clone(),
+        rhs: rhs_role.role.clone(),
+        accumulator: accumulator_role.role.clone(),
+        count: madd_count_label(&m.count, bindings),
+    })
+}
+
+/// Recover the source-variable name of a rendered madd operand (`a` or
+/// `val(a)`).
+fn madd_operand_variable(text: &str) -> Result<&str, TypeError> {
+    let text = text.trim();
+    let name = text
+        .strip_prefix("val(")
+        .and_then(|inner| inner.strip_suffix(')'))
+        .unwrap_or(text);
+    let valid = !name.is_empty()
+        && !name.as_bytes()[0].is_ascii_digit()
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    if valid {
+        Ok(name)
+    } else {
+        Err(TypeError::new(format!(
+            "unrecognised madd operand `{text}`"
+        )))
+    }
+}
+
+/// Look up a madd operand's binding, reporting a missing one as a type error.
+fn madd_binding<'a>(
+    bindings: &'a HashMap<String, SemanticRole>,
+    name: &str,
+) -> Result<&'a SemanticRole, TypeError> {
+    bindings
+        .get(name)
+        .ok_or_else(|| TypeError::new(format!("missing semantic binding for `{name}`")))
+}
+
+/// The label recorded for the madd digit count: the binding role when the count
+/// is a single bound variable (bare or `val`-wrapped), otherwise its canonical
+/// text.
+fn madd_count_label(count: &ArithmeticExpr, bindings: &HashMap<String, SemanticRole>) -> String {
+    let name = match count {
+        ArithmeticExpr::Var(name) => Some(name.as_str()),
+        ArithmeticExpr::Val(inner) => match inner.as_ref() {
+            ArithmeticExpr::Var(name) => Some(name.as_str()),
+            _ => None,
+        },
+        _ => None,
+    };
+    match name.and_then(|name| bindings.get(name)) {
+        Some(binding) => binding.role.clone(),
+        None => count.canonical_text(),
     }
 }
 
@@ -1848,5 +2200,141 @@ mod tests {
     fn if_then_else_is_rejected_with_message() {
         let err = parse("if x then y else z").expect_err("should reject");
         assert!(err.message.contains("if"));
+    }
+
+    /// The full `lowdigits` application for a stored value, with count `(val p)`.
+    fn madd_expr(value: &str) -> ArithmeticExpr {
+        parse(&format!("lowdigits ({value}) (val p)")).expect("madd expression should parse")
+    }
+
+    #[test]
+    fn madd_match_names_the_roles_under_renaming_and_reordering() {
+        for (text, lhs, rhs, accumulator) in [
+            ("a * b + c", "a", "b", "c"),
+            ("x * y + z", "x", "y", "z"),
+            ("(b * a) + c", "b", "a", "c"),
+            ("c + a * b", "a", "b", "c"),
+        ] {
+            let m = madd_match(&madd_expr(text))
+                .unwrap_or_else(|| panic!("{text:?} should be a madd candidate"));
+            assert_eq!(
+                (m.lhs.as_str(), m.rhs.as_str(), m.accumulator.as_str()),
+                (lhs, rhs, accumulator)
+            );
+            assert_eq!(*m.count, ArithmeticExpr::Val(Box::new(var("p"))));
+        }
+    }
+
+    #[test]
+    fn madd_match_preserves_a_val_coercion_in_the_role() {
+        let bare = madd_match(&madd_expr("a * b + c")).expect("bare madd");
+        let coerced = madd_match(&madd_expr("a * b + val c")).expect("coerced madd");
+        // The coercion is kept in the role, not folded into the bare variable.
+        assert_eq!(coerced.accumulator, "val(c)");
+        assert_eq!(bare.accumulator, "c");
+        assert_ne!(bare, coerced);
+    }
+
+    #[test]
+    fn madd_match_rejects_the_wrong_root_and_a_constant_factor() {
+        // `(a + b) * c` has a `Mul` root.
+        assert!(madd_match(&parse("(a + b) * c").expect("parses")).is_none());
+        // A lone variable is not the shape.
+        assert!(madd_match(&parse("a").expect("parses")).is_none());
+        // A numeral factor is not a variable multiply-accumulate.
+        assert!(madd_match(&madd_expr("10 * n + val d")).is_none());
+    }
+
+    #[test]
+    fn madd_obligation_names_the_bound_roles() {
+        let m = madd_match(&madd_expr("a * b + c")).expect("madd candidate");
+        let obligation = madd_obligation(
+            &m,
+            &bindings(&[
+                ("a", Ty::Nat, "operand.left"),
+                ("b", Ty::Nat, "operand.right"),
+                ("c", Ty::Nat, "accumulator"),
+                ("p", Ty::Word(WordWidth::Unspecified), "digit.count"),
+            ]),
+        )
+        .expect("well-formed obligation");
+        assert_eq!(obligation.lhs, "operand.left");
+        assert_eq!(obligation.rhs, "operand.right");
+        assert_eq!(obligation.accumulator, "accumulator");
+        assert_eq!(obligation.count, "digit.count");
+    }
+
+    #[test]
+    fn a_square_plus_addend_is_a_candidate_but_not_a_madd_obligation() {
+        // `a * a + a` has the shape (two factors and an addend) but squares one
+        // operand instead of multiplying two distinct sources.
+        let m = madd_match(&madd_expr("a * a + a")).expect("shape candidate");
+        assert_eq!((m.lhs.as_str(), m.rhs.as_str()), ("a", "a"));
+        let err = madd_obligation(
+            &m,
+            &bindings(&[
+                ("a", Ty::Nat, "operand"),
+                ("p", Ty::Word(WordWidth::Unspecified), "digit.count"),
+            ]),
+        )
+        .expect_err("distinct source operands are required");
+        assert!(err.message.contains("distinct"), "unexpected error: {err}");
+    }
+
+    #[test]
+    fn a_missing_binding_is_a_type_error() {
+        let m = madd_match(&madd_expr("a * b + c")).expect("madd candidate");
+        let err = madd_obligation(
+            &m,
+            &bindings(&[
+                ("a", Ty::Nat, "operand.left"),
+                ("b", Ty::Nat, "operand.right"),
+                // `c` is unbound.
+                ("p", Ty::Word(WordWidth::Unspecified), "digit.count"),
+            ]),
+        )
+        .expect_err("a missing binding must be refused");
+        assert!(
+            err.message.contains("missing semantic binding for `c`"),
+            "unexpected error: {err}"
+        );
+    }
+
+    #[test]
+    fn a_mistyped_count_is_a_type_error() {
+        let m = madd_match(&madd_expr("a * b + c")).expect("madd candidate");
+        // `val(p)` requires a word, so a natural-typed `p` is ill-typed.
+        let err = madd_obligation(
+            &m,
+            &bindings(&[
+                ("a", Ty::Nat, "operand.left"),
+                ("b", Ty::Nat, "operand.right"),
+                ("c", Ty::Nat, "accumulator"),
+                ("p", Ty::Nat, "digit.count"),
+            ]),
+        )
+        .expect_err("an ill-typed count must be refused");
+        assert!(err.message.contains("val"), "unexpected error: {err}");
+    }
+
+    #[test]
+    fn lowdigits_helpers_extract_and_parse_the_application() {
+        // The helpers scan the full postcondition for the first balanced
+        // `lowdigits (...)` application; they do not parse the whole statement.
+        let text = "bignum_from_memory(z,val p) s = lowdigits (a * b + c) (val p) /\\ x = y";
+        assert_eq!(lowdigits_argument(text), Some("a * b + c".to_string()));
+        let argument = parse_lowdigits_argument(text).expect("argument parses");
+        assert_eq!(
+            argument,
+            ArithmeticExpr::Add(vec![
+                ArithmeticExpr::Mul(vec![var("a"), var("b")]),
+                var("c"),
+            ])
+        );
+        let application = parse_lowdigits_application(text).expect("application parses");
+        assert_eq!(application, madd_expr("a * b + c"));
+        // An unbalanced argument is not silently guessed.
+        assert_eq!(lowdigits_argument("lowdigits (a * b + c (val p)"), None);
+        assert!(parse_lowdigits_application("a * b + c").is_err());
     }
 }
