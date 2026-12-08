@@ -16386,8 +16386,17 @@ memory gate or an authorisation decision.
   both digests against the declared rebinding event. — **Done (XCII.347).** `missing-previous` /
   `stale-previous`; the rebinding list is checked for both hashes. A no-op re-record (same hash) needs
   no predecessor, which is the `muladd10` case.
-- [ ] **T11.55.1.4** Integrate the resolver into evidence generation (a stale intermediate audit must
-  not be consumable). Add a generator-side check that the `--audit` file equals the resolver fold.
+- [x] **T11.55.1.4** Integrate the resolver into evidence generation (a stale intermediate audit must
+  not be consumable). Add a generator-side check that the `--audit` file equals the resolver fold. —
+  **Done (XCII.349).** `tools/evidence_dimensions.py` folds the validated identity-rebinding
+  extensions through `tools/current_evidence.py` before computing any dimension and refuses (rc=2,
+  nothing written) when the resolver rejects a row. `--require-resolver` additionally refuses unless
+  every accepted task's `--audit` identity equals the fold; the stale XCII.22 audit is refused and
+  `xcii329-accepted-identity-audit.json` passes (rc=0). The emission census was refreshed with the
+  current debug emitters (`arm` `1b7656fa…`, `x86` `5c433622…`) so the table is not stale:
+  `currently_reproducible` **211 yes / 37 no / 7 unknown**, `statement_bound` **254/1**,
+  `currently_admissible` **254/1**; all 248 emitted hashes unchanged, only the digests refreshed.
+  Receipt: `research/receipts/xcii349-emission-census-refresh.md`.
 - [ ] **T11.55.1.5** Obligation-local certificate adjudication: per-obligation transcripts, local
   controls, statement-bound theorem applications. The current ledger broadcasts one whole-answer
   observation to every record (XCII.332 shows `discovered=0`).

@@ -108,6 +108,7 @@ an honest `unknown`, never coerced to `yes`.
 Usage:
     python3 tools/evidence_dimensions.py [--out PATH]
                                          [--audit PATH]
+                                         [--require-resolver]
                                          [--artifact-bindings PATH]
                                          [--evidence-keys-out PATH]
     python3 tools/evidence_dimensions.py --check-admission PATH
@@ -117,7 +118,10 @@ Usage:
 `--out` writes the table elsewhere (used for the control runs).
 `--audit` points the current-emission and certificate cross-check at a
 current-identity audit other than the historical XCII.22 document (used by
-XCII.329); the default is unchanged.
+XCII.329); the default is unchanged.  `--require-resolver` refuses (rc=2,
+nothing written) unless every accepted task's `--audit` identity equals the
+`tools/current_evidence.py` fold, so a stale intermediate audit cannot be
+consumed.
 `--artifact-bindings` points the binding check at an alternate CSV (used by the
 corruption control); it never mutates the committed table.
 `--check-admission` reads a table of observations and exits non-zero when any
@@ -139,6 +143,12 @@ import hashlib
 import json
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import current_evidence
+except Exception:  # pragma: no cover - the resolver is committed beside this file
+    current_evidence = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -750,6 +760,7 @@ def parse_args(argv: list[str]):
         "check_admission": None,
         "check_emission": None,
         "check_withholding": None,
+        "require_resolver": False,
     }
     i = 0
     while i < len(argv):
@@ -775,6 +786,9 @@ def parse_args(argv: list[str]):
         elif key == "--check-withholding":
             opts["check_withholding"] = argv[i + 1]
             i += 2
+        elif key == "--require-resolver":
+            opts["require_resolver"] = True
+            i += 1
         else:
             raise SystemExit(f"unknown argument {key!r}")
     return opts
@@ -898,7 +912,32 @@ def main(argv: list[str]) -> int:
     accepted.sort(key=lambda row: row["task"])
 
     audit = {entry["task"]: entry for entry in load_json(opts["audit"])["tasks"]}
-    replay = {row["task"]: row for row in load_json(REPLAY)["rows"]}
+    replay_base = load_json(REPLAY)
+    # The base `rows` are historical. Fold the validated identity-rebinding
+    # extensions (XCII.347) so the evidence dimensions read the current rows.
+    if current_evidence is None:
+        print("refusing: tools/current_evidence.py is unavailable", file=sys.stderr)
+        return 2
+    resolved, _resolved_events, rejections = current_evidence.resolve(replay_base)
+    if rejections:
+        print(
+            "refusing: current-evidence resolver rejected "
+            + ", ".join(rejections[:5]),
+            file=sys.stderr,
+        )
+        return 2
+    replay = resolved
+    if opts["require_resolver"]:
+        for task in (row["task"] for row in accepted):
+            want = (audit.get(task) or {}).get("answer_sha256")
+            got = (resolved.get(task) or {}).get("answer_sha256")
+            if want != got:
+                print(
+                    f"refusing: audit identity for {task} does not match the resolver "
+                    f"(audit={want}, resolver={got})",
+                    file=sys.stderr,
+                )
+                return 2
     events = load_json(EVENTS).get("events", [])
     artifact_bindings = load_csv_map(opts["artifacts"])
     emission = load_csv_map(CURRENT_EMISSION)
