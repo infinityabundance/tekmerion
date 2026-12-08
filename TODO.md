@@ -16401,9 +16401,13 @@ memory gate or an authorisation decision.
   controls, statement-bound theorem applications. The current ledger broadcasts one whole-answer
   observation to every record (XCII.332 shows `discovered=0`).
 - [ ] **T11.55.1.6** Permanent `x86.bignum_muladd10` statement row (digest `3a8adf1b…`).
-- [ ] **T11.55.1.7** Freeze-receipt accuracy: the latest freeze describes the sealed set as ARM-only
+- [x] **T11.55.1.7** Freeze-receipt accuracy: the latest freeze describes the sealed set as ARM-only
   while Pilot A includes both architectures; the freeze must account for every runtime-read proof
-  dependency of the supported routes.
+  dependency of the supported routes. — **Done (XCII.350).** The "sealed set is ARM" sentence referred
+  to the kernel-script set, not the target set; `KERNEL_SCRIPTS` now pins
+  `madd_prelude_x86_check.ml`, `muladd_check.ml` and `montredc_check.ml` as well, `frozen.json` is
+  `4d02fc5b…` (engine unchanged, two runs `CMP_IDENTICAL`), and the freeze test is 4/4. Physical
+  read barrier remains T11.55.6.3.
 - [ ] **T11.55.1.8** Adjudicate the 37 transplanted rows whose current emission differs from the
   accepted artifact; if they pass, convert them to reproducible compiler-generated coverage without
   expanding the total.
@@ -16494,9 +16498,10 @@ memory gate or an authorisation decision.
 - [ ] **T11.55.7.5** Automate matched-engine measurements across the supported corpus.
 
 ## T11.55.8 — P0/P1: assurance
-- [ ] **T11.55.8.1** Distinguish in `SOUNDNESS.md` the untrusted **constructor**, the **checker**, and
+- [x] **T11.55.8.1** Distinguish in `SOUNDNESS.md` the untrusted **constructor**, the **checker**, and
   the **admission manager**; an admission-manager defect can compromise assurance even with a sound
-  kernel.
+  kernel. — **Done (XCII.351).** `SOUNDNESS.md` §9 separates the three surfaces, gives their failure
+  modes and current assurance, and states the two-half soundness target (`check` and `admit`).
 - [ ] **T11.55.8.2** Executable Rust checker refinement (Aeneas/hax-style) for one concrete fragment.
 - [ ] **T11.55.8.3** Verified sandbox egress for the frozen engine.
 - [ ] **T11.55.8.4** G2: independent re-check of the upstream corpus (Candle).
