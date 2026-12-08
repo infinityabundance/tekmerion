@@ -255,8 +255,9 @@
   "identity_sha256": "8244bba067aea8d636b471277cf8ffe62a383db7e8f3430fb8d1c5c747c5edb2"
  },
  "keys": {
-  "K_observation": "bf7a4a420f43f5c1f65b44b547efb5f13f26e92dd7a33b68abbc9e7926dbf602",
-  "K_proof": "53212e5f27bc8f19c89ddec606096fe7a135f95f4f9d79add8d1a89e5b84868d"
+  "K_construction": "5939c1f5e82c3d29a99eb3ac69d14dc047f76a34d2329b0cd47b26adc137b0cf",
+  "K_observation": "71711d38a76c47cd4ab078b61473106a652ff6bf380a3d621e492015dff089bf",
+  "K_proof": "3d60950a7f39aa38fd1b956cf81a9da96589c592855af978314324b5c03c54a9"
  },
  "observation": {
   "answer_sha256": "b3b926675c489f63c786922ba8cb4dd537a0ed39ba804774e58cb28199c37678",
