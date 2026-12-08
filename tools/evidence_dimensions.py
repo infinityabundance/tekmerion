@@ -275,6 +275,13 @@ def load_json(path: str):
         return json.load(handle)
 
 
+def load_json_with_digest(path: str):
+    """Read once, hash the same bytes, parse the same immutable buffer."""
+    with open(path, "rb") as handle:
+        data = handle.read()
+    return json.loads(data), hashlib.sha256(data).hexdigest()
+
+
 def load_csv_map(path: str, key: str = "task") -> dict[str, dict[str, str]]:
     if not os.path.exists(path):
         return {}
@@ -932,19 +939,26 @@ def main(argv: list[str]) -> int:
 
     audit_doc = load_json(opts["audit"])
     audit = {entry["task"]: entry for entry in audit_doc["tasks"]}
-    replay_base = load_json(REPLAY)
-    # The base `rows` are historical. Production generation folds the validated
-    # identity-rebinding extensions (XCII.347/349) and requires the audit to be
-    # bound to the same replay document. `--historical-audit` is the explicit
-    # opt-out for historical analysis only.
+    replay_base, replay_digest = load_json_with_digest(REPLAY)
     if not opts["require_resolver"]:
+        # Physical separation: historical analysis cannot overwrite the
+        # production evidence files.
+        if os.path.abspath(opts["out"]) == os.path.abspath(OUT) or os.path.abspath(
+            opts["evidence_keys_out"]
+        ) == os.path.abspath(EVIDENCE_KEYS):
+            print(
+                "refusing: historical mode cannot write the production evidence files; "
+                "pass explicit --out and --evidence-keys-out",
+                file=sys.stderr,
+            )
+            return 2
         replay = {row["task"]: row for row in replay_base["rows"]}
     else:
         if current_evidence is None:
             print("refusing: tools/current_evidence.py is unavailable", file=sys.stderr)
             return 2
         recorded_replay = (audit_doc.get("replay_sha256") or "").strip().lower()
-        current_replay = file_sha256(REPLAY)
+        current_replay = replay_digest
         if not recorded_replay:
             print(
                 "refusing: the audit records no replay_sha256; regenerate it with "
