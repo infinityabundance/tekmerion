@@ -87,13 +87,18 @@ pub enum Derivation {
 }
 
 impl Derivation {
-    /// The certification level this construction provenance earns (T11.60.7.1).
+    /// The **algebraic** certification level this construction provenance earns
+    /// (T11.60.7.1, T11.61.1.2).
     ///
     /// [`Derivation::Discovered`] records that a checked substitution reproduced
     /// the relation, so it is a [`CertificationLevel::CertifiedDerivation`].  A
     /// fallback, an unchecked relabelling or an unsupported input remains a
     /// [`CertificationLevel::DerivedCandidate`].  The level is recorded *next to*
     /// the provenance; it never rewrites it.
+    ///
+    /// This is the algebraic dimension only: a checked algebraic substitution is
+    /// not a machine-code correctness theorem, so it does not count as an
+    /// accepted proof.
     pub fn certification_level(&self) -> CertificationLevel {
         match self {
             Derivation::Discovered => CertificationLevel::CertifiedDerivation,
@@ -127,9 +132,10 @@ pub struct DerivationRecord {
     pub carrier_combination: Vec<(String, i64)>,
     /// The overall construction class, derived from the three checks.
     pub construction: Derivation,
-    /// How far that construction is certified (T11.60.7.1).  Recorded next to
-    /// `construction`: `Discovered` is a certified derivation, everything else
-    /// is a derived candidate.  Existing provenance is never reclassified.
+    /// How far that construction is certified (T11.60.7.1, T11.61.1.2).
+    /// Recorded next to `construction`: `Discovered` is an algebraic certified
+    /// derivation, everything else is a derived candidate.  Existing provenance
+    /// is never reclassified, and an algebraic level is not an accepted proof.
     pub certification: CertificationLevel,
 }
 

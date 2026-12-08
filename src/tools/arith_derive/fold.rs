@@ -113,13 +113,24 @@ impl LabelledRelation {
     pub fn counts_as_certified_discovery(&self) -> bool {
         self.label.counts_as_certified_discovery()
     }
+
+    /// Whether this record may contribute to the accepted-proof metric.  An
+    /// algebraic discovery label never does (T11.61.1.2).
+    pub fn counts_as_accepted_proof(&self) -> bool {
+        self.label.counts_as_accepted_proof()
+    }
+
+    /// The digest of the relation this record names, if it is bound.
+    pub fn relation_digest(&self) -> Option<&str> {
+        self.label.relation_digest()
+    }
 }
 
 impl FoldSummation {
     /// The discovered relation, labelled at this construction site.
     pub fn discovered(&self) -> LabelledRelation {
         LabelledRelation {
-            label: self.label,
+            label: self.label.clone(),
             relation: self.relation.clone(),
             site: "sum_weighted_fold",
         }
@@ -550,6 +561,7 @@ pub fn sum_weighted_fold(
 
     let mut seen = std::collections::BTreeSet::new();
     order.retain(|quantity| seen.insert(quantity.clone()));
+    let label = DiscoveryLabel::for_relation(&out);
     let fold = FoldSummation {
         relation: out,
         order,
@@ -558,7 +570,7 @@ pub fn sum_weighted_fold(
         reload,
         carry_pairs,
         scale,
-        label: DiscoveryLabel::derived_candidate(),
+        label,
     };
     fold.check()?;
     Ok(fold)
@@ -2741,7 +2753,7 @@ impl PassTelescope {
     /// claimed while [`top_carry_empty`](Self::top_carry_empty) is false.
     pub fn discovered(&self) -> LabelledRelation {
         LabelledRelation {
-            label: DiscoveryLabel::derived_candidate(),
+            label: DiscoveryLabel::for_relation(&self.relation),
             relation: self.relation.clone(),
             site: "telescope_loop_carried",
         }
