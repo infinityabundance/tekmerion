@@ -686,3 +686,282 @@ from the prefix conservation (premise stated in the ADX receipt) but is **not**
 engine-derived; the obstruction is recorded. ARM64 remains static-only and aliasing
 unresolved. Targeted tests (3 unit + 1 integration) pass and clippy is clean with
 `-D warnings`.
+
+---
+
+# Follow-up 4: whole-body HOL statement, freeze, derive and differential rerun (T11.61.5)
+
+Date: 2026-12-08. Repo: `/mnt/1tb_kingston/Tekmerion`. Branch: `staging`,
+HEAD `0dbe2f142fb3c3f616308031e4419e57d3b5cef8` (clean at start of this follow-up).
+Network: none. Toolchain: pinned `/usr/bin/go` only. No commit, no push, no sealed
+target, no proof run. The statement covers the **whole 902-byte body**, both the
+generic and the ADX branch, not one path.
+
+Resource state before the long runs (`free -g`, verbatim values): total 125,
+used 27, free 50, shared 0, buff/cache 47, **available 98** (GB). The derive cap
+is 12G and the differential cap is 8G, both well under `available/3`. The
+differential rerun was measured again immediately before it: available 98 GB.
+
+## 18. Statement file and scope
+
+The HOL-ready statement is
+`research/specs/go-addmulvvw-statement.txt`:
+
+```
+$ sha256sum research/specs/go-addmulvvw-statement.txt
+9bb06238e5693ef1ea60036a76b95cf67fab46bf9df914277f1072403444121e  research/specs/go-addmulvvw-statement.txt
+```
+
+It is a single HOL term (quantifier, PRE/POST predicates, two `ensures x86`
+conjuncts). It was generated from the frozen 902-byte file
+`.bench/goasm-upstream/addMulVVW1024_902.bin` (SHA-256
+`e34e3cc9a7456f281f56adbb6ba1059d58fc5109122434539da942faf1e428e7`) by
+`.bench/goasm-upstream/mk_whole_body_spec.py`; the generator only reads bytes
+from disk. The statement does not use the object's raw 902-byte constant. It
+builds the relocated byte list symbolically, so the derivation is over the
+relocated body.
+
+### 18.1 ABI0 frame and postcondition
+
+The statement uses the ABI0 frame of `TEXT …, $0-32`: the return address is at
+`0(RSP)`, and the argument frame starts at `8(RSP)`. With `stk = read RSP s`:
+
+| argument | ABI0 frame | statement read |
+|---|---|---|
+| `z` | `+0(FP)` | `read (memory :> bytes64 (word_add stk (word 8))) s = z` |
+| `x` | `+8(FP)` | `read (memory :> bytes64 (word_add stk (word 16))) s = x` |
+| `y` | `+16(FP)` | `val (read (memory :> bytes64 (word_add stk (word 24))) s) = yv` |
+| `c` | `+24(FP)` | `read (memory :> bytes64 (word_add stk (word 32))) s'` |
+| `N` | 16 | `bignum_from_memory (…,8 * 16)` and `i < 16` |
+
+The postcondition, shared by both branches, is
+
+```text
+Z' + B^N c = Z + X·y ,   B = 2^64 , N = 16 ,
+```
+
+with the per-limb recurrence carried explicitly as an existential carry sequence
+`cc`:
+
+```text
+cc 0 = 0 ,  cc 16 = c ,
+∀ i < 16.  s_i + B·cc(i+1) = z_i + x_i·y + cc i  ∧  cc(i+1) < B ,
+```
+
+where `s_i` is the final limb read at `z + 8i`, `z_i`/`x_i` are the pre-state
+limbs (tied to `zi`/`xi` in PRE), `Z`/`X` are the pre-state whole numbers, and
+`c` is the final carry stored at `+24(FP)`. `POST` also requires the two RETs to
+return to the caller (`read RIP s' = ra`) and to pop the return address
+(`read RSP s' = word_add stk (word 8)`). The statement does not claim a
+register-level refinement; it is the specification, not a proof.
+
+### 18.2 Relocated `supportADX` address/data and the branch predicate
+
+The frozen body contains the decoded selector
+
+```text
+OFF 0 LEN 7  CMP (Memop Byte (Riprel (word 0))) (Imm8 (word 1))
+OFF 7 LEN 6  JE (Imm32 (word 485))
+```
+
+The statement quantifies over the relocated address `sadr : num` and writes the
+code list as
+
+```text
+APPEND [word 128; word 61]
+  (APPEND (bytelist_of_int 4 (&sadr - (&pc + &7)))
+          <the 896 frozen bytes at offsets 6..901>)
+```
+
+Bytes 0..1 are `80 3d`; bytes 2..5 are the RIP-relative displacement field,
+which the object carries as a zero placeholder and the loader relocates. The
+structural branch predicate is therefore exactly the decoded test, not a symbol
+name:
+
+```text
+ADX branch:      read (memory :> bytes8 (word sadr)) s = word 1:byte
+Generic branch:  ~(read (memory :> bytes8 (word sadr)) s = word 1:byte)
+```
+
+The equality case is the ADX branch (the `JE` target at body offset `0x1f2`);
+the negation is the fall-through generic branch (body offset `0xd`). `sadr` is
+universally quantified and no value is assumed: the two conjuncts cover `1` and
+every other byte, i.e. all 256 values. `PRE` and `POST` are quantified once and
+used by both `ensures x86` conjuncts, so the two branches share one
+postcondition.
+
+The linked scratch binary corroborates the relocation orientation: at entry
+`0x546100` the field is `a6 a1 1d 00`, i.e. `0x1da1a6`, and
+`0x546107 + 0x1da1a6 = 0x7202ad`, the linked `supportADX` object. The statement's
+formula uses `sadr - (pc + 7)`, which is that displacement.
+
+### 18.3 Alias precondition
+
+The statement assumes
+
+```text
+z = x  \/  nonoverlapping (z,8 * 16) (x,8 * 16)
+```
+
+so the two 16-limb regions are either disjoint or the same pointer. Partial
+overlap (`z = x + k`, `0 < |k| < 8*16`) is excluded: the observed
+read-before-write order at each index is evidence for the exact-alias case, not
+a proof, and the call-site contract that would establish the precondition is
+**not yet derived**. The statement also excludes the code from `z`/`x` and the
+40-byte ABI frame from `z`/`x`:
+
+```text
+nonoverlapping (word pc,902) (z,8 * 16)   nonoverlapping (word pc,902) (x,8 * 16)
+nonoverlapping (stk,40)      (z,8 * 16)   nonoverlapping (stk,40)      (x,8 * 16)
+```
+
+## 19. Freeze
+
+The statement hash and UTC timestamp were written into
+`research/specs/go-addmulvvw-freeze.json` **before** the official derive, as
+`whole_body_specification`:
+
+```text
+statement_sha256 = 9bb06238e5693ef1ea60036a76b95cf67fab46bf9df914277f1072403444121e
+frozen_utc       = 2026-12-08T19:56:22Z
+frozen_before_run = true
+body_sha256      = e34e3cc9a7456f281f56adbb6ba1059d58fc5109122434539da942faf1e428e7
+```
+
+Pre-run freeze file hash (after adding the statement record, before the official
+derive):
+
+```
+$ sha256sum research/specs/go-addmulvvw-freeze.json
+a6ced412a4c7f6818e468bc0f6a9a3d512907c752fdfcb13871be850a3c0e992
+```
+
+The official derive result was then recorded inside the same added field as
+`derive_official`; no original field was edited. The final file hash is:
+
+```
+$ sha256sum research/specs/go-addmulvvw-freeze.json
+05162b9afe792f5e2be024115a9f3bd93e04ea1ee9c3cff6e0957eb72f8b5cb8
+```
+
+A programmatic check loads `HEAD:research/specs/go-addmulvvw-freeze.json`,
+removes only `whole_body_specification`, and compares it to the current file:
+the original 20 fields are unchanged. The freeze diff is 36 added lines, no
+removals.
+
+## 20. Specification-environment derive (not a proof)
+
+The official command, verbatim:
+
+```
+$ tools/sealed_capture.sh --task x86.go_addmulvvw1024.GO_ADDMULVVW1024_CORRECT \
+    --arch x86 \
+    --statement /mnt/1tb_kingston/Tekmerion/research/specs/go-addmulvvw-statement.txt \
+    --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen \
+    --object /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/go_addmulvvw1024_mc.o \
+    --derive-expected --cap 12G --timeout 1800 \
+    --workdir /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/sealed-derive-official
+```
+
+Key manifest and output lines (the full log is
+`.bench/goasm-upstream/sealed-derive-official.log`, 22,062 lines; the long
+`===GOAL===` line is the canonical form of the frozen statement):
+
+```
+object=/mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/go_addmulvvw1024_mc.o sha256=bf87909be4523dd41774132aed710c1902d571dadc3c07716cd6de23ab15f356
+statement=/mnt/1tb_kingston/Tekmerion/research/specs/go-addmulvvw-statement.txt sha256=9bb06238e5693ef1ea60036a76b95cf67fab46bf9df914277f1072403444121e
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/go_addmulvvw1024.ml reachable=no read=no
+===EXPECTED=== 2dfcfdf61d1ac442f96a8bf4b425edc84a98059359cc1a0325d3f262dc67c8f5
+cap.sh: group=739940 rc=0 sampled_group_peak_rss_kb=308376 max_process_vmhwm_kb=308376
+```
+
+The expected conclusion digest is
+`2dfcfdf61d1ac442f96a8bf4b425edc84a98059359cc1a0325d3f262dc67c8f5`.
+`rc=0` means the sealed environment loaded the approved X25 prelude, parsed and
+canonicalised the statement, and constructed the x86 machine-code constant from
+the ELF; it did **not** prove the `ensures` term, run a candidate, invoke the
+adjudicator, or admit anything. The `X86_MK_EXEC_RULE` construction decoded the
+trimmed 902 bytes; it produced a decode environment, not a theorem.
+
+The object passed to the sealed path is a scratch ELF wrapper
+(`.text = ENDBR64 || 902-byte body`, 906 bytes) built by `as` from
+`.bench/goasm-upstream/go_addmulvvw1024_mc.s`. `define_from_elf` loads 906 bytes;
+the x86 path's `define_trimmed` removes the leading 4-byte ENDBR64, so the code
+constant under the environment is the 902-byte body. The wrapper is not the
+subject of the statement; the statement's subject is the 902 frozen bytes and
+their symbolic relocation. The wrapper object SHA-256 is
+`bf87909be4523dd41774132aed710c1902d571dadc3c07716cd6de23ab15f356`.
+
+## 21. Execution differential rerun
+
+Body re-check before the run:
+
+```
+$ sha256sum .bench/goasm-upstream/addMulVVW1024_902.bin
+e34e3cc9a7456f281f56adbb6ba1059d58fc5109122434539da942faf1e428e7  .bench/goasm-upstream/addMulVVW1024_902.bin
+$ python3 .bench/goasm-upstream/compare_bytes.py \
+    .bench/goasm/extract/nat_amd64.o .bench/goasm-upstream/extract/nat_amd64.o 0x1530 0x1662
+scratch:  … body_len=902 sha256=e34e3cc9a7456f281f56adbb6ba1059d58fc5109122434539da942faf1e428e7
+upstream: … body_len=902 sha256=e34e3cc9a7456f281f56adbb6ba1059d58fc5109122434539da942faf1e428e7
+differing_offsets count=0 first=[]
+BYTE_IDENTICAL
+```
+
+The differential, under the cap, verbatim:
+
+```
+$ cd /mnt/1tb_kingston/Tekmerion/.bench/goasm
+$ ../../tools/cap.sh --timeout 900 8G -- env GOTOOLCHAIN=local GOPROXY=off \
+    GOFLAGS= GOCACHE=/mnt/1tb_kingston/Tekmerion/.bench/goasm/.gocache \
+    /usr/bin/go test -count=1 -v .
+=== RUN   TestAddMulVVW1024Differential
+    diff_test.go:260: 1024 generic cases=55772 mismatches=0
+    diff_test.go:260: 1024 adx     cases=55772 mismatches=0
+--- PASS: TestAddMulVVW1024Differential (0.01s)
+=== RUN   TestAddMulVVWSiblingWidths
+    diff_test.go:281: 1536 generic cases=96668 mismatches=0
+    diff_test.go:281: 1536 adx     cases=96668 mismatches=0
+    diff_test.go:281: 2048 generic cases=151388 mismatches=0
+    diff_test.go:281: 2048 adx     cases=151388 mismatches=0
+--- PASS: TestAddMulVVWSiblingWidths (0.09s)
+PASS
+ok  	goasmtest	0.101s
+cap.sh: group=746801 rc=0 sampled_group_peak_rss_kb=9936 max_process_vmhwm_kb=12360
+```
+
+Per path the run executed 55,772 + 96,668 + 151,388 = 303,828 cases, and both
+the generic and ADX paths executed that count with 0 mismatches (607,656 cases
+across the two paths). This is finite execution agreement with the oracle, not a
+refinement proof and not a statement about the upstream build's execution.
+
+## 22. Limits (explicit)
+
+- **No proof and no closed theorem.** The derive is a specification-environment
+  parse/canonicalisation. No `ensures` term is proved, no candidate is run, no
+  adjudicator is invoked, and nothing is admitted. There is no machine-code
+  theorem, no engine closure, no axiom mask, no construction-time or inference
+  count, and no sealed result.
+- **The statement is not a refinement theorem.** It relates ABI0 pre/post
+  states; it does not establish that the 902 bytes implement that relation, nor
+  that the two `ensures` conjuncts are true. The `cc` carry sequence and the
+  bound `cc(i+1) < B` are stated, not derived by the engine.
+- **The relocated address is quantified, not modelled.** `sadr` is universal
+  and the code list substitutes its displacement into the frozen bytes; the
+  statement does not prove that a loader performs that relocation, and the
+  object's relocation records were not compared.
+- **The alias precondition is not established from a call-site contract.**
+  Disjoint-or-identical `z`/`x` is assumed; partial overlap is excluded by the
+  disjunction. The read-before-write order is evidence for the exact-alias case,
+  not a proof. Whether upstream ever calls with `z == x` remains `to-derive`.
+- **The wrapper is not the subject.** The sealed environment saw a 906-byte
+  scratch ELF (ENDBR64 || body); `define_trimmed` removed the ENDBR64. The
+  statement is over the 902-byte body (`e34e3cc9…`), not the wrapper.
+- **The upstream archive was not executed.** The differential uses the scratch
+  object. Its 902-byte body is byte-identical to the upstream body (0 differing
+  offsets), but byte identity is not an execution result for the upstream build.
+- **Finite evidence is finite.** 303,828 cases per path with 0 mismatches does
+  not discharge any proof obligation and is scoped to this toolchain, object and
+  corpus (`GOAMD64=v1`, seed 20261208).
+- **ARM64 remains static-only**; it was not executed here. No arm64 statement or
+  execution result is claimed in this follow-up.
+- No commit and no push were made; `main` was not touched.
