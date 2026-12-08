@@ -16712,11 +16712,12 @@ memory gate or an authorisation decision.
 
 ## T11.57.5 — Resource bottleneck
 - [~] **T11.57.5.1** Resolve or document the host memory constraint. **Documented XCII.358**
-  (`research/receipts/xcii358-resource-gate.md`): `zed-editor` holds 65.2 GiB RSS; available 24.06 GiB
-  < 36 GiB gate for a 12G cap. Per T11.37.7 the task-sized cap is `min(32, available/3) ≈ 8G`, which
-  clears the gate for **debug-build-only** work (measured 4.2 GiB) but is too low for `cargo test`
-  (measured 10.2 GiB). Underlying constraint **not resolved**: freeing the editor raises available to
-  ~85 GiB. AGENTS §7a unchanged; no gate lowered, no cap raised.
+  (`research/receipts/xcii358-resource-gate.md`): `zed-editor` holds 65.2 GiB RSS; available 24–27 GiB.
+  Per T11.37.7 the task-sized cap is `~8G`, which clears the gate. **XCII.363 supersedes the
+  "cargo test blocked" line**: the full offline suite now passes at 8G — 1789 passed, 0 failed,
+  9 ignored, rc 0, no process > 477 MiB (sampled group peak 8.08 GiB is uncapped aggregation). Rust
+  build + test are unblocked; only HOL proof builds (12G cap / 36 GiB gate) remain gated. Underlying
+  holder (editor) still not freed; AGENTS §7a unchanged.
 
 ## T11.57.6 — Remaining P0s (build-gated)
 - [ ] **T11.57.6.1** x86 `madd` within 12 GiB and 256/898.
