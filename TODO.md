@@ -17123,16 +17123,27 @@ memory gate or an authorisation decision.
   reason.
 
 ## T11.59.7 — P1: decoder unrolled bodies and stronger mutation evidence
-- [ ] **T11.59.7.1** Teach the decoder a loop body of `k` copies of the step, with the invariant
+- [x] **T11.59.7.1** Teach the decoder a loop body of `k` copies of the step, with the invariant
   stepping by `W^k`; apply first to the exposed analogues, then Go `math/big` `loop4`, ARM64
-  four-word windows and SLOTHY output.
-- [ ] **T11.59.7.2** Fix the partial-unroll fixture's inconsistent exit target (`0x6 → 22` while the
+  four-word windows and SLOTHY output. **Done for the exposed step-stream analogues.**
+  `decode_muladd_const`/`decode_montredc` accept `k` identical copies (optional two-step guard),
+  expose `unroll_factor`/`copy_offsets`/`limb_stride` (`B^k`), and refuse malformed copies. The
+  pinned Go `loop4`/ARM64 streams use a register multiplier/`LDP`/`STP`, not this immediate-seeded
+  shape, so they remain a separate decoder target (stated in the receipt).
+- [x] **T11.59.7.2** Fix the partial-unroll fixture's inconsistent exit target (`0x6 → 22` while the
   return is at `0x4c`); only count a transformation after its semantics/ABI are established.
-- [ ] **T11.59.7.3** Build the stronger mutation pipeline: original routine → semantics-preserving
+  **Done.** The zero-trip `je` now targets `0x49`; the corrected guarded `k=2` unroll is accepted;
+  the old 5/7 was a **false rejection**. Corrected rate: **6/7 (85.7%)**, one remaining genuine
+  boundary (compare swap + inverted branch).
+- [~] **T11.59.7.3** Build the stronger mutation pipeline: original routine → semantics-preserving
   transform (register allocation, scheduling, unrolling) → independent equivalence adjudication
-  → frozen constructor → kernel-checked transformed binary.
-- [ ] **T11.59.7.4** Grow the generated mutation sample beyond 7 and report acceptance rates with
-  denominators.
+  → frozen constructor → kernel-checked transformed binary. **Partial:** the step-stream decoder
+  and generated k-copy suite exist; the compiled-binary transformation/equivalence/kernel chain is
+  not built.
+- [x] **T11.59.7.4** Grow the generated mutation sample beyond 7 and report acceptance rates with
+  denominators. **Done.** A separate 9-stream generated suite: 4 accepted (k=1 identity, k=2/k=4
+  guarded muladd, k=2 montredc) and 5 malformed refused; reported separately from the 6/7
+  transformation rate.
 
 ## T11.59.8 — P1: structural dispatch, measured honestly
 - [ ] **T11.59.8.1** Run a full re-emission with all remaining 147 text-keyed sites disabled and
