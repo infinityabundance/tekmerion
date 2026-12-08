@@ -16659,8 +16659,11 @@ memory gate or an authorisation decision.
   `set -eu`; the log dir is created and the log written+re-parsed before launch (exit 4, command not
   run, on failure); `--registered` requires `TEKMERION_BWRAP_SHA256` (exit 3 otherwise); the command's
   real exit status is recorded and passed through. Controls in `tools/barrier_selfcheck.sh`.
-- [ ] **T11.57.1.5** Finish the barrier's manifest-derived allow/deny set, minimise the system
-  mounts, and add explicit network-isolation negative controls.
+- [x] **T11.57.1.5** Finish the barrier's manifest-derived allow/deny set, minimise the system
+  mounts, add network-isolation negative controls. Done XCII.361: `--manifest` (schema-validated,
+  SHA-256-bound, two-way overlap refusal, mixing refused), `tools/validate_barrier_manifest.py`,
+  `--minimal-system` (drops `/etc`), and C0–C3 controls (outbound connect `ENETUNREACH`, DNS fails,
+  positive read passes). Still open: paths are author-supplied (now hashed), no per-open trace.
 
 ## T11.57.2 — Structural generality: publish, convert, measure
 - [x] **T11.57.2.1** Publish the structural-dispatch count next to 255. Done XCII.358: `README.md`

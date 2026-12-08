@@ -333,6 +333,14 @@ does not run (exit 4) — and `--registered` **requires** `TEKMERION_BWRAP_SHA25
 `bwrap` digest (exit 3 otherwise, command not run). The post-run log update records the command's real
 `exit_status`; a failure to record it is surfaced as a non-zero exit.
 
+**Manifest source and network controls (XCII.361).** The sets can instead be supplied by
+`--manifest <json>`: a schema-validated object (`allow`/`allow_rw`/`deny`, absolute paths, unknown
+keys refused) whose bytes are hashed into the log (`manifest`, `manifest_sha256`); mixing `--manifest`
+with ad-hoc `--allow`/`--deny` is refused so there is one authoritative source, and overlap is
+rejected **both** ways. `--minimal-system` drops `/etc` from the system binds. The network namespace
+drop is now proved by explicit negative controls: an outbound `connect` fails `ENETUNREACH` and a DNS
+lookup fails, while an allowed read still succeeds (so the controls are not vacuous).
+
 **What it does and does not do.** It enforces reachability at the process level without root. It is
 not a host-level sandbox: a root process outside the namespace can still read anything. It records
 the **reachable set**, not a trace of every `open`; `strace` is not installed on this host, so a
