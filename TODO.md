@@ -16855,13 +16855,19 @@ memory gate or an authorisation decision.
   storage and anchor the potential at entry and exit.
 
 ## T11.58.8 — CLAIMS generalisation table: the two missing rows
-- [ ] **T11.58.8.1** Add a **construction-split** row: `discovered / certified-template /
+- [x] **T11.58.8.1** Add a **construction-split** row: `discovered / certified-template /
   templated`. Today it must read **1 discovered** (madd P3); this is Pilot B's primary endpoint.
-- [ ] **T11.58.8.2** Add the **second half of the mutation row**: the acceptance rate on
+  **Done.** CLAIMS now reads **discovered 1 / certified-template 177 / templated 0** plus **1**
+  `template-with-discovered-ghost`, over 179 certificate-ledger records / 176 emitted generated
+  tasks, with the per-255-corpus split explicitly marked not recorded and sourced to XCII.285.
+- [x] **T11.58.8.2** Add the **second half of the mutation row**: the acceptance rate on
   semantics-preserving mutants, next to 24/24 broken mutants refused, so a decoder that refuses
-  everything cannot score perfectly.
-- [ ] **T11.58.8.3** Keep every dimension separate; no row implies another. Point each row at its
-  receipt; update only with measured values.
+  everything cannot score perfectly. **Done.** Measured **5/7 (71.4%)** accepted, 2 honest
+  contract-boundary refusals (cmp-swap+invert, partial unroll); scope = step-stream decoder tests;
+  receipt `xcii364-mutation-acceptance.md`.
+- [x] **T11.58.8.3** Keep every dimension separate; no row implies another. Point each row at its
+  receipt; update only with measured values. **Done.** Consolidated receipt
+  `xcii364-intake-execution.md`; README corrected to 255 accepted / unknown 211.
 
 ## T11.58.9 — Verification, record, and commit
 - [ ] **T11.58.9.1** Re-run the decisive commands after each delegated task (postcond tests,

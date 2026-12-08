@@ -4899,4 +4899,284 @@ mod tests {
             other => panic!("an unmatched sum must be refused, got {other:?}"),
         }
     }
+
+    // --- XCII.364 mutation acceptance: semantics-preserving variants ---------
+    //
+    // The refusal suite above proves the decoders fail closed on broken streams.
+    // That metric alone is satisfied by a decoder that refuses everything, so
+    // these tests drive the *same* `decode_*` entry points with
+    // semantics-preserving transformations of a known-good stream and assert
+    // acceptance.  Two transformations that are genuinely out of the decoders'
+    // documented form are kept as negative results (refused, not weakened).
+
+    /// Replace whole identifier tokens in an operand string.  A register
+    /// permutation must rewrite the memory operands too, and a token match (not
+    /// a substring match) keeps `r1` from rewriting `r10` or `r9` from
+    /// rewriting `r9d`.
+    fn renamed_operand(text: &str, map: &[(&str, &str)]) -> String {
+        let mut out = String::with_capacity(text.len());
+        let mut token = String::new();
+        for c in text.chars() {
+            if c.is_ascii_alphanumeric() {
+                token.push(c);
+            } else {
+                if !token.is_empty() {
+                    out.push_str(
+                        map.iter()
+                            .find(|(from, _)| *from == token.as_str())
+                            .map(|(_, to)| *to)
+                            .unwrap_or(token.as_str()),
+                    );
+                    token.clear();
+                }
+                out.push(c);
+            }
+        }
+        if !token.is_empty() {
+            out.push_str(
+                map.iter()
+                    .find(|(from, _)| *from == token.as_str())
+                    .map(|(_, to)| *to)
+                    .unwrap_or(token.as_str()),
+            );
+        }
+        out
+    }
+
+    /// Apply one consistent register permutation to every operand of a stream.
+    fn rename_registers(steps: &mut [Step], map: &[(&str, &str)]) {
+        for step in steps.iter_mut() {
+            for operand in step.operands.iter_mut() {
+                *operand = renamed_operand(operand, map);
+            }
+        }
+    }
+
+    /// Renumber `index` to the stream position, as a real re-layout would.
+    fn renumber(steps: Vec<Step>) -> Vec<Step> {
+        steps
+            .into_iter()
+            .enumerate()
+            .map(|(position, mut step)| {
+                step.index = position + 1;
+                step
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_register_permutation_of_the_muladd_stream_is_accepted() {
+        // Consistently rename every free register: counter, base, multiplier,
+        // carry and bound.  The x86 `mul` fixes the accumulator to RAX and the
+        // high half to RDX, so those are left alone, as is the addend source
+        // RDX.  The renamed stream is the same limb loop.
+        let mut steps = muladd10_steps();
+        rename_registers(
+            &mut steps,
+            &[
+                ("r8", "r10"),
+                ("rsi", "r11"),
+                ("r9", "r12"),
+                ("r9d", "r12d"),
+                ("rcx", "rbx"),
+                ("rdi", "r13"),
+            ],
+        );
+        let plan = decode_muladd_const(&steps)
+            .expect("a consistent rename of the free registers is the same limb loop");
+        assert_eq!(plan.counter, "R10");
+        assert_eq!(plan.bound, "R13");
+        assert_eq!(plan.base, "R11");
+        assert_eq!(plan.multiplier_register, "R12");
+        assert_eq!(plan.carry, "RBX");
+        assert_eq!(plan.multiplier, 10);
+        assert_eq!(plan.stride, 8);
+        // The fixed roles the x86 `mul` requires are not renamed.
+        assert_eq!(plan.accumulator, "RAX");
+        assert_eq!(plan.high, "RDX");
+        assert_eq!(plan.addend, "RDX");
+        assert_eq!(plan.result, "RAX");
+        assert_eq!(plan.load_step, 6);
+        assert_eq!(plan.mul_step, 7);
+        assert_eq!(plan.store_step, 9);
+        // The answer gate admits the renamed single-store footprint too.
+        assert_eq!(decode_muladd_const_answer(&steps), Some(plan));
+    }
+
+    #[test]
+    fn a_register_permutation_of_the_montredc_stream_is_accepted() {
+        // Consistently rename the array bases, the outer/inner counters, the
+        // bound, the multiplier, the inverse and the carrying register.  Every
+        // structural relationship (z0 loaded from the destination, the
+        // `mul d, z0, w` chain, the shifted `j - 1` store) is preserved by an
+        // injective rename, so the Montgomery shape decodes to the renamed
+        // plan.
+        let mut steps = montredc_steps();
+        rename_registers(
+            &mut steps,
+            &[
+                ("x1", "x19"),
+                ("x3", "x20"),
+                ("x4", "x21"),
+                ("x5", "x22"),
+                ("x7", "x23"),
+                ("x8", "x24"),
+                ("x9", "x25"),
+                ("x6", "x26"),
+                ("x14", "x27"),
+            ],
+        );
+        let plan = decode_montredc(&steps)
+            .expect("a consistent rename of the free registers is the same Montgomery shape");
+        assert_eq!(plan.dest_base, "X19");
+        assert_eq!(plan.source_base, "X20");
+        assert_eq!(plan.modulus_base, "X21");
+        assert_eq!(plan.outer_bound, "X22");
+        assert_eq!(plan.outer_counter, "X23");
+        assert_eq!(plan.inner_counter, "X24");
+        assert_eq!(plan.multiplier, "X25");
+        assert_eq!(plan.inverse, "X26");
+        assert_eq!(plan.carry, "X27");
+        // The unrenamed roles keep their names, and the loop addresses are the
+        // same instructions.
+        assert_eq!(plan.length, "X0");
+        assert_eq!(plan.high, "X10");
+        assert_eq!(plan.accumulator, "X11");
+        assert_eq!(plan.outer_head, 0x80);
+        assert_eq!(plan.inner_head, 0xa4);
+        assert_eq!(plan.outer_test, 0x100);
+    }
+
+    #[test]
+    fn an_independent_mov_rescheduled_across_the_counter_clear_is_accepted() {
+        // Move the multiplier seed `mov r9d, 0xa` ahead of the counter clear
+        // `xor r8, r8`.  Both run unconditionally on the loop path after the
+        // `test`/`je` guard, use disjoint registers, and neither reads the flags
+        // the other writes; the dataflow is unchanged, so the plan is identical.
+        let mut steps = muladd10_steps();
+        let clear = steps
+            .iter()
+            .position(|step| step.mnemonic == "xor")
+            .expect("the counter clear is present");
+        let seed = steps
+            .iter()
+            .position(|step| {
+                step.mnemonic == "mov" && step.operands.first().map(String::as_str) == Some("r9d")
+            })
+            .expect("the multiplier seed is present");
+        assert_eq!(
+            seed,
+            clear + 1,
+            "the seed follows the clear in the base stream"
+        );
+        steps.swap(clear, seed);
+        // Lay the swapped pair out at consecutive addresses; the loop head stays
+        // at 0x11 so the `jb` target still names the load.
+        steps[clear].address = 0x8;
+        steps[seed].address = 0xc;
+        let steps = renumber(steps);
+
+        let plan = decode_muladd_const(&steps)
+            .expect("reordering two independent pre-loop instructions keeps the limb loop");
+        assert_eq!(plan.counter, "R8");
+        assert_eq!(plan.multiplier, 10);
+        assert_eq!(plan.multiplier_register, "R9");
+        assert_eq!(plan.base, "RSI");
+        assert_eq!(plan.stride, 8);
+        assert_eq!(plan.load_step, 6);
+        assert_eq!(
+            Some(plan),
+            decode_muladd_const(&muladd10_steps()),
+            "the rescheduled stream decodes to exactly the base plan"
+        );
+    }
+
+    #[test]
+    fn the_jb_alias_jc_is_accepted_by_the_muladd_decoder() {
+        // `jc` is the same unsigned-below condition as `jb` (the `jb`/`jc`/`jnae`
+        // family the decoder documents), so the loop is unchanged.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 14).mnemonic = "jc".to_string();
+        let plan =
+            decode_muladd_const(&steps).expect("`jc` is the same unsigned-below loop-back as `jb`");
+        assert_eq!(plan.counter, "R8");
+        assert_eq!(plan.multiplier, 10);
+        assert_eq!(plan.branch_step, 14);
+        assert_eq!(Some(plan), decode_muladd_const(&muladd10_steps()));
+    }
+
+    #[test]
+    fn the_montredc_equivalent_carry_clear_branch_form_is_accepted() {
+        // `b.cc` is the architectural carry-clear alias of `b.lo`: the same
+        // unsigned-below loop-back the decoder documents for the outer loop.
+        let mut steps = montredc_steps();
+        find_mont_step_mut(&mut steps, 0x104, "b.lo").mnemonic = "b.cc".to_string();
+        let plan =
+            decode_montredc(&steps).expect("`b.cc` is the same unsigned-below loop-back as `b.lo`");
+        assert_eq!(plan.outer_counter, "X7");
+        assert_eq!(plan.outer_bound, "X5");
+        assert_eq!(plan.outer_head, 0x80);
+        assert_eq!(plan.outer_test, 0x100);
+        assert_eq!(Some(plan), decode_montredc(&montredc_steps()));
+    }
+
+    /// A partial-unroll-by-two `muladd10` body: two limb windows per back edge,
+    /// the counter stepped after each.  It computes the same result.
+    fn muladd10_unrolled_steps() -> Vec<Step> {
+        vec![
+            astep(1, 0x0, "mov", &["rcx", "rdx"]),
+            astep(2, 0x3, "test", &["rdi", "rdi"]),
+            astep(3, 0x6, "je", &["22 <lbignum_muladd10_end>"]),
+            astep(4, 0x8, "xor", &["r8", "r8"]),
+            astep(5, 0xb, "mov", &["r9d", "0xa"]),
+            // first window
+            astep(6, 0x11, "mov", &["rax", "qword ptr [rsi+r8*8]"]),
+            astep(7, 0x15, "mul", &["r9"]),
+            astep(8, 0x18, "add", &["rax", "rcx"]),
+            astep(9, 0x1b, "mov", &["qword ptr [rsi+r8*8]", "rax"]),
+            astep(10, 0x1f, "adc", &["rdx", "0x0"]),
+            astep(11, 0x23, "mov", &["rcx", "rdx"]),
+            astep(12, 0x26, "inc", &["r8"]),
+            astep(13, 0x29, "cmp", &["r8", "rdi"]),
+            astep(14, 0x2c, "jae", &["0x44 <lbignum_muladd10_second>"]),
+            // second window
+            astep(15, 0x2e, "mov", &["rax", "qword ptr [rsi+r8*8]"]),
+            astep(16, 0x32, "mul", &["r9"]),
+            astep(17, 0x35, "add", &["rax", "rcx"]),
+            astep(18, 0x38, "mov", &["qword ptr [rsi+r8*8]", "rax"]),
+            astep(19, 0x3c, "adc", &["rdx", "0x0"]),
+            astep(20, 0x3f, "mov", &["rcx", "rdx"]),
+            astep(21, 0x42, "inc", &["r8"]),
+            astep(22, 0x44, "cmp", &["r8", "rdi"]),
+            astep(23, 0x47, "jb", &["11 <lbignum_muladd10_loop>"]),
+            astep(24, 0x49, "mov", &["rax", "rcx"]),
+            astep(25, 0x4c, "ret", &[]),
+        ]
+    }
+
+    #[test]
+    fn a_partially_unrolled_muladd_body_is_refused() {
+        // Negative acceptance result: partial unrolling preserves the arithmetic
+        // but the decoder's contract is exactly one indexed limb load/store and
+        // one `mul` per body, so it refuses.  This is recorded, not papered over.
+        let steps = muladd10_unrolled_steps();
+        assert_eq!(decode_muladd_const(&steps), None);
+        assert_eq!(decode_muladd_const_answer(&steps), None);
+        // The un-unrolled stream is still the accepted shape.
+        assert!(decode_muladd_const(&muladd10_steps()).is_some());
+    }
+
+    #[test]
+    fn a_cmp_operand_swap_with_the_inverted_branch_is_refused() {
+        // Negative acceptance result: `cmp r8, rdi; jb` and `cmp rdi, r8; ja`
+        // test the same condition (`counter < bound`), but the decoder recovers
+        // the counter from the compare's *left* operand, so the swapped form is
+        // outside its documented shape.  It is refused, and the refusal is kept
+        // as a negative result rather than weakened to admit the variant.
+        let mut steps = muladd10_steps();
+        find_step_mut(&mut steps, 13).operands = vec!["rdi".to_string(), "r8".to_string()];
+        find_step_mut(&mut steps, 14).mnemonic = "ja".to_string();
+        assert_eq!(decode_muladd_const(&steps), None);
+        assert_eq!(decode_muladd_const_answer(&steps), None);
+    }
 }
