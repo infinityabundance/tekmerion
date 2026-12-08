@@ -220,6 +220,142 @@ let RADIX_FOLD_BOUNDED = prove
   ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
+(* D4b: the general weighted recurrence (T11.60.5.5).                          *)
+(*                                                                            *)
+(* A standalone telescoping identity, generic in `rho`, `w`, `c`, `f`; it is  *)
+(* not Montgomery- or radix-specific.  The carried quantity is `w i * c i`,   *)
+(* and one step is                                                             *)
+(*   w (i+1) * c (i+1) = (rho i * w i) * c (i+1)                               *)
+(*                     = w i * (rho i * c (i+1)) = w i * (c i + f i)          *)
+(*                     = w i * c i + w i * f i,                               *)
+(* so `w i * f i` telescopes.  Stated in the additive (truncation-free)       *)
+(* orientation over the naturals:                                             *)
+(*                                                                            *)
+(*   nsum {i | i < n} (\i. w i * f i) + w 0 * c 0 = w n * c n                  *)
+(*                                                                            *)
+(* Neither `0 < n` nor `w 0 = 1` is needed: the identity holds for every `n`  *)
+(* and every initial weight `w 0`; the brief's `w 0 = 1` is the specialization*)
+(* `w 0 * c 0 = c 0`.  The subtractive orientation                         *)
+(*   nsum {i | i < n} (\i. w i * f i) = w n * c n - w 0 * c 0                 *)
+(* is `WEIGHTED_RECURRENCE_SUB`; its side condition `w 0 * c 0 <= w n * c n`  *)
+(* is *derived* from the additive identity, never assumed.                    *)
+(*                                                                            *)
+(* The per-step recurrence is the exact `rho i * c (i+1) = c i + f i`.  The   *)
+(* brief's literal `rho i * c (i+1) - c i = f i` is equivalent to it only     *)
+(* under the genuinely necessary side condition `c i <= rho i * c (i+1)`,    *)
+(* because natural subtraction truncates at zero; the additive orientation    *)
+(* needs no such condition.                                                   *)
+(* ------------------------------------------------------------------------- *)
+
+(* Pure arithmetic: `(A + D) + B = E` given `A + B = C` and `E = C + D`.        *)
+let WEIGHTED_RECURRENCE_STEP = prove
+ (`!(A:num) (Bc:num) (C:num) (D:num) (E:num).
+     A + Bc = C /\ E = C + D ==> (A + D) + Bc = E`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `E = C + D` SUBST1_TAC THENL
+   [ FIRST_ASSUM MATCH_ACCEPT_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `C = A + Bc` SUBST1_TAC THENL
+   [ FIRST_ASSUM (fun th -> ACCEPT_TAC (GSYM th)) ; ALL_TAC ] THEN
+  CONV_TAC NUM_RING);;
+
+let WEIGHTED_RECURRENCE_AUX = prove
+ (`!(rho:num->num) (w:num->num) (c:num->num) (f:num->num) n:num.
+      (!i. i < n ==> w (i + 1) = rho i * w i) /\
+      (!i. i < n ==> rho i * c (i + 1) = c i + f i)
+      ==> nsum {i | i < n} (\i. w i * f i) + w 0 * c 0 = w n * c n`,
+  GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THENL
+   [ (* base n = 0 *)
+     REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; ADD_CLAUSES] THEN
+     REPEAT STRIP_TAC THEN REFL_TAC ;
+     (* step n -> SUC n *)
+     REPEAT STRIP_TAC THEN
+     SUBGOAL_THEN `w (SUC n) = rho n * w n` (LABEL_TAC "wn") THENL
+      [ REWRITE_TAC[ADD1] THEN
+        MATCH_MP_TAC
+          (SPEC `n:num`
+             (ASSUME `!i. i < SUC n ==> w (i + 1) = rho i * w i`)) THEN
+        ARITH_TAC ;
+        ALL_TAC ] THEN
+     SUBGOAL_THEN `rho n * c (SUC n) = c n + f n` (LABEL_TAC "rec") THENL
+      [ REWRITE_TAC[ADD1] THEN
+        MATCH_MP_TAC
+          (SPEC `n:num`
+             (ASSUME `!i. i < SUC n ==> rho i * c (i + 1) = c i + f i`)) THEN
+        ARITH_TAC ;
+        ALL_TAC ] THEN
+     (* restrict the SUC hypotheses to i < n *)
+     SUBGOAL_THEN
+      `(!i. i < n ==> w (i + 1) = rho i * w i) /\
+       (!i. i < n ==> rho i * c (i + 1) = c i + f i)` (LABEL_TAC "H") THENL
+      [ CONJ_TAC THENL
+         [ REPEAT STRIP_TAC THEN
+           MATCH_MP_TAC
+             (SPEC `i:num`
+                (ASSUME `!i. i < SUC n ==> w (i + 1) = rho i * w i`)) THEN
+           ASM_ARITH_TAC ;
+           REPEAT STRIP_TAC THEN
+           MATCH_MP_TAC
+             (SPEC `i:num`
+                (ASSUME `!i. i < SUC n ==> rho i * c (i + 1) = c i + f i`)) THEN
+           ASM_ARITH_TAC ] ;
+        ALL_TAC ] THEN
+     (* the induction hypothesis *)
+     SUBGOAL_THEN
+      `nsum {i | i < n} (\i. w i * f i) + w 0 * c 0 = w n * c n`
+      (LABEL_TAC "ih") THENL
+      [ FIRST_X_ASSUM MATCH_MP_TAC THEN USE_THEN "H" ACCEPT_TAC ;
+        ALL_TAC ] THEN
+     (* the outgoing right-hand side in the form `C + D` *)
+     SUBGOAL_THEN `w (SUC n) * c (SUC n) = w n * c n + w n * f n`
+       (LABEL_TAC "rhs") THENL
+      [ MATCH_MP_TAC EQ_TRANS THEN
+        EXISTS_TAC `w n * (rho n * c (SUC n))` THEN CONJ_TAC THENL
+         [ USE_THEN "wn" (fun th -> REWRITE_TAC[th]) THEN
+           CONV_TAC NUM_RING ;
+           USE_THEN "rec" (fun th -> REWRITE_TAC[th]) THEN
+           CONV_TAC NUM_RING ] ;
+        ALL_TAC ] THEN
+     (* fold the last limb, reorder, then use the hypothesis and `rhs` *)
+     REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; BETA_THM] THEN
+     SUBGOAL_THEN
+      `(nsum {i | i < n} (\i. w i * f i) + w n * f n) + w 0 * c 0 =
+       (nsum {i | i < n} (\i. w i * f i) + w 0 * c 0) + w n * f n`
+      SUBST1_TAC THENL
+      [ CONV_TAC NUM_RING ; ALL_TAC ] THEN
+     USE_THEN "ih" (fun th -> REWRITE_TAC[th]) THEN
+     USE_THEN "rhs" (fun th -> REWRITE_TAC[th]) THEN
+     REFL_TAC ]);;
+
+let WEIGHTED_RECURRENCE = prove
+ (`!n (rho:num->num) (w:num->num) (c:num->num) (f:num->num).
+      (!i. i < n ==> w (i + 1) = rho i * w i) /\
+      (!i. i < n ==> rho i * c (i + 1) = c i + f i)
+      ==> nsum {i | i < n} (\i. w i * f i) + w 0 * c 0 = w n * c n`,
+  REPEAT GEN_TAC THEN
+  MATCH_ACCEPT_TAC (SPECL
+    [`rho:num->num` ; `w:num->num` ; `c:num->num` ; `f:num->num` ; `n:num`]
+    WEIGHTED_RECURRENCE_AUX));;
+
+(* The subtractive orientation.  Its side condition `w 0 * c 0 <= w n * c n`  *)
+(* is not an antecedent: it is forced by the additive identity and used here.  *)
+let SUB_FROM_ADD = prove
+ (`!(a:num) (b:num) (c:num). a + b = c ==> a = c - b`,
+  REPEAT GEN_TAC THEN DISCH_THEN (fun th -> SUBST1_TAC (GSYM th)) THEN
+  REWRITE_TAC[ADD_SUB] THEN REFL_TAC);;
+
+let WEIGHTED_RECURRENCE_SUB = prove
+ (`!n (rho:num->num) (w:num->num) (c:num->num) (f:num->num).
+      (!i. i < n ==> w (i + 1) = rho i * w i) /\
+      (!i. i < n ==> rho i * c (i + 1) = c i + f i)
+      ==> nsum {i | i < n} (\i. w i * f i) = w n * c n - w 0 * c 0`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC SUB_FROM_ADD THEN
+  MATCH_MP_TAC (SPECL
+    [`n:num` ; `rho:num->num` ; `w:num->num` ; `c:num->num` ; `f:num->num`]
+    WEIGHTED_RECURRENCE) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
 (* D5: the constant-factor law over a weighted positional sum.                *)
 (*                                                                            *)
 (* Brings the master's `d * nsum ... m` into the distributed form             *)
@@ -313,6 +449,53 @@ let MONT_CONSERVATION = prove
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MATCH_MP_TAC (SPECL
     [`B:num` ; `d:num` ; `n:num` ; `md:num->num` ; `buf:num->num` ;
+     `s:num->num` ; `c:num->num` ; `cin:num`] RADIX_FOLD) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* D8b: the frozen statements, re-derived here by name (T11.60.5.5).          *)
+(*                                                                            *)
+(* `MULADD_FOLD_N` (frozen in `tools/muladd_check.ml`, XCII.317) and          *)
+(* `MONT_FOLD_N` (frozen in `tools/montredc_check.ml`, XCII.345) are restated *)
+(* below byte-for-byte against their frozen definitions and re-derived as      *)
+(* corollaries of `RADIX_FOLD`.  `MULADD_CONSERVATION`/`MONT_CONSERVATION`     *)
+(* above are the same theorems up to bound-variable names; these spell the     *)
+(* frozen instantiations out explicitly (`z = 0, m = h, d = a` and             *)
+(* `z = buffer, m = modulus, d = d`).  The frozen files are not touched.       *)
+(* ------------------------------------------------------------------------- *)
+
+(* Instantiation: `z = \k. 0`, `m = h`, `d = a`, `cin = cin`; the `z` digit *)
+(* sum vanishes (`NSUM_0`) and `d * nsum ... m` is distributed (`NSUM_FACTOR`).*)
+let MULADD_FOLD_N = prove
+ (`!B a n (h:num->num) (s:num->num) (c:num->num) cin:num.
+     0 < B /\ cin < B /\ a <= B /\
+     (!k. k < n ==> h k < B) /\
+     c 0 = cin /\
+     (!k. k < n ==> c (k + 1) = (a * h k + c k) DIV B) /\
+     (!k. k < n ==> s k = (a * h k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * (a * h k)) + cin`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC (REWRITE_RULE[MULT_CLAUSES; ADD_CLAUSES; NSUM_0; NSUM_FACTOR]
+    (SPECL [`B:num` ; `a:num` ; `n:num` ; `h:num->num` ;
+            `(\k. 0):num->num` ; `s:num->num` ; `c:num->num` ; `cin:num`]
+           RADIX_FOLD)) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* Instantiation: `z = buffer`, `m = modulus`, `d = d`, `cin = cin`.      *)
+let MONT_FOLD_N = prove
+ (`!B d n (m:num->num) (z:num->num) (s:num->num) (c:num->num) cin:num.
+     0 < B /\ cin < B /\ d < B /\
+     (!k. k < n ==> m k < B) /\ (!k. k < n ==> z k < B) /\
+     c 0 = cin /\
+     (!k. k < n ==> c (k + 1) = (z k + d * m k + c k) DIV B) /\
+     (!k. k < n ==> s k = (z k + d * m k + c k) MOD B)
+     ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n
+         = nsum {k | k < n} (\k. B EXP k * z k)
+           + d * nsum {k | k < n} (\k. B EXP k * m k) + cin`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC (SPECL
+    [`B:num` ; `d:num` ; `n:num` ; `m:num->num` ; `z:num->num` ;
      `s:num->num` ; `c:num->num` ; `cin:num`] RADIX_FOLD) THEN
   ASM_REWRITE_TAC[]);;
 
@@ -459,6 +642,10 @@ let conservation_theorems = [
   ("RADIX_DIVMOD", RADIX_DIVMOD);
   ("RADIX_FOLD", RADIX_FOLD);
   ("RADIX_FOLD_BOUNDED", RADIX_FOLD_BOUNDED);
+  ("WEIGHTED_RECURRENCE_STEP", WEIGHTED_RECURRENCE_STEP);
+  ("WEIGHTED_RECURRENCE", WEIGHTED_RECURRENCE);
+  ("SUB_FROM_ADD", SUB_FROM_ADD);
+  ("WEIGHTED_RECURRENCE_SUB", WEIGHTED_RECURRENCE_SUB);
   ("NSUM_FACTOR", NSUM_FACTOR);
   ("NSUM_LMUL_WEIGHTED", NSUM_LMUL_WEIGHTED);
   ("MONT_FOLD_DISTRIBUTED", MONT_FOLD_DISTRIBUTED);
@@ -467,7 +654,14 @@ let conservation_theorems = [
   ("OUTER_SHIFT_FOLD", OUTER_SHIFT_FOLD);
   ("ADD_CONSERVATION", ADD_CONSERVATION);
   ("MULADD_CONSERVATION", MULADD_CONSERVATION);
+  ("MULADD_FOLD_N", MULADD_FOLD_N);
   ("MONT_CONSERVATION", MONT_CONSERVATION);
+  ("MONT_FOLD_N", MONT_FOLD_N);
+];;
+
+let weighted_theorems = [
+  ("WEIGHTED_RECURRENCE", WEIGHTED_RECURRENCE);
+  ("WEIGHTED_RECURRENCE_SUB", WEIGHTED_RECURRENCE_SUB);
 ];;
 
 List.iter (fun (name, th) ->
@@ -485,3 +679,8 @@ then (if List.for_all (fun (_, th) -> standard_mask th) conservation_theorems
       then Printf.printf "===CONSERVATION_FOLD_OK===\n%!"
       else failwith "CONSERVATION: a theorem carries an axiom outside [ETA_AX; SELECT_AX; INFINITY_AX]")
 else failwith "CONSERVATION: a theorem retained hypotheses";;
+
+(* T11.60.5.5: the standalone weighted recurrence, flagged separately.        *)
+if List.for_all (fun (_, th) -> hyp th = [] && standard_mask th) weighted_theorems
+then Printf.printf "===WEIGHTED_RECURRENCE_OK===\n%!"
+else failwith "WEIGHTED_RECURRENCE: hypotheses retained or a nonstandard axiom";;

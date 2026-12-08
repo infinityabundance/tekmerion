@@ -228,3 +228,197 @@ Script `tools/conservation_check.ml`: 16,410 bytes, sha256
   they are supplied in the muladd/Montgomery statements only because that is the
   hypothesis set of the routines' folds, and they are discharged by the caller,
   not by this algebra.
+
+## 7. T11.60.5.5 — the general weighted recurrence
+
+A **standalone** telescoping identity, generic in `rho`, `w`, `c`, `f` and not
+Montgomery- or radix-specific. The carried quantity is `w i * c i`; one step is
+
+```text
+w (i+1) * c (i+1) = (rho i * w i) * c (i+1)
+                  = w i * (rho i * c (i+1))
+                  = w i * (c i + f i)
+                  = w i * c i + w i * f i,
+```
+
+so `w i * f i` telescopes. Stated over the naturals in the additive
+(truncation-free) orientation, exactly as the kernel printed it:
+
+```text
+WEIGHTED_RECURRENCE
+  |- forall n rho w c f.
+         (forall i. i < n ==> w (i + 1) = rho i * w i) /\
+         (forall i. i < n ==> rho i * c (i + 1) = c i + f i)
+         ==> nsum {i | i < n} (\i. w i * f i) + w 0 * c 0 = w n * c n
+
+WEIGHTED_RECURRENCE_SUB
+  |- forall n rho w c f.
+         (forall i. i < n ==> w (i + 1) = rho i * w i) /\
+         (forall i. i < n ==> rho i * c (i + 1) = c i + f i)
+         ==> nsum {i | i < n} (\i. w i * f i) = w n * c n - w 0 * c 0
+```
+
+The two supporting lemmas also close at `hyps=0`, mask `[1; 2; 3]`:
+
+```text
+WEIGHTED_RECURRENCE_STEP
+  |- forall A Bc C D E. A + Bc = C /\ E = C + D ==> (A + D) + Bc = E
+SUB_FROM_ADD
+  |- forall a b c. a + b = c ==> a = c - b
+```
+
+Notes on the orientation and side conditions:
+
+- **Additive form is the primary theorem.** The requested subtractive conclusion
+  `nsum ... = w n * c n - w 0 * c 0` is `WEIGHTED_RECURRENCE_SUB`. The only
+  condition it needs, `w 0 * c 0 <= w n * c n`, is **derived** from the additive
+  identity (if `A + B = C` then `B <= C`) and used by `SUB_FROM_ADD`; it is not an
+  unproved antecedent.
+- **`0 < n` and `w 0 = 1` are not needed.** The identity holds for every `n` and
+  every initial weight `w 0`; the brief's `w 0 = 1` is the specialization
+  `w 0 * c 0 = c 0`. Stating it over arbitrary `w 0` is the stronger form.
+- **The literal brief recurrence.** `rho i * c (i+1) - c i = f i` is equivalent
+  to the additive `rho i * c (i+1) = c i + f i` only under the genuinely
+  necessary side condition `c i <= rho i * c (i+1)`, because natural subtraction
+  truncates at zero. Rather than add that as an unproved antecedent, the theorem
+  is stated in the equivalent additive orientation, which needs no such
+  condition. This is the brief's “or the exact orientation; state it” case.
+
+## 8. The frozen folds re-derived by name
+
+`MULADD_FOLD_N` (frozen in `tools/muladd_check.ml`, XCII.317) and `MONT_FOLD_N`
+(frozen in `tools/montredc_check.ml`, XCII.345) are restated here **verbatim**
+against their frozen definitions and re-derived as corollaries of `RADIX_FOLD`
+inside `tools/conservation_check.ml`; the frozen files were not edited.
+
+| theorem | `RADIX_FOLD` instance | extra laws |
+|---|---|---|
+| `MULADD_FOLD_N` | `z = (\k. 0)`, `m = h`, `d = a`, `cin = cin` | `NSUM_0`, `NSUM_FACTOR`, `MULT_CLAUSES`, `ADD_CLAUSES` |
+| `MONT_FOLD_N` | `z = z`, `m = m`, `d = d`, `cin = cin` | — |
+
+Read back from the kernel:
+
+```text
+MULADD_FOLD_N
+  |- forall B a n h s c cin.
+         0 < B /\ cin < B /\ a <= B /\
+         (forall k. k < n ==> h k < B) /\
+         c 0 = cin /\
+         (forall k. k < n ==> c (k + 1) = (a * h k + c k) DIV B) /\
+         (forall k. k < n ==> s k = (a * h k + c k) MOD B)
+         ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n =
+             nsum {k | k < n} (\k. B EXP k * a * h k) + cin
+
+MONT_FOLD_N
+  |- forall B d n m z s c cin.
+         0 < B /\ cin < B /\ d < B /\
+         (forall k. k < n ==> m k < B) /\ (forall k. k < n ==> z k < B) /\
+         c 0 = cin /\
+         (forall k. k < n ==> c (k + 1) = (z k + d * m k + c k) DIV B) /\
+         (forall k. k < n ==> s k = (z k + d * m k + c k) MOD B)
+         ==> nsum {k | k < n} (\k. B EXP k * s k) + B EXP n * c n =
+             nsum {k | k < n} (\k. B EXP k * z k) +
+             d * nsum {k | k < n} (\k. B EXP k * m k) +
+             cin
+```
+
+(For `MULADD_FOLD_N` the printer writes `B EXP k * a * h k` for the parsed term
+`B EXP k * (a * h k)`; the parsed source text is identical to the frozen one.)
+The statements match the frozen theorems exactly; **there is no mismatch to
+report**. `MULADD_CONSERVATION`/`MONT_CONSERVATION` from §3 remain the same
+theorems up to bound-variable names and are kept alongside the frozen-named
+restatements.
+
+## 9. Verbatim kernel output and resource envelope
+
+`free -g` immediately before the decisive run (AGENTS §7a); `available = 111 GB`,
+far above `3 × 12 GB`:
+
+```text
+               total        used        free      shared  buff/cache   available
+Mem:             125          13         101           0          11         111
+Swap:            125          23         101
+```
+
+Command — one capped process, sequential, `--timeout 1800` additive to the 12G
+cap (the inner redirect captures the toplevel; `LINE_EDITOR=env` because `ledit`
+is absent):
+
+```text
+tools/cap.sh --timeout 1800 12G -- bash -c \
+  'cat tools/conservation_check.ml | LINE_EDITOR=env .bench/hol-light-stamp3/hol.sh > .bench/recurrence.log 2>&1'
+```
+
+Cap line printed on stderr:
+
+```text
+cap.sh: group=281586 rc=0 sampled_group_peak_rss_kb=247060 max_process_vmhwm_kb=230112
+```
+
+No cap fired; `rc=0`. Sampled group peak **247,060 KB (~241 MB)**; max process
+`VmHWM` **230,112 KB (~225 MB)**.
+
+Report lines, the program's output (the `#` prompt marks are toplevel artefacts):
+
+```text
+RADIX_DIVMOD hyps=0 stamp=[1; 2; 3]
+RADIX_FOLD hyps=0 stamp=[1; 2; 3]
+RADIX_FOLD_BOUNDED hyps=0 stamp=[1; 2; 3]
+WEIGHTED_RECURRENCE_STEP hyps=0 stamp=[1; 2; 3]
+WEIGHTED_RECURRENCE hyps=0 stamp=[1; 2; 3]
+SUB_FROM_ADD hyps=0 stamp=[1; 2; 3]
+WEIGHTED_RECURRENCE_SUB hyps=0 stamp=[1; 2; 3]
+NSUM_FACTOR hyps=0 stamp=[1; 2; 3]
+NSUM_LMUL_WEIGHTED hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_DISTRIBUTED hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_FACTOR hyps=0 stamp=[1; 2; 3]
+MONT_OUTER_LINEAR hyps=0 stamp=[1; 2; 3]
+OUTER_SHIFT_FOLD hyps=0 stamp=[1; 2; 3]
+ADD_CONSERVATION hyps=0 stamp=[1; 2; 3]
+MULADD_CONSERVATION hyps=0 stamp=[1; 2; 3]
+MULADD_FOLD_N hyps=0 stamp=[1; 2; 3]
+MONT_CONSERVATION hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_N hyps=0 stamp=[1; 2; 3]
+===CONSERVATION_FOLD_OK===
+===WEIGHTED_RECURRENCE_OK===
+```
+
+`check_axioms ()` printed nothing (success). Every theorem carries no
+hypotheses and exactly the three permitted axioms (`1 = ETA_AX`,
+`2 = SELECT_AX`, `3 = INFINITY_AX`). The new theorems specifically:
+
+| theorem | hyp count | axiom stamp |
+|---|---:|---|
+| `WEIGHTED_RECURRENCE_STEP` | 0 | `[1; 2; 3]` |
+| `WEIGHTED_RECURRENCE` | 0 | `[1; 2; 3]` |
+| `SUB_FROM_ADD` | 0 | `[1; 2; 3]` |
+| `WEIGHTED_RECURRENCE_SUB` | 0 | `[1; 2; 3]` |
+| `MULADD_FOLD_N` | 0 | `[1; 2; 3]` |
+| `MONT_FOLD_N` | 0 | `[1; 2; 3]` |
+
+Script `tools/conservation_check.ml`: 34,022 bytes, sha256
+`2156d5a143a96032e82b0ebbcf6220cbb1e2ea225a915005bc3ddff03890bdc0`.
+
+`git --no-pager diff --stat`:
+
+```text
+ tools/conservation_check.ml | 199 ++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 199 insertions(+)
+```
+
+The frozen `tools/montredc_check.ml` blob is unchanged
+(`7b2e05d1fcb4ca2359efabf0d64b35d6aa56e0da`, equal to `HEAD:tools/montredc_check.ml`).
+
+## 10. Scope and honest limits (this increment)
+
+- **Kernel-checked algebra only.** The weighted recurrence and both frozen
+  folds are natural-number arithmetic identities telescoped with `DIV`/`MOD` and
+  ring normalization. They are not a live machine-code proof of `bignum_add`,
+  `bignum_muladd10`, or `bignum_montredc`, and they close no simulation
+  obligation.
+- **No sealed target, no `TODO.md`/axis-a edit.** No branch, commit, or push. The
+  frozen `tools/montredc_check.ml` was not read into the proof and not modified.
+- **Trusted base unchanged.** Loads only `Library/words.ml`; introduces no
+  definition and no axiom beyond the three already in the image.
+- **No cap fired and no retry of a capped run.** The reported run is `rc=0`
+  under the 12G cap; earlier failed proof attempts are not reported as results.
