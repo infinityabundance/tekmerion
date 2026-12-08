@@ -1,0 +1,21 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_EXEC_RULE
+exec_ctor_mode=default
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/p256/bignum_montmul_p256_alt.o sha256=1c7a90642f6408f5d508a56447f582233eeee0703042884cb20fe73079a3b853
+statement=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_montmul_p256_alt__BIGNUM_AMONTMUL_P256_ALT_CORRECT/statement.txt sha256=1333c23c7e3be7a34d6cef13b40ddb340edcc54a44aba6f97c1a2d5ffdf021de
+expected_statement_sha256=65adb99ce95721fdaf47ad155a2629feef9075d3d4efe7a67eaa9b5ebefd2cc2
+expected_object_sha256=1c7a90642f6408f5d508a56447f582233eeee0703042884cb20fe73079a3b853
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=c9420d108017a17dabdcff1b6a86e78f9669b1ce8b3a2fd069d7178ffb968e3c
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_montmul_p256_alt.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_montmul_p256_alt__BIGNUM_AMONTMUL_P256_ALT_CORRECT/answer.fed sha256=ed01a350fc9770aecc7ec8793c183d3f762d396721048c741081632016a0fc0e
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/x364/capture/x86__bignum_montmul_p256_alt__BIGNUM_AMONTMUL_P256_ALT_CORRECT/answer.fed sha256=ed01a350fc9770aecc7ec8793c183d3f762d396721048c741081632016a0fc0e
+===END MANIFEST===

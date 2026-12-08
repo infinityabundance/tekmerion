@@ -23855,9 +23855,7 @@ const MONT_P384_MUL_CLOSE: &str = r####"
   (*** Main Montgomery reduction block ***)
 
   ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P384_ALT_EXEC
-   (allpairs (fun i j -> 16 * i + j) (0--5)
-             [153;155;157;158;160;161;162;163;164;165] @
-    (246--252))
+   [153;155;157;158;160;161;162;163;164;165;169;171;173;174;176;177;178;179;180;181;185;187;189;190;192;193;194;195;196;197;201;203;205;206;208;209;210;211;212;213;217;219;221;222;224;225;226;227;228;229;233;235;237;238;240;241;242;243;244;245;246;247;248;249;250;251;252]
    (150--252) THEN
   RULE_ASSUM_TAC(REWRITE_RULE[ADD_CLAUSES; COND_SWAP; GSYM WORD_BITVAL]) THEN
   RULE_ASSUM_TAC(fun th -> try MATCH_MP mmlemma th with Failure _ -> th) THEN
@@ -23961,9 +23959,7 @@ const MONT_P384_SQR_CLOSE: &str = r####"
   (*** Main Montgomery reduction block ***)
 
   ARM_ACCSTEPS_TAC BIGNUM_MONTSQR_P384_ALT_EXEC
-   (allpairs (fun i j -> 16 * i + j) (0--5)
-             [97;99;101;102;104;105;106;107;108;109] @
-    (190--196))
+   [97;99;101;102;104;105;106;107;108;109;113;115;117;118;120;121;122;123;124;125;129;131;133;134;136;137;138;139;140;141;145;147;149;150;152;153;154;155;156;157;161;163;165;166;168;169;170;171;172;173;177;179;181;182;184;185;186;187;188;189;190;191;192;193;194;195;196]
    (94--196) THEN
   RULE_ASSUM_TAC(REWRITE_RULE[ADD_CLAUSES; COND_SWAP; GSYM WORD_BITVAL]) THEN
   RULE_ASSUM_TAC(fun th -> try MATCH_MP mmlemma th with Failure _ -> th) THEN
@@ -24611,9 +24607,7 @@ const MONT_AMONTMUL_P384_ALT_CLOSE: &str = r####"
   (*** Main Montgomery reduction block ***)
 
   ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_P384_ALT_EXEC
-   (allpairs (fun i j -> 16 * i + j) (0--5)
-             [153;155;157;158;160;161;162;163;164;165] @
-    (246--252))
+   [153;155;157;158;160;161;162;163;164;165;169;171;173;174;176;177;178;179;180;181;185;187;189;190;192;193;194;195;196;197;201;203;205;206;208;209;210;211;212;213;217;219;221;222;224;225;226;227;228;229;233;235;237;238;240;241;242;243;244;245;246;247;248;249;250;251;252]
    (150--252) THEN
   RULE_ASSUM_TAC(REWRITE_RULE[ADD_CLAUSES; COND_SWAP; GSYM WORD_BITVAL]) THEN
   RULE_ASSUM_TAC(fun th -> try MATCH_MP mmlemma th with Failure _ -> th) THEN
@@ -28616,6 +28610,11 @@ pub fn emitted_accumulate_calls(
                 "malformed {needle} call: no whitespace before the execution constant"
             ));
         }
+        // The upstream `_GEN_ACCSTEPS_TAC` forms pass a tactic function before
+        // the execution constant (`(fun _ -> ...)`); skip it so the constant
+        // and the step arguments are read at the same positions as the plain
+        // form.
+        let trimmed = skip_tactic_thunk(trimmed);
         let exec_end = trimmed
             .find(|c: char| c.is_whitespace() || c == '[' || c == '(')
             .unwrap_or(trimmed.len());
@@ -28696,6 +28695,36 @@ fn parse_accumulate_list(text: &str) -> std::result::Result<Vec<usize>, String> 
     Ok(out)
 }
 
+/// Skip a leading tactic-function argument of the upstream `_GEN_ACCSTEPS_TAC`
+/// form.  Those calls pass `(fun <state> -> <tactic>)` before the execution
+/// constant, while the plain `*_ACCSTEPS_TAC`/`*_ACCSIM_TAC` forms start at the
+/// constant.  A leading parenthesised group that is not a numeric `(lo--hi)`
+/// interval is therefore the thunk; it is skipped with balanced-parenthesis
+/// scanning (backtick-quoted terms are scanned as opaque text).  Anything
+/// unbalanced is left untouched, so the caller still refuses the missing
+/// execution constant.
+fn skip_tactic_thunk(text: &str) -> &str {
+    if !text.starts_with('(') || parse_interval_prefix(text).is_some() {
+        return text;
+    }
+    let mut depth = 0i32;
+    let mut in_term = false;
+    for (i, c) in text.char_indices() {
+        match c {
+            '`' => in_term = !in_term,
+            '(' if !in_term => depth += 1,
+            ')' if !in_term => {
+                depth -= 1;
+                if depth == 0 {
+                    return text[i + c.len_utf8()..].trim_start();
+                }
+            }
+            _ => {}
+        }
+    }
+    text
+}
+
 /// Parse a `(lo--hi)` interval at the start of `text`, returning the interval
 /// and the unconsumed remainder.
 fn parse_interval_prefix(text: &str) -> Option<((usize, usize), &str)> {
@@ -28707,10 +28736,29 @@ fn parse_interval_prefix(text: &str) -> Option<((usize, usize), &str)> {
     Some(((lo, hi), &inner[close + 1..]))
 }
 
-/// Parse a `(lo--hi)` simulation interval.  Non-numeric bounds are `None` so the
-/// caller can refuse them; a symbolic interval is not silently accepted.
+/// Parse a simulation interval.  The usual form is a `(lo--hi)` range; the
+/// upstream single-step form also names a `[n]` (or `[n;m;...]`) step list, and
+/// a contiguous list denotes the same closed interval.  Non-numeric or
+/// non-contiguous input is `None` so the caller refuses it.
 fn parse_simulation_interval(text: &str) -> Option<(usize, usize)> {
-    parse_interval_prefix(text).map(|(interval, _)| interval)
+    if let Some((interval, _)) = parse_interval_prefix(text) {
+        return Some(interval);
+    }
+    let inner = text.strip_prefix('[')?;
+    let close = inner.find(']')?;
+    let mut steps = parse_accumulate_list(&inner[..close]).ok()?;
+    if steps.is_empty() {
+        return None;
+    }
+    steps.sort_unstable();
+    steps.dedup();
+    let lo = *steps.first()?;
+    let hi = *steps.last()?;
+    if steps.windows(2).all(|w| w[1] == w[0] + 1) {
+        Some((lo, hi))
+    } else {
+        None
+    }
 }
 
 /// The accumulate lists a tactic actually emits, one per `*_ACCSTEPS_TAC` call.
@@ -30928,6 +30976,44 @@ mod backend_tests {
         assert!(emitted_accumulate_calls("ARM_STEPS_TAC EXEC (1--7)")
             .expect("lift close")
             .is_empty());
+    }
+
+    #[test]
+    fn a_generated_accumulator_call_skips_the_preprocess_thunk() {
+        // The upstream `_GEN_ACCSTEPS_TAC` form passes a tactic function before
+        // the execution constant; the call is still parsed from the constant.
+        let calls = emitted_accumulate_calls(
+            "X86_GEN_ACCSTEPS_TAC (fun _ -> RULE_ASSUM_TAC(REWRITE_RULE[W])) EXEC (1--149) (1--149)",
+        )
+        .expect("generated accumulator call");
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].interval, (1, 149));
+        assert_eq!(calls[0].steps, (1..=149).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_single_step_list_interval_is_parsed_as_its_closed_range() {
+        let calls = emitted_accumulate_calls("X86_ACCSTEPS_TAC EXEC [424] [424]")
+            .expect("single-step list interval");
+        assert_eq!(calls[0].interval, (424, 424));
+        assert_eq!(calls[0].steps, vec![424]);
+        // A non-contiguous simulation list has no closed interval and is refused.
+        assert!(emitted_accumulate_calls("X86_ACCSTEPS_TAC EXEC [1] [1;3]").is_err());
+    }
+
+    #[test]
+    fn the_repaired_p384_montgomery_range_parses_to_its_numeric_set() {
+        // The desugared `allpairs` reduction range names the same steps as the
+        // upstream set expression.  This pins the parsed range, not a task id.
+        let mul = emitted_accumulate_calls(
+            "ARM_ACCSTEPS_TAC EXEC [153;155;157;158;160;161;162;163;164;165;169;171;173;174;176;177;178;179;180;181;185;187;189;190;192;193;194;195;196;197;201;203;205;206;208;209;210;211;212;213;217;219;221;222;224;225;226;227;228;229;233;235;237;238;240;241;242;243;244;245;246;247;248;249;250;251;252] (150--252)",
+        )
+        .expect("p384 multiply range");
+        assert_eq!(mul[0].interval, (150, 252));
+        assert_eq!(mul[0].steps.len(), 67);
+        assert_eq!(mul[0].steps.first(), Some(&153));
+        assert_eq!(mul[0].steps.last(), Some(&252));
+        assert!(mul[0].steps.windows(2).all(|w| w[0] < w[1]));
     }
 
     #[test]

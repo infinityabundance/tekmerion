@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_gt_windows_tmc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/generic/bignum_gt.obj"

@@ -1,3 +1,3 @@
-$ /mnt/1tb_kingston/Tekmerion/target/debug/emit_x86 --task x86.bignum_gt.BIGNUM_GT_WINDOWS_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_gt__BIGNUM_GT_WINDOWS_CORRECT/emitted.answer
+$ target/debug/emit_x86 --task x86.bignum_gt.BIGNUM_GT_WINDOWS_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_gt__BIGNUM_GT_WINDOWS_CORRECT/emitted.answer
 ROUTE_REASON reason=compare-close relation=Gt arch=x86 phases=4 pad=[false, true, false, true] exits=[70, 123] windows=true entry=0xe
 wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_gt__BIGNUM_GT_WINDOWS_CORRECT/emitted.answer mode=answer task=x86.bignum_gt.BIGNUM_GT_WINDOWS_CORRECT entry=0 last=21 neg=false accumulate=[] bytes=14316
