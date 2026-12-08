@@ -24,15 +24,17 @@
 `research/CLAIMS.md`, "The generalisation metrics (tracked separately, never
 collapsed)", gains two rows:
 
-- **Construction split (per obligation)** — `discovered 1 / certified-template
-  177 / templated 0`, plus `1 template-with-discovered-ghost`, over the **179**
-  committed certificate-ledger records (176 emitted generated tasks) in
-  `research/receipts/xcii285-route-census.md` §"Ledger provenance". The single
-  `discovered` record is madd's P3
+- **Construction split (certificate-ledger obligations only)** — `discovered 1 /
+  certified-template 177 / templated 0`, plus `1
+  template-with-discovered-ghost`, over the **179** committed certificate-ledger
+  records (176 emitted generated tasks) in `research/axis-a/route-census.json` /
+  `research/receipts/xcii285-route-census.md` §"Ledger provenance". `templated 0`
+  is a statement about these 179 non-strict records only, not about tasks or
+  ledgers outside the census (§1.1). The single `discovered` record is madd's P3
   (`research/receipts/xcii332-endpoint-by-construction.md` §3;
-  `research/receipts/xcii280-certificate-record.md`). A per-task split over the
-  full **255**-row accepted corpus is **not recorded**. This is Pilot B's primary
-  endpoint (`research/receipts/xcii337-pilot-b-design.md` §6).
+  `research/receipts/xcii280-certificate-record.md`). A per-obligation census over
+  the full **255**-row accepted corpus is **not recorded**. This is Pilot B's
+  primary endpoint (`research/receipts/xcii337-pilot-b-design.md` §6).
 - **Mutation acceptance (semantics-preserving)** — `5 / 7 (71.4 %)` accepted,
   `2` honest contract-boundary refusals (cmp-swap+invert, partial unroll), scope
   = step-stream decoder tests. Source:
@@ -44,6 +46,71 @@ T11.58/XCII.362). `README.md` was corrected where it still read
 `independently_constructed` unknown = 210 / 254 accepted answers; the table says
 unknown 211 / 255 accepted, and the coverage table says 255 accepted + 1
 superseded (`research/axis-a/coverage-summary.json`).
+
+### 1.1 Construction-split reconciliation (XCII.333)
+
+The `templated 0` in the construction-split row is scoped to **certificate-ledger
+obligations only** and is easily misread as "no answer was templated". Two
+different populations exist in the tree; this section keeps them apart.
+
+**Population A — the ledger census (XCII.285, non-strict).**
+`research/axis-a/route-census.json` (`provenance`) records **179** obligation
+records over **176** emitted generated tasks, emitted at commit `457be7c`:
+
+```
+certified-template             177
+discovered                       1   (madd P3)
+template-with-discovered-ghost   1
+templated                        0
+unknown                          0
+total                          179   over 176 tasks
+```
+
+This is reproducible from the committed file without guessing: summing
+`len(rec["ledger"])` over `records` gives 179; 176 records carry at least one
+obligation; only `arm.bignum_madd.BIGNUM_MADD_CORRECT` carries four (the other
+three are `arithmetic-close`, `accumulator`, `zero-trip-conservation`).
+`templated 0` means **none of these 179 emitter-written records carries the token
+`templated`**. It does not mean any task was built without a template, and it does
+not cover any ledger outside this census.
+
+**Population B — the XCII.333 task-level census (strict, one task).** The XCII.323
+strict dry-run ledger for `x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT`
+(`research/sealed/dryrun/x86.bignum_muladd10.strict.observed.json`) has **6**
+records. As written, the emitter labels them `certified-template 2 / templated 4`
+(what `tools/strict_endpoint.py` prints, `xcii332-endpoint-by-construction.md`
+§3). XCII.333 records that the `forward-fold` record is mislabelled and gives the
+honest breakdown, verbatim from `research/receipts/xcii323-strict-dryrun.md` §10
+(lines 257–261):
+
+> The XCII.323 strict ledger's honest construction breakdown is
+> `certified-template=1` (the `arithmetic-close` record) and `templated=5` (entry-base,
+> **forward-fold**, backward-step, exit-split, zero-trip), not the `2 / 4` the emitted ledger
+> carries.
+
+So `certified-template=1 / templated=5` over **6** records, all `strict-closed`.
+
+**Do not add these.** They are different populations:
+
+| | Population A | Population B |
+|---|---|---|
+| scope | 176 of the 254 tasks accepted at `457be7c` | one target, `x86.bignum_muladd10` |
+| mode | non-strict (`adjudication: not-run`) | strict (`strict-closed`) |
+| records | 179 | 6 |
+| `templated` | 0 (as written) | 5 (XCII.333 corrected; 4 as written) |
+
+`x86.bignum_muladd10` was accepted **after** the census: it is absent from
+`route-census.json`'s 254 records and appears in `coverage.csv` as
+`official_accepted` only later. Its strict records are therefore not part of the
+179, and 179 + 6 would be a meaningless sum. Neither census implies the other,
+and neither bounds the other.
+
+**What is not recorded.** A complete per-obligation construction census over the
+full **255**-row accepted corpus — both modes, corrected labels, in one file — is
+**not recorded** (XCII.280 §2 notes that full per-obligation provenance for all
+tasks is T11.50.5.1). What is derivable without guessing is exactly the two
+populations above; XCII.333's 5 `templated` is not a count over the 179 and does
+not change the ledger census's `0`.
 
 ---
 
@@ -299,10 +366,14 @@ per-variant structural checks and the verbatim test log are in
   decoders' acceptance of semantics-preserving step-stream transformations. It
   says nothing about accepting compiled object files, and must not be presented
   as compiled-assembly evidence.
-- **The construction split is narrower than 255.** `discovered 1 /
-  certified-template 177 / templated 0` is measured over 179 certificate-ledger
-  obligation records (176 emitted generated tasks) in XCII.285. No per-task split
-  over the full 255-row accepted corpus is recorded; the CLAIMS row says so.
+- **The construction split is certificate-ledger obligations only, and narrower
+  than 255.** `discovered 1 / certified-template 177 / templated 0` is measured
+  over the 179 non-strict certificate-ledger obligation records (176 emitted
+  generated tasks) in XCII.285. `templated 0` means none of *those* records
+  carries the token; it is not a task-level statement. The separate XCII.333
+  strict census of `x86.bignum_muladd10` reads `certified-template 1 / templated
+  5` over its own 6 records and is a different population (§1.1). No combined
+  per-obligation census over the full 255-row accepted corpus is recorded.
 - **Historical rows lack adjudication-time engine/kernel digests.** The 255 rows
   cannot be bound to an engine/kernel identity recorded at adjudication, so the
   composite key is unavailable for all 255. This is a data limitation, not a
@@ -340,3 +411,35 @@ The `src/tools/arith_derive/eliminate.rs` change is the pre-existing uncommitted
 mutation work (tests only, +280 lines); `README.md` and `research/CLAIMS.md` are
 this intake's table/consistency edits. This receipt is the only new file. Nothing
 was committed, branched, or pushed.
+
+---
+
+## 7. Revision — construction-split reconciliation (2026-12-08)
+
+This revision relabels the construction-split row **certificate-ledger
+obligations only** and adds the reconciliation in §1.1. It also scopes the
+`templated 0` at its source in `research/receipts/xcii285-route-census.md`.
+
+No test count was added or changed by this revision. Re-running the §6 gate at
+the current HEAD (`3a3372e`) does, however, flag the §6 citation as historical:
+
+```
+$ ./tools/check_claims.sh src/tools/arith_derive/eliminate.rs 65
+check_claims: MISMATCH src/tools/arith_derive/eliminate.rs: cited 65, actual 66
+rc=1
+```
+
+The 65 was the intake working tree (`0aae894` + 7 uncommitted mutation tests =
+58 + 7); the net `#[test]` count after the intake is one higher, so the current
+file counts 66. §6 is kept as the verbatim intake-time transcript and is not
+rewritten. The current count is **66**; any new citation must use 66.
+
+Final working-tree diff for this revision (nothing committed, branched, or
+pushed):
+
+```
+ research/CLAIMS.md                            |   2 +-
+ research/receipts/xcii285-route-census.md     |  10 ++++
+ research/receipts/xcii364-intake-execution.md | 127 +++++++++++++++++++++++++++++++++++++++++-----
+ 3 files changed, 126 insertions(+), 13 deletions(-)
+```

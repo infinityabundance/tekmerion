@@ -216,6 +216,16 @@ The emitter's canonical token is `template-with-discovered-ghost`
 `templated-with-discovered-ghost` is a variant spelling. This table uses the
 token the emitter actually emits.
 
+**Scope of `templated 0`.** This table counts only the certificate-ledger records
+written by the emitter for these 176 tasks (non-strict, `adjudication: not-run`).
+It is **not** a task-level construction census. `x86.bignum_muladd10` was
+accepted after this census and is absent from its 254 records; the separate
+XCII.323 strict dry-run ledger for that target reads `certified-template 2 /
+templated 4` as written and `certified-template 1 / templated 5` after the
+XCII.333 correction (`research/receipts/xcii323-strict-dryrun.md` §10). The two
+populations are disjoint and must not be added; the reconciliation is in
+`research/receipts/xcii364-intake-execution.md` §1.1.
+
 ## Route-derived provenance split (proxy)
 
 Proxy rule, applied per generated task: `discovered` if any route-token
