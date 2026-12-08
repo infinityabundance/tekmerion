@@ -1758,6 +1758,382 @@ pub fn decode_muladd_const_answer(steps: &[Step]) -> Option<MulAddConstPlan> {
     Some(plan)
 }
 
+/// The decoded plan of the ARM `bignum_montredc` exposed analogue: a Montgomery
+/// reduction with a preamble copy/pad, a nested outer/inner loop whose inner body
+/// consumes a shifted read-modify-write window, and a final conditional subtract
+/// driven by a compare loop and a masked subtract loop.
+///
+/// Every field is recovered from the decoded step stream, never from a task id or
+/// a routine name.  The inner Montgomery loop is the backward branch whose head is
+/// an indexed limb load `[modulus, inner_counter, lsl #3]` and whose body carries a
+/// `umulh` and a shifted indexed store `[dest, inner_counter - 1, lsl #3]`.  The
+/// outer loop is the smallest backward-branch body that strictly contains the
+/// inner loop; its tail branch is tested by the nearest preceding `cmp`.  The
+/// multiplier is read from the `mul <d>, <z0>, <inverse>` whose first operand is
+/// the destination's limb-zero load, and the top carry from the
+/// `adc <carry>, xzr, xzr` inside the outer body.  A stream missing any role
+/// returns `None` (fail closed).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MontRedcPlan {
+    /// The outer loop counter advanced by `add <c>, <c>, #1` (`X7`).
+    pub outer_counter: String,
+    /// The register the outer `cmp` compares against (`X5`).
+    pub outer_bound: String,
+    /// The inner loop counter indexing the modulus load (`X8`).
+    pub inner_counter: String,
+    /// The limb count subtracted from the inner counter at the test (`X0`).
+    pub length: String,
+    /// Destination array base of the shifted store (`X1`).
+    pub dest_base: String,
+    /// Source array base of the preamble copy (`X3`).
+    pub source_base: String,
+    /// Modulus array base of the inner indexed load (`X4`).
+    pub modulus_base: String,
+    /// The top carry accumulated across outer iterations (`X14`).
+    pub carry: String,
+    /// The Montgomery multiplier `d = z_0 * w` (`X9`).
+    pub multiplier: String,
+    /// The Montgomery inverse `w = -m_0^{-1}` (`X6`).
+    pub inverse: String,
+    /// The high product word `umulh` destination (`X10`).
+    pub high: String,
+    /// The limb accumulator written by the shifted store (`X11`).
+    pub accumulator: String,
+    /// Outer loop head (the branch target) and test (the `cmp`) addresses.
+    pub outer_head: i64,
+    pub outer_test: i64,
+    /// Address of the outer top-word store.
+    pub outer_store_address: i64,
+    /// Inner loop head (the modulus load) and test (the count `sub`) addresses.
+    pub inner_head: i64,
+    pub inner_test: i64,
+    /// Address of the shifted inner store.
+    pub inner_store_address: i64,
+    /// Copy-loop head/test addresses (preamble).
+    pub copy_head: i64,
+    pub copy_test: i64,
+    /// Pad-loop head/test addresses (preamble).
+    pub pad_head: i64,
+    pub pad_test: i64,
+    /// Corrective compare-loop head and its test address.
+    pub corrective_head: i64,
+    pub corrective_test: i64,
+}
+
+/// A branch target address in an ARM step, if the step is a branch.  The target
+/// is the first operand that parses as a bare hex address (register and `#imm`
+/// operands are skipped; `cbz`/`cbnz` put the target second).
+fn arm_branch_target(step: &Step) -> Option<i64> {
+    let mnemonic = step.mnemonic.as_str();
+    if !(mnemonic.starts_with('b') || mnemonic == "cbz" || mnemonic == "cbnz") {
+        return None;
+    }
+    step.operands.iter().find_map(|operand| {
+        let head = operand.split_whitespace().next()?;
+        if head.starts_with('#') {
+            return None;
+        }
+        let body = head.strip_prefix("0x")?;
+        i64::from_str_radix(body, 16).ok()
+    })
+}
+
+/// Parse an ARM indexed limb memory operand `[base, index, lsl #3]` into the
+/// `(base, index)` register names in their upper-case HOL spelling.  A base-only
+/// operand, a non-`lsl #3` shift, or any other form returns `None`.
+fn arm_indexed_limb_operand(text: &str) -> Option<(String, String)> {
+    let memory = parse_memory_operand(text)?;
+    let index = memory.index?;
+    if !memory.scaled {
+        return None;
+    }
+    let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+    if !compact.contains("lsl#3") {
+        return None;
+    }
+    Some((hol_reg_name(&memory.base), hol_reg_name(&index)))
+}
+
+/// The address of the nearest `cmp` before `tail` that compares two registers,
+/// together with the two register names.  This is the loop test an up-counted
+/// ARM loop uses; a `sub`-based test is a different (counted) form.
+fn nearest_register_cmp(steps: &[Step], head: usize, tail: usize) -> Option<(i64, String, String)> {
+    (head..tail).rev().find_map(|i| {
+        let step = &steps[i];
+        if step.mnemonic != "cmp" || step.operands.len() != 2 {
+            return None;
+        }
+        let lhs = canon_reg(&step.operands[0])?;
+        let rhs = canon_reg(&step.operands[1])?;
+        Some((step.address, hol_reg_name(&lhs), hol_reg_name(&rhs)))
+    })
+}
+
+/// The shifted `j - 1` store inside an inner Montgomery loop: the `str <acc>,
+/// [<dest>, <shift>, lsl #3]` whose index is the `sub <shift>, <inner_counter>,
+/// #1` result.  Returns `(dest_base, accumulator, address)`.
+fn mont_shifted_store(steps: &[Step], head: usize, tail: usize) -> Option<(String, String, i64)> {
+    let body = &steps[head..=tail];
+    let inner_counter = arm_indexed_limb_operand(steps[head].operands.get(1)?)?.1;
+    let shift = body.iter().find_map(|s| {
+        if s.mnemonic != "sub" {
+            return None;
+        }
+        let dest = canon_reg(s.operands.first()?)?;
+        let source = canon_reg(s.operands.get(1)?)?;
+        let immediate = parse_immediate(s.operands.get(2)?)?;
+        (source == inner_counter.to_ascii_lowercase() && immediate == 1)
+            .then_some(hol_reg_name(&dest))
+    })?;
+    body.iter().find_map(|s| {
+        if s.mnemonic != "str" {
+            return None;
+        }
+        let (base, index) = arm_indexed_limb_operand(s.operands.get(1)?)?;
+        if index != shift {
+            return None;
+        }
+        let value = canon_reg(s.operands.first()?)?;
+        Some((base, hol_reg_name(&value), s.address))
+    })
+}
+
+/// Recognize an inner Montgomery loop `[head, tail]`:
+/// an indexed modulus load at the head, a `umulh` and a shifted store in the
+/// body, and a `sub <tmp>, <inner_counter>, <length>` test.  Returns
+/// `(head, tail, modulus_base, inner_counter, dest_base, accumulator, length)`.
+#[allow(clippy::type_complexity)]
+fn mont_inner_loop(
+    steps: &[Step],
+    head: usize,
+    tail: usize,
+) -> Option<(usize, usize, String, String, String, String, String)> {
+    if steps[head].mnemonic != "ldr" {
+        return None;
+    }
+    let (modulus_base, inner_counter) = arm_indexed_limb_operand(steps[head].operands.get(1)?)?;
+    let body = &steps[head..=tail];
+    if !body.iter().any(|s| s.mnemonic == "umulh") {
+        return None;
+    }
+    let (dest_base, accumulator, _address) = mont_shifted_store(steps, head, tail)?;
+    let length = (head..tail).rev().find_map(|i| {
+        let s = &steps[i];
+        if s.mnemonic != "sub" {
+            return None;
+        }
+        let source = canon_reg(s.operands.get(1)?)?;
+        let length = canon_reg(s.operands.get(2)?)?;
+        (source == inner_counter.to_ascii_lowercase()).then_some(hol_reg_name(&length))
+    })?;
+    Some((
+        head,
+        tail,
+        modulus_base,
+        inner_counter,
+        dest_base,
+        accumulator,
+        length,
+    ))
+}
+
+/// Decode the ARM `bignum_montredc` shape from the decoded steps.
+///
+/// Structural and fail closed: the stream must carry a nested pair of loops (the
+/// inner Montgomery window and the outer reduction loop), the shifted `j - 1`
+/// store, the Montgomery `mul`/`inverse`/`umulh` chain, the top carry `adc` and the
+/// preamble copy that names the source array.  Any deviation returns `None`.
+pub fn decode_montredc(steps: &[Step]) -> Option<MontRedcPlan> {
+    // (a) Every backward branch delimits a loop body `[head, tail]`.
+    let mut loops: Vec<(usize, usize)> = Vec::new();
+    for (idx, step) in steps.iter().enumerate() {
+        let Some(target) = arm_branch_target(step) else {
+            continue;
+        };
+        if target >= step.address {
+            continue;
+        }
+        let Some(head) = steps.iter().position(|s| s.address == target) else {
+            continue;
+        };
+        loops.push((head, idx));
+    }
+    if loops.len() < 4 {
+        return None;
+    }
+
+    // (b) The inner Montgomery loop.
+    let (in_head, in_tail, modulus_base, inner_counter, dest_base, accumulator, length) = loops
+        .iter()
+        .find_map(|&(head, tail)| mont_inner_loop(steps, head, tail))?;
+    let inner_store_address =
+        mont_shifted_store(steps, in_head, in_tail).map(|(_, _, address)| address)?;
+    let inner_test = (in_head..in_tail)
+        .rev()
+        .find(|&i| matches!(steps[i].mnemonic.as_str(), "sub" | "subs" | "cmp"))
+        .map(|i| steps[i].address)?;
+
+    // (c) The outer loop: the smallest loop body that strictly contains the inner.
+    let (out_head, out_tail) = loops
+        .iter()
+        .copied()
+        .filter(|&(h, t)| h < in_head && t > in_tail)
+        .min_by_key(|&(h, t)| t - h)?;
+    let (outer_test, outer_counter, outer_bound) = nearest_register_cmp(steps, out_head, out_tail)?;
+    let outer_head = steps[out_head].address;
+
+    // (d) The top carry: `adc <carry>, xzr, xzr` in the outer body.
+    let carry = (out_head..=out_tail).find_map(|i| {
+        let s = &steps[i];
+        if s.mnemonic != "adc" || s.operands.len() != 3 {
+            return None;
+        }
+        if s.operands[1].trim() != "xzr" || s.operands[2].trim() != "xzr" {
+            return None;
+        }
+        canon_reg(&s.operands[0]).map(|r| hol_reg_name(&r))
+    })?;
+
+    // (e) The multiplier `d = z_0 * w`: a base-only `ldr <z0>, [<dest>]` then
+    //     `mul <d>, <z0>, <inverse>`.
+    let z0 = (out_head..in_head).find_map(|i| {
+        let s = &steps[i];
+        if s.mnemonic != "ldr" {
+            return None;
+        }
+        let memory = parse_memory_operand(s.operands.get(1)?)?;
+        if memory.index.is_some() || hol_reg_name(&memory.base) != dest_base {
+            return None;
+        }
+        canon_reg(s.operands.first()?)
+    })?;
+    let (multiplier, inverse) = (out_head..=out_tail).find_map(|i| {
+        let s = &steps[i];
+        if s.mnemonic != "mul" {
+            return None;
+        }
+        let dest = canon_reg(s.operands.first()?)?;
+        let first = canon_reg(s.operands.get(1)?)?;
+        let second = canon_reg(s.operands.get(2)?)?;
+        (first == z0).then(|| (hol_reg_name(&dest), hol_reg_name(&second)))
+    })?;
+
+    // (f) The high product word `umulh <high>, <d>, <m_i>` in the inner body.
+    let high = (in_head..=in_tail).find_map(|i| {
+        let s = &steps[i];
+        if s.mnemonic != "umulh" {
+            return None;
+        }
+        let dest = canon_reg(s.operands.first()?)?;
+        let first = canon_reg(s.operands.get(1)?)?;
+        (hol_reg_name(&first) == multiplier).then(|| hol_reg_name(&dest))
+    })?;
+
+    // (g) The outer top-word store `str <high>, [<dest>, <k-1>, lsl #3]`.
+    let outer_store_address = (out_head..=out_tail)
+        .find(|&i| {
+            let s = &steps[i];
+            if s.mnemonic != "str" || s.operands.len() != 2 {
+                return false;
+            }
+            match (
+                canon_reg(&s.operands[0]),
+                arm_indexed_limb_operand(&s.operands[1]),
+            ) {
+                (Some(value), Some((base, _))) => hol_reg_name(&value) == high && base == dest_base,
+                _ => false,
+            }
+        })
+        .map(|i| steps[i].address)?;
+
+    // (h) The source array from the preamble copy loop: `ldr <tmp>, [<src>, i, lsl #3]`
+    //     and `str <tmp>, [<dest>, i, lsl #3]` sharing the index and value.
+    let source_base = loops.iter().find_map(|&(h, t)| {
+        let head = &steps[h];
+        if head.mnemonic != "ldr" {
+            return None;
+        }
+        let (source, index) = arm_indexed_limb_operand(head.operands.get(1)?)?;
+        if source == dest_base {
+            return None;
+        }
+        let value = canon_reg(head.operands.first()?)?;
+        let matched = (h..=t).any(|i| {
+            let s = &steps[i];
+            if s.mnemonic != "str" || s.operands.len() != 2 {
+                return false;
+            }
+            match (
+                canon_reg(&s.operands[0]),
+                arm_indexed_limb_operand(&s.operands[1]),
+            ) {
+                (Some(stored), Some((base, stored_index))) => {
+                    stored == value && base == dest_base && stored_index == index
+                }
+                _ => false,
+            }
+        });
+        matched.then_some(source)
+    })?;
+
+    // (i) The preamble copy and pad loops (before the outer loop), and the
+    //     corrective compare loop (after it).
+    let (copy_head, copy_tail) = loops
+        .iter()
+        .copied()
+        .filter(|&(h, t)| t < out_head && steps[h].mnemonic == "ldr")
+        .max_by_key(|&(h, _)| h)?;
+    let copy_test = nearest_register_cmp(steps, copy_head, copy_tail)
+        .map(|(address, _, _)| address)
+        .unwrap_or(steps[copy_tail].address);
+    let (pad_head, pad_tail) = loops
+        .iter()
+        .copied()
+        .filter(|&(h, t)| t < out_head && steps[h].mnemonic == "str")
+        .max_by_key(|&(h, _)| h)?;
+    let pad_test = nearest_register_cmp(steps, pad_head, pad_tail)
+        .map(|(address, _, _)| address)
+        .unwrap_or(steps[pad_tail].address);
+    let (corr_head, corr_tail) = loops
+        .iter()
+        .copied()
+        .filter(|&(h, t)| h > out_tail && steps[h..=t].iter().any(|s| s.mnemonic == "sbcs"))
+        .min_by_key(|&(h, _)| h)?;
+    let corrective_head = steps[corr_head].address;
+    let corrective_test = (corr_head..corr_tail)
+        .rev()
+        .find(|&i| matches!(steps[i].mnemonic.as_str(), "sub" | "cmp"))
+        .map(|i| steps[i].address)
+        .unwrap_or(steps[corr_tail].address);
+
+    Some(MontRedcPlan {
+        outer_counter,
+        outer_bound,
+        inner_counter,
+        length,
+        dest_base,
+        source_base,
+        modulus_base,
+        carry,
+        multiplier,
+        inverse,
+        high,
+        accumulator,
+        outer_head,
+        outer_test,
+        outer_store_address,
+        inner_head: steps[in_head].address,
+        inner_test,
+        inner_store_address,
+        copy_head: steps[copy_head].address,
+        copy_test,
+        pad_head: steps[pad_head].address,
+        pad_test,
+        corrective_head,
+        corrective_test,
+    })
+}
+
 /// Parse a **base-only** x86 memory operand `qword ptr [base]` into `base`.
 /// A displacement, index, scale, comma or non-64-bit width is not the role-X
 /// destination operand and returns `None`.
@@ -3439,6 +3815,221 @@ mod tests {
         steps.insert(10, astep(10, 0x1f, "mov", &["qword ptr [rsi+r8*8]", "rax"]));
         assert_eq!(decode_muladd_const(&steps), None);
         assert_eq!(decode_muladd_const_answer(&steps), None);
+    }
+
+    // --- XCII.344 ARM Montgomery-reduction decoder --------------------------
+
+    /// The ARM `bignum_montredc` step stream, transcribed from the object's
+    /// disassembly (addresses and operands verbatim, branch labels elided to the
+    /// hex target the decoder reads).
+    #[allow(clippy::vec_init_then_push)]
+    fn montredc_steps() -> Vec<Step> {
+        let mut steps: Vec<Step> = Vec::new();
+        let mut push = |i: usize, a: i64, m: &str, o: &[&str]| {
+            steps.push(astep(i, a, m, o));
+        };
+        push(1, 0x0, "cbz", &["x0", "0x150 <lbignum_montredc_end>"]);
+        push(2, 0x4, "ldr", &["x13", "[x4]"]);
+        push(3, 0x8, "lsl", &["x6", "x13", "#0x2"]);
+        push(4, 0xc, "sub", &["x6", "x13", "x6"]);
+        push(5, 0x10, "eor", &["x6", "x6", "#0x2"]);
+        push(6, 0x14, "mov", &["x7", "#0x1"]);
+        push(7, 0x18, "madd", &["x7", "x13", "x6", "x7"]);
+        push(8, 0x1c, "mul", &["x8", "x7", "x7"]);
+        push(9, 0x20, "madd", &["x6", "x7", "x6", "x6"]);
+        push(10, 0x24, "mul", &["x7", "x8", "x8"]);
+        push(11, 0x28, "madd", &["x6", "x8", "x6", "x6"]);
+        push(12, 0x2c, "mul", &["x8", "x7", "x7"]);
+        push(13, 0x30, "madd", &["x6", "x7", "x6", "x6"]);
+        push(14, 0x34, "madd", &["x6", "x8", "x6", "x6"]);
+        push(15, 0x38, "cmp", &["x2", "x0"]);
+        push(16, 0x3c, "csel", &["x8", "x0", "x2", "hs"]);
+        push(17, 0x40, "mov", &["x7", "xzr"]);
+        push(18, 0x44, "cbz", &["x8", "0x64 <lbignum_montredc_padloop>"]);
+        push(19, 0x48, "ldr", &["x13", "[x3, x7, lsl #3]"]);
+        push(20, 0x4c, "str", &["x13", "[x1, x7, lsl #3]"]);
+        push(21, 0x50, "add", &["x7", "x7", "#0x1"]);
+        push(22, 0x54, "cmp", &["x7", "x8"]);
+        push(23, 0x58, "b.lo", &["0x48 <lbignum_montredc_copyloop>"]);
+        push(24, 0x5c, "cmp", &["x7", "x0"]);
+        push(25, 0x60, "b.hs", &["0x74 <lbignum_montredc_initialized>"]);
+        push(26, 0x64, "str", &["xzr", "[x1, x7, lsl #3]"]);
+        push(27, 0x68, "add", &["x7", "x7", "#0x1"]);
+        push(28, 0x6c, "cmp", &["x7", "x0"]);
+        push(29, 0x70, "b.lo", &["0x64 <lbignum_montredc_padloop>"]);
+        push(30, 0x74, "mov", &["x14", "xzr"]);
+        push(
+            31,
+            0x78,
+            "cbz",
+            &["x5", "0x108 <lbignum_montredc_corrective>"],
+        );
+        push(32, 0x7c, "mov", &["x7", "xzr"]);
+        push(33, 0x80, "ldr", &["x11", "[x1]"]);
+        push(34, 0x84, "mul", &["x9", "x11", "x6"]);
+        push(35, 0x88, "ldr", &["x13", "[x4]"]);
+        push(36, 0x8c, "mul", &["x12", "x9", "x13"]);
+        push(37, 0x90, "umulh", &["x10", "x9", "x13"]);
+        push(38, 0x94, "adds", &["x11", "x11", "x12"]);
+        push(39, 0x98, "mov", &["x8", "#0x1"]);
+        push(40, 0x9c, "sub", &["x13", "x0", "#0x1"]);
+        push(41, 0xa0, "cbz", &["x13", "0xd4 <lbignum_montredc_montend>"]);
+        push(42, 0xa4, "ldr", &["x13", "[x4, x8, lsl #3]"]);
+        push(43, 0xa8, "ldr", &["x11", "[x1, x8, lsl #3]"]);
+        push(44, 0xac, "mul", &["x12", "x9", "x13"]);
+        push(45, 0xb0, "adcs", &["x11", "x11", "x10"]);
+        push(46, 0xb4, "umulh", &["x10", "x9", "x13"]);
+        push(47, 0xb8, "adc", &["x10", "x10", "xzr"]);
+        push(48, 0xbc, "adds", &["x11", "x11", "x12"]);
+        push(49, 0xc0, "sub", &["x12", "x8", "#0x1"]);
+        push(50, 0xc4, "str", &["x11", "[x1, x12, lsl #3]"]);
+        push(51, 0xc8, "add", &["x8", "x8", "#0x1"]);
+        push(52, 0xcc, "sub", &["x13", "x8", "x0"]);
+        push(
+            53,
+            0xd0,
+            "cbnz",
+            &["x13", "0xa4 <lbignum_montredc_montloop>"],
+        );
+        push(54, 0xd4, "adcs", &["x10", "x10", "x14"]);
+        push(55, 0xd8, "adc", &["x14", "xzr", "xzr"]);
+        push(56, 0xdc, "add", &["x8", "x8", "x7"]);
+        push(57, 0xe0, "cmp", &["x8", "x2"]);
+        push(58, 0xe4, "b.hs", &["0xf4 <lbignum_montredc_offtheend>"]);
+        push(59, 0xe8, "ldr", &["x13", "[x3, x8, lsl #3]"]);
+        push(60, 0xec, "adds", &["x10", "x10", "x13"]);
+        push(61, 0xf0, "adc", &["x14", "x14", "xzr"]);
+        push(62, 0xf4, "sub", &["x8", "x0", "#0x1"]);
+        push(63, 0xf8, "str", &["x10", "[x1, x8, lsl #3]"]);
+        push(64, 0xfc, "add", &["x7", "x7", "#0x1"]);
+        push(65, 0x100, "cmp", &["x7", "x5"]);
+        push(66, 0x104, "b.lo", &["0x80 <lbignum_montredc_outerloop>"]);
+        push(67, 0x108, "negs", &["x8", "xzr"]);
+        push(68, 0x10c, "ldr", &["x13", "[x1, x8, lsl #3]"]);
+        push(69, 0x110, "ldr", &["x11", "[x4, x8, lsl #3]"]);
+        push(70, 0x114, "sbcs", &["xzr", "x13", "x11"]);
+        push(71, 0x118, "add", &["x8", "x8", "#0x1"]);
+        push(72, 0x11c, "sub", &["x13", "x8", "x0"]);
+        push(
+            73,
+            0x120,
+            "cbnz",
+            &["x13", "0x10c <lbignum_montredc_cmploop>"],
+        );
+        push(74, 0x124, "sbcs", &["xzr", "x14", "xzr"]);
+        push(75, 0x128, "csetm", &["x14", "hs"]);
+        push(76, 0x12c, "negs", &["x8", "xzr"]);
+        push(77, 0x130, "ldr", &["x13", "[x1, x8, lsl #3]"]);
+        push(78, 0x134, "ldr", &["x11", "[x4, x8, lsl #3]"]);
+        push(79, 0x138, "and", &["x11", "x11", "x14"]);
+        push(80, 0x13c, "sbcs", &["x13", "x13", "x11"]);
+        push(81, 0x140, "str", &["x13", "[x1, x8, lsl #3]"]);
+        push(82, 0x144, "add", &["x8", "x8", "#0x1"]);
+        push(83, 0x148, "sub", &["x13", "x8", "x0"]);
+        push(
+            84,
+            0x14c,
+            "cbnz",
+            &["x13", "0x130 <lbignum_montredc_corrloop>"],
+        );
+        push(85, 0x150, "ret", &[]);
+        steps
+    }
+
+    #[test]
+    fn the_montredc_plan_is_decoded_from_the_step_stream() {
+        let steps = montredc_steps();
+        let plan = decode_montredc(&steps).expect("the ARM montredc shape decodes");
+        assert_eq!(plan.outer_counter, "X7");
+        assert_eq!(plan.outer_bound, "X5");
+        assert_eq!(plan.inner_counter, "X8");
+        assert_eq!(plan.length, "X0");
+        assert_eq!(plan.dest_base, "X1");
+        assert_eq!(plan.source_base, "X3");
+        assert_eq!(plan.modulus_base, "X4");
+        assert_eq!(plan.carry, "X14");
+        assert_eq!(plan.multiplier, "X9");
+        assert_eq!(plan.inverse, "X6");
+        assert_eq!(plan.high, "X10");
+        assert_eq!(plan.accumulator, "X11");
+        assert_eq!(plan.outer_head, 0x80);
+        assert_eq!(plan.outer_test, 0x100);
+        assert_eq!(plan.outer_store_address, 0xf8);
+        assert_eq!(plan.inner_head, 0xa4);
+        assert_eq!(plan.inner_test, 0xcc);
+        assert_eq!(plan.inner_store_address, 0xc4);
+        assert_eq!(plan.copy_head, 0x48);
+        assert_eq!(plan.copy_test, 0x54);
+        assert_eq!(plan.pad_head, 0x64);
+        assert_eq!(plan.pad_test, 0x6c);
+        assert_eq!(plan.corrective_head, 0x10c);
+        assert_eq!(plan.corrective_test, 0x11c);
+    }
+
+    #[test]
+    fn a_stream_without_the_shifted_store_refuses_the_montredc_plan() {
+        // Move the shifted store's index onto the inner counter: the `j - 1`
+        // window is the role the decoder keys on, so this is not the shape.
+        let mut steps = montredc_steps();
+        let store = steps
+            .iter_mut()
+            .find(|s| {
+                s.mnemonic == "str" && s.operands.get(1) == Some(&"[x1, x12, lsl #3]".to_string())
+            })
+            .expect("the shifted store is present");
+        store.operands[1] = "[x1, x8, lsl #3]".to_string();
+        assert_eq!(decode_montredc(&steps), None);
+    }
+
+    #[test]
+    fn a_stream_without_the_outer_loop_refuses_the_montredc_plan() {
+        // Remove the outer loop-back branch: the inner Montgomery loop remains,
+        // but nothing nests it, so the reduction shape is not decoded.
+        let mut steps = montredc_steps();
+        steps.retain(|s| !(s.mnemonic == "b.lo" && s.address == 0x104));
+        assert_eq!(decode_montredc(&steps), None);
+    }
+
+    #[test]
+    fn a_flat_copy_body_refuses_the_montredc_plan() {
+        // A bare copy loop with no `umulh`/Montgomery window must not decode.
+        let steps = vec![
+            astep(1, 0x0, "ldr", &["x13", "[x3, x7, lsl #3]"]),
+            astep(2, 0x4, "str", &["x13", "[x1, x7, lsl #3]"]),
+            astep(3, 0x8, "add", &["x7", "x7", "#0x1"]),
+            astep(4, 0xc, "cmp", &["x7", "x0"]),
+            astep(5, 0x10, "b.lo", &["0x0 <copy>"]),
+            astep(6, 0x14, "ret", &[]),
+        ];
+        assert_eq!(decode_montredc(&steps), None);
+    }
+
+    #[test]
+    fn the_arm_montredc_object_decodes_if_the_bench_is_present() {
+        // Optional integration check: hermetic without `.bench`, exact when it is
+        // present.  The decoder must match the real ARM object.
+        let path = crate::tools::guard::repo_root()
+            .join(".bench/s2n-bignum/arm/generic/bignum_montredc.o");
+        if !path.is_file() {
+            return;
+        }
+        let steps = match disassemble(&path, None, Some("arm")) {
+            Ok(steps) => steps,
+            Err(_) => return,
+        };
+        let plan =
+            decode_montredc(&steps).expect("the ARM bignum_montredc Montgomery shape must decode");
+        assert_eq!(plan.outer_counter, "X7");
+        assert_eq!(plan.outer_bound, "X5");
+        assert_eq!(plan.length, "X0");
+        assert_eq!(plan.dest_base, "X1");
+        assert_eq!(plan.source_base, "X3");
+        assert_eq!(plan.modulus_base, "X4");
+        assert_eq!(plan.carry, "X14");
+        assert_eq!(plan.multiplier, "X9");
+        assert_eq!(plan.inverse, "X6");
+        assert_eq!(plan.outer_head, 0x80);
+        assert_eq!(plan.outer_test, 0x100);
     }
 
     // --- XCII.291 role-X fallback tests ------------------------------------
