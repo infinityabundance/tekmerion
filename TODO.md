@@ -17342,32 +17342,46 @@ memory gate or an authorisation decision.
 - [x] **T11.60.7.2** Make experiment receipts append-only; do not rewrite prior Montgomery receipts
   in place. Add a supersedes/superseded-by chain. **Done.** `research/receipts/README.md` policy;
   new receipts declare `supersedes`/`superseded_by`; the Montgomery receipt was appended.
-- [ ] **T11.60.7.3** Complete the live Montgomery machine-code proof, then move discovered 1→2
-  only if the mechanism produced the invariant.
-- [ ] **T11.60.7.4** Transfer the same calculus to Go ADX distributed carries (`c_{i+1}=h_i+F_i+O_i`)
-  and derive `c_i≤y<B`; do not encode the formula and label it discovered.
+- [~] **T11.60.7.3** Complete the live Montgomery machine-code proof, then move discovered 1→2
+  only if the mechanism produced the invariant. **Blocked:** the shift frame, `R=B^K`, `W·Z` and
+  `N·Q` are recovered and `OUTER_SHIFT_FOLD` is kernel-checked; the closed invariant still needs
+  the destination-array loop-carried frame (`Z′_p = Z_{p+1}`) and top-carry closure.
+- [~] **T11.60.7.4** Transfer the same calculus to Go ADX distributed carries (`c_{i+1}=h_i+F_i+O_i`)
+  and derive `c_i≤y<B`; do not encode the formula and label it discovered. **Not achieved:** the
+  shipped Go body is bound and decoded; no discovery run on the distributed carry yet.
 
 ## T11.60.8 — P1: evidence-batch completion
-- [ ] **T11.60.8.1** Reduce the 71 refusals from the 184/255 bound batch: 37 emitter-reproducibility
+- [~] **T11.60.8.1** Reduce the 71 refusals from the 184/255 bound batch: 37 emitter-reproducibility
   drift, 26 sealed-perimeter helper theorems, 7 no route, 1 no expected statement. Re-run only the
-  repaired rows; never relax admission.
-- [ ] **T11.60.8.2** Re-adjudicate the 37 alternative emissions (211→248 candidate) and report the
-  actual admitted count.
-- [ ] **T11.60.8.3** Keep theorem, certificate, construction, observation and collection identities
+  repaired rows; never relax admission. **214/255 now.** 30 newly admitted: 25 of the 37 current
+  emissions pass against the same statement/object; 4 `mod_n` helper definitions (`n_256`, `n_384`)
+  were re-authored as an allowed definitions module; the missing expected statement was derived
+  (`x86.bignum_muladd10`, 255/255 statement-bound). **41 remain:** 30 target-local
+  `prove`/`WORD_RULE` helper/tactic dependencies (forbidden), 4 `*_WINDOWS` entry-offset answer
+  defects, 7 no-route builder failures.
+- [x] **T11.60.8.2** Re-adjudicate the 37 alternative emissions (211→248 candidate) and report the
+  actual admitted count. **Done.** 25 admitted as `certificate_origin: current-emission` with an
+  explicit supersession block; 12 refused because the alternative answer needs a helper proved
+  only in the target's own upstream file. The historical replay rows were not rewritten.
+- [x] **T11.60.8.3** Keep theorem, certificate, construction, observation and collection identities
   distinct; rebuilding the constructor or expanding the target set must not change a proof
-  identity.
+  identity. **Done.** `K_proof` (no engine), `K_construction` (engine/config), `K_observation`
+  (proof + construction + observation + transcript + verdict), `K_collection` (ordered log with
+  length binding).
 
 ## T11.60.9 — P1: prospective evaluation and strategy
-- [ ] **T11.60.9.1** Pre-register the controlled arms A–G, datasets, budgets and statistics; measure
+- [~] **T11.60.9.1** Pre-register the controlled arms A–G, datasets, budgets and statistics; measure
   construction success, time, memory, inferences, kernel calls, certificate size and human
-  interventions.
-- [ ] **T11.60.9.2** Prepare the prospective ≥100-target frozen evaluation (G4) and one industrial
-  flagship (G5); do not claim either before it runs.
-- [ ] **T11.60.9.3** Evaluate the certificate-backend route for agentic provers and send the
-  CHEAT_TAC-in-setup finding to the benchmark authors with a minimal reproducer.
-- [ ] **T11.60.9.4** Add relational/constant-time, NTT/finite-field and multi-domain obligations as
-  future theory families.
+  interventions. **Standing objective; not started in this cycle.**
+- [~] **T11.60.9.2** Prepare the prospective ≥100-target frozen evaluation (G4) and one industrial
+  flagship (G5); do not claim either before it runs. **Standing objective; not started.**
+- [~] **T11.60.9.3** Evaluate the certificate-backend route for agentic provers and send the
+  CHEAT_TAC-in-setup finding to the benchmark authors with a minimal reproducer. **Standing
+  objective; not started.**
+- [~] **T11.60.9.4** Add relational/constant-time, NTT/finite-field and multi-domain obligations as
+  future theory families. **Standing objective; not started.**
 
 ## T11.60.10 — Housekeeping
-- [ ] **T11.60.10.1** `main` remains behind `staging`; push after every verified task and record
-  `free -g` before every capped run.
+- [x] **T11.60.10.1** `main` remains behind `staging`; push after every verified task and record
+  `free -g` before every capped run. **Done.** Staging is pushed through `ded1ab7`; every capped run
+  recorded ≥98 GiB available; `main` is unchanged.
