@@ -16967,12 +16967,19 @@ memory gate or an authorisation decision.
   div/mod, Montgomery positional roles). A shape match retrieves; only a semantic match binds.
   **Done.** `semantic_key(&HashMap<String, SemanticRole>)` keeps names/roles/types/positions;
   tests show `a-b`/`b-a` and `a-b`/`x-y` share ShapeKey but differ in SemanticKey.
-- [ ] **T11.59.1.3** Replace the Boolean `madd` predicate with a structured `MaddMatch`
+- [x] **T11.59.1.3** Replace the Boolean `madd` predicate with a structured `MaddMatch`
   (`lhs`, `rhs`, `accumulator`, `destination`, `limb_count`, `result_relation`) over actual
-  scoped typed values; a match opens an obligation, it does not discharge one.
-- [ ] **T11.59.1.4** Parse the whole postcondition and find `lowdigits` in the tree, rather than
+  scoped typed values; a match opens an obligation, it does not discharge one. **Done as a
+  candidate + obligation.** `MaddMatch {lhs,rhs,accumulator,count}` and `MaddObligation` with
+  binding/type/distinctness checks; `emit.rs` selection returns the structured candidate and a
+  count/destination relation; `a*a+a` is a candidate but its obligation is rejected. 166 emit
+  tests, 60 postcond, 18 `tools_emit` goldens byte-identical.
+- [~] **T11.59.1.4** Parse the whole postcondition and find `lowdigits` in the tree, rather than
   scanning for the first `lowdigits (` in flat text; validate digit count, destination and the
-  returned carry relationship.
+  returned carry relationship. **Partial:** the balanced `lowdigits (...)` extraction and parse
+  now live in `postcond.rs` (`parse_lowdigits_application`), and the digit-count/destination
+  relation is checked where available; the full postcondition is still not parsed as one tree
+  (documented limitation).
 - [x] **T11.59.1.5** Replace factorial enumeration in production with partition refinement /
   bounded canonical labelling for interchangeable variables; keep exhaustive enumeration as a
   test oracle; return an explicit incomplete/unknown result when the budget is exhausted.

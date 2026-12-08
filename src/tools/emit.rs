@@ -32,7 +32,7 @@ use crate::tools::disasm;
 use crate::tools::guard::{self, GuardPolicy, Refused};
 use crate::tools::json::{self, Json};
 use crate::tools::lowering;
-use crate::tools::postcond::ArithmeticExpr;
+use crate::tools::postcond::{self, ArithmeticExpr, MaddMatch};
 use crate::tools::proof_ir;
 use crate::tools::residual;
 use crate::tools::shift_ir;
@@ -6264,81 +6264,110 @@ fn add_shape_at(bytes: &[u8], at: usize) -> bool {
     c.eat(b')').is_some()
 }
 
-/// The balanced argument of the first `lowdigits (` application in the
-/// whitespace-flattened statement, without its parentheses.  Nested parentheses
-/// (including a `val (...)` coercion) are counted, and `None` is returned when
-/// they are unbalanced.  The scanner never panics, whichever way the text ends.
-fn lowdigits_argument(flat: &str) -> Option<&str> {
-    const MARK: &str = "lowdigits (";
-    let at = flat.find(MARK)?;
-    // `MARK` ends with the opening parenthesis, so begin the count there.
-    let open = at + MARK.len() - 1;
-    let bytes = flat.as_bytes();
-    let mut depth = 0usize;
-    for (offset, byte) in bytes[open..].iter().enumerate() {
-        match *byte {
-            b'(' => depth += 1,
-            b')' => {
-                depth = depth.checked_sub(1)?;
-                if depth == 0 {
-                    let close = open + offset;
-                    return Some(&flat[open + 1..close]);
-                }
-            }
-            _ => {}
+/// How a `madd` candidate's `lowdigits` count relates to the destination limb
+/// count or a known numeral digit count.
+///
+/// A shape match opens an obligation; the relation records whether the count
+/// could be tied to something already extracted from the statement.  It is
+/// `Unresolved` when the count is neither a numeral nor the destination count,
+/// in which case the candidate is still admitted but the obligation is not
+/// treated as accepted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum MaddCountRelation {
+    /// The count expression names the same variable as the destination's `val`
+    /// limb count.
+    MatchesDestination(String),
+    /// The count expression is a numeral equal to the known digit count.
+    MatchesNumeral(usize),
+    /// The count could not be related to the destination or a known numeral;
+    /// the obligation is opened but unresolved.
+    Unresolved(String),
+}
+
+/// The structural selection of the `madd` form (T11.59.1): the shape candidate
+/// and the count relation of the obligation it opens.  It replaces the Boolean
+/// shape test; a match opens an obligation and never discharges one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MaddSelection {
+    candidate: MaddMatch,
+    relation: MaddCountRelation,
+}
+
+/// Structurally select the `madd` form from the first `lowdigits` application in
+/// the flattened postcondition text.
+///
+/// The `lowdigits` value must parse to the `lhs * rhs + accumulator` shape (see
+/// [`postcond::madd_match`]), after which the count relation is checked against
+/// the destination `val <count>` and, when the caller knows it, a numeral digit
+/// count.  No substring fallback is used.
+///
+/// `digits` is the known limb count when the caller has it.  The variable-length
+/// `madd` statement reaches this site through `parse_short_spec`, which does not
+/// recover a numeric digit count (its span is `8 * val p`), so this passes
+/// `None`; the extracted destination count is the relation that is available.
+#[allow(dead_code)] // the candidate/relation are recorded for the proof consumer
+fn select_madd(flat: &str, digits: Option<usize>) -> Option<MaddSelection> {
+    let expr = postcond::parse_lowdigits_application(flat).ok()?;
+    let candidate = postcond::madd_match(&expr)?;
+    let destination_count = last_val_destination(flat).map(|(_, count)| count);
+    let relation = madd_count_relation(&candidate, destination_count.as_deref(), digits);
+    Some(MaddSelection {
+        candidate,
+        relation,
+    })
+}
+
+/// Relate a `madd` candidate's `lowdigits` count to the destination limb count
+/// or a known numeral digit count (T11.59.1).
+fn madd_count_relation(
+    candidate: &MaddMatch,
+    destination_count: Option<&str>,
+    digits: Option<usize>,
+) -> MaddCountRelation {
+    match candidate.count.as_ref() {
+        ArithmeticExpr::Var(name) => {
+            matches_destination(name, destination_count, &format!("`{name}`"))
         }
-    }
-    None
-}
-
-/// An operand position of the `a * b + c` shape: a variable, either bare or
-/// wrapped in a `val` coercion.  The coercion is accepted but not folded away,
-/// so `val a` and `a` remain distinct nodes in the parsed tree.
-fn is_madd_operand(expr: &ArithmeticExpr) -> bool {
-    match expr {
-        ArithmeticExpr::Var(_) => true,
-        ArithmeticExpr::Val(inner) => matches!(inner.as_ref(), ArithmeticExpr::Var(_)),
-        _ => false,
-    }
-}
-
-/// True when `expr` is structurally `a * b + c`: an `Add` of exactly two
-/// operands, one a product of exactly two variable operands and the other a
-/// variable operand.  The product and the addend may appear in either order, so
-/// `b * a + c` and `c + a * b` both match.  `(a + b) * c` does not, because its
-/// root is a `Mul`, and a small-constant product such as `10 * n + val d` does
-/// not either, because a numeral is not a variable operand.
-fn is_madd_shape(expr: &ArithmeticExpr) -> bool {
-    let ArithmeticExpr::Add(terms) = expr else {
-        return false;
-    };
-    if terms.len() != 2 {
-        return false;
-    }
-    let mut products = 0usize;
-    let mut addends = 0usize;
-    for term in terms {
-        match term {
-            ArithmeticExpr::Mul(factors) if factors.len() == 2 => {
-                if !factors.iter().all(is_madd_operand) {
-                    return false;
-                }
-                products += 1;
+        ArithmeticExpr::Val(inner) => match inner.as_ref() {
+            ArithmeticExpr::Var(name) => {
+                matches_destination(name, destination_count, &format!("`val({name})`"))
             }
-            other if is_madd_operand(other) => addends += 1,
-            _ => return false,
-        }
+            _ => MaddCountRelation::Unresolved(
+                "lowdigits count is not a known digit count".to_string(),
+            ),
+        },
+        ArithmeticExpr::Constant(text) => match text.parse::<usize>() {
+            Ok(n) => match digits {
+                Some(known) if known != n => MaddCountRelation::Unresolved(format!(
+                    "lowdigits numeral count {n} disagrees with the known digit count {known}"
+                )),
+                _ => MaddCountRelation::MatchesNumeral(n),
+            },
+            Err(_) => MaddCountRelation::Unresolved(format!(
+                "lowdigits count `{text}` is not a numeral digit count"
+            )),
+        },
+        _ => MaddCountRelation::Unresolved(
+            "lowdigits count is not a known digit count".to_string(),
+        ),
     }
-    products == 1 && addends == 1
 }
 
-/// Decide the `Madd` form from the parsed argument of the first `lowdigits (`
-/// application.  A parse failure or an unbalanced argument is not `Madd`; there
-/// is no substring fallback for this branch.
-fn is_madd_postcondition(flat: &str) -> bool {
-    lowdigits_argument(flat)
-        .and_then(|argument| crate::tools::postcond::parse(argument).ok())
-        .is_some_and(|expr| is_madd_shape(&expr))
+/// The count relation for a count that names a variable: it matches only when
+/// that name is the destination limb count.
+fn matches_destination(
+    name: &str,
+    destination_count: Option<&str>,
+    spelled: &str,
+) -> MaddCountRelation {
+    match destination_count {
+        Some(destination) if destination == name => {
+            MaddCountRelation::MatchesDestination(destination.to_string())
+        }
+        _ => MaddCountRelation::Unresolved(format!(
+            "lowdigits count {spelled} does not name the destination limb count"
+        )),
+    }
 }
 
 /// Parse the variable-length arithmetic statements into a typed conclusion.
@@ -6355,7 +6384,7 @@ fn parse_variable_arith(q: &str) -> Option<Conclusion> {
         VarArith::ShlSmall
     } else if flat.contains("DIV 2 EXP (val ") && flat.contains(" MOD 64)") {
         VarArith::ShrSmall
-    } else if is_madd_postcondition(&flat) {
+    } else if select_madd(&flat, None).is_some() {
         VarArith::Madd
     } else if flat.contains(" ==> bignum_from_memory (") && flat.contains(" = n (val ") {
         VarArith::Mux16
@@ -32259,7 +32288,7 @@ mod add_shape_tests {
 #[cfg(test)]
 mod madd_shape_tests {
     use super::*;
-    use crate::tools::postcond::{self, ArithmeticExpr};
+    use crate::tools::postcond;
 
     /// A full variable-length `madd` statement whose stored value is `stated`.
     fn variable_madd_statement(stated: &str) -> String {
@@ -32291,28 +32320,60 @@ mod madd_shape_tests {
         }
     }
 
-    fn parsed(text: &str) -> ArithmeticExpr {
-        postcond::parse(text).unwrap_or_else(|e| panic!("{text:?} failed to parse: {e}"))
+    /// Select the structured `madd` candidate from a `lowdigits (value) (val p)`
+    /// spelling.
+    fn madd_candidate(stated: &str) -> Option<MaddSelection> {
+        select_madd(&format!("lowdigits ({stated}) (val p)"), None)
+    }
+
+    /// Bindings for the canonical `a`, `b`, `c` operand roles and the word
+    /// digit-count `p`, whose `val` is a natural number.
+    fn madd_bindings() -> std::collections::HashMap<String, postcond::SemanticRole> {
+        use postcond::{SemanticRole, Ty, WordWidth};
+        [
+            ("a", Ty::Nat, "operand.left"),
+            ("b", Ty::Nat, "operand.right"),
+            ("c", Ty::Nat, "accumulator"),
+            ("p", Ty::Word(WordWidth::Unspecified), "digit.count"),
+        ]
+        .into_iter()
+        .map(|(name, ty, role)| {
+            (
+                name.to_string(),
+                SemanticRole {
+                    ty,
+                    role: role.to_string(),
+                },
+            )
+        })
+        .collect()
     }
 
     #[test]
     fn the_madd_shape_is_recognised_up_to_renaming_and_reordering() {
-        for text in ["a * b + c", "x * y + z", "(b * a) + c", "c + a * b"] {
-            assert!(
-                is_madd_shape(&parsed(text)),
-                "{text:?} should have the a * b + c shape"
-            );
+        for (text, lhs, rhs, accumulator) in [
+            ("a * b + c", "a", "b", "c"),
+            ("x * y + z", "x", "y", "z"),
+            ("(b * a) + c", "b", "a", "c"),
+            ("c + a * b", "a", "b", "c"),
+        ] {
+            let selection = madd_candidate(text)
+                .unwrap_or_else(|| panic!("{text:?} should have the a * b + c shape"));
+            assert_eq!(selection.candidate.lhs, lhs);
+            assert_eq!(selection.candidate.rhs, rhs);
+            assert_eq!(selection.candidate.accumulator, accumulator);
         }
     }
 
     #[test]
     fn a_val_coercion_is_accepted_but_not_folded_away() {
-        let bare = parsed("a * b + c");
-        let coerced = parsed("a * b + val c");
-        assert!(is_madd_shape(&bare));
-        assert!(is_madd_shape(&coerced));
-        // Accepting the coercion must not rewrite it to the bare variable: the
-        // parsed trees stay distinct.
+        let bare = madd_candidate("a * b + c").expect("bare madd").candidate;
+        let coerced = madd_candidate("a * b + val c")
+            .expect("coerced madd")
+            .candidate;
+        // The coercion is preserved in the role, not rewritten to the bare
+        // variable: the candidates stay distinct.
+        assert_eq!(coerced.accumulator, "val(c)");
         assert_ne!(bare, coerced);
     }
 
@@ -32320,11 +32381,11 @@ mod madd_shape_tests {
     fn a_parenthesised_product_is_not_the_madd_shape() {
         // `(a + b) * c` has a `Mul` root, so it is the wrong shape even though
         // it contains both a sum and a product.
-        assert!(!is_madd_shape(&parsed("(a + b) * c")));
+        assert!(madd_candidate("(a + b) * c").is_none());
         // A lone variable is not the shape either.
-        assert!(!is_madd_shape(&parsed("a")));
+        assert!(madd_candidate("a").is_none());
         // A small-constant product is the `MulAddConst` shape, not `Madd`.
-        assert!(!is_madd_shape(&parsed("10 * n + val d")));
+        assert!(madd_candidate("10 * n + val d").is_none());
     }
 
     #[test]
@@ -32365,7 +32426,10 @@ mod madd_shape_tests {
     #[test]
     fn an_unbalanced_lowdigits_argument_is_not_madd_and_does_not_panic() {
         // The first `lowdigits (` never closes.
-        assert_eq!(lowdigits_argument("lowdigits (a * b + c (val p)"), None);
+        assert_eq!(
+            postcond::lowdigits_argument("lowdigits (a * b + c (val p)"),
+            None
+        );
         let q = variable_madd_statement("lowdigits (a * b + c");
         assert_ne!(
             variable_arith(&q).map(|(form, _, _)| form),
@@ -32381,7 +32445,45 @@ mod madd_shape_tests {
             variable_arith(&q).map(|(form, _, _)| form),
             Some(VarArith::Madd)
         );
-        assert!(!is_madd_postcondition("lowdigits (a * b + ) (val p)"));
+        assert!(select_madd("lowdigits (a * b + ) (val p)", None).is_none());
+    }
+
+    #[test]
+    fn selection_returns_an_obligation_not_a_bool() {
+        let q = variable_madd_statement("lowdigits (a * b + c) (val p)");
+        let flat = q.split_whitespace().collect::<Vec<_>>().join(" ");
+        // The selection is a structured candidate plus an obligation relation,
+        // not a Boolean predicate.
+        let selection = select_madd(&flat, None).expect("madd should be selected");
+        assert_eq!(selection.candidate.lhs, "a");
+        assert_eq!(selection.candidate.rhs, "b");
+        assert_eq!(selection.candidate.accumulator, "c");
+        assert_eq!(
+            selection.relation,
+            MaddCountRelation::MatchesDestination("p".to_string())
+        );
+        // A match opens the semantic obligation; it does not discharge it.
+        let obligation = postcond::madd_obligation(&selection.candidate, &madd_bindings())
+            .expect("the accepted madd spelling opens a well-formed obligation");
+        assert_eq!(obligation.lhs, "operand.left");
+        assert_eq!(obligation.rhs, "operand.right");
+        assert_eq!(obligation.accumulator, "accumulator");
+    }
+
+    #[test]
+    fn a_count_that_is_not_the_destination_marks_the_obligation_unresolved() {
+        // The shape matches, so the candidate is returned, but the stated count
+        // `val q` is not the destination limb count `p`.  The obligation is
+        // opened and left unresolved rather than accepted.
+        let selection = select_madd(
+            "bignum_from_memory(z,val p) s = lowdigits (a * b + c) (val q)",
+            None,
+        )
+        .expect("the shape still matches");
+        assert!(matches!(
+            selection.relation,
+            MaddCountRelation::Unresolved(_)
+        ));
     }
 
     #[test]
@@ -32397,10 +32499,18 @@ mod madd_shape_tests {
             "the Madd branch is still selected by the retired substring test"
         );
         assert!(
-            source.contains("is_madd_postcondition(&flat)"),
-            "the Madd branch is not selected by the structural predicate"
+            source.contains("select_madd(&flat"),
+            "the Madd branch is not selected by the structural match"
+        );
+        // Assemble the retired predicate name too, so this test's own source
+        // does not contain the literal it forbids.
+        let retired_predicate = concat!("is_madd_postcondition", "(&flat)");
+        assert!(
+            !source.contains(retired_predicate),
+            "the retired Boolean Madd predicate is still called"
         );
     }
+
 }
 
 #[cfg(test)]
