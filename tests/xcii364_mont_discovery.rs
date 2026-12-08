@@ -17,15 +17,16 @@
 //!    is labelled as such.
 
 use tekmerion::tools::arith_derive::{
-    align_weighted_boundaries, classify_factor, compose_body, compose_outer, compose_outer_fold,
-    conditional_source_block, eliminate_inner_exit, factor_positional_products,
-    multiplier_invariance, positional_correspondence, scoped_power_for, select_boundary_shape,
-    shift_frame, sum_outer_weighted, sum_over_bound, sum_weighted_fold_composition,
-    weighted_shift_invariant, weighted_sum_invariant_with_coefficient, Arch, Base, BasePoly,
-    BodyComposition, BoundDirection, BoundaryShape, CertificationLevel, ExponentialGhost,
-    FactorClass, LinearEquation, LoopBound, LoopInvariance, MemoryRole, Monomial,
-    OuterLoopContract, ParameterKind, Quantity, RegionDefinitions, SummationRefusal,
-    SymbolicWeight, WeightedSumGhost, NSUM_LMUL_WEIGHTED,
+    align_weighted_boundaries, classify_factor, close_top_carry, compose_body, compose_outer,
+    compose_outer_fold, conditional_source_block, eliminate_inner_exit, factor_positional_products,
+    loop_carried_frame, multiplier_invariance, positional_correspondence, scoped_power_for,
+    select_boundary_shape, shift_frame, sum_outer_weighted, sum_over_bound,
+    sum_weighted_fold_composition, telescope_loop_carried, weighted_shift_invariant,
+    weighted_sum_invariant_with_coefficient, Arch, Base, BasePoly, BodyComposition, BoundDirection,
+    BoundaryShape, CertificationLevel, ExponentialGhost, FactorClass, LinearEquation, LoopBound,
+    LoopInvariance, MemoryRole, Monomial, OuterLoopContract, ParameterKind, Quantity,
+    RegionDefinitions, SummationRefusal, SymbolicWeight, TopCarryRefusal, WeightedSumGhost,
+    NSUM_LMUL_WEIGHTED,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
 use tekmerion::tools::derive::Step;
@@ -1063,6 +1064,87 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         frame.render()
     );
 
+    // (e) The destination-array loop-carried frame `Z_{p+1} = Z'_p`.  Pass `p`
+    //     stores the positional value `Z'_p`; pass `p+1` reloads it as
+    //     `Z_{p+1}`.  The frame is derived from the decoded store/reload roles
+    //     and their decoded shifts (same destination array, store index strictly
+    //     below the reload index), never from a name.  Substituting it into the
+    //     per-pass shift frame gives `B*Z_{p+1} = Z_p + d*N + top-carry`, the
+    //     recurrence the outer telescope sums.
+    let carried = loop_carried_frame(&frame, &fold.store, &fold.reload)
+        .expect("the decoded `j-1` store and `j` reload carry across passes");
+    println!(
+        "loop-carried frame (shift {} < reload {}): {}",
+        carried.store_shift,
+        carried.reload_shift,
+        render(&carried.relation)
+    );
+    assert_eq!(
+        carried.relation.coefficient(&carried.successor),
+        Some(&BasePoly::constant(1))
+    );
+    assert_eq!(
+        carried.relation.coefficient(&carried.stored),
+        Some(&BasePoly::constant(-1))
+    );
+    let telescope = telescope_loop_carried(&frame, &carried);
+    println!("per-pass recurrence: {}", telescope.render());
+    assert_eq!(
+        telescope.contribution.len(),
+        1,
+        "the positional product is the sole contribution"
+    );
+    assert!(
+        telescope.contribution[0].0.render().contains("x9")
+            && telescope.contribution[0].0.render().contains("x13"),
+        "the contribution is the positional product `sum (x9*x13)`: {}",
+        telescope.contribution[0].0.render()
+    );
+    assert!(
+        !telescope.top_carry_empty,
+        "the top carries are not empty on this routine: {}",
+        render(&telescope.top_carry)
+    );
+
+    // (f) Close the top carries exactly, in the same `R` coordinates, with the
+    //     outer transition relation (rank one).  The outer read `R*x10@2` and
+    //     its `B*R*x14@2` partner are removed; what survives is named, not
+    //     equated to zero.
+    let closure = close_top_carry(
+        &telescope,
+        std::slice::from_ref(&outer.substituted),
+        Some(&power.quantity()),
+    );
+    match &closure {
+        Ok(closed) => {
+            assert!(
+                closed.closed && closed.remaining.is_zero(),
+                "a claimed closure must have no remainder: {}",
+                render(&closed.remaining)
+            );
+            println!("top carry closed: {}", render(&closed.remaining));
+        }
+        Err(TopCarryRefusal::Unclosed { terms }) => {
+            // The surviving top carry is the inner exit boundary, named exactly:
+            // `R*x10@X0 + R*c@X0 - c0 - x10@0`.  It is not equated to zero.
+            assert!(
+                terms.iter().any(|t| t.contains("x10@X0"))
+                    && terms.iter().any(|t| t.contains("c@X0")),
+                "the surviving top carry is the inner exit boundary: {terms:?}"
+            );
+            println!("top carry unclosed (named): {}", terms.join(" + "));
+        }
+    }
+
+    // The emerged structure is the per-pass telescope, labelled at its producer
+    // (`telescope_loop_carried`), not by this renderer.  It is a derived
+    // candidate; the closed `B^i*Z_i = X + N*Q_i` is *not* claimed while the top
+    // carry survives.
+    let labelled = telescope.discovered();
+    assert_eq!(labelled.level(), CertificationLevel::DerivedCandidate);
+    assert_eq!(labelled.site, "telescope_loop_carried");
+    assert_eq!(labelled.relation, telescope.relation);
+
     // Task 3: the generator `W*Z` is allowed alongside `W*C`, and the residual
     // picks.  A residual carrying only `W*Z` selects the shift value; one
     // carrying only `W*C` selects the register carry.  Neither is forced.
@@ -1112,21 +1194,24 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     println!("shift invariant `W*Z - N*Q`: {}", render(&shift_invariant));
 
     // The per-pass shift frame emerges exactly: `B*Z' = Z + d*N + top-carry`.
-    // The discovered content is the shift `B*Z' - Z`, the correction `N*Q` with
-    // `N` a coefficient, and `Q` linear.  The *closed* `B^i Z_i = X + N Q_i`
-    // additionally needs the outer loop-carried frame (identifying pass `p`'s
-    // `Z'` with pass `p+1`'s `Z`) and the top-carry closure; the outer
-    // composition here is register-only, so it does not version the destination
-    // value per pass.  That is the precise next obstruction, not a hand-encoded
-    // invariant.
+    // The destination-array loop-carried frame `Z_{p+1} = Z'_p` now substitutes
+    // into it, giving the telescoping recurrence `B*Z_{p+1} = Z_p + d*N + top`.
+    // What does **not** emerge is the top-carry closure: the surviving top carry
+    // is the inner exit boundary `R*x10@X0 + R*c@X0 - c0 - x10@0`, which is a
+    // free inner-loop exit, not `X - Z_0`.  So the closed
+    // `B^i Z_i = X + N Q_i` is not claimed: the array frame closes, the register
+    // (top-carry) frame does not.  That is the precise next obstruction, not a
+    // hand-encoded invariant.
     assert!(
         frame.relation.mentions(&frame.next) && !frame.relation.is_zero(),
         "the per-pass shift frame is a real relation"
     );
     println!(
         "boundary: per-pass shift frame `B*Z' = Z + d*N + top-carry` emerged; `N*Q` emerged; \
-         the closed `B^i Z_i = X + N Q_i` still needs the destination-array loop-carried frame \
-         (Z'_p = Z_(p+1)) and the top-carry closure — the next precise obstruction"
+         the loop-carried array frame `Z_(p+1) = Z'_p` emerged and substitutes into it; \
+         the top-carry closure does not emerge (leftover is the inner exit boundary \
+         `R*x10@X0 + R*c@X0 - c0 - x10@0` at rho, requiring a per-pass register frame \
+         and the guarded source positional sum) — the closed `B^i Z_i = X + N Q_i` is not claimed"
     );
 }
 

@@ -2612,6 +2612,329 @@ pub fn shift_frame(
     })
 }
 
+// ---------------------------------------------------------------------------
+// The destination-array loop-carried frame `Z_{p+1} = Z'_p` and the top-carry
+// conjunct (T11.60.8)
+// ---------------------------------------------------------------------------
+//
+// The shift frame relates a pass's stored positional value `Z'` to its reloaded
+// positional value `Z`.  The outer loop, however, carries the array across
+// passes: pass `p` stores `Z'_p` and pass `p+1` reloads it as `Z_{p+1}`.  That is
+// the loop-carried frame `Z_{p+1} = Z'_p`, and it is what lets the per-pass
+// recurrence be telescoped over the passes.  It is derived from the decoded
+// store/reload roles (same array base, store index strictly below reload index),
+// never from a register or routine name.
+
+/// The loop-carried destination-array frame `Z_{p+1} = Z'_p`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoopCarriedFrame {
+    /// The decoded destination-array base.
+    pub base: String,
+    /// The positional value reloaded by pass `p` (`Z_p`).
+    pub current: Quantity,
+    /// The positional value stored by pass `p` (`Z'_p`), in `current`'s
+    /// coordinates (the shift is already applied by [`shift_frame`]).
+    pub stored: Quantity,
+    /// The positional value reloaded by pass `p+1` (`Z_{p+1}`).
+    pub successor: Quantity,
+    /// The decoded store shift (`-1`).
+    pub store_shift: i64,
+    /// The decoded reload shift (`0`).
+    pub reload_shift: i64,
+    /// The frame equation `Z_{p+1} - Z'_p = 0`.
+    pub relation: LinearEquation,
+    /// The presentation order.
+    pub order: Vec<Quantity>,
+}
+
+/// Why the loop-carried frame could not be formed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoopCarriedRefusal {
+    /// The store and reload name different destination arrays, so there is no
+    /// single carried value to identify across passes.
+    ArrayMismatch { store: String, reload: String },
+    /// The store index is not strictly below the reload index, so the value one
+    /// pass stores is not the value the next pass reloads (that would need a
+    /// division by `B`, not a carry).
+    NotCarried { store_shift: i64, reload_shift: i64 },
+}
+
+/// Derive the loop-carried frame `Z_{p+1} = Z'_p` from the decoded store/reload
+/// roles and the shift frame that related them.
+///
+/// The two roles must name the same destination-array base, and the store index
+/// must be strictly below the reload index (`store_shift < reload_shift`): the
+/// array is carried *down*, so the value pass `p` stores is exactly the value
+/// pass `p+1` reloads.  A store at or above the reload index is refused
+/// ([`LoopCarriedRefusal::NotCarried`]) rather than reinterpreted.
+pub fn loop_carried_frame(
+    frame: &ShiftFrame,
+    store: &MemoryRole,
+    reload: &MemoryRole,
+) -> Result<LoopCarriedFrame, LoopCarriedRefusal> {
+    let store_base = role_base(store);
+    let reload_base = role_base(reload);
+    if !store_base.eq_ignore_ascii_case(reload_base) {
+        return Err(LoopCarriedRefusal::ArrayMismatch {
+            store: store_base.to_string(),
+            reload: reload_base.to_string(),
+        });
+    }
+    if frame.store_shift >= frame.reload_shift {
+        return Err(LoopCarriedRefusal::NotCarried {
+            store_shift: frame.store_shift,
+            reload_shift: frame.reload_shift,
+        });
+    }
+    let base = sanitize_ident(store_base);
+    let successor = Quantity::value(format!("Z_{base}_succ"));
+    let mut relation = LinearEquation::zero();
+    relation.add_term(successor.clone(), BasePoly::constant(1));
+    relation.add_term(frame.next.clone(), BasePoly::constant(-1));
+    let order = vec![successor.clone(), frame.next.clone(), frame.current.clone()];
+    Ok(LoopCarriedFrame {
+        base: store_base.to_string(),
+        current: frame.current.clone(),
+        stored: frame.next.clone(),
+        successor,
+        store_shift: frame.store_shift,
+        reload_shift: frame.reload_shift,
+        relation,
+        order,
+    })
+}
+
+/// The per-pass recurrence after the loop-carried frame substitutes
+/// `Z'_p := Z_{p+1}` in the shift frame.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PassTelescope {
+    /// `B·Z_{p+1} - Z_p - (contribution) - (top carry) = 0`.
+    pub relation: LinearEquation,
+    /// The presentation order.
+    pub order: Vec<Quantity>,
+    /// The frame that was substituted.
+    pub frame: LoopCarriedFrame,
+    /// The positional-product contribution terms (factored to `d·N` elsewhere).
+    pub contribution: Vec<(Monomial, BasePoly)>,
+    /// The top-carry terms: everything that is neither `Z_{p+1}`, `Z_p`, nor the
+    /// positional product.
+    pub top_carry: LinearEquation,
+    /// True when the top carry is empty, i.e. the array telescope closes with no
+    /// extra conjunct.
+    pub top_carry_empty: bool,
+}
+
+impl PassTelescope {
+    /// Render the per-pass recurrence over every monomial.
+    pub fn render(&self) -> String {
+        let order: Vec<Monomial> = self
+            .relation
+            .terms()
+            .iter()
+            .map(|(monomial, _)| monomial.clone())
+            .collect();
+        self.relation.render_monomials_with(Base::Symbol, &order)
+    }
+
+    /// The emerged telescope, labelled at this construction site.  It is a
+    /// [`CertificationLevel::DerivedCandidate`]; the closed invariant is *not*
+    /// claimed while [`top_carry_empty`](Self::top_carry_empty) is false.
+    pub fn discovered(&self) -> LabelledRelation {
+        LabelledRelation {
+            label: DiscoveryLabel::derived_candidate(),
+            relation: self.relation.clone(),
+            site: "telescope_loop_carried",
+        }
+    }
+}
+
+/// Substitute the frame `Z'_p := Z_{p+1}` into the shift frame and split the
+/// result into the positional product contribution and the top-carry remainder.
+///
+/// The contribution is the positional product sum (`Σ_k B^k (d·m_k)`), which is
+/// the only `WeightedPartialSum` the shift frame leaves; every other remaining
+/// term is a top carry.  Nothing is keyed on a name: the split is the typed
+/// shape.
+pub fn telescope_loop_carried(shift: &ShiftFrame, frame: &LoopCarriedFrame) -> PassTelescope {
+    let mut substitute = LinearEquation::zero();
+    substitute.add_term(frame.successor.clone(), BasePoly::constant(1));
+    let relation = shift.relation.substitute(&frame.stored, &substitute);
+    let mut contribution: Vec<(Monomial, BasePoly)> = Vec::new();
+    let mut top_carry = LinearEquation::zero();
+    let mut order: Vec<Quantity> = Vec::new();
+    for (monomial, coefficient) in relation.terms() {
+        if let Some(quantity) = monomial.as_quantity() {
+            if quantity == &frame.current || quantity == &frame.successor {
+                if !order.contains(quantity) {
+                    order.push(quantity.clone());
+                }
+                continue;
+            }
+        }
+        let is_product_sum = matches!(
+            monomial.as_quantity(),
+            Some(Quantity::Value(ValueTerm::WeightedPartialSum { .. }))
+        );
+        if is_product_sum {
+            contribution.push((monomial.clone(), coefficient.clone()));
+        } else {
+            top_carry.add_monomial(monomial.clone(), coefficient.clone());
+        }
+        if let Some(quantity) = monomial.as_quantity() {
+            if !order.contains(quantity) {
+                order.push(quantity.clone());
+            }
+        } else {
+            for factor in monomial.factors() {
+                if !order.contains(factor) {
+                    order.push(factor.clone());
+                }
+            }
+        }
+    }
+    let top_carry_empty = top_carry.is_zero();
+    PassTelescope {
+        relation,
+        order,
+        frame: frame.clone(),
+        contribution,
+        top_carry,
+        top_carry_empty,
+    }
+}
+
+/// The result of closing (or attempting to close) the top-carry terms.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TopCarryClosure {
+    /// The top-carry equation after the exact eliminations.
+    pub remaining: LinearEquation,
+    /// The pivots that were solved and substituted (each relation used once).
+    pub eliminated: Vec<Quantity>,
+    /// True when the top carry reduced to nothing.
+    pub closed: bool,
+}
+
+/// Why the top carry could not be closed exactly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TopCarryRefusal {
+    /// Terms remain after every unit-coefficient elimination the supplied
+    /// relations license.  They are named exactly, so the obstruction is
+    /// recorded rather than papered over.
+    Unclosed { terms: Vec<String> },
+}
+
+/// Solve a relation for `pivot` when its coefficient is a unit (`±1`), returning
+/// the replacement equation `pivot = Σ (-other/unit)`.  A non-unit or absent
+/// coefficient refuses (`None`).
+fn solve_for(relation: &LinearEquation, pivot: &Quantity) -> Option<LinearEquation> {
+    let coefficient = relation.coefficient(pivot)?;
+    let unit = coefficient
+        .as_constant()
+        .filter(|c| c.is_one() || c.is_minus_one())?;
+    let sign = unit.sign() as i64;
+    let mut replacement = LinearEquation::zero();
+    for (monomial, other) in relation.terms() {
+        if monomial.as_quantity() == Some(pivot) {
+            continue;
+        }
+        replacement.add_monomial(monomial.clone(), other.neg().scale(sign));
+    }
+    Some(replacement)
+}
+
+/// The degree-1 factors of a top-carry monomial, most useful first: for a
+/// `R·atom` product the atom (not `R`) is the pivot a register relation can
+/// solve; for a plain atom it is the atom itself.
+fn top_carry_pivots(monomial: &Monomial, power: Option<&Quantity>) -> Vec<Quantity> {
+    match monomial.factors() {
+        [quantity] => vec![quantity.clone()],
+        [left, right] => {
+            let mut pivots = Vec::new();
+            if let Some(power) = power {
+                if left == power && right != power {
+                    pivots.push(right.clone());
+                } else if right == power && left != power {
+                    pivots.push(left.clone());
+                }
+            }
+            for factor in [left, right] {
+                if Some(factor) != power && !pivots.contains(factor) {
+                    pivots.push(factor.clone());
+                }
+            }
+            pivots
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// Close the top-carry terms by exact, rank-aware elimination.
+///
+/// Each supplied relation may be solved **once** (it contributes one rank): when
+/// it states a top-carry pivot with a unit coefficient, the pivot is replaced by
+/// the relation's expression and the relation is spent.  Substitution is
+/// monomial-aware, so a relation about `x` closes a top carry `R·x` exactly.
+/// Whatever survives is returned in [`TopCarryClosure::remaining`]; if anything
+/// survives, the closure refuses with the surviving terms named
+/// ([`TopCarryRefusal::Unclosed`]) rather than claiming a closed invariant.
+pub fn close_top_carry(
+    telescope: &PassTelescope,
+    relations: &[LinearEquation],
+    power: Option<&Quantity>,
+) -> Result<TopCarryClosure, TopCarryRefusal> {
+    let mut remaining = telescope.top_carry.clone();
+    let mut eliminated: Vec<Quantity> = Vec::new();
+    let mut used = vec![false; relations.len()];
+    // At most one pivot per relation, so the loop is bounded by the rank budget
+    // and cannot cycle.
+    for _ in 0..relations.len() {
+        let mut progressed = false;
+        let pivots: Vec<Quantity> = remaining
+            .terms()
+            .iter()
+            .flat_map(|(monomial, _)| top_carry_pivots(monomial, power))
+            .collect();
+        'search: for pivot in pivots {
+            for (index, relation) in relations.iter().enumerate() {
+                if used[index] {
+                    continue;
+                }
+                let Some(replacement) = solve_for(relation, &pivot) else {
+                    continue;
+                };
+                let updated = remaining.substitute(&pivot, &replacement);
+                if updated == remaining {
+                    continue;
+                }
+                remaining = updated;
+                used[index] = true;
+                eliminated.push(pivot.clone());
+                progressed = true;
+                break 'search;
+            }
+        }
+        if !progressed {
+            break;
+        }
+    }
+    if remaining.is_zero() {
+        Ok(TopCarryClosure {
+            remaining,
+            eliminated,
+            closed: true,
+        })
+    } else {
+        let terms = remaining
+            .terms()
+            .iter()
+            .map(|(monomial, coefficient)| {
+                format!("{} {}", coefficient.render(Base::Symbol), monomial.render())
+            })
+            .collect();
+        Err(TopCarryRefusal::Unclosed { terms })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4027,5 +4350,156 @@ mod tests {
             matches!(refusal, FoldRefusal::NonConstantCofactor { .. }),
             "expected NonConstantCofactor, got {refusal:?}"
         );
+    }
+
+    // -----------------------------------------------------------------------
+    // T11.60.8 — the destination-array loop-carried frame and top-carry conjunct
+    // -----------------------------------------------------------------------
+
+    fn shift_for(store_shift: i64, reload_shift: i64) -> ShiftFrame {
+        let current = q("Z_z");
+        let next = q("Z_z'");
+        let next_coefficient = BasePoly::base_pow((-store_shift) as usize);
+        let current_coefficient = BasePoly::base_pow((-reload_shift) as usize);
+        let mut relation = LinearEquation::zero();
+        relation.add_term(next.clone(), next_coefficient.clone());
+        relation.add_term(current.clone(), current_coefficient.neg());
+        ShiftFrame {
+            relation,
+            order: vec![next.clone(), current.clone()],
+            current,
+            next,
+            next_coefficient,
+            current_coefficient,
+            store_shift,
+            reload_shift,
+        }
+    }
+
+    #[test]
+    fn the_loop_carried_frame_identifies_the_next_pass_reload() {
+        let frame = shift_for(-1, 0);
+        let carried = loop_carried_frame(&frame, &store("x11"), &load("x11"))
+            .expect("the `j-1` store and `j` reload carry across passes");
+        assert_eq!(carried.store_shift, -1);
+        assert_eq!(carried.reload_shift, 0);
+        assert_eq!(carried.current, frame.current);
+        assert_eq!(carried.stored, frame.next);
+        // The frame equation is exactly `Z_{p+1} - Z'_p = 0`.
+        assert_eq!(
+            carried.relation.coefficient(&carried.successor),
+            Some(&BasePoly::constant(1))
+        );
+        assert_eq!(
+            carried.relation.coefficient(&carried.stored),
+            Some(&BasePoly::constant(-1))
+        );
+        assert_eq!(carried.relation.terms().len(), 2);
+    }
+
+    #[test]
+    fn a_destination_array_mismatch_is_refused() {
+        let frame = shift_for(-1, 0);
+        let other = MemoryRole::Load {
+            destination: "x11".to_string(),
+            base: "y".to_string(),
+            index: "X8".to_string(),
+        };
+        assert_eq!(
+            loop_carried_frame(&frame, &store("x11"), &other),
+            Err(LoopCarriedRefusal::ArrayMismatch {
+                store: "z".to_string(),
+                reload: "y".to_string(),
+            })
+        );
+    }
+
+    #[test]
+    fn a_shift_that_does_not_carry_is_refused() {
+        // Store at the counter and reload at the counter: the stored value is not
+        // the value the next pass reloads (it is not carried down).
+        let frame = shift_for(0, 0);
+        assert_eq!(
+            loop_carried_frame(&frame, &store("x11"), &load("x11")),
+            Err(LoopCarriedRefusal::NotCarried {
+                store_shift: 0,
+                reload_shift: 0,
+            })
+        );
+    }
+
+    #[test]
+    fn the_top_carry_is_closed_where_a_relation_licenses_it() {
+        // Per-pass relation `B*Z' - Z - P + a@1 = 0` in the shift coordinates,
+        // with `a@1` the top carry and `a@1 = 0` a supplied transition fact.
+        let store_sum = positional(&q("s@0"), "N");
+        let reload_sum = positional(&q("z@0"), "N");
+        let mut relation = LinearEquation::zero();
+        relation.add_term(q("Z_z'"), BasePoly::base_pow(1));
+        relation.add_term(q("Z_z"), BasePoly::constant(-1));
+        relation.add_term(q("a@1"), BasePoly::constant(1));
+        relation.add_term(store_sum, BasePoly::constant(1));
+        relation.add_term(reload_sum, BasePoly::constant(-1));
+        let shift = ShiftFrame {
+            relation,
+            order: vec![q("Z_z'"), q("Z_z"), q("a@1")],
+            current: q("Z_z"),
+            next: q("Z_z'"),
+            next_coefficient: BasePoly::base_pow(1),
+            current_coefficient: BasePoly::constant(1),
+            store_shift: -1,
+            reload_shift: 0,
+        };
+        let carried =
+            loop_carried_frame(&shift, &store("s@0"), &load("z@0")).expect("the frame forms");
+        let telescope = telescope_loop_carried(&shift, &carried);
+        assert_eq!(telescope.contribution.len(), 2, "store and reload sums");
+        assert!(!telescope.top_carry_empty);
+        // `a@1 = 0` closes the single top-carry term exactly.
+        let closure = close_top_carry(&telescope, &[linear(&[("a@1", 1)])], None)
+            .expect("a supplied transition fact closes the top carry");
+        assert!(closure.closed);
+        assert!(closure.remaining.is_zero());
+        assert_eq!(closure.eliminated, vec![q("a@1")]);
+    }
+
+    #[test]
+    fn an_unclosable_top_carry_is_named() {
+        // The emitted Montgomery shape: the outer relation removes the outer
+        // read but leaves the inner exit boundary `R*x10@X0 + R*c@X0 - c0`.
+        let r = q("R_X0");
+        let mut relation = LinearEquation::zero();
+        relation.add_term(q("Z_z'"), BasePoly::base_pow(1));
+        relation.add_term(q("Z_z"), BasePoly::constant(-1));
+        // top carries: R*x10@2 + R*c@X0 - c0
+        relation.add_monomial(Monomial::product(&r, &q("x10@2")), BasePoly::constant(1));
+        relation.add_monomial(Monomial::product(&r, &q("c@X0")), BasePoly::constant(1));
+        relation.add_term(q("c0"), BasePoly::constant(-1));
+        let shift = ShiftFrame {
+            relation,
+            order: vec![q("Z_z'"), q("Z_z")],
+            current: q("Z_z"),
+            next: q("Z_z'"),
+            next_coefficient: BasePoly::base_pow(1),
+            current_coefficient: BasePoly::constant(1),
+            store_shift: -1,
+            reload_shift: 0,
+        };
+        let carried =
+            loop_carried_frame(&shift, &store("x11"), &load("x11")).expect("the frame forms");
+        let telescope = telescope_loop_carried(&shift, &carried);
+        // `x10@2 = x10@X0` is the outer relation solved; it closes the outer
+        // read but renames it to the inner exit.
+        let outer = linear(&[("x10@2", 1), ("x10@X0", -1)]);
+        match close_top_carry(&telescope, std::slice::from_ref(&outer), Some(&r)) {
+            Err(TopCarryRefusal::Unclosed { terms }) => {
+                let joined = terms.join(" + ");
+                assert!(
+                    joined.contains("x10@X0") && joined.contains("c@X0"),
+                    "the inner exit boundary must be named: {joined}"
+                );
+            }
+            other => panic!("expected the unclosed inner exit boundary, got {other:?}"),
+        }
     }
 }
