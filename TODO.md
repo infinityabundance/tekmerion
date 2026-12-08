@@ -17352,8 +17352,14 @@ memory gate or an authorisation decision.
   `N·Q` are recovered and `OUTER_SHIFT_FOLD` is kernel-checked; the closed invariant still needs
   the destination-array loop-carried frame (`Z′_p = Z_{p+1}`) and top-carry closure.
 - [~] **T11.60.7.4** Transfer the same calculus to Go ADX distributed carries (`c_{i+1}=h_i+F_i+O_i`)
-  and derive `c_i≤y<B`; do not encode the formula and label it discovered. **Not achieved:** the
-  shipped Go body is bound and decoded; no discovery run on the distributed carry yet.
+  and derive `c_i≤y<B`; do not encode the formula and label it discovered. **Partial: the ADX
+  candidate was recovered by discovery.** New generic two-flag capability (`multiflag.rs`) composes
+  separate CF/OF reaching definitions; it yields the combined relation
+  `r_i + B(F_i+O_i) = l_i + h_{i-1} + z_i + F_{i-1} + O_{i-1}` and `c_{i+1}=h_i+F_i+O_i`, with
+  `c_0=0` structurally from the prologue XORs. It is a `DerivedCandidate` (`certified=false
+  accepted=false`), not a certified discovery. The generic path remains obstructed (32 carry
+  writers; `B^2 c2`/`B^2 c4` top-word carries need a bound-aware slice), and the range
+  `0≤c≤y<B` is arithmetic, not engine-derived.
 
 ## T11.60.8 — P1: evidence-batch completion
 - [~] **T11.60.8.1** Reduce the 71 refusals from the 184/255 bound batch: 37 emitter-reproducibility
