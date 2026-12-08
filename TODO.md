@@ -16663,11 +16663,12 @@ memory gate or an authorisation decision.
   mounts, and add explicit network-isolation negative controls.
 
 ## T11.57.2 — Structural generality: publish, convert, measure
-- [ ] **T11.57.2.1** Publish the structural-dispatch count next to 255 in `CLAIMS.md` and
-  `README.md`: **40/255 static (15.69%)**, 215 text-keyed, with the 108 sensitivity under the
-  redundant-op-guard reading (40+68). Every future conversion is then visible.
-- [ ] **T11.57.2.2** Fix the sensitivity arithmetic in `xcii354-structural-baseline.md`: after the
-  baseline correction it is **108** (40+68), not 106; 42.35% of the corpus.
+- [x] **T11.57.2.1** Publish the structural-dispatch count next to 255. Done XCII.358: `README.md`
+  and `research/CLAIMS.md` now report **40/255 static (15.69%)**, **215** text-keyed, ceiling **108
+  (42.35%)**, with the dynamic run marked unmeasured.
+- [x] **T11.57.2.2** Fix the sensitivity arithmetic in `xcii354-structural-baseline.md`. Done
+  XCII.358: appended a correction section stating **108** (40+68), 42.35%, superseding the stale
+  106; §5's arithmetic was correct for the pre-correction 38 baseline.
 - [ ] **T11.57.2.3** Convert the 68 op-gated object classifiers first (mul/sqr 26, mont 22, mod 8,
   double 12): delete the op gate behind a passing golden and the renaming/register-permutation
   gates; target ~108 structural.
