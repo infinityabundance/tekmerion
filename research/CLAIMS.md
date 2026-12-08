@@ -104,8 +104,10 @@ pointer and none implies another.
 | Exact reproducibility | **211 yes / 37 no / 7 unknown** (255) | `research/axis-a/evidence-dimensions.csv` (`currently_reproducible`) |
 | Composite evidence key | **0 available / 255 unavailable** | `research/axis-a/evidence-keys.csv` (10 components: target manifest, engine and kernel separated; per-observation transcript; engine/kernel not recorded at adjudication, T11.58/XCII.362) |
 | Name independence / structural selection | **40 / 255** static (15.69%); **215** text-keyed; ceiling **108** (42.35%) | `research/axis-a/structural-baseline.csv` |
-| Metamorphic robustness | **24 / 24** adversarial (broken-code) mutants refused; semantics-preserving **acceptance** rate not yet measured | `research/receipts/xcii346-decoder-hardening.md`; T11.56.5.1 |
+| Metamorphic robustness | **24 / 24** adversarial (broken-code) mutants refused; semantics-preserving variants are measured separately in the next row | `research/receipts/xcii346-decoder-hardening.md`; T11.56.5.1 |
+| Mutation acceptance (semantics-preserving) | **5 / 7 (71.4%)** accepted; **2** honest contract-boundary refusals (cmp-swap+invert, partial unroll); scope = **step-stream decoder tests**, not compiled assembly | `research/receipts/xcii364-mutation-acceptance.md` |
 | Independent construction | **yes 0 / no 44 / unknown 211** (255) | `research/axis-a/evidence-dimensions.csv` (`independently_constructed`) |
+| Construction split (per obligation) | **discovered 1 / certified-template 177 / templated 0**, plus **1** `template-with-discovered-ghost` — **179** certificate-ledger records over **176** emitted generated tasks; `discovered` = madd P3. A per-task construction split over the full **255**-row accepted corpus is **not recorded** | `research/receipts/xcii285-route-census.md` §"Ledger provenance"; `research/receipts/xcii332-endpoint-by-construction.md` §3; Pilot B primary endpoint per `research/receipts/xcii337-pilot-b-design.md` §6 |
 | Proof-checking cost | `muladd10` **0.997032×** the human reference; Curve25519 add **0.4698×**, sub **0.6894×**, neg **1.2242×** | `README.md` Results; `research/receipts/xcii343-muladd10-cost.md` |
 
 Reading the table: a proof can be accepted (255/898) and byte-reproducible (211) while being routed by
