@@ -17100,8 +17100,10 @@ memory gate or an authorisation decision.
   `Q_{j+1}=Q_j+B^j d_j`, `0≤Q_j<B^j`, plus the final correction; separate arithmetic, range,
   memory and control-flow certificates until composition. **Partial:** `Q` and `N·Q` are
   recovered; the full accumulator boundary, range and final correction remain open.
-- [ ] **T11.59.5.8** Only call a family "discovered" when the mechanism produced it; do not label a
-  hand-supplied invariant. If the outer candidate emerges, move discovered 1→2.
+- [~] **T11.59.5.8** Only call a family "discovered" when the mechanism produced it; do not label a
+  hand-supplied invariant. If the outer candidate emerges, move discovered 1→2. **Not achieved:**
+  the inner fold and `N·Q` are discovered, but the outer `Z+W·C=X` boundary is still blocked, so
+  the discovered count remains 1. Nothing was relabelled.
 
 ## T11.59.6 — P1: external Go verification
 - [x] **T11.59.6.1** Build the standard library `bigmod` package with the pinned toolchain, extract
@@ -17118,16 +17120,22 @@ memory gate or an authorisation decision.
   freeze/timestamp; distinguish the frozen engine from the scratch build. **Partial.** The freeze
   JSON now records upstream/object/decode fields; the harness lives under git-ignored `.bench` and
   is not yet published; the upstream archive was not executed.
-- [ ] **T11.59.6.4** Run the generic path first (straight-line closure of code with no human HOL
-  proof), then ADX as the discovery test; capture the exact hashed binary.
-- [ ] **T11.59.6.5** Recover the ADX distributed carry `c_{i+1}=h_i+F_i+O_i` and the combined
+- [~] **T11.59.6.4** Run the generic path first (straight-line closure of code with no human HOL
+  proof), then ADX as the discovery test; capture the exact hashed binary. **Not achieved:** the
+  shipped body is bound and decoded (209/209) and both paths execute cleanly, but no HOL
+  machine-code proof has been constructed. The proof obligation remains open.
+- [~] **T11.59.6.5** Recover the ADX distributed carry `c_{i+1}=h_i+F_i+O_i` and the combined
   recurrence automatically; derive `c_i≤y<B`; do not encode the formula and label it discovered.
+  **Not achieved:** the ADX instructions and the combined recurrence are specified in the filing,
+  but the discovery engine has not recovered the distributed carry on this target.
 - [~] **T11.59.6.6** ARM64: teach the four-limb unrolled window (`Σ_{j<4} B^j r_{i+j}+B^4 c_{i+4}
   = Σ B^j(z_{i+j}+x_{i+j}y)+c_i`); execute the differential if possible, otherwise static +
   formal; add a certified Go ABI adapter and an aliasing contract. **Partial:** ARM64 is
   statically bound; the four-limb window, execution and ABI adapter remain open.
-- [ ] **T11.59.6.7** Record the nine-case matrix; engine columns may be "not run" only with the
-  reason.
+- [x] **T11.59.6.7** Record the nine-case matrix; engine columns may be "not run" only with the
+  reason. **Done in `xcii364-go-assembly.md`:** 3 widths × generic/ADX executed (55,772/96,668/
+  151,388 each, 0 mismatches), ARM64 statically bound; the Tekmerion engine columns are **not run**
+  because the Go target is not wired into the engine.
 
 ## T11.59.7 — P1: decoder unrolled bodies and stronger mutation evidence
 - [x] **T11.59.7.1** Teach the decoder a loop body of `k` copies of the step, with the invariant
@@ -17153,34 +17161,53 @@ memory gate or an authorisation decision.
   transformation rate.
 
 ## T11.59.8 — P1: structural dispatch, measured honestly
-- [ ] **T11.59.8.1** Run a full re-emission with all remaining 147 text-keyed sites disabled and
+- [~] **T11.59.8.1** Run a full re-emission with all remaining 147 text-keyed sites disabled and
   confirm the 108 still emit unchanged; only that measured number may replace the scoped 108.
-- [ ] **T11.59.8.2** Distinguish Level 1 (operation-token independence), Level 2 (specification
+  **Not run:** there is no global disable switch for the 147 sites; the measured 108 is scoped to
+  the 68 conclusion-based fire events and is labelled Level 1 only in CLAIMS.
+- [x] **T11.59.8.2** Distinguish Level 1 (operation-token independence), Level 2 (specification
   spelling independence) and Level 3 (implementation independence); do not claim more than measured.
-- [ ] **T11.59.8.3** Convert the remaining classifiers one family per commit through the AST, with
-  a byte-identical golden and a renaming/ABI gate each time.
+  **Done.** CLAIMS/README now separate the three levels and state that 108 is not a full
+  text-disabled proof count.
+- [~] **T11.59.8.3** Convert the remaining classifiers one family per commit through the AST, with
+  a byte-identical golden and a renaming/ABI gate each time. **Partial:** the 68 were converted and
+  `madd` is AST-structured; the remaining 147 text-keyed rows are not converted.
 
 ## T11.59.9 — P1: construction split and discovery causality
-- [ ] **T11.59.9.1** Label the construction split "certificate-ledger obligations only" or widen
+- [x] **T11.59.9.1** Label the construction split "certificate-ledger obligations only" or widen
   it to every obligation in every emitted proof; reconcile `templated: 0` with XCII.333's
-  muladd10 `certified-template=1, templated=5`.
-- [ ] **T11.59.9.2** Add obligation-local adjudication and matched discovery-ablation controls;
-  never inflate `discovered` by relabelling.
+  muladd10 `certified-template=1, templated=5`. **Done.** The row is labelled certificate-ledger
+  only; the two disjoint populations are reconciled in CLAIMS and the intake receipt, with
+  "do not add / neither implies the other".
+- [~] **T11.59.9.2** Add obligation-local adjudication and matched discovery-ablation controls;
+  never inflate `discovered` by relabelling. **Partial:** the discovered label is attached at the
+  construction site; obligation-local adjudication and matched discovery-ablation controls remain
+  open (the construction split is still certificate-ledger-only).
 
 ## T11.59.10 — P1: strategic gates and prospective evaluation
-- [ ] **T11.59.10.1** G0 trust: one complete bound lifecycle, executable checker guarantee
+- [~] **T11.59.10.1** G0 trust: one complete bound lifecycle, executable checker guarantee
   `check(b,s,c)=Accept ⇒ Valid_M(b,s)`, Aeneas for pure checker/admission functions.
-- [ ] **T11.59.10.2** G1 arithmetic (x86 `madd`), G2 Montgomery, G3 Go, G4 prospective ≥100 unseen
+  **Partial:** the lifecycle is demonstrated (184/255 real bound observations, one vertical slice,
+  tamper controls); the executable checker guarantee and Aeneas translation are not done.
+- [~] **T11.59.10.2** G1 arithmetic (x86 `madd`), G2 Montgomery, G3 Go, G4 prospective ≥100 unseen
   targets after freeze, G5 one industrial flagship; each with an executable acceptance criterion.
-- [ ] **T11.59.10.3** Pre-register the controlled arms A–G, datasets, budgets and statistics; report
+  **Partial:** G1 parked (32G no completion), G2 partial (`N·Q`/kernel lemmas; boundary blocked),
+  G3 partial (binding/decode/execution; no proof); G4/G5 **not started**. See
+  `research/receipts/xcii364-gates.md`.
+- [~] **T11.59.10.3** Pre-register the controlled arms A–G, datasets, budgets and statistics; report
   every refusal/timeout/failure; measure construction success, time, memory, inferences, kernel
-  calls, certificate size and human interventions.
-- [ ] **T11.59.10.4** Evaluate the certificate-backend route for agentic provers; send the
-  CHEAT_TAC-in-setup finding to the benchmark authors with a minimal reproducer.
-- [ ] **T11.59.10.5** Add relational/constant-time, NTT/finite-field and multi-domain obligations
-  as future theory families; do not force them into the scalar conservation potential.
+  calls, certificate size and human interventions. **Not started in this cycle; standing
+  objective.** No arm was run or pre-registered here.
+- [~] **T11.59.10.4** Evaluate the certificate-backend route for agentic provers; send the
+  CHEAT_TAC-in-setup finding to the benchmark authors with a minimal reproducer. **Not started in
+  this cycle; standing objective.**
+- [~] **T11.59.10.5** Add relational/constant-time, NTT/finite-field and multi-domain obligations
+  as future theory families; do not force them into the scalar conservation potential. **Not
+  started in this cycle; standing objective.**
 
 ## T11.59.11 — Housekeeping
-- [ ] **T11.59.11.1** Re-adjudication, dynamic structural run and Go work are no longer memory-gated
-  (99–103 GiB available, editor ~0.83 GiB); record `free -g` before every capped run.
-- [ ] **T11.59.11.2** `main` remains behind `staging`; push after every verified task.
+- [x] **T11.59.11.1** Re-adjudication, dynamic structural run and Go work are no longer memory-gated
+  (99–103 GiB available, editor ~0.83 GiB); record `free -g` before every capped run. **Done.**
+  Every capped run recorded ≥98 GiB; the 12G proof cap and the one authorised 32G diagnostic ran.
+- [x] **T11.59.11.2** `main` remains behind `staging`; push after every verified task. **Done.**
+  Staging is pushed through `628eb60`; `main` is unchanged.
