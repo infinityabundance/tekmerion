@@ -1,9 +1,12 @@
-# Differential test: committed oracle vs Go's generic fallback
+# Differential test: committed oracle vs Go's generic `addMulVVW` family
 
-**Status: `pending-toolchain`. Not run, not partially run, no result claimed.**
+**Status: `run-bounded` (XCII.360 / T11.57.4.2, T11.57.4.4).**
+The harness is committed at `research/specs/godiff/` and was run against the pinned local
+Go source: **14344 cases, 0 mismatches**. See §5 for the verbatim output.
 
-XCII.357 / T11.56.6.3. Specification under test: `research/specs/go-addmulvvw.md`
-(§1.1–1.2, §1.6). Oracle: `research/specs/go_addmulvvw_oracle.py` (seed 20261208).
+Specification under test: `research/specs/go-addmulvvw.md` (§1.1–1.2, §1.6).
+Oracle: `research/specs/go_addmulvvw_oracle.py` (seed 20261208).
+Harness: `research/specs/godiff/{go.mod,main.go,compare.py}`.
 
 ---
 
@@ -11,46 +14,47 @@ XCII.357 / T11.56.6.3. Specification under test: `research/specs/go-addmulvvw.md
 
 | question | answered here? |
 |---|---|
-| Does the oracle's arithmetic match Python big integers? | yes, by the oracle itself (§3.3 of the spec) |
-| Does the oracle's arithmetic match Go's **generic fallback** source? | this harness, once a toolchain and pinned source are supplied |
-| Does the *compiled AMD64 assembly* implement the fallback semantics? | **no** — that is the proof obligation (§4), not a test |
-| Is the assembled routine correct? | **no** — nothing here discharges a proof obligation |
+| Does the oracle's arithmetic match Python big integers? | yes, by the oracle itself (spec §3.3) |
+| Does the oracle's arithmetic match the **generic algorithm as written in Go's source at the recorded SHA**? | **yes** — this harness, over the case set of §6 |
+| Does the *compiled AMD64 assembly* implement the generic semantics? | **no** — that is the proof obligation (spec §4), not a test |
+| Is any assembled routine correct? | **no** — nothing here discharges a proof obligation |
 
-The harness is a *specification check against the reference implementation*. Passing it means
-the equations of §1.1/§1.6 are the equations Go's fallback computes. It says nothing about the
-assembly paths, which are the actual proof targets, and nothing about any element of the trusted
-base.
+The Go half **text-copies** the four generic bodies (`addMulVVW` from
+`crypto/internal/fips140/bigmod/nat.go`; `addVV_g`, `mulAddVWW_g`, `mulAddWWW_g`,
+`addMulVVWW_g` from `math/big/arith.go`) verbatim into a scratch `package main` and records
+the source files' SHA-256. The copy is checkable against P4 by `diff`. This is honest about
+scope:
 
-It also cannot run in this repository: there is no Go toolchain, no Go source, no Go object, and
-no network. Everything below is a procedure to be executed when a toolchain and a pinned release
-are supplied, under the same resource discipline (AGENTS §7a: any `go build`/`go test` that can
-allocate more than a couple of GB goes through `tools/cap.sh`; proofs, not tests, need the
-12 G cap).
+- it tests the **generic algorithm as written in the source at the pinned SHA**;
+- it is **not** a compiled assembly routine (the assembly paths are separate targets);
+- it is **not** an imported internal package (out-of-tree code cannot import
+  `crypto/internal/...` or the unexported `math/big` helpers);
+- it is **not** a proof, and it confers no soundness on any sealed result.
 
-## 2. Preconditions (all `to-derive`; see spec §2.6)
+The Go and Python random generators are **not** required to agree. The harness compares
+**per case, in file order, against the oracle model**; it never shares a random stream.
 
-Do not start until each row is filled and recorded in the run's freeze receipt:
+## 2. Pinned toolchain and source (all recorded in the receipt)
 
-| id | precondition | recorded as |
+| id | item | recorded value |
 |---|---|---|
-| P1 | Go release tag + commit SHA, source tarball SHA-256 | receipt |
-| P2 | Object under test (if any) SHA-256 + build command | receipt |
-| P3 | `go version`, `GOARCH`, `GOAMD64`, `GOFLAGS`, `-trimpath` | receipt |
-| P4 | Exact paths + SHA-256 of the fallback source files containing `addVV_g`, `mulAddVWW_g`, `addMulVVW_g`, `addMulVVWW_g` | receipt |
-| P5 | The fallback bodies, quoted verbatim, read from P4 — not recalled | receipt |
-| P8 | `sha256sum research/specs/go-addmulvvw.md research/specs/go_addmulvvw_oracle.py`, published and timestamped **before** the run | receipt |
+| P1/P3 | `go version` | `go version go1.27.4-X:nodwarf5 linux/amd64` |
+| P3 | `GOARCH` | `amd64` (binary path `/usr/bin/go`, `GOROOT=/usr/lib/go`) |
+| P2 | `sha256sum /usr/bin/go` | `ea076710e0e7cad64ef1302d8297565c4a88a492380e3062eab4d6bd24f64798` |
+| P4 | `sha256sum $(go env GOROOT)/src/crypto/internal/fips140/bigmod/nat.go` | `8bde769fa598a9259638701bd993ce72171be2d136525487c338d1a2976f6301` |
+| P4 | `sha256sum $(go env GOROOT)/src/math/big/arith.go` | `6385f7d61018d118e7340803194d54ede7f26363bf5869db50ba7b7d4285e766` |
+| P5 | copied bodies checked verbatim | `diff` clean against source lines `nat.go:905-925`, `arith.go:48-54,62-74,244-253,255-268` |
+| P8 | `sha256sum research/specs/go-addmulvvw.md` | `9c0e2aba17d973f372fa1545f7c89c4fbe6f32111a285efb7b9c406f24d30118` |
+| P8 | `sha256sum research/specs/go_addmulvvw_oracle.py` | `1ed33804e67e7a6cd79530578b81809afa634264b6bc44ae15340fb0c9745d8f` |
+| P8 | `sha256sum research/specs/godiff/main.go` | `f9614c04e239d9c03876812ba1e5f651b5017570feac5b8ab9f394645d42fd8c` |
 
-If P5 disagrees with the spec's recurrence or argument order, the specification is **amended
-before the run** and the amendment is part of the published revision. Amending after seeing a
-differential outcome is forbidden (AGENTS §9).
+If P5 disagreed with the spec's recurrence or argument order, the specification would be
+**amended before the run** (AGENTS §9). It did not: the copied bodies are `Z' + B^N·c =
+Z + X·y` for `addMulVVW` and `Z' + B^N·c = X + m·Y + a` for `addMulVVWW`, matching §1.1/§1.6.
 
-## 3. Case exchange (no RNG portability assumption)
+## 3. Case exchange, and the corrected typed decoding (T11.57.4.2)
 
-CPython's `random.Random` and Go's generators do not produce the same stream, so the harness does
-not try to share a seed. Instead Python writes the cases, Go consumes them, Python compares:
-`JSONL` in, `JSONL` out, one record per case, in the same order.
-
-Case record (Python → Go):
+Case record (written by Go → `cases.jsonl`):
 
 ```json
 {"kind": "addmulvvw",  "n": 16, "x": ["0x…", …], "y": "0x…", "z": ["0x…", …]}
@@ -59,226 +63,125 @@ Case record (Python → Go):
 {"kind": "addmulvvww", "n": 16, "x": ["0x…", …], "m": "0x…", "y": ["0x…", …], "a": "0x…"}
 ```
 
-Result record (Go → Python): `{"kind": …, "z": ["0x…", …], "c": "0x…"}`.
+Result record (Go → `results.jsonl`): `{"kind": …, "z": ["0x…", …], "c": "0x…"}`.
 
-All values are 64-bit limbs written as lowercase hex with `0x`; the Go side parses with
+**The XCII.357 draft decoded `y` as `any` and then wrote `limbs(in.Y.([]any))` while `limbs`
+took `[]string`.** Go performs no implicit `[]any → []string` conversion, so that draft could
+not compile. The committed reader types every field explicitly and inspects the polymorphic
+`y` only through `json.RawMessage`, decoded into the concrete type each kind requires:
+
+```go
+// Every field is explicitly typed; Y is inspected only through json.RawMessage.
+type wireCase struct {
+	Kind string          `json:"kind"`
+	N    int             `json:"n"`
+	X    []string        `json:"x"`
+	Y    json.RawMessage `json:"y"` // a string, or an array of strings
+	Z    []string        `json:"z"`
+	M    string          `json:"m"`
+	R    string          `json:"r"`
+	A    string          `json:"a"`
+}
+
+func scalar(raw json.RawMessage) uint { // "0x…" -> one word
+	var s string
+	if err := json.Unmarshal(raw, &s); err != nil { panic(err) }
+	return parseWord(s)
+}
+
+func array(raw json.RawMessage) []uint { // ["0x…", …] -> limbs
+	var xs []string
+	if err := json.Unmarshal(raw, &xs); err != nil { panic(err) }
+	return parseWords(xs)
+}
+```
+
+`addvv` and `addmulvvww` call `array(in.Y)`; `addmulvvw` and `muladdvww` call `scalar(in.Y)`.
+There is no `any` and no type assertion on the read path. `parseWord` is
 `strconv.ParseUint(s[2:], 16, 64)`.
 
-## 4. Driver (Python, derive from the committed oracle)
+**Signature correction.** The draft also called
+`addMulVVWW_g(z, x, uint(m), y, uint(a))`; the pinned source
+(`arith.go:255`) is `addMulVVWW_g(z, x, y []Word, m, a Word)`. The committed harness uses the
+source order.
 
-Put this beside the oracle as `go_addmulvvw_difftest_gen.py` when the run is made, and copy it
-to `.bench/xcii357-difftest/gen.py` (it is *not* committed by XCII.357, to avoid shipping a
-harness whose Go half cannot be exercised here):
+## 4. The harness as committed
 
-```python
-#!/usr/bin/env python3
-"""Emit differential cases from the committed oracle; compare Go's replies."""
-import json
-import random
-import sys
+`research/specs/godiff/main.go` is stdlib-only and offline:
 
-sys.path.insert(0, "research/specs")
-import go_addmulvvw_oracle as O
+1. builds a deterministic corpus (§6);
+2. writes cases to a temporary `cases.jsonl` and **reads them back through `wireCase`** above
+   (so the fixed decoder is actually exercised);
+3. runs the copied generic bodies and writes `results.jsonl`;
+4. invokes `python3 compare.py cases.jsonl results.jsonl`, which recomputes every case with
+   the oracle's `check_*` wrappers (so the spec's bound assertions also fire) and prints the
+   verdict.
 
+`research/specs/godiff/compare.py` imports `research/specs/go_addmulvvw_oracle.py` by path;
+no shared RNG, no network, no module downloads.
 
-def emit(path, seed=20261208, trials=2000):
-    rng = random.Random(seed)
-    with open(path, "w") as f:
-        for bits in O.RADICES:
-            for n in O.WIDTHS:
-                for _ in range(trials):
-                    x, y, z = O.rand_case(bits, n, rng)
-                    m = rng.randrange(1 << bits)
-                    a = rng.randrange(1 << bits)
-                    r = rng.randrange(1 << bits)
-                    # Only 64-bit cases go to Go: narrower radices are a Python-only
-                    # cross-check against the same recurrence.
-                    if bits != 64:
-                        continue
-                    rec = lambda kind, **kw: f.write(json.dumps(dict(kind=kind, n=n, **kw)) + "\n")
-                    rec("addmulvvw", x=[hex(v) for v in x], y=hex(y), z=[hex(v) for v in z])
-                    rec("addvv", x=[hex(v) for v in x], y=[hex(v) for v in z])
-                    rec("muladdvww", x=[hex(v) for v in x], y=hex(y), r=hex(r))
-                    rec("addmulvvww", x=[hex(v) for v in x], m=hex(m),
-                        y=[hex(v) for v in z], a=hex(a))
+## 5. Command and verbatim result (T11.57.4.4)
 
-
-def compare(cases_path, results_path):
-    cases = [json.loads(l) for l in open(cases_path)]
-    results = [json.loads(l) for l in open(results_path)]
-    assert len(cases) == len(results), (len(cases), len(results))
-    bad = 0
-    for case, got in zip(cases, results):
-        n = case["n"]
-        parse = lambda xs: [int(v, 16) for v in xs]
-        if case["kind"] == "addmulvvw":
-            z, c = O.addmulvvw(64, n, parse(case["x"]), int(case["y"], 16), parse(case["z"]))
-        elif case["kind"] == "addvv":
-            z, c = O.addvv(64, n, parse(case["x"]), parse(case["y"]))
-        elif case["kind"] == "muladdvww":
-            z, c = O.muladdvww(64, n, parse(case["x"]), int(case["y"], 16), int(case["r"], 16))
-        elif case["kind"] == "addmulvvww":
-            z, c = O.addmulvvww(64, n, parse(case["x"]), int(case["m"], 16),
-                                parse(case["y"]), int(case["a"], 16))
-        else:
-            raise SystemExit(f"unknown kind {case['kind']}")
-        if parse(got["z"]) != z or int(got["c"], 16) != c:
-            bad += 1
-            print("MISMATCH", case["kind"], case, got)
-    print("differential_cases", len(cases), "mismatches", bad)
-    return 1 if bad else 0
-
-
-if __name__ == "__main__":
-    if sys.argv[1] == "emit":
-        emit(sys.argv[2])
-    else:
-        raise SystemExit(compare(sys.argv[2], sys.argv[3]))
-```
-
-## 5. Go half (procedure, not committed)
-
-The fallback routines are **internal** to the standard library (`math/big` and
-`crypto/internal/fips140/bigmod`), so an out-of-tree program cannot import them. The harness
-therefore *copies the pinned fallback bodies verbatim* into a scratch package and records the
-source file hashes it copied from (P4). This is the intended test: the copied text *is* the
-reference implementation, and the copy is checkable against P4 by `sha256sum`.
+From the repository root, all offline and under `tools/cap.sh 4G`:
 
 ```bash
-# Scratch only; .bench/ is git-ignored. Nothing here is committed.
-mkdir -p .bench/xcii357-difftest
-cd .bench/xcii357-difftest
-# 1. copy the pinned fallback bodies (files per P4) into arith_ref.go, verbatim,
-#    package main, adding nothing but the driver below
-# 2. sha256sum the copied files against P4 and paste into the receipt
-# 3. run the driver, reading the Python-emitted cases from stdin
-cat > main.go <<'EOF'
-package main
-
-// addVV_g, mulAddVWW_g, addMulVVW_g, addMulVVWW_g copied verbatim from the
-// pinned release (P4). Do not edit the bodies.
-
-import (
-	"bufio"
-	"encoding/json"
-	"fmt"
-	"os"
-	"strconv"
-)
-
-type caseRec struct {
-	Kind string   `json:"kind"`
-	N    int      `json:"n"`
-	X    []string `json:"x"`
-	Y    any      `json:"y"`
-	Z    []string `json:"z"`
-	M    string   `json:"m"`
-	R    string   `json:"r"`
-	A    string   `json:"a"`
-}
-
-type resRec struct {
-	Kind string   `json:"kind"`
-	Z    []string `json:"z"`
-	C    string   `json:"c"`
-}
-
-func limbs(xs []string) []uint {
-	out := make([]uint, len(xs))
-	for i, s := range xs {
-		v, _ := strconv.ParseUint(s[2:], 16, 64)
-		out[i] = uint(v)
-	}
-	return out
-}
-
-func main() {
-	sc := bufio.NewScanner(os.Stdin)
-	sc.Buffer(make([]byte, 1<<20), 1<<24)
-	enc := json.NewEncoder(os.Stdout)
-	for sc.Scan() {
-		var in caseRec
-		if err := json.Unmarshal(sc.Bytes(), &in); err != nil {
-			panic(err)
-		}
-		var z []uint
-		var c uint
-		switch in.Kind {
-		case "addmulvvw":
-			y, _ := strconv.ParseUint(in.Y.(string)[2:], 16, 64)
-			z = limbs(in.Z)
-			c = addMulVVW_g(z, limbs(in.X), uint(y))
-		case "addvv":
-			z = make([]uint, in.N)
-			c = addVV_g(z, limbs(in.X), limbs(in.Y.([]any)))
-		case "muladdvww":
-			y, _ := strconv.ParseUint(in.Y.(string)[2:], 16, 64)
-			r, _ := strconv.ParseUint(in.R[2:], 16, 64)
-			z = make([]uint, in.N)
-			c = mulAddVWW_g(z, limbs(in.X), uint(y), uint(r))
-		case "addmulvvww":
-			m, _ := strconv.ParseUint(in.M[2:], 16, 64)
-			a, _ := strconv.ParseUint(in.A[2:], 16, 64)
-			z = make([]uint, in.N)
-			c = addMulVVWW_g(z, limbs(in.X), uint(m), limbs(in.Y.([]any)), uint(a))
-		default:
-			panic(in.Kind)
-		}
-		out := resRec{Kind: in.Kind, C: fmt.Sprintf("0x%x", c)}
-		for _, w := range z {
-			out.Z = append(out.Z, fmt.Sprintf("0x%x", w))
-		}
-		_ = enc.Encode(out)
-	}
-}
-EOF
+cd research/specs/godiff
+GOPROXY=off GOFLAGS=-mod=mod GOTOOLCHAIN=local \
+  /mnt/1tb_kingston/Tekmerion/tools/cap.sh 4G -- go run .
 ```
 
-The exact signatures `addMulVVWW_g(z, x []Word, m Word, y []Word, a Word)` and the argument
-order are **`to-derive`** (§2.6 P4/P5). The driver above is written against the specification's
-equation (AWW); if the pinned source orders the arguments differently, the driver is corrected
-to match the source and the specification is amended *before* the run.
+Verbatim output:
 
-Commands, once a toolchain exists (offline; no module downloads):
-
-```bash
-# from the repository root
-python3 .bench/xcii357-difftest/gen.py emit .bench/xcii357-difftest/cases.jsonl
-cd .bench/xcii357-difftest
-GOFLAGS=-mod=mod GOPROXY=off GOTOOLCHAIN=local \
-  ../../tools/cap.sh 4G -- go run . < cases.jsonl > results.jsonl
-cd ../..
-python3 .bench/xcii357-difftest/gen.py compare \
-  .bench/xcii357-difftest/cases.jsonl .bench/xcii357-difftest/results.jsonl
+```text
+go_harness cases=14344 read_back=14344 seed=20261208 widths=[1 2 3 4 5 8 12 16 24 32] boundary_widths=[1 2 4 16 24 32]
+go_harness kind=addmulvvw cases=3424
+go_harness kind=addvv cases=2776
+go_harness kind=muladdvww cases=2992
+go_harness kind=addmulvvww cases=5152
+differential_cases 14344 mismatches 0
+cap.sh: group=2320463 rc=0 sampled_group_peak_rss_kb=44688 max_process_vmhwm_kb=27344
 ```
 
-Expected last line: `differential_cases <n> mismatches 0`, exit status 0. Any mismatch is a
-**specification defect** until shown otherwise; it is recorded, not retried with a different
-seed.
+`mismatches 0`, exit status 0. Any mismatch would be recorded as a **specification defect**
+(AGENTS §9), never retried with a different seed.
 
-## 6. Coverage of the differential run
+## 6. Coverage of this run (T11.57.4.2)
 
-- All 64-bit cases from the oracle's sweep: `n ∈ {1,2,3,4,5,8,16}` and the oracle's 2000
-  cases per width per shape, i.e. up to 4 shapes × 2000 × 7 widths (the generator above emits
-  the 64-bit radix only; the narrower radices remain a Python-only check because Go's `Word` is
-  64-bit).
-- The published vectors of the specification's §3.3, re-emitted as explicit cases, including
-  `V_small_B=2^64 N=2`, `V_1024_structured`, `V_1024_random`, `V_addVV_max`, `V_mulAddVWW_max`,
-  `V_addMulVVWW_max`, and the five `EDGE` rows.
-- The bound witnesses: `c <= y` for `addMulVVW`/`mulAddVWW`, `c <= 1` for `addVV`,
-  `c <= m + 1` for `addMulVVWW` (with the `m = 0, a = B - 1, X = B^N - 1` witness).
+- **Random sweep**, `math/rand` seed 20261208, 256 cases per (operation, width), widths
+  `n ∈ {1,2,3,4,5,8,12,16,24,32}` — this includes the 1536-bit (`n = 24`) and 2048-bit
+  (`n = 32`) targets that the XCII.357 draft stopped short of (it ended at 16).
+  Per op: `256 × 10 = 2560`.
+- **Constructed carry-boundary corpus**, radix `2^64`, widths `n ∈ {1,2,4,16,24,32}`, limb
+  patterns `{zero, max, alt_lo_hi, alt_hi_lo, one_low, one_high}` and scalar digits
+  `{0, 1, B−2, B−1}` (plus `{0, 1, B−1}` for addends):
+  - `addmulvvw`: 6 widths × 6 x-patterns × 4 y × 6 z-patterns = 864;
+  - `addvv`: 6 widths × 6 × 6 = 216;
+  - `muladdvww`: 6 widths × 6 x-patterns × 4 y × 3 r = 432;
+  - `addmulvvww`: 6 widths × 6 x-patterns × 4 m × 6 y-patterns × 3 a = 2592.
+- Totals per operation: `addmulvvw 3424`, `addvv 2776`, `muladdvww 2992`,
+  `addmulvvww 5152`; **aggregate 14344**.
+
+Only 64-bit cases go to Go: a Go `Word` is 64-bit, so narrower radices remain a Python-only
+cross-check (the oracle's exhaustive sweep, §9 of the oracle). The boundary corpus includes
+all-maximal words, which is exactly where the `addMulVVWW` cap `min(m+1, B−1)` binds.
 
 ## 7. Status table
 
-| step | status | blocked on |
+| step | status | notes |
 |---|---|---|
-| oracle committed, seeded, reproduces published vectors | done (XCII.357) | — |
-| spec corrected, published | done (XCII.357) | — |
-| P1–P5, P8 recorded in a freeze receipt | pending | Go release + toolchain supplied |
-| Python driver `gen.py` at the path above | pending | written only when the Go half exists |
-| Go half compiled and run | **`pending-toolchain`** | Go toolchain + pinned source |
-| differential comparison | **`pending-toolchain`** | the row above |
+| oracle committed, seeded, reproduces published vectors | done (XCII.357) | random totals unchanged by XCII.360 |
+| spec bound `c ≤ min(m+1, B−1)` corrected | done (XCII.360) | derivation in spec §1.6 |
+| P1–P5, P8 recorded | done (XCII.360) | table §2; receipt |
+| Go half committed and run | done (XCII.360) | 14344 cases, 0 mismatches |
+| differential comparison | **0 mismatches** | generic algorithm at the recorded SHA only |
 
-No differential result is claimed by XCII.357. The only executable artifact in this
-specification set today is the Python oracle, which validates the model against Python big
-integers.
+## 8. What is NOT claimed
+
+- **No compiled Go binary and no assembly routine** were tested or verified. The run exercises
+  the generic source, text-copied; the AMD64 `addMulVVW1024/1536/2048` assembly paths and any
+  compiled object remain unprejudiced proof targets (spec §4).
+- **No HOL theorem** and no trusted-base change. Passing a differential is not a proof.
+- The result is scoped to Go `go1.27.4-X:nodwarf5` at the recorded `nat.go`/`arith.go` SHAs and
+  to this case set. It does not generalise to another release, another architecture, or another
+  case set.
+- Nothing in `src/`, `tools/bridge.ml`, `BIGNUM_OPS`, or any sealed artifact was touched.

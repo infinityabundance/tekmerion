@@ -345,18 +345,49 @@ distinct from the fold's limb-stream binder also spelled `m`, which is bound to 
 limbs), `m k := y k`, `z k := x k`, `s k := z'_k`, `cin := a`. All premises hold:
 `m < B`, `y_k < B`, `x_k < B`, `a < B`. The conclusion is `Z' + B^N·c = X + m·Y + a`.
 
-Ranges: `t_i ≤ (B-1) + (B-1)² + (B-1) = B² - 1`, so every carried state is a digit. Final
-bound: `X + m·Y + a ≤ (B^N - 1) + m(B^N - 1) + (B - 1) = B^N(m + 1) + (B - 1 - m) < B^N(m + 2)`,
-hence
+Ranges: `t_i ≤ (B-1) + (B-1)² + (B-1) = B² - 1`, so every carried state is a digit.
+
+**Final-carry bound (corrected, XCII.360 / T11.57.4.1).** Let `R = B^N`. Each of `X`, `Y` lies
+in `[0, R)` and `m`, `a` are single radix digits, so `m ≤ B-1` and `a ≤ B-1`. For a fixed `m`,
 
 ```text
-0 <= c <= m + 1 < B .                                                          (C_AWW)
+S = X + m·Y + a
+  ≤ (R - 1) + m·(R - 1) + (B - 1)
+  = (m + 1)(R - 1) + (B - 1)
+  = R(m + 1) - (m + 1) + (B - 1)
+  = R(m + 1) + (B - 2 - m)                                            (AWW-bound)
 ```
 
-The `+1` is real and is not slack: `X + a` alone can reach `B^N` (take `X = B^N - 1`,
-`a = B - 1`, `m = 0` gives `c = 1 > m`). The XCII.357 oracle asserts `c <= m + 1` on every
-vector (§3.2), and the assertion has a witness. Note this is *not* the `addMulVVW` bound
-`c <= y`; the extra array input changes it.
+The residual is `B - 2 - m`, **not** `B - 1 - m`: expanding `(m+1)(R-1)` subtracts `m+1`,
+not `m`, so the leftover is `(B-1) - (m+1) = B - 2 - m`. This one-off error was the XCII.357
+defect. Two consequences follow.
+
+* For `m ≤ B-2` the residual satisfies `0 ≤ B - 2 - m < B ≤ R` (since `R = B^N ≥ B` for
+  `N ≥ 1`), so `floor((B-2-m)/R) = 0` and
+
+```text
+  c = S div R ≤ m + 1                 (m ≤ B - 2) .
+```
+
+* For `m = B-1` the residual is `-1`, i.e. `S ≤ R·B - 1 < R·B = R(m+1)`, hence
+  `c ≤ m = B - 1`.
+
+Independently, the per-limb recurrence of §1.2 keeps each carried state below the radix, so
+`c` is always a genuine digit: `c ≤ B - 1`. Combining the two caps,
+
+```text
+0 <= c <= min(m + 1, B - 1) .                                                  (C_AWW)
+```
+
+**Attainment.** `c = m + 1` is attained exactly when `m ≤ B - 2`: take `X = Y = R - 1`,
+`a = B - 1`, giving `S = R(m+1) + (B-2-m) ≥ R(m+1)`, so `c = m + 1`. At `m = B - 1` the value
+`m + 1 = B` is not a radix digit and cannot occur; the cap is `B - 1 = m` (again `X = Y = R-1`,
+`a = B-1` gives `S = R·B - 1`, `c = B - 1`).
+
+The `+1` over `addMulVVW` is real: `X + a` alone can reach `B^N` (take `X = B^N - 1`,
+`a = B - 1`, `m = 0`, giving `c = 1 > m`). This is *not* the `addMulVVW` bound `c <= y`; the
+second array input changes it. The oracle asserts the corrected cap `c ≤ min(m+1, B-1)` on
+every vector, exhaustive small-radix sweep, and carry-boundary corpus (§3.2).
 
 Whether the destination array in `addMulVVWW` is written from scratch (as (AWW) states) or
 read as an additional accumulator, and the argument order, are **`to-derive`** from the
@@ -598,7 +629,7 @@ at small radices (hand-auditable) and at `B = 2^64`, for all four shapes:
 | `addMulVVW` | `addmulvvw` | `Z' = (Z + X·y) mod B^N`, `c = (Z + X·y) div B^N`, (R) per limb, (C) `c <= y` |
 | `addVV` | `addvv` | `Z' = (X + Y) mod B^N`, `c = (X + Y) div B^N`, `c <= 1` |
 | `mulAddVWW` | `muladdvww` | `Z' = (X·y + r) mod B^N`, `c = (X·y + r) div B^N`, tight `c <= y` |
-| `addMulVVWW` | `addmulvvww` | `Z' = (X + m·Y + a) mod B^N`, `c = (X + m·Y + a) div B^N`, (C_AWW) `c <= m + 1` |
+| `addMulVVWW` | `addmulvvww` | `Z' = (X + m·Y + a) mod B^N`, `c = (X + m·Y + a) div B^N`, (C_AWW) `c <= min(m+1, B-1)` |
 
 Core loops, verbatim from the committed file:
 
@@ -640,19 +671,27 @@ arm is therefore 4 × 7 × 2000 = **56 000** trials; the other three shapes add 
 **224 000** randomized trials in total, plus four published vectors and five edge vectors. Any
 run that changes `--seed` or `--trials` is a different experiment and must say so.
 
-The oracle **validates the model, not a Go binary**. It cannot compare against Go's generic
-routines; that requires a supplied toolchain and object (see
-`research/specs/go_addmulvvw_difftest.md`, status `pending-toolchain`). It is also not a proof:
-it samples, and a sample cannot discharge §4's obligations. What it does establish is that the
-corrected equations of §1.5–1.6 are internally consistent and that the stated bounds hold
-exactly, including the two bounds the draft got wrong.
+XCII.360 (T11.57.4.3) adds two deterministic corpora that do **not** touch the RNG stream, so
+the seeded totals and published vectors above are unchanged: an **exhaustive** enumeration over
+`B ∈ {2,4,8,16}` with `N <= 3` (388 948 trials in total), and a **constructed carry-boundary**
+corpus of maximal and alternating words at `B = 2^64` (2 736 trials). The random sweep
+undersamples maximal-word interactions, which is exactly where the carry bounds bind.
+
+The oracle **validates the model, not a Go binary**. The bounded differential against the
+*generic algorithm as written in Go's source at a pinned SHA* is specified and now run in
+`research/specs/go_addmulvvw_difftest.md` (XCII.360, `run-bounded`, 14 344 cases, 0 mismatches);
+it still does not touch a compiled or assembly routine. The oracle is also not a proof: even the
+exhaustive corpus is finite, and a finite case set cannot discharge §4's obligations. What it
+does establish is that the corrected equations of §1.5–1.6 are internally consistent and that
+the stated bounds hold exactly, including the two the draft got wrong.
 
 ### 3.3 Verbatim committed-oracle output (the vectors the HOL spec must match)
 
 Produced by the command above at XCII.357 on `staging`, seed 20261208, exit status 0. The
 `addMulVVW` block is byte-identical to the XCII.353 §3.3 output, so the previously-published
 vectors stand; the `addVV`/`mulAddVWW`/`addMulVVWW` blocks are new and are the evidence for the
-§1.6 corrections.
+§1.6 corrections. XCII.360 leaves every line above byte-identical — neither new corpus draws
+from the RNG — and appends the deterministic-corpus tail shown after the block.
 
 ```
 random_trials_ok 56000
@@ -695,6 +734,28 @@ V_addMulVVWW_max N=4
 OK
 ```
 
+XCII.360 append (deterministic corpora; every line above is unchanged):
+
+```
+exhaustive_trials_ok addmulvvw 38632
+exhaustive_trials_ok addvv 4772
+exhaustive_trials_ok muladdvww 9080
+exhaustive_trials_ok addmulvvww 336464
+exhaustive_trials_ok_total 388948
+boundary_trials_ok addmulvvw 576
+boundary_trials_ok addvv 144
+boundary_trials_ok muladdvww 288
+boundary_trials_ok addmulvvww 1728
+boundary_trials_ok_total 2736
+AWW_bound_witnesses B=2^64 N=4
+  m = 0x0 c = 0x1 c_max = min(m+1,B-1) = 0x1 attains m+1: True
+  m = 0x1 c = 0x2 c_max = min(m+1,B-1) = 0x2 attains m+1: True
+  m = 0xfffffffffffffffe c = 0xffffffffffffffff c_max = min(m+1,B-1) = 0xffffffffffffffff attains m+1: True
+  m = 0xffffffffffffffff c = 0xffffffffffffffff c_max = min(m+1,B-1) = 0xffffffffffffffff attains m+1: False
+aggregate_trials_ok 615684
+OK
+```
+
 The small vector is hand-auditable: `X = 3·2^64 − 1`, `y = 3`, `Z = 2^128 − 2^65 + 1`, so
 `Z + X·y = 2^128 + 7·2^64 − 2`, giving `Z' = 7·2^64 − 2 = [0xfffffffffffffffe, 0x6]` and
 `c = 1`. The structured vector attains the tight bound `c = y = 2^64 − 1` with `X` all-ones,
@@ -706,9 +767,11 @@ Two consequences of the new blocks, both load-bearing for the corrected specific
 - `V_addVV_max` gives `Z' = 2^256 − 2` with `c = 1` for `x = y = 2^256 − 1`, which is exactly
 the case a `MULADD_FOLD_ONE`-with-`h_i = x_i + y_i` model cannot state: the second operand is a
 stream, not a digit. The `MONT_FOLD_N(d = 1)` instance of §1.6 reproduces it.
-- `V_addMulVVWW_max` gives `c = 2^64 − 1 = m`, but the bound (C_AWW) `c ≤ m + 1` is required:
-with `m = 0`, `x = B^N − 1`, `y = 0`, `a = B − 1` the routine returns `c = 1 > m`. The oracle
-asserts `c ≤ m + 1`; the draft's single-input equation had no such term at all.
+- `V_addMulVVWW_max` gives `c = 2^64 − 1 = m`, the cap `min(m+1, B-1)` at `m = B-1`; the value
+`m + 1 = B` is not a digit and is unattainable there. The `+1` over `addMulVVW` is still real for
+`m ≤ B-2`: with `m = 0`, `x = B^N − 1`, `y = 0`, `a = B − 1` the routine returns `c = 1 > m`.
+The oracle asserts `c ≤ min(m+1, B-1)`; the draft's single-input equation had no such term at
+all.
 
 ---
 
@@ -942,10 +1005,12 @@ as a proof and confers no soundness on the HOL result.
 
 - It does **not** prove, simulate, or adjudicate any Go object; no object exists in the tree and
   none was fetched.
-- It does **not** run `cargo`, HOL Light, `tools/cap.sh`, or any capture (memory gate, §0).
-- It does **not** run any Go toolchain, and it does **not** run the differential test against
-  Go's generic routines. That harness is specified in `go_addmulvvw_difftest.md` and is
-  **`pending-toolchain`**; no differential result is claimed.
+- It does **not** run `cargo`, HOL Light, or any capture (memory gate, §0).
+- It does **not** discharge a differential result for a *compiled* Go binary or an assembly
+  routine. XCII.360 (`go_addmulvvw_difftest.md`, receipt
+  `xcii360-go-spec-corrections.md`) ran a bounded differential against the **generic algorithm as
+  written in Go's source at the pinned SHA**, text-copied into a scratch harness. That is not a
+  compiled assembly routine, not an imported internal package, and not a proof.
 - The committed oracle (§3.2) validates the *model*, not a Go binary, and is not a proof.
 - It does **not** fix any ABI offset, register, symbol name, `N`-confirmation, live-set column,
   Go release, object hash or fallback commit for a concrete object; every such value is
@@ -987,3 +1052,20 @@ load-bearing for the bounds):
 remains a hypothesis, correctly tagged; §3.2's earlier scratch model is superseded by the
 committed oracle but its published `addMulVVW` vectors reproduce byte-identically (§3.3).
 Nothing in `src/`, `tools/bridge.ml`, `BIGNUM_OPS` or any ledger was touched.
+
+---
+
+## 9a. Revision record (XCII.360 / T11.57.4.*)
+
+The XCII.357 review (T11.57.4.1–.4.4) found four further defects. Receipt:
+`research/receipts/xcii360-go-spec-corrections.md`.
+
+| task | defect | correction | where |
+|---|---|---|---|
+| T11.57.4.1 | the (AWW) residual was written `B - 1 - m`, overstating the slack by one | corrected residual `B - 2 - m` with derivation; cap `c ≤ min(m+1, B-1)`; `c = m+1` attained iff `m ≤ B-2`, unattainable at `m = B-1` | §1.6 (AWW-bound), (C_AWW); oracle `addmulvvww` |
+| T11.57.4.2 | the draft harness decoded `[]any` and passed it to `limbs([]string)` (no implicit conversion in Go) and stopped at width 16 | typed `json.RawMessage` case records; widths `{4,12,16,24,32}` | `go_addmulvvw_difftest.md` §3–§6; `research/specs/godiff/` |
+| T11.57.4.3 | the oracle tested only uniform random vectors | added an exhaustive small-radix sweep and a constructed carry-boundary corpus; random sweep unchanged | oracle §9–§10 |
+| T11.57.4.4 | no toolchain was pinned and no differential was run | pinned Go toolchain + `nat.go` SHA-256; ran bounded differential against the generic algorithm text-copied from `nat.go` | `go_addmulvvw_difftest.md`; receipt |
+
+Still not claimed: no compiled Go binary, no assembly routine, no HOL theorem. `c ≤ m+1` from
+the XCII.357 row remains a true (non-tight) corollary of the corrected cap.
