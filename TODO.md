@@ -16589,10 +16589,12 @@ memory gate or an authorisation decision.
 - [ ] **T11.56.3.3** Consume `MONT_FOLD_N` in the live proof (correspondence bridge).
 
 ## T11.56.4 — Structural generalisation and the spec AST
-- [ ] **T11.56.4.1** Typed postcondition-expression AST (`ArithmeticExpr`: Variable, Constant,
-  Add, Multiply, Modulo, LowDigits, HighDigits) with types/scopes/word-vs-nat semantics; select
-  constructors by structure, not substrings. This unblocks the 25 name-keyed sites, the obfuscated
-  queries, and the Go spec.
+- [~] **T11.56.4.1** Typed postcondition-expression AST. **Foundation done XCII.364**:
+  `src/tools/postcond.rs` provides `ArithmeticExpr` (Var, Constant, flat Add/Mul, Sub, Neg, Exp, Div,
+  Mod, LowDigits, HighDigits, Word), a recursive-descent `parse` (returns `Err`, never panics), a
+  renaming- and commutativity-invariant `shape_key`, and 20 tests (lib suite 583 passing). **Still
+  open**: types/scopes/word-vs-nat semantics, and rewiring the `emit.rs` classifier (the
+  `flat.contains` chain at ~6270–6320) to dispatch on the AST — that is T11.56.4.3. No golden touched.
 - [x] **T11.56.4.2** Correct the structural census: x86 `nonzero_4`/`nonzero_6` are structural
   (`fixed_nonzero_x86` uses `cmovne`, not the ARM `cset x0` check), so the baseline is 40/215, not
   38/217. Distinguish a legitimate ABI constraint (result in X0) from an incidental register

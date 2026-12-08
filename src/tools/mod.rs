@@ -36,6 +36,7 @@ pub mod mutate_guard;
 pub mod mutate_lifecycle;
 pub mod mutate_native;
 pub mod patch_wrapper;
+pub mod postcond;
 pub mod proof_dag;
 pub mod proof_ir;
 pub mod proof_object;
