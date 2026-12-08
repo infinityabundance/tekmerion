@@ -16391,6 +16391,51 @@ fn render_discovered_invariant_exit(
     ))
 }
 
+/// The number of decoded steps the `p = 0` zero-trip early return executes.
+///
+/// The zero-trip branch simulates the early-return path from the statement's
+/// entry to the first conditional branch, whose target is the exit address.  On
+/// ARM the entry *is* that branch (`cbz p, ...`), so the length is one; on x86
+/// the entry is followed by the `mov`/`xor`/`test` prologue before the `je`, so
+/// the length is larger.
+///
+/// XCII.364 (T11.61.6 follow-up): a fixed `[1]` under-simulates x86 and leaves
+/// the false residual `word (pc + 0xd) = word (pc + 0x84)` — no arithmetic close
+/// can discharge a false goal, so the symbolic closer that was asked to try it
+/// exhausted the 12 GiB cap searching instead of failing fast.  The entry is the
+/// first `read RIP/PC s = word(pc + ...)` in the statement (the same parse
+/// `short_entry_offset` uses); the length is the number of decoded steps
+/// between that entry and the first conditional branch, inclusive.
+pub fn zero_trip_steps(arch: &str, query: &str, steps: &[derive::Step]) -> usize {
+    // x86 statements name `pc + <entry>` in the precondition; ARM statements
+    // enter at the symbol (`word pc`), i.e. offset 0.
+    let entry_offset = if arch == "x86" {
+        short_pc_offsets(query).into_iter().next().unwrap_or(0)
+    } else {
+        0
+    };
+    let is_conditional = |mnemonic: &str| -> bool {
+        mnemonic.starts_with("b.")
+            || matches!(mnemonic, "cbz" | "cbnz" | "tbz" | "tbnz")
+            || (mnemonic.starts_with('j') && mnemonic != "jmp")
+    };
+    let Some(entry) = steps
+        .iter()
+        .position(|step| step.address >= entry_offset as i64)
+    else {
+        return 1;
+    };
+    match steps
+        .iter()
+        .enumerate()
+        .skip(entry)
+        .find(|(_, step)| is_conditional(&step.mnemonic))
+    {
+        Some((branch, _)) => branch - entry + 1,
+        None => 1,
+    }
+}
+
 /// XCII.159: assemble the emitter's full `madd` candidate from the typed
 /// positional relation, the decoded plan and the role map.
 ///
@@ -16557,8 +16602,31 @@ fn assemble_madd_candidate(
     // The zero-trip branch: the decoded early return. Under `m + n <= p` with
     // `p = 0` both operand lengths collapse and the two sums are empty.
     let count = &kernel.outer_extent;
+    // XCII.364 (T11.61.6 follow-up): simulate the whole early-return path.  ARM
+    // enters at the `cbz p, Lend` (one step); x86 enters before the
+    // `mov`/`xor`/`test`/`je` prologue (four steps).  A fixed `[1]` under-simulated
+    // x86 and left the false residual `word (pc + 0xd) = word (pc + 0x84)`; no
+    // arithmetic close can discharge a false goal.  `[1]` is kept byte-identical
+    // for ARM.
+    let zero_len = zero_trip_steps(arch, query, steps);
+    let sim_steps = if zero_len == 1 {
+        "[1]".to_string()
+    } else {
+        format!("(1--{zero_len})")
+    };
+    // With the correct length the branch leaves one goal, `0 = a * b + c`, with
+    // the operand equations `0 = a`, `0 = b`, `0 = c`; substitute them and close.
+    // ARM keeps the previous meson close byte-for-byte.
+    let zero_close = if x86 {
+        "EVERY_ASSUM (fun th -> if (is_eq (concl th) && \
+         (try (fst (dest_eq (concl th)) = `0`) with _ -> false)) \
+         then SUBST_ALL_TAC (SYM th) else ALL_TAC) THEN \
+         ASM_REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES]"
+    } else {
+        "ASM_METIS_TAC[MULT_CLAUSES; ADD_CLAUSES]"
+    };
     let zero_trip = format!(
-        "{sim_tac} {exec} [1] THEN \
+        "{sim_tac} {exec} {sim_steps} THEN \
          REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN \
          RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN \
          ASM_SIMP_TAC[LE; ADD_EQ_0; BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES] THEN \
@@ -16567,7 +16635,7 @@ fn assemble_madd_candidate(
          SUBST_ALL_TAC (ASSUME `{} = 0`) THEN \
          SUBST_ALL_TAC (ASSUME `{} = 0`) THEN \
          RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_TRIVIAL]) THEN \
-         ASM_METIS_TAC[MULT_CLAUSES; ADD_CLAUSES]",
+         {zero_close}",
         kernel.len_m, kernel.len_n
     );
     let tactic = format!(
