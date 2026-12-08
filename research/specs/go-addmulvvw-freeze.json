@@ -392,6 +392,11 @@
       "date": "2026-12-08",
       "task": "XCII.364 follow-up: upstream object, HOL decode, ABI0 specification",
       "change": "Added upstream_object, hol_decode and abi0_spec. No original or arm64 field was edited. These are static/evidence records produced after the amd64 differential; the compiled routine was not executed again in this follow-up."
+    },
+    {
+      "date": "2026-12-08",
+      "task": "T11.62.2: correct the Go whole-body statement (bytes vs limbs)",
+      "change": "whole_body_specification is kept verbatim and marked superseded_by statement_rev2, with the reason recorded. Added statement_rev2: the corrected statement file, its SHA-256, frozen_utc, the exact changes, the mathematical counterexample, and the dimension check. No original field was edited or removed."
     }
   ],
   "claims": {
@@ -446,6 +451,42 @@
       "expected_statement_sha256": "2dfcfdf61d1ac442f96a8bf4b425edc84a98059359cc1a0325d3f262dc67c8f5",
       "cap_line": "cap.sh: group=739940 rc=0 sampled_group_peak_rss_kb=308376 max_process_vmhwm_kb=308376",
       "note": "post-freeze specification-environment derive; parses and canonicalises the statement, runs no proof and no candidate"
+    },
+    "superseded_by": "statement_rev2",
+    "supersede_reason": "The revision above writes bignum_from_memory (z,8 * 16) and (x,8 * 16) and MAYCHANGE bignum(z,8 * 16). In the s2n-bignum HOL library (common/bignum.ml) bignum_from_memory (a,k) and bignum (a,k) take a LIMB count (k limbs of 8 bytes), not a byte count; nonoverlapping takes BYTE lengths. The revision therefore describes 128 limbs / 1024 bytes instead of 16 limbs / 128 bytes. Counterexample: x_16=1, all other source digits 0, y=1, z=0 gives bignum_from_memory(z,128) s' + B^16 * c = 0 + B^16 * 0 = 0 on the left and Z + X*y = B^16 on the right, i.e. the FALSE 0 = B^16. The historical record is kept unchanged; statement_rev2 is the corrected revision.",
+    "statement_rev2": {
+      "task": "T11.62.2",
+      "statement_path": "research/specs/go-addmulvvw-statement-r2.txt",
+      "statement_sha256": "bd9cb0b79aec20de16ca119a1cbdf06fc7ec92578a7116c7dcad75f463e8730f",
+      "supersedes": "9bb06238e5693ef1ea60036a76b95cf67fab46bf9df914277f1072403444121e",
+      "frozen_utc": "2026-12-08T23:32:07Z",
+      "frozen_before_run": true,
+      "changes": [
+        "bignum_from_memory (z,8 * 16) -> bignum_from_memory (z,16) (2 occurrences: PRE and POST)",
+        "bignum_from_memory (x,8 * 16) -> bignum_from_memory (x,16) (1 occurrence: PRE)",
+        "MAYCHANGE [memory :> bignum(z,8 * 16)] -> MAYCHANGE [memory :> bignum(z,16)] (2 occurrences: both ensures conjuncts)",
+        "nonoverlapping lengths unchanged in bytes: (z,8 * 16), (x,8 * 16), (word pc,902), (stk,40)",
+        "added RIP displacement representability: --(&(2 EXP 31)) <= &sadr - (&pc + &7) /\\ &sadr - (&pc + &7) < &(2 EXP 31)",
+        "added code/stack separation: nonoverlapping (word pc,902) (stk,40)",
+        "strengthened POST with 0 <= val (read (memory :> bytes64 (word_add stk (word 32))) s'), that value <= yv, and yv < 2 EXP 64 (0 <= c <= y < B)"
+      ],
+      "counterexample": "x_16=1 with every other source limb 0, y=1, z=0 (all zero destination limbs). Under the superseded statement X = B^16, so the POST identity requires bignum_from_memory(z,128) s' + B^16 * c = B^16; the destination is all zero and the carry is 0, giving 0 = B^16, false. The 902-byte routine only ever reads/writes 16 limbs, so the byte/limb confusion invents 112 limbs that the code cannot touch.",
+      "dimension_check": {
+        "path": "tools/go_addmulvvw_dims_check.py",
+        "sha256": "122f0895d3ad8932c11e6546d9671f6fab96ea3d0e3aae7a58f58981892dcd1b",
+        "result": "PASS: 16 limbs = 128 bytes = 1024 bits; the historical revision and every synthetic bytes/limbs swap are refused"
+      },
+      "derive_expected": {
+        "command": "tools/sealed_capture.sh --task x86.go_addmulvvw1024.GO_ADDMULVVW1024_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/specs/go-addmulvvw-statement-r2.txt --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen --object /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/go_addmulvvw1024_mc.o --derive-expected --cap 12G --timeout 1800 --workdir /mnt/1tb_kingston/Tekmerion/.bench/goasm-upstream/sealed-derive-r2",
+        "run_utc": "2026-12-08T23:33:24Z",
+        "expected_statement_sha256": "00808f2e047ba3f705784783907ed5534fdeb4dda18b5c7b03eaef0be39e584c",
+        "statement_sha256_in_manifest": "bd9cb0b79aec20de16ca119a1cbdf06fc7ec92578a7116c7dcad75f463e8730f",
+        "object_sha256_in_manifest": "bf87909be4523dd41774132aed710c1902d571dadc3c07716cd6de23ab15f356",
+        "cap_line": "cap.sh: group=1201836 rc=0 sampled_group_peak_rss_kb=305148 max_process_vmhwm_kb=305148",
+        "log": ".bench/goasm-upstream/sealed-derive-r2.log",
+        "log_lines": 22062,
+        "note": "specification-environment derive: parses and canonicalises the corrected statement; no proof, no candidate, no sealed target. The canonical GOAL shows bignum_from_memory (z,16) twice and (x,16) once, bignum (z,16) twice, -- &(2 EXP 31) <= &sadr - (&pc + &7) /\\ &sadr - (&pc + &7) < &(2 EXP 31), and nonoverlapping (word pc,902) (stk,40)."
+      }
     }
   }
 }
