@@ -17994,6 +17994,18 @@ one layer never implies the next.**
   `r-((r+1)-n+k1)` (the `REINDEX`-compatible `s_named` shape). Counterexample `m=n=2,p=2`:
   triangular `3+2^64*9` vs diagonal `3+2^64*10`. This is a statement fix (re-derives init/body/
   back-edge), independent of `c4`; no `CheckedVerdict`.
+  *Status (XCII.382, `research/receipts/xcii382-madd-product-index.md`):* the product index is
+  **corrected** in all four carriers (outer invariant, inner invariant pass- and inner-sums, and
+  `EXIT_OPEN_3`): `a[((r+1)-n)+k1] * b[r-(((r+1)-n)+k1)]`. The correction matches the generated
+  reference `X245_t_000.ml`, which already used this shape. `MADD_INDEX_2X2` demonstrates it in the
+  kernel at `m=n=2, p=2`: corrected triangular = diagonal = `3+2^64*10`, old index = `3+2^64*9`
+  (`===MADD_INDEX_2X2_OK ...===`). Fail-closed preserved (`count=1`, `rc=2`, `remaining_goals=8`).
+  **Not closed (255):** the conservation's index mismatch is **gone** (GOAL_6 HYPS=46 now carries
+  `(r101+1)-n+k1`), but the two sums still differ because the invariant's is `bigdigit a/b` while
+  `CONJ1`'s `d_rhs`/`REINDEX` are `dA/dB = val(read ...)`, and no hypothesis bridges them
+  (`BIGDIGIT_BIGNUM_FROM_MEMORY` + `read (memory :> bytes (word x,8*m)) s3 = a`, applied under the
+  `nsum`s by `NSUM_EQ`). The 8-goal count is unchanged from baseline; init/body/back-edge residuals
+  are the same pre-existing ones. No `CheckedVerdict`; 256 not claimed.
 
 - [ ] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
