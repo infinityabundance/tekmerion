@@ -1257,3 +1257,182 @@ no push.
 - `.bench/xcii364/s1probe/keepinitprobe/` — the keeping-stepper capture,
   `build2.log` (no `RBP`) and `build_rbp.log` (with `RBP = word m`) (git-ignored).
 - `research/receipts/xcii364-x86-madd.md` — this section.
+
+## 20. T11.63.5 — the generic branch-resolution obligation; the x86 inner-initial `jbe` resolves
+
+Scope: branch `staging`, **no commit/push**, no sealed target, **one** process at a
+time, every allocating command through `tools/cap.sh` (`12G` for the HOL capture,
+`8G` for `cargo`), and **no** full/unbounded replay of the candidate. The capture is
+the instrumented scratch `.bench/xcii364/s1probe/branchres/` (git-ignored); it is not
+the emitted artifact.
+
+### 20.1 Resource record
+
+`free -g` before the timed capture: available `99` GB (≥ 3 × 12 GiB). Before the
+isolated pure-probe: available `60` GB. Disk `/dev/nvme1n1p1 1.3T 1.2T 115G 91%`.
+Prelude reused; no HOL Light build.
+
+Timed capped `(3.1)`-bearing capture:
+
+```
+cap.sh: group=1774048 rc=0 sampled_group_peak_rss_kb=359036 max_process_vmhwm_kb=359036
+real    1m10.450s
+user    1m10.678s
+sys     0m1.293s
+```
+
+Peak `359036` KB (~350 MiB), well under the 12 GiB cap. The run executes the whole
+scratch tactic, but only the inner-initial passes work; the remaining `TRY` arms fail
+fast. This is the same convention as §19.
+
+### 20.2 The change (general, no routine name)
+
+1. **`src/tools/arith_derive/flags.rs`** gains [`ConditionCode`], the authoritative
+   decode of what a conditional x86 branch *reads* (`jbe`/`jna` = `CF \/ ZF`, `jb` =
+   `CF`, `ja` = `~CF /\ ~ZF`, …), its `reads()`, `negate()` and HOL `render(state)`.
+   This is the read-side counterpart of `x86_flag_model` (the write side).
+2. **`src/tools/arith_derive/branch.rs`** (new) is the branch-resolution obligation:
+   `decode_branch(compare, branch)` verifies, through `x86_flag_model`, that every
+   flag the branch reads is **written and defined** by the compare; otherwise it
+   returns a typed `BranchRefusal` (`NotACompare`, `NotConditional`,
+   `UnknownFlagModel`, `FlagsNotProduced`, `UndefinedComparison`).  With a
+   `BranchCertificate` (edge + numeric fact + loop-bound premise) it **resolves** to
+   that edge and exposes the flag fact to assume; without one it **splits** into the
+   two typed paths (predicate and complement).  Nothing in the module names a
+   routine, a register or a step number.
+3. **`src/tools/emit.rs`** gains `decoded_padown_idiom_x86` /
+   `decoded_padown_x86_branch` (the decoded `... cmovb ...; sub; jbe` clamp idiom),
+   `x86_padown_branch_resolution` (renders the obligation through `resolve_branch`),
+   and `X86_PADOWN_BRANCH_HELPERS` (the inline `INNER_JBE_WORD` kernel discharge).
+   The x86 inner-initial arm of `inner_padown_close_checked` now uses that resolution
+   before stepping the `jbe`.  The ARM arm is untouched (the branch is gated on
+   `x86`), so the ARM answer is byte-identical.
+
+The first two are the general feature; the third applies it to the decoded x86
+clamp. No `madd`-specific tactic was added.
+
+### 20.3 The pure obligations, proved standalone
+
+An isolated capped prelude probe (`.bench/xcii364/branchoblig/`) proves the arithmetic
+face of the x86 `sub rbx,rax; jbe`, with `RBP = word m` and the decoded `cmovb` clamp:
+
+```
+INNER_TRIP_POSITIVE hyps=0 tsize=110
+INNER_TRIP_FLAGS hyps=0 tsize=186
+INNER_JBE_WORD hyps=0 tsize=390
+INNER_JBE_TAKEN_WORD hyps=0 tsize=284
+===BRANCH_OBLIG_PROBE_OK===
+```
+
+`INNER_JBE_WORD` is exactly the not-taken face
+`~(val lower < val upper) /\ ~(val(word_sub lower upper) = 0)`; the arithmetic
+normalisation that unlocks it is `val(word n)=n`, `val(word m)=m`,
+`val(word_add (word i)(word 1)) = i+1`, cases on `i+1<m` / `i+1<n`, then
+`VAL_WORD_SUB_CASES`, `VAL_WORD_0/1`, `DIMINDEX_64`, `ASM_ARITH_TAC`.  The earlier
+`try_fact "branch_pred"` (§19) failed because it ran `ARITH_TAC` before this
+normalisation and without the loop-bound hypothesis.
+
+### 20.4 The capped `(3.1)` now passes the `jbe`
+
+The keeping stepper makes the flag relations visible at `s11`; the obligation asserts
+`~(read CF s11 \/ read ZF s11)` from those relations and `INNER_JBE_WORD`, and the
+`jbe` step then has an unconditional RIP:
+
+```
+BRANCH_RESOLVE_BEFORE HYPS=522
+BRANCH_RESOLVE_ASSERTED HYPS=524
+BSTEP_OK init_s12 TSIZE=1219 HYPS=582 GOALS=1
+AFTERS12_HYP 1 : read RIP s12 = word (pc + 67)
+BSTEP_OK init_s13 TSIZE=1219 HYPS=649 GOALS=1
+BSTEP_OK init_s14 TSIZE=1219 HYPS=725 GOALS=1
+```
+
+`pc + 67` is `pc + 0x43`, the fall-through target.  The brief's label says `s13`; the
+unconditional fact is carried by **`s12`** (the state `init_s12` produces, i.e. the
+`jbe`'s successor), and `init_s13` then decodes the `lea` at `pc+0x43`, producing
+`s13` at `pc+0x47`.  Both `init_s13` and `init_s14` succeed; the old
+`X86_CONV: can't find \`read RIP .. = ..\`` and `tryfind` failures are gone.  Goal
+size stays `1219`; hypotheses rise `522 → 524` at the assertion and `582 → 649 → 725`
+across the two decoded steps.  Wall/peak as §20.1.
+
+### 20.5 The next blocker: the exit's `seqapply: Length mismatch`
+
+With `(3.1)` through, the capture still ends in
+`ANSWER_EXCEPTION: Failure("seqapply: Length mismatch")`.  Instrumenting the four
+guarded discovered-invariant obligations (`EXIT_OPEN_0..3`) shows exactly one fires:
+
+```
+EXIT_OPEN_3
+ANSWER_EXCEPTION: Failure("seqapply: Length mismatch")
+```
+
+`EXIT_OPEN_3` is the **conservation** obligation
+`2 EXP (64 * val (read R10 s9)) * (2 EXP 64*val (read R14 s9) + val (read R13 s9)) +
+bignum_from_memory(word z,p) s9 + 2 EXP (3*64)*nsum … = c + nsum …`.
+Its emitted proof is the guarded `(TRY (REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
+ASM_REWRITE_TAC[]) THEN ALL_TAC)`, which does **not** close it.  The enclosing
+`SUBGOAL_THEN conservation ASSUME_TAC THENL [proof; ALL_TAC]` therefore yields two
+goals (the open conservation and the original), and the following `stitch` is applied
+to both.  Its first `CONJ_TAC THENL [ … ; … ]` then sees **three** goals with two
+tactics — the `seqapply: Length mismatch`.  The cause is the open guarded obligation,
+not a mis-typed exit; closing the conservation (or making the stitch's `THENL`
+goal-count-independent) removes the mismatch.
+
+### 20.6 Tests and ARM byte-identity
+
+- New `tests/xcii364_branch_resolution.rs`: **9 passed**, pinning taken, not-taken,
+  unresolved (typed split), refused (flag not produced / undefined / non-conditional),
+  the x86 clamp recognition (and that the ARM gate rejects it), and the rendered
+  `~(read CF s11 \/ read ZF s11)` obligation.
+- `cargo clippy --offline --all-targets -- -D warnings`: clean.
+- Targeted re-run: `xcii364_branch_resolution` (9), `xcii364_x86_madd_zero_trip`
+  (5), `xcii253_x86_madd_decode` (2), `xcii245_zero_trip` (5), `xcii210_body` (2),
+  `xcii221_reindex` (3): all pass.
+- `cargo test --offline --no-fail-fast`: three tests fail — `checker_independence::
+  the_checker_only_imports_expr_and_exact_int`, `xcii228_sealed_freeze::
+  the_freeze_is_deterministic`, `xcii232_lint_gate::
+  the_evidence_path_is_gated_on_allowed_with_reason_or_reported`.  All three were
+  re-run with the working tree stashed at `HEAD` and fail identically there; they are
+  pre-existing and outside the touched surface.  Nothing else fails.
+- **ARM is byte-identical.** `emit` was rebuilt from the current `src/tools/emit.rs`
+  and regenerated `.bench/s2n-bignum/arm/generic/bignum_madd.o` in `--mode answer`:
+  `bytes=123653`, SHA-256
+  `f6397ed4224164151ddd6a1ad2e3a7cd338369a8360453904cafa16603551c05`,
+  `cmp` identical to `.bench/xcii364/arm.madd.answer`.
+
+### 20.7 What is and is not claimed
+
+Claimed/measured: the general branch-resolution obligation with the authoritative
+flag read-side; the four outcomes and their tests; the x86 inner-initial `jbe` resolved
+on the certified not-taken edge; the unconditional `read RIP s12 = word (pc + 0x43)` and
+the decoding of `init_s13`/`init_s14`; the exit `seqapply` cause (the open guarded
+conservation obligation); the exact sizes, wall time and peak; ARM byte-identical.
+
+Not claimed: an x86 `madd` answer, closure, a judge `OK`, a dependency-closed replay, a
+full-candidate run, or **coverage 256** (still 255/898).  The emitter wiring is latent
+because `assemble_madd_candidate` still refuses x86 upstream (unchanged); the measured
+application is the scratch capture.  No commit, no push.
+
+### 20.8 Files in this follow-up
+
+- `src/tools/arith_derive/flags.rs` — `ConditionCode` (+ tests).
+- `src/tools/arith_derive/branch.rs` — the branch-resolution obligation (+ tests).
+- `src/tools/arith_derive/mod.rs` — `mod branch; pub use branch::*;`.
+- `src/tools/emit.rs` — `decoded_padown_idiom_x86`, `decoded_padown_x86_branch`,
+  `x86_padown_branch_resolution`, `X86_PADOWN_BRANCH_HELPERS`, x86 initial arm.
+- `tests/xcii364_branch_resolution.rs` — the focused tests.
+- `.bench/xcii364/branchoblig/`, `.bench/xcii364/s1probe/branchres/` — probes and the
+  capped capture (git-ignored).
+- `research/receipts/xcii364-x86-madd.md` — this section.
+
+### 20.9 Diff at this HEAD
+
+```
+$ git --no-pager diff --stat
+ src/tools/arith_derive/flags.rs | 185 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ src/tools/arith_derive/mod.rs   |   2 +
+ src/tools/emit.rs               | 214 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ 3 files changed, 393 insertions(+), 8 deletions(-)
+```
+
+plus the two new files (386 and 191 lines).  No commit, no push.

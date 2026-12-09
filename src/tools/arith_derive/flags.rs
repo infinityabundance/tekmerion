@@ -43,6 +43,158 @@ impl FlagId {
     }
 }
 
+/// The condition a conditional x86 branch tests, as a predicate over flags.
+///
+/// This is the authority for *what a branch reads*, the counterpart of
+/// [`x86_flag_model`] (what an instruction writes).  [`ConditionCode::reads`]
+/// lists the flags the branch consumes, and [`ConditionCode::render`] renders
+/// the predicate over a caller-named state; neither knows any routine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConditionCode {
+    /// `jb`/`jc`/`jnae`: `CF`.
+    Below,
+    /// `jae`/`jnb`/`jnc`: `~CF`.
+    AboveOrEqual,
+    /// `jbe`/`jna`: `CF \/ ZF` (unsigned below-or-equal).
+    BelowOrEqual,
+    /// `ja`/`jnbe`: `~CF /\ ~ZF` (unsigned above).
+    Above,
+    /// `je`/`jz`: `ZF`.
+    Zero,
+    /// `jne`/`jnz`: `~ZF`.
+    NotZero,
+    /// `js`: `SF`.
+    Sign,
+    /// `jns`: `~SF`.
+    NotSign,
+    /// `jo`: `OF`.
+    Overflow,
+    /// `jno`: `~OF`.
+    NotOverflow,
+    /// `jp`/`jpe`: `PF`.
+    Parity,
+    /// `jnp`/`jpo`: `~PF`.
+    NotParity,
+    /// `jl`/`jnge`: `SF <> OF`.
+    Less,
+    /// `jge`/`jnl`: `SF = OF`.
+    GreaterOrEqual,
+    /// `jle`/`jng`: `ZF \/ SF <> OF`.
+    LessOrEqual,
+    /// `jg`/`jnle`: `~ZF /\ SF = OF`.
+    Greater,
+}
+
+impl ConditionCode {
+    /// Decode a conditional-branch mnemonic (case-insensitive).  `jmp` and
+    /// non-branch mnemonics return `None`.
+    pub fn from_mnemonic(mnemonic: &str) -> Option<ConditionCode> {
+        let m = mnemonic.trim().to_ascii_lowercase();
+        Some(match m.as_str() {
+            "jb" | "jc" | "jnae" => ConditionCode::Below,
+            "jae" | "jnb" | "jnc" => ConditionCode::AboveOrEqual,
+            "jbe" | "jna" => ConditionCode::BelowOrEqual,
+            "ja" | "jnbe" => ConditionCode::Above,
+            "je" | "jz" => ConditionCode::Zero,
+            "jne" | "jnz" => ConditionCode::NotZero,
+            "js" => ConditionCode::Sign,
+            "jns" => ConditionCode::NotSign,
+            "jo" => ConditionCode::Overflow,
+            "jno" => ConditionCode::NotOverflow,
+            "jp" | "jpe" => ConditionCode::Parity,
+            "jnp" | "jpo" => ConditionCode::NotParity,
+            "jl" | "jnge" => ConditionCode::Less,
+            "jge" | "jnl" => ConditionCode::GreaterOrEqual,
+            "jle" | "jng" => ConditionCode::LessOrEqual,
+            "jg" | "jnle" => ConditionCode::Greater,
+            _ => return None,
+        })
+    }
+
+    /// The status flags the branch reads.
+    pub fn reads(self) -> &'static [FlagId] {
+        match self {
+            ConditionCode::Below | ConditionCode::AboveOrEqual => &[FlagId::Cf],
+            ConditionCode::BelowOrEqual | ConditionCode::Above => &[FlagId::Cf, FlagId::Zf],
+            ConditionCode::Zero | ConditionCode::NotZero => &[FlagId::Zf],
+            ConditionCode::Sign | ConditionCode::NotSign => &[FlagId::Sf],
+            ConditionCode::Overflow | ConditionCode::NotOverflow => &[FlagId::Of],
+            ConditionCode::Parity | ConditionCode::NotParity => &[FlagId::Pf],
+            ConditionCode::Less
+            | ConditionCode::GreaterOrEqual
+            | ConditionCode::LessOrEqual
+            | ConditionCode::Greater => &[FlagId::Sf, FlagId::Of, FlagId::Zf],
+        }
+    }
+
+    /// The complementary condition (the other edge of the branch).
+    pub fn negate(self) -> ConditionCode {
+        match self {
+            ConditionCode::Below => ConditionCode::AboveOrEqual,
+            ConditionCode::AboveOrEqual => ConditionCode::Below,
+            ConditionCode::BelowOrEqual => ConditionCode::Above,
+            ConditionCode::Above => ConditionCode::BelowOrEqual,
+            ConditionCode::Zero => ConditionCode::NotZero,
+            ConditionCode::NotZero => ConditionCode::Zero,
+            ConditionCode::Sign => ConditionCode::NotSign,
+            ConditionCode::NotSign => ConditionCode::Sign,
+            ConditionCode::Overflow => ConditionCode::NotOverflow,
+            ConditionCode::NotOverflow => ConditionCode::Overflow,
+            ConditionCode::Parity => ConditionCode::NotParity,
+            ConditionCode::NotParity => ConditionCode::Parity,
+            ConditionCode::Less => ConditionCode::GreaterOrEqual,
+            ConditionCode::GreaterOrEqual => ConditionCode::Less,
+            ConditionCode::LessOrEqual => ConditionCode::Greater,
+            ConditionCode::Greater => ConditionCode::LessOrEqual,
+        }
+    }
+
+    /// Render the predicate as HOL text over `read FLAG <state>`.
+    ///
+    /// The result is parenthesised only where the operator precedence requires
+    /// it; `state` is the caller's state variable and no register or routine is
+    /// named.
+    pub fn render(self, state: &str) -> String {
+        let flag = |f: FlagId| format!("read {} {}", f.symbol(), state);
+        match self {
+            ConditionCode::Below => flag(FlagId::Cf),
+            ConditionCode::AboveOrEqual => format!("~{}", flag(FlagId::Cf)),
+            ConditionCode::BelowOrEqual => {
+                format!("({} \\/ {})", flag(FlagId::Cf), flag(FlagId::Zf))
+            }
+            ConditionCode::Above => {
+                format!("(~{} /\\ ~{})", flag(FlagId::Cf), flag(FlagId::Zf))
+            }
+            ConditionCode::Zero => flag(FlagId::Zf),
+            ConditionCode::NotZero => format!("~{}", flag(FlagId::Zf)),
+            ConditionCode::Sign => flag(FlagId::Sf),
+            ConditionCode::NotSign => format!("~{}", flag(FlagId::Sf)),
+            ConditionCode::Overflow => flag(FlagId::Of),
+            ConditionCode::NotOverflow => format!("~{}", flag(FlagId::Of)),
+            ConditionCode::Parity => flag(FlagId::Pf),
+            ConditionCode::NotParity => format!("~{}", flag(FlagId::Pf)),
+            ConditionCode::Less => {
+                format!("({} <=> ~{})", flag(FlagId::Sf), flag(FlagId::Of))
+            }
+            ConditionCode::GreaterOrEqual => {
+                format!("({} <=> {})", flag(FlagId::Sf), flag(FlagId::Of))
+            }
+            ConditionCode::LessOrEqual => format!(
+                "({} \\/ ({} <=> ~{}))",
+                flag(FlagId::Zf),
+                flag(FlagId::Sf),
+                flag(FlagId::Of)
+            ),
+            ConditionCode::Greater => format!(
+                "(~{} /\\ ({} <=> {}))",
+                flag(FlagId::Zf),
+                flag(FlagId::Sf),
+                flag(FlagId::Of)
+            ),
+        }
+    }
+}
+
 /// What one instruction does to one flag.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlagEffect {
@@ -614,6 +766,39 @@ mod tests {
             64
         );
         assert_eq!(instruction_width(&["dword ptr [rax]".into()]), 32);
+    }
+
+    #[test]
+    fn branch_conditions_decode_and_negate() {
+        assert_eq!(
+            ConditionCode::from_mnemonic("JBE"),
+            Some(ConditionCode::BelowOrEqual)
+        );
+        assert_eq!(
+            ConditionCode::from_mnemonic("jnz"),
+            Some(ConditionCode::NotZero)
+        );
+        assert_eq!(ConditionCode::from_mnemonic("jmp"), None);
+        assert_eq!(ConditionCode::from_mnemonic("mov"), None);
+        // `jbe` reads both flags; `jb` reads only CF.
+        assert_eq!(
+            ConditionCode::BelowOrEqual.reads(),
+            &[FlagId::Cf, FlagId::Zf]
+        );
+        assert_eq!(ConditionCode::Below.reads(), &[FlagId::Cf]);
+        // Negation is an involution and pairs the unsigned forms.
+        assert_eq!(ConditionCode::BelowOrEqual.negate(), ConditionCode::Above);
+        for code in [
+            ConditionCode::BelowOrEqual,
+            ConditionCode::Less,
+            ConditionCode::Greater,
+        ] {
+            assert_eq!(code.negate().negate(), code);
+        }
+        assert_eq!(
+            ConditionCode::BelowOrEqual.render("s11"),
+            "(read CF s11 \\/ read ZF s11)"
+        );
     }
 
     #[test]

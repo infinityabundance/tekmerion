@@ -14290,6 +14290,56 @@ pub fn decoded_padown_idiom(
         && pre[4].mnemonic.eq_ignore_ascii_case("subs")
 }
 
+/// T11.63.5: the x86 `... cmovb ... ; sub ; jbe` clamp-and-skip idiom.
+///
+/// The x86 inner-head guard is built from two `cmovb` selects (the minimum of
+/// the counter and the extent, and the clamped difference) followed by `sub` and
+/// the unsigned `jbe` on the two selected words.  The predicate is the decoded
+/// shape, not a step number or a routine name: the last control branch before
+/// the inner head must be `jbe`, its immediately preceding instruction must be
+/// the flag-setting `sub`/`cmp`, and the window before it must carry at least
+/// two `cmovb` selects.  Any other pre-head branch keeps the generic arm.
+pub fn decoded_padown_idiom_x86(
+    steps: &[derive::Step],
+    body: &arith_derive::BodyDecomposition,
+) -> bool {
+    let Some(branch) = decoded_padown_x86_branch(steps, body) else {
+        return false;
+    };
+    branch > 0
+        && matches!(
+            steps[branch - 1].mnemonic.to_ascii_lowercase().as_str(),
+            "sub" | "cmp"
+        )
+        && steps[branch.saturating_sub(12)..branch]
+            .iter()
+            .filter(|step| step.mnemonic.eq_ignore_ascii_case("cmovb"))
+            .count()
+            >= 2
+}
+
+/// The index of the x86 inner-head `jbe` in the decoded stream, if the last
+/// control branch before the inner head is a `jbe`.
+pub fn decoded_padown_x86_branch(
+    steps: &[derive::Step],
+    body: &arith_derive::BodyDecomposition,
+) -> Option<usize> {
+    let inner_head = body.inner.0;
+    if inner_head == 0 {
+        return None;
+    }
+    let branch = (0..inner_head.saturating_sub(1)).rev().find(|&i| {
+        steps
+            .get(i)
+            .is_some_and(|step| is_control_branch(&step.mnemonic))
+    })?;
+    steps
+        .get(branch)
+        .is_some_and(|step| step.mnemonic.eq_ignore_ascii_case("jbe"))
+        .then_some(branch)
+}
+
+
 /// XCII.224: the decoded prologue operands and the `b.ls` decision, as a
 /// `SUBGOAL_THEN` asserting the exact expanded conditional the simulator will
 /// build.  `taken = true` states the condition (zero extent, `b.ls` taken),
@@ -14344,6 +14394,108 @@ fn prologue_branch_decision(kernel: &arith_derive::KernelPlan, taken: bool) -> S
            {tail}; \
            ALL_TAC ]"
     )
+}
+
+
+/// T11.63.5: the inline arithmetic face of the x86 clamp-and-skip `jbe`.
+///
+/// The two compared words are the decoded `cmovb` clamp results (the minimum and
+/// the clamped difference) with the bound register pinned.  The lemma is
+/// parameterised by `i`, `m`, `n` and the two word terms; it names no routine.
+/// It is the kernel discharge of the branch's numeric face when the inner pass
+/// has positive extent.
+pub const X86_PADOWN_BRANCH_HELPERS: &str = r#"let INNER_JBE_WORD = prove
+ (`!i m n.
+      i < 2 EXP 64 /\ i + 1 < 2 EXP 64 /\ m < 2 EXP 64 /\ n < 2 EXP 64 /\
+      ~(MIN (i + 1) m - ((i + 1) - n) = 0)
+      ==> ~(val ((if val ((word_add ((word i):int64) ((word 1):int64)):int64) < m
+                  then (word_add ((word i):int64) ((word 1):int64))
+                  else ((word m):int64)):int64) <
+            val ((if val ((word_add ((word i):int64) ((word 1):int64)):int64) < n
+                  then ((word 0):int64)
+                  else word_sub ((word_add ((word i):int64) ((word 1):int64)):int64)
+                                ((word n):int64)):int64)) /\
+          ~(val (word_sub
+                  ((if val ((word_add ((word i):int64) ((word 1):int64)):int64) < m
+                    then (word_add ((word i):int64) ((word 1):int64))
+                    else ((word m):int64)):int64)
+                  ((if val ((word_add ((word i):int64) ((word 1):int64)):int64) < n
+                    then ((word 0):int64)
+                    else word_sub ((word_add ((word i):int64) ((word 1):int64)):int64)
+                                  ((word n):int64)):int64)) = 0)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `0 < MIN (i + 1) m - ((i + 1) - n)` ASSUME_TAC THENL
+   [ REWRITE_TAC[LT_NZ] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+  SUBGOAL_THEN `val ((word n):int64) = n` ASSUME_TAC THENL
+   [ ASM_SIMP_TAC[VAL_WORD; DIMINDEX_64; MOD_LT]; ALL_TAC ] THEN
+  SUBGOAL_THEN `val ((word m):int64) = m` ASSUME_TAC THENL
+   [ ASM_SIMP_TAC[VAL_WORD; DIMINDEX_64; MOD_LT]; ALL_TAC ] THEN
+  SUBGOAL_THEN `val ((word_add ((word i):int64) ((word 1):int64)):int64) = i + 1`
+    ASSUME_TAC THENL
+   [ ASM_SIMP_TAC[VAL_WORD_ADD; VAL_WORD; VAL_WORD_1; DIMINDEX_64; MOD_LT]; ALL_TAC ] THEN
+  ASM_CASES_TAC `i + 1 < m` THEN
+  ASM_CASES_TAC `i + 1 < n` THEN
+  ASM_SIMP_TAC[MIN; VAL_WORD_SUB_CASES; VAL_WORD_0; VAL_WORD_1; DIMINDEX_64] THEN
+  ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC);;
+"#;
+
+/// T11.63.5: render the x86 branch-resolution obligation for the decoded
+/// clamp-and-skip `jbe`.
+///
+/// The branch subject is decoded by [`arith_derive::resolve_branch`] from the
+/// compare/branch pair and the authoritative flag model; the certified edge is
+/// the not-taken edge (the inner pass has positive extent).  `lower`/`upper` are
+/// the two decoded words the compare orders (`val lower <= val upper` is the
+/// taken predicate).  The rendered text asserts the numeric face, reads the two
+/// flag relations the keeping stepper produced, and asserts the flag fact the
+/// conditional resolver consumes.  Emitting it for a non-`jbe` pair (or a pair
+/// whose flags do not come from the compare) is a typed refusal.
+pub fn x86_padown_branch_resolution(
+    compare: &derive::Step,
+    branch: &derive::Step,
+    pre_state: &str,
+    lower: &str,
+    upper: &str,
+    body_index: &str,
+    outer_extent: &str,
+) -> std::result::Result<String, String> {
+    use arith_derive::{resolve_branch, BranchCertificate, BranchEdge};
+    let certificate = BranchCertificate {
+        edge: BranchEdge::NotTaken,
+        numeric: format!("val ({lower}) > val ({upper})"),
+        premise: "the inner pass has positive extent".to_string(),
+    };
+    let resolution = resolve_branch(compare, branch, pre_state, Some(&certificate))
+        .map_err(|refusal| format!("the branch obligation refuses: {refusal}"))?;
+    let assumption = resolution
+        .assumption()
+        .ok_or_else(|| "the branch obligation did not resolve an edge".to_string())?;
+    let cf = format!("read CF {pre_state}");
+    let zf = format!("read ZF {pre_state}");
+    Ok(format!(
+        "(* T11.63.5: branch resolution for the decoded `{branch}` from the compare `{compare}` \
+         and the loop bound; the certified edge is not-taken. *)\n\
+         SUBGOAL_THEN `~(val {lower} < val {upper}) /\\ ~(val (word_sub {lower} {upper}) = 0)` \
+         ASSUME_TAC THENL\n\
+         [ (MATCH_MP_TAC INNER_JBE_WORD THEN\n\
+            REPEAT CONJ_TAC THENL\n\
+            [ MATCH_MP_TAC(ARITH_RULE `{i} < {p} /\\ {p} < 2 EXP 64 ==> {i} < 2 EXP 64`) THEN ASM_REWRITE_TAC[];\n\
+              MATCH_MP_TAC(ARITH_RULE `{i} < {p} /\\ {p} < 2 EXP 64 ==> {i} + 1 < 2 EXP 64`) THEN ASM_REWRITE_TAC[];\n\
+              ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[] ]) THEN NO_TAC;\n\
+           ALL_TAC ] THEN\n\
+         SUBGOAL_THEN `{cf} <=> val {lower} < val {upper}` ASSUME_TAC THENL \
+           [ FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ] THEN\n\
+         SUBGOAL_THEN `{zf} <=> val (word_sub {lower} {upper}) = 0` ASSUME_TAC THENL \
+           [ FIRST_X_ASSUM MATCH_ACCEPT_TAC; ALL_TAC ] THEN\n\
+         SUBGOAL_THEN `{assumption}` ASSUME_TAC THENL\n\
+         [ ASM_REWRITE_TAC[] THEN MATCH_MP_TAC(TAUT `~a /\\ ~b ==> ~(a \\/ b)`) THEN \
+           ASM_REWRITE_TAC[];\n\
+           ALL_TAC ]",
+        branch = branch.mnemonic,
+        compare = compare.mnemonic,
+        i = body_index,
+        p = outer_extent,
+    ))
 }
 
 
@@ -15227,13 +15379,19 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // cannot find the next `aligned_bytes_loaded`; the split lets the branch be
     // decided from the extent dichotomy first.  The split length is read from
     // the decoded `steps`, not a hard-coded offset.
-    let prologue_split = (|| -> Option<usize> {
+    let prologue_split = (|| -> Option<(usize, usize)> {
         // XCII.268 (T11.49.2.3): only split and emit the `b.ls` decision when
-        // the decoded preamble is the `cmp;csel lo;subs;csel hs;subs;b.ls`
-        // clamp-and-skip idiom.  A plan whose pre-head branch is any other
-        // control branch keeps the generic simulation arm below instead of a
-        // `madd`-shaped decision under `TRY`.
-        if !decoded_padown_idiom(steps, body) {
+        // the decoded preamble is the clamp-and-skip idiom.  A plan whose
+        // pre-head branch is any other control branch keeps the generic
+        // simulation arm below instead of a `madd`-shaped decision under `TRY`.
+        // T11.63.5: the x86 analogue is `... cmovb ...; sub; jbe`; its decision
+        // is the flag obligation rendered by `x86_padown_branch_resolution`.
+        let is_padown = if x86 {
+            decoded_padown_idiom_x86(steps, body)
+        } else {
+            decoded_padown_idiom(steps, body)
+        };
+        if !is_padown {
             return None;
         }
         let addr_of = |text: &str| -> Option<i64> {
@@ -15258,10 +15416,50 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         if pre == 0 || pre >= prologue_len {
             return None;
         }
-        Some(pre)
+        Some((pre, branch))
     })();
     let initial = match prologue_split {
-        Some(pre) => {
+        Some((pre, branch)) if x86 => {
+            let ta = format!("((word_add (word {bi}) (word 1)):int64)");
+            // The decoded clamp's two words: the `cmovb` minimum and the
+            // clamped difference.  Both are the operands the `sub` before the
+            // `jbe` compares.
+            let min_word = format!("(if val {ta} < {mm} then {ta} else (word {mm}):int64)");
+            let diff_word = format!(
+                "(if val {ta} < {nn} then (word 0):int64 else word_sub {ta} ((word {nn}):int64))"
+            );
+            let resolution = x86_padown_branch_resolution(
+                &steps[branch - 1],
+                &steps[branch],
+                &format!("s{pre}"),
+                &min_word,
+                &diff_word,
+                bi,
+                nn,
+            )
+            .map_err(EmitError::Other)?;
+            let keep_pre = prologue_keep(pre);
+            let keep_post = keep_range(pre + 1, prologue_len, &[], &prologue_regs);
+            format!(
+                "(* premise identity: {label_initial} *)                  (* (3.1) x86 inner initial: prologue {outer} -> {inner}; T11.63.5 \
+                 resolves the decoded jbe on the not-taken edge. *) \
+                 {helpers}(REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
+                 {keep_pre}{resolution} THEN {keep_post}ENSURES_FINAL_STATE_TAC THEN \
+                 ASM_REWRITE_TAC[{rw_empty}]) \
+                 ORELSE ({accsim_tac} {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
+                 ASM_REWRITE_TAC[{rw_empty}])",
+                helpers = X86_PADOWN_BRANCH_HELPERS,
+                prologue_len = prologue_len,
+                prologue_acc = prologue_acc,
+                rw_empty = rw_empty,
+                outer = kernel.outer_head,
+                inner = kernel.inner_head,
+                keep_pre = keep_pre,
+                keep_post = keep_post,
+                resolution = resolution,
+            )
+        }
+        Some((pre, _)) => {
             // XCII.238: the split still bounds the branch decision, but the two
             // runs use the non-discarding accumulate stepper so the prologue's
             // carry chain and the entry-ghost bindings survive to the residual.
