@@ -30,6 +30,19 @@
 //!    weighted right-hand side `n·Q + B^K·A` of the general weighted recurrence,
 //!    whose telescoped form is `B^N·T_N = T_0 + n·Q + B^K·A`.
 //!
+//! # Checker discipline
+//!
+//! Every checker in this module carries at least one **known-wrong** input that it
+//! must refuse.  [`telescope_check`] is the entry-carry checker: its symbolic
+//! ratio-`B` telescoping is only a secondary component.  The decision between the
+//! corrected machine carry `e = z0·C_inv − u·n0` and the old `e = z0·C_inv` comes
+//! from instantiating the pass on the small-radix machine transitions (`B = 10`
+//! and `B = 16`, the grid the exhaustive entry test already uses) where the
+//! truncated multiply `q = (z0·w) MOD B` discards the high word
+//! `u = (z0·w) DIV B`.  The permanent negative control is
+//! `the_telescope_check_refuses_the_old_entry_carry_target`; it asserts that the
+//! old target is refused and the corrected one accepted.
+//!
 //! # Honest scope
 //!
 //! The combined accumulator's target holds exactly **once the entry carry `e` is
@@ -40,6 +53,7 @@
 //! module only builds the typed relations, it does not run the kernel.
 
 use super::certification::DiscoveryLabel;
+use super::exact_int::ExactInt;
 use super::expr::{Base, BasePoly, LinearEquation, Monomial, Quantity};
 use super::fold::LabelledRelation;
 use super::library_fact::{LibraryFact, MONT_ENTRY_CARRY, MONT_INVERSE_PRECONDITION};
@@ -665,14 +679,24 @@ pub fn guarded_source_is_zero_when_taken(
         && relation.coefficient(limb) == Some(&neg_one())
 }
 
-/// A finite telescoping certificate for the ratio-`B` pass.
+/// The **symbolic** ratio-`B` telescoping certificate (the secondary component
+/// of [`telescope_check`]).
 ///
 /// Builds `passes` versioned copies of the pass relation, weights pass `j` by
 /// `B^j`, sums, and checks the sum is exactly
 /// `B^N·T_N − T_0 − Σ_j B^j·contribution_j`. This is the finite pattern the
 /// general `OUTER_SHIFT_FOLD` theorem lifts to a symbolic `N`; the versioned
 /// atoms are `T@j`, `T@(j+1)`, and every non-invariant factor `f@j`.
-pub fn telescope_check(pass: &CombinedPass, passes: usize, invariants: &[Quantity]) -> bool {
+///
+/// On its own this check is **blind** to the truncated multiply: it accepts both
+/// the corrected entry carry and the old `z0·C_inv`.  It is kept as a component
+/// of [`telescope_check`], never as the component that decides the entry
+/// carry.
+pub fn telescope_check_symbolic(
+    pass: &CombinedPass,
+    passes: usize,
+    invariants: &[Quantity],
+) -> bool {
     if passes == 0 {
         return false;
     }
@@ -726,6 +750,262 @@ pub fn telescope_check(pass: &CombinedPass, passes: usize, invariants: &[Quantit
     }
 
     sum.same_as(&expected)
+}
+
+/// One concrete small-radix instance of the decoded entry transition.
+///
+/// It carries the limb base `B`, the modulus' low limb `n0`, the precomputed
+/// inverse `w`, and the destination low limb `z0`.  Every other atom of the
+/// transition is computed with the **machine's** semantics: the decoded `mul`
+/// keeps only the low word, so `q = (z0·w) MOD B` and the discarded high word is
+/// `u = (z0·w) DIV B`.
+#[derive(Debug, Clone, Copy)]
+struct MachineTransition {
+    base: u64,
+    modulus_limb: u64,
+    inverse: u64,
+    z0: u64,
+}
+
+impl MachineTransition {
+    fn multiplier(&self) -> u64 {
+        (self.z0 * self.inverse) % self.base
+    }
+
+    fn high_word(&self) -> u64 {
+        (self.z0 * self.inverse) / self.base
+    }
+
+    fn inverse_carry(&self) -> u64 {
+        (self.modulus_limb * self.inverse + 1) / self.base
+    }
+
+    fn product_low(&self) -> u64 {
+        (self.multiplier() * self.modulus_limb) % self.base
+    }
+
+    fn product_high(&self) -> u64 {
+        (self.multiplier() * self.modulus_limb) / self.base
+    }
+
+    fn low_carry(&self) -> u64 {
+        (self.z0 + self.product_low()) / self.base
+    }
+
+    /// `e = z0·C_inv − u·n0`, the carried value the truncated multiply leaves.
+    fn entry_carry(&self) -> ExactInt {
+        let value = self.z0 as i128 * self.inverse_carry() as i128
+            - self.high_word() as i128 * self.modulus_limb as i128;
+        ExactInt::from_i64(value as i64)
+    }
+
+    /// Bind every decoded quantity of the entry transition to this instance's
+    /// exact value.
+    fn assignment<'a>(
+        &self,
+        pre: &'a InversePrecondition,
+        cancellation: &'a EntryCancellation,
+    ) -> Vec<(&'a Quantity, ExactInt)> {
+        vec![
+            (
+                &pre.modulus_limb,
+                ExactInt::from_i64(self.modulus_limb as i64),
+            ),
+            (&pre.inverse, ExactInt::from_i64(self.inverse as i64)),
+            (&cancellation.z0, ExactInt::from_i64(self.z0 as i64)),
+            (
+                &cancellation.modulus_limb,
+                ExactInt::from_i64(self.modulus_limb as i64),
+            ),
+            (
+                &cancellation.multiplier,
+                ExactInt::from_i64(self.multiplier() as i64),
+            ),
+            (
+                &cancellation.high_word,
+                ExactInt::from_i64(self.high_word() as i64),
+            ),
+            (
+                &cancellation.low,
+                ExactInt::from_i64(self.product_low() as i64),
+            ),
+            (
+                &cancellation.high,
+                ExactInt::from_i64(self.product_high() as i64),
+            ),
+            (
+                &cancellation.low_carry,
+                ExactInt::from_i64(self.low_carry() as i64),
+            ),
+            (&cancellation.entry_carry, self.entry_carry()),
+            (
+                &cancellation.inverse_carry,
+                ExactInt::from_i64(self.inverse_carry() as i64),
+            ),
+        ]
+    }
+}
+
+/// The exhaustive `B = 10` / `B = 16` grid of admissible entry transitions,
+/// the same one `the_truncated_entry_carry_holds_exhaustively_at_small_radix`
+/// uses.  For each `n0` the smallest inverse `w` with `(n0·w + 1) MOD B = 0` is
+/// chosen; every `z0` is instantiated.
+fn small_radix_transitions() -> Vec<MachineTransition> {
+    let mut transitions = Vec::new();
+    for base in [10_u64, 16_u64] {
+        for modulus_limb in 1..base {
+            let Some(inverse) = (1..base).find(|inverse| (modulus_limb * inverse + 1) % base == 0)
+            else {
+                continue;
+            };
+            for z0 in 0..base {
+                transitions.push(MachineTransition {
+                    base,
+                    modulus_limb,
+                    inverse,
+                    z0,
+                });
+            }
+        }
+    }
+    transitions
+}
+
+/// The exact value of a `Z[B]` coefficient at limb base `base`, or `None` when
+/// the coefficient carries a parameter that this numeric instance cannot bind.
+fn evaluate_coefficient(coefficient: &BasePoly, base: u64) -> Option<ExactInt> {
+    let coefficients = coefficient.coeffs().ok()?;
+    let radix = ExactInt::from_i64(base as i64);
+    let mut value = ExactInt::zero();
+    for coefficient in coefficients.iter().rev() {
+        value = value.mul(&radix).add(coefficient);
+    }
+    Some(value)
+}
+
+/// Evaluate a relation exactly under `assignment`; every factor must have a
+/// value.  `None` when the relation is not numerically determined.
+fn evaluate_relation(
+    relation: &LinearEquation,
+    assignment: &[(&Quantity, ExactInt)],
+    base: u64,
+) -> Option<ExactInt> {
+    let mut total = ExactInt::zero();
+    for (monomial, coefficient) in relation.terms() {
+        let mut term = evaluate_coefficient(coefficient, base)?;
+        for factor in monomial.factors() {
+            let (_, value) = assignment
+                .iter()
+                .find(|(quantity, _)| *quantity == factor)?;
+            term = term.mul(value);
+        }
+        total = total.add(&term);
+    }
+    Some(total)
+}
+
+/// Evaluate the *entry support* of a contribution: every factor that is not an
+/// assigned entry atom is zero.  This isolates the term that changed (the entry
+/// carry) from the free transport atoms (`T`, `n`, `d`, `R`, `a`, ...).
+fn evaluate_entry_support(
+    relation: &LinearEquation,
+    assignment: &[(&Quantity, ExactInt)],
+    base: u64,
+) -> Option<ExactInt> {
+    let mut total = ExactInt::zero();
+    for (monomial, coefficient) in relation.terms() {
+        let mut values = Vec::with_capacity(monomial.factors().len());
+        let mut supported = true;
+        for factor in monomial.factors() {
+            match assignment.iter().find(|(quantity, _)| *quantity == factor) {
+                Some((_, value)) => values.push(value.clone()),
+                None => {
+                    supported = false;
+                    break;
+                }
+            }
+        }
+        if !supported {
+            continue;
+        }
+        let mut term = evaluate_coefficient(coefficient, base)?;
+        for value in values {
+            term = term.mul(&value);
+        }
+        total = total.add(&term);
+    }
+    Some(total)
+}
+
+/// Whether the pass is consistent with one concrete machine transition.
+///
+/// Two things must hold numerically (not merely symbolically):
+///
+/// 1. every relation of the [`EntryCancellation`] — the truncated multiply
+///    `z0·w = q + B·u`, the product split, the scaled precondition, the carry
+///    definition, the vanishing boundary and the low word — is satisfied by the
+///    instance's values;
+/// 2. the pass contribution's **entry support** is the machine carried value
+///    `e = z0·C_inv − u·n0`, not the old `z0·C_inv`.
+fn machine_transition_holds(
+    pass: &CombinedPass,
+    pre: &InversePrecondition,
+    cancellation: &EntryCancellation,
+    transition: &MachineTransition,
+) -> bool {
+    let assignment = transition.assignment(pre, cancellation);
+    let relations = [
+        &cancellation.truncation,
+        &cancellation.product_split,
+        &cancellation.scaled_precondition,
+        &cancellation.entry_carry_definition,
+        &cancellation.vanishing,
+        &cancellation.low_word,
+        &cancellation.carry_definition,
+    ];
+    for relation in relations {
+        if evaluate_relation(relation, &assignment, transition.base) != Some(ExactInt::zero()) {
+            return false;
+        }
+    }
+    match evaluate_entry_support(&pass.contribution, &assignment, transition.base) {
+        Some(value) => value == transition.entry_carry(),
+        None => false,
+    }
+}
+
+/// A finite telescoping certificate for the ratio-`B` pass, with the
+/// **machine's** low-word multiply.
+///
+/// The symbolic telescoping ([`telescope_check_symbolic`]) is the secondary
+/// component: it checks that the weighted pass relations sum to
+/// `B^N·T_N − T_0 − Σ_j B^j·contribution_j`.  It cannot distinguish the
+/// corrected entry carry `e = z0·C_inv − u·n0` from the old `e = z0·C_inv`,
+/// because it never sees the decoded `mul`'s truncation.
+///
+/// The decisive component instantiates the pass on the exhaustive `B = 10` and
+/// `B = 16` grid ([`small_radix_transitions`]).  For every instance the
+/// truncated multiply gives `q = (z0·w) MOD B` and the discarded high word
+/// `u = (z0·w) DIV B`; the entry cancellation must replay numerically, and the
+/// pass contribution's entry support must equal the machine carried value
+/// `e = z0·C_inv − u·n0`.  The old target fails at every instance with `u ≠ 0`.
+pub fn telescope_check(
+    pass: &CombinedPass,
+    passes: usize,
+    invariants: &[Quantity],
+    pre: &InversePrecondition,
+    cancellation: &EntryCancellation,
+) -> bool {
+    if !telescope_check_symbolic(pass, passes, invariants) {
+        return false;
+    }
+    let transitions = small_radix_transitions();
+    if transitions.is_empty() {
+        return false;
+    }
+    transitions
+        .iter()
+        .all(|transition| machine_transition_holds(pass, pre, cancellation, transition))
 }
 
 // ---------------------------------------------------------------------------
@@ -946,12 +1226,26 @@ mod tests {
         }
     }
 
-    // The existing `telescope_check` is a ratio-B transport certificate.  It
-    // accepts both the corrected target and the old `e = z0*C_inv` target, so it
-    // cannot validate the truncation.  This test records that explicitly rather
-    // than presenting the telescope as an entry-carry check.
+    // The permanent negative control for the entry-carry checker.  The symbolic
+    // ratio-B transport alone accepts *both* the corrected machine target
+    // `e = z0*C_inv - u*n0` and the old, wrong `e = z0*C_inv`; that is the defect
+    // this test guards.  The strengthened `telescope_check` instantiates the
+    // pass on the B = 10 / B = 16 small-radix grid and must ACCEPT the corrected
+    // target and REFUSE the old one.  Both outcomes are named in the assertions
+    // so a future regression is legible.
     #[test]
-    fn the_telescope_check_does_not_discriminate_the_truncation() {
+    fn the_telescope_check_refuses_the_old_entry_carry_target() {
+        let pre = InversePrecondition::admit(q("n0"), q("w"));
+        let cancellation = EntryCancellation::derive(
+            &pre,
+            q("z0"),
+            q("q"),
+            q("u"),
+            q("low"),
+            q("high"),
+            q("t_entry"),
+        );
+
         let mut corrected_contribution = LinearEquation::zero();
         corrected_contribution.add_monomial(Monomial::product(&q("n"), &q("d")), one());
         corrected_contribution.add_monomial(Monomial::product(&q("R"), &q("a")), one());
@@ -964,19 +1258,35 @@ mod tests {
         old_contribution.add_monomial(Monomial::product(&q("z0"), &q("C_inv")), one());
         let old_pass = CombinedPass::build(q("T_next"), q("T"), old_contribution);
 
-        let mut both = true;
+        // The old symbolic-only implementation would have accepted the wrong
+        // target: it never sees the truncated multiply.
         for passes in 1..=3 {
-            both &= telescope_check(&corrected_pass, passes, &[q("n"), q("R")]);
-            both &= telescope_check(&old_pass, passes, &[q("n"), q("R")]);
+            assert!(
+                telescope_check_symbolic(&corrected_pass, passes, &[q("n"), q("R")]),
+                "the symbolic transport accepts the corrected target (secondary component)"
+            );
+            assert!(
+                telescope_check_symbolic(&old_pass, passes, &[q("n"), q("R")]),
+                "the symbolic-only transport also accepts the old target -- the defect guarded here"
+            );
         }
-        assert!(
-            both,
-            "the ratio-B telescope accepts both targets; it is a transport check, \
-             not the entry-carry check (recorded, not papered over)"
-        );
+
+        // The strengthened check ACCEPTS the corrected `e = z0*C_inv - u*n0`.
+        let corrected_accepted =
+            telescope_check(&corrected_pass, 3, &[q("n"), q("R")], &pre, &cancellation);
+        // ... and REFUSES the old bare `e = z0*C_inv`.
+        let old_accepted = telescope_check(&old_pass, 3, &[q("n"), q("R")], &pre, &cancellation);
         println!(
-            "telescope_check accepts both the corrected and the unreduced-q target: \
-             it does not validate the truncation"
+            "machine-semantics telescope: corrected e = z0*C_inv - u*n0 accepted = \
+             {corrected_accepted}; old e = z0*C_inv accepted = {old_accepted}"
+        );
+        assert!(
+            corrected_accepted,
+            "ACCEPTED: the corrected target e = z0*C_inv - u*n0 closes under the machine semantics"
+        );
+        assert!(
+            !old_accepted,
+            "REFUSED: the old target e = z0*C_inv is not the truncated machine carry"
         );
     }
 
@@ -1046,7 +1356,7 @@ mod tests {
 
         for passes in 1..=4 {
             assert!(
-                telescope_check(&pass, passes, &[q("n"), q("R")]),
+                telescope_check_symbolic(&pass, passes, &[q("n"), q("R")]),
                 "the ratio-B telescope closes for {passes} passes"
             );
         }

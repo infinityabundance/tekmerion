@@ -1519,7 +1519,13 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     assert!(!recovered_labelled.counts_as_accepted_proof());
     for passes in 1..=3 {
         assert!(
-            telescope_check(&recovered, passes, std::slice::from_ref(&power_quantity)),
+            telescope_check(
+                &recovered,
+                passes,
+                std::slice::from_ref(&power_quantity),
+                &precondition,
+                &cancellation,
+            ),
             "the actual recovered combined relation telescopes for {passes} passes"
         );
     }
