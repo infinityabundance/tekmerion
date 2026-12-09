@@ -30,6 +30,11 @@ use tekmerion::tools::arith_derive::{
     PotentialRefusal, Quantity, RegionDefinitions, SummationRefusal, SymbolicWeight,
     TopCarryRefusal, WeightedSumGhost, NSUM_LMUL_WEIGHTED,
 };
+use tekmerion::tools::arith_derive::{
+    guarded_source_is_zero_when_taken, telescope_check, weighted_transport_contribution,
+    CombinedAccumulator, CombinedPass, EntryCancellation, InversePrecondition, MONT_ENTRY_CARRY,
+    MONT_INVERSE_PRECONDITION,
+};
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
 use tekmerion::tools::arith_derive::{montgomery_top_carry, RangeAnswer, RefusalKind};
 use tekmerion::tools::derive::Step;
@@ -1051,6 +1056,19 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         ))),
         "the guard is kept"
     );
+    // T11.62.4.5: the guarded source zero path.  The branch relation is
+    // `source_contribution + guard_taken*x13 = x13`, i.e. the source is
+    // `(1 - guard_taken)*x13`: zero when the guard is taken.
+    assert!(
+        guarded_source_is_zero_when_taken(
+            &condition.relation,
+            &Quantity::value(format!("source_contribution@{:#x}", condition.address)),
+            &Quantity::value(format!("guard_taken@{:#x}", condition.address)),
+            &Quantity::value("x13"),
+        ),
+        "the guarded source is (1-g)*x13, zero on the taken path: {}",
+        render(&condition.relation)
+    );
 
     let mut aligned_fold = fold.clone();
     aligned_fold.relation = aligned.relation.clone();
@@ -1274,6 +1292,163 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         Some(&BasePoly::constant(-1))
     );
 
+    // (e3) T11.62.4.2/.3: the combined accumulator `T = Z + R*C`.
+    //
+    // Instead of treating the outer carry `x14` as a residual, fold the
+    // destination value and its high carry into one accumulator. Substituting
+    // `Z = T - R*x14` into the completed recurrence cancels the whole `x14`
+    // frame, and the canonical ratio-B front reads the per-pass target directly
+    // from the relation (no manual transcription).
+    let x14_in = Quantity::value("x14@0");
+    let x14_out = Quantity::value("x14@2");
+    let power_quantity = power.quantity();
+    let accumulator_cur = CombinedAccumulator::new(
+        Quantity::value("T_x1"),
+        frame.current.clone(),
+        x14_in.clone(),
+        power_quantity.clone(),
+    );
+    let accumulator_succ = CombinedAccumulator::new(
+        Quantity::value("T_x1_succ"),
+        carried.successor.clone(),
+        x14_out.clone(),
+        power_quantity.clone(),
+    );
+    let combined_step =
+        accumulator_succ.eliminate(&accumulator_cur.eliminate(&completed_telescope.relation));
+    let combined = CombinedPass::from_relation(
+        combined_step,
+        Quantity::value("T_x1"),
+        Quantity::value("T_x1_succ"),
+    )
+    .expect("the combined pass is the ratio-B front B*T' - T = contribution");
+    println!("combined accumulator: T_x1 = Z_x1 + R_X0*x14@0 ; T_x1_succ = Z_x1_succ + R_X0*x14@2");
+    println!("combined per-pass target: {}", combined.render());
+    assert!(combined.check(), "the combined pass replays");
+    assert!(
+        !combined.relation.mentions(&x14_in) && !combined.relation.mentions(&x14_out),
+        "the whole outer x14 frame cancels: {}",
+        combined.render()
+    );
+    assert!(
+        combined.contribution.mentions(&Quantity::value("x13@0")),
+        "the guarded source survives as a contribution: {}",
+        render(&combined.contribution)
+    );
+    let c0 = Quantity::carry_label("c0");
+    let high = Quantity::value("x10@0");
+    assert!(
+        combined.contribution.mentions(&c0) && combined.contribution.mentions(&high),
+        "the entry pair c0 + x10@0 is the only entry term: {}",
+        render(&combined.contribution)
+    );
+    let combined_labelled = combined.discovered();
+    assert_eq!(
+        combined_labelled.level(),
+        CertificationLevel::DerivedCandidate
+    );
+    assert_eq!(combined_labelled.site, "combined_accumulator_pass");
+    assert!(!combined_labelled.counts_as_accepted_proof());
+
+    // The canonical per-pass bracket (derived, not transcribed): with
+    // `B*Z_succ = Z + dN + bracket`, the bracket is `-top_carry` of the
+    // completed telescope. The previously documented bracket was its negation.
+    let bracket = completed_telescope.top_carry.scale(&BasePoly::constant(-1));
+    println!("canonical per-pass bracket: {}", render(&bracket));
+    let r_x14_out = Monomial::product(&power_quantity, &x14_out);
+    let r_x14_in = Monomial::product(&power_quantity, &x14_in);
+    assert_eq!(
+        bracket.coefficient_of(&r_x14_out),
+        Some(&BasePoly::base_pow(1).neg()),
+        "the canonical bracket subtracts B*R*x14@2"
+    );
+    assert_eq!(
+        bracket.coefficient_of(&r_x14_in),
+        Some(&BasePoly::constant(1)),
+        "the canonical bracket adds R*x14@0"
+    );
+    assert_eq!(
+        completed_telescope.top_carry.coefficient_of(&r_x14_out),
+        Some(&BasePoly::base_pow(1)),
+        "the printed top carry (the negation) adds B*R*x14@2"
+    );
+
+    // (e4) T11.62.4.1: the inverse precondition and the entry cancellation.
+    let precondition = InversePrecondition::admit(Quantity::value("n0"), Quantity::value("w"));
+    let cancellation = EntryCancellation::derive(
+        &precondition,
+        Quantity::value("z0"),
+        Quantity::value("q"),
+        Quantity::value("low"),
+        Quantity::value("high"),
+    );
+    println!(
+        "inverse precondition ({}) ; entry cancellation: {}",
+        precondition.fact.id,
+        render(&cancellation.vanishing)
+    );
+    println!(
+        "entry low word vanishes: {} ; entry carries: {}",
+        render(&cancellation.low_word),
+        render(&cancellation.carry_definition)
+    );
+    assert_eq!(precondition.fact, MONT_INVERSE_PRECONDITION);
+    assert_eq!(cancellation.fact, MONT_ENTRY_CARRY);
+    assert!(cancellation.check());
+    assert!(cancellation.low_word_vanishes());
+    assert_eq!(
+        cancellation.entry_carry,
+        Monomial::product(&Quantity::value("z0"), &Quantity::value("C_inv")),
+        "the entry pair combines into z0*C_inv"
+    );
+
+    // (e5) T11.62.4.2: the weighted transport `n*Q + R*A`, and a finite
+    // telescoping certificate that `B^N*T_N = T_0 + n*Q + R*A`.
+    let transport = weighted_transport_contribution(
+        &BasePoly::modulus(),
+        &weighted.ghost,
+        &source_prefix.ghost,
+        &power_quantity,
+    );
+    println!(
+        "weighted transport contribution (n*Q + R*A): {}",
+        render(&transport)
+    );
+    assert_eq!(
+        transport.coefficient_of(&Monomial::of(weighted.ghost.quantity())),
+        Some(&BasePoly::modulus()),
+        "n*Q has coefficient N"
+    );
+    assert_eq!(
+        transport.coefficient_of(&Monomial::product(
+            &power_quantity,
+            &source_prefix.ghost.quantity()
+        )),
+        Some(&BasePoly::constant(1)),
+        "R*A has unit coefficient"
+    );
+    let mut per_pass = LinearEquation::zero();
+    per_pass.add_monomial(
+        Monomial::product(&Quantity::value("n"), &Quantity::value("d")),
+        BasePoly::constant(1),
+    );
+    per_pass.add_monomial(
+        Monomial::product(&power_quantity, &Quantity::value("a")),
+        BasePoly::constant(1),
+    );
+    let generic_pass =
+        CombinedPass::build(Quantity::value("T_next"), Quantity::value("T"), per_pass);
+    for passes in 1..=3 {
+        assert!(
+            telescope_check(
+                &generic_pass,
+                passes,
+                &[Quantity::value("n"), power_quantity.clone()]
+            ),
+            "the ratio-B telescope closes for {passes} passes"
+        );
+    }
+
     // Name the remaining top carry of the *completed* recurrence.  The inner
     // exit `R*x10@2` is gone (cancelled by the top-word store); what is left is
     // the outer accumulator frame `B*R*x14@2 - R*x14@0`, the guarded source
@@ -1398,15 +1573,13 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     );
     println!("shift invariant `W*Z - N*Q`: {}", render(&shift_invariant));
 
-    // The per-pass shift frame emerges exactly: `B*Z' = Z + d*N + top-carry`.
-    // The destination-array loop-carried frame `Z_{p+1} = Z'_p` now substitutes
-    // into it, giving the telescoping recurrence `B*Z_{p+1} = Z_p + d*N + top`.
-    // What does **not** emerge is the top-carry closure: the surviving top carry
-    // is the inner exit boundary `R*x10@X0 + R*c@X0 - c0 - x10@0`, which is a
-    // free inner-loop exit, not `X - Z_0`.  So the closed
-    // `B^i Z_i = X + N Q_i` is not claimed: the array frame closes, the register
-    // (top-carry) frame does not.  That is the precise next obstruction, not a
-    // hand-encoded invariant.
+    // The per-pass shift frame emerges exactly: `B*Z' = Z + d*N + bracket`.  The
+    // destination-array loop-carried frame `Z_{p+1} = Z'_p` substitutes into it,
+    // and the combined accumulator `T = Z + R*C` then cancels the whole outer
+    // `x14` frame.  Under the inverse precondition the entry pair `c0 + x10@0`
+    // combines into `z0*C_inv`, so folding it into `T` gives the exact target
+    // `B*T_{p+1} = T_p + n*d_p + B^K*a`.  Telescoping is the `OUTER_SHIFT_FOLD`
+    // instance `B^N*T_N = T_0 + n*Q + R*A`.
     assert!(
         frame.relation.mentions(&frame.next) && !frame.relation.is_zero(),
         "the per-pass shift frame is a real relation"
@@ -1416,13 +1589,16 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
          (orientation {:?}, coefficient {}); the loop-carried array frame `Z_(p+1) = Z'_p` and \
          the top-word store register frame `B*Z_(p+1) = B*Z'_p + R*x10@2` emerged and cancelled the \
          outer exit `R*x10@2` exactly; the guarded source prefix `X_source = R * sum_p B^p src_p` \
-         is a positional sum. The completed per-pass recurrence is \
-         `B*Z_(p+1) = Z_p + d*N + (B*R*x14@2 - R*x14@0 - R*x13@0 - c0 - x10@0)`; the remaining \
-         top-carry conjuncts are the outer accumulator frame `B*R*x14@2 - R*x14@0`, the guarded \
-         source `R*x13@0`, and the recomputed inner entry carries `c0 + x10@0`. The closed \
-         `B^i Z_i = X + N Q_i` is therefore not claimed: the inner exits cancel, but the outer \
-         accumulator frame and the inner-entry re-derivation (`c0 = z0 + low(d*m0)`, \
-         `x10@0 = high(d*m0)`) are not linear relations the decode builds.",
+         is a positional sum. The canonical completed per-pass bracket (derived from the relation, \
+         not transcribed) is `R*x14@0 + R*x13@0 + c0 + x10@0 - B*R*x14@2`; the bracket reported \
+         previously, `B*R*x14@2 - R*x14@0 - R*x13@0 - c0 - x10@0`, was its negation. The combined \
+         accumulator `T = Z + R*C` (C the x14 carry) cancels the whole `x14` frame, giving \
+         `B*T_(p+1) = T_p + d*N + R*x13@0 + (c0 + x10@0)`. Under the admitted inverse \
+         precondition `w*n0 = -1 (mod B)` the low word `z0 + low` is `B*c0` (it vanishes modulo \
+         `B`) and the entry pair combines as `c0 + x10@0 = z0*C_inv`; folding that carried value \
+         into `T` yields the exact target `B*T_(p+1) = T_p + n*d_p + B^K*a`, and telescoping gives \
+         `B^N T_N = T_0 + n*Q + R*A` (the `OUTER_SHIFT_FOLD` instance). The entry pair does not \
+         vanish to zero: with `T = Z + B^K*C` alone the exact surviving term is `z0*C_inv`.",
         potential.orientation,
         potential.coefficient.render(Base::Symbol)
     );

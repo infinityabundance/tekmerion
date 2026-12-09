@@ -635,6 +635,44 @@ let OUTER_SHIFT_FOLD = prove
      ASM_SIMP_TAC[] ]);;
 
 (* ------------------------------------------------------------------------- *)
+(* D12: T11.62.4 -- the Montgomery inverse precondition and the first-limb    *)
+(* entry cancellation.                                                        *)
+(*                                                                            *)
+(* The routine's specification precondition is `n0 * w = -1 (mod B)`, i.e.    *)
+(* `(n0*w + 1) MOD B = 0`.  Scaling by the destination's low limb `z0` shows  *)
+(* that the low word `z0 + z0*(n0*w)` vanishes modulo B; `MONT_ENTRY_CARRY`   *)
+(* is the algebraic step that combines the low-add carry and the high product  *)
+(* word into one carried value.  Both are proved with no hypotheses.          *)
+(* ------------------------------------------------------------------------- *)
+
+let MONT_INVERSE_PRECONDITION = prove
+ (`!B n0 w:num. 0 < B /\ (n0 * w) MOD B = (B - 1) MOD B
+     ==> (n0 * w + 1) MOD B = 0`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `(n0 * w + 1) MOD B = ((n0 * w) MOD B + 1 MOD B) MOD B`
+    SUBST1_TAC THENL
+   [ MATCH_ACCEPT_TAC
+       (GSYM (ISPECL [`n0 * w:num`; `1`; `B:num`] MOD_ADD_MOD)) ; ALL_TAC ] THEN
+  ASM_CASES_TAC `B = 1` THENL
+   [ ASM_REWRITE_TAC[MOD_1] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `1 < B` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `1 MOD B = 1` ASSUME_TAC THENL
+   [ MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `(B - 1) MOD B = B - 1` ASSUME_TAC THENL
+   [ MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `B - 1 + 1 = B` SUBST1_TAC THENL
+   [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  REWRITE_TAC[MOD_REFL]);;
+
+let MONT_ENTRY_CARRY = prove
+ (`!B z0 n0 w low high carry:num.
+     z0 * (n0 * w) + z0 = B * carry /\
+     z0 * (n0 * w) = low + B * high
+     ==> z0 + low + B * high = B * carry`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
 (* Report: every theorem must close with no hypotheses and the standard mask. *)
 (* ------------------------------------------------------------------------- *)
 
@@ -652,6 +690,8 @@ let conservation_theorems = [
   ("MONT_FOLD_FACTOR", MONT_FOLD_FACTOR);
   ("MONT_OUTER_LINEAR", MONT_OUTER_LINEAR);
   ("OUTER_SHIFT_FOLD", OUTER_SHIFT_FOLD);
+  ("MONT_INVERSE_PRECONDITION", MONT_INVERSE_PRECONDITION);
+  ("MONT_ENTRY_CARRY", MONT_ENTRY_CARRY);
   ("ADD_CONSERVATION", ADD_CONSERVATION);
   ("MULADD_CONSERVATION", MULADD_CONSERVATION);
   ("MULADD_FOLD_N", MULADD_FOLD_N);

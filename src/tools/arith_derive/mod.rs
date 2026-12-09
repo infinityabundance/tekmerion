@@ -66,6 +66,7 @@ mod inverse;
 mod library_fact;
 mod lift;
 mod madd_library;
+mod montgomery;
 mod multiflag;
 mod multiscale;
 mod partition;
@@ -97,13 +98,18 @@ pub use ghost::*;
 pub use history::*;
 pub use inverse::*;
 pub use library_fact::{
-    LibraryFact, MONT_FOLD_FACTOR, MONT_OUTER_LINEAR, NSUM_FACTOR, NSUM_LMUL, NSUM_LMUL_WEIGHTED,
+    LibraryFact, MONT_ENTRY_CARRY, MONT_FOLD_FACTOR, MONT_INVERSE_PRECONDITION, MONT_OUTER_LINEAR,
+    NSUM_FACTOR, NSUM_LMUL, NSUM_LMUL_WEIGHTED,
 };
 pub use lift::*;
 pub use madd_library::{
     madd_library_from_repo, madd_library_from_repo_for_state, madd_library_from_sources,
     parse_blocks, LemmaBlock, MADD_CORE_SCRIPT, MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT,
     MADD_ROOTS,
+};
+pub use montgomery::{
+    guarded_source_is_zero_when_taken, telescope_check, weighted_transport_contribution,
+    CombinedAccumulator, CombinedPass, EntryCancellation, InversePrecondition,
 };
 pub use multiflag::*;
 pub use multiscale::*;
