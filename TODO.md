@@ -18198,9 +18198,28 @@ one layer never implies the next.**
   `val(word_add (read (z+8i) s1) (read R13 s0))`; (4) premise 11 (pre partition) needs
   `GSYM BIGNUM_FROM_MEMORY_BYTES` before `NSUM_DELETE`. The two store-frame one-liners now name the
   post-store `word_add` term (`VAL_BOUND`, `SYM WORD_VAL`). All twelve premises are supplied from
-  the decoded state; the zero-trip `ensures` (`TSIZE=1481`, `HYPS=19`) is the only residual, and
+  decoded state; the zero-trip `ensures` (`TSIZE=1481`, `HYPS=19`) is the only residual, and
   `CONSERV_ZERO` is the intended carrier. No adjudication was run (the theorem is not closed);
   coverage stays **255/898**; 256 not claimed.
+  *Status (XCII.402, `research/receipts/xcii402-madd-256.md`):* the zero-trip body is **not**
+  closed. The decoded path was fixed (18 instructions `0x22..0x80`, `jbe` taken) and the 18-step
+  simulation in `.bench/xcii402` leaves exactly three conjuncts: two `WORD_RULE` identities and
+  the `TSIZE=441` store conservation. `C2` was reduced to the pre-store partition
+  (`NSUM_DELETE`), the store frame (`BIGNUM_FROM_MEMORY_POINTWISE_FRAME`), the two sum splits
+  (both pass inner ranges empty, so `P = Cq = 0`) and three carry facts taken from the
+  accumulator's own real equations; the new kernel lemmas `MADD_VAL_CSEL_MIN2/SUB2`,
+  `CARRY_BITVAL`, `CARRY_EQ`, `NO_CARRY` and a `branch_taken_tac` are committed in the harness
+  (additive; the zero-trip branch itself is still `ALL_TAC`). The attempt stopped in the final
+  `MADD_EXIT_STORE_CONSERVATION` premise bridge with a **stack overflow** while re-deriving a
+  carry equality from a hypothesis in the 1365-hypothesis context — a **proof-engineering**
+  blocker, not a semantic defect (state indices `s12/s13/s14/s15/s18`, step count 18 and the
+  store word `val (sum_s13) = val(word_add (read (z+8i) s12) (read R13 s0))` all agree with the
+  decode). Committed state is unchanged in behaviour: `PNEZERO_REMAINING=1`, `GOAL_0 1481/19`,
+  `MANDATORY_CONSERVATION_REFUSED count=0`, `HARNESS_FAIL_CLOSED remaining_goals=1`, `rc=2`
+  (peak ≈ 441 MB, no cap fire). No adjudication; coverage stays **255/898**; 256 not claimed.
+  Next: carry the bridge facts forward as named hypotheses instead of searching the full context,
+  and instantiate `MADD_EXIT_STORE_CONSERVATION` with `d1 := carry_s13`, `d2 := carry_s14` (its
+  conclusion does not mention either carry).
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,

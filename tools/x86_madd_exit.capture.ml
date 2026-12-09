@@ -592,6 +592,94 @@ let branch_resolve_tac (g:goal) =
     Printf.printf "BRANCH_RESOLVE_FAIL: %s\n%!" (Printexc.to_string e);
     raise e;;
 
+(* T11.65.6m (XCII.402): the zero-trip outer body's decoded `jbe` at object
+   0x45 is *taken*.  The instruction is `sub %rax,%rbx` (0x42) followed by
+   `jbe 0x6b`; with dst x = the pass extent `MIN(i+1)m` and src y = the decoded
+   `max(0,(i+1)-n)` = `(i+1)-n`, CF is `val x < val y` and ZF is
+   `val(word_sub x y) = 0`.  The zero-trip hypothesis
+   `MIN(i+1)m - ((i+1)-n) = 0` gives `val x <= val y`, so the disjunction
+   `read CF s11 \/ read ZF s11` holds.  The two `cmovb` value facts are the
+   reference's `MADD_VAL_CSEL_MIN`/`MADD_VAL_CSEL_SUB`. *)
+let MADD_VAL_CSEL_MIN = prove
+ (`!a:int64 m:num. m < 2 EXP 64 ==> val (if val a < m then a else word m) = MIN (val a) m`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `val (word m:int64) = m` ASSUME_TAC THENL
+   [REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  REWRITE_TAC[MIN] THEN
+  COND_CASES_TAC THENL
+   [SUBGOAL_THEN `val (a:int64) <= m` ASSUME_TAC THENL [POP_ASSUM MP_TAC THEN ARITH_TAC; ALL_TAC] THEN ASM_REWRITE_TAC[];
+    SUBGOAL_THEN `m <= val (a:int64)` ASSUME_TAC THENL [POP_ASSUM MP_TAC THEN ARITH_TAC; ALL_TAC] THEN
+    ASM_REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_ARITH_TAC]);;
+
+let MADD_VAL_CSEL_SUB = prove
+ (`!a:int64 n:num. n < 2 EXP 64 ==> val (if n <= val a then word_sub a (word n) else word 0) = (val a) - n`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `val (word n:int64) = n` ASSUME_TAC THENL
+   [REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  COND_CASES_TAC THENL
+   [ASM_REWRITE_TAC[VAL_WORD_SUB_CASES];
+    REWRITE_TAC[VAL_WORD_0] THEN POP_ASSUM MP_TAC THEN ARITH_TAC]);;
+
+(* The decoded `cmovb` results are already normalised (`val (word_add ...)` is
+   `i+1`), so the value facts are stated for the `k < m`/`k < n` condition
+   shapes the decoder produces. *)
+let MADD_VAL_CSEL_MIN2 = prove
+ (`!a:int64 m k:num. m < 2 EXP 64 /\ val a = k
+                     ==> val (if k < m then a else word m) = MIN k m`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST1_TAC (SYM (ASSUME `val (a:int64) = k`)) THEN
+  MATCH_ACCEPT_TAC (MATCH_MP (ISPECL [`a:int64`; `m:num`] MADD_VAL_CSEL_MIN)
+                             (ASSUME `m < 2 EXP 64`)));;
+
+let MADD_VAL_CSEL_SUB2 = prove
+ (`!a:int64 n k:num. n < 2 EXP 64 /\ val a = k
+                     ==> val (if k < n then word 0 else word_sub a (word n)) = k - n`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST1_TAC (SYM (ASSUME `val (a:int64) = k`)) THEN
+  SUBGOAL_THEN
+   `(if val (a:int64) < n then (word 0:int64) else word_sub a (word n)) =
+    (if n <= val a then word_sub a (word n) else word 0)` (fun th -> REWRITE_TAC[th]) THENL
+   [ REWRITE_TAC[GSYM NOT_LT] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] ;
+     ALL_TAC ] THEN
+  MATCH_ACCEPT_TAC (MATCH_MP (ISPECL [`a:int64`; `n:num`] MADD_VAL_CSEL_SUB)
+                             (ASSUME `n < 2 EXP 64`)));;
+
+let branch_taken_tac (g:goal) =
+  Printf.printf "BRANCH_TAKEN_BEFORE HYPS=%d\n%!" (List.length (fst g));
+  let (cf_th, zf_th, x, y) = branch_find_relations (fst g) in
+  let vof t = mk_icomb(`val`, t) in
+  let taken = mk_disj (mk_icomb(mk_icomb(`(<):num->num->bool`, vof x), vof y),
+                       mk_eq(vof (mk_icomb(mk_icomb(`word_sub`, x), y)), `0`)) in
+  let a_tm = `((word_add ((word i):int64) ((word 1):int64)):int64)` in
+  let rawmin = mk_eq(vof x, `MIN (i + 1) m`) in
+  let rawsub = mk_eq(vof y, `(i + 1) - n`) in
+  Printf.printf "TAKEN_GOAL: %s\n%!" (string_of_term taken);
+  let pr name = (fun (g:goal) -> Printf.printf "BT_%s\n%!" name; ALL_TAC g) in
+  let chain =
+    SUBGOAL_THEN rawmin ASSUME_TAC THENL
+     [ pr "MIN2_START" THEN MATCH_MP_TAC (ISPECL [a_tm; `m:num`; `i + 1`] MADD_VAL_CSEL_MIN2) THEN pr "MIN2_MP" THEN ASM_REWRITE_TAC[] ;
+       ALL_TAC ] THEN
+    pr "MIN2_DONE" THEN
+    SUBGOAL_THEN rawsub ASSUME_TAC THENL
+     [ pr "SUB2_START" THEN MATCH_MP_TAC (ISPECL [a_tm; `n:num`; `i + 1`] MADD_VAL_CSEL_SUB2) THEN pr "SUB2_MP" THEN ASM_REWRITE_TAC[] ;
+       ALL_TAC ] THEN
+    pr "SUB2_DONE" THEN
+    SUBGOAL_THEN (mk_icomb(mk_icomb(`(<=):num->num->bool`, vof x), vof y)) ASSUME_TAC THENL
+     [ pr "LE_START" THEN ASM_REWRITE_TAC[] THEN pr "LE_REWRITE" THEN
+       MATCH_MP_TAC(ARITH_RULE `x:num - y = 0 ==> x <= y`) THEN pr "LE_MP" THEN ASM_REWRITE_TAC[] ;
+       ALL_TAC ] THEN
+    pr "LE_DONE" THEN
+    SUBGOAL_THEN taken ASSUME_TAC THENL
+     [ REWRITE_TAC[VAL_EQ_0; WORD_SUB_EQ_0; GSYM VAL_EQ] THEN
+       MATCH_MP_TAC (ARITH_RULE `a:num <= b ==> a < b \/ a = b`) THEN ASM_REWRITE_TAC[] ;
+       ALL_TAC ] THEN
+    pr "TAKEN_DONE" THEN
+    SUBGOAL_THEN `read CF (s11:x86state) \/ read ZF s11` ASSUME_TAC THENL
+     [ REWRITE_TAC[cf_th; zf_th] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] in
+  try chain g with e ->
+    Printf.printf "BRANCH_TAKEN_FAIL: %s\n%!" (Printexc.to_string e);
+    raise e;;
+
 let READ_EQ_WORD_BIGDIGIT = prove
  (`!a base len (s:x86state) u.
       bignum_from_memory(base,len) s = a /\ u < len
