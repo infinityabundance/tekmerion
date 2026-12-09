@@ -14980,14 +14980,17 @@ pub const X86_PADOWN_BRANCH_HELPERS: &str = r#"let INNER_JBE_WORD = prove
 /// clamp-and-skip `jbe`.
 ///
 /// The branch subject is decoded by [`arith_derive::resolve_branch`] from the
-/// compare/branch pair and the authoritative flag model; the certified edge is
-/// the not-taken edge (the inner pass has positive extent).  `lower`/`upper` are
-/// the two decoded words the compare orders (`val lower <= val upper` is the
-/// taken predicate).  The rendered text asserts the numeric face, reads the two
-/// flag relations the keeping stepper produced, and asserts the flag fact the
-/// conditional resolver consumes.  Emitting it for a non-`jbe` pair (or a pair
-/// whose flags do not come from the compare) is a typed refusal.
+/// compare/branch pair and the authoritative flag model; `exec` is bound as the
+/// executable id, and the checked edge is the not-taken edge (the inner pass has
+/// positive extent).  `lower`/`upper` are the two decoded words the compare
+/// orders (`val lower <= val upper` is the taken predicate).  The rendered text
+/// asserts the numeric face, reads the two flag relations the keeping stepper
+/// produced, and asserts the flag fact the conditional resolver consumes.
+/// Emitting it for a non-`jbe` pair (or a pair whose flags do not come from the
+/// compare) is a typed refusal.
+#[allow(clippy::too_many_arguments)]
 pub fn x86_padown_branch_resolution(
+    exec: &str,
     compare: &derive::Step,
     branch: &derive::Step,
     pre_state: &str,
@@ -14996,14 +14999,30 @@ pub fn x86_padown_branch_resolution(
     body_index: &str,
     outer_extent: &str,
 ) -> std::result::Result<String, String> {
-    use arith_derive::{resolve_branch, BranchCertificate, BranchEdge};
-    let certificate = BranchCertificate {
+    use arith_derive::{
+        resolve_branch, BranchCandidate, BranchEdge, BranchEvidence, BranchSite,
+    };
+    let numeric = format!("val ({lower}) > val ({upper})");
+    let candidate = BranchCandidate {
         edge: BranchEdge::NotTaken,
-        numeric: format!("val ({lower}) > val ({upper})"),
+        numeric: numeric.clone(),
         premise: "the inner pass has positive extent".to_string(),
     };
-    let resolution = resolve_branch(compare, branch, pre_state, Some(&certificate))
-        .map_err(|refusal| format!("the branch obligation refuses: {refusal}"))?;
+    // The kernel lemma `INNER_JBE_WORD` establishes the numeric predicate; the
+    // evidence binds that proposition to the theorem and its statement digest.
+    let evidence = BranchEvidence::new("INNER_JBE_WORD", numeric);
+    let site = BranchSite {
+        executable: exec,
+        state: pre_state,
+    };
+    let resolution = resolve_branch(
+        compare,
+        branch,
+        &site,
+        Some(&candidate),
+        Some(&evidence),
+    )
+    .map_err(|refusal| format!("the branch obligation refuses: {refusal}"))?;
     let assumption = resolution
         .assumption()
         .ok_or_else(|| "the branch obligation did not resolve an edge".to_string())?;
@@ -15966,6 +15985,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 "(if val {ta} < {nn} then (word 0):int64 else word_sub {ta} ((word {nn}):int64))"
             );
             let resolution = x86_padown_branch_resolution(
+                exec,
                 &steps[branch - 1],
                 &steps[branch],
                 &format!("s{pre}"),

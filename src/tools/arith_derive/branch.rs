@@ -1,4 +1,26 @@
-//! T11.63.5 — the generic branch-resolution obligation.
+//! T11.63.5 / T11.65.7 — the generic branch-resolution obligation.
+//!
+//! # The three surfaces
+//!
+//! A branch is decided across three surfaces, and each has a different
+//! authority:
+//!
+//! 1. **The candidate** ([`BranchCandidate`]) is a *proposal*.  It names an edge,
+//!    the numeric proposition that edge rests on, and the loop-bound premise it
+//!    follows from.  It is caller-supplied and carries no authority: a proposal
+//!    that says `cmp rax, rax; jne` is taken is simply wrong.
+//! 2. **The checked branch** ([`CheckedBranch`]) is a *bound result*.  It exists
+//!    only through [`check_branch`], which decodes the pair through the
+//!    authoritative flag model, binds the executable and both instruction
+//!    addresses, records which producer wrote each flag the branch reads, fixes
+//!    the pre-branch machine state, evaluates the edge against any flags the
+//!    compare makes determinate, and binds the checked theorem (name and
+//!    statement digest).  A `BranchCandidate` alone is never enough: the
+//!    constructor requires the checked predicate evidence ([`BranchEvidence`]).
+//! 3. **The kernel** is the *authority*.  The emitted HOL tactic discharges the
+//!    assumptions a [`CheckedBranch`] names; this module never claims a proof it
+//!    did not check.  A refusal is therefore explicit and named, not a silent
+//!    assumption.
 //!
 //! A conditional branch is decided from three decoded facts:
 //!
@@ -6,15 +28,17 @@
 //!   condition table in [`super::flags`];
 //! * which flags the compare writes — [`x86_flag_model`], the authoritative
 //!   effect table in the same module;
-//! * a certificate for one edge, derived by the caller from the loop bounds and
-//!   the decoded values (the numeric fact the flags reduce to).
+//! * a checked proposition for one edge, derived by the caller from the loop
+//!   bounds and the decoded values (the numeric fact the flags reduce to).
 //!
-//! With a certificate the obligation **continues on the certified edge**; with
-//! none it **splits into two typed paths** (the positive predicate and its
-//! complement).  A compare that does not produce the branch's flags, a branch
-//! whose condition is unknown, or a compare that leaves a read flag undefined is
-//! **refused** rather than guessed.  Nothing here names a routine, a register or
-//! a step number: the subject is the decoded instruction pair.
+//! With a checked branch the obligation **continues on the certified edge**;
+//! with no candidate it **splits into two typed paths** (the positive predicate
+//! and its complement).  A compare that does not produce the branch's flags, a
+//! branch whose condition is unknown, a compare that leaves a read flag
+//! undefined, an edge the compare makes unreachable, or evidence that does not
+//! bind the proposed predicate is **refused** rather than guessed.  Nothing here
+//! names a routine, a register or a step number: the subject is the decoded
+//! instruction pair.
 //!
 //! The flag model is verified before the condition is accepted.  That ordering
 //! matters: `jbe` after `inc` is a well-formed condition over `CF`/`ZF`, but
@@ -24,8 +48,9 @@
 
 use super::flags::{x86_flag_model, ConditionCode, FlagEffect, FlagId};
 use crate::tools::derive::Step;
+use crate::tools::sha256;
 
-/// Which edge of a conditional branch a certificate establishes.
+/// Which edge of a conditional branch a candidate proposes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BranchEdge {
     /// The branch is taken (control transfers to the target).
@@ -41,18 +66,134 @@ impl BranchEdge {
     }
 }
 
-/// A certified fact about the compared values.
+/// A proposed edge of a conditional branch — **not** a certificate.
 ///
 /// `numeric` is the predicate the condition reduces to once the flag writes are
 /// read back (for a `sub a,b; jbe` this is `val a <= val b`); `premise` is the
 /// loop-bound fact it follows from (for a PADOWN inner pass, `~(extent = 0)`
-/// when the edge is not taken).  The caller proves `numeric` from `premise`; the
-/// obligation only records that the edge is certified.
+/// when the edge is not taken).  The caller proposes this through the numeric
+/// face; [`check_branch`] must still check the decoded compare and bind the
+/// evidence before any edge is accepted.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BranchCertificate {
+pub struct BranchCandidate {
     pub edge: BranchEdge,
     pub numeric: String,
     pub premise: String,
+}
+
+/// Checked predicate evidence: the kernel theorem that establishes the
+/// candidate's numeric proposition, and the SHA-256 of that proposition.
+///
+/// The statement is the canonical numeric predicate itself (it must equal the
+/// candidate's `numeric`), so the digest binds the exact fact the theorem is
+/// claimed to establish.  [`check_branch`] recomputes the digest from
+/// `statement`; a supplied digest that does not match is refused.  Build one
+/// with [`BranchEvidence::new`] so the digest is derived, never hand-typed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BranchEvidence {
+    /// The kernel theorem that establishes the statement.
+    pub theorem: String,
+    /// The canonical numeric predicate the theorem establishes.
+    pub statement: String,
+    /// Lowercase SHA-256 of `statement`.
+    pub statement_digest: String,
+}
+
+impl BranchEvidence {
+    /// Bind a theorem name to a statement, deriving the statement digest.
+    pub fn new(theorem: impl Into<String>, statement: impl Into<String>) -> BranchEvidence {
+        let statement = statement.into();
+        let statement_digest = sha256::hex(statement.as_bytes());
+        BranchEvidence {
+            theorem: theorem.into(),
+            statement,
+            statement_digest,
+        }
+    }
+}
+
+/// Where a branch sits: the executable it belongs to and the pre-branch machine
+/// state its flags are read from.  Both are bound into a [`CheckedBranch`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BranchSite<'a> {
+    /// The executable (the decoded object, not a routine name).
+    pub executable: &'a str,
+    /// The pre-branch state binder the flags are read from.
+    pub state: &'a str,
+}
+
+/// One flag the branch reads, attributed to the instruction that produced it.
+///
+/// [`check_branch`] fills this from the decoded compare, so a checked branch
+/// records *which producer wrote each flag read*, not merely that some compare
+/// did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlagDefinition {
+    pub flag: FlagId,
+    pub effect: FlagEffect,
+    pub producer_index: usize,
+    pub producer_address: i64,
+}
+
+/// A token only this module can mint; it seals [`CheckedBranch`] so the type
+/// cannot be built by a struct literal anywhere else.
+mod sealed {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub(super) struct Sealed;
+}
+
+/// A branch edge that has been checked and bound.
+///
+/// This type is **not** constructible from a [`BranchCandidate`] alone, nor from
+/// any literal outside this module: the private seal below means the only
+/// constructor is [`check_branch`], which requires the checked predicate
+/// evidence.  It binds the five items the trust boundary requires:
+///
+/// * the executable id and the instruction address of the compare and branch;
+/// * the reaching flag definitions (the producer of every flag the branch reads);
+/// * the pre-branch machine state (the binder/state id);
+/// * the proved predicate and the selected edge;
+/// * the checked theorem (name and statement digest) that establishes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckedBranch {
+    /// The executable the branch belongs to.
+    pub executable: String,
+    /// The compare's 1-based step index and address.
+    pub compare_index: usize,
+    pub compare_address: i64,
+    /// The branch's 1-based step index and address.
+    pub branch_index: usize,
+    pub branch_address: i64,
+    /// Every flag the branch reads, with its producer.
+    pub flag_definitions: Vec<FlagDefinition>,
+    /// The pre-branch state binder.
+    pub state: String,
+    /// The flag-level predicate (`read CF s \/ read ZF s`).
+    pub flag_predicate: String,
+    /// The proved numeric predicate the edge rests on.
+    pub predicate: String,
+    /// The loop-bound premise the predicate follows from.
+    pub premise: String,
+    /// The selected, checked edge.
+    pub edge: BranchEdge,
+    /// The theorem that establishes `predicate`.
+    pub theorem: String,
+    /// The SHA-256 of `predicate` (the theorem's canonical statement).
+    pub statement_digest: String,
+    /// Seals the type: a `CheckedBranch` exists only through [`check_branch`].
+    _seal: sealed::Sealed,
+}
+
+impl CheckedBranch {
+    /// The flag-level fact to assume before stepping the branch: the predicate
+    /// itself for the taken edge and its negation for the not-taken edge.
+    pub fn assumption(&self) -> String {
+        if self.edge.taken() {
+            self.flag_predicate.clone()
+        } else {
+            format!("~{}", self.flag_predicate)
+        }
+    }
 }
 
 /// The decoded subject of a branch: the compare that set the flags and the
@@ -75,16 +216,9 @@ impl BranchSubject {
 /// The outcome of the obligation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BranchResolution {
-    /// The condition and certificate select one edge.
-    Resolved {
-        subject: BranchSubject,
-        edge: BranchEdge,
-        /// The positive flag predicate (`read CF s \/ read ZF s`).
-        predicate: String,
-        /// The numeric fact the certificate supplied.
-        numeric: String,
-    },
-    /// No certificate: the branch is split into two typed paths.
+    /// A candidate was checked and one edge is bound.
+    Resolved(CheckedBranch),
+    /// No candidate: the branch is split into two typed paths.
     Split {
         subject: BranchSubject,
         /// The predicate for the taken path.
@@ -100,13 +234,7 @@ impl BranchResolution {
     /// not-taken edge.  `None` for a split (both paths remain).
     pub fn assumption(&self) -> Option<String> {
         match self {
-            BranchResolution::Resolved {
-                edge, predicate, ..
-            } => Some(if edge.taken() {
-                predicate.clone()
-            } else {
-                format!("~{predicate}")
-            }),
+            BranchResolution::Resolved(checked) => Some(checked.assumption()),
             BranchResolution::Split { .. } => None,
         }
     }
@@ -129,6 +257,34 @@ pub enum BranchRefusal {
     },
     /// The compare leaves a flag the branch reads architecturally undefined.
     UndefinedComparison { branch: String, flags: Vec<FlagId> },
+    /// The compare makes the proposed edge unreachable (e.g. `cmp rax, rax;
+    /// jne` cannot be taken).
+    UnreachableEdge {
+        branch: String,
+        compare: String,
+        operands: Vec<String>,
+        edge: BranchEdge,
+        /// The truth of the branch's condition under the flags the compare fixes.
+        taken_truth: bool,
+    },
+    /// A candidate was supplied without the checked predicate evidence.
+    MissingEvidence { edge: BranchEdge },
+    /// The evidence names no theorem.
+    EmptyTheoremName,
+    /// The evidence's statement is empty.
+    EmptyEvidenceStatement { theorem: String },
+    /// The evidence is about a different predicate than the candidate proposes.
+    EvidenceNotAboutPredicate {
+        theorem: String,
+        expected: String,
+        found: String,
+    },
+    /// The supplied statement digest does not match the statement's bytes.
+    EvidenceDigestMismatch {
+        theorem: String,
+        supplied: String,
+        computed: String,
+    },
 }
 
 impl std::fmt::Display for BranchRefusal {
@@ -157,11 +313,59 @@ impl std::fmt::Display for BranchRefusal {
                 "`{branch}` reads {:?}, which the compare leaves undefined",
                 flags
             ),
+            BranchRefusal::UnreachableEdge {
+                branch,
+                compare,
+                operands,
+                edge,
+                taken_truth,
+            } => write!(
+                f,
+                "`{compare} {}` fixes the flags, so `{branch}` is {}, but the {} edge was proposed",
+                operands.join(", "),
+                if *taken_truth { "taken" } else { "not taken" },
+                edge_label(*edge)
+            ),
+            BranchRefusal::MissingEvidence { edge } => write!(
+                f,
+                "a {} edge was proposed without the checked predicate evidence",
+                edge_label(*edge)
+            ),
+            BranchRefusal::EmptyTheoremName => {
+                write!(f, "the predicate evidence names no theorem")
+            }
+            BranchRefusal::EmptyEvidenceStatement { theorem } => {
+                write!(f, "the evidence for `{theorem}` has an empty statement")
+            }
+            BranchRefusal::EvidenceNotAboutPredicate {
+                theorem,
+                expected,
+                found,
+            } => write!(
+                f,
+                "the evidence `{theorem}` is about `{found}`, not the proposed predicate `{expected}`"
+            ),
+            BranchRefusal::EvidenceDigestMismatch {
+                theorem,
+                supplied,
+                computed,
+            } => write!(
+                f,
+                "the statement digest supplied for `{theorem}` is `{supplied}`, but the statement hashes to `{computed}`"
+            ),
         }
     }
 }
 
 impl std::error::Error for BranchRefusal {}
+
+fn edge_label(edge: BranchEdge) -> &'static str {
+    if edge.taken() {
+        "taken"
+    } else {
+        "not-taken"
+    }
+}
 
 /// Decode the branch subject, verifying the flag model of the compare.
 ///
@@ -230,32 +434,203 @@ fn error_display(error: super::flags::FlagModelRefusal) -> String {
     }
 }
 
+/// The flags a compare fixes when its two operands are the same.
+///
+/// `cmp a,a`, `sub a,a` and `xor a,a` all produce zero, so the status flags are
+/// determined regardless of `a`: `ZF = 1` and `CF = SF = OF = 0` (and `PF = 1`).
+/// This is the check that refuses `cmp rax, rax; jne` at the Rust level.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct FixedFlags {
+    cf: bool,
+    of: bool,
+    sf: bool,
+    zf: bool,
+    pf: bool,
+}
+
+/// The flags a compare fixes by construction, or `None` when the operands can
+/// differ.  Memory operands are skipped rather than assumed, so the check only
+/// fires on the syntactic self-compare it can read.
+fn fixed_compare_flags(compare: &Step) -> Option<FixedFlags> {
+    let lower = compare.mnemonic.trim().to_ascii_lowercase();
+    let zero_forming = |stem: &str| matches!(stem, "cmp" | "sub" | "xor");
+    let recognized = zero_forming(&lower)
+        || ["b", "w", "l", "q"]
+            .iter()
+            .filter_map(|suffix| lower.strip_suffix(suffix))
+            .any(zero_forming);
+    if !recognized {
+        return None;
+    }
+    if compare.operands.len() != 2 {
+        return None;
+    }
+    let (left, right) = (&compare.operands[0], &compare.operands[1]);
+    if left != right || left.contains('[') || left.contains(']') {
+        return None;
+    }
+    Some(FixedFlags {
+        cf: false,
+        of: false,
+        sf: false,
+        zf: true,
+        pf: true,
+    })
+}
+
+/// The truth of `condition` under flags the compare fixes.
+fn condition_truth(condition: ConditionCode, flags: FixedFlags) -> bool {
+    let FixedFlags { cf, of, sf, zf, pf } = flags;
+    match condition {
+        ConditionCode::Below => cf,
+        ConditionCode::AboveOrEqual => !cf,
+        ConditionCode::BelowOrEqual => cf || zf,
+        ConditionCode::Above => !cf && !zf,
+        ConditionCode::Zero => zf,
+        ConditionCode::NotZero => !zf,
+        ConditionCode::Sign => sf,
+        ConditionCode::NotSign => !sf,
+        ConditionCode::Overflow => of,
+        ConditionCode::NotOverflow => !of,
+        ConditionCode::Parity => pf,
+        ConditionCode::NotParity => !pf,
+        ConditionCode::Less => sf != of,
+        ConditionCode::GreaterOrEqual => sf == of,
+        ConditionCode::LessOrEqual => zf || (sf != of),
+        ConditionCode::Greater => !zf && (sf == of),
+    }
+}
+
+/// Check a candidate and bind a [`CheckedBranch`].
+///
+/// The constructor checks, in order:
+///
+/// 1. the decoded pair through the authoritative flag model ([`decode_branch`]);
+/// 2. that the compare does not make the proposed edge unreachable — a
+///    self-compare fixes the flags, and an edge that contradicts them is
+///    refused (this is where `cmp rax, rax; jne` taken is refused);
+/// 3. that the evidence names a theorem, is about the candidate's exact numeric
+///    predicate, and carries the matching statement digest;
+/// 4. that every flag the branch reads is attributed to the compare as its
+///    producer.
+///
+/// It then binds the executable, both instruction addresses, the flag
+/// definitions, the pre-branch state, the proved predicate and edge, and the
+/// checked theorem.  The result cannot be produced from a candidate alone.
+pub fn check_branch(
+    compare: &Step,
+    branch: &Step,
+    site: &BranchSite<'_>,
+    candidate: &BranchCandidate,
+    evidence: &BranchEvidence,
+) -> Result<CheckedBranch, BranchRefusal> {
+    let subject = decode_branch(compare, branch)?;
+
+    // The decoded compare fixes its flags; the proposed edge must agree.
+    if let Some(fixed) = fixed_compare_flags(compare) {
+        let taken_truth = condition_truth(subject.condition, fixed);
+        if taken_truth != candidate.edge.taken() {
+            return Err(BranchRefusal::UnreachableEdge {
+                branch: subject.branch_mnemonic.clone(),
+                compare: subject.compare_mnemonic.clone(),
+                operands: subject.compare_operands.clone(),
+                edge: candidate.edge,
+                taken_truth,
+            });
+        }
+    }
+
+    // The evidence must name a theorem and bind the proposed predicate.
+    if evidence.theorem.trim().is_empty() {
+        return Err(BranchRefusal::EmptyTheoremName);
+    }
+    if evidence.statement.trim().is_empty() {
+        return Err(BranchRefusal::EmptyEvidenceStatement {
+            theorem: evidence.theorem.clone(),
+        });
+    }
+    if evidence.statement != candidate.numeric {
+        return Err(BranchRefusal::EvidenceNotAboutPredicate {
+            theorem: evidence.theorem.clone(),
+            expected: candidate.numeric.clone(),
+            found: evidence.statement.clone(),
+        });
+    }
+    let computed = sha256::hex(evidence.statement.as_bytes());
+    if computed != evidence.statement_digest {
+        return Err(BranchRefusal::EvidenceDigestMismatch {
+            theorem: evidence.theorem.clone(),
+            supplied: evidence.statement_digest.clone(),
+            computed,
+        });
+    }
+
+    // Attribute every read flag to the compare that wrote it.
+    let model = x86_flag_model(&compare.mnemonic, &compare.operands).map_err(|error| {
+        BranchRefusal::UnknownFlagModel {
+            mnemonic: error_display(error),
+        }
+    })?;
+    let flag_definitions = subject
+        .condition
+        .reads()
+        .iter()
+        .map(|flag| FlagDefinition {
+            flag: *flag,
+            effect: model.effect(*flag),
+            producer_index: compare.index,
+            producer_address: compare.address,
+        })
+        .collect();
+
+    Ok(CheckedBranch {
+        executable: site.executable.to_string(),
+        compare_index: compare.index,
+        compare_address: compare.address,
+        branch_index: branch.index,
+        branch_address: branch.address,
+        flag_definitions,
+        state: site.state.to_string(),
+        flag_predicate: subject.condition.render(site.state),
+        predicate: candidate.numeric.clone(),
+        premise: candidate.premise.clone(),
+        edge: candidate.edge,
+        theorem: evidence.theorem.clone(),
+        statement_digest: evidence.statement_digest.clone(),
+        _seal: sealed::Sealed,
+    })
+}
+
 /// Resolve a branch.
 ///
-/// `state` names the state variable the branch's flags are read from (the
-/// pre-state of the branch step).  With `certificate` the obligation continues on
-/// the certified edge and [`BranchResolution::assumption`] gives the flag fact to
-/// assume; without one it splits into the two typed paths.
+/// With a candidate and its checked evidence the obligation continues on the
+/// checked edge and [`BranchResolution::assumption`] gives the flag fact to
+/// assume; without a candidate it splits into the two typed paths.  A candidate
+/// without evidence, or evidence that does not bind the proposed predicate, is
+/// refused.
 pub fn resolve_branch(
     compare: &Step,
     branch: &Step,
-    state: &str,
-    certificate: Option<&BranchCertificate>,
+    site: &BranchSite<'_>,
+    candidate: Option<&BranchCandidate>,
+    evidence: Option<&BranchEvidence>,
 ) -> Result<BranchResolution, BranchRefusal> {
-    let subject = decode_branch(compare, branch)?;
-    let predicate = subject.condition.render(state);
-    match certificate {
-        Some(cert) => Ok(BranchResolution::Resolved {
-            subject,
-            edge: cert.edge,
-            predicate,
-            numeric: cert.numeric.clone(),
-        }),
+    match candidate {
+        Some(candidate) => {
+            let evidence = evidence.ok_or(BranchRefusal::MissingEvidence {
+                edge: candidate.edge,
+            })?;
+            Ok(BranchResolution::Resolved(check_branch(
+                compare, branch, site, candidate, evidence,
+            )?))
+        }
         None => {
-            let not_taken = subject.condition.negate().render(state);
+            let subject = decode_branch(compare, branch)?;
+            let taken = subject.condition.render(site.state);
+            let not_taken = subject.condition.negate().render(site.state);
             Ok(BranchResolution::Split {
                 subject,
-                taken: predicate,
+                taken,
                 not_taken,
             })
         }
@@ -267,50 +642,79 @@ mod tests {
     use super::*;
 
     fn step(mnemonic: &str, operands: &[&str]) -> Step {
+        step_at(0, 0, mnemonic, operands)
+    }
+
+    fn step_at(index: usize, address: i64, mnemonic: &str, operands: &[&str]) -> Step {
         Step {
-            index: 0,
+            index,
             mnemonic: mnemonic.to_string(),
             operands: operands.iter().map(|s| s.to_string()).collect(),
             raw: String::new(),
-            address: 0,
+            address,
         }
     }
 
     fn sub_jbe() -> (Step, Step) {
-        (step("sub", &["rbx", "rax"]), step("jbe", &["0x6b"]))
+        (
+            step_at(6, 0x3e, "sub", &["rbx", "rax"]),
+            step_at(11, 0x41, "jbe", &["0x6b"]),
+        )
+    }
+
+    fn site() -> BranchSite<'static> {
+        BranchSite {
+            executable: "bignum_madd",
+            state: "s11",
+        }
+    }
+
+    fn evidence(numeric: &str) -> BranchEvidence {
+        BranchEvidence::new("INNER_JBE_WORD", numeric)
     }
 
     #[test]
     fn taken_edge_continues_on_the_predicate() {
         let (compare, branch) = sub_jbe();
-        let cert = BranchCertificate {
+        let candidate = BranchCandidate {
             edge: BranchEdge::Taken,
             numeric: "val a <= val b".into(),
             premise: "extent = 0".into(),
         };
-        let resolution = resolve_branch(&compare, &branch, "s11", Some(&cert)).expect("resolved");
+        let resolution = resolve_branch(
+            &compare,
+            &branch,
+            &site(),
+            Some(&candidate),
+            Some(&evidence("val a <= val b")),
+        )
+        .expect("resolved");
         assert_eq!(
             resolution.assumption().as_deref(),
             Some("(read CF s11 \\/ read ZF s11)")
         );
         assert!(matches!(
             resolution,
-            BranchResolution::Resolved {
-                edge: BranchEdge::Taken,
-                ..
-            }
+            BranchResolution::Resolved(ref checked) if checked.edge == BranchEdge::Taken
         ));
     }
 
     #[test]
     fn not_taken_edge_continues_on_the_complement() {
         let (compare, branch) = sub_jbe();
-        let cert = BranchCertificate {
+        let candidate = BranchCandidate {
             edge: BranchEdge::NotTaken,
             numeric: "val a > val b".into(),
             premise: "~(extent = 0)".into(),
         };
-        let resolution = resolve_branch(&compare, &branch, "s11", Some(&cert)).expect("resolved");
+        let resolution = resolve_branch(
+            &compare,
+            &branch,
+            &site(),
+            Some(&candidate),
+            Some(&evidence("val a > val b")),
+        )
+        .expect("resolved");
         assert_eq!(
             resolution.assumption().as_deref(),
             Some("~(read CF s11 \\/ read ZF s11)")
@@ -318,9 +722,59 @@ mod tests {
     }
 
     #[test]
-    fn no_certificate_splits_into_two_paths() {
+    fn a_checked_branch_binds_the_five_items() {
         let (compare, branch) = sub_jbe();
-        let resolution = resolve_branch(&compare, &branch, "s11", None).expect("split");
+        let candidate = BranchCandidate {
+            edge: BranchEdge::NotTaken,
+            numeric: "val a > val b".into(),
+            premise: "~(extent = 0)".into(),
+        };
+        let checked = check_branch(
+            &compare,
+            &branch,
+            &site(),
+            &candidate,
+            &evidence("val a > val b"),
+        )
+        .expect("checked");
+        // 1. executable and both addresses.
+        assert_eq!(checked.executable, "bignum_madd");
+        assert_eq!(checked.compare_index, 6);
+        assert_eq!(checked.compare_address, 0x3e);
+        assert_eq!(checked.branch_index, 11);
+        assert_eq!(checked.branch_address, 0x41);
+        // 2. the producer of each read flag.
+        assert_eq!(
+            checked.flag_definitions,
+            vec![
+                FlagDefinition {
+                    flag: FlagId::Cf,
+                    effect: FlagEffect::Written,
+                    producer_index: 6,
+                    producer_address: 0x3e,
+                },
+                FlagDefinition {
+                    flag: FlagId::Zf,
+                    effect: FlagEffect::Written,
+                    producer_index: 6,
+                    producer_address: 0x3e,
+                },
+            ]
+        );
+        // 3. the pre-branch state.
+        assert_eq!(checked.state, "s11");
+        // 4. the proved predicate and the edge.
+        assert_eq!(checked.predicate, "val a > val b");
+        assert_eq!(checked.edge, BranchEdge::NotTaken);
+        // 5. the checked theorem and its statement digest.
+        assert_eq!(checked.theorem, "INNER_JBE_WORD");
+        assert_eq!(checked.statement_digest, sha256::hex(b"val a > val b"));
+    }
+
+    #[test]
+    fn no_candidate_splits_into_two_paths() {
+        let (compare, branch) = sub_jbe();
+        let resolution = resolve_branch(&compare, &branch, &site(), None, None).expect("split");
         match resolution {
             BranchResolution::Split {
                 taken, not_taken, ..
@@ -330,6 +784,119 @@ mod tests {
             }
             other => panic!("expected a split, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn a_self_compare_cannot_take_the_inequality_edge() {
+        // `cmp rax, rax` produces zero, so ZF is set and `jne` (ZF = 0) cannot be
+        // taken.  The Rust resolver refuses the taken candidate by name.
+        let compare = step_at(2, 0x10, "cmp", &["rax", "rax"]);
+        let branch = step_at(3, 0x13, "jne", &["0x6b"]);
+        let candidate = BranchCandidate {
+            edge: BranchEdge::Taken,
+            numeric: "val rax <> val rax".into(),
+            premise: "true".into(),
+        };
+        let result = resolve_branch(
+            &compare,
+            &branch,
+            &site(),
+            Some(&candidate),
+            Some(&evidence("val rax <> val rax")),
+        );
+        match result {
+            Err(BranchRefusal::UnreachableEdge {
+                branch: ref b,
+                compare: ref c,
+                edge,
+                taken_truth,
+                ..
+            }) => {
+                assert_eq!(b, "jne");
+                assert_eq!(c, "cmp");
+                assert_eq!(edge, BranchEdge::Taken);
+                assert!(!taken_truth);
+            }
+            other => panic!("expected an unreachable-edge refusal, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_self_compare_may_fall_through_the_inequality_edge() {
+        // The complement (`jne` not taken after `cmp rax, rax`) is reachable.
+        let compare = step_at(2, 0x10, "cmp", &["rax", "rax"]);
+        let branch = step_at(3, 0x13, "jne", &["0x6b"]);
+        let candidate = BranchCandidate {
+            edge: BranchEdge::NotTaken,
+            numeric: "val rax = val rax".into(),
+            premise: "true".into(),
+        };
+        assert!(check_branch(
+            &compare,
+            &branch,
+            &site(),
+            &candidate,
+            &evidence("val rax = val rax"),
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn a_candidate_without_evidence_is_refused() {
+        let (compare, branch) = sub_jbe();
+        let candidate = BranchCandidate {
+            edge: BranchEdge::Taken,
+            numeric: "val a <= val b".into(),
+            premise: "extent = 0".into(),
+        };
+        assert_eq!(
+            resolve_branch(&compare, &branch, &site(), Some(&candidate), None),
+            Err(BranchRefusal::MissingEvidence {
+                edge: BranchEdge::Taken
+            })
+        );
+    }
+
+    #[test]
+    fn evidence_about_another_predicate_is_refused() {
+        let (compare, branch) = sub_jbe();
+        let candidate = BranchCandidate {
+            edge: BranchEdge::Taken,
+            numeric: "val a <= val b".into(),
+            premise: "extent = 0".into(),
+        };
+        assert!(matches!(
+            resolve_branch(
+                &compare,
+                &branch,
+                &site(),
+                Some(&candidate),
+                Some(&evidence("val a < val b")),
+            ),
+            Err(BranchRefusal::EvidenceNotAboutPredicate { .. })
+        ));
+    }
+
+    #[test]
+    fn a_tampered_statement_digest_is_refused() {
+        let (compare, branch) = sub_jbe();
+        let candidate = BranchCandidate {
+            edge: BranchEdge::Taken,
+            numeric: "val a <= val b".into(),
+            premise: "extent = 0".into(),
+        };
+        let mut tampered = evidence("val a <= val b");
+        tampered.statement_digest = "0".repeat(64);
+        assert!(matches!(
+            resolve_branch(
+                &compare,
+                &branch,
+                &site(),
+                Some(&candidate),
+                Some(&tampered),
+            ),
+            Err(BranchRefusal::EvidenceDigestMismatch { .. })
+        ));
     }
 
     #[test]

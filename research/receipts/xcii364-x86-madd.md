@@ -1451,3 +1451,13 @@ records the commit.
 
 This correction is itself uncommitted at the time of writing; regenerate the
 state after committing with `tools/receipt_state.sh`.
+
+---
+
+## Correction (T11.65.7)
+
+§20.2 (line 1299) names `BranchCertificate`. That name is historical: T11.65.7
+renamed the input *proposal* to `BranchCandidate` and reserved `CheckedBranch`
+for the bound result that `check_branch` mints from checked predicate evidence.
+The §20.2 account of the obligation is unchanged in meaning; the trust-boundary
+change is recorded in `research/receipts/xcii384-branch-trust-boundary.md`.

@@ -1,14 +1,17 @@
-//! T11.63.5 — the generic branch-resolution obligation.
+//! T11.63.5 / T11.65.7 — the generic branch-resolution obligation.
 //!
-//! These pin the four outcomes the obligation must distinguish — taken,
-//! not-taken, unresolved (a typed split) and refused — and the x86 emitter's
-//! rendered obligation for the decoded clamp-and-skip `jbe`.  The predicate is
-//! decoded from the authoritative flag model ([`ConditionCode`] +
-//! [`x86_flag_model`]), not from a routine name.
+//! These pin the outcomes the obligation must distinguish — taken, not-taken,
+//! unresolved (a typed split) and refused — and the x86 emitter's rendered
+//! obligation for the decoded clamp-and-skip `jbe`.  The predicate is decoded
+//! from the authoritative flag model ([`ConditionCode`] + [`x86_flag_model`]),
+//! not from a routine name.  T11.65.7 splits the input proposal
+//! (`BranchCandidate`) from the bound result (`CheckedBranch`): a candidate
+//! alone is not enough, and `cmp rax, rax; jne` taken is refused at the Rust
+//! level.
 
 use tekmerion::tools::arith_derive::{
-    resolve_branch, BranchCertificate, BranchEdge, BranchRefusal, BranchResolution, ConditionCode,
-    FlagId,
+    resolve_branch, BranchCandidate, BranchEdge, BranchEvidence, BranchRefusal, BranchResolution,
+    BranchSite, CheckedBranch, ConditionCode, FlagId,
 };
 use tekmerion::tools::derive::Step;
 use tekmerion::tools::emit::{
@@ -24,6 +27,17 @@ fn step(index: usize, address: i64, mnemonic: &str, operands: &[&str]) -> Step {
         raw: String::new(),
         address,
     }
+}
+
+fn site() -> BranchSite<'static> {
+    BranchSite {
+        executable: "bignum_madd",
+        state: "s11",
+    }
+}
+
+fn evidence(numeric: &str) -> BranchEvidence {
+    BranchEvidence::new("INNER_JBE_WORD", numeric)
 }
 
 /// The x86 inner-head window of `bignum_madd`: `... cmovb ... cmovb ... sub; jbe`.
@@ -58,42 +72,53 @@ fn x86_body() -> tekmerion::tools::arith_derive::BodyDecomposition {
 
 fn compare_branch() -> (Step, Step) {
     (
-        step(0, 0x3e, "sub", &["rbx", "rax"]),
-        step(1, 0x41, "jbe", &["0x6b"]),
+        step(10, 0x3e, "sub", &["rbx", "rax"]),
+        step(11, 0x41, "jbe", &["0x6b"]),
     )
 }
 
 #[test]
 fn taken_edge_continues_on_the_certified_predicate() {
     let (compare, branch) = compare_branch();
-    let cert = BranchCertificate {
+    let candidate = BranchCandidate {
         edge: BranchEdge::Taken,
         numeric: "val lower <= val upper".into(),
         premise: "MIN (i + 1) m - ((i + 1) - n) = 0".into(),
     };
-    let resolution = resolve_branch(&compare, &branch, "s11", Some(&cert)).expect("resolved");
+    let resolution = resolve_branch(
+        &compare,
+        &branch,
+        &site(),
+        Some(&candidate),
+        Some(&evidence("val lower <= val upper")),
+    )
+    .expect("resolved");
     assert_eq!(
         resolution.assumption().as_deref(),
         Some("(read CF s11 \\/ read ZF s11)")
     );
     assert!(matches!(
         resolution,
-        BranchResolution::Resolved {
-            edge: BranchEdge::Taken,
-            ..
-        }
+        BranchResolution::Resolved(ref checked) if checked.edge == BranchEdge::Taken
     ));
 }
 
 #[test]
 fn not_taken_edge_continues_on_the_complement() {
     let (compare, branch) = compare_branch();
-    let cert = BranchCertificate {
+    let candidate = BranchCandidate {
         edge: BranchEdge::NotTaken,
         numeric: "val lower > val upper".into(),
         premise: "~(MIN (i + 1) m - ((i + 1) - n) = 0)".into(),
     };
-    let resolution = resolve_branch(&compare, &branch, "s11", Some(&cert)).expect("resolved");
+    let resolution = resolve_branch(
+        &compare,
+        &branch,
+        &site(),
+        Some(&candidate),
+        Some(&evidence("val lower > val upper")),
+    )
+    .expect("resolved");
     assert_eq!(
         resolution.assumption().as_deref(),
         Some("~(read CF s11 \\/ read ZF s11)")
@@ -101,9 +126,45 @@ fn not_taken_edge_continues_on_the_complement() {
 }
 
 #[test]
-fn without_a_certificate_the_branch_splits_into_two_paths() {
+fn a_checked_branch_binds_the_executable_and_addresses() {
     let (compare, branch) = compare_branch();
-    let resolution = resolve_branch(&compare, &branch, "s11", None).expect("split");
+    let candidate = BranchCandidate {
+        edge: BranchEdge::NotTaken,
+        numeric: "val lower > val upper".into(),
+        premise: "the inner pass has positive extent".into(),
+    };
+    let checked: CheckedBranch = match resolve_branch(
+        &compare,
+        &branch,
+        &site(),
+        Some(&candidate),
+        Some(&evidence("val lower > val upper")),
+    )
+    .expect("resolved")
+    {
+        BranchResolution::Resolved(checked) => checked,
+        other => panic!("expected a checked branch, got {other:?}"),
+    };
+    assert_eq!(checked.executable, "bignum_madd");
+    assert_eq!(checked.compare_index, 10);
+    assert_eq!(checked.compare_address, 0x3e);
+    assert_eq!(checked.branch_index, 11);
+    assert_eq!(checked.branch_address, 0x41);
+    assert_eq!(checked.state, "s11");
+    assert_eq!(checked.predicate, "val lower > val upper");
+    assert_eq!(checked.edge, BranchEdge::NotTaken);
+    assert_eq!(checked.theorem, "INNER_JBE_WORD");
+    assert_eq!(checked.flag_definitions.len(), 2);
+    assert!(checked
+        .flag_definitions
+        .iter()
+        .all(|definition| definition.producer_address == 0x3e && definition.producer_index == 10));
+}
+
+#[test]
+fn without_a_candidate_the_branch_splits_into_two_paths() {
+    let (compare, branch) = compare_branch();
+    let resolution = resolve_branch(&compare, &branch, &site(), None, None).expect("split");
     match resolution {
         BranchResolution::Split {
             subject,
@@ -120,10 +181,60 @@ fn without_a_certificate_the_branch_splits_into_two_paths() {
 }
 
 #[test]
+fn a_candidate_without_evidence_is_refused() {
+    let (compare, branch) = compare_branch();
+    let candidate = BranchCandidate {
+        edge: BranchEdge::NotTaken,
+        numeric: "val lower > val upper".into(),
+        premise: "the inner pass has positive extent".into(),
+    };
+    assert_eq!(
+        resolve_branch(&compare, &branch, &site(), Some(&candidate), None),
+        Err(BranchRefusal::MissingEvidence {
+            edge: BranchEdge::NotTaken
+        })
+    );
+}
+
+#[test]
+fn a_self_compare_cannot_take_the_inequality_edge() {
+    // `cmp rax, rax` sets ZF, so `jne` cannot be taken.  The Rust resolver must
+    // refuse the taken candidate by name, not merely rely on the HOL tactic.
+    let compare = step(2, 0x10, "cmp", &["rax", "rax"]);
+    let branch = step(3, 0x13, "jne", &["0x6b"]);
+    let candidate = BranchCandidate {
+        edge: BranchEdge::Taken,
+        numeric: "val rax <> val rax".into(),
+        premise: "true".into(),
+    };
+    match resolve_branch(
+        &compare,
+        &branch,
+        &site(),
+        Some(&candidate),
+        Some(&evidence("val rax <> val rax")),
+    ) {
+        Err(BranchRefusal::UnreachableEdge {
+            branch,
+            compare,
+            edge,
+            taken_truth,
+            ..
+        }) => {
+            assert_eq!(branch, "jne");
+            assert_eq!(compare, "cmp");
+            assert_eq!(edge, BranchEdge::Taken);
+            assert!(!taken_truth);
+        }
+        other => panic!("expected an unreachable-edge refusal, got {other:?}"),
+    }
+}
+
+#[test]
 fn a_compare_that_does_not_produce_the_flag_is_refused() {
     let (compare, branch) = (step(0, 0x1, "inc", &["rbx"]), step(1, 0x2, "jb", &["0x6b"]));
     assert!(matches!(
-        resolve_branch(&compare, &branch, "s11", None),
+        resolve_branch(&compare, &branch, &site(), None, None),
         Err(BranchRefusal::FlagsNotProduced { .. })
     ));
 }
@@ -135,7 +246,7 @@ fn an_undefined_comparison_is_refused() {
         step(1, 0x2, "jbe", &["0x6b"]),
     );
     assert!(matches!(
-        resolve_branch(&compare, &branch, "s11", None),
+        resolve_branch(&compare, &branch, &site(), None, None),
         Err(BranchRefusal::UndefinedComparison { .. })
     ));
 }
@@ -147,7 +258,7 @@ fn a_non_conditional_branch_is_refused() {
         step(1, 0x2, "jmp", &["0x6b"]),
     );
     assert_eq!(
-        resolve_branch(&compare, &branch, "s11", None),
+        resolve_branch(&compare, &branch, &site(), None, None),
         Err(BranchRefusal::NotConditional {
             mnemonic: "jmp".into()
         })
@@ -171,8 +282,17 @@ fn the_x86_emitter_renders_the_flag_assertion() {
                  ((word_add (word i) (word 1)):int64) else (word m):int64)";
     let upper = "(if val ((word_add (word i) (word 1)):int64) < n then (word 0):int64 else \
                  word_sub ((word_add (word i) (word 1)):int64) ((word n):int64))";
-    let text = x86_padown_branch_resolution(&compare, &branch, "s11", lower, upper, "i", "p")
-        .expect("the decoded jbe resolves");
+    let text = x86_padown_branch_resolution(
+        "bignum_madd_x86",
+        &compare,
+        &branch,
+        "s11",
+        lower,
+        upper,
+        "i",
+        "p",
+    )
+    .expect("the decoded jbe resolves");
     assert!(text.contains("SUBGOAL_THEN"));
     assert!(text.contains("~(read CF s11 \\/ read ZF s11)"));
     assert!(text.contains("INNER_JBE_WORD"));
@@ -184,8 +304,16 @@ fn the_x86_emitter_renders_the_flag_assertion() {
 fn the_emitter_refuses_a_branch_whose_flag_is_not_produced() {
     let compare = step(0, 0x1, "inc", &["rbx"]);
     let branch = step(1, 0x2, "jb", &["0x6b"]);
-    let err =
-        x86_padown_branch_resolution(&compare, &branch, "s11", "(word 0)", "(word 1)", "i", "p")
-            .expect_err("inc does not write CF");
+    let err = x86_padown_branch_resolution(
+        "bignum_madd_x86",
+        &compare,
+        &branch,
+        "s11",
+        "(word 0)",
+        "(word 1)",
+        "i",
+        "p",
+    )
+    .expect_err("inc does not write CF");
     assert!(err.contains("branch obligation refuses"), "{err}");
 }
