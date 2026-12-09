@@ -222,6 +222,33 @@ let X86_MADD_C4_ZERO_FROM_RANGE = prove
     EXISTS_TAC `6277101735386680763155224689365789489249393205895336296445` THEN
     CONJ_TAC THENL [ASM_REWRITE_TAC[]; CONV_TAC NUM_REDUCE_CONV]]);;
 
+(* (4) The inner-initial `jbe` branch predicate (T11.62.3.2).  The decoded
+   `sub rbx,rax; jbe` is not-taken exactly when the trip count is positive;
+   once `RBP = word m` and the `val(word_add ..)` terms reduce, the compare is
+   this pure-num predicate.  Proven standalone, `hyps=0`.  (Wiring it into the
+   `(3.1)` step still needs `read RBP s = word m`, which the emitted outer
+   invariant does not carry -- see the receipt.) *)
+let INNER_TRIP_POSITIVE = prove
+ (`!i m n. 0 < MIN (i + 1) m - ((i + 1) - n)
+           ==> (if i + 1 < m then i + 1 else m) >
+               (if i + 1 < n then 0 else (i + 1) - n)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  ASM_CASES_TAC `i + 1 < m` THEN
+  ASM_CASES_TAC `i + 1 < n` THEN
+  ASM_SIMP_TAC[MIN; ARITH] THEN ASM_ARITH_TAC);;
+
+let INNER_TRIP_FLAGS = prove
+ (`!i m n.
+      0 < MIN (i + 1) m - ((i + 1) - n)
+      ==> ~((if i + 1 < m then i + 1 else m) <
+            (if i + 1 < n then 0 else (i + 1) - n)) /\
+          ~(((if i + 1 < m then i + 1 else m) -
+             (if i + 1 < n then 0 else (i + 1) - n)) = 0)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  ASM_CASES_TAC `i + 1 < m` THEN
+  ASM_CASES_TAC `i + 1 < n` THEN
+  ASM_SIMP_TAC[MIN; ARITH] THEN ASM_ARITH_TAC);;
+
 (* ------------------------------------------------------------------------- *)
 (* Report: term sizes and the hyps/stamp of every lemma.                      *)
 (* ------------------------------------------------------------------------- *)
