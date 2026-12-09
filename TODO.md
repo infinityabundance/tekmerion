@@ -17773,12 +17773,19 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
 - [ ] **T11.64.4 (P1)** `ots upgrade` once Bitcoin confirms; commit the upgraded `.ots`.
   *Acceptance:* upgraded receipt verifies with a Bitcoin attestation, committed.
 
-- [ ] **T11.64.5 (P0)** Go proof run on a **frozen** engine: generic AMD64 path first, then the ADX
+- [!] **T11.64.5 (P0)** Go proof run on a **frozen** engine: generic AMD64 path first, then the ADX
   path, against statement r2. Range bounds for both paths already come from their own
   conservation. No engine edits after the freeze stamp; a needed edit restarts the run and is
   recorded as such.
   *Acceptance:* kernel-checked `addMulVVW1024` theorem under strict mode, dependency-closed, with
   the freeze stamp in the receipt. If it does not close, the open obligation and the frozen stamp.
+  **BLOCKED at the sealed-freeze gate** (`research/receipts/xcii369-go-proof-attempt.md`): the
+  authenticity check reports `frozen_authenticity yes=20 no=1 overall=no` — `target/release/emit`
+  is `ec6fcc7b…` on disk vs the pinned `203227c2…` (post-freeze rebuild from `src` advanced 20504
+  insertions past `a93f5f6`). Independently, the frozen release engines predate
+  `range_engine.rs` (absent at `a93f5f6`) and the r2 statement, while the named
+  `target/debug/emit_x86` is not in the frozen inventory. No candidate emitted, no HOL run; a
+  freeze decision (re-freeze / restore / cover debug builds) is required before the run is valid.
 
 - [ ] **T11.64.6 (P0)** x86 `madd`: close `EXIT_OPEN_3` (the conservation obligation at `s9`), so the
   stitch stops seeing three goals with two tactics. Connect the proved branch predicate directly
