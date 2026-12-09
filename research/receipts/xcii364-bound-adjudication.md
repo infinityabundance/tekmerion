@@ -1159,3 +1159,18 @@ table, so there was no matching row to add. Appended: this section. Not changed:
 `research/axis-a/evidence-keys.csv`, `research/axis-a/coverage*.{csv,json}`, any
 `research/axis-a/observations/**` record, `TODO.md`, `src/**`, `tools/**`. No
 commit was made.
+
+## Repository-state correction (T11.63.6, 2026-12-09)
+
+The "No commit was made" line above was true when written. It is not the
+current repository state: the work in this receipt (through §11, T11.62.7.3)
+was subsequently committed. The historical line is left intact; this section
+records the commit.
+
+- Commit containing the work: `bc6c9a5` — T11.62.7: publish the
+  human-proof-dependent row split 16/17
+- Full SHA: `bc6c9a51f19579eec361d62c971f02b797212a09`
+- Branch at writing: `staging`; HEAD at writing: `60141a7`
+
+This correction is itself uncommitted at the time of writing; regenerate the
+state after committing with `tools/receipt_state.sh`.
