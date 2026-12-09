@@ -18031,13 +18031,24 @@ one layer never implies the next.**
   receipt `xcii384-branch-trust-boundary.md`. lib 792, xcii364 12, tools_arith_derive 152 green;
   clippy `-D warnings` clean.
 
-- [ ] **T11.65.8 (P1)** Make the specification gate's interpretation explicit and test it. The
+- [x] **T11.65.8 (P1)** Make the specification gate's interpretation explicit and test it. The
   evaluator must distinguish `bignum_from_memory (z,16) s` from `… s'` and use the state argument;
   `atom_val` must check the full memory-read structure, not just find an address; `parse_post` must
   validate the whole predicate definition; precondition evaluation must establish that the concrete
   state satisfies every original premise; and the existential must report the correct taxonomy:
   `witness_satisfies`, `concrete_refutes`, `witness_failed_unresolved`, `unsupported`. Add
   state-sensitive mutants (s ↔ s') and an existential mutant, and show which vector kills each.
+  Done: the parsed term is rewritten with a state key (`aconv` against the POST block's own `s'`);
+  `atom_val` verifies `val (read (memory :> bytes64 (word_add base (word off))) st)` level by level;
+  `parse_post` parses the premise block plus the post block as one term and requires exactly one
+  `(!s'. POST s' <=> …)` conjunct; the seven arithmetic premises are evaluated (5/5 on the old
+  statement, 7/7 on r2) and the six `nonoverlapping` premises are recorded as `uninterpreted` in
+  every verdict. Nine mutants: M1–M6 byte-identical to XCII.368 (M5 still
+  `EQUIVALENT(M5_EQUIVALENCE)`), M7 (s'→s) refused by the state key (accepted with the key off),
+  M8 (`cc 0 = 0`→`cc 0 = 1`) `witness_failed_unresolved` on all six vectors, M9
+  (`bytes64`→`bytes8`) refused by `atom_val`. M4's per-vector label moves R→W because its sign
+  flip is inside the `?cc` body; its acceptance decision is unchanged. Old REJECT / r2 ACCEPT;
+  r2 digest unchanged; receipt `xcii385-spec-gate-interpretation.md`. cargo test `--lib` 792 green.
 
 - [x] **T11.65.9 (P0)** Declare the Go holdouts in writing now and anchor the declaration with
   OpenTimestamps before opening any held-out body: arm64 `nat_arm64.s` (hand-written, different ISA,

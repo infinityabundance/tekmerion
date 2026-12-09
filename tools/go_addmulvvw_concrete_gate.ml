@@ -1,86 +1,86 @@
 (* ------------------------------------------------------------------------- *)
-(* tools/go_addmulvvw_concrete_gate.ml -- T11.64.3 (part A)                  *)
+(* tools/go_addmulvvw_concrete_gate.ml -- T11.64.3 / T11.65.8                *)
 (*                                                                           *)
 (* A concrete-instance gate for the frozen Go `addMulVVW1024` statement.      *)
 (*                                                                           *)
-(* HISTORY.  T11.63.4.1 built a gate that PARSED the statement for its        *)
-(* dimensional quantities (`k_limbs` from `bignum_from_memory (z,16)`,        *)
-(* `window` from `i < 16`, the carry weight `2 EXP (64 * 16)`) and then       *)
-(* RECONSTRUCTED its own total/recurrence equation from those numbers.  That *)
-(* gate refused the superseded statement, but only because the reconstructed  *)
-(* equation happened to use the same limb count on both sides.  It never      *)
-(* evaluated the statement's own proposition: changing `Z + X * yv` to        *)
-(* `Z + X` in the specification would not be noticed.  That reconstruction    *)
-(* path is kept verbatim as `--selftest-reconstruct` for comparison; it is    *)
-(* NOT the freeze path any more.                                             *)
+(* HISTORY.  T11.63.4.1 parsed the statement for its dimensional quantities   *)
+(* (`k_limbs`, `window`, carry weight) and RECONSTRUCTED its own total and    *)
+(* recurrence equations from those numbers.  That gate never evaluated the    *)
+(* statement's own proposition.  The reconstruction path is kept verbatim as  *)
+(* `--selftest-reconstruct` for comparison; it is NOT the freeze path.        *)
 (*                                                                           *)
-(* WHAT THIS GATE DOES NOW (W1 fix).  `--freeze-check` and `--selftest`      *)
-(* extract the statement's own postcondition conjunct                        *)
+(* T11.64.3 made the freeze path parse and instantiate the statement's own    *)
+(* postcondition conjunct `(!s'. POST s' <=> ...)` with HOL Light's parser.   *)
+(* The parsed term is rewritten structurally into a ground proposition and    *)
+(* reduced by `NUM_REDUCE_CONV`.  T11.65.8 (this revision) closes five        *)
+(* semantic-interpretation gaps found by source inspection:                   *)
 (*                                                                           *)
-(*     (!s'. POST s' <=> ...)                                                *)
-(*                                                                           *)
-(* and `parse_term` it with HOL Light's parser -- the whole arithmetic and    *)
-(* logical structure, including `Z + X * yv`, the carry sign, the window     *)
-(* `i < 16`, the limb count `16`, and the existential `?cc.` are exactly as  *)
-(* written in the file.  Nothing is rebuilt from extracted dimensions.        *)
-(*                                                                           *)
-(* The parsed term is then instantiated on a concrete vector.  The only      *)
-(* symbols that cannot be evaluated without the x86 state model are the state *)
-(* atoms; each is replaced by the value the vector assigns under the         *)
-(* DECLARED INTERPRETATION below.  The replacement is a structural term      *)
-(* rewrite on the parsed term (recognising atoms by their head constant and  *)
-(* their own arguments -- so a limb-count or window mutation inside the atom *)
-(* changes how that atom is read) and quantifiers are eliminated by           *)
-(* finite expansion of the concrete bounded `!i. i < W` and by witnessing     *)
-(* the `?cc` with the vector's carry sequence.  The resulting ground          *)
-(* proposition is reduced with `NUM_REDUCE_CONV`; `|- T` is ACCEPT, `|- F` is *)
-(* REJECT (the residue is printed), anything else is a REFUSAL.               *)
+(*  1. STATE KEYING.  `bignum_from_memory (a,k) st` and                     *)
+(*     `val (read (memory :> bytes64 addr) st)` are keyed by the *state*      *)
+(*     subterm.  The rewrite refuses a term whose state argument is not the   *)
+(*     postcondition's own bound variable `s'`; it does not merely match the  *)
+(*     address.  (`state_aware` in `evalmode`.)                              *)
+(*  2. FULL READ STRUCTURE.  `atom_val` verifies the complete shape           *)
+(*     `val (read (memory :> bytes64 (word_add base (word off))) st)` and     *)
+(*     refuses anything else (including `bytes8`).  It no longer scans the    *)
+(*     interior for any `word_add`.  (`strict_read` in `evalmode`.)          *)
+(*  3. POST DEFINITION.  `parse_post` parses the statement text up to (and     *)
+(*     including) the postcondition block as one term, strips the outer       *)
+(*     quantifier, splits the body into top-level conjuncts, and requires     *)
+(*     exactly one `(!s'. POST s' <=> ...)` conjunct, with `POST` applied to   *)
+(*     that very variable.  If the body is taken from anywhere else (a `PRE`  *)
+(*     label, a different binder, no top-level conjunct) it refuses with      *)
+(*     `Unsupported`.                                                        *)
+(*  4. PREMISES.  The outer premise conjuncts are split structurally.  Every  *)
+(*     premise whose syntax is arithmetic is evaluated against the concrete   *)
+(*     scalar state (`pc`, `sadr`, `yv`, `zi`, `xi`); the rest are recorded    *)
+(*     as `uninterpreted` (never dropped) and named in the verdict.           *)
+(*  5. VERDICT TAXONOMY.  Per vector: `witness_satisfies`,                   *)
+(*     `concrete_refutes`, `witness_failed_unresolved`, `unsupported`.  A     *)
+(*     failing existential witness is `witness_failed_unresolved`, never      *)
+(*     `concrete_refutes`.                                                   *)
 (*                                                                           *)
 (* DECLARED INTERPRETATION (the vector fixes a concrete pre-state):          *)
 (*                                                                           *)
 (*   z, x, stk, ra : fixed word addresses (4096, 8192, 12288, 16384);        *)
-(*   zpre(i)  = the vector's pre-destination limb i (all i, 0 beyond 16     *)
-(*              except where a vector places a value there);                 *)
+(*   pc = sadr = 0;                                                          *)
+(*   zpre(i)  = the vector's pre-destination limb i (all i);                 *)
 (*   xpre(i)  = the vector's pre-source limb i (all i);                      *)
-(*   zout(i)  = the true 16-limb recurrence output, i < 16;                  *)
-(*   zpost(i) = zout(i) for i < 16, else zpre(i)  (the routine writes only    *)
-(*              the first 16 limbs, so beyond them the pre-value persists);  *)
+(*   zout(i)  = the true 16-limb recurrence output, i < 16;                   *)
+(*   zpost(i) = zout(i) for i < 16, else zpre(i);                            *)
 (*   cc(0)=0, cc(i+1) = (zpre(i) + xpre(i)*yv + cc(i)) div 2^64, cc(16)=c;   *)
 (*                                                                           *)
-(*   bignum_from_memory (a,k) s' = sum_{i<k} 2^(64 i) * limb(a,i)            *)
-(*       with limb(z,i) = zpost(i), limb(x,i) = xpre(i);                     *)
-(*   val (read (memory :> bytes64 (word_add stk (word 32))) s') = c = cc(16);*)
+(*   bignum_from_memory (a,k) s' = sum_{i<k} 2^(64 i) * limb(a,i);           *)
+(*   val (read (memory :> bytes64 (word_add stk (word 32))) s') = c;         *)
 (*   val (read (memory :> bytes64 (word_add z (word (8*i)))) s') = zpost(i); *)
 (*   read RIP s' = ra ;  read RSP s' = stk + 8 ;  cc(i) = cc above ;         *)
 (*   zi(i) = zpre(i) ;  xi(i) = xpre(i) .                                    *)
 (*                                                                           *)
-(* The statement's PRE is read only to fix the values of the free variables  *)
-(* Z and X: Z = sum_{i<kpre_z} zpre(i), X = sum_{i<kpre_x} xpre(i), where     *)
-(* kpre_z / kpre_x are the limb counts the statement's own PRE atoms         *)
-(* `bignum_from_memory (z,k)` / `(x,k)` use.  This is what makes the gate    *)
-(* refuse the superseded statement: its PRE reads 8*16 = 128 limbs of x, so  *)
-(* V0's x_16 = 1 enters X even though the routine multiplies only 16 limbs.  *)
-(* (Only the postcondition equation itself is parsed and evaluated; the PRE   *)
-(* gives the vector its operand values.)                                     *)
+(* The statement's PRE definition fixes the values of the free variables Z    *)
+(* and X: Z = sum_{i<kpre_z} zpre(i), X = sum_{i<kpre_x} xpre(i), where       *)
+(* kpre_z / kpre_x come from the PRE's own bignum atoms.  This is what makes  *)
+(* the gate refuse the superseded statement.                                 *)
 (*                                                                           *)
 (* Modes:                                                                    *)
 (*   --selftest OLD NEW            real-term path: old REJECT, r2 ACCEPT.    *)
 (*   --selftest-reconstruct OLD NEW  the old K/W reconstruction, for compare.*)
 (*   --freeze-check FILE           real-term path: ACCEPT iff every vector T.*)
-(*   --mutate R2PATH DIR           generate six mutants of R2PATH, write them *)
-(*                                 to DIR, print the mutant x vector table.  *)
+(*   --mutate R2PATH DIR           write nine mutants of R2PATH to DIR and    *)
+(*                                 print the mutant x vector table.          *)
 (*   --selftest-m5-variant R2PATH  regression: window-15 M5 is proof-backed   *)
-(*                                 EQUIVALENT (M5_EQUIVALENCE) and the        *)
-(*                                 window-14 variant is not excused.           *)
+(*                                 EQUIVALENT (M5_EQUIVALENCE).              *)
+(*   --selftest-interpretation R2  demonstrate state keying (M7), the         *)
+(*                                 existential taxonomy (M8), the full read   *)
+(*                                 structure (M9) and parse_post validation.  *)
 (*   --dump FILE                   print the parsed postcondition and the     *)
-(*                                 residue of each vector (for the receipt). *)
+(*                                 residue of each vector.                    *)
 (*                                                                           *)
-(* Run only through `tools/run_go_addmulvvw_concrete_gate.sh`, which         *)
+(* Run only through `tools/run_go_addmulvvw_concrete_gate.sh`, which          *)
 (* compiles/links/runs under `tools/cap.sh 12G`.  No network, no proof.       *)
 (*                                                                           *)
-(* The vector fields are tuples, not a record: the camlp5 grammar shipped    *)
-(* with this HOL image cannot parse a module-qualified type in a record      *)
-(* field, so the types are left to inference.                                *)
+(* The vector fields are tuples, not a record: the camlp5 grammar shipped     *)
+(* with this HOL image cannot parse a module-qualified type in a record        *)
+(* field, so the types are left to inference.                                 *)
 (* ------------------------------------------------------------------------- *)
 
 open Hol_lib;;
@@ -358,11 +358,6 @@ let report_recon st =
 
 (* ------------------------------------------------------------------------- *)
 (* Real-term evaluation.                                                     *)
-(*                                                                           *)
-(* The parsed postcondition is rewritten structurally into a ground          *)
-(* proposition; atoms are recognised by their head constant and their own    *)
-(* arguments (never by extracted K/W), so a mutation inside an atom changes  *)
-(* the value the atom reads.                                                 *)
 (* ------------------------------------------------------------------------- *)
 
 let is_const_named n tm =
@@ -377,6 +372,15 @@ let var_name tm = try Some (fst (dest_var tm)) with _ -> None;;
 let is_var_named n tm = var_name tm = Some n;;
 
 let const_head tm = try Some (fst (dest_const tm)) with _ -> None;;
+
+(* A head symbol may be a free variable (bare kernel) or a constant.         *)
+let head_named n tm = is_var_named n tm || is_const_named n tm;;
+
+(* A stable printable name for a symbol (no type-variable numbers). *)
+let sym_name tm =
+  match var_name tm with
+  | Some n -> n
+  | None -> (try fst (dest_const tm) with _ -> string_of_term tm);;
 
 let comb2 tm = try Some (dest_comb tm) with _ -> None;;
 
@@ -396,8 +400,12 @@ let rec find_subterm p tm =
   else None;;
 
 let is_word_add_tm tm =
-  try let (c, _, _) = binop_parts tm in is_var_named "word_add" c
+  try let (c, _, _) = binop_parts tm in head_named "word_add" c
   with _ -> false;;
+
+(* Raised whenever the evaluator does not understand a term, or deliberately
+   refuses to interpret it.  It is never converted into a refutation.        *)
+exception Unsupported of string;;
 
 (* Fixed concrete word addresses for the vector's pre-state.                 *)
 let zaddr = 4096;;
@@ -405,7 +413,13 @@ let xaddr = 8192;;
 let stkaddr = 12288;;
 let raval = 16384;;
 
-(* Value of bignum_from_memory (a,k) and of the 8-byte read at (a,off).       *)
+(* T11.65.8 evaluator switches.  The strict mode is the gate; the other two
+   exist only to demonstrate the before/after in --selftest-interpretation.  *)
+type evalmode = { state_aware : bool; strict_read : bool };;
+
+let mode_strict = { state_aware = true; strict_read = true };;
+let mode_nostate = { state_aware = false; strict_read = true };;
+let mode_looseread = { state_aware = true; strict_read = false };;
 
 type ienv = {
   bindings : (string * term) list;
@@ -414,11 +428,15 @@ type ienv = {
   cc_val : int -> term;
   zi_val : int -> term;
   xi_val : int -> term;
+  zlimb : int -> Num.num;
+  xlimb : int -> Num.num;
   rip_val : term;
   rsp_val : term;
+  post_state : term;
+  mode : evalmode;
 };;
 
-let make_env zf xf y kpre_z kpre_x =
+let make_env zf xf y kpre_z kpre_x post_state mode =
   let zout = Array.make 16 zero in
   let cc = Array.make 17 zero in
   let acc = ref zero in
@@ -452,8 +470,18 @@ let make_env zf xf y kpre_z kpre_x =
       else failwith (Printf.sprintf "cc: index %d out of range" i));
     zi_val = (fun i -> mk_numeral (zf i));
     xi_val = (fun i -> mk_numeral (xf i));
+    zlimb = zf; xlimb = xf;
     rip_val = mk_small_numeral raval;
-    rsp_val = mk_small_numeral (stkaddr + 8) };;
+    rsp_val = mk_small_numeral (stkaddr + 8);
+    post_state; mode };;
+
+(* Refuse a state argument that is not the postcondition's own bound state.   *)
+let require_post_state env what st =
+  if env.mode.state_aware && not (aconv st env.post_state) then
+    raise (Unsupported
+             (Printf.sprintf
+                "%s: state argument %s is not the post-state variable %s"
+                what (string_of_term st) (string_of_term env.post_state)));;
 
 (* Interpret the parsed postcondition body against a vector.                 *)
 let rec interp env tm =
@@ -462,7 +490,7 @@ let rec interp env tm =
   else if is_var tm then
     (let (n, _) = dest_var tm in
      try List.assoc n env.bindings
-     with Not_found -> failwith ("interp: unbound variable " ^ n))
+     with Not_found -> raise (Unsupported ("interp: unbound variable " ^ n)))
   else if (try let _ = dest_exists tm in true with _ -> false) then
     interp env (snd (dest_exists tm))
   else if (try let _ = dest_forall tm in true with _ -> false) then
@@ -474,32 +502,86 @@ let rec interp env tm =
 
 and expand_forall env tm =
   let (v, b) = dest_forall tm in
-  let (ant, p) = (try dest_imp b with _ -> failwith ("forall body not an implication: " ^ string_of_term b)) in
-  let (c, a, w) = (try binop_parts ant with _ -> failwith ("forall antecedent not binary: " ^ string_of_term ant)) in
-  if not (is_const_named "<" c) then
-    failwith "interp: universal is not of the form `i < W ==> ...`";
+  let (ant, p) = (try dest_imp b with _ -> raise (Unsupported ("forall body is not an implication: " ^ string_of_term b))) in
+  let (c, a, w) = (try binop_parts ant with _ -> raise (Unsupported ("forall antecedent is not binary: " ^ string_of_term ant))) in
+  if not (head_named "<" c) then
+    raise (Unsupported "interp: universal is not of the form `i < W ==> ...`");
   if not (aconv a v) then
-    failwith "interp: universal antecedent does not bind its variable";
+    raise (Unsupported "interp: universal antecedent does not bind its variable");
   let wv = term_to_int (interp env w) in
   let parts = List.init wv (fun k -> interp env (subst [(mk_small_numeral k, v)] p)) in
   List.fold_right (fun x acc -> mk_conj (x, acc)) parts true_tm
 
 and atom_bignum env tm =
-  try
-    let (f, sarg0) = dest_comb tm in
-    let (c, pair) = dest_comb f in
-    if not (is_var_named "bignum_from_memory" c) then None
-    else
-      let (a, kt) = dest_pair pair in
-      let av = term_to_int (interp env a) in
-      let kv = term_to_int (interp env kt) in
-      Some (env.bfm_val av kv)
-  with _ -> None
+  let headish =
+    try let (f, _) = dest_comb tm in
+        let (c, _) = dest_comb f in head_named "bignum_from_memory" c
+    with _ -> false in
+  if not headish then None
+  else begin
+    let (f, st) = dest_comb tm in
+    let (_, pair) = dest_comb f in
+    require_post_state env "atom_bignum" st;
+    let (a, kt) = (try dest_pair pair with _ ->
+      raise (Unsupported
+               ("atom_bignum: argument is not a pair: " ^ string_of_term pair))) in
+    let av = term_to_int (interp env a) in
+    let kv = term_to_int (interp env kt) in
+    Some (env.bfm_val av kv)
+  end
 
-and atom_val env tm =
+(* Strict memory read: the whole shape                                     *)
+(*   val (read (memory :> bytes64 (word_add base (word off))) st)           *)
+(* is verified; anything else is refused, not reinterpreted.                *)
+and atom_val_strict env tm =
+  let (vc, inner) = (try dest_comb tm with _ -> raise (Unsupported "atom_val: malformed application")) in
+  if not (head_named "val" vc) then None
+  else begin
+    let (rapp, st) = (try dest_comb inner with _ ->
+      raise (Unsupported "atom_val: val is not applied to a read")) in
+    let (rc, memexpr) = (try dest_comb rapp with _ ->
+      raise (Unsupported "atom_val: val argument is not a read")) in
+    if not (head_named "read" rc) then
+      raise (Unsupported "atom_val: val argument is not a read");
+    require_post_state env "atom_val" st;
+    let (f1, addr) = (try dest_comb memexpr with _ ->
+      raise (Unsupported "atom_val: read is not applied to a memory expression")) in
+    let (f2, sz) = (try dest_comb f1 with _ ->
+      raise (Unsupported "atom_val: memory expression is not `memory :> size addr`")) in
+    let (mem, op) = (try dest_comb f2 with _ ->
+      raise (Unsupported "atom_val: memory expression is not `memory :> size addr`")) in
+    if not (head_named ":>" op) then
+      raise (Unsupported
+               ("atom_val: memory access operator is " ^ string_of_term op
+                ^ ", not :>"));
+    if not (head_named "memory" mem) then
+      raise (Unsupported
+               ("atom_val: memory expression does not start from `memory`: "
+                ^ string_of_term mem));
+    if not (head_named "bytes64" sz) then
+      raise (Unsupported
+               ("atom_val: memory read is " ^ sym_name sz
+                ^ ", not bytes64"));
+    if not (is_word_add_tm addr) then
+      raise (Unsupported
+               ("atom_val: memory address is not word_add: " ^ string_of_term addr));
+    let (_, a, bw) = binop_parts addr in
+    let (w2, bn) = (try dest_comb bw with _ ->
+      raise (Unsupported "atom_val: word_add offset is not `word off`")) in
+    if not (head_named "word" w2) then
+      raise (Unsupported
+               ("atom_val: word_add offset is not `word off`: " ^ string_of_term bw));
+    let av = term_to_int (interp env a) in
+    let bv = term_to_int (interp env bn) in
+    Some (env.mem_val av bv)
+  end
+
+(* The pre-T11.65.8 behaviour, kept only to demonstrate what strict_read buys:
+   find any `word_add` inside the read and ignore the access size and state.  *)
+and atom_val_loose env tm =
   try
     let (c, inner) = dest_comb tm in
-    if not (is_var_named "val" c) then None
+    if not (head_named "val" c) then None
     else
       match find_subterm is_word_add_tm inner with
       | None -> None
@@ -507,30 +589,39 @@ and atom_val env tm =
           let (_, a, bw) = binop_parts wa in
           let av = term_to_int (interp env a) in
           let (w2, bn) = dest_comb bw in
-          if not (is_var_named "word" w2) then None
-          else
-            let bv = term_to_int (interp env bn) in
-            Some (env.mem_val av bv)
+          if not (head_named "word" w2) then None
+          else Some (env.mem_val av (term_to_int (interp env bn)))
   with _ -> None
 
+and atom_val env tm =
+  if env.mode.strict_read then atom_val_strict env tm else atom_val_loose env tm
+
 and atom_read_reg env tm =
-  try
-    let (rapp, sarg0) = dest_comb tm in
-    let (rc, x) = dest_comb rapp in
-    if not (is_var_named "read" rc) then None
-    else if is_var_named "RIP" x then Some env.rip_val
+  let headish =
+    try let (r, _) = dest_comb tm in
+        let (c, _) = dest_comb r in head_named "read" c
+    with _ -> false in
+  if not headish then None
+  else begin
+    let (rapp, st) = dest_comb tm in
+    let (_, x) = (try dest_comb rapp with _ ->
+      raise (Unsupported "atom_read_reg: read without a register argument")) in
+    require_post_state env "atom_read_reg" st;
+    if is_var_named "RIP" x then Some env.rip_val
     else if is_var_named "RSP" x then Some env.rsp_val
-    else None
-  with _ -> None
+    else raise (Unsupported
+                  ("atom_read_reg: state register " ^ string_of_term x
+                   ^ " is not modelled"))
+  end
 
 and atom_word_add env tm =
   try
     let (c, a, bw) = binop_parts tm in
-    if not (is_var_named "word_add" c) then None
+    if not (head_named "word_add" c) then None
     else
       let av = term_to_int (interp env a) in
       let (w2, bn) = dest_comb bw in
-      if not (is_var_named "word" w2) then None
+      if not (head_named "word" w2) then None
       else Some (mk_small_numeral (av + term_to_int (interp env bn)))
   with _ -> None
 
@@ -561,11 +652,12 @@ and try_atoms env tm =
            | None -> atom_applied env tm)))
 
 and interp_binop env tm =
-  let (c, a, b) = (try binop_parts tm with _ -> failwith ("interp: cannot read as binary: " ^ string_of_term tm)) in
+  let (c, a, b) = (try binop_parts tm with _ ->
+    raise (Unsupported ("interp: cannot read as binary: " ^ string_of_term tm))) in
   let n =
     match const_head c with
     | Some n -> n
-    | None -> failwith "interp: binary operator is not a constant"
+    | None -> raise (Unsupported "interp: binary operator is not a constant")
   in
   let ia = interp env a and ib = interp env b in
   match n with
@@ -574,47 +666,343 @@ and interp_binop env tm =
   | "=" -> mk_eq (ia, ib)
   | "<" | "<=" | "+" | "*" | "-" | "EXP" ->
       mk_comb (mk_comb (c, ia), ib)
-  | _ -> failwith ("interp: unsupported operator " ^ n);;
+  | _ -> raise (Unsupported ("interp: unsupported operator " ^ n));;
 
-(* K of the postcondition's own bignum_from_memory atom (parsed term).        *)
-let post_bignum_k body =
-  let is_bfm tm =
-    match comb2 tm with
-    | Some (f, _) ->
-        (match comb2 f with
-         | Some (c, _) -> is_var_named "bignum_from_memory" c
-         | None -> false)
-    | None -> false
-  in
-  match find_subterm is_bfm body with
-  | None -> failwith "post: no bignum_from_memory atom"
-  | Some tm ->
-      let (f, sarg0) = dest_comb tm in
-      let (_, pair) = dest_comb f in
-      let (_, kt) = dest_pair pair in
-      term_to_int kt;;
+(* ------------------------------------------------------------------------- *)
+(* Arithmetic premises.                                                      *)
+(*                                                                           *)
+(* A premise is arithmetic when its syntax uses only numerals, the scalar    *)
+(* variables pc/sadr/yv/Z/X, zi/xi applied to a bound index, the arithmetic  *)
+(* operators, and the unary integer injection/negation `&`, `--`.  Those are *)
+(* evaluated against the concrete scalar state.  Everything else is recorded *)
+(* as `uninterpreted`; it is never silently dropped.                         *)
+(* ------------------------------------------------------------------------- *)
 
-(* K of a PRE bignum_from_memory atom: the vector's operand value.            *)
-let pre_count text post_start which =
-  let region = String.sub text 0 post_start in
-  let needle =
-    if which = 'z' then "bignum_from_memory (z," else "bignum_from_memory (x,"
-  in
-  let i = find_sub needle region in
-  let j = ref i in
-  while region.[!j] <> '(' do incr j done;
-  let blk = extract_balanced region !j in
-  let close = !j + String.length blk - 1 in
-  let atom = String.sub region i (close - i + 1) in
-  let t = parse_term atom in
-  let (_, pair) = dest_comb t in
-  let (_, kt) = dest_pair pair in
-  term_to_int kt;;
+exception Not_arith;;
+
+(* The camlp5 grammar shipped with this HOL image cannot parse a
+   module-qualified type inside a data constructor, so arithmetic values are
+   carried as a single `Num.num`: truth is 1, falsity is 0.  Numbers and
+   booleans never mix in a premise, so the encoding is unambiguous. *)
+let atrue = Num.num_of_int 1;;
+let afalse = Num.num_of_int 0;;
+let num_truth b = if b then atrue else afalse;;
+let num_istrue n = Num.compare_num n afalse <> 0;;
+
+let name_head tm =
+  match var_name tm with
+  | Some n -> n
+  | None -> (try fst (dest_const tm) with _ -> raise Not_arith);;
+
+let rec arith_shape binds tm =
+  if is_numeral tm then true
+  else if is_const_named "T" tm || is_const_named "F" tm then true
+  else if is_var tm then
+    let n = fst (dest_var tm) in
+    List.mem n ("pc" :: "sadr" :: "yv" :: "X" :: "Z" :: binds)
+  else if (try let _ = dest_forall tm in true with _ -> false) then
+    let (v, b) = dest_forall tm in
+    arith_shape (fst (dest_var v) :: binds) b
+  else if is_comb tm then begin
+    let (f, a) = dest_comb tm in
+    match (try Some (dest_comb f) with _ -> None) with
+    | Some (c, b) ->
+        (try
+           let cn = name_head c in
+           match cn with
+           | "+" | "-" | "*" | "EXP" | "<" | "<=" | "="
+           | "real_add" | "real_sub" | "real_mul" | "real_le" | "real_lt"
+           | "/\\" | "==>" | "\\/" ->
+               arith_shape binds a && arith_shape binds b
+           | "zi" | "xi" -> arith_shape binds a
+           | _ -> false
+         with Not_arith -> false)
+    | None ->
+        (try
+           (match name_head f with
+            | "&" | "--" | "~" | "real_neg" | "real_of_num"
+            | "zi" | "xi" -> arith_shape binds a
+            | _ -> false)
+         with Not_arith -> false)
+  end
+  else false;;
+
+let bin_arith cn a b =
+  match cn with
+  | "+" | "real_add" -> Num.add_num a b
+  | "-" | "real_sub" -> Num.sub_num a b
+  | "*" | "real_mul" -> Num.mult_num a b
+  | "EXP" -> Num.power_num a b
+  | "<" | "real_lt" -> num_truth (Num.compare_num a b < 0)
+  | "<=" | "real_le" -> num_truth (Num.compare_num a b <= 0)
+  | "=" -> num_truth (Num.compare_num a b = 0)
+  | "/\\" -> num_truth (num_istrue a && num_istrue b)
+  | "\\/" -> num_truth (num_istrue a || num_istrue b)
+  | "==>" -> num_truth ((not (num_istrue a)) || num_istrue b)
+  | _ -> raise Not_arith;;
+
+let rec eval_arith env binds tm =
+  if is_numeral tm then dest_numeral tm
+  else if is_const_named "T" tm then atrue
+  else if is_const_named "F" tm then afalse
+  else if is_var tm then
+    (let n = fst (dest_var tm) in
+     try List.assoc n binds
+     with Not_found -> raise Not_arith)
+  else if (try let _ = dest_forall tm in true with _ -> false) then begin
+    let (v, b) = dest_forall tm in
+    let (ant, concl) = (try dest_imp b with _ -> raise Not_arith) in
+    let (c, lo, hi) = (try binop_parts ant with _ -> raise Not_arith) in
+    if not (head_named "<" c) then raise Not_arith;
+    if not (is_var lo && aconv lo v) then raise Not_arith;
+    let wv = Num.int_of_num (eval_arith env binds hi) in
+    let vn = fst (dest_var v) in
+    let ok = ref true in
+    let k = ref 0 in
+    while !ok && !k < wv do
+      if not (num_istrue
+                (eval_arith env ((vn, Num.num_of_int !k) :: binds) concl))
+      then ok := false;
+      incr k
+    done;
+    num_truth !ok
+  end
+  else if is_comb tm then begin
+    let (f, a) = dest_comb tm in
+    match (try Some (dest_comb f) with _ -> None) with
+    | Some (c, b) ->
+        (try
+           let cn = name_head c in
+           match cn with
+           | "+" | "-" | "*" | "EXP" | "<" | "<=" | "="
+           | "real_add" | "real_sub" | "real_mul" | "real_le" | "real_lt"
+           | "/\\" | "==>" | "\\/" ->
+               (* tm = c b a: the right operand is bound first. *)
+               bin_arith cn (eval_arith env binds b) (eval_arith env binds a)
+           | "zi" -> env.zlimb (Num.int_of_num (eval_arith env binds a))
+           | "xi" -> env.xlimb (Num.int_of_num (eval_arith env binds a))
+           | _ -> raise Not_arith
+         with Not_arith -> raise Not_arith)
+    | None ->
+        (try
+           let cn = name_head f in
+           let va = eval_arith env binds a in
+           match cn with
+           | "&" | "real_of_num" -> va
+           | "--" | "real_neg" -> Num.minus_num va
+           | "~" -> num_truth (not (num_istrue va))
+           | "zi" -> env.zlimb (Num.int_of_num va)
+           | "xi" -> env.xlimb (Num.int_of_num va)
+           | _ -> raise Not_arith
+         with Not_arith -> raise Not_arith)
+  end
+  else raise Not_arith;;
+
+let scalar_binds env =
+  let get n =
+    try dest_numeral (List.assoc n env.bindings)
+    with _ -> raise Not_arith in
+  [ ("pc", get "pc"); ("sadr", get "sadr"); ("yv", get "yv");
+    ("Z", get "Z"); ("X", get "X") ];;
+
+let premise_label tm =
+  let contains n = find_subterm (head_named n) tm <> None in
+  let picks = ["nonoverlapping"; "bytes_loaded"; "bignum_from_memory";
+               "read"; "word"] in
+  try List.find contains picks
+  with Not_found ->
+    (try name_head (if is_comb tm then rator tm else tm) with _ -> "other");;
+
+type premres = {
+  pr_arith_total : int;
+  pr_arith_ok : int;
+  pr_uninterp : string list;
+  pr_fail : string option;
+};;
+
+let eval_premises env arith uninterp =
+  let binds = scalar_binds env in
+  let fails = ref [] and ok = ref 0 in
+  List.iter (fun t ->
+      match (try Some (eval_arith env binds t) with Not_arith -> None) with
+      | Some v -> if num_istrue v then incr ok
+                  else fails := string_of_term t :: !fails
+      | None ->
+          fails := ("not arithmetic under the vector: " ^ string_of_term t)
+                   :: !fails)
+    arith;
+  { pr_arith_total = List.length arith;
+    pr_arith_ok = !ok;
+    pr_uninterp = List.map premise_label uninterp;
+    pr_fail = (match List.rev !fails with [] -> None | f :: _ -> Some f) };;
+
+(* ------------------------------------------------------------------------- *)
+(* Parsing the statement's own PRE/POST definitions and its premises.        *)
+(* ------------------------------------------------------------------------- *)
+
+type defn = { dvar : term; dbody : term };;
+
+let strip_foralls tm =
+  let rec go t =
+    if (try (ignore (dest_forall t); true) with _ -> false)
+    then go (snd (dest_forall t)) else t in
+  go tm;;
 
 let rec flat_conj tm =
   if is_conj tm then
     let (a, b) = dest_conj tm in flat_conj a @ flat_conj b
   else [tm];;
+
+(* Recognize a conjunct `!v. HEAD v <=> body`.                              *)
+let find_defn headname conj =
+  try
+    let (v, b) = dest_forall conj in
+    let (lhs, rhs) = dest_iff b in
+    let (h, a) = dest_comb lhs in
+    if is_var v && head_named headname h && aconv a v
+    then Some { dvar = v; dbody = rhs }
+    else None
+  with _ -> None;;
+
+type sview = {
+  sv_ps : int;
+  sv_posttext : string;
+  sv_term : term;
+  sv_conjs : term list;
+  sv_pre : defn;
+  sv_post : defn;
+  sv_postterm : term;
+  sv_premises : term list;
+};;
+
+(* T11.65.8: parse the statement's premise block together with the post
+   conjunct as one term, so the instantiated body provably comes from the
+   statement's own `(!s'. POST s' <=> ...)` top-level conjunct.  A body taken
+   from anywhere else is refused here with Unsupported.                     *)
+let parse_post text =
+  let ps = try find_sub "(!s'." text with Not_found ->
+    raise (Unsupported
+             "parse_post: no `(!s'. POST s' <=> ...)` conjunct in the statement") in
+  let posttext = extract_balanced text ps in
+  let start = (match find_sub_opt "`" text with Some i -> i + 1 | None -> 0) in
+  if start > ps then
+    raise (Unsupported "parse_post: malformed statement (backtick after post block)");
+  if find_sub_opt "(POST:x86state->bool)" text = None then
+    raise (Unsupported
+             "parse_post: the statement does not declare (POST:x86state->bool)");
+  let prefix = String.sub text start (ps - start) in
+  let term =
+    try parse_term (prefix ^ posttext)
+    with e ->
+      raise (Unsupported
+               ("parse_post: statement does not parse around the post block: "
+                ^ Printexc.to_string e)) in
+  let body = strip_foralls term in
+  let conjs = flat_conj body in
+  let defns name =
+    List.fold_right (fun c acc ->
+        match find_defn name c with Some d -> d :: acc | None -> acc)
+      conjs [] in
+  let predefs = defns "PRE" and postdefs = defns "POST" in
+  (* The POST definition is checked first: if the body was taken from another
+     predicate the refusal must name the missing POST conjunct. *)
+  if List.length postdefs <> 1 then
+    raise (Unsupported
+             (Printf.sprintf
+                "parse_post: expected exactly one (!s'. POST s' <=> ...) conjunct, found %d"
+                (List.length postdefs)));
+  if List.length predefs <> 1 then
+    raise (Unsupported
+             (Printf.sprintf
+                "parse_post: expected exactly one (!s. PRE s <=> ...) conjunct, found %d"
+                (List.length predefs)));
+  let pre = List.hd predefs and post = List.hd postdefs in
+  let pv =
+    try fst (dest_var post.dvar)
+    with _ -> raise (Unsupported "parse_post: post conjunct binds no variable") in
+  if pv <> "s'" then
+    raise (Unsupported
+             (Printf.sprintf
+                "parse_post: post conjunct binds `%s`, not the statement's `s'`" pv));
+  let postterm =
+    try List.find (fun c -> find_defn "POST" c <> None) conjs
+    with Not_found -> raise (Unsupported "parse_post: post conjunct vanished") in
+  let premises =
+    List.filter (fun c ->
+        find_defn "PRE" c = None && find_defn "POST" c = None) conjs in
+  { sv_ps = ps; sv_posttext = posttext; sv_term = term; sv_conjs = conjs;
+    sv_pre = pre; sv_post = post; sv_postterm = postterm;
+    sv_premises = premises };;
+
+(* K of the bignum atom for `addrname`.  This is a reporting quantity only;
+   whether the atom's state is the postcondition's state is decided by
+   `atom_bignum` during evaluation, not here.  Keeping it state-agnostic means
+   a state-only mutation is reported per vector (unsupported) instead of
+   making the whole statement look unparseable. *)
+let bignum_atom_for addrname body =
+  let is_atom tm =
+    match comb2 tm with
+    | Some (f, _) ->
+        (match comb2 f with
+         | Some (c, pair) ->
+             head_named "bignum_from_memory" c &&
+             (try
+                let (a, _) = dest_pair pair in
+                is_var_named addrname a
+              with _ -> false)
+         | None -> false)
+    | None -> false in
+  match find_subterm is_atom body with
+  | None ->
+      raise (Unsupported
+               (Printf.sprintf
+                  "bignum atom for %s in the expected state not found" addrname))
+  | Some tm ->
+      let (f, _) = dest_comb tm in
+      let (_, pair) = dest_comb f in
+      let (_, kt) = dest_pair pair in
+      term_to_int kt;;
+
+type prepared = {
+  p_postvar : term;
+  p_postconj : term list;
+  p_arith : term list;
+  p_uninterp : term list;
+  p_kpre_z : int;
+  p_kpre_x : int;
+  p_kpost : int;
+};;
+
+let prepare text =
+  let sv = parse_post text in
+  let arith = List.filter (fun t -> arith_shape [] t) sv.sv_premises in
+  let uninterp = List.filter (fun t -> not (arith_shape [] t)) sv.sv_premises in
+  let kz = bignum_atom_for "z" sv.sv_pre.dbody in
+  let kx = bignum_atom_for "x" sv.sv_pre.dbody in
+  let kp = bignum_atom_for "z" sv.sv_post.dbody in
+  { p_postvar = sv.sv_post.dvar;
+    p_postconj = flat_conj sv.sv_post.dbody;
+    p_arith = arith; p_uninterp = uninterp;
+    p_kpre_z = kz; p_kpre_x = kx; p_kpost = kp };;
+
+(* ------------------------------------------------------------------------- *)
+(* Verdict taxonomy.                                                         *)
+(* ------------------------------------------------------------------------- *)
+
+(* The camlp5 grammar in this image rejects variant type declarations, so a
+   verdict class is one of these strings. *)
+let v_satisfies = "witness_satisfies";;
+let v_refutes = "concrete_refutes";;
+let v_witness_failed = "witness_failed_unresolved";;
+let v_unsupported = "unsupported";;
+
+let vclass_str c = c;;
+
+let vclass_letter = function
+  | "witness_satisfies" -> "A"
+  | "concrete_refutes" -> "R"
+  | "witness_failed_unresolved" -> "W"
+  | _ -> "X";;
 
 let first_false ground =
   try List.find
@@ -622,71 +1010,113 @@ let first_false ground =
         (flat_conj ground)
   with Not_found -> ground;;
 
-(* verdict codes: 0 = accept, 1 = reject (proposition is F), 2 = refuse.   *)
-let v_accept = 0;;
-let v_reject = 1;;
-let v_refuse = 2;;
+type vres = {
+  r_name : string;
+  r_class : string;
+  r_detail : string;
+  r_prem : premres;
+};;
 
-(* Parse the real postcondition of `text`.                                  *)
-let parse_post text =
-  let ps = find_sub "(!s'." text in
-  let post = extract_balanced text ps in
-  let tm = parse_term post in
-  let (sv0, iff) = dest_forall tm in
-  let (lhs0, body) = dest_iff iff in
-  (ps, post, tm, body);;
-
-(* Parse a statement's postcondition once: (body, kpre_z, kpre_x, kpost).   *)
-let prepare text =
-  let (ps, _, _, body) = parse_post text in
-  let kz = pre_count text ps 'z' in
-  let kx = pre_count text ps 'x' in
-  let kp = post_bignum_k body in
-  (body, kz, kx, kp);;
-
-let eval_prepared (body, kz, kx, kp) ((name, _, zf, xf, y) as vec) =
+(* Evaluate one top-level postcondition conjunct.  `existential` marks a
+   `?cc. ...` conjunct: a false ground there is a failed witness, not a
+   refutation of the property, because another witness may exist.            *)
+let eval_ground env t existential =
   try
-    let env = make_env zf xf y kz kx in
-    let ground = interp env body in
-    if frees ground <> [] then (name, v_refuse, ground)
+    let g = interp env t in
+    if frees g <> [] then
+      (v_unsupported,
+       "free variables remain: "
+       ^ String.concat "," (List.map string_of_term (frees g)))
     else
-      let th = NUM_REDUCE_CONV ground in
-      let r = rhs (concl th) in
-      if is_const_named "T" r then (name, v_accept, ground)
-      else if is_const_named "F" r then (name, v_reject, ground)
-      else (name, v_refuse, ground)
-  with e -> failwith (name ^ ": " ^ Printexc.to_string e);;
+      let r = rhs (concl (NUM_REDUCE_CONV g)) in
+      if is_const_named "T" r then (v_satisfies, "")
+      else if is_const_named "F" r then
+        ((if existential then v_witness_failed else v_refutes),
+         string_of_term (first_false g))
+      else
+        (v_unsupported, "did not reduce to T/F: " ^ string_of_term r)
+  with
+  | Unsupported s -> (v_unsupported, s)
+  | e -> (v_unsupported, Printexc.to_string e);;
 
-let real_eval text vec = eval_prepared (prepare text) vec;;
+let eval_prepared mode prep ((name, _, zf, xf, y) as vec) =
+  let env = make_env zf xf y prep.p_kpre_z prep.p_kpre_x
+              prep.p_postvar mode in
+  let prem = eval_premises env prep.p_arith prep.p_uninterp in
+  let mk cls detail =
+    { r_name = name; r_class = cls; r_detail = detail; r_prem = prem } in
+  match prem.pr_fail with
+  | Some f -> mk v_refutes ("premise: " ^ f)
+  | None ->
+      let rs =
+        List.map (fun c ->
+            let existential =
+              try (ignore (dest_exists c); true) with _ -> false in
+            let body = if existential then snd (dest_exists c) else c in
+            eval_ground env body existential)
+          prep.p_postconj in
+      let pick pred =
+        let rec go = function
+          | [] -> None
+          | (c, d) :: rest -> if pred c then Some (c, d) else go rest in
+        go rs in
+      (match pick (fun c -> c = v_refutes) with
+       | Some (c, d) -> mk c d
+       | None ->
+         (match pick (fun c -> c = v_unsupported) with
+          | Some (c, d) -> mk c d
+          | None ->
+            (match pick (fun c -> c = v_witness_failed) with
+             | Some (c, d) -> mk c d
+             | None -> mk v_satisfies "")));;
 
-let rstep_char v = if v = v_accept then "A" else if v = v_reject then "R" else "X";;
+let label_summary labels =
+  let uniq = List.sort_uniq compare labels in
+  String.concat ", "
+    (List.map (fun l ->
+         Printf.sprintf "%s x%d" l
+           (List.length (List.filter (fun x -> x = l) labels))) uniq);;
 
-let real_all_ok text =
-  let prep = prepare text in
-  List.for_all (fun v -> match eval_prepared prep v with (_, st, _) -> st = v_accept)
-    vectors;;
+let prem_summary p =
+  Printf.sprintf "arithmetic=%d/%d uninterpreted=%d%s"
+    p.pr_arith_ok p.pr_arith_total (List.length p.pr_uninterp)
+    (if p.pr_uninterp = [] then ""
+     else " [" ^ label_summary p.pr_uninterp ^ "]");;
 
 let report_real path text =
-  Printf.printf "GATE statement=%s path=real-term\n%!" path;
-  let prep = prepare text in
-  let all_ok = ref true in
-  List.iter (fun ((name, descr, _, _, _) as v) ->
-      let (_, st, g) = eval_prepared prep v in
-      if st = v_accept then
-        Printf.printf "VEC %s = ACCEPT  [%s]\n%!" name descr
-      else begin
-        all_ok := false;
-        if st = v_reject then
-          Printf.printf "VEC %s = REJECT  [%s]\n  RESIDUE %s\n%!"
-            name descr (string_of_term (first_false g))
-        else
-          Printf.printf "VEC %s = REFUSE  [%s]\n  RESIDUE %s\n%!"
-            name descr (string_of_term g)
-      end)
-    vectors;
-  Printf.printf "VERDICT %s = %s\n%!"
-    path (if !all_ok then "ACCEPT" else "REJECT");
-  !all_ok;;
+  Printf.printf "GATE statement=%s path=real-term mode=state-aware\n%!" path;
+  match (try Some (prepare text) with Unsupported s ->
+           Printf.printf "PARSE_REFUSAL %s\n%!" s; None) with
+  | None ->
+      Printf.printf "VERDICT %s = REJECT (unsupported: specification not understood)\n%!"
+        path;
+      false
+  | Some prep ->
+      let all_ok = ref true in
+      let prem0 = ref None in
+      List.iter (fun ((name, descr, _, _, _) as v) ->
+          let r = eval_prepared mode_strict prep v in
+          if !prem0 = None then prem0 := Some r.r_prem;
+          if r.r_class = v_satisfies then
+            Printf.printf "VEC %s = witness_satisfies  [%s] (%s)\n%!"
+              name descr (prem_summary r.r_prem)
+          else begin
+            all_ok := false;
+            if r.r_class = v_refutes then
+              Printf.printf "VEC %s = concrete_refutes  [%s]\n  RESIDUE %s\n%!"
+                name descr r.r_detail
+            else if r.r_class = v_witness_failed then
+              Printf.printf "VEC %s = witness_failed_unresolved  [%s]\n  WITNESS %s\n%!"
+                name descr r.r_detail
+            else
+              Printf.printf "VEC %s = unsupported  [%s]\n  REASON %s\n%!"
+                name descr r.r_detail
+          end)
+        vectors;
+      let psum = match !prem0 with Some p -> prem_summary p | None -> "no vectors" in
+      Printf.printf "VERDICT %s = %s (premises: %s)\n%!"
+        path (if !all_ok then "ACCEPT" else "REJECT") psum;
+      !all_ok;;
 
 (* ------------------------------------------------------------------------- *)
 (* Mutants of the frozen r2 statement.  Each is applied inside the            *)
@@ -706,6 +1136,14 @@ let mutants = [
   ("M5", "wrong window in the per-limb recurrence: `i < 16` -> `i < 15`",
    "i < 16", "i < 15");
   ("M6", "RHS `Z + X * yv` -> `Z + X`", "Z + X * yv", "Z + X");
+  (* T11.65.8 state-sensitive mutants. *)
+  ("M7", "state argument in the conclusion: `... s'` -> `... s`",
+   "bignum_from_memory (z,16) s' +", "bignum_from_memory (z,16) s +");
+  ("M8", "existential base: `cc 0 = 0` -> `cc 0 = 1` (a failed witness is not a refutation)",
+   "cc 0 = 0", "cc 0 = 1");
+  ("M9", "memory-read size in the postcondition: `bytes64` -> `bytes8`",
+   "val (read (memory :> bytes64 (word_add stk (word 32)))",
+   "val (read (memory :> bytes8 (word_add stk (word 32)))");
 ];;
 
 (* A mutant accepted by every vector is normally a gate defect.  M5 is the one
@@ -761,12 +1199,16 @@ let usage () =
   prerr_endline
     "usage: gate.exe --selftest OLD NEW | --selftest-reconstruct OLD NEW\n\
     \       | --freeze-check FILE | --mutate R2PATH DIR\n\
-    \       | --selftest-m5-variant R2PATH | --dump FILE";
+    \       | --selftest-m5-variant R2PATH | --selftest-interpretation R2PATH\n\
+    \       | --dump FILE";
   exit 2;;
 
 let require_file p =
   if not (Sys.file_exists p) then (Printf.eprintf "no such file: %s\n" p; exit 2);
   read_whole_file p;;
+
+let vector_names () =
+  String.concat " " (List.map (fun (n,_,_,_,_) -> n) vectors);;
 
 let () =
   let args = Array.to_list Sys.argv in
@@ -786,18 +1228,19 @@ let () =
   | _ :: "--selftest" :: old_path :: new_path :: _ ->
       let old_text = require_file old_path in
       let new_text = require_file new_path in
-      print_string "=== go_addmulvvw concrete-instance gate (real term, T11.64.3) ===\n";
+      print_string "=== go_addmulvvw concrete-instance gate (real term, T11.64.3/T11.65.8) ===\n";
       let old_ok = report_real old_path old_text in
       print_newline ();
       let new_ok = report_real new_path new_text in
-      (* The falsifier: which vector refuses the old statement. *)
+      (* The falsifier: which vector refutes the old statement. *)
       let falsifier =
         try
           let prep = prepare old_text in
           let rec go = function
             | [] -> "none"
             | ((name, _, _, _, _) as v) :: rest ->
-                (match eval_prepared prep v with (_, st, _) -> if st = v_reject then name else go rest)
+                let r = eval_prepared mode_strict prep v in
+                if r.r_class = v_refutes then name else go rest
           in go vectors
         with _ -> "none"
       in
@@ -815,10 +1258,14 @@ let () =
 
   | _ :: "--freeze-check" :: path :: _ ->
       let text = require_file path in
-      print_string "=== go_addmulvvw concrete-instance gate (real term, T11.64.3) ===\n";
-      let (ps0, post, tm, body0) = parse_post text in
-      Printf.printf "POSTBLOCK %s\n%!" (String.concat " " (String.split_on_char '\n' post));
-      Printf.printf "PARSED_POST %s\n%!" (string_of_term tm);
+      print_string "=== go_addmulvvw concrete-instance gate (real term, T11.64.3/T11.65.8) ===\n";
+      (match (try Some (parse_post text) with Unsupported s ->
+                Printf.printf "PARSE_REFUSAL %s\n%!" s; None) with
+       | Some sv ->
+           Printf.printf "POSTBLOCK %s\n%!"
+             (String.concat " " (String.split_on_char '\n' sv.sv_posttext));
+           Printf.printf "PARSED_POST %s\n%!" (string_of_term sv.sv_postterm)
+       | None -> ());
       let ok = report_real path text in
       Printf.printf "=== FREEZE-CHECK %s = %s ===\n%!"
         path (if ok then "PASS" else "FAIL");
@@ -826,40 +1273,58 @@ let () =
 
   | _ :: "--dump" :: path :: _ ->
       let text = require_file path in
-      let (ps, post0, tm, body) = parse_post text in
-      let kz = pre_count text ps 'z' in
-      let kx = pre_count text ps 'x' in
-      let kp = post_bignum_k body in
       Printf.printf "=== DUMP %s ===\n%!" path;
-      Printf.printf "PARSED_POST %s\n%!" (string_of_term tm);
-      Printf.printf "KPRE z=%d x=%d KPOST=%d\n%!" kz kx kp;
-      let prep = prepare text in
-      List.iter (fun ((name, _, _, _, _) as v) ->
-          let (_, st, g) = eval_prepared prep v in
-          if st = v_accept then Printf.printf "DUMPVEC %s = ACCEPT\n%!" name
-          else if st = v_reject then
-            Printf.printf "DUMPVEC %s = REJECT\n  RESIDUE %s\n%!"
-              name (string_of_term (first_false g))
-          else Printf.printf "DUMPVEC %s = REFUSE\n  RESIDUE %s\n%!"
-                 name (string_of_term g))
-        vectors;
+      (match (try Some (parse_post text) with Unsupported s ->
+                Printf.printf "PARSE_REFUSAL %s\n%!" s; None) with
+       | Some sv ->
+           Printf.printf "PARSED_POST %s\n%!" (string_of_term sv.sv_postterm)
+       | None -> ());
+      (match (try Some (prepare text) with Unsupported s ->
+                Printf.printf "PARSE_REFUSAL %s\n%!" s; None) with
+       | Some prep ->
+           Printf.printf "KPRE z=%d x=%d KPOST=%d\n%!"
+             prep.p_kpre_z prep.p_kpre_x prep.p_kpost;
+           Printf.printf "PRE_CENSUS arithmetic=%d uninterpreted=%d [%s]\n%!"
+             (List.length prep.p_arith) (List.length prep.p_uninterp)
+             (label_summary (List.map premise_label prep.p_uninterp));
+           List.iteri (fun k t ->
+               Printf.printf "PRE_ITEM %d %s :: %s\n%!" k
+                 (if arith_shape [] t then "arithmetic" else "uninterpreted")
+                 (string_of_term t))
+             (prep.p_arith @ prep.p_uninterp);
+           List.iter (fun ((name, _, _, _, _) as v) ->
+               let r = eval_prepared mode_strict prep v in
+               if r.r_class = v_satisfies then
+                 Printf.printf "DUMPVEC %s = witness_satisfies\n%!" name
+               else if r.r_class = v_refutes then
+                 Printf.printf "DUMPVEC %s = concrete_refutes\n  RESIDUE %s\n%!"
+                   name r.r_detail
+               else if r.r_class = v_witness_failed then
+                 Printf.printf "DUMPVEC %s = witness_failed_unresolved\n  WITNESS %s\n%!"
+                   name r.r_detail
+               else
+                 Printf.printf "DUMPVEC %s = unsupported\n  REASON %s\n%!"
+                   name r.r_detail)
+             vectors
+       | None -> ());
       print_string "=== DUMP DONE ===\n";
       exit 0
 
   | _ :: "--selftest-m5-variant" :: r2_path :: _ ->
       let r2 = require_file r2_path in
       print_string "=== go_addmulvvw spec gate: M5 equivalence-variant control (T11.65.5) ===\n";
-      Printf.printf "VECTORS %s\n%!"
-        (String.concat " " (List.map (fun (n,_,_,_,_) -> n) vectors));
+      Printf.printf "VECTORS %s\n%!" (vector_names ());
       let evaluate spec =
         let mt = mutate_text r2 spec in
         let mprep = prepare mt in
         let cells =
           List.map (fun v ->
-              let (vn, st, _) = eval_prepared mprep v in (vn, rstep_char st))
+              let r = eval_prepared mode_strict mprep v in
+              (r.r_name, vclass_letter r.r_class))
             vectors
         in
-        let any_reject = List.exists (fun (_, c) -> c = "R" || c = "X") cells in
+        let any_reject =
+          List.exists (fun (_, c) -> c = "R" || c = "X") cells in
         (cells, any_reject)
       in
       (* window 15: the proof-backed EQUIVALENT mutant. *)
@@ -910,46 +1375,183 @@ let () =
         exit 1
       end
 
+  | _ :: "--selftest-interpretation" :: r2_path :: _ ->
+      let r2 = require_file r2_path in
+      print_string "=== go_addmulvvw spec gate: interpretation controls (T11.65.8) ===\n";
+      Printf.printf "VECTORS %s\n%!" (vector_names ());
+      let spec name = List.find (fun (n, _, _, _) -> n = name) mutants in
+      let eval_all mode spec =
+        let mt = mutate_text r2 spec in
+        let mprep = prepare mt in
+        List.map (fun v -> eval_prepared mode mprep v) vectors in
+      let classes rs =
+        String.concat " "
+          (List.map (fun r -> r.r_name ^ "=" ^ vclass_letter r.r_class) rs) in
+      let all_satisfy rs = List.for_all (fun r -> r.r_class = v_satisfies) rs in
+      let all_have cls rs = List.for_all (fun r -> r.r_class = cls) rs in
+      let detail_contains needle rs =
+        List.for_all (fun r -> find_sub_opt needle r.r_detail <> None) rs in
+      let print_taxonomy tag rs =
+        List.iter (fun r ->
+            Printf.printf "TAXONOMY %s %s = %s :: %s\n%!"
+              tag r.r_name (vclass_str r.r_class) r.r_detail)
+          rs in
+
+      (* --- M7: the conclusion's state argument ------------------------- *)
+      let m7 = spec "M7" in
+      let m7_before = eval_all mode_nostate m7 in     (* state ignored   *)
+      let m7_after  = eval_all mode_strict m7 in      (* state keyed     *)
+      Printf.printf "M7_BEFORE state_aware=false %s real=%s\n%!"
+        (classes m7_before) (if all_satisfy m7_before then "ACCEPT" else "REJECT");
+      Printf.printf "M7_AFTER state_aware=true %s real=%s\n%!"
+        (classes m7_after) (if all_satisfy m7_after then "ACCEPT" else "REJECT");
+      print_taxonomy "M7" m7_after;
+
+      (* --- M8: existential witness taxonomy ---------------------------- *)
+      let m8 = spec "M8" in
+      let m8_rs = eval_all mode_strict m8 in
+      Printf.printf "M8 %s real=%s\n%!"
+        (classes m8_rs) (if all_satisfy m8_rs then "ACCEPT" else "NOT-ACCEPTED");
+      print_taxonomy "M8" m8_rs;
+
+      (* --- M9: full read structure ------------------------------------- *)
+      let m9 = spec "M9" in
+      let m9_before = eval_all mode_looseread m9 in  (* old address scan *)
+      let m9_after  = eval_all mode_strict m9 in     (* full structure   *)
+      Printf.printf "M9_BEFORE strict_read=false %s real=%s\n%!"
+        (classes m9_before) (if all_satisfy m9_before then "ACCEPT" else "REJECT");
+      Printf.printf "M9_AFTER strict_read=true %s real=%s\n%!"
+        (classes m9_after) (if all_satisfy m9_after then "ACCEPT" else "REJECT");
+      print_taxonomy "M9" m9_after;
+
+      (* --- parse_post: the body must come from the POST definition ----- *)
+      let bad_lhs =
+        let mt, found = replace_first r2 "(!s'. POST s'" "(!s'. PRE s'" in
+        if not found then failwith "interpretation: POST needle not found";
+        mt in
+      let lhs_refusal =
+        try ignore (parse_post bad_lhs); None
+        with Unsupported s -> Some s in
+      (match lhs_refusal with
+       | Some s -> Printf.printf "PARSEPOST_LHS_DEMO refused :: %s\n%!" s
+       | None ->
+           Printf.printf
+             "PARSEPOST_LHS_DEMO DEFECT: a PRE-labelled post body was accepted\n%!");
+      let bad_binder =
+        let mt, found = replace_first r2 "(!s'. POST s'" "(!t. POST s'" in
+        if not found then failwith "interpretation: binder needle not found";
+        mt in
+      let binder_refusal =
+        try ignore (parse_post bad_binder); None
+        with Unsupported s -> Some s in
+      (match binder_refusal with
+       | Some s -> Printf.printf "PARSEPOST_BINDER_DEMO refused :: %s\n%!" s
+       | None ->
+           Printf.printf
+             "PARSEPOST_BINDER_DEMO DEFECT: a renamed post binder was accepted\n%!");
+
+      let ok_m7 =
+        all_satisfy m7_before
+        && all_have v_unsupported m7_after
+        && detail_contains "atom_bignum: state argument" m7_after in
+      let ok_m8 =
+        all_have v_witness_failed m8_rs
+        && not (List.exists (fun r -> r.r_class = v_refutes) m8_rs) in
+      let ok_m9 =
+        all_satisfy m9_before
+        && all_have v_unsupported m9_after
+        && detail_contains "atom_val: memory read is" m9_after in
+      let ok_parse = lhs_refusal <> None && binder_refusal <> None in
+      Printf.printf "STATE_KEYING_DEMO: M7 %s\n%!"
+        (if ok_m7 then "caught by the state key, not by a value collision"
+         else "DEFECT");
+      Printf.printf "EXISTENTIAL_TAXONOMY: M8 %s\n%!"
+        (if ok_m8 then "witness_failed_unresolved, never concrete_refutes"
+         else "DEFECT");
+      Printf.printf "READ_STRUCTURE_DEMO: M9 %s\n%!"
+        (if ok_m9 then "refused by atom_val, not reinterpreted"
+         else "DEFECT");
+      Printf.printf "PARSE_POST_DEMO: %s\n%!"
+        (if ok_parse then "post body must come from the POST definition"
+         else "DEFECT");
+      if ok_m7 && ok_m8 && ok_m9 && ok_parse then begin
+        print_string "=== INTERPRETATION_GATE_OK ===\n";
+        exit 0
+      end else begin
+        print_string "=== INTERPRETATION_GATE_DEFECT ===\n";
+        exit 1
+      end
+
   | _ :: "--mutate" :: r2_path :: mutdir :: _ ->
       let r2 = require_file r2_path in
       if not (Sys.file_exists mutdir) then begin
         Printf.eprintf "no mutant directory: %s\n" mutdir; exit 2
       end;
-      print_string "=== go_addmulvvw spec gate: mutation table (T11.64.3) ===\n";
-      Printf.printf "VECTORS %s\n%!"
-        (String.concat " " (List.map (fun (n,_,_,_,_) -> n) vectors));
+      print_string "=== go_addmulvvw spec gate: mutation table (T11.65.8) ===\n";
+      Printf.printf "VECTORS %s\n%!" (vector_names ());
       let survivors = ref [] in
+      let unparseable = ref [] in
+      let n_rejected = ref 0 in
+      let n_unsupported = ref 0 in
+      let n_unresolved = ref 0 in
+      let n_equivalent = ref 0 in
       List.iter (fun ((mname, mdescr, _, _) as spec) ->
           let mt = mutate_text r2 spec in
           let path = Filename.concat mutdir (mname ^ ".txt") in
           (let oc = open_out path in output_string oc mt; close_out oc);
-          let mprep = prepare mt in
-          let cells =
-            List.map (fun v ->
-                let (vn, st, _) = eval_prepared mprep v in (vn, rstep_char st))
-              vectors
-          in
-          let recon = recon_all_ok (parse_statement_text mt) in
-          let any_reject = List.exists (fun (_, c) -> c = "R" || c = "X") cells in
-          let cls =
-            if any_reject then "REJECTED"
-            else match equiv_reason mname with
-                 | Some (thm, _) -> "EQUIVALENT(" ^ thm ^ ")"
-                 | None -> (survivors := mname :: !survivors; "SURVIVOR")
-          in
-          Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
-          Printf.printf "MUTROW %s %s real=%s recon=%s => %s\n%!"
-            mname
-            (String.concat " " (List.map (fun (vn, c) -> vn ^ "=" ^ c) cells))
-            (if any_reject then "REJECT" else "ACCEPT")
-            (if recon then "ACCEPT" else "REJECT")
-            cls)
+          let mprep_opt =
+            try Some (prepare mt) with Unsupported s ->
+              Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
+              Printf.printf
+                "MUTROW %s parse=REFUSED real=UNPARSEABLE => unsupported (not a rejection) :: %s\n%!"
+                mname s;
+              unparseable := mname :: !unparseable;
+              None in
+          match mprep_opt with
+          | None -> ()
+          | Some mprep ->
+              let cells =
+                List.map (fun v ->
+                    let r = eval_prepared mode_strict mprep v in
+                    (r.r_name, r.r_class, r))
+                  vectors
+              in
+              let has cls = List.exists (fun (_, c, _) -> c = cls) cells in
+              let cls =
+                if has v_refutes then (incr n_rejected; "REJECTED")
+                else if has v_unsupported then
+                  (incr n_unsupported; "REJECTED(unsupported)")
+                else if has v_witness_failed then
+                  (incr n_unresolved; "witness_failed_unresolved")
+                else match equiv_reason mname with
+                     | Some (thm, _) ->
+                         (incr n_equivalent; "EQUIVALENT(" ^ thm ^ ")")
+                     | None ->
+                         (survivors := mname :: !survivors; "SURVIVOR")
+              in
+              Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
+              Printf.printf "MUTROW %s %s real=%s => %s\n%!"
+                mname
+                (String.concat " "
+                   (List.map (fun (vn, c, _) -> vn ^ "=" ^ vclass_letter c) cells))
+                (if has v_refutes then "REJECT"
+                 else if has v_unsupported then "REFUSED"
+                 else if has v_witness_failed then "UNRESOLVED"
+                 else "ACCEPT")
+                cls;
+              List.iter (fun (vn, c, r) ->
+                  if c = v_unsupported || c = v_witness_failed then
+                    Printf.printf "TAXONOMY %s %s = %s :: %s\n%!"
+                      mname vn (vclass_str c) r.r_detail)
+                cells)
         mutants;
       (* The W1 demonstration: reconstruction cannot see M6. *)
       let m6spec = List.find (fun (n, _, _, _) -> n = "M6") mutants in
       let mt6 = mutate_text r2 m6spec in
       let m6prep = prepare mt6 in
-      let m6_real = List.exists (fun v -> match eval_prepared m6prep v with (_, st, _) -> st = v_reject) vectors in
+      let m6_real =
+        List.exists (fun v -> (eval_prepared mode_strict m6prep v).r_class = v_refutes)
+          vectors in
       let m6_recon = recon_all_ok (parse_statement_text mt6) in
       Printf.printf "M6_DEMO real=%s reconstruction=%s (%s)\n%!"
         (if m6_real then "REJECT" else "ACCEPT")
@@ -961,12 +1563,18 @@ let () =
               Printf.printf "EQUIVALENT (%s): %s [%s]\n%!" thm m ev
           | None -> ())
         (List.map (fun (n,_,_,_) -> n) mutants);
-      if !survivors = [] then begin
-        Printf.printf "MUTATE_RESULT: no defective survivors (%d mutants)\n%!" (List.length mutants);
+      if !survivors = [] && !unparseable = [] then begin
+        Printf.printf
+          "MUTATE_RESULT: no defective survivors (%d mutants; %d refuted, %d unsupported, %d witness_failed_unresolved, %d equivalent)\n%!"
+          (List.length mutants) !n_rejected !n_unsupported !n_unresolved
+          !n_equivalent;
         print_string "=== MUTATION_GATE_OK ===\n";
         exit 0
       end else begin
         List.iter (fun m -> Printf.printf "SURVIVOR: %s\n%!" m) (List.rev !survivors);
+        List.iter (fun m ->
+            Printf.printf "UNPARSEABLE (not a rejection): %s\n%!" m)
+          (List.rev !unparseable);
         print_string "=== MUTATION_GATE_DEFECT ===\n";
         exit 1
       end
