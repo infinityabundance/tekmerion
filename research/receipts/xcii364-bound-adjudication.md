@@ -1031,3 +1031,131 @@ New: `research/axis-a/evidence-refusals.csv` (33 rows, sha256
 Not changed: `TODO.md`, `src/**`, `tools/re_adjudicate.py`, and any
 `research/axis-a/observations/**` record (no row was re-adjudicated). No target's
 upstream proof was read into a capture.
+
+## 11. T11.62.7.3 — human-proof-dependent classification of the 33 helper rows (2026-12-09 UTC)
+
+**Base:** `staging` @ `7ef6a90` (HEAD); this follow-up is uncommitted.
+**Task:** add an explicit **human-proof-dependent** row to the generalisation
+metrics beside the 44 transplanted rows; split the 33 helper-dependent rows into
+16 byte-order and 17 arithmetic-helper; state that none of the 33 is an
+independent construction and all are excluded from any independent-construction
+count.
+
+### 11.1 Why a separate row
+
+The 33 rows that §10 classifies `forbidden/target-local` cut across the
+independent-construction axis in a way the coarse `yes 0 / no 44 / unknown 211`
+triple does not make visible. Their helper was not authored by Tekmerion, so they
+cannot be scored as independent constructions even when the surrounding answer
+was generated. The two sub-classes carry different provenance and different
+recoverability, so they are reported together as one explicit row: **not
+independent, excluded from every independent-construction count**.
+
+### 11.2 Split (derived from `evidence-refusals.csv`, no hand-typed rows)
+
+`research/axis-a/evidence-refusals.csv` is the 33-row manifest written in §10
+(sha256 `5d9d3941…`). The split is computed from its `helper` column:
+
+```
+$ python3 - <<'PY'
+import csv
+from collections import Counter
+ref = list(csv.DictReader(open('research/axis-a/evidence-refusals.csv')))
+dim = {r['task']: r for r in csv.DictReader(open('research/axis-a/evidence-dimensions.csv'))}
+byte = {'BIGNUM_FROMBEBYTES_4_CORRECT','BIGNUM_FROMBEBYTES_6_CORRECT',
+        'BIGNUM_FROMLEBYTES_4_CORRECT','BIGNUM_FROMLEBYTES_6_CORRECT'}
+def cls(h): return 'byte-order' if h in byte else 'arithmetic-helper'
+print('total refusal rows:', len(ref))
+for c in ('byte-order','arithmetic-helper'):
+    sub = [r for r in ref if cls(r['helper']) == c]
+    print(f'{c}: rows={len(sub)}  arch={dict(Counter(r["arch"] for r in sub))}')
+    print('   helpers:', dict(Counter(r['helper'] for r in sub)))
+    print('   independently_constructed:', dict(Counter(dim[r['task']]['independently_constructed'] for r in sub)))
+print('arithmetic independently_constructed=unknown tasks:',
+      sorted(r['task'] for r in ref if cls(r['helper'])=='arithmetic-helper'
+             and dim[r['task']]['independently_constructed']=='unknown'))
+PY
+total refusal rows: 33
+byte-order: rows=16  arch={'arm': 8, 'x86': 8}
+   helpers: {'BIGNUM_FROMBEBYTES_4_CORRECT': 4, 'BIGNUM_FROMBEBYTES_6_CORRECT': 4, 'BIGNUM_FROMLEBYTES_4_CORRECT': 4, 'BIGNUM_FROMLEBYTES_6_CORRECT': 4}
+   independently_constructed: {'unknown': 16}
+arithmetic-helper: rows=17  arch={'arm': 11, 'x86': 6}
+   helpers: {'mmlemma': 3, 'BIGNUM_FROM_MEMORY_LT_P521': 2, 'ADK_36_TAC': 1, 'p256k1redlemma': 2, 'lemma1': 2, 'WORD_NEGMODINV_SEED_LEMMA_16': 2, 'swlemma': 5}
+   independently_constructed: {'no': 15, 'unknown': 2}
+arithmetic independently_constructed=unknown tasks: ['arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT', 'arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT']
+```
+
+So **byte-order 16** (arm 8 / x86 8; helpers `BIGNUM_FROMBEBYTES_4/6_CORRECT`,
+`BIGNUM_FROMLEBYTES_4/6_CORRECT`) and **arithmetic-helper 17** (arm 11 / x86 6).
+
+### 11.3 The 16 byte-order rows — human-proof-dependent, recoverable by own construction
+
+Each of the 16 is a `BIGENDIAN`/`LITTLEENDIAN` word-list variant or a `TO*BYTES`
+variant (on both arches, widths 4 and 6) and needs the *sibling* routine's
+`BIGNUM_FROM{BE,LE}BYTES_{4,6}_CORRECT` program-correctness theorem, which lives
+only in the target's own `proofs/<base>.ml` (§10.4). That theorem is exactly what
+Tekmerion's own structural byte-order route already builds for the 28 accepted
+byte-order rows (XCII.33; `xcii33-byte-order.md` §1, and §9, which records that
+the `TO*`/`*ENDIAN` variants cite the from-bytes theorem proved in the same
+combined file). So these 16 are **recoverable by own construction**: if the
+structural route is extended to generate and inline the from-bytes helper theorem
+rather than citing the sibling routine's upstream one, the dependency disappears.
+Until that is done they are recorded as **human-proof-dependent, recoverable by
+own construction** — not independent, but not a permanent obstruction either.
+
+### 11.4 The 17 arithmetic-helper rows — human statement, possibly independent proof
+
+The 17 rows and their helpers:
+
+| helper | rows | arm | x86 |
+|---|---|---|---|
+| `mmlemma` | 3 | 3 | 0 |
+| `swlemma` | 5 | 0 | 5 |
+| `p256k1redlemma` | 2 | 2 | 0 |
+| `lemma1` | 2 | 2 | 0 |
+| `WORD_NEGMODINV_SEED_LEMMA_16` | 2 | 1 | 1 |
+| `BIGNUM_FROM_MEMORY_LT_P521` | 2 | 2 | 0 |
+| `ADK_36_TAC` | 1 | 1 | 0 |
+
+Their defining statements were **chosen by the human proof** (§10.3–§10.4). Even
+if such a helper is re-proved from `RADIX_FOLD` / `ARITH` / `WORD_RULE` without
+reading the upstream file, the provenance of the resulting answer is
+**"helper statement chosen by the human proof, proof constructed independently"**:
+the statement — the thing being proved — is not Tekmerion's. Only a helper that
+the residual *itself names* counts as independent; none of these does. So the 17
+are not independent constructions even under a successful independent re-proof.
+
+### 11.5 Relationship to the 44 / 211 split (stored rows unchanged)
+
+This row is a helper-provenance characterization, not a second disjoint bucket,
+and it does not move any stored row:
+
+- all **16** byte-order rows and the two `shl_small`/`shr_small` closes (**2**)
+  are within the **211** `independently_constructed = unknown`;
+- the remaining **15** arithmetic-helper rows are already the **44**
+  `independently_constructed = no` (all `construction = transplanted:*`) rows.
+
+Thus **18** of the 33 name rows currently `unknown` and **15** are already `no`;
+the stored `yes 0 / no 44 / unknown 211` triple is not changed. What the new row
+adds is the explicit statement that none of the 33 may ever be counted as an
+independent construction, and why. This is not a re-adjudication and not a count
+of independently constructed rows: that number remains **0**.
+
+### 11.6 What did not change
+
+No proof ran, no capture was re-adjudicated, and no table was regenerated.
+Accepted coverage remains **255 / 898**; bound observations remain **222
+admitted / 33 refused**; `currently_reproducible` remains **211 yes / 44 no / 0
+unknown**; `K_proof` / `K_construction` / `K_observation` remain **222
+available / 33 unavailable**; `K_collection` remains `unknown`. The only edits
+are the new metric row in `research/CLAIMS.md` and this appended section.
+
+### 11.7 Files
+
+Edited: `research/CLAIMS.md` (one new row in the generalisation-metrics table).
+`README.md` was **not** edited: it does not carry the generalisation-metrics
+table, so there was no matching row to add. Appended: this section. Not changed:
+`research/axis-a/evidence-refusals.csv`, `research/axis-a/evidence-dimensions.csv`,
+`research/axis-a/evidence-keys.csv`, `research/axis-a/coverage*.{csv,json}`, any
+`research/axis-a/observations/**` record, `TODO.md`, `src/**`, `tools/**`. No
+commit was made.
