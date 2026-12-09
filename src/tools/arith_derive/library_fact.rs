@@ -135,3 +135,55 @@ pub const MONT_OUTER_LINEAR: LibraryFact = LibraryFact::new(
      nsum {p | p < n} (\\p. N * ((B EXP p) * d p))",
     "tools/conservation_check.ml (from NSUM_LMUL)",
 );
+
+/// The prologue limb absorbed into the inner fold (T11.64.2).
+///
+/// The Montgomery prologue is iteration 0 of the inner fold.  Limbs `0..K-1`
+/// form one `RADIX_FOLD` instance with carry-in 0, so `z0 + q*n0 = B*e` is
+/// internal: `e` is the carry *out* of limb 0, not an external entry term.
+/// What survives is the outer shift `B*Z' = Z + q*N`, an instance of
+/// `OUTER_SHIFT_FOLD` whose carry-in is the entry value `Z 0` (not 0) and whose
+/// digit sequence is `d := q`.  The weighted sum over all limbs, the prologue
+/// included, carries `q` at `k = 0`; no residual term is left over.
+///
+/// The hypothesis `B * Z 1 = z0 + N * q 0` is exactly the truncated machine
+/// boundary `z0 + q*n0 = B*e` from [`MONT_ENTRY_CARRY`] (`N := n0`, `q 0 := q`,
+/// `Z 1 := e`); the discarded high word `u` is already cancelled there and does
+/// not appear.  The theorem is derived by instantiating `OUTER_SHIFT_FOLD` in
+/// `tools/conservation_check.ml`; it is kernel-checked with no hypotheses and the
+/// standard axiom mask `[1; 2; 3]`.
+pub const MONT_PROLOGUE_FOLD: LibraryFact = LibraryFact::new(
+    "MONT_PROLOGUE_FOLD",
+    "!B N q Z n z0. 0 < B /\\ Z 0 = z0 /\\ B * Z 1 = z0 + N * q 0 /\\ \
+     (!k. 0 < k /\\ k < n ==> B * Z (k + 1) = Z k + N * q k) \
+     ==> B EXP n * Z n = N * nsum {k | k < n} (\\k. B EXP k * q k) + z0",
+    "tools/conservation_check.ml (from OUTER_SHIFT_FOLD; T11.64.2)",
+);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The T11.64.2 fact is admitted with its exact kernel statement and the
+    // `conservation_check.ml` provenance.  Every admitted fact must name where
+    // it is proved, so a fact cannot be restated as a fresh axiom.
+    #[test]
+    fn the_prologue_fold_fact_records_its_kernel_statement_and_provenance() {
+        assert_eq!(MONT_PROLOGUE_FOLD.id, "MONT_PROLOGUE_FOLD");
+        assert!(MONT_PROLOGUE_FOLD
+            .statement
+            .contains("B * Z 1 = z0 + N * q 0"));
+        assert!(MONT_PROLOGUE_FOLD
+            .statement
+            .contains("B EXP n * Z n = N * nsum"));
+        assert!(MONT_PROLOGUE_FOLD.statement.contains("+ z0"));
+        assert_eq!(
+            MONT_PROLOGUE_FOLD.source,
+            "tools/conservation_check.ml (from OUTER_SHIFT_FOLD; T11.64.2)"
+        );
+        assert_eq!(
+            MONT_PROLOGUE_FOLD.render(),
+            format!("MONT_PROLOGUE_FOLD: {}", MONT_PROLOGUE_FOLD.statement)
+        );
+    }
+}

@@ -678,6 +678,48 @@ let MONT_ENTRY_CARRY = prove
      ==> z0 + q * n0 = B * e /\ z0 + low + B * high = B * e`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_ARITH_TAC);;
 
+(* --------------------------------------------------------------------------- *)
+(* D13: T11.64.2 -- the prologue limb absorbed into the inner fold.             *)
+(*                                                                            *)
+(* The Montgomery prologue is iteration 0 of the inner fold.  Limbs 0..K-1 are  *)
+(* one `RADIX_FOLD` instance with carry-in 0, so `z0 + q*n0 = B*e` is internal *)
+(* to the fold: `e` is the carry OUT of limb 0 and it is not an external entry  *)
+(* term.  What survives is the outer shift `B*Z' = Z + q*N`, an instance of    *)
+(* `OUTER_SHIFT_FOLD` whose carry-in is the entry value `Z 0` (not 0) and whose *)
+(* digit sequence is `d := q`.  The weighted sum over all limbs, including the *)
+(* prologue, carries `q` at `k = 0`; no residual term is left over.            *)
+(*                                                                            *)
+(* The hypothesis `B * Z 1 = z0 + N * q 0` is exactly the truncated machine    *)
+(* boundary from `MONT_ENTRY_CARRY` (`z0 + q*n0 = B*e`) with `N := n0`,         *)
+(* `q 0 := q`, `Z 1 := e`: the discarded high word `u` never enters because    *)
+(* `MONT_ENTRY_CARRY` has already cancelled it.  The theorem is derived by     *)
+(* instantiating `OUTER_SHIFT_FOLD`; it does not re-run the induction.         *)
+(* --------------------------------------------------------------------------- *)
+
+let MONT_PROLOGUE_FOLD = prove
+ (`!B N (q:num->num) (Z:num->num) n z0:num.
+     0 < B /\
+     Z 0 = z0 /\
+     B * Z 1 = z0 + N * q 0 /\
+     (!k. 0 < k /\ k < n ==> B * Z (k + 1) = Z k + N * q k)
+     ==> B EXP n * Z n = N * nsum {k | k < n} (\k. B EXP k * q k) + z0`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `!k. k < n ==> B * Z (k + 1) = Z k + N * q k` ASSUME_TAC THENL
+   [ REPEAT STRIP_TAC THEN
+     ASM_CASES_TAC `k = 0` THENL
+      [ ASM_REWRITE_TAC[ADD_CLAUSES] ;
+        SUBGOAL_THEN `0 < (k:num)` ASSUME_TAC THENL
+         [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+        FIRST_X_ASSUM (fun th -> MATCH_MP_TAC (SPEC `k:num` th)) THEN
+        ASM_REWRITE_TAC[] ] ;
+     MATCH_MP_TAC
+       (SPECL [`B:num` ; `N:num` ; `q:num->num` ; `Z:num->num` ;
+               `n:num` ; `z0:num`] OUTER_SHIFT_FOLD) THEN
+     REPEAT CONJ_TAC THENL
+      [ FIRST_ASSUM ACCEPT_TAC ;
+        FIRST_ASSUM ACCEPT_TAC ;
+        FIRST_ASSUM ACCEPT_TAC ] ]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Report: every theorem must close with no hypotheses and the standard mask. *)
 (* ------------------------------------------------------------------------- *)
@@ -698,6 +740,7 @@ let conservation_theorems = [
   ("OUTER_SHIFT_FOLD", OUTER_SHIFT_FOLD);
   ("MONT_INVERSE_PRECONDITION", MONT_INVERSE_PRECONDITION);
   ("MONT_ENTRY_CARRY", MONT_ENTRY_CARRY);
+  ("MONT_PROLOGUE_FOLD", MONT_PROLOGUE_FOLD);
   ("ADD_CONSERVATION", ADD_CONSERVATION);
   ("MULADD_CONSERVATION", MULADD_CONSERVATION);
   ("MULADD_FOLD_N", MULADD_FOLD_N);

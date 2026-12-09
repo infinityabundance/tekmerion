@@ -1995,3 +1995,104 @@ fn the_range_engine_refuses_the_montgomery_top_carry_with_its_exact_goal() {
         other => panic!("the Montgomery top carry is not closed: {other:?}"),
     }
 }
+
+// T11.64.2 — the prologue limb is absorbed into the inner fold and the result is
+// promoted, live, to the project's first `CertifiedDerivation`.  This is the
+// external view of the construction the unit tests exercise:
+// `FirstLimbComposition::absorb_prologue` builds the four decoded originals,
+// certifies the substitution with the elimination checker, and promotes only
+// when it replays exactly.
+#[test]
+fn the_montgomery_prologue_is_absorbed_and_promoted_to_a_certified_derivation() {
+    use tekmerion::tools::arith_derive::{
+        Derivation, DiscoveryLabel, ProductTerm, ELIMINATION_CHECKER_IDENTITY,
+    };
+
+    let pre = InversePrecondition::admit(Quantity::value("n0"), Quantity::value("w"));
+    let cancellation = EntryCancellation::derive(
+        &pre,
+        Quantity::value("z0"),
+        Quantity::value("q"),
+        Quantity::value("u"),
+        Quantity::value("low"),
+        Quantity::value("high"),
+        Quantity::value("c0"),
+    );
+    let composition = cancellation.first_limb_composition(
+        Quantity::value("Z"),
+        Quantity::value("Z_next"),
+        Quantity::value("N"),
+        Quantity::value("Z_hi"),
+        Quantity::value("n_hi"),
+    );
+
+    let absorbed = composition.absorb_prologue();
+    let qn = Quantity::Product(ProductTerm::new("q", "N"));
+
+    // The relation is exactly `B*Z' - Z - q*N = 0`.
+    assert_eq!(
+        absorbed
+            .pass
+            .relation
+            .coefficient(&Quantity::value("Z_next")),
+        Some(&BasePoly::base_pow(1))
+    );
+    assert_eq!(
+        absorbed.pass.relation.coefficient(&Quantity::value("Z")),
+        Some(&BasePoly::constant(-1))
+    );
+    assert_eq!(absorbed.pass.contribution.terms().len(), 1);
+    assert_eq!(
+        absorbed.pass.contribution.coefficient(&qn),
+        Some(&BasePoly::constant(1))
+    );
+    assert_eq!(absorbed.modulus_product, qn);
+    // The prologue carry e is internal and does not appear.
+    assert!(!absorbed.pass.relation.mentions(&Quantity::value("e_entry")));
+    // The source term is placed by the outer weighted sum, not here.
+    assert!(!absorbed.pass.relation.mentions(&Quantity::value("R")));
+
+    // Live promotion through the elimination checker's witness.
+    assert_eq!(absorbed.derivation, Derivation::Discovered);
+    assert_eq!(
+        absorbed.certification,
+        CertificationLevel::CertifiedDerivation
+    );
+    assert_eq!(
+        absorbed.label.level(),
+        CertificationLevel::CertifiedDerivation
+    );
+    assert_eq!(
+        absorbed.label.evidence().level(),
+        CertificationLevel::CertifiedDerivation
+    );
+    assert!(absorbed.label.evidence().algebraic().is_some());
+    assert!(absorbed.label.is_fully_bound());
+    assert_eq!(
+        absorbed.label.checker_identity(),
+        Some(ELIMINATION_CHECKER_IDENTITY)
+    );
+    assert!(absorbed.label.counts_as_certified_discovery());
+    assert!(!absorbed.label.counts_as_accepted_proof());
+    assert_eq!(absorbed.fact.id, "MONT_PROLOGUE_FOLD");
+
+    // Without absorption the entry carry survives as a residual, the relation
+    // differs, and a bare candidate is not certified.
+    let mut contribution = LinearEquation::zero();
+    contribution.add_term(absorbed.modulus_product.clone(), BasePoly::constant(1));
+    contribution.add_term(absorbed.entry_carry.clone(), BasePoly::constant(1));
+    let unabsorbed = CombinedPass::build(
+        Quantity::value("Z_next"),
+        Quantity::value("Z"),
+        contribution,
+    );
+    assert!(!unabsorbed.relation.same_as(&absorbed.pass.relation));
+    assert_eq!(
+        unabsorbed.contribution.coefficient(&absorbed.entry_carry),
+        Some(&BasePoly::constant(1))
+    );
+    assert_eq!(
+        DiscoveryLabel::for_relation(&unabsorbed.relation).level(),
+        CertificationLevel::DerivedCandidate
+    );
+}

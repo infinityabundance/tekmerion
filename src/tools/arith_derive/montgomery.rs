@@ -52,11 +52,15 @@
 //! telescoped transport is the `OUTER_SHIFT_FOLD` instance of `RADIX_FOLD`; this
 //! module only builds the typed relations, it does not run the kernel.
 
-use super::certification::DiscoveryLabel;
+use super::certification::{CertificationLevel, DiscoveryLabel};
+use super::check::{CertificateEquation, EliminationCertificate};
 use super::exact_int::ExactInt;
-use super::expr::{Base, BasePoly, LinearEquation, Monomial, Quantity};
+use super::expr::{Base, BasePoly, LinearEquation, Monomial, ProductTerm, Quantity};
 use super::fold::LabelledRelation;
-use super::library_fact::{LibraryFact, MONT_ENTRY_CARRY, MONT_INVERSE_PRECONDITION};
+use super::library_fact::{
+    LibraryFact, MONT_ENTRY_CARRY, MONT_INVERSE_PRECONDITION, MONT_PROLOGUE_FOLD,
+};
+use super::remainder::Derivation;
 use super::weighted_sum::WeightedSumGhost;
 
 fn base() -> BasePoly {
@@ -658,6 +662,273 @@ pub fn weighted_transport_contribution(
     relation.add_monomial(Monomial::of(q.quantity()), modulus.clone());
     relation.add_monomial(Monomial::product(power, &source.quantity()), one());
     relation
+}
+
+// ---------------------------------------------------------------------------
+// The prologue limb absorbed into the inner fold (T11.64.2)
+// ---------------------------------------------------------------------------
+
+/// A product `left * right` as **one** quantity of the linear system.
+///
+/// The elimination checker replays degree-1 relations, so a product that must
+/// appear inside a checked substitution is carried as the project's typed
+/// product atom ([`Quantity::Product`], rendered `left*right`) rather than as a
+/// degree-2 monomial.  The mathematical monomial is identical; the atom is what
+/// lets `EliminationCertificate` see it.
+fn product_atom(left: &Quantity, right: &Quantity) -> Quantity {
+    Quantity::Product(ProductTerm::new(left.render(), right.render()))
+}
+
+/// The decoded originals of the absorbed pass, all degree 1 over their atoms.
+struct PrologueOrigins {
+    /// `Z = z0 + B*Z_hi`.
+    accumulator_split: LinearEquation,
+    /// `q*N = q*n0 + B*q*n_hi` (the modulus split scaled by the multiplier).
+    modulus_split: LinearEquation,
+    /// `z0 + q*n0 = B*e` (the prologue limb, iteration 0 of the inner fold).
+    prologue: LinearEquation,
+    /// `Z' = e + Z_hi + q*n_hi` (the shifted accumulator).
+    quotient: LinearEquation,
+    /// `B*Z' = Z + q*N` (the absorbed per-pass relation).
+    absorbed: LinearEquation,
+    /// The typed product atom `q*N`.
+    modulus_product: Quantity,
+}
+
+/// Build the decoded originals for one pass, treating the prologue as limb 0.
+///
+/// `z0 + q*n0 = B*e` is the fold relation at `k = 0`, so `e` is the carry *out* of
+/// limb 0 and is internal to the fold; the quotient definition carries it into
+/// the shifted accumulator `Z'`.  The per-pass relation is therefore exactly
+/// `B*Z' = Z + q*N` with no external entry term.
+#[allow(clippy::too_many_arguments)]
+fn prologue_origins(
+    current: &Quantity,
+    successor: &Quantity,
+    accumulator_low: &Quantity,
+    accumulator_high: &Quantity,
+    modulus: &Quantity,
+    modulus_limb: &Quantity,
+    modulus_high: &Quantity,
+    multiplier: &Quantity,
+    entry_carry: &Quantity,
+) -> PrologueOrigins {
+    let q_n0 = product_atom(multiplier, modulus_limb);
+    let q_nhi = product_atom(multiplier, modulus_high);
+    let q_n = product_atom(multiplier, modulus);
+
+    let mut accumulator_split = LinearEquation::zero();
+    accumulator_split.add_term(current.clone(), one());
+    accumulator_split.add_term(accumulator_low.clone(), neg_one());
+    accumulator_split.add_term(accumulator_high.clone(), base().neg());
+
+    let mut modulus_split = LinearEquation::zero();
+    modulus_split.add_term(q_n.clone(), one());
+    modulus_split.add_term(q_n0.clone(), neg_one());
+    modulus_split.add_term(q_nhi.clone(), base().neg());
+
+    let mut prologue = LinearEquation::zero();
+    prologue.add_term(accumulator_low.clone(), one());
+    prologue.add_term(q_n0, one());
+    prologue.add_term(entry_carry.clone(), base().neg());
+
+    let mut quotient = LinearEquation::zero();
+    quotient.add_term(successor.clone(), one());
+    quotient.add_term(entry_carry.clone(), neg_one());
+    quotient.add_term(accumulator_high.clone(), neg_one());
+    quotient.add_term(q_nhi, neg_one());
+
+    let mut absorbed = LinearEquation::zero();
+    absorbed.add_term(successor.clone(), base());
+    absorbed.add_term(current.clone(), neg_one());
+    absorbed.add_term(q_n.clone(), neg_one());
+
+    PrologueOrigins {
+        accumulator_split,
+        modulus_split,
+        prologue,
+        quotient,
+        absorbed,
+        modulus_product: q_n,
+    }
+}
+
+/// The substitution that replays `B*Z' - Z - q*N = 0` from the originals.
+///
+/// The multipliers are `(-1, -1, -1, B)` on
+/// `(accumulator split, scaled modulus split, prologue, quotient)`:
+/// the prologue carry `e` cancels and the result is exactly the absorbed
+/// per-pass relation.  `e` is the only eliminated quantity.
+fn absorbed_certificate(
+    origins: &PrologueOrigins,
+    entry_carry: &Quantity,
+) -> EliminationCertificate {
+    EliminationCertificate {
+        base_bits: 64,
+        equations: vec![
+            CertificateEquation::from_relation(
+                "accumulator split Z = z0 + B*Z_hi",
+                &origins.accumulator_split,
+            ),
+            CertificateEquation::from_relation(
+                "scaled modulus split q*N = q*n0 + B*q*n_hi",
+                &origins.modulus_split,
+            ),
+            CertificateEquation::from_relation("prologue limb z0 + q*n0 = B*e", &origins.prologue),
+            CertificateEquation::from_relation(
+                "shifted accumulator Z' = e + Z_hi + q*n_hi",
+                &origins.quotient,
+            ),
+        ],
+        multipliers: vec![neg_one(), neg_one(), neg_one(), base()],
+        eliminated: vec![entry_carry.clone()],
+        result: CertificateEquation::from_relation(
+            "absorbed pass B*Z' = Z + q*N",
+            &origins.absorbed,
+        ),
+        side_conditions: vec![],
+    }
+}
+
+/// The prologue absorbed into the inner fold: the per-pass relation is exactly
+/// `B*Z' - Z - q*N = 0` and the entry carry `e` has no independent presence.
+///
+/// The construction is certified only when the checked substitution replays the
+/// relation exactly.  On success [`PrologueFold::derivation`] is
+/// [`Derivation::Discovered`] and [`PrologueFold::label`] is promoted to
+/// [`CertificationLevel::CertifiedDerivation`] through the elimination checker's
+/// witness ([`ELIMINATION_CHECKER_IDENTITY`](super::certification::ELIMINATION_CHECKER_IDENTITY))
+/// and [`DiscoveryLabel::certified_derivation`].  On failure the derivation is
+/// [`Derivation::Unchecked`] with the checker's reason and the label remains a
+/// derived candidate: nothing is promoted by hand.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrologueFold {
+    /// The kernel fact this construction cites (`MONT_PROLOGUE_FOLD`).
+    pub fact: LibraryFact,
+    /// The absorbed combined pass `B*Z' - Z - q*N = 0`.
+    pub pass: CombinedPass,
+    /// The substituted certificate (the four decoded originals).
+    pub certificate: EliminationCertificate,
+    /// How the relation was obtained.
+    pub derivation: Derivation,
+    /// The algebraic certification level the construction earned.
+    pub certification: CertificationLevel,
+    /// The promoted label (or the derived candidate on a refused replay).
+    pub label: DiscoveryLabel,
+    /// The Montgomery multiplier `q` (the machine low word).
+    pub multiplier: Quantity,
+    /// The prologue entry carry `e`, cancelled by the absorption.
+    pub entry_carry: Quantity,
+    /// The typed product atom `q*N`.
+    pub modulus_product: Quantity,
+}
+
+impl PrologueFold {
+    /// Build the absorbed pass from its decoded roles and promote it if the
+    /// substitution replays.
+    #[allow(clippy::too_many_arguments)]
+    fn build(
+        current: &Quantity,
+        successor: &Quantity,
+        accumulator_low: &Quantity,
+        accumulator_high: &Quantity,
+        modulus: &Quantity,
+        modulus_limb: &Quantity,
+        modulus_high: &Quantity,
+        multiplier: &Quantity,
+        entry_carry: &Quantity,
+    ) -> PrologueFold {
+        let origins = prologue_origins(
+            current,
+            successor,
+            accumulator_low,
+            accumulator_high,
+            modulus,
+            modulus_limb,
+            modulus_high,
+            multiplier,
+            entry_carry,
+        );
+        let certificate = absorbed_certificate(&origins, entry_carry);
+
+        let mut contribution = LinearEquation::zero();
+        contribution.add_term(origins.modulus_product.clone(), one());
+        let pass = CombinedPass::build(successor.clone(), current.clone(), contribution);
+        debug_assert!(pass.relation.same_as(&origins.absorbed));
+
+        let (derivation, label) = match certificate.certify() {
+            Ok(witness) => {
+                let candidate = certificate.candidate_label();
+                match candidate.certified_derivation(witness) {
+                    Ok(label) => (Derivation::Discovered, label),
+                    Err(refusal) => (
+                        Derivation::Unchecked(format!("promotion refused: {refusal}")),
+                        DiscoveryLabel::for_relation(&origins.absorbed),
+                    ),
+                }
+            }
+            Err(error) => (
+                Derivation::Unchecked(format!("the substitution did not replay: {error}")),
+                DiscoveryLabel::for_relation(&origins.absorbed),
+            ),
+        };
+        let certification = label.level();
+
+        PrologueFold {
+            fact: MONT_PROLOGUE_FOLD,
+            pass,
+            certificate,
+            derivation,
+            certification,
+            label,
+            multiplier: multiplier.clone(),
+            entry_carry: entry_carry.clone(),
+            modulus_product: origins.modulus_product,
+        }
+    }
+
+    /// Absorb the prologue limb of a derived first-limb composition.
+    pub fn absorb(composition: &FirstLimbComposition) -> PrologueFold {
+        PrologueFold::build(
+            &composition.accumulator,
+            &composition.quotient,
+            &composition.z0,
+            &composition.accumulator_high,
+            &composition.modulus,
+            &composition.modulus_limb,
+            &composition.modulus_high,
+            &composition.multiplier,
+            &composition.entry_carry,
+        )
+    }
+
+    /// Whether the typed product-atom relation is the existing positional
+    /// composition `Z + q*n - B*Y = 0` once the atom `q*N` is expanded to the
+    /// degree-2 monomial `q*n`.  The absorbed relation is its negation, so this
+    /// bridge only re-orients the sign.
+    pub fn matches_positional_composition(&self, composition: &FirstLimbComposition) -> bool {
+        let mut expanded = self.pass.relation.scale(&neg_one());
+        let mut replacement = LinearEquation::zero();
+        replacement.add_monomial(
+            Monomial::product(&self.multiplier, &composition.modulus),
+            one(),
+        );
+        expanded = expanded.substitute(&self.modulus_product, &replacement);
+        expanded.same_as(&composition.composition)
+    }
+}
+
+impl FirstLimbComposition {
+    /// Absorb the prologue limb into the inner fold (T11.64.2).
+    ///
+    /// The prologue is iteration 0 of the fold, so its carry `e` is internal and
+    /// the per-pass relation becomes exactly `B*Z' = Z + q*N`.  The result is a
+    /// [`PrologueFold`]: `derivation` is [`Derivation::Discovered`] and the label
+    /// reaches [`CertificationLevel::CertifiedDerivation`] only when the checked
+    /// substitution replays; otherwise it stays an unchecked candidate.
+    pub fn absorb_prologue(&self) -> PrologueFold {
+        PrologueFold::absorb(self)
+    }
 }
 
 /// The guarded source `src = (1 − g)·limb`.
@@ -1427,5 +1698,197 @@ mod tests {
             &q("g"),
             &q("limb")
         ));
+    }
+
+    // -----------------------------------------------------------------------
+    // T11.64.2: the prologue limb absorbed into the inner fold
+    // -----------------------------------------------------------------------
+
+    use super::super::certification::ELIMINATION_CHECKER_IDENTITY;
+    use super::super::check::{CertificateEquation, CertificateError};
+
+    fn absorbed_fold() -> (
+        PrologueFold,
+        FirstLimbComposition,
+        InversePrecondition,
+        EntryCancellation,
+    ) {
+        let pre = InversePrecondition::admit(q("n0"), q("w"));
+        let cancellation =
+            EntryCancellation::derive(&pre, q("z0"), q("q"), q("u"), q("low"), q("high"), q("c0"));
+        let composition =
+            cancellation.first_limb_composition(q("Z"), q("Z_next"), q("N"), q("Z_hi"), q("n_hi"));
+        let fold = PrologueFold::absorb(&composition);
+        (fold, composition, pre, cancellation)
+    }
+
+    #[test]
+    fn the_prologue_limb_absorbs_into_the_inner_fold_and_promotes_to_a_certified_derivation() {
+        let (fold, composition, _, _) = absorbed_fold();
+
+        // The relation is exactly `B*Z' - Z - q*N = 0`.
+        assert_eq!(fold.pass.relation.coefficient(&q("Z_next")), Some(&base()));
+        assert_eq!(fold.pass.relation.coefficient(&q("Z")), Some(&neg_one()));
+        assert_eq!(fold.pass.contribution.terms().len(), 1);
+        assert_eq!(
+            fold.pass.contribution.coefficient(&fold.modulus_product),
+            Some(&one())
+        );
+        assert_eq!(fold.modulus_product.render(), "q*N");
+        // With absorption the entry carry has no independent presence.
+        assert!(!fold.pass.relation.mentions(&fold.entry_carry));
+        assert_eq!(fold.pass.contribution.coefficient(&fold.entry_carry), None);
+
+        // It is the existing positional composition, re-oriented.
+        assert!(fold.matches_positional_composition(&composition));
+
+        // The checked substitution replays exactly and is promoted through the
+        // elimination checker's witness (no bypass, no hand-written level).
+        assert!(fold.certificate.check().is_ok());
+        assert!(fold
+            .certificate
+            .result
+            .relation()
+            .same_as(&fold.pass.relation));
+        assert_eq!(fold.derivation, Derivation::Discovered);
+        assert_eq!(fold.certification, CertificationLevel::CertifiedDerivation);
+        assert_eq!(fold.label.level(), CertificationLevel::CertifiedDerivation);
+        assert_eq!(
+            fold.label.evidence().level(),
+            CertificationLevel::CertifiedDerivation
+        );
+        assert!(fold.label.evidence().algebraic().is_some());
+        assert_eq!(
+            fold.label.checker_identity(),
+            Some(ELIMINATION_CHECKER_IDENTITY)
+        );
+        assert!(fold.label.counts_as_certified_discovery());
+        assert!(!fold.label.counts_as_accepted_proof());
+        assert_eq!(fold.fact, MONT_PROLOGUE_FOLD);
+        println!(
+            "T11.64.2 absorption: relation={} ; derivation={:?} ; level={} ; evidence.level={} ; checker={:?}",
+            fold.pass.render(),
+            fold.derivation,
+            fold.certification.token(),
+            fold.label.evidence().level().token(),
+            fold.label.checker_identity()
+        );
+    }
+
+    #[test]
+    fn without_prologue_absorption_the_entry_carry_survives_and_is_not_the_absorbed_relation() {
+        let (fold, composition, _, _) = absorbed_fold();
+
+        // The old transcription keeps the entry carry as an additive residual:
+        // `B*Z' = Z + q*N + e`.
+        let mut contribution = LinearEquation::zero();
+        contribution.add_term(fold.modulus_product.clone(), one());
+        contribution.add_term(fold.entry_carry.clone(), one());
+        let unabsorbed = CombinedPass::build(
+            composition.quotient.clone(),
+            composition.accumulator.clone(),
+            contribution,
+        );
+        assert!(!unabsorbed.relation.same_as(&fold.pass.relation));
+        assert_eq!(
+            unabsorbed.contribution.coefficient(&fold.entry_carry),
+            Some(&one()),
+            "without absorption the residual e survives: {}",
+            unabsorbed.render()
+        );
+        assert_eq!(fold.pass.contribution.coefficient(&fold.entry_carry), None);
+
+        // A bare candidate is not certified.
+        let candidate = DiscoveryLabel::for_relation(&unabsorbed.relation);
+        assert_eq!(candidate.level(), CertificationLevel::DerivedCandidate);
+
+        // The substitution that omits the prologue limb does NOT reproduce the
+        // absorbed relation: the replay is refused.
+        let mut without_prologue = fold.certificate.clone();
+        without_prologue.equations.remove(2);
+        without_prologue.multipliers.remove(2);
+        without_prologue.eliminated.clear();
+        assert!(matches!(
+            without_prologue.check(),
+            Err(CertificateError::ResultMismatch)
+        ));
+    }
+
+    #[test]
+    fn forcing_exact_truncation_does_not_reproduce_the_absorbed_relation() {
+        let (fold, composition, _, cancellation) = absorbed_fold();
+
+        // Forcing `u = 0` replaces the machine low word `q` by the full product
+        // `z0*w` and the corrected carry `e` by `z0*C_inv`.
+        let q_full = Quantity::value("z0*w");
+        let e_old = product_atom(&cancellation.z0, &cancellation.inverse_carry);
+        let origins = prologue_origins(
+            &composition.accumulator,
+            &composition.quotient,
+            &composition.z0,
+            &composition.accumulator_high,
+            &composition.modulus,
+            &composition.modulus_limb,
+            &composition.modulus_high,
+            &q_full,
+            &e_old,
+        );
+        // The u=0 route yields `B*Z' = Z + (z0*w)*N`, not `B*Z' = Z + q*N`.
+        assert!(!origins.absorbed.same_as(&fold.pass.relation));
+        let rendered = render(&origins.absorbed);
+        assert!(rendered.contains("z0*w*N"), "{rendered}");
+        assert!(!rendered.contains("q*N"), "{rendered}");
+
+        // Claiming the absorbed machine relation from the u=0 equations is
+        // refused: the exact-truncation route does not reproduce it.  The u=0
+        // substitution does replay its *own* relation, so the refusal is about
+        // the machine relation, not a broken certificate.
+        let mut exact = absorbed_certificate(&origins, &e_old);
+        assert!(
+            exact.check().is_ok(),
+            "the u=0 substitution replays its own exact-truncation relation"
+        );
+        exact.result =
+            CertificateEquation::from_relation("absorbed pass B*Z' = Z + q*N", &fold.pass.relation);
+        assert!(matches!(
+            exact.check(),
+            Err(CertificateError::ResultMismatch)
+        ));
+
+        // Numerically, the machine multiplier is the low word: it differs from
+        // the untruncated product whenever the discarded high word is nonzero.
+        for transition in small_radix_transitions() {
+            if transition.high_word() != 0 {
+                assert_eq!(
+                    transition.multiplier(),
+                    (transition.z0 * transition.inverse) % transition.base
+                );
+                assert_ne!(transition.multiplier(), transition.z0 * transition.inverse);
+            }
+        }
+    }
+
+    #[test]
+    fn the_source_term_is_placed_by_the_outer_weighted_sum_not_the_absorbed_pass() {
+        let (fold, _, _, _) = absorbed_fold();
+        let power = q("R");
+        let source = q("a");
+        assert!(!fold.pass.relation.mentions(&power));
+        assert!(!fold.pass.relation.mentions(&source));
+
+        let q_ghost = WeightedSumGhost::new("j", "K", q("q"), 1).expect("the multiplier ghost");
+        let a_ghost = WeightedSumGhost::new("j", "K", source.clone(), 1).expect("the source ghost");
+        let transport =
+            weighted_transport_contribution(&BasePoly::modulus(), &q_ghost, &a_ghost, &power);
+        assert_eq!(
+            transport.coefficient_of(&Monomial::of(q_ghost.quantity())),
+            Some(&BasePoly::modulus()),
+            "the displacement contribution N*Q"
+        );
+        assert_eq!(
+            transport.coefficient_of(&Monomial::product(&power, &a_ghost.quantity())),
+            Some(&one()),
+            "the source contribution R*A"
+        );
     }
 }
