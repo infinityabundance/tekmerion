@@ -18430,3 +18430,109 @@ one layer never implies the next.**
 
 Deferred, recorded: content-addressed Gemel store as the long-term home of T11.65.15; relational
 constant-time proofs; the `Check(b,S,C)=Accept ⇒ Valid_M(b,S)` statement.
+
+## T11.66 — P0/P1: the day after 256 — truth of the statement, provenance of the row, and generalisation
+
+Provenance: reviews of `ee5cfe2`, `915f68a`, `0f0c06b` (2026-12-09/10) plus the API, native-kernel and
+long-horizon briefs. Two rules enter the queue: **a verdict is not an admission until the record that
+produced it exists**, and **never reconstruct a fact you already hold in checked form**.
+
+- [ ] **T11.66.1 (P0)** The Go statement r2 is **logically false as written**: it is
+  `!vars. P /\ D_pre /\ D_post /\ E_ADX /\ E_generic` with no implication, so it asserts
+  `pc < 2^64` universally and `pc = 2^64` refutes it. Issue **r3** (premises `==>` both `ensures`
+  conjuncts), supersede r2 with a recorded counterexample, and stop proof construction against r2.
+  Add a **top-level structure gate**: a statement must be a universal implication whose antecedent
+  is the premise conjunction and whose consequent is the `ensures` conjunct(s); a bare conjunction
+  is refused. Add mutants for the missing implication, a flipped predicate polarity, and a vacuous
+  precondition. Prefer direct lambdas or local definitions for `PRE`/`POST`.
+  *Acceptance:* r3 passes the structure gate and the concrete/mutation gates; r2 is refused by the
+  structure gate with the `pc = 2^64` witness; r2 preserved and cited.
+
+- [ ] **T11.66.2 (P0)** Finish T11.65.17: write the observation record and `capture.log.gz` for the
+  256th row, then run strict admission with the `noop` and `BREAK_CERT` controls firing.
+  **Label the construction hand-guided/templated, not discovered** — the twelve premises and their
+  instantiation were chosen by hand. Do not quote 222/256 until the record exists.
+  *Acceptance:* strict admission of the new record; controls fire; the CLAIMS row carries the
+  hand-guided label and the recomputed denominator.
+
+- [ ] **T11.66.3 (P0)** Live emitter integration: remove the unconditional x86 refusal in
+  `assemble_madd_candidate()` and make the normal Rust route generate a candidate for
+  `x86.bignum_madd` that the sealed path checks. The accepted proof came from the capture
+  harness, not the emitter. Preserve the exact submitted answer, transcript and adjudication
+  inputs in version control (not only `.bench`).
+  *Acceptance:* `target/debug/emit_x86 --task x86.bignum_madd...` emits an answer whose sha256
+  matches the sealed `answer_sha256`; the sealed capture re-checks it; no target-specific branch.
+
+- [ ] **T11.66.4 (P1)** Measure check time against the human proof of the same theorem (as was done
+  for `muladd10` at 0.997×). Report the ratio for this nested-loop routine with its method.
+  *Acceptance:* a receipt with both wall times, the command and the ratio.
+
+- [ ] **T11.66.5 (P0)** Montgomery, the four remaining pieces, using the named-premise method that
+  closed madd: instantiate the decoded `val`/`bitval` outputs as `MOD`/`DIV`; the store/branch
+  steps and the loop induction; the outer carry bound `c_n < B`; the final conditional reduction.
+  Strengthen `MONTREDC_PROLOGUE_SIM`'s postcondition to expose the arithmetic register values
+  (X9–X13, CF), not only `PC` and the frame, and prove the induction invariant
+  `0 <= C_k <= q < B` including the no-overflow side condition `h_p + c_1 <= B - 1`.
+  *Acceptance:* `MachineSemanticCertified` for the pass, or the exact residual.
+
+- [ ] **T11.66.6 (P0)** A checked premise resolver, not digest agreement: given
+  `P_1 /\ … /\ P_n ==> Q`, build a typed substitution and discharge each premise, returning the
+  **checked instantiated theorem**. Replace `KernelWitness`'s caller-supplied identifiers with an
+  instantiation that the checker establishes. Canonicalise both sides to AC+alpha normal form
+  (the existing `shape_key`) before matching, so associativity and pre-expanded atoms cannot block
+  a lemma that applies.
+  *Acceptance:* the four XCII.401 root causes become automated cases; a wrong instantiation is
+  refused; the witness cannot be forged from identifiers alone.
+
+- [ ] **T11.66.7 (P1)** Decoder-generated frame facts: emit each store's memory-write fact and each
+  pointer update's invariant term from the decoded stream, so the hand-transcribed class
+  (PADOWN pointer, counters, product index, store frame) disappears. First consumer: the madd
+  harness, then Montgomery.
+  *Acceptance:* the generated facts replace the hand-written ones for at least the madd exit and
+  the Montgomery prologue, with no change in the proved statements.
+
+- [ ] **T11.66.8 (P1)** Make failure structured: every guarded `TRY` in a conservation block reports
+  the name of the step that failed (`PREM_CLOSED`/`PREM_LEFT`/`PREM_FAIL`/`PREM_OPEN`), and every
+  residual carries a stable class (typed, not prose). Keep it fail-closed.
+  *Acceptance:* a deliberately broken premise in a test reports its name and class, and the run
+  still exits non-zero.
+
+- [ ] **T11.66.9 (P1)** One shared machine-word-to-arithmetic bridge family keyed on the instruction
+  pattern (add-with-carry, widening multiply, store), consumed by madd and Montgomery, instead of
+  two forms proved twice.
+  *Acceptance:* both proofs consume the same lemma family; the duplicate forms are removed.
+
+- [ ] **T11.66.10 (P2)** Run the unmodified official benchmark evaluation for the new row before
+  calling it `official_accepted` in the benchmark's own accounting; the current result used a
+  locally adapted sealed driver and a 2400 s timeout. Record whatever budget the official run uses.
+  *Acceptance:* a receipt stating the official budget and its outcome; no conflation.
+
+- [ ] **T11.66.11 (P2)** Fix the provenance slip: receipts say "six premise lemmas" where seven are
+  listed. Append-only correction, and check the other counts in the same receipts.
+
+- [ ] **T11.66.12 (P2)** Coverage-lattice focus: quotient witnesses (268 targets) and nested
+  induction (254) as the next mechanism families; record the census per mechanism, not per routine.
+
+## T11.67 — research workstreams opened by the API, native-kernel and assurance briefs
+
+These are queued as bounded first slices; they must not displace T11.66.
+
+- [ ] **T11.67.1 (P1)** Agent-facing judge, first slice: `tek_check` and `tek_evidence` over the
+  existing strict admission path, with four distinct verdicts (`Accepted`/`Rejected`/`Refused`/
+  `Exhausted`), integrity gates (pinned statement, axiom allowlist, no shell, honeypot
+  statements), cost on every response, and a deterministic verdict id. Expose over MCP only after
+  the tool's guarantees match what it claims.
+  *Acceptance:* a test where a forged/mismatched certificate is `Refused`, a false statement is
+  `Refuted`/`Rejected`, and a honeypot is never accepted.
+
+- [ ] **T11.67.2 (P1)** Sealed-mode information-flow ledger: log every artefact an agent received by
+  digest, so a result can show it never saw the human proof. This is the evidence the
+  "without human proofs" claim needs.
+
+- [ ] **T11.67.3 (P2)** Native kernel, bounded first slice: check foundational HOL inferences with no
+  external runtime, and import/replay a pinned OpenTheory corpus. Compatibility first; no new
+  axioms. Keep it small enough to justify.
+
+- [ ] **T11.67.4 (P3)** Assurance-standard register (Kanon/TEAS): write the claim-discipline rules
+  only after the next two demonstrators, so the standard is derived from evidence rather than
+  speculation. Not before T11.66 is closed.
