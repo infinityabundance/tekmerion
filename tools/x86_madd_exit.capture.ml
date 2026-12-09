@@ -33,11 +33,10 @@
  * range from that definition and `ACC_BOUND_3WORD` (the range certificate),
  * and `C4_OVERFLOW_ZERO_X86` makes the weighted double sum vanish.  The exit
  * conservation branch cancels that (derived) sum from the transported outer
- * invariant.  The theorem still does not close: the remaining conservation
- * residual is the RHS bridge between the loop invariant's `bigdigit`
- * triangular sum and the `CONJ1` diagonal `dA/dB` sum, which is a distinct
- * product-index/weight defect (see research/receipts/xcii381-madd-c4-defined.md)
- * -- not the `c4` channel.  Coverage is not 256/898.
+ * invariant.  The theorem still did not close at that point: the remaining
+ * conservation residual was the RHS bridge between the loop invariant's
+ * `bigdigit` triangular sum and the `CONJ1` diagonal `dA/dB` sum (see
+ * research/receipts/xcii381-madd-c4-defined.md) -- not the `c4` channel.
  *
  * T11.65.6c: the product index is corrected, not forced.  The decoded inner
  * transition starts `a` at `max(0, (r+1)-n)`, i.e. `a[(r+1)-n+k1]` with the
@@ -48,6 +47,14 @@
  * `m = n = 2, p = 2`: corrected triangular = diagonal = `3 + 2^64*10`, while
  * the old index gives `3 + 2^64*9`.  This is a statement fix; no hypothesis
  * forces the old index and fail-closed is preserved.
+ *
+ * T11.65.6d: the `bigdigit`/`dA`/`dB` bridge is proved, not assumed.
+ * `BIGDIGIT_BYTES64_VAL` (from `BIGDIGIT_BIGNUM_FROM_MEMORY` plus the operand
+ * frame) and `MADD_BIGDIGIT_SUM_READ` (nested `NSUM_EQ`; both `hyps=0` mask
+ * `[1;2;3]`) reduce the invariant's sum to the `val`-read form, and the
+ * existing `REINDEX`/`DIAG_TRUNC` chain carries it to `d_rhs`.  The exit
+ * conservation goal now closes; the goal count is 7, all pre-existing
+ * init/body/back-edge/inner-exit/exit residuals.  Coverage is not 256/898.
  *)
 
 open Hol_lib;;
@@ -288,6 +295,82 @@ let READ_EQ_WORD_BIGDIGIT = prove
     REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN
     COND_CASES_TAC THENL [REFL_TAC; ASM_ARITH_TAC];
     REWRITE_TAC[WORD_VAL]]);;
+
+(* T11.65.6d -- the `bigdigit`/`val` bridge used by the exit conservation.    *)
+(* `BIGDIGIT_BIGNUM_FROM_MEMORY` (the approved library fact, not a new axiom) *)
+(* reads the `u`-th limb of `bignum_from_memory(base,len) s` as the `val` of  *)
+(* the `bytes64` window at its offset.  Under the operand frame             *)
+(* `read (memory :> bytes (base,8*len)) s = v` this turns a `bigdigit v u`  *)
+(* into exactly the `val (read (memory :> bytes64 ...)) s` that the CONJ1     *)
+(* diagonal `dA`/`dB` use, for `u` inside the operand length.                *)
+let BIGDIGIT_BYTES64_VAL = prove
+ (`!base:int64 len (v:num) (s:x86state) u.
+      read (memory :> bytes (base,8 * len)) s = v /\ u < len
+      ==> bigdigit v u =
+          val (read (memory :> bytes64 (word_add base (word (8 * u)))) s)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `v = bignum_from_memory(base,len) (s:x86state)` SUBST1_TAC THENL
+   [ REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[] ;
+     ALL_TAC ] THEN
+  REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN ASM_SIMP_TAC[]);;
+
+(* The same bridge summed over the whole triangular invariant: the          *)
+(* invariant's `bigdigit b(...) * bigdigit a(...)` sum equals the `val`-read  *)
+(* sum, i.e. the `dA`/`dB` form of the CONJ1 diagonal, termwise.  Proved by  *)
+(* nested `NSUM_EQ` from `BIGDIGIT_BYTES64_VAL` and the two operand frames.  *)
+let MADD_BIGDIGIT_SUM_READ = prove
+ (`!m n p (a:num) (b:num) (baseX:int64) (baseY:int64) (s:x86state).
+     read (memory :> bytes (baseX,8 * m)) s = a /\
+     read (memory :> bytes (baseY,8 * n)) s = b
+     ==> nsum {r101 | r101 < p}
+           (\r101. 2 EXP (64 * r101) *
+                nsum {k1 | k1 < MIN (r101 + 1) m - ((r101 + 1) - n)}
+                     (\k1. bigdigit b (r101 - ((r101 + 1) - n + k1)) *
+                           bigdigit a ((r101 + 1) - n + k1)))
+         = nsum {x9 | x9 < p}
+           (\x9. 2 EXP (64 * x9) *
+                nsum {k1 | k1 < MIN (x9 + 1) m - ((x9 + 1) - n)}
+                     (\k1.
+                        val (read (memory :> bytes64
+                             (word_add baseX (word (8 * ((x9 + 1) - n + k1))))) s) *
+                        val (read (memory :> bytes64
+                             (word_add baseY (word (8 * (x9 - ((x9 + 1) - n + k1)))))) s)))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `r:num` THEN
+  REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN BETA_TAC THEN AP_TERM_TAC THEN
+  MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `k:num` THEN
+  REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN BETA_TAC THEN
+  SUBGOAL_THEN `(r + 1) - n + k < m` ASSUME_TAC THENL
+   [ SUBGOAL_THEN `MIN (r + 1) m <= m` ASSUME_TAC THENL
+      [ REWRITE_TAC[MIN] THEN COND_CASES_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+     UNDISCH_TAC `k < MIN (r + 1) m - ((r + 1) - n)` THEN
+     UNDISCH_TAC `MIN (r + 1) m <= m` THEN ARITH_TAC ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `r - ((r + 1) - n + k) < n` ASSUME_TAC THENL
+   [ SUBGOAL_THEN `MIN (r + 1) m <= r + 1` ASSUME_TAC THENL
+      [ REWRITE_TAC[MIN] THEN COND_CASES_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+     UNDISCH_TAC `k < MIN (r + 1) m - ((r + 1) - n)` THEN
+     UNDISCH_TAC `MIN (r + 1) m <= r + 1` THEN ARITH_TAC ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `bigdigit b (r - ((r + 1) - n + k)) =
+    val (read (memory :> bytes64
+          (word_add baseY (word (8 * (r - ((r + 1) - n + k)))))) s)`
+   SUBST1_TAC THENL
+   [ MATCH_MP_TAC (ISPECL [`baseY:int64`; `n:num`; `b:num`; `s:x86state`;
+                            `r - ((r + 1) - n + k):num`] BIGDIGIT_BYTES64_VAL) THEN
+     CONJ_TAC THENL [ ASM_REWRITE_TAC[] ; ASM_REWRITE_TAC[] ] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `bigdigit a ((r + 1) - n + k) =
+    val (read (memory :> bytes64
+          (word_add baseX (word (8 * ((r + 1) - n + k))))) s)`
+   SUBST1_TAC THENL
+   [ MATCH_MP_TAC (ISPECL [`baseX:int64`; `m:num`; `a:num`; `s:x86state`;
+                            `(r + 1) - n + k:num`] BIGDIGIT_BYTES64_VAL) THEN
+     CONJ_TAC THENL [ ASM_REWRITE_TAC[] ; ASM_REWRITE_TAC[] ] ;
+     ALL_TAC ] THEN
+  CONV_TAC NUM_RING);;
 
 let min_le_left = prove
  (`!a b:num. MIN a b <= a`,
@@ -1455,6 +1538,7 @@ let s_named : term = `nsum {x9 | x9 < p} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 <
 let t_rhs : term = `nsum {i,j | i < m /\ j < n /\ i + j < p} (\(i,j). 2 EXP (64 * (i + j)) * (dA i * dB j))` in
 let d_rhs : term = `nsum {k | k < p} (\k. 2 EXP (64 * k) * nsum {i,j | i < m /\ j < n /\ i + j = k} (\(i,j). dA i * dB j))` in
 let s_inline : term = `nsum {x9 | x9 < p} (\x9. 2 EXP (64 * x9) * nsum {k1 | k1 < MIN (x9 + 1) m - ((x9 + 1) - n)} (\k1. val (read (memory :> bytes64 (word_add (word x) (word (8 * ((x9 + 1) - n + k1))))) s3) * val (read (memory :> bytes64 (word_add (word y) (word (8 * (x9 - ((x9 + 1) - n + k1)))))) s3)))` in
+let s_big : term = `nsum {r101 | r101 < p} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k1. bigdigit b (r101 - (((r101 + 1) - n) + k1)) * bigdigit a (((r101 + 1) - n) + k1)))` in
 let eqA : term = `(\u:num. val (read (memory :> bytes64 (word_add (word x) (word (8 * u)))) (s3:x86state))) = dA` in
 let eqB : term = `(\u:num. val (read (memory :> bytes64 (word_add (word y) (word (8 * u)))) (s3:x86state))) = dB` in
 let sA : term = `nsum {i | i < m} (\i. 2 EXP (64 * i) * dA i)` in
@@ -1476,6 +1560,24 @@ ABBREV_TAC dA_def THEN ABBREV_TAC dB_def THEN
  [MATCH_MP_TAC (ISPECL [`word y:int64`; `dB:num->num`; `n:num`; `b:num`; `s3:x86state`] SUM_RECOVER) THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
 (fun g -> dump_all "PRE_S7" g) THEN SUBGOAL_THEN bridge_tm ASSUME_TAC THENL
  [REWRITE_TAC[BRIDGE_POS] THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+(* T11.65.6d: the conservation now compares like with like.  The transported *)
+(* outer invariant carries `bigdigit b(...) * bigdigit a(...)`; CONJ1 needs   *)
+(* the `dA`/`dB` diagonal.  The operand frames at s3 (`read bytes x = a`,     *)
+(* `read bytes y = b`) and `BIGDIGIT_BIGNUM_FROM_MEMORY` identify each limb; *)
+(* the index reindexing is the already-proved `REINDEX`/`DIAG_TRUNC` chain.   *)
+(fun g -> dump_all "PRE_BIG" g) THEN
+SUBGOAL_THEN (mk_eq (s_big, d_rhs)) (fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th])) THENL
+ [ MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC s_inline THEN CONJ_TAC THENL
+    [ MATCH_MP_TAC (ISPECL [`m:num`; `n:num`; `p:num`; `a:num`; `b:num`;
+                            `word x:int64`; `word y:int64`; `s3:x86state`]
+                           MADD_BIGDIGIT_SUM_READ) THEN
+      CONJ_TAC THENL [ ASM_REWRITE_TAC[] ; ASM_REWRITE_TAC[] ] ;
+      MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC s_named THEN CONJ_TAC THENL
+       [ REWRITE_TAC[GSYM (ASSUME eqA); GSYM (ASSUME eqB); BETA_THM] ;
+         MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC t_rhs THEN CONJ_TAC THENL
+          [ REWRITE_TAC[REINDEX] ;
+            REWRITE_TAC[GSYM DIAG_TRUNC] ] ] ] ;
+    ALL_TAC ] THEN
 (fun g -> dump_all "PRE_CONJ" g) THEN CONJ_TAC THENL
  [(fun g -> dump_all "T1_IN" g) THEN
   (* T11.65.6b: cancel the defined `c4` overflow sum from the transported     *)
