@@ -211,3 +211,22 @@ outside the permitted list was touched.
   fields needed to state their rule and side condition; the deliverable specified
   fields only for `FrozenValue` and `TransitionPotential`.
 - No commit or push was made; the orchestrator owns git.
+
+---
+
+## Repository-state correction (T11.64.10, appended)
+
+<!-- receipt-state-lint: corrected -->
+The earlier sentence "No commit or push was made; the orchestrator owns git" is
+historical and is superseded by this appended record. Checked with `git log` and
+`git ls-files`:
+
+- The receipt itself is tracked: it entered the repository in commit `8282e7c`
+  ("XCII.184: derived decoded relations, typed constructors, and domain-partition
+  discovery (T11.40.5, T11.40.6)").
+- `git show --stat 8282e7c` lists the delivered files:
+  `research/receipts/xcii184-representation.md`,
+  `src/tools/arith_derive/construct.rs`, `src/tools/arith_derive/mod.rs`,
+  `src/tools/arith_derive/remainder.rs`, `tests/xcii184_representation.rs`.
+- Current repository state is generated, not typed: run `tools/receipt_state.sh`
+  after the commit. The historical text above is unchanged (append-only).

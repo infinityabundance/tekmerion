@@ -17770,8 +17770,15 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   `research/receipts/xcii368-spec-gate-mutation.md`. **Remains (separate part):** enforce the
   freeze policy in code across every freeze writer (not a printed verdict); `src/**` untouched.
 
-- [ ] **T11.64.4 (P1)** `ots upgrade` once Bitcoin confirms; commit the upgraded `.ots`.
+- [x] **T11.64.4 (P1)** `ots upgrade` once Bitcoin confirms; commit the upgraded `.ots`.
   *Acceptance:* upgraded receipt verifies with a Bitcoin attestation, committed.
+  **Done.** `opentimestamps-client 0.8.0` in `.bench/ots-venv` (system pip is PEP 668). `ots upgrade`
+  produced `BitcoinBlockHeaderAttestation(979360)`, merkle root
+  `8b15a15d8bd3b95684c368532e5954b565c006b29b7e0d3c083536656090fb6b`. Full `ots verify` needs a local
+  Bitcoin node (absent on this host); `ots --no-bitcoin verify` prints the manual check, and
+  blockstream.info / mempool.space agree on the merkle root and report block 979360 in the best
+  chain. Upgraded `.ots` `sha256 4ef6f89d…` committed. Verbatim output appended to `xcii365`;
+  receipt `research/receipts/xcii373-receipt-state-lint.md`.
 
 - [!] **T11.64.5 (P0)** Go proof run on a **frozen** engine: generic AMD64 path first, then the ADX
   path, against statement r2. Range bounds for both paths already come from their own
@@ -17835,14 +17842,25 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   arithmetic helpers keep the "statement from the human proof, proof independently constructed"
   provenance; only a residual-named helper counts as independent.
 
-- [ ] **T11.64.10 (P1)** Stop the receipt repository-state line misreporting at its source: the
+- [x] **T11.64.10 (P1)** Stop the receipt repository-state line misreporting at its source: the
   `.ots` was described as untracked while the commit lists it as added (seventh occurrence).
   Generate the line from `git ls-files` after the commit, or drop it. Audit the ledger once and
   append-only correct what is wrong.
+  **Done.** `tools/receipt_lint.py` fails on a hand-typed state claim (`head=`, `worktree=`, a flat
+  negative commit claim beside commit evidence, or a tracked path called not-in-version-control),
+  exempting the canonical `receipt_state.sh` line, fenced output, historical descriptions and
+  appended corrections. `tests/receipt_lint.rs` drives it. Audit: 5 uncorrected offenders + 2
+  already-corrected receipts = 7; corrections appended to `xcii184`, `xcii259`, `xcii267`,
+  `xcii364-coefficient-parameters`, `xcii365` (the other two already carried corrections).
+  After: 0 offenders, 7 corrected. Receipt `research/receipts/xcii373-receipt-state-lint.md`.
 
-- [ ] **T11.64.11 (P1)** Checker inventory: list every checker in `tools/` and `src/` with one
+- [x] **T11.64.11 (P1)** Checker inventory: list every checker in `tools/` and `src/` with one
   known-wrong input each. Any checker without one is marked `fail-open` until it has one.
   *Acceptance:* the inventory file and a test that each named negative control is refused.
+  **Done.** `research/CHECKERS.md`: 26 checkers — 21 controlled, 4 untested (stamped-HOL / crate
+  build; commands recorded), 1 fail-open (`conservation_check.ml`), plus `lab_doctor.sh` in the
+  fail-open section. `tests/checker_controls.rs` adds the substituted-certificate admission control
+  and fails if any `CHECKERS.md` test reference disappears.
 
 Deferred by this review (kept, not started): DSFB as a formal refinement calculus with soundness
 and relative completeness for a restricted fragment; weighted-transition-graph recovery; FRF

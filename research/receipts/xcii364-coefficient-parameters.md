@@ -231,3 +231,23 @@ All four commands exited with `rc=0`.
 - no Montgomery-specific modulus detector remains.
 
 No commit or push was performed.
+
+---
+
+## Repository-state correction (T11.64.10, appended)
+
+<!-- receipt-state-lint: corrected -->
+The earlier sentences "No commit or push was made" and "No commit or push was
+performed" are historical and are superseded by this appended record. Checked
+with `git log` and `git ls-files`:
+
+- The receipt itself is tracked: it entered the repository in commit `6909b4a`
+  ("T11.60.4: general coefficient parameters with unique identities and fallible
+  projections").
+- `git show --stat 6909b4a` lists the delivered files, among them `TODO.md`,
+  `research/receipts/xcii364-coefficient-parameters.md`,
+  `src/bin/capture_outcome.rs`, `src/tools/arith_derive/expr.rs`,
+  `src/tools/arith_derive/fold.rs`, `src/tools/arith_derive/positional.rs`,
+  `src/tools/arith_derive/sum.rs` and the touched tests.
+- Current repository state is generated, not typed: run `tools/receipt_state.sh`
+  after the commit. The historical text above is unchanged (append-only).

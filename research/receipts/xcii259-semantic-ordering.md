@@ -202,3 +202,19 @@ $ git --no-pager diff --stat
 was `M` at the first `git status`, at `04baa32`); it is not part of this change
 and was left untouched.  This change is `src/tools/emit.rs` only, plus the new
 `tests/xcii259_semantic_ordering.rs` (untracked).
+
+---
+
+## Repository-state correction (T11.64.10, appended)
+
+<!-- receipt-state-lint: corrected -->
+The earlier sentence calling `tests/xcii259_semantic_ordering.rs` untracked is
+historical and is superseded by this appended record. Checked with `git log` and
+`git ls-files`:
+
+- `git ls-files tests/xcii259_semantic_ordering.rs` lists the file: it is tracked.
+- It entered the repository in commit `33e0264` ("XCII.259: accumulator
+  significance from the decoded carry chain, not register names"), the same commit
+  that added this receipt.
+- Current repository state is generated, not typed: run `tools/receipt_state.sh`
+  after the commit. The historical text above is unchanged (append-only).

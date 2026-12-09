@@ -210,3 +210,19 @@ Clippy clean.
   answer, the freeze, the coverage tables and the kernel files are not changed.
 - No network was used; every build/test/emit ran through `tools/cap.sh 12G`, one
   process at a time, and `.bench/`/sealed artifacts were not touched.
+
+---
+
+## Repository-state correction (T11.64.10, appended)
+
+<!-- receipt-state-lint: corrected -->
+The earlier sentence "No commit or push" is historical and is superseded by this
+appended record. Checked with `git log` and `git ls-files`:
+
+- The receipt itself is tracked: it entered the repository in commit `a07c264`
+  ("XCII.267: accumulator significance from the carry dependency graph").
+- `git show --stat a07c264` lists the delivered files: `TODO.md`,
+  `research/receipts/xcii267-carry-graph.md`, `src/tools/derive.rs`,
+  `src/tools/emit.rs`.
+- Current repository state is generated, not typed: run `tools/receipt_state.sh`
+  after the commit. The historical text above is unchanged (append-only).
