@@ -18505,6 +18505,16 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   *Acceptance:* sealed `CheckedVerdict` from the emitted candidate, same conclusion, `hyp=0`,
   mask `[1;2;3]`; no madd-specific branch.
 
+- [ ] **T11.66.2c (P0)** Close the last two consistency failures: (a) the README ledger table still
+  says 255 accepted where `coverage.csv` says 256 (`readme_ledger_counts_equal_coverage_csv`);
+  (b) `tools/arm_montredc_pass.capture.ml` and `tools/x86_madd_exit.capture.ml` embed `/mnt/`
+  absolute paths (`repository_executable_files_carry_no_absolute_paths`) — make them
+  repository-relative; (c) record a **reinstatement** event for `x86.bignum_madd` in
+  `supersession-events.json` so that `tools/evidence_dimensions.py` stops refusing
+  "a superseded task is also marked accepted". Re-run both binaries and `--bound-observations`.
+  *Acceptance:* both binaries green; `--bound-observations` prints a denominator rather than a
+  supersession refusal; no path outside the repository.
+
 - [ ] **T11.66.4 (P1)** Measure check time against the human proof of the same theorem (as was done
   for `muladd10` at 0.997×). Report the ratio for this nested-loop routine with its method.
   *Acceptance:* a receipt with both wall times, the command and the ratio.
