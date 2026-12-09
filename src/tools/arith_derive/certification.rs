@@ -30,7 +30,7 @@
 //! promoted label retains all four, so a caller downstream cannot lose the
 //! assumptions the check was made under (T11.62.6.1).
 
-use super::expr::LinearEquation;
+use super::expr::{Base, BasePoly, LinearEquation, Monomial, Quantity, ValueTerm};
 use crate::tools::sha256;
 
 /// Stable identity of the checker that mints a [`CertificationWitness`].
@@ -151,17 +151,16 @@ impl CertificationLevel {
     }
 }
 
-/// A canonical SHA-256 digest of a linear relation.
+/// Append a length-prefixed field to a canonical encoding.
 ///
-/// The encoding is order-independent (the canonical monomial map is a
-/// `BTreeMap`) and is used to bind a checked witness to the relation it
-/// actually verified.
-pub fn relation_digest(relation: &LinearEquation) -> String {
-    let mut text = String::from("tekmerion.relation.v1\n");
-    for (monomial, coefficient) in relation.canonical_monomials() {
-        text.push_str(&format!("{monomial:?}\u{1f}{coefficient:?}\n"));
-    }
-    sha256::hex(text.as_bytes())
+/// The length prefix makes the encoding unambiguous: no field value can run
+/// into the next one, so reordering the caller's values or changing a
+/// `Debug`/`Display` derive cannot splice two fields into one.
+pub(crate) fn push_field(out: &mut String, field: &str) {
+    out.push_str(&field.len().to_string());
+    out.push(':');
+    out.push_str(field);
+    out.push('\n');
 }
 
 /// A digest of a free-form, length-prefixed list of parts.
@@ -169,32 +168,366 @@ pub(crate) fn digest_parts(domain: &str, parts: &[String]) -> String {
     let mut text = String::from(domain);
     text.push('\n');
     for part in parts {
-        text.push_str(&part.len().to_string());
-        text.push(':');
-        text.push_str(part);
-        text.push('\n');
+        push_field(&mut text, part);
     }
     sha256::hex(text.as_bytes())
 }
 
-/// The label a producer attaches to the relation it derived.
+/// A canonical, length-prefixed encoding of a typed quantity.
 ///
-/// The level is private so that a hand-constructed label is always a
-/// [`CertificationLevel::DerivedCandidate`].  Certification and admission are
-/// transitions that consume a witness minted by the checking or admission path.
-/// A label may carry the digests of the object it names: always the relation,
-/// and — when it was bound to a whole certificate — the context, the
-/// certificate and the checker identity as well.  Promotion refuses a witness
-/// that verified a different relation, context or certificate, and the promoted
-/// label retains all four digests so the checked assumptions travel with it
-/// (T11.62.6.1).
+/// Every branch is tagged explicitly and its content is length-prefixed, so the
+/// digest never depends on a `Debug` derive, on field declaration order, or on
+/// the insertion order of the relation's terms.
+pub(crate) fn encode_quantity(quantity: &Quantity) -> String {
+    let mut out = String::from("quantity");
+    match quantity {
+        Quantity::Value(value) => {
+            push_field(&mut out, "value");
+            push_field(&mut out, value_term_tag(value));
+            push_field(&mut out, &quantity.render());
+        }
+        Quantity::Product(product) => {
+            push_field(&mut out, "product");
+            push_field(&mut out, product.operands()[0]);
+            push_field(&mut out, product.operands()[1]);
+            push_field(
+                &mut out,
+                if product.semantics.is_signed() {
+                    "signed"
+                } else {
+                    "unsigned"
+                },
+            );
+            push_field(&mut out, &product.semantics.width().to_string());
+        }
+        Quantity::Carry(_) => {
+            push_field(&mut out, "carry");
+            push_field(&mut out, &quantity.render());
+        }
+        Quantity::CarryLabel(label) => {
+            push_field(&mut out, "carry-label");
+            push_field(&mut out, label);
+        }
+        Quantity::Overflow(channel) => {
+            push_field(&mut out, "overflow");
+            push_field(&mut out, channel.label());
+            push_field(&mut out, &channel.weight().to_string());
+        }
+        Quantity::ProductSign(sign) => {
+            push_field(&mut out, "product-sign");
+            push_field(&mut out, sign.high());
+            push_field(&mut out, &sign.width().to_string());
+        }
+    }
+    out
+}
+
+fn value_term_tag(value: &ValueTerm) -> &'static str {
+    match value {
+        ValueTerm::Name(_) => "name",
+        ValueTerm::LowDigits { .. } => "low-digits",
+        ValueTerm::BignumFromMemory { .. } => "bignum-from-memory",
+        ValueTerm::PartialSum { .. } => "partial-sum",
+        ValueTerm::WeightedPartialSum { .. } => "weighted-partial-sum",
+        ValueTerm::WeightedBoundary { .. } => "weighted-boundary",
+        ValueTerm::MemoryElement { .. } => "memory-element",
+        ValueTerm::WeightedAtom { .. } => "weighted-atom",
+        ValueTerm::DeletedSum { .. } => "deleted-sum",
+    }
+}
+
+/// A canonical, length-prefixed encoding of a monomial.
+///
+/// Factors are visited in the monomial's canonical (sorted) order, so two equal
+/// monomials encode identically regardless of how they were built.
+pub(crate) fn encode_monomial(monomial: &Monomial) -> String {
+    let mut out = String::from("monomial");
+    push_field(&mut out, &monomial.degree().to_string());
+    for factor in monomial.factors() {
+        push_field(&mut out, &encode_quantity(factor));
+    }
+    out
+}
+
+/// A canonical, length-prefixed encoding of a coefficient polynomial.
+///
+/// The parameter list, the coefficient multiset and the canonical rendering are
+/// all included, each length-prefixed.  `BasePoly` is stored in ordered maps, so
+/// the traversal is deterministic and independent of construction order.
+pub(crate) fn encode_base_poly(poly: &BasePoly) -> String {
+    let mut out = String::from("base-poly");
+    let parameters = poly.parameters();
+    push_field(&mut out, &parameters.len().to_string());
+    for parameter in &parameters {
+        push_field(&mut out, parameter);
+    }
+    let coefficients: Vec<String> = poly
+        .all_coefficients()
+        .map(|coefficient| coefficient.to_string())
+        .collect();
+    push_field(&mut out, &coefficients.len().to_string());
+    for coefficient in &coefficients {
+        push_field(&mut out, coefficient);
+    }
+    push_field(&mut out, &poly.render(Base::Symbol));
+    out
+}
+
+/// A canonical SHA-256 digest of a linear relation.
+///
+/// The encoding is order-independent (the canonical monomial map is a
+/// `BTreeMap`) and is used to bind a checked witness to the relation it
+/// actually verified.  It is an explicit, length-prefixed encoding of the
+/// typed terms: it does not use `Debug` and does not move when a field order or
+/// derive changes (T11.63.2).
+pub fn relation_digest(relation: &LinearEquation) -> String {
+    let canonical = relation.canonical_monomials();
+    let mut parts = Vec::new();
+    parts.push(format!("term_count={}", canonical.len()));
+    for (monomial, coefficient) in &canonical {
+        parts.push(encode_monomial(monomial));
+        parts.push(encode_base_poly(coefficient));
+    }
+    digest_parts("tekmerion.relation.v2", &parts)
+}
+
+/// One authenticated stage of the evidence record: a checker's identity bound
+/// to the certificate it actually checked.
+///
+/// The algebraic stage is produced by the elimination checker
+/// ([`ELIMINATION_CHECKER_IDENTITY`]).  Its fields are private so a stage can
+/// only be created by a checking path, and it keeps its own checker identity
+/// rather than borrowing the identity of a later stage.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DiscoveryLabel {
-    level: CertificationLevel,
-    relation_digest: Option<String>,
+pub struct CheckedDerivation {
+    relation_digest: String,
+    context_digest: String,
+    certificate_digest: String,
+    checker_identity: &'static str,
+}
+
+impl CheckedDerivation {
+    /// The relation this stage verified.
+    pub fn relation_digest(&self) -> &str {
+        &self.relation_digest
+    }
+
+    /// The context the stage was checked under.
+    pub fn context_digest(&self) -> &str {
+        &self.context_digest
+    }
+
+    /// The certificate the stage checked.
+    pub fn certificate_digest(&self) -> &str {
+        &self.certificate_digest
+    }
+
+    /// The checker that authenticated this stage.
+    pub fn checker_identity(&self) -> &'static str {
+        self.checker_identity
+    }
+}
+
+/// One authenticated machine-semantic stage.  It is a distinct type from
+/// [`CheckedDerivation`] so an algebraic replay can never be read as a
+/// machine-code correctness theorem.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckedMachineTheorem {
+    relation_digest: String,
+    context_digest: String,
+    certificate_digest: String,
+    checker_identity: &'static str,
+}
+
+impl CheckedMachineTheorem {
+    /// The relation the machine-semantic check was about.
+    pub fn relation_digest(&self) -> &str {
+        &self.relation_digest
+    }
+
+    /// The machine-semantic context the theorem was checked under.
+    pub fn context_digest(&self) -> &str {
+        &self.context_digest
+    }
+
+    /// The machine-semantic certificate that was checked.
+    pub fn certificate_digest(&self) -> &str {
+        &self.certificate_digest
+    }
+
+    /// The reserved machine-semantic checker identity that authenticated it.
+    pub fn checker_identity(&self) -> &'static str {
+        self.checker_identity
+    }
+}
+
+/// One admission record: the trusted-base decision that admitted the theorem.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdmissionRecord {
+    relation_digest: String,
+    context_digest: String,
+    certificate_digest: String,
+    admission_identity: &'static str,
+}
+
+impl AdmissionRecord {
+    /// The relation the decision record admitted.
+    pub fn relation_digest(&self) -> &str {
+        &self.relation_digest
+    }
+
+    /// The context the admitted object was checked under.
+    pub fn context_digest(&self) -> &str {
+        &self.context_digest
+    }
+
+    /// The certificate the admitted object replayed.
+    pub fn certificate_digest(&self) -> &str {
+        &self.certificate_digest
+    }
+
+    /// The admission record identity that authenticated it.
+    pub fn admission_identity(&self) -> &'static str {
+        self.admission_identity
+    }
+}
+
+/// The accumulated evidence that a relation has actually earned, stage by
+/// stage (T11.63.2).
+///
+/// Unlike a single "current level" that is *replaced* on promotion, this record
+/// keeps every authenticated stage.  Each stage carries the identity of the
+/// checker that minted it, so a legitimate
+/// `CertifiedDerivation → MachineSemanticCertified → AdmittedTheorem`
+/// progression is not refused merely because the checker identity changes: the
+/// algebraic certificate stays in `algebraic`, the machine theorem is added in
+/// `machine`, and the admission decision in `admission`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerificationEvidence {
+    subject: Option<String>,
+    construction: bool,
+    algebraic: Option<CheckedDerivation>,
+    machine: Option<CheckedMachineTheorem>,
+    admission: Option<AdmissionRecord>,
+}
+
+impl VerificationEvidence {
+    fn new(subject: Option<String>) -> VerificationEvidence {
+        VerificationEvidence {
+            subject,
+            construction: true,
+            algebraic: None,
+            machine: None,
+            admission: None,
+        }
+    }
+
+    /// The relation digest the evidence is about, if it is bound to one.
+    pub fn subject(&self) -> Option<&str> {
+        self.subject.as_deref()
+    }
+
+    /// Whether construction provenance was recorded (always true for a label
+    /// produced by a construction site).
+    pub fn has_construction_provenance(&self) -> bool {
+        self.construction
+    }
+
+    /// The algebraic stage, if the derivation was replayed.
+    pub fn algebraic(&self) -> Option<&CheckedDerivation> {
+        self.algebraic.as_ref()
+    }
+
+    /// The machine-semantic stage, if a machine-code correctness theorem was
+    /// checked.
+    pub fn machine(&self) -> Option<&CheckedMachineTheorem> {
+        self.machine.as_ref()
+    }
+
+    /// The admission stage, if the theorem was admitted into the trusted base.
+    pub fn admission(&self) -> Option<&AdmissionRecord> {
+        self.admission.as_ref()
+    }
+
+    /// Whether no stage has been authenticated yet.
+    pub fn is_empty(&self) -> bool {
+        self.algebraic.is_none() && self.machine.is_none() && self.admission.is_none()
+    }
+
+    /// The highest stage actually recorded.  The level is *derived* here; it is
+    /// never stored independently, so it cannot drift from the evidence.
+    pub fn level(&self) -> CertificationLevel {
+        if self.admission.is_some() {
+            CertificationLevel::AdmittedTheorem
+        } else if self.machine.is_some() {
+            CertificationLevel::MachineSemanticCertified
+        } else if self.algebraic.is_some() {
+            CertificationLevel::CertifiedDerivation
+        } else {
+            CertificationLevel::DerivedCandidate
+        }
+    }
+
+    /// The context, certificate and checker identity of an already-recorded
+    /// stage of the same kind, used to refuse replacing it with another object.
+    fn stage_binding(&self, level: CertificationLevel) -> Option<(&str, &str, &'static str)> {
+        match level {
+            CertificationLevel::CertifiedDerivation => self.algebraic.as_ref().map(|stage| {
+                (
+                    stage.context_digest(),
+                    stage.certificate_digest(),
+                    stage.checker_identity(),
+                )
+            }),
+            CertificationLevel::MachineSemanticCertified => self.machine.as_ref().map(|stage| {
+                (
+                    stage.context_digest(),
+                    stage.certificate_digest(),
+                    stage.checker_identity(),
+                )
+            }),
+            CertificationLevel::AdmittedTheorem => self.admission.as_ref().map(|stage| {
+                (
+                    stage.context_digest(),
+                    stage.certificate_digest(),
+                    stage.admission_identity(),
+                )
+            }),
+            CertificationLevel::DerivedCandidate => None,
+        }
+    }
+}
+
+/// The candidate's own claim about the object it names.  It is *not* evidence:
+/// a claim is consumed by the first promotion and never raises a level by
+/// itself.  Keeping it separate from [`VerificationEvidence`] is what stops a
+/// hand-built `for_checked_object` label from masquerading as certified.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ObjectClaim {
     context_digest: Option<String>,
     certificate_digest: Option<String>,
     checker_identity: Option<&'static str>,
+}
+
+/// The label a producer attaches to the relation it derived.
+///
+/// The label is a thin view over an accumulated [`VerificationEvidence`] record:
+/// its level is *derived* from the stages that were actually authenticated, and
+/// promotion adds a stage instead of replacing one.  A hand-constructed label
+/// is therefore always a [`CertificationLevel::DerivedCandidate`]: the public
+/// constructors record only construction provenance, never a stage.
+///
+/// A label may also carry the candidate's claim about the object it names
+/// (always the relation, and — when bound through
+/// [`super::check::EliminationCertificate::candidate_label`] — the context, the
+/// certificate and the checker identity).  Promotion checks that claim against
+/// the witness for the *first* stage; later stages compare against their own
+/// recorded stage, not against the preceding stage's checker identity
+/// (T11.62.6.1, T11.63.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiscoveryLabel {
+    evidence: VerificationEvidence,
+    claim: Option<ObjectClaim>,
 }
 
 impl DiscoveryLabel {
@@ -205,11 +538,14 @@ impl DiscoveryLabel {
     /// the relation.
     pub const fn derived_candidate() -> DiscoveryLabel {
         DiscoveryLabel {
-            level: CertificationLevel::DerivedCandidate,
-            relation_digest: None,
-            context_digest: None,
-            certificate_digest: None,
-            checker_identity: None,
+            evidence: VerificationEvidence {
+                subject: None,
+                construction: true,
+                algebraic: None,
+                machine: None,
+                admission: None,
+            },
+            claim: None,
         }
     }
 
@@ -221,11 +557,12 @@ impl DiscoveryLabel {
     /// relation.
     pub fn for_relation(relation: &LinearEquation) -> DiscoveryLabel {
         DiscoveryLabel {
-            level: CertificationLevel::DerivedCandidate,
-            relation_digest: Some(relation_digest(relation)),
-            context_digest: None,
-            certificate_digest: None,
-            checker_identity: None,
+            evidence: VerificationEvidence::new(Some(relation_digest(relation))),
+            claim: Some(ObjectClaim {
+                context_digest: None,
+                certificate_digest: None,
+                checker_identity: None,
+            }),
         }
     }
 
@@ -240,137 +577,224 @@ impl DiscoveryLabel {
         checker_identity: &'static str,
     ) -> DiscoveryLabel {
         DiscoveryLabel {
-            level: CertificationLevel::DerivedCandidate,
-            relation_digest: Some(relation_digest),
-            context_digest: Some(context_digest),
-            certificate_digest: Some(certificate_digest),
-            checker_identity: Some(checker_identity),
+            evidence: VerificationEvidence::new(Some(relation_digest)),
+            claim: Some(ObjectClaim {
+                context_digest: Some(context_digest),
+                certificate_digest: Some(certificate_digest),
+                checker_identity: Some(checker_identity),
+            }),
         }
     }
 
-    /// The recorded level.
-    pub const fn level(&self) -> CertificationLevel {
-        self.level
+    /// The accumulated evidence this label carries.
+    pub fn evidence(&self) -> &VerificationEvidence {
+        &self.evidence
+    }
+
+    /// The level **derived from** the accumulated evidence.
+    pub fn level(&self) -> CertificationLevel {
+        self.evidence.level()
     }
 
     /// The digest of the relation this label names, if it names one.
     pub fn relation_digest(&self) -> Option<&str> {
-        self.relation_digest.as_deref()
+        self.evidence.subject()
     }
 
-    /// The digest of the context this label claims, if it claims one.  A
-    /// promoted label always does: it is the context its witness was checked
-    /// under.
+    /// The digest of the context of the highest authenticated stage, or the
+    /// candidate's claim when no stage exists yet.
     pub fn context_digest(&self) -> Option<&str> {
-        self.context_digest.as_deref()
+        self.evidence
+            .admission
+            .as_ref()
+            .map(AdmissionRecord::context_digest)
+            .or_else(|| {
+                self.evidence
+                    .machine
+                    .as_ref()
+                    .map(CheckedMachineTheorem::context_digest)
+            })
+            .or_else(|| {
+                self.evidence
+                    .algebraic
+                    .as_ref()
+                    .map(CheckedDerivation::context_digest)
+            })
+            .or_else(|| {
+                self.claim
+                    .as_ref()
+                    .and_then(|claim| claim.context_digest.as_deref())
+            })
     }
 
-    /// The digest of the certificate this label claims, if it claims one.  A
-    /// promoted label always does: it is the certificate that was replayed.
+    /// The digest of the certificate of the highest authenticated stage, or the
+    /// candidate's claim when no stage exists yet.
     pub fn certificate_digest(&self) -> Option<&str> {
-        self.certificate_digest.as_deref()
+        self.evidence
+            .admission
+            .as_ref()
+            .map(AdmissionRecord::certificate_digest)
+            .or_else(|| {
+                self.evidence
+                    .machine
+                    .as_ref()
+                    .map(CheckedMachineTheorem::certificate_digest)
+            })
+            .or_else(|| {
+                self.evidence
+                    .algebraic
+                    .as_ref()
+                    .map(CheckedDerivation::certificate_digest)
+            })
+            .or_else(|| {
+                self.claim
+                    .as_ref()
+                    .and_then(|claim| claim.certificate_digest.as_deref())
+            })
     }
 
-    /// The identity of the checking path this label claims, if it claims one.
-    /// A promoted label always does.
+    /// The identity of the checker/admission path of the highest authenticated
+    /// stage, or the candidate's claim when no stage exists yet.
     pub fn checker_identity(&self) -> Option<&'static str> {
-        self.checker_identity
+        self.evidence
+            .admission
+            .as_ref()
+            .map(AdmissionRecord::admission_identity)
+            .or_else(|| {
+                self.evidence
+                    .machine
+                    .as_ref()
+                    .map(CheckedMachineTheorem::checker_identity)
+            })
+            .or_else(|| {
+                self.evidence
+                    .algebraic
+                    .as_ref()
+                    .map(CheckedDerivation::checker_identity)
+            })
+            .or_else(|| self.claim.as_ref().and_then(|claim| claim.checker_identity))
     }
 
     /// Whether this label carries the complete checked object (relation,
     /// context, certificate and checker identity).
     pub fn is_fully_bound(&self) -> bool {
-        self.relation_digest.is_some()
-            && self.context_digest.is_some()
-            && self.certificate_digest.is_some()
-            && self.checker_identity.is_some()
+        self.relation_digest().is_some()
+            && self.context_digest().is_some()
+            && self.certificate_digest().is_some()
+            && self.checker_identity().is_some()
     }
 
     /// Whether this label may contribute to the certified-discovery metric.
     pub fn counts_as_certified_discovery(&self) -> bool {
-        self.level.counts_as_certified_discovery()
+        self.level().counts_as_certified_discovery()
     }
 
     /// Whether this label may contribute to the accepted-proof metric.
     pub fn counts_as_accepted_proof(&self) -> bool {
-        self.level.counts_as_accepted_proof()
+        self.level().counts_as_accepted_proof()
     }
 
     /// Whether this label includes an algebraic certification.
     pub fn counts_as_algebraic_certification(&self) -> bool {
-        self.level.counts_as_algebraic_certification()
+        self.level().counts_as_algebraic_certification()
     }
 
     /// Whether this label includes a machine-semantic certification.
     pub fn counts_as_machine_semantic_certification(&self) -> bool {
-        self.level.counts_as_machine_semantic_certification()
+        self.level().counts_as_machine_semantic_certification()
     }
 
     /// Raise a candidate to an algebraic certified derivation against a
     /// witness minted by a successful replay.
     ///
     /// The witness must have been minted by the elimination checker and must
-    /// agree with every digest the label claims.  A label built by
-    /// [`DiscoveryLabel::for_relation`] claims only the relation, so it is
-    /// promoted by any witness for that relation and adopts that witness's
-    /// context and certificate.  A label bound to a whole object (through
-    /// [`super::check::EliminationCertificate::candidate_label`]) additionally
-    /// refuses a witness checked under a different context or for a different
-    /// certificate.  An unbound candidate (built by
-    /// [`DiscoveryLabel::derived_candidate`]) cannot be promoted at all.
+    /// agree with the relation and with any claim or same-stage evidence the
+    /// label already carries.  The algebraic stage is *added* to the evidence
+    /// record; a later machine-semantic or admission stage does not replace it.
     pub fn certified_derivation(
-        self,
+        mut self,
         witness: CertificationWitness,
     ) -> Result<DiscoveryLabel, PromotionRefusal> {
-        self.promote(
+        self.prepare_promotion(
             &witness,
             CertificationLevel::CertifiedDerivation,
             ELIMINATION_CHECKER_IDENTITY,
-        )
+        )?;
+        self.evidence.algebraic = Some(CheckedDerivation {
+            relation_digest: witness.relation_digest,
+            context_digest: witness.context_digest,
+            certificate_digest: witness.certificate_digest,
+            checker_identity: witness.checker_identity,
+        });
+        self.claim = None;
+        Ok(self)
     }
 
-    /// Raise a candidate to a machine-semantic certified result against a
-    /// witness minted by a machine-semantic check.
+    /// Add a machine-semantic stage against a witness minted by a
+    /// machine-semantic check.
     ///
-    /// No machine-semantic checker is wired in this task; the method exists so
-    /// the dimension is a distinct transition rather than an alias of algebraic
-    /// certification.
+    /// The witness must name the same relation.  It is compared only with a
+    /// previously recorded machine-semantic stage (or, before the first stage,
+    /// with the candidate's claim); it is deliberately **not** compared with the
+    /// algebraic stage's checker identity, so a genuine progression from an
+    /// elimination certificate to a machine-semantic theorem is not refused
+    /// merely because the checker identity changes.
     pub fn machine_semantic_certified(
-        self,
+        mut self,
         witness: MachineSemanticWitness,
     ) -> Result<DiscoveryLabel, PromotionRefusal> {
-        self.promote(
+        self.prepare_promotion(
             &witness,
             CertificationLevel::MachineSemanticCertified,
             MACHINE_SEMANTIC_CHECKER_IDENTITY,
-        )
+        )?;
+        self.evidence.machine = Some(CheckedMachineTheorem {
+            relation_digest: witness.relation_digest,
+            context_digest: witness.context_digest,
+            certificate_digest: witness.certificate_digest,
+            checker_identity: witness.checker_identity,
+        });
+        self.claim = None;
+        Ok(self)
     }
 
-    /// Raise a candidate to an admitted theorem against a witness minted by the
-    /// trusted-base admission path.
+    /// Add an admission stage against a witness minted by the trusted-base
+    /// admission path.
     ///
-    /// Admission is the same digest, relation, context and certificate check as
-    /// certification; it differs only in the required identity.  A label that
+    /// Admission adds its own record to the evidence; it keeps the algebraic
+    /// and machine-semantic stages instead of replacing them.  A label that
     /// names no relation cannot be admitted, and an admission record for another
     /// object cannot promote it.
     pub fn admitted_theorem(
-        self,
+        mut self,
         witness: AdmissionWitness,
     ) -> Result<DiscoveryLabel, PromotionRefusal> {
-        self.promote(
+        self.prepare_promotion(
             &witness,
             CertificationLevel::AdmittedTheorem,
             ADMISSION_RECORD_IDENTITY,
-        )
+        )?;
+        self.evidence.admission = Some(AdmissionRecord {
+            relation_digest: witness.relation_digest,
+            context_digest: witness.context_digest,
+            certificate_digest: witness.certificate_digest,
+            admission_identity: witness.admission_identity,
+        });
+        self.claim = None;
+        Ok(self)
     }
 
-    fn promote<W: WitnessBinding>(
-        self,
+    /// Validate a witness against the relation and against the binding for the
+    /// stage it is about.  The binding is the stage's own recorded evidence when
+    /// it already exists, otherwise the candidate's claim.  A preceding stage of
+    /// a *different* kind is never used to reject the witness.
+    fn prepare_promotion<W: WitnessBinding>(
+        &self,
         witness: &W,
         level: CertificationLevel,
         expected_checker: &'static str,
-    ) -> Result<DiscoveryLabel, PromotionRefusal> {
-        let Some(candidate) = self.relation_digest.as_deref() else {
+    ) -> Result<(), PromotionRefusal> {
+        let Some(subject) = self.evidence.subject() else {
             return Err(PromotionRefusal::CandidateIsUnbound);
         };
         if witness.checker_identity() != expected_checker {
@@ -379,13 +803,33 @@ impl DiscoveryLabel {
                 found: witness.checker_identity(),
             });
         }
-        if witness.relation_digest() != candidate {
+        if witness.relation_digest() != subject {
             return Err(PromotionRefusal::RelationMismatch {
-                candidate: candidate.to_string(),
+                candidate: subject.to_string(),
                 witness: witness.relation_digest().to_string(),
             });
         }
-        if let Some(context) = self.context_digest.as_deref() {
+        if let Some((context, certificate, checker)) = self.evidence.stage_binding(level) {
+            self.check_binding(witness, Some(context), Some(certificate), Some(checker))?;
+        } else if let Some(claim) = &self.claim {
+            self.check_binding(
+                witness,
+                claim.context_digest.as_deref(),
+                claim.certificate_digest.as_deref(),
+                claim.checker_identity,
+            )?;
+        }
+        Ok(())
+    }
+
+    fn check_binding<W: WitnessBinding>(
+        &self,
+        witness: &W,
+        context: Option<&str>,
+        certificate: Option<&str>,
+        checker: Option<&'static str>,
+    ) -> Result<(), PromotionRefusal> {
+        if let Some(context) = context {
             if witness.context_digest() != context {
                 return Err(PromotionRefusal::ContextMismatch {
                     candidate: context.to_string(),
@@ -393,7 +837,7 @@ impl DiscoveryLabel {
                 });
             }
         }
-        if let Some(certificate) = self.certificate_digest.as_deref() {
+        if let Some(certificate) = certificate {
             if witness.certificate_digest() != certificate {
                 return Err(PromotionRefusal::CertificateMismatch {
                     candidate: certificate.to_string(),
@@ -401,7 +845,7 @@ impl DiscoveryLabel {
                 });
             }
         }
-        if let Some(checker) = self.checker_identity {
+        if let Some(checker) = checker {
             if checker != witness.checker_identity() {
                 return Err(PromotionRefusal::CheckerMismatch {
                     expected: checker,
@@ -409,13 +853,7 @@ impl DiscoveryLabel {
                 });
             }
         }
-        Ok(DiscoveryLabel {
-            level,
-            relation_digest: Some(candidate.to_string()),
-            context_digest: Some(witness.context_digest().to_string()),
-            certificate_digest: Some(witness.certificate_digest().to_string()),
-            checker_identity: Some(witness.checker_identity()),
-        })
+        Ok(())
     }
 }
 
@@ -1162,5 +1600,161 @@ mod tests {
             DiscoveryLabel::for_relation(&admitted).admitted_theorem(wrong_identity),
             Err(PromotionRefusal::CheckerMismatch { .. })
         ));
+    }
+
+    /// A tiny but genuine elimination certificate: one equation replayed with
+    /// multiplier `1` reproduces its own (single-term) result relation.
+    fn simple_certificate() -> super::super::check::EliminationCertificate {
+        use super::super::check::{CertificateEquation, CertificateTerm, EliminationCertificate};
+
+        let term = |name: &str| CertificateTerm {
+            quantity: Quantity::value(name),
+            coefficient: BasePoly::constant(1),
+        };
+        EliminationCertificate {
+            base_bits: 64,
+            equations: vec![CertificateEquation {
+                label: "the premise".to_string(),
+                terms: vec![term("a")],
+            }],
+            multipliers: vec![BasePoly::constant(1)],
+            eliminated: Vec::new(),
+            result: CertificateEquation {
+                label: "the result".to_string(),
+                terms: vec![term("a")],
+            },
+            side_conditions: Vec::new(),
+        }
+    }
+
+    // T11.63.2 — the full ladder.  Each stage adds its own authenticated evidence
+    // and keeps the evidence of the stages before it.  The checker identity
+    // changes from elimination to machine-semantic to admission, and that is
+    // expected: a legitimate progression must never be refused with a
+    // `CheckerMismatch` merely because the identity changed.
+    #[test]
+    fn the_certification_ladder_accumulates_evidence_without_a_checker_mismatch() {
+        let certificate = simple_certificate();
+        let witness = certificate
+            .certify()
+            .expect("the simple elimination certificate replays");
+        let relation = certificate.result.to_relation();
+        let subject = super::relation_digest(&relation);
+
+        let candidate = DiscoveryLabel::for_relation(&relation);
+        assert_eq!(candidate.level(), CertificationLevel::DerivedCandidate);
+        assert!(candidate.evidence().is_empty());
+        assert!(candidate.evidence().has_construction_provenance());
+
+        let algebraic = candidate
+            .certified_derivation(witness)
+            .expect("the replayed certificate authenticates the algebraic stage");
+        assert_eq!(algebraic.level(), CertificationLevel::CertifiedDerivation);
+        let algebraic_stage = algebraic
+            .evidence()
+            .algebraic()
+            .expect("the algebraic stage is recorded")
+            .clone();
+        assert_eq!(
+            algebraic_stage.checker_identity(),
+            ELIMINATION_CHECKER_IDENTITY
+        );
+        assert!(algebraic.evidence().machine().is_none());
+        assert!(algebraic.evidence().admission().is_none());
+
+        let machine_context = "machine-context".to_string();
+        let machine_certificate = "machine-certificate".to_string();
+        let machine = algebraic
+            .machine_semantic_certified(MachineSemanticWitness::mint(
+                subject.clone(),
+                machine_context.clone(),
+                machine_certificate.clone(),
+                MACHINE_SEMANTIC_CHECKER_IDENTITY,
+            ))
+            .expect("a machine-semantic stage is added without a checker mismatch");
+        assert_eq!(
+            machine.level(),
+            CertificationLevel::MachineSemanticCertified
+        );
+        assert_eq!(
+            machine.evidence().algebraic(),
+            Some(&algebraic_stage),
+            "the earlier algebraic evidence is preserved"
+        );
+        let machine_stage = machine
+            .evidence()
+            .machine()
+            .expect("the machine-semantic stage is recorded")
+            .clone();
+        assert_eq!(
+            machine_stage.checker_identity(),
+            MACHINE_SEMANTIC_CHECKER_IDENTITY
+        );
+        assert_eq!(machine_stage.context_digest(), machine_context);
+        assert!(machine.counts_as_accepted_proof());
+
+        let admission_context = "admission-context".to_string();
+        let admission_certificate = "admission-certificate".to_string();
+        let admitted = machine
+            .admitted_theorem(AdmissionWitness::mint(
+                subject,
+                admission_context,
+                admission_certificate,
+                ADMISSION_RECORD_IDENTITY,
+            ))
+            .expect("admission preserves the earlier stages");
+        assert_eq!(admitted.level(), CertificationLevel::AdmittedTheorem);
+        assert_eq!(admitted.evidence().algebraic(), Some(&algebraic_stage));
+        assert_eq!(admitted.evidence().machine(), Some(&machine_stage));
+        assert_eq!(
+            admitted
+                .evidence()
+                .admission()
+                .expect("the admission record is recorded")
+                .admission_identity(),
+            ADMISSION_RECORD_IDENTITY
+        );
+        assert_eq!(admitted.checker_identity(), Some(ADMISSION_RECORD_IDENTITY));
+        assert!(admitted.counts_as_certified_discovery());
+        assert!(admitted.counts_as_accepted_proof());
+    }
+
+    // T11.63.2 — the relation digest is pinned to the explicit canonical
+    // encoding, not to a `Debug` rendering.  A change of derive or of field
+    // order must not move it.
+    #[test]
+    fn relation_digest_is_pinned_to_the_canonical_encoding() {
+        let mut relation = LinearEquation::zero();
+        relation.add_term(Quantity::value("a"), BasePoly::constant(2));
+        relation.add_term(Quantity::value("b"), BasePoly::base_pow(1));
+        assert_eq!(
+            super::relation_digest(&relation),
+            "f0fb9f47d55677ef2f2691e03a80063bdd69dbde6a661e9830c3e3ac08ff0ff0",
+            "the canonical encoding is pinned; update only with a deliberate encoding change"
+        );
+    }
+
+    // Term insertion order changes the `Debug` rendering but not the canonical
+    // digest: the encoding visits the canonical monomial map in fixed order.
+    #[test]
+    fn relation_digest_does_not_move_with_term_order_or_debug() {
+        let mut first = LinearEquation::zero();
+        first.add_term(Quantity::value("a"), BasePoly::constant(2));
+        first.add_term(Quantity::value("b"), BasePoly::base_pow(1));
+
+        let mut reordered = LinearEquation::zero();
+        reordered.add_term(Quantity::value("b"), BasePoly::base_pow(1));
+        reordered.add_term(Quantity::value("a"), BasePoly::constant(2));
+
+        assert_ne!(
+            format!("{first:?}"),
+            format!("{reordered:?}"),
+            "the Debug rendering follows insertion order"
+        );
+        assert_eq!(
+            super::relation_digest(&first),
+            super::relation_digest(&reordered),
+            "the canonical encoding is fixed-order and derive-independent"
+        );
     }
 }

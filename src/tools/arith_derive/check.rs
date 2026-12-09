@@ -5,8 +5,8 @@
 //! `defect`, `eliminate`) or the emitter.
 
 use super::certification::{
-    digest_parts, relation_digest, CertificationLevel, CertificationWitness, DiscoveryLabel,
-    ELIMINATION_CHECKER_IDENTITY,
+    digest_parts, encode_base_poly, encode_quantity, push_field, relation_digest,
+    CertificationLevel, CertificationWitness, DiscoveryLabel, ELIMINATION_CHECKER_IDENTITY,
 };
 use super::expr::{
     BasePoly, LinearEquation, ProductSemantics, ProductTerm, Quantity, SignedProductSign,
@@ -210,26 +210,33 @@ impl EliminationCertificate {
     /// Digest of everything the replay checked except the result relation: the
     /// limb base, the substituted equations, the multipliers, the eliminated
     /// quantities and the side conditions.
+    ///
+    /// Every field is encoded explicitly and length-prefixed (T11.63.2): no
+    /// `Debug` output, so the digest does not move when a derive or field order
+    /// changes.
     fn context_digest(&self) -> String {
         let mut parts = Vec::new();
         parts.push(format!("base_bits={}", self.base_bits));
         for equation in &self.equations {
+            parts.push(format!("equation_label={}", equation.label));
             parts.push(format!(
-                "equation={:?}:{}",
-                equation.label,
+                "equation_relation={}",
                 relation_digest(&equation.to_relation())
             ));
         }
         for multiplier in &self.multipliers {
-            parts.push(format!("multiplier={multiplier:?}"));
+            parts.push(format!("multiplier={}", encode_base_poly(multiplier)));
         }
         for quantity in &self.eliminated {
-            parts.push(format!("eliminated={quantity:?}"));
+            parts.push(format!("eliminated={}", encode_quantity(quantity)));
         }
         for condition in &self.side_conditions {
-            parts.push(format!("side_condition={condition:?}"));
+            parts.push(format!(
+                "side_condition={}",
+                encode_side_condition(condition)
+            ));
         }
-        digest_parts("tekmerion.elimination.context.v1", &parts)
+        digest_parts("tekmerion.elimination.context.v2", &parts)
     }
 
     /// Digest of the whole certificate, including the result relation and the
@@ -240,7 +247,7 @@ impl EliminationCertificate {
             format!("context={context}"),
             format!("result={}", relation_digest(&self.result.to_relation())),
         ];
-        digest_parts("tekmerion.elimination.certificate.v1", &parts)
+        digest_parts("tekmerion.elimination.certificate.v2", &parts)
     }
 
     /// Replay the certificate from its own data.  The search that produced it
@@ -386,4 +393,55 @@ impl EliminationCertificate {
         }
         Ok(())
     }
+}
+
+/// A canonical, length-prefixed encoding of a side condition.
+///
+/// Each variant is tagged explicitly and every field is length-prefixed, so the
+/// digest never falls back to `Debug` and does not move when a derive or field
+/// order changes (T11.63.2).
+fn encode_side_condition(condition: &SideCondition) -> String {
+    let mut out = String::from("side-condition");
+    match condition {
+        SideCondition::LimbBase { base_bits } => {
+            push_field(&mut out, "limb-base");
+            push_field(&mut out, &base_bits.to_string());
+        }
+        SideCondition::OperandWidth { quantity, width } => {
+            push_field(&mut out, "operand-width");
+            push_field(&mut out, &encode_quantity(quantity));
+            push_field(&mut out, &width.to_string());
+        }
+        SideCondition::InitialCarry { carry, established } => {
+            push_field(&mut out, "initial-carry");
+            push_field(&mut out, &encode_quantity(carry));
+            push_field(
+                &mut out,
+                if *established {
+                    "established"
+                } else {
+                    "retained"
+                },
+            );
+        }
+        SideCondition::ProductSemantics {
+            product,
+            high,
+            semantics,
+        } => {
+            push_field(&mut out, "product-semantics");
+            push_field(&mut out, &product.render());
+            push_field(&mut out, high);
+            push_field(
+                &mut out,
+                if semantics.is_signed() {
+                    "signed"
+                } else {
+                    "unsigned"
+                },
+            );
+            push_field(&mut out, &semantics.width().to_string());
+        }
+    }
+    out
 }
