@@ -17732,7 +17732,7 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   reports `corrected … accepted = true; old … accepted = false` in the default suite. Receipt:
   `research/receipts/xcii366-telescope-machine-semantics.md`.
 
-- [x] **T11.64.2 (P0)** Absorb Montgomery's prologue limb into the inner fold, so the per-pass
+- [x] **T11.64.2 (P0) — algebraically complete, semantically INCOMPLETE.** Absorb Montgomery's prologue limb into the inner fold, so the per-pass
   equation is `B·Z′ = Z + q·N` with no residual. Treat the prologue as iteration 0; limbs `0..K−1`
   form one `RADIX_FOLD` instance with carry-in 0, making `z0 + q·n0 = B·e` internal and `e` the
   carry out of limb 0. Compose with `OUTER_SHIFT_FOLD` (already kernel-checked) rather than
@@ -17871,3 +17871,119 @@ Deferred by this review (kept, not started): DSFB as a formal refinement calculu
 and relative completeness for a restricted fragment; weighted-transition-graph recovery; FRF
 repair metrics; Gemel dependency-directed invalidation; Track B/C prospective evaluation; the
 `Check(b,S,C)=Accept ⇒ Valid_M(b,S)` soundness statement. They stay queued behind closure.
+
+## T11.65 — P0/P1: make the checkers mean what they say, and turn certification into executable proof
+
+Provenance: external reviews of `17301e7`, `aea7766`, `1f3de9f` (2026-12-09) and the follow-up.
+The unifying finding: a function named as a checker establishes less than its name or its
+downstream use suggests. The rule for this workstream: **every checking interface states its input
+domain, assumptions, exact checked property, refusal conditions and adversarial controls; passing
+one layer never implies the next.**
+
+- [ ] **T11.65.1 (P0)** Make the three red integrity tests pass: `checker_independence`,
+  `xcii228_sealed_freeze`, `xcii232_lint_gate`. "Already failing at HEAD" is a regression older than
+  the last commit, not a harmless fact: while they are red, nothing new is protected by them. Find
+  the commit that introduced each failure (`git log -S`, `git bisect` over test-only runs) and fix
+  at the cause. Do not delete, skip or weaken an assertion to green them.
+  *Acceptance:* all three pass on staging with their assertions intact, each commit-of-origin named
+  in the receipt, and the fix independent of the next feature commit.
+
+- [ ] **T11.65.2 (P1)** `telescope_check` must separate three operations that currently share one
+  verdict: `falsify_small_radix` (finds counterexamples in the tested domain),
+  `check_symbolic_transport` (exact algebraic telescoping) and `certify_machine_transition`
+  (universal under machine semantics). Passing the first two must not imply the third. Add the
+  adversarial polynomial control `e_wrong = e + (B−10)(B−16)·z0`: zero at B=10 and B=16, non-zero
+  at B=2^64, so the grid cannot see it. Fix the entry-support projection that skips monomials over
+  unassigned quantities — an error involving another state quantity must not escape. Keep the grid
+  as a permanent adversarial suite; make the certification consume the universally quantified HOL
+  theorem, not the grid. Record in the module doc that the symbolic component cannot distinguish
+  the two entry carries, so nobody cites it as evidence.
+
+- [ ] **T11.65.3 (P1)** Make the kernel the witness for `CertifiedDerivation`: the promotion witness
+  must carry the kernel's verdict that the per-pass relation is an instance of `MONT_PROLOGUE_FOLD`,
+  with the theorem digest. Keep Rust-only replays below `CertifiedDerivation` (a
+  `Derivation::Replayed` level or equivalent). "Certified" must always mean the kernel checked it.
+
+- [ ] **T11.65.4 (P1)** Rename the fold's entry value in `MONT_PROLOGUE_FOLD` from `z0` to `Z0` (or
+  `X`), because `z0` already means the low limb in the entry-carry work, and correct the TODO's
+  "carry-in 0" to the actual `Z 0 = z0`. Re-run `tools/conservation_check.ml` and report
+  `hyps=0 stamp=[1; 2; 3]`. A reviewer trips on the overloaded symbol in the first minute.
+
+- [ ] **T11.65.5 (P1)** Prove M5's equivalence in the kernel instead of by argument. M5 shortens the
+  per-limb recurrence window to 15; the claim is that the aggregate identity plus the 15 recurrences
+  and `cc 16 = c` imply the 16th. That is a one-line `RADIX_FOLD` consequence: add the theorem to
+  `tools/conservation_check.ml`, cite it from the mutation receipt, and make the mutation tool print
+  `EQUIVALENT (theorem)` rather than `EQUIVALENT (argument)`.
+
+- [ ] **T11.65.6 (P0)** Close `EXIT_OPEN_3` through the certificate path, not by making the stitch
+  independent of goal count. The obligation is madd's outer conservation at exit, the same `W·C`
+  invariant whose discovered certificate closed P3 on ARM; route it through
+  `carrier_ledger_from_certificate` with the decoded x86 roles, so the certificate does the work on
+  a second ISA. Also make an unclosed mandatory conservation obligation produce an immediate typed
+  refusal instead of a downstream `seqapply` mismatch. Do not merely tolerate extra goals: that
+  would turn an unclosed obligation into silent success.
+  *Acceptance:* `madd` closes with a dependency-closed adjudicated theorem (`hyp=0`, mask
+  `[1;2;3]`) and the accepted count moves to 256 from the adjudicator output; otherwise the exact
+  residual is recorded and the stitch still fails closed.
+
+- [ ] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
+  for a result that binds the executable and instruction address, the reaching flag definitions,
+  the pre-branch machine state, the proved predicate and the selected edge, and the checked theorem
+  that establishes it. The resolver must not accept a supplied edge without checking the numeric
+  proposition and its premise (`cmp rax,rax` + `jne` cannot be taken). Keep the emitted HOL tactic's
+  discharge, but stop calling the input a certificate.
+
+- [ ] **T11.65.8 (P1)** Make the specification gate's interpretation explicit and test it. The
+  evaluator must distinguish `bignum_from_memory (z,16) s` from `… s'` and use the state argument;
+  `atom_val` must check the full memory-read structure, not just find an address; `parse_post` must
+  validate the whole predicate definition; precondition evaluation must establish that the concrete
+  state satisfies every original premise; and the existential must report the correct taxonomy:
+  `witness_satisfies`, `concrete_refutes`, `witness_failed_unresolved`, `unsupported`. Add
+  state-sensitive mutants (s ↔ s') and an existential mutant, and show which vector kills each.
+
+- [ ] **T11.65.9 (P0)** Declare the Go holdouts in writing now and anchor the declaration with
+  OpenTimestamps before opening any held-out body: arm64 `nat_arm64.s` (hand-written, different ISA,
+  four words at a time, static-only so far) and `math/big`'s `mulAddVWW`. The 1536- and 2048-bit
+  amd64 variants do NOT qualify (same generator, different N). Declare the amd64 1024-bit target as
+  development-exposed in the same document.
+
+- [ ] **T11.65.10 (P0)** Go pre-flight, unfrozen, then freeze only once it reaches the kernel: run
+  parse → emit → capture on amd64 `addMulVVW1024` against r2 without minting a freeze, and only
+  freeze the state that actually reaches HOL. A freeze spent on a refusal is wasted; record the
+  pre-flight transcript.
+
+- [ ] **T11.65.11 (P0)** Connect `PrologueFold` to the actual decoded ARM `montredc` relation: the
+  next test must consume the decoded accumulator, modulus, multiplier, carry and memory boundaries,
+  not a separately constructed symbolic composition. Then the residual-free combined-accumulator
+  transition `B·T′ = T + N·q + R·a` over real machine states, which is the step to
+  `MachineSemanticCertified`.
+
+- [ ] **T11.65.12 (P1)** Montgomery at the machine-code level: connect the certified algebra to the
+  decoded `arm.bignum_montredc` steps (as P3 was for madd), then the quotient/top-carry ranges and
+  the final conditional reduction. Cross-ISA transfer label required: the route was developed on the
+  same operation as the sealed x86 target.
+
+- [ ] **T11.65.13 (P1)** Receipt state: record `base=<parent sha>` instead of a self-referential
+  `head=`, and let the containing commit be found with `git log -- <receipt>`. A file cannot contain
+  the hash of the commit that adds it. Update `tools/receipt_state.sh` and the lint accordingly.
+
+- [ ] **T11.65.14 (P1)** Formalise every checker's guarantee in `research/CHECKERS.md`: input
+  domain, assumptions, exact checked property, refusal conditions, adversarial controls — for the
+  algebraic elimination checker, telescope, range, branch resolver, specification gate, evidence
+  admission, sealed-capture adjudicator and the HOL kernel. One negative test per checker is not a
+  guarantee; the table is.
+
+- [ ] **T11.65.15 (P2)** Freeze must preserve artifacts, not only their identities: a recorded hash
+  does not preserve an executable. Store the frozen engine binaries, theorem library, runtime
+  dependencies and experiment descriptors by content id, and make experiments reference immutable
+  content ids rather than `target/release/...`. Keep the construction freeze distinct from the
+  trusted logical base.
+
+- [ ] **T11.65.16 (P2)** Typed HOL specification intake, smallest useful vertical slice: parse and
+  type-check the statement with HOL itself, export a canonical typed term IR (binders, types,
+  constants, scope) to Rust, and extract obligations by structural identity rather than string
+  patterns, with a checked link back to the original statement. No wholesale frontend rewrite: one
+  slice, the Go statement, regression-checked against the existing routes.
+
+Deferred, recorded: content-addressed Gemel store as the long-term home of T11.65.15; relational
+constant-time proofs; the `Check(b,S,C)=Accept ⇒ Valid_M(b,S)` statement.
