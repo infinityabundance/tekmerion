@@ -115,3 +115,48 @@ any iteration.
 No mandatory obligation is wrapped in `TRY`; no goal is closed by assumption; no
 hypothesis was added to the invariant (the RBP conjunct is proved from the outer
 invariant's own `read RBP s = word m`).
+
+## 6. Inner exit (GOAL_1): the exact decomposition and residual
+
+Removing the `THEN NO_TAC` guard on the decoded simulation block (scratch
+`.bench/xcii364/exi`) shows that block now decomposes the exit postcondition into
+**two** conjuncts (`CONJ EXIT_CONJ N=2 HYPS=305`):
+
+```
+C0 (TSIZE=73):  word_add (word_add (word z) (word (8*i))) (word 8)
+                   = word_add (word z) (word (8*(i+1)))          [the add $8,%rsi]
+C1 (TSIZE=661): 2^(64*(i+1)) * (2^64 * val(word_add (read R15 s0)
+                   (word (bitval (2^64 <= val (read R14 s0) + 0
+                        + bitval (2^64 <= val (mem z+8i s1) + val (read R13 s0))))))
+                   + val(word_add (read R14 s0) (word (bitval (...))))
+                 + mem(z) s7 + 2^192 * Σc4 = c + Σ bigdigit products  [store/carry]
+```
+
+The RBP conjunct is gone (it closes via the new invariant), and C0 is the decoded
+`add $0x8,%rsi`. The existing (3.4c) carrier block, when chained onto this
+decomposition, splits C0/C1 and closes C0; but its C1 proof
+(`NESTED_CONSERVATION` + the pointwise store-frame subgoal) **stack-overflows**
+(`ANSWER_EXCEPTION: Stack overflow`) — a rewrite/recursion loop in the existing
+carrier tactics, not a logical gap in C0. The committed harness still guards this
+block with `THEN NO_TAC`, so the goal count stays 2 (a partial success cannot leak
+goals). Completing C1 means replacing that carrier path with a terminating
+derivation of the store-frame conservation.
+
+## 7. Zero-trip (GOAL_0)
+
+`GOAL_0` is the outer body's zero-trip path: pre is the outer invariant at `k = i`
+(`read R10 s = word i`, `read RIP s = word (pc+30)`, `val R15/R14/R13 s =
+c0/h0/l0`), post is the same invariant at `k = i+1` (`read RIP s = word (pc+124)`,
+`read RSI s = word z + 8*(i+1)`). This is the decoded `jbe 0x6b` at object 0x45:
+when the inner pass count `MIN(i+1)m - ((i+1)-n) = 0`, the inner loop is skipped
+and only the innerend store/carry and the outer back-edge run. The recipe is to
+instantiate the PADOWN invariant at `p1 = 0` (empty inner sum) and use the
+precondition conservation at `i`; that is the same store/carry conservation as C1
+of §6 with `Zi = 0` and the single new summand. It is still `ALL_TAC` and remains
+open in this timebox.
+
+## 8. Verdict
+
+No `CheckedVerdict`, no `hyp=0`, no `axiom_mask`: the madd theorem is **not**
+closed. Coverage stays **255/898**; **256 is not claimed**. The sealed adjudication
+path was therefore not run.

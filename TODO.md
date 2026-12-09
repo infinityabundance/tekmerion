@@ -18140,6 +18140,16 @@ one layer never implies the next.**
   1481/19, inner exit 2150/23 carrying the new RBP conjunct); `MANDATORY_CONSERVATION_REFUSED
   count=0`, `HARNESS_FAIL_CLOSED remaining_goals=2`, `rc=2`, no cap fire (peak ~444 MB). No
   `CheckedVerdict`; coverage stays **255/898**; 256 is not claimed.
+  *Residual detail (same receipt, §6–7):* removing the inner exit's `NO_TAC` guard in a scratch run shows
+  its simulation block now decomposes into exactly two conjuncts: the `add $8,%rsi` offset (closes by
+  `REWRITE_TAC[WORD_ADD]`) and the store/carry conservation. The RBP conjunct is gone (closed by the
+  new invariant). The existing carrier block closes the offset but its conservation proof
+  `NESTED_CONSERVATION` + pointwise store-frame **stack-overflows** (a rewrite/recursion loop, not a
+  logical gap), so the committed block keeps `THEN NO_TAC` and the count stays 2. The zero-trip
+  (`GOAL_0`) is the outer body's `jbe 0x6b` path (inner pass count 0): pre is the outer invariant at
+  `i`, post at `i+1`; it needs the PADOWN invariant at `p1 = 0` (empty inner sum) plus the
+  precondition conservation — the same store/carry conservation with `Zi = 0`. Both remain open; no
+  `CheckedVerdict`; 256 not claimed.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
