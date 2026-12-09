@@ -18097,6 +18097,34 @@ one layer never implies the next.**
   state (4 goals) is not committed because it would be a regression. Zero-trip remains `ALL_TAC`;
   the inner exit still fails at the `adc`-chain stability claims (`read R14 s4 = read R14 s1`,
   `read R15 s5 = read R15 s1`) inside (3.4b). Coverage stays **255/898**.
+  *Status (XCII.396, `research/receipts/xcii396-madd-pointer.md`):* the two inner-loop pointer
+  invariants are now **in the PADOWN invariant and proved in all three obligations**, so the
+  invariant is closed rather than assumed. `R12 = word_add (word x) (word (8·(MIN(i+1)m − p1)))` is
+  the decoded `lea (%rcx,%rax,8),%r12` at object 0x47 advanced by `add $0x8,%r12` at 0x58;
+  `R11 = word_add (word y) (word (8·((i+1) − MIN(i+1)m) + 2^64 − 8))` is
+  `lea -0x8(%r9,%rdx,8),%r11` at 0x4b, and the y load `mov (%r11,%rbx,8),%rax` at 0x50 never writes
+  it. The **initial** branch (3.1) proves both from the decoded prologue with the new lemmas
+  `INIT_R12_VAL`, `INIT_R11_VAL` and `MIN_SUB_ID` (rax = max(0,(i+1)−n), rdx =
+  (i+1)−min(i+1,m)), and closes with 8 conjuncts — this is what the XCII.393 scratch attempt was
+  missing; the **body** (3.2) keeps `R11` by stability and proves the advanced `R12` as the word
+  identity `8·(min−(i′+1)) + 8 = 8·(min−i′)`; the **exit** (3.4) consumes both from its
+  precondition. The false inner-exit claims `read R14 s4 = read R14 s1` / `read R15 s5 = read R15 s1`
+  are replaced by the decoded store/carry construction (`adc $0,%r14` at s3, `adc $0,%r15` at s4,
+  `mov %r14,%r13` at s5, `mov %r15,%r14` at s6, `add $8,%rsi` at s7), which is **proved**; in a
+  scratch run that lets it continue, the exit postcondition decomposes into three real conjuncts
+  (`read RBP s7 = word m`; the `add $8,%rsi` offset; the store/carry conservation). `RBP = word m` is
+  **not derivable** from the invariant (a third missing register fact, recorded not added), so the
+  exit conservation is still open and the block is guarded with `THEN NO_TAC` so a partial success
+  cannot leak goals. **C0 is still open**: after the `c4` lane is zeroed and the successor term split,
+  the residual is the single real identity
+  `(&sum_s4 + B·&sum_s5 + B²·&sum_s6) − (B·h0 + l0 + &prefix + &newterm) = −(B³·&(bitval carry_s6))`,
+  now with every required instantiation identified (the three real carry equations are in context;
+  the pre-state equation needs `REAL_OF_NUM_ADD/MUL/POW` plus `2*64 = 128`; the product identity in
+  `bigdigit` form follows from the `mulq` step equation; `int_from_diff` must name `carry_s6`, not
+  `carry_s7`, because `dec %rbx` does not touch CF). Goal count **3 → 3** (never above 3:
+  zero-trip 1481/19, C0 1115/**280** with the pointer facts in context, exit 2136/23);
+  `MANDATORY_CONSERVATION_REFUSED count=0`, `HARNESS_FAIL_CLOSED remaining_goals=3`, `rc=2`, no cap
+  fire (peak ~445 MB). No `CheckedVerdict`; coverage stays **255/898**; 256 is not claimed.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
