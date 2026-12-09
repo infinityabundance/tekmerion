@@ -329,3 +329,154 @@ $ git --no-pager diff --stat
 `git diff --stat` does not include the new file until it is staged.  Counting this
 receipt append, the final `git --no-pager diff --stat` reports three changed
 files (this receipt plus the two code files); `flags.rs` stays untracked.
+
+## 8. T11.62.5.1 — fixture validated against the authoritative HOL decode
+
+Date: 2026-12-09.  Repo: `/mnt/1tb_kingston/Tekmerion`, branch `staging` (no
+commit, no push).  No sealed target and no `research/axis-a/**` was touched.
+
+Scope: the ADX run reads `tests/fixtures/go_addmulvvw1024.steps.tsv`, which was
+transcribed once from a GNU `objdump` listing of the 902-byte body.  The HOL
+decode (`DECODE_CONV`, which handles the `VEX`/`EVEX` bytes itself) is the
+authority.  This section checks that the 209 fixture rows are exactly the 209
+decoded instructions on offset, length, mnemonic and operands.
+
+### 8.1 Generation command
+
+The existing `decode_addmulvvw1024.ml` only counted.  It was extended, without
+removing the count logic, into `decode_rows_addmulvvw1024.ml`, which prints one
+machine-readable row per instruction
+
+```
+ROW <offset> <length> <Mnemonic> <raw-bytes-hex> <structured term>
+```
+
+(`offset`/`length` from the bytes `DECODE_CONV` consumed, `Mnemonic` the head
+constructor of the decoded term, `raw-bytes-hex` the exact encoding, and the
+structured term as printed by `string_of_term`).  Driver and checker live under
+the git-ignored `.bench/goasm-upstream/`:
+
+```
+$ ./.bench/goasm-upstream/decode_rows_check.sh > .bench/goasm-upstream/decode_rows.log 2>&1
+```
+
+which runs, under `tools/cap.sh` (one process, 12G cap, 1800 s group timeout):
+
+```
+tools/cap.sh --timeout 1800 12G -- \
+  "$HOL/ocaml-hol" -init "$HOL/hol.ml" -I "$HOL" < decode_rows_addmulvvw1024.ml
+```
+
+`free -g` before the run (`Mem: 125 59 48 0 14 65`) — available 65 GB ≥ 3×12 GB.
+Verbatim result tail:
+
+```
+DECODE_INSTRUCTIONS 209
+DECODE_FAILURE none
+DECODE_BYTES_TOTAL 902
+DECODE_DONE
+cap.sh: group=1470598 rc=0 sampled_group_peak_rss_kb=870708 max_process_vmhwm_kb=870708
+```
+
+Row count 209; the decoded lengths sum to 902, i.e. they tile the body exactly
+(`HOL length sum: 902`).  Peak group RSS ≈ 870 MB, far under the 12G cap.
+
+### 8.2 Row-by-row comparison
+
+`compare_hol_tsv.py` normalises both sides to
+`(offset, length, mnemonic, operands)` and compares.  A fixture row's length is
+`next_offset - offset` (last row measured against the 902-byte total); the HOL
+row's length is the bytes `DECODE_CONV` consumed.  HOL structured operands are
+rendered to the fixture's engine order: `MOV/ADD/ADC/XOR/ADCX/ADOX` dest-first;
+`MUL2` drops the implicit `rdx:rax` and keeps the source; `MULX4` drops the
+implicit `rdx` and emits `high, low, r/m`; `CMP` is the byte form; `JE`'s
+relative immediate is resolved to its target (`offset+length+imm`).
+
+```
+$ python3 .bench/goasm-upstream/compare_hol_tsv.py
+HOL rows: 209   TSV rows: 209   body_total: 902
+matched: 208   mismatched: 1
+  MISMATCH row 0 offset 0x0 mnem=cmpb raw=803d0000000001
+      operands hol=['[rip+0x0]', '0x1'] tsv=['[rip+0x1da1a6]', '0x1']
+HOL length sum: 902 (expected 902)
+```
+
+(exit code 2 here is the comparator's "mismatches counted" status, not a
+process failure.)
+
+**The one differing row is row 0, the `CMPB supportADX` selector, and it differs
+only in its RIP-relative displacement.**  The extracted 902-byte body encodes
+`80 3d 00 00 00 00 01` — the `disp32` field is literally `0` — because the
+operand is an unresolved `R_PCREL` relocation to `goasmtest.supportADX`.  GNU
+`objdump`, run on the linked image, applied that relocation and printed
+`0x1da1a6(%rip)  # 7202ad <goasmtest.supportADX>`, and the fixture kept that
+applied value.  HOL decodes the encoded bytes and therefore reports
+`[rip+0x0]`.  The relocation record is not in the 902-byte body, so this value
+cannot be regenerated from the HOL decode alone.
+
+This row is not used by the derivation: the `JE` at offset `0x7` branches to
+`0x1f2`, so the selector pair (`cmpb` at `0x0`, `je` at `0x7`) lies outside both
+streams — generic `[0xd, 0x1f1)` and ADX `[0x1f2, 0x385)`.
+
+Every instruction that either stream consumes matches exactly.  The 205
+arithmetic instructions inside `[0xd, 0x385)` (the 16 `MULX4`, 17 `ADCX`, 17
+`ADOX`, 16 `MUL2`, plus the surrounding `MOV`/`ADD`/`ADC`/`XOR`) match on offset,
+length, mnemonic and operands; the `JE` matches on its resolved target `0x1f2`;
+both `ret` rows match (the fixture's trailing tab is an empty field, not an
+operand).  Setting aside row 0's displacement, there is no arithmetic
+difference.
+
+**Decision: the fixture is not regenerated.**  Regenerating it from the bare
+902 bytes would change row 0 to `[rip+0x0]` and silently drop the
+relocation-resolved `supportADX` value that the linked `objdump` recorded; the
+relocation is unavailable in the extracted body.  The formats match on every
+row except that relocation field, so validation — not substitution — is the
+correct action.  The fixture is therefore the byte-faithful stream for the 205
+instructions the derivation reads, plus one selector row whose operand is a
+linked-image annotation outside the streams.
+
+### 8.3 Re-run on the validated fixture
+
+```
+$ tools/cap.sh --timeout 900 8G -- cargo test --offline --test go_adx_streams -- --nocapture
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.01s
+running 1 test
+GENERIC_STEPS 133
+ADX_STEPS 72
+BRANCH fallthrough=0xd target=0x1f2 ret_generic=0x1f1 ret_adx=0x385
+GENERIC_LIFT_REFUSED the decoded body writes RDX from 32 carry-threading steps, so the earlier equations cannot be dropped in favour of the last
+GENERIC_COMPOSE_REFUSED instruction 10 overwrites rdi between two equations that read it, so elimination would join two different values
+GENERIC_ONE_ITER B^2*c2 + rax@3 + B*rdx@3 + B^2*c4 = rax@1 + qword ptr [rcx] + B*rdx@1 + rdi@0
+ADX_PRODUCTS 16 ADX_EQUATIONS 34
+ADX_I0 r8@2 + B*CF@3 + B*OF@3 = lo@0 + qword ptr [rax]
+ADX_I1 r8@4 + B*CF@4 + B*OF@4 = lo@1 + hi@0 + qword ptr [rax+0x8] + CF@3 + OF@3
+ADX_RECON rbx@2 + B*CF@19 + B*OF@19 = hi@15 + CF@18 + OF@18
+ADX_LABEL DerivedCandidate certified=false accepted=false
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cap.sh: group=1507361 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
+```
+
+**The ADX candidate equations are unchanged.**  `ADX_PRODUCTS 16`,
+`ADX_EQUATIONS 34`, and the rendered `ADX_I0`/`ADX_I1`/`ADX_RECON` are identical
+to §3 and §7.5.  (`sampled_group_peak_rss_kb=0` because the test binary was
+already built and the run finished under the 0.5 s sampler; it says nothing
+about correctness.)
+
+### 8.4 Scope and status
+
+This validates the *input* to the ADX discovery run: the 209 fixture rows are
+the 209 HOL-decoded instructions, with the single explained displacement
+difference on the excluded selector row.  It does not change §5: the relations
+remain construction-site `DerivedCandidate`s — no checker replay, kernel
+verdict, closure, axiom mask or sealed result is claimed.  ARM64 is still
+statically bound only; aliasing is still unresolved.
+
+```
+$ git --no-pager diff --stat
+ research/receipts/xcii364-go-adx.md | 151 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 151 insertions(+)
+```
+
+The driver `decode_rows_addmulvvw1024.ml`, the checker `decode_rows_check.sh` and
+the comparator `compare_hol_tsv.py` are under `.bench/`, which is git-ignored,
+so they do not appear in the tracked diff.
