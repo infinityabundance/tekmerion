@@ -112,9 +112,12 @@ pub use madd_library::{
     MADD_ROOTS,
 };
 pub use montgomery::{
+    certify_machine_transition, check_symbolic_transport, falsify_small_radix,
     guarded_source_is_zero_when_taken, telescope_check, weighted_transport_contribution,
     CombinedAccumulator, CombinedPass, EntryCancellation, FirstLimbComposition,
-    InversePrecondition,
+    InversePrecondition, KernelTheorem, MachineCertification, MachineCertificationRefusal,
+    MachineTransitionRefusal, SmallRadixCounterexample, SymbolicTransportRefusal,
+    SymbolicTransportVerdict, TelescopeVerdicts,
 };
 pub use multiflag::*;
 pub use multiscale::*;

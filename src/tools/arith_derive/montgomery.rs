@@ -30,18 +30,49 @@
 //!    weighted right-hand side `n·Q + B^K·A` of the general weighted recurrence,
 //!    whose telescoped form is `B^N·T_N = T_0 + n·Q + B^K·A`.
 //!
-//! # Checker discipline
+//! # Checker discipline — three layers that are never conflated
 //!
-//! Every checker in this module carries at least one **known-wrong** input that it
-//! must refuse.  [`telescope_check`] is the entry-carry checker: its symbolic
-//! ratio-`B` telescoping is only a secondary component.  The decision between the
-//! corrected machine carry `e = z0·C_inv − u·n0` and the old `e = z0·C_inv` comes
-//! from instantiating the pass on the small-radix machine transitions (`B = 10`
-//! and `B = 16`, the grid the exhaustive entry test already uses) where the
-//! truncated multiply `q = (z0·w) MOD B` discards the high word
-//! `u = (z0·w) DIV B`.  The permanent negative control is
+//! The entry transition is checked by three **separate** operations with three
+//! different guarantees. Passing one layer never implies the next.
+//!
+//! * [`falsify_small_radix`] is a **search** over the exhaustive `B = 10` /
+//!   `B = 16` grid.  It returns the first counterexample it finds (`radix`, `z0`,
+//!   `w`, `n0` and the failing relation), or reports that the tested domain is
+//!   clear.  A clear grid is **never a certificate**: the grid is an adversarial
+//!   suite and is blind to any error that vanishes at the tested radices.  The
+//!   permanent control `e_wrong = e + (B−10)(B−16)·z0` is accepted at both
+//!   radices (the extra coefficient is zero there) and is non-zero at the
+//!   machine radix `B = 2^64`.
+//!
+//! * [`check_symbolic_transport`] is the **exact algebraic telescoping** under
+//!   the declared monomial algebra.  It refuses a contribution coefficient that
+//!   is a non-zero polynomial in `B` (a radix artefact the grid can miss), and it
+//!   verifies `Σ_j B^j·pass_j = B^N·T_N − T_0 − Σ_j B^j·contribution_j`.  It
+//!   **cannot distinguish** the corrected machine carry `e = z0·C_inv − u·n0`
+//!   from the old `z0·C_inv`: both are `B`-constant linear contributions, so the
+//!   telescope accepts either.  It is not evidence for the machine carry.
+//!
+//! * [`certify_machine_transition`] is the only **universal** verdict.  It
+//!   requires a kernel theorem (name and statement digest) supplied by the
+//!   caller; without one it returns [`MachineCertification::Unavailable`].  It
+//!   never concludes anything from the grid.
+//!
+//! [`telescope_check`] is only a convenience that returns the three verdicts as
+//! separate fields ([`TelescopeVerdicts`]); it never collapses them into one
+//! boolean.  Because it has no kernel witness it always reports machine
+//! certification as unavailable.
+//!
+//! **Fail closed on unassigned quantities.**  A machine transition check refuses
+//! (with a named [`MachineTransitionRefusal`]) any contribution monomial that
+//! names a quantity the machine assignment does not cover.  There is no silent
+//! projection onto the entry support: an erroneous term over another state
+//! quantity cannot escape the numerical check.
+//!
+//! The permanent negative control is
 //! `the_telescope_check_refuses_the_old_entry_carry_target`; it asserts that the
-//! old target is refused and the corrected one accepted.
+//! old entry carry is refused by the small-radix search and the corrected one is
+//! accepted, while the symbolic and certification layers report their own
+//! (different) verdicts.
 //!
 //! # Honest scope
 //!
@@ -950,24 +981,104 @@ pub fn guarded_source_is_zero_when_taken(
         && relation.coefficient(limb) == Some(&neg_one())
 }
 
-/// The **symbolic** ratio-`B` telescoping certificate (the secondary component
-/// of [`telescope_check`]).
+/// The verdict of the exact symbolic-transport layer ([`check_symbolic_transport`]).
 ///
-/// Builds `passes` versioned copies of the pass relation, weights pass `j` by
-/// `B^j`, sums, and checks the sum is exactly
-/// `B^N·T_N − T_0 − Σ_j B^j·contribution_j`. This is the finite pattern the
-/// general `OUTER_SHIFT_FOLD` theorem lifts to a symbolic `N`; the versioned
-/// atoms are `T@j`, `T@(j+1)`, and every non-invariant factor `f@j`.
+/// This is deliberately **not** a boolean: a successful telescope says the
+/// encoding is algebraically consistent, never that the machine entry carry is
+/// universal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SymbolicTransportVerdict {
+    /// Every weighted pass relation sums to the telescoped form and every
+    /// contribution coefficient is independent of the radix `B`.
+    Telescopes,
+    /// A named reason the transport does not close.
+    Refused(SymbolicTransportRefusal),
+}
+
+/// A named refusal from the symbolic-transport layer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SymbolicTransportRefusal {
+    /// A telescope needs at least one pass.
+    EmptyPasses,
+    /// The weighted sum is not the telescoped form (the pass does not replay).
+    DoesNotTelescope { passes: usize },
+    /// A contribution coefficient is a non-zero polynomial in `B`.  Such a term
+    /// can be zero at the finitely many radices the adversarial grid tests and
+    /// non-zero at the machine radix `B = 2^64`; the declared monomial algebra
+    /// refuses it rather than trusting the grid.
+    RadixPolynomialCoefficient {
+        monomial: String,
+        coefficient: String,
+    },
+}
+
+impl std::fmt::Display for SymbolicTransportRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            SymbolicTransportRefusal::EmptyPasses => {
+                f.write_str("a symbolic transport needs at least one pass")
+            }
+            SymbolicTransportRefusal::DoesNotTelescope { passes } => {
+                write!(f, "the weighted pass relations do not telescope for {passes} passes")
+            }
+            SymbolicTransportRefusal::RadixPolynomialCoefficient {
+                monomial,
+                coefficient,
+            } => write!(
+                f,
+                "contribution monomial `{monomial}` has the radix-polynomial coefficient `{coefficient}`"
+            ),
+        }
+    }
+}
+
+/// The **symbolic** ratio-`B` telescoping layer: the exact algebraic identity
+/// `Σ_j B^j·pass_j = B^N·T_N − T_0 − Σ_j B^j·contribution_j` under the declared
+/// monomial algebra.
 ///
-/// On its own this check is **blind** to the truncated multiply: it accepts both
-/// the corrected entry carry and the old `z0·C_inv`.  It is kept as a component
-/// of [`telescope_check`], never as the component that decides the entry
-/// carry.
-pub fn telescope_check_symbolic(
+/// Two checks are made, and only the first can see a radix artefact:
+///
+/// 1. every contribution coefficient must be `B`-constant (a non-zero polynomial
+///    in the radix `B` is refused — the grid may be blind to it);
+/// 2. the weighted pass relations must sum exactly to the telescoped form.
+///
+/// It **cannot distinguish** the two entry carries `e = z0·C_inv − u·n0` and
+/// `z0·C_inv`: both are `B`-constant linear contributions, so both telescope.
+/// It is never evidence for the truncated machine carry.
+pub fn check_symbolic_transport(
     pass: &CombinedPass,
     passes: usize,
     invariants: &[Quantity],
-) -> bool {
+) -> SymbolicTransportVerdict {
+    if passes == 0 {
+        return SymbolicTransportVerdict::Refused(SymbolicTransportRefusal::EmptyPasses);
+    }
+    for (monomial, coefficient) in pass.contribution.terms() {
+        if matches!(coefficient.degree(), Ok(Some(degree)) if degree > 0) {
+            return SymbolicTransportVerdict::Refused(
+                SymbolicTransportRefusal::RadixPolynomialCoefficient {
+                    monomial: monomial.render(),
+                    coefficient: coefficient.render(Base::Symbol),
+                },
+            );
+        }
+    }
+    if !telescope_identity_holds(pass, passes, invariants) {
+        return SymbolicTransportVerdict::Refused(SymbolicTransportRefusal::DoesNotTelescope {
+            passes,
+        });
+    }
+    SymbolicTransportVerdict::Telescopes
+}
+
+/// The raw telescope identity: build `passes` versioned copies of the pass
+/// relation, weight pass `j` by `B^j`, sum, and check the sum is exactly
+/// `B^N·T_N − T_0 − Σ_j B^j·contribution_j`.
+///
+/// The versioned atoms are `T@j`, `T@(j+1)`, and every non-invariant factor
+/// `f@j`.  This is the finite pattern the general `OUTER_SHIFT_FOLD` theorem
+/// lifts to a symbolic `N`; it says nothing about the truncated multiply.
+fn telescope_identity_holds(pass: &CombinedPass, passes: usize, invariants: &[Quantity]) -> bool {
     if passes == 0 {
         return false;
     }
@@ -1175,108 +1286,369 @@ fn evaluate_relation(
     Some(total)
 }
 
-/// Evaluate the *entry support* of a contribution: every factor that is not an
-/// assigned entry atom is zero.  This isolates the term that changed (the entry
-/// carry) from the free transport atoms (`T`, `n`, `d`, `R`, `a`, ...).
-fn evaluate_entry_support(
-    relation: &LinearEquation,
+/// Evaluate a contribution exactly under `assignment`.
+///
+/// **Fail closed.**  If a monomial names a factor the assignment does not cover,
+/// the contribution is refused with
+/// [`MachineTransitionRefusal::UnassignedQuantity`]; it is never silently
+/// projected away.  A coefficient the numeric instance cannot bind is likewise
+/// refused.
+fn evaluate_assigned_contribution(
+    contribution: &LinearEquation,
     assignment: &[(&Quantity, ExactInt)],
     base: u64,
-) -> Option<ExactInt> {
+) -> Result<ExactInt, MachineTransitionRefusal> {
     let mut total = ExactInt::zero();
-    for (monomial, coefficient) in relation.terms() {
-        let mut values = Vec::with_capacity(monomial.factors().len());
-        let mut supported = true;
+    for (monomial, coefficient) in contribution.terms() {
         for factor in monomial.factors() {
-            match assignment.iter().find(|(quantity, _)| *quantity == factor) {
-                Some((_, value)) => values.push(value.clone()),
-                None => {
-                    supported = false;
-                    break;
-                }
+            if !assignment.iter().any(|(quantity, _)| *quantity == factor) {
+                return Err(MachineTransitionRefusal::UnassignedQuantity {
+                    monomial: monomial.render(),
+                    quantity: factor.render(),
+                });
             }
         }
-        if !supported {
-            continue;
-        }
-        let mut term = evaluate_coefficient(coefficient, base)?;
-        for value in values {
-            term = term.mul(&value);
+        let mut term = evaluate_coefficient(coefficient, base).ok_or_else(|| {
+            MachineTransitionRefusal::UnbindableCoefficient {
+                monomial: monomial.render(),
+                coefficient: coefficient.render(Base::Symbol),
+            }
+        })?;
+        for factor in monomial.factors() {
+            let (_, value) = assignment
+                .iter()
+                .find(|(quantity, _)| *quantity == factor)
+                .expect("the factor was checked above");
+            term = term.mul(value);
         }
         total = total.add(&term);
     }
-    Some(total)
+    Ok(total)
 }
 
-/// Whether the pass is consistent with one concrete machine transition.
+/// One concrete machine transition's outcome.
+enum TransitionOutcome {
+    /// Every cancellation relation replayed and the contribution equals the
+    /// machine entry carry.
+    Holds,
+    /// A named relation failed at this instance.
+    Fails { failing_relation: String },
+}
+
+/// Evaluate the pass against one concrete machine transition.
 ///
-/// Two things must hold numerically (not merely symbolically):
-///
-/// 1. every relation of the [`EntryCancellation`] — the truncated multiply
-///    `z0·w = q + B·u`, the product split, the scaled precondition, the carry
-///    definition, the vanishing boundary and the low word — is satisfied by the
-///    instance's values;
-/// 2. the pass contribution's **entry support** is the machine carried value
-///    `e = z0·C_inv − u·n0`, not the old `z0·C_inv`.
-fn machine_transition_holds(
+/// Every [`EntryCancellation`] relation must replay numerically, and the
+/// contribution (which must be the **entry contribution**, over assigned atoms
+/// only) must equal the truncated machine carried value
+/// `e = z0·C_inv − u·n0`.  A contribution over an unassigned quantity is
+/// refused, not projected.
+fn machine_transition_outcome(
     pass: &CombinedPass,
     pre: &InversePrecondition,
     cancellation: &EntryCancellation,
     transition: &MachineTransition,
-) -> bool {
+) -> Result<TransitionOutcome, MachineTransitionRefusal> {
     let assignment = transition.assignment(pre, cancellation);
-    let relations = [
-        &cancellation.truncation,
-        &cancellation.product_split,
-        &cancellation.scaled_precondition,
-        &cancellation.entry_carry_definition,
-        &cancellation.vanishing,
-        &cancellation.low_word,
-        &cancellation.carry_definition,
+    let relations: [(&str, &LinearEquation); 7] = [
+        ("truncation", &cancellation.truncation),
+        ("product_split", &cancellation.product_split),
+        ("scaled_precondition", &cancellation.scaled_precondition),
+        (
+            "entry_carry_definition",
+            &cancellation.entry_carry_definition,
+        ),
+        ("vanishing", &cancellation.vanishing),
+        ("low_word", &cancellation.low_word),
+        ("carry_definition", &cancellation.carry_definition),
     ];
-    for relation in relations {
-        if evaluate_relation(relation, &assignment, transition.base) != Some(ExactInt::zero()) {
-            return false;
+    for (name, relation) in relations {
+        match evaluate_relation(relation, &assignment, transition.base) {
+            Some(value) if value.is_zero() => {}
+            Some(value) => {
+                return Ok(TransitionOutcome::Fails {
+                    failing_relation: format!(
+                        "cancellation relation `{name}` evaluates to {value}"
+                    ),
+                });
+            }
+            None => {
+                return Err(MachineTransitionRefusal::UnboundRelation {
+                    relation: name.to_string(),
+                });
+            }
         }
     }
-    match evaluate_entry_support(&pass.contribution, &assignment, transition.base) {
-        Some(value) => value == transition.entry_carry(),
-        None => false,
+    let entry_support =
+        evaluate_assigned_contribution(&pass.contribution, &assignment, transition.base)?;
+    let machine_carry = transition.entry_carry();
+    if entry_support == machine_carry {
+        Ok(TransitionOutcome::Holds)
+    } else {
+        Ok(TransitionOutcome::Fails {
+            failing_relation: format!(
+                "entry support = {entry_support}, machine entry carry = {machine_carry}"
+            ),
+        })
     }
 }
 
-/// A finite telescoping certificate for the ratio-`B` pass, with the
-/// **machine's** low-word multiply.
+/// The first counterexample the small-radix search finds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SmallRadixCounterexample {
+    /// The limb base (`10` or `16`).
+    pub radix: u64,
+    /// The destination low limb.
+    pub z0: u64,
+    /// The precomputed inverse.
+    pub w: u64,
+    /// The modulus' low limb.
+    pub n0: u64,
+    /// The relation that failed at this instance.
+    pub failing_relation: String,
+}
+
+/// A named refusal from the machine-transition layer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MachineTransitionRefusal {
+    /// A contribution monomial names a quantity the assignment does not cover.
+    UnassignedQuantity { monomial: String, quantity: String },
+    /// A coefficient cannot be bound at a numeric radix.
+    UnbindableCoefficient {
+        monomial: String,
+        coefficient: String,
+    },
+    /// A cancellation relation is not numerically determined.
+    UnboundRelation { relation: String },
+    /// The small-radix domain is empty.
+    EmptyDomain,
+}
+
+impl std::fmt::Display for MachineTransitionRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            MachineTransitionRefusal::UnassignedQuantity {
+                monomial,
+                quantity,
+            } => write!(
+                f,
+                "unassigned quantity `{quantity}` in contribution monomial `{monomial}`"
+            ),
+            MachineTransitionRefusal::UnbindableCoefficient {
+                monomial,
+                coefficient,
+            } => write!(
+                f,
+                "coefficient `{coefficient}` of contribution monomial `{monomial}` cannot be bound at a numeric radix"
+            ),
+            MachineTransitionRefusal::UnboundRelation { relation } => {
+                write!(
+                    f,
+                    "cancellation relation `{relation}` is not numerically determined"
+                )
+            }
+            MachineTransitionRefusal::EmptyDomain => {
+                f.write_str("the small-radix transition domain is empty")
+            }
+        }
+    }
+}
+
+/// Search the exhaustive `B = 10` / `B = 16` grid for a counterexample to the
+/// pass's entry transition.  It is a **search**, never a certificate.
 ///
-/// The symbolic telescoping ([`telescope_check_symbolic`]) is the secondary
-/// component: it checks that the weighted pass relations sum to
-/// `B^N·T_N − T_0 − Σ_j B^j·contribution_j`.  It cannot distinguish the
-/// corrected entry carry `e = z0·C_inv − u·n0` from the old `e = z0·C_inv`,
-/// because it never sees the decoded `mul`'s truncation.
+/// `Ok(None)` means no counterexample was found in the tested domain; it does
+/// **not** mean the transition is valid at the machine radix.  `Ok(Some(..))` is
+/// the first violating instance.  `Err(..)` is a fail-closed refusal: the
+/// contribution names a quantity outside the machine assignment (or a
+/// coefficient the instance cannot bind), so the search cannot judge it.
 ///
-/// The decisive component instantiates the pass on the exhaustive `B = 10` and
-/// `B = 16` grid ([`small_radix_transitions`]).  For every instance the
-/// truncated multiply gives `q = (z0·w) MOD B` and the discarded high word
-/// `u = (z0·w) DIV B`; the entry cancellation must replay numerically, and the
-/// pass contribution's entry support must equal the machine carried value
-/// `e = z0·C_inv − u·n0`.  The old target fails at every instance with `u ≠ 0`.
+/// The contribution supplied here must be the **entry contribution** (over the
+/// assigned atoms `z0`, `w`, `n0`, `q`, `u`, `low`, `high`, `t`, `e`, `C_inv`).
+/// A full pass contribution that also carries transport terms (`n·d`, `R·a`,
+/// `x13@0`, ...) is refused by name; the entry target is checked separately from
+/// the symbolic transport.
+pub fn falsify_small_radix(
+    pass: &CombinedPass,
+    pre: &InversePrecondition,
+    cancellation: &EntryCancellation,
+) -> Result<Option<SmallRadixCounterexample>, MachineTransitionRefusal> {
+    let transitions = small_radix_transitions();
+    if transitions.is_empty() {
+        return Err(MachineTransitionRefusal::EmptyDomain);
+    }
+    for transition in &transitions {
+        match machine_transition_outcome(pass, pre, cancellation, transition)? {
+            TransitionOutcome::Holds => {}
+            TransitionOutcome::Fails { failing_relation } => {
+                return Ok(Some(SmallRadixCounterexample {
+                    radix: transition.base,
+                    z0: transition.z0,
+                    w: transition.inverse,
+                    n0: transition.modulus_limb,
+                    failing_relation,
+                }));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// A caller-supplied kernel theorem witness.
+///
+/// The theorem must be the universally quantified machine-transition statement;
+/// `statement_digest` is the lowercase SHA-256 of its statement.  This type
+/// records the witness; it does not re-run the kernel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KernelTheorem {
+    /// The kernel theorem's name.
+    pub name: String,
+    /// The lowercase hex SHA-256 of its statement.
+    pub statement_digest: String,
+}
+
+impl KernelTheorem {
+    /// Build a witness from a theorem name and statement digest.
+    pub fn new(name: impl Into<String>, statement_digest: impl Into<String>) -> KernelTheorem {
+        KernelTheorem {
+            name: name.into(),
+            statement_digest: statement_digest.into(),
+        }
+    }
+}
+
+/// The verdict of the universal machine-transition layer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MachineCertification {
+    /// A well-formed kernel theorem witness was supplied.  The universal
+    /// statement is the kernel's; this layer does not use the grid.
+    Certified(KernelTheorem),
+    /// No kernel theorem was supplied, so universal certification is unavailable.
+    Unavailable(MachineCertificationRefusal),
+    /// A witness or the pass/cancellation structure was refused.
+    Refused(MachineCertificationRefusal),
+}
+
+/// A named refusal from the universal machine-transition layer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MachineCertificationRefusal {
+    /// The caller supplied no kernel theorem.
+    MissingKernelTheorem,
+    /// The theorem name is empty.
+    EmptyName,
+    /// The statement digest is not a lowercase SHA-256 hex string.
+    MalformedDigest { digest: String },
+    /// The entry cancellation does not replay symbolically.
+    MalformedCancellation,
+    /// The pass relation is not the canonical ratio-`B` front.
+    MalformedPass,
+}
+
+impl std::fmt::Display for MachineCertificationRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            MachineCertificationRefusal::MissingKernelTheorem => {
+                f.write_str("no kernel theorem was supplied; the grid cannot substitute for one")
+            }
+            MachineCertificationRefusal::EmptyName => {
+                f.write_str("the kernel theorem name is empty")
+            }
+            MachineCertificationRefusal::MalformedDigest { digest } => write!(
+                f,
+                "the statement digest `{digest}` is not a lowercase SHA-256 hex string"
+            ),
+            MachineCertificationRefusal::MalformedCancellation => {
+                f.write_str("the entry cancellation does not replay symbolically")
+            }
+            MachineCertificationRefusal::MalformedPass => {
+                f.write_str("the pass is not the canonical ratio-B front")
+            }
+        }
+    }
+}
+
+fn is_lowercase_sha256_hex(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+/// The only **universal** verdict: certify the machine transition against a
+/// kernel theorem supplied by the caller.
+///
+/// Without a witness it returns [`MachineCertification::Unavailable`]; it never
+/// returns `Certified` and it never consults the small-radix grid.  A witness is
+/// admitted only when its name is non-empty and its statement digest is a
+/// lowercase SHA-256 hex string, and the pass and cancellation replay
+/// symbolically.  This function cannot re-run the kernel; the universal claim is
+/// the kernel's, and binding the witness to a committed lemma is a separate
+/// step.
+pub fn certify_machine_transition(
+    pass: &CombinedPass,
+    pre: &InversePrecondition,
+    cancellation: &EntryCancellation,
+    witness: Option<&KernelTheorem>,
+) -> MachineCertification {
+    let Some(witness) = witness else {
+        return MachineCertification::Unavailable(
+            MachineCertificationRefusal::MissingKernelTheorem,
+        );
+    };
+    if witness.name.trim().is_empty() {
+        return MachineCertification::Refused(MachineCertificationRefusal::EmptyName);
+    }
+    if !is_lowercase_sha256_hex(&witness.statement_digest) {
+        return MachineCertification::Refused(MachineCertificationRefusal::MalformedDigest {
+            digest: witness.statement_digest.clone(),
+        });
+    }
+    if !cancellation.check() {
+        return MachineCertification::Refused(MachineCertificationRefusal::MalformedCancellation);
+    }
+    if !pass.check()
+        || pre.fact != MONT_INVERSE_PRECONDITION
+        || cancellation.fact != MONT_ENTRY_CARRY
+    {
+        return MachineCertification::Refused(MachineCertificationRefusal::MalformedPass);
+    }
+    MachineCertification::Certified(witness.clone())
+}
+
+/// The three separate verdicts, as returned by [`telescope_check`].
+///
+/// The fields are distinct result types; there is deliberately no aggregate
+/// boolean, so a caller cannot read the small-radix search as universal
+/// certification.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TelescopeVerdicts {
+    /// The small-radix search: `Ok(None)` is a clear tested domain, never a proof.
+    pub small_radix: Result<Option<SmallRadixCounterexample>, MachineTransitionRefusal>,
+    /// The exact algebraic telescoping under the declared monomial algebra.
+    pub symbolic_transport: SymbolicTransportVerdict,
+    /// The universal machine-transition certification (unavailable without a
+    /// kernel theorem).
+    pub machine_certification: MachineCertification,
+}
+
+/// The three-layer convenience.
+///
+/// It runs [`falsify_small_radix`], [`check_symbolic_transport`] and
+/// [`certify_machine_transition`] and returns their verdicts **separately**.
+/// It supplies no kernel witness, so `machine_certification` is always
+/// [`MachineCertification::Unavailable`]; call [`certify_machine_transition`]
+/// directly with a witness for a universal verdict.
 pub fn telescope_check(
     pass: &CombinedPass,
     passes: usize,
     invariants: &[Quantity],
     pre: &InversePrecondition,
     cancellation: &EntryCancellation,
-) -> bool {
-    if !telescope_check_symbolic(pass, passes, invariants) {
-        return false;
+) -> TelescopeVerdicts {
+    TelescopeVerdicts {
+        small_radix: falsify_small_radix(pass, pre, cancellation),
+        symbolic_transport: check_symbolic_transport(pass, passes, invariants),
+        machine_certification: certify_machine_transition(pass, pre, cancellation, None),
     }
-    let transitions = small_radix_transitions();
-    if transitions.is_empty() {
-        return false;
-    }
-    transitions
-        .iter()
-        .all(|transition| machine_transition_holds(pass, pre, cancellation, transition))
 }
 
 // ---------------------------------------------------------------------------
@@ -1497,13 +1869,22 @@ mod tests {
         }
     }
 
+    /// A pass over the entry contribution only: the machine layer refuses a
+    /// contribution carrying transport atoms, so the entry target is checked as
+    /// its own pass.
+    fn entry_pass(entry: &Quantity) -> CombinedPass {
+        let mut contribution = LinearEquation::zero();
+        contribution.add_term(entry.clone(), one());
+        CombinedPass::build(q("T_next"), q("T"), contribution)
+    }
+
     // The permanent negative control for the entry-carry checker.  The symbolic
     // ratio-B transport alone accepts *both* the corrected machine target
     // `e = z0*C_inv - u*n0` and the old, wrong `e = z0*C_inv`; that is the defect
-    // this test guards.  The strengthened `telescope_check` instantiates the
-    // pass on the B = 10 / B = 16 small-radix grid and must ACCEPT the corrected
-    // target and REFUSE the old one.  Both outcomes are named in the assertions
-    // so a future regression is legible.
+    // this test guards.  The small-radix search must ACCEPT the corrected target
+    // and REFUSE the old one.  The certification layer reports `Unavailable`
+    // without a kernel theorem, so passing the first two layers is not read as a
+    // universal result.  All outcomes are printed.
     #[test]
     fn the_telescope_check_refuses_the_old_entry_carry_target() {
         let pre = InversePrecondition::admit(q("n0"), q("w"));
@@ -1517,48 +1898,168 @@ mod tests {
             q("t_entry"),
         );
 
-        let mut corrected_contribution = LinearEquation::zero();
-        corrected_contribution.add_monomial(Monomial::product(&q("n"), &q("d")), one());
-        corrected_contribution.add_monomial(Monomial::product(&q("R"), &q("a")), one());
-        corrected_contribution.add_term(q("e_entry"), one());
-        let corrected_pass = CombinedPass::build(q("T_next"), q("T"), corrected_contribution);
-
+        let corrected_pass = entry_pass(&cancellation.entry_carry);
+        let old_target = Monomial::product(&cancellation.z0, &cancellation.inverse_carry);
         let mut old_contribution = LinearEquation::zero();
-        old_contribution.add_monomial(Monomial::product(&q("n"), &q("d")), one());
-        old_contribution.add_monomial(Monomial::product(&q("R"), &q("a")), one());
-        old_contribution.add_monomial(Monomial::product(&q("z0"), &q("C_inv")), one());
+        old_contribution.add_monomial(old_target.clone(), one());
         let old_pass = CombinedPass::build(q("T_next"), q("T"), old_contribution);
 
-        // The old symbolic-only implementation would have accepted the wrong
-        // target: it never sees the truncated multiply.
+        // The symbolic transport cannot distinguish the two carries: it accepts
+        // both, and it is not evidence for either.
         for passes in 1..=3 {
-            assert!(
-                telescope_check_symbolic(&corrected_pass, passes, &[q("n"), q("R")]),
-                "the symbolic transport accepts the corrected target (secondary component)"
+            assert_eq!(
+                check_symbolic_transport(&corrected_pass, passes, &[q("n"), q("R")]),
+                SymbolicTransportVerdict::Telescopes,
+                "the symbolic transport accepts the corrected target"
             );
-            assert!(
-                telescope_check_symbolic(&old_pass, passes, &[q("n"), q("R")]),
-                "the symbolic-only transport also accepts the old target -- the defect guarded here"
+            assert_eq!(
+                check_symbolic_transport(&old_pass, passes, &[q("n"), q("R")]),
+                SymbolicTransportVerdict::Telescopes,
+                "the symbolic transport also accepts the old target -- the blindness guarded here"
             );
         }
 
-        // The strengthened check ACCEPTS the corrected `e = z0*C_inv - u*n0`.
-        let corrected_accepted =
-            telescope_check(&corrected_pass, 3, &[q("n"), q("R")], &pre, &cancellation);
+        // The small-radix search ACCEPTS the corrected `e = z0*C_inv - u*n0`.
+        let corrected = falsify_small_radix(&corrected_pass, &pre, &cancellation);
         // ... and REFUSES the old bare `e = z0*C_inv`.
-        let old_accepted = telescope_check(&old_pass, 3, &[q("n"), q("R")], &pre, &cancellation);
+        let old = falsify_small_radix(&old_pass, &pre, &cancellation);
         println!(
-            "machine-semantics telescope: corrected e = z0*C_inv - u*n0 accepted = \
-             {corrected_accepted}; old e = z0*C_inv accepted = {old_accepted}"
+            "machine-semantics grid: corrected e = z0*C_inv - u*n0 -> {corrected:?}; \
+             old e = z0*C_inv -> {old:?}"
         );
-        assert!(
-            corrected_accepted,
+        assert_eq!(
+            corrected,
+            Ok(None),
             "ACCEPTED: the corrected target e = z0*C_inv - u*n0 closes under the machine semantics"
         );
-        assert!(
-            !old_accepted,
-            "REFUSED: the old target e = z0*C_inv is not the truncated machine carry"
+        match &old {
+            Ok(Some(counterexample)) => {
+                assert!(
+                    counterexample.failing_relation.contains("entry support"),
+                    "REFUSED: the old target is not the truncated machine carry: {}",
+                    counterexample.failing_relation
+                );
+            }
+            other => panic!("REFUSED: expected a counterexample for the old target, got {other:?}"),
+        }
+
+        // Passing the search and the transport does not certify universally.
+        let verdicts = telescope_check(&corrected_pass, 3, &[q("n"), q("R")], &pre, &cancellation);
+        assert_eq!(verdicts.small_radix, Ok(None));
+        assert_eq!(
+            verdicts.symbolic_transport,
+            SymbolicTransportVerdict::Telescopes
         );
+        assert!(
+            matches!(
+                verdicts.machine_certification,
+                MachineCertification::Unavailable(
+                    MachineCertificationRefusal::MissingKernelTheorem
+                )
+            ),
+            "the grid and the telescope do not certify universally: {:?}",
+            verdicts.machine_certification
+        );
+    }
+
+    // W2: the grid is blind by construction to a term that vanishes at the tested
+    // radices.  `e_wrong = e + (B-10)(B-16)*z0` is accepted by the small-radix
+    // search and refused by the symbolic layer, which sees the polynomial in B.
+    #[test]
+    fn the_small_radix_grid_is_blind_to_a_radix_polynomial_the_symbolic_layer_refuses() {
+        let pre = InversePrecondition::admit(q("n0"), q("w"));
+        let cancellation = EntryCancellation::derive(
+            &pre,
+            q("z0"),
+            q("q"),
+            q("u"),
+            q("low"),
+            q("high"),
+            q("t_entry"),
+        );
+
+        // (B - 10)(B - 16) = B^2 - 26B + 160.
+        let mut contribution = LinearEquation::zero();
+        contribution.add_term(cancellation.entry_carry.clone(), one());
+        contribution.add_monomial(
+            Monomial::of(cancellation.z0.clone()),
+            BasePoly::from_coeffs(vec![160, -26, 1]),
+        );
+        let wrong_pass = CombinedPass::build(q("T_next"), q("T"), contribution);
+
+        let grid = falsify_small_radix(&wrong_pass, &pre, &cancellation);
+        let symbolic = check_symbolic_transport(&wrong_pass, 3, &[q("n"), q("R")]);
+        println!(
+            "polynomial control: e_wrong = e + (B-10)(B-16)*z0; \
+             small_radix = {grid:?}; symbolic_transport = {symbolic:?}"
+        );
+
+        // The grid accepts: the coefficient is zero at B = 10 and B = 16.
+        assert_eq!(
+            grid,
+            Ok(None),
+            "the small-radix grid cannot see (B-10)(B-16)*z0"
+        );
+        // The symbolic layer refuses: the coefficient is a non-zero polynomial.
+        assert!(
+            matches!(
+                symbolic,
+                SymbolicTransportVerdict::Refused(
+                    SymbolicTransportRefusal::RadixPolynomialCoefficient { .. }
+                )
+            ),
+            "the symbolic layer sees the radix polynomial: {symbolic:?}"
+        );
+
+        // The term is non-zero at the machine radix B = 2^64.
+        let two = ExactInt::from_i64(2);
+        let mut machine_radix = ExactInt::one();
+        for _ in 0..64 {
+            machine_radix = machine_radix.mul(&two);
+        }
+        let value = machine_radix
+            .mul(&machine_radix)
+            .sub(&ExactInt::from_i64(26).mul(&machine_radix))
+            .add(&ExactInt::from_i64(160));
+        assert!(
+            !value.is_zero(),
+            "(B-10)(B-16) at the machine radix is non-zero"
+        );
+    }
+
+    // W3: a contribution monomial over a quantity outside the machine assignment
+    // is refused by name; it is never silently projected away.
+    #[test]
+    fn the_transition_check_refuses_a_contribution_over_an_unassigned_quantity() {
+        let pre = InversePrecondition::admit(q("n0"), q("w"));
+        let cancellation = EntryCancellation::derive(
+            &pre,
+            q("z0"),
+            q("q"),
+            q("u"),
+            q("low"),
+            q("high"),
+            q("t_entry"),
+        );
+
+        let mut contribution = LinearEquation::zero();
+        contribution.add_term(cancellation.entry_carry.clone(), one());
+        // `x14@0` is another state quantity, not an entry atom.
+        contribution.add_monomial(Monomial::product(&cancellation.z0, &q("x14@0")), one());
+        let pass = CombinedPass::build(q("T_next"), q("T"), contribution);
+
+        let outcome = falsify_small_radix(&pass, &pre, &cancellation);
+        println!("unassigned-quantity control: {outcome:?}");
+        match outcome {
+            Err(refusal @ MachineTransitionRefusal::UnassignedQuantity { .. }) => {
+                let reason = refusal.to_string();
+                assert!(
+                    reason.contains("x14@0") && reason.contains("unassigned"),
+                    "the refusal names the unassigned quantity: {reason}"
+                );
+            }
+            other => panic!("expected a named unassigned-quantity refusal, got {other:?}"),
+        }
     }
 
     // T = Z + B^K*C and its substitution.
@@ -1626,8 +2127,9 @@ mod tests {
         let pass = CombinedPass::build(q("T_next"), q("T"), contribution);
 
         for passes in 1..=4 {
-            assert!(
-                telescope_check_symbolic(&pass, passes, &[q("n"), q("R")]),
+            assert_eq!(
+                check_symbolic_transport(&pass, passes, &[q("n"), q("R")]),
+                SymbolicTransportVerdict::Telescopes,
                 "the ratio-B telescope closes for {passes} passes"
             );
         }

@@ -32,7 +32,8 @@ use tekmerion::tools::arith_derive::{
 };
 use tekmerion::tools::arith_derive::{
     guarded_source_is_zero_when_taken, telescope_check, weighted_transport_contribution,
-    CombinedAccumulator, CombinedPass, EntryCancellation, InversePrecondition, MONT_ENTRY_CARRY,
+    CombinedAccumulator, CombinedPass, EntryCancellation, InversePrecondition,
+    MachineCertification, MachineTransitionRefusal, SymbolicTransportVerdict, MONT_ENTRY_CARRY,
     MONT_INVERSE_PRECONDITION,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
@@ -1518,17 +1519,70 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     );
     assert!(!recovered_labelled.counts_as_accepted_proof());
     for passes in 1..=3 {
+        let verdicts = telescope_check(
+            &recovered,
+            passes,
+            std::slice::from_ref(&power_quantity),
+            &precondition,
+            &cancellation,
+        );
+        assert_eq!(
+            verdicts.symbolic_transport,
+            SymbolicTransportVerdict::Telescopes,
+            "the actual recovered combined relation telescopes symbolically for {passes} passes"
+        );
+        // The full contribution also carries transport terms (`n*d`, `R*a`, the
+        // guarded source, ...), which are not entry atoms.  The machine layer
+        // refuses that by name instead of silently projecting it away.
         assert!(
-            telescope_check(
-                &recovered,
-                passes,
-                std::slice::from_ref(&power_quantity),
-                &precondition,
-                &cancellation,
+            matches!(
+                verdicts.small_radix,
+                Err(MachineTransitionRefusal::UnassignedQuantity { .. })
             ),
-            "the actual recovered combined relation telescopes for {passes} passes"
+            "the machine layer refuses the full contribution's transport terms: {:?}",
+            verdicts.small_radix
+        );
+        // The convenience supplies no kernel witness, so it never certifies.
+        assert!(
+            matches!(
+                verdicts.machine_certification,
+                MachineCertification::Unavailable(_)
+            ),
+            "the grid and the telescope are not universal certification: {:?}",
+            verdicts.machine_certification
         );
     }
+
+    // The recovered relation's entry term is the corrected machine carry `e`, so
+    // its entry target is accepted by the small-radix search when checked as its
+    // own pass (the machine layer is not given the transport terms).
+    assert_eq!(
+        recovered
+            .contribution
+            .coefficient(&cancellation.entry_carry),
+        Some(&BasePoly::constant(1)),
+        "the recovered target folds the machine entry carry e: {}",
+        render(&recovered.contribution)
+    );
+    let mut entry_contribution = LinearEquation::zero();
+    entry_contribution.add_term(cancellation.entry_carry.clone(), BasePoly::constant(1));
+    let entry_pass = CombinedPass::build(
+        recovered.successor.clone(),
+        recovered.current.clone(),
+        entry_contribution,
+    );
+    let entry_verdicts = telescope_check(
+        &entry_pass,
+        3,
+        std::slice::from_ref(&power_quantity),
+        &precondition,
+        &cancellation,
+    );
+    assert_eq!(
+        entry_verdicts.small_radix,
+        Ok(None),
+        "the recovered entry target is the machine entry carry at every tested radix"
+    );
 
     // Name the remaining top carry of the *completed* recurrence.  The inner
     // exit `R*x10@2` is gone (cancelled by the top-word store); what is left is
