@@ -17732,7 +17732,7 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   reports `corrected … accepted = true; old … accepted = false` in the default suite. Receipt:
   `research/receipts/xcii366-telescope-machine-semantics.md`.
 
-- [ ] **T11.64.2 (P0)** Absorb Montgomery's prologue limb into the inner fold, so the per-pass
+- [x] **T11.64.2 (P0)** Absorb Montgomery's prologue limb into the inner fold, so the per-pass
   equation is `B·Z′ = Z + q·N` with no residual. Treat the prologue as iteration 0; limbs `0..K−1`
   form one `RADIX_FOLD` instance with carry-in 0, making `z0 + q·n0 = B·e` internal and `e` the
   carry out of limb 0. Compose with `OUTER_SHIFT_FOLD` (already kernel-checked) rather than
@@ -17742,6 +17742,12 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   `B·T_{j+1} = T_j + d_j·N + R·a_j` and no unexplained term; live `CertifiedDerivation` record,
   bound witness, admission event. If it cannot be closed, the exact open goal is recorded —
   not "absorbed".
+  **Done (algebraic only).** `MONT_PROLOGUE_FOLD` closes at `hyps=0` mask `[1;2;3]`, the
+  four-equation substitution reproduces `B*Z_next - Z - q*N = 0` with `e` eliminated and a
+  `u = 0`/no-absorption control refused, and the construction promotes through
+  `EliminationCertificate::certify()` to `certified-derivation`; no trusted-base admission is
+  claimed (this is not a machine-code correctness theorem). Receipt:
+  `research/receipts/xcii367-mont-prologue-fold.md`.
 
 - [ ] **T11.64.3 (P1)** Measure the spec gate's discriminating power by mutation testing, and make
   it evaluate the actual term. Mutants: limb count ±1; `limbs`↔`bytes`; flipped carry sign; wrong
