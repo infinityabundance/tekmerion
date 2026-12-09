@@ -46,7 +46,10 @@ const EXPECTED_ALLOWED: &[(&str, usize, FailOpenKind)] = &[
     // to the emitter on the partial path; the site and its reason are unchanged.
     ("tools/capture_emitted.sh", 215, FailOpenKind::ShellOrTrue),
     ("tools/residual_capture.sh", 162, FailOpenKind::SilentCatch),
-    ("tools/sealed_capture.sh", 363, FailOpenKind::SilentCatch),
+    // T11.59.3 (`71619c5`) inserted the bytes_loaded retry block above this
+    // annotated handler, shifting it from 363 to 425; the site and its reason
+    // are unchanged.
+    ("tools/sealed_capture.sh", 425, FailOpenKind::SilentCatch),
 ];
 
 fn root() -> PathBuf {

@@ -17880,13 +17880,18 @@ downstream use suggests. The rule for this workstream: **every checking interfac
 domain, assumptions, exact checked property, refusal conditions and adversarial controls; passing
 one layer never implies the next.**
 
-- [ ] **T11.65.1 (P0)** Make the three red integrity tests pass: `checker_independence`,
+- [x] **T11.65.1 (P0)** Make the three red integrity tests pass: `checker_independence`,
   `xcii228_sealed_freeze`, `xcii232_lint_gate`. "Already failing at HEAD" is a regression older than
   the last commit, not a harmless fact: while they are red, nothing new is protected by them. Find
   the commit that introduced each failure (`git log -S`, `git bisect` over test-only runs) and fix
   at the cause. Do not delete, skip or weaken an assertion to green them.
   *Acceptance:* all three pass on staging with their assertions intact, each commit-of-origin named
   in the receipt, and the fix independent of the next feature commit.
+  **Done.** `research/receipts/xcii375-red-integrity-tests.md`: origins `690974d` (checker allowlist
+  was a snapshot; `certification` is non-inference and is now traversed), `ca05010` (engine bytes
+  moved after the mint; re-minted under XCII.370, old descriptor archived as
+  `frozen-superseded-2ef46a8.json`) and `71619c5` (unannotated `|| true` removed fail-closed, plus a
+  shifted pinned inventory line). All three pass; `cargo test --lib` 778 passed.
 
 - [ ] **T11.65.2 (P1)** `telescope_check` must separate three operations that currently share one
   verdict: `falsify_small_radix` (finds counterexamples in the tested domain),
