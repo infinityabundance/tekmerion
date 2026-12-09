@@ -18030,6 +18030,23 @@ one layer never implies the next.**
   byte-identical to the XCII.382 baseline (`GOAL_0..5` same; new `GOAL_6` = old `GOAL_7`); all
   pre-existing (entry equality, outer back-edge, inner body, inner preservation, non-overlap,
   inner exit, final carry). No `CheckedVerdict`; theorem not closed; coverage stays **255/898**.
+  *Status (XCII.390, `research/receipts/xcii390-madd-seven-goals.md`):* three of the seven are
+  **closed** at their root causes, not by hypothesis: (0) the entry frame used the stale state
+  `s4`; `X86_SIM_TAC (1--7)` reaches the loop head at `s7`, so the index is corrected to `s7`;
+  (4) the inner-exit subblock non-overlap carried a stale code length `146` and listed `[y;x]`;
+  the trimmed image is 143 bytes (`0x8f`, the precondition's length) and the operands are aligned
+  to `[x;y]`, so it follows from the precondition; (6) the final-carry branch T2 now cancels the
+  *proved* `c4` overflow zero that T1 already cancels, so the transported invariant meets
+  `EXIT_CARRY_S`. Goal count **7 → 4**; `MANDATORY_CONSERVATION_REFUSED count=0`,
+  `HARNESS_FAIL_CLOSED remaining_goals=4`, `rc=2`. A further correction: the PADOWN invariants
+  asserted `read RSI s = word z` although the per-pass store is `add %r13,(%rsi)` at `z + 8*i`;
+  it is corrected to `word_add (word z) (word (8*i))` (this does not close a goal by itself but
+  lets the inner-exit store pass the non-self-modifying check). **Still open (4):** the zero-trip
+  outer back-edge (`ALL_TAC`, GOAL_0 HYPS=19), the inner-initial/body residual (GOAL_1 HYPS=716,
+  whose remaining false register facts `R10`/`RDX`/`RBX` still describe a different loop
+  convention), inner preservation (GOAL_2) and inner exit (GOAL_3), which raise inside `TRY`
+  (`MATCH_MP_TAC: No match`, `seqapply: Length mismatch`, `CONJ_TAC`). No `CheckedVerdict`;
+  coverage stays **255/898**; 256 is not claimed.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
