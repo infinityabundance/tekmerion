@@ -111,7 +111,8 @@ pub use madd_library::{
 };
 pub use montgomery::{
     guarded_source_is_zero_when_taken, telescope_check, weighted_transport_contribution,
-    CombinedAccumulator, CombinedPass, EntryCancellation, InversePrecondition,
+    CombinedAccumulator, CombinedPass, EntryCancellation, FirstLimbComposition,
+    InversePrecondition,
 };
 pub use multiflag::*;
 pub use multiscale::*;

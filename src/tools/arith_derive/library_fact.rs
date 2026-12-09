@@ -102,15 +102,28 @@ pub const MONT_INVERSE_PRECONDITION: LibraryFact = LibraryFact::new(
      tools/conservation_check.ml",
 );
 
-/// The first-limb entry cancellation (T11.62.4.1): if the scaled precondition
-/// `z0·(n0·w) + z0 = B·carry` and the product split `z0·(n0·w) = low + B·high`
-/// hold, then `z0 + low + B·high = B·carry` — the low word plus the scaled high
-/// word reconstitute the carry.
+/// The first-limb entry cancellation for the **truncated** decoded product
+/// (T11.63.1).  The decoded `mul` keeps only the low word `q = (z0·w) MOD B`, so
+/// with the discarded high word `u = (z0·w) DIV B` the machine relation is
+/// `z0·w = q + B·u`, not `q = z0·w`.
+///
+/// Given the scaled precondition `z0 + z0·w·n0 = B·(z0·C_inv)`, the scaled
+/// truncation `z0·w·n0 = q·n0 + B·(u·n0)`, the scaled carry definition
+/// `B·e + B·(u·n0) = B·(z0·C_inv)`, and the decoded product split
+/// `q·n0 = low + B·high`, the machine entry carry is
+/// `e = z0·C_inv − u·n0` and both `z0 + q·n0 = B·e` and
+/// `z0 + low + B·high = B·e` hold.  The old premise `e = z0·C_inv` is only the
+/// special case `u = 0` (`z0·w < B`), which this fact does not assume.
 pub const MONT_ENTRY_CARRY: LibraryFact = LibraryFact::new(
     "MONT_ENTRY_CARRY",
-    "!B z0 n0 w low high carry. z0 * (n0 * w) + z0 = B * carry /\\ \
-     z0 * (n0 * w) = low + B * high ==> z0 + low + B * high = B * carry",
-    "tools/conservation_check.ml (from MONT_INVERSE_PRECONDITION)",
+    "!B z0 n0 w q u cinv low high e. \
+     z0 + z0 * w * n0 = B * (z0 * cinv) /\\ \
+     z0 * w * n0 = q * n0 + B * (u * n0) /\\ \
+     B * e + B * (u * n0) = B * (z0 * cinv) /\\ \
+     q * n0 = low + B * high \
+     ==> z0 + q * n0 = B * e /\\ z0 + low + B * high = B * e",
+    "tools/conservation_check.ml (linear form of the truncated entry, from \
+     MONT_INVERSE_PRECONDITION)",
 );
 
 /// The outer coefficient law that makes the modulus `N` a *coefficient*:
