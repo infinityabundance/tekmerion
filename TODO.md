@@ -17790,6 +17790,16 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   `research/receipts/xcii369-go-proof-attempt.md` (stale-freeze blocker) and
   `research/receipts/xcii371-go-proof-run.md` (this run).
 
+- [ ] **T11.64.5b (P0)** Make the emitter accept the whole-body Go specification dialect: typed
+  binders (`(zi:num->num)`, `(PRE:x86state->bool)`, `(POST:x86state->bool)`), the quantified
+  `PRE`/`POST` definitions, and the two `ensures x86` conjuncts, then produce a generic-path
+  candidate for `go_addmulvvw1024_mc.o` against r2. This is a parser/representation capability,
+  not a proof search: the emitter must refuse rather than guess when a shape is not recognised.
+  *Acceptance:* a test that parses the r2 statement into the engine representation without
+  changing the statement, then either an emitted candidate or the exact matcher that still
+  refuses (named, with the subterm it could not match). After it lands, re-mint the freeze and
+  run T11.64.5.
+
 - [ ] **T11.64.6 (P0)** x86 `madd`: close `EXIT_OPEN_3` (the conservation obligation at `s9`), so the
   stitch stops seeing three goals with two tactics. Connect the proved branch predicate directly
   to the decoder's current state instead of adding retained state; the capture shows hypotheses
