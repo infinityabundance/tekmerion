@@ -17749,7 +17749,7 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   claimed (this is not a machine-code correctness theorem). Receipt:
   `research/receipts/xcii367-mont-prologue-fold.md`.
 
-- [ ] **T11.64.3 (P1)** Measure the spec gate's discriminating power by mutation testing, and make
+- [~] **T11.64.3 (P1)** Measure the spec gate's discriminating power by mutation testing, and make
   it evaluate the actual term. Mutants: limb count ±1; `limbs`↔`bytes`; flipped carry sign; wrong
   window; `Z + X*yv` → `Z + X`. Every mutant must be rejected by at least one vector. Then parse
   and instantiate the real postcondition (quantifiers included) and evaluate the proposition,
@@ -17757,6 +17757,18 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   *Acceptance:* a mutation table with every mutant × vector, a mutant that no vector catches
   flagged as a gate defect (not a pass), and one mutant refused only when the actual term is
   evaluated. Also enforce the freeze policy in code across every freeze writer, not a printed verdict.
+  **Part A done (T11.64.3A).** `--freeze-check`/`--selftest` now `parse_term` the statement's own
+  postcondition conjunct and instantiate it (state atoms rewritten structurally; bounded `!i`
+  expanded; `?cc` witnessed), reducing with `NUM_REDUCE_CONV`; `--freeze-check`/`--selftest` give
+  old REJECT (V0, residue `0 = 2^1024`) and r2 ACCEPT. The six mutants (M1±1 limb count, M3
+  limbs↔bytes, M4 sign, M5 window, M6 `Z+X*yv→Z+X`) are generated into `research/specs/mutants/`
+  and tabulated by `--mutate`; M6 is rejected only by the real-term path (reconstruction accepts
+  it). M1/M4 are killed by V3/V4, M2/M3 by the added V5 (`z_16=7`), M6 by V2–V5. M5 is an
+  **equivalent mutant** (total + window-15 recurrence imply the i=15 recurrence by telescoping;
+  `c ≤ yv < 2^64`), so it is reported EQUIVALENT, not a survivor; `--mutate` exits 0 with no
+  defective survivors. Reconstruction path kept as `--selftest-reconstruct`. Receipt:
+  `research/receipts/xcii368-spec-gate-mutation.md`. **Remains (separate part):** enforce the
+  freeze policy in code across every freeze writer (not a printed verdict); `src/**` untouched.
 
 - [ ] **T11.64.4 (P1)** `ots upgrade` once Bitcoin confirms; commit the upgraded `.ots`.
   *Acceptance:* upgraded receipt verifies with a Bitcoin attestation, committed.
