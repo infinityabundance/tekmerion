@@ -194,3 +194,74 @@ only, for the touched set) and `.bench/s2n-bignum/`. It has no network access an
 does not build or run a proof. Running it again must produce the same bytes; if
 it does not, the difference is a new manifest and a new run, not an edit to this
 one.
+
+## 7. Preserving the frozen engine (T11.65.15)
+
+### Construction freeze versus trusted logical base
+
+These are two different things and must not be conflated.
+
+- The **construction freeze** pins the *untrusted engine* for one experiment:
+  the exact `emit`/`emit_x86` bytes, the kernel library scripts and the stamped
+  HOL image that a run is allowed to use. It is recorded by
+  `research/sealed/frozen.json` and by the content-addressed store described
+  below. It answers "with what did this run construct its answer?"
+- The **trusted logical base** is HOL Light's kernel and its axioms. It is the
+  small, audited core that checks every theorem; it is not the engine, and it
+  does not grow when the engine changes. A new engine freeze — a different
+  `emit` build, a different dependency closure, a re-minted `frozen.json` —
+  does **not** widen the trusted base. The engine is untrusted by design; its
+  output is admitted only if the kernel accepts it.
+
+So re-freezing the engine is a statement about reproducibility of a construction,
+not a claim that more of the system is trusted. The trusted base is the kernel
+and axioms; it changes only by a decision record, never as a side effect of a
+new engine build.
+
+### The content-addressed store
+
+`frozen.json` records a SHA-256 and a byte length for each engine binary, but a
+hash does not keep the executable: a routine `cargo build --release` replaces
+`target/release/emit` and `target/release/emit_x86`, and the recorded bytes are
+gone. The store fixes that.
+
+- Location: `research/sealed/artifacts/sha256/<sha256>.xz`.
+- Each file is the XZ-compressed original artifact; its name is the SHA-256 of
+  the *uncompressed* bytes. Decompressing a file and hashing the result must
+  return the file name — that is the store's own integrity check.
+- The store holds the freeze-critical executables the descriptor names
+  (`emit` and `emit_x86`). `frozen.json` is the authority on which artifacts a
+  run needs; the store supplies the bytes. The descriptor is read, never
+  written, by these commands, and the freeze is not re-minted.
+- The HOL image is **out of scope**: it is multi-gigabyte and is reconstructed
+  from the stamped tree at `.bench/hol-light-stamp3`, not stored here.
+- Budget: the two engine binaries compress to about 3.0 MB (the repository grew
+  by under 3 MB), inside the 20 MB hard budget. If they had not fit, only the
+  run-critical `emit_x86` would have been stored and the omission recorded.
+
+The store is additive: the semantics of `frozen.json` are unchanged.
+
+### Verify and restore
+
+```
+# check every stored artifact against the descriptor (offline)
+python3 tools/frozen_artifact.py verify --manifest research/sealed/frozen.json
+
+# list what the descriptor names and what the store holds
+python3 tools/frozen_artifact.py list --manifest research/sealed/frozen.json
+
+# materialise the exact frozen bytes and verify the digest
+python3 tools/frozen_artifact.py restore \
+    --manifest research/sealed/frozen.json --name emit_x86 --to /tmp/emit_x86
+```
+
+`verify` fails when a descriptor artifact is missing from the store, when the
+stored bytes hash to something other than the descriptor's digest, or when a
+store file's content does not hash to its own name. It is wired into
+`tests/xcii228_sealed_freeze.rs` (`the_frozen_artifacts_are_preserved_by_content_id`)
+and runs without network access.
+
+`restore` writes the stored bytes to the requested path, re-hashes them and
+compares the result with the descriptor, so an experiment can be re-run against
+the exact bytes the freeze pinned rather than against whatever the last build
+left in `target/release/`.

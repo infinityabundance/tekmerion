@@ -370,6 +370,32 @@ fn queries_are_never_taken_from_the_proof() {
 }
 
 #[test]
+fn the_frozen_artifacts_are_preserved_by_content_id() {
+    // T11.65.15: a digest pins bytes, but only the content-addressed store under
+    // research/sealed/artifacts/ keeps them runnable across a rebuild. The check
+    // is offline: it reads frozen.json and the store, decompresses each expected
+    // artifact and compares the result with the descriptor's digest.
+    let script = repo().join("tools/frozen_artifact.py");
+    let output = Command::new("python3")
+        .arg(&script)
+        .arg("verify")
+        .arg("--manifest")
+        .arg("research/sealed/frozen.json")
+        .current_dir(repo())
+        .output()
+        .unwrap_or_else(|e| panic!("run {}: {e}", script.display()));
+    let text = combined(&output);
+    assert!(
+        output.status.success(),
+        "the frozen artifact store must verify; output:\n{text}"
+    );
+    assert!(
+        text.contains("verify=ok"),
+        "the store reports verify=ok; output:\n{text}"
+    );
+}
+
+#[test]
 fn the_guard_refuses_a_proof_as_the_object() {
     // The self-test internally checks: object ok -> allow, .ml as object ->
     // refuse, upstream proof in --lemmas -> refuse. Exit 0 means all three held.
