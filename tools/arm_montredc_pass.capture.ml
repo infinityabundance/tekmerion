@@ -17,10 +17,18 @@
  *
  * The whole per-pass relation `B*T' = T + q*N + R*a` over the real states is
  * NOT claimed.  The exact remaining conjunct is printed as
- * `MONTREDC_REMAINING=...` and the process exits non-zero (fail-closed): the
- * loop body `0xa4..0xd0` (per-limb `adcs/umulh/adc/adds` recurrence), the
- * top-carry range `c_n < B`, the outer source add at `0xec`, and the final
- * conditional reduction `0x108..0x14c` are not yet derived from the machine.
+ * `MONTREDC_REMAINING=...` and the process exits non-zero (fail-closed).
+ *
+ * Since the XCII.400 pass the one-limb recurrence itself is proved as the
+ * general arithmetic lemma `MONT_BODY_STEP` (tools/conservation_check.ml,
+ * `hyps=0`, mask [1;2;3]): from the three DIVISION decompositions of
+ * `z_k+c_k+h_k`, `q*m_k` and `s1+low` it yields
+ *   `s_k + B*(c2+h_{k+1}) = z_k + q*m_k + (h_k + c_k)`,
+ * i.e. `s_k + B*c_{k+1} = z_k + q*m_k + c_k`.  What is still open on the
+ * machine is instantiating those three decompositions from the decoded
+ * `0xa4..0xc0` register/flag outputs (the `val`/`bitval` -> `MOD`/`DIV`
+ * step), the store/index/branch `0xc0..0xd0`, and the induction over
+ * `k = 1..n-1`, then `0xd4..0xf8` and the final reduction.
  *
  * Run (stamped image; x25_prelude_arm preloaded by the build script):
  *   (see the receipt for the exact cap.sh invocation)
@@ -121,8 +129,11 @@ else failwith "MONTREDC_PASS: a theorem retained hypotheses";;
 
 (* The remaining conjunct is named, not assumed.  Fail closed. *)
 Printf.printf
- "MONTREDC_REMAINING=loop body 0xa4..0xd0 must yield the per-limb recurrence \
-  s_k + B*c_{k+1} = z_k + q*m_k + c_k (k=1..n-1), then 0xd4..0xf8 the outer \
-  carry/source add and the shifted accumulator, with c_n < B, the source term \
-  R*a_j at 0xec, and the final conditional reduction 0x108..0x14c.\n%!";;
-failwith "MONTREDC_PASS_INCOMPLETE: first half kernel-checked; the loop-body per-pass relation is the remaining conjunct";;
+ "MONTREDC_REMAINING=the arithmetic one-limb recurrence is proved as \
+  MONT_BODY_STEP (conservation_check.ml, hyps=0); still open on the machine: \
+  (i) instantiate its three DIVISION decompositions from the decoded \
+  0xa4..0xc0 val/bitval outputs (s_k=(z_k+c_k+h_k), low/high of q*m_k, \
+  s_k/c2 of s1+low); (ii) the store/index/branch 0xc0..0xd0 and the \
+  induction over k=1..n-1; (iii) c_n < B, the outer source add R*a_j at \
+  0xec in 0xd4..0xf8, and the final conditional reduction 0x108..0x14c.\n%!";;
+failwith "MONTREDC_PASS_INCOMPLETE: prologue + entry + the arithmetic inner-loop recurrence are kernel-checked; the machine instantiation of the recurrence and the rest of the body are the remaining conjuncts";;
