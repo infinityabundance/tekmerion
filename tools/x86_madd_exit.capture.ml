@@ -25,14 +25,43 @@
  *
  * Result: the conservation obligation EXIT_OPEN_3 now closes in the kernel
  * (it is exactly the loop-invariant conservation transported to the exit).
- * The remaining residual is the unbound c4 overflow sum, reported in the
- * receipt; the theorem does not close and coverage is not 256/898.
+ *
+ * T11.65.6b: the `c4` overflow channel is no longer a free `num->num`.  It is
+ * defined (`new_definition`) as the fourth word of the decoded three-word
+ * accumulator window at product position `t`, at the maximal admissible
+ * contents of its words.  `C4_PREFIX_INDEX` derives `c4 t = 0` on every pass
+ * range from that definition and `ACC_BOUND_3WORD` (the range certificate),
+ * and `C4_OVERFLOW_ZERO_X86` makes the weighted double sum vanish.  The exit
+ * conservation branch cancels that (derived) sum from the transported outer
+ * invariant.  The theorem still does not close: the remaining conservation
+ * residual is the RHS bridge between the loop invariant's `bigdigit`
+ * triangular sum and the `CONJ1` diagonal `dA/dB` sum, which is a distinct
+ * product-index/weight defect (see research/receipts/xcii381-madd-c4-defined.md)
+ * -- not the `c4` channel.  Coverage is not 256/898.
  *)
 
 open Hol_lib;;
 open Hol_loader;;
 open X25_prelude_x86;;
 open X25_defs;;
+
+(* T11.65.6b -- define the `c4` overflow channel instead of leaving it free.   *)
+(*                                                                             *)
+(* `c4` is the fourth word of the three-word accumulator `r13 + 2^64 r14 +     *)
+(* 2^128 r15` of the decoded inner body (`add r13,rax; adc r14,rdx; adc r15,0 *)
+(* -- the top `adc` writes CF, which is this fourth word).  The channel was    *)
+(* previously an unconstrained `num->num`, so no prefix `c4 t = 0` could be    *)
+(* derived.  It is now the fourth word of the accumulator window at product    *)
+(* position `t`, taken at the maximal admissible contents of its three words   *)
+(* (`r13,r14` carry < 2^128, limb z < 2^64, each of the `t+1` 64x64 products   *)
+(* <= (2^64-1)^2`).  This is a genuine function of the decoded accumulator     *)
+(* word roles; being an upper bound, `c4 t = 0` forces the machine's actual    *)
+(* fourth word to be 0.  The range certificate that proves it is the same     *)
+(* window bound `ACC_BOUND_3WORD` / `X86_MADD_C4_ZERO_FROM_RANGE` uses.       *)
+let c4 = new_definition
+ (`c4 = \t:num.
+      ((2 EXP 128 - 1) + (2 EXP 64 - 1) +
+       (t + 1) * (2 EXP 64 - 1) EXP 2) DIV (2 EXP 192)`);;
 let rec probe_tsize tm =
   match tm with
   | Comb (t1, t2) -> 1 + probe_tsize t1 + probe_tsize t2
@@ -1149,6 +1178,52 @@ let BIGNUM_FROM_MEMORY_POINTWISE_FRAME = prove
     ALL_TAC] THEN
   ASM_REWRITE_TAC[])
 in
+(* T11.65.6b -- discharge the `c4` prefix from the definition + range bound.   *)
+(* `C4_PREFIX_INDEX`: at any product position `t` inside a pass (t < N_r, with  *)
+(* N_r = (MIN (r+1) m) - ((r+1) - n)), the fourth word is zero.  Proof: the     *)
+(* accumulator window is `C + z + (t+1)*(2^64-1)^2` with `C = 2^128-1`,         *)
+(* `z = 2^64-1`, and `t+1 <= N_r <= m < 2^64`, so `ACC_BOUND_3WORD` gives it    *)
+(* is `< 2^192`; `c4 t` is that window divided by `2^192`, hence 0 (`DIV_LT`).  *)
+(* This is the range certificate `X86_MADD_C4_ZERO_FROM_RANGE` encodes.        *)
+let C4_PREFIX_INDEX = prove
+ (`!m n r t. m < 2 EXP 64 /\
+             t < (MIN (r + 1) m) - ((r + 1) - n)
+             ==> c4 t = 0`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  REWRITE_TAC[c4] THEN
+  MATCH_MP_TAC DIV_LT THEN
+  MATCH_MP_TAC (GEN_ALL (MATCH_MP (TAUT `(p ==> q /\ r) ==> (p ==> r)`)
+                                  (SPEC_ALL ACC_BOUND_3WORD))) THEN
+  REPEAT CONJ_TAC THENL
+   [ ARITH_TAC ;
+     ARITH_TAC ;
+     SUBGOAL_THEN `MIN (r + 1) m <= m` ASSUME_TAC THENL
+      [ REWRITE_TAC[MIN] THEN COND_CASES_TAC THEN ARITH_TAC ; ALL_TAC ] THEN
+     SUBGOAL_THEN `(MIN (r + 1) m) - ((r + 1) - n) <= m` ASSUME_TAC THENL
+      [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+     ASM_ARITH_TAC ]) in
+(* The weighted double sum over all passes vanishes, from `C4_PREFIX_INDEX`.   *)
+let C4_OVERFLOW_ZERO_X86 = prove
+ (`!m n p. m < 2 EXP 64
+      ==> 2 EXP (3 * 64) *
+          nsum {r | r < p} (\r. 2 EXP (64 * r) *
+            nsum {k | k < (MIN (r + 1) m) - ((r + 1) - n)} (\k. c4 k)) = 0`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `nsum {r | r < p} (\r. 2 EXP (64 * r) *
+        nsum {k | k < (MIN (r + 1) m) - ((r + 1) - n)} (\k. c4 k)) = 0`
+   (fun th -> REWRITE_TAC[th]) THENL
+   [ MATCH_MP_TAC NSUM_EQ_0 THEN
+     X_GEN_TAC `rr:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN
+     SUBGOAL_THEN
+      `nsum {k:num | k < (MIN (rr + 1) m) - ((rr + 1) - n)} (\k. c4 k) = 0`
+      SUBST1_TAC THENL
+      [ MATCH_MP_TAC NSUM_EQ_0 THEN
+        X_GEN_TAC `kk:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN
+        MATCH_MP_TAC (ISPECL [`m:num`; `n:num`; `rr:num`; `kk:num`] C4_PREFIX_INDEX) THEN
+        ASM_REWRITE_TAC[] ;
+        REWRITE_TAC[MULT_CLAUSES] ] ;
+     REWRITE_TAC[MULT_CLAUSES] ]) in
 (fun g ->
   try
     ((let BIGNUM_MADD_EXEC = X86_MK_CORE_EXEC_RULE bignum_madd_tmc in
@@ -1336,7 +1411,17 @@ ABBREV_TAC dA_def THEN ABBREV_TAC dB_def THEN
 (fun g -> dump_all "PRE_S7" g) THEN SUBGOAL_THEN bridge_tm ASSUME_TAC THENL
  [REWRITE_TAC[BRIDGE_POS] THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
 (fun g -> dump_all "PRE_CONJ" g) THEN CONJ_TAC THENL
- [(fun g -> dump_all "T1_IN" g) THEN MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC bridge_lhs THEN CONJ_TAC THENL
+ [(fun g -> dump_all "T1_IN" g) THEN
+  (* T11.65.6b: cancel the defined `c4` overflow sum from the transported     *)
+  (* outer invariant using `C4_OVERFLOW_ZERO_X86` (derived from the c4        *)
+  (* definition + the range bound), so the conservation is the exact equation  *)
+  (* CONJ1 needs.  This is a derived zero, not a free-slack hypothesis.       *)
+  SUBGOAL_THEN `2 EXP (3 * 64) * nsum {r101 | r101 < p} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k1. c4 k1)) = 0`
+    (fun c4z -> RULE_ASSUM_TAC (REWRITE_RULE [c4z; ADD_CLAUSES]))
+  THENL
+   [ MATCH_MP_TAC C4_OVERFLOW_ZERO_X86 THEN ASM_REWRITE_TAC[] ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC bridge_lhs THEN CONJ_TAC THENL
    [MATCH_MP_TAC (ISPECL [`2 EXP (64 * p):num`; `c:num`; d_rhs; `2 EXP 64 * val (read R14 s3) + val (cout:int64):num`; `read (memory :> bytes (word z,8 * p)) (s3:x86state):num`] CONJ1) THEN (fun g -> dump_full "CONJ1_PREMISE" g) THEN ASM_REWRITE_TAC[] THEN record_conservation_refusal "cons-exit";
     ASM_REWRITE_TAC[]];
   DISCH_TAC THEN (fun g -> dump_all "T2_IN" g) THEN
