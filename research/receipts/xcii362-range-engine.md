@@ -375,3 +375,277 @@ No commit and no push were performed.
 - `RangeEngine` currently keeps exact nonnegative polynomials.  A bound that
   needs a negative coefficient (a genuine subtraction, rather than a decoded
   conservation identity) is outside the model and refuses.
+
+---
+
+## 8. T11.63.3 — subject binding and the ADX path's own conservation (2026-12-09)
+
+**Date:** 2026-12-09 (UTC)
+**Branch:** `staging`, HEAD `b0e7b1d` (T11.63.2)
+**Scope:** T11.63.3 only. `TODO.md`, sealed targets and `research/axis-a/**`
+were not edited. No commit, no push.
+
+### 8.1 The exact semantic subject
+
+`RangeObligation` now names the code it is about:
+
+```rust
+pub struct RangeSubject {
+    pub executable: String, // e.g. "go:addMulVVW1024", "x86:bignum_madd"
+    pub region: String,     // decoded region: basic block / loop / path
+    pub state: String,      // machine state: before/after iteration
+}
+
+pub struct RangeObligation {
+    pub subject: RangeSubject,
+    pub quantity: Quantity,
+    pub bound: RangeBound,
+    pub source: BoundSource,
+    pub certificate: CertificateState,
+}
+```
+
+Every obligation computes a **subject/context digest** with
+`RangeObligation::subject_digest()`.  It is a SHA-256 over a length-prefixed,
+canonical encoding of:
+
+* the executable / region / state identity;
+* the typed quantity, via the canonical `encode_quantity` introduced by
+  T11.63.2 (not `Debug`, not a rendered string);
+* the requested bound, with each polynomial encoded by raw monomial ids,
+  exponents and coefficients;
+* the premise: the decoded width (`operand`, `limbs`), or the arithmetic
+  expression + premise + lemma, or the full conservation identity (statement,
+  window, total, carry, residue, nonnegativity, `total_upper`, named missing
+  premise, inverse flag, lemma).
+
+Every `RangeCertificate` variant (`Arith`, `RadixFold`, `KernelLemma`) now
+carries that `subject_digest`.  `RangeObligation::adopt_certificate(&engine,
+certificate)` accepts a certificate only when its digest equals the
+obligation's current digest; otherwise it refuses with
+`RefusalKind::SubjectMismatch { expected, found }`.  `RangeEngine::close` mints
+the certificate from the obligation it derives, so a certificate is always bound
+to exactly the subject that produced it.  `certificate_matches_subject()` asks
+whether the stored certificate still matches the current subject.
+
+A range certificate for subject A is therefore not reusable for subject B, even
+when B has the same quantity and bound.  Two regressions pin this:
+
+* `a_certificate_for_one_subject_is_not_reused_for_another` — `exe:a` and
+  `exe:b` have the same quantity `x`, the same bound `x < B^1`, and the same
+decoded width; only the executable differs.  The digests differ (verbatim from
+the `--nocapture` run), A certifies, A's certificate is refused for B as
+`SubjectMismatch`, B remains open, and the certificate is accepted back by A:
+
+  ```text
+  SUBJECT_A_DIGEST=075d3b149bd7c89366b1338d8774854f8476f7aff3a81cc443b9b6a0c0f6a180
+  SUBJECT_B_DIGEST=e65e21f2658809164cb65856d31ef3f5ec37e59fce93928a70277e7a65e6cb1e
+  ```
+
+* `the_premise_is_part_of_the_subject_digest` — same subject, quantity and
+  bound, but two different arithmetic premise strings.  The digests differ and a
+  certificate minted under the first premise is refused under the second.
+
+### 8.2 The ADX carry and flags from the ADX conservation
+
+The closing carry `c_16` is now declared with `declare`, **not**
+`declare_width(..., 1)`.  There is no generic per-limb `c < B` fact for it.  The
+only bound it receives is derived from the ADX execution's own aggregate
+conservation (`go_adx_bounds`, `GO_ADX_LIMBS = 16`):
+
+```text
+Z' + B^N * c = Z + X * y,   N = 16,  0 <= Z', Z < B^N, X < B^N, y < B.
+```
+
+with `c := c_16`.  Because
+
+```text
+Z + X*y <= (B^N - 1) + (B^N - 1)*y = B^N*(y + 1) - (y + 1),
+```
+
+the engine derives `c <= y` and `c < B`:
+
+* `carry_at_most_y` (`c_16 <= y`) uses a new symbolic branch in
+  `RangeEngine::derive_carry`.  When `B^N` does not divide the total term by
+  term and the requested bound keeps a free symbol, it proves the defining
+  inequality directly: `carry <= Q` follows from `B^w*(Q+1) dominates total+1`.
+  With `Q = y` the check is `B^N*(y+1)` dominating `(B^N-1)*(y+1) + 1`.
+* `carry_below_base` (`c_16 < B`) instantiates the total to `B^(N+1) - B` and
+  uses the existing window branch `< B^(N+1)`, yielding the ceiling `B - 1`.
+
+The engine records `c_16 <= y` only when the ADX derivation certifies.  The
+closing reconciliation
+
+```text
+rbx@2 + B*(CF@19 + OF@19) = c_16
+```
+
+then closes `CF@19 = 0` and `OF@19 = 0` from the ADX-derived `c_16 < B`; both
+residues are nonnegative.  Verbatim engine output from the `--nocapture` run:
+
+```text
+ADX_CARRY_DERIVED=Poly { terms: {{2: 1}: ExactInt { negative: false, limbs: [1] }} }
+ADX_CARRY_GOAL=(Z' + B^16*c_16 = Z + X*y  (ADX execution) /\ 0 <= Z'@adx /\ Z@adx + X@adx * y@adx <= 3316158518186977171087283760642741158699936149735704467159471849921418683482035763477878926564345847729145083728966646356210626353328840324989147544629059746554141479347263264595425816446455256534872353644097455203319930608430165174159005378955830171087831965898486080345430665055936553487340789901656166618015036886002108989440) ==> c_16 <= y@adx
+```
+
+The `Poly { terms: {{2: 1}: ...} }` is the single symbol `y@adx`, i.e. the
+derived carry bound is exactly `c_16 <= y@adx`.
+
+### 8.3 Negative control — the ADX premise is load-bearing
+
+`go_adx_bounds_without_conservation` builds the same engine but sets the ADX
+identity's `missing_premise` and installs no `c_16 <= y` fact.  Then:
+
+* `carry_at_most_y` refuses with `RefusalKind::MissingConservationPremise` and
+  the detail names the missing ADX conservation;
+* `cf_zero` and `of_zero` refuse, because `c_16` is unbounded and no generic
+  `c < B` fact is available to borrow.
+
+This is `removing_the_adx_conservation_refuses_the_carry_and_flags`.
+
+### 8.4 The Go generic and x86 `c4` closures still close
+
+Unchanged and still green in `tests/range_engine.rs`:
+
+* `the_go_generic_carry_is_at_most_the_multiplier` — `c_(i+1) <= y` from the
+  generic per-limb conservation, `KernelLemma GO_GENERIC_CARRY_BOUND`;
+* `the_go_generic_sum_stays_inside_two_limbs` — `B*(y+1)-1`, `B^2-1`, `c < B`;
+* `the_x86_madd_top_carry_is_zero` and
+  `the_x86_madd_top_carry_reports_its_exact_goal` — `c4 = 0` from the derived
+  three-word bound `B^3 - 2*B^2 + 4*B - 3`.
+
+### 8.5 Tests
+
+`tests/range_engine.rs` now has 14 tests.  The new/updated ones for T11.63.3:
+
+| Test | What it fixes |
+|---|---|
+| `the_adx_carry_is_derived_from_the_adx_conservation` | `c_16 <= y` and `c_16 < B` from `Z' + B^N*c = Z + X*y` |
+| `the_go_adx_final_flags_are_zero_from_the_adx_conservation` | `CF@19 = OF@19 = 0` from the ADX-derived carry |
+| `removing_the_adx_conservation_refuses_the_carry_and_flags` | removing the ADX premise refuses; no generic fact borrowed |
+| `a_certificate_for_one_subject_is_not_reused_for_another` | certificates are subject-bound |
+| `the_premise_is_part_of_the_subject_digest` | the premise is in the digest |
+
+`tests/tools_arith_derive.rs`'s `the_range_engine_adopts_the_existing_range_fact_layer`
+was updated only to pass a `RangeSubject`; it still adopts `RangeFact::limb` and
+closes `x < B`.
+
+### 8.6 Commands (verbatim)
+
+`free -g` before the batch:
+
+```text
+              total        used        free      shared  buff/cache   available
+Mem:             125          63          41           1          15          61
+```
+
+```text
+$ tools/cap.sh 8G -- cargo test --offline --lib arith_derive
+   Compiling tekmerion v0.4.1 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [optimized + debuginfo] target(s) in 13.88s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-13d280ac31288049)
+
+running 211 tests
+... (211 test lines) ...
+test result: ok. 211 passed; 0 failed; 0 ignored; 0 measured; 550 filtered out; finished in 0.02s
+
+cap.sh: group=1661287 rc=0 sampled_group_peak_rss_kb=1235384 max_process_vmhwm_kb=1268828
+
+$ tools/cap.sh 8G -- cargo test --offline --test range_engine
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.00s
+     Running tests/range_engine.rs (target/debug/deps/range_engine-455934185e353dd5)
+
+running 14 tests
+test a_decoded_one_limb_operand_is_below_the_base ... ok
+test a_certificate_for_one_subject_is_not_reused_for_another ... ok
+test a_decoded_two_limb_operand_is_below_b_squared ... ok
+test a_product_outside_the_requested_bound_is_refused_with_its_goal ... ok
+test an_aggregate_conservation_carry_is_below_the_base ... ok
+test the_montgomery_top_carry_is_refused_with_its_exact_goal ... ok
+test removing_the_adx_conservation_refuses_the_carry_and_flags ... ok
+test the_go_generic_carry_is_at_most_the_multiplier ... ok
+test the_premise_is_part_of_the_subject_digest ... ok
+test the_go_adx_final_flags_are_zero_from_the_adx_conservation ... ok
+test the_go_generic_sum_stays_inside_two_limbs ... ok
+test the_x86_madd_top_carry_is_zero ... ok
+test the_x86_madd_top_carry_reports_its_exact_goal ... ok
+test the_adx_carry_is_derived_from_the_adx_conservation ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cap.sh: group=1662210 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
+
+$ tools/cap.sh 8G -- cargo test --offline --test go_adx_streams
+   Compiling tekmerion v0.4.1 (/mnt/1tb_kingston/Tekmerion)
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.58s
+     Running tests/go_adx_streams.rs (target/debug/deps/go_adx_streams-4f3c5f4f0fe71f95)
+
+running 1 test
+test decoded_paths_and_discovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cap.sh: group=1662260 rc=0 sampled_group_peak_rss_kb=27256 max_process_vmhwm_kb=27256
+
+$ tools/cap.sh 8G -- cargo clippy --offline --all-targets -- -D warnings
+    Checking tekmerion v0.4.1 (/mnt/1tb_kingston/Tekmerion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.18s
+cap.sh: group=1662441 rc=0 sampled_group_peak_rss_kb=2755484 max_process_vmhwm_kb=839716
+```
+
+### 8.7 Diff
+
+```text
+$ git --no-pager diff --stat
+ research/receipts/xcii362-range-engine.md | 274 +++++++++++++++++++++++++++++++
+ src/tools/arith_derive/mod.rs             |  11 +-
+ src/tools/arith_derive/range_engine.rs    | 429 ++++++++++++++++++++++++++++++++++++++++++++++----
+ tests/range_engine.rs                     | 190 +++++++++++++++++++---
+ tests/tools_arith_derive.rs               |   3 +-
+ 5 files changed, 844 insertions(+), 63 deletions(-)
+```
+
+Of these, 570 insertions / 63 deletions are code and test changes
+(`src/tools/arith_derive/{mod,range_engine}.rs`, `tests/range_engine.rs`,
+`tests/tools_arith_derive.rs`); the remaining 274 insertions are this receipt.
+
+Working-tree status:
+
+```text
+$ git --no-optional-locks status --short
+ M research/receipts/xcii362-range-engine.md
+ M src/tools/arith_derive/mod.rs
+ M src/tools/arith_derive/range_engine.rs
+ M tests/range_engine.rs
+ M tests/tools_arith_derive.rs
+```
+
+`TODO.md` is untouched.  No commit and no push were performed.
+
+File hashes (SHA-256, after the edits):
+
+```text
+84d72dcf38c41199bf9eab5595dd39a99623409a77cd6f92fbad719bb703d90d  src/tools/arith_derive/range_engine.rs
+07e8488ab17327651bf93abef90ee8ae9929d41e424e50e7fc8ff11de5e3e2ca  src/tools/arith_derive/mod.rs
+1c3500fea69e0f655708db335e948a5b5e02ddde5a64aeb6f2f5a0c3b2f1876d  tests/range_engine.rs
+b5ae5299cfe58858b9fd020c70d78840d833df4e26d2ba2b4a5a66ae1e6a12ba  tests/tools_arith_derive.rs
+```
+
+### 8.8 Honest limitations
+
+- The subject binding is a *reuse guard*, not a semantic proof: it prevents a
+  certificate from being adopted for a different digest, but it does not stop a
+  caller from editing the public `certificate` field directly.  The checked path
+  is `RangeObligation::adopt_certificate`, and `certificate_matches_subject()`
+  lets a reader reject a stale certificate.
+- The digest uses symbol ids for the polynomial structure (exact within one
+  engine) plus the executable/region/state strings; two different engines with
+  the same names could still collide only if every encoded field collided,
+  which the SHA-256 makes infeasible.
+- The ADX `c <= y` derivation uses the new symbolic branch of `derive_carry`,
+  which supports `AtMost(Q)` with a free symbol.  A symbolic `LessThan(Q)` carry
+  bound is still not derived by that branch (the window form `LessThanBasePower`
+  is used instead).
+- As before, a `Certified` answer is a derivation witness, not a kernel
+  discharge.  The new ADX conservation is stated as a decoded premise; the
+  final-flag certificates cite `RADIX_FOLD_BOUNDED`.

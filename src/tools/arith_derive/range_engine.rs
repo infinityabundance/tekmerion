@@ -12,9 +12,11 @@
 //! A [`RangeObligation`] is exactly the record the task asks for:
 //!
 //! ```text
-//! RangeObligation { quantity, bound, source, certificate }
+//! RangeObligation { subject, quantity, bound, source, certificate }
 //! ```
 //!
+//! * `subject` is the exact semantic subject — the executable, decoded region
+//!   and machine state the claim is about;
 //! * `quantity` names the value whose bound is claimed;
 //! * `bound` is a [`RangeBound`] (`<= P`, `< P`, or `< B^e`);
 //! * `source` is a [`BoundSource`]: a **decoded operand width**, a **conservation
@@ -22,6 +24,11 @@
 //! * `certificate` starts [`CertificateState::Open`] and becomes either a
 //!   [`RangeCertificate`] naming the closing rule and the exact goal, or a
 //!   typed [`EngineRefusal`] naming the exact goal that could not be derived.
+//!
+//! Every obligation computes a **subject/context digest** over its subject,
+//! quantity, bound and premise.  A certificate carries that digest, so a
+//! certificate minted for one subject cannot be reused for another
+//! ([`RangeObligation::adopt_certificate`]).
 //!
 //! The engine never guesses.  It computes an upper bound from the recorded facts
 //! in exact integer polynomial arithmetic, compares it with the requested
@@ -57,6 +64,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::certification::{digest_parts, encode_quantity, push_field};
 use super::exact_int::ExactInt;
 use super::expr::Quantity;
 use super::range::{SymbolTable, LIMB_BASE_BITS};
@@ -287,6 +295,28 @@ fn render_monomial(monomial: &Monomial, symbols: &SymbolTable) -> String {
     factors.join(" * ")
 }
 
+/// A canonical, name-independent encoding of a polynomial.
+///
+/// The subject digest must not depend on the symbol *table*: two engines that
+/// declare the same names in a different order still describe the same
+/// arithmetic, and a certificate must not be reusable merely because a rendered
+/// form happens to coincide.  Encoding the raw monomial ids, exponents and
+/// coefficients keeps the digest exact and stable within an engine; the
+/// executable/region/state fields separate different engines.
+fn encode_poly(poly: &Poly) -> String {
+    let mut out = String::from("poly");
+    for (monomial, coefficient) in &poly.terms {
+        let mut term = String::new();
+        for (id, exponent) in monomial {
+            term.push_str(&format!("{id}^{exponent};"));
+        }
+        term.push('=');
+        term.push_str(&coefficient.to_string());
+        push_field(&mut out, &term);
+    }
+    out
+}
+
 // ---------------------------------------------------------------------------
 // Facts and the engine
 // ---------------------------------------------------------------------------
@@ -317,6 +347,11 @@ pub enum RefusalKind {
     /// The obligation depends on the Montgomery inverse precondition
     /// `n0 * m0 = -1 (mod B)`, which is not among the recorded facts.
     DependsOnInversePrecondition,
+    /// A certificate minted for a different semantic subject was offered to an
+    /// obligation whose subject/context digest does not match.  The certificate
+    /// is not reused across quantities, bounds, premises, or
+    /// executable/region/state identities.
+    SubjectMismatch { expected: String, found: String },
 }
 
 /// A refused range request: the typed reason, the exact goal, and a readable
@@ -333,6 +368,11 @@ pub struct EngineRefusal {
 }
 
 /// The closing rule a certified obligation names.
+///
+/// Every certificate carries the `subject_digest` of the obligation it was
+/// minted from.  A certificate is therefore *bound* to one exact semantic
+/// subject (quantity, bound, executable/region/state and premise) and cannot be
+/// silently reused for a different one (T11.63.3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RangeCertificate {
     /// Arithmetic from the decoded widths and monotonicity.
@@ -341,6 +381,8 @@ pub enum RangeCertificate {
         derived: Poly,
         /// The exact goal.
         goal: String,
+        /// The subject/context digest this certificate is bound to.
+        subject_digest: String,
     },
     /// The bounded `RADIX_FOLD` corollary, applied to a conservation identity.
     RadixFold {
@@ -350,6 +392,8 @@ pub enum RangeCertificate {
         derived: Poly,
         /// The exact goal.
         goal: String,
+        /// The subject/context digest this certificate is bound to.
+        subject_digest: String,
     },
     /// A named kernel lemma proved in `tools/conservation_check.ml`.
     KernelLemma {
@@ -359,7 +403,20 @@ pub enum RangeCertificate {
         derived: Poly,
         /// The exact goal the lemma proves.
         goal: String,
+        /// The subject/context digest this certificate is bound to.
+        subject_digest: String,
     },
+}
+
+impl RangeCertificate {
+    /// The subject/context digest this certificate was minted for.
+    pub fn subject_digest(&self) -> &str {
+        match self {
+            RangeCertificate::Arith { subject_digest, .. }
+            | RangeCertificate::RadixFold { subject_digest, .. }
+            | RangeCertificate::KernelLemma { subject_digest, .. } => subject_digest,
+        }
+    }
 }
 
 /// The answer to a range request.
@@ -701,6 +758,7 @@ impl RangeEngine {
             Ok(()) => RangeAnswer::Certified(RangeCertificate::Arith {
                 derived,
                 goal: self.goal_text(obligation),
+                subject_digest: obligation.subject_digest(),
             }),
             Err(refusal) => RangeAnswer::Refused(refusal),
         }
@@ -731,8 +789,13 @@ impl RangeEngine {
                         lemma,
                         derived,
                         goal,
+                        subject_digest: obligation.subject_digest(),
                     },
-                    None => RangeCertificate::Arith { derived, goal },
+                    None => RangeCertificate::Arith {
+                        derived,
+                        goal,
+                        subject_digest: obligation.subject_digest(),
+                    },
                 })
             }
             Err(refusal) => RangeAnswer::Refused(refusal),
@@ -806,11 +869,13 @@ impl RangeEngine {
                     lemma,
                     derived,
                     goal,
+                    subject_digest: obligation.subject_digest(),
                 },
                 None => RangeCertificate::RadixFold {
                     corollary: "RADIX_FOLD_BOUNDED",
                     derived,
                     goal,
+                    subject_digest: obligation.subject_digest(),
                 },
             }),
             Err(refusal) => RangeAnswer::Refused(refusal),
@@ -859,6 +924,34 @@ impl RangeEngine {
         if let Some(quotient) = divide_poly(total_upper, &base_power) {
             return Ok(quotient);
         }
+
+        // `B^w` does not divide the symbolic total term by term.  When the
+        // requested bound keeps a free symbol (the aggregate carry `c <= y` on
+        // an ADX execution), prove it directly from the defining inequality:
+        // with `total = B^w*carry + residue`, `0 <= residue` and `total <= T`,
+        //
+        //   carry <= Q  <=>  B^w*carry <= T  <=  B^w*(Q+1) - 1
+        //              <=  B^w*(Q+1) > T  (i.e. B^w*(Q+1) dominates T+1).
+        //
+        // This is exact polynomial domination and keeps `Q` symbolic; it is
+        // how the ADX carry `c <= y` is recovered from the ADX path's own
+        // conservation rather than from the generic per-limb fact (T11.63.3).
+        if let RangeBound::AtMost(bound) = &obligation.bound {
+            let keep = obligation.bound.keep();
+            if !keep.is_empty() {
+                let bound = self.expand(bound, &keep)?;
+                let ceiling = bound.add(&Poly::one()).scale(&base_power);
+                if ceiling.dominates(&total_upper.add(&Poly::one())) {
+                    return Ok(bound);
+                }
+                return Err(self.not_derivable(
+                    obligation,
+                    &bound,
+                    "the total does not sit below B^w*(Q+1)",
+                ));
+            }
+        }
+
         let total = self.instantiate(total_upper)?.constant_value();
         let total = total.ok_or_else(|| EngineRefusal {
             kind: RefusalKind::NotDerivable,
@@ -1030,10 +1123,45 @@ fn divide_poly(polynomial: &Poly, divisor: &ExactInt) -> Option<Poly> {
 // The obligation record
 // ---------------------------------------------------------------------------
 
-/// A range obligation: the exact record `{ quantity, bound, source,
+/// The exact semantic subject an obligation is about: the executable, the
+/// decoded region within it, and the machine state the quantity is evaluated in
+/// (T11.63.3).
+///
+/// A range certificate is meaningful only for the subject it was minted from.
+/// Two obligations that share a quantity and a bound but describe different
+/// code must not share a certificate, so the executable/region/state identity is
+/// part of the subject/context digest.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RangeSubject {
+    /// The executable (e.g. `go:addMulVVW1024`, `x86:bignum_madd`).
+    pub executable: String,
+    /// The decoded region within the executable (basic block, loop, path).
+    pub region: String,
+    /// The machine state the quantity is evaluated in (before/after iteration).
+    pub state: String,
+}
+
+impl RangeSubject {
+    /// A subject named by its executable, region and state.
+    pub fn new(
+        executable: impl Into<String>,
+        region: impl Into<String>,
+        state: impl Into<String>,
+    ) -> RangeSubject {
+        RangeSubject {
+            executable: executable.into(),
+            region: region.into(),
+            state: state.into(),
+        }
+    }
+}
+
+/// A range obligation: the exact record `{ subject, quantity, bound, source,
 /// certificate }` the range engine closes or refuses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RangeObligation {
+    /// The exact semantic subject (executable/region/state) the claim is about.
+    pub subject: RangeSubject,
     /// The value whose bound is claimed.
     pub quantity: Quantity,
     /// The requested bound.
@@ -1045,52 +1173,140 @@ pub struct RangeObligation {
 }
 
 impl RangeObligation {
+    fn new(
+        subject: RangeSubject,
+        quantity: Quantity,
+        bound: RangeBound,
+        source: BoundSource,
+    ) -> RangeObligation {
+        RangeObligation {
+            subject,
+            quantity,
+            bound,
+            source,
+            certificate: CertificateState::Open,
+        }
+    }
+
     /// A bound on a decoded operand width.
     pub fn decoded_width(
+        subject: RangeSubject,
         quantity: Quantity,
         operand: u64,
         limbs: u64,
         bound: RangeBound,
     ) -> RangeObligation {
-        RangeObligation {
+        RangeObligation::new(
+            subject,
             quantity,
             bound,
-            source: BoundSource::DecodedWidth { operand, limbs },
-            certificate: CertificateState::Open,
-        }
+            BoundSource::DecodedWidth { operand, limbs },
+        )
     }
 
     /// A bound on an arithmetic combination.
     pub fn arithmetic(
+        subject: RangeSubject,
         quantity: Quantity,
         expression: Poly,
         bound: RangeBound,
         premise: impl Into<String>,
     ) -> RangeObligation {
-        RangeObligation {
+        RangeObligation::new(
+            subject,
             quantity,
             bound,
-            source: BoundSource::Arithmetic {
+            BoundSource::Arithmetic {
                 expression,
                 premise: premise.into(),
                 lemma: None,
             },
-            certificate: CertificateState::Open,
-        }
+        )
     }
 
     /// A bound on the carry of a conservation identity.
     pub fn conservation(
+        subject: RangeSubject,
         quantity: Quantity,
         identity: ConservationIdentity,
         bound: RangeBound,
     ) -> RangeObligation {
-        RangeObligation {
+        RangeObligation::new(
+            subject,
             quantity,
             bound,
-            source: BoundSource::Conservation(identity),
-            certificate: CertificateState::Open,
+            BoundSource::Conservation(identity),
+        )
+    }
+
+    /// The exact subject/context digest.
+    ///
+    /// It binds together everything that makes the claim specific: the
+    /// executable/region/state identity, the quantity, the requested bound, and
+    /// the premise (the arithmetic premise, the decoded width, or the full
+    /// conservation identity including its statement).  A certificate carries
+    /// this digest, so a certificate for one subject never authenticates
+    /// another.
+    pub fn subject_digest(&self) -> String {
+        let mut parts = Vec::new();
+        parts.push(format!("executable={}", self.subject.executable));
+        parts.push(format!("region={}", self.subject.region));
+        parts.push(format!("state={}", self.subject.state));
+        parts.push(format!("quantity={}", encode_quantity(&self.quantity)));
+        parts.push(match &self.bound {
+            RangeBound::AtMost(poly) => format!("bound=at_most:{}", encode_poly(poly)),
+            RangeBound::LessThan(poly) => format!("bound=less_than:{}", encode_poly(poly)),
+            RangeBound::LessThanBasePower(exponent) => {
+                format!("bound=lt_base_power:{exponent}")
+            }
+        });
+        match &self.source {
+            BoundSource::DecodedWidth { operand, limbs } => {
+                parts.push("source=decoded_width".to_string());
+                parts.push(format!("operand={operand}"));
+                parts.push(format!("limbs={limbs}"));
+            }
+            BoundSource::Arithmetic {
+                expression,
+                premise,
+                lemma,
+            } => {
+                parts.push("source=arithmetic".to_string());
+                parts.push(format!("expression={}", encode_poly(expression)));
+                parts.push(format!("premise={premise}"));
+                parts.push(format!("lemma={}", lemma.unwrap_or("-")));
+            }
+            BoundSource::Conservation(identity) => {
+                parts.push("source=conservation".to_string());
+                parts.push(format!("statement={}", identity.statement));
+                parts.push(format!("window={}", identity.window));
+                parts.push(format!("total={}", encode_poly(&identity.total)));
+                parts.push(format!("carry={}", encode_poly(&identity.carry)));
+                parts.push(format!("residue={}", encode_poly(&identity.residue)));
+                parts.push(format!(
+                    "residue_nonnegative={}",
+                    identity.residue_nonnegative
+                ));
+                parts.push(format!(
+                    "total_upper={}",
+                    identity
+                        .total_upper
+                        .as_ref()
+                        .map(encode_poly)
+                        .unwrap_or_else(|| "none".to_string())
+                ));
+                parts.push(format!(
+                    "missing_premise={}",
+                    identity.missing_premise.as_deref().unwrap_or("-")
+                ));
+                parts.push(format!(
+                    "inverse={}",
+                    identity.depends_on_inverse_precondition
+                ));
+                parts.push(format!("lemma={}", identity.lemma.unwrap_or("-")));
+            }
         }
+        digest_parts("tekmerion.range.subject.v1", &parts)
     }
 
     /// Cite the kernel lemma that proves this obligation's exact goal.
@@ -1099,6 +1315,45 @@ impl RangeObligation {
             BoundSource::Arithmetic { lemma: slot, .. } => *slot = Some(lemma),
             BoundSource::Conservation(identity) => identity.lemma = Some(lemma),
             BoundSource::DecodedWidth { .. } => {}
+        }
+    }
+
+    /// Adopt a certificate only when it was minted for exactly this subject.
+    ///
+    /// A certificate for subject A is refused for subject B: the subject/context
+    /// digests differ.  This is the guard against reusing a range result across a
+    /// different quantity, bound, premise, executable, region or state.
+    pub fn adopt_certificate(
+        &mut self,
+        engine: &RangeEngine,
+        certificate: RangeCertificate,
+    ) -> Result<(), EngineRefusal> {
+        let expected = self.subject_digest();
+        if certificate.subject_digest() != expected {
+            return Err(EngineRefusal {
+                kind: RefusalKind::SubjectMismatch {
+                    expected,
+                    found: certificate.subject_digest().to_string(),
+                },
+                exact_goal: engine.goal_text(self),
+                detail: "the range certificate was minted for a different subject \
+                         (quantity, bound, premise or executable/region/state); it \
+                         cannot certify this obligation"
+                    .to_string(),
+            });
+        }
+        self.certificate = CertificateState::Closed(certificate);
+        Ok(())
+    }
+
+    /// Whether the recorded certificate (if any) was minted for the current
+    /// subject.  An open obligation has no certificate, so this is `false`.
+    pub fn certificate_matches_subject(&self) -> bool {
+        match &self.certificate {
+            CertificateState::Closed(certificate) => {
+                certificate.subject_digest() == self.subject_digest()
+            }
+            _ => false,
         }
     }
 
@@ -1186,6 +1441,7 @@ pub fn go_generic_bounds(base_bits: u32) -> GoGenericBounds {
     let squared_ceiling = base.mul(&base).sub(&one);
 
     let mut sum = RangeObligation::arithmetic(
+        RangeSubject::new("go:addMulVVW1024", "generic-path", "iteration i"),
         Quantity::value("z_i + x_i*y + c_i"),
         sum_expression.clone(),
         RangeBound::AtMost(upper.clone()),
@@ -1193,6 +1449,7 @@ pub fn go_generic_bounds(base_bits: u32) -> GoGenericBounds {
     );
     sum.cite_kernel_lemma("GO_GENERIC_LIMB_BOUND");
     let mut within_two_limbs = RangeObligation::arithmetic(
+        RangeSubject::new("go:addMulVVW1024", "generic-path", "iteration i"),
         Quantity::value("z_i + x_i*y + c_i"),
         sum_expression.clone(),
         RangeBound::AtMost(Poly::constant(squared_ceiling)),
@@ -1213,12 +1470,14 @@ pub fn go_generic_bounds(base_bits: u32) -> GoGenericBounds {
         lemma: None,
     };
     let mut carry_at_most_y = RangeObligation::conservation(
+        RangeSubject::new("go:addMulVVW1024", "generic-path", "iteration i"),
         Quantity::value("c_(i+1)"),
         identity.clone(),
         RangeBound::AtMost(y_poly),
     );
     carry_at_most_y.cite_kernel_lemma("GO_GENERIC_CARRY_BOUND");
     let mut carry_below_base = RangeObligation::conservation(
+        RangeSubject::new("go:addMulVVW1024", "generic-path", "iteration i"),
         Quantity::value("c_(i+1)"),
         identity,
         RangeBound::LessThanBasePower(1),
@@ -1242,10 +1501,21 @@ pub fn go_generic_bounds(base_bits: u32) -> GoGenericBounds {
     }
 }
 
-/// The symbols of the Go ADX final-flag bound.
+/// The number of limbs in the Go `addMulVVW1024` operand (`1024 / 64 = 16`).
+pub const GO_ADX_LIMBS: usize = 16;
+
+/// The symbols of the Go ADX carry/flag bounds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GoAdxSymbols {
-    /// The closing carry `c_16 = hi_15 + CF_18 + OF_18`.
+    /// The aggregate destination `Z` over the ADX pass.
+    pub destination: u64,
+    /// The source operand `X` over the ADX pass.
+    pub source: u64,
+    /// The multiplier limb `y`.
+    pub multiplier: u64,
+    /// The updated destination `Z'` (the conservation residue).
+    pub destination_next: u64,
+    /// The closing carry `c_16`.
     pub closing_carry: u64,
     /// `CF_19`.
     pub cf_final: u64,
@@ -1255,12 +1525,16 @@ pub struct GoAdxSymbols {
     pub result: u64,
 }
 
-/// The Go ADX final-flag obligations.
+/// The Go ADX carry and final-flag obligations.
 #[derive(Debug, Clone)]
 pub struct GoAdxBounds {
     /// The engine.
     pub engine: RangeEngine,
-    /// `CF_19 = 0`.
+    /// `c_16 <= y`, derived from the ADX execution's own conservation.
+    pub carry_at_most_y: RangeObligation,
+    /// `c_16 < B`, derived from the same conservation.
+    pub carry_below_base: RangeObligation,
+    /// `CF_19 = 0`, using the ADX-derived carry bound.
     pub cf_zero: RangeObligation,
     /// `OF_19 = 0`.
     pub of_zero: RangeObligation,
@@ -1268,38 +1542,114 @@ pub struct GoAdxBounds {
     pub symbols: GoAdxSymbols,
 }
 
-/// The Go ADX final flags (T11.62.1.2).
+/// The Go ADX carry and final flags, derived from the ADX execution's own
+/// aggregate conservation (T11.63.3).
 ///
-/// The decoded closing reconciliation is
+/// Over the ADX iteration the decoded aggregate relation is
 ///
 /// ```text
-/// rbx@2 + B*(CF@19 + OF@19) = hi@15 + CF@18 + OF@18 =: S.
+/// Z' + B^N * c = Z + X * y,      N = 16,
 /// ```
 ///
-/// **Exact premise.** `S < B`: the incoming closing carry is a limb.  This is
-/// the Go generic carry bound `c <= y < B` applied to the sixteenth iteration,
-/// not an independent limb bound on `hi@15 + CF@18 + OF@18` (which alone only
-/// gives `S <= B+1`).  The engine closes `CF@19 = 0` from
-/// `S = B*CF@19 + (rbx@2 + B*OF@19)`, then `OF@19 = 0` from the same identity
-/// with `CF@19 = 0`.  Both residues are nonnegative; the result register
-/// `rbx@2` is a limb.
+/// with `0 <= Z'`, `Z < B^N`, `X < B^N` and `y < B`.  Because
+///
+/// ```text
+/// Z + X*y <= (B^N - 1) + (B^N - 1)*y = B^N*(y+1) - (y+1),
+/// ```
+///
+/// the carry satisfies
+///
+/// ```text
+/// c = (Z + X*y - Z') DIV B^N <= y < B.
+/// ```
+///
+/// This is the ADX path's *own* conservation; it is **not** the generic per-limb
+/// `c <= y` borrowed from another path.  The closing carry `c_16` is declared
+/// with [`RangeEngine::declare`], not [`RangeEngine::declare_width`], so the only
+/// way it becomes bounded is this derivation.  The final closing reconciliation
+///
+/// ```text
+/// rbx@2 + B*(CF@19 + OF@19) = c_16
+/// ```
+///
+/// then closes `CF@19 = 0` and `OF@19 = 0` using the ADX-derived `c_16 <= y`.
 pub fn go_adx_bounds(base_bits: u32) -> GoAdxBounds {
+    go_adx_bounds_with_premise(base_bits, true)
+}
+
+/// The negative-control constructor: the ADX aggregate conservation premise is
+/// removed.  The carry bound is therefore not derivable and the final flags
+/// cannot close; no generic per-limb fact is borrowed in its place.
+pub fn go_adx_bounds_without_conservation(base_bits: u32) -> GoAdxBounds {
+    go_adx_bounds_with_premise(base_bits, false)
+}
+
+fn go_adx_bounds_with_premise(base_bits: u32, adx_conservation: bool) -> GoAdxBounds {
     let mut engine = RangeEngine::new(base_bits);
-    let closing_carry = engine.declare_width("c_16", 1);
+    let destination = engine.declare_width("Z@adx", GO_ADX_LIMBS as u64);
+    let source = engine.declare_width("X@adx", GO_ADX_LIMBS as u64);
+    let multiplier = engine.declare_width("y@adx", 1);
+    let destination_next = engine.declare_width("Z'@adx", GO_ADX_LIMBS as u64);
+    let closing_carry = engine.declare("c_16");
     let cf_final = engine.declare("CF@19");
     let of_final = engine.declare("OF@19");
     let result = engine.declare_width("rbx@2", 1);
+
+    let y_poly = Poly::symbol(multiplier);
+    let base = engine.base();
+
+    // The ADX execution's own aggregate conservation `Z' + B^N*c = Z + X*y`.
+    let adx_identity = ConservationIdentity {
+        statement: format!("Z' + B^{GO_ADX_LIMBS}*c_16 = Z + X*y  (ADX execution)"),
+        window: GO_ADX_LIMBS,
+        total: Poly::symbol(destination).add(&Poly::symbol(source).mul(&y_poly)),
+        carry: Poly::symbol(closing_carry),
+        residue: Poly::symbol(destination_next),
+        residue_nonnegative: true,
+        total_upper: None,
+        missing_premise: if adx_conservation {
+            None
+        } else {
+            Some("the ADX execution's aggregate conservation Z' + B^N*c = Z + X*y".to_string())
+        },
+        depends_on_inverse_precondition: false,
+        lemma: None,
+    };
+    let adx_subject = || RangeSubject::new("go:addMulVVW1024", "adx-path", "closing");
+    let mut carry_at_most_y = RangeObligation::conservation(
+        adx_subject(),
+        Quantity::value("c_16"),
+        adx_identity.clone(),
+        RangeBound::AtMost(y_poly.clone()),
+    );
+    // Derive `c_16 <= y` from the ADX conservation and, only if it closes,
+    // record the bound for the closing reconciliation.  No generic fact exists
+    // for `c_16`: it is declared without a width.
+    if matches!(
+        engine.close(&mut carry_at_most_y),
+        RangeAnswer::Certified(_)
+    ) {
+        engine.assume_upper(closing_carry, y_poly.clone());
+    }
+    let mut carry_below_base = RangeObligation::conservation(
+        adx_subject(),
+        Quantity::value("c_16"),
+        adx_identity,
+        RangeBound::LessThanBasePower(1),
+    );
+    let _ = engine.close(&mut carry_below_base);
+
     let of_poly = Poly::symbol(of_final);
     let cf_poly = Poly::symbol(cf_final);
     let result_poly = Poly::symbol(result);
     let total = Poly::symbol(closing_carry);
 
     let cf_identity = ConservationIdentity {
-        statement: "rbx@2 + B*(CF@19 + OF@19) = c_16".to_string(),
+        statement: "rbx@2 + B*(CF@19 + OF@19) = c_16  (ADX closing reconciliation)".to_string(),
         window: 1,
         total: total.clone(),
         carry: cf_poly.clone(),
-        residue: result_poly.clone().add(&of_poly.scale(&engine.base())),
+        residue: result_poly.clone().add(&of_poly.scale(&base)),
         residue_nonnegative: true,
         total_upper: None,
         missing_premise: None,
@@ -1307,19 +1657,21 @@ pub fn go_adx_bounds(base_bits: u32) -> GoAdxBounds {
         lemma: None,
     };
     let cf_zero = RangeObligation::conservation(
+        adx_subject(),
         Quantity::value("CF@19"),
         cf_identity,
         RangeBound::AtMost(Poly::zero()),
     );
 
-    // Once `CF@19 = 0` is established, the same closing identity bounds `OF@19`.
+    // Once `CF@19 = 0`, the same reconciliation bounds `OF@19`.
     engine.assume_upper(cf_final, Poly::zero());
     let of_identity = ConservationIdentity {
-        statement: "rbx@2 + B*(CF@19 + OF@19) = c_16, with CF@19 = 0".to_string(),
+        statement: "rbx@2 + B*(CF@19 + OF@19) = c_16, with CF@19 = 0  (ADX closing reconciliation)"
+            .to_string(),
         window: 1,
         total,
         carry: of_poly,
-        residue: result_poly.add(&cf_poly.scale(&engine.base())),
+        residue: result_poly.add(&cf_poly.scale(&base)),
         residue_nonnegative: true,
         total_upper: None,
         missing_premise: None,
@@ -1327,6 +1679,7 @@ pub fn go_adx_bounds(base_bits: u32) -> GoAdxBounds {
         lemma: None,
     };
     let of_zero = RangeObligation::conservation(
+        adx_subject(),
         Quantity::value("OF@19"),
         of_identity,
         RangeBound::AtMost(Poly::zero()),
@@ -1334,9 +1687,15 @@ pub fn go_adx_bounds(base_bits: u32) -> GoAdxBounds {
 
     GoAdxBounds {
         engine,
+        carry_at_most_y,
+        carry_below_base,
         cf_zero,
         of_zero,
         symbols: GoAdxSymbols {
+            destination,
+            source,
+            multiplier,
+            destination_next,
             closing_carry,
             cf_final,
             of_final,
@@ -1410,6 +1769,7 @@ pub fn x86_madd_bounds(base_bits: u32) -> X86MaddBounds {
         lemma: None,
     };
     let c4_zero = RangeObligation::conservation(
+        RangeSubject::new("x86:bignum_madd", "inner-loop", "top-word"),
         Quantity::value("c4"),
         identity,
         RangeBound::AtMost(Poly::zero()),
@@ -1490,6 +1850,7 @@ pub fn montgomery_top_carry(base_bits: u32) -> MontgomeryTopCarry {
         lemma: None,
     };
     let top_carry = RangeObligation::conservation(
+        RangeSubject::new("montgomery:redc", "top-carry", "outer-pass"),
         Quantity::value("top_carry"),
         identity,
         RangeBound::AtMost(Poly::zero()),
