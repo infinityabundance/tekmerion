@@ -17490,83 +17490,119 @@ memory gate or an authorisation decision.
 # T11.62 — Intake 2026-12-08 (post-9b067a4: range engine, Go spec correction, abstracting bigdigit)
 
 ## T11.62.1 — P0: certified range-aware arithmetic composition engine
-- [ ] **T11.62.1.1** Build one general range engine: derive digit/carry bounds from decoded
+- [x] **T11.62.1.1** Build one general range engine: derive digit/carry bounds from decoded
   operand widths and conservation (`Z + X*y < B^(N+1)` ⇒ `c < B`), emit `RangeObligation`s, and
   close them with `ARITH` or the bounded `RADIX_FOLD` corollary. No target-specific branches.
-- [ ] **T11.62.1.2** Instantiate and test the four blocked bounds: Go generic `0≤c_i≤y<B` and no
+  **Done.** `range_engine.rs` with `RangeObligation {quantity,bound,source,certificate}` and
+  sources `DecodedWidth`/`Conservation`/`Arithmetic`; closes via `Arith`/`RadixFold`/`KernelLemma`.
+- [~] **T11.62.1.2** Instantiate and test the four blocked bounds: Go generic `0≤c_i≤y<B` and no
   overflow past two limbs; Go ADX final `CF@19`/`OF@19` zero; x86 `madd` `c4=0`; Montgomery top
-  carry. Report each as closed/refused with the exact goal.
-- [ ] **T11.62.1.3** Prove the Go bound from `0≤x_i,z_i,y<B`, `0≤c_i≤y`:
+  carry. Report each as closed/refused with the exact goal. **Three closed, one refused.** Go
+  generic (`GO_GENERIC_*`), Go ADX flag zeros (under `c_16<B`), and x86 `c4=0`
+  (`X86_MADD_C4_ZERO_FROM_RANGE`) close hyps=0/mask [1;2;3]. Montgomery top carry refuses with
+  `MissingConservationPremise` and the exact goal; the missing premise is the destination
+  frame/outer boundary, not the inverse precondition.
+- [x] **T11.62.1.3** Prove the Go bound from `0≤x_i,z_i,y<B`, `0≤c_i≤y`:
   `z_i+x_i y+c_i ≤ B(y+1)-1 ≤ B^2-1`, hence `c_{i+1}≤y`; connect it to the conservation theory.
+  **Done.** `GO_GENERIC_LIMB_BOUND`, `GO_GENERIC_TWO_LIMB_BOUND`, `GO_GENERIC_CARRY_BOUND`,
+  `GO_GENERIC_CARRY_BELOW_B`, all kernel-checked and in the library.
 
 ## T11.62.2 — P0: correct the Go specification
-- [ ] **T11.62.2.1** Fix the byte/limb defect: `bignum_from_memory (x,8*16)` → `(x,16)`,
+- [x] **T11.62.2.1** Fix the byte/limb defect: `bignum_from_memory (x,8*16)` → `(x,16)`,
   `bignum_from_memory (z,8*16)` → `(z,16)`, `MAYCHANGE bignum(z,8*16)` → `bignum(z,16)`;
-  `nonoverlapping` stays in bytes (`8*16`). Record the counterexample (x_16=1, y=1, z=0 ⇒
-  false `0=B^16`), issue a new statement with a new digest, and supersede the old freeze
-  transparently (`supersedes`/reason), keeping the historical record.
-- [ ] **T11.62.2.2** Add the RIP displacement representability condition
-  `-2^31 ≤ sadr-(pc+7) < 2^31` (or the exact modular form) and the code/stack separation
-  `nonoverlapping (word pc,902) (stk,40)`; strengthen the postcondition with `0≤c≤y<B`.
-- [ ] **T11.62.2.3** Introduce dimensionally distinct types (`ByteCount`, `LimbCount`,
-  `LimbWidth`, `BitCount`) with checked conversions, and verify `16 limbs = 128 bytes = 1024 bits`
-  for this routine; reject a bytes/limbs confusion.
-- [ ] **T11.62.2.4** Anchor the freeze hash outside the repository (OpenTimestamps / Software
-  Heritage / Zenodo). Resolve the "no commit" vs `133900c` discrepancy; if the network is
-  unavailable, record the exact blocked state rather than claiming an external anchor.
+  `nonoverlapping` stays in bytes (`8*16`). Record the counterexample, issue a new statement with
+  a new digest, and supersede the old freeze transparently. **Done.** `statement-r2.txt` SHA
+  `bd9cb0b7…`; counterexample recorded; freeze keeps the old hash and adds `superseded_by`/reason;
+  new expected conclusion `00808f2e…`.
+- [x] **T11.62.2.2** Add the RIP displacement representability condition and the code/stack
+  separation; strengthen the postcondition with `0≤c≤y<B`. **Done.** `|sadr-(pc+7)|<2^31`,
+  `nonoverlapping (word pc,902) (stk,40)`, and `0≤c≤y<B` are in r2.
+- [x] **T11.62.2.3** Introduce dimensionally distinct types (`ByteCount`, `LimbCount`,
+  `LimbWidth`, `BitCount`) with checked conversions, and verify `16 limbs = 128 bytes = 1024 bits`.
+  **Done.** `tools/go_addmulvvw_dims_check.py` checks every bignum/nonoverlapping slot and refuses
+  the historical bytes/limbs confusions; `PASS`.
+- [~] **T11.62.2.4** Anchor the freeze hash outside the repository. Resolve the "no commit" vs
+  `133900c` discrepancy; if the network is unavailable, record the exact blocked state rather
+  than claiming an external anchor. **Partial.** The actual commit (`133900c`, on
+  `origin/staging`) is recorded and the old line retained as history; `ots`/`swh`/`zenodo` and
+  network are unavailable, so the external anchor is **blocked, not claimed**.
 
 ## T11.62.3 — P0: x86 madd abstracting direction
-- [ ] **T11.62.3.1** Wire the `bigdigit` facts in the **abstracting** direction: put
+- [x] **T11.62.3.1** Wire the `bigdigit` facts in the **abstracting** direction: put
   `read (memory :> bytes64 (x + 8k)) s0 = word (bigdigit a k)` (and `y[i−k]`, `z[i]`) into the
   step context before stepping, unfold `bigdigit` only at the arithmetic close, and measure the
-  size of the **stepping goal itself**. Re-run one capped step.
-- [ ] **T11.62.3.2** Move the correspondence lemmas out of git-ignored `.bench` into a tracked,
-  reproducible mathematical library; record the exact script/commands.
-- [ ] **T11.62.3.3** Discharge `c4=0` through the range engine (T11.62.1), not madd-specific code.
-  Then attack the `p≠0` body `X86_CONV` at `s13` and exit `seqapply` mismatch.
+  size of the **stepping goal itself**. Re-run one capped step. **Done.** Body `s1..s7` all
+  succeed; stepping goal 1373→1267; facts proved from the frame; 56.3 s / 301 MiB.
+- [x] **T11.62.3.2** Move the correspondence lemmas out of git-ignored `.bench` into a tracked,
+  reproducible mathematical library; record the exact script/commands. **Done.**
+  `tools/bigdigit_correspondence.ml` + `tools/run_bigdigit_correspondence.sh`, 12 lemmas all
+  hyps=0/mask [1;2;3].
+- [~] **T11.62.3.3** Discharge `c4=0` through the range engine (T11.62.1), not madd-specific code.
+  Then attack the `p≠0` body `X86_CONV` at `s13` and exit `seqapply` mismatch. **Partial.** `c4=0`
+  closes through `range_engine` (`X86_MADD_C4_ZERO_FROM_RANGE`). The body `s1..s7` succeed; the
+  `s13` blocker is the `(3.1)` **inner-initial** conditional RIP, now reached but not resolved:
+  `read RBP = word m` must be in the invariant and the `val(word_add …)` normalisation must be
+  extended. The exit `seqapply` mismatch is untouched.
 
 ## T11.62.4 — P0: Montgomery entry carries and combined accumulator
-- [ ] **T11.62.4.1** Admit the specification precondition `n0*m0 ≡ -1 (mod B)` as a decoded
+- [x] **T11.62.4.1** Admit the specification precondition `n0*m0 ≡ -1 (mod B)` as a decoded
   equation (like `NSUM_LMUL`); derive `z0 + q*n0 = B*carry`, so the entry carries `c0`/`x10@0`
-  cancel.
-- [ ] **T11.62.4.2** Represent the combined accumulator `T_j = Z_j + B^K C_j` and target
-  `B*T_{j+1} = T_j + n*d_j + B^K*a_{K+j}` (source digit zero when the guarded load is not taken);
-  derive `B^j*T_j = A_j + n*Q_j`. Derive the reported recurrence from the canonical equation, not
-  a manual transcription; check the sign of the top-carry bracket.
-- [ ] **T11.62.4.3** Close the discovered potential under strict mode with
+  cancel. **Done.** `MONT_INVERSE_PRECONDITION`/`MONT_ENTRY_CARRY` kernel-checked; entry pair is a
+  carried value, low word vanishes mod B.
+- [x] **T11.62.4.2** Represent the combined accumulator `T_j = Z_j + B^K C_j` and target
+  `B*T_{j+1} = T_j + n*d_j + B^K*a_{K+j}`; derive `B^j*T_j = A_j + n*Q_j`. Derive the reported
+  recurrence from the canonical equation, not a manual transcription; check the sign. **Done.**
+  Combined accumulator cancels the whole `x14` frame; sign correction recorded (previous bracket
+  was its negation); invariant emerges once `z0·C_inv` is folded into `T`.
+- [~] **T11.62.4.3** Close the discovered potential under strict mode with
   `RADIX_FOLD`/`OUTER_SHIFT_FOLD`; report the kernel result or the exact surviving conjuncts.
+  **Partial.** Kernel lemmas and the telescoping certificate are checked hyps=0/mask [1;2;3]; the
+  exact surviving term for the bare `T = Z+B^K·C` is `z0·C_inv`, and no complete machine-code
+  theorem is claimed.
 
 ## T11.62.5 — P1: Go fixture and proofs
-- [ ] **T11.62.5.1** Cross-check the 209-row ADX TSV fixture against the HOL `DECODE_CONV`
-  output instruction by instruction (or regenerate the fixture from the HOL decode). The GO ADX
-  candidate is not evidence until this matches.
+- [x] **T11.62.5.1** Cross-check the 209-row ADX TSV fixture against the HOL `DECODE_CONV`
+  output instruction by instruction (or regenerate the fixture from the HOL decode). **Done.**
+  208/209 match; the single difference is row 0's `supportADX` displacement (`0` in the encoded
+  bytes vs relocation-applied `0x1da1a6` in the linked objdump), and that row is excluded from
+  both streams. The ADX candidate equations are unchanged.
 - [ ] **T11.62.5.2** Construct the generic AMD64 machine-code proof first, then the ADX path,
   using the range engine and the corrected specification; record closure, hyps, mask and peak.
 
 ## T11.62.6 — P0/P1: certification context and flag model
-- [ ] **T11.62.6.1** Make promotion compare **context** and **certificate** digests, not only the
+- [x] **T11.62.6.1** Make promotion compare **context** and **certificate** digests, not only the
   relation and checker; retain the complete checked object in the promoted label; bind
-  `AdmissionWitness` equivalently.
-- [ ] **T11.62.6.2** Derive flag reads/writes/undefinedness from one authoritative ISA effect
+  `AdmissionWitness` equivalently. **Done.** `ContextMismatch`/`CertificateMismatch` refusals;
+  promoted labels retain all four digests; `AdmissionWitness` carries identity fields and is not
+  `Copy`.
+- [x] **T11.62.6.2** Derive flag reads/writes/undefinedness from one authoritative ISA effect
   model: `ADC/ADD/SUB/NEG` write OF too; `INC/DEC` OF; nonzeroing `XOR` destination; refuse
   unsupported instructions instead of skipping; memory-state identities; operand widths (not a
-  fixed 64-bit radix).
+  fixed 64-bit radix). **Done.** `flags.rs` is the single model; `multiflag.rs` consumes it;
+  the ADOX/ADD/ADOX non-chain is tested; the ADX candidate is unchanged.
 
 ## T11.62.7 — P1: provenance and the remaining evidence
-- [ ] **T11.62.7.1** Recover the 16 byte-order rows by generating the sibling
+- [~] **T11.62.7.1** Recover the 16 byte-order rows by generating the sibling
   `BIGNUM_FROM{BE,LE}BYTES_{4,6}_CORRECT` theorems with Tekmerion's own structural route and
-  inlining them. Record 0 rows taken from the human proof.
-- [ ] **T11.62.7.2** For the 17 arithmetic helpers, record provenance as "helper statement chosen
+  inlining them. Record 0 rows taken from the human proof. **Not done in this cycle:** the 16 rows
+  and the structural mechanism are identified and recorded, but the helper theorems are not yet
+  generated/inlined.
+- [~] **T11.62.7.2** For the 17 arithmetic helpers, record provenance as "helper statement chosen
   by the human proof, proof constructed independently"; only a helper the residual itself names
-  counts as independent. Do not re-prove them before the provenance row exists.
-- [ ] **T11.62.7.3** Add the human-proof-dependent row to CLAIMS, split into the 16 byte-order
-  rows and the 17 arithmetic-helper rows, alongside the 44 transplanted rows.
+  counts as independent. Do not re-prove them before the provenance row exists. **Provenance row
+  recorded; no helper re-proved yet.**
+- [x] **T11.62.7.3** Add the human-proof-dependent row to CLAIMS, split into the 16 byte-order
+  rows and the 17 arithmetic-helper rows, alongside the 44 transplanted rows. **Done.** The row
+  states that none of the 33 is an independent construction.
 
 ## T11.62.8 — P1: closed proof targets
-- [ ] **T11.62.8.1** Go generic AMD64 machine-code proof, then ADX; 8.2 x86 `madd` toward
+- [~] **T11.62.8.1** Go generic AMD64 machine-code proof, then ADX; 8.2 x86 `madd` toward
   256/898; 8.3 complete live Montgomery proof. No closure claim without independent kernel
-  acceptance.
+  acceptance. **Partial:** the range engine, corrected spec, two-path fixture validation and
+  Montgomery combined accumulator are in place; no complete machine-code theorem yet. x86 `madd`
+  reaches the `s13` conditional-RIP gap; Montgomery's bare `T` retains `z0·C_inv`.
 
 ## T11.62.9 — Housekeeping
-- [ ] **T11.62.9.1** `main` remains behind `staging`; push after every verified task and record
-  `free -g` before capped runs.
+- [x] **T11.62.9.1** `main` remains behind `staging`; push after every verified task and record
+  `free -g` before capped runs. **Done.** Staging is pushed through `ac49a42`; every capped run
+  recorded available memory above 3× the cap; `main` is unchanged.
