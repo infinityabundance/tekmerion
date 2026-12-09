@@ -174,3 +174,158 @@ $ tools/cap.sh --timeout 900 12G -- cargo clippy --offline --lib --tests -- -D w
 
 Targeted tests: 3 unit tests + 1 integration test pass. Clippy is clean with
 `-D warnings`. ARM64 remains statically bound only; aliasing remains unresolved.
+
+## 7. T11.62.6.2 — one authoritative ISA flag model
+
+Date: 2026-12-09.  Repo: `/mnt/1tb_kingston/Tekmerion`, branch `staging` (HEAD
+`bc6c9a5`), no commit, no push, no sealed target and no `research/axis-a/**`
+touched.
+
+### 7.1 What replaced what
+
+The independent mnemonic table `x86_flag_identity` (in
+`src/tools/arith_derive/multiflag.rs`) is gone.  Its replacement is
+`src/tools/arith_derive/flags.rs`, a single authoritative x86-64 effect model:
+
+* `FlagId` names `CF, OF, SF, ZF, AF, PF`;
+* `FlagEffect` is `Unchanged | Written | Zero | Undefined`, so a write to an
+  architecturally undefined flag is a clobber that a later read cannot chain
+  across;
+* `FlagModel::carry_in()` is the one flag read as an arithmetic carry-in;
+  `FlagModel::effect(flag)` / `writes()` give the per-flag writes;
+* `x86_flag_model(mnemonic, operands)` returns `Err(Unsupported)` for an
+  unmodelled mnemonic instead of treating it as flag-neutral.
+
+The table now states the ISA facts the old table got wrong or omitted:
+
+| mnemonics | carry-in | writes |
+|---|---|---|
+| `ADC` | CF | CF, OF, SF, ZF, AF, PF |
+| `ADD`, `SUB`, `NEG`, `CMP` | — | CF, OF, SF, ZF, AF, PF |
+| `INC`, `DEC` | — | OF, SF, ZF, AF, PF (`CF` unchanged) |
+| `ADCX` | CF | CF only |
+| `ADOX` | OF | OF only |
+| `XOR`, `AND`, `OR`, `TEST` | — | CF=0, OF=0; AF undefined |
+| `MUL`, `IMUL` | — | CF, OF defined; SF/ZF/AF/PF undefined |
+| `MULX` | — | none |
+| `SHL/SHR/SAR/SAL/ROL/ROR` | — (RCL/RCR read CF) | CF written; OF undefined |
+| `BT` / `BTR/BTC/BTS` | — | CF written / CF + undefined others |
+| `STC`, `CLC`, `CMC` | — | CF zero / zero / written |
+
+`ADD`/`SUB`/`NEG` writing OF (not only CF) is the load-bearing correction: an
+intervening `ADD` now bumps the OF version, so two `ADOX` writes on either side
+of it cannot be joined as one uninterrupted OF chain.
+
+### 7.2 Operand width and memory identity
+
+`instruction_width`, `register_width`, `memory_width` decode the operand width
+(`rax` 64, `eax` 32, `ax` 16, `al` 8; `qword/dword/word/byte ptr`) and
+`compose_flag_pair` composes at that width, not a fixed 64.  A 32-bit form is
+reported with `width = 32` and its elimination certificate records
+`base_bits = 32`.
+
+`MemoryState { width, base, index, scale, disp }` decomposes a bracketed operand
+and is the store key and load identity, so `qword ptr [rbx+0x8]` and
+`[rbx + 0x8]` share one identity while `[rbx+0x10]` does not.  The canonical
+rendering stays `qword ptr [rax+0x8]`, so the ADX relations are unchanged.
+
+### 7.3 Lifter changes (`multiflag.rs`)
+
+* every instruction is checked against `x86_flag_model` first; an unknown
+  mnemonic yields `FlagRefusal::UnsupportedInstruction` (the generic and ADX
+  fixtures only use `mov`, `xor`, `mulx`, `adcx`, `adox`, all modelled);
+* the carry-out is the flag the instruction reads (`CF` for ADC/ADCX/SBB, `OF`
+  for ADOX), or `CF` for a plain ADD/SUB/NEG — never "the first written flag";
+* a nonzeroing `XOR`/`AND`/`OR` refreshes its destination to a fresh SSA value;
+  `XOR r,r` defines the destination as literal `0`; `INC`/`DEC` refresh theirs;
+* `FlagEquation` now carries `width` and the full `flag_effects`, and
+  `compose_flag_pair` refuses `WidthMismatch` across differing widths.
+
+### 7.4 Tests added
+
+`flags.rs` unit tests: ADC reads/writes CF and also writes OF; ADD/SUB/NEG write
+OF; INC/DEC write OF and leave CF; logical forms clear CF/OF and leave AF
+undefined; MULX touches no flag while MUL defines CF/OF; shifts define CF and
+leave OF undefined; unknown and width-suffixed mnemonics; operand widths;
+structural memory identity.
+
+`multiflag.rs` lifter tests: ADC writes CF and OF; ADD/SUB/NEG write OF; INC/DEC
+write OF and break an ADOX chain; nonzeroing XOR clears CF/OF and updates the
+destination; zeroing `XOR r,r` defines zero; unsupported mnemonic is refused;
+32-bit operands compose at 32 bits; memory identity survives the lift; and the
+reviewer sequence
+
+```
+adox r8,rbx ; add r12,r13 ; adox r9,r14
+```
+
+lifts to three equations where the first ADOX writes OF at one version, the ADD
+writes OF at the next, and the second ADOX reads that later version; the two
+ADOX equations are therefore *not* joined (`compose_flag_pair` returns `Err`).
+
+### 7.5 Go ADX re-run (candidate unchanged)
+
+The decoded Go ADX stream still lifts to 16 products and 34 equations, and the
+recovered per-iteration relation is byte-for-byte the one in §3:
+
+```
+GENERIC_STEPS 133
+ADX_STEPS 72
+BRANCH fallthrough=0xd target=0x1f2 ret_generic=0x1f1 ret_adx=0x385
+GENERIC_LIFT_REFUSED the decoded body writes RDX from 32 carry-threading steps, so the earlier equations cannot be dropped in favour of the last
+GENERIC_COMPOSE_REFUSED instruction 10 overwrites rdi between two equations that read it, so elimination would join two different values
+GENERIC_ONE_ITER B^2*c2 + rax@3 + B*rdx@3 + B^2*c4 = rax@1 + qword ptr [rcx] + B*rdx@1 + rdi@0
+ADX_PRODUCTS 16 ADX_EQUATIONS 34
+ADX_I0 r8@2 + B*CF@3 + B*OF@3 = lo@0 + qword ptr [rax]
+ADX_I1 r8@4 + B*CF@4 + B*OF@4 = lo@1 + hi@0 + qword ptr [rax+0x8] + CF@3 + OF@3
+ADX_RECON rbx@2 + B*CF@19 + B*OF@19 = hi@15 + CF@18 + OF@18
+ADX_LABEL DerivedCandidate certified=false accepted=false
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cap.sh: group=1469277 rc=0 sampled_group_peak_rss_kb=25644 max_process_vmhwm_kb=25644
+```
+
+`ADX_I0`, `ADX_I1`, `ADX_RECON` are identical to §3.  The candidate still
+stands; no change to the recovered relation.
+
+### 7.6 Commands (verbatim)
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --lib arith_derive
+test result: ok. 203 passed; 0 failed; 0 ignored; 0 measured; 550 filtered out; finished in 0.02s
+cap.sh: group=1464562 rc=0 sampled_group_peak_rss_kb=1785912 max_process_vmhwm_kb=1792440
+```
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --test go_adx_streams
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cap.sh: group=1465243 rc=0 sampled_group_peak_rss_kb=4539156 max_process_vmhwm_kb=1398528
+```
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive
+test result: ok. 152 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+cap.sh: group=1467617 rc=0 sampled_group_peak_rss_kb=830636 max_process_vmhwm_kb=557164
+```
+
+```
+$ tools/cap.sh 8G -- cargo clippy --offline --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.54s
+cap.sh: group=1467986 rc=0 sampled_group_peak_rss_kb=1977824 max_process_vmhwm_kb=865620
+```
+
+Clippy is clean with `-D warnings`.  These are construction-site candidates:
+no checker replay, kernel verdict, closure or sealed result is claimed.
+
+### 7.7 Diff
+
+```
+$ git --no-pager diff --stat
+ src/tools/arith_derive/mod.rs       |   2 +
+ src/tools/arith_derive/multiflag.rs | 651 ++++++++++++++++++++++++++++++++++++++++----------------
+ 2 files changed, 464 insertions(+), 189 deletions(-)
+```
+
+`src/tools/arith_derive/flags.rs` is new (untracked, not shown by `git diff`).
+`git diff --stat` does not include the new file until it is staged.  Counting this
+receipt append, the final `git --no-pager diff --stat` reports three changed
+files (this receipt plus the two code files); `flags.rs` stays untracked.
