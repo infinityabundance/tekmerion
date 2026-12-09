@@ -2059,7 +2059,8 @@ fn the_range_engine_refuses_the_montgomery_top_carry_with_its_exact_goal() {
 #[test]
 fn the_montgomery_prologue_is_absorbed_and_promoted_to_a_certified_derivation() {
     use tekmerion::tools::arith_derive::{
-        Derivation, DiscoveryLabel, ProductTerm, ELIMINATION_CHECKER_IDENTITY,
+        relation_digest, Derivation, DiscoveryLabel, ProductTerm, ELIMINATION_CHECKER_IDENTITY,
+        MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
     };
 
     let pre = InversePrecondition::admit(Quantity::value("n0"), Quantity::value("w"));
@@ -2121,6 +2122,23 @@ fn the_montgomery_prologue_is_absorbed_and_promoted_to_a_certified_derivation() 
         CertificationLevel::CertifiedDerivation
     );
     assert!(absorbed.label.evidence().algebraic().is_some());
+    let kernel = absorbed
+        .label
+        .evidence()
+        .algebraic()
+        .and_then(|stage| stage.kernel())
+        .expect("the promotion records the MONT_PROLOGUE_FOLD kernel witness");
+    assert_eq!(kernel.theorem(), "MONT_PROLOGUE_FOLD");
+    assert_eq!(
+        kernel.statement_digest(),
+        MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+        "the witness carries the committed statement digest"
+    );
+    assert_eq!(
+        kernel.instantiation_relation(),
+        relation_digest(&absorbed.pass.relation),
+        "the witness binds the theorem to this per-pass relation"
+    );
     assert!(absorbed.label.is_fully_bound());
     assert_eq!(
         absorbed.label.checker_identity(),

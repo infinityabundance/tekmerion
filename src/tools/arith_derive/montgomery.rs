@@ -83,7 +83,10 @@
 //! telescoped transport is the `OUTER_SHIFT_FOLD` instance of `RADIX_FOLD`; this
 //! module only builds the typed relations, it does not run the kernel.
 
-use super::certification::{CertificationLevel, DiscoveryLabel};
+use super::certification::{
+    recorded_kernel_statement_digest, relation_digest, CertificationLevel, DiscoveryLabel,
+    KernelWitness, MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+};
 use super::check::{CertificateEquation, EliminationCertificate};
 use super::exact_int::ExactInt;
 use super::expr::{Base, BasePoly, LinearEquation, Monomial, ProductTerm, Quantity};
@@ -825,13 +828,17 @@ fn absorbed_certificate(
 /// `B*Z' - Z - q*N = 0` and the entry carry `e` has no independent presence.
 ///
 /// The construction is certified only when the checked substitution replays the
-/// relation exactly.  On success [`PrologueFold::derivation`] is
-/// [`Derivation::Discovered`] and [`PrologueFold::label`] is promoted to
-/// [`CertificationLevel::CertifiedDerivation`] through the elimination checker's
-/// witness ([`ELIMINATION_CHECKER_IDENTITY`](super::certification::ELIMINATION_CHECKER_IDENTITY))
-/// and [`DiscoveryLabel::certified_derivation`].  On failure the derivation is
-/// [`Derivation::Unchecked`] with the checker's reason and the label remains a
-/// derived candidate: nothing is promoted by hand.
+/// relation exactly **and** the promotion carries a kernel witness binding it to
+/// `MONT_PROLOGUE_FOLD` (T11.65.3).  On that path [`PrologueFold::derivation`]
+/// is [`Derivation::Discovered`] and [`PrologueFold::label`] reaches
+/// [`CertificationLevel::CertifiedDerivation`] through
+/// [`DiscoveryLabel::certified_derivation`].  If the substitution replays but no
+/// kernel witness can be attached, the result is the lower
+/// [`Derivation::Replayed`] / [`CertificationLevel::ReplayedDerivation`]; it is
+/// a Rust replay, not a certified discovery.  If the substitution does not
+/// replay, the derivation is [`Derivation::Unchecked`] with the checker's
+/// reason and the label remains a derived candidate: nothing is promoted by
+/// hand.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PrologueFold {
     /// The kernel fact this construction cites (`MONT_PROLOGUE_FOLD`).
@@ -890,12 +897,34 @@ impl PrologueFold {
         let (derivation, label) = match certificate.certify() {
             Ok(witness) => {
                 let candidate = certificate.candidate_label();
-                match candidate.certified_derivation(witness) {
-                    Ok(label) => (Derivation::Discovered, label),
-                    Err(refusal) => (
-                        Derivation::Unchecked(format!("promotion refused: {refusal}")),
-                        DiscoveryLabel::for_relation(&origins.absorbed),
-                    ),
+                // The kernel witness binds `MONT_PROLOGUE_FOLD` to the per-pass
+                // relation `B*Z' = Z + q*N` (T11.65.3).  The statement digest is
+                // the committed constant; promotion independently re-reads the
+                // committed JSON and refuses a drift.  If the committed file
+                // does not name the theorem, the construction is a Rust-only
+                // replay and is recorded at the lower rung rather than
+                // certified.
+                if recorded_kernel_statement_digest(MONT_PROLOGUE_FOLD.id).is_some() {
+                    let kernel = KernelWitness::new(
+                        MONT_PROLOGUE_FOLD.id,
+                        MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+                        relation_digest(&origins.absorbed),
+                    );
+                    match candidate.certified_derivation(witness.with_kernel(kernel)) {
+                        Ok(label) => (Derivation::Discovered, label),
+                        Err(refusal) => (
+                            Derivation::Unchecked(format!("promotion refused: {refusal}")),
+                            DiscoveryLabel::for_relation(&origins.absorbed),
+                        ),
+                    }
+                } else {
+                    match candidate.replayed_derivation(witness) {
+                        Ok(label) => (Derivation::Replayed, label),
+                        Err(refusal) => (
+                            Derivation::Unchecked(format!("replay refused: {refusal}")),
+                            DiscoveryLabel::for_relation(&origins.absorbed),
+                        ),
+                    }
                 }
             }
             Err(error) => (
@@ -2260,6 +2289,21 @@ mod tests {
             CertificationLevel::CertifiedDerivation
         );
         assert!(fold.label.evidence().algebraic().is_some());
+        let kernel = fold
+            .label
+            .evidence()
+            .algebraic()
+            .and_then(|stage| stage.kernel())
+            .expect("the kernel witness is recorded");
+        assert_eq!(kernel.theorem(), "MONT_PROLOGUE_FOLD");
+        assert_eq!(
+            kernel.statement_digest(),
+            super::super::certification::MONT_PROLOGUE_FOLD_STATEMENT_DIGEST
+        );
+        assert_eq!(
+            kernel.instantiation_relation(),
+            super::super::certification::relation_digest(&fold.pass.relation)
+        );
         assert_eq!(
             fold.label.checker_identity(),
             Some(ELIMINATION_CHECKER_IDENTITY)

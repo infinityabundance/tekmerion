@@ -17917,10 +17917,24 @@ one layer never implies the next.**
   the old/corrected control still refuses/accepts. Lib 780 passed, `xcii364` 15 passed, clippy
   clean. Receipt: `research/receipts/xcii377-telescope-layers.md`.
 
-- [ ] **T11.65.3 (P1)** Make the kernel the witness for `CertifiedDerivation`: the promotion witness
+- [x] **T11.65.3 (P1)** Make the kernel the witness for `CertifiedDerivation`: the promotion witness
   must carry the kernel's verdict that the per-pass relation is an instance of `MONT_PROLOGUE_FOLD`,
   with the theorem digest. Keep Rust-only replays below `CertifiedDerivation` (a
   `Derivation::Replayed` level or equivalent). "Certified" must always mean the kernel checked it.
+  **Done.** `CertificationLevel::ReplayedDerivation` (rank 1) now sits between
+  `DerivedCandidate` and `CertifiedDerivation`; `VerificationEvidence::level()` stays derived from
+  the recorded stage, and the algebraic stage only becomes `CertifiedDerivation` when its
+  `CheckedDerivation` carries a `KernelWitness` (theorem name, lowercase statement SHA-256, and the
+  digest of the relation it instantiates). `certified_derivation` refuses a witness with no kernel
+  verdict (`MissingKernelWitness`); `replayed_derivation` records the explicit lower rung. The solid
+  Rust values are refused on a tampered statement digest (`KernelDigestMismatch`), an unknown
+  theorem (`KernelTheoremUnknown`), or another instantiation relation
+  (`KernelRelationMismatch`). The four conservation statements are committed in
+  `research/axis-a/conservation-lemmas.json`, generated from `.bench/conservation.log` by
+  `tools/conservation_digests.py` (whose `--check` mode fails on drift) and cross-checked against
+  the embedded constants in `certification.rs`. `PrologueFold` passes `MONT_PROLOGUE_FOLD` with
+  statement digest `366c470f…` and the per-pass `B·Z′ = Z + q·N` relation digest. Receipt:
+  `research/receipts/xcii378-kernel-witness.md`.
 
 - [x] **T11.65.4 (P1)** Rename the fold's entry value in `MONT_PROLOGUE_FOLD` from `z0` to `Z0` (or
   `X`), because `z0` already means the low limb in the entry-carry work, and correct the TODO's
