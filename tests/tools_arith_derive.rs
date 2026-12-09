@@ -42,7 +42,7 @@ use tekmerion::tools::arith_derive::{
     PositionalRole, PositionalSum, ProgramPoint, RegisterRole, StateRoleMap,
 };
 use tekmerion::tools::arith_derive::{
-    EngineBound, EngineRangeObligation, Poly, RangeAnswer, RangeEngine,
+    EngineBound, EngineRangeObligation, Poly, RangeAnswer, RangeEngine, RangeSubject,
 };
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
@@ -6291,6 +6291,7 @@ fn the_range_engine_adopts_the_existing_range_fact_layer() {
         .expect("the concrete limb bound is adoptable");
 
     let obligation = EngineRangeObligation::arithmetic(
+        RangeSubject::new("test:engine", "adopted-fact", "entry"),
         Quantity::value("x"),
         Poly::symbol(x),
         EngineBound::LessThanBasePower(1),

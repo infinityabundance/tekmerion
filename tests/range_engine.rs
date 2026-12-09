@@ -11,11 +11,15 @@
 //! Montgomery.
 
 use tekmerion::tools::arith_derive::{
-    derive_range_bound, go_adx_bounds, go_generic_bounds, montgomery_top_carry, x86_madd_bounds,
-    CertificateState, ConservationIdentity, EngineBound as RangeBound,
-    EngineRangeObligation as RangeObligation, EngineRefusal, ExactInt, Poly, Quantity, RangeAnswer,
-    RangeCertificate, RangeEngine, RefusalKind,
+    derive_range_bound, go_adx_bounds, go_adx_bounds_without_conservation, go_generic_bounds,
+    montgomery_top_carry, x86_madd_bounds, CertificateState, ConservationIdentity,
+    EngineBound as RangeBound, EngineRangeObligation as RangeObligation, EngineRefusal, ExactInt,
+    Poly, Quantity, RangeAnswer, RangeCertificate, RangeEngine, RangeSubject, RefusalKind,
 };
+
+fn subject(executable: &str, region: &str, state: &str) -> RangeSubject {
+    RangeSubject::new(executable, region, state)
+}
 
 fn close_twice(engine: &mut RangeEngine, obligation: &RangeObligation) -> RangeAnswer {
     let mut obligation = obligation.clone();
@@ -27,6 +31,7 @@ fn a_decoded_one_limb_operand_is_below_the_base() {
     let mut engine = RangeEngine::new(64);
     let x = engine.declare_width("x", 1);
     let mut obligation = RangeObligation::decoded_width(
+        subject("test:engine", "block", "entry"),
         Quantity::value("x"),
         x,
         1,
@@ -34,7 +39,7 @@ fn a_decoded_one_limb_operand_is_below_the_base() {
     );
 
     match engine.close(&mut obligation) {
-        RangeAnswer::Certified(RangeCertificate::Arith { derived, goal }) => {
+        RangeAnswer::Certified(RangeCertificate::Arith { derived, goal, .. }) => {
             assert_eq!(
                 derived.constant_value(),
                 Some(engine.base().sub(&ExactInt::one())),
@@ -58,6 +63,7 @@ fn a_decoded_two_limb_operand_is_below_b_squared() {
     let mut engine = RangeEngine::new(64);
     let x = engine.declare_width("x", 2);
     let obligation = RangeObligation::decoded_width(
+        subject("test:engine", "block", "entry"),
         Quantity::value("x"),
         x,
         2,
@@ -83,6 +89,7 @@ fn the_go_generic_carry_is_at_most_the_multiplier() {
             lemma,
             derived,
             goal,
+            ..
         }) => {
             assert_eq!(lemma, "GO_GENERIC_CARRY_BOUND");
             assert_eq!(derived, Poly::symbol(go.symbols.y));
@@ -159,6 +166,7 @@ fn the_x86_madd_top_carry_reports_its_exact_goal() {
             corollary,
             derived,
             goal,
+            ..
         }) => {
             println!("X86_MADD_C4_COROLLARY={corollary}");
             println!("X86_MADD_C4_DERIVED={:?}", derived.constant_value());
@@ -175,7 +183,37 @@ fn the_x86_madd_top_carry_reports_its_exact_goal() {
 }
 
 #[test]
-fn the_go_adx_final_flags_are_zero_under_the_limb_bound() {
+fn the_adx_carry_is_derived_from_the_adx_conservation() {
+    let mut adx = go_adx_bounds(64);
+    let answer = close_twice(&mut adx.engine, &adx.carry_at_most_y);
+    match answer {
+        RangeAnswer::Certified(RangeCertificate::RadixFold { derived, goal, .. }) => {
+            println!("ADX_CARRY_DERIVED={:?}", derived);
+            println!("ADX_CARRY_GOAL={goal}");
+            assert_eq!(
+                derived,
+                Poly::symbol(adx.symbols.multiplier),
+                "the ADX carry is at most the multiplier"
+            );
+            assert!(
+                goal.contains("ADX execution") && goal.contains("c_16"),
+                "the goal names the ADX-based conservation: {goal}"
+            );
+        }
+        other => panic!("c_16 <= y must close from the ADX conservation: {other:?}"),
+    }
+    let below = close_twice(&mut adx.engine, &adx.carry_below_base);
+    assert!(
+        matches!(
+            below,
+            RangeAnswer::Certified(RangeCertificate::RadixFold { .. })
+        ),
+        "c_16 < B follows from the same conservation: {below:?}"
+    );
+}
+
+#[test]
+fn the_go_adx_final_flags_are_zero_from_the_adx_conservation() {
     let mut adx = go_adx_bounds(64);
     let cf = close_twice(&mut adx.engine, &adx.cf_zero);
     let of = close_twice(&mut adx.engine, &adx.of_zero);
@@ -184,38 +222,142 @@ fn the_go_adx_final_flags_are_zero_under_the_limb_bound() {
             cf,
             RangeAnswer::Certified(RangeCertificate::RadixFold { .. })
         ),
-        "CF@19 = 0: {cf:?}"
+        "CF@19 = 0 must close from the ADX-derived c_16 < B: {cf:?}"
     );
     assert!(
         matches!(
             of,
             RangeAnswer::Certified(RangeCertificate::RadixFold { .. })
         ),
-        "OF@19 = 0: {of:?}"
+        "OF@19 = 0 must close from the ADX-derived c_16 < B: {of:?}"
     );
 }
 
 #[test]
-fn the_adx_flags_do_not_close_without_the_limb_bound_on_the_closing_carry() {
-    let mut adx = go_adx_bounds(64);
-    // Remove the exact premise: let the closing carry be as large as the
-    // per-operand bounds alone permit (hi <= B-1, CF + OF <= 2 => B+1).
-    let base = adx.engine.base();
-    adx.engine.assume_upper(
-        adx.symbols.closing_carry,
-        Poly::constant(base.add(&ExactInt::one())),
-    );
-    let answer = close_twice(&mut adx.engine, &adx.cf_zero);
-    match answer {
+fn removing_the_adx_conservation_refuses_the_carry_and_flags() {
+    // The negative control: the ADX execution's own conservation is gone.  No
+    // generic per-limb `c < B` fact exists for `c_16` to borrow, so the carry
+    // bound is refused and both flags refuse.
+    let mut adx = go_adx_bounds_without_conservation(64);
+    match close_twice(&mut adx.engine, &adx.carry_at_most_y) {
         RangeAnswer::Refused(refusal) => {
-            assert_eq!(refusal.kind, RefusalKind::NotDerivable);
+            assert_eq!(refusal.kind, RefusalKind::MissingConservationPremise);
             assert!(
-                refusal.exact_goal.contains("CF@19"),
-                "the refusal names the exact goal: {refusal:?}"
+                refusal.detail.contains("ADX execution"),
+                "the refusal names the missing ADX premise: {refusal:?}"
             );
         }
-        other => panic!("without c_16 < B the flags are not zero: {other:?}"),
+        other => panic!("without the ADX conservation c_16 <= y is not derivable: {other:?}"),
     }
+    assert!(
+        matches!(
+            close_twice(&mut adx.engine, &adx.cf_zero),
+            RangeAnswer::Refused(_)
+        ),
+        "CF@19 must be refused without the ADX conservation"
+    );
+    assert!(
+        matches!(
+            close_twice(&mut adx.engine, &adx.of_zero),
+            RangeAnswer::Refused(_)
+        ),
+        "OF@19 must be refused without the ADX conservation"
+    );
+}
+
+#[test]
+fn a_certificate_for_one_subject_is_not_reused_for_another() {
+    let mut engine = RangeEngine::new(64);
+    let x = engine.declare_width("x", 1);
+
+    let mut obligation_a = RangeObligation::decoded_width(
+        subject("exe:a", "block", "entry"),
+        Quantity::value("x"),
+        x,
+        1,
+        RangeBound::LessThanBasePower(1),
+    );
+    let mut obligation_b = RangeObligation::decoded_width(
+        subject("exe:b", "block", "entry"),
+        Quantity::value("x"),
+        x,
+        1,
+        RangeBound::LessThanBasePower(1),
+    );
+
+    // Same quantity and bound, different executable: distinct subjects.
+    println!("SUBJECT_A_DIGEST={}", obligation_a.subject_digest());
+    println!("SUBJECT_B_DIGEST={}", obligation_b.subject_digest());
+    assert_ne!(
+        obligation_a.subject_digest(),
+        obligation_b.subject_digest(),
+        "different executables are different subjects"
+    );
+
+    let certificate = match engine.close(&mut obligation_a) {
+        RangeAnswer::Certified(certificate) => certificate,
+        other => panic!("subject A must close: {other:?}"),
+    };
+    assert!(obligation_a.certificate_matches_subject());
+
+    // Reusing subject A's certificate for subject B must be refused.
+    match obligation_b.adopt_certificate(&engine, certificate.clone()) {
+        Err(refusal) => assert!(
+            matches!(refusal.kind, RefusalKind::SubjectMismatch { .. }),
+            "the reuse is refused as a subject mismatch: {refusal:?}"
+        ),
+        Ok(()) => panic!("a certificate for subject A must not certify subject B"),
+    }
+    assert!(
+        obligation_b.answer().is_none(),
+        "subject B stays open after the refused reuse"
+    );
+
+    // The same certificate is accepted by the subject that minted it.
+    obligation_a
+        .adopt_certificate(&engine, certificate)
+        .expect("a certificate is accepted by its own subject");
+}
+
+#[test]
+fn the_premise_is_part_of_the_subject_digest() {
+    let mut engine = RangeEngine::new(64);
+    let x = engine.declare_width("x", 1);
+    let mut by_first_premise = RangeObligation::arithmetic(
+        subject("exe:a", "block", "entry"),
+        Quantity::value("x"),
+        Poly::symbol(x),
+        RangeBound::LessThanBasePower(1),
+        "premise one",
+    );
+    let by_second_premise = RangeObligation::arithmetic(
+        subject("exe:a", "block", "entry"),
+        Quantity::value("x"),
+        Poly::symbol(x),
+        RangeBound::LessThanBasePower(1),
+        "premise two",
+    );
+    assert_ne!(
+        by_first_premise.subject_digest(),
+        by_second_premise.subject_digest(),
+        "the premise is part of the subject/context digest"
+    );
+
+    let certificate = match engine.close(&mut by_first_premise) {
+        RangeAnswer::Certified(certificate) => certificate,
+        other => panic!("the bound must close: {other:?}"),
+    };
+    let mut by_second_premise = by_second_premise;
+    assert!(
+        matches!(
+            by_second_premise.adopt_certificate(&engine, certificate),
+            Err(EngineRefusal {
+                kind: RefusalKind::SubjectMismatch { .. },
+                ..
+            })
+        ),
+        "a certificate minted under one premise must not certify another"
+    );
 }
 
 #[test]
@@ -269,6 +411,7 @@ fn an_aggregate_conservation_carry_is_below_the_base() {
         lemma: None,
     };
     let obligation = RangeObligation::conservation(
+        subject("test:engine", "loop", "carry"),
         Quantity::value("c"),
         identity,
         RangeBound::LessThanBasePower(1),
@@ -292,6 +435,7 @@ fn a_product_outside_the_requested_bound_is_refused_with_its_goal() {
     let y = engine.declare_width("y", 1);
     let expression = Poly::symbol(x).mul(&Poly::symbol(y));
     let obligation = RangeObligation::arithmetic(
+        subject("test:engine", "product", "expression"),
         Quantity::value("x*y"),
         expression,
         RangeBound::AtMost(Poly::from_u128(64)),
