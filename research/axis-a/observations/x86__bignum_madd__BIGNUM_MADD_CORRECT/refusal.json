@@ -1,0 +1,6 @@
+{
+ "observation": null,
+ "reason": "no-audited-answer-identity",
+ "status": "refused",
+ "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+}

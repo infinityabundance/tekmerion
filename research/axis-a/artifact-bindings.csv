@@ -254,3 +254,4 @@ x86.bignum_add.BIGNUM_ADD_CORRECT,.bench/s2n-bignum/x86/generic/bignum_add.o,b43
 x86.bignum_sub.BIGNUM_SUB_CORRECT,.bench/s2n-bignum/x86/generic/bignum_sub.o,183ac77193e0804bd561ca25da0bae88feb6c1df372af6bb0ecbac1941dd5df4,sha256sum .bench/s2n-bignum/x86/generic/bignum_sub.o
 x86.bignum_add.BIGNUM_ADD_WINDOWS_CORRECT,.bench/s2n-bignum/x86/generic/bignum_add.obj,0ae09767874697493e8fad47433b9728f98459a54f900ea1ae0e94857e4ec1f7,sha256sum .bench/s2n-bignum/x86/generic/bignum_add.obj
 x86.bignum_sub.BIGNUM_SUB_WINDOWS_CORRECT,.bench/s2n-bignum/x86/generic/bignum_sub.obj,dc381846051ea6c99bf6516dbc2c3434ffdbd065f8856337ca4861d2b7ed008d,sha256sum .bench/s2n-bignum/x86/generic/bignum_sub.obj
+x86.bignum_madd.BIGNUM_MADD_CORRECT,.bench/s2n-bignum/x86/generic/bignum_madd.o,2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80,frozen object from research/receipts/xcii403-madd-closure.md; verified with `sha256sum .bench/s2n-bignum/x86/generic/bignum_madd.o`
