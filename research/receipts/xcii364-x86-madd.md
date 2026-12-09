@@ -1436,3 +1436,18 @@ $ git --no-pager diff --stat
 ```
 
 plus the two new files (386 and 191 lines).  No commit, no push.
+
+## Repository-state correction (T11.63.6, 2026-12-09)
+
+The "No commit, no push" lines above were true when written. They are not the
+current repository state: the work in this receipt (through §20, T11.63.5) was
+subsequently committed. The historical lines are left intact; this section
+records the commit.
+
+- Commit containing the work: `60141a7` — T11.63.5: add a generic x86
+  branch-resolution obligation and resolve madd s13
+- Full SHA: `60141a79cc022dbec65d60c06323b9c93b0a57b8`
+- Branch at writing: `staging`; HEAD at writing: `60141a7`
+
+This correction is itself uncommitted at the time of writing; regenerate the
+state after committing with `tools/receipt_state.sh`.

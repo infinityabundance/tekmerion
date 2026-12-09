@@ -46,6 +46,41 @@ At the top of each new experiment receipt:
 The `supersedes` / `superseded_by` values are receipt ids (the file stem). An
 empty list and `null` mean "this record stands alone".
 
+## Repository-state lines (T11.63.6)
+
+A receipt must not assert that no commit or push was made unless the writer has
+checked. The historical "No commit/push" lines are not evidence of the current
+state: work described in a receipt is frequently committed after the receipt
+was written, and a claim of "no commit" that sits next to an existing commit
+misreports the repository.
+
+1. **Check before asserting.** Do not write "No commit or push was made" (or a
+   close variant) from memory or from the task brief. Confirm with `git log`
+   and `git status` first. If the work is already committed, name the commit.
+2. **Generate the repository-state line after any commit, or omit it.** Do not
+   hand-type the state. The line has the form
+
+   ```
+   head=<sha> branch=<branch> remote=<sha> worktree=<clean|dirty>
+   ```
+
+   To generate it, run from the repository root:
+
+   ```
+   tools/receipt_state.sh
+   ```
+
+   Copy its output verbatim into the receipt, after the commit that the receipt
+   describes. If no commit was made in the task, either omit the state line or
+   record the exact HEAD and branch that were checked out, and say when they
+   were read. `remote` is the branch's upstream commit (falling back to
+   `origin/<branch>`, or `none`); `worktree` is `dirty` when
+   `git status --porcelain` is non-empty.
+3. **Corrections are appended.** When an existing receipt carries a stale
+   "No commit/push" line, append a correction that names the commit containing
+   the work (or states `not committed at time of writing; current HEAD <sha>`,
+   with `<sha>` produced by the helper). Never rewrite the historical line.
+
 ## Scope
 
 This policy governs `research/receipts/`. It does not change the append-only

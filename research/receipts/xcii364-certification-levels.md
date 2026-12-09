@@ -1556,3 +1556,18 @@ does not appear in the block above.  No commit, no push.
   multiset and the canonical rendering; this is an explicit encoding, but it is
   not a full term-by-term structural serialization of the private `BasePoly`
   map.
+
+## Repository-state correction (T11.63.6, 2026-12-09)
+
+The "no commit, no push" lines above were true when written. They are not the
+current repository state: the work in this receipt (through §22, T11.63.2) was
+subsequently committed. The historical lines are left intact; this section
+records the commit.
+
+- Commit containing the work: `b0e7b1d` — T11.63.2: accumulate certification
+  evidence and canonicalize digests
+- Full SHA: `b0e7b1d08b94c5786e740373c62c84260653b02d`
+- Branch at writing: `staging`; HEAD at writing: `60141a7`
+
+This correction is itself uncommitted at the time of writing; regenerate the
+state after committing with `tools/receipt_state.sh`.

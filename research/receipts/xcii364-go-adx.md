@@ -480,3 +480,18 @@ $ git --no-pager diff --stat
 The driver `decode_rows_addmulvvw1024.ml`, the checker `decode_rows_check.sh` and
 the comparator `compare_hol_tsv.py` are under `.bench/`, which is git-ignored,
 so they do not appear in the tracked diff.
+
+## Repository-state correction (T11.63.6, 2026-12-09)
+
+The "no commit, no push" lines above were true when written. They are not the
+current repository state: the work in this receipt (through §8, T11.62.5) was
+subsequently committed. The historical lines are left intact; this section
+records the commit.
+
+- Commit containing the work: `79fa2b8` — T11.62.5: validate the ADX fixture
+  against the HOL decode instruction by instruction
+- Full SHA: `79fa2b8b899f57e561c7da46230eebf821a60c65`
+- Branch at writing: `staging`; HEAD at writing: `60141a7`
+
+This correction is itself uncommitted at the time of writing; regenerate the
+state after committing with `tools/receipt_state.sh`.

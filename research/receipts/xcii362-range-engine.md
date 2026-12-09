@@ -649,3 +649,18 @@ b5ae5299cfe58858b9fd020c70d78840d833df4e26d2ba2b4a5a66ae1e6a12ba  tests/tools_ar
 - As before, a `Certified` answer is a derivation witness, not a kernel
   discharge.  The new ADX conservation is stated as a decoded premise; the
   final-flag certificates cite `RADIX_FOLD_BOUNDED`.
+
+## Repository-state correction (T11.63.6, 2026-12-09)
+
+The "No commit, no push" lines above were true when written. They are not the
+current repository state: the work in this receipt (through §8, T11.63.3) was
+subsequently committed. The historical lines are left intact; this section
+records the commit.
+
+- Commit containing the work: `86ccabb` — T11.63.3: bind range certificates to
+  subjects and derive the ADX bound on its own path
+- Full SHA: `86ccabbe613c832cb3a8a90506e3129c8d13026a`
+- Branch at writing: `staging`; HEAD at writing: `60141a7`
+
+This correction is itself uncommitted at the time of writing; regenerate the
+state after committing with `tools/receipt_state.sh`.

@@ -1275,3 +1275,19 @@ revision `-r2`, the freeze update, the dimension check and this receipt are
   hash; none is claimed.
 - **The corrected revision is uncommitted.** Its SHA-256 above is a working-tree
   hash. No commit or push was made in this follow-up.
+
+## 31. Repository-state correction (T11.63.6, 2026-12-09)
+
+The "No commit or push" lines above were true when written. They are not the
+current repository state: the work of follow-up 5 (T11.62.2), including the
+corrected revision `go-addmulvvw-statement-r2.txt` and the superseding freeze,
+was subsequently committed. (Follow-up 4's commit `133900c` is already recorded
+in §29.) The historical lines are left intact; this section records the commit.
+
+- Commit containing the work: `bc3b85b` — T11.62.2: correct the Go limb/byte
+  specification and supersede the freeze
+- Full SHA: `bc3b85b68b75bdceacb8ab260f0b663b044dabbb`
+- Branch at writing: `staging`; HEAD at writing: `60141a7`
+
+This correction is itself uncommitted at the time of writing; regenerate the
+state after committing with `tools/receipt_state.sh`.

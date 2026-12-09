@@ -1897,3 +1897,18 @@ $ git --no-pager diff --stat
  tools/conservation_check.ml                 |  22 +-
  7 files changed, 899 insertions(+), 122 deletions(-)
 ```
+
+## Repository-state correction (T11.63.6, 2026-12-09)
+
+The "No commit or push" lines above were true when written. They are not the
+current repository state: the work in this receipt (through §15, T11.63.1) was
+subsequently committed. The historical lines are left intact; this section
+records the commit.
+
+- Commit containing the work: `2706691` — T11.63.1: decode the truncated
+  Montgomery multiplier with the high-word ghost
+- Full SHA: `2706691738ff2f0cea4c0e5499f892873d469cf0`
+- Branch at writing: `staging`; HEAD at writing: `60141a7`
+
+This correction is itself uncommitted at the time of writing; regenerate the
+state after committing with `tools/receipt_state.sh`.
