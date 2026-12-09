@@ -327,3 +327,106 @@ message. The working tree additionally contains the untracked
 ---
 
 Authored by the Tekmerion agent under the project rules (`AGENTS.md`).
+
+---
+
+## T11.64.4 follow-up — OpenTimestamps upgrade to a Bitcoin attestation (appended)
+
+Appended 2026-12-09. The `.ots` anchor from §7 was pending Bitcoin confirmation
+when this receipt was written. It has now been upgraded with the maintained
+Python client.
+
+**Client install.** `ots` was not installed (`which ots` failed). System `pip`
+refused (`externally-managed-environment`, PEP 668), so the client was installed
+into an isolated venv, not system-wide:
+
+```
+$ python3 -m venv .bench/ots-venv
+$ .bench/ots-venv/bin/pip install opentimestamps-client
+Successfully installed GitPython-3.2.1 PySocks-1.7.1 gitdb-4.0.12 opentimestamps-0.5.0 opentimestamps-client-0.8.0 platformdirs-4.14.10 pycryptodomex-3.24.2 python-bitcoinlib-0.12.2 smmap-5.0.3
+$ .bench/ots-venv/bin/ots --version
+v0.8.0
+```
+
+**Before upgrade.** `sha256 557c5964697031a5b79ddcceab7d978c891e2028fdd53452060d520bab1db862`,
+875 bytes; four `PendingAttestation` calendar proofs, no Bitcoin attestation.
+
+**Upgrade.**
+
+```
+$ ots upgrade research/specs/go-addmulvvw-statement-r2.txt.ots
+Calendar https://alice.btc.calendar.opentimestamps.org: Timestamped by transaction e59fd776aa1616191788f4a5341e3d5e49e8e8c12c1246c39aa808d4500739f7; waiting for 6 confirmations
+Calendar https://btc.calendar.catallaxy.com: Pending confirmation in Bitcoin blockchain
+Got 1 attestation(s) from https://finney.calendar.eternitywall.com
+Calendar https://bob.btc.calendar.opentimestamps.org: Timestamped by transaction 81cf63b135658210ee83ec28ca94470eb58484fdb89939fc5a8e2dacaf206fcb; waiting for 6 confirmations
+Success! Timestamp complete
+```
+
+The upgraded timestamp carries one Bitcoin path. `ots info` prints it verbatim:
+
+```
+    verify BitcoinBlockHeaderAttestation(979360)
+    # Bitcoin block merkle root 8b15a15d8bd3b95684c368532e5954b565c006b29b7e0d3c083536656090fb6b
+```
+
+**`ots verify` — could not complete locally, no Bitcoin node.** This host has no
+`bitcoind`; `ots verify` exits 1 before it can check the block header:
+
+```
+$ ots verify research/specs/go-addmulvvw-statement-r2.txt.ots
+Assuming target filename is 'research/specs/go-addmulvvw-statement-r2.txt'
+Could not connect to Bitcoin node: Cookie file unusable ([Errno 2] No such file or directory: '/home/one/.bitcoin/.cookie') and rpcpassword not specified in the configuration file: '/home/one/.bitcoin/bitcoin.conf'
+```
+
+With Bitcoin disabled, `ots verify` prints the manual check (and exits 1):
+
+```
+$ ots --no-bitcoin verify research/specs/go-addmulvvw-statement-r2.txt.ots
+Assuming target filename is 'research/specs/go-addmulvvw-statement-r2.txt'
+Not checking Bitcoin attestation; Bitcoin disabled
+To verify manually, check that Bitcoin block 979360 has merkleroot 8b15a15d8bd3b95684c368532e5954b565c006b29b7e0d3c083536656090fb6b
+```
+
+That manual check was performed against two independent public explorers, which
+agree on the block hash and the merkle root, and report the block in the best
+chain:
+
+```
+$ curl -s https://blockstream.info/api/block-height/979360
+0000000000000000000179aaf335e607fbfca164ccf54f9e6f39b17d9ed3f1ce
+$ curl -s https://blockstream.info/api/block/0000000000000000000179aaf335e607fbfca164ccf54f9e6f39b17d9ed3f1ce
+{"id":"0000000000000000000179aaf335e607fbfca164ccf54f9e6f39b17d9ed3f1ce","height":979360,...,"merkle_root":"8b15a15d8bd3b95684c368532e5954b565c006b29b7e0d3c083536656090fb6b",...}
+$ curl -s https://blockstream.info/api/block/0000000000000000000179aaf335e607fbfca164ccf54f9e6f39b17d9ed3f1ce/status
+{"in_best_chain":true,"height":979360,...}
+```
+
+`mempool.space` returns the same hash and the same `merkle_root`.
+
+**After upgrade.** `sha256 4ef6f89d55baac11fe1698b22fb256c53e07e89abb9131c84f26ec12509819f7`,
+1981 bytes. It is committed with the T11.64 batch.
+
+**Scope.** The stamp proves the statement file existed at or before block 979360
+(merkle root above). It does not prove the statement, the gate, or any theorem.
+`ots verify` itself did not print a success line on this host (no Bitcoin node);
+the Bitcoin attestation is the one `ots info` prints and that two explorers
+independently confirm.
+
+## Repository-state correction (T11.64.10, appended)
+
+<!-- receipt-state-lint: corrected -->
+The earlier sentences in this receipt that call
+`research/specs/go-addmulvvw-statement-r2.txt.ots` untracked and that say "No
+commit or push was made" are historical and are superseded by this appended
+record. Checked with `git log` and `git ls-files`:
+
+- `git ls-files research/specs/go-addmulvvw-statement-r2.txt.ots` lists the file:
+  it is tracked. It entered the repository in commit `8b97647` ("T11.63.4: add
+  the concrete spec gate and timestamp the r2 statement").
+- That same commit added the receipt's deliverables:
+  `research/receipts/xcii365-go-addmulvvw-concrete-gate.log`,
+  `research/receipts/xcii365-go-addmulvvw-concrete-gate.md`,
+  `research/specs/go-addmulvvw-statement-r2.txt.ots`,
+  `tools/go_addmulvvw_concrete_gate.ml`, `tools/go_addmulvvw_freeze_gate.py`,
+  `tools/run_go_addmulvvw_concrete_gate.sh`.
+- Current repository state is generated, not typed: run `tools/receipt_state.sh`
+  after the commit. The historical text above is unchanged (append-only).
