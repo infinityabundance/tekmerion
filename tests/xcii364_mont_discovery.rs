@@ -32,8 +32,9 @@ use tekmerion::tools::arith_derive::{
 };
 use tekmerion::tools::arith_derive::{
     guarded_source_is_zero_when_taken, telescope_check, weighted_transport_contribution,
-    CombinedAccumulator, CombinedPass, EntryCancellation, InversePrecondition,
-    MachineCertification, MachineTransitionRefusal, SymbolicTransportVerdict, MONT_ENTRY_CARRY,
+    CertificateEquation, CertificateError, CertificateTerm, CombinedAccumulator, CombinedPass,
+    Derivation, DiscoveryLabel, EntryCancellation, InversePrecondition, MachineCertification,
+    MachineTransitionRefusal, ProductTerm, SymbolicTransportVerdict, MONT_ENTRY_CARRY,
     MONT_INVERSE_PRECONDITION,
 };
 use tekmerion::tools::arith_derive::{introduce_weighted_sum, weighted_sum_invariant};
@@ -1434,20 +1435,41 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
 
     // (e4a) The first-limb / inner-fold positional composition:
     //       `(Z + q*n)/B = e + Z_hi + q*n_hi` with `Z = z0 + B*Z_hi` and
-    //       `n = n0 + B*n_hi`.  `n` is the decoded positional modulus from the
-    //       inner fold; the entry pair in the fold is the same `e`.
+    //       `n = n0 + B*n_hi`.  T11.65.11 feeds it from the decoded relation,
+    //       not from names chosen here:
+    //         * accumulator  Z  = `T_x1`      = `Z_x1 + R_X0*x14@0`  (the combined
+    //                                             accumulator, `CombinedAccumulator`);
+    //         * successor    Z' = `T_x1_succ` = `Z_x1_succ + R_X0*x14@2` (the
+    //                                             shifted accumulator);
+    //         * modulus      n  = the decoded positional sum over `x13`;
+    //         * first limbs     = `x11@0` (accumulator) and `x13@0` (modulus);
+    //         * multiplier   q  = `x9` (the decoded, truncated `mul` word);
+    //         * entry carry  e  = `c0 + x10@0` (`cancellation.entry_carry`).
+    //       The positional high parts `Z_hi` and `n_hi` are the only quantities
+    //       with no decoded register atom (a positional sum has no tail
+    //       operation); they are the fold input's general structural fields.
+    let accumulator_high = Quantity::value("T_hi");
+    let modulus_high = Quantity::value("n_hi");
     let first_limb = cancellation.first_limb_composition(
-        Quantity::value("Z_entry"),
-        Quantity::value("Y_entry"),
+        combined.current.clone(),
+        combined.successor.clone(),
         modulus.modulus.clone(),
-        Quantity::value("Z_entry_hi"),
-        Quantity::value("n_hi"),
+        accumulator_high.clone(),
+        modulus_high.clone(),
     );
     println!(
-        "first-limb composition: {}",
+        "first-limb composition (fed from the decoded relation): {}",
         render(&first_limb.composition)
     );
     assert!(first_limb.check(&cancellation));
+    assert_eq!(first_limb.accumulator, combined.current);
+    assert_eq!(first_limb.quotient, combined.successor);
+    assert_eq!(first_limb.modulus, modulus.modulus);
+    assert_eq!(first_limb.accumulator_high, accumulator_high);
+    assert_eq!(first_limb.modulus_high, modulus_high);
+    assert_eq!(first_limb.z0, cancellation.z0);
+    assert_eq!(first_limb.modulus_limb, cancellation.modulus_limb);
+    assert_eq!(first_limb.multiplier, cancellation.multiplier);
     assert_eq!(first_limb.entry_carry, cancellation.entry_carry);
     assert!(
         combined.contribution.mentions(&c0) && combined.contribution.mentions(&high),
@@ -1583,6 +1605,161 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         Ok(None),
         "the recovered entry target is the machine entry carry at every tested radix"
     );
+
+    // (e4b) T11.65.11: absorb the decoded prologue limb into the shift frame.
+    //       The four origins are now the decoded ones: the accumulator split
+    //       `T_x1 = x11@0 + B*T_hi`, the scaled modulus split `x9*N = x9*x13@0 +
+    //       B*x9*n_hi`, the prologue limb `x11@0 + x9*x13@0 = B*e_entry` (the
+    //       cancellation's `vanishing`), and the shifted accumulator
+    //       `T_x1_succ = e_entry + T_hi + x9*n_hi`.  The certified relation is
+    //       the residual-free front `B*T_x1_succ = T_x1 + x9*N`; the entry
+    //       carry `e` is internal.
+    let absorbed = first_limb.absorb_prologue();
+    println!(
+        "decoded prologue absorption: relation={} ; derivation={:?} ; level={}",
+        absorbed.pass.render(),
+        absorbed.derivation,
+        absorbed.certification.token()
+    );
+    assert_eq!(
+        absorbed.pass.relation.coefficient(&combined.successor),
+        Some(&BasePoly::base_pow(1)),
+        "the shifted accumulator carries the ratio-B front"
+    );
+    assert_eq!(
+        absorbed.pass.relation.coefficient(&combined.current),
+        Some(&BasePoly::constant(-1)),
+        "the combined accumulator is the current value"
+    );
+    assert_eq!(
+        absorbed.pass.contribution.terms().len(),
+        1,
+        "the sole contribution is the decoded q*N product"
+    );
+    assert_eq!(
+        absorbed
+            .pass
+            .contribution
+            .coefficient(&absorbed.modulus_product),
+        Some(&BasePoly::constant(1))
+    );
+    assert_eq!(
+        absorbed.modulus_product,
+        Quantity::Product(ProductTerm::new("x9", modulus.modulus.render())),
+        "the product atom is the decoded multiplier x9 times the decoded modulus N"
+    );
+    assert_eq!(absorbed.multiplier, q);
+    assert_eq!(absorbed.entry_carry, cancellation.entry_carry);
+    let prologue_product = Quantity::Product(ProductTerm::new(
+        cancellation.multiplier.render(),
+        cancellation.modulus_limb.render(),
+    ));
+    assert_eq!(
+        absorbed.origins.prologue.coefficient(&cancellation.z0),
+        Some(&BasePoly::constant(1)),
+        "the fed prologue limb names the decoded accumulator limb z0"
+    );
+    assert_eq!(
+        absorbed.origins.prologue.coefficient(&prologue_product),
+        Some(&BasePoly::constant(1)),
+        "the fed prologue limb names the decoded multiplier times the decoded modulus limb"
+    );
+    assert_eq!(
+        absorbed
+            .origins
+            .prologue
+            .coefficient(&cancellation.entry_carry),
+        Some(&BasePoly::base_pow(1).neg()),
+        "the fed prologue limb produces the machine entry carry B*e"
+    );
+    assert!(
+        !absorbed.pass.relation.mentions(&cancellation.entry_carry),
+        "the entry carry e is internal to the absorbed pass: {}",
+        absorbed.pass.render()
+    );
+    assert!(absorbed.matches_positional_composition(&first_limb));
+    assert_eq!(absorbed.derivation, Derivation::Discovered);
+    assert_eq!(
+        absorbed.certification,
+        CertificationLevel::CertifiedDerivation
+    );
+    assert!(absorbed.label.counts_as_certified_discovery());
+    // The decoded combined pass still carries the entry pair and the outer
+    // source; only the absorbed front is residual-free in `e`.
+    assert!(recovered.contribution.mentions(&cancellation.entry_carry));
+    assert!(recovered.relation.mentions(&Quantity::value("x13@0")));
+    assert!(
+        !absorbed.pass.relation.mentions(&Quantity::value("x13@0")),
+        "the outer source R*x13@0 is placed by the outer weighted sum, not here: {}",
+        absorbed.pass.render()
+    );
+
+    // The old unabsorbed form keeps `e` as an additive residual: it is not the
+    // absorbed relation, and the same decoded origins cannot reproduce it.
+    let mut unabsorbed_contribution = LinearEquation::zero();
+    unabsorbed_contribution.add_term(absorbed.modulus_product.clone(), BasePoly::constant(1));
+    unabsorbed_contribution.add_term(absorbed.entry_carry.clone(), BasePoly::constant(1));
+    let unabsorbed = CombinedPass::build(
+        combined.successor.clone(),
+        combined.current.clone(),
+        unabsorbed_contribution,
+    );
+    assert!(!unabsorbed.relation.same_as(&absorbed.pass.relation));
+    assert_eq!(
+        unabsorbed.contribution.coefficient(&absorbed.entry_carry),
+        Some(&BasePoly::constant(1)),
+        "without absorption the residual e survives: {}",
+        unabsorbed.render()
+    );
+    assert_eq!(
+        absorbed
+            .pass
+            .contribution
+            .coefficient(&absorbed.entry_carry),
+        None
+    );
+    assert_eq!(
+        DiscoveryLabel::for_relation(&unabsorbed.relation).level(),
+        CertificationLevel::DerivedCandidate
+    );
+    let mut claimed = absorbed.certificate.clone();
+    claimed.result = CertificateEquation {
+        label: "old unabsorbed pass B*Z' = Z + q*N + e".to_string(),
+        terms: unabsorbed
+            .relation
+            .quantity_terms()
+            .map(|(quantity, coefficient)| CertificateTerm {
+                quantity: quantity.clone(),
+                coefficient: coefficient.clone(),
+            })
+            .collect(),
+    };
+    let unabsorbed_refusal = claimed
+        .check()
+        .expect_err("the decoded origins must not reproduce the unabsorbed form");
+    println!("old unabsorbed form refused: {unabsorbed_refusal}");
+    assert!(matches!(
+        unabsorbed_refusal,
+        CertificateError::EliminatedStillInResult { .. }
+    ));
+
+    // T11.65.11 negative control on the decoded path: remove the prologue limb
+    // from the fed origins.  The substitution no longer reproduces the absorbed
+    // relation, so the construction is refused, never silently promoted.
+    let refused = absorbed.without_prologue_limb();
+    println!(
+        "decoded prologue removed: relation={} ; derivation={:?} ; level={}",
+        refused.pass.render(),
+        refused.derivation,
+        refused.certification.token()
+    );
+    match &refused.derivation {
+        Derivation::Unchecked(reason) => println!("decoded prologue removal refused: {reason}"),
+        other => panic!("the prologue-free origins must be refused, got {other:?}"),
+    }
+    assert_eq!(refused.certification, CertificationLevel::DerivedCandidate);
+    assert!(!refused.label.counts_as_certified_discovery());
+    assert!(refused.pass.relation.same_as(&absorbed.pass.relation));
 
     // Name the remaining top carry of the *completed* recurrence.  The inner
     // exit `R*x10@2` is gone (cancelled by the top-word store); what is left is

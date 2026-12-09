@@ -18096,11 +18096,19 @@ one layer never implies the next.**
   freeze the state that actually reaches HOL. A freeze spent on a refusal is wasted; record the
   pre-flight transcript.
 
-- [ ] **T11.65.11 (P0)** Connect `PrologueFold` to the actual decoded ARM `montredc` relation: the
+- [x] **T11.65.11 (P0)** Connect `PrologueFold` to the actual decoded ARM `montredc` relation: the
   next test must consume the decoded accumulator, modulus, multiplier, carry and memory boundaries,
   not a separately constructed symbolic composition. Then the residual-free combined-accumulator
   transition `B·T′ = T + N·q + R·a` over real machine states, which is the step to
   `MachineSemanticCertified`.
+  **Done:** `PrologueOrigins::from_roles` + `PrologueFold::from_origins` take the caller's four
+  origins; the decoded test feeds `T_x1`/`T_x1_succ` (combined/shifted accumulator), the decoded
+  positional modulus, `x9`, `x11@0`, `x13@0` and `e_entry = c0 + x10@0`. It promotes
+  `B*T′ = T + x9*N` with `e` internal (`derivation=Discovered`, `level=certified-derivation`),
+  refuses the old `B*T′ = T + q*N + e` form, and `without_prologue_limb()` is refused as
+  `Derivation::Unchecked`. The two positional high parts are general structural fields (no decoded
+  register atom). Receipt: `research/receipts/xcii389-mont-decoded-integration.md`.
+  Remaining: the machine-semantic step is T11.65.12.
 
 - [ ] **T11.65.12 (P1)** Montgomery at the machine-code level: connect the certified algebra to the
   decoded `arm.bignum_montredc` steps (as P3 was for madd), then the quotient/top-carry ranges and
