@@ -245,6 +245,91 @@ pub struct WordBitSlice {
     pub operand: String,
 }
 
+/// One bignum value a weighted-carry conservation statement names.
+///
+/// The written side is `bignum_from_memory (z,K) s'` (so `value` is empty and
+/// `state` is the post-state); the two input sides are resolved through the
+/// precondition to `bignum_from_memory (z,K) s = Z` and
+/// `bignum_from_memory (x,K) s = X` (so `value` names the bound variable).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConservationBignum {
+    pub pointer: String,
+    pub limbs: usize,
+    pub state: String,
+    pub value: String,
+}
+
+/// The radix power `B^K` of the carry term, with `B = 2^base_bits`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConservationRadix {
+    pub base_bits: usize,
+    pub limbs: usize,
+}
+
+/// A `word_add <base> (word <offset>)` cell read from the memory component.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConservationCell {
+    /// The address expression as written, e.g. `word_add stk (word 32)`.
+    pub address: String,
+    /// The state the cell is read in (`s` or `s'`).
+    pub state: String,
+}
+
+/// The per-limb carry recurrence the postcondition's `?cc` existential pins.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConservationRecurrence {
+    /// The existentially bound carry function (`cc`).
+    pub carry: String,
+    /// `cc base_index = base_value` (the base is `cc 0 = 0` in the Go form).
+    pub base_index: usize,
+    pub base_value: String,
+    /// `cc terminal_index = terminal_value`, pinned to the aggregate carry cell.
+    pub terminal_index: usize,
+    pub terminal_value: String,
+    /// The universal's own bound (`i < index_bound`).
+    pub index_bound: usize,
+    /// The written limb at index `i` inside the recurrence.
+    pub written_limb: String,
+    /// The accumulator digit term (`zi i`).
+    pub addend: String,
+    /// The multiplicand digit term (`xi i`).
+    pub multiplicand: String,
+    /// The multiplier (`yv`), matching the aggregate.
+    pub multiplier: String,
+    /// The per-limb radix (`2 EXP 64`).
+    pub radix_bits: usize,
+    /// The bound on `cc (i + 1)` (`cc (i + 1) < 2 EXP 64`).
+    pub bound: String,
+}
+
+/// A weighted-carry conservation postcondition:
+///
+/// ```text
+/// bignum_from_memory (z,K) s' + B^K * val (read <cell> s')
+///   = bignum_from_memory (z,K) s + bignum_from_memory (x,K) s * yv
+/// ```
+///
+/// with, when the statement pins one, the per-limb recurrence inside `?cc`.
+/// This is the aggregate identity a multiply-accumulate routine establishes;
+/// it is not the `lowdigits (a*b+c) k` write form `VarArith::Madd` parses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MulAccConservation {
+    /// `Z'`: the value written, `bignum_from_memory (z,K) s'`.
+    pub written: ConservationBignum,
+    /// `B^K`.
+    pub radix: ConservationRadix,
+    /// `c`: the `val (read …)` carry cell.
+    pub carry_cell: ConservationCell,
+    /// `Z`: the accumulator read in the pre-state.
+    pub addend: ConservationBignum,
+    /// `X`: the multiplicand read in the pre-state.
+    pub multiplicand: ConservationBignum,
+    /// `y`: the multiplier variable.
+    pub multiplier: String,
+    /// The `?cc` recurrence, when the postcondition pins one.
+    pub recurrence: Option<ConservationRecurrence>,
+}
+
 /// The postcondition equality, classified.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Conclusion {
@@ -487,6 +572,13 @@ pub enum Conclusion {
         count: String,
         operands: Vec<String>,
     },
+    /// A weighted-carry conservation postcondition over a fixed limb count: the
+    /// aggregate identity and (when pinned) the `?cc` per-limb recurrence.  It
+    /// is the host form of a multiply-accumulate routine; no structural close
+    /// consumes it yet, so the emitter represents it and names the remaining
+    /// proof obligation rather than guessing a tactic.  Boxed so the
+    /// classification enum stays small.
+    MulAccConservation(Box<MulAccConservation>),
 }
 
 /// Which size/zero-count relation a limb scan establishes.
@@ -777,7 +869,8 @@ impl Conclusion {
             | Conclusion::BignumNormalize { .. }
             | Conclusion::BignumPow2 { .. }
             | Conclusion::BignumBitfield { .. }
-            | Conclusion::VariableArith { .. } => "",
+            | Conclusion::VariableArith { .. }
+            | Conclusion::MulAccConservation(..) => "",
         }
     }
 
@@ -815,6 +908,7 @@ impl Conclusion {
             Conclusion::BignumPow2 { .. } => "bignum_pow2",
             Conclusion::BignumBitfield { .. } => "bignum_bitfield",
             Conclusion::VariableArith { .. } => "variable_arith",
+            Conclusion::MulAccConservation(..) => "mulacc_conservation",
         }
     }
 
@@ -7033,9 +7127,12 @@ fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
 // This reader accepts that dialect as a general form: it does not consult a
 // task id, a routine name, a register set or a file name.  It produces the
 // binders, the premise conjuncts, the quantified definitions and the `ensures`
-// clauses, and can instantiate `PRE`/`POST` back into the pre/post terms the
-// benchmark path would see.  No proof route consumes its postcondition yet;
-// `WholeBodySpec::unsupported_detail` names the exact representation gap.
+// clauses, can instantiate `PRE`/`POST` back into the pre/post terms the
+// benchmark path would see, selects the branch clauses by their path guard,
+// and represents the weighted-carry conservation postcondition structurally
+// (`Conclusion::MulAccConservation`).  The emitter builds a pre-flight candidate
+// for the selected branch; no structural close consumes the conservation
+// equation yet, so the candidate leaves the arithmetic as residual.
 
 /// One binder of a whole-body statement: a plain HOL variable or a typed
 /// binder `(name:type)`.
@@ -7294,6 +7391,29 @@ fn split_top_level_conjuncts(text: &str) -> Option<Vec<String>> {
     Some(parts)
 }
 
+/// Split a conjunction at every top-level `\/`, descending through a conjunct
+/// that is a single parenthesised group (the instantiated precondition wraps
+/// its substituted predicate body in one).
+fn flatten_top_level_conjuncts(text: &str) -> Option<Vec<String>> {
+    let mut out = Vec::new();
+    for conjunct in split_top_level_conjuncts(text)? {
+        let t = strip_outer_parens(conjunct.trim());
+        // A binder body (`?cc. …`, `!i. …`, a lambda) must stay whole: its
+        // inner `/\` belongs to the binder's body, not to this conjunction.
+        let binder_body = t.starts_with('!') || t.starts_with('?') || t.starts_with('\\');
+        if !binder_body {
+            if let Some(parts) = split_top_level_conjuncts(t) {
+                if parts.len() > 1 {
+                    out.extend(flatten_top_level_conjuncts(t)?);
+                    continue;
+                }
+            }
+        }
+        out.push(t.to_string());
+    }
+    Some(out)
+}
+
 /// A HOL state variable: an identifier with zero or more trailing primes (`s`,
 /// `s'`).  Returns the name and the bytes consumed.
 fn read_hol_state_var(text: &str) -> Option<(String, usize)> {
@@ -7345,6 +7465,760 @@ fn split_hol_lambda(text: &str) -> Option<(String, &str)> {
     let (state, used) = read_hol_state_var(rest)?;
     let rest = rest[used..].trim_start().strip_prefix('.')?;
     Some((state, rest.trim()))
+}
+
+// ---------------------------------------------------------------------------
+// Structural decomposition of the conservation postcondition
+// ---------------------------------------------------------------------------
+//
+// The reader below decomposes the *instantiated* HOL term, not a fixed string:
+// it splits on the term's top-level connectives (`=`, `+`, `*`, `/\`, `==>`)
+// at bracket depth zero and then parses each operand as an application.  A
+// string that merely resembles the equation therefore does not classify; the
+// operands must be `bignum_from_memory`, `val (read …)` and `2 EXP …` terms.
+
+/// Split `text` at the first top-level occurrence of `op` (bracket depth zero).
+fn hol_split_positions(text: &str, op: &str) -> Vec<usize> {
+    let b = text.as_bytes();
+    let o = op.as_bytes();
+    let mut out = Vec::new();
+    if o.is_empty() {
+        return out;
+    }
+    let mut depth = 0i32;
+    let mut i = 0usize;
+    while i < b.len() {
+        match b[i] {
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 && b[i..].starts_with(o) {
+            // `=` must not be the first byte of `==>`; a `=` already preceded by
+            // `=`/`<`/`>`/`~` is part of a comparison, not this split.
+            let starts_arrow = o == b"=" && b.get(i + 1) == Some(&b'>');
+            let preceded = i > 0 && matches!(b[i - 1], b'=' | b'<' | b'>' | b'~');
+            if !starts_arrow && !preceded {
+                out.push(i);
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+fn hol_split_top_level(text: &str, op: &str) -> Option<(String, String)> {
+    let at = *hol_split_positions(text, op).first()?;
+    Some((
+        text[..at].trim().to_string(),
+        text[at + op.len()..].trim().to_string(),
+    ))
+}
+
+/// Split `text` at the last top-level occurrence of `op`.
+fn hol_rsplit_top_level(text: &str, op: &str) -> Option<(String, String)> {
+    let at = *hol_split_positions(text, op).last()?;
+    Some((
+        text[..at].trim().to_string(),
+        text[at + op.len()..].trim().to_string(),
+    ))
+}
+
+/// `n` or `8 * n` as a limb count.
+fn parse_limb_count(text: &str) -> Option<usize> {
+    let t = strip_outer_parens(text.trim());
+    if let Ok(n) = t.trim().parse::<usize>() {
+        return Some(n);
+    }
+    let (a, b) = hol_split_top_level(t, "*")?;
+    let a: usize = strip_outer_parens(a.trim()).parse().ok()?;
+    let b: usize = strip_outer_parens(b.trim()).parse().ok()?;
+    a.checked_mul(b)
+}
+
+/// `bignum_from_memory (ptr,N) state`.
+fn parse_bignum_application(text: &str) -> Option<ConservationBignum> {
+    let t = text.trim();
+    let rest = t.strip_prefix("bignum_from_memory")?;
+    if !rest.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let rest = rest.trim_start();
+    let close = matching_delimiter(rest, 0, b'(', b')')?;
+    let inner = &rest[1..close];
+    let (ptr, count) = hol_split_top_level(inner, ",")?;
+    let pointer = leading_ident(&ptr)?;
+    if ptr.trim() != pointer {
+        return None;
+    }
+    let limbs = parse_limb_count(&count)?;
+    let after = rest[close + 1..].trim();
+    let (_state, used) = read_hol_state_var(after)?;
+    if !after[used..].trim().is_empty() {
+        return None;
+    }
+    Some(ConservationBignum {
+        pointer,
+        limbs,
+        state: after[..used].to_string(),
+        value: String::new(),
+    })
+}
+
+/// `2 EXP B` or `2 EXP (B * K)` as `(base_bits, limbs)`.
+fn parse_bk_power(text: &str) -> Option<(usize, usize)> {
+    let t = text.trim();
+    let rest = t.strip_prefix("2 EXP")?;
+    let rest = rest.trim_start();
+    if let Ok(bits) = rest.parse::<usize>() {
+        return Some((bits, 1));
+    }
+    let close = matching_delimiter(rest, 0, b'(', b')')?;
+    if !rest[close + 1..].trim().is_empty() {
+        return None;
+    }
+    let (base, limbs) = hol_split_top_level(&rest[1..close], "*")?;
+    let base_bits: usize = strip_outer_parens(base.trim()).parse().ok()?;
+    let limbs: usize = strip_outer_parens(limbs.trim()).parse().ok()?;
+    (limbs > 0).then_some((base_bits, limbs))
+}
+
+/// `read (memory :> bytes64 ADDRESS) state`.
+fn parse_word64_read(text: &str) -> Option<ConservationCell> {
+    let t = text.trim();
+    let rest = t.strip_prefix("read")?;
+    if !rest.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let rest = rest.trim_start();
+    let close = matching_delimiter(rest, 0, b'(', b')')?;
+    let inner = &rest[1..close];
+    let after = rest[close + 1..].trim();
+    let (_state, used) = read_hol_state_var(after)?;
+    if !after[used..].trim().is_empty() {
+        return None;
+    }
+    let (left, right) = hol_split_top_level(inner, ":>")?;
+    if left.trim() != "memory" {
+        return None;
+    }
+    let right = right.trim().strip_prefix("bytes64")?.trim_start();
+    let address = if right.starts_with('(') {
+        let addr_close = matching_delimiter(right, 0, b'(', b')')?;
+        if !right[addr_close + 1..].trim().is_empty() {
+            return None;
+        }
+        normalize_ws(&right[1..addr_close])
+    } else {
+        let id = leading_ident(right)?;
+        if right.trim() != id {
+            return None;
+        }
+        id
+    };
+    Some(ConservationCell {
+        address,
+        state: after[..used].to_string(),
+    })
+}
+
+/// `val (read (memory :> bytes64 ADDRESS) state)`.
+fn parse_val_cell(text: &str) -> Option<ConservationCell> {
+    let t = text.trim();
+    let rest = t.strip_prefix("val")?;
+    if !rest.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let rest = rest.trim_start();
+    let close = matching_delimiter(rest, 0, b'(', b')')?;
+    if !rest[close + 1..].trim().is_empty() {
+        return None;
+    }
+    parse_word64_read(&rest[1..close])
+}
+
+/// `word_add base (word offset)` as `(base, offset-text)`.
+fn parse_word_add(text: &str) -> Option<(String, String)> {
+    let t = text.trim();
+    let rest = t.strip_prefix("word_add")?;
+    if !rest.starts_with(char::is_whitespace) {
+        return None;
+    }
+    let rest = rest.trim_start();
+    let base = leading_ident(rest)?;
+    let tail = rest[base.len()..].trim_start();
+    let word_close = matching_delimiter(tail, 0, b'(', b')')?;
+    if !tail[word_close + 1..].trim().is_empty() {
+        return None;
+    }
+    let word = tail[1..word_close].trim().strip_prefix("word")?.trim();
+    let offset = strip_outer_parens(word).trim().to_string();
+    Some((base, normalize_ws(&offset)))
+}
+
+/// Split a `\state. body` term (outer parentheses optional) into its body.
+fn whole_body_lambda_body(text: &str) -> Option<String> {
+    let t = text.trim();
+    let inner = if t.starts_with('(') {
+        let close = matching_delimiter(t, 0, b'(', b')')?;
+        if !t[close + 1..].trim().is_empty() {
+            return None;
+        }
+        &t[1..close]
+    } else {
+        t
+    };
+    let (_state, body) = split_hol_lambda(inner)?;
+    Some(body.to_string())
+}
+
+/// The `bignum_from_memory (ptr,N) s = VALUE` bindings of an instantiated
+/// precondition, keyed by the bound value identifier.
+fn conservation_pre_bindings(
+    pre: &str,
+) -> std::result::Result<BTreeMap<String, ConservationBignum>, String> {
+    let body = whole_body_lambda_body(pre)
+        .ok_or("conservation: the precondition is not a lambda over a single state")?;
+    let conjuncts = flatten_top_level_conjuncts(&body)
+        .ok_or("conservation: the precondition is not a conjunction")?;
+    let mut map = BTreeMap::new();
+    for c in conjuncts {
+        let Some((lhs, rhs)) = hol_split_top_level(&c, "=") else {
+            continue;
+        };
+        let Some(mut b) = parse_bignum_application(&lhs) else {
+            continue;
+        };
+        let value = leading_ident(&rhs).ok_or_else(|| {
+            format!(
+                "conservation: the bignum binding `{}` has no variable on the right side",
+                normalize_ws(&c)
+            )
+        })?;
+        if rhs.trim() != value {
+            return Err(format!(
+                "conservation: the bignum binding `{}` binds more than a variable",
+                normalize_ws(&c)
+            ));
+        }
+        b.value = value.clone();
+        map.insert(value, b);
+    }
+    Ok(map)
+}
+
+fn resolve_conservation_bignum(
+    term: &str,
+    pre: &BTreeMap<String, ConservationBignum>,
+) -> Option<ConservationBignum> {
+    if let Some(b) = parse_bignum_application(term) {
+        return Some(b);
+    }
+    let id = leading_ident(term)?;
+    if term.trim() != id {
+        return None;
+    }
+    pre.get(&id).cloned()
+}
+
+/// Parse the aggregate `Z' + B^K * c = Z + X * y` conjunct.
+fn parse_conservation_aggregate(
+    text: &str,
+    pre: &BTreeMap<String, ConservationBignum>,
+) -> std::result::Result<Option<MulAccConservation>, String> {
+    let t = normalize_ws(text);
+    let Some((lhs, rhs)) = hol_split_top_level(&t, "=") else {
+        return Ok(None);
+    };
+    let Some((written_term, carry_term)) = hol_split_top_level(&lhs, "+") else {
+        return Ok(None);
+    };
+    let Some(written) = parse_bignum_application(&written_term) else {
+        return Ok(None);
+    };
+    let Some((power_term, cell_term)) = hol_split_top_level(&carry_term, "*") else {
+        return Ok(None);
+    };
+    let Some((base_bits, limbs)) = parse_bk_power(&power_term) else {
+        return Ok(None);
+    };
+    if written.limbs != limbs {
+        return Err(format!(
+            "conservation: the written bignum `{}` has {} limbs but the carry term raises B to {}",
+            written.pointer, written.limbs, limbs
+        ));
+    }
+    let Some(carry_cell) = parse_val_cell(&cell_term) else {
+        return Ok(None);
+    };
+    let Some((addend_term, product)) = hol_rsplit_top_level(&rhs, "+") else {
+        return Ok(None);
+    };
+    let Some((multiplicand_term, multiplier_term)) = hol_split_top_level(&product, "*") else {
+        return Ok(None);
+    };
+    let Some(addend) = resolve_conservation_bignum(&addend_term, pre) else {
+        return Ok(None);
+    };
+    let Some(multiplicand) = resolve_conservation_bignum(&multiplicand_term, pre) else {
+        return Ok(None);
+    };
+    for (label, b) in [("addend", &addend), ("multiplicand", &multiplicand)] {
+        if b.value.is_empty() {
+            return Ok(None);
+        }
+        if b.limbs != limbs {
+            return Err(format!(
+                "conservation: the {label} `{}` has {} limbs but the written bignum has {}",
+                b.value, b.limbs, limbs
+            ));
+        }
+    }
+    let Some(multiplier) = leading_ident(&multiplier_term) else {
+        return Ok(None);
+    };
+    if multiplier_term.trim() != multiplier {
+        return Ok(None);
+    }
+    Ok(Some(MulAccConservation {
+        written,
+        radix: ConservationRadix { base_bits, limbs },
+        carry_cell,
+        addend,
+        multiplicand,
+        multiplier,
+        recurrence: None,
+    }))
+}
+
+/// Read `<ident><space><digits>` and return the digits.
+fn leading_numeral(text: &str) -> Option<(usize, &str)> {
+    let t = text.trim_start();
+    let digits: String = t.chars().take_while(|c| c.is_ascii_digit()).collect();
+    if digits.is_empty() {
+        return None;
+    }
+    let value = digits.parse().ok()?;
+    Some((value, &t[digits.len()..]))
+}
+
+/// Parse the universal's body `written_limb + B * cc (i+1) = zi i + xi i * y + cc i`.
+fn parse_recurrence_equation(
+    text: &str,
+    agg: &MulAccConservation,
+    carry: &str,
+    index_var: &str,
+) -> std::result::Result<(String, String, String), String> {
+    let t = normalize_ws(text);
+    let (lhs, rhs) = hol_split_top_level(&t, "=")
+        .ok_or_else(|| format!("conservation: the recurrence `{t}` has no top-level equality"))?;
+    let (written_term, carry_term) = hol_split_top_level(&lhs, "+").ok_or_else(|| {
+        format!("conservation: the recurrence left side `{lhs}` is not `written + B * carry`")
+    })?;
+    let written_limb = parse_val_cell(&written_term).ok_or_else(|| {
+        format!("conservation: the recurrence's written limb `{written_term}` is not a `val (read …)` cell")
+    })?;
+    if written_limb.state != agg.written.state {
+        return Err(format!(
+            "conservation: the recurrence reads `{}` in state `{}` but the written bignum is in `{}`",
+            written_limb.address, written_limb.state, agg.written.state
+        ));
+    }
+    let Some((write_base, write_offset)) = parse_word_add(&written_limb.address) else {
+        return Err(format!(
+            "conservation: the recurrence's written cell `{}` is not a `word_add base (word offset)` read",
+            written_limb.address
+        ));
+    };
+    if write_base != agg.written.pointer {
+        return Err(format!(
+            "conservation: the recurrence writes through `{write_base}` but the aggregate writes `{}`",
+            agg.written.pointer
+        ));
+    }
+    let step = hol_split_top_level(&write_offset, "*").ok_or_else(|| {
+        format!("conservation: the recurrence's limb offset `{write_offset}` is not `8 * i`")
+    })?;
+    if step.0.trim() != "8" || step.1.trim() != index_var {
+        return Err(format!(
+            "conservation: the recurrence's limb offset `{write_offset}` is not `8 * {index_var}`"
+        ));
+    }
+    let (radix_term, carry_app) = hol_split_top_level(&carry_term, "*").ok_or_else(|| {
+        format!(
+            "conservation: the recurrence carry term `{carry_term}` is not `B * {carry} (i + 1)`"
+        )
+    })?;
+    let (radix_bits, radix_power) = parse_bk_power(&radix_term).ok_or_else(|| {
+        format!("conservation: the recurrence radix `{radix_term}` is not `2 EXP 64`")
+    })?;
+    if radix_power != 1 {
+        return Err(format!(
+            "conservation: the recurrence uses a power `B^{radix_power}` where the per-limb step needs `B`"
+        ));
+    }
+    let carry_rest = carry_app.trim().strip_prefix(carry).ok_or_else(|| {
+        format!("conservation: the recurrence's carry term `{carry_app}` does not apply `{carry}`")
+    })?;
+    let carry_rest = carry_rest.trim_start();
+    let close = matching_delimiter(carry_rest, 0, b'(', b')').ok_or_else(|| {
+        format!("conservation: the recurrence's carry index `{carry_app}` is not parenthesised")
+    })?;
+    let (index_base, index_step) =
+        hol_split_top_level(&carry_rest[1..close], "+").ok_or_else(|| {
+            format!(
+                "conservation: the recurrence's carry index `{carry_app}` is not `{index_var} + 1`"
+            )
+        })?;
+    if index_base.trim() != index_var || index_step.trim() != "1" {
+        return Err(format!(
+            "conservation: the recurrence's carry index `{carry_app}` is not `{carry} ({index_var} + 1)`"
+        ));
+    }
+    let (rhs_prefix, carry_back) = hol_rsplit_top_level(&rhs, "+").ok_or_else(|| {
+        format!("conservation: the recurrence right side `{rhs}` has no `+ carry` term")
+    })?;
+    if normalize_ws(&carry_back) != format!("{carry} {index_var}") {
+        return Err(format!(
+            "conservation: the recurrence's right side ends in `{carry_back}`, not `{carry} {index_var}`"
+        ));
+    }
+    let (addend, product) = hol_rsplit_top_level(&rhs_prefix, "+").ok_or_else(|| {
+        format!("conservation: the recurrence right side `{rhs_prefix}` is not `addend + product`")
+    })?;
+    let (multiplicand, multiplier) = hol_split_top_level(&product, "*").ok_or_else(|| {
+        format!(
+            "conservation: the recurrence product `{product}` is not `multiplicand * multiplier`"
+        )
+    })?;
+    if !digit_at(&addend, index_var) {
+        return Err(format!(
+            "conservation: the recurrence addend `{}` is not a digit at `{index_var}`",
+            normalize_ws(&addend)
+        ));
+    }
+    if !digit_at(&multiplicand, index_var) {
+        return Err(format!(
+            "conservation: the recurrence multiplicand `{}` is not a digit at `{index_var}`",
+            normalize_ws(&multiplicand)
+        ));
+    }
+    if multiplier.trim() != agg.multiplier {
+        return Err(format!(
+            "conservation: the recurrence multiplies by `{}` but the aggregate multiplies by `{}`",
+            normalize_ws(&multiplier),
+            agg.multiplier
+        ));
+    }
+    let _ = radix_bits;
+    Ok((
+        normalize_ws(&written_term),
+        normalize_ws(&addend),
+        normalize_ws(&multiplicand),
+    ))
+}
+
+/// Whether `term` is `<digit-function> <index>` (e.g. `zi i`).
+fn digit_at(term: &str, index_var: &str) -> bool {
+    let t = term.trim();
+    let Some(head) = leading_ident(t) else {
+        return false;
+    };
+    t[head.len()..].trim() == index_var
+}
+
+/// Parse the `?cc. …` conjunct and attach the recurrence to `agg`.
+fn parse_conservation_recurrence(
+    text: &str,
+    agg: &MulAccConservation,
+) -> std::result::Result<Option<ConservationRecurrence>, String> {
+    let t = normalize_ws(text);
+    let inner = strip_outer_parens(&t);
+    let Some(rest) = inner.strip_prefix('?') else {
+        return Ok(None);
+    };
+    let rest = rest.trim_start();
+    let carry = leading_ident(rest)
+        .ok_or_else(|| "conservation: the existential has no carry variable".to_string())?;
+    let rest = rest[carry.len()..].trim_start();
+    let body = rest
+        .strip_prefix('.')
+        .ok_or_else(|| format!("conservation: the existential `?{carry}` has no body"))?
+        .trim();
+    let conjuncts = split_top_level_conjuncts(body)
+        .ok_or_else(|| format!("conservation: the `?{carry}.` body is not a conjunction"))?;
+    let mut base: Option<(usize, String)> = None;
+    let mut terminal: Option<(usize, ConservationCell, String)> = None;
+    let mut universal: Option<String> = None;
+    for c in conjuncts {
+        let c = c.trim().to_string();
+        if c.starts_with("(!") {
+            universal = Some(c);
+            continue;
+        }
+        let Some(after) = c.strip_prefix(carry.as_str()) else {
+            continue;
+        };
+        if !after.starts_with(char::is_whitespace) {
+            continue;
+        }
+        let Some((index, tail)) = leading_numeral(after) else {
+            continue;
+        };
+        let tail = tail.trim_start();
+        let Some(value_term) = tail.strip_prefix('=') else {
+            continue;
+        };
+        let value_term = value_term.trim();
+        if let Ok(value) = value_term.parse::<usize>() {
+            base = Some((index, value.to_string()));
+        } else if let Some(cell) = parse_val_cell(value_term) {
+            terminal = Some((index, cell, normalize_ws(value_term)));
+        } else {
+            return Err(format!(
+                "conservation: the `?{carry}.` pin `{c}` is neither a numeral nor a carry cell"
+            ));
+        }
+    }
+    let (base_index, base_value) = base.ok_or_else(|| {
+        format!("conservation: the `?{carry}.` body has no `{carry} 0 = …` base pin")
+    })?;
+    let (terminal_index, terminal_cell, terminal_value) = terminal.ok_or_else(|| {
+        format!("conservation: the `?{carry}.` body has no `{carry} K = …` terminal pin")
+    })?;
+    if terminal_cell.address != agg.carry_cell.address
+        || terminal_cell.state != agg.carry_cell.state
+    {
+        return Err(format!(
+            "conservation: the terminal pin reads `{}` in `{}` but the aggregate carry cell is `{}` in `{}`",
+            terminal_cell.address, terminal_cell.state, agg.carry_cell.address, agg.carry_cell.state
+        ));
+    }
+    let universal = universal
+        .ok_or_else(|| format!("conservation: the `?{carry}.` body has no per-limb recurrence"))?;
+    let body = strip_outer_parens(&universal);
+    let rest = body.strip_prefix('!').ok_or_else(|| {
+        format!("conservation: the recurrence `{universal}` is not universally quantified")
+    })?;
+    let index_var = leading_ident(rest)
+        .ok_or_else(|| "conservation: the recurrence has no index variable".to_string())?;
+    let rest = rest[index_var.len()..].trim_start();
+    let rest = rest.strip_prefix('.').ok_or_else(|| {
+        format!("conservation: the recurrence `{universal}` has no dot after `{index_var}`")
+    })?;
+    let (bound_term, body) = hol_split_top_level(rest, "==>").ok_or_else(|| {
+        format!("conservation: the recurrence `{universal}` is not an implication")
+    })?;
+    let bound_term = bound_term.trim();
+    let bound_index = leading_ident(bound_term)
+        .ok_or_else(|| format!("conservation: the recurrence bound `{bound_term}` has no index"))?;
+    if bound_index != index_var {
+        return Err(format!(
+            "conservation: the recurrence bound `{bound_term}` constrains `{bound_index}`, not `{index_var}`"
+        ));
+    }
+    let bound_value = bound_term[bound_index.len()..]
+        .trim_start()
+        .strip_prefix('<')
+        .ok_or_else(|| {
+            format!("conservation: the recurrence bound `{bound_term}` is not `{index_var} < W`")
+        })?
+        .trim();
+    let index_bound: usize = bound_value.parse().map_err(|_| {
+        format!("conservation: the recurrence bound `{bound_term}` is not a numeral")
+    })?;
+    if index_bound != agg.written.limbs {
+        return Err(format!(
+            "conservation: the recurrence runs over {index_bound} limbs but the written bignum has {}",
+            agg.written.limbs
+        ));
+    }
+    let body_conjuncts = split_top_level_conjuncts(&body).ok_or_else(|| {
+        format!("conservation: the recurrence body `{body}` is not a conjunction")
+    })?;
+    let mut equation: Option<String> = None;
+    let mut limb_bound: Option<String> = None;
+    for c in body_conjuncts {
+        if hol_split_top_level(&c, "=").is_some() {
+            equation = Some(c);
+        } else {
+            limb_bound = Some(normalize_ws(&c));
+        }
+    }
+    let equation = equation.ok_or_else(|| {
+        format!("conservation: the recurrence body `{body}` has no per-limb equation")
+    })?;
+    let limb_bound = limb_bound.ok_or_else(|| {
+        format!("conservation: the recurrence body `{body}` has no bound on the carry")
+    })?;
+    let bound_rest = limb_bound.strip_prefix(carry.as_str()).ok_or_else(|| {
+        format!("conservation: the recurrence bound `{limb_bound}` does not constrain `{carry}`")
+    })?;
+    if !bound_rest.contains("<") {
+        return Err(format!(
+            "conservation: the recurrence bound `{limb_bound}` has no `<`"
+        ));
+    }
+    let (written_limb, addend, multiplicand) =
+        parse_recurrence_equation(&equation, agg, &carry, &index_var)?;
+    Ok(Some(ConservationRecurrence {
+        carry,
+        base_index,
+        base_value,
+        terminal_index,
+        terminal_value,
+        index_bound,
+        written_limb,
+        addend,
+        multiplicand,
+        multiplier: agg.multiplier.clone(),
+        radix_bits: agg.radix.base_bits,
+        bound: limb_bound,
+    }))
+}
+
+/// Parse the conservation postcondition from an instantiated pre/post pair.
+fn parse_conservation_conclusion(
+    post: &str,
+    pre: &str,
+) -> std::result::Result<Option<Conclusion>, String> {
+    let body = whole_body_lambda_body(post)
+        .ok_or("conservation: the postcondition is not a lambda over a single state")?;
+    let conjuncts = flatten_top_level_conjuncts(&body)
+        .ok_or("conservation: the postcondition is not a conjunction")?;
+    let pre_bindings = conservation_pre_bindings(pre)?;
+    let mut aggregate: Option<MulAccConservation> = None;
+    for c in &conjuncts {
+        if let Some(a) = parse_conservation_aggregate(c, &pre_bindings)? {
+            aggregate = Some(a);
+            break;
+        }
+    }
+    let Some(mut aggregate) = aggregate else {
+        return Ok(None);
+    };
+    for c in &conjuncts {
+        if let Some(rec) = parse_conservation_recurrence(c, &aggregate)? {
+            aggregate.recurrence = Some(rec);
+            break;
+        }
+    }
+    Ok(Some(Conclusion::MulAccConservation(Box::new(aggregate))))
+}
+
+/// One `ensures` clause selected from a whole-body statement, with the path
+/// guard that distinguishes it from its sibling.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SelectedEnsures {
+    /// Index into [`WholeBodySpec::ensures`].
+    pub index: usize,
+    /// The guard term after the shared state predicate (`PRE s /\ guard`).
+    pub guard: Option<String>,
+    /// `Positive` for `guard`, `Negative` for `~guard`.
+    pub polarity: Option<BranchPolarity>,
+    /// The term the guard is about, when one clause asserts it and another
+    /// negates it.  Both clauses then carry the same discriminator.
+    pub discriminator: Option<String>,
+}
+
+/// The polarity of a branch guard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BranchPolarity {
+    Positive,
+    Negative,
+}
+
+/// What an ABI0 stack word carries (a 64-bit word or a natural read of one).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Abi0Kind {
+    Word,
+    Nat,
+}
+
+/// Where an ABI0 argument arrives.  ABI0 passes arguments on the stack, so a
+/// slot is the return address at offset 0 or the argument at `stack+offset`;
+/// the index is the argument position (offset 8 is argument 0).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Abi0Slot {
+    ReturnAddress,
+    Stack { offset: usize, index: usize },
+}
+
+/// One `read (memory :> bytes64 …)` word of the ABI0 argument block.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Abi0Word {
+    pub name: String,
+    pub offset: usize,
+    pub slot: Abi0Slot,
+    pub kind: Abi0Kind,
+}
+
+/// A by-pointer `bignum_from_memory` argument: the value identifier and the
+/// stack slot holding its pointer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Abi0Bignum {
+    pub value: String,
+    pub pointer: String,
+    pub limbs: usize,
+    pub pointer_offset: Option<usize>,
+    pub pointer_index: Option<usize>,
+}
+
+/// The ABI0 argument mapping recovered from the precondition definition.  The
+/// stack slots are read from the statement; nothing is supplied as a constant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Abi0Arguments {
+    /// The stack pointer variable (`stk`).
+    pub stack: String,
+    pub words: Vec<Abi0Word>,
+    pub bignums: Vec<Abi0Bignum>,
+}
+
+/// Split a branch guard into its term and polarity (`~term` is negative).
+fn strip_branch_negation(text: &str) -> (String, BranchPolarity) {
+    let t = text.trim();
+    if t.strip_prefix("~(").is_some() {
+        if let Some(close) = matching_delimiter(t, 1, b'(', b')') {
+            if close + 1 == t.len() {
+                return (t[2..close].trim().to_string(), BranchPolarity::Negative);
+            }
+        }
+    }
+    (t.to_string(), BranchPolarity::Positive)
+}
+
+/// The offset an ABI0 cell names: the bare stack variable is the return address
+/// at offset 0; `word_add <stack> (word N)` is offset `N`.
+fn abi0_offset(address: &str, stack: Option<&str>) -> Option<usize> {
+    if let Some(stack) = stack {
+        if address.trim() == stack {
+            return Some(0);
+        }
+    }
+    let (base, offset) = parse_word_add(address)?;
+    if Some(base.as_str()) != stack {
+        return None;
+    }
+    offset.parse().ok()
+}
+
+fn abi0_slot(offset: usize) -> Abi0Slot {
+    if offset == 0 {
+        Abi0Slot::ReturnAddress
+    } else {
+        Abi0Slot::Stack {
+            offset,
+            index: offset.saturating_sub(8) / 8,
+        }
+    }
+}
+
+fn abi0_argument_index(offset: usize) -> Option<usize> {
+    if offset >= 8 && (offset - 8) % 8 == 0 {
+        Some((offset - 8) / 8)
+    } else {
+        None
+    }
 }
 
 impl WholeBodySpec {
@@ -7433,46 +8307,227 @@ impl WholeBodySpec {
         Some(format!("(\\{state}. {out})"))
     }
 
-    /// The exact refusal the emitter reports for a parsed whole-body statement:
-    /// the classification matcher's verdict on the instantiated postcondition,
-    /// and the subterm it cannot represent.
-    pub fn unsupported_detail(&self) -> String {
-        let clause = &self.ensures[0];
-        let post = self
-            .instantiated_post(clause)
-            .unwrap_or_else(|| clause.post.clone());
-        let short = if short_conclusion(&post).is_some() {
-            "accepted a shape"
+    /// The predicate a clause's precondition applies (`PRE` in `\s. PRE s /\ …`).
+    fn clause_predicate_name(&self, clause: &WholeBodyEnsures) -> Option<String> {
+        let pre = clause.pre.trim();
+        let inner = if pre.starts_with('(') {
+            let close = matching_delimiter(pre, 0, b'(', b')')?;
+            if !pre[close + 1..].trim().is_empty() {
+                return None;
+            }
+            &pre[1..close]
         } else {
-            "None"
+            pre
         };
-        let subterm = conservation_subterm(&post);
-        let verdict = match &subterm {
-            Some(sub) => match first_bignum_anchor(sub) {
-                Some((result, digits)) => match parse_conclusion(sub, &result, Some(digits)) {
-                    Ok(c) => format!("parse_conclusion accepted `{}`", c.kind()),
-                    Err(e) => format!("parse_conclusion: {e}"),
-                },
-                None => "parse_conclusion: no `bignum_from_memory (ptr,N)` anchor".to_string(),
-            },
-            None => "parse_conclusion: no postcondition equality found".to_string(),
+        let (_state, body) = split_hol_lambda(inner)?;
+        let first = split_top_level_conjuncts(body)?.first()?.trim().to_string();
+        let head = leading_ident(&first)?;
+        self.is_state_predicate(&head).then_some(head)
+    }
+
+    /// The path guard that distinguishes a clause from its sibling, and its
+    /// polarity.  `None` means the clause's precondition is the bare state
+    /// predicate (no path selector).
+    fn ensure_guard(&self, clause: &WholeBodyEnsures) -> Option<(String, BranchPolarity)> {
+        let pre = clause.pre.trim();
+        let inner = if pre.starts_with('(') {
+            let close = matching_delimiter(pre, 0, b'(', b')')?;
+            if !pre[close + 1..].trim().is_empty() {
+                return None;
+            }
+            &pre[1..close]
+        } else {
+            pre
         };
-        let subterm = subterm.unwrap_or_else(|| normalize_ws(&post));
-        format!(
-            "REFUSED by representation: the whole-body specification parsed ({} binders, \
-             {} typed, {} premises, {} state definitions, {} `ensures {}` clauses), but its \
-             postcondition has no engine representation. `short_conclusion` = {short}; {verdict} \
-             on the subterm `{subterm}`. The multiply-accumulate form (`VarArith::Madd`) is parsed \
-             only from `bignum_from_memory (z,k) s = lowdigits (a * b + c) k`; the engine has no \
-             representation for a carry-conservation equation and no route consumes one. No \
-             candidate emitted.",
-            self.binders.len(),
-            self.binders.iter().filter(|b| b.ty.is_some()).count(),
-            self.premises.len(),
-            self.definitions.len(),
-            self.ensures.len(),
-            clause.arch
-        )
+        let (_state, body) = split_hol_lambda(inner)?;
+        let conjuncts = split_top_level_conjuncts(body)?;
+        if conjuncts.len() < 2 {
+            return None;
+        }
+        let head = leading_ident(conjuncts[0].trim())?;
+        if !self.is_state_predicate(&head) {
+            return None;
+        }
+        let guard = conjuncts[1..]
+            .iter()
+            .map(|c| normalize_ws(c))
+            .collect::<Vec<_>>()
+            .join(" /\\ ");
+        if guard.is_empty() {
+            return None;
+        }
+        Some(strip_branch_negation(&guard))
+    }
+
+    /// Select the `ensures` clauses by the pre-state predicate that separates
+    /// the paths.  Two clauses asserting and negating the same guard are the
+    /// two branches of one selector, and both are returned (the caller emits
+    /// one obligation per clause).  Clauses with no guard are all selected; a
+    /// guard without a complement, or clauses guarded by different terms, is
+    /// refused by name rather than guessed.
+    pub fn select_ensures(&self) -> std::result::Result<Vec<SelectedEnsures>, String> {
+        let mut parsed: Vec<(usize, Option<(String, BranchPolarity)>)> = Vec::new();
+        for (index, clause) in self.ensures.iter().enumerate() {
+            parsed.push((index, self.ensure_guard(clause)));
+        }
+        let guarded = parsed.iter().filter(|(_, g)| g.is_some()).count();
+        if guarded == 0 {
+            return Ok(parsed
+                .into_iter()
+                .map(|(index, _)| SelectedEnsures {
+                    index,
+                    guard: None,
+                    polarity: None,
+                    discriminator: None,
+                })
+                .collect());
+        }
+        if guarded != parsed.len() {
+            let missing = parsed
+                .iter()
+                .find(|(_, g)| g.is_none())
+                .map(|(i, _)| *i)
+                .unwrap_or(0);
+            return Err(format!(
+                "ambiguous branch selection: `ensures` clause {missing} has no distinguishing guard while {guarded} clause(s) do"
+            ));
+        }
+        let terms: BTreeSet<String> = parsed
+            .iter()
+            .filter_map(|(_, g)| g.as_ref().map(|(t, _)| t.clone()))
+            .collect();
+        if terms.len() != 1 {
+            let list = terms.iter().cloned().collect::<Vec<_>>().join("`, `");
+            return Err(format!(
+                "ambiguous branch selection: the `ensures` clauses are guarded by different predicates `{list}`"
+            ));
+        }
+        let term = terms.into_iter().next().unwrap_or_default();
+        let positives = parsed
+            .iter()
+            .filter(|(_, g)| matches!(g, Some((_, BranchPolarity::Positive))))
+            .count();
+        let negatives = parsed.len() - positives;
+        if positives != 1 || negatives != 1 {
+            return Err(format!(
+                "ambiguous branch selection: {positives} `ensures` clause(s) assert `{term}` and {negatives} negate it; exactly one complementary pair is required"
+            ));
+        }
+        Ok(parsed
+            .into_iter()
+            .map(|(index, guard)| {
+                let polarity = guard.as_ref().map(|(_, p)| *p);
+                SelectedEnsures {
+                    index,
+                    guard: guard.map(|(t, _)| t),
+                    polarity,
+                    discriminator: Some(term.clone()),
+                }
+            })
+            .collect())
+    }
+
+    /// The typed conservation conclusion of clause `index`.
+    pub fn conservation_conclusion(&self, index: usize) -> std::result::Result<Conclusion, String> {
+        let clause = self
+            .ensures
+            .get(index)
+            .ok_or_else(|| format!("whole-body: no `ensures` clause at index {index}"))?;
+        let pre = self.instantiated_pre(clause).ok_or_else(|| {
+            format!("whole-body: clause {index}'s precondition cannot be instantiated")
+        })?;
+        let post = self.instantiated_post(clause).ok_or_else(|| {
+            format!("whole-body: clause {index}'s postcondition cannot be instantiated")
+        })?;
+        match parse_conservation_conclusion(&post, &pre)? {
+            Some(c) => Ok(c),
+            None => Err(format!(
+                "the selected clause's postcondition is not a weighted-carry conservation equation; the conservation subterm is `{}`",
+                conservation_subterm(&post).unwrap_or_else(|| normalize_ws(&post))
+            )),
+        }
+    }
+
+    /// The ABI0 argument mapping recovered from the precondition definition.
+    pub fn abi0_arguments(&self) -> std::result::Result<Abi0Arguments, String> {
+        let clause = self
+            .ensures
+            .first()
+            .ok_or("whole-body: no `ensures` clause")?;
+        let pred = self
+            .clause_predicate_name(clause)
+            .ok_or("whole-body: the `ensures` precondition does not apply a state predicate")?;
+        let def = self
+            .definition(&pred)
+            .ok_or_else(|| format!("whole-body: `{pred}` has no definition"))?;
+        let conjuncts = split_top_level_conjuncts(&def.body)
+            .ok_or("whole-body: the precondition definition is not a conjunction")?;
+        let mut stack: Option<String> = None;
+        let mut words: Vec<Abi0Word> = Vec::new();
+        let mut raw_bignums: Vec<(String, String, usize)> = Vec::new();
+        for c in conjuncts {
+            let Some((lhs, rhs)) = hol_split_top_level(&c, "=") else {
+                continue;
+            };
+            let Some(name) = leading_ident(&rhs) else {
+                continue;
+            };
+            if rhs.trim() != name {
+                continue;
+            }
+            let lhs = lhs.trim();
+            if lhs.starts_with("read RSP") {
+                stack = Some(name);
+                continue;
+            }
+            if let Some(b) = parse_bignum_application(lhs) {
+                if b.state == def.state {
+                    raw_bignums.push((name, b.pointer, b.limbs));
+                }
+                continue;
+            }
+            let (cell, kind) = if let Some(cell) = parse_val_cell(lhs) {
+                (cell, Abi0Kind::Nat)
+            } else if let Some(cell) = parse_word64_read(lhs) {
+                (cell, Abi0Kind::Word)
+            } else {
+                continue;
+            };
+            if cell.state != def.state {
+                continue;
+            }
+            let Some(offset) = abi0_offset(&cell.address, stack.as_deref()) else {
+                continue;
+            };
+            words.push(Abi0Word {
+                name,
+                offset,
+                slot: abi0_slot(offset),
+                kind,
+            });
+        }
+        let stack = stack
+            .ok_or("whole-body: the precondition definition does not bind the stack pointer")?;
+        words.sort_by_key(|w| w.offset);
+        let bignums = raw_bignums
+            .into_iter()
+            .map(|(value, pointer, limbs)| {
+                let pointer_offset = words.iter().find(|w| w.name == pointer).map(|w| w.offset);
+                let pointer_index = pointer_offset.and_then(abi0_argument_index);
+                Abi0Bignum {
+                    value,
+                    pointer,
+                    limbs,
+                    pointer_offset,
+                    pointer_index,
+                }
+            })
+            .collect();
+        Ok(Abi0Arguments {
+            stack,
+            words,
+            bignums,
+        })
     }
 }
 
@@ -7518,21 +8573,6 @@ fn substitute_hol_application(
         i += ch.len_utf8();
     }
     Some(out)
-}
-
-/// The first `bignum_from_memory (ptr,N)` span of `text`.
-fn first_bignum_anchor(text: &str) -> Option<(String, usize)> {
-    let at = text.find("bignum_from_memory")? + "bignum_from_memory".len();
-    let mut c = Cursor::at(text.as_bytes(), at);
-    c.skip_ws();
-    c.eat(b'(')?;
-    c.skip_ws();
-    let ptr = c.word()?;
-    c.skip_ws();
-    c.eat(b',')?;
-    c.skip_ws();
-    let digits = c.digits()?.parse().ok()?;
-    Some((ptr, digits))
 }
 
 /// The `/\`-conjunct of a whole-body postcondition that states a memory write
@@ -29831,6 +30871,228 @@ pub fn build_x86(op: &str, task: &str, policy: &GuardPolicy, repo: &Path) -> Res
     build_x86_with_spec(op, task, policy, repo, &SpecOverride::default())
 }
 
+/// The whole-body (Go ABI0) route: select the `ensures` branch by its path
+/// guard, represent the conservation conclusion structurally, record the ABI0
+/// argument mapping, and emit a candidate skeleton for the selected path.
+///
+/// The candidate is deliberately a pre-flight: the representation exists, but
+/// no structural close consumes a weighted-carry conservation equation yet, so
+/// the tactic introduces and decomposes the goal and leaves the arithmetic as
+/// residual.  It is never presented as a verdict.
+fn build_whole_body_x86(
+    whole: &WholeBodySpec,
+    task: &str,
+    query: &str,
+    theorem: &str,
+    spec_override: &SpecOverride,
+    repo: &Path,
+) -> Result<X86Info> {
+    let selected = whole.select_ensures().map_err(|reason| {
+        println!("ROUTE_REASON reason=whole-body-branch-ambiguous detail={reason}");
+        EmitError::Other(format!("REFUSED by branch selection: {reason}"))
+    })?;
+    let discriminator = selected
+        .iter()
+        .find_map(|s| s.discriminator.clone())
+        .unwrap_or_default();
+    let labels: Vec<String> = selected
+        .iter()
+        .map(|s| format!("{}:{}", s.index, branch_label(s)))
+        .collect();
+    println!(
+        "ROUTE_REASON reason=whole-body-branch discriminator={} selected=[{}]",
+        if discriminator.is_empty() {
+            "-"
+        } else {
+            discriminator.as_str()
+        },
+        labels.join("; ")
+    );
+    for clause in &selected {
+        println!(
+            "ROUTE_REASON reason=whole-body-obligation clause={} branch={} guard={}",
+            clause.index,
+            branch_label(clause),
+            clause.guard.as_deref().unwrap_or("-")
+        );
+    }
+    // The negative guard is the path taken when the selector byte is not set
+    // (the generic amd64 path in the Go routine); with no selector every clause
+    // is the same obligation, so the first is used.
+    let target = selected
+        .iter()
+        .find(|s| s.polarity == Some(BranchPolarity::Negative))
+        .or_else(|| selected.first())
+        .cloned()
+        .ok_or_else(|| {
+            EmitError::Other("whole-body: no `ensures` clause can be selected".to_string())
+        })?;
+    let conclusion = whole
+        .conservation_conclusion(target.index)
+        .map_err(|reason| {
+            println!("ROUTE_REASON reason=whole-body-conclusion detail={reason}");
+            EmitError::Other(format!("REFUSED by representation: {reason}"))
+        })?;
+    let abi = whole.abi0_arguments().map_err(|reason| {
+        println!("ROUTE_REASON reason=whole-body-abi detail={reason}");
+        EmitError::Other(format!("REFUSED by representation: {reason}"))
+    })?;
+    if let Conclusion::MulAccConservation(c) = &conclusion {
+        let (base, bound) = match &c.recurrence {
+            Some(r) => (r.base_value.as_str(), r.index_bound),
+            None => ("-", 0),
+        };
+        println!(
+            "ROUTE_REASON reason=whole-body-conservation kind=mulacc_conservation written={}:{}:{} limbs={} addend={}:{}:{} multiplicand={}:{}:{} multiplier={} power=B^{} base={} carry_cell={}@{} recurrence_base={} terminal={} bound=i<{}",
+            c.written.pointer,
+            c.written.state,
+            c.written.limbs,
+            c.written.limbs,
+            c.addend.value,
+            c.addend.pointer,
+            c.addend.limbs,
+            c.multiplicand.value,
+            c.multiplicand.pointer,
+            c.multiplicand.limbs,
+            c.multiplier,
+            c.radix.limbs,
+            c.radix.base_bits,
+            c.carry_cell.address,
+            c.carry_cell.state,
+            base,
+            c.recurrence
+                .as_ref()
+                .map(|r| r.terminal_value.as_str())
+                .unwrap_or("-"),
+            bound
+        );
+    }
+    let words: Vec<String> = abi
+        .words
+        .iter()
+        .map(|w| {
+            let slot = match &w.slot {
+                Abi0Slot::ReturnAddress => "return".to_string(),
+                Abi0Slot::Stack { offset, index } => format!("stack+{offset} (arg{index})"),
+            };
+            format!(
+                "{}:{}:{}:{}",
+                w.offset,
+                w.name,
+                match w.kind {
+                    Abi0Kind::Word => "word",
+                    Abi0Kind::Nat => "nat",
+                },
+                slot
+            )
+        })
+        .collect();
+    let bignums: Vec<String> = abi
+        .bignums
+        .iter()
+        .map(|b| {
+            format!(
+                "{}:pointer={}:offset={}:arg={}:limbs={}",
+                b.value,
+                b.pointer,
+                b.pointer_offset
+                    .map(|o| o.to_string())
+                    .unwrap_or_else(|| "-".into()),
+                b.pointer_index
+                    .map(|i| i.to_string())
+                    .unwrap_or_else(|| "-".into()),
+                b.limbs
+            )
+        })
+        .collect();
+    println!(
+        "ROUTE_REASON reason=abi0-arguments stack={} words=[{}] bignums=[{}]",
+        abi.stack,
+        words.join("; "),
+        bignums.join("; ")
+    );
+    println!(
+        "ROUTE_REASON reason=whole-body-candidate clause={} branch={} form=partial-intro-decompose",
+        target.index,
+        branch_label(&target)
+    );
+
+    let mut var_types: BTreeMap<String, String> = BTreeMap::new();
+    for binder in &whole.binders {
+        if let Some(ty) = &binder.ty {
+            var_types.insert(binder.name.clone(), ty.clone());
+        }
+    }
+    for word in &abi.words {
+        var_types.insert(
+            word.name.clone(),
+            match word.kind {
+                Abi0Kind::Word => "int64",
+                Abi0Kind::Nat => "num",
+            }
+            .to_string(),
+        );
+    }
+    for bignum in &abi.bignums {
+        var_types.insert(bignum.pointer.clone(), "int64".to_string());
+        var_types.insert(bignum.value.clone(), "num".to_string());
+    }
+    var_types.insert(abi.stack.clone(), "int64".to_string());
+    var_types
+        .entry("pc".to_string())
+        .or_insert_with(|| "num".to_string());
+    let variables: Vec<String> = whole
+        .binders
+        .iter()
+        .map(|binder| binder.name.clone())
+        .collect();
+    let (digits, limb_bits) = match &conclusion {
+        Conclusion::MulAccConservation(c) => (c.radix.limbs, c.radix.base_bits),
+        _ => (0, 64),
+    };
+    let spec = Spec {
+        variables,
+        inputs: Vec::new(),
+        result: String::new(),
+        digits,
+        limb_bits,
+        bits: digits * limb_bits,
+        code_bytes: 0,
+        guard: Vec::new(),
+        conclusion,
+        var_types,
+    };
+    let object = spec_override.object.clone().ok_or_else(|| {
+        EmitError::Other("whole-body: --object is required to anchor a candidate".to_string())
+    })?;
+    Ok(X86Info {
+        task: task.to_string(),
+        op: "whole-body".to_string(),
+        query: query.to_string(),
+        spec,
+        accumulate: Vec::new(),
+        exec_name: exec_name(theorem),
+        objrel: relative_to(&s2n(repo), &object),
+        family: "whole-body".to_string(),
+        modulus: String::new(),
+        tactic: "REPEAT STRIP_TAC THEN REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN ALL_TAC"
+            .to_string(),
+        last: 0,
+        entry: 0,
+        end: 0,
+        uses_neg: false,
+        strict_applied: false,
+    })
+}
+
+fn branch_label(selected: &SelectedEnsures) -> &'static str {
+    match selected.polarity {
+        Some(BranchPolarity::Positive) => "positive",
+        Some(BranchPolarity::Negative) => "negative",
+        None => "unguarded",
+    }
+}
+
 pub fn build_x86_with_spec(
     op: &str,
     task: &str,
@@ -29908,7 +31170,7 @@ pub fn build_x86_with_spec(
                 whole.definitions.len(),
                 whole.ensures.len()
             );
-            return Err(EmitError::Other(whole.unsupported_detail()));
+            return build_whole_body_x86(&whole, task, &query, &theorem, spec_override, repo);
         }
         Err(reason) => {
             println!("ROUTE_REASON reason=whole-body-dialect-malformed");
@@ -33711,22 +34973,12 @@ mod whole_body_dialect_tests {
             "bignum_from_memory (z,16) s' + 2 EXP (64 * 16) * val (read (memory :> bytes64 (word_add stk (word 32))) s') = Z + X * yv"
         ));
 
-        // The exact remaining refusal is named, not guessed.
-        let detail = whole.unsupported_detail();
-        assert!(
-            detail.contains("REFUSED by representation"),
-            "unexpected detail: {detail}"
-        );
-        assert!(
-            detail.contains("parse_conclusion: unrecognised postcondition equality shape"),
-            "the named matcher is not reported: {detail}"
-        );
-        assert!(
-            detail.contains(
-                "bignum_from_memory (z,16) s' + 2 EXP (64 * 16) * val (read (memory :> bytes64 (word_add stk (word 32))) s') = Z + X * yv"
-            ),
-            "the unrepresented subterm is not reported: {detail}"
-        );
+        // The conservation postcondition is now represented, not refused: the
+        // typed conclusion is produced from this same term.
+        let conclusion = whole
+            .conservation_conclusion(1)
+            .expect("the r2 term yields a typed conservation conclusion");
+        assert!(matches!(conclusion, Conclusion::MulAccConservation(_)));
     }
 
     #[test]
@@ -33787,5 +35039,206 @@ mod whole_body_dialect_tests {
             "query does not start with a universal quantifier"
         );
         assert!(parse_nonoverlapping(R2).is_none());
+    }
+
+    #[test]
+    fn the_r2_conservation_conclusion_is_typed_field_by_field() {
+        let whole = parse_whole_body(R2).expect("dialect").expect("parsed");
+        let selected = whole.select_ensures().expect("branch selection");
+        // Both clauses are selected: one asserts the selector byte, one negates
+        // it, and they share the discriminator.
+        assert_eq!(selected.len(), 2);
+        assert_eq!(
+            selected[0].discriminator.as_deref(),
+            Some("read (memory :> bytes8 (word sadr)) s = word 1:byte")
+        );
+        assert_eq!(selected[0].polarity, Some(BranchPolarity::Positive));
+        assert_eq!(selected[1].polarity, Some(BranchPolarity::Negative));
+
+        // The generic path is the negative clause (`~(... = word 1:byte)`).
+        let generic = selected
+            .iter()
+            .find(|s| s.polarity == Some(BranchPolarity::Negative))
+            .expect("negative clause");
+        let conclusion = whole
+            .conservation_conclusion(generic.index)
+            .expect("typed conservation conclusion");
+        let Conclusion::MulAccConservation(c) = conclusion else {
+            panic!("wrong conclusion kind: {conclusion:?}");
+        };
+        assert_eq!(c.written.pointer, "z");
+        assert_eq!(c.written.limbs, 16);
+        assert_eq!(c.written.state, "s'");
+        assert!(c.written.value.is_empty());
+        assert_eq!(
+            c.radix,
+            ConservationRadix {
+                base_bits: 64,
+                limbs: 16
+            }
+        );
+        assert_eq!(c.carry_cell.address, "word_add stk (word 32)");
+        assert_eq!(c.carry_cell.state, "s'");
+        assert_eq!(
+            (
+                c.addend.value.as_str(),
+                c.addend.pointer.as_str(),
+                c.addend.state.as_str(),
+                c.addend.limbs
+            ),
+            ("Z", "z", "s", 16)
+        );
+        assert_eq!(
+            (
+                c.multiplicand.value.as_str(),
+                c.multiplicand.pointer.as_str(),
+                c.multiplicand.state.as_str(),
+                c.multiplicand.limbs
+            ),
+            ("X", "x", "s", 16)
+        );
+        assert_eq!(c.multiplier, "yv");
+        let r = c.recurrence.as_ref().expect("the ?cc recurrence");
+        assert_eq!(r.carry, "cc");
+        assert_eq!((r.base_index, r.base_value.as_str()), (0, "0"));
+        assert_eq!(r.terminal_index, 16);
+        assert_eq!(
+            r.terminal_value,
+            "val (read (memory :> bytes64 (word_add stk (word 32))) s')"
+        );
+        assert_eq!(r.index_bound, 16);
+        assert_eq!(
+            r.written_limb,
+            "val (read (memory :> bytes64 (word_add z (word (8 * i)))) s')"
+        );
+        assert_eq!(r.addend, "zi i");
+        assert_eq!(r.multiplicand, "xi i");
+        assert_eq!(r.multiplier, "yv");
+        assert_eq!(r.radix_bits, 64);
+        assert_eq!(r.bound, "cc (i + 1) < 2 EXP 64");
+    }
+
+    #[test]
+    fn a_wrong_limb_count_conservation_refuses_by_name() {
+        // The aggregate still parses, but the radix power counts 15 limbs while
+        // the written bignum has 16; the parser must refuse, not truncate.
+        let mutated = R2.replace("2 EXP (64 * 16) * val", "2 EXP (64 * 15) * val");
+        let whole = parse_whole_body(&mutated)
+            .expect("dialect")
+            .expect("parsed");
+        let err = whole
+            .conservation_conclusion(1)
+            .expect_err("a limb-count mismatch is refused");
+        assert!(
+            err.contains("has 16 limbs but the carry term raises B to 15"),
+            "unexpected refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn an_ambiguous_branch_selection_refuses_by_name() {
+        // Two clauses assert the same guard and none negates it: there is no
+        // complementary pair, so the selector is ambiguous.
+        let ambiguous = "`!z x pc (PRE:x86state->bool) (POST:x86state->bool).\n\
+             pc < 2 EXP 64 /\\\n\
+             (!s. PRE s <=> read RIP s = word pc) /\\\n\
+             (!s'. POST s' <=> read RIP s' = word pc) /\\\n\
+             ensures x86 (\\s. PRE s /\\ read RIP s = word pc) POST (MAYCHANGE [RIP]) /\\\n\
+             ensures x86 (\\s. PRE s /\\ read RIP s = word pc) POST (MAYCHANGE [RIP])`";
+        let whole = parse_whole_body(ambiguous)
+            .expect("dialect")
+            .expect("parsed");
+        let err = whole.select_ensures().expect_err("ambiguous selection");
+        assert!(
+            err.contains("ambiguous branch selection")
+                && err.contains("2 `ensures` clause(s) assert"),
+            "unexpected refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn a_benchmark_short_spec_takes_the_old_path() {
+        // A benchmark query has no typed binder, so the whole-body reader is
+        // not entered and the existing short-spec classifier is byte-for-byte
+        // the one that ran before this slice.
+        let benchmark = "`!k a x pc.\n ensures arm\n (\\s. bignum_from_memory(a,val k) s = x)\n (\\s. read PC s = word (pc + 12) /\\ C_RETURN s = if ODD x then word 1 else word 0)\n (MAYCHANGE [PC] ,, MAYCHANGE [events])`";
+        assert_eq!(parse_whole_body(benchmark), Ok(None));
+        let (spec, exit) = parse_short_spec(benchmark).expect("the short spec still parses");
+        assert_eq!(exit, 12);
+        assert!(matches!(
+            spec.conclusion,
+            Conclusion::BignumParity { odd: true, .. }
+        ));
+    }
+
+    #[test]
+    fn the_abi0_arguments_are_mapped_from_the_stack_slots() {
+        let whole = parse_whole_body(R2).expect("dialect").expect("parsed");
+        let abi = whole.abi0_arguments().expect("ABI0 mapping");
+        assert_eq!(abi.stack, "stk");
+        let words: Vec<(usize, &str, Abi0Kind, &Abi0Slot)> = abi
+            .words
+            .iter()
+            .map(|w| (w.offset, w.name.as_str(), w.kind, &w.slot))
+            .collect();
+        assert_eq!(
+            words[0],
+            (0, "ra", Abi0Kind::Word, &Abi0Slot::ReturnAddress)
+        );
+        assert_eq!(
+            words[1],
+            (
+                8,
+                "z",
+                Abi0Kind::Word,
+                &Abi0Slot::Stack {
+                    offset: 8,
+                    index: 0
+                }
+            )
+        );
+        assert_eq!(
+            words[2],
+            (
+                16,
+                "x",
+                Abi0Kind::Word,
+                &Abi0Slot::Stack {
+                    offset: 16,
+                    index: 1
+                }
+            )
+        );
+        assert_eq!(
+            words[3],
+            (
+                24,
+                "yv",
+                Abi0Kind::Nat,
+                &Abi0Slot::Stack {
+                    offset: 24,
+                    index: 2
+                }
+            )
+        );
+        assert_eq!(abi.bignums.len(), 2);
+        assert_eq!(
+            (
+                abi.bignums[0].value.as_str(),
+                abi.bignums[0].pointer.as_str(),
+                abi.bignums[0].limbs,
+                abi.bignums[0].pointer_index
+            ),
+            ("Z", "z", 16, Some(0))
+        );
+        assert_eq!(
+            (
+                abi.bignums[1].value.as_str(),
+                abi.bignums[1].pointer.as_str(),
+                abi.bignums[1].limbs,
+                abi.bignums[1].pointer_index
+            ),
+            ("X", "x", 16, Some(1))
+        );
     }
 }

@@ -18122,11 +18122,22 @@ one layer never implies the next.**
   content ids rather than `target/release/...`. Keep the construction freeze distinct from the
   trusted logical base.
 
-- [ ] **T11.65.16 (P2)** Typed HOL specification intake, smallest useful vertical slice: parse and
+- [x] **T11.65.16 (P2)** Typed HOL specification intake, smallest useful vertical slice: parse and
   type-check the statement with HOL itself, export a canonical typed term IR (binders, types,
   constants, scope) to Rust, and extract obligations by structural identity rather than string
   patterns, with a checked link back to the original statement. No wholesale frontend rewrite: one
   slice, the Go statement, regression-checked against the existing routes.
+  **Done:** the Go r2 conservation postcondition is now a typed `Conclusion::MulAccConservation`
+  (written/first-factor bignums, `B^K` radix, carry cell, multiplier, and the `?cc` recurrence with
+  base, terminal pin, per-limb equation and bound), decomposed structurally from the instantiated
+  HOL term. The two `ensures` clauses are selected by their path guard `read (memory :> bytes8
+  (word sadr)) s = word 1:byte` (positive = ADX, negative = generic; ambiguous selections refuse by
+  name), and the ABI0 stack reads are mapped to argument indices from the statement's own slots
+  (`stk+8` = arg 0, `stk+16` = arg 1, `stk+24` = arg 2) with a by-pointer bignum field. `emit_x86`
+  now writes a pre-flight candidate (233 bytes); HOL type-checks the statement via
+  `sealed_capture.sh --derive-expected` (`00808f2e…`), and the unfrozen emitted capture is
+  `Residual`, 17 subgoals, `verified_close=false` (attempt `f0355c08…`). No freeze; no verdict; no
+  benchmark row. Tests 797 green, clippy clean. Receipt `research/receipts/xcii388-go-conclusion.md`.
 
 Deferred, recorded: content-addressed Gemel store as the long-term home of T11.65.15; relational
 constant-time proofs; the `Check(b,S,C)=Accept ⇒ Valid_M(b,S)` statement.
