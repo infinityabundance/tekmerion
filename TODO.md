@@ -18006,6 +18006,19 @@ one layer never implies the next.**
   (`BIGDIGIT_BIGNUM_FROM_MEMORY` + `read (memory :> bytes (word x,8*m)) s3 = a`, applied under the
   `nsum`s by `NSUM_EQ`). The 8-goal count is unchanged from baseline; init/body/back-edge residuals
   are the same pre-existing ones. No `CheckedVerdict`; 256 not claimed.
+  *Status (XCII.383, `research/receipts/xcii383-madd-bigdigit-bridge.md`):* the `bigdigit` ↔
+  `dA`/`dB` bridge is **proved**, not assumed. Two kernel lemmas, each `hyps=0` mask `[1;2;3]`:
+  `BIGDIGIT_BYTES64_VAL` (from the approved `BIGDIGIT_BIGNUM_FROM_MEMORY` plus the operand frame)
+  and `MADD_BIGDIGIT_SUM_READ` (the same bridge under both `nsum`s by nested `NSUM_EQ`); the index
+  reindexing is the existing `REINDEX`/`DIAG_TRUNC` chain. No new axiom, no helper lifted from a
+  target proof, and no missing general `NSUM` lemma (`NSUM_EQ` is in the stamped image, so
+  `tools/conservation_check.ml` is unchanged). Wired as `s_big = d_rhs` before `CONJ1` and
+  rewritten into the transported invariant. **Effect:** the conservation goal (old `GOAL_6`,
+  `HYPS=46`) closes; goal count **8 → 7**; `===MANDATORY_CONSERVATION_REFUSED count=0===`,
+  `===HARNESS_FAIL_CLOSED remaining_goals=7===`, `rc=2`. The seven remaining goals are
+  byte-identical to the XCII.382 baseline (`GOAL_0..5` same; new `GOAL_6` = old `GOAL_7`); all
+  pre-existing (entry equality, outer back-edge, inner body, inner preservation, non-overlap,
+  inner exit, final carry). No `CheckedVerdict`; theorem not closed; coverage stays **255/898**.
 
 - [ ] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
