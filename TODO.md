@@ -18185,6 +18185,22 @@ one layer never implies the next.**
   peak ≈ 443 MB, no cap fire. No `CheckedVerdict`; adjudication not run; coverage stays
   **255/898**; 256 not claimed. Next: apply the two one-line store-frame fixes and instrument
   the carrier script step by step to name the failing premise.
+  *Status (XCII.401, `research/receipts/xcii401-madd-carrier.md`):* **the inner exit closes.** Goal
+  count **2 → 1**; `MANDATORY_CONSERVATION_REFUSED count=0`, `HARNESS_FAIL_CLOSED
+  remaining_goals=1`, `rc=2` (peak ≈ 445 MB, no cap fire). The swallowing `TRY` was removed
+  step-by-step in a scratch and every premise of `MADD_EXIT_STORE_CONSERVATION` named; four root
+  causes, none fixed by hypothesis. (1) the store-frame partition was applied by
+  `ONCE_REWRITE_TAC`, pre-expanding the lemma's `ms` atom to `W*a5 + Rghost` so the lemma could not
+  be matched — the frame is now the lemma's premise 12 (`BIGNUM_FROM_MEMORY_POINTWISE_FRAME`), not
+  a rewrite; (2) HOL's `+` is right-associative, so the conclusion is `A + (ms + B3*Cc)` and the goal
+  is right-associated with `REWRITE_CONV[GSYM ADD_ASSOC]` before the application; (3) premise 7
+  (store carry) had `a5` mis-instantiated to the pre-store read instead of the decoded
+  `val(word_add (read (z+8i) s1) (read R13 s0))`; (4) premise 11 (pre partition) needs
+  `GSYM BIGNUM_FROM_MEMORY_BYTES` before `NSUM_DELETE`. The two store-frame one-liners now name the
+  post-store `word_add` term (`VAL_BOUND`, `SYM WORD_VAL`). All twelve premises are supplied from
+  the decoded state; the zero-trip `ensures` (`TSIZE=1481`, `HYPS=19`) is the only residual, and
+  `CONSERV_ZERO` is the intended carrier. No adjudication was run (the theorem is not closed);
+  coverage stays **255/898**; 256 not claimed.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
