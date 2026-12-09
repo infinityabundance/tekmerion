@@ -18045,8 +18045,24 @@ one layer never implies the next.**
   outer back-edge (`ALL_TAC`, GOAL_0 HYPS=19), the inner-initial/body residual (GOAL_1 HYPS=716,
   whose remaining false register facts `R10`/`RDX`/`RBX` still describe a different loop
   convention), inner preservation (GOAL_2) and inner exit (GOAL_3), which raise inside `TRY`
-  (`MATCH_MP_TAC: No match`, `seqapply: Length mismatch`, `CONJ_TAC`). No `CheckedVerdict`;
+  `MATCH_MP_TAC: No match`, `seqapply: Length mismatch`, `CONJ_TAC`). No `CheckedVerdict`;
   coverage stays **255/898**; 256 is not claimed.
+  *Status (XCII.391, `research/receipts/xcii391-madd-counters.md`):* the inner counter facts are now
+  corrected to the **decoded** prologue (trimmed `pc+0x1e -> pc+0x4c`, object
+  `.bench/s2n-bignum/x86/generic/bignum_madd.o`): `R10` is `word (i+1)` (`INC (% r10)` @ 0x21),
+  `RBX` is `word p1` with the decoded `MOV rbx,rbp` 0x2e / `CMP` 0x31 / `CMOVB` 0x34 / `SUB rbx,rax`
+  0x3e leaving `MIN(i+1,m)-((i+1)-n)` at `p1 = N_i`; `RDX` is **removed** because `MUL2 (% rdx,% rax)`
+  @ 0x50 overwrites it every body step (it is not an inner-loop invariant). The inner accumulator
+  relation also drops `+ val(mem(z+8i))`: x86 stores with `ADD (Memop) (% r13)` @ 0x67, so the addend
+  is added at the store, unlike ARM's `LDR`/`STR`. The 716-hypothesis init is pruned
+  dependency-directed (keep final state `s14` and state-free facts: 716 -> 48; then a size prune
+  before `ASM_ARITH`), not by adding a hypothesis. **Effect:** the inner-initial obligation closes;
+  goal count **4 -> 3**. New lemmas `INNER_INIT_WORD_ADD`, `INNER_INIT_RBX`, `WORD_SUB_WORD`.
+  **Still open (3):** the zero-trip outer back-edge (`GOAL_0`), the inner body (`GOAL_1`,
+  `MATCH_MP_TAC: No match` — its `THENL` list still matches the pre-correction conjunct count) and
+  the inner exit (`GOAL_2`, `seqapply: Length mismatch` / `CONJ_TAC`). Fail-closed:
+  `MANDATORY_CONSERVATION_REFUSED count=0`, `HARNESS_FAIL_CLOSED remaining_goals=3`, `rc=2`.
+  No `CheckedVerdict`; adjudication not run; coverage stays **255/898**; 256 is not claimed.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
