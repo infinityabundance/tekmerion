@@ -17,18 +17,19 @@ Mem:             125          88           1           0          34          37
 37 GB available (≥ 3× the 12G cap). One HOL process at a time; stamped kernel
 `.bench/hol-light-stamp3` reused (no rebuild); prelude `.bench/xcii34/gen`; `RUNTO=2400`; every
 allocating step through `tools/cap.sh 12G`. The committed-harness run
-(`.bench/xcii401/committed`, byte-identical to `tools/x86_madd_exit.capture.ml`) prints:
+(`.bench/xcii401/committed2`, `capture.ml` verified byte-identical to
+`tools/x86_madd_exit.capture.ml` with `cmp`) prints:
 
 ```
-cap.sh: group=3759822 rc=0 sampled_group_peak_rss_kb=144732 max_process_vmhwm_kb=144732
-cap.sh: group=3759941 rc=0 sampled_group_peak_rss_kb=30256 max_process_vmhwm_kb=23792
-cap.sh: group=3759981 rc=2 sampled_group_peak_rss_kb=445352 max_process_vmhwm_kb=445352
+cap.sh: group=3762539 rc=0 sampled_group_peak_rss_kb=145476 max_process_vmhwm_kb=145476
+cap.sh: group=3762661 rc=0 sampled_group_peak_rss_kb=30100 max_process_vmhwm_kb=23660
+cap.sh: group=3762699 rc=2 sampled_group_peak_rss_kb=445696 max_process_vmhwm_kb=445696
 ===MANDATORY_CONSERVATION_REFUSED count=0===
 ===HARNESS_FAIL_CLOSED remaining_goals=1===
 ===END===
 ```
 
-Peak ≈ 445 MB, far under the 12G cap; **no cap fired**.
+Peak ≈ 446 MB, far under the 12G cap; **no cap fired**.
 
 ## 2. The named failing premise and its cause
 
