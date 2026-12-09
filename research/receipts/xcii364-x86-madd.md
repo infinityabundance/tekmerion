@@ -1138,3 +1138,122 @@ the exit's `seqapply: Length mismatch` remain open. No commit and no push.
 - `.bench/xcii364/s1probe/bodyprobe/` — the instrumented capture, `build.log`,
   `run_timed.log` (git-ignored).
 - `research/receipts/xcii364-x86-madd.md` — this section.
+
+## 19. T11.62.3.2 — the inner-initial `jbe` predicate: it is a `RBP`-pinning defect
+
+Scope: branch `staging`, **no commit/push**, no sealed target, **one** process at a
+time, every allocating command through `tools/cap.sh` (`12G` for the proofs, `8G`
+for `cargo`), and **no** full/unbounded replay of the candidate. The stepper runs
+are instrumented scratch captures under the git-ignored
+`.bench/xcii364/s1probe/{bodyprobe,keepinitprobe}/`; none is the emitted artifact.
+
+### 19.1 Resource record
+
+`free -g`: available `65` GB before the instrumented runs, `61` before the
+`RBP`-enabled run, `58` before the library run and before the ARM re-emit; all
+≥ 3 × 12 GiB. Disk `/dev/nvme1n1p1 1.3T 1.2T 117G 91%`. Prelude reused; no HOL
+Light build.
+
+### 19.2 What the `jbe` actually contains
+
+The inner-initial `(3.1)` is `X86_ACCSIM_TAC BIGNUM_MADD_EXEC [] (1--14)`. Its
+`X86_SINGLE_STEP_TAC` **discards the old state** every step, so the flags set by
+the `sub rbx,rax` at `s11` are gone by `s12`; the `jbe` is decoded but not
+resolved, and `s12`'s state carries no unconditional `read RIP`. Changing only
+the stepper to **keep** the step equation and `RBX/RAX/RDX/R10/CF/ZF/SF/OF`
+makes the `jbe` state visible:
+
+```
+read RIP s12 =
+  if val (if val (word_add (word i) (word 1)) < val (read RBP s6)
+          then word_add (word i) (word 1) else read RBP s5)
+       < val (if val (word_add (word i) (word 1)) < n
+              then word 0 else word_sub (word_add (word i) (word 1)) (word n))
+     \/ val (word_sub (that minuend) (that subtrahend)) = 0
+  then word (pc + 103) else word (pc + 67)
+```
+
+So `s13` now reaches the decoder (RIP facts present) but the RIP stays
+**conditional**, and the step fails with `tryfind` instead of
+`can't find read RIP`. The condition is exactly
+`val X < val Y \/ val(word_sub X Y) = 0`.
+
+### 19.3 The two enabling facts, and what is missing
+
+1. **`RBP` is not pinned.** The decoded minuend is `read RBP s6`, but the
+   emitted outer invariant carries `read RDX s = word m` and **no**
+   `read RBP s = word m`; the `mov rbp,rdx` prologue step is before the `(3.1)`
+   pre-state. Adding `read RBP s = word m` to the outer invariant makes the
+   condition above reduce to `word m` in place of `read RBP s5` (measured:
+   `init_s13` HYPS `564 → 579`, the condition now in pure min/max form).
+2. **The predicate.** With `RBP = word m`, the compare is the pure-num
+   predicate `0 < MIN(i+1)m - ((i+1)-n) ==> min > max`, and its two flag
+   falsities. These are now proven standalone in the tracked library:
+
+```
+INNER_TRIP_POSITIVE hyps=0 mask=[1,2,3]
+INNER_TRIP_FLAGS hyps=0 mask=[1,2,3]
+```
+
+### 19.4 Result: `s13` does not decode (yet), and why
+
+| stepper | `init_s13` TSIZE | HYPS | RIP asms | failure |
+| --- | ---: | ---: | ---: | --- |
+| discarding (emitted) | 1219 | 35 | 0 | `can't find read RIP` |
+| keeping, no `RBP` | 1219 | 564 | 13 | `tryfind` |
+| keeping + `RBP = word m` | 1219 | 579 | 13 | `tryfind` |
+
+The remaining gap is **not** the predicate's truth (it is proven) but its
+delivery: (a) `RBP = word m` must be added to the invariant, and (b) the
+conditional resolver `X86_FORCE_CONDITIONAL_CONV` rewrites with the hypotheses
+and `WORD_NUM_RED_CONV` but does **not** run arithmetic, while the `val(word_add …)`
+normalisation that would feed it the pure-num predicate is precisely where the
+flag rewrite stalls. So the emitted `(3.1)` still leaves the branch conditional;
+this run did not reach the exit.
+
+Measured wall/peak of the single capped `(3.1)` run: **61.9 s**,
+`max_process_vmhwm_kb=309148` (~302 MiB); the no-`RBP` variant peaked at
+`305752` KB. Keeping the step equations is a real cost: HYPS rose from 35 to 564.
+
+### 19.5 Tests and ARM byte-identity
+
+- `tools/bigdigit_correspondence.ml` gains `INNER_TRIP_POSITIVE` and
+  `INNER_TRIP_FLAGS`; the runner now reports **12** lemmas, all
+  `hyps=0 mask=[1,2,3]`, in 55.2 s / max `25552` KB.
+- `emit` was rebuilt from the current `src/tools/emit.rs`; ARM
+  `--mode answer` on `.bench/s2n-bignum/arm/generic/bignum_madd.o` reproduces
+  `bytes=123653`, SHA-256
+  `f6397ed4224164151ddd6a1ad2e3a7cd338369a8360453904cafa16603551c05`,
+  `diff -q` identical to `.bench/xcii364/arm.madd.answer`.
+
+### 19.6 What is and is not claimed
+
+Claimed/measured: the `s13` blocker is a conditional `jbe` whose minuend
+`read RBP` is unpinned; a keeping stepper makes the condition visible but it
+stays conditional; the branch predicate is proven standalone; adding
+`RBP = word m` reduces the condition to the pure min/max form; the exact sizes,
+wall time and peak; ARM byte-identical.
+
+Not claimed: an x86 `madd` answer, closure, a judge `OK`, a dependency-closed
+replay, a full-candidate run, or **coverage 256** (still 255/898). `s13` does not
+decode yet, and the exit's `seqapply: Length mismatch` is untouched. No commit,
+no push.
+
+### 19.7 Exact next step
+
+1. Add `read RBP s = word m` to the emitted outer invariant (a pinned-prologue
+   conjunct) so the `(3.1)` pre-state and the keeping stepper see it.
+2. Deliver the proven predicate to the branch: either supply
+   `~(read CF s11 \/ read ZF s11)` before `s12` (with the `val(word_add …)`
+   normalisation), or extend the conditional resolver with the arithmetic step.
+3. Only then re-run the single capped `(3.1)`; if it closes, the next blocker is
+   the exit's `seqapply: Length mismatch`.
+
+### 19.8 Files in this follow-up
+
+- `tools/bigdigit_correspondence.ml` — adds `INNER_TRIP_POSITIVE`,
+  `INNER_TRIP_FLAGS`.
+- `tools/run_bigdigit_correspondence.sh` — reports the two new lemmas.
+- `.bench/xcii364/s1probe/keepinitprobe/` — the keeping-stepper capture,
+  `build2.log` (no `RBP`) and `build_rbp.log` (with `RBP = word m`) (git-ignored).
+- `research/receipts/xcii364-x86-madd.md` — this section.
