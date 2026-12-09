@@ -10,8 +10,9 @@ use sha2::{Digest, Sha256};
 use tekmerion::tools::arith_derive::RangeBound;
 use tekmerion::tools::arith_derive::{
     accepted_proof_count, algebraic_certification_count, certified_discovery_count,
-    machine_semantic_certification_count, CertificationLevel, Derivation, DerivationRecord,
-    DiscoveryLabel, PromotionRefusal,
+    machine_semantic_certification_count, relation_digest, CertificationLevel, Derivation,
+    DerivationRecord, DiscoveryLabel, KernelWitness, PromotionRefusal,
+    MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
 };
 use tekmerion::tools::arith_derive::{
     assess_window, terminal_carry_max, DiagonalExtent, RangeFact, RangeObligation, RangeReplay,
@@ -5997,6 +5998,11 @@ fn a_replayed_certificate_yields_a_counted_certification() {
         tekmerion::tools::arith_derive::relation_digest(&relation),
         "the witness is bound to the relation the checker verified"
     );
+    let witness = witness.with_kernel(KernelWitness::new(
+        "MONT_PROLOGUE_FOLD",
+        MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+        relation_digest(&relation),
+    ));
     let label = DiscoveryLabel::for_relation(&relation)
         .certified_derivation(witness)
         .expect("the witness names the candidate's relation");
@@ -6088,6 +6094,11 @@ fn a_certificate_under_another_context_cannot_promote_the_genuine_label() {
         .expect("the genuine certificate replays");
     let genuine_context = genuine_witness.context_digest().to_string();
     let genuine_certificate = genuine_witness.certificate_digest().to_string();
+    let genuine_witness = genuine_witness.with_kernel(KernelWitness::new(
+        "MONT_PROLOGUE_FOLD",
+        MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+        relation_digest(&relation),
+    ));
 
     // A second certificate for the *same* result relation: one redundant
     // equation with a zero multiplier replays to the same combined relation but
@@ -6103,6 +6114,11 @@ fn a_certificate_under_another_context_cannot_promote_the_genuine_label() {
         .expect("a zero-multiplier redundant equation replays");
     let extended_context = extended_witness.context_digest().to_string();
     let extended_certificate = extended_witness.certificate_digest().to_string();
+    let extended_witness = extended_witness.with_kernel(KernelWitness::new(
+        "MONT_PROLOGUE_FOLD",
+        MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+        relation_digest(&relation),
+    ));
     assert_eq!(extended.result.relation(), relation);
     assert_eq!(
         extended_witness.relation_digest(),
@@ -6204,6 +6220,11 @@ fn the_promoted_label_retains_the_complete_checked_object() {
     let context = witness.context_digest().to_string();
     let certificate = witness.certificate_digest().to_string();
     let checker = witness.checker_identity();
+    let witness = witness.with_kernel(KernelWitness::new(
+        "MONT_PROLOGUE_FOLD",
+        MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+        relation.clone(),
+    ));
 
     let promoted = composed
         .certificate

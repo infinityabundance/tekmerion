@@ -74,10 +74,19 @@ const TOP_IN: &str = "top_in";
 /// [`Derivation::Unchecked`] (the inputs were understood but did not match) or
 /// [`Derivation::Unsupported`] (the inputs did not determine the construction).
 /// Neither is silently promoted to [`Derivation::Discovered`].
+///
+/// T11.65.3: [`Derivation::Replayed`] is the exact Rust replay with **no** kernel
+/// verdict.  It sits below [`Derivation::Discovered`]: it is evidence that a
+/// checker replayed the relation, not that the kernel accepted the statement as
+/// an instance of a committed theorem.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Derivation {
-    /// Constructed from a machine-checked substitution of the decoded originals.
+    /// Constructed from a checked substitution of the decoded originals **and**
+    /// bound to a kernel theorem whose statement covers the relation.
     Discovered,
+    /// An exact Rust replay with no kernel witness (T11.65.3).  It is not a
+    /// certified discovery.
+    Replayed,
     /// Built from a decoded plan without a checked derivation (a fallback).
     Fallback,
     /// The relabelling was applied but did not reproduce the constructed relation.
@@ -90,11 +99,14 @@ impl Derivation {
     /// The **algebraic** certification level this construction provenance earns
     /// (T11.60.7.1, T11.61.1.2).
     ///
-    /// [`Derivation::Discovered`] records that a checked substitution reproduced
-    /// the relation, so it is a [`CertificationLevel::CertifiedDerivation`].  A
-    /// fallback, an unchecked relabelling or an unsupported input remains a
-    /// [`CertificationLevel::DerivedCandidate`].  The level is recorded *next to*
-    /// the provenance; it never rewrites it.
+    /// [`Derivation::Discovered`] records a checked substitution that was also
+    /// bound to a kernel theorem, so it is a
+    /// [`CertificationLevel::CertifiedDerivation`].  [`Derivation::Replayed`]
+    /// records the same exact replay without the kernel verdict, so it is the
+    /// lower [`CertificationLevel::ReplayedDerivation`].  A fallback, an
+    /// unchecked relabelling or an unsupported input remains a
+    /// [`CertificationLevel::DerivedCandidate`].  The level is recorded *next
+    /// to* the provenance; it never rewrites it.
     ///
     /// This is the algebraic dimension only: a checked algebraic substitution is
     /// not a machine-code correctness theorem, so it does not count as an
@@ -102,6 +114,7 @@ impl Derivation {
     pub fn certification_level(&self) -> CertificationLevel {
         match self {
             Derivation::Discovered => CertificationLevel::CertifiedDerivation,
+            Derivation::Replayed => CertificationLevel::ReplayedDerivation,
             Derivation::Fallback | Derivation::Unchecked(_) | Derivation::Unsupported(_) => {
                 CertificationLevel::DerivedCandidate
             }

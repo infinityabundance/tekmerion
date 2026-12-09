@@ -1,0 +1,52 @@
+{
+  "schema": "tekmerion.conservation-lemmas.v1",
+  "ticket": "T11.65.3",
+  "log": ".bench/conservation.log",
+  "digest_convention": "SHA-256 (FIPS 180-4) of the canonical statement: the text after the `|-` turnstile in the kernel's `conservation_theorems` list, with ANSI colour escapes removed and every run of spaces, tabs and newlines collapsed to one space and trimmed (the tools/w1_hol_capture.ml `canon` convention).",
+  "lemmas": [
+    {
+      "name": "MONT_PROLOGUE_FOLD",
+      "hyps": 0,
+      "stamp": [
+        1,
+        2,
+        3
+      ],
+      "statement_sha256": "366c470f1a97ec8f211ab6a47244b8f87f00b92dc247bf88d88f740a75f95361",
+      "statement": "forall B N q Z n Z0. 0 < B /\\ Z 0 = Z0 /\\ B * Z 1 = Z0 + N * q 0 /\\ (forall k. 0 < k /\\ k < n ==> B * Z (k + 1) = Z k + N * q k) ==> B EXP n * Z n = N * nsum {k | k < n} (\\k. B EXP k * q k) + Z0"
+    },
+    {
+      "name": "M5_EQUIVALENCE",
+      "hyps": 0,
+      "stamp": [
+        1,
+        2,
+        3
+      ],
+      "statement_sha256": "3a16165fd3d31c66804d4ec004012557f9b92142351d6f1e92a1067a531640dc",
+      "statement": "forall B z zp x cc y c. 0 < B /\\ cc 0 = 0 /\\ cc 16 = c /\\ (forall i. i < 15 ==> zp i + B * cc (i + 1) = z i + x i * y + cc i) /\\ nsum {i | i < 16} (\\i. B EXP i * zp i) + B EXP 16 * c = nsum {i | i < 16} (\\i. B EXP i * z i) + nsum {i | i < 16} (\\i. B EXP i * x i) * y ==> zp 15 + B * cc 16 = z 15 + x 15 * y + cc 15"
+    },
+    {
+      "name": "OUTER_SHIFT_FOLD",
+      "hyps": 0,
+      "stamp": [
+        1,
+        2,
+        3
+      ],
+      "statement_sha256": "5358bb990c3e541e26642cea3d8c6d6957e9fa9d47e1ccc42ac3fa424fbd9c5f",
+      "statement": "forall B N d Z n cin. 0 < B /\\ Z 0 = cin /\\ (forall k. k < n ==> B * Z (k + 1) = Z k + N * d k) ==> B EXP n * Z n = N * nsum {k | k < n} (\\k. B EXP k * d k) + cin"
+    },
+    {
+      "name": "RADIX_FOLD",
+      "hyps": 0,
+      "stamp": [
+        1,
+        2,
+        3
+      ],
+      "statement_sha256": "0646c766b4b5bf4f1698cc2c3ac3abeb84ef139bb1b026b1127f440985ef3bbd",
+      "statement": "forall B d n m z s c cin. 0 < B /\\ c 0 = cin /\\ (forall k. k < n ==> c (k + 1) = (z k + d * m k + c k) DIV B) /\\ (forall k. k < n ==> s k = (z k + d * m k + c k) MOD B) ==> nsum {k | k < n} (\\k. B EXP k * s k) + B EXP n * c n = nsum {k | k < n} (\\k. B EXP k * z k) + d * nsum {k | k < n} (\\k. B EXP k * m k) + cin"
+    }
+  ]
+}

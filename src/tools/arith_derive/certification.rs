@@ -4,11 +4,12 @@
 //! A relation produced by a discovery search is a *claim*, not a discovery.  The
 //! label a construction site attaches is always a [`CertificationLevel::DerivedCandidate`].
 //! Only a [`CertificationLevel::CertifiedDerivation`] (an *algebraic* derivation
-//! was replayed by a checker), a [`CertificationLevel::MachineSemanticCertified`]
+//! was replayed exactly **and** bound to a kernel theorem), a
+//! [`CertificationLevel::MachineSemanticCertified`]
 //! (a machine-code correctness theorem was checked over the machine semantics)
 //! or a [`CertificationLevel::AdmittedTheorem`] (the theorem was admitted into
 //! the trusted base) may contribute to the certified-discovery metric.  A
-//! candidate alone never does.
+//! candidate alone never does, and a Rust-only replay is one rung lower.
 //!
 //! **The dimensions are deliberately distinct (T11.61.1.2).**  An algebraic
 //! elimination certificate replays a relation; it is *not* a machine-code
@@ -29,6 +30,18 @@
 //! identity.  Promotion compares **every** digest the candidate claims, and the
 //! promoted label retains all four, so a caller downstream cannot lose the
 //! assumptions the check was made under (T11.62.6.1).
+//!
+//! **Certified means the kernel checked it (T11.65.3).**  A
+//! [`CertificationLevel::CertifiedDerivation`] now requires a
+//! [`KernelWitness`] as well: the kernel theorem's name, the lowercase SHA-256
+//! of its canonical statement (checked against the committed
+//! `research/axis-a/conservation-lemmas.json`), and the digest of the relation
+//! of which that theorem is an instance.  An exact Rust replay with no kernel
+//! witness is recorded one rung lower, at
+//! [`CertificationLevel::ReplayedDerivation`]: it is still a replay, but it is
+//! not evidence that the kernel accepted the statement.  Both rungs record the
+//! same algebraic stage; only the presence of the kernel witness distinguishes
+//! them, so [`VerificationEvidence::level`] stays derived from what is recorded.
 
 use super::expr::{Base, BasePoly, LinearEquation, Monomial, Quantity, ValueTerm};
 use crate::tools::sha256;
@@ -50,20 +63,66 @@ pub const MACHINE_SEMANTIC_CHECKER_IDENTITY: &str = "arith_derive::machine_seman
 /// admission cannot silently reuse a checker's identity.
 pub const ADMISSION_RECORD_IDENTITY: &str = "arith_derive::trusted_base::admission/v1(reserved)";
 
+/// The committed kernel statements for the conservation lemmas (T11.65.3).
+///
+/// The file is generated from `.bench/conservation.log` by
+/// `tools/conservation_digests.py`; the digests below are the values that
+/// generator records, so a drift in either the file or a constant is caught by
+/// `the_committed_conservation_digests_match_the_embedded_constants`.  A
+/// witness carrying any other digest is refused at promotion.
+const CONSERVATION_LEMMAS_JSON: &str =
+    include_str!("../../../research/axis-a/conservation-lemmas.json");
+
+/// SHA-256 of `MONT_PROLOGUE_FOLD`'s canonical kernel statement.
+pub const MONT_PROLOGUE_FOLD_STATEMENT_DIGEST: &str =
+    "366c470f1a97ec8f211ab6a47244b8f87f00b92dc247bf88d88f740a75f95361";
+/// SHA-256 of `M5_EQUIVALENCE`'s canonical kernel statement.
+pub const M5_EQUIVALENCE_STATEMENT_DIGEST: &str =
+    "3a16165fd3d31c66804d4ec004012557f9b92142351d6f1e92a1067a531640dc";
+/// SHA-256 of `OUTER_SHIFT_FOLD`'s canonical kernel statement.
+pub const OUTER_SHIFT_FOLD_STATEMENT_DIGEST: &str =
+    "5358bb990c3e541e26642cea3d8c6d6957e9fa9d47e1ccc42ac3fa424fbd9c5f";
+/// SHA-256 of `RADIX_FOLD`'s canonical kernel statement.
+pub const RADIX_FOLD_STATEMENT_DIGEST: &str =
+    "0646c766b4b5bf4f1698cc2c3ac3abeb84ef139bb1b026b1127f440985ef3bbd";
+
+/// Look up the committed statement digest for a kernel theorem by name.
+///
+/// `None` means the name is not one of the four committed conservation
+/// lemmas, so no statement has been bound for it and a witness naming it must
+/// be refused.  The lookup reads the embedded JSON, never a hand-written
+/// constant, and the constants above are cross-checked against it by a test.
+pub fn recorded_kernel_statement_digest(theorem: &str) -> Option<&'static str> {
+    let needle = format!("\"name\": \"{theorem}\"");
+    let start = CONSERVATION_LEMMAS_JSON.find(&needle)?;
+    let rest = &CONSERVATION_LEMMAS_JSON[start..];
+    let key = "\"statement_sha256\": \"";
+    let digest_start = rest.find(key)? + key.len();
+    let rest = &rest[digest_start..];
+    let end = rest.find('"')?;
+    Some(&rest[..end])
+}
+
 /// How far a discovery relation has actually been certified, per dimension.
 ///
-/// The four levels are the four distinct dimensions named by T11.61.1.2:
-/// construction provenance, algebraic certification, machine-semantic
-/// certification, and final theorem admission.
+/// The levels are the distinct dimensions named by T11.61.1.2: construction
+/// provenance, an exact replay, algebraic certification by the kernel, machine-
+/// semantic certification, and final theorem admission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CertificationLevel {
     /// A relation proposed at a construction site.  It has not been replayed or
     /// admitted, so it is not evidence of a discovery.
     DerivedCandidate,
-    /// The *algebraic* derivation was replayed by an exact checker (or by the
-    /// kernel) and reproduces the stated relation.  This counts as a certified
-    /// discovery.  It does **not** count as an accepted proof: an elimination
-    /// certificate is not a machine-code correctness theorem.
+    /// An exact *Rust* replay (an elimination certificate) reproduced the stated
+    /// relation, but no kernel theorem was supplied for it.  It is a real
+    /// replay, but it is **not** a certified discovery: the adjudicator is the
+    /// unverified checker, not the kernel (T11.65.3).
+    ReplayedDerivation,
+    /// The *algebraic* derivation was replayed exactly **and** the relation is
+    /// recorded as an instance of a kernel theorem whose canonical statement
+    /// digest matches the committed binding (a [`KernelWitness`]).  This counts
+    /// as a certified discovery.  It does **not** count as an accepted proof: an
+    /// elimination certificate is not a machine-code correctness theorem.
     CertifiedDerivation,
     /// A machine-code correctness theorem was checked against the machine
     /// semantics.  This counts as a certified discovery and as an accepted
@@ -79,6 +138,7 @@ impl CertificationLevel {
     pub const fn token(self) -> &'static str {
         match self {
             CertificationLevel::DerivedCandidate => "derived-candidate",
+            CertificationLevel::ReplayedDerivation => "replayed-derivation",
             CertificationLevel::CertifiedDerivation => "certified-derivation",
             CertificationLevel::MachineSemanticCertified => "machine-semantic-certified",
             CertificationLevel::AdmittedTheorem => "admitted-theorem",
@@ -89,6 +149,7 @@ impl CertificationLevel {
     pub fn from_token(token: &str) -> Option<CertificationLevel> {
         match token {
             "derived-candidate" => Some(CertificationLevel::DerivedCandidate),
+            "replayed-derivation" => Some(CertificationLevel::ReplayedDerivation),
             "certified-derivation" => Some(CertificationLevel::CertifiedDerivation),
             "machine-semantic-certified" => Some(CertificationLevel::MachineSemanticCertified),
             "admitted-theorem" => Some(CertificationLevel::AdmittedTheorem),
@@ -101,9 +162,10 @@ impl CertificationLevel {
     pub const fn rank(self) -> u8 {
         match self {
             CertificationLevel::DerivedCandidate => 0,
-            CertificationLevel::CertifiedDerivation => 1,
-            CertificationLevel::MachineSemanticCertified => 2,
-            CertificationLevel::AdmittedTheorem => 3,
+            CertificationLevel::ReplayedDerivation => 1,
+            CertificationLevel::CertifiedDerivation => 2,
+            CertificationLevel::MachineSemanticCertified => 3,
+            CertificationLevel::AdmittedTheorem => 4,
         }
     }
 
@@ -118,8 +180,10 @@ impl CertificationLevel {
     }
 
     /// Whether this level includes an *algebraic* certification: the
-    /// derivation was replayed exactly.  `CertifiedDerivation` is the first
-    /// level that satisfies this; higher levels subsume it.
+    /// derivation was replayed exactly **and** the kernel accepted it.
+    /// `CertifiedDerivation` is the first level that satisfies this; higher
+    /// levels subsume it.  A Rust-only [`CertificationLevel::ReplayedDerivation`]
+    /// is deliberately below it.
     pub const fn counts_as_algebraic_certification(self) -> bool {
         self.at_least(CertificationLevel::CertifiedDerivation)
     }
@@ -291,19 +355,76 @@ pub fn relation_digest(relation: &LinearEquation) -> String {
     digest_parts("tekmerion.relation.v2", &parts)
 }
 
+/// The kernel's verdict that a relation is an instance of a recorded theorem.
+///
+/// The kernel checked the universally quantified statement; this witness binds
+/// that fact to the *specific* relation the Rust checker replayed.  It carries:
+///
+///  * `theorem` -- the kernel theorem's name (e.g. `MONT_PROLOGUE_FOLD`);
+///  * `statement_digest` -- the lowercase SHA-256 of the canonical statement the
+///    kernel printed, compared at promotion with the committed value in
+///    `research/axis-a/conservation-lemmas.json`;
+///  * `instantiation_relation` -- the digest of the relation of which the
+///    theorem is an instance (`relation_digest` of the promoted relation).
+///
+/// A witness does not prove anything by itself: promotion checks all three
+/// fields.  A tampered digest, an unknown theorem name, or a witness naming a
+/// different relation is refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KernelWitness {
+    theorem: String,
+    statement_digest: String,
+    instantiation_relation: String,
+}
+
+impl KernelWitness {
+    /// Build a kernel witness from a theorem name, its canonical statement
+    /// digest, and the digest of the relation it instantiates.
+    pub fn new(
+        theorem: impl Into<String>,
+        statement_digest: impl Into<String>,
+        instantiation_relation: impl Into<String>,
+    ) -> KernelWitness {
+        KernelWitness {
+            theorem: theorem.into(),
+            statement_digest: statement_digest.into(),
+            instantiation_relation: instantiation_relation.into(),
+        }
+    }
+
+    /// The kernel theorem's name.
+    pub fn theorem(&self) -> &str {
+        &self.theorem
+    }
+
+    /// The lowercase SHA-256 of the theorem's canonical statement.
+    pub fn statement_digest(&self) -> &str {
+        &self.statement_digest
+    }
+
+    /// The digest of the relation this theorem is an instance of.
+    pub fn instantiation_relation(&self) -> &str {
+        &self.instantiation_relation
+    }
+}
+
 /// One authenticated stage of the evidence record: a checker's identity bound
 /// to the certificate it actually checked.
 ///
 /// The algebraic stage is produced by the elimination checker
 /// ([`ELIMINATION_CHECKER_IDENTITY`]).  Its fields are private so a stage can
 /// only be created by a checking path, and it keeps its own checker identity
-/// rather than borrowing the identity of a later stage.
+/// rather than borrowing the identity of a later stage.  `kernel` is the
+/// kernel's verdict for the stage: `Some` makes the stage a
+/// [`CertificationLevel::CertifiedDerivation`], `None` leaves it a
+/// [`CertificationLevel::ReplayedDerivation`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckedDerivation {
     relation_digest: String,
     context_digest: String,
     certificate_digest: String,
     checker_identity: &'static str,
+    kernel: Option<KernelWitness>,
 }
 
 impl CheckedDerivation {
@@ -325,6 +446,11 @@ impl CheckedDerivation {
     /// The checker that authenticated this stage.
     pub fn checker_identity(&self) -> &'static str {
         self.checker_identity
+    }
+
+    /// The kernel witness for this stage, when the kernel accepted it.
+    pub fn kernel(&self) -> Option<&KernelWitness> {
+        self.kernel.as_ref()
     }
 }
 
@@ -455,14 +581,20 @@ impl VerificationEvidence {
     }
 
     /// The highest stage actually recorded.  The level is *derived* here; it is
-    /// never stored independently, so it cannot drift from the evidence.
+    /// never stored independently, so it cannot drift from the evidence.  The
+    /// algebraic stage is a `CertifiedDerivation` only when it carries a kernel
+    /// witness; otherwise it is the lower `ReplayedDerivation` rung.
     pub fn level(&self) -> CertificationLevel {
         if self.admission.is_some() {
             CertificationLevel::AdmittedTheorem
         } else if self.machine.is_some() {
             CertificationLevel::MachineSemanticCertified
-        } else if self.algebraic.is_some() {
-            CertificationLevel::CertifiedDerivation
+        } else if let Some(algebraic) = &self.algebraic {
+            if algebraic.kernel.is_some() {
+                CertificationLevel::CertifiedDerivation
+            } else {
+                CertificationLevel::ReplayedDerivation
+            }
         } else {
             CertificationLevel::DerivedCandidate
         }
@@ -472,13 +604,15 @@ impl VerificationEvidence {
     /// stage of the same kind, used to refuse replacing it with another object.
     fn stage_binding(&self, level: CertificationLevel) -> Option<(&str, &str, &'static str)> {
         match level {
-            CertificationLevel::CertifiedDerivation => self.algebraic.as_ref().map(|stage| {
-                (
-                    stage.context_digest(),
-                    stage.certificate_digest(),
-                    stage.checker_identity(),
-                )
-            }),
+            CertificationLevel::ReplayedDerivation | CertificationLevel::CertifiedDerivation => {
+                self.algebraic.as_ref().map(|stage| {
+                    (
+                        stage.context_digest(),
+                        stage.certificate_digest(),
+                        stage.checker_identity(),
+                    )
+                })
+            }
             CertificationLevel::MachineSemanticCertified => self.machine.as_ref().map(|stage| {
                 (
                     stage.context_digest(),
@@ -704,13 +838,16 @@ impl DiscoveryLabel {
         self.level().counts_as_machine_semantic_certification()
     }
 
-    /// Raise a candidate to an algebraic certified derivation against a
-    /// witness minted by a successful replay.
+    /// Raise a candidate to a **kernel-certified** algebraic derivation.
     ///
     /// The witness must have been minted by the elimination checker and must
     /// agree with the relation and with any claim or same-stage evidence the
-    /// label already carries.  The algebraic stage is *added* to the evidence
-    /// record; a later machine-semantic or admission stage does not replace it.
+    /// label already carries.  It must also carry a [`KernelWitness`]: the
+    /// kernel theorem's name must be one of the committed conservation lemmas,
+    /// its statement digest must equal the committed value, and its
+    /// instantiation relation must be the relation being promoted.  A witness
+    /// with no kernel verdict is refused here; use
+    /// [`DiscoveryLabel::replayed_derivation`] for the explicit lower rung.
     pub fn certified_derivation(
         mut self,
         witness: CertificationWitness,
@@ -720,14 +857,73 @@ impl DiscoveryLabel {
             CertificationLevel::CertifiedDerivation,
             ELIMINATION_CHECKER_IDENTITY,
         )?;
+        let Some(kernel) = witness.kernel.clone() else {
+            return Err(PromotionRefusal::MissingKernelWitness);
+        };
+        self.check_kernel(&kernel)?;
         self.evidence.algebraic = Some(CheckedDerivation {
             relation_digest: witness.relation_digest,
             context_digest: witness.context_digest,
             certificate_digest: witness.certificate_digest,
             checker_identity: witness.checker_identity,
+            kernel: Some(kernel),
         });
         self.claim = None;
         Ok(self)
+    }
+
+    /// Raise a candidate to the lower **replay** rung: the Rust checker
+    /// replayed the relation exactly, but no kernel witness was supplied.
+    ///
+    /// The same digest checks as [`DiscoveryLabel::certified_derivation`] are
+    /// applied to the Rust object; any attached kernel verdict is deliberately
+    /// not recorded, so this method can never mint a `CertifiedDerivation`.
+    pub fn replayed_derivation(
+        mut self,
+        witness: CertificationWitness,
+    ) -> Result<DiscoveryLabel, PromotionRefusal> {
+        self.prepare_promotion(
+            &witness,
+            CertificationLevel::ReplayedDerivation,
+            ELIMINATION_CHECKER_IDENTITY,
+        )?;
+        self.evidence.algebraic = Some(CheckedDerivation {
+            relation_digest: witness.relation_digest,
+            context_digest: witness.context_digest,
+            certificate_digest: witness.certificate_digest,
+            checker_identity: witness.checker_identity,
+            kernel: None,
+        });
+        self.claim = None;
+        Ok(self)
+    }
+
+    /// Check a kernel witness against the committed digests and the relation
+    /// being promoted.
+    fn check_kernel(&self, kernel: &KernelWitness) -> Result<(), PromotionRefusal> {
+        let subject = self
+            .evidence
+            .subject()
+            .expect("promotion already refused an unbound candidate");
+        if kernel.instantiation_relation() != subject {
+            return Err(PromotionRefusal::KernelRelationMismatch {
+                candidate: subject.to_string(),
+                witness: kernel.instantiation_relation().to_string(),
+            });
+        }
+        let Some(recorded) = recorded_kernel_statement_digest(kernel.theorem()) else {
+            return Err(PromotionRefusal::KernelTheoremUnknown {
+                theorem: kernel.theorem().to_string(),
+            });
+        };
+        if recorded != kernel.statement_digest() {
+            return Err(PromotionRefusal::KernelDigestMismatch {
+                theorem: kernel.theorem().to_string(),
+                expected: recorded.to_string(),
+                witness: kernel.statement_digest().to_string(),
+            });
+        }
+        Ok(())
     }
 
     /// Add a machine-semantic stage against a witness minted by a
@@ -891,6 +1087,22 @@ pub enum PromotionRefusal {
         expected: &'static str,
         found: &'static str,
     },
+    /// A `CertifiedDerivation` was requested from a witness that carries no
+    /// kernel verdict.  Use the explicit replay rung instead.
+    MissingKernelWitness,
+    /// The kernel witness names a theorem that is not in the committed
+    /// `conservation-lemmas.json`, so no statement has been bound for it.
+    KernelTheoremUnknown { theorem: String },
+    /// The kernel witness's statement digest does not match the committed
+    /// digest for its theorem (a tampered or stale witness).
+    KernelDigestMismatch {
+        theorem: String,
+        expected: String,
+        witness: String,
+    },
+    /// The kernel theorem was bound to a different relation than the one the
+    /// candidate is promoting.
+    KernelRelationMismatch { candidate: String, witness: String },
 }
 
 impl std::fmt::Display for PromotionRefusal {
@@ -915,6 +1127,26 @@ impl std::fmt::Display for PromotionRefusal {
             PromotionRefusal::CheckerMismatch { expected, found } => write!(
                 f,
                 "the witness was minted by {found}, not the required checker {expected}"
+            ),
+            PromotionRefusal::MissingKernelWitness => write!(
+                f,
+                "the witness carries no kernel verdict; a Rust-only replay is not a certified derivation"
+            ),
+            PromotionRefusal::KernelTheoremUnknown { theorem } => write!(
+                f,
+                "the kernel theorem `{theorem}` has no committed statement digest"
+            ),
+            PromotionRefusal::KernelDigestMismatch {
+                theorem,
+                expected,
+                witness,
+            } => write!(
+                f,
+                "the kernel theorem `{theorem}` has committed digest {expected} but the witness carries {witness}"
+            ),
+            PromotionRefusal::KernelRelationMismatch { candidate, witness } => write!(
+                f,
+                "the kernel witness instantiates the theorem at relation {witness} but the candidate promotes {candidate}"
             ),
         }
     }
@@ -946,11 +1178,13 @@ pub struct CertificationWitness {
     context_digest: String,
     certificate_digest: String,
     checker_identity: &'static str,
+    kernel: Option<KernelWitness>,
 }
 
 impl CertificationWitness {
     /// Mint a witness from the object a checker actually verified.  Only the
-    /// checking paths in this crate may call this.
+    /// checking paths in this crate may call this.  The witness carries no
+    /// kernel verdict; [`CertificationWitness::with_kernel`] attaches one.
     pub(crate) fn mint(
         relation_digest: String,
         context_digest: String,
@@ -962,7 +1196,22 @@ impl CertificationWitness {
             context_digest,
             certificate_digest,
             checker_identity,
+            kernel: None,
         }
+    }
+
+    /// Attach the kernel's verdict for this object.  The witness is still
+    /// validated by promotion: the theorem name must be recorded, its digest
+    /// must match the committed value, and its instantiation relation must be
+    /// the relation this witness verified.
+    pub fn with_kernel(mut self, kernel: KernelWitness) -> CertificationWitness {
+        self.kernel = Some(kernel);
+        self
+    }
+
+    /// The kernel verdict attached to this witness, if any.
+    pub fn kernel(&self) -> Option<&KernelWitness> {
+        self.kernel.as_ref()
     }
 
     /// The digest of the relation the checker verified.
@@ -1216,6 +1465,20 @@ mod tests {
         )
     }
 
+    /// The committed kernel verdict for `relation`, as `MONT_PROLOGUE_FOLD`.
+    fn kernel_witness_for(relation: &LinearEquation) -> KernelWitness {
+        KernelWitness::new(
+            "MONT_PROLOGUE_FOLD",
+            MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+            super::relation_digest(relation),
+        )
+    }
+
+    /// A Rust witness with the committed kernel verdict attached.
+    fn certified_witness_for(relation: &LinearEquation) -> CertificationWitness {
+        witness_for(relation).with_kernel(kernel_witness_for(relation))
+    }
+
     fn machine_witness_for(relation: &LinearEquation) -> MachineSemanticWitness {
         MachineSemanticWitness::mint(
             super::relation_digest(relation),
@@ -1268,8 +1531,8 @@ mod tests {
     fn an_algebraic_certified_derivation_counts_as_a_discovery_but_not_a_proof() {
         let relation = relation("a");
         let label = DiscoveryLabel::for_relation(&relation)
-            .certified_derivation(witness_for(&relation))
-            .expect("the witness names the same relation");
+            .certified_derivation(certified_witness_for(&relation))
+            .expect("the witness names the same relation and carries the kernel verdict");
         assert_eq!(label.level(), CertificationLevel::CertifiedDerivation);
         assert!(label.counts_as_certified_discovery());
         assert!(label.counts_as_algebraic_certification());
@@ -1280,6 +1543,20 @@ mod tests {
         );
         assert_eq!(accepted_proof_count([label.level()]), 0);
         assert_eq!(algebraic_certification_count([label.level()]), 1);
+        let stage = label
+            .evidence()
+            .algebraic()
+            .expect("the algebraic stage is recorded");
+        let kernel = stage.kernel().expect("the kernel verdict is recorded");
+        assert_eq!(kernel.theorem(), "MONT_PROLOGUE_FOLD");
+        assert_eq!(
+            kernel.statement_digest(),
+            MONT_PROLOGUE_FOLD_STATEMENT_DIGEST
+        );
+        assert_eq!(
+            kernel.instantiation_relation(),
+            super::relation_digest(&relation)
+        );
     }
 
     #[test]
@@ -1311,7 +1588,7 @@ mod tests {
     fn a_witness_for_one_relation_cannot_promote_another() {
         let certified = relation("a");
         let unrelated = relation("b");
-        let witness = witness_for(&certified);
+        let witness = certified_witness_for(&certified);
         let refusal = DiscoveryLabel::for_relation(&unrelated)
             .certified_derivation(witness)
             .expect_err("a witness for `a` must not promote a candidate for `b`");
@@ -1329,7 +1606,7 @@ mod tests {
     fn an_unbound_candidate_cannot_be_promoted() {
         let relation = relation("a");
         let refusal = DiscoveryLabel::derived_candidate()
-            .certified_derivation(witness_for(&relation))
+            .certified_derivation(certified_witness_for(&relation))
             .expect_err("an unbound candidate names no relation");
         assert_eq!(refusal, PromotionRefusal::CandidateIsUnbound);
     }
@@ -1342,7 +1619,8 @@ mod tests {
             "context".to_string(),
             "certificate".to_string(),
             "some_other_checker",
-        );
+        )
+        .with_kernel(kernel_witness_for(&relation));
         let refusal = DiscoveryLabel::for_relation(&relation)
             .certified_derivation(wrong)
             .expect_err("the witness must come from the elimination checker");
@@ -1353,6 +1631,7 @@ mod tests {
     fn the_metrics_are_distinct_dimensions() {
         let levels = [
             CertificationLevel::DerivedCandidate,
+            CertificationLevel::ReplayedDerivation,
             CertificationLevel::CertifiedDerivation,
             CertificationLevel::MachineSemanticCertified,
             CertificationLevel::AdmittedTheorem,
@@ -1373,14 +1652,25 @@ mod tests {
     }
 
     #[test]
-    fn candidate_is_below_certified_is_below_machine_semantic_is_below_admitted() {
+    fn candidate_is_below_replayed_is_below_certified_is_below_machine_semantic_is_below_admitted()
+    {
         assert!(CertificationLevel::DerivedCandidate.at_least(CertificationLevel::DerivedCandidate));
+        assert!(
+            !CertificationLevel::DerivedCandidate.at_least(CertificationLevel::ReplayedDerivation)
+        );
         assert!(
             !CertificationLevel::DerivedCandidate.at_least(CertificationLevel::CertifiedDerivation)
         );
         assert!(
+            CertificationLevel::ReplayedDerivation.at_least(CertificationLevel::DerivedCandidate)
+        );
+        assert!(!CertificationLevel::ReplayedDerivation
+            .at_least(CertificationLevel::CertifiedDerivation));
+        assert!(
             CertificationLevel::CertifiedDerivation.at_least(CertificationLevel::DerivedCandidate)
         );
+        assert!(CertificationLevel::CertifiedDerivation
+            .at_least(CertificationLevel::ReplayedDerivation));
         assert!(CertificationLevel::CertifiedDerivation
             .at_least(CertificationLevel::CertifiedDerivation));
         assert!(!CertificationLevel::CertifiedDerivation
@@ -1395,6 +1685,7 @@ mod tests {
     fn tokens_round_trip() {
         for level in [
             CertificationLevel::DerivedCandidate,
+            CertificationLevel::ReplayedDerivation,
             CertificationLevel::CertifiedDerivation,
             CertificationLevel::MachineSemanticCertified,
             CertificationLevel::AdmittedTheorem,
@@ -1434,7 +1725,7 @@ mod tests {
             "certificate".to_string(),
             ELIMINATION_CHECKER_IDENTITY,
         );
-        match claiming.certified_derivation(witness_for(&relation)) {
+        match claiming.certified_derivation(certified_witness_for(&relation)) {
             Err(PromotionRefusal::ContextMismatch { candidate, witness }) => {
                 assert_eq!(candidate, "other-context");
                 assert_eq!(witness, "context");
@@ -1456,7 +1747,7 @@ mod tests {
             "other-certificate".to_string(),
             ELIMINATION_CHECKER_IDENTITY,
         );
-        match claiming.certified_derivation(witness_for(&relation)) {
+        match claiming.certified_derivation(certified_witness_for(&relation)) {
             Err(PromotionRefusal::CertificateMismatch { candidate, witness }) => {
                 assert_eq!(candidate, "other-certificate");
                 assert_eq!(witness, "certificate");
@@ -1473,7 +1764,7 @@ mod tests {
     fn a_fully_matching_checked_object_is_admitted_and_retained() {
         let relation = relation("a");
         let promoted = fully_bound_for(&relation)
-            .certified_derivation(witness_for(&relation))
+            .certified_derivation(certified_witness_for(&relation))
             .expect("every digest matches");
         assert_eq!(promoted.level(), CertificationLevel::CertifiedDerivation);
         assert!(promoted.is_fully_bound());
@@ -1495,7 +1786,7 @@ mod tests {
     fn a_relation_only_candidate_adopts_the_verified_object() {
         let relation = relation("a");
         let promoted = DiscoveryLabel::for_relation(&relation)
-            .certified_derivation(witness_for(&relation))
+            .certified_derivation(certified_witness_for(&relation))
             .expect("the witness names the same relation");
         assert!(promoted.is_fully_bound());
         assert_eq!(promoted.context_digest(), Some("context"));
@@ -1529,18 +1820,28 @@ mod tests {
             "context".to_string(),
             "second-certificate".to_string(),
             ELIMINATION_CHECKER_IDENTITY,
-        );
+        )
+        .with_kernel(KernelWitness::new(
+            "MONT_PROLOGUE_FOLD",
+            MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+            digest.clone(),
+        ));
         assert!(
             first.certified_derivation(witness_for_second).is_err(),
             "the witness must refuse a label that claims a different certificate"
         );
 
         let witness_for_first = CertificationWitness::mint(
-            digest,
+            digest.clone(),
             "context".to_string(),
             "first-certificate".to_string(),
             ELIMINATION_CHECKER_IDENTITY,
-        );
+        )
+        .with_kernel(KernelWitness::new(
+            "MONT_PROLOGUE_FOLD",
+            MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+            digest,
+        ));
         let refusal = second
             .certified_derivation(witness_for_first)
             .expect_err("the second label claims another certificate");
@@ -1640,6 +1941,11 @@ mod tests {
             .expect("the simple elimination certificate replays");
         let relation = certificate.result.to_relation();
         let subject = super::relation_digest(&relation);
+        let witness = witness.with_kernel(KernelWitness::new(
+            "RADIX_FOLD",
+            RADIX_FOLD_STATEMENT_DIGEST,
+            subject.clone(),
+        ));
 
         let candidate = DiscoveryLabel::for_relation(&relation);
         assert_eq!(candidate.level(), CertificationLevel::DerivedCandidate);
@@ -1658,6 +1964,13 @@ mod tests {
         assert_eq!(
             algebraic_stage.checker_identity(),
             ELIMINATION_CHECKER_IDENTITY
+        );
+        assert_eq!(
+            algebraic_stage
+                .kernel()
+                .expect("the kernel witness is recorded")
+                .theorem(),
+            "RADIX_FOLD"
         );
         assert!(algebraic.evidence().machine().is_none());
         assert!(algebraic.evidence().admission().is_none());
@@ -1717,6 +2030,154 @@ mod tests {
         assert_eq!(admitted.checker_identity(), Some(ADMISSION_RECORD_IDENTITY));
         assert!(admitted.counts_as_certified_discovery());
         assert!(admitted.counts_as_accepted_proof());
+    }
+
+    // T11.65.3 (a) — a promotion that carries the recorded kernel witness is a
+    // `CertifiedDerivation`, and the kernel verdict is retained with the stage.
+    #[test]
+    fn a_recorded_kernel_witness_promotes_to_a_certified_derivation() {
+        let relation = relation("a");
+        let digest = super::relation_digest(&relation);
+        let kernel = KernelWitness::new(
+            "MONT_PROLOGUE_FOLD",
+            MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+            digest.clone(),
+        );
+        let label = DiscoveryLabel::for_relation(&relation)
+            .certified_derivation(witness_for(&relation).with_kernel(kernel))
+            .expect("the recorded kernel witness names the same relation");
+        assert_eq!(label.level(), CertificationLevel::CertifiedDerivation);
+        assert!(label.counts_as_certified_discovery());
+        assert!(label.counts_as_algebraic_certification());
+        let stage = label
+            .evidence()
+            .algebraic()
+            .expect("the algebraic stage is recorded");
+        let recorded = stage.kernel().expect("the kernel verdict is recorded");
+        assert_eq!(recorded.theorem(), "MONT_PROLOGUE_FOLD");
+        assert_eq!(
+            recorded.statement_digest(),
+            MONT_PROLOGUE_FOLD_STATEMENT_DIGEST
+        );
+        assert_eq!(recorded.instantiation_relation(), digest);
+    }
+
+    // T11.65.3 (b) — a Rust-only replay is recorded one rung lower, and the
+    // certified constructor refuses a witness that carries no kernel verdict.
+    #[test]
+    fn a_rust_only_replay_is_below_certified() {
+        let relation = relation("a");
+        let replay = DiscoveryLabel::for_relation(&relation)
+            .replayed_derivation(witness_for(&relation))
+            .expect("the replay names the same relation");
+        assert_eq!(replay.level(), CertificationLevel::ReplayedDerivation);
+        assert!(!replay.counts_as_certified_discovery());
+        assert!(!replay.counts_as_algebraic_certification());
+        assert_eq!(
+            replay
+                .evidence()
+                .algebraic()
+                .expect("the algebraic stage is recorded")
+                .kernel(),
+            None,
+            "a Rust-only replay records no kernel verdict"
+        );
+
+        let refusal = DiscoveryLabel::for_relation(&relation)
+            .certified_derivation(witness_for(&relation))
+            .expect_err("certified requires a kernel witness");
+        assert_eq!(refusal, PromotionRefusal::MissingKernelWitness);
+    }
+
+    // T11.65.3 (c) — a tampered theorem digest is refused, even when the
+    // theorem name and the instantiation relation are otherwise right.
+    #[test]
+    fn a_tampered_kernel_digest_is_refused() {
+        let relation = relation("a");
+        let tampered = KernelWitness::new(
+            "MONT_PROLOGUE_FOLD",
+            "0".repeat(64),
+            super::relation_digest(&relation),
+        );
+        let refusal = DiscoveryLabel::for_relation(&relation)
+            .certified_derivation(witness_for(&relation).with_kernel(tampered))
+            .expect_err("the digest does not match the committed statement");
+        match refusal {
+            PromotionRefusal::KernelDigestMismatch {
+                theorem,
+                expected,
+                witness,
+            } => {
+                assert_eq!(theorem, "MONT_PROLOGUE_FOLD");
+                assert_eq!(expected, MONT_PROLOGUE_FOLD_STATEMENT_DIGEST);
+                assert_ne!(witness, expected);
+            }
+            other => panic!("expected a kernel digest mismatch, got {other:?}"),
+        }
+    }
+
+    // T11.65.3 (d) — a witness that binds the theorem to another relation
+    // cannot promote this one, even with the correct statement digest.
+    #[test]
+    fn a_kernel_witness_for_another_relation_is_refused() {
+        let promoted = relation("a");
+        let other = relation("b");
+        let wrong_relation = KernelWitness::new(
+            "MONT_PROLOGUE_FOLD",
+            MONT_PROLOGUE_FOLD_STATEMENT_DIGEST,
+            super::relation_digest(&other),
+        );
+        let refusal = DiscoveryLabel::for_relation(&promoted)
+            .certified_derivation(witness_for(&promoted).with_kernel(wrong_relation))
+            .expect_err("the kernel witness instantiates the theorem at another relation");
+        match refusal {
+            PromotionRefusal::KernelRelationMismatch { candidate, witness } => {
+                assert_eq!(candidate, super::relation_digest(&promoted));
+                assert_eq!(witness, super::relation_digest(&other));
+                assert_ne!(candidate, witness);
+            }
+            other => panic!("expected a kernel relation mismatch, got {other:?}"),
+        }
+    }
+
+    // A witness naming a theorem with no committed statement is refused rather
+    // than trusted by name alone.
+    #[test]
+    fn an_unknown_kernel_theorem_is_refused() {
+        let relation = relation("a");
+        let unknown = KernelWitness::new(
+            "NOT_A_COMMITTED_LEMMA",
+            "0".repeat(64),
+            super::relation_digest(&relation),
+        );
+        let refusal = DiscoveryLabel::for_relation(&relation)
+            .certified_derivation(witness_for(&relation).with_kernel(unknown))
+            .expect_err("the theorem name has no committed digest");
+        assert_eq!(
+            refusal,
+            PromotionRefusal::KernelTheoremUnknown {
+                theorem: "NOT_A_COMMITTED_LEMMA".to_string()
+            }
+        );
+    }
+
+    // T11.65.3 (e) — the committed JSON and the constants the code embeds must
+    // agree; a drift in either place fails here.
+    #[test]
+    fn the_committed_conservation_digests_match_the_embedded_constants() {
+        for (name, expected) in [
+            ("MONT_PROLOGUE_FOLD", MONT_PROLOGUE_FOLD_STATEMENT_DIGEST),
+            ("M5_EQUIVALENCE", M5_EQUIVALENCE_STATEMENT_DIGEST),
+            ("OUTER_SHIFT_FOLD", OUTER_SHIFT_FOLD_STATEMENT_DIGEST),
+            ("RADIX_FOLD", RADIX_FOLD_STATEMENT_DIGEST),
+        ] {
+            assert_eq!(
+                recorded_kernel_statement_digest(name),
+                Some(expected),
+                "conservation-lemmas.json drifted from the embedded {name} digest"
+            );
+        }
+        assert_eq!(recorded_kernel_statement_digest("NOT_A_THEOREM"), None);
     }
 
     // T11.63.2 — the relation digest is pinned to the explicit canonical
