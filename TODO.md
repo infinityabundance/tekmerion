@@ -17720,13 +17720,17 @@ statement's `K`/`W` and evaluates its own hard-coded total. The reconstruction r
 and is what T11.64.3 fixes. The gate does refuse the old statement, so its *result* stands; its
 *generality* is what is overstated.
 
-- [ ] **T11.64.1 (P0)** `telescope_check` must evaluate with machine semantics: the product is a
+- [x] **T11.64.1 (P0)** `telescope_check` must evaluate with machine semantics: the product is a
   low-word multiply, so `q = (z0·w) MOD B` and the high word `u` is discarded. Add a permanent
   negative control: the old unreduced `z0·C_inv` target must be **refused**. Today the check
   accepts both the wrong and the corrected target, so the correction has no live evidence.
   *Acceptance:* the corrected target passes, the old target fails with a named reason, and the
   RegExp/unit test asserting both is in the tree. Nothing downstream (T11.64.2) may cite the
   telescoping evidence until this lands.
+  **Done.** `telescope_check` now instantiates the pass on the `B = 10` / `B = 16` grid with
+  `q = (z0·w) MOD B`, `u = (z0·w) DIV B`; `the_telescope_check_refuses_the_old_entry_carry_target`
+  reports `corrected … accepted = true; old … accepted = false` in the default suite. Receipt:
+  `research/receipts/xcii366-telescope-machine-semantics.md`.
 
 - [ ] **T11.64.2 (P0)** Absorb Montgomery's prologue limb into the inner fold, so the per-pass
   equation is `B·Z′ = Z + q·N` with no residual. Treat the prologue as iteration 0; limbs `0..K−1`
