@@ -1735,6 +1735,157 @@ let C4_OVERFLOW_ZERO_X86 = prove
         ASM_REWRITE_TAC[] ;
         REWRITE_TAC[MULT_CLAUSES] ] ;
      REWRITE_TAC[MULT_CLAUSES] ]) in
+(* T11.65.6k (XCII.399): terminating premise lemmas for the x86 inner exit.   *)
+(* The exit conservation is now discharged by the finite `NUM_RING` lemma      *)
+(* MADD_EXIT_STORE_CONSERVATION.  Its five premise groups are supplied from   *)
+(* the decoded state, not assumed:                                             *)
+(*   (1) the exit accumulator (PADOWN Q at s0) with the c4 lane zero;         *)
+(*   (2) the outer invariant at i (s1);                                        *)
+(*   (3) the store/shift carries from ACCUMULATE_ADD / ACCUMULATE_ADC_0 and    *)
+(*       the no-top-overflow bound (MADD_EXIT_TOP_BOUND_X + MADD_EXIT_SUM_BOUND); *)
+(*   (4) the pre/post memory partitions;                                       *)
+(*   (5) the pass split (already applied by NSUM_APPEND_ONE above).            *)
+let EXP_SUC_RIGHT = prove
+ (`!x n. x EXP SUC n = (x EXP n) * x`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[CONJUNCT2 EXP] THEN
+  MATCH_ACCEPT_TAC (ISPECL [`x:num`; `x EXP n`] MULT_SYM)) in
+let BITVAL_CONG = prove
+ (`!a b:bool. (a <=> b) ==> bitval a = bitval b`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[bitval] THEN
+  ASM_CASES_TAC `a:bool` THEN ASM_CASES_TAC `b:bool` THEN
+  ASM_REWRITE_TAC[]) in
+(* group (3), store: the decoded `add %r13,(%rsi)` leaves a4+a13 = a5 + B*d1. *)
+let MADD_STORE_CARRY = prove
+ (`!B (x:int64) (y:int64) z:num b:bool.
+     B = 2 EXP 64 /\ z = val(word_add x y) /\ (b <=> (B <= val x + val y))
+     ==> val x + val y = z + B * bitval b`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `(B:num) = 2 EXP 64`) THEN
+  SUBST_ALL_TAC (ASSUME `z = val (word_add (x:int64) (y:int64))`) THEN
+  SUBGOAL_THEN `bitval (b:bool) = bitval (2 EXP 64 <= val (x:int64) + val (y:int64))`
+    SUBST1_TAC THENL
+   [ MATCH_MP_TAC BITVAL_CONG THEN
+     MATCH_ACCEPT_TAC (ASSUME `(b:bool) <=> (2 EXP 64 <= val (x:int64) + val (y:int64))`) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + val (y:int64)) +
+              val (word_add (x:int64) (y:int64))` THEN
+  CONJ_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPECL [`x:int64`; `y:int64`] ACCUMULATE_ADD) ;
+     MATCH_ACCEPT_TAC (ISPECL
+       [`2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + val (y:int64))`;
+        `val (word_add (x:int64) (y:int64))`] ADD_SYM) ]) in
+(* group (3), first shift: the decoded `adc $0,%r14` leaves a14+d1 = a13b+B*d2. *)
+let MADD_SHIFT_CARRY = prove
+ (`!B (x:int64) b c:bool z:num.
+     B = 2 EXP 64 /\ z = val(word_add x (word(bitval b))) /\
+     (c <=> (B <= val x + bitval b))
+     ==> val x + bitval b = z + B * bitval c`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `(B:num) = 2 EXP 64`) THEN
+  SUBST_ALL_TAC (ASSUME `z = val (word_add (x:int64) (word (bitval b)))`) THEN
+  SUBGOAL_THEN `bitval (c:bool) = bitval (2 EXP 64 <= val (x:int64) + bitval b)`
+    SUBST1_TAC THENL
+   [ MATCH_MP_TAC BITVAL_CONG THEN MATCH_ACCEPT_TAC (ASSUME `(c:bool) <=> (2 EXP 64 <= val (x:int64) + bitval b)`) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + bitval b) +
+              val (word_add x (word (bitval b)))` THEN
+  CONJ_TAC THENL
+   [ MATCH_ACCEPT_TAC (REWRITE_RULE[VAL_WORD_BITVAL]
+       (ISPECL [`b:bool`; `x:int64`] ACCUMULATE_ADC_0)) ;
+     MATCH_ACCEPT_TAC (ISPECL
+       [`2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + bitval b)`;
+        `val (word_add (x:int64) (word (bitval b)))`] ADD_SYM) ]) in
+(* group (3), second shift: `adc $0,%r15` has no top carry (the top bound).    *)
+let MADD_SHIFT_NO_TOP = prove
+ (`!B (x:int64) b:bool z:num.
+     B = 2 EXP 64 /\ z = val(word_add x (word(bitval b))) /\
+     ~(B <= val x + bitval b)
+     ==> val x + bitval b = z`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `(B:num) = 2 EXP 64`) THEN
+  SUBST_ALL_TAC (ASSUME `z = val (word_add (x:int64) (word (bitval b)))`) THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + bitval b) +
+              val (word_add x (word (bitval b)))` THEN
+  CONJ_TAC THENL
+   [ MATCH_ACCEPT_TAC (REWRITE_RULE[VAL_WORD_BITVAL]
+       (ISPECL [`b:bool`; `x:int64`] ACCUMULATE_ADC_0)) ;
+     SUBGOAL_THEN `bitval (2 EXP 64 <= val (x:int64) + bitval b) = 0`
+       SUBST1_TAC THENL
+      [ REWRITE_TAC[BITVAL_EQ_0] THEN
+        MATCH_ACCEPT_TAC (ASSUME `~(2 EXP 64 <= val (x:int64) + bitval b)`) ;
+        REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES] ] ]) in
+(* group (3), top bound in the B*B form the decoded accumulator produces.      *)
+let MADD_EXIT_TOP_BOUND_X = prove
+ (`!B a13 a14 a15 h0 l0 P:num.
+     B = 2 EXP 64 /\
+     a13 + B*a14 + (B*B)*a15 = B*h0 + l0 + P /\
+     h0 < B /\ l0 < B /\ P <= (B - 1) EXP 3
+     ==> a15 + 1 < B`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `(B:num) = 2 EXP 64`) THEN
+  SUBGOAL_THEN `2 EXP 64 = 18446744073709551616` ASSUME_TAC THENL
+   [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+  SUBST_ALL_TAC (ASSUME `2 EXP 64 = 18446744073709551616`) THEN
+  SUBGOAL_THEN
+   `18446744073709551616 * 18446744073709551616 =
+    340282366920938463463374607431768211456` ASSUME_TAC THENL
+   [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+  SUBST_ALL_TAC (ASSUME
+   `18446744073709551616 * 18446744073709551616 =
+    340282366920938463463374607431768211456`) THEN
+  SUBGOAL_THEN
+   `(18446744073709551616 - 1) EXP 3 =
+    6277101735386680762814942322444851025767571854389858533375` ASSUME_TAC THENL
+   [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+  SUBST_ALL_TAC (ASSUME
+   `(18446744073709551616 - 1) EXP 3 =
+    6277101735386680762814942322444851025767571854389858533375` ) THEN
+  ASM_ARITH_TAC) in
+(* group (3), the exit pass sum bound  P <= (B-1)^3.                           *)
+let MADD_EXIT_SUM_BOUND = prove
+ (`!a b m n i:num.
+     m < 2 EXP 64
+     ==> nsum {k | k < (MIN (SUC i) m) - (SUC i - n)}
+              (\k. bigdigit b (i - (SUC i - n + k)) *
+                   bigdigit a (SUC i - n + k))
+         <= (18446744073709551616 - 1) EXP 3`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `(18446744073709551616 - 1) EXP 3 =
+    (2 EXP 64 - 1) * ((2 EXP 64 - 1) * (2 EXP 64 - 1))` SUBST1_TAC THENL
+   [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+  MATCH_MP_TAC LE_TRANS THEN
+  EXISTS_TAC `(MIN (SUC i) m - (SUC i - n)) *
+              ((2 EXP 64 - 1) * (2 EXP 64 - 1))` THEN
+  CONJ_TAC THENL
+   [ MATCH_MP_TAC LE_TRANS THEN
+     EXISTS_TAC `nsum {k | k < (MIN (SUC i) m) - (SUC i - n)}
+                      (\k. (2 EXP 64 - 1) * (2 EXP 64 - 1))` THEN
+     CONJ_TAC THENL
+      [ MATCH_MP_TAC NSUM_LE THEN
+        REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM] THEN
+        X_GEN_TAC `k:num` THEN DISCH_TAC THEN
+        MATCH_MP_TAC LE_MULT2 THEN CONJ_TAC THENL
+         [ MP_TAC (ISPECL [`b:num`; `i - (SUC i - n + k)`] BIGDIGIT_BOUND) THEN
+           ARITH_TAC ;
+           MP_TAC (ISPECL [`a:num`; `SUC i - n + k`] BIGDIGIT_BOUND) THEN
+           ARITH_TAC ] ;
+        SIMP_TAC[LE_REFL; NSUM_CONST; FINITE_NUMSEG_LT; CARD_NUMSEG_LT] ] ;
+     REWRITE_TAC[LE_MULT_RCANCEL] THEN DISJ1_TAC THEN
+     SUBGOAL_THEN `MIN (SUC i) m - (SUC i - n) <= m` ASSUME_TAC THENL
+      [ MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC `MIN (SUC i) m` THEN
+        CONJ_TAC THENL
+         [ ARITH_TAC ;
+           REWRITE_TAC[MIN] THEN COND_CASES_TAC THEN ARITH_TAC ] ;
+        ALL_TAC ] THEN
+     UNDISCH_TAC `MIN (SUC i) m - (SUC i - n) <= m` THEN
+     UNDISCH_TAC `m < 2 EXP 64` THEN
+     SUBGOAL_THEN `2 EXP 64 = 18446744073709551616` SUBST1_TAC THENL
+      [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN ARITH_TAC ]) in
+
 (fun g ->
   try
     ((let BIGNUM_MADD_EXEC = X86_MK_CORE_EXEC_RULE bignum_madd_tmc in
