@@ -3,24 +3,27 @@
 #
 # Prints exactly one line:
 #
-#   head=<sha> branch=<branch> remote=<sha> worktree=<clean|dirty>
+#   base=<sha> branch=<branch> remote=<sha> worktree=<clean|dirty>
 #
-#   head     : the checked-out commit (HEAD)
+#   base     : HEAD at the moment the receipt is written.  A file cannot contain
+#              the hash of the commit that adds it, so this is the *parent* of
+#              that commit.  Find the containing commit later with
+#              `git log -- <receipt>`; do not hand-type either hash.
 #   branch   : the current branch, or "detached" when HEAD is not on a branch
 #   remote   : the commit of the branch's upstream (falling back to
 #              origin/<branch>), or "none" when neither resolves
 #   worktree : "clean" when `git status --porcelain` is empty, else "dirty"
 #              (untracked files count as dirty; .gitignored trees do not)
 #
-# Generate the repository-state line with this script *after* any commit, and
-# paste its output verbatim into the receipt. Do not hand-type the hashes.
-# See research/receipts/README.md, "Repository-state lines".
+# Run this script while writing the receipt, *before* committing the receipt, and
+# paste its output verbatim. Do not hand-type the hashes. See
+# research/receipts/README.md, "Repository-state lines".
 
 set -eu
 
 cd "$(git rev-parse --show-toplevel)"
 
-head=$(git rev-parse --verify HEAD 2>/dev/null || echo none)
+base=$(git rev-parse --verify HEAD 2>/dev/null || echo none)
 branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached)
 if [ "$branch" = "HEAD" ]; then
   branch=detached
@@ -40,5 +43,5 @@ else
   worktree=clean
 fi
 
-printf 'head=%s branch=%s remote=%s worktree=%s\n' \
-  "$head" "$branch" "$remote" "$worktree"
+printf 'base=%s branch=%s remote=%s worktree=%s\n' \
+  "$base" "$branch" "$remote" "$worktree"

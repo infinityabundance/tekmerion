@@ -15,6 +15,12 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
+use tekmerion::tools::arith_derive::{
+    certify_machine_transition, falsify_small_radix, BasePoly, CombinedPass, EntryCancellation,
+    InversePrecondition, LinearEquation, MachineCertification, MachineCertificationRefusal,
+    Quantity,
+};
+
 fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
@@ -94,6 +100,81 @@ fn evidence_admission_refuses_a_substituted_certificate() {
         text.contains("certificate:sha256-mismatch"),
         "admission did not name the substituted certificate:\n{text}"
     );
+}
+
+/// T11.65.14 layer claim: the universal machine-transition verdict cannot be
+/// satisfied from the small-radix grid.  A pass that clears the grid and the
+/// symbolic transport still returns `Unavailable` without a kernel witness.
+#[test]
+fn certify_machine_transition_without_a_kernel_witness_is_unavailable() {
+    let pre = InversePrecondition::admit(Quantity::value("n0"), Quantity::value("w"));
+    let cancellation = EntryCancellation::derive(
+        &pre,
+        Quantity::value("z0"),
+        Quantity::value("q"),
+        Quantity::value("u"),
+        Quantity::value("low"),
+        Quantity::value("high"),
+        Quantity::value("t"),
+    );
+    // The corrected entry carry is exactly the contribution the grid accepts.
+    let mut contribution = LinearEquation::zero();
+    contribution.add_term(cancellation.entry_carry.clone(), BasePoly::constant(1));
+    let pass = CombinedPass::build(
+        Quantity::value("T_next"),
+        Quantity::value("T"),
+        contribution,
+    );
+
+    // The search clears its tested domain ...
+    assert_eq!(
+        falsify_small_radix(&pass, &pre, &cancellation),
+        Ok(None),
+        "the corrected entry carry must clear the small-radix grid"
+    );
+
+    // ... and that is still not a certificate: the universal layer refuses to
+    // be satisfied from the grid.
+    assert_eq!(
+        certify_machine_transition(&pass, &pre, &cancellation, None),
+        MachineCertification::Unavailable(MachineCertificationRefusal::MissingKernelTheorem),
+        "the grid cannot substitute for a kernel theorem"
+    );
+}
+
+/// T11.65.14 layer claim: the specification gate's state keying (`s'`→`s`) is
+/// exercised.  Running the HOL gate is not cheap in `cargo test`, so this is a
+/// source-contract guard: it fails if the refusal, its wiring, the M7 mutation,
+/// or the gate's own runtime expectation is removed.  The executable control is
+/// `tools/run_go_addmulvvw_concrete_gate.sh --selftest-interpretation` (recorded
+/// in `research/receipts/xcii385-spec-gate-interpretation.md`).
+#[test]
+fn spec_gate_state_keying_refuses_the_pre_state_argument() {
+    let gate = fs::read_to_string(repo().join("tools/go_addmulvvw_concrete_gate.ml"))
+        .expect("the specification gate source must be readable");
+
+    // The refusal compares the atom's state with the postcondition's own bound
+    // variable and names both states.
+    assert!(gate.contains("let require_post_state env what st"));
+    assert!(gate.contains("aconv st env.post_state"));
+    assert!(gate.contains("state argument %s is not the post-state variable %s"));
+
+    // Every state atom is routed through it.
+    for atom in ["atom_bignum", "atom_val", "atom_read_reg"] {
+        assert!(
+            gate.contains(&format!("require_post_state env \"{atom}\" st")),
+            "{atom} must key its state argument"
+        );
+    }
+
+    // M7 swaps the conclusion's post-state `s'` for the pre-state `s`, and the
+    // interpretation self-test requires the keyed run to refuse it while the
+    // state-blind run accepts it.
+    assert!(gate.contains("bignum_from_memory (z,16) s' +"));
+    assert!(gate.contains("bignum_from_memory (z,16) s +"));
+    assert!(gate.contains("let ok_m7 ="));
+    assert!(gate.contains("all_have v_unsupported m7_after"));
+    assert!(gate.contains("detail_contains \"atom_bignum: state argument\" m7_after"));
 }
 
 /// Every `path::test` reference in `research/CHECKERS.md` still exists.
