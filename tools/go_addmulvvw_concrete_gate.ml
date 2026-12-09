@@ -938,6 +938,224 @@ let parse_post text =
     sv_pre = pre; sv_post = post; sv_postterm = postterm;
     sv_premises = premises };;
 
+(* ------------------------------------------------------------------------- *)
+(* T11.66.1: the top-level logical structure.                                *)
+(*                                                                           *)
+(* The frozen r2 statement is a bare universal conjunction: it asserts every  *)
+(* conjunct, including `pc < 2 EXP 64`, so `pc = 2^64` refutes it.  This     *)
+(* check requires the current statement to be a universal implication        *)
+(*                                                                           *)
+(*   !vars. <premise conjunction> ==> (<ensures x86 ...> /\ <ensures x86 ...>)*)
+(*                                                                           *)
+(* The antecedent is parsed with HOL Light and must split into exactly one    *)
+(* PRE definition, exactly one POST definition and at least one premise.      *)
+(* The consequent is checked at the top level syntactically: the bare kernel  *)
+(* has no s2n-bignum `MAYCHANGE`, so an `ensures` clause cannot be parsed here *)
+(* (`parse_term` fails with a MAYCHANGE type clash).  Every consequent        *)
+(* conjunct must begin with `ensures x86`, and no `ensures` may occur in the  *)
+(* antecedent.                                                               *)
+(* ------------------------------------------------------------------------- *)
+
+type sres = {
+  s_ok : bool;
+  s_reason : string;
+  s_detail : string;
+  s_binders : int;
+  s_ante_conjs : int;
+  s_premises : int;
+  s_defs : int;
+  s_ensures : int;
+};;
+
+let sres_fail reason detail =
+  { s_ok = false; s_reason = reason; s_detail = detail;
+    s_binders = 0; s_ante_conjs = 0; s_premises = 0; s_defs = 0; s_ensures = 0 };;
+
+let strip_ticks text =
+  let s = String.trim text in
+  let n = String.length s in
+  let a = if n > 0 && s.[0] = '`' then 1 else 0 in
+  let b = if n > a && s.[n-1] = '`' then n - 1 else n in
+  String.sub s a (b - a);;
+
+let skip_ws s i =
+  let j = ref i and n = String.length s in
+  while !j < n && is_space s.[!j] do incr j done; !j;;
+
+let is_word_char c =
+  (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+  || (c >= '0' && c <= '9') || c = '_';;
+
+let word_at s i w =
+  let n = String.length s and m = String.length w in
+  i >= 0 && i + m <= n && String.sub s i m = w
+  && (i = 0 || not (is_word_char s.[i-1]))
+  && (i + m = n || not (is_word_char s.[i+m]));;
+
+let count_word s w =
+  let n = String.length s and c = ref 0 in
+  for i = 0 to n - String.length w do
+    if word_at s i w then incr c
+  done; !c;;
+
+(* The first `.` at parenthesis depth 0 terminates the binder list. *)
+let find_binder_dot s =
+  let n = String.length s and d = ref 0 and i = ref 0 and r = ref (-1) in
+  while !r < 0 && !i < n do
+    (match s.[!i] with
+     | '(' -> incr d
+     | ')' -> decr d
+     | '.' when !d = 0 -> r := !i
+     | _ -> ());
+    incr i
+  done; !r;;
+
+let count_binders s dot =
+  let i = ref 1 and d = ref 0 and c = ref 0 and tok = ref false in
+  while !i < dot do
+    let ch = s.[!i] in
+    if !d > 0 then begin
+      if ch = '(' then incr d else if ch = ')' then decr d;
+      if !d = 0 then incr c
+    end else if ch = '(' then (incr d; tok := false)
+    else if is_space ch then tok := false
+    else if not !tok then (tok := true; incr c);
+    incr i
+  done; !c;;
+
+(* Every `==>` at parenthesis depth 0, scanning from `start`. *)
+let top_implications s start =
+  let n = String.length s and d = ref 0 and i = ref start and acc = ref [] in
+  while !i + 2 < n do
+    (match s.[!i] with
+     | '(' -> incr d
+     | ')' -> decr d
+     | '=' when !d = 0 && s.[!i+1] = '=' && s.[!i+2] = '>' ->
+         acc := !i :: !acc; i := !i + 2
+     | _ -> ());
+    incr i
+  done; List.rev !acc;;
+
+let split_top_conj s =
+  let n = String.length s and d = ref 0 and i = ref 0 and st = ref 0
+  and acc = ref [] in
+  while !i + 1 < n do
+    (match s.[!i] with
+     | '(' -> incr d
+     | ')' -> decr d
+     | '/' when !d = 0 && s.[!i+1] = '\\' ->
+         acc := String.sub s !st (!i - !st) :: !acc;
+         i := !i + 1; st := !i + 1
+     | _ -> ());
+    incr i
+  done;
+  acc := String.sub s !st (n - !st) :: !acc;
+  List.rev !acc;;
+
+let strip_outer_parens s =
+  let s = String.trim s in
+  let n = String.length s in
+  if n >= 2 && s.[0] = '(' then begin
+    let d = ref 0 and i = ref 0 and close = ref (-1) in
+    while !close < 0 && !i < n do
+      (match s.[!i] with '(' -> incr d | ')' -> decr d | _ -> ());
+      if !d = 0 then close := !i else incr i
+    done;
+    if !close = n - 1 then String.sub s 1 (n - 2) else s
+  end else s;;
+
+let is_ensures_clause p =
+  let p = strip_outer_parens p in
+  let j = skip_ws p 0 in
+  if not (word_at p j "ensures") then false
+  else
+    let k = skip_ws p (j + String.length "ensures") in
+    word_at p k "x86";;
+
+let structure_check text =
+  let s = strip_ticks text in
+  let n = String.length s in
+  if n = 0 || s.[0] <> '!' then
+    sres_fail "the statement does not begin with `!vars.`" ""
+  else
+    let dot = find_binder_dot s in
+    if dot < 0 then
+      sres_fail "no binder terminator `.` after `!vars`" ""
+    else
+      let bs = dot + 1 in
+      let impls = top_implications s bs in
+      match impls with
+      | [] ->
+          sres_fail
+            "missing implication: the top-level body is a bare universal conjunction, not `A ==> C`"
+            "`pc = 2 EXP 64` makes the conjunct `pc < 2 EXP 64` false, so the universal conjunction is false; this is the r2 form, superseded by r3"
+      | [impl] ->
+          let ante_text = String.sub s bs (impl - bs) in
+          let cons_text = String.sub s (impl + 3) (n - impl - 3) in
+          let cons_body = strip_outer_parens cons_text in
+          let parts = List.map String.trim (split_top_conj cons_body) in
+          let n_ens = List.length (List.filter is_ensures_clause parts) in
+          let bad = List.filter (fun p -> not (is_ensures_clause p)) parts in
+          if parts = [] || n_ens = 0 then
+            sres_fail "the consequent is not an `ensures x86` clause" ""
+          else if bad <> [] then
+            sres_fail "a consequent conjunct is not an `ensures x86` clause"
+              (String.concat " " (String.split_on_char '\n' (List.hd bad)))
+          else if count_word ante_text "ensures" > 0 then
+            sres_fail "an `ensures` clause appears in the antecedent" ""
+          else begin
+            let binder_prefix = String.sub s 0 bs in
+            let perr = ref "" in
+            let parsed =
+              try Some (parse_term (binder_prefix ^ ante_text))
+              with e -> perr := Printexc.to_string e; None in
+            match parsed with
+            | None ->
+                sres_fail "the antecedent does not parse with HOL Light" !perr
+            | Some t ->
+                let body = strip_foralls t in
+                if not (is_conj body) then
+                  sres_fail "the antecedent is not a premise conjunction" ""
+                else
+                  let conjs = flat_conj body in
+                  let defs name =
+                    List.length (List.filter
+                                   (fun c -> find_defn name c <> None) conjs) in
+                  let npre = defs "PRE" and npost = defs "POST" in
+                  let ndef = npre + npost in
+                  let nprem = List.length conjs - ndef in
+                  if npre <> 1 || npost <> 1 then
+                    sres_fail
+                      "the antecedent must carry exactly one PRE and one POST definition"
+                      (Printf.sprintf "found PRE=%d POST=%d" npre npost)
+                  else if nprem < 1 then
+                    sres_fail
+                      "the antecedent has no premises (bare implication without premises)"
+                      ""
+                  else
+                    { s_ok = true; s_reason = ""; s_detail = "";
+                      s_binders = count_binders s dot;
+                      s_ante_conjs = List.length conjs;
+                      s_premises = nprem; s_defs = ndef; s_ensures = n_ens }
+          end
+      | _ ->
+          sres_fail
+            "more than one top-level `==>`: the antecedent is not a single premise conjunction"
+            (Printf.sprintf "%d top-level implications" (List.length impls));;
+
+let print_structure path sr =
+  if sr.s_ok then begin
+    Printf.printf
+      "STRUCTURE_TOPLEVEL %s : !vars. A ==> C, %d binders; A = %d conjuncts (%d premises + %d definitions); C = %d `ensures x86` clauses\n%!"
+      path sr.s_binders sr.s_ante_conjs sr.s_premises sr.s_defs sr.s_ensures;
+    Printf.printf "STRUCTURE_ACCEPT %s\n%!" path
+  end else begin
+    Printf.printf "STRUCTURE_REFUSAL %s :: %s\n%!" path sr.s_reason;
+    if sr.s_detail <> "" then
+      Printf.printf "STRUCTURE_WITNESS %s :: %s\n%!" path sr.s_detail;
+    Printf.printf "STRUCTURE_REJECT %s\n%!" path
+  end;;
+
 (* K of the bignum atom for `addrname`.  This is a reporting quantity only;
    whether the atom's state is the postcondition's state is decided by
    `atom_bignum` during evaluation, not here.  Keeping it state-agnostic means
@@ -1329,26 +1547,71 @@ let report_real path text =
 (* needle / replacement pairs are exact substrings of the postcondition.     *)
 (* ------------------------------------------------------------------------- *)
 
+let mutate_post text name needle repl =
+  let ps = find_sub "(!s'." text in
+  let blk = extract_balanced text ps in
+  let pe = ps + String.length blk - 1 in
+  let post, found = replace_first blk needle repl in
+  if not found then failwith (name ^ ": mutation needle not found in postcondition");
+  String.sub text 0 ps ^ post
+  ^ String.sub text (pe + 1) (String.length text - pe - 1);;
+
+let postm name descr needle repl =
+  (name, descr, fun text -> mutate_post text name needle repl);;
+
+(* T11.66.1 structural controls.  M10 deletes the top-level implication by
+   reverting r3 to r2 exactly: `==>` becomes `/\` and the two grouping
+   parentheses r3 adds around the consequent are removed.  M12 makes the
+   precondition vacuous: no natural number satisfies `pc < 0`. *)
+let m10_missing_implication text =
+  let ps = find_sub "(!s'." text in
+  let blk = extract_balanced text ps in
+  let after = ps + String.length blk in
+  if after + 4 > String.length text || String.sub text after 4 <> " ==>" then
+    failwith "M10: no top-level `==>` after the postcondition block";
+  let t = String.sub text 0 after ^ " /\\"
+          ^ String.sub text (after + 4) (String.length text - after - 4) in
+  let ei = find_sub "(ensures" t in
+  let t = String.sub t 0 ei
+          ^ String.sub t (ei + 1) (String.length t - ei - 1) in
+  let bt = String.length t - 2 in
+  if bt < 1 || t.[bt] <> '`' || t.[bt - 1] <> ')' then
+    failwith "M10: unexpected statement tail";
+  String.sub t 0 (bt - 1) ^ String.sub t bt (String.length t - bt);;
+
+let m12_vacuous_precondition text =
+  let t, found = replace_first text "pc < 2 EXP 64" "pc < 0" in
+  if not found then failwith "M12: premise `pc < 2 EXP 64` not found";
+  t;;
+
 let mutants = [
-  ("M1", "limb count 16 -> 15 in the postcondition bignum_from_memory",
-   "bignum_from_memory (z,16)", "bignum_from_memory (z,15)");
-  ("M2", "limb count 16 -> 17 in the postcondition bignum_from_memory",
-   "bignum_from_memory (z,16)", "bignum_from_memory (z,17)");
-  ("M3", "limbs vs bytes: 16 -> 8 * 16 (128 limbs)",
-   "bignum_from_memory (z,16)", "bignum_from_memory (z,8 * 16)");
-  ("M4", "flip the carry sign: `+ cc i` -> `- cc i`",
-   "xi i * yv + cc i", "xi i * yv - cc i");
-  ("M5", "wrong window in the per-limb recurrence: `i < 16` -> `i < 15`",
-   "i < 16", "i < 15");
-  ("M6", "RHS `Z + X * yv` -> `Z + X`", "Z + X * yv", "Z + X");
+  postm "M1" "limb count 16 -> 15 in the postcondition bignum_from_memory"
+    "bignum_from_memory (z,16)" "bignum_from_memory (z,15)";
+  postm "M2" "limb count 16 -> 17 in the postcondition bignum_from_memory"
+    "bignum_from_memory (z,16)" "bignum_from_memory (z,17)";
+  postm "M3" "limbs vs bytes: 16 -> 8 * 16 (128 limbs)"
+    "bignum_from_memory (z,16)" "bignum_from_memory (z,8 * 16)";
+  postm "M4" "flip the carry sign: `+ cc i` -> `- cc i`"
+    "xi i * yv + cc i" "xi i * yv - cc i";
+  postm "M5" "wrong window in the per-limb recurrence: `i < 16` -> `i < 15`"
+    "i < 16" "i < 15";
+  postm "M6" "RHS `Z + X * yv` -> `Z + X`" "Z + X * yv" "Z + X";
   (* T11.65.8 state-sensitive mutants. *)
-  ("M7", "state argument in the conclusion: `... s'` -> `... s`",
-   "bignum_from_memory (z,16) s' +", "bignum_from_memory (z,16) s +");
-  ("M8", "existential base: `cc 0 = 0` -> `cc 0 = 1` (a failed witness is not a refutation)",
-   "cc 0 = 0", "cc 0 = 1");
-  ("M9", "memory-read size in the postcondition: `bytes64` -> `bytes8`",
-   "val (read (memory :> bytes64 (word_add stk (word 32)))",
-   "val (read (memory :> bytes8 (word_add stk (word 32)))");
+  postm "M7" "state argument in the conclusion: `... s'` -> `... s`"
+    "bignum_from_memory (z,16) s' +" "bignum_from_memory (z,16) s +";
+  postm "M8" "existential base: `cc 0 = 0` -> `cc 0 = 1` (a failed witness is not a refutation)"
+    "cc 0 = 0" "cc 0 = 1";
+  postm "M9" "memory-read size in the postcondition: `bytes64` -> `bytes8`"
+    "val (read (memory :> bytes64 (word_add stk (word 32)))"
+    "val (read (memory :> bytes8 (word_add stk (word 32)))";
+  (* T11.66.1 structural mutants. *)
+  ("M10", "missing implication: replace the top-level `==>` with `/\\` (this is r2 exactly)",
+   m10_missing_implication);
+  postm "M11" "flipped postcondition polarity: `0 <= val (...) s'` -> `val (...) s' < 0`"
+    "0 <= val (read (memory :> bytes64 (word_add stk (word 32))) s')"
+    "val (read (memory :> bytes64 (word_add stk (word 32))) s') < 0";
+  ("M12", "vacuous precondition: `pc < 2 EXP 64` -> `pc < 0` (no state satisfies the antecedent)",
+   m12_vacuous_precondition);
 ];;
 
 (* A mutant accepted by every vector is normally a gate defect.  M5 is the one
@@ -1375,29 +1638,22 @@ let proved_equivalent = [
    guarantee: the variant is never excused as EQUIVALENT.  A tool that passed
    everything it could not kill would label this one EQUIVALENT too. *)
 let m5_variant =
-  ("M5_window14",
-   "window 14: per-limb recurrence `i < 16` -> `i < 14` (deliberately \
-    inequivalent; no kernel theorem applies)",
-   "i < 16", "i < 14");;
+  postm "M5_window14"
+    "window 14: per-limb recurrence `i < 16` -> `i < 14` (deliberately \
+     inequivalent; no kernel theorem applies)"
+    "i < 16" "i < 14";;
 
 (* T11.65.8b regression control: the terminal equality is replaced by a
    tautology, so the existential is satisfied by the true carry sequence on
    every vector.  It must be reported SATISFIABLE, not refuted.  Kept out of
    `mutants` so it cannot change the survivor count. *)
 let satisfiable_control =
-  ("CTL_SAT",
-   "deliberately satisfiable existential: terminal `cc 16 = val(...)` -> `cc 16 = cc 16`",
-   "cc 16 = val (read (memory :> bytes64 (word_add stk (word 32))) s')",
-   "cc 16 = cc 16");;
+  postm "CTL_SAT"
+    "deliberately satisfiable existential: terminal `cc 16 = val(...)` -> `cc 16 = cc 16`"
+    "cc 16 = val (read (memory :> bytes64 (word_add stk (word 32))) s')"
+    "cc 16 = cc 16";;
 
-let mutate_text text (name, mdescr0, needle, repl) =
-  let ps = find_sub "(!s'." text in
-  let blk = extract_balanced text ps in
-  let pe = ps + String.length blk - 1 in
-  let post, found = replace_first blk needle repl in
-  if not found then failwith (name ^ ": mutation needle not found in postcondition");
-  String.sub text 0 ps ^ post
-  ^ String.sub text (pe + 1) (String.length text - pe - 1);;
+let mutate_text text (_, _, apply) = apply text;;
 
 let equiv_reason name =
   try
@@ -1413,7 +1669,8 @@ let equiv_reason name =
 let usage () =
   prerr_endline
     "usage: gate.exe --selftest OLD NEW | --selftest-reconstruct OLD NEW\n\
-    \       | --freeze-check FILE | --mutate R2PATH DIR\n\
+    \       | --freeze-check FILE | --structure-check FILE\n\
+    \       | --mutate R2PATH DIR\n\
     \       | --selftest-m5-variant R2PATH | --selftest-interpretation R2PATH\n\
     \       | --dump FILE";
   exit 2;;
@@ -1481,10 +1738,23 @@ let () =
              (String.concat " " (String.split_on_char '\n' sv.sv_posttext));
            Printf.printf "PARSED_POST %s\n%!" (string_of_term sv.sv_postterm)
        | None -> ());
+      let sr = structure_check text in
+      print_structure path sr;
+      if not sr.s_ok then begin
+        Printf.printf "=== FREEZE-CHECK %s = FAIL (structure) ===\n%!" path;
+        exit 1
+      end;
       let ok = report_real path text in
       Printf.printf "=== FREEZE-CHECK %s = %s ===\n%!"
         path (if ok then "PASS" else "FAIL");
       exit (if ok then 0 else 1)
+
+  | _ :: "--structure-check" :: path :: _ ->
+      let text = require_file path in
+      print_string "=== go_addmulvvw top-level structure gate (T11.66.1) ===\n";
+      let sr = structure_check text in
+      print_structure path sr;
+      exit (if sr.s_ok then 0 else 1)
 
   | _ :: "--dump" :: path :: _ ->
       let text = require_file path in
@@ -1543,7 +1813,7 @@ let () =
         (cells, any_reject)
       in
       (* window 15: the proof-backed EQUIVALENT mutant. *)
-      let m5spec = List.find (fun (n, _, _, _) -> n = "M5") mutants in
+      let m5spec = List.find (fun (n, _, _) -> n = "M5") mutants in
       let (m5cells, m5rej) = evaluate m5spec in
       let m5_cls =
         if m5rej then "REJECTED"
@@ -1556,7 +1826,7 @@ let () =
         (if m5rej then "REJECT" else "ACCEPT") m5_cls;
       (* window 14: deliberately inequivalent.  Weaker, so the vectors cannot
          kill it; the classifier must not excuse it. *)
-      let (vname, _, _, _) = m5_variant in
+      let (vname, _, _) = m5_variant in
       let (vcells, vrej) = evaluate m5_variant in
       let v_excused =
         (not vrej) && (equiv_reason vname <> None)
@@ -1594,7 +1864,7 @@ let () =
       let r2 = require_file r2_path in
       print_string "=== go_addmulvvw spec gate: interpretation controls (T11.65.8) ===\n";
       Printf.printf "VECTORS %s\n%!" (vector_names ());
-      let spec name = List.find (fun (n, _, _, _) -> n = name) mutants in
+      let spec name = List.find (fun (n, _, _) -> n = name) mutants in
       let eval_all mode spec =
         let mt = mutate_text r2 spec in
         let mprep = prepare mt in
@@ -1702,7 +1972,7 @@ let () =
       if not (Sys.file_exists mutdir) then begin
         Printf.eprintf "no mutant directory: %s\n" mutdir; exit 2
       end;
-      print_string "=== go_addmulvvw spec gate: mutation table (T11.65.8) ===\n";
+      print_string "=== go_addmulvvw spec gate: mutation table (T11.65.8/T11.66.1) ===\n";
       Printf.printf "VECTORS %s\n%!" (vector_names ());
       let survivors = ref [] in
       let unparseable = ref [] in
@@ -1710,60 +1980,72 @@ let () =
       let n_unsupported = ref 0 in
       let n_unresolved = ref 0 in
       let n_equivalent = ref 0 in
-      List.iter (fun ((mname, mdescr, _, _) as spec) ->
+      let n_structure = ref 0 in
+      List.iter (fun ((mname, mdescr, _) as spec) ->
           let mt = mutate_text r2 spec in
           let path = Filename.concat mutdir (mname ^ ".txt") in
           (let oc = open_out path in output_string oc mt; close_out oc);
-          let mprep_opt =
-            try Some (prepare mt) with Unsupported s ->
-              Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
-              Printf.printf
-                "MUTROW %s parse=REFUSED real=UNPARSEABLE => unsupported (not a rejection) :: %s\n%!"
-                mname s;
-              unparseable := mname :: !unparseable;
-              None in
-          match mprep_opt with
-          | None -> ()
-          | Some mprep ->
-              let cells =
-                List.map (fun v ->
-                    let r = eval_prepared mode_strict mprep v in
-                    (r.r_name, r.r_class, r))
-                  vectors
-              in
-              let has cls = List.exists (fun (_, c, _) -> c = cls) cells in
-              let cls =
-                if has v_refutes then (incr n_rejected; "REJECTED")
-                else if has v_unsupported then
-                  (incr n_unsupported; "REJECTED(unsupported)")
-                else if has v_witness_failed then
-                  (incr n_unresolved;
-                   survivors := mname :: !survivors;
-                   "SURVIVOR(unresolved)")
-                else match equiv_reason mname with
-                     | Some (thm, _) ->
-                         (incr n_equivalent; "EQUIVALENT(" ^ thm ^ ")")
-                     | None ->
-                         (survivors := mname :: !survivors; "SURVIVOR")
-              in
-              Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
-              Printf.printf "MUTROW %s %s real=%s => %s\n%!"
-                mname
-                (String.concat " "
-                   (List.map (fun (vn, c, _) -> vn ^ "=" ^ vclass_letter c) cells))
-                (if has v_refutes then "REJECT"
-                 else if has v_unsupported then "REFUSED"
-                 else if has v_witness_failed then "UNRESOLVED"
-                 else "ACCEPT")
-                cls;
-              List.iter (fun (vn, c, r) ->
-                  if c = v_unsupported || c = v_witness_failed then
-                    Printf.printf "TAXONOMY %s %s = %s :: %s\n%!"
-                      mname vn (vclass_str c) r.r_detail)
-                cells)
+          let sr = structure_check mt in
+          if not sr.s_ok then begin
+            incr n_structure;
+            Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
+            Printf.printf
+              "MUTROW %s struct=REFUSED real=NOT_RUN => REJECTED(structure) :: %s\n%!"
+              mname sr.s_reason;
+            if sr.s_detail <> "" then
+              Printf.printf "STRUCTURE_WITNESS %s :: %s\n%!" mname sr.s_detail
+          end else begin
+            let mprep_opt =
+              try Some (prepare mt) with Unsupported s ->
+                Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
+                Printf.printf
+                  "MUTROW %s struct=OK parse=REFUSED real=UNPARSEABLE => unsupported (not a rejection) :: %s\n%!"
+                  mname s;
+                unparseable := mname :: !unparseable;
+                None in
+            match mprep_opt with
+            | None -> ()
+            | Some mprep ->
+                let cells =
+                  List.map (fun v ->
+                      let r = eval_prepared mode_strict mprep v in
+                      (r.r_name, r.r_class, r))
+                    vectors
+                in
+                let has cls = List.exists (fun (_, c, _) -> c = cls) cells in
+                let cls =
+                  if has v_refutes then (incr n_rejected; "REJECTED")
+                  else if has v_unsupported then
+                    (incr n_unsupported; "REJECTED(unsupported)")
+                  else if has v_witness_failed then
+                    (incr n_unresolved;
+                     survivors := mname :: !survivors;
+                     "SURVIVOR(unresolved)")
+                  else match equiv_reason mname with
+                       | Some (thm, _) ->
+                           (incr n_equivalent; "EQUIVALENT(" ^ thm ^ ")")
+                       | None ->
+                           (survivors := mname :: !survivors; "SURVIVOR")
+                in
+                Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
+                Printf.printf "MUTROW %s struct=OK %s real=%s => %s\n%!"
+                  mname
+                  (String.concat " "
+                     (List.map (fun (vn, c, _) -> vn ^ "=" ^ vclass_letter c) cells))
+                  (if has v_refutes then "REJECT"
+                   else if has v_unsupported then "REFUSED"
+                   else if has v_witness_failed then "UNRESOLVED"
+                   else "ACCEPT")
+                  cls;
+                List.iter (fun (vn, c, r) ->
+                    if c = v_unsupported || c = v_witness_failed then
+                      Printf.printf "TAXONOMY %s %s = %s :: %s\n%!"
+                        mname vn (vclass_str c) r.r_detail)
+                  cells
+          end)
         mutants;
       (* The W1 demonstration: reconstruction cannot see M6. *)
-      let m6spec = List.find (fun (n, _, _, _) -> n = "M6") mutants in
+      let m6spec = List.find (fun (n, _, _) -> n = "M6") mutants in
       let mt6 = mutate_text r2 m6spec in
       let m6prep = prepare mt6 in
       let m6_real =
@@ -1779,7 +2061,7 @@ let () =
           | Some (thm, ev) ->
               Printf.printf "EQUIVALENT (%s): %s [%s]\n%!" thm m ev
           | None -> ())
-        (List.map (fun (n,_,_,_) -> n) mutants);
+        (List.map (fun (n,_,_) -> n) mutants);
 
       (* T11.65.8b regression: a deliberately satisfiable existential mutant    *)
       (* must be reported SATISFIABLE, not refuted.                            *)
@@ -1793,14 +2075,14 @@ let () =
       let ctl_all_sat =
         ctl_rs <> [] && List.for_all (fun r -> r.r_class = v_satisfies) ctl_rs in
       Printf.printf "DECISION_CONTROL %s %s => %s\n%!"
-        (let (n, _, _, _) = satisfiable_control in n)
+        (let (n, _, _) = satisfiable_control in n)
         (String.concat " "
            (List.map (fun r -> r.r_name ^ "=" ^ vclass_letter r.r_class) ctl_rs))
         (if ctl_all_sat then "SATISFIABLE" else "DEFECT");
 
       (* T11.65.8b regression: the chosen M4 instance is REFUTED, and the     *)
       (* verdict does not depend on vector ordering.                          *)
-      let m4spec = List.find (fun (n, _, _, _) -> n = "M4") mutants in
+      let m4spec = List.find (fun (n, _, _) -> n = "M4") mutants in
       let m4prep = prepare (mutate_text r2 m4spec) in
       let pick name vs = List.find (fun (n, _, _, _, _) -> n = name) vs in
       let chosen = "V3_max" in
@@ -1819,15 +2101,15 @@ let () =
       let n_unp = List.length !unparseable in
       if n_surv = 0 && n_unp = 0 && !decision_ok then begin
         Printf.printf
-          "MUTATE_RESULT: no survivors (%d mutants; %d refuted, %d unsupported, %d equivalent, %d survivors, %d unresolved, %d unparseable)\n%!"
-          (List.length mutants) !n_rejected !n_unsupported !n_equivalent
+          "MUTATE_RESULT: no survivors (%d mutants; %d refuted, %d structure-refused, %d unsupported, %d equivalent, %d survivors, %d unresolved, %d unparseable)\n%!"
+          (List.length mutants) !n_rejected !n_structure !n_unsupported !n_equivalent
           n_surv !n_unresolved n_unp;
         print_string "=== MUTATION_GATE_OK ===\n";
         exit 0
       end else begin
         Printf.printf
-          "MUTATE_RESULT: survivors present (%d mutants; %d refuted, %d unsupported, %d equivalent, %d survivors, %d unresolved, %d unparseable)\n%!"
-          (List.length mutants) !n_rejected !n_unsupported !n_equivalent
+          "MUTATE_RESULT: survivors present (%d mutants; %d refuted, %d structure-refused, %d unsupported, %d equivalent, %d survivors, %d unresolved, %d unparseable)\n%!"
+          (List.length mutants) !n_rejected !n_structure !n_unsupported !n_equivalent
           n_surv !n_unresolved n_unp;
         if not !decision_ok then
           print_string "DECISION_DEFECT: an existential control failed\n";

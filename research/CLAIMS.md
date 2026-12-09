@@ -407,3 +407,22 @@ of the numbers; that receipt reports them verbatim from the sealed image):
 Accordingly, the library and kernel manifests are complete **over their declared components**; the
 execution manifest is honestly open. None of these counts is a proof of exhaustive system-dependency
 closure.
+
+---
+
+## Statement correction (append-only, T11.66.1, 2026-12-09): Go addMulVVW1024 r2 -> r3
+
+The Go `addMulVVW1024` statement `research/specs/go-addmulvvw-statement-r2.txt`
+(sha256 `bd9cb0b7...`) is **logically false as written**. Its top level is a bare
+universal conjunction, not an implication, so it asserts every premise —
+including `pc < 2 EXP 64` — for every state. `pc = 2 EXP 64` falsifies it.
+
+**Superseded by `research/specs/go-addmulvvw-statement-r3.txt`** (sha256
+`32ba3726...`), whose top level is `!vars. A ==> C`, with `A` the premise
+conjunction (13 premises plus the `PRE` and `POST` definitions) and `C` the two
+`ensures x86` clauses. `r2` is preserved unchanged and **must not be used for
+proof construction**. The top-level structure gate refuses `r2` with the
+`pc = 2 EXP 64` witness; `r3` is accepted by the structure, concrete and mutation
+gates. Receipt: `research/receipts/xcii404-go-r3.md`.
+
+This correction changes no benchmark row, count, or sealed result.
