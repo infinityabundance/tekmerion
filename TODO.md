@@ -18150,6 +18150,22 @@ one layer never implies the next.**
   `i`, post at `i+1`; it needs the PADOWN invariant at `p1 = 0` (empty inner sum) plus the
   precondition conservation — the same store/carry conservation with `Zi = 0`. Both remain open; no
   `CheckedVerdict`; 256 not claimed.
+  *Status (XCII.398, `research/receipts/xcii398-madd-final.md`):* the inner-exit stack overflow is
+  **localized** and a **terminating** store/carry conservation is proved. Instrumenting the (3.4b)
+  block without its `THEN NO_TAC` guard shows the decoded simulation, the
+  `BIGNUM_FROM_MEMORY_POINTWISE_FRAME` memory partition, the `NSUM_APPEND_ONE` pass split and the
+  `c4`-lane cancellation all terminate; the overflow occurs **only** in the final
+  `NESTED_CONSERVATION` carrier block (marker `MK_CARRIER`), whose `ASM_REWRITE_TAC`/`REPEAT CONJ_TAC`
+  over the 305-hypothesis context is the recursion. The exact residual is extracted
+  (`CARRIER_C0`, `TSIZE=805`, `HYPS=305`). Two new **kernel** lemmas are added (and proved,
+  `hyps=0`, but **not wired** — `git diff` is +69/−0, no tactic change):
+  `MADD_EXIT_STORE_CONSERVATION` (the closed form of the ARM `NESTED_CONSERVATION` for the x86 exit,
+  by `NUM_RING`, a finite normaliser with no rewrite loop; `W` absorbs `B^i`) and
+  `MADD_EXIT_TOP_BOUND` (`a15+1 < B` from `P <= (B-1)^3`, the `carry3 = 0`/fourth-word condition).
+  Goal count stays **2** (zero-trip 1481/19, inner exit 2150/23); `MANDATORY_CONSERVATION_REFUSED
+  count=0`, `HARNESS_FAIL_CLOSED remaining_goals=2`, `rc=2`, no cap fire (peak ~435 MB). The five
+  premise groups that must replace the overflowing block are named in the receipt §6. No
+  `CheckedVerdict`; adjudication not run; coverage stays **255/898**; 256 not claimed.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
