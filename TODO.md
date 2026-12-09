@@ -17701,3 +17701,95 @@ memory gate or an authorisation decision.
   complete Montgomery proof. No closure claim without independent kernel acceptance. **Partial:**
   the range engine, corrected spec, concrete gate, ADX own-path bounds and branch split are ready;
   the machine-code proofs remain open.
+
+## T11.64 — P0/P1: checkers that discriminate, the Montgomery prologue limb, executable closure
+
+Provenance: external review of `9447a75` (2026-12-09) plus the follow-up. Two standing rules
+enter the queue here and bind every later item:
+
+- **A checker that accepts both the old and the corrected target is not checking the part that
+  changed.** Every checker must carry at least one known-wrong input it refuses; a negative
+  control is part of the checker, not a nicety.
+- **Infrastructure only counts when an executable proof consumes it.** No new broad mechanism
+  without a named proof that will use it.
+
+Note on a conflict between the two reviews: one says the Go concrete gate evaluates the actual
+statement with `NUM_REDUCE_CONV`; the other says it reconstructs the equation from extracted
+dimensions. Read at `tools/go_addmulvvw_concrete_gate.ml`, it **reconstructs**: it parses the
+statement's `K`/`W` and evaluates its own hard-coded total. The reconstruction reading is correct
+and is what T11.64.3 fixes. The gate does refuse the old statement, so its *result* stands; its
+*generality* is what is overstated.
+
+- [ ] **T11.64.1 (P0)** `telescope_check` must evaluate with machine semantics: the product is a
+  low-word multiply, so `q = (z0·w) MOD B` and the high word `u` is discarded. Add a permanent
+  negative control: the old unreduced `z0·C_inv` target must be **refused**. Today the check
+  accepts both the wrong and the corrected target, so the correction has no live evidence.
+  *Acceptance:* the corrected target passes, the old target fails with a named reason, and the
+  RegExp/unit test asserting both is in the tree. Nothing downstream (T11.64.2) may cite the
+  telescoping evidence until this lands.
+
+- [ ] **T11.64.2 (P0)** Absorb Montgomery's prologue limb into the inner fold, so the per-pass
+  equation is `B·Z′ = Z + q·N` with no residual. Treat the prologue as iteration 0; limbs `0..K−1`
+  form one `RADIX_FOLD` instance with carry-in 0, making `z0 + q·n0 = B·e` internal and `e` the
+  carry out of limb 0. Compose with `OUTER_SHIFT_FOLD` (already kernel-checked) rather than
+  constructing a second telescope. Then check under strict mode and promote the **first live
+  `CertifiedDerivation`**.
+  *Acceptance:* kernel-checked theorem at `hyps=0`, mask `[1;2;3]`, with the canonical relation
+  `B·T_{j+1} = T_j + d_j·N + R·a_j` and no unexplained term; live `CertifiedDerivation` record,
+  bound witness, admission event. If it cannot be closed, the exact open goal is recorded —
+  not "absorbed".
+
+- [ ] **T11.64.3 (P1)** Measure the spec gate's discriminating power by mutation testing, and make
+  it evaluate the actual term. Mutants: limb count ±1; `limbs`↔`bytes`; flipped carry sign; wrong
+  window; `Z + X*yv` → `Z + X`. Every mutant must be rejected by at least one vector. Then parse
+  and instantiate the real postcondition (quantifiers included) and evaluate the proposition,
+  instead of rebuilding the equation from `K`/`W`.
+  *Acceptance:* a mutation table with every mutant × vector, a mutant that no vector catches
+  flagged as a gate defect (not a pass), and one mutant refused only when the actual term is
+  evaluated. Also enforce the freeze policy in code across every freeze writer, not a printed verdict.
+
+- [ ] **T11.64.4 (P1)** `ots upgrade` once Bitcoin confirms; commit the upgraded `.ots`.
+  *Acceptance:* upgraded receipt verifies with a Bitcoin attestation, committed.
+
+- [ ] **T11.64.5 (P0)** Go proof run on a **frozen** engine: generic AMD64 path first, then the ADX
+  path, against statement r2. Range bounds for both paths already come from their own
+  conservation. No engine edits after the freeze stamp; a needed edit restarts the run and is
+  recorded as such.
+  *Acceptance:* kernel-checked `addMulVVW1024` theorem under strict mode, dependency-closed, with
+  the freeze stamp in the receipt. If it does not close, the open obligation and the frozen stamp.
+
+- [ ] **T11.64.6 (P0)** x86 `madd`: close `EXIT_OPEN_3` (the conservation obligation at `s9`), so the
+  stitch stops seeing three goals with two tactics. Connect the proved branch predicate directly
+  to the decoder's current state instead of adding retained state; the capture shows hypotheses
+  going 35→579 when more state is retained, so prune context dependency-directed. Then 256/898.
+  *Acceptance:* `madd` closes in the kernel with a dependency-closed theorem; acceptance count
+  recorded from the adjudication output, not asserted.
+
+- [ ] **T11.64.7 (P1)** Bind range certificates to the premises consumed, the radix and the semantic
+  symbol environment — not just the subject digest. `adopt_certificate()` must *replay* the
+  derivation in the receiving engine, not compare a digest. Worked case: `x≤255` (established) and
+  `x≤65535` (not) must not share a certificate. The quantity↔expression correspondence stays a
+  separate obligation; hashing both fields does not prove they denote the same value.
+
+- [ ] **T11.64.8 (P1)** Bind the admission record to the exact machine-semantic evidence it admits,
+  not to a common relation digest: two stages can share a conclusion without sharing assumptions or
+  an executable interpretation.
+
+- [ ] **T11.64.9 (P1)** Recover the 16 byte-order evidence observations by generating the sibling
+  correctness theorems with Tekmerion's own structural route (no human proof loaded). Remaining 17
+  arithmetic helpers keep the "statement from the human proof, proof independently constructed"
+  provenance; only a residual-named helper counts as independent.
+
+- [ ] **T11.64.10 (P1)** Stop the receipt repository-state line misreporting at its source: the
+  `.ots` was described as untracked while the commit lists it as added (seventh occurrence).
+  Generate the line from `git ls-files` after the commit, or drop it. Audit the ledger once and
+  append-only correct what is wrong.
+
+- [ ] **T11.64.11 (P1)** Checker inventory: list every checker in `tools/` and `src/` with one
+  known-wrong input each. Any checker without one is marked `fail-open` until it has one.
+  *Acceptance:* the inventory file and a test that each named negative control is refused.
+
+Deferred by this review (kept, not started): DSFB as a formal refinement calculus with soundness
+and relative completeness for a restricted fragment; weighted-transition-graph recovery; FRF
+repair metrics; Gemel dependency-directed invalidation; Track B/C prospective evaluation; the
+`Check(b,S,C)=Accept ⇒ Valid_M(b,S)` soundness statement. They stay queued behind closure.
