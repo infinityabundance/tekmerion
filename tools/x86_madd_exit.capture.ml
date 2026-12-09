@@ -121,6 +121,23 @@ let try_fact name tm ptac (g:goal) =
   with e ->
     Printf.printf "FACT_FAIL %s : %s\n%!" name (Printexc.to_string e); flush stdout; ALL_TAC g;;
 
+(* T11.65.6 (a): an unclosed *mandatory* conservation obligation is refused
+ * explicitly at the point it is generated.  The marker names the obligation
+ * and prints the failing goal with its hypothesis count; the process exits
+ * non-zero so the harness is fail-closed instead of silently succeeding or
+ * failing later with a `seqapply` arity error.  The goal-count mismatch is
+ * not made independent of the obligation: this records exactly the residual
+ * that a goal-count error used to report. *)
+let conservation_refusals : (string * int * term) list ref = ref [];;
+let record_conservation_refusal name (g:goal) =
+  let (h,w) = g in
+  conservation_refusals := (name, List.length h, w) :: !conservation_refusals;
+  Printf.printf "MANDATORY_CONSERVATION_UNCLOSED name=%s HYPS=%d CONCL=%s\n%!"
+    name (List.length h)
+    (String.concat " " (String.split_on_char '\n' (string_of_term w)));
+  flush stdout;
+  ALL_TAC g;;
+
 
 let INNER_JBE_WORD = prove
  (`!i m n.
@@ -1135,17 +1152,17 @@ in
 (fun g ->
   try
     ((let BIGNUM_MADD_EXEC = X86_MK_CORE_EXEC_RULE bignum_madd_tmc in
-W64_GEN_TAC `p:num` THEN W64_GEN_TAC `m:num` THEN W64_GEN_TAC `n:num` THEN W64_GEN_TAC `z:num` THEN W64_GEN_TAC `x:num` THEN W64_GEN_TAC `y:num` THEN X_GEN_TAC `a:num` THEN X_GEN_TAC `b:num` THEN X_GEN_TAC `c:num` THEN X_GEN_TAC `pc:num` THEN REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst BIGNUM_MADD_EXEC] THEN DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN ASM_CASES_TAC `p:num = 0` THENL [ X86_SIM_TAC BIGNUM_MADD_EXEC (1--4) THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN ASM_SIMP_TAC[LE; ADD_EQ_0; BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES] THEN REPEAT STRIP_TAC THEN SUBST_ALL_TAC (ASSUME `p = 0`) THEN SUBST_ALL_TAC (ASSUME `m = 0`) THEN SUBST_ALL_TAC (ASSUME `n = 0`) THEN RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_TRIVIAL]) THEN EVERY_ASSUM (fun th -> if (is_eq (concl th) && (try (fst (dest_eq (concl th)) = `0`) with _ -> false)) then SUBST_ALL_TAC (SYM th) else ALL_TAC) THEN ASM_REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES]; (fun (gm:goal) -> let (hyps,w)=gm in Printf.printf "REACHED_PNEZERO_START TSIZE=%d HYPS=%d\n%!" (probe_tsize w) (List.length hyps); flush stdout; ALL_TAC gm) THEN ENSURES_WHILE_UP_TAC `p:num` `pc + 0x1e` `pc + 0x7c` `\k s. read R10 s = word k /\ read R8 s = word n /\ read R9 s = word y /\ read RCX s = word x /\ read RDI s = word p /\ read RBP s = word m /\ read RDX s = word m /\ read RSI s = word z /\ bignum_from_memory(word y,n) s = b /\ bignum_from_memory(word x,m) s = a /\ 2 EXP (64 * k) * (2 EXP 64*val (read R14 s) + val (read R13 s)) + bignum_from_memory(word z,p) s + 2 EXP (3 * 64)*nsum {r101 | r101 < k} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k1. c4 k1)) = c + nsum {r101 | r101 < k} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k1. (bigdigit b (((r101 - 1) - ((r101 - n) + k1))) * bigdigit a (((r101 - n) + k1))))) /\ c < 2 EXP (64 * p)` THEN ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL [ (* (0) outer initial obligation: the decoded loop head satisfies the frame and carries *) 
+W64_GEN_TAC `p:num` THEN W64_GEN_TAC `m:num` THEN W64_GEN_TAC `n:num` THEN W64_GEN_TAC `z:num` THEN W64_GEN_TAC `x:num` THEN W64_GEN_TAC `y:num` THEN X_GEN_TAC `a:num` THEN X_GEN_TAC `b:num` THEN X_GEN_TAC `c:num` THEN X_GEN_TAC `pc:num` THEN REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst BIGNUM_MADD_EXEC] THEN DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN ASM_CASES_TAC `p:num = 0` THENL [ X86_SIM_TAC BIGNUM_MADD_EXEC (1--4) THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN ASM_SIMP_TAC[LE; ADD_EQ_0; BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES] THEN REPEAT STRIP_TAC THEN SUBST_ALL_TAC (ASSUME `p = 0`) THEN SUBST_ALL_TAC (ASSUME `m = 0`) THEN SUBST_ALL_TAC (ASSUME `n = 0`) THEN RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_TRIVIAL]) THEN EVERY_ASSUM (fun th -> if (is_eq (concl th) && (try (fst (dest_eq (concl th)) = `0`) with _ -> false)) then SUBST_ALL_TAC (SYM th) else ALL_TAC) THEN ASM_REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES]; (fun (gm:goal) -> let (hyps,w)=gm in Printf.printf "REACHED_PNEZERO_START TSIZE=%d HYPS=%d\n%!" (probe_tsize w) (List.length hyps); flush stdout; ALL_TAC gm) THEN ENSURES_WHILE_UP_TAC `p:num` `pc + 0x1e` `pc + 0x7c` `\k s. read R10 s = word k /\ read R8 s = word n /\ read R9 s = word y /\ read RCX s = word x /\ read RDI s = word p /\ read RBP s = word m /\ read RSI s = word_add (word z) (word (8 * k)) /\ bignum_from_memory(word y,n) s = b /\ bignum_from_memory(word x,m) s = a /\ 2 EXP (64 * k) * (2 EXP 64*val (read R14 s) + val (read R13 s)) + bignum_from_memory(word z,p) s + 2 EXP (3 * 64)*nsum {r101 | r101 < k} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k1. c4 k1)) = c + nsum {r101 | r101 < k} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k1. (bigdigit b (((r101 - 1) - ((r101 - n) + k1))) * bigdigit a (((r101 - n) + k1))))) /\ c < 2 EXP (64 * p)` THEN ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL [ (* (0) outer initial obligation: the decoded loop head satisfies the frame and carries *) 
 (*   the addend bound.  The bound is derived from the specification's entry equation *) 
 (*     bignum_from_memory(z,val p) s0 = <addend>       (precondition) *)
 (*   by BIGNUM_FROM_MEMORY_BOUND: an n-word bignum is < 2 EXP (64*n), so the addend *) 
 (*     c < 2 EXP (64 * p)       (derived, now an invariant conjunct) *)
-X86_SIM_TAC BIGNUM_MADD_EXEC (1--1) THEN REWRITE_TAC[VAL_WORD_0; CONJUNCT1 LT; EMPTY_GSPEC; NSUM_CLAUSES; MULT_CLAUSES; EXP; ADD_CLAUSES] THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]
+X86_SIM_TAC BIGNUM_MADD_EXEC (1--7) THEN REWRITE_TAC[VAL_WORD_0; CONJUNCT1 LT; EMPTY_GSPEC; NSUM_CLAUSES; MULT_CLAUSES; EXP; ADD_CLAUSES] THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]
 THEN SUBGOAL_THEN `read (memory :> bytes (word z,8 * p)) (s4:x86state) < 2 EXP (64 * p)` ASSUME_TAC THENL
   [REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN MATCH_ACCEPT_TAC (ISPECL [`p:num`; `word z:int64`; `s4:x86state`] BIGNUM_FROM_MEMORY_BOUND); ALL_TAC] THEN
 SUBGOAL_THEN `c = read (memory :> bytes (word z,8 * p)) (s4:x86state)` (fun th -> REWRITE_TAC[th]) THENL
   [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-ASM_REWRITE_TAC[]; X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN GHOST_INTRO_TAC `c0:num` `\s. val (read R15 s)` THEN GHOST_INTRO_TAC `h0:num` `\s. val (read R14 s)` THEN GHOST_INTRO_TAC `l0:num` `\s. val (read R13 s)` THEN (let X86_STEP_KEEP_TAC = fun th sname regs ->
+ASM_REWRITE_TAC[] THEN TRY (CONV_TAC WORD_RULE); X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN GHOST_INTRO_TAC `c0:num` `\s. val (read R15 s)` THEN GHOST_INTRO_TAC `h0:num` `\s. val (read R14 s)` THEN GHOST_INTRO_TAC `l0:num` `\s. val (read R13 s)` THEN (let X86_STEP_KEEP_TAC = fun th sname regs ->
   X86_STEP_TAC th [] sname None
     (fun st ->
        ASSUME_TAC st THEN
@@ -1320,7 +1337,7 @@ ABBREV_TAC dA_def THEN ABBREV_TAC dB_def THEN
  [REWRITE_TAC[BRIDGE_POS] THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
 (fun g -> dump_all "PRE_CONJ" g) THEN CONJ_TAC THENL
  [(fun g -> dump_all "T1_IN" g) THEN MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC bridge_lhs THEN CONJ_TAC THENL
-   [MATCH_MP_TAC (ISPECL [`2 EXP (64 * p):num`; `c:num`; d_rhs; `2 EXP 64 * val (read R14 s3) + val (cout:int64):num`; `read (memory :> bytes (word z,8 * p)) (s3:x86state):num`] CONJ1) THEN (fun g -> dump_full "CONJ1_PREMISE" g) THEN ASM_REWRITE_TAC[];
+   [MATCH_MP_TAC (ISPECL [`2 EXP (64 * p):num`; `c:num`; d_rhs; `2 EXP 64 * val (read R14 s3) + val (cout:int64):num`; `read (memory :> bytes (word z,8 * p)) (s3:x86state):num`] CONJ1) THEN (fun g -> dump_full "CONJ1_PREMISE" g) THEN ASM_REWRITE_TAC[] THEN record_conservation_refusal "cons-exit";
     ASM_REWRITE_TAC[]];
   DISCH_TAC THEN (fun g -> dump_all "T2_IN" g) THEN
   SUBGOAL_THEN `a < 2 EXP (64 * m)` ASSUME_TAC THENL
@@ -1356,4 +1373,13 @@ ABBREV_TAC dA_def THEN ABBREV_TAC dB_def THEN
 
 ) with exn -> (print_string "===TACTIC EXCEPTION===\n"; print_string (Printexc.to_string exn); print_string "\n"; p()));;
 report_goals ();;
+let remaining_goals =
+  match p () with ((_,gl,_)::_) -> List.length gl | [] -> 0;;
+(if remaining_goals > 0 || !conservation_refusals <> [] then
+   Printf.printf
+     "===MANDATORY_CONSERVATION_REFUSED count=%d===\n===HARNESS_FAIL_CLOSED remaining_goals=%d===\n%!"
+     (List.length !conservation_refusals) remaining_goals
+ else Printf.printf "===HARNESS_CLOSED===\n%!");;
 print_string "===END===\n";;
+flush stdout;;
+if remaining_goals > 0 || !conservation_refusals <> [] then exit 2;;
