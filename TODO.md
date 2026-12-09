@@ -17985,11 +17985,16 @@ one layer never implies the next.**
   `witness_satisfies`, `concrete_refutes`, `witness_failed_unresolved`, `unsupported`. Add
   state-sensitive mutants (s ↔ s') and an existential mutant, and show which vector kills each.
 
-- [ ] **T11.65.9 (P0)** Declare the Go holdouts in writing now and anchor the declaration with
+- [x] **T11.65.9 (P0)** Declare the Go holdouts in writing now and anchor the declaration with
   OpenTimestamps before opening any held-out body: arm64 `nat_arm64.s` (hand-written, different ISA,
   four words at a time, static-only so far) and `math/big`'s `mulAddVWW`. The 1536- and 2048-bit
   amd64 variants do NOT qualify (same generator, different N). Declare the amd64 1024-bit target as
   development-exposed in the same document.
+  Done: `research/specs/go-holdouts-declaration.md` (+ `.ots`), receipt `xcii379-go-holdouts.md`.
+  Anchor is **calendar-only** (Bitcoin attestation pending; `ots upgrade` needs a later run).
+  **Integrity finding:** Holdout 1 (`nat_arm64.s`) was already disassembled in `xcii364-go-assembly.md`
+  §9–§11, so it is recorded **EXPOSED — NOT BLIND**; Holdout 2 (`math/big` `mulAddVWW`, amd64) is the
+  genuinely blind target. No `Taskfile` exists in scope; the Go-tree copy is the GOROOT source.
 
 - [ ] **T11.65.10 (P0)** Go pre-flight, unfrozen, then freeze only once it reaches the kernel: run
   parse → emit → capture on amd64 `addMulVVW1024` against r2 without minting a freeze, and only
