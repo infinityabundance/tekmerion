@@ -446,7 +446,6 @@ x86.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT,x86,mul,p256k1_alt,carry
 x86.bignum_mul_p521.BIGNUM_MUL_P521_CORRECT,x86,mul,p521,carry-conservation;padding;product-channel;positional-weight;range,,15
 x86.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT,x86,mul,p521_alt,carry-conservation;padding;product-channel;positional-weight;range,,15
 arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT,arm,muladd10,,carry-conservation;product-channel;range,,10
-x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT,x86,muladd10,,carry-conservation;product-channel;range,,10
 arm.bignum_mux16.BIGNUM_MUX16_CORRECT,arm,mux16,,abi-region;relational,,4
 x86.bignum_mux16.BIGNUM_MUX16_CORRECT,x86,mux16,,abi-region;relational,,4
 arm.bignum_negmodinv.BIGNUM_NEGMODINV_CORRECT,arm,negmodinv,,carry-conservation;modular-reduction;quotient-witness;range,,17

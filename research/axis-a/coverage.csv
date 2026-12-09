@@ -616,7 +616,7 @@
 "x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT","x86","littleendian","6","official_accepted","solver-free","mixed","generated:research/receipts/xcii33-byte-order.md"
 "x86.bignum_lt.BIGNUM_LT_CORRECT","x86","lt","","official_accepted","solver-free","structural","generated:research/receipts/xcii46-comparison-fix.md"
 "x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT","x86","lt","","official_accepted","solver-free","structural","generated:research/receipts/xcii46-comparison-fix.md"
-"x86.bignum_madd.BIGNUM_MADD_CORRECT","x86","madd","","superseded","","",""
+"x86.bignum_madd.BIGNUM_MADD_CORRECT","x86","madd","","official_accepted","solver-free","structural","generated:research/receipts/xcii403-madd-closure.md"
 "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT","x86","madd","n25519","unsupported","","",""
 "x86.bignum_madd_n25519_alt.BIGNUM_MADD_N25519_ALT_CORRECT","x86","madd","n25519_alt","unsupported","","",""
 "x86.mldsa_caddq.MLDSA_CADDQ_CORRECT","x86","mldsa","caddq","unsupported","","",""

@@ -18298,6 +18298,14 @@ one layer never implies the next.**
   §9–§11, so it is recorded **EXPOSED — NOT BLIND**; Holdout 2 (`math/big` `mulAddVWW`, amd64) is the
   genuinely blind target. No `Taskfile` exists in scope; the Go-tree copy is the GOROOT source.
 
+- [ ] **T11.65.17 (P1)** Bind a contemporaneous `K_observation` record to the new 256th acceptance
+  (`x86.bignum_madd`), so the bound-observation denominator becomes 256 and the row is admitted
+  under the strict composite key. The sealed `CheckedVerdict` exists (`xcii403`); the observation
+  record, its `capture.log.gz`, and its strict admission do not. Until then the 222/255 figure stays
+  scoped to the prior 255-row population and must not be quoted as 222/256.
+  *Acceptance:* `--admit-strict` over the new record, `K_proof`/`K_construction`/`K_observation`
+  recomputed, and the CLAIMS row updated with the recomputed denominator.
+
 - [~] **T11.65.10 (P0)** Go pre-flight, unfrozen, then freeze only once it reaches the kernel: run
   parse → emit → capture on amd64 `addMulVVW1024` against r2 without minting a freeze, and only
   freeze the state that actually reaches HOL. A freeze spent on a refusal is wasted; record the
