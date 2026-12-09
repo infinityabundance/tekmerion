@@ -843,59 +843,66 @@ fn the_x86_madd_invariant_is_lowered_and_the_arm_answer_is_unchanged() {
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
-    // The route still refuses fail-closed (the remaining blocker is the inner
-    // simulation's term blow-up, not a renderer defect), and writes no tactic.
+    // T11.66.3: the blanket x86 refusal is gone, so the normal route emits its
+    // candidate instead of refusing.  The rendered relation must still be
+    // lowered through the shared role map (no raw decoded spellings).
     assert!(
-        !output.status.success(),
-        "x86 madd still has no close and must refuse: {combined}"
+        output.status.success(),
+        "the x86 madd route emits its candidate: {combined}"
     );
-    assert!(!out.exists(), "a refused route writes no output file");
-
-    let section = |start: &str, end: &str| -> String {
-        let a = combined
-            .find(start)
-            .unwrap_or_else(|| panic!("the refusal reports `{start}`: {combined}"));
-        let b = combined[a..]
-            .find(end)
-            .map(|offset| a + offset)
-            .unwrap_or_else(|| panic!("the `{start}` block ends at `{end}`: {combined}"));
-        combined[a..b].to_string()
-    };
-    for (name, start, end) in [
-        ("invariant", "invariant:", "induction:"),
-        ("induction", "induction:", "exit:"),
-        ("exit", "exit:", "tactic:"),
-        ("inner recursion", "inner recursion:", "terminal bridge:"),
-    ] {
-        let block = section(start, end);
-        for raw in ["qword ptr [", "@0", "@1"] {
-            assert!(
-                !block.contains(raw),
-                "the lowered {name} block still contains the raw decoded spelling {raw:?}: {block}"
-            );
-        }
+    let answer = fs::read_to_string(&out).expect("the emitted x86 candidate was written");
+    let _ = fs::remove_file(&out);
+    for raw in ["qword ptr [", "@0", "@1"] {
         assert!(
-            block.contains("val (read") || block.contains("bignum_from_memory"),
-            "the {name} block names the target state: {block}"
+            !answer.contains(raw),
+            "the emitted candidate still contains the raw decoded spelling {raw:?}"
         );
     }
+    assert!(
+        answer.contains("x86state"),
+        "the answer names the x86 state"
+    );
+    assert!(
+        answer.contains("X86_MK_CORE_EXEC_RULE"),
+        "the x86 candidate uses the trimmed core exec rule"
+    );
+    assert!(
+        answer.contains("val (read") || answer.contains("bignum_from_memory"),
+        "the emitted candidate names the target state"
+    );
     // The product operands are the source operands' mathematical digits
     // (XCII.364), not decoded spellings and not inline memory reads.
-    let invariant = section("invariant:", "induction:");
     assert!(
-        invariant.contains("bigdigit a (") && invariant.contains("bigdigit b ("),
-        "the x86 product reads its operand arrays as bigdigits: {invariant}"
+        answer.contains("bigdigit a (") && answer.contains("bigdigit b ("),
+        "the x86 product reads its operand arrays as bigdigits"
     );
     // The schoolbook diagonal is complementary, never a_k * b_k.
     assert!(
-        !invariant.contains("(bigdigit a (((r101 - n) + k1))) * bigdigit a"),
-        "the product is not a single operand squared: {invariant}"
+        !answer.contains("(bigdigit a (((r101 - n) + k1))) * bigdigit a"),
+        "the product is not a single operand squared"
     );
     // The overflow channel is constrained over the completed prefix.
-    let induction = section("induction:", "exit:");
     assert!(
-        induction.contains("c4 t = 0"),
-        "the inner summary carries the zero-overflow conjunct: {induction}"
+        answer.contains("c4 t = 0"),
+        "the inner summary carries the zero-overflow conjunct"
+    );
+    // T11.66.3: the x86 candidate uses the statement's trimmed code span and the
+    // decoded preamble length (the wrong-offset fixes).
+    assert!(
+        answer.contains("(word pc):int64,143"),
+        "the trimmed code span is 0x8f"
+    );
+    assert!(
+        answer.contains("(s7:x86state)"),
+        "the head state is the decoded preamble end"
+    );
+    assert!(
+        answer.contains("(1--7)"),
+        "the preamble simulation is seven steps"
+    );
+    assert!(
+        !answer.contains("(word pc):int64,146"),
+        "the raw `max+4` span is gone"
     );
 
     // ARM byte-identity: the same shared lowering leaves the accepted answer

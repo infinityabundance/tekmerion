@@ -18467,6 +18467,15 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   inputs in version control (not only `.bench`).
   *Acceptance:* `target/debug/emit_x86 --task x86.bignum_madd...` emits an answer whose sha256
   matches the sealed `answer_sha256`; the sealed capture re-checks it; no target-specific branch.
+  *Partial (2026-12-09):* the blanket x86 refusal is removed (replaced by a 4 MiB typed render
+  budget); the entry offset (`0x84`→`0xa`), the trimmed code span (`146`→`143`) and the preamble
+  state (`s4`→`s7`) are computed from the query, not constants; the normal route emits
+  `203595c4…` (86 503 B) with no target-specific branch; the sealed statement conclusion is
+  `00dd0e49…` (matches). It does **not** return `CheckedVerdict`: the terminal exit stitch raises
+  `Failure("seqapply: Length mismatch")` because the ARM-shaped
+  `SUM_RECOVER`/`BRIDGE_POS`/`CONJ1`/`EXIT_CARRY_S` chain leaves a helper subgoal open on x86 —
+  no general terminal-conservation close. The reported minor-GC allocation did not reproduce
+  (peaks ≤ 367 MB). Receipt: `research/receipts/xcii405-madd-emitter.md`.
 
 - [ ] **T11.66.4 (P1)** Measure check time against the human proof of the same theorem (as was done
   for `muladd10` at 0.997×). Report the ratio for this nested-loop routine with its method.

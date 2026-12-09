@@ -3949,19 +3949,23 @@ fn the_live_x86_madd_route_moves_past_the_positional_offset_refusal() {
             && !combined.contains("PositionalOffsetUnsupported"),
         "the live route must move past PositionalOffsetUnsupported: {combined}"
     );
+    // T11.66.3: the blanket x86 refusal is gone, so the normal route now emits a
+    // candidate.  It is a generated skeleton (the terminal conservation close is
+    // still missing), but it is written and carries the corrected offsets.
     assert!(
-        !output.status.success(),
-        "x86 madd still has no close, so it must refuse: {combined}"
+        output.status.success(),
+        "the live x86 madd route must emit its candidate: {combined}"
     );
-    assert!(
-        !out.exists(),
-        "a refused route writes no output file: {}",
-        out.display()
-    );
-    assert!(
-        combined.contains("the defect operator refuses") || combined.contains("REFUSED at close"),
-        "a later named gap is expected: {combined}"
-    );
+    let answer = std::fs::read_to_string(&out).expect("the emitted x86 candidate was written");
+    let _ = std::fs::remove_file(&out);
+    // The decoded preamble is `entry 0xa -> head 0x1e` (seven steps) and the
+    // statement declares the trimmed code span `0x8f` (143 bytes).
+    assert!(answer.contains("X86_MK_CORE_EXEC_RULE"), "{answer}");
+    assert!(answer.contains("(1--7)"), "{answer}");
+    assert!(answer.contains("(s7:x86state)"), "{answer}");
+    assert!(answer.contains("(word pc):int64,143"), "{answer}");
+    assert!(!answer.contains("qword ptr ["), "{answer}");
+    assert!(!answer.contains("@0"), "{answer}");
 }
 
 /// T11.26.1: an outer counter with no certified bound (a non-unit stride has no
@@ -5743,7 +5747,11 @@ fn the_outer_initial_obligation_selects_the_x86_simulation_vocabulary() {
     let x86 = relation.outer_initial_obligation_typed(&plan, &roles, "x86state", "X86_SIM_TAC", 7);
     assert!(x86.contains("X86_SIM_TAC"), "{x86}");
     assert!(x86.contains("(1--7)"), "{x86}");
-    assert!(x86.contains("(s4:x86state)"), "{x86}");
+    // T11.66.3: the head state is the *decoded* preamble length (`s7`), not the
+    // fixed ARM four-step `s4`; the old constant could never name the state the
+    // x86 simulation reaches.
+    assert!(x86.contains("(s7:x86state)"), "{x86}");
+    assert!(!x86.contains("(s4:x86state)"), "{x86}");
     assert!(!x86.contains(":armstate"), "{x86}");
 }
 
