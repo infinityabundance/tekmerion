@@ -1011,6 +1011,55 @@ let MADD_C4_OVERFLOW_ZERO = prove
    [ MATCH_MP_TAC MADD_C4_SUM_ZERO THEN ASM_REWRITE_TAC[] ;
      REWRITE_TAC[MULT_CLAUSES] ]);;
 
+(* --------------------------------------------------------------------------- *)
+(* D15: T11.65.12 -- the decoded entry cancellation with the entry carry        *)
+(* internal (the machine-level `z0 + q*n0 = B*e`, e = carry + high).           *)
+(*                                                                            *)
+(* `BITVAL_DIV` reads the machine's carry flag as a quotient: for a value below *)
+(* `2*B`, `bitval (B <= x) = x DIV B`.  `MONT_ENTRY_DIV` then reassembles the   *)
+(* decoded prologue: `q = (z0*w) MOD B` is the `mul`, `low`/`high` are the low *)
+(* and high words of `q*m0`, and the Montgomery property `(z0 + q*m0) MOD B = 0` *)
+(* (the machine's `adds` producing zero) makes the entry carry `e = bitval CF + *)
+(* high` internal: `z0 + q*m0 = B*e`.  Both are `hyps=0` mask `[1; 2; 3]`.     *)
+(* --------------------------------------------------------------------------- *)
+
+let BITVAL_DIV = prove
+ (`!B x:num. 0 < B /\ x < 2 * B ==> bitval (B <= x) = x DIV B`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  ASM_CASES_TAC `B <= x` THENL
+   [ SUBGOAL_THEN `x DIV B = 1` SUBST1_TAC THENL
+      [ MATCH_MP_TAC DIV_UNIQ THEN
+        EXISTS_TAC `x - B:num` THEN CONJ_TAC THENL [ ASM_ARITH_TAC ; ASM_ARITH_TAC ] ;
+        ALL_TAC ] THEN
+     ASM_REWRITE_TAC[BITVAL_CLAUSES];
+     SUBGOAL_THEN `x DIV B = 0` SUBST1_TAC THENL
+      [ MATCH_MP_TAC DIV_UNIQ THEN EXISTS_TAC `x:num` THEN ASM_ARITH_TAC ;
+        ALL_TAC ] THEN
+     ASM_REWRITE_TAC[BITVAL_CLAUSES] ]);;
+
+let MONT_ENTRY_DIV = prove
+ (`!B z0 q m0 low high:num.
+     0 < B /\ z0 < B /\ low < B /\ m0 < B /\ q < B /\
+     q * m0 = low + B * high /\
+     (z0 + q * m0) MOD B = 0
+     ==> z0 + q * m0 = B * (bitval (B <= z0 + low) + high)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `z0 + q * m0 = (z0 + low) + B * high` ASSUME_TAC THENL
+   [ ASM_REWRITE_TAC[] THEN CONV_TAC NUM_RING ; ALL_TAC ] THEN
+  SUBGOAL_THEN `(z0 + low) MOD B = 0` ASSUME_TAC THENL
+   [ SUBGOAL_THEN `z0 + q * m0 = (z0 + low) + B * high`
+       (fun th -> ACCEPT_TAC (REWRITE_RULE[th; MOD_MULT_ADD]
+                            (ASSUME `(z0 + q * m0) MOD B = 0`))) THEN
+     FIRST_ASSUM ACCEPT_TAC ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `z0 + low < 2 * B` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `bitval (B <= z0 + low) = (z0 + low) DIV B` ASSUME_TAC THENL
+   [ MATCH_MP_TAC BITVAL_DIV THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `z0 + low = B * ((z0 + low) DIV B)` ASSUME_TAC THENL
+   [ MP_TAC (SPECL [`z0 + low:num`;`B:num`] (CONJUNCT2 DIVISION_SIMP)) THEN
+     ASM_REWRITE_TAC[] THEN ARITH_TAC ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC);;
+
 (* ------------------------------------------------------------------------- *)
 (* Report: every theorem must close with no hypotheses and the standard mask. *)
 (* ------------------------------------------------------------------------- *)
@@ -1031,6 +1080,8 @@ let conservation_theorems = [
   ("OUTER_SHIFT_FOLD", OUTER_SHIFT_FOLD);
   ("MONT_INVERSE_PRECONDITION", MONT_INVERSE_PRECONDITION);
   ("MONT_ENTRY_CARRY", MONT_ENTRY_CARRY);
+  ("BITVAL_DIV", BITVAL_DIV);
+  ("MONT_ENTRY_DIV", MONT_ENTRY_DIV);
   ("MONT_PROLOGUE_FOLD", MONT_PROLOGUE_FOLD);
   ("M5_NSUM_SPLIT15", M5_NSUM_SPLIT15);
   ("M5_EXP16", M5_EXP16);
