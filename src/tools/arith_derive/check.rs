@@ -1,8 +1,9 @@
 //! The certificate checker: a small, auditable replay boundary.
 //!
-//! This module depends only on [`super::expr`] and its certificate data types.
-//! It deliberately does not import the inference modules (`lift`, `sum`,
-//! `defect`, `eliminate`) or the emitter.
+//! This module depends only on [`super::expr`] and [`super::certification`]
+//! (the certificate data and witness types it mints).  It deliberately does
+//! not import the inference modules (`lift`, `sum`, `defect`, `eliminate`) or
+//! the emitter.
 
 use super::certification::{
     digest_parts, encode_base_poly, encode_quantity, push_field, relation_digest,

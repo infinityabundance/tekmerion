@@ -19,6 +19,7 @@ const CHECK: &str = include_str!("../src/tools/arith_derive/check.rs");
 const MOD: &str = include_str!("../src/tools/arith_derive/mod.rs");
 const EXACT_INT: &str = include_str!("../src/tools/arith_derive/exact_int.rs");
 const EXPR: &str = include_str!("../src/tools/arith_derive/expr.rs");
+const CERTIFICATION: &str = include_str!("../src/tools/arith_derive/certification.rs");
 const LIFT: &str = include_str!("../src/tools/arith_derive/lift.rs");
 const ELIMINATE: &str = include_str!("../src/tools/arith_derive/eliminate.rs");
 const SUM: &str = include_str!("../src/tools/arith_derive/sum.rs");
@@ -98,7 +99,13 @@ fn the_checker_source_never_names_an_inference_module() {
 #[test]
 fn the_checker_only_imports_expr_and_exact_int() {
     let imports = super_imports(CHECK);
-    let allowed: BTreeSet<String> = ["expr", "exact_int"]
+    // T11.60.7 (`690974d`) gave the checker the witness types it mints when a
+    // candidate is promoted.  `certification` is a data module: it imports only
+    // `expr` and the hash helper, never an inference module.  The dependency set
+    // this test guards is therefore the expression basis plus that certificate
+    // vocabulary; the module-graph test below traverses `certification` so the
+    // independence property is still checked transitively.
+    let allowed: BTreeSet<String> = ["expr", "exact_int", "certification"]
         .into_iter()
         .map(String::from)
         .collect();
@@ -136,6 +143,7 @@ fn the_facade_declares_the_checker_and_its_basis() {
 fn the_module_graph_has_no_path_from_the_checker_to_the_inference_engine() {
     let sources: BTreeMap<&str, &str> = [
         ("check", CHECK),
+        ("certification", CERTIFICATION),
         ("exact_int", EXACT_INT),
         ("expr", EXPR),
         ("lift", LIFT),

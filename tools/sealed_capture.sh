@@ -541,7 +541,8 @@ if [ -z "$exec_ctor_explicit" ] && [ "$arch" = "x86" ] \
    && grep -q "can.t find .*bytes_loaded" "$first_transcript"; then
   retried=1
   cp "$workdir/sealed.ml" "$workdir/sealed.attempt1.ml"
-  cp "$workdir/sealed.compile.log" "$workdir/sealed.attempt1.compile.log" 2>/dev/null || true
+  cp "$workdir/sealed.compile.log" "$workdir/sealed.attempt1.compile.log" \
+    || { echo "sealed: cannot retain the first-attempt compile log" >&2; exit 1; }
   echo "sealed: RETRY: first transcript shows the bytes_loaded constructor mismatch; rebuilding with X86_MK_CORE_EXEC_RULE"
   build_unit "X86_MK_CORE_EXEC_RULE" || exit 1
   write_manifest "X86_MK_CORE_EXEC_RULE" attempt2 "retry-after-bytes-loaded-mismatch"
