@@ -18177,10 +18177,27 @@ one layer never implies the next.**
   register atom). Receipt: `research/receipts/xcii389-mont-decoded-integration.md`.
   Remaining: the machine-semantic step is T11.65.12.
 
-- [ ] **T11.65.12 (P1)** Montgomery at the machine-code level: connect the certified algebra to the
+- [~] **T11.65.12 (P1)** Montgomery at the machine-code level: connect the certified algebra to the
   decoded `arm.bignum_montredc` steps (as P3 was for madd), then the quotient/top-carry ranges and
   the final conditional reduction. Cross-ISA transfer label required: the route was developed on the
   same operation as the sealed x86 target.
+  **Progress (XCII.394, first half):** the decoded machine prologue is now
+  kernel-checked on the actual object. `tools/arm_montredc_pass.capture.ml`
+  defines `arm/generic/bignum_montredc.o` from the ELF, runs it by
+  `ARM_MK_EXEC_RULE`, and proves `MONTREDC_PROLOGUE_SIM` for `pc+0x80..0x9c`
+  (`hyps=0`, mask `[1;2;3]`).  The decoded entry cancellation with the entry
+  carry internal is `MONT_ENTRY_DIV` (and `BITVAL_DIV`), added to
+  `tools/conservation_check.ml` at `hyps=0`, mask `[1;2;3]`
+  (`===CONSERVATION_FOLD_OK===`).  The four first-limb equations are structural
+  splits plus this machine-derived prologue limb — not typed in.  The capture
+  fails closed (`rc=2`) and names the remaining conjunct: the inner loop
+  `0xa4..0xd0` per-limb recurrence `s_k + B*c_{k+1} = z_k + q*m_k + c_k`
+  (k=1..n-1), the outer carry/source fold `0xd4..0xf8` with `c_n < B` and the
+  source `R*a_j` at `0xec`, and the final conditional reduction
+  `0x108..0x14c`.  **Not claimed:** the full `B*T' = T + N*q + R*a` over real
+  states, `MachineSemanticCertified`, a benchmark row or a `CheckedVerdict`;
+  the route carries the cross-ISA transfer label (same operation as the sealed
+  x86 Montgomery target).  Receipt: `research/receipts/xcii394-mont-machine-pass.md`.
 
 - [x] **T11.65.13 (P1)** Receipt state: record `base=<parent sha>` instead of a self-referential
   `head=`, and let the containing commit be found with `git log -- <receipt>`. A file cannot contain
