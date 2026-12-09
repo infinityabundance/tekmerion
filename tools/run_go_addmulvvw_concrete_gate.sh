@@ -1,12 +1,16 @@
 #!/bin/bash
-# tools/run_go_addmulvvw_concrete_gate.sh -- T11.63.4.1
+# tools/run_go_addmulvvw_concrete_gate.sh -- T11.63.4.1 / T11.64.3
 #
 # Compile, link and run tools/go_addmulvvw_concrete_gate.ml under
 # `tools/cap.sh 12G`, one process at a time.  Nothing is emitted or sealed.
 #
 # Usage:
 #   tools/run_go_addmulvvw_concrete_gate.sh                # selftest: old rejected, r2 accepted
+#   tools/run_go_addmulvvw_concrete_gate.sh --selftest OLD NEW
+#   tools/run_go_addmulvvw_concrete_gate.sh --selftest-reconstruct OLD NEW
 #   tools/run_go_addmulvvw_concrete_gate.sh --freeze-check FILE
+#   tools/run_go_addmulvvw_concrete_gate.sh --dump FILE
+#   tools/run_go_addmulvvw_concrete_gate.sh --mutate [R2PATH [MUTDIR]]
 #
 # Environment:
 #   HOL_LIGHT_DIR  stamped HOL Light directory (default .bench/hol-light-stamp3)
@@ -23,19 +27,40 @@ B="$H/_opam/bin"
 GATE="$ROOT/tools/go_addmulvvw_concrete_gate.ml"
 OLD="$ROOT/research/specs/go-addmulvvw-statement.txt"
 NEW="$ROOT/research/specs/go-addmulvvw-statement-r2.txt"
+MUTDIR_DEFAULT="$ROOT/research/specs/mutants"
 WORK="${WORKDIR:-$ROOT/.bench/go-addmulvvw-concrete-gate}"
 CAPMEM="${CAPMEM:-12G}"
 RUNTO="${RUNTO:-600}"
 
-# Mode: selftest (default) or pass --freeze-check FILE through.
-if [ "$#" -ge 1 ] && [ "$1" = "--freeze-check" ]; then
-  [ "$#" -eq 2 ] || { echo "usage: $0 --freeze-check FILE" >&2; exit 2; }
-  FC="$(realpath -m "$2")"
-  MODE_ARGS=(--freeze-check "$FC")
-  STAMPS=("$FC")
-else
+# Mode: choose the gate arguments and the files whose digests are printed.
+if [ "$#" -eq 0 ]; then
   MODE_ARGS=(--selftest "$OLD" "$NEW")
   STAMPS=("$OLD" "$NEW")
+else
+  case "$1" in
+    --selftest|--selftest-reconstruct)
+      [ "$#" -eq 3 ] || { echo "usage: $0 $1 OLD NEW" >&2; exit 2; }
+      MODE_ARGS=("$1" "$(realpath -m "$2")" "$(realpath -m "$3")")
+      STAMPS=("$(realpath -m "$2")" "$(realpath -m "$3")")
+      ;;
+    --freeze-check|--dump)
+      [ "$#" -eq 2 ] || { echo "usage: $0 $1 FILE" >&2; exit 2; }
+      FC="$(realpath -m "$2")"
+      MODE_ARGS=("$1" "$FC")
+      STAMPS=("$FC")
+      ;;
+    --mutate)
+      R2="$(realpath -m "${2:-$NEW}")"
+      MUTDIR="$(realpath -m "${3:-$MUTDIR_DEFAULT}")"
+      mkdir -p "$MUTDIR"
+      MODE_ARGS=(--mutate "$R2" "$MUTDIR")
+      STAMPS=("$R2")
+      ;;
+    *)
+      echo "usage: $0 [--selftest OLD NEW | --selftest-reconstruct OLD NEW | --freeze-check FILE | --dump FILE | --mutate [R2PATH [MUTDIR]]]" >&2
+      exit 2
+      ;;
+  esac
 fi
 
 mkdir -p "$WORK"
@@ -72,8 +97,8 @@ echo "=== run: tools/cap.sh --timeout $RUNTO $CAPMEM -- replay.exe ${MODE_ARGS[*
 ( cd "$WORK" && "$ROOT/tools/cap.sh" --timeout "$RUNTO" "$CAPMEM" -- "$WORK/replay.exe" "${MODE_ARGS[@]}" ) \
   > "$WORK/console.log" 2>&1
 rc=$?
-echo "=== gate output (GATE/VEC/VERDICT/=== lines) ==="
-grep -E '^(GATE |VEC |VERDICT |=== )' "$WORK/console.log" || true
+echo "=== gate output (GATE/VEC/VERDICT/MUT*/=== lines) ==="
+grep -E '^(GATE |VEC |VERDICT |POSTBLOCK |PARSED_POST |KPRE |DUMPVEC |MUTANT |MUTROW |M6_DEMO |EQUIVALENT|SURVIVOR|MUTATE_RESULT|=== |  RESIDUE )' "$WORK/console.log" || true
 echo "=== cap.sh resource line (run step) ==="
 grep '^cap.sh:' "$WORK/console.log" || true
 echo "=== replay exit rc=$rc ==="
