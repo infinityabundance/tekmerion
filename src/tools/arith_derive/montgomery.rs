@@ -714,19 +714,64 @@ fn product_atom(left: &Quantity, right: &Quantity) -> Quantity {
 }
 
 /// The decoded originals of the absorbed pass, all degree 1 over their atoms.
-struct PrologueOrigins {
+///
+/// These are the four relations a caller feeds the absorption: the accumulator
+/// split, the scaled modulus split, the prologue limb and the shifted
+/// accumulator.  On the decoded path they are built from the decoded role
+/// quantities ([`PrologueOrigins::from_roles`]); a caller that has already
+/// recovered the relations (for example to remove one limb as a negative
+/// control) can state them directly.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrologueOrigins {
     /// `Z = z0 + B*Z_hi`.
-    accumulator_split: LinearEquation,
+    pub accumulator_split: LinearEquation,
     /// `q*N = q*n0 + B*q*n_hi` (the modulus split scaled by the multiplier).
-    modulus_split: LinearEquation,
+    pub modulus_split: LinearEquation,
     /// `z0 + q*n0 = B*e` (the prologue limb, iteration 0 of the inner fold).
-    prologue: LinearEquation,
+    pub prologue: LinearEquation,
     /// `Z' = e + Z_hi + q*n_hi` (the shifted accumulator).
-    quotient: LinearEquation,
+    pub quotient: LinearEquation,
     /// `B*Z' = Z + q*N` (the absorbed per-pass relation).
-    absorbed: LinearEquation,
+    pub absorbed: LinearEquation,
     /// The typed product atom `q*N`.
-    modulus_product: Quantity,
+    pub modulus_product: Quantity,
+}
+
+impl PrologueOrigins {
+    /// Build the four origins from the decoded role quantities.
+    ///
+    /// The roles are the ones the fold consumes: the accumulator `current`, its
+    /// successor `successor` (the shifted accumulator), the accumulator's first
+    /// limb `accumulator_low` and positional high part `accumulator_high`, the
+    /// modulus `modulus`, its first limb `modulus_limb` and high part
+    /// `modulus_high`, the multiplier `multiplier` and the entry carry
+    /// `entry_carry` the prologue produces.  A high part with no decoded
+    /// register atom is a general positional quantity; nothing here is keyed on
+    /// a routine or a register.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_roles(
+        current: &Quantity,
+        successor: &Quantity,
+        accumulator_low: &Quantity,
+        accumulator_high: &Quantity,
+        modulus: &Quantity,
+        modulus_limb: &Quantity,
+        modulus_high: &Quantity,
+        multiplier: &Quantity,
+        entry_carry: &Quantity,
+    ) -> PrologueOrigins {
+        prologue_origins(
+            current,
+            successor,
+            accumulator_low,
+            accumulator_high,
+            modulus,
+            modulus_limb,
+            modulus_high,
+            multiplier,
+            entry_carry,
+        )
+    }
 }
 
 /// Build the decoded originals for one pass, treating the prologue as limb 0.
@@ -859,6 +904,8 @@ pub struct PrologueFold {
     pub entry_carry: Quantity,
     /// The typed product atom `q*N`.
     pub modulus_product: Quantity,
+    /// The four recovered origins the certificate was built from.
+    pub origins: PrologueOrigins,
 }
 
 impl PrologueFold {
@@ -876,7 +923,7 @@ impl PrologueFold {
         multiplier: &Quantity,
         entry_carry: &Quantity,
     ) -> PrologueFold {
-        let origins = prologue_origins(
+        let origins = PrologueOrigins::from_roles(
             current,
             successor,
             accumulator_low,
@@ -887,6 +934,26 @@ impl PrologueFold {
             multiplier,
             entry_carry,
         );
+        PrologueFold::from_origins(current, successor, multiplier, entry_carry, origins)
+    }
+
+    /// Absorb the prologue from the four recovered origin relations and promote
+    /// the construction only if the checked substitution reproduces
+    /// `B*Z' = Z + q*N`.
+    ///
+    /// This is the executable boundary: the caller supplies the origins it
+    /// recovered (from the decoded relation, or from the construction rule), so
+    /// the certificate is replayed against *those* relations rather than against
+    /// fresh names chosen here.  A missing or altered limb leaves the
+    /// derivation [`Derivation::Unchecked`] with the checker's reason; nothing
+    /// is promoted by hand.
+    pub fn from_origins(
+        current: &Quantity,
+        successor: &Quantity,
+        multiplier: &Quantity,
+        entry_carry: &Quantity,
+        origins: PrologueOrigins,
+    ) -> PrologueFold {
         let certificate = absorbed_certificate(&origins, entry_carry);
 
         let mut contribution = LinearEquation::zero();
@@ -943,8 +1010,28 @@ impl PrologueFold {
             label,
             multiplier: multiplier.clone(),
             entry_carry: entry_carry.clone(),
-            modulus_product: origins.modulus_product,
+            modulus_product: origins.modulus_product.clone(),
+            origins,
         }
+    }
+
+    /// The same construction with the prologue limb removed from the fed
+    /// origins.
+    ///
+    /// It is the negative control of the absorption: every other origin is
+    /// unchanged, but without `z0 + q*n0 = B*e` the substitution cannot
+    /// reproduce `B*Z' = Z + q*N`, so the result is refused
+    /// ([`Derivation::Unchecked`]) and never promoted.
+    pub fn without_prologue_limb(&self) -> PrologueFold {
+        let mut origins = self.origins.clone();
+        origins.prologue = LinearEquation::zero();
+        PrologueFold::from_origins(
+            &self.pass.current,
+            &self.pass.successor,
+            &self.multiplier,
+            &self.entry_carry,
+            origins,
+        )
     }
 
     /// Absorb the prologue limb of a derived first-limb composition.
