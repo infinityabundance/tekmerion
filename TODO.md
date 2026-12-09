@@ -17980,6 +17980,20 @@ one layer never implies the next.**
   a free-`c4` invariant, and the legitimate route is to define `c4` as the accumulator's fourth
   word and discharge the prefix from `X86_MADD_C4_ZERO_FROM_RANGE`
   (`tools/bigdigit_correspondence.ml`). Coverage stays 255; no `CheckedVerdict`.
+  *Status (XCII.381, `research/receipts/xcii381-madd-c4-defined.md`):* `c4` is now **defined**, not
+  free: `new_definition` `c4 = \t. (((2^128-1) + (2^64-1) + (t+1)*(2^64-1)^2) DIV 2^192)`, the fourth
+  word of the decoded `add/adc/adc` accumulator window at product position `t` (maximal admissible
+  contents). The prefix is **derived**: `C4_PREFIX_INDEX` (`!m n r t. m<2^64 /\ t<N_r ==> c4 t=0`)
+  from the definition + `ACC_BOUND_3WORD` (the `X86_MADD_C4_ZERO_FROM_RANGE` range certificate), and
+  `C4_OVERFLOW_ZERO_X86` (weighted double sum = 0), each `hyps=0` mask `[1;2;3]`. The exit branch
+  cancels that derived sum before `CONJ1`, so the transported outer-invariant hypothesis is
+  `c4`-free. Fail-closed preserved (`count=1`, `rc=2`). **Still not closed (255):** goal count 8→8,
+  because removing the (now-derived) `c4` term exposes a distinct pre-existing **RHS index defect**:
+  the loop invariant's `bigdigit` triangular sum uses `a` index `(r-n)+k1`; the decoded transition
+  starts at `max(0,(r+1)-n)`, so the correct index is `(r+1)-n+k1` with `b` index
+  `r-((r+1)-n+k1)` (the `REINDEX`-compatible `s_named` shape). Counterexample `m=n=2,p=2`:
+  triangular `3+2^64*9` vs diagonal `3+2^64*10`. This is a statement fix (re-derives init/body/
+  back-edge), independent of `c4`; no `CheckedVerdict`.
 
 - [ ] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
