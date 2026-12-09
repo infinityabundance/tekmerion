@@ -17963,7 +17963,7 @@ one layer never implies the next.**
   honest classification is `SURVIVOR (unproved equivalence)`). Receipt:
   `research/receipts/xcii376-fold-entry-and-m5.md`.
 
-- [~] **T11.65.6 (P0)** Close `EXIT_OPEN_3` through the certificate path, not by making the stitch
+- [x] **T11.65.6 (P0)** Close `EXIT_OPEN_3` through the certificate path, not by making the stitch
   independent of goal count. The obligation is madd's outer conservation at exit, the same `W·C`
   invariant whose discovered certificate closed P3 on ARM; route it through
   `carrier_ledger_from_certificate` with the decoded x86 roles, so the certificate does the work on
@@ -18220,6 +18220,23 @@ one layer never implies the next.**
   Next: carry the bridge facts forward as named hypotheses instead of searching the full context,
   and instantiate `MADD_EXIT_STORE_CONSERVATION` with `d1 := carry_s13`, `d2 := carry_s14` (its
   conclusion does not mention either carry).
+  *Status (XCII.403, `research/receipts/xcii403-madd-closure.md`):* **the zero-trip outer body
+  closes; goal count 0.** `PNEZERO_REMAINING=0`, `===HARNESS_CLOSED===`, `rc=0` (peak ≈ 488 MB,
+  no cap fire); the fail-closed exit (`remaining_goals > 0 || refusals <> [] ==> exit 2`) is
+  unchanged. The former whole-context `ASM_REWRITE_TAC[]` on `N2eq'` (the ~1366-hypothesis
+  stack overflow) is replaced by named facts: the s14 carry fact is selected by shape
+  (`FIRST_X_ASSUM` on `read CF s14`) and rewritten only with already-proved facts; `N2eq'` is
+  obtained with `CONV_RULE (RAND_CONV (REWRITE_CONV[bth]))` on the named `n2eq`; P8/P9 use one
+  `ADD_SYM` on the goal's RHS, P10 uses `no_carry` with `c := carry_s15`, `s := val sum_s15`,
+  `d := bitval carry_s14`; the store-conservation premises use the two pass-zero equations and
+  `REFL_TAC`. No hypothesis was added to the outer invariant and no `TRY` was widened. The sealed
+  adjudication path (frozen statement `query.txt`, object
+  `.bench/s2n-bignum/x86/generic/bignum_madd.o`, `X86_MK_CORE_EXEC_RULE`) prints
+  `===VERDICT=== status=checked … hyp=0 frees=0 axiom_mask=1,2,3` and the adjudicator returns
+  `CheckedVerdict … hyp=0 frees=0 mask=[1, 2, 3]`, `kernel rc=0 adjudicator rc=0`. Coverage
+  source: the Axis A tooling reads `official_accepted=255`, `superseded=1` (exactly this task),
+  `unsupported=642`; with this verdict the accepted count is **256**. The ledger
+  (`research/axis-a/**`) is out of scope and was not hand-edited.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
