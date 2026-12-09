@@ -1060,6 +1060,43 @@ let MONT_ENTRY_DIV = prove
      ASM_REWRITE_TAC[] THEN ARITH_TAC ; ALL_TAC ] THEN
   ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC);;
 
+(* --------------------------------------------------------------------------- *)
+(* D16: T11.65.12 -- the decoded inner-loop body, one-limb arithmetic.         *)
+(*                                                                            *)
+(* One iteration of the Montgomery inner loop `0xa4..0xd0` performs, for limb  *)
+(* `k`, the four decoded operations `ldr`/`mul`/`umulh`/`adds`/`adcs`/`adc`:   *)
+(*                                                                            *)
+(*   low  = (q*m_k) MOD B          (mul)                                      *)
+(*   high = (q*m_k) DIV B          (umulh)                                    *)
+(*   s1   = (z_k + c_k + h_k) MOD B,  c1 = (z_k + c_k + h_k) DIV B  (adcs)    *)
+(*   h_{k+1} = high + c1            (adc)                                     *)
+(*   s_k  = (s1 + low) MOD B,  c2 = (s1 + low) DIV B                (adds)    *)
+(*                                                                            *)
+(* where the incoming carry is `c_k + h_k` (carry flag + X10) and the outgoing *)
+(* carry is `c2 + h_{k+1}`.  `MONT_BODY_STEP` is the per-limb conservation    *)
+(* `s_k + B*c_{k+1} = z_k + q*m_k + c_k`; the LHS is written distributed as   *)
+(* `s_k + B*c2 + B*h_{k+1}`, i.e. `s_k + B*(c2 + h_{k+1})`.  It is a pure      *)
+(* arithmetic identity: from the three DIVISION decompositions of `z_k+c_k+h_k`,*)
+(* `q*m_k` and `s1+low` it reconstructs the two limbs.  `hyps=0`, mask [1;2;3]. *)
+(* --------------------------------------------------------------------------- *)
+
+let MONT_BODY_STEP = prove
+ (`!B zk mk q hi c s1 c1 lo hp sk c2:num.
+     zk + hi + c = B * c1 + s1 /\
+     q * mk = B * hp + lo /\
+     s1 + lo = B * c2 + sk
+     ==> sk + B * (c2 + (hp + c1)) = zk + q * mk + (hi + c)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC (ARITH_RULE
+   `(zk + hi + c:num = B*c1 + s1) /\ (q*mk:num = B*hp + lo) /\
+    (s1+lo = B*c2+sk)
+    ==> sk + B*(c2+(hp+c1)) = zk + q*mk + (hi+c)`) THEN
+  REPEAT CONJ_TAC THEN ASM_REWRITE_TAC[]);;
+
+Printf.printf "MONT_BODY_STEP hyps=%d stamp=[%s]\n%!"
+  (List.length (hyp MONT_BODY_STEP))
+  (String.concat "; " (List.map string_of_int (stamp_of MONT_BODY_STEP)));;
+
 (* ------------------------------------------------------------------------- *)
 (* Report: every theorem must close with no hypotheses and the standard mask. *)
 (* ------------------------------------------------------------------------- *)
@@ -1082,6 +1119,7 @@ let conservation_theorems = [
   ("MONT_ENTRY_CARRY", MONT_ENTRY_CARRY);
   ("BITVAL_DIV", BITVAL_DIV);
   ("MONT_ENTRY_DIV", MONT_ENTRY_DIV);
+  ("MONT_BODY_STEP", MONT_BODY_STEP);
   ("MONT_PROLOGUE_FOLD", MONT_PROLOGUE_FOLD);
   ("M5_NSUM_SPLIT15", M5_NSUM_SPLIT15);
   ("M5_EXP16", M5_EXP16);

@@ -18286,6 +18286,23 @@ one layer never implies the next.**
   states, `MachineSemanticCertified`, a benchmark row or a `CheckedVerdict`;
   the route carries the cross-ISA transfer label (same operation as the sealed
   x86 Montgomery target).  Receipt: `research/receipts/xcii394-mont-machine-pass.md`.
+  **Progress (XCII.400, inner-loop arithmetic):** the per-limb recurrence is now a
+  kernel-checked general lemma `MONT_BODY_STEP` in `tools/conservation_check.ml`
+  (`hyps=0`, mask `[1;2;3]`; `===CONSERVATION_FOLD_OK===`): from the three DIVISION
+  decompositions `z_k+c_k+h_k = B*c1+s1`, `q*m_k = B*hp+lo`, `s1+lo = B*c2+sk`
+  it proves `sk + B*(c2+(hp+c1)) = z_k + q*m_k + (hi+c)`, i.e.
+  `s_k + B*c_{k+1} = z_k + q*m_k + c_k`.  The decoded `0xa4..0xc0` arithmetic was
+  driven with `ARM_VSTEPS_TAC` and its residual is exactly that recurrence in the
+  decoder's `val`/`bitval` normal form, but the machine instantiation of the three
+  decompositions is **not yet** a theorem.  The capture's fail-closed marker now
+  names the exact remaining conjuncts: (i) `val`/`bitval`→`MOD`/`DIV` instantiation
+  of `MONT_BODY_STEP` from the decoded `0xa4..0xc0` outputs; (ii) the
+  store/index/branch `0xc0..0xd0` and the induction over `k=1..n-1`; (iii)
+  `c_n < B`, the source add `R*a_j` at `0xec` in `0xd4..0xf8`, and the final
+  conditional reduction `0x108..0x14c`.  **Not claimed:**
+  `MachineSemanticCertified`, a benchmark row, a `CheckedVerdict`, or
+  `B*T'=T+N*q+R*a` over real states.  Receipt:
+  `research/receipts/xcii400-mont-loop-body.md`.
 
 - [x] **T11.65.13 (P1)** Receipt state: record `base=<parent sha>` instead of a self-referential
   `head=`, and let the containing commit be found with `git log -- <receipt>`. A file cannot contain
