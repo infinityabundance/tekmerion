@@ -17734,7 +17734,8 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
 
 - [x] **T11.64.2 (P0) — algebraically complete, semantically INCOMPLETE.** Absorb Montgomery's prologue limb into the inner fold, so the per-pass
   equation is `B·Z′ = Z + q·N` with no residual. Treat the prologue as iteration 0; limbs `0..K−1`
-  form one `RADIX_FOLD` instance with carry-in 0, making `z0 + q·n0 = B·e` internal and `e` the
+  form one `RADIX_FOLD` instance whose own carry-in is 0 (this is **not** the prologue fold's
+  entry value: that is `Z 0 = Z0`, which is not 0), making `z0 + q·n0 = B·e` internal and `e` the
   carry out of limb 0. Compose with `OUTER_SHIFT_FOLD` (already kernel-checked) rather than
   constructing a second telescope. Then check under strict mode and promote the **first live
   `CertifiedDerivation`**.
@@ -17909,16 +17910,28 @@ one layer never implies the next.**
   with the theorem digest. Keep Rust-only replays below `CertifiedDerivation` (a
   `Derivation::Replayed` level or equivalent). "Certified" must always mean the kernel checked it.
 
-- [ ] **T11.65.4 (P1)** Rename the fold's entry value in `MONT_PROLOGUE_FOLD` from `z0` to `Z0` (or
+- [x] **T11.65.4 (P1)** Rename the fold's entry value in `MONT_PROLOGUE_FOLD` from `z0` to `Z0` (or
   `X`), because `z0` already means the low limb in the entry-carry work, and correct the TODO's
-  "carry-in 0" to the actual `Z 0 = z0`. Re-run `tools/conservation_check.ml` and report
+  "carry-in 0" to the actual `Z 0 = Z0`. Re-run `tools/conservation_check.ml` and report
   `hyps=0 stamp=[1; 2; 3]`. A reviewer trips on the overloaded symbol in the first minute.
+  **Done.** The bound variable is `Z0` in the statement, its `OUTER_SHIFT_FOLD` instantiation, the
+  `MONT_PROLOGUE_FOLD` fact text in `src/tools/arith_derive/library_fact.rs`, and the T11.64.2
+  wording; the hypothesis is `Z 0 = Z0` (the entry value), not carry-in 0. `MONT_PROLOGUE_FOLD`
+  still reports `hyps=0 stamp=[1; 2; 3]` in the T11.65 kernel run. `z0` remains only where it
+  means the low limb (`MONT_ENTRY_CARRY`). Receipt: `research/receipts/xcii376-fold-entry-and-m5.md`.
 
-- [ ] **T11.65.5 (P1)** Prove M5's equivalence in the kernel instead of by argument. M5 shortens the
+- [x] **T11.65.5 (P1)** Prove M5's equivalence in the kernel instead of by argument. M5 shortens the
   per-limb recurrence window to 15; the claim is that the aggregate identity plus the 15 recurrences
   and `cc 16 = c` imply the 16th. That is a one-line `RADIX_FOLD` consequence: add the theorem to
   `tools/conservation_check.ml`, cite it from the mutation receipt, and make the mutation tool print
   `EQUIVALENT (theorem)` rather than `EQUIVALENT (argument)`.
+  **Done.** `M5_EQUIVALENCE` (with the additive-split `PARTIAL_FOLD` it consumes) closes in
+  `tools/conservation_check.ml` at `hyps=0 stamp=[1; 2; 3]`; no truncated subtraction is taken, so
+  the "subtract the common part" step needs no bound. The mutation gate now prints
+  `EQUIVALENT (M5_EQUIVALENCE)` and its `--selftest-m5-variant` regression asserts that a window-14
+  variant is *not* excused as equivalent (the vectors cannot kill a weaker postcondition, so the
+  honest classification is `SURVIVOR (unproved equivalence)`). Receipt:
+  `research/receipts/xcii376-fold-entry-and-m5.md`.
 
 - [ ] **T11.65.6 (P0)** Close `EXIT_OPEN_3` through the certificate path, not by making the stitch
   independent of goal count. The obligation is madd's outer conservation at exit, the same `W·C`

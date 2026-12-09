@@ -11,6 +11,7 @@
 #   tools/run_go_addmulvvw_concrete_gate.sh --freeze-check FILE
 #   tools/run_go_addmulvvw_concrete_gate.sh --dump FILE
 #   tools/run_go_addmulvvw_concrete_gate.sh --mutate [R2PATH [MUTDIR]]
+#   tools/run_go_addmulvvw_concrete_gate.sh --selftest-m5-variant [R2PATH]
 #
 # Environment:
 #   HOL_LIGHT_DIR  stamped HOL Light directory (default .bench/hol-light-stamp3)
@@ -56,8 +57,13 @@ else
       MODE_ARGS=(--mutate "$R2" "$MUTDIR")
       STAMPS=("$R2")
       ;;
+    --selftest-m5-variant)
+      R2="$(realpath -m "${2:-$NEW}")"
+      MODE_ARGS=(--selftest-m5-variant "$R2")
+      STAMPS=("$R2")
+      ;;
     *)
-      echo "usage: $0 [--selftest OLD NEW | --selftest-reconstruct OLD NEW | --freeze-check FILE | --dump FILE | --mutate [R2PATH [MUTDIR]]]" >&2
+      echo "usage: $0 [--selftest OLD NEW | --selftest-reconstruct OLD NEW | --freeze-check FILE | --dump FILE | --mutate [R2PATH [MUTDIR]] | --selftest-m5-variant [R2PATH]]" >&2
       exit 2
       ;;
   esac
@@ -98,7 +104,7 @@ echo "=== run: tools/cap.sh --timeout $RUNTO $CAPMEM -- replay.exe ${MODE_ARGS[*
   > "$WORK/console.log" 2>&1
 rc=$?
 echo "=== gate output (GATE/VEC/VERDICT/MUT*/=== lines) ==="
-grep -E '^(GATE |VEC |VERDICT |POSTBLOCK |PARSED_POST |KPRE |DUMPVEC |MUTANT |MUTROW |M6_DEMO |EQUIVALENT|SURVIVOR|MUTATE_RESULT|=== |  RESIDUE )' "$WORK/console.log" || true
+grep -E '^(GATE |VEC |VERDICT |POSTBLOCK |PARSED_POST |KPRE |DUMPVEC |MUTANT |MUTROW |M6_DEMO |EQUIVALENT|SURVIVOR|MUTATE_RESULT|M5_VARIANT|=== |  RESIDUE )' "$WORK/console.log" || true
 echo "=== cap.sh resource line (run step) ==="
 grep '^cap.sh:' "$WORK/console.log" || true
 echo "=== replay exit rc=$rc ==="

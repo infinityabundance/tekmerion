@@ -682,27 +682,36 @@ let MONT_ENTRY_CARRY = prove
 (* D13: T11.64.2 -- the prologue limb absorbed into the inner fold.             *)
 (*                                                                            *)
 (* The Montgomery prologue is iteration 0 of the inner fold.  Limbs 0..K-1 are  *)
-(* one `RADIX_FOLD` instance with carry-in 0, so `z0 + q*n0 = B*e` is internal *)
-(* to the fold: `e` is the carry OUT of limb 0 and it is not an external entry  *)
-(* term.  What survives is the outer shift `B*Z' = Z + q*N`, an instance of    *)
-(* `OUTER_SHIFT_FOLD` whose carry-in is the entry value `Z 0` (not 0) and whose *)
-(* digit sequence is `d := q`.  The weighted sum over all limbs, including the *)
-(* prologue, carries `q` at `k = 0`; no residual term is left over.            *)
+(* Limbs 0..K-1 are one `RADIX_FOLD` instance whose own carry-in is 0; that is *)
+(* what makes `z0 + q*n0 = B*e` internal to the fold: `e` is the carry OUT of  *)
+(* limb 0 and is not an external entry term.  (Careful: the *prologue fold*     *)
+(* below is a different object.  Its carry-in is the entry value `Z 0`, not 0. *)
+(* Mixing the two is the T11.65.4 defect this comment records.)                 *)
+(* What survives is the outer shift `B*Z' = Z + q*N`, an instance of           *)
+(* `OUTER_SHIFT_FOLD` whose entry value is `Z 0` and whose digit sequence is   *)
+(* `d := q`.  The weighted sum over all limbs, including the prologue, carries *)
+(* `q` at `k = 0`; no residual term is left over.                               *)
 (*                                                                            *)
-(* The hypothesis `B * Z 1 = z0 + N * q 0` is exactly the truncated machine    *)
+(* T11.65.4: the entry value is bound as `Z0`, never `z0`.  `z0` already means *)
+(* the LOW LIMB in the entry-carry work (`MONT_ENTRY_CARRY`); here it was the   *)
+(* fold's entry value, an overload that made the first reading of the theorem  *)
+(* wrong (it is not "carry-in 0").  The hypothesis `Z 0 = Z0` states the entry *)
+(* value explicitly.                                                           *)
+(*                                                                            *)
+(* The hypothesis `B * Z 1 = Z0 + N * q 0` is exactly the truncated machine    *)
 (* boundary from `MONT_ENTRY_CARRY` (`z0 + q*n0 = B*e`) with `N := n0`,         *)
-(* `q 0 := q`, `Z 1 := e`: the discarded high word `u` never enters because    *)
+(* `q 0 := q`, `Z 1 := e`; the discarded high word `u` never enters because     *)
 (* `MONT_ENTRY_CARRY` has already cancelled it.  The theorem is derived by     *)
 (* instantiating `OUTER_SHIFT_FOLD`; it does not re-run the induction.         *)
 (* --------------------------------------------------------------------------- *)
 
 let MONT_PROLOGUE_FOLD = prove
- (`!B N (q:num->num) (Z:num->num) n z0:num.
+ (`!B N (q:num->num) (Z:num->num) n Z0:num.
      0 < B /\
-     Z 0 = z0 /\
-     B * Z 1 = z0 + N * q 0 /\
+     Z 0 = Z0 /\
+     B * Z 1 = Z0 + N * q 0 /\
      (!k. 0 < k /\ k < n ==> B * Z (k + 1) = Z k + N * q k)
-     ==> B EXP n * Z n = N * nsum {k | k < n} (\k. B EXP k * q k) + z0`,
+     ==> B EXP n * Z n = N * nsum {k | k < n} (\k. B EXP k * q k) + Z0`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   SUBGOAL_THEN `!k. k < n ==> B * Z (k + 1) = Z k + N * q k` ASSUME_TAC THENL
    [ REPEAT STRIP_TAC THEN
@@ -714,11 +723,196 @@ let MONT_PROLOGUE_FOLD = prove
         ASM_REWRITE_TAC[] ] ;
      MATCH_MP_TAC
        (SPECL [`B:num` ; `N:num` ; `q:num->num` ; `Z:num->num` ;
-               `n:num` ; `z0:num`] OUTER_SHIFT_FOLD) THEN
+               `n:num` ; `Z0:num`] OUTER_SHIFT_FOLD) THEN
      REPEAT CONJ_TAC THENL
       [ FIRST_ASSUM ACCEPT_TAC ;
         FIRST_ASSUM ACCEPT_TAC ;
         FIRST_ASSUM ACCEPT_TAC ] ]);;
+
+(* --------------------------------------------------------------------------- *)
+(* D14: T11.65.5 -- M5's equivalence in the kernel.                            *)
+(*                                                                            *)
+(* The spec-gate mutation M5 shortens the per-limb recurrence window from 16   *)
+(* to 15.  A mutation test must not take the resulting `EQUIVALENT` on trust:  *)
+(* the only way a real survivor can be excused.  This section proves the       *)
+(* equivalence from the aggregate identity alone.                              *)
+(*                                                                            *)
+(* The aggregate uses the split at 15 (`M5_NSUM_SPLIT15`); `M5_EXP16` relates *)
+(* `B EXP 16` to `B EXP 15 * B`; `MULT_CANCEL_NONZERO` cancels a positive      *)
+(* factor.  `PARTIAL_FOLD` is the same telescoping as `RADIX_FOLD` for an       *)
+(* arbitrary additive split `zp k + B * cc (k+1) = ...`; `RADIX_FOLD` cannot   *)
+(* supply it because its digit is the `MOD B` residue and therefore needs      *)
+(* `zp k < B`, which M5 does not have.  It is one small induction, used only   *)
+(* here.                                                                       *)
+(*                                                                            *)
+(* `M5_EQUIVALENCE` is the kernel fact the mutation gate cites.  Everything in *)
+(* it is additive: no truncated subtraction is taken, so the "subtract the     *)
+(* common part" step of the paper argument never has to preserve a bound.      *)
+(* --------------------------------------------------------------------------- *)
+
+let M5_NSUM_SPLIT15 = prove
+ (`!(f:num->num). nsum {i | i < 16} f = nsum {i | i < 15} f + f 15`,
+  GEN_TAC THEN
+  SUBST1_TAC (ARITH_RULE `16 = SUC 15`) THEN
+  REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT]);;
+
+let M5_EXP16 = prove
+ (`!(B:num). B EXP 16 = B EXP 15 * B`,
+  GEN_TAC THEN
+  SUBST1_TAC (ARITH_RULE `16 = SUC 15`) THEN
+  REWRITE_TAC[EXP] THEN CONV_TAC NUM_RING);;
+
+let MULT_CANCEL_NONZERO = prove
+ (`!(a:num) (b:num) (c:num). ~(a = 0) /\ a * b = a * c ==> b = c`,
+  REPEAT GEN_TAC THEN ASM_MESON_TAC[EQ_MULT_LCANCEL]);;
+
+(* The additive-split fold over a prefix `n`.  `zp` is not required to be a    *)
+(* radix digit; only the split equation is used.                              *)
+let PARTIAL_FOLD = prove
+ (`!B (z:num->num) (zp:num->num) (x:num->num) (cc:num->num) (y:num) n:num.
+     0 < B /\ cc 0 = 0 /\
+     (!i. i < n ==> zp i + B * cc (i + 1) = z i + x i * y + cc i)
+     ==> nsum {i | i < n} (\i. B EXP i * zp i) + B EXP n * cc n
+         = nsum {i | i < n} (\i. B EXP i * z i)
+           + (nsum {i | i < n} (\i. B EXP i * x i)) * y`,
+  GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN
+  INDUCT_TAC THENL
+   [ REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; EXP; MULT_CLAUSES; ADD_CLAUSES] THEN
+     REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] ;
+     REPEAT STRIP_TAC THEN
+     SUBGOAL_THEN `zp (n:num) + B * cc (SUC n) = z n + x n * y + cc n`
+       (LABEL_TAC "step") THENL
+      [ MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] (SPEC `n:num`
+          (ASSUME `!i:num. i < SUC n ==> zp i + B * cc (i + 1) = z i + x i * y + cc i`))) THEN
+        ARITH_TAC ;
+        ALL_TAC ] THEN
+     SUBGOAL_THEN
+       `0 < B /\ cc 0 = 0 /\
+        (!i. i < n ==> zp i + B * cc (i + 1) = z i + x i * y + cc i)`
+       (LABEL_TAC "Hn") THENL
+      [ REPEAT CONJ_TAC THENL
+         [ FIRST_ASSUM ACCEPT_TAC ;
+           FIRST_ASSUM ACCEPT_TAC ;
+           REPEAT STRIP_TAC THEN
+           MATCH_MP_TAC (SPEC `i:num`
+             (ASSUME `!i:num. i < SUC n ==> zp i + B * cc (i + 1) = z i + x i * y + cc i`)) THEN
+           ASM_ARITH_TAC ] ;
+        ALL_TAC ] THEN
+     SUBGOAL_THEN
+       `nsum {i | i < n} (\i. B EXP i * zp i) + B EXP n * cc n
+        = nsum {i | i < n} (\i. B EXP i * z i)
+          + (nsum {i | i < n} (\i. B EXP i * x i)) * y`
+       (LABEL_TAC "ih") THENL
+      [ FIRST_X_ASSUM MATCH_MP_TAC THEN USE_THEN "Hn" ACCEPT_TAC ;
+        ALL_TAC ] THEN
+     REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; BETA_THM; EXP] THEN
+     SUBGOAL_THEN
+       `(nsum {i | i < n} (\i. B EXP i * zp i) + B EXP n * zp n)
+        + (B * B EXP n) * cc (SUC n)
+        = nsum {i | i < n} (\i. B EXP i * zp i)
+          + B EXP n * (zp n + B * cc (SUC n))` SUBST1_TAC THENL
+      [ CONV_TAC NUM_RING ; ALL_TAC ] THEN
+     USE_THEN "step" (fun th -> REWRITE_TAC[th]) THEN
+     SUBGOAL_THEN
+       `nsum {i | i < n} (\i. B EXP i * zp i) + B EXP n * (z n + x n * y + cc n)
+        = (nsum {i | i < n} (\i. B EXP i * zp i) + B EXP n * cc n)
+          + B EXP n * z n + B EXP n * (x n * y)` SUBST1_TAC THENL
+      [ CONV_TAC NUM_RING ; ALL_TAC ] THEN
+     USE_THEN "ih" (fun th -> REWRITE_TAC[th]) THEN
+     CONV_TAC NUM_RING ]);;
+
+(* Conclude a goal from a theorem `th` plus ring equalities at the two ends.  *)
+(* The mutation proof needs this because the aggregate and its 15-limb split   *)
+(* agree only up to associativity.                                            *)
+let RING_VIA (th : thm) : tactic =
+  let y = lhs (concl th) and w = rhs (concl th) in
+  MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC y THEN CONJ_TAC THENL
+   [ CONV_TAC NUM_RING ;
+     MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC w THEN CONJ_TAC THENL
+      [ ACCEPT_TAC th ; CONV_TAC NUM_RING ] ];;
+
+let M5_EQUIVALENCE = prove
+ (`!B (z:num->num) (zp:num->num) (x:num->num) (cc:num->num) y c:num.
+     0 < B /\ cc 0 = 0 /\ cc 16 = c /\
+     (!i. i < 15 ==> zp i + B * cc (i + 1) = z i + x i * y + cc i) /\
+     (nsum {i | i < 16} (\i. B EXP i * zp i) + B EXP 16 * c =
+      nsum {i | i < 16} (\i. B EXP i * z i)
+      + (nsum {i | i < 16} (\i. B EXP i * x i)) * y)
+     ==> zp 15 + B * cc 16 = z 15 + x 15 * y + cc 15`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  POP_ASSUM (LABEL_TAC "agg") THEN
+  SUBGOAL_THEN `(cc:num->num) 16 = (c:num)` (LABEL_TAC "cc16") THENL
+   [ FIRST_ASSUM ACCEPT_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN
+    `nsum {i | i < 15} (\i. B EXP i * zp i) + B EXP 15 * cc 15
+     = nsum {i | i < 15} (\i. B EXP i * z i)
+       + (nsum {i | i < 15} (\i. B EXP i * x i)) * y` (LABEL_TAC "pf") THENL
+   [ MATCH_MP_TAC (SPECL [`B:num`; `z:num->num`; `zp:num->num`; `x:num->num`;
+                          `cc:num->num`; `y:num`; `15`] PARTIAL_FOLD) THEN
+     ASM_REWRITE_TAC[] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+    `nsum {i | i < 15} (\i. B EXP i * zp i) + B EXP 15 * zp 15 + B EXP 16 * c
+     = nsum {i | i < 15} (\i. B EXP i * z i) + B EXP 15 * z 15
+       + (nsum {i | i < 15} (\i. B EXP i * x i) + B EXP 15 * x 15) * y`
+    (LABEL_TAC "ag2") THENL
+   [ USE_THEN "agg" (fun th ->
+       RING_VIA (REWRITE_RULE[M5_NSUM_SPLIT15; BETA_THM] th)) ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+    `nsum {i | i < 15} (\i. B EXP i * zp i) + B EXP 15 * zp 15 + B EXP 16 * c
+     = (nsum {i | i < 15} (\i. B EXP i * z i)
+        + (nsum {i | i < 15} (\i. B EXP i * x i)) * y)
+       + B EXP 15 * z 15 + B EXP 15 * (x 15 * y)`
+    (LABEL_TAC "ag3") THENL
+   [ USE_THEN "ag2" RING_VIA ; ALL_TAC ] THEN
+  SUBGOAL_THEN
+    `nsum {i | i < 15} (\i. B EXP i * zp i) + B EXP 15 * zp 15 + B EXP 16 * c
+     = (nsum {i | i < 15} (\i. B EXP i * zp i) + B EXP 15 * cc 15)
+       + B EXP 15 * z 15 + B EXP 15 * (x 15 * y)`
+    (LABEL_TAC "ag4") THENL
+   [ USE_THEN "ag3" (fun a3 -> USE_THEN "pf" (fun p ->
+       RING_VIA (REWRITE_RULE[GSYM p] a3))) ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+    `nsum {i | i < 15} (\i. B EXP i * zp i)
+       + (B EXP 15 * zp 15 + B EXP 16 * c)
+     = nsum {i | i < 15} (\i. B EXP i * zp i)
+       + (B EXP 15 * cc 15 + B EXP 15 * z 15 + B EXP 15 * (x 15 * y))`
+    (LABEL_TAC "ag5") THENL
+   [ USE_THEN "ag4" RING_VIA ; ALL_TAC ] THEN
+  SUBGOAL_THEN
+    `B EXP 15 * zp 15 + B EXP 16 * c
+     = B EXP 15 * cc 15 + B EXP 15 * z 15 + B EXP 15 * (x 15 * y)`
+    (LABEL_TAC "ag6") THENL
+   [ USE_THEN "ag5" (fun th ->
+       ACCEPT_TAC (REWRITE_RULE[EQ_ADD_LCANCEL] th)) ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+    `B EXP 15 * (zp 15 + B * c)
+     = B EXP 15 * (cc 15 + z 15 + x 15 * y)` (LABEL_TAC "ag7") THENL
+   [ USE_THEN "ag6" (fun th -> RING_VIA (REWRITE_RULE[M5_EXP16] th)) ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `~(B EXP 15 = 0)` (LABEL_TAC "wp") THENL
+   [ REWRITE_TAC[EXP_EQ_0] THEN
+     MP_TAC (ASSUME `0 < B`) THEN ARITH_TAC ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `zp 15 + B * c = cc 15 + z 15 + x 15 * y` (LABEL_TAC "ag8") THENL
+   [ MATCH_MP_TAC (SPECL
+       [`B EXP 15`; `zp 15 + B * c`; `cc 15 + z 15 + x 15 * y`]
+       MULT_CANCEL_NONZERO) THEN
+     CONJ_TAC THENL
+      [ USE_THEN "wp" ACCEPT_TAC ;
+        USE_THEN "ag7" ACCEPT_TAC ] ;
+     ALL_TAC ] THEN
+  USE_THEN "cc16" (fun cceq -> USE_THEN "ag8" (fun a8 ->
+    let pcong = CONV_RULE (REDEPTH_CONV BETA_CONV)
+                  (AP_TERM `\z2:num. zp 15 + B * z2` cceq) in
+    let e1 = TRANS pcong a8 in
+    MATCH_MP_TAC EQ_TRANS THEN
+    EXISTS_TAC `cc 15 + z 15 + x 15 * y` THEN CONJ_TAC THENL
+     [ ACCEPT_TAC e1 ;
+       CONV_TAC NUM_RING ])));;
 
 (* ------------------------------------------------------------------------- *)
 (* Report: every theorem must close with no hypotheses and the standard mask. *)
@@ -741,6 +935,11 @@ let conservation_theorems = [
   ("MONT_INVERSE_PRECONDITION", MONT_INVERSE_PRECONDITION);
   ("MONT_ENTRY_CARRY", MONT_ENTRY_CARRY);
   ("MONT_PROLOGUE_FOLD", MONT_PROLOGUE_FOLD);
+  ("M5_NSUM_SPLIT15", M5_NSUM_SPLIT15);
+  ("M5_EXP16", M5_EXP16);
+  ("MULT_CANCEL_NONZERO", MULT_CANCEL_NONZERO);
+  ("PARTIAL_FOLD", PARTIAL_FOLD);
+  ("M5_EQUIVALENCE", M5_EQUIVALENCE);
   ("ADD_CONSERVATION", ADD_CONSERVATION);
   ("MULADD_CONSERVATION", MULADD_CONSERVATION);
   ("MULADD_FOLD_N", MULADD_FOLD_N);

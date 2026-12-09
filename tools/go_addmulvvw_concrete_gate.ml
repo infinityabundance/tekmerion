@@ -69,6 +69,9 @@
 (*   --freeze-check FILE           real-term path: ACCEPT iff every vector T.*)
 (*   --mutate R2PATH DIR           generate six mutants of R2PATH, write them *)
 (*                                 to DIR, print the mutant x vector table.  *)
+(*   --selftest-m5-variant R2PATH  regression: window-15 M5 is proof-backed   *)
+(*                                 EQUIVALENT (M5_EQUIVALENCE) and the        *)
+(*                                 window-14 variant is not excused.           *)
 (*   --dump FILE                   print the parsed postcondition and the     *)
 (*                                 residue of each vector (for the receipt). *)
 (*                                                                           *)
@@ -705,18 +708,34 @@ let mutants = [
   ("M6", "RHS `Z + X * yv` -> `Z + X`", "Z + X * yv", "Z + X");
 ];;
 
-(* A mutant accepted by every vector is normally a gate defect.  M5 is the
-   exception: the total equation plus the i<15 recurrence and cc(16)=c imply
-   the i=15 recurrence by telescoping (multiply each limb equation by 2^(64i)
-   and sum; the carry terms telescope to cc(16)*2^1024 = c*2^1024), and the
-   postcondition already has c <= yv < 2^64, so cc(16) < 2^64.  Hence the
-   window-15 body is logically equivalent to r2 and no vector can tell them
-   apart.  It is reported as EQUIVALENT, not as a survivor. *)
-let equivalent_mutants = [
-  ("M5", "total + recurrence(i<15) + cc(16)=c imply recurrence(i=15) by \
-          telescoping; with c <= yv < 2^64 the window-15 body is logically \
-          equivalent to r2, so no vector can kill it");
+(* A mutant accepted by every vector is normally a gate defect.  M5 is the one
+   case where a *kernel theorem* says the two bodies are logically equivalent;
+   the theorem is `M5_EQUIVALENCE` in `tools/conservation_check.ml`, proved in
+   the T11.65 run at `hyps=0 stamp=[1; 2; 3]`.  It is a genuine proof, not the
+   analytic telescoping argument the T11.64.3 gate originally printed: the
+   theorem derives the i=15 recurrence from the aggregate over 16 limbs, the
+   fifteen recurrences and `cc 16 = c`, with no truncated subtraction.
+
+   An equivalence is only granted from this table, i.e. only when a theorem is
+   cited.  A mutant with no citation is a SURVIVOR, so the tool cannot excuse
+   what it did not prove. *)
+let proved_equivalent = [
+  ("M5", "M5_EQUIVALENCE",
+   "tools/conservation_check.ml: M5_EQUIVALENCE (hyps=0, stamp=[1;2;3])");
 ];;
+
+(* Negative control for the classifier: window 14.  The window-14 body is NOT
+   equivalent to r2 and `M5_EQUIVALENCE` does not apply to it.  Its
+   postcondition is *weaker* than r2's, so every vector that accepts r2 also
+   accepts it -- the vectors cannot kill it.  The regression `--selftest-m5-
+   variant` therefore asserts the weaker thing the gate must actually
+   guarantee: the variant is never excused as EQUIVALENT.  A tool that passed
+   everything it could not kill would label this one EQUIVALENT too. *)
+let m5_variant =
+  ("M5_window14",
+   "window 14: per-limb recurrence `i < 16` -> `i < 14` (deliberately \
+    inequivalent; no kernel theorem applies)",
+   "i < 16", "i < 14");;
 
 let mutate_text text (name, mdescr0, needle, repl) =
   let ps = find_sub "(!s'." text in
@@ -728,7 +747,11 @@ let mutate_text text (name, mdescr0, needle, repl) =
   ^ String.sub text (pe + 1) (String.length text - pe - 1);;
 
 let equiv_reason name =
-  try Some (List.assoc name equivalent_mutants) with Not_found -> None;;
+  try
+    let (_, thm, ev) =
+      List.find (fun (n, _, _) -> n = name) proved_equivalent in
+    Some (thm, ev)
+  with Not_found -> None;;
 
 (* ------------------------------------------------------------------------- *)
 (* CLI.                                                                      *)
@@ -737,7 +760,8 @@ let equiv_reason name =
 let usage () =
   prerr_endline
     "usage: gate.exe --selftest OLD NEW | --selftest-reconstruct OLD NEW\n\
-    \       | --freeze-check FILE | --mutate R2PATH DIR | --dump FILE";
+    \       | --freeze-check FILE | --mutate R2PATH DIR\n\
+    \       | --selftest-m5-variant R2PATH | --dump FILE";
   exit 2;;
 
 let require_file p =
@@ -822,6 +846,70 @@ let () =
       print_string "=== DUMP DONE ===\n";
       exit 0
 
+  | _ :: "--selftest-m5-variant" :: r2_path :: _ ->
+      let r2 = require_file r2_path in
+      print_string "=== go_addmulvvw spec gate: M5 equivalence-variant control (T11.65.5) ===\n";
+      Printf.printf "VECTORS %s\n%!"
+        (String.concat " " (List.map (fun (n,_,_,_,_) -> n) vectors));
+      let evaluate spec =
+        let mt = mutate_text r2 spec in
+        let mprep = prepare mt in
+        let cells =
+          List.map (fun v ->
+              let (vn, st, _) = eval_prepared mprep v in (vn, rstep_char st))
+            vectors
+        in
+        let any_reject = List.exists (fun (_, c) -> c = "R" || c = "X") cells in
+        (cells, any_reject)
+      in
+      (* window 15: the proof-backed EQUIVALENT mutant. *)
+      let m5spec = List.find (fun (n, _, _, _) -> n = "M5") mutants in
+      let (m5cells, m5rej) = evaluate m5spec in
+      let m5_cls =
+        if m5rej then "REJECTED"
+        else match equiv_reason "M5" with
+             | Some (thm, _) -> "EQUIVALENT(" ^ thm ^ ")"
+             | None -> "SURVIVOR (unproved equivalence)"
+      in
+      Printf.printf "MUTROW M5 %s real=%s => %s\n%!"
+        (String.concat " " (List.map (fun (vn, c) -> vn ^ "=" ^ c) m5cells))
+        (if m5rej then "REJECT" else "ACCEPT") m5_cls;
+      (* window 14: deliberately inequivalent.  Weaker, so the vectors cannot
+         kill it; the classifier must not excuse it. *)
+      let (vname, _, _, _) = m5_variant in
+      let (vcells, vrej) = evaluate m5_variant in
+      let v_excused =
+        (not vrej) && (equiv_reason vname <> None)
+      in
+      let v_cls =
+        if vrej then "REJECTED"
+        else if v_excused then "EQUIVALENT"
+        else "SURVIVOR (unproved equivalence)"
+      in
+      Printf.printf "MUTROW %s %s real=%s => %s\n%!"
+        vname
+        (String.concat " " (List.map (fun (vn, c) -> vn ^ "=" ^ c) vcells))
+        (if vrej then "REJECT" else "ACCEPT") v_cls;
+      if m5_cls = "EQUIVALENT(M5_EQUIVALENCE)" && not v_excused then begin
+        Printf.printf "EQUIVALENT (M5_EQUIVALENCE)\n%!";
+        Printf.printf
+          "M5_VARIANT_RESULT: window-14 is inequivalent and %s\n%!"
+          (if vrej then "was rejected by a vector"
+           else "is a SURVIVOR, not excused as equivalent");
+        print_string "=== M5_VARIANT_OK ===\n";
+        exit 0
+      end else begin
+        if m5_cls <> "EQUIVALENT(M5_EQUIVALENCE)" then
+          Printf.printf
+            "M5_VARIANT_DEFECT: M5 (window 15) classified %s, not proof-backed EQUIVALENT\n%!"
+            m5_cls;
+        if v_excused then
+          print_string
+            "M5_VARIANT_DEFECT: the window-14 variant was excused as EQUIVALENT\n";
+        print_string "=== M5_VARIANT_DEFECT ===\n";
+        exit 1
+      end
+
   | _ :: "--mutate" :: r2_path :: mutdir :: _ ->
       let r2 = require_file r2_path in
       if not (Sys.file_exists mutdir) then begin
@@ -846,7 +934,7 @@ let () =
           let cls =
             if any_reject then "REJECTED"
             else match equiv_reason mname with
-                 | Some _ -> "EQUIVALENT"
+                 | Some (thm, _) -> "EQUIVALENT(" ^ thm ^ ")"
                  | None -> (survivors := mname :: !survivors; "SURVIVOR")
           in
           Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
@@ -868,9 +956,11 @@ let () =
         (if m6_recon then "ACCEPT" else "REJECT")
         "reconstruction rebuilds Z + X*yv and cannot see `Z + X*yv -> Z + X`";
       List.iter (fun m ->
-          Printf.printf "EQUIVALENT: %s (%s)\n%!" m (match equiv_reason m with Some r -> r | None -> ""))
-        (List.map (fun (n,_,_,_) -> n) mutants
-         |> List.filter (fun n -> equiv_reason n <> None));
+          match equiv_reason m with
+          | Some (thm, ev) ->
+              Printf.printf "EQUIVALENT (%s): %s [%s]\n%!" thm m ev
+          | None -> ())
+        (List.map (fun (n,_,_,_) -> n) mutants);
       if !survivors = [] then begin
         Printf.printf "MUTATE_RESULT: no defective survivors (%d mutants)\n%!" (List.length mutants);
         print_string "=== MUTATION_GATE_OK ===\n";
