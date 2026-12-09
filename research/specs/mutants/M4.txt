@@ -40,8 +40,8 @@
                   val (read (memory :> bytes64 (word_add z (word (8 * i)))) s') +
                     2 EXP 64 * cc (i + 1) =
                     zi i + xi i * yv - cc i /\
-                  cc (i + 1) < 2 EXP 64))) /\
-    ensures x86
+                  cc (i + 1) < 2 EXP 64))) ==>
+    (ensures x86
       (\s. PRE s /\ read (memory :> bytes8 (word sadr)) s = word 1:byte)
       POST
       (MAYCHANGE [RIP; RSP; RAX; RBX; RCX; RDX; RSI; RDI; R8; R9; R10; R11] ,,
@@ -54,4 +54,4 @@
       (MAYCHANGE [RIP; RSP; RAX; RBX; RCX; RDX; RSI; RDI; R8; R9; R10; R11] ,,
        MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
        MAYCHANGE [memory :> bignum(z,16)] ,,
-       MAYCHANGE [memory :> bytes64 (word_add stk (word 32))])`
+       MAYCHANGE [memory :> bytes64 (word_add stk (word 32))]))`

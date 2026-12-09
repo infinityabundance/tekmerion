@@ -18437,7 +18437,7 @@ Provenance: reviews of `ee5cfe2`, `915f68a`, `0f0c06b` (2026-12-09/10) plus the 
 long-horizon briefs. Two rules enter the queue: **a verdict is not an admission until the record that
 produced it exists**, and **never reconstruct a fact you already hold in checked form**.
 
-- [ ] **T11.66.1 (P0)** The Go statement r2 is **logically false as written**: it is
+- [x] **T11.66.1 (P0)** The Go statement r2 is **logically false as written**: it is
   `!vars. P /\ D_pre /\ D_post /\ E_ADX /\ E_generic` with no implication, so it asserts
   `pc < 2^64` universally and `pc = 2^64` refutes it. Issue **r3** (premises `==>` both `ensures`
   conjuncts), supersede r2 with a recorded counterexample, and stop proof construction against r2.
@@ -18447,6 +18447,11 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   precondition. Prefer direct lambdas or local definitions for `PRE`/`POST`.
   *Acceptance:* r3 passes the structure gate and the concrete/mutation gates; r2 is refused by the
   structure gate with the `pc = 2^64` witness; r2 preserved and cited.
+  *Done:* `research/specs/go-addmulvvw-statement-r3.txt` (`32ba3726...`) is
+  `!vars. A ==> C`; r2 (`bd9cb0b7...`) is preserved and refused by
+  `--structure-check` with the `pc = 2^64` witness. M10 (missing implication),
+  M11 (flipped polarity) and M12 (vacuous precondition) are in the mutation table;
+  `--mutate` reports zero survivors. Receipt: `research/receipts/xcii404-go-r3.md`.
 
 - [ ] **T11.66.2 (P0)** Finish T11.65.17: write the observation record and `capture.log.gz` for the
   256th row, then run strict admission with the `noop` and `BREAK_CERT` controls firing.

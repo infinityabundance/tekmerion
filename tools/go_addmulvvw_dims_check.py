@@ -31,7 +31,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-GOOD = ROOT / "research/specs/go-addmulvvw-statement-r2.txt"
+# T11.66.1: r3 is the current statement (r2 was a bare universal conjunction and
+# is logically false; it is preserved unchanged and is no longer the GOOD input).
+GOOD = ROOT / "research/specs/go-addmulvvw-statement-r3.txt"
 OLD = ROOT / "research/specs/go-addmulvvw-statement.txt"
 
 LIMB_WIDTH_BYTES = 8          # bytes(word, 8) in bignum_from_memory
