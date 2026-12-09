@@ -3400,7 +3400,12 @@ impl PositionalRelation {
             plan.exec
         ));
         for (value, count) in roles.addend_bounds() {
-            let head = format!("{}4", plan.state);
+            // T11.66.3: the state index at the loop head is the decoded preamble
+            // length (`sim_len`), not the fixed ARM four-step prologue.  The old
+            // `s4` named a state that x86 never reaches (its preamble is longer),
+            // so the addend-bound subgoal could not be discharged.  `sim_len == 4`
+            // on ARM, so that answer is byte-identical.
+            let head = format!("{}{}", plan.state, sim_len);
             let count = roles.renamed(&count);
             lines.push(format!(
                 "THEN SUBGOAL_THEN `read (memory :> bytes (word {z},8 * {count})) ({head}:{state_type}) < 2 EXP (64 * {count})` ASSUME_TAC THENL"

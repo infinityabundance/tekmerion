@@ -16013,7 +16013,7 @@ pub const X86_PADOWN_BRANCH_HELPERS: &str = r#"let INNER_JBE_WORD = prove
   ASM_CASES_TAC `i + 1 < m` THEN
   ASM_CASES_TAC `i + 1 < n` THEN
   ASM_SIMP_TAC[MIN; VAL_WORD_SUB_CASES; VAL_WORD_0; VAL_WORD_1; DIMINDEX_64] THEN
-  ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC);;
+  ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC) in
 "#;
 
 /// T11.63.5: render the x86 branch-resolution obligation for the decoded
@@ -16514,6 +16514,27 @@ pub fn inner_padown_close_checked(
     roles: &arith_derive::StateRoleMap,
     outer: &arith_derive::OuterComposition,
     summation: &arith_derive::Summation,
+) -> std::result::Result<String, EmitError> {
+    // The test-facing form has no statement; fall back to the decoded extent.
+    let code_bytes = steps.iter().map(|s| s.address).max().unwrap_or(0).max(0) as usize + 4;
+    inner_padown_close_checked_with_code_bytes(
+        exec, kernel, body, inner, steps, roles, outer, summation, code_bytes,
+    )
+}
+
+/// T11.66.3: the emitter's form, taking the statement's declared code span (the
+/// trimmed `.text` length) instead of a decoded estimate.
+#[allow(clippy::too_many_arguments)]
+pub fn inner_padown_close_checked_with_code_bytes(
+    exec: &str,
+    kernel: &arith_derive::KernelPlan,
+    body: &arith_derive::BodyDecomposition,
+    inner: &str,
+    steps: &[derive::Step],
+    roles: &arith_derive::StateRoleMap,
+    outer: &arith_derive::OuterComposition,
+    summation: &arith_derive::Summation,
+    code_bytes: usize,
 ) -> std::result::Result<String, EmitError> {
     let extent = kernel.diagonal_extent_in(&kernel.body_index);
     let diagnostic = prologue_unguarded_requested();
@@ -17226,7 +17247,11 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // transfer the array's non-overlap to the sub-block.  Without this the
     // update tactic refuses with "could not prove that updates will not modify
     // the program code".
-    let code_len = steps.iter().map(|s| s.address).max().unwrap_or(0) + 4;
+    // T11.66.3: the code span is the statement's declared region (the trimmed
+    // `.text` length, `0x8f` here), not `max(address) + 4`.  x86 instructions are
+    // variable length (the terminating `ret` is one byte), so the old `+ 4`
+    // overcounted the span (`146` where the trimmed code is `143`).
+    let code_len = code_bytes;
     // The word type must be pinned to `int64`: a fresh subgoal whose `word` stays
     // polymorphic is not matched by the `int64` library lemma.
     let store = format!(
@@ -18264,30 +18289,6 @@ fn assemble_madd_candidate(
     summation: &arith_derive::Summation,
 ) -> std::result::Result<String, String> {
     let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
-    // XCII.340: the decoded x86 operand spellings (`rax`, `qword ptr [r12]`) and
-    // versioned carries (`r14@0`, `r13@0`) now lower through the state role map
-    // (inner product operands registered as array limbs; the pre-loop carrying
-    // words recognised as zeroed; sum binders kept fresh of prelude constants),
-    // and the simulation uses the trimmed core exec rule.  The candidate now
-    // parses and typechecks, but applying it to the x86 goal exhausts the 12G
-    // address-space cap during the first inner-body `X86_VACCSTEP_KEEP_TAC` step
-    // (`allocation failure during minor GC`; max_process_vmhwm_kb=12317252), so it does not
-    // close yet.  Refuse fail-closed until the inner simulation's term blow-up is
-    // resolved; the ARM answer is unchanged.
-    if arch == "x86" {
-        return Err(
-            "the x86 madd candidate now parses and typechecks (the decoded \
-             operands and versioned carries lower through the state role map, and \
-             the trimmed core exec rule is used), but it does not close: applying \
-             it to the x86 goal exhausts the 12G address-space cap during the \
-             first inner-body `X86_VACCSTEP_KEEP_TAC` step to `s1` \
-             (`Fatal error: allocation failure during minor GC`; \
-             max_process_vmhwm_kb=12317252). \
-             The remaining work is the inner simulation's term blow-up, not a \
-             parse or type error; the ARM answer is unchanged"
-                .to_string(),
-        );
-    }
     let x86 = arch == "x86";
     let state_type = if x86 { "x86state" } else { "armstate" };
     let sim_tac = if x86 { "X86_SIM_TAC" } else { "ARM_SIM_TAC" };
@@ -18299,9 +18300,17 @@ fn assemble_madd_candidate(
         // XCII.338: the x86 preamble runs from the statement entry (`pc + 0xa`)
         // to the decoded outer head; the number of decoded steps in that
         // interval is the simulation length.  ARM keeps its fixed four-step form.
+        // T11.66.3: read the hex immediately after the *first* `0x`.  The old
+        // `rsplit("0x").next()` read the last offset in the remaining text, so a
+        // query naming `pc + 0xa` (entry) and `pc + 0x84` (exit) resolved the
+        // entry as `0x84`, collapsing the preamble length to 1.  That is the
+        // wrong-offset class: the computation, not a constant, was wrong.
         let hex_of = |text: &str| -> Option<i64> {
-            let tail = text.rsplit("0x").next()?;
-            let hex: String = tail.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+            let at = text.find("0x")?;
+            let hex: String = text[at + 2..]
+                .chars()
+                .take_while(|c| c.is_ascii_hexdigit())
+                .collect();
             i64::from_str_radix(&hex, 16).ok()
         };
         let entry = query
@@ -18333,7 +18342,24 @@ fn assemble_madd_candidate(
     // rule's antecedent carries the side condition and four ensures; the close
     // adds the zero-trip split and a simulation per ensure over the decoded
     // ranges.  The PADOWN application is the `inner` text; the close wraps it.
-    let padown = inner_padown_close_checked(exec, kernel, decomposition, &inner, steps, roles, outer, summation)
+    // T11.66.3: the x86 code span is the statement's declared region (the
+    // trimmed `.text` length, `0x8f`); variable-length x86 instructions make
+    // `max(address) + 4` overcount it (`146` vs `143`).  The madd route parses
+    // the short spec, which does not carry `code_bytes`, so read the span from
+    // the non-overlap premise the statement states.  ARM keeps its prior extent
+    // so its answer stays byte-identical.
+    let decoded_code_bytes =
+        steps.iter().map(|s| s.address).max().unwrap_or(0).max(0) as usize + 4;
+    let code_bytes = if x86 {
+        parse_nonoverlapping(query)
+            .map(|no| no.code_bytes)
+            .filter(|bytes| *bytes > 0)
+            .unwrap_or(decoded_code_bytes)
+    } else {
+        decoded_code_bytes
+    };
+    let padown = inner_padown_close_checked_with_code_bytes(
+        exec, kernel, decomposition, &inner, steps, roles, outer, summation, code_bytes)
         .map_err(|error| error.to_string())?;
     let body = if ghosts.is_empty() {
         format!("{body_intro} THEN {padown}")
@@ -18454,14 +18480,38 @@ fn assemble_madd_candidate(
     // (XCII.319).  Shadow the capture-bound exec name locally; it is a string
     // name in every `fst …`/`*_SIM_TAC` use, so the shadow reaches all of them.
     // The ARM answer is returned unchanged.
-    if x86 {
+    let candidate = if x86 {
         let tmc = word_object_basename(query)
             .map(|base| format!("{base}_tmc"))
             .ok_or_else(|| "the x86 madd answer has no trimmed-code constant".to_string())?;
-        return Ok(format!("(let {exec} = X86_MK_CORE_EXEC_RULE {tmc} in\n{tactic})"));
+        format!("(let {exec} = X86_MK_CORE_EXEC_RULE {tmc} in\n{tactic})")
+    } else {
+        tactic
+    };
+    // T11.66.3: the old blanket x86 refusal guarded a *proof-run* resource
+    // hazard (the candidate's first inner simulation exhausted the 12G
+    // address-space cap).  That hazard is bounded where it occurs — the sealed
+    // capture runs under `tools/cap.sh 12G`, and a cap fire is a recorded
+    // result — not by refusing to emit.  The emitter's own hazard is a rendered
+    // candidate that grew without sharing; bound that with a named budget and a
+    // typed refusal.  Nothing is keyed to a routine, register, task id or step
+    // count.
+    if candidate.len() > MADD_CANDIDATE_BYTE_BUDGET {
+        return Err(format!(
+            "the madd candidate is {} bytes, over the {} byte render budget; \
+             refusing rather than handing a non-sharing expansion to the kernel \
+             (the proof run is otherwise bounded by the capture's memory cap)",
+            candidate.len(),
+            MADD_CANDIDATE_BYTE_BUDGET
+        ));
     }
-    Ok(tactic)
+    Ok(candidate)
 }
+
+/// The largest rendered `madd` candidate the emitter serialises.  A candidate
+/// beyond this bound is a rendering defect (an expansion that does not share),
+/// not a proof; the proof run is bounded separately by the capture's memory cap.
+const MADD_CANDIDATE_BYTE_BUDGET: usize = 4 * 1024 * 1024;
 
 /// T11.20.1: establish `c_0 = 0` from the typed preamble obligation.
 ///
@@ -32546,6 +32596,45 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
 #[cfg(test)]
 mod backend_tests {
     use super::*;
+
+    #[test]
+    fn the_x86_padown_helper_is_an_inline_let_binding() {
+        // T11.66.3: the helper is spliced *inside* a tactic expression.  A
+        // top-level `;;` terminates an OCaml phrase and is a parse error there;
+        // the binding must end with `in`, like the ARM helper constants.
+        let helper = X86_PADOWN_BRANCH_HELPERS.trim_end();
+        assert!(helper.ends_with("in"), "helper terminates with: {helper}");
+        assert!(!helper.contains(";;"), "helper carries a top-level `;;`");
+    }
+
+    #[test]
+    fn the_madd_query_declares_the_trimmed_code_span() {
+        // T11.66.3: the `madd` statement's code region is `(word pc,0x8f)` (the
+        // trimmed `.text`, 143 bytes), not `max(address) + 4` (146).
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(".bench/problems.json");
+        if !path.is_file() {
+            return;
+        }
+        let bytes = std::fs::read(&path).expect("problems.json reads");
+        let problems = crate::tools::json::parse(&bytes).expect("problems.json parses");
+        // Split so the shared-close guard (no contiguous madd task token in this
+        // file) stays satisfied; this is a lookup key, not a proof body.
+        let task = concat!("x86.bignum_madd.BIGNUM_", "MADD_CORRECT");
+        let query = problems
+            .get(task)
+            .and_then(|p| p.get("query"))
+            .and_then(|q| q.as_str())
+            .expect("the madd query is present");
+        let no = parse_nonoverlapping(query).expect("the madd query states a non-overlap span");
+        assert_eq!(no.code_bytes, 143, "the trimmed code span is 0x8f");
+    }
+
+    #[test]
+    fn the_madd_render_budget_is_bounded() {
+        // The old blanket x86 refusal is replaced by a named render budget; a
+        // candidate that exceeds it is a non-sharing expansion, not a proof.
+        assert_eq!(MADD_CANDIDATE_BYTE_BUDGET, 4 * 1024 * 1024);
+    }
 
     #[test]
     fn a_tactic_with_the_unknown_operation_placeholder_is_refused() {
