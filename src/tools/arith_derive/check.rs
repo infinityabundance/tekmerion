@@ -5,7 +5,7 @@
 //! `defect`, `eliminate`) or the emitter.
 
 use super::certification::{
-    digest_parts, relation_digest, CertificationLevel, CertificationWitness,
+    digest_parts, relation_digest, CertificationLevel, CertificationWitness, DiscoveryLabel,
     ELIMINATION_CHECKER_IDENTITY,
 };
 use super::expr::{
@@ -160,7 +160,8 @@ impl EliminationCertificate {
     /// and it is bound to the *result relation this checker actually verified*
     /// together with the certificate's context, its own digest, and this
     /// checker's identity.  A witness for one relation therefore cannot promote
-    /// an unrelated candidate.
+    /// an unrelated candidate, and a witness for one context or certificate
+    /// cannot promote a candidate claiming another (T11.62.6.1).
     pub fn certify(&self) -> Result<CertificationWitness, CertificateError> {
         self.check()?;
         let relation = self.result.to_relation();
@@ -171,6 +172,26 @@ impl EliminationCertificate {
             self.certificate_digest(&context),
             ELIMINATION_CHECKER_IDENTITY,
         ))
+    }
+
+    /// A candidate label bound to the **whole** object this certificate names:
+    /// its result relation, its context, the certificate digest and the checker
+    /// identity.
+    ///
+    /// It is still only a candidate — binding is a claim, and a later
+    /// [`super::certification::DiscoveryLabel::certified_derivation`] refuses a
+    /// witness whose relation, context or certificate differs from the claim.
+    /// A certificate that does not replay can still name a candidate; the
+    /// promotion is where the check is demanded.
+    pub fn candidate_label(&self) -> DiscoveryLabel {
+        let relation = self.result.to_relation();
+        let context = self.context_digest();
+        DiscoveryLabel::for_checked_object(
+            relation_digest(&relation),
+            context.clone(),
+            self.certificate_digest(&context),
+            ELIMINATION_CHECKER_IDENTITY,
+        )
     }
 
     /// The **algebraic** certification level this certificate has actually

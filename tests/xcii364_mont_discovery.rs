@@ -906,6 +906,13 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     assert!(!fold.label.counts_as_machine_semantic_certification());
     assert!(!fold.label.counts_as_accepted_proof());
     assert!(fold.label.relation_digest().is_some());
+    // T11.62.6.1: a construction-site label names only the relation.  It does
+    // not claim a context or a certificate, so promotion will adopt the digests
+    // of the witness that actually verifies it.
+    assert!(fold.label.context_digest().is_none());
+    assert!(fold.label.certificate_digest().is_none());
+    assert!(fold.label.checker_identity().is_none());
+    assert!(!fold.label.is_fully_bound());
     let labelled = fold.discovered();
     assert_eq!(labelled.level(), CertificationLevel::DerivedCandidate);
     assert_eq!(labelled.site, "sum_weighted_fold");
