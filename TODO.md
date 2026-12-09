@@ -17820,10 +17820,15 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   pinned `51de3fcd…`), so the freeze must be re-minted before T11.64.5. Receipt:
   `research/receipts/xcii372-go-spec-dialect.md`.
 
-- [ ] **T11.64.6 (P0)** x86 `madd`: close `EXIT_OPEN_3` (the conservation obligation at `s9`), so the
-  stitch stops seeing three goals with two tactics. Connect the proved branch predicate directly
-  to the decoder's current state instead of adding retained state; the capture shows hypotheses
-  going 35→579 when more state is retained, so prune context dependency-directed. Then 256/898.
+- [ ] **T11.64.6 (P0)** x86 `madd` exit stitch. **Progress (XCII.374):** the outer-exit
+  simulation was 9 instructions where the epilogue is 3 (`cmp; jb; mov rax,r13`); `(1--9)` ran
+  into the pops and the `ret` (RIP `pc+142`≠`pc+132`, `R13/R14` popped), so the precondition
+  conservation never matched. With `(1--3)` and `s9→s3`, `EXIT_OPEN_3` now **closes in the
+  kernel** and the `sA`/`sB` `SUM_RECOVER` subgoals close; `seqapply` is gone. **Still open:**
+  the exit needs `2 EXP (3*64) * nsum c4 = 0`, which the outer invariant does not supply (only the
+  inner per-pass `c4 = 0` prefix exists); plus pre-existing init/body/back-edge residuals (false
+  `word (pc+13) = word (pc+30)`, stale `read RSI s = word z`). Not 256/898. Receipt
+  `research/receipts/xcii374-madd-exit.md`; authoritative harness `tools/x86_madd_exit.capture.ml`.
   *Acceptance:* `madd` closes in the kernel with a dependency-closed theorem; acceptance count
   recorded from the adjudication output, not asserted.
 
