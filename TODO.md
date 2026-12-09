@@ -18050,13 +18050,24 @@ one layer never implies the next.**
   flip is inside the `?cc` body; its acceptance decision is unchanged. Old REJECT / r2 ACCEPT;
   r2 digest unchanged; receipt `xcii385-spec-gate-interpretation.md`. cargo test `--lib` 792 green.
 
-- [ ] **T11.65.8b (P1)** Decide M4 rather than leaving it `witness_failed_unresolved`: the flipped
+- [x] **T11.65.8b (P1)** Decide M4 rather than leaving it `witness_failed_unresolved`: the flipped
   carry sign sits inside the `?cc` body, so a single failed witness does not refute the existential,
   and `MUTATE_RESULT: no defective survivors` must not count an unresolved mutant as settled. Either
   refute M4 by an exhaustive search over the witness range for at least one vector (the `cc` range is
   bounded, so a small-radix exhaustive search is proof of unsatisfiability for that instance), or
   report it as a genuine survivor and make `--mutate` exit non-zero. Do not relabel it `refuted`
   without the search.
+  Done: the existential is now **decided**, not searched. `cc 0` pins the per-limb recurrence and each
+  `cc (i+1)` is the unique solution of a linear equation (coefficient `2^64`), so the procedure checks
+  integrality, `[0, 2^64)`, the statement's own bound and the terminal pin; a free pin beyond the
+  recurrence range (M5 window 15) is assigned, not treated as a contradiction. M4 is refuted at
+  V3_max/V4_carry: forced `cc0=0, cc1=2^64-1`, then the `i=1` residue is `M(M-1)`, whose 2-adic
+  valuation is 1, so `2^64` does not divide it. M8 is refuted on all vectors (`cc0=1` forces
+  `cc1 = c_true + 1/2^64`). M5 stays `EQUIVALENT(M5_EQUIVALENCE)`. `--mutate` exits 0 with
+  `6 refuted, 2 unsupported, 1 equivalent, 0 survivors`; an undecidable mutant is now a survivor and
+  forces a non-zero exit. Regressions: a satisfiable control is `SATISFIABLE`, and the V3_max decision
+  is identical under `vectors` and `List.rev vectors`. Receipt `xcii386-m4-decision.md`;
+  r2 digest unchanged.
 
 - [x] **T11.65.9 (P0)** Declare the Go holdouts in writing now and anchor the declaration with
   OpenTimestamps before opening any held-out body: arm64 `nat_arm64.s` (hand-written, different ISA,

@@ -41,9 +41,15 @@ if [ "$#" -eq 0 ]; then
 else
   case "$1" in
     --selftest|--selftest-reconstruct)
-      [ "$#" -eq 3 ] || { echo "usage: $0 $1 OLD NEW" >&2; exit 2; }
-      MODE_ARGS=("$1" "$(realpath -m "$2")" "$(realpath -m "$3")")
-      STAMPS=("$(realpath -m "$2")" "$(realpath -m "$3")")
+      if [ "$#" -eq 1 ]; then
+        MODE_ARGS=("$1" "$OLD" "$NEW")
+        STAMPS=("$OLD" "$NEW")
+      elif [ "$#" -eq 3 ]; then
+        MODE_ARGS=("$1" "$(realpath -m "$2")" "$(realpath -m "$3")")
+        STAMPS=("$(realpath -m "$2")" "$(realpath -m "$3")")
+      else
+        echo "usage: $0 $1 [OLD NEW]" >&2; exit 2
+      fi
       ;;
     --freeze-check|--dump)
       [ "$#" -eq 2 ] || { echo "usage: $0 $1 FILE" >&2; exit 2; }
@@ -110,7 +116,7 @@ echo "=== run: tools/cap.sh --timeout $RUNTO $CAPMEM -- replay.exe ${MODE_ARGS[*
   > "$WORK/console.log" 2>&1
 rc=$?
 echo "=== gate output (GATE/VEC/VERDICT/MUT*/=== lines) ==="
-grep -E '^(GATE |VEC |VERDICT |POSTBLOCK |PARSED_POST |PARSE_REFUSAL |PRE_CENSUS |KPRE |DUMPVEC |MUTANT |MUTROW |M6_DEMO |TAXONOMY |M7_|M8 |M9_|STATE_KEYING|EXISTENTIAL_TAXONOMY|READ_STRUCTURE|PARSE_POST|PARSEPOST|EQUIVALENT|SURVIVOR|UNPARSEABLE|MUTATE_RESULT|M5_VARIANT|INTERPRETATION_GATE|=== |  RESIDUE |  WITNESS |  REASON )' "$WORK/console.log" || true
+grep -E '^(GATE |VEC |VERDICT |POSTBLOCK |PARSED_POST |PARSE_REFUSAL |PRE_CENSUS |KPRE |DUMPVEC |MUTANT |MUTROW |M6_DEMO |TAXONOMY |M7_|M8 |M9_|STATE_KEYING|EXISTENTIAL_TAXONOMY|READ_STRUCTURE|PARSE_POST|PARSEPOST|EQUIVALENT|SURVIVOR|UNPARSEABLE|MUTATE_RESULT|DECISION_CONTROL|DECISION_DEFECT|M4_DECISION|M5_VARIANT|INTERPRETATION_GATE|=== |  RESIDUE |  WITNESS |  REASON |  FORCED )' "$WORK/console.log" || true
 echo "=== cap.sh resource line (run step) ==="
 grep '^cap.sh:' "$WORK/console.log" || true
 echo "=== replay exit rc=$rc ==="
