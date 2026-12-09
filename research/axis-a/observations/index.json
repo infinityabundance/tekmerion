@@ -4,13 +4,13 @@
  "complete": true,
  "free_g_before": [
   "total        used        free      shared  buff/cache   available",
-  "Mem:             125          25          83           0          16          99",
-  "Swap:            125          28          97"
+  "Mem:             125          66          52           0           7          59",
+  "Swap:            125         107          17"
  ],
- "generated_at_utc": "2026-12-08T18:53:10+00:00",
- "processed": 255,
- "refused": 33,
- "run_tasks": 4,
+ "generated_at_utc": "2026-12-09T22:48:58+00:00",
+ "processed": 256,
+ "refused": 34,
+ "run_tasks": 1,
  "schema": "bound-observation-index/v1",
  "tasks": [
   {
@@ -2211,6 +2211,12 @@
    "transcript_sha256": "1e346b59e42a5060b9b7121286c5a0626c64366664b775d5fd327a5f2fa53e3e"
   },
   {
+   "observation": null,
+   "reason": "no-audited-answer-identity",
+   "status": "refused",
+   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+  },
+  {
    "K_observation": "9793f021fe21f6eb692ac055aac81407ae213b1c7aa56374298fe47338c8dccc",
    "K_proof": "a73c288aa8604ee73854fac70f3615bf962c7e99fb3420395055333f75e26c0c",
    "admission": "bound_observation x86.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT\n  K_proof a73c288aa8604ee73854fac70f3615bf962c7e99fb3420395055333f75e26c0c\n  K_construction e1dc701ae61868c7e1474f943a8c7fa8af023a973b67920994a38c26bb0ede67\n  K_observation 9793f021fe21f6eb692ac055aac81407ae213b1c7aa56374298fe47338c8dccc\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
@@ -3359,5 +3365,5 @@
   }
  ],
  "timeout_s": 1800,
- "total_requested": 255
+ "total_requested": 256
 }
