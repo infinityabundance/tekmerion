@@ -18219,11 +18219,20 @@ one layer never implies the next.**
   and `tests/checker_controls.rs::spec_gate_state_keying_refuses_the_pre_state_argument`; the branch
   and evidence-admission claims cite existing controls. Receipt: `research/receipts/xcii387-guarantees.md`.
 
-- [ ] **T11.65.15 (P2)** Freeze must preserve artifacts, not only their identities: a recorded hash
+- [~] **T11.65.15 (P2)** Freeze must preserve artifacts, not only their identities: a recorded hash
   does not preserve an executable. Store the frozen engine binaries, theorem library, runtime
   dependencies and experiment descriptors by content id, and make experiments reference immutable
   content ids rather than `target/release/...`. Keep the construction freeze distinct from the
   trusted logical base.
+  **Progress (2026-12-09, xcii395):** the frozen `emit`/`emit_x86` binaries are now kept by SHA-256
+  in `research/sealed/artifacts/sha256/<sha256>.xz` (XZ, ~2.91 MiB for both, inside the 20 MB
+  budget; the HOL image is out of scope, reconstructed from `.bench/hol-light-stamp3`).
+  `tools/frozen_artifact.py verify` checks each stored artifact against `frozen.json` offline and
+  is wired into `tests/xcii228_sealed_freeze.rs`; `restore` materialises the exact bytes and
+  re-checks the digest. `frozen.json` is unchanged and the freeze is not re-minted. The
+  construction-freeze / trusted-logical-base separation is stated in `research/sealed/SELECTION.md`
+  §7. Remaining: the theorem library, runtime dependency descriptors and experiment-level
+  content-id indirection. Receipt `research/receipts/xcii395-frozen-store.md`.
 
 - [x] **T11.65.16 (P2)** Typed HOL specification intake, smallest useful vertical slice: parse and
   type-check the statement with HOL itself, export a canonical typed term IR (binders, types,
