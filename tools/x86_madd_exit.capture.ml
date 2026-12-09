@@ -38,6 +38,16 @@
  * triangular sum and the `CONJ1` diagonal `dA/dB` sum, which is a distinct
  * product-index/weight defect (see research/receipts/xcii381-madd-c4-defined.md)
  * -- not the `c4` channel.  Coverage is not 256/898.
+ *
+ * T11.65.6c: the product index is corrected, not forced.  The decoded inner
+ * transition starts `a` at `max(0, (r+1)-n)`, i.e. `a[(r+1)-n+k1]` with the
+ * matching `b[r-((r+1)-n+k1)]` -- exactly the `REINDEX`/`s_named` shape and
+ * the generated reference `X245_t_000.ml`.  The outer and inner invariants
+ * previously carried `a[(r-n)+k1]` (off by one); they now carry the decoded
+ * index.  `MADD_INDEX_2X2` demonstrates the correction numerically on
+ * `m = n = 2, p = 2`: corrected triangular = diagonal = `3 + 2^64*10`, while
+ * the old index gives `3 + 2^64*9`.  This is a statement fix; no hypothesis
+ * forces the old index and fail-closed is preserved.
  *)
 
 open Hol_lib;;
@@ -334,6 +344,62 @@ let capture_goal : term =
                       RAX; RBP; RBX; RDI; RDX; RSI] ,,
            MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
            MAYCHANGE [memory :> bignum(z,val p)])`;;
+(* T11.65.6c -- numeric demonstration of the corrected product index.          *)
+(* m = n = 2, p = 2 with limbs a = (1,2), b = (3,4): the corrected triangular *)
+(* sum and the diagonal both give 3 + 2^64*10; the old `a[(r-n)+k1]` index     *)
+(* gives 3 + 2^64*9.  This is a kernel check, not an assertion.               *)
+let MADD_INDEX_2X2 = prove
+ (`(nsum {r:num | r < 2}
+        (\r. 2 EXP (64 * r) *
+             nsum {k1 | k1 < MIN (r + 1) 2 - ((r + 1) - 2)}
+                  (\k1. bigdigit (3 + 2 EXP 64 * 4) (r - (((r + 1) - 2) + k1)) *
+                        bigdigit (1 + 2 EXP 64 * 2) (((r + 1) - 2) + k1)))
+    = 3 + 2 EXP 64 * 10) /\
+   (nsum {r:num | r < 2}
+        (\r. 2 EXP (64 * r) *
+             nsum {k1 | k1 < MIN (r + 1) 2 - ((r + 1) - 2)}
+                  (\k1. bigdigit (3 + 2 EXP 64 * 4) ((r - 1) - ((r - 2) + k1)) *
+                        bigdigit (1 + 2 EXP 64 * 2) ((r - 2) + k1)))
+    = 3 + 2 EXP 64 * 9) /\
+   (nsum {k:num | k < 2}
+        (\k. 2 EXP (64 * k) *
+             nsum {i,j | i < 2 /\ j < 2 /\ i + j = k}
+                  (\(i,j). bigdigit (1 + 2 EXP 64 * 2) i *
+                           bigdigit (3 + 2 EXP 64 * 4) j))
+    = 3 + 2 EXP 64 * 10)`,
+  let NSUM_2 = prove
+   (`!f:num->num. nsum {k | k < 2} f = f 0 + f 1`,
+    GEN_TAC THEN
+    REWRITE_TAC[ARITH_RULE `!k:num. k < 2 <=> k < SUC 1`;
+                ARITH_RULE `!k:num. k < 1 <=> k < SUC 0`;
+                NSUM_CLAUSES_NUMSEG_LT] THEN
+    REWRITE_TAC[ADD_CLAUSES]) in
+  let TRITAC =
+    REWRITE_TAC[NSUM_2] THEN
+    REWRITE_TAC[ARITH_RULE `MIN (0 + 1) 2 - ((0 + 1) - 2) = 1`;
+                ARITH_RULE `MIN (1 + 1) 2 - ((1 + 1) - 2) = 2`;
+                ARITH_RULE `!k1:num. k1 < 1 <=> k1 < SUC 0`;
+                ARITH_RULE `!k1:num. k1 < 2 <=> k1 < SUC 1`;
+                NSUM_CLAUSES_NUMSEG_LT] THEN
+    REWRITE_TAC[bigdigit] THEN CONV_TAC NUM_REDUCE_CONV in
+  CONJ_TAC THENL
+   [ TRITAC ;
+     CONJ_TAC THENL
+      [ TRITAC ;
+        REWRITE_TAC[NSUM_2] THEN
+        SUBGOAL_THEN `{i,j | i < 2 /\ j < 2 /\ i + j = 0} = {(0,0):num#num}`
+          (fun th -> REWRITE_TAC[th]) THENL
+         [ REWRITE_TAC[EXTENSION; FORALL_PAIR_THM; IN_ELIM_PAIR_THM; IN_ELIM_THM;
+                       IN_INSERT; NOT_IN_EMPTY; PAIR_EQ] THEN ARITH_TAC ; ALL_TAC ] THEN
+        SUBGOAL_THEN `{i,j | i < 2 /\ j < 2 /\ i + j = 1} = {(0,1):num#num, (1,0)}`
+          (fun th -> REWRITE_TAC[th]) THENL
+         [ REWRITE_TAC[EXTENSION; FORALL_PAIR_THM; IN_ELIM_PAIR_THM; IN_ELIM_THM;
+                       IN_INSERT; NOT_IN_EMPTY; PAIR_EQ] THEN ARITH_TAC ; ALL_TAC ] THEN
+        SIMP_TAC[NSUM_SING; NSUM_CLAUSES; FINITE_INSERT; FINITE_EMPTY;
+                 IN_INSERT; NOT_IN_EMPTY; ADD_CLAUSES; MULT_CLAUSES; PAIR_EQ;
+                 ARITH_RULE `(0:num) = 1 <=> F`; ARITH_RULE `(1:num) = 0 <=> F`] THEN
+        REWRITE_TAC[bigdigit] THEN CONV_TAC NUM_REDUCE_CONV ] ] ) ;;
+Printf.printf "===MADD_INDEX_2X2_OK corrected=3+2^64*10 old=3+2^64*9 diag=3+2^64*10===\n%!";;
 g capture_goal;;
 (try e (
 (
@@ -1227,7 +1293,7 @@ let C4_OVERFLOW_ZERO_X86 = prove
 (fun g ->
   try
     ((let BIGNUM_MADD_EXEC = X86_MK_CORE_EXEC_RULE bignum_madd_tmc in
-W64_GEN_TAC `p:num` THEN W64_GEN_TAC `m:num` THEN W64_GEN_TAC `n:num` THEN W64_GEN_TAC `z:num` THEN W64_GEN_TAC `x:num` THEN W64_GEN_TAC `y:num` THEN X_GEN_TAC `a:num` THEN X_GEN_TAC `b:num` THEN X_GEN_TAC `c:num` THEN X_GEN_TAC `pc:num` THEN REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst BIGNUM_MADD_EXEC] THEN DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN ASM_CASES_TAC `p:num = 0` THENL [ X86_SIM_TAC BIGNUM_MADD_EXEC (1--4) THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN ASM_SIMP_TAC[LE; ADD_EQ_0; BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES] THEN REPEAT STRIP_TAC THEN SUBST_ALL_TAC (ASSUME `p = 0`) THEN SUBST_ALL_TAC (ASSUME `m = 0`) THEN SUBST_ALL_TAC (ASSUME `n = 0`) THEN RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_TRIVIAL]) THEN EVERY_ASSUM (fun th -> if (is_eq (concl th) && (try (fst (dest_eq (concl th)) = `0`) with _ -> false)) then SUBST_ALL_TAC (SYM th) else ALL_TAC) THEN ASM_REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES]; (fun (gm:goal) -> let (hyps,w)=gm in Printf.printf "REACHED_PNEZERO_START TSIZE=%d HYPS=%d\n%!" (probe_tsize w) (List.length hyps); flush stdout; ALL_TAC gm) THEN ENSURES_WHILE_UP_TAC `p:num` `pc + 0x1e` `pc + 0x7c` `\k s. read R10 s = word k /\ read R8 s = word n /\ read R9 s = word y /\ read RCX s = word x /\ read RDI s = word p /\ read RBP s = word m /\ read RSI s = word_add (word z) (word (8 * k)) /\ bignum_from_memory(word y,n) s = b /\ bignum_from_memory(word x,m) s = a /\ 2 EXP (64 * k) * (2 EXP 64*val (read R14 s) + val (read R13 s)) + bignum_from_memory(word z,p) s + 2 EXP (3 * 64)*nsum {r101 | r101 < k} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k1. c4 k1)) = c + nsum {r101 | r101 < k} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k1. (bigdigit b (((r101 - 1) - ((r101 - n) + k1))) * bigdigit a (((r101 - n) + k1))))) /\ c < 2 EXP (64 * p)` THEN ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL [ (* (0) outer initial obligation: the decoded loop head satisfies the frame and carries *) 
+W64_GEN_TAC `p:num` THEN W64_GEN_TAC `m:num` THEN W64_GEN_TAC `n:num` THEN W64_GEN_TAC `z:num` THEN W64_GEN_TAC `x:num` THEN W64_GEN_TAC `y:num` THEN X_GEN_TAC `a:num` THEN X_GEN_TAC `b:num` THEN X_GEN_TAC `c:num` THEN X_GEN_TAC `pc:num` THEN REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst BIGNUM_MADD_EXEC] THEN DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN ASM_CASES_TAC `p:num = 0` THENL [ X86_SIM_TAC BIGNUM_MADD_EXEC (1--4) THEN REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN ASM_SIMP_TAC[LE; ADD_EQ_0; BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES] THEN REPEAT STRIP_TAC THEN SUBST_ALL_TAC (ASSUME `p = 0`) THEN SUBST_ALL_TAC (ASSUME `m = 0`) THEN SUBST_ALL_TAC (ASSUME `n = 0`) THEN RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_TRIVIAL]) THEN EVERY_ASSUM (fun th -> if (is_eq (concl th) && (try (fst (dest_eq (concl th)) = `0`) with _ -> false)) then SUBST_ALL_TAC (SYM th) else ALL_TAC) THEN ASM_REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES]; (fun (gm:goal) -> let (hyps,w)=gm in Printf.printf "REACHED_PNEZERO_START TSIZE=%d HYPS=%d\n%!" (probe_tsize w) (List.length hyps); flush stdout; ALL_TAC gm) THEN ENSURES_WHILE_UP_TAC `p:num` `pc + 0x1e` `pc + 0x7c` `\k s. read R10 s = word k /\ read R8 s = word n /\ read R9 s = word y /\ read RCX s = word x /\ read RDI s = word p /\ read RBP s = word m /\ read RSI s = word_add (word z) (word (8 * k)) /\ bignum_from_memory(word y,n) s = b /\ bignum_from_memory(word x,m) s = a /\ 2 EXP (64 * k) * (2 EXP 64*val (read R14 s) + val (read R13 s)) + bignum_from_memory(word z,p) s + 2 EXP (3 * 64)*nsum {r101 | r101 < k} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k1. c4 k1)) = c + nsum {r101 | r101 < k} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k1. (bigdigit b (r101 - (((r101 + 1) - n) + k1)) * bigdigit a (((r101 + 1) - n) + k1)))) /\ c < 2 EXP (64 * p)` THEN ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL [ (* (0) outer initial obligation: the decoded loop head satisfies the frame and carries *) 
 (*   the addend bound.  The bound is derived from the specification's entry equation *) 
 (*     bignum_from_memory(z,val p) s0 = <addend>       (precondition) *)
 (*   by BIGNUM_FROM_MEMORY_BOUND: an n-word bignum is < 2 EXP (64*n), so the addend *) 
@@ -1254,7 +1320,7 @@ let X86_VACCSTEP_KEEP_TAC = fun th aflag s regs ->
 (* XCII.185 premises: [region=inner-initial rule=Initialisation component=accumulator transition=prologue]; [region=inner-body rule=Preservation component=accumulator transition=body]; [region=inner-back rule=Preservation component=counter transition=back-edge]; [region=inner-exit rule=Exit component=store-frame transition=store]; [region=inner-exit rule=Exit component=simulation transition=store]; [region=inner-exit rule=Exit component=carriers transition=store]; [region=inner-zero rule=ZeroTrip component=conservation transition=skip] *) (* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) ASM_CASES_TAC `(MIN (i + 1) m) - ((i + 1) - n):num = 0` THENL [ (* zero-trip: the decoded b.ls skips the inner loop; the epilogue stores; the same conservation with a zero pass contribution (`CONSERV_ZERO`) applies rather than a separate argument *) (* premise identity: region=inner-zero rule=ZeroTrip component=conservation transition=skip *) (* XCII.185 zero-trip: no decoded b.ls guard could be located; the goal is left observable rather than raised. *) ALL_TAC; (* non-empty diagonal: the rule's a < b premise holds.  The loop-side properties are attempted best-effort so a residual is reported, not swallowed; the exit's store containment, simulation and arithmetic are isolated so each outcome is observable. *) (* inner accumulator recursion over the decoded diagonal b - a = (MIN (i + 1) m) - ((i + 1) - n); operands x[a+j], y[i-a-j] with a = (i + 1) - n summed below; the invariant is the pair `P /\ Q` the P* rule requires, with the counter carried in P *)
 ENSURES_WHILE_PADOWN_TAC `(MIN (i + 1) m) - ((i + 1) - n):num` `0`
   `pc + 0x4c` `pc + 0x65`
-  `\p1:num s. ((read R10 s = word i /\ read R8 s = word n /\ read R9 s = word y /\ read RCX s = word x /\ read RDI s = word p /\ read RDX s = word m /\ read RSI s = word z /\ bignum_from_memory(word y,n) s = b /\ bignum_from_memory(word x,m) s = a /\ 2 EXP (64 * i) * (2 EXP 64*h0 + l0) + bignum_from_memory(word z,p) s + 2 EXP (3 * 64)*nsum {r101 | r101 < i} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. c4 k)) = c + nsum {r101 | r101 < i} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. (bigdigit b (((r101 - 1) - ((r101 - n) + k))) * bigdigit a (((r101 - n) + k))))) /\ c < 2 EXP (64 * p)) /\ ((val (read R13 s) + 2 EXP 64*val (read R14 s) + 2 EXP (2 * 64)*val (read R15 s) + 2 EXP (3 * 64)*nsum {j | j < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1)} (\j. c4 j) = 2 EXP 64*h0 + l0 + val (read (memory :> bytes64 (word_add (word z) (word (8 * (i))))) s) + nsum {j | j < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1)} (\j. (bigdigit b (((i - 1) - ((i - n) + j))) * bigdigit a (((i - n) + j))))) /\ (!t. t < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1) ==> c4 t = 0)) /\ ((p1 <= (MIN (i + 1) m) - ((i + 1) - n))) /\ ((h0 < 2 EXP 64) /\ (l0 < 2 EXP 64)) /\ (read RBX s = word p1)) /\ ((read ZF s <=> p1 = 0))` THEN REPEAT CONJ_TAC THENL [ TRY (ASM_ARITH_TAC); TRY ((* premise identity: region=inner-initial rule=Initialisation component=accumulator transition=prologue *) (* (3.1) inner initial: prologue pc + 0x1e -> pc + 0x4c, accumulate the decoded set; the empty partial sum is core NSUM *) (let init_keep = fun s regs ->
+  `\p1:num s. ((read R10 s = word i /\ read R8 s = word n /\ read R9 s = word y /\ read RCX s = word x /\ read RDI s = word p /\ read RDX s = word m /\ read RSI s = word z /\ bignum_from_memory(word y,n) s = b /\ bignum_from_memory(word x,m) s = a /\ 2 EXP (64 * i) * (2 EXP 64*h0 + l0) + bignum_from_memory(word z,p) s + 2 EXP (3 * 64)*nsum {r101 | r101 < i} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. c4 k)) = c + nsum {r101 | r101 < i} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. (bigdigit b (r101 - (((r101 + 1) - n) + k)) * bigdigit a (((r101 + 1) - n) + k)))) /\ c < 2 EXP (64 * p)) /\ ((val (read R13 s) + 2 EXP 64*val (read R14 s) + 2 EXP (2 * 64)*val (read R15 s) + 2 EXP (3 * 64)*nsum {j | j < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1)} (\j. c4 j) = 2 EXP 64*h0 + l0 + val (read (memory :> bytes64 (word_add (word z) (word (8 * (i))))) s) + nsum {j | j < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1)} (\j. (bigdigit b (i - (((i + 1) - n) + j)) * bigdigit a (((i + 1) - n) + j)))) /\ (!t. t < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1) ==> c4 t = 0)) /\ ((p1 <= (MIN (i + 1) m) - ((i + 1) - n))) /\ ((h0 < 2 EXP 64) /\ (l0 < 2 EXP 64)) /\ (read RBX s = word p1)) /\ ((read ZF s <=> p1 = 0))` THEN REPEAT CONJ_TAC THENL [ TRY (ASM_ARITH_TAC); TRY ((* premise identity: region=inner-initial rule=Initialisation component=accumulator transition=prologue *) (* (3.1) inner initial: prologue pc + 0x1e -> pc + 0x4c, accumulate the decoded set; the empty partial sum is core NSUM *) (let init_keep = fun s regs ->
    X86_STEP_TAC BIGNUM_MADD_EXEC [] s None
      (fun st ->
         ASSUME_TAC st THEN
@@ -1381,7 +1447,7 @@ SUBGOAL_THEN `!v:num. 2 EXP (64 * (v + 1)) = 2 EXP 64 * 2 EXP (64 * v)` ASSUME_T
 [ (TRY (GEN_TAC THEN SUBGOAL_THEN `64 * (v + 1) = 64 * v + 64` SUBST1_TAC THENL [ARITH_TAC; REWRITE_TAC[EXP_ADD; MULT_AC]]) THEN (fun g -> Printf.printf "EXIT_OPEN_1\n%!"; ALL_TAC g)) ;
 SUBGOAL_THEN `val (read R13 s3) + 2 EXP 64 * val (read R14 s3) < 2 EXP 128` ASSUME_TAC THENL
 [ (TRY (SUBGOAL_THEN `!a:num b:num. a < 2 EXP 64 /\ b < 2 EXP 64 ==> a + 2 EXP 64 * b < 2 EXP 128` ASSUME_TAC THENL [ ARITH_TAC ; SUBGOAL_THEN `val (read R13 s3) < 2 EXP 64` ASSUME_TAC THENL [ MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read R13 s3):int64` VAL_BOUND)); ALL_TAC ] THEN SUBGOAL_THEN `val (read R14 s3) < 2 EXP 64` ASSUME_TAC THENL [ MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read R14 s3):int64` VAL_BOUND)); ALL_TAC ] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] ]) THEN (fun g -> Printf.printf "EXIT_OPEN_2\n%!"; ALL_TAC g)) ;
-SUBGOAL_THEN `2 EXP (64 * val (read R10 s3)) * (2 EXP 64*val (read R14 s3) + val (read R13 s3)) + bignum_from_memory(word z,p) s3 + 2 EXP (3 * 64)*nsum {r101 | r101 < val (read R10 s3)} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. c4 k)) = c + nsum {r101 | r101 < val (read R10 s3)} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. (bigdigit b (((r101 - 1) - ((r101 - n) + k))) * bigdigit a (((r101 - n) + k)))))` ASSUME_TAC THENL
+SUBGOAL_THEN `2 EXP (64 * val (read R10 s3)) * (2 EXP 64*val (read R14 s3) + val (read R13 s3)) + bignum_from_memory(word z,p) s3 + 2 EXP (3 * 64)*nsum {r101 | r101 < val (read R10 s3)} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. c4 k)) = c + nsum {r101 | r101 < val (read R10 s3)} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. (bigdigit b (r101 - (((r101 + 1) - n) + k)) * bigdigit a (((r101 + 1) - n) + k))))` ASSUME_TAC THENL
 [ (TRY (REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[]) THEN (fun g -> Printf.printf "EXIT_OPEN_3\n%!"; ALL_TAC g)) ;
 (let dA_def : term = `dA = \u:num. val (read (memory :> bytes64 (word_add (word x) (word (8 * u)))) (s3:x86state))` in
 let dB_def : term = `dB = \u:num. val (read (memory :> bytes64 (word_add (word y) (word (8 * u)))) (s3:x86state))` in
