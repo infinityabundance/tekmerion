@@ -18050,6 +18050,14 @@ one layer never implies the next.**
   flip is inside the `?cc` body; its acceptance decision is unchanged. Old REJECT / r2 ACCEPT;
   r2 digest unchanged; receipt `xcii385-spec-gate-interpretation.md`. cargo test `--lib` 792 green.
 
+- [ ] **T11.65.8b (P1)** Decide M4 rather than leaving it `witness_failed_unresolved`: the flipped
+  carry sign sits inside the `?cc` body, so a single failed witness does not refute the existential,
+  and `MUTATE_RESULT: no defective survivors` must not count an unresolved mutant as settled. Either
+  refute M4 by an exhaustive search over the witness range for at least one vector (the `cc` range is
+  bounded, so a small-radix exhaustive search is proof of unsatisfiability for that instance), or
+  report it as a genuine survivor and make `--mutate` exit non-zero. Do not relabel it `refuted`
+  without the search.
+
 - [x] **T11.65.9 (P0)** Declare the Go holdouts in writing now and anchor the declaration with
   OpenTimestamps before opening any held-out body: arm64 `nat_arm64.s` (hand-written, different ISA,
   four words at a time, static-only so far) and `math/big`'s `mulAddVWW`. The 1536- and 2048-bit
