@@ -18079,6 +18079,24 @@ one layer never implies the next.**
   count **3** (unchanged: body C0, inner exit, zero-trip); no `ASM_ARITH`/`ARITH_TAC` over the 269
   hypotheses or the conservation term; fail-closed `count=0`, `remaining_goals=3`, `rc=2`, no cap fire
   (peak ~433 MB). No `CheckedVerdict`; coverage stays **255/898**; 256 is not claimed.
+  *Status (XCII.393, `research/receipts/xcii393-madd-c0.md`):* no new goal closed and the committed
+  harness is unchanged (`remaining_goals=3`, `count=0`, `rc=2`). The C0 root cause is now named: the
+  decoded `mul` reads its operands through `R11`/`R12`, but the PADOWN invariant carries neither
+  register, so the operand equality cannot be obtained from `READ_EQ_WORD_BIGDIGIT` alone. The
+  required invariant (mirroring `.bench/xcii34/gen/X245_t_000.ml`) is
+  `R12 = word_add (word x) (word (8·(MIN(i+1)m − p1)))` and
+  `R11 = word_add (word y) (word (8·((i+1) − MIN(i+1)m) + 2^64 − 8))`. In a scratch copy
+  (`.bench/xcii364/s1probe/t7probe/`) adding those conjuncts closes the product bridge (with
+  `REAL_MUL_SYM` and the `s0/s1` memory frame) and closes the pre-state accumulator equation
+  (termwise `BIGDIGIT_BYTES64_VAL` + `NSUM_EQ` + `MULT_SYM`); C0 then reduces to one real identity,
+  `(&sum_s4 + B·&sum_s5 + B²·&sum_s6) − (B·h0 + l0 + prefix + newterm) = −B³·carry`. Closing it
+  needs `final_arith` re-instantiated to the x86 words (`s5/s6/s7 = val sum_s4/s5/s6`,
+  `x6/x7/x8 = b6/b7/b8 = val R13/R14/R15 s1`, `mu/mh = val mullo/mulhi_s2`,
+  `c5/c6/c7 = bitval carry_s4/s5/s6`, `SH` = the pre-state prefix), and the PADOWN init branch
+  must discharge the two pointer conjuncts; neither was completed in the timebox, and the scratch
+  state (4 goals) is not committed because it would be a regression. Zero-trip remains `ALL_TAC`;
+  the inner exit still fails at the `adc`-chain stability claims (`read R14 s4 = read R14 s1`,
+  `read R15 s5 = read R15 s1`) inside (3.4b). Coverage stays **255/898**.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
