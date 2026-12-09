@@ -139,14 +139,17 @@ pub const MONT_OUTER_LINEAR: LibraryFact = LibraryFact::new(
 /// The prologue limb absorbed into the inner fold (T11.64.2).
 ///
 /// The Montgomery prologue is iteration 0 of the inner fold.  Limbs `0..K-1`
-/// form one `RADIX_FOLD` instance with carry-in 0, so `z0 + q*n0 = B*e` is
-/// internal: `e` is the carry *out* of limb 0, not an external entry term.
+/// form one `RADIX_FOLD` instance whose own carry-in is 0, so `z0 + q*n0 = B*e`
+/// is internal: `e` is the carry *out* of limb 0, not an external entry term.
 /// What survives is the outer shift `B*Z' = Z + q*N`, an instance of
-/// `OUTER_SHIFT_FOLD` whose carry-in is the entry value `Z 0` (not 0) and whose
-/// digit sequence is `d := q`.  The weighted sum over all limbs, the prologue
-/// included, carries `q` at `k = 0`; no residual term is left over.
+/// `OUTER_SHIFT_FOLD` whose entry value is `Z 0` (bound as `Z0`, not carry-in 0)
+/// and whose digit sequence is `d := q`.  The weighted sum over all limbs, the
+/// prologue included, carries `q` at `k = 0`; no residual term is left over.
 ///
-/// The hypothesis `B * Z 1 = z0 + N * q 0` is exactly the truncated machine
+/// T11.65.4: the entry value is `Z0`, never `z0`.  `z0` is the LOW LIMB in the
+/// entry-carry work; using it here for the fold's entry value was an overload.
+///
+/// The hypothesis `B * Z 1 = Z0 + N * q 0` is exactly the truncated machine
 /// boundary `z0 + q*n0 = B*e` from [`MONT_ENTRY_CARRY`] (`N := n0`, `q 0 := q`,
 /// `Z 1 := e`); the discarded high word `u` is already cancelled there and does
 /// not appear.  The theorem is derived by instantiating `OUTER_SHIFT_FOLD` in
@@ -154,9 +157,9 @@ pub const MONT_OUTER_LINEAR: LibraryFact = LibraryFact::new(
 /// standard axiom mask `[1; 2; 3]`.
 pub const MONT_PROLOGUE_FOLD: LibraryFact = LibraryFact::new(
     "MONT_PROLOGUE_FOLD",
-    "!B N q Z n z0. 0 < B /\\ Z 0 = z0 /\\ B * Z 1 = z0 + N * q 0 /\\ \
+    "!B N q Z n Z0. 0 < B /\\ Z 0 = Z0 /\\ B * Z 1 = Z0 + N * q 0 /\\ \
      (!k. 0 < k /\\ k < n ==> B * Z (k + 1) = Z k + N * q k) \
-     ==> B EXP n * Z n = N * nsum {k | k < n} (\\k. B EXP k * q k) + z0",
+     ==> B EXP n * Z n = N * nsum {k | k < n} (\\k. B EXP k * q k) + Z0",
     "tools/conservation_check.ml (from OUTER_SHIFT_FOLD; T11.64.2)",
 );
 
@@ -172,11 +175,14 @@ mod tests {
         assert_eq!(MONT_PROLOGUE_FOLD.id, "MONT_PROLOGUE_FOLD");
         assert!(MONT_PROLOGUE_FOLD
             .statement
-            .contains("B * Z 1 = z0 + N * q 0"));
+            .contains("B * Z 1 = Z0 + N * q 0"));
         assert!(MONT_PROLOGUE_FOLD
             .statement
             .contains("B EXP n * Z n = N * nsum"));
-        assert!(MONT_PROLOGUE_FOLD.statement.contains("+ z0"));
+        assert!(MONT_PROLOGUE_FOLD.statement.contains("+ Z0"));
+        // T11.65.4: the entry value is `Z0`; `z0` stays reserved for the low
+        // limb in the entry-carry work.
+        assert!(!MONT_PROLOGUE_FOLD.statement.contains("z0"));
         assert_eq!(
             MONT_PROLOGUE_FOLD.source,
             "tools/conservation_check.ml (from OUTER_SHIFT_FOLD; T11.64.2)"

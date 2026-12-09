@@ -190,3 +190,33 @@ is claimed or performed: the evidence record reaches
 `CertificationLevel::CertifiedDerivation` (algebraic certification) and stops
 there. The kernel fact `MONT_PROLOGUE_FOLD` is an instance of `OUTER_SHIFT_FOLD`
 and is reported at `hyps=0`, mask `[1; 2; 3]`.
+
+---
+
+## Appendix — correction (T11.65.4, appended after the original record)
+
+The bound variable printed as `z0` in section A above has been renamed to
+`Z0`.  `z0` already denotes the LOW LIMB in the entry-carry work
+(`MONT_ENTRY_CARRY`, and `montgomery.rs`); using it for the fold's entry value
+was an overload.  The hypothesis is
+
+```
+Z 0 = Z0
+```
+
+i.e. the **entry value** of the fold, and it is **not** "carry-in 0".  (The
+`RADIX_FOLD` instance over limbs `0..K-1` is the separate object whose own
+carry-in is 0.)  The kernel statement now reads:
+
+```
+|- forall B N q Z n Z0.
+       0 < B /\
+       Z 0 = Z0 /\
+       B * Z 1 = Z0 + N * q 0 /\
+       (forall k. 0 < k /\ k < n ==> B * Z (k + 1) = Z k + N * q k)
+       ==> B EXP n * Z n = N * nsum {k | k < n} (\k. B EXP k * q k) + Z0
+```
+
+and still reports `MONT_PROLOGUE_FOLD hyps=0 stamp=[1; 2; 3]`.  This appendix
+corrects the quotation without altering the original record.  See
+`research/receipts/xcii376-fold-entry-and-m5.md` for the run.
