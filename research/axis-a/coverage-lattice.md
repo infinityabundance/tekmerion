@@ -1,8 +1,8 @@
 # Coverage lattice (T11.23.8)
 
 Generated from `research/axis-a/coverage.csv` by `tools/coverage_lattice.py`.
-Source SHA-256: `85db59de6aaab47ae1fb5e0ca140fa876c86c1b89914f5401e5c15d1233108d9`.
-Rows: **643** unsupported targets (one row each).
+Source SHA-256: `91a805275a532235b97120e397c9f6da28df0f2301dc871bba95dac7c144be10`.
+Rows: **642** unsupported targets (one row each).
 
 ## Method
 
@@ -77,21 +77,21 @@ Rows: **643** unsupported targets (one row each).
 | `modifier` | 2 |
 | `montifier` | 2 |
 | `montredc` | 2 |
-| `muladd10` | 2 |
 | `mux16` | 2 |
 | `negmodinv` | 2 |
 | `normalize` | 2 |
 | `optsubadd` | 2 |
 | `copy` | 1 |
+| `muladd10` | 1 |
 
 ## Count per capability
 
 | capability | targets | rarest rows | frontier rows | effort |
 |---|---:|---:|---:|---:|
-| `range` | 638 | 0 | 16 | 3 |
-| `carry-conservation` | 559 | 0 | 14 | 3 |
+| `range` | 637 | 0 | 16 | 3 |
+| `carry-conservation` | 558 | 0 | 14 | 3 |
 | `modular-reduction` | 516 | 0 | 101 | 5 |
-| `product-channel` | 463 | 2 | 60 | 4 |
+| `product-channel` | 462 | 1 | 59 | 4 |
 | `positional-weight` | 417 | 73 | 0 | 3 |
 | `quotient-witness` | 268 | 168 | 268 | 6 |
 | `nested-induction` | 254 | 62 | 254 | 6 |
@@ -105,11 +105,11 @@ Rows: **643** unsupported targets (one row each).
 
 | rank | capability | targets | rarest | frontier | effort | ratio |
 |---:|---|---:|---:|---:|---:|---:|
-| 1 | `range` | 638 | 0 | 16 | 3 | 212.67 |
-| 2 | `carry-conservation` | 559 | 0 | 14 | 3 | 186.33 |
+| 1 | `range` | 637 | 0 | 16 | 3 | 212.33 |
+| 2 | `carry-conservation` | 558 | 0 | 14 | 3 | 186.00 |
 | 3 | `positional-weight` | 417 | 73 | 0 | 3 | 139.00 |
 | 4 | `padding` | 237 | 193 | 0 | 2 | 118.50 |
-| 5 | `product-channel` | 463 | 2 | 60 | 4 | 115.75 |
+| 5 | `product-channel` | 462 | 1 | 59 | 4 | 115.50 |
 | 6 | `modular-reduction` | 516 | 0 | 101 | 5 | 103.20 |
 | 7 | `quotient-witness` | 268 | 168 | 268 | 6 | 44.67 |
 | 8 | `nested-induction` | 254 | 62 | 254 | 6 | 42.33 |
@@ -120,7 +120,7 @@ Rows: **643** unsupported targets (one row each).
 
 The ratio is the requested ordering device. `targets` is an upper bound on unlocked targets (a shared capability is listed by many rows); `rarest` and `frontier` are sharper lower bounds. `rarest` is 0 for a capability that is never the sole bottleneck; `frontier` counts rows where it is the hardest required capability. `padding` (effort 2) ranks above `product-channel` (effort 4) precisely because it is cheap and shared, not because it is more fundamental.
 
-Read as *where the hard work is* (rows in which the capability is the highest-effort requirement), the order is: `quotient-witness` (268), `nested-induction` (254), `modular-reduction` (101), `product-channel` (60), `range` (16), `carry-conservation` (14), `abi-region` (3), `relational` (3). This is the actionable companion to the ratio list: the ratio list says where a unit of effort has the widest reach, while the frontier list says which capability actually has to be built to close the largest number of hard targets.
+Read as *where the hard work is* (rows in which the capability is the highest-effort requirement), the order is: `quotient-witness` (268), `nested-induction` (254), `modular-reduction` (101), `product-channel` (59), `range` (16), `carry-conservation` (14), `abi-region` (3), `relational` (3). This is the actionable companion to the ratio list: the ratio list says where a unit of effort has the widest reach, while the frontier list says which capability actually has to be built to close the largest number of hard targets.
 
 ## Estimated difficulty distribution
 
@@ -130,7 +130,7 @@ Read as *where the hard work is* (rows in which the capability is the highest-ef
 | 7 | 2 |
 | 8 | 12 |
 | 9 | 2 |
-| 10 | 4 |
+| 10 | 3 |
 | 13 | 20 |
 | 14 | 8 |
 | 15 | 34 |
