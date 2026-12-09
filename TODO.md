@@ -17820,7 +17820,7 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   pinned `51de3fcd…`), so the freeze must be re-minted before T11.64.5. Receipt:
   `research/receipts/xcii372-go-spec-dialect.md`.
 
-- [ ] **T11.64.6 (P0)** x86 `madd` exit stitch. **Progress (XCII.374):** the outer-exit
+- [~] **T11.64.6 (P0)** x86 `madd` exit stitch. **Progress (XCII.374):** the outer-exit
   simulation was 9 instructions where the epilogue is 3 (`cmp; jb; mov rax,r13`); `(1--9)` ran
   into the pops and the `ret` (RIP `pc+142`≠`pc+132`, `R13/R14` popped), so the precondition
   conservation never matched. With `(1--3)` and `s9→s3`, `EXIT_OPEN_3` now **closes in the
