@@ -17807,6 +17807,10 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   changing the statement, then either an emitted candidate or the exact matcher that still
   refuses (named, with the subterm it could not match). After it lands, re-mint the freeze and
   run T11.64.5.
+  **Progress (XCII.388):** the whole-body conclusion is now represented (`MulAccConservation`), the
+  two `ensures` clauses are selected by the `supportADX` guard (positive/negative), ABI0 arguments
+  are mapped, and an unfrozen pre-flight produced a candidate and a 17-subgoal capture. The freeze
+  is deliberately NOT re-minted until the run reaches the kernel.
   **Done (parser); no candidate — exact gap named.** `parse_whole_body` in `src/tools/emit.rs`
   parses the dialect generally (13 binders incl. 4 typed, 13 premises, 2 `<=>` definitions,
   2 `ensures x86` clauses; `PRE`/`POST` instantiate back to pre/post terms) and is hooked into
@@ -17959,7 +17963,7 @@ one layer never implies the next.**
   honest classification is `SURVIVOR (unproved equivalence)`). Receipt:
   `research/receipts/xcii376-fold-entry-and-m5.md`.
 
-- [ ] **T11.65.6 (P0)** Close `EXIT_OPEN_3` through the certificate path, not by making the stitch
+- [~] **T11.65.6 (P0)** Close `EXIT_OPEN_3` through the certificate path, not by making the stitch
   independent of goal count. The obligation is madd's outer conservation at exit, the same `W·C`
   invariant whose discovered certificate closed P3 on ARM; route it through
   `carrier_ledger_from_certificate` with the decoded x86 roles, so the certificate does the work on
@@ -17969,6 +17973,13 @@ one layer never implies the next.**
   *Acceptance:* `madd` closes with a dependency-closed adjudicated theorem (`hyp=0`, mask
   `[1;2;3]`) and the accepted count moves to 256 from the adjudicator output; otherwise the exact
   residual is recorded and the stitch still fails closed.
+  **Progress (XCII.380-383):** `EXIT_OPEN_3` is closed — the exit simulation is 3 instructions, the
+  product index matches the decode (`MADD_INDEX_2X2` `3+2^64·10` corrected vs `3+2^64·9` old), `c4`
+  is defined from the decoded accumulator with its prefix derived (`C4_PREFIX_INDEX`,
+  `C4_OVERFLOW_ZERO_X86`), and the `bigdigit ↔ dA/dB` bridge is proved (`MADD_BIGDIGIT_SUM_READ`).
+  `MANDATORY_CONSERVATION_REFUSED count=0`; the harness still fails closed at
+  `PNEZERO_REMAINING=7`, and those seven goals are byte-identical to the pre-change baseline. No
+  `CheckedVerdict`; coverage stays 255.
   *Status (XCII.380, `research/receipts/xcii380-madd-conservation.md`):* typed refusal done — the
   exit conservation prints `MANDATORY_CONSERVATION_UNCLOSED name=cons-exit HYPS=46` and the run
   exits 2 (also fail-closed on any remaining goal). Kernel lemma added:
@@ -18080,7 +18091,7 @@ one layer never implies the next.**
   §9–§11, so it is recorded **EXPOSED — NOT BLIND**; Holdout 2 (`math/big` `mulAddVWW`, amd64) is the
   genuinely blind target. No `Taskfile` exists in scope; the Go-tree copy is the GOROOT source.
 
-- [ ] **T11.65.10 (P0)** Go pre-flight, unfrozen, then freeze only once it reaches the kernel: run
+- [~] **T11.65.10 (P0)** Go pre-flight, unfrozen, then freeze only once it reaches the kernel: run
   parse → emit → capture on amd64 `addMulVVW1024` against r2 without minting a freeze, and only
   freeze the state that actually reaches HOL. A freeze spent on a refusal is wasted; record the
   pre-flight transcript.
