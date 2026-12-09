@@ -5,8 +5,8 @@
 //!
 //! 1. the manifest parses and has 12 targets (6 ARM + 6 x86, ≥6 distinct ops,
 //!    no duplicate `(op, family)` pair);
-//! 2. no sealed target is one of the 254 retrospective `official_accepted`
-//!    answers;
+//! 2. no sealed target is one of the 256 retrospective `official_accepted`
+//!    answers (the 255 prior rows plus x86.bignum_madd, sealed in XCII.403);
 //! 3. every selected op is outside the receipt-derived touched set (and `madd`
 //!    is inside it);
 //! 4. the selector is deterministic: two runs into temp paths are byte-identical
@@ -183,7 +183,7 @@ fn the_manifest_parses_and_has_twelve_targets() {
 }
 
 #[test]
-fn no_sealed_target_is_in_the_253() {
+fn no_sealed_target_is_in_the_256() {
     let rows = coverage();
     let header = &rows[0];
     let task_col = header
@@ -205,7 +205,9 @@ fn no_sealed_target_is_in_the_253() {
         }
         status.insert(task.clone(), state.clone());
     }
-    assert_eq!(accepted, 255, "the retrospective official set is 255 rows");
+    // 256 = the 255 prior rows plus x86.bignum_madd, reinstated by the sealed
+    // CheckedVerdict in research/receipts/xcii403-madd-closure.md.
+    assert_eq!(accepted, 256, "the retrospective official set is 256 rows");
 
     for target in as_array(&manifest(), "targets") {
         let task = as_str(target, "task");
@@ -214,7 +216,7 @@ fn no_sealed_target_is_in_the_253() {
             .unwrap_or_else(|| panic!("sealed target {task} is not a coverage.csv row"));
         assert_ne!(
             state, "official_accepted",
-            "sealed target {task} is one of the 255 retrospective answers"
+            "sealed target {task} is one of the 256 retrospective answers"
         );
     }
 }

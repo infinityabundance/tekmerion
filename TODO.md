@@ -18477,7 +18477,7 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   no general terminal-conservation close. The reported minor-GC allocation did not reproduce
   (peaks ≤ 367 MB). Receipt: `research/receipts/xcii405-madd-emitter.md`.
 
-- [ ] **T11.66.2b (P0)** Make the ledger self-consistent after the 256th acceptance: add the row to
+- [x] **T11.66.2b (P0)** Make the ledger self-consistent after the 256th acceptance: add the row to
   `research/axis-a/evidence-dimensions.csv` with honest values (`historically_accepted=yes`,
   `valid_proof=yes` from the sealed verdict, `dependency_closed=yes`, `artifact_bound=yes`,
   `currently_reproducible=no` until the emitter reproduces it, `independently_constructed=no` —
@@ -18488,6 +18488,12 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   or be individually explained as pre-existing.
   *Acceptance:* the previously failing binaries pass, `evidence-dimensions.csv` has 256 rows, and
   no table claims 255 accepted.
+  *Done (2026-12-09):* the row is in `evidence-dimensions.csv` (256 data rows); `axis_a_ledger`
+  (7/7), `xcii218_sealed_targets` (5/5) and `admissibility_guard` (2/2) pass. The prior 255-row
+  measurements and the 222/255 observation denominator are left scoped to 255. Two failures remain,
+  both pre-existing and outside the write set: `readme_release_identity` (README table still says
+  255 vs coverage 256) and `portability_scan` (`/mnt/` in two must-not-touch capture harnesses).
+  Receipt: `research/receipts/xcii406-ledger-256.md`.
 
 - [ ] **T11.66.3b (P0)** Close the emitter's terminal exit stitch: the live route emits a candidate
   whose sealed check matches the conclusion `00dd0e49…` but fails at marker 203 with
