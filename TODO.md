@@ -17894,7 +17894,7 @@ one layer never implies the next.**
   `frozen-superseded-2ef46a8.json`) and `71619c5` (unannotated `|| true` removed fail-closed, plus a
   shifted pinned inventory line). All three pass; `cargo test --lib` 778 passed.
 
-- [ ] **T11.65.2 (P1)** `telescope_check` must separate three operations that currently share one
+- [x] **T11.65.2 (P1)** `telescope_check` must separate three operations that currently share one
   verdict: `falsify_small_radix` (finds counterexamples in the tested domain),
   `check_symbolic_transport` (exact algebraic telescoping) and `certify_machine_transition`
   (universal under machine semantics). Passing the first two must not imply the third. Add the
@@ -17904,6 +17904,18 @@ one layer never implies the next.**
   as a permanent adversarial suite; make the certification consume the universally quantified HOL
   theorem, not the grid. Record in the module doc that the symbolic component cannot distinguish
   the two entry carries, so nobody cites it as evidence.
+  **Done.** The three operations now have distinct result types: `falsify_small_radix` returns
+  `Result<Option<SmallRadixCounterexample>, MachineTransitionRefusal>`, `check_symbolic_transport`
+  returns `SymbolicTransportVerdict`, and `certify_machine_transition` returns
+  `MachineCertification` (`Unavailable` without a kernel theorem and never `Certified` from the
+  grid). `telescope_check` is only a convenience returning `TelescopeVerdicts`; it always reports
+  machine certification as unavailable. `evaluate_entry_support` is replaced by the fail-closed
+  `evaluate_assigned_contribution` (an unassigned quantity is a named refusal, not a projection).
+  The polynomial control prints `small_radix = Ok(None); symbolic_transport =
+  Refused(RadixPolynomialCoefficient { monomial: "z0", coefficient: "B^2-26*B+160" })`; the
+  unassigned control prints `UnassignedQuantity { monomial: "x14@0*z0", quantity: "x14@0" }`;
+  the old/corrected control still refuses/accepts. Lib 780 passed, `xcii364` 15 passed, clippy
+  clean. Receipt: `research/receipts/xcii377-telescope-layers.md`.
 
 - [ ] **T11.65.3 (P1)** Make the kernel the witness for `CertifiedDerivation`: the promotion witness
   must carry the kernel's verdict that the per-pass relation is an instance of `MONT_PROLOGUE_FOLD`,
