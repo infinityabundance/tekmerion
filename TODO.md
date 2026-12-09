@@ -18166,6 +18166,25 @@ one layer never implies the next.**
   count=0`, `HARNESS_FAIL_CLOSED remaining_goals=2`, `rc=2`, no cap fire (peak ~435 MB). The five
   premise groups that must replace the overflowing block are named in the receipt §6. No
   `CheckedVerdict`; adjudication not run; coverage stays **255/898**; 256 not claimed.
+  *Status (XCII.399, `research/receipts/xcii399-madd-close.md`):* the five premise groups are
+  **wired** in an experimental harness, but the close did not happen and the wiring is not
+  committed (the fail-closed 2-goal state is restored). Two concrete corrections were found and
+  are kernel-checked as lemmas: (1) the store-frame was wrong: the decoded `add %r13,(%rsi)`
+  writes `val(read (z+8i) s2)` as the destination word, not `val(read R13 s1)` (the old block's
+  false side goal was `word_add m0 a13 = word(val a13)`); (2) with the correct word the (3.4b)
+  simulation terminates and the exit reduces to three goals: `val(word_add m0 a13) < 2 EXP 64`
+  (a `VAL_BOUND` one-liner), `word_add m0 a13 = word(val(word_add m0 a13))` (a `SYM WORD_VAL`
+  one-liner), and `CARRIER_C0` (`TSIZE=841`, `HYPS=305`). The carrier script still leaves
+  `CARRIER_C0` open (the failing step inside the script is swallowed by the carrier `TRY` and
+  was not isolated before the timebox), so the trial raised the count to 4 and was not
+  committed. Six premise lemmas are proved and load in the committed harness with **no tactic
+  change**: `EXP_SUC_RIGHT`, `BITVAL_CONG`, `MADD_STORE_CARRY`, `MADD_SHIFT_CARRY`,
+  `MADD_SHIFT_NO_TOP`, `MADD_EXIT_TOP_BOUND_X`, `MADD_EXIT_SUM_BOUND`. Goal count unchanged
+  **2** (`GOAL_0` 1481/19 zero-trip, `GOAL_1` 2150/23 inner exit);
+  `MANDATORY_CONSERVATION_REFUSED count=0`, `HARNESS_FAIL_CLOSED remaining_goals=2`, `rc=2`,
+  peak ≈ 443 MB, no cap fire. No `CheckedVerdict`; adjudication not run; coverage stays
+  **255/898**; 256 not claimed. Next: apply the two one-line store-frame fixes and instrument
+  the carrier script step by step to name the failing premise.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
