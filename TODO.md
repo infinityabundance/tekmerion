@@ -18096,15 +18096,25 @@ one layer never implies the next.**
   the final conditional reduction. Cross-ISA transfer label required: the route was developed on the
   same operation as the sealed x86 target.
 
-- [ ] **T11.65.13 (P1)** Receipt state: record `base=<parent sha>` instead of a self-referential
+- [x] **T11.65.13 (P1)** Receipt state: record `base=<parent sha>` instead of a self-referential
   `head=`, and let the containing commit be found with `git log -- <receipt>`. A file cannot contain
   the hash of the commit that adds it. Update `tools/receipt_state.sh` and the lint accordingly.
+  **Done:** `tools/receipt_state.sh` prints `base=… branch=… remote=… worktree=…`; the lint accepts
+  the canonical `base=` line and refuses a non-fenced `head=` claim; `research/receipts/README.md`
+  records the convention with an appended note (no receipt rewritten). `receipt_lint: 0 offender(s)`.
+  Receipt: `research/receipts/xcii387-guarantees.md`.
 
-- [ ] **T11.65.14 (P1)** Formalise every checker's guarantee in `research/CHECKERS.md`: input
+- [x] **T11.65.14 (P1)** Formalise every checker's guarantee in `research/CHECKERS.md`: input
   domain, assumptions, exact checked property, refusal conditions, adversarial controls — for the
   algebraic elimination checker, telescope, range, branch resolver, specification gate, evidence
   admission, sealed-capture adjudicator and the HOL kernel. One negative test per checker is not a
   guarantee; the table is.
+  **Done:** all 26 inventory rows now carry the five fields; the layering rule is stated explicitly
+  (falsify → symbolic transport → machine certification; candidate → checked branch; arithmetic
+  consistency → specification instance); `untested`/`fail-open` rows state their closure condition.
+  New layer-claim tests: `tests/checker_controls.rs::certify_machine_transition_without_a_kernel_witness_is_unavailable`
+  and `tests/checker_controls.rs::spec_gate_state_keying_refuses_the_pre_state_argument`; the branch
+  and evidence-admission claims cite existing controls. Receipt: `research/receipts/xcii387-guarantees.md`.
 
 - [ ] **T11.65.15 (P2)** Freeze must preserve artifacts, not only their identities: a recorded hash
   does not preserve an executable. Store the frozen engine binaries, theorem library, runtime

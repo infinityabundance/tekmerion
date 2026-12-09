@@ -13,8 +13,10 @@
 //! * `self_test_passes` — the script's own known-wrong/known-right cases.
 //! * `hand_typed_no_commit_claim_is_refused` — a receipt that says "No commit or
 //!   push" while it also names a commit is refused (non-zero, `REFUSED`).
-//! * `canonical_state_line_is_accepted` — the generated four-field line is not a
-//!   hand-typed claim.
+//! * `canonical_state_line_is_accepted` — the generated four-field `base=` line is
+//!   not a hand-typed claim.
+//! * `self_referential_head_line_is_refused` — the old `head=` four-field form is
+//!   refused: a file cannot contain the hash of the commit that adds it.
 //! * `fenced_quoted_output_is_accepted` — quoted command output is exempt.
 //! * `committed_ledger_is_clean` — the real ledger carries no unresolved claim.
 
@@ -107,7 +109,7 @@ fn canonical_state_line_is_accepted() {
     write(
         &dir,
         "ok.md",
-        "state:\n```\nhead=abcdef1234567890 branch=staging remote=abcdef1234567890 worktree=clean\n```\n",
+        "state:\n```\nbase=abcdef1234567890 branch=staging remote=abcdef1234567890 worktree=clean\n```\n",
     );
     let out = run_on(&dir, &[]);
     let text = combined(&out);
@@ -115,6 +117,30 @@ fn canonical_state_line_is_accepted() {
     assert!(
         text.contains("0 offender(s)"),
         "unexpected summary:\n{text}"
+    );
+}
+
+#[test]
+fn self_referential_head_line_is_refused() {
+    // The old convention printed `head=`, which cannot be true of the commit
+    // that adds the receipt.  It is now refused by name.
+    let dir = scratch("self-referential");
+    write(
+        &dir,
+        "old.md",
+        "head=abcdef1234567890 branch=staging remote=abcdef1234567890 worktree=clean\n\
+         commit fedcba9876543210\n",
+    );
+    let out = run_on(&dir, &[]);
+    let text = combined(&out);
+    assert!(
+        !out.status.success(),
+        "old head= line was accepted:\n{text}"
+    );
+    assert!(text.contains("REFUSED"), "no REFUSED marker:\n{text}");
+    assert!(
+        text.contains("state-line"),
+        "offender kind not reported:\n{text}"
     );
 }
 

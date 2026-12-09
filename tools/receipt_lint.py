@@ -14,7 +14,11 @@ A receipt is an **offender** when it carries one of these claims and the claim i
 *contradicted by the repository*, and it has not been corrected:
 
 * a hand-typed state line ``head=<sha>`` or ``worktree=<clean|dirty>`` that is
-  not the canonical four-field line produced by ``tools/receipt_state.sh``;
+  not the canonical four-field line produced by ``tools/receipt_state.sh``.
+  Since T11.65.13 the canonical field is ``base=`` (HEAD at the moment the
+  receipt is written, i.e. the parent of the commit that adds it), because a
+  file cannot contain the hash of the commit that adds it.  A ``head=`` claim
+  is the old self-referential form and is refused even beside commit evidence;
 * a ``No commit or push`` / ``was not committed`` claim in a receipt that also
   offers commit evidence (a commit SHA or ``git add``) — the work was committed
   and the negative claim is stale;
@@ -29,8 +33,8 @@ flagged.
 
 Exemptions
 ----------
-* the canonical four-field line ``head=… branch=… remote=… worktree=…`` (the
-  output of ``tools/receipt_state.sh``);
+* the canonical four-field line ``base=… branch=… remote=… worktree=…`` (the
+  output of ``tools/receipt_state.sh`` since T11.65.13);
 * any line inside a fenced code block (quoted command output), including a block
   that immediately follows a ``tools/receipt_state.sh`` invocation;
 * the ``--untracked-files`` git flag, ``git-ignored`` paths, and the commit
@@ -62,7 +66,7 @@ import sys
 # --- claim shapes -----------------------------------------------------------
 
 CANONICAL_STATE = re.compile(
-    r"head=[0-9a-f]{6,}\s+branch=\S+\s+remote=\S+\s+worktree=(?:clean|dirty)"
+    r"base=[0-9a-f]{6,}\s+branch=\S+\s+remote=\S+\s+worktree=(?:clean|dirty)"
 )
 HEAD_STATE = re.compile(r"(?<![A-Za-z0-9_])head=[0-9a-f]{6,}")
 WORKTREE_STATE = re.compile(r"worktree=(?:clean|dirty)")
@@ -262,12 +266,24 @@ SELF_TEST_CASES = [
     # (name, body, expect_offender)
     (
         "canonical-line-is-exempt",
-        "state:\n```\nhead=abcdef1234567890 branch=staging remote=abcdef1234567890 worktree=clean\n```\n",
+        "state:\n```\nbase=abcdef1234567890 branch=staging remote=abcdef1234567890 worktree=clean\n```\n",
         False,
     ),
     (
         "canonical-line-inline-is-exempt",
-        "head=abcdef1234567890 branch=staging remote=abcdef1234567890 worktree=clean\n",
+        "base=abcdef1234567890 branch=staging remote=abcdef1234567890 worktree=clean\n",
+        False,
+    ),
+    (
+        "self-referential-head-line-is-flagged",
+        "head=abcdef1234567890 branch=staging remote=abcdef1234567890 worktree=clean\n"
+        "commit fedcba9876543210\n",
+        True,
+    ),
+    (
+        "decimal-base-is-not-a-state-line",
+        "AGGREGATE limbs=4 base=18446744073709551616 premises=4\n"
+        "commit fedcba9876543210\n",
         False,
     ),
     (
