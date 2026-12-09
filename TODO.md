@@ -18298,6 +18298,18 @@ one layer never implies the next.**
   §9–§11, so it is recorded **EXPOSED — NOT BLIND**; Holdout 2 (`math/big` `mulAddVWW`, amd64) is the
   genuinely blind target. No `Taskfile` exists in scope; the Go-tree copy is the GOROOT source.
 
+- [ ] **T11.65.18 (P0)** Make the emitter reproduce the sealed `bignum_madd` answer, so the 256th
+  acceptance has emitter provenance and can receive a bound `K_observation`. Two measured blockers:
+  `target/debug/emit` refuses with `returns at offset 0x90 but the postcondition names pc + 0x84`
+  (a stale offset — the same wrong-step/offset class as the six harness defects), and
+  `target/debug/emit_x86 --task x86.bignum_madd...` aborts with `allocation failure during minor GC`
+  (an internal allocation, peak process RSS only 61 MB, so it is not the cap). Fix the offset and
+  the allocation, then require the emitter's answer to hash to the sealed `answer_sha256`
+  `28dadd58…`; only then can `tools/re_adjudicate.py` bind the record. Do not substitute the
+  harness answer for the emitter's.
+  *Acceptance:* `emit_x86` emits the answer, its sha256 equals `28dadd58…`, and the sealed capture
+  re-checks it; T11.65.17 then binds the observation.
+
 - [ ] **T11.65.17 (P1)** Bind a contemporaneous `K_observation` record to the new 256th acceptance
   (`x86.bignum_madd`), so the bound-observation denominator becomes 256 and the row is admitted
   under the strict composite key. The sealed `CheckedVerdict` exists (`xcii403`); the observation
