@@ -17649,11 +17649,15 @@ memory gate or an authorisation decision.
   and refuses.
 
 ## T11.63.4 — P0/P1: frozen-spec concrete gate and external anchor
-- [ ] **T11.63.4.1** Add a concrete-instance gate for frozen specifications: instantiate the HOL
+- [x] **T11.63.4.1** Add a concrete-instance gate for frozen specifications: instantiate the HOL
   statement with several vectors (including one that would make the old limb/byte statement false)
   and evaluate with `NUM_REDUCE_CONV` before freezing. The old statement must fail the gate.
-- [ ] **T11.63.4.2** Attempt the external anchor (`ots stamp`, Software Heritage/Zenodo). If the
+  *Receipt:* `research/receipts/xcii365-go-addmulvvw-concrete-gate.md`;
+  `tools/go_addmulvvw_concrete_gate.ml` + capped runner. Old REJECT on V0 (`0 = 2^1024`), r2 ACCEPT.
+- [x] **T11.63.4.2** Attempt the external anchor (`ots stamp`, Software Heritage/Zenodo). If the
   sandbox has no client/network, record it as blocked; do not claim an anchor.
+  *Receipt:* same. OTS stamp succeeded (pending Bitcoin attestation) on `statement-r2.txt`;
+  Software Heritage 403, Zenodo 403 (token required). `.ots` not committed (no-commit run).
 
 ## T11.63.5 — P0: x86 conditional-branch split
 - [ ] **T11.63.5.1** Add a generic branch-resolution obligation: decode the comparison and flag
