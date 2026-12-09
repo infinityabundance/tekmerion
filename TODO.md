@@ -17606,3 +17606,74 @@ memory gate or an authorisation decision.
 - [x] **T11.62.9.1** `main` remains behind `staging`; push after every verified task and record
   `free -g` before capped runs. **Done.** Staging is pushed through `ac49a42`; every capped run
   recorded available memory above 3× the cap; `main` is unchanged.
+
+# T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate)
+
+## T11.63.1 — P0: correct the Montgomery truncated multiplier
+- [ ] **T11.63.1.1** `EntryCancellation` assumes `q = z0*w`. The decoded `mul` retains only the
+  low word: `q = (z0*w) MOD B`. Introduce `u = (z0*w) DIV B`; the exact relation is
+  `z0*w = q + B*u`, and the entry carry is `e = z0*C_inv - u*n0`. Correct the derivation and
+  retain `u` as a typed high-word ghost until it is discharged.
+- [ ] **T11.63.1.2** Add exhaustive small-radix tests: `B=16, n0=3, w=5, z0=15` (and `B=10,
+  n0=3, w=3, z0=7`) must give the machine entry carry `(z0+q*n0)/B`, not `z0*C_inv`. Run the
+  existing `telescope_check` with those values; if it passes with the unreduced q, the check is
+  wrong.
+- [ ] **T11.63.1.3** Bind the entry symbols `n0,w,z0,q,u` to actual decoded machine values; the
+  final integration test must consume the **actual recovered combined relation**, not a separately
+  constructed `generic_pass`.
+- [ ] **T11.63.1.4** Correct the first-limb/inner-fold positional composition using
+  `Z=z0+B*Z_hi`, `n=n0+B*n_hi`; derive `(Z+q*n)/B = e + Z_hi + q*n_hi` and connect it once to the
+  inner fold.
+- [ ] **T11.63.1.5** Independently certify the complete Montgomery recurrence; if the kernel
+  closes it, promote the first live `CertifiedDerivation`. If not, record the exact surviving
+  terms. Verify `montgomery.rs` is tracked (it is committed at `31165bb`; confirm no untracked
+  re-edit).
+
+## T11.63.2 — P0: accumulate certification evidence
+- [ ] **T11.63.2.1** Replace progressive label replacement with an accumulated
+  `VerificationEvidence` (construction, algebraic, machine, admission), each binding its own
+  certificate/checker and referencing the prior evidence. A `CertifiedDerivation` must be able to
+  become `MachineSemanticCertified` without `CheckerMismatch`.
+- [ ] **T11.63.2.2** Add the end-to-end ladder test: candidate → algebraic → machine-semantic →
+  admitted, preserving earlier evidence and authenticating the new stage.
+- [ ] **T11.63.2.3** Replace any `Debug`-based digest with explicit canonical length-prefixed
+  encoding and pin a known digest regression (a field reorder/derive change must not silently move
+  identities).
+
+## T11.63.3 — P0: range subject binding and ADX own-path bound
+- [ ] **T11.63.3.1** Bind `RangeObligation` to an exact semantic subject: the quantity, the bound
+  expression, the executable/region/state, and the premise must share identity. A range certificate
+  for one subject must not be reused for another.
+- [ ] **T11.63.3.2** Derive the ADX carry bound `c≤y<B` and `CF@19=OF@19=0` **from the ADX path's
+  own conservation**, not from the generic path. Add a negative control that removes the ADX premise
+  and refuses.
+
+## T11.63.4 — P0/P1: frozen-spec concrete gate and external anchor
+- [ ] **T11.63.4.1** Add a concrete-instance gate for frozen specifications: instantiate the HOL
+  statement with several vectors (including one that would make the old limb/byte statement false)
+  and evaluate with `NUM_REDUCE_CONV` before freezing. The old statement must fail the gate.
+- [ ] **T11.63.4.2** Attempt the external anchor (`ots stamp`, Software Heritage/Zenodo). If the
+  sandbox has no client/network, record it as blocked; do not claim an anchor.
+
+## T11.63.5 — P0: x86 conditional-branch split
+- [ ] **T11.63.5.1** Add a generic branch-resolution obligation: decode the comparison and flag
+  semantics, derive the predicate from the loop bounds, and either continue on the certified edge or
+  split into typed paths. Port the ARM `b.ls` split (XCII.224) to x86 conditional branches.
+- [ ] **T11.63.5.2** Use it at x86 `madd` `s13` (the `jbe` conditional RIP); then instrument the
+  exit subgoals and fix the `seqapply: Length mismatch`.
+
+## T11.63.6 — P1: receipt state hygiene
+- [ ] **T11.63.6.1** Stop emitting "No commit or push" lines next to commits. Generate repository
+  state after the commit, or omit it; correct the recent receipts that misreport state.
+
+## T11.63.7 — P1: remaining evidence and helpers
+- [ ] **T11.63.7.1** Recover the 16 byte-order rows by generating the sibling correctness theorems
+  with Tekmerion's own structural route and inlining them (0 rows from the human proof).
+- [ ] **T11.63.7.2** For the 17 arithmetic helpers, retain the "statement chosen by the human proof,
+  proof constructed independently" provenance; only a residual-named helper counts as independent.
+
+## T11.63.8 — P1: first live certified derivation and closure
+- [ ] **T11.63.8.1** Promote the first live `CertifiedDerivation` (Montgomery outer invariant under
+  strict mode) or record the exact blocker.
+- [ ] **T11.63.8.2** Go generic AMD64 machine-code proof, then ADX; x86 `madd` toward 256/898;
+  complete Montgomery proof. No closure claim without independent kernel acceptance.

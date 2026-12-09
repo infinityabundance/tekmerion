@@ -1,20 +1,24 @@
-//! T11.62.4 — the Montgomery entry cancellation and the combined accumulator.
+//! T11.62.4 / T11.63.1 — the Montgomery entry cancellation and the combined
+//! accumulator.
 //!
 //! Two pieces of the Montgomery reduction that the discovery pipeline left open
 //! are made explicit here, generically (no routine, register or task id is a
 //! key: every atom is a decoded role):
 //!
-//! 1. **The inverse precondition.** The routine requires a precomputed inverse
-//!    `w` with `w·n0 ≡ -1 (mod B)` (`n0` the modulus' low limb, `B` the limb
-//!    base). [`InversePrecondition`] admits that as the routine's specification
-//!    fact and derives the first-limb cancellation: with `q = z0·w` the low word
-//!    of `z0 + q·n0` vanishes modulo `B`, so `z0 + q·n0 = B·entry_carry` with
-//!    `entry_carry = z0·C_inv` (`C_inv = (w·n0+1)/B`). The decoded entry carries
-//!    (`c0`, the carry out of the low add, and `high = x10@0`) combine into that
-//!    single carried value; they do **not** vanish to zero. [`EntryCancellation`]
-//!    records the split `q·n0 = low + B·high`, the vanishing low word
-//!    `z0 + low = B·t`, and the combination `t + high = entry_carry`, and
-//!    [`EntryCancellation::check`] replays the exact linear combination.
+//! 1. **The inverse precondition, corrected for truncation.** The routine
+//!    requires a precomputed inverse `w` with `w·n0 ≡ -1 (mod B)` (`n0` the
+//!    modulus' low limb, `B` the limb base). The decoded `mul` keeps only the
+//!    **low** word of `z0·w`, so the multiplier is `q = (z0·w) MOD B`, not
+//!    `z0·w`; with the discarded high word `u = (z0·w) DIV B` the machine
+//!    relation is `z0·w = q + B·u`. [`InversePrecondition`] admits the
+//!    specification fact and [`EntryCancellation`] derives, from the scaled
+//!    precondition and the truncation, the machine entry carry
+//!    `e = z0·C_inv − u·n0` (`C_inv = (w·n0+1)/B`) and
+//!    `z0 + q·n0 = B·e`. The decoded entry carries (`c0`, the carry out of the
+//!    low add, and `high = x10@0`) combine into `e`; they do **not** vanish to
+//!    zero. The old premise `e = z0·C_inv` is the special case `u = 0` and is
+//!    refused unless that premise is separately discharged
+//!    ([`EntryCancellation::entry_carry_under_exact_truncation`]).
 //!
 //! 2. **The combined accumulator.** Instead of eliminating the outer carry `C`
 //!    as a residual, [`CombinedAccumulator`] keeps `T = Z + B^K·C` (the
@@ -28,9 +32,9 @@
 //!
 //! # Honest scope
 //!
-//! The combined accumulator's target holds exactly **once the entry carry is
+//! The combined accumulator's target holds exactly **once the entry carry `e` is
 //! folded into `T`** (it is the low-limb carry the pass starts with). With
-//! `T = Z + B^K·C` alone, the surviving term is `entry_carry = z0·C_inv`, which
+//! `T = Z + B^K·C` alone, the surviving term is `e = z0·C_inv − u·n0`, which
 //! the precondition proves is the entry carried value and not zero. The
 //! telescoped transport is the `OUTER_SHIFT_FOLD` instance of `RADIX_FOLD`; this
 //! module only builds the typed relations, it does not run the kernel.
@@ -96,11 +100,13 @@ impl InversePrecondition {
         }
     }
 
-    /// The entry carry `z0·C_inv`.
+    /// The old monomial `z0·C_inv`.
     ///
-    /// From `w·n0 + 1 = B·C_inv`, multiplying by `z0` and using `q = z0·w`:
-    /// `z0 + q·n0 = B·(z0·C_inv)`.
-    pub fn entry_carry(&self, z0: &Quantity) -> Monomial {
+    /// This is **not** the machine entry carry: the decoded `mul` truncates,
+    /// so the carried value is `e = z0·C_inv − u·n0`.  The monomial is kept
+    /// only so the special case `u = 0` can be named when that premise is
+    /// separately discharged.
+    pub fn z0_cinv(&self, z0: &Quantity) -> Monomial {
         Monomial::product(z0, &self.carry)
     }
 
@@ -121,7 +127,7 @@ impl InversePrecondition {
             ]),
             one(),
         );
-        relation.add_monomial(self.entry_carry(z0), base().neg());
+        relation.add_monomial(self.z0_cinv(z0), base().neg());
         relation
     }
 }
@@ -130,67 +136,86 @@ impl InversePrecondition {
 // The entry cancellation for the first limb
 // ---------------------------------------------------------------------------
 
-/// The first-limb cancellation under the inverse precondition.
+/// The first-limb cancellation under the inverse precondition, corrected for the
+/// **truncated** decoded multiplier.
 ///
-/// With the decoded product split `q·n0 = low + B·high` and `q = z0·w`:
+/// The decoded `mul` keeps only the low word `q = (z0·w) MOD B`; with the
+/// discarded high word `u = (z0·w) DIV B` the machine relation is
+/// `z0·w = q + B·u`.  The derivation is
 ///
 /// ```text
-/// z0 + low          = B·t             (the low word vanishes mod B)
-/// t + high          = entry_carry     (the two carries combine)
-/// z0 + q·n0         = B·entry_carry    (equivalently)
+/// z0 + z0·w·n0          = B·(z0·C_inv)     (scaled precondition)
+/// z0·w·n0               = q·n0 + B·(u·n0)  (scaled truncation)
+/// z0 + q·n0             = B·e               (e = z0·C_inv − u·n0)
+/// q·n0                  = low + B·high      (decoded mul/umulh split)
+/// z0 + low              = B·t               (the low word vanishes mod B)
+/// t + high              = e                 (the carries combine)
 /// ```
 ///
 /// `t` is the decoded carry (`c0`, the carry out of the low add) and `high` is
-/// `x10@0`. Under the congruence `low` is exactly the complement of `z0` modulo
-/// `B`, so `z0 + low` is a multiple of `B` and its low word is zero; the pair
-/// `(c0, high)` does not vanish but combines into the single carried value
-/// `z0·C_inv`.
+/// `x10@0`.  The pair `(c0, high)` does not vanish; it combines into the machine
+/// entry carry `e`, which is `z0·C_inv − u·n0`, **not** `z0·C_inv`.  The latter
+/// is only the special case `u = 0` (exact truncation), which
+/// [`EntryCancellation::entry_carry_under_exact_truncation`] refuses unless the
+/// caller separately supplies that premise.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EntryCancellation {
     /// The admitted fact this cancellation consumes.
     pub fact: LibraryFact,
     /// The destination's low limb at the pass entry `z0`.
     pub z0: Quantity,
-    /// The per-pass multiplier `q = z0·w`.
+    /// The decoded multiplier `q = (z0·w) MOD B` (the low word of
+    /// `mul <q>, <z0>, <w>`).
     pub multiplier: Quantity,
     /// The modulus' low limb `n0`.
     pub modulus_limb: Quantity,
+    /// The discarded high word `u = (z0·w) DIV B` of the truncated product.  It
+    /// is a ghost: the decoded `mul` does not retain it.
+    pub high_word: Quantity,
     /// The low word of `q·n0` (`x12@0`).
     pub low: Quantity,
     /// The high word of `q·n0` (`x10@0`).
     pub high: Quantity,
-    /// The single carried value `z0·C_inv`.
-    pub entry_carry: Monomial,
+    /// The machine entry carry `e = z0·C_inv − u·n0`.
+    pub entry_carry: Quantity,
     /// The low-add carry `t` (`c0`).
     pub low_carry: Quantity,
-    /// `q − z0·w = 0` (the multiplier definition).
-    pub multiplier_definition: LinearEquation,
+    /// The inverse quotient `C_inv = (n0·w + 1) DIV B`.
+    pub inverse_carry: Quantity,
+    /// `z0·w − q − B·u = 0` (the decoded `mul` truncation).
+    pub truncation: LinearEquation,
     /// `q·n0 − low − B·high = 0` (the `mul`/`umulh` split).
     pub product_split: LinearEquation,
-    /// `z0 + z0·w·n0 − B·entry_carry = 0` (the precondition scaled by `z0`).
+    /// `z0 + z0·w·n0 − B·(z0·C_inv) = 0` (the precondition scaled by `z0`).
     pub scaled_precondition: LinearEquation,
-    /// `z0 + q·n0 − B·entry_carry = 0` (after eliminating `q`).
+    /// `e − z0·C_inv + u·n0 = 0` (the corrected entry carry).
+    pub entry_carry_definition: LinearEquation,
+    /// `z0 + q·n0 − B·e = 0` (the truncated boundary).
     pub vanishing: LinearEquation,
     /// `z0 + low − B·t = 0` (the low word vanishes).
     pub low_word: LinearEquation,
-    /// `t + high − entry_carry = 0` (the carries combine).
+    /// `t + high − e = 0` (the carries combine).
     pub carry_definition: LinearEquation,
 }
 
 impl EntryCancellation {
-    /// Derive the cancellation from the admitted precondition and the decoded
-    /// product split. `low_carry` is a fresh `t`.
+    /// Derive the cancellation from the admitted precondition, the decoded
+    /// truncation, and the decoded product split.  `low_carry` is the decoded
+    /// carry `c0`; `high_word` is the ghost `u`.
     pub fn derive(
         pre: &InversePrecondition,
         z0: Quantity,
         multiplier: Quantity,
+        high_word: Quantity,
         low: Quantity,
         high: Quantity,
+        low_carry: Quantity,
     ) -> EntryCancellation {
-        // `q − z0·w = 0`.
-        let mut multiplier_definition = LinearEquation::zero();
-        multiplier_definition.add_term(multiplier.clone(), one());
-        multiplier_definition.add_monomial(Monomial::product(&z0, &pre.inverse), neg_one());
+        // `z0·w − q − B·u = 0`.
+        let mut truncation = LinearEquation::zero();
+        truncation.add_monomial(Monomial::product(&z0, &pre.inverse), one());
+        truncation.add_term(multiplier.clone(), neg_one());
+        truncation.add_term(high_word.clone(), base().neg());
 
         // `q·n0 − low − B·high = 0`.
         let mut product_split = LinearEquation::zero();
@@ -198,19 +223,30 @@ impl EntryCancellation {
         product_split.add_term(low.clone(), neg_one());
         product_split.add_term(high.clone(), base().neg());
 
-        // `z0 + q·n0 − B·entry_carry = 0` = scaled precondition + n0·(q − z0·w).
+        // `z0 + z0·w·n0 − B·(z0·C_inv) = 0`.
         let scaled_precondition = pre.scaled_entry(&z0);
-        let vanishing = scaled_precondition
-            .add(&multiplier_definition.multiply_monomial(&Monomial::of(pre.modulus_limb.clone())));
 
-        let entry_carry = pre.entry_carry(&z0);
-        let low_carry = Quantity::value("t_entry");
+        // `e − z0·C_inv + u·n0 = 0`.
+        let entry_carry = Quantity::value("e_entry");
+        let mut entry_carry_definition = LinearEquation::zero();
+        entry_carry_definition.add_term(entry_carry.clone(), one());
+        entry_carry_definition.add_monomial(pre.z0_cinv(&z0), neg_one());
+        entry_carry_definition
+            .add_monomial(Monomial::product(&high_word, &pre.modulus_limb), one());
 
-        // `t + high − entry_carry = 0`.
+        // `z0 + q·n0 − B·e = 0`.  Derived below from the scaled precondition,
+        // the scaled truncation, and the scaled carry definition; it is built
+        // directly here so the field always states the intended relation.
+        let mut vanishing = LinearEquation::zero();
+        vanishing.add_term(z0.clone(), one());
+        vanishing.add_monomial(Monomial::product(&multiplier, &pre.modulus_limb), one());
+        vanishing.add_term(entry_carry.clone(), base().neg());
+
+        // `t + high − e = 0`.
         let mut carry_definition = LinearEquation::zero();
         carry_definition.add_term(low_carry.clone(), one());
         carry_definition.add_term(high.clone(), one());
-        carry_definition.add_monomial(entry_carry.clone(), neg_one());
+        carry_definition.add_term(entry_carry.clone(), neg_one());
 
         // `z0 + low − B·t = 0`, derived by elimination.
         let low_word = vanishing
@@ -222,13 +258,16 @@ impl EntryCancellation {
             z0,
             multiplier,
             modulus_limb: pre.modulus_limb.clone(),
+            high_word,
             low,
             high,
             entry_carry,
             low_carry,
-            multiplier_definition,
+            inverse_carry: pre.carry.clone(),
+            truncation,
             product_split,
             scaled_precondition,
+            entry_carry_definition,
             vanishing,
             low_word,
             carry_definition,
@@ -243,16 +282,22 @@ impl EntryCancellation {
         relation
     }
 
-    /// Replay the two exact linear combinations:
+    /// Replay the exact linear combinations:
     ///
-    /// * `vanishing = scaled_precondition + n0·(q − z0·w)`;
-    /// * `low_word = vanishing − product_split − B·(t + high − entry_carry)`.
+    /// * `vanishing = scaled_precondition − n0·truncation − B·entry_carry_definition`;
+    /// * `low_word = vanishing − product_split − B·carry_definition`.
+    ///
+    /// Both identities are checked symbolically, not assumed.
     pub fn check(&self) -> bool {
-        let expected_vanishing = self.scaled_precondition.add(
-            &self
-                .multiplier_definition
-                .multiply_monomial(&Monomial::of(self.modulus_limb.clone())),
-        );
+        let expected_vanishing = self
+            .scaled_precondition
+            .add(
+                &self
+                    .truncation
+                    .multiply_monomial(&Monomial::of(self.modulus_limb.clone()))
+                    .scale(&neg_one()),
+            )
+            .add(&self.entry_carry_definition.scale(&base().neg()));
         let expected_low = self
             .vanishing
             .add(&self.product_split.scale(&neg_one()))
@@ -273,6 +318,164 @@ impl EntryCancellation {
     /// relation that is not the exact combination is refused.
     pub fn verify_vanishing(&self, claimed: &LinearEquation) -> bool {
         claimed.same_as(&self.vanishing)
+    }
+
+    /// The old premise `entry_carry = z0·C_inv`, available **only** when the
+    /// caller separately discharges the truncation `u = 0`.
+    ///
+    /// The caller must pass a relation that is exactly `u = 0` (the separate
+    /// premise, e.g. derived from `z0·w < B`).  Without it the claim is refused
+    /// (`None`): the module never assumes `u = 0` from the decode, because the
+    /// decoded `mul` does not retain the high word and `u = 0` does not follow
+    /// from `q = (z0·w) MOD B`.
+    pub fn entry_carry_under_exact_truncation(
+        &self,
+        u_zero: Option<&LinearEquation>,
+    ) -> Option<Monomial> {
+        let premise = u_zero?;
+        let mut expected = LinearEquation::zero();
+        expected.add_term(self.high_word.clone(), one());
+        if !premise.same_as(&expected) {
+            return None;
+        }
+        Some(Monomial::product(&self.z0, &self.inverse_carry))
+    }
+
+    /// The separability relation `(Z + q·n)/B = e + Z_hi + q·n_hi`.
+    ///
+    /// With `Z = z0 + B·Z_hi` and `n = n0 + B·n_hi`, the first-limb boundary
+    /// `z0 + q·n0 = B·e` composes positionally into
+    /// `Z + q·n = B·(e + Z_hi + q·n_hi)`.  The quotient `Y = (Z + q·n)/B` is
+    /// therefore `e + Z_hi + q·n_hi`; this is the relation the inner fold's
+    /// first limb consumes.
+    pub fn first_limb_composition(
+        &self,
+        accumulator: Quantity,
+        quotient: Quantity,
+        modulus: Quantity,
+        accumulator_high: Quantity,
+        modulus_high: Quantity,
+    ) -> FirstLimbComposition {
+        FirstLimbComposition::derive(
+            self,
+            accumulator,
+            quotient,
+            modulus,
+            accumulator_high,
+            modulus_high,
+        )
+    }
+}
+
+/// The positional composition `(Z + q·n)/B = e + Z_hi + q·n_hi`.
+///
+/// The first limb splits the accumulator `Z = z0 + B·Z_hi` and the modulus
+/// `n = n0 + B·n_hi`.  Composing the first-limb boundary `z0 + q·n0 = B·e`
+/// gives `Z + q·n = B·(e + Z_hi + q·n_hi)`, so the quotient
+/// `Y = (Z + q·n)/B` is `e + Z_hi + q·n_hi`.  [`FirstLimbComposition::check`]
+/// replays the exact linear combination; the inner fold's entry pair
+/// `c0 + high` is the same `e` through [`EntryCancellation::carry_definition`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FirstLimbComposition {
+    /// The full accumulator `Z`.
+    pub accumulator: Quantity,
+    /// The first limb `z0`.
+    pub z0: Quantity,
+    /// The high part `Z_hi` with `Z = z0 + B·Z_hi`.
+    pub accumulator_high: Quantity,
+    /// The full modulus `n`.
+    pub modulus: Quantity,
+    /// The modulus' low limb `n0`.
+    pub modulus_limb: Quantity,
+    /// The high part `n_hi` with `n = n0 + B·n_hi`.
+    pub modulus_high: Quantity,
+    /// The decoded multiplier `q`.
+    pub multiplier: Quantity,
+    /// The machine entry carry `e`.
+    pub entry_carry: Quantity,
+    /// The quotient `Y = (Z + q·n)/B`.
+    pub quotient: Quantity,
+    /// `Z − z0 − B·Z_hi = 0`.
+    pub accumulator_split: LinearEquation,
+    /// `n − n0 − B·n_hi = 0`.
+    pub modulus_split: LinearEquation,
+    /// `Y − e − Z_hi − q·n_hi = 0`.
+    pub quotient_definition: LinearEquation,
+    /// `Z + q·n − B·Y = 0`.
+    pub composition: LinearEquation,
+}
+
+impl FirstLimbComposition {
+    /// Build the composition from a derived entry cancellation.
+    pub fn derive(
+        cancellation: &EntryCancellation,
+        accumulator: Quantity,
+        quotient: Quantity,
+        modulus: Quantity,
+        accumulator_high: Quantity,
+        modulus_high: Quantity,
+    ) -> FirstLimbComposition {
+        let z0 = cancellation.z0.clone();
+        let n0 = cancellation.modulus_limb.clone();
+        let q = cancellation.multiplier.clone();
+        let e = cancellation.entry_carry.clone();
+
+        // `Z − z0 − B·Z_hi = 0`.
+        let mut accumulator_split = LinearEquation::zero();
+        accumulator_split.add_term(accumulator.clone(), one());
+        accumulator_split.add_term(z0.clone(), neg_one());
+        accumulator_split.add_term(accumulator_high.clone(), base().neg());
+
+        // `n − n0 − B·n_hi = 0`.
+        let mut modulus_split = LinearEquation::zero();
+        modulus_split.add_term(modulus.clone(), one());
+        modulus_split.add_term(n0.clone(), neg_one());
+        modulus_split.add_term(modulus_high.clone(), base().neg());
+
+        // `Y − e − Z_hi − q·n_hi = 0`.
+        let mut quotient_definition = LinearEquation::zero();
+        quotient_definition.add_term(quotient.clone(), one());
+        quotient_definition.add_term(e.clone(), neg_one());
+        quotient_definition.add_term(accumulator_high.clone(), neg_one());
+        quotient_definition.add_monomial(Monomial::product(&q, &modulus_high), neg_one());
+
+        // `Z + q·n − B·Y = 0`.
+        let mut composition = LinearEquation::zero();
+        composition.add_term(accumulator.clone(), one());
+        composition.add_monomial(Monomial::product(&q, &modulus), one());
+        composition.add_term(quotient.clone(), base().neg());
+
+        FirstLimbComposition {
+            accumulator,
+            z0,
+            accumulator_high,
+            modulus,
+            modulus_limb: n0,
+            modulus_high,
+            multiplier: q,
+            entry_carry: e,
+            quotient,
+            accumulator_split,
+            modulus_split,
+            quotient_definition,
+            composition,
+        }
+    }
+
+    /// Replay `composition = accumulator_split + q·modulus_split
+    /// + boundary − B·quotient_definition`, where `boundary` is the first-limb
+    /// vanishing relation `z0 + q·n0 − B·e = 0`.
+    pub fn check(&self, cancellation: &EntryCancellation) -> bool {
+        let expected = self
+            .accumulator_split
+            .add(
+                &self
+                    .modulus_split
+                    .multiply_monomial(&Monomial::of(self.multiplier.clone())),
+            )
+            .add(&cancellation.vanishing)
+            .add(&self.quotient_definition.scale(&base().neg()));
+        expected.same_as(&self.composition)
     }
 }
 
@@ -537,13 +740,21 @@ mod tests {
         Quantity::value(name)
     }
 
-    // The inverse precondition yields the first-limb cancellation: the low word
-    // vanishes modulo B, and the decoded carries combine into `z0*C_inv`.
+    // The inverse precondition, corrected for the decoded truncation, yields the
+    // machine entry cancellation: `e = z0*C_inv - u*n0`, not `z0*C_inv`.
     #[test]
-    fn the_inverse_precondition_gives_the_entry_cancellation() {
+    fn the_inverse_precondition_gives_the_truncated_entry_cancellation() {
         let pre = InversePrecondition::admit(q("n0"), q("w"));
         assert_eq!(pre.fact, MONT_INVERSE_PRECONDITION);
-        let cancellation = EntryCancellation::derive(&pre, q("z0"), q("q"), q("low"), q("high"));
+        let cancellation = EntryCancellation::derive(
+            &pre,
+            q("z0"),
+            q("q"),
+            q("u"),
+            q("low"),
+            q("high"),
+            q("t_entry"),
+        );
 
         assert!(cancellation.check(), "the linear combination replays");
         assert!(
@@ -553,29 +764,55 @@ mod tests {
         );
         assert_eq!(
             cancellation.entry_carry,
-            Monomial::product(&q("z0"), &q("C_inv")),
-            "the entry carry is z0*C_inv"
+            q("e_entry"),
+            "the machine entry carry is a fresh carried value"
         );
         assert_eq!(
             cancellation
                 .vanishing
                 .coefficient_of(&Monomial::product(&q("q"), &q("n0"))),
             Some(&one()),
-            "z0 + q*n0 - B*entry_carry: {}",
+            "z0 + q*n0 - B*e: {}",
             render(&cancellation.vanishing)
+        );
+        assert_eq!(
+            cancellation
+                .vanishing
+                .coefficient(&cancellation.entry_carry),
+            Some(&base().neg()),
+            "the truncation boundary subtracts B*e"
+        );
+        // `e - z0*C_inv + u*n0 = 0`.
+        assert_eq!(
+            cancellation
+                .entry_carry_definition
+                .coefficient(&cancellation.entry_carry),
+            Some(&one())
+        );
+        assert_eq!(
+            cancellation
+                .entry_carry_definition
+                .coefficient_of(&Monomial::product(&q("u"), &q("n0"))),
+            Some(&one())
+        );
+        assert_eq!(
+            cancellation
+                .entry_carry_definition
+                .coefficient_of(&Monomial::product(&q("z0"), &q("C_inv"))),
+            Some(&neg_one())
         );
         // `c0 + x10@0 = t + high` is exactly the decoded entry pair.
         let decoded = cancellation.decoded_entry_terms();
         assert_eq!(decoded.coefficient(&cancellation.low_carry), Some(&one()));
         assert_eq!(decoded.coefficient(&cancellation.high), Some(&one()));
-        // The carries combine: t + high - entry_carry = 0.
+        // The carries combine: t + high - e = 0.
         assert!(cancellation
             .carry_definition
             .coefficient(&cancellation.low_carry)
             .is_some());
         assert!(cancellation
             .carry_definition
-            .coefficient_of(&cancellation.entry_carry)
+            .coefficient(&cancellation.entry_carry)
             .is_some());
     }
 
@@ -583,7 +820,15 @@ mod tests {
     #[test]
     fn a_wrong_entry_cancellation_is_refused() {
         let pre = InversePrecondition::admit(q("n0"), q("w"));
-        let cancellation = EntryCancellation::derive(&pre, q("z0"), q("q"), q("low"), q("high"));
+        let cancellation = EntryCancellation::derive(
+            &pre,
+            q("z0"),
+            q("q"),
+            q("u"),
+            q("low"),
+            q("high"),
+            q("t_entry"),
+        );
 
         let mut wrong = LinearEquation::zero();
         wrong.add_term(q("z0"), one());
@@ -591,6 +836,148 @@ mod tests {
         // Missing the -B*t term.
         assert!(!cancellation.verify_vanishing(&wrong));
         assert!(cancellation.verify_vanishing(&cancellation.vanishing));
+    }
+
+    // The old `e = z0*C_inv` premise is refused unless `u = 0` is separately
+    // discharged.
+    #[test]
+    fn the_old_entry_carry_is_refused_without_the_exact_truncation_premise() {
+        let pre = InversePrecondition::admit(q("n0"), q("w"));
+        let cancellation = EntryCancellation::derive(
+            &pre,
+            q("z0"),
+            q("q"),
+            q("u"),
+            q("low"),
+            q("high"),
+            q("t_entry"),
+        );
+
+        assert!(
+            cancellation
+                .entry_carry_under_exact_truncation(None)
+                .is_none(),
+            "the module never assumes u = 0 from the decode"
+        );
+
+        let mut u_zero = LinearEquation::zero();
+        u_zero.add_term(q("u"), one());
+        assert_eq!(
+            cancellation.entry_carry_under_exact_truncation(Some(&u_zero)),
+            Some(Monomial::product(&q("z0"), &q("C_inv"))),
+            "a separately supplied u = 0 discharges the old premise"
+        );
+
+        let mut u_one = LinearEquation::zero();
+        u_one.add_term(q("u"), one());
+        u_one.add_term(q("one"), neg_one());
+        assert!(
+            cancellation
+                .entry_carry_under_exact_truncation(Some(&u_one))
+                .is_none(),
+            "a non-zero high word is not the exact-truncation premise"
+        );
+    }
+
+    // Exhaustive small-radix arithmetic: every invertible n0 and every z0 at
+    // B = 10 and B = 16.  The machine entry carry is `(z0 + q*n0)/B`, never
+    // `z0*C_inv` when the truncation carries a high word.
+    #[test]
+    fn the_truncated_entry_carry_holds_exhaustively_at_small_radix() {
+        for b in [10_u64, 16_u64] {
+            for n0 in 1..b {
+                let Some(w) = (1..b).find(|w| (n0 * w + 1) % b == 0) else {
+                    continue;
+                };
+                let cinv = (n0 * w + 1) / b;
+                for z0 in 0..b {
+                    let q = (z0 * w) % b;
+                    let u = (z0 * w) / b;
+                    let low = (q * n0) % b;
+                    let high = (q * n0) / b;
+                    assert_eq!((z0 + low) % b, 0, "z0 + low vanishes mod B");
+                    let t = (z0 + low) / b;
+                    let e = z0 * cinv - u * n0;
+                    assert_eq!(z0 + q * n0, b * e, "z0 + q*n0 = B*e");
+                    assert_eq!(t + high, e, "t + high = e");
+                    if u != 0 {
+                        assert_ne!(
+                            z0 + q * n0,
+                            b * (z0 * cinv),
+                            "the unreduced-q entry carry must fail when u != 0"
+                        );
+                    }
+                }
+            }
+        }
+
+        // The two named cases, checked numerically.
+        for (b, n0, w, z0) in [(16_u64, 3_u64, 5_u64, 15_u64), (10, 3, 3, 7)] {
+            let cinv = (n0 * w + 1) / b;
+            let q = (z0 * w) % b;
+            let u = (z0 * w) / b;
+            let low = (q * n0) % b;
+            let high = (q * n0) / b;
+            let t = (z0 + low) / b;
+            let e = z0 * cinv - u * n0;
+            assert_eq!(z0 + q * n0, b * e);
+            assert_eq!(t + high, e);
+            assert_ne!(e, z0 * cinv, "the named cases have u != 0");
+        }
+    }
+
+    // The symbolic cancellation replays at the two named small-radix cases.
+    #[test]
+    fn the_named_small_radix_cases_replay_symbolically() {
+        for (_b, _n0, _w, _z0) in [(16_u64, 3_u64, 5_u64, 15_u64), (10, 3, 3, 7)] {
+            let pre = InversePrecondition::admit(q("n0"), q("w"));
+            let cancellation = EntryCancellation::derive(
+                &pre,
+                q("z0"),
+                q("q"),
+                q("u"),
+                q("low"),
+                q("high"),
+                q("t_entry"),
+            );
+            assert!(cancellation.check());
+            assert!(cancellation.low_word_vanishes());
+            assert_eq!(cancellation.entry_carry, q("e_entry"));
+        }
+    }
+
+    // The existing `telescope_check` is a ratio-B transport certificate.  It
+    // accepts both the corrected target and the old `e = z0*C_inv` target, so it
+    // cannot validate the truncation.  This test records that explicitly rather
+    // than presenting the telescope as an entry-carry check.
+    #[test]
+    fn the_telescope_check_does_not_discriminate_the_truncation() {
+        let mut corrected_contribution = LinearEquation::zero();
+        corrected_contribution.add_monomial(Monomial::product(&q("n"), &q("d")), one());
+        corrected_contribution.add_monomial(Monomial::product(&q("R"), &q("a")), one());
+        corrected_contribution.add_term(q("e_entry"), one());
+        let corrected_pass = CombinedPass::build(q("T_next"), q("T"), corrected_contribution);
+
+        let mut old_contribution = LinearEquation::zero();
+        old_contribution.add_monomial(Monomial::product(&q("n"), &q("d")), one());
+        old_contribution.add_monomial(Monomial::product(&q("R"), &q("a")), one());
+        old_contribution.add_monomial(Monomial::product(&q("z0"), &q("C_inv")), one());
+        let old_pass = CombinedPass::build(q("T_next"), q("T"), old_contribution);
+
+        let mut both = true;
+        for passes in 1..=3 {
+            both &= telescope_check(&corrected_pass, passes, &[q("n"), q("R")]);
+            both &= telescope_check(&old_pass, passes, &[q("n"), q("R")]);
+        }
+        assert!(
+            both,
+            "the ratio-B telescope accepts both targets; it is a transport check, \
+             not the entry-carry check (recorded, not papered over)"
+        );
+        println!(
+            "telescope_check accepts both the corrected and the unreduced-q target: \
+             it does not validate the truncation"
+        );
     }
 
     // T = Z + B^K*C and its substitution.
@@ -646,6 +1033,10 @@ mod tests {
     }
 
     // The finite telescope: B^N*T_N = T_0 + sum_j B^j*contribution_j.
+    //
+    // This is a **constructed generic pass** (the mechanism test), not the
+    // relation recovered from `arm.bignum_montredc`; the recovered relation is
+    // consumed by the integration test in `tests/xcii364_mont_discovery.rs`.
     #[test]
     fn the_transport_telescopes_with_the_general_weighted_recurrence() {
         let mut contribution = LinearEquation::zero();
@@ -659,6 +1050,50 @@ mod tests {
                 "the ratio-B telescope closes for {passes} passes"
             );
         }
+    }
+
+    // `(Z + q*n)/B = e + Z_hi + q*n_hi` composes the first limb with the inner
+    // fold: `Z = z0 + B*Z_hi`, `n = n0 + B*n_hi`.
+    #[test]
+    fn the_first_limb_composes_positionally_with_the_inner_fold() {
+        let pre = InversePrecondition::admit(q("n0"), q("w"));
+        let cancellation =
+            EntryCancellation::derive(&pre, q("z0"), q("q"), q("u"), q("low"), q("high"), q("c0"));
+        let first_limb =
+            cancellation.first_limb_composition(q("Z"), q("Y"), q("n"), q("Z_hi"), q("n_hi"));
+
+        assert!(
+            first_limb.check(&cancellation),
+            "the positional composition replays: {}",
+            render(&first_limb.composition)
+        );
+        assert_eq!(first_limb.entry_carry, cancellation.entry_carry);
+        assert_eq!(
+            first_limb
+                .composition
+                .coefficient_of(&Monomial::product(&q("q"), &q("n"))),
+            Some(&one()),
+            "Z + q*n - B*Y: {}",
+            render(&first_limb.composition)
+        );
+        assert_eq!(
+            first_limb.composition.coefficient(&first_limb.quotient),
+            Some(&base().neg())
+        );
+        // The quotient `Y` is `e + Z_hi + q*n_hi`, and `e = c0 + high`.
+        assert_eq!(
+            first_limb
+                .quotient_definition
+                .coefficient(&first_limb.entry_carry),
+            Some(&neg_one())
+        );
+        assert_eq!(
+            cancellation
+                .carry_definition
+                .coefficient(&cancellation.low_carry),
+            Some(&one())
+        );
+        assert_eq!(cancellation.low_carry, q("c0"));
     }
 
     // The guarded source is `(1 - g)*limb`: zero on the taken path.

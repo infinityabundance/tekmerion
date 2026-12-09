@@ -1380,22 +1380,35 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         "the printed top carry (the negation) adds B*R*x14@2"
     );
 
-    // (e4) T11.62.4.1: the inverse precondition and the entry cancellation.
-    let precondition = InversePrecondition::admit(Quantity::value("n0"), Quantity::value("w"));
+    // (e4) T11.63.1: the inverse precondition and the **truncated** entry
+    // cancellation.  The decoded `mul x9,x11,x6` keeps only
+    // `q = (x11@0 * x6) MOD B`; the high word `u` is a ghost.  Binding the
+    // decoded roles removes the old `q = z0*w` premise.
+    assert_eq!(plan.inverse, "X6");
+    assert_eq!(plan.multiplier, "X9");
+    let n0 = Quantity::value("x13@0");
+    let w = Quantity::value(plan.inverse.to_ascii_lowercase());
+    let z0 = Quantity::value("x11@0");
+    let q = Quantity::value(plan.multiplier.to_ascii_lowercase());
+    let u = Quantity::value("u_trunc_x9");
+    let low = Quantity::value("x12@0");
+    let precondition = InversePrecondition::admit(n0.clone(), w.clone());
     let cancellation = EntryCancellation::derive(
         &precondition,
-        Quantity::value("z0"),
-        Quantity::value("q"),
-        Quantity::value("low"),
-        Quantity::value("high"),
+        z0.clone(),
+        q.clone(),
+        u.clone(),
+        low.clone(),
+        high.clone(),
+        c0.clone(),
     );
     println!(
-        "inverse precondition ({}) ; entry cancellation: {}",
+        "inverse precondition ({}) ; truncated entry cancellation: {}",
         precondition.fact.id,
         render(&cancellation.vanishing)
     );
     println!(
-        "entry low word vanishes: {} ; entry carries: {}",
+        "entry carry e = z0*C_inv - u*n0 ; entry low word vanishes: {} ; entry carries: {}",
         render(&cancellation.low_word),
         render(&cancellation.carry_definition)
     );
@@ -1403,14 +1416,47 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     assert_eq!(cancellation.fact, MONT_ENTRY_CARRY);
     assert!(cancellation.check());
     assert!(cancellation.low_word_vanishes());
-    assert_eq!(
-        cancellation.entry_carry,
-        Monomial::product(&Quantity::value("z0"), &Quantity::value("C_inv")),
-        "the entry pair combines into z0*C_inv"
+    assert_eq!(cancellation.low_carry, c0);
+    assert_eq!(cancellation.high, high);
+    assert_eq!(cancellation.entry_carry, Quantity::value("e_entry"));
+    assert!(
+        cancellation.entry_carry_definition.mentions(&u),
+        "the entry carry retains the discarded high word: {}",
+        render(&cancellation.entry_carry_definition)
+    );
+    assert!(
+        cancellation
+            .entry_carry_under_exact_truncation(None)
+            .is_none(),
+        "the old e = z0*C_inv premise is refused unless u = 0 is separately discharged"
     );
 
-    // (e5) T11.62.4.2: the weighted transport `n*Q + R*A`, and a finite
-    // telescoping certificate that `B^N*T_N = T_0 + n*Q + R*A`.
+    // (e4a) The first-limb / inner-fold positional composition:
+    //       `(Z + q*n)/B = e + Z_hi + q*n_hi` with `Z = z0 + B*Z_hi` and
+    //       `n = n0 + B*n_hi`.  `n` is the decoded positional modulus from the
+    //       inner fold; the entry pair in the fold is the same `e`.
+    let first_limb = cancellation.first_limb_composition(
+        Quantity::value("Z_entry"),
+        Quantity::value("Y_entry"),
+        modulus.modulus.clone(),
+        Quantity::value("Z_entry_hi"),
+        Quantity::value("n_hi"),
+    );
+    println!(
+        "first-limb composition: {}",
+        render(&first_limb.composition)
+    );
+    assert!(first_limb.check(&cancellation));
+    assert_eq!(first_limb.entry_carry, cancellation.entry_carry);
+    assert!(
+        combined.contribution.mentions(&c0) && combined.contribution.mentions(&high),
+        "the inner fold consumes the entry pair: {}",
+        render(&combined.contribution)
+    );
+
+    // (e5) T11.62.4.2: the weighted transport `n*Q + R*A`.  Its finite
+    // telescoping certificate is the general mechanism; the *recovered*
+    // combined relation below is the one the pipeline actually produced.
     let transport = weighted_transport_contribution(
         &BasePoly::modulus(),
         &weighted.ghost,
@@ -1434,25 +1480,47 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
         Some(&BasePoly::constant(1)),
         "R*A has unit coefficient"
     );
-    let mut per_pass = LinearEquation::zero();
-    per_pass.add_monomial(
-        Monomial::product(&Quantity::value("n"), &Quantity::value("d")),
-        BasePoly::constant(1),
+
+    // (e5a) Consume the **actual recovered combined relation**, not a
+    //       separately constructed `generic_pass`.  The relation is the one
+    //       read from `completed_telescope`; adding the corrected carry
+    //       definition `c0 + high - e = 0` replaces the entry pair by `e`.
+    let recovered = CombinedPass::from_relation(
+        combined.relation.add(&cancellation.carry_definition),
+        combined.current.clone(),
+        combined.successor.clone(),
+    )
+    .expect("the recovered combined relation is still a ratio-B front");
+    println!(
+        "recovered combined target with the corrected carry: {}",
+        recovered.render()
     );
-    per_pass.add_monomial(
-        Monomial::product(&power_quantity, &Quantity::value("a")),
-        BasePoly::constant(1),
+    assert!(
+        recovered.contribution.mentions(&cancellation.entry_carry),
+        "the recovered target folds the machine entry carry e: {}",
+        render(&recovered.contribution)
     );
-    let generic_pass =
-        CombinedPass::build(Quantity::value("T_next"), Quantity::value("T"), per_pass);
+    assert!(
+        !recovered.contribution.mentions(&c0) && !recovered.contribution.mentions(&high),
+        "the raw entry pair is replaced by e: {}",
+        render(&recovered.contribution)
+    );
+    assert!(
+        recovered.contribution.mentions(&Quantity::value("x13@0")),
+        "the guarded source survives as a contribution: {}",
+        render(&recovered.contribution)
+    );
+    let recovered_labelled = recovered.discovered();
+    assert_eq!(recovered_labelled.site, "combined_accumulator_pass");
+    assert_eq!(
+        recovered_labelled.level(),
+        CertificationLevel::DerivedCandidate
+    );
+    assert!(!recovered_labelled.counts_as_accepted_proof());
     for passes in 1..=3 {
         assert!(
-            telescope_check(
-                &generic_pass,
-                passes,
-                &[Quantity::value("n"), power_quantity.clone()]
-            ),
-            "the ratio-B telescope closes for {passes} passes"
+            telescope_check(&recovered, passes, std::slice::from_ref(&power_quantity)),
+            "the actual recovered combined relation telescopes for {passes} passes"
         );
     }
 
@@ -1583,10 +1651,11 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
     // The per-pass shift frame emerges exactly: `B*Z' = Z + d*N + bracket`.  The
     // destination-array loop-carried frame `Z_{p+1} = Z'_p` substitutes into it,
     // and the combined accumulator `T = Z + R*C` then cancels the whole outer
-    // `x14` frame.  Under the inverse precondition the entry pair `c0 + x10@0`
-    // combines into `z0*C_inv`, so folding it into `T` gives the exact target
-    // `B*T_{p+1} = T_p + n*d_p + B^K*a`.  Telescoping is the `OUTER_SHIFT_FOLD`
-    // instance `B^N*T_N = T_0 + n*Q + R*A`.
+    // `x14` frame.  The decoded `mul` truncates, so the entry pair `c0 + x10@0`
+    // is the machine carry `e = z0*C_inv - u*n0`, not `z0*C_inv`; folding `e`
+    // into `T` gives the exact target `B*T_{p+1} = T_p + n*d_p + B^K*a`.
+    // Telescoping is the `OUTER_SHIFT_FOLD` instance
+    // `B^N*T_N = T_0 + n*Q + R*A`.
     assert!(
         frame.relation.mentions(&frame.next) && !frame.relation.is_zero(),
         "the per-pass shift frame is a real relation"
@@ -1600,12 +1669,14 @@ fn the_factoring_and_ratio_b_outer_sum_yield_the_candidate() {
          not transcribed) is `R*x14@0 + R*x13@0 + c0 + x10@0 - B*R*x14@2`; the bracket reported \
          previously, `B*R*x14@2 - R*x14@0 - R*x13@0 - c0 - x10@0`, was its negation. The combined \
          accumulator `T = Z + R*C` (C the x14 carry) cancels the whole `x14` frame, giving \
-         `B*T_(p+1) = T_p + d*N + R*x13@0 + (c0 + x10@0)`. Under the admitted inverse \
-         precondition `w*n0 = -1 (mod B)` the low word `z0 + low` is `B*c0` (it vanishes modulo \
-         `B`) and the entry pair combines as `c0 + x10@0 = z0*C_inv`; folding that carried value \
-         into `T` yields the exact target `B*T_(p+1) = T_p + n*d_p + B^K*a`, and telescoping gives \
+         `B*T_(p+1) = T_p + d*N + R*x13@0 + (c0 + x10@0)`. The decoded `mul` truncates: with \
+         `q = (z0*w) MOD B` and `u = (z0*w) DIV B`, the admitted inverse precondition gives the \
+         machine entry carry `e = z0*C_inv - u*n0` (`z0 + q*n0 = B*e`), and the entry pair is \
+         `c0 + x10@0 = e`. Folding `e` into `T` yields the exact target \
+         `B*T_(p+1) = T_p + n*d_p + B^K*a`, and telescoping gives \
          `B^N T_N = T_0 + n*Q + R*A` (the `OUTER_SHIFT_FOLD` instance). The entry pair does not \
-         vanish to zero: with `T = Z + B^K*C` alone the exact surviving term is `z0*C_inv`.",
+         vanish to zero: with `T = Z + B^K*C` alone the exact surviving term is \
+         `e = z0*C_inv - u*n0`, not `z0*C_inv`.",
         potential.orientation,
         potential.coefficient.render(Base::Symbol)
     );

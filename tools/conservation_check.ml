@@ -639,10 +639,14 @@ let OUTER_SHIFT_FOLD = prove
 (* entry cancellation.                                                        *)
 (*                                                                            *)
 (* The routine's specification precondition is `n0 * w = -1 (mod B)`, i.e.    *)
-(* `(n0*w + 1) MOD B = 0`.  Scaling by the destination's low limb `z0` shows  *)
-(* that the low word `z0 + z0*(n0*w)` vanishes modulo B; `MONT_ENTRY_CARRY`   *)
-(* is the algebraic step that combines the low-add carry and the high product  *)
-(* word into one carried value.  Both are proved with no hypotheses.          *)
+(* `(n0*w + 1) MOD B = 0`.  The decoded multiplication truncates: `mul` keeps *)
+(* only `q = (z0*w) MOD B`, so with the discarded high word `u` the machine      *)
+(* relation is `z0*w = q + B*u` and the entry carry is `e = z0*C_inv - u*n0`,  *)
+(* not `z0*C_inv`.  `MONT_ENTRY_CARRY` states the linear consequence the       *)
+(* derivation consumes: from the scaled precondition, the scaled truncation,    *)
+(* the scaled carry definition and the decoded `q*n0 = low + B*high`, both     *)
+(* `z0 + q*n0 = B*e` and `z0 + low + B*high = B*e`.  All are proved with no    *)
+(* hypotheses.                                                                 *)
 (* ------------------------------------------------------------------------- *)
 
 let MONT_INVERSE_PRECONDITION = prove
@@ -666,10 +670,12 @@ let MONT_INVERSE_PRECONDITION = prove
   REWRITE_TAC[MOD_REFL]);;
 
 let MONT_ENTRY_CARRY = prove
- (`!B z0 n0 w low high carry:num.
-     z0 * (n0 * w) + z0 = B * carry /\
-     z0 * (n0 * w) = low + B * high
-     ==> z0 + low + B * high = B * carry`,
+ (`!B z0 n0 w q u cinv low high e:num.
+     z0 + z0 * w * n0 = B * (z0 * cinv) /\
+     z0 * w * n0 = q * n0 + B * (u * n0) /\
+     B * e + B * (u * n0) = B * (z0 * cinv) /\
+     q * n0 = low + B * high
+     ==> z0 + q * n0 = B * e /\ z0 + low + B * high = B * e`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_ARITH_TAC);;
 
 (* ------------------------------------------------------------------------- *)

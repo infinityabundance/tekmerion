@@ -1717,3 +1717,183 @@ untracked (686 lines) and therefore not in the tracked diff.
   contribution `(1-g)·limb`, zero when the guard is taken).
 - T11.62.4.6: targeted tests and clippy pass; this section is appended; no
   commit or push.
+
+---
+
+## 15. T11.63.1 — the truncated `mul` quotient and the corrected entry carry
+
+This section corrects §14.2–§14.9.  The earlier text assumed `q = z0·w`; that is
+wrong for the decoded code.  The claims in §14.2–§14.9 that the entry carry is
+`z0·C_inv` and that the bare-`T` surviving term is `z0·C_inv` are **superseded**,
+not deleted.
+
+### 15.1 The defect
+
+In `arm.bignum_montredc` the instruction at `0x84` is `mul x9, x11, x6`.  A
+`mul` keeps only the low 64-bit word, so
+
+```text
+q = (z0·w) MOD B,      u = (z0·w) DIV B,      z0·w = q + B·u,
+```
+
+where `z0 = x11@0`, `w = x6` and `u` is a ghost (the decoded code discards it).
+The entry carry is therefore
+
+```text
+e = z0·C_inv − u·n0,      z0 + q·n0 = B·e,
+```
+
+not `z0·C_inv`.  The old premise is the special case `u = 0` (exact truncation,
+`z0·w < B`) and is now refused unless that premise is separately supplied.
+
+### 15.2 What changed
+
+- `src/tools/arith_derive/library_fact.rs`: `MONT_ENTRY_CARRY` now states the
+  corrected linear fact
+  `z0 + z0·w·n0 = B·(z0·C_inv) /\ z0·w·n0 = q·n0 + B·(u·n0) /\
+  B·e + B·(u·n0) = B·(z0·C_inv) /\ q·n0 = low + B·high
+  ==> z0 + q·n0 = B·e /\ z0 + low + B·high = B·e`.
+- `src/tools/arith_derive/montgomery.rs`:
+  - `EntryCancellation` carries the truncated quotient `q`, the high-word ghost
+    `u`, the truncation `z0·w − q − B·u = 0`, the corrected definition
+    `e − z0·C_inv + u·n0 = 0`, the vanishing `z0 + q·n0 − B·e = 0`, and the
+    decoded pair `c0 + high − e = 0`.
+  - `check()` replays
+    `vanishing = scaled_precondition − n0·truncation − B·entry_carry_definition`
+    and `low_word = vanishing − product_split − B·carry_definition`.
+  - `entry_carry_under_exact_truncation` returns `z0·C_inv` only when the caller
+    supplies a relation that is exactly `u = 0`; otherwise it returns `None`.
+  - `FirstLimbComposition` represents `Z = z0 + B·Z_hi`, `n = n0 + B·n_hi` and
+    `(Z + q·n)/B = e + Z_hi + q·n_hi`, with its own exact replay.
+- `tests/xcii364_mont_discovery.rs`: the final pipeline test now binds
+  `n0 = x13@0`, `w = X6`, `z0 = x11@0`, `q = x9`, `low = x12@0`,
+  `high = x10@0`, `c0 = c0` and the ghost `u = u_trunc_x9`.  It consumes the
+  **actual recovered combined relation** (`combined.relation` plus the corrected
+  carry definition), not the separately constructed `generic_pass`; the
+  constructed pass is gone from the integration test and the unit test is
+  labelled as constructed.
+- `tools/conservation_check.ml`: `MONT_ENTRY_CARRY` is the corrected linear
+  lemma; it is proved with no hypotheses.
+
+### 15.3 The recovered pipeline (verbatim `--nocapture`)
+
+The new lines from `the_factoring_and_ratio_b_outer_sum_yield_the_candidate`:
+
+```text
+inverse precondition (MONT_INVERSE_PRECONDITION) ; truncated entry cancellation: x11@0 + x13@0*x9 = B*e_entry
+entry carry e = z0*C_inv - u*n0 ; entry low word vanishes: x11@0 + x12@0 = B*c0 ; entry carries: c0 + x10@0 = e_entry
+first-limb composition: Z_entry + x9*nsum {k | k < X0} (\k. 2 EXP (64 * k) * x13 k) = B*Y_entry
+recovered combined target with the corrected carry: B*T_x1_succ = R_X0*x13@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k)) + T_x1 + e_entry
+```
+
+**The complete recurrence emerges with the corrected carry.**  The recovered
+per-pass target is
+
+```text
+B·T_{p+1} = T_p + dN + R·x13@0 + e,
+```
+
+and `e = c0 + x10@0` is folded into `T`, giving
+`B·T_{p+1} = T_p + dN + R·x13@0`.  The relation is labelled at its construction
+site (`combined_accumulator_pass`, `DerivedCandidate`); it is not a complete
+machine-code theorem.  The finite `telescope_check` closes for one to three
+passes on the recovered relation, and `OUTER_SHIFT_FOLD` is the general lift.
+
+### 15.4 `telescope_check` does not validate the truncation
+
+The exhaustive small-radix tests show that the **numeric** machine entry carry is
+`(z0 + q·n0)/B`, and that `z0·C_inv` is wrong whenever `u ≠ 0` (the named cases
+`B=16,n0=3,w=5,z0=15` and `B=10,n0=3,w=3,z0=7` both have `u ≠ 0`).  The existing
+`telescope_check` accepts **both** the corrected target and the old
+`e = z0·C_inv` target, because it is a ratio-`B` transport certificate, not an
+entry-carry check.  That is reported rather than papered over: the test
+`the_telescope_check_does_not_discriminate_the_truncation` records the
+insensitivity, and the numeric small-radix test is the check that validates the
+truncation.
+
+### 15.5 Kernel check (verbatim, strict mask, one process, capped `12G`)
+
+`free -g` before: total 125, used 65, free 31, available 60 (≥ 3 × 12 GiB).
+
+```text
+$ tools/cap.sh --timeout 1800 12G -- sh -c 'cat tools/conservation_check.ml | LINE_EDITOR=env .bench/hol-light-stamp3/hol.sh'
+RADIX_FOLD hyps=0 stamp=[1; 2; 3]
+RADIX_FOLD_BOUNDED hyps=0 stamp=[1; 2; 3]
+OUTER_SHIFT_FOLD hyps=0 stamp=[1; 2; 3]
+MONT_INVERSE_PRECONDITION hyps=0 stamp=[1; 2; 3]
+MONT_ENTRY_CARRY hyps=0 stamp=[1; 2; 3]
+===CONSERVATION_FOLD_OK===
+cap.sh: group=1584447 rc=0 sampled_group_peak_rss_kb=249112 max_process_vmhwm_kb=237360
+```
+
+No cap fired; peak `max_process_vmhwm_kb = 237360` (≈ 232 MiB).  A standalone
+probe of the corrected `MONT_ENTRY_CARRY` also closed with
+`MONT_ENTRY_CARRY_PROBE_OK` (`cap.sh` peak 105,956 KB).
+
+### 15.6 Tests and lint (verbatim)
+
+```text
+$ tools/cap.sh 8G -- cargo test --offline --lib arith_derive
+test result: ok. 208 passed; 0 failed; 0 ignored; 0 measured; 550 filtered out
+cap.sh: group=1600898 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
+
+$ tools/cap.sh 8G -- cargo test --offline --test xcii364_mont_discovery
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+cap.sh: group=1601163 rc=0 sampled_group_peak_rss_kb=331592 max_process_vmhwm_kb=322772
+
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive
+test result: ok. 152 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+cap.sh: group=1599150 rc=0 sampled_group_peak_rss_kb=207636 max_process_vmhwm_kb=176920
+
+$ tools/cap.sh 12G -- cargo clippy --offline --all-targets -- -D warnings
+Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+cap.sh: group=1600754 rc=0 sampled_group_peak_rss_kb=76384 max_process_vmhwm_kb=50616
+```
+
+No cap fired.  New focused tests in `montgomery.rs`:
+
+- `the_inverse_precondition_gives_the_truncated_entry_cancellation` — the
+  corrected `e = z0·C_inv − u·n0`, its definition, and `z0 + q·n0 − B·e`.
+- `the_old_entry_carry_is_refused_without_the_exact_truncation_premise` — `None`
+  without a separately supplied `u = 0`; `z0·C_inv` only with that premise; a
+  non-zero `u` is refused.
+- `the_truncated_entry_carry_holds_exhaustively_at_small_radix` — every
+  invertible `n0` and every `z0` at `B = 10` and `B = 16`, including the two named
+  cases; the old `e = z0·C_inv` fails whenever `u ≠ 0`.
+- `the_named_small_radix_cases_replay_symbolically` — the symbolic cancellation
+  replays at those values.
+- `the_telescope_check_does_not_discriminate_the_truncation` — the existing
+  check accepts both targets; recorded, not hidden.
+- `the_first_limb_composes_positionally_with_the_inner_fold` —
+  `(Z + q·n)/B = e + Z_hi + q·n_hi` and the shared `e`.
+
+The integration test additionally asserts the decoded bindings, the refusal of
+the old premise, the first-limb composition against the fold's modulus, the
+recovered combined target with `e`, its construction-site label, and the finite
+telescope on the recovered relation.
+
+### 15.7 Scope
+
+The result is a typed linear relation and a finite transport certificate, with the
+corrected entry-carry lemma kernel-checked (`hyps=0`, mask `[1;2;3]`).  It is not
+a complete machine-code theorem, no sealed target was used, and the remaining
+surviving term for the bare `T = Z + B^K·C` is the corrected machine carry
+`e = z0·C_inv − u·n0`, not `z0·C_inv`.
+
+### 15.8 Tracked diff
+
+`src/tools/arith_derive/montgomery.rs` was tracked at `31165bb` and was clean at
+intake (`git status --short` empty for the file); the changes below are this
+task's.  `TODO.md` was already modified at intake and is not touched here.
+
+```text
+$ git --no-pager diff --stat
+ TODO.md                                     |  71 ++++++
+ research/receipts/xcii364-mont-discovery.md | 180 +++++++++++++++
+ src/tools/arith_derive/library_fact.rs      |  27 ++-
+ src/tools/arith_derive/mod.rs               |   3 +-
+ src/tools/arith_derive/montgomery.rs        | 571 ++++++++++++++++++++++++++++++++++++++++++------
+ tests/xcii364_mont_discovery.rs             | 147 +++++++++----
+ tools/conservation_check.ml                 |  22 +-
+ 7 files changed, 899 insertions(+), 122 deletions(-)
+```
