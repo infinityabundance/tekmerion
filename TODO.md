@@ -18063,6 +18063,22 @@ one layer never implies the next.**
   the inner exit (`GOAL_2`, `seqapply: Length mismatch` / `CONJ_TAC`). Fail-closed:
   `MANDATORY_CONSERVATION_REFUSED count=0`, `HARNESS_FAIL_CLOSED remaining_goals=3`, `rc=2`.
   No `CheckedVerdict`; adjudication not run; coverage stays **255/898**; 256 is not claimed.
+  *Status (XCII.392, `research/receipts/xcii392-madd-body-exit.md`):* the inner-body `THENL` list is
+  aligned to the corrected conjunct count. `report_conj` shows the body's final-state goal has exactly
+  **5** conjuncts; C1 (`forall t<N_i-i'. c4 t=0`, via `C4_PREFIX_INDEX`), C2 (`i'<=N_i`), C3
+  (`word_sub (word(i'+1)) (word 1) = word i'`) and C4 (`(i'+1) MOD 2^64 = 1 <=> i'=0`) now **close**.
+  The stale multiply step index `mullo_s3`/`mulhi_s3` was corrected to `_s2` (the decoded `mulq` is
+  the second body instruction). The remaining body conjunct C0 (the per-iteration accumulator
+  congruence, `TSIZE=1115 HYPS=269`) is open: after zeroing the `c4` lane (`C4_PREFIX_INDEX`, with the
+  removed `val(mem(z+8i))` term dropped from the `ACC_BOUND_3WORD` bound so its `z=0`), the operand
+  bridge still mismatches at the `val`/address level (`x@…@s0`, `y@…@s1` vs `H182`'s
+  `R11+8(i'+1)@s0`, `R12@s1`); it needs the `READ_EQ_WORD_BIGDIGIT` operand bridge, not an
+  address-only rewrite. The inner exit (3.4b) reverts entering steps 2–7 (the store
+  `add %r13,(%rsi)`), and its `read R14 s4 = read R14 s1` / `read R15 s5 = read R15 s1` stability
+  claims do not hold for the decoded `adc` chain. The zero-trip outer body is still `ALL_TAC`. Goal
+  count **3** (unchanged: body C0, inner exit, zero-trip); no `ASM_ARITH`/`ARITH_TAC` over the 269
+  hypotheses or the conservation term; fail-closed `count=0`, `remaining_goals=3`, `rc=2`, no cap fire
+  (peak ~433 MB). No `CheckedVerdict`; coverage stays **255/898**; 256 is not claimed.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
