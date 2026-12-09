@@ -10,6 +10,12 @@
 //! exact `Σ_k B^k (c·f_k) = c·Σ_k B^k f_k` instance the inner Montgomery fold
 //! uses to turn `Σ_k B^k (d·m_k)` into `d·(Σ_k B^k m_k)`.  Both are checked in
 //! `tools/conservation_check.ml`.
+//!
+//! T11.62.4 adds two facts for the Montgomery reduction's first limb (both
+//! proved in `tools/conservation_check.ml`): the specification precondition
+//! [`MONT_INVERSE_PRECONDITION`] (`w·n0 ≡ -1 (mod B)` normalised to
+//! `(n0·w + 1) MOD B = 0`), and [`MONT_ENTRY_CARRY`], the algebraic step that
+//! combines the low-add carry and the high product word into one carried value.
 
 /// An admitted library fact: its theorem id, exact HOL statement, and where it
 /// is proved.
@@ -81,6 +87,30 @@ pub const MONT_FOLD_FACTOR: LibraryFact = LibraryFact::new(
          = nsum {k | k < n} (\\k. (B EXP k) * z k) \
            + d * nsum {k | k < n} (\\k. (B EXP k) * m k) + cin",
     "tools/conservation_check.ml (from RADIX_FOLD)",
+);
+
+/// The Montgomery inverse precondition `w·n0 ≡ -1 (mod B)` (T11.62.4.1),
+/// normalised to the kernel form `(n0·w + 1) MOD B = 0`.
+///
+/// This is the routine's *specification* precondition: the caller supplies the
+/// precomputed inverse `w`.  The kernel statement is the normalised consequence
+/// proved from the congruence; it is not a theorem about the routine's code.
+pub const MONT_INVERSE_PRECONDITION: LibraryFact = LibraryFact::new(
+    "MONT_INVERSE_PRECONDITION",
+    "!B n0 w. 0 < B /\\ (n0 * w) MOD B = (B - 1) MOD B ==> (n0 * w + 1) MOD B = 0",
+    "bignum_montredc specification precondition; normalised form proved in \
+     tools/conservation_check.ml",
+);
+
+/// The first-limb entry cancellation (T11.62.4.1): if the scaled precondition
+/// `z0·(n0·w) + z0 = B·carry` and the product split `z0·(n0·w) = low + B·high`
+/// hold, then `z0 + low + B·high = B·carry` — the low word plus the scaled high
+/// word reconstitute the carry.
+pub const MONT_ENTRY_CARRY: LibraryFact = LibraryFact::new(
+    "MONT_ENTRY_CARRY",
+    "!B z0 n0 w low high carry. z0 * (n0 * w) + z0 = B * carry /\\ \
+     z0 * (n0 * w) = low + B * high ==> z0 + low + B * high = B * carry",
+    "tools/conservation_check.ml (from MONT_INVERSE_PRECONDITION)",
 );
 
 /// The outer coefficient law that makes the modulus `N` a *coefficient*:

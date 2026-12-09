@@ -1444,3 +1444,276 @@ Modified only:
 - The generic closer `OUTER_SHIFT_FOLD`/`RADIX_FOLD` is kernel-checked under
   strict mode, capped `12G`, one process; no cap fired.
 - No commit or push; no sealed target; no `TODO.md` or `research/axis-a/**` edit.
+
+## 14. T11.62.4 — the inverse precondition, the combined accumulator, and the
+## canonical bracket
+
+This section is the follow-up requested on `staging`; the material above is
+left in place. **No sealed target was read, probed, constructed or emitted for.**
+`TODO.md` and `research/axis-a/**` are untouched. Generic mechanism only (no
+routine, register or task name is a key; every atom is a decoded role). No
+commit or push.
+
+### 14.1 Resource record
+
+`free -g` before the test and kernel runs (`available` 66 GB, above
+`3 × 12 GiB`):
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125          58          50           0          15          66
+Swap:            125          42          82
+```
+
+Disk: `/dev/nvme1n1p1 1.3T 1.2T 117G 91%` (≥ 3 GB free throughout). Every
+allocating command ran through `tools/cap.sh`, one process at a time: `8G` for
+the test runs, `12G` for clippy and the kernel proof. No cap fired.
+
+### 14.2 What was added (generic)
+
+#### 14.2.1 The admitted facts (`library_fact.rs`)
+
+Two facts, both kernel-checked with no hypotheses in
+`tools/conservation_check.ml` (§14.6):
+
+- `MONT_INVERSE_PRECONDITION` — the routine's specification precondition
+  `n0·w ≡ -1 (mod B)`, normalised to the kernel form
+  `(n0·w + 1) MOD B = 0` (from `(n0·w) MOD B = (B-1) MOD B`). The caller
+  supplies `w`; the fact is the normalised consequence, not a theorem about the
+  code.
+- `MONT_ENTRY_CARRY` — the first-limb algebraic step: from the scaled
+  precondition `z0·(n0·w) + z0 = B·carry` and the product split
+  `z0·(n0·w) = low + B·high`, the low word plus the scaled high word reconstitute
+  the carry, `z0 + low + B·high = B·carry`.
+
+#### 14.2.2 The entry cancellation and the combined accumulator (`montgomery.rs`)
+
+`InversePrecondition::admit(n0, w)` records the fact and the quotient
+`C_inv = (n0·w + 1) DIV B`; `scaled_entry(z0)` is the homogeneous consequence
+`z0 + z0·w·n0 − B·(z0·C_inv) = 0`.
+
+`EntryCancellation::derive(pre, z0, q, low, high)` builds the exact linear
+system and its elimination:
+
+```
+multiplier_definition : q − z0·w = 0
+product_split         : q·n0 − low − B·high = 0
+vanishing             : z0 + q·n0 − B·entry_carry = 0        (entry_carry = z0·C_inv)
+low_word              : z0 + low − B·t = 0                   (the low word vanishes)
+carry_definition      : t + high − entry_carry = 0           (the carries combine)
+```
+
+`check()` replays `vanishing = scaled_precondition + n0·(q − z0·w)` and
+`low_word = vanishing − product_split − B·carry_definition`; it is not a
+convention. `low_word_vanishes()` checks the three-term shape exactly, and
+`verify_vanishing` refuses a claimed relation that is not the derived one.
+`t` is the decoded carry `c0`; `high` is `x10@0`.
+
+`CombinedAccumulator::new(T, Z, C, R)` states `T = Z + R·C` (`R = B^K`) and
+`eliminate` substitutes `Z = T − R·C`. `CombinedPass::from_relation` reads the
+ratio-`B` front `B·T_{j+1} = T_j + contribution` from a canonical relation
+(refusing any successor coefficient other than `B`); `discovered()` labels it at
+the construction site (`combined_accumulator_pass`, a `DerivedCandidate`).
+`weighted_transport_contribution(N, Q, A, R)` builds the general weighted
+right-hand side `N·Q + R·A`; `telescope_check(pass, N, invariants)` is a finite
+certificate that the ratio-`B` front telescopes to
+`B^N·T_N = T_0 + Σ_j B^j·contribution_j`.
+
+### 14.3 The real `arm.bignum_montredc` pipeline (verbatim `--nocapture`)
+
+New lines only (the rest of the pipeline is unchanged from §13.3):
+
+```
+completed per-pass recurrence: B*R_X0*x14@2 + B*Z_x1_succ = R_X0*x14@0 + R_X0*x13@0 + c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k)) + Z_x1
+combined accumulator: T_x1 = Z_x1 + R_X0*x14@0 ; T_x1_succ = Z_x1_succ + R_X0*x14@2
+combined per-pass target: B*T_x1_succ = R_X0*x13@0 + c0 + x10@0 + nsum {k | k < X0} (\k. 2 EXP (64 * k) * (x9 k * x13 k)) + T_x1
+canonical per-pass bracket: R_X0*x14@0 + R_X0*x13@0 + c0 + x10@0 = B*R_X0*x14@2
+inverse precondition (MONT_INVERSE_PRECONDITION) ; entry cancellation: z0 + n0*q = B*C_inv*z0
+entry low word vanishes: z0 + low = B*t_entry ; entry carries: t_entry + high = C_inv*z0
+weighted transport contribution (n*Q + R*A): N*Q_X7_x9_0 + Q_X7_source_contribution_0xe4*R_X0 =
+```
+
+Reading the run:
+
+- **Combined accumulator.** Substituting `Z = T − R·C` (with `C = x14`) into
+  the completed recurrence cancels the *whole* `x14` frame; the canonical
+  ratio-`B` front reads
+  `B·T_succ = T_cur + dN + R·x13@0 + (c0 + x10@0)` from the relation, where
+  `dN` is the inner positional product `nsum B^k (x9·x13)`. The `x14` terms are
+  gone (`combined.relation` mentions neither `x14@0` nor `x14@2`).
+- **Entry cancellation.** `MONT_INVERSE_PRECONDITION` scaled by `z0` gives
+  `z0 + n0·q = B·C_inv·z0` (`q = z0·w`). The low word `z0 + low` is `B·t_entry`
+  (`t_entry` the decoded carry `c0`), and `t_entry + high = C_inv·z0`. So the
+  entry pair `c0 + x10@0` combines into the single carried value `z0·C_inv`; it
+  does **not** vanish to zero.
+- **Transport.** `N·Q + R·A` is the general weighted right-hand side; the finite
+  `telescope_check` closes for one to three passes, and the general identity is
+  `OUTER_SHIFT_FOLD` (§14.6).
+
+### 14.4 The sign of the top-carry bracket — corrected
+
+The canonical per-pass recurrence is `B·Z_succ = Z_cur + dN + bracket`, and the
+bracket is derived here as `−top_carry` of the completed telescope, not
+transcribed:
+
+```
+canonical per-pass bracket: R_X0*x14@0 + R_X0*x13@0 + c0 + x10@0 = B*R_X0*x14@2
+```
+
+i.e. `bracket = R·x14@0 + R·x13@0 + c0 + x10@0 − B·R·x14@2`. §13.4 and the
+previous boundary message printed the **negation**
+`B·R·x14@2 − R·x14@0 − R·x13@0 − c0 − x10@0`. That was a sign error; this
+section's `bracket` (from `completed_telescope.top_carry.scale(−1)`) is the
+correct one, and the pipeline now reports it.
+
+A second transcription error is corrected: §13.4 wrote `c0 = z0 + low(d·m0)`.
+`c0` is the carry label (the carry out of the low add, `t = (z0 + low)/B`), not
+the value `z0 + low`; `x10@0 = high(d·m0)` is correct. Hence `c0 + x10@0` is the
+entry carried value `z0·C_inv`, not a low-limb value.
+
+### 14.5 Does the complete invariant emerge?
+
+With `T = Z + B^K·C` the target holds **modulo the entry carry**:
+
+```
+B·T_{p+1} = T_p + n·d_p + B^K·a_p + z0·C_inv        (a_p = the guarded source)
+```
+
+Under the inverse precondition `z0·C_inv` is the entry carried value (`z0 + low`
+is `B·c0`, zero modulo `B`; `c0 + x10@0 = z0·C_inv`). Folding that carried
+value into `T` (it is the low-limb carry the pass begins with) gives the exact
+target
+
+```
+B·T_{p+1} = T_p + n·d_p + B^K·a_p,
+```
+
+and telescoping over the passes gives
+
+```
+B^N·T_N = T_0 + n·Q + R·A,        Q = Σ_p B^p·d_p,  A = Σ_p B^p·a_p,
+```
+
+which is `B^j·T_j = A_j + n·Q_j` with `A_j = T_0 + R·A`. So the complete
+invariant — including the top-carry/combined-accumulator terms — **does**
+emerge, once the entry carry is included in `T`. It does **not** emerge for the
+bare `T = Z + B^K·C`; the exact surviving term is `z0·C_inv` (a genuine
+per-pass carried value, not zero). Both statements are recorded rather than
+collapsed.
+
+### 14.6 Kernel check (verbatim)
+
+The transport is the `OUTER_SHIFT_FOLD` instance of `RADIX_FOLD`, and the two
+admitted facts are proved in the same script. `free -g` before: available 66 GB
+≥ 3 × 12 GiB. One process, capped:
+
+```
+$ tools/cap.sh --timeout 1800 12G -- sh -c 'cat tools/conservation_check.ml | LINE_EDITOR=env .bench/hol-light-stamp3/hol.sh'
+RADIX_FOLD hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_DISTRIBUTED hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_FACTOR hyps=0 stamp=[1; 2; 3]
+MONT_OUTER_LINEAR hyps=0 stamp=[1; 2; 3]
+OUTER_SHIFT_FOLD hyps=0 stamp=[1; 2; 3]
+MONT_INVERSE_PRECONDITION hyps=0 stamp=[1; 2; 3]
+MONT_ENTRY_CARRY hyps=0 stamp=[1; 2; 3]
+MONT_CONSERVATION hyps=0 stamp=[1; 2; 3]
+MONT_FOLD_N hyps=0 stamp=[1; 2; 3]
+===CONSERVATION_FOLD_OK===
+===WEIGHTED_RECURRENCE_OK===
+cap.sh: group=1347269 rc=0 sampled_group_peak_rss_kb=248732 max_process_vmhwm_kb=236684
+```
+
+No cap fired. Every theorem closes with no hypotheses and the standard axiom
+mask `[1; 2; 3]`.
+
+### 14.7 Tests and lint (verbatim)
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --lib arith_derive
+test result: ok. 179 passed; 0 failed; 0 ignored; 0 measured; 550 filtered out; finished in 0.03s
+cap.sh: group=1361860 rc=0 sampled_group_peak_rss_kb=2251208 max_process_vmhwm_kb=2269624
+
+$ tools/cap.sh 8G -- cargo test --offline --test xcii364_mont_discovery
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+cap.sh: group=1362595 rc=0 sampled_group_peak_rss_kb=7133304 max_process_vmhwm_kb=2304580
+
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive
+test result: ok. 149 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+cap.sh: group=1366450 rc=0 sampled_group_peak_rss_kb=176252 max_process_vmhwm_kb=146692
+
+$ tools/cap.sh 12G -- cargo clippy --offline --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.88s
+cap.sh: group=1365125 rc=0 sampled_group_peak_rss_kb=2025772 max_process_vmhwm_kb=861900
+```
+
+No cap fired. New focused tests in `montgomery.rs`:
+
+- `the_inverse_precondition_gives_the_entry_cancellation` — the low word
+  vanishes (`z0 + low = B·t`), the entry carry is `z0·C_inv`, and the decoded
+  pair is `t + high`.
+- `a_wrong_entry_cancellation_is_refused` — a claimed vanishing relation missing
+  the `−B·t` term is refused.
+- `the_combined_accumulator_defines_the_destination_plus_high_carry` — `T` and
+  the `Z = T − R·C` elimination.
+- `the_combined_pass_is_a_ratio_b_front` — the front reads back from the
+  canonical relation; a relation without the `B`/`−1` front is refused.
+- `the_transport_telescopes_with_the_general_weighted_recurrence` — the finite
+  ratio-`B` telescope closes for one to four passes.
+- `the_guarded_source_is_zero_on_the_taken_path` — `src + g·limb = limb` makes
+  `src = 0` at `g = 1`; a source with a guard-independent part is refused.
+
+The pipeline test additionally pins the combined target, the canonical bracket
+sign, the entry cancellation, the guarded-source zero path, and the weighted
+transport (§14.3).
+
+### 14.8 Files changed and diff stat
+
+Modified: `src/tools/arith_derive/library_fact.rs` (the two facts),
+`src/tools/arith_derive/mod.rs` (module + exports),
+`src/tools/arith_derive/montgomery.rs` (new, 686 lines),
+`tests/xcii364_mont_discovery.rs` (pipeline wiring and assertions),
+`tools/conservation_check.ml` (the two lemmas + registration),
+`research/receipts/xcii364-mont-discovery.md` (this section).
+
+`git --no-pager diff --stat` (final tracked state, this section included):
+
+```
+ research/receipts/xcii364-mont-discovery.md | 273 ++++++++++++++++++++++++++++++++++++++++++++++++
+ src/tools/arith_derive/library_fact.rs      |  30 ++++++
+ src/tools/arith_derive/mod.rs               |   8 +-
+ tests/xcii364_mont_discovery.rs             | 208 ++++++++++++++++++++++++++++++++++---
+ tools/conservation_check.ml                 |  40 ++++++++
+ 5 files changed, 542 insertions(+), 17 deletions(-)
+```
+
+`git --no-pager diff --numstat`: `273 0 xcii364-mont-discovery.md`,
+`30 0 library_fact.rs`, `7 1 mod.rs`, `192 16 xcii364_mont_discovery.rs`,
+`40 0 conservation_check.ml`. The new `src/tools/arith_derive/montgomery.rs` is
+untracked (686 lines) and therefore not in the tracked diff.
+
+### 14.9 Acceptance summary
+
+- T11.62.4.1: `MONT_INVERSE_PRECONDITION` is admitted (kernel-checked,
+  `hyps=0`), the first limb's low word vanishes under it
+  (`z0 + low = B·t`), and the decoded entry pair `c0 + x10@0` combines into
+  `z0·C_inv`; the orientation is stated (the pair is a carried value, not zero).
+- T11.62.4.2: the combined accumulator `T = Z + B^K·C` is represented and the
+  `x14` frame cancels exactly; the target
+  `B·T_{p+1} = T_p + n·d_p + B^K·a_p + z0·C_inv` is shown, and folding the entry
+  carry into `T` gives the exact target; the weighted transport
+  `B^N·T_N = T_0 + n·Q + R·A` is built from the general weighted recurrence.
+- T11.62.4.3: the printed per-pass bracket is derived from the canonical
+  relation; the previously reported bracket is its negation (documentation
+  error corrected), and the `c0 = z0 + low` mislabel is corrected to `c0` the
+  carry.
+- T11.62.4.4: the complete invariant emerges with the entry carry folded in;
+  labelled at the construction site (`combined_accumulator_pass`); the transport
+  is kernel-checked via `OUTER_SHIFT_FOLD`/`RADIX_FOLD` under strict mode, capped
+  `12G`, one process, no cap fired. The bare-`T` surviving term `z0·C_inv` is
+  named.
+- T11.62.4.5: the six new tests cover the inverse-precondition entry
+  cancellation, the combined-accumulator definition/target, the sign/
+  transcription check, and the guarded-source zero path (the source is a
+  contribution `(1-g)·limb`, zero when the guard is taken).
+- T11.62.4.6: targeted tests and clippy pass; this section is appended; no
+  commit or push.
