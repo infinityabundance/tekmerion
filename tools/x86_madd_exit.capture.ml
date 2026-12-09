@@ -1321,6 +1321,75 @@ let CONSERV_ZERO = prove
     ASM_MESON_TAC[ADD_CLAUSES; MULT_CLAUSES];
     REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES]])
 in
+(* T11.65.6j (XCII.398): the terminating store/carry conservation.           *)
+(*                                                                           *)
+(* The inner-exit residual (C1, TSIZE 661 pre-rewrite / TSIZE 805 after the   *)
+(* store-frame rewrite) is exactly this linear identity, once the c4 lane is  *)
+(* zero (`Cq = 0`), the accumulator at the exit satisfies the pass relation   *)
+(* (a13 + B*a14 + B2*a15 + B3*Cq = B*h0 + l0 + P), the stored limb obeys the *)
+(* decode carry (a4 + a13 = a5 + B*d1), the two `adc` shifts obey their       *)
+(* carries (a14 + d1 = a13b + B*d2, a15 + d2 = a14b, the last being the      *)
+(* no-top-overflow form), the destination partitions before/after the store   *)
+(* (mp = W*a4 + Rr, ms = W*a5 + Rr), the outer invariant at i holds          *)
+(* (W*(B*h0+l0) + mp + B3*Cc = cc + Si) and the partial sums extend          *)
+(* (Ss = Si + W*P).  With B = 2^64, B2 = B^2, B3 = B^3, W = B^i, this is the *)
+(* closed form of `NESTED_CONSERVATION` for the x86 exit.                     *)
+(*                                                                           *)
+(* Termination: `NUM_RING` is a finite polynomial normaliser over the        *)
+(* natural semiring (grobner.ml `RING_AND_IDEAL_CONV`).  It rewrites the goal *)
+(* once to a normal form and never consults the hypothesis list as a rewrite  *)
+(* set, so there is no rewrite/recursion cycle (the failure mode of the old   *)
+(* `NESTED_CONSERVATION` carrier path, which applies `ASM_REWRITE_TAC`/        *)
+(* `REPEAT CONJ_TAC` to the full 305-hypothesis context).  The variables are  *)
+(* opaque atoms; `W` absorbs `B^i` so no symbolic exponent is normalised.     *)
+let MADD_EXIT_STORE_CONSERVATION = prove
+ (`!B B2 B3 W Cq P h0 l0 a13 a14 a15 d1 d2 a13b a14b a4 a5 Rr mp ms
+     Cc Si Ss cc:num.
+     B = 2 EXP 64 /\ B2 = B*B /\ B3 = B2*B /\
+     a13 + B*a14 + B2*a15 + B3*Cq = B*h0 + l0 + P /\
+     Cq = 0 /\
+     W*(B*h0 + l0) + mp + B3*Cc = cc + Si /\
+     Ss = Si + W*P /\
+     a4 + a13 = a5 + B*d1 /\
+     a14 + d1 = a13b + B*d2 /\
+     a15 + d2 = a14b /\
+     mp = W*a4 + Rr /\
+     ms = W*a5 + Rr
+     ==> (W*B)*(B*a14b + a13b) + ms + B3*Cc = cc + Ss`,
+  REPEAT GEN_TAC THEN MATCH_ACCEPT_TAC (NUM_RING
+   `(B:num) = 2 EXP 64 /\ B2 = B*B /\ B3 = B2*B /\
+     a13 + B*a14 + B2*a15 + B3*Cq = B*h0 + l0 + P /\
+     Cq = 0 /\
+     W*(B*h0 + l0) + mp + B3*Cc = cc + Si /\
+     Ss = Si + W*P /\
+     a4 + a13 = a5 + B*d1 /\
+     a14 + d1 = a13b + B*d2 /\
+     a15 + d2 = a14b /\
+     mp = W*a4 + Rr /\
+     ms = W*a5 + Rr
+     ==> (W*B)*(B*a14b + a13b) + ms + B3*Cc = cc + Ss`))
+in
+(* The no-top-overflow side condition.  With the c4 lane zero, the pass      *)
+(* relation pins the exit's top accumulator word:  P <= (B-1)^3 (because the  *)
+(* pass has at most `m < B` terms, each a `bigdigit` product < B^2) and       *)
+(* `B*h0 + l0 <= B^2 - 1`, so `B^2*a15 <= B^3 - 2B^2 + 3B - 2 < B^2*(B-1)`,   *)
+(* i.e. `a15 <= B-2`.  This is the `a15 + d2 = a14b` (no `B^3` carry) form    *)
+(* the conservation lemma consumes; it is exactly the c4 fourth-word zero at  *)
+(* the shift (`carry3 = 0`).                                                  *)
+let MADD_EXIT_TOP_BOUND = prove
+ (`!a13 a14 a15 h0 l0 P:num.
+     a13 + 18446744073709551616*a14 +
+     18446744073709551616*18446744073709551616*a15
+       = 18446744073709551616*h0 + l0 + P /\
+     h0 < 18446744073709551616 /\ l0 < 18446744073709551616 /\
+     P <= (18446744073709551616 - 1) EXP 3
+     ==> a15 + 1 < 18446744073709551616`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `(18446744073709551616 - 1) EXP 3 =
+                6277101735386680762814942322444851025767571854389858533375`
+   SUBST1_TAC THENL [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+  ASM_ARITH_TAC)
+in
 let SUM_RECOVER = prove
  (`!ptr (d:num->num) k v (s:x86state).
      (\u:num. val (read (memory :> bytes64 (word_add ptr (word (8 * u)))) s)) = d /\
