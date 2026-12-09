@@ -135,6 +135,40 @@
  * identity is reported verbatim in `research/receipts/xcii396-madd-pointer.md`.
  * Fail-closed is intact: `MANDATORY_CONSERVATION_REFUSED count=0`,
  * `HARNESS_FAIL_CLOSED remaining_goals=3`, `rc=2`.  Coverage stays 255/898.
+ *
+ * T11.65.6i (XCII.397): C0 is closed and the inner-loop parameter register is
+ * in the PADOWN invariant.
+ *   - RBP = word m: the outer invariant already carries it (the PADOWN
+ *     precondition is the outer state at k = i), and the decoded code never
+ *     writes RBP in either loop: the prologue sets it once with
+ *     `mov %rdx,%rbp` at object 0xe, and pc+0x50..pc+0x65 is
+ *     `mov (%r11,%rbx,8),%rax; mulq (%r12); add $0x8,%r12; add %rax,%r13;
+ *     adc %rdx,%r14; adc $0x0,%r15; dec %rbx; jne` -- none writes RBP.  It is
+ *     added to the PADOWN frame conjuncts and kept by the init/body/exit
+ *     steppers; all obligations still close (the body keeps its six
+ *     accumulator conjuncts).  The inner exit's `read RBP s = word m` is now
+ *     available at s7 from the exit precondition.
+ *   - C0: the residual real identity is discharged with specific facts, not a
+ *     cost-blind arithmetic call:
+ *       * the product identity is derived in `bigdigit` form from the decoded
+ *         `mulq` step equation H187 (`2^64*mulhi + mullo = y_operand *
+ *         x_operand`) using `YADDR` (the y-address bridge from R11), the y/x
+ *         source reads (`y_src`, `x_src`) and `VAL_WORD_BIGDIGIT`;
+ *       * `int_from_diff` names the top `adc`'s carry `carry_s6` (the decoded
+ *         `adc $0x0,%r15` at object 0x62); `dec %rbx` does not touch CF, so the
+ *         old `carry_s7` was wrong and left an uninstantiable variable;
+ *       * `final_arith` is instantiated to the decoded words: `s5/s6/s7 =
+ *         val sum_s4/sum_s5/sum_s6`, `x6/x7/x8 = val R13/R14/R15 s1`,
+ *         `b6/b7/b8 = val R13/R14/R15 s0`, `mu/mh = val mullo/mulhi_s2`,
+ *         `c5/c6/c7 = bitval carry_s4/carry_s5/carry_s6`, `SH` = the bigdigit
+ *         prefix; the pre-state equation is H247 at s0 and the s1->s0 reads of
+ *         R13/R14/R15 are kept by the body stepper.
+ *       * the RHS-bound subgoal's summand is a `bigdigit` product, so its factor
+ *         bound is `BIGDIGIT_BOUND`, not `VAL_BOUND_64` (a latent copy of the
+ *         pre-bridge val-form bound).
+ *     Goal count **3 -> 2** (zero-trip outer body and the inner exit remain).
+ *     `MANDATORY_CONSERVATION_REFUSED count=0`, `HARNESS_FAIL_CLOSED
+ *     remaining_goals=2`, `rc=2`.  Coverage stays 255/898; 256 not claimed.
  *)
 
 open Hol_lib;;
@@ -1662,7 +1696,7 @@ let X86_VACCSTEP_KEEP_TAC = fun th aflag s regs ->
 (* XCII.185 premises: [region=inner-initial rule=Initialisation component=accumulator transition=prologue]; [region=inner-body rule=Preservation component=accumulator transition=body]; [region=inner-back rule=Preservation component=counter transition=back-edge]; [region=inner-exit rule=Exit component=store-frame transition=store]; [region=inner-exit rule=Exit component=simulation transition=store]; [region=inner-exit rule=Exit component=carriers transition=store]; [region=inner-zero rule=ZeroTrip component=conservation transition=skip] *) (* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) ASM_CASES_TAC `(MIN (i + 1) m) - ((i + 1) - n):num = 0` THENL [ (* zero-trip: the decoded b.ls skips the inner loop; the epilogue stores; the same conservation with a zero pass contribution (`CONSERV_ZERO`) applies rather than a separate argument *) (* premise identity: region=inner-zero rule=ZeroTrip component=conservation transition=skip *) (* XCII.185 zero-trip: no decoded b.ls guard could be located; the goal is left observable rather than raised. *) ALL_TAC; (* non-empty diagonal: the rule's a < b premise holds.  The loop-side properties are attempted best-effort so a residual is reported, not swallowed; the exit's store containment, simulation and arithmetic are isolated so each outcome is observable. *) (* inner accumulator recursion over the decoded diagonal b - a = (MIN (i + 1) m) - ((i + 1) - n); operands x[a+j], y[i-a-j] with a = (i + 1) - n summed below; the invariant is the pair `P /\ Q` the P* rule requires, with the counter carried in P *)
 ENSURES_WHILE_PADOWN_TAC `(MIN (i + 1) m) - ((i + 1) - n):num` `0`
   `pc + 0x4c` `pc + 0x65`
-  `\p1:num s. ((read R10 s = word (i + 1) /\ read R8 s = word n /\ read R9 s = word y /\ read RCX s = word x /\ read RDI s = word p /\ read RSI s = word_add (word z) (word (8 * i)) /\ bignum_from_memory(word y,n) s = b /\ bignum_from_memory(word x,m) s = a /\ 2 EXP (64 * i) * (2 EXP 64*h0 + l0) + bignum_from_memory(word z,p) s + 2 EXP (3 * 64)*nsum {r101 | r101 < i} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. c4 k)) = c + nsum {r101 | r101 < i} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. (bigdigit b (r101 - (((r101 + 1) - n) + k)) * bigdigit a (((r101 + 1) - n) + k)))) /\ c < 2 EXP (64 * p)) /\ ((val (read R13 s) + 2 EXP 64*val (read R14 s) + 2 EXP (2 * 64)*val (read R15 s) + 2 EXP (3 * 64)*nsum {j | j < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1)} (\j. c4 j) = 2 EXP 64*h0 + l0 + nsum {j | j < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1)} (\j. (bigdigit b (i - (((i + 1) - n) + j)) * bigdigit a (((i + 1) - n) + j)))) /\ (!t. t < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1) ==> c4 t = 0)) /\ ((p1 <= (MIN (i + 1) m) - ((i + 1) - n))) /\ ((h0 < 2 EXP 64) /\ (l0 < 2 EXP 64)) /\ (read RBX s = word p1) /\ (read R11 s = word_add (word y) (word (8 * ((i + 1) - MIN (i + 1) m) + (2 EXP 64 - 8))) /\ read R12 s = word_add (word x) (word (8 * (MIN (i + 1) m - p1))))) /\ ((read ZF s <=> p1 = 0))` THEN REPEAT CONJ_TAC THENL [ TRY (ASM_ARITH_TAC); TRY ((* premise identity: region=inner-initial rule=Initialisation component=accumulator transition=prologue *) (* (3.1) inner initial: prologue pc + 0x1e -> pc + 0x4c, accumulate the decoded set; the empty partial sum is core NSUM *) (let init_keep = fun s regs ->
+  `\p1:num s. ((read R10 s = word (i + 1) /\ read R8 s = word n /\ read R9 s = word y /\ read RCX s = word x /\ read RDI s = word p /\ read RBP s = word m /\ read RSI s = word_add (word z) (word (8 * i)) /\ bignum_from_memory(word y,n) s = b /\ bignum_from_memory(word x,m) s = a /\ 2 EXP (64 * i) * (2 EXP 64*h0 + l0) + bignum_from_memory(word z,p) s + 2 EXP (3 * 64)*nsum {r101 | r101 < i} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. c4 k)) = c + nsum {r101 | r101 < i} (\r101. 2 EXP (64 * r101) * nsum {k | k < (MIN (r101 + 1) m) - ((r101 + 1) - n)} (\k. (bigdigit b (r101 - (((r101 + 1) - n) + k)) * bigdigit a (((r101 + 1) - n) + k)))) /\ c < 2 EXP (64 * p)) /\ ((val (read R13 s) + 2 EXP 64*val (read R14 s) + 2 EXP (2 * 64)*val (read R15 s) + 2 EXP (3 * 64)*nsum {j | j < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1)} (\j. c4 j) = 2 EXP 64*h0 + l0 + nsum {j | j < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1)} (\j. (bigdigit b (i - (((i + 1) - n) + j)) * bigdigit a (((i + 1) - n) + j)))) /\ (!t. t < ((MIN (i + 1) m) - ((i + 1) - n)) - (p1) ==> c4 t = 0)) /\ ((p1 <= (MIN (i + 1) m) - ((i + 1) - n))) /\ ((h0 < 2 EXP 64) /\ (l0 < 2 EXP 64)) /\ (read RBX s = word p1) /\ (read R11 s = word_add (word y) (word (8 * ((i + 1) - MIN (i + 1) m) + (2 EXP 64 - 8))) /\ read R12 s = word_add (word x) (word (8 * (MIN (i + 1) m - p1))))) /\ ((read ZF s <=> p1 = 0))` THEN REPEAT CONJ_TAC THENL [ TRY (ASM_ARITH_TAC); TRY ((* premise identity: region=inner-initial rule=Initialisation component=accumulator transition=prologue *) (* (3.1) inner initial: prologue pc + 0x1e -> pc + 0x4c, accumulate the decoded set; the empty partial sum is core NSUM *) (let init_keep = fun s regs ->
    X86_STEP_TAC BIGNUM_MADD_EXEC [] s None
      (fun st ->
         ASSUME_TAC st THEN
@@ -1673,10 +1707,10 @@ ENSURES_WHILE_PADOWN_TAC `(MIN (i + 1) m) - ((i + 1) - n):num` `0`
         STRIP_TAC) in
  (REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC "s0" THEN
   MAP_EVERY (fun n -> let s = "s" ^ string_of_int n in
-    step_probe ("init_" ^ s) (init_keep s [`RBX`; `RAX`; `RDX`; `R10`; `CF`; `ZF`; `SF`; `OF`; `R11`; `R12`])) (1--11) THEN
+    step_probe ("init_" ^ s) (init_keep s [`RBX`; `RAX`; `RDX`; `R10`; `CF`; `ZF`; `SF`; `OF`; `R11`; `R12`; `RBP`])) (1--11) THEN
   branch_resolve_tac THEN
   MAP_EVERY (fun n -> let s = "s" ^ string_of_int n in
-    step_probe ("init_" ^ s) (init_keep s [`RBX`; `RAX`; `RDX`; `R10`; `CF`; `ZF`; `SF`; `OF`; `R11`; `R12`])) (12--14) THEN
+    step_probe ("init_" ^ s) (init_keep s [`RBX`; `RAX`; `RDX`; `R10`; `CF`; `ZF`; `SF`; `OF`; `R11`; `R12`; `RBP`])) (12--14) THEN
   ENSURES_FINAL_STATE_TAC THEN prune_interm_states THEN ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[] THEN
   (* the conservation and flag/transported facts have done their work; the     *)
   (* remaining six counter facts are small arithmetic and must not drag the    *)
@@ -1718,7 +1752,7 @@ try_fact "y_src" `read (memory :> bytes64 (word_add (word y) (word (8 * (i - (MI
     [REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[];
      MATCH_MP_TAC (ISPECL [`i:num`; `m:num`; `n:num`; `i':num`] Y_SRC_INDEX_BOUND) THEN ASM_REWRITE_TAC[]]) g) THEN
 (fun (g:goal) -> Printf.printf "BODY_POST_ABS TSIZE=%d HYPS=%d\n%!" (probe_tsize (snd g)) (List.length (fst g)); flush stdout; ALL_TAC g) THEN
-step_probe ("body_s1") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false "s1" [`memory`]) THEN step_probe ("body_s2") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC true "s2" [`memory`; `R13`; `R14`; `R15`]) THEN step_probe ("body_s3") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false "s3" [`memory`; `R13`; `R14`; `R15`]) THEN step_probe ("body_s4") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC true "s4" [`memory`; `R14`; `R15`]) THEN step_probe ("body_s5") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC true "s5" [`memory`; `R15`]) THEN step_probe ("body_s6") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC true "s6" [`memory`]) THEN step_probe ("body_s7") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false "s7" [`memory`]) THEN TRY(SUBGOAL_THEN `read memory s7 = read memory s1` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `!addr:int64. read (memory :> bytes64 addr) s7 = read (memory :> bytes64 addr) s1` ASSUME_TAC THENL [ GEN_TAC THEN REWRITE_TAC[bytes64; READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC] THEN ASM_REWRITE_TAC[]; ALL_TAC ]) THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[] THEN ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC; GSYM ACCUMULATE_MUL; NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; ADD_CLAUSES; MULT_CLAUSES] THEN ASM_SIMP_TAC[WORD_SUB; VAL_WORD; VAL_WORD_1; ARITH] THEN report_conj "BODY_CONJ" THEN REPEAT CONJ_TAC THENL [ TRY((* the c4 channel is identically zero on the pass (C4_PREFIX_INDEX), so the
+step_probe ("body_s1") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false "s1" [`memory`; `R13`; `R14`; `R15`; `RBP`]) THEN step_probe ("body_s2") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC true "s2" [`memory`; `R13`; `R14`; `R15`]) THEN step_probe ("body_s3") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false "s3" [`memory`; `R13`; `R14`; `R15`]) THEN step_probe ("body_s4") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC true "s4" [`memory`; `R14`; `R15`]) THEN step_probe ("body_s5") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC true "s5" [`memory`; `R15`]) THEN step_probe ("body_s6") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC true "s6" [`memory`]) THEN step_probe ("body_s7") (X86_VACCSTEP_KEEP_TAC BIGNUM_MADD_EXEC false "s7" [`memory`]) THEN TRY(SUBGOAL_THEN `read memory s7 = read memory s1` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `!addr:int64. read (memory :> bytes64 addr) s7 = read (memory :> bytes64 addr) s1` ASSUME_TAC THENL [ GEN_TAC THEN REWRITE_TAC[bytes64; READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC] THEN ASM_REWRITE_TAC[]; ALL_TAC ]) THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[] THEN ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC; GSYM ACCUMULATE_MUL; NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; ADD_CLAUSES; MULT_CLAUSES] THEN ASM_SIMP_TAC[WORD_SUB; VAL_WORD; VAL_WORD_1; ARITH] THEN report_conj "BODY_CONJ" THEN REPEAT CONJ_TAC THENL [ TRY((* the c4 channel is identically zero on the pass (C4_PREFIX_INDEX), so the
         fourth-word sum on the LHS is zero and can be cancelled before the
         3-word congruence; no free slack is introduced. *)
      (SUBGOAL_THEN `nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'} (\j. c4 j) = 0` SUBST1_TAC THENL
@@ -1758,7 +1792,7 @@ CONJ_TAC THENL [
         MATCH_MP_TAC(ARITH_RULE `s <= d ==> a + b + s <= a + b + d`) THEN
         MATCH_MP_TAC NSUM_BOUND THEN REWRITE_TAC[FINITE_NUMSEG_LT; EXP_2] THEN
         REPEAT STRIP_TAC THEN MATCH_MP_TAC LE_MULT2 THEN
-        REWRITE_TAC[ARITH_RULE `x <= 2 EXP 64 - 1 <=> x < 2 EXP 64`; VAL_BOUND_64];
+        REWRITE_TAC[ARITH_RULE `x <= 2 EXP 64 - 1 <=> x < 2 EXP 64`; BIGDIGIT_BOUND];
         REWRITE_TAC[CARD_NUMSEG_LT] THEN
         SUBGOAL_THEN `(18446744073709551616 * h0 + l0) + 0 + (MIN (i + 1) m - ((i + 1) - n) - i') * (2 EXP 64 - 1) EXP 2 < 2 EXP 192` MP_TAC THENL [
           SUBGOAL_THEN `MIN (i + 1) m <= m` ASSUME_TAC THENL [REWRITE_TAC[MIN] THEN COND_CASES_TAC THEN ARITH_TAC; ALL_TAC] THEN
@@ -1773,7 +1807,7 @@ CONJ_TAC THENL [
     ];
     CONJ_TAC THENL [
       REWRITE_TAC[INTEGER_CLOSED];
-      (let int_from_diff = prove(`!x y:real. x - y = --(&2 pow 192 * &(bitval (carry_s7:bool))) ==> integer((x - y) / &2 pow 192 + &0)`, REPEAT GEN_TAC THEN DISCH_TAC THEN SUBGOAL_THEN `(x - y) / &2 pow 192 + &0 = --(&(bitval (carry_s7:bool)))` SUBST1_TAC THENL [ASM_REWRITE_TAC[] THEN CONV_TAC REAL_FIELD; REWRITE_TAC[INTEGER_NEG; INTEGER_CLOSED]]) in
+      (let int_from_diff = prove(`!x y:real. x - y = --(&2 pow 192 * &(bitval (carry_s6:bool))) ==> integer((x - y) / &2 pow 192 + &0)`, REPEAT GEN_TAC THEN DISCH_TAC THEN SUBGOAL_THEN `(x - y) / &2 pow 192 + &0 = --(&(bitval (carry_s6:bool)))` SUBST1_TAC THENL [ASM_REWRITE_TAC[] THEN CONV_TAC REAL_FIELD; REWRITE_TAC[INTEGER_NEG; INTEGER_CLOSED]]) in
 let final_arith = REAL_ARITH `!s5 s6 s7 x6 x7 x8 b6 b7 b8 mu mh c5 c6 c7 h0 l0 SH. (&2 pow 64 * &c5 + &s5 = &x6 + &mu:real) /\ (&2 pow 64 * &c6 + &s6 = &x7 + &mh + &c5) /\ (&2 pow 64 * &c7 + &s7 = &x8 + &c6) /\ (&x6 = &b6) /\ (&x7 = &b7) /\ (&x8 = &b8) /\ (&b6 + &2 pow 64 * &b7 + &2 pow 128 * &b8 = &2 pow 64 * &h0 + &l0 + &SH) ==> (&s5 + &18446744073709551616 * &s6 + &340282366920938463463374607431768211456 * &s7) - (&18446744073709551616 * &h0 + &l0 + &SH + &mu + &2 pow 64 * &mh) = --(&2 pow 192 * &c7)` in
 let min_le_left = prove(`!a b:num. MIN a b <= a`, REWRITE_TAC[MIN] THEN REPEAT GEN_TAC THEN COND_CASES_TAC THENL [ARITH_TAC; MATCH_MP_TAC(ARITH_RULE `~(a <= b) ==> b <= a`) THEN ASM_REWRITE_TAC[]]) in
 let min_le_right = prove(`!a b:num. MIN a b <= b`, REWRITE_TAC[MIN] THEN REPEAT GEN_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN ARITH_TAC) in
@@ -1800,26 +1834,36 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
       SUBGOAL_THEN `read (memory :> bytes64 (word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1)))))) s1 = read (memory :> bytes64 (word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1)))))) s0` (fun th -> REWRITE_TAC[th]) THENL
        [ ASM_REWRITE_TAC[bytes64; READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC];
          ALL_TAC ] THEN
-      SUBGOAL_THEN `(word_add (word y) (word (8 * (i - (MIN (i + 1) m - (i' + 1)))))):int64 = (word_add (word y) (word ((8 * ((i + 1) - MIN (i + 1) m) + 18446744073709551608) + 8 * val ((word (i' + 1)):int64))))` (fun th -> REWRITE_TAC[th]) THENL
-       [ (fun g -> print_string "YMARK1\n"; print_newline(); ALL_TAC g) THEN MATCH_MP_TAC word_addr_2p64 THEN
-         (fun g -> let (_,w) = g in print_string ("YMARK2: " ^ String.concat " " (String.split_on_char '\n' (string_of_term w)) ^ "\n"); print_newline(); ALL_TAC g) THEN
+      SUBGOAL_THEN `(word_add (word y) (word (8 * (i - (MIN (i + 1) m - (i' + 1)))))):int64 = (word_add (word y) (word ((8 * ((i + 1) - MIN (i + 1) m) + 18446744073709551608) + 8 * val ((word (i' + 1)):int64))))`
+        (LABEL_TAC "YADDR") THENL
+       [ MATCH_MP_TAC word_addr_2p64 THEN
          MATCH_MP_TAC(ARITH_RULE `A <= i + 1 /\ i' + 1 <= A /\ val ((word (i' + 1)):int64) = i' + 1 ==> (8 * ((i + 1) - A) + 18446744073709551608) + 8 * val ((word (i' + 1)):int64) = 8 * (i - (A - (i' + 1))) + 18446744073709551616`) THEN
-         (fun g -> print_string "YMARK3\n"; print_newline(); ALL_TAC g) THEN REPEAT CONJ_TAC THENL
+         REPEAT CONJ_TAC THENL
           [ MATCH_ACCEPT_TAC (ISPECL [`i + 1:num`; `m:num`] min_le_left);
             ASM_REWRITE_TAC[];
             ASM_REWRITE_TAC[] ];
          ALL_TAC ] THEN
-      SUBGOAL_THEN `&(val (read (memory :> bytes64 (word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1)))))) s0)) * &(val (read (memory :> bytes64 (word_add (word y) (word ((8 * ((i + 1) - MIN (i + 1) m) + 18446744073709551608) + 8 * val ((word (i' + 1)):int64))))) s1)) = &(val (mullo_s2:int64)) + &2 pow 64 * &(val (mulhi_s2:int64))` (fun th -> REWRITE_TAC[th]) THENL
-       [ MATCH_MP_TAC(REAL_ARITH `&2 pow 64 * &(val (mulhi_s2:int64)) + &(val (mullo_s2:int64)) = &xr * &yr ==> &xr * &yr = &(val (mullo_s2:int64)) + &2 pow 64 * &(val (mulhi_s2:int64))`) THEN ASM_REWRITE_TAC[];
+      SUBGOAL_THEN `&(val (read (memory :> bytes64 (word_add (word y) (word ((8 * ((i + 1) - MIN (i + 1) m) + 18446744073709551608) + 8 * val ((word (i' + 1)):int64))))) (s0:x86state))) = &(bigdigit b (i - (MIN (i + 1) m - (i' + 1))))`
+        (LABEL_TAC "YEQ") THENL
+       [ REMOVE_THEN "YADDR" (fun th -> REWRITE_TAC[GSYM th]) THEN ASM_REWRITE_TAC[] THEN
+         REWRITE_TAC[VAL_WORD_BIGDIGIT];
          ALL_TAC ] THEN
-      MATCH_MP_TAC int_from_diff THEN SUBGOAL_THEN `&(val (read R13 s1)) + &2 pow 64 * &(val (read R14 s1)) + &2 pow 128 * &(val (read R15 s1)) = &2 pow 64 * &h0 + &l0 + &(nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - (i' + 1)} (\j. val (read (memory :> bytes64 (word_add (word x) (word (8 * ((i + 1) - n + j))))) s1) * val (read (memory :> bytes64 (word_add (word y) (word (8 * (i - ((i + 1) - n + j)))))) s1)))` ASSUME_TAC THENL
+      SUBGOAL_THEN `&(val ((word (bigdigit a (MIN (i + 1) m - (i' + 1)))):int64)) = &(bigdigit a (MIN (i + 1) m - (i' + 1)))`
+        (LABEL_TAC "XEQ") THENL
+       [ REWRITE_TAC[VAL_WORD_BIGDIGIT];
+         ALL_TAC ] THEN
+      SUBGOAL_THEN `&(bigdigit b (i - (MIN (i + 1) m - (i' + 1)))) * &(bigdigit a (MIN (i + 1) m - (i' + 1))) = &(val (mullo_s2:int64)) + &2 pow 64 * &(val (mulhi_s2:int64))`
+        (fun th -> REWRITE_TAC[th]) THENL
+       [ REMOVE_THEN "YEQ" (fun yth -> REMOVE_THEN "XEQ" (fun xth -> REWRITE_TAC[GSYM yth; GSYM xth])) THEN
+         REWRITE_TAC[REAL_ADD_SYM] THEN ASM_REWRITE_TAC[];
+         ALL_TAC ] THEN
+      REWRITE_TAC[GSYM REAL_ADD_ASSOC] THEN
+      MATCH_MP_TAC int_from_diff THEN
+      SUBGOAL_THEN `&(val (read R13 s0)) + &2 pow 64 * &(val (read R14 s0)) + &2 pow 128 * &(val (read R15 s0)) = &2 pow 64 * &h0 + &l0 + &(nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - (i' + 1)} (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)))` ASSUME_TAC THENL
        [ REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN
          SUBGOAL_THEN `2 EXP (2 * 64) = 2 EXP 128` (fun th -> REWRITE_TAC[SYM th]) THENL [CONV_TAC NUM_REDUCE_CONV; ASM_REWRITE_TAC[]];
          ALL_TAC ] THEN
-     SUBGOAL_THEN `&(val (read R13 s4)) = &(val (read R13 s1))` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-      SUBGOAL_THEN `&(val (read R14 s5)) = &(val (read R14 s1))` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-      SUBGOAL_THEN `&(val (read R15 s6)) = &(val (read R15 s1))` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-      MATCH_MP_TAC final_arith THEN MAP_EVERY EXISTS_TAC [`val (read R13 s4)`; `val (read R14 s5)`; `val (read R15 s6)`; `val (read R13 s1)`; `val (read R14 s1)`; `val (read R15 s1)`; `bitval (read CF s5)`; `bitval (read CF s6)`] THEN REPEAT CONJ_TAC THEN ASM_REWRITE_TAC[])
+      MATCH_MP_TAC final_arith THEN MAP_EVERY EXISTS_TAC [`val (read R13 s1)`; `val (read R14 s1)`; `val (read R15 s1)`; `val (read R13 s0)`; `val (read R14 s0)`; `val (read R15 s0)`; `bitval carry_s4`; `bitval carry_s5`] THEN REPEAT CONJ_TAC THEN ASM_REWRITE_TAC[])
     ]
   ]
 ]); (* C1: the c4 prefix is zero throughout the pass, so it is zero on the
@@ -1841,7 +1885,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              MATCH_MP_TAC(ARITH_RULE `(i' + 1) <= MIN (i + 1) m - ((i + 1) - n) ==> 8 * (MIN (i + 1) m - (i' + 1)) + 8 = 8 * (MIN (i + 1) m - i')`) THEN ASM_REWRITE_TAC[]); (SUBGOAL_THEN `i' + 1 < 2 EXP 64` ASSUME_TAC THENL
            [ MATCH_MP_TAC(ARITH_RULE `(b:num) + 1 <= MIN (i + 1) m - ((i + 1) - n) /\ (MIN (i + 1) m - ((i + 1) - n)) <= m /\ m < 2 EXP 64 ==> b + 1 < 2 EXP 64`) THEN CONJ_TAC THENL [ASM_REWRITE_TAC[]; CONJ_TAC THENL [ARITH_TAC; ASM_REWRITE_TAC[]]]; ALL_TAC ]) THEN
          SUBGOAL_THEN `(i' + 1) MOD 2 EXP dimindex (:64) = i' + 1` SUBST1_TAC THENL
-           [ REWRITE_TAC[DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN ARITH_TAC ]); TRY ((* premise identity: region=inner-back rule=Preservation component=counter transition=back-edge *) (* (3.3) inner back edge: the decoded b.ne is taken while the counter is positive *) X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN X86_SIM_TAC BIGNUM_MADD_EXEC (1--1) THEN ASM_REWRITE_TAC[]); TRY ((* premise identity: region=inner-exit rule=Exit component=store-frame transition=store *) (* (3.4a) inner exit store isolation (T11.32.6): the stored sub-block is contained in the destination array, so the array's non-overlap transfers to it.  These facts are established unconditionally before the simulation attempt, so an unchanged residual still records that the containment itself succeeded; it is not hidden behind a single `TRY` around the whole exit. *) SUBGOAL_THEN `contained ((word_add (word z) (word (8 * i))):int64,8) ((word z):int64,8 * p)` ASSUME_TAC THENL [ MATCH_MP_TAC REGION_SUBBLOCK_CONTAINED THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `ALL (nonoverlapping ((word_add (word z) (word (8 * i))):int64,8)) [(word pc):int64,143; (word x):int64,8 * m; (word y):int64,8 * n]` (STRIP_ASSUME_TAC o REWRITE_RULE[ALL]) THENL [ MATCH_MP_TAC SUBBLOCK_NONOVERLAPPING THEN MAP_EVERY EXISTS_TAC [`(word z):int64`; `8 * p:num`] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN  ALL_TAC) THEN TRY ((* premise identity: region=inner-exit rule=Exit component=simulation transition=store *) (* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not taken and the low limb is stored; the carried relation must become the outer invariant at i+1.  `ARM_VSTEPS_TAC` keeps the pre-store arithmetic in scope so the conservation step can use it (T11.34.1).  The store is step 2, so the stepper is split after step 1 and the pre-store remainder `R` is ghosted there.  The pre-canon rewrite is the same one `ARM_SIM_TAC` performs, so the `bignum` register reads and byte regions are in the shape the lemmas match. *) REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC "s0" THEN X86_VSTEPS_KEEP_TAC BIGNUM_MADD_EXEC [`R13`; `R14`; `R15`; `RSI`] (1--1) THEN TRY (ABBREV_TAC `Rghost = nsum ({j:num | j < p} DELETE i) (\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word z) (word (8 * j)))) (s1:x86state)))`) THEN  X86_VSTEPS_KEEP_TAC BIGNUM_MADD_EXEC [`R13`; `R14`; `R15`; `RSI`] (2--7) THEN (* premise identity: region=inner-exit rule=Exit component=stability transition=store *) (* XCII.396: the decoded store/carry chain, not a stability fiction.  From the
+           [ REWRITE_TAC[DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN ARITH_TAC ]); TRY ((* premise identity: region=inner-back rule=Preservation component=counter transition=back-edge *) (* (3.3) inner back edge: the decoded b.ne is taken while the counter is positive *) X_GEN_TAC `i':num` THEN STRIP_TAC THEN VAL_INT64_TAC `i':num` THEN X86_SIM_TAC BIGNUM_MADD_EXEC (1--1) THEN ASM_REWRITE_TAC[]); TRY ((* premise identity: region=inner-exit rule=Exit component=store-frame transition=store *) (* (3.4a) inner exit store isolation (T11.32.6): the stored sub-block is contained in the destination array, so the array's non-overlap transfers to it.  These facts are established unconditionally before the simulation attempt, so an unchanged residual still records that the containment itself succeeded; it is not hidden behind a single `TRY` around the whole exit. *) SUBGOAL_THEN `contained ((word_add (word z) (word (8 * i))):int64,8) ((word z):int64,8 * p)` ASSUME_TAC THENL [ MATCH_MP_TAC REGION_SUBBLOCK_CONTAINED THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `ALL (nonoverlapping ((word_add (word z) (word (8 * i))):int64,8)) [(word pc):int64,143; (word x):int64,8 * m; (word y):int64,8 * n]` (STRIP_ASSUME_TAC o REWRITE_RULE[ALL]) THENL [ MATCH_MP_TAC SUBBLOCK_NONOVERLAPPING THEN MAP_EVERY EXISTS_TAC [`(word z):int64`; `8 * p:num`] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN  ALL_TAC) THEN TRY ((* premise identity: region=inner-exit rule=Exit component=simulation transition=store *) (* (3.4b) inner exit simulation (non-discarding): the decoded b.ne is not taken and the low limb is stored; the carried relation must become the outer invariant at i+1.  `ARM_VSTEPS_TAC` keeps the pre-store arithmetic in scope so the conservation step can use it (T11.34.1).  The store is step 2, so the stepper is split after step 1 and the pre-store remainder `R` is ghosted there.  The pre-canon rewrite is the same one `ARM_SIM_TAC` performs, so the `bignum` register reads and byte regions are in the shape the lemmas match. *) REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC "s0" THEN X86_VSTEPS_KEEP_TAC BIGNUM_MADD_EXEC [`R13`; `R14`; `R15`; `RSI`; `RBP`] (1--1) THEN TRY (ABBREV_TAC `Rghost = nsum ({j:num | j < p} DELETE i) (\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word z) (word (8 * j)))) (s1:x86state)))`) THEN  X86_VSTEPS_KEEP_TAC BIGNUM_MADD_EXEC [`R13`; `R14`; `R15`; `RSI`; `RBP`] (2--7) THEN (* premise identity: region=inner-exit rule=Exit component=stability transition=store *) (* XCII.396: the decoded store/carry chain, not a stability fiction.  From the
         exit entry: s1 after the not-taken `jne`, s2 after `add %r13,(%rsi)`
         (the store), s3 after `adc $0,%r14`, s4 after `adc $0,%r15`, s5 after
         `mov %r14,%r13`, s6 after `mov %r15,%r14`, s7 after `add $8,%rsi`.  The

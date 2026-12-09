@@ -18125,6 +18125,21 @@ one layer never implies the next.**
   zero-trip 1481/19, C0 1115/**280** with the pointer facts in context, exit 2136/23);
   `MANDATORY_CONSERVATION_REFUSED count=0`, `HARNESS_FAIL_CLOSED remaining_goals=3`, `rc=2`, no cap
   fire (peak ~445 MB). No `CheckedVerdict`; coverage stays **255/898**; 256 is not claimed.
+  *Status (XCII.397, `research/receipts/xcii397-madd-c0.md`):* **C0 is closed** and the inner-loop
+  parameter register **RBP** joins the PADOWN invariant. C0 is discharged with specific facts: the
+  `bigdigit`-form product identity from the decoded `mulq` step equation H187 (via the `YADDR`
+  address bridge, `x_src`/`y_src` and `VAL_WORD_BIGDIGIT`); `int_from_diff` names `carry_s6` (the
+  top `adc $0x0,%r15` at object 0x62; `dec %rbx` does not touch CF); `final_arith` instantiated to
+  the decoded words (`s5/s6/s7 = val sum_s4/5/6`, `x6..x8 = val R13/14/15 s1`, `b6..b8 = val
+  R13/14/15 s0`, `mu/mh = val mullo/mulhi_s2`, `c5/c6/c7 = bitval carry_s4/5/6`, `SH = prefix`);
+  the pre-state equation is H247 at s0; and the RHS-bound summand's factor bound is `BIGDIGIT_BOUND`
+  (was `VAL_BOUND_64`, a latent pre-bridge copy masked by the enclosing `TRY`). `read RBP s = word m`
+  is added to the PADOWN frame and kept by the init/body/exit steppers; it is already in the outer
+  invariant (`mov %rdx,%rbp` at 0xe, and neither loop writes RBP), so it is proved, not assumed, in
+  init and body while the body keeps its six accumulator conjuncts. Goal count **3 → 2** (zero-trip
+  1481/19, inner exit 2150/23 carrying the new RBP conjunct); `MANDATORY_CONSERVATION_REFUSED
+  count=0`, `HARNESS_FAIL_CLOSED remaining_goals=2`, `rc=2`, no cap fire (peak ~444 MB). No
+  `CheckedVerdict`; coverage stays **255/898**; 256 is not claimed.
 
 - [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
