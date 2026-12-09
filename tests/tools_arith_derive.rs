@@ -23,18 +23,18 @@ use tekmerion::tools::arith_derive::{
     solve_correction_channels, state_effects, sum_over_bound, sum_over_bound_with_region,
     telescope_iterations, transition_difference, widening_products, AccumulatorWindow, Arch,
     Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm,
-    CarryValue, CertificateError, CertifiedFact, CertifiedFactSet, CompositionRefusal,
-    CorrectionChannel, CorrectionOutcome, CounterInitial, Discharge, DischargedObligation,
-    ExactInt, ExitBound, Expr, FactOrigin, IndexVar, IndexedExpr, InitialCarry,
-    InitialisationObligation, InvarianceFact, InvariantTerm, KernelLemma, LiftRefusal, LimbIndex,
-    LinearEquation, LoopBound, LoopDomainCertificate, LoopDomainRefusal, MultiChannelInvariant,
-    ObligationId, ObligationRefusal, OuterCompositionRefusal, OuterIndexRelation,
-    OuterLoopContract, OuterPremise, OverflowElimination, ProductChannels, ProductReconstruction,
-    ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId, PropositionSource, Quantity,
-    RangeCondition, RangeEvidence, RegionWrites, SemanticContextId, SemanticTransition,
-    SideCondition, SignedProductSign, StateEffectKind, StateExpression, StateVersionId,
-    StepEquation, SumDomain, Summation, SummationObligation, SummationRefusal, ValueTerm,
-    ZeroCarryRefusal, ZeroCarryWitness,
+    CarryValue, CertificateEquation, CertificateError, CertifiedFact, CertifiedFactSet,
+    CompositionRefusal, CorrectionChannel, CorrectionOutcome, CounterInitial, Discharge,
+    DischargedObligation, ExactInt, ExitBound, Expr, FactOrigin, IndexVar, IndexedExpr,
+    InitialCarry, InitialisationObligation, InvarianceFact, InvariantTerm, KernelLemma,
+    LiftRefusal, LimbIndex, LinearEquation, LoopBound, LoopDomainCertificate, LoopDomainRefusal,
+    MultiChannelInvariant, ObligationId, ObligationRefusal, OuterCompositionRefusal,
+    OuterIndexRelation, OuterLoopContract, OuterPremise, OverflowElimination, ProductChannels,
+    ProductReconstruction, ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId,
+    PropositionSource, Quantity, RangeCondition, RangeEvidence, RegionWrites, SemanticContextId,
+    SemanticTransition, SideCondition, SignedProductSign, StateEffectKind, StateExpression,
+    StateVersionId, StepEquation, SumDomain, Summation, SummationObligation, SummationRefusal,
+    ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
 };
 use tekmerion::tools::arith_derive::{
     entry_words_zeroed, inner_operand_indices, render_kernel_steps, render_positional_relation,
@@ -6072,8 +6072,152 @@ fn a_hand_constructed_candidate_cannot_masquerade_as_certified() {
     );
 }
 
-// The construction record carries the level next to the provenance; an existing
-// construction is not reclassified, it gains an explicit level.
+// T11.62.6.1 — promotion compares the whole checked object.  A label bound to
+// a certificate that names the same relation under a different context is
+// refused, and the promoted label retains relation, context, certificate and
+// checker.
+#[test]
+fn a_certificate_under_another_context_cannot_promote_the_genuine_label() {
+    let (first, second) = two_write_chain();
+    let genuine = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+    let relation = genuine.certificate.result.relation();
+
+    let genuine_witness = genuine
+        .certificate
+        .certify()
+        .expect("the genuine certificate replays");
+    let genuine_context = genuine_witness.context_digest().to_string();
+    let genuine_certificate = genuine_witness.certificate_digest().to_string();
+
+    // A second certificate for the *same* result relation: one redundant
+    // equation with a zero multiplier replays to the same combined relation but
+    // changes the context and the certificate digest.
+    let mut extended = genuine.certificate.clone();
+    extended.equations.push(CertificateEquation {
+        label: "redundant".to_string(),
+        terms: Vec::new(),
+    });
+    extended.multipliers.push(BasePoly::constant(0));
+    let extended_witness = extended
+        .certify()
+        .expect("a zero-multiplier redundant equation replays");
+    let extended_context = extended_witness.context_digest().to_string();
+    let extended_certificate = extended_witness.certificate_digest().to_string();
+    assert_eq!(extended.result.relation(), relation);
+    assert_eq!(
+        extended_witness.relation_digest(),
+        genuine_witness.relation_digest(),
+        "both certificates name the same relation"
+    );
+    assert_ne!(extended_context, genuine_context);
+    assert_ne!(extended_certificate, genuine_certificate);
+
+    // The genuine label and witness are admitted and retain all four digests.
+    let promoted = genuine
+        .certificate
+        .candidate_label()
+        .certified_derivation(genuine_witness)
+        .expect("the candidate names the certified object");
+    assert_eq!(promoted.level(), CertificationLevel::CertifiedDerivation);
+    assert!(promoted.is_fully_bound());
+    assert_eq!(promoted.context_digest(), Some(genuine_context.as_str()));
+    assert_eq!(
+        promoted.certificate_digest(),
+        Some(genuine_certificate.as_str())
+    );
+    assert_eq!(
+        promoted.checker_identity(),
+        Some(tekmerion::tools::arith_derive::ELIMINATION_CHECKER_IDENTITY)
+    );
+
+    // The genuine label claims the genuine context; the other certificate's
+    // witness must refuse.
+    let refusal = genuine
+        .certificate
+        .candidate_label()
+        .certified_derivation(extended_witness)
+        .expect_err("a witness for another context must not promote this label");
+    match refusal {
+        PromotionRefusal::ContextMismatch { candidate, witness } => {
+            assert_eq!(candidate, genuine_context);
+            assert_eq!(witness, extended_context);
+            assert_ne!(candidate, witness);
+        }
+        other => panic!("expected a context mismatch, got {other:?}"),
+    }
+}
+
+// T11.62.6.1 — a witness minted for one certificate cannot be presented to a
+// label that claims another, even when the relation is identical.
+#[test]
+fn a_witness_cannot_be_reused_for_a_different_certificate() {
+    let (first, second) = two_write_chain();
+    let genuine = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+
+    let mut extended = genuine.certificate.clone();
+    extended.equations.push(CertificateEquation {
+        label: "redundant".to_string(),
+        terms: Vec::new(),
+    });
+    extended.multipliers.push(BasePoly::constant(0));
+    assert_eq!(
+        extended.result.relation(),
+        genuine.certificate.result.relation()
+    );
+
+    // Label for the extended certificate, witness for the genuine one.
+    let refusal = extended
+        .candidate_label()
+        .certified_derivation(
+            genuine
+                .certificate
+                .certify()
+                .expect("the genuine certificate replays"),
+        )
+        .expect_err("the witness belongs to a different certificate");
+    assert!(matches!(refusal, PromotionRefusal::ContextMismatch { .. }));
+
+    // Label for the genuine certificate, witness for the extended one.
+    let refusal = genuine
+        .certificate
+        .candidate_label()
+        .certified_derivation(
+            extended
+                .certify()
+                .expect("the extended certificate replays"),
+        )
+        .expect_err("the witness belongs to a different certificate");
+    assert!(matches!(refusal, PromotionRefusal::ContextMismatch { .. }));
+}
+
+// T11.62.6.1 — the fully matching case is admitted, and every digest the
+// witness carried is retained in the promoted label.
+#[test]
+fn the_promoted_label_retains_the_complete_checked_object() {
+    let (first, second) = two_write_chain();
+    let composed = compose_steps(&first, &second, 64, false).expect("the two writes compose");
+    let witness = composed
+        .certificate
+        .certify()
+        .expect("the certificate replays");
+    let relation = witness.relation_digest().to_string();
+    let context = witness.context_digest().to_string();
+    let certificate = witness.certificate_digest().to_string();
+    let checker = witness.checker_identity();
+
+    let promoted = composed
+        .certificate
+        .candidate_label()
+        .certified_derivation(witness)
+        .expect("relation, context, certificate and checker all match");
+
+    assert!(promoted.is_fully_bound());
+    assert_eq!(promoted.relation_digest(), Some(relation.as_str()));
+    assert_eq!(promoted.context_digest(), Some(context.as_str()));
+    assert_eq!(promoted.certificate_digest(), Some(certificate.as_str()));
+    assert_eq!(promoted.checker_identity(), Some(checker));
+}
+
 #[test]
 fn the_construction_record_records_its_certification_level() {
     assert_eq!(
