@@ -48,6 +48,7 @@
 
 mod ablation;
 mod accumulator;
+mod branch;
 mod certification;
 mod check;
 mod coarsen;
@@ -83,6 +84,7 @@ mod weighted_sum;
 
 pub use ablation::*;
 pub use accumulator::*;
+pub use branch::*;
 pub use certification::*;
 pub use check::*;
 pub use coarsen::*;
