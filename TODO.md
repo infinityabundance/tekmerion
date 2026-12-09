@@ -17969,6 +17969,17 @@ one layer never implies the next.**
   *Acceptance:* `madd` closes with a dependency-closed adjudicated theorem (`hyp=0`, mask
   `[1;2;3]`) and the accepted count moves to 256 from the adjudicator output; otherwise the exact
   residual is recorded and the stitch still fails closed.
+  *Status (XCII.380, `research/receipts/xcii380-madd-conservation.md`):* typed refusal done — the
+  exit conservation prints `MANDATORY_CONSERVATION_UNCLOSED name=cons-exit HYPS=46` and the run
+  exits 2 (also fail-closed on any remaining goal). Kernel lemma added:
+  `WEIGHTED_NSUM_PREFIX_ZERO`, `WEIGHTED_NSUM_GLOBAL_PREFIX_ZERO`, `MADD_C4_SUM_ZERO`,
+  `MADD_C4_OVERFLOW_ZERO`, each `hyps=0` mask `[1;2;3]` (`===CONSERVATION_FOLD_OK===`). Fixed the
+  false RIP sim count (init `1--1`→`1--7`) and the stale outer `RSI`/`RDX` frame
+  (`RSI = word_add (word z) (word (8*k))`, `RDX` dropped): goals 9→8. **Not closed:** `c4` is a
+  free slack, so the exit conservation needs `2^192 * nsum c4 = 0`; the prefix cannot be added to
+  a free-`c4` invariant, and the legitimate route is to define `c4` as the accumulator's fourth
+  word and discharge the prefix from `X86_MADD_C4_ZERO_FROM_RANGE`
+  (`tools/bigdigit_correspondence.ml`). Coverage stays 255; no `CheckedVerdict`.
 
 - [ ] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,

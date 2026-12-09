@@ -915,6 +915,103 @@ let M5_EQUIVALENCE = prove
        CONV_TAC NUM_RING ])));;
 
 (* ------------------------------------------------------------------------- *)
+(* D15: T11.65.6 -- the weighted `c4` overflow prefix vanishes.                *)
+(*                                                                            *)
+(* The madd outer conservation carries an overflow channel `c4` (the fourth    *)
+(* word of the three-word accumulator) whose weighted double sum must be zero  *)
+(* at the exit:                                                               *)
+(*                                                                            *)
+(*   2 EXP (3*64) * nsum {r | r < p}                                          *)
+(*       (2 EXP (64*r) * nsum {k | k < N r} (\k. c4 k)) = 0                   *)
+(*                                                                            *)
+(* `WEIGHTED_NSUM_PREFIX_ZERO` is the general kernel fact: if every `c4 k` in  *)
+(* the per-pass prefix `k < N r` is zero, then the weighted double sum is      *)
+(* zero.  It is stated for an arbitrary weight `w`, so the harness's weight     *)
+(* `\r. 2 EXP (64*r)` is a substitution.                                      *)
+(*                                                                            *)
+(* `WEIGHTED_NSUM_GLOBAL_PREFIX_ZERO` is the form the strengthened *outer*     *)
+(* invariant needs: a single global prefix `t < T` that covers every pass       *)
+(* (`N r <= T`) makes the whole weighted sum vanish.  This is the missing       *)
+(* piece XCII.374 §4 identified (the inner invariant has only a per-pass       *)
+(* prefix; there was no prefix over all passes).                              *)
+(*                                                                            *)
+(* `MADD_C4_SUM_ZERO` instantiates `N` and `w` to the harness's exact index     *)
+(* expressions `(MIN (r+1) m) - ((r+1) - n)` and `2 EXP (64*r)`;               *)
+(* `MADD_C4_OVERFLOW_ZERO` adds the outer `2 EXP (3*64)` factor.  Every proof  *)
+(* is `NSUM_EQ_0` (the stamped-image zero-sum lemma) and the definition of      *)
+(* `nsum`; no hypothesis survives (`hyps=0`).                                  *)
+(* ------------------------------------------------------------------------- *)
+
+let WEIGHTED_NSUM_PREFIX_ZERO = prove
+ (`!(w:num->num) (c4:num->num) (N:num->num) K:num.
+     (!r. r < K ==> (!k. k < N r ==> c4 k = 0))
+     ==> nsum {r | r < K} (\r. w r * nsum {k | k < N r} (\k. c4 k)) = 0`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC NSUM_EQ_0 THEN
+  X_GEN_TAC `rr:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+    `nsum {k:num | k < (N:num->num) (rr:num)} (\k. c4 k) = 0` SUBST1_TAC THENL
+   [ MATCH_MP_TAC NSUM_EQ_0 THEN
+     X_GEN_TAC `kk:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN
+     FIRST_X_ASSUM
+       (fun t -> MATCH_MP_TAC (SPEC `kk:num` (UNDISCH (SPEC `rr:num` t)))) THEN
+     ASM_REWRITE_TAC[] ;
+     REWRITE_TAC[MULT_CLAUSES] ]);;
+
+let WEIGHTED_NSUM_GLOBAL_PREFIX_ZERO = prove
+ (`!(w:num->num) (c4:num->num) (N:num->num) K Top:num.
+     (!t. t < Top ==> c4 t = 0) /\ (!r. r < K ==> N r <= Top)
+     ==> nsum {r | r < K} (\r. w r * nsum {k | k < N r} (\k. c4 k)) = 0`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN (CONJUNCTS_THEN2 ASSUME_TAC ASSUME_TAC) THEN
+  MATCH_MP_TAC WEIGHTED_NSUM_PREFIX_ZERO THEN
+  X_GEN_TAC `rr:num` THEN DISCH_TAC THEN
+  X_GEN_TAC `kk:num` THEN DISCH_TAC THEN
+  SUBGOAL_THEN `(N:num->num) (rr:num) <= Top` ASSUME_TAC THENL
+   [ MP_TAC (MATCH_MP
+        (SPEC `rr:num` (ASSUME `!r:num. r < K ==> (N:num->num) r <= Top`))
+        (ASSUME `rr:num < K`)) THEN
+     DISCH_TAC THEN FIRST_ASSUM MATCH_ACCEPT_TAC ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `(kk:num) < Top` ASSUME_TAC THENL
+   [ MATCH_MP_TAC LTE_TRANS THEN EXISTS_TAC `(N:num->num) (rr:num)` THEN
+     ASM_REWRITE_TAC[] ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC (SPEC `kk:num` (ASSUME `!t:num. t < Top ==> c4 t = 0`)) THEN
+  FIRST_ASSUM MATCH_ACCEPT_TAC);;
+
+let MADD_C4_SUM_ZERO = prove
+ (`!m n p (c4:num->num).
+     (!r. r < p ==>
+          (!k. k < (MIN (r + 1) m) - ((r + 1) - n) ==> c4 k = 0))
+     ==> nsum {r | r < p}
+           (\r. 2 EXP (64 * r) *
+                nsum {k | k < (MIN (r + 1) m) - ((r + 1) - n)} (\k. c4 k)) = 0`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC
+    (BETA_RULE (ISPECL [`\r:num. 2 EXP (64 * r)`; `c4:num->num`;
+             `\r:num. (MIN (r + 1) m) - ((r + 1) - n)`; `p:num`]
+            WEIGHTED_NSUM_PREFIX_ZERO)) THEN
+  ASM_REWRITE_TAC[]);;
+
+let MADD_C4_OVERFLOW_ZERO = prove
+ (`!m n p (c4:num->num).
+     (!r. r < p ==>
+          (!k. k < (MIN (r + 1) m) - ((r + 1) - n) ==> c4 k = 0))
+     ==> 2 EXP (3 * 64) *
+         nsum {r | r < p}
+           (\r. 2 EXP (64 * r) *
+                nsum {k | k < (MIN (r + 1) m) - ((r + 1) - n)} (\k. c4 k)) = 0`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `nsum {r | r < p}
+      (\r. 2 EXP (64 * r) *
+           nsum {k | k < (MIN (r + 1) m) - ((r + 1) - n)} (\k. c4 k)) = 0`
+   (fun th -> REWRITE_TAC[th]) THENL
+   [ MATCH_MP_TAC MADD_C4_SUM_ZERO THEN ASM_REWRITE_TAC[] ;
+     REWRITE_TAC[MULT_CLAUSES] ]);;
+
+(* ------------------------------------------------------------------------- *)
 (* Report: every theorem must close with no hypotheses and the standard mask. *)
 (* ------------------------------------------------------------------------- *)
 
@@ -940,6 +1037,10 @@ let conservation_theorems = [
   ("MULT_CANCEL_NONZERO", MULT_CANCEL_NONZERO);
   ("PARTIAL_FOLD", PARTIAL_FOLD);
   ("M5_EQUIVALENCE", M5_EQUIVALENCE);
+  ("WEIGHTED_NSUM_PREFIX_ZERO", WEIGHTED_NSUM_PREFIX_ZERO);
+  ("WEIGHTED_NSUM_GLOBAL_PREFIX_ZERO", WEIGHTED_NSUM_GLOBAL_PREFIX_ZERO);
+  ("MADD_C4_SUM_ZERO", MADD_C4_SUM_ZERO);
+  ("MADD_C4_OVERFLOW_ZERO", MADD_C4_OVERFLOW_ZERO);
   ("ADD_CONSERVATION", ADD_CONSERVATION);
   ("MULADD_CONSERVATION", MULADD_CONSERVATION);
   ("MULADD_FOLD_N", MULADD_FOLD_N);
