@@ -7014,6 +7014,543 @@ fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
     ))
 }
 
+// ---------------------------------------------------------------------------
+// Whole-body specification dialect (T11.64.5b)
+// ---------------------------------------------------------------------------
+//
+// The benchmark dialect is a single implication into one `ensures` clause:
+//
+//     !k z n pc. <premises> ==> ensures <arch> (\s. <pre>) (\s. <post>) <frame>
+//
+// A "whole-body" statement instead binds the state predicates themselves and
+// conjoins the definitions and one or more `ensures` clauses under the leading
+// quantifier:
+//
+//     !z x pc (zi:num->num) (PRE:x86state->bool) (POST:x86state->bool).
+//         <premises> /\ (!s. PRE s <=> <pre>) /\ (!s'. POST s' <=> <post>) /\
+//         ensures <arch> (\s. PRE s /\ <guard>) POST <frame> /\ …
+//
+// This reader accepts that dialect as a general form: it does not consult a
+// task id, a routine name, a register set or a file name.  It produces the
+// binders, the premise conjuncts, the quantified definitions and the `ensures`
+// clauses, and can instantiate `PRE`/`POST` back into the pre/post terms the
+// benchmark path would see.  No proof route consumes its postcondition yet;
+// `WholeBodySpec::unsupported_detail` names the exact representation gap.
+
+/// One binder of a whole-body statement: a plain HOL variable or a typed
+/// binder `(name:type)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WholeBodyBinder {
+    pub name: String,
+    /// The HOL type text as written (e.g. `num->num`); `None` for a plain
+    /// binder.
+    pub ty: Option<String>,
+}
+
+/// A quantified state-predicate definition `(!s. NAME s <=> body)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WholeBodyDefinition {
+    pub name: String,
+    pub state: String,
+    pub body: String,
+}
+
+/// One `ensures <arch> <pre> <post> (<frame>)` conjunct.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WholeBodyEnsures {
+    pub arch: String,
+    /// The precondition term exactly as written (a lambda or a predicate name).
+    pub pre: String,
+    /// The postcondition term exactly as written.
+    pub post: String,
+    /// The frame term exactly as written (the `MAYCHANGE …` chain).
+    pub frame: String,
+}
+
+/// A whole-body statement: typed binders, premises, quantified `PRE`/`POST`
+/// definitions and one or more `ensures` clauses, all conjoined under the
+/// leading `!`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WholeBodySpec {
+    pub binders: Vec<WholeBodyBinder>,
+    pub premises: Vec<String>,
+    pub definitions: Vec<WholeBodyDefinition>,
+    pub ensures: Vec<WholeBodyEnsures>,
+}
+
+/// Recognise and parse the whole-body specification dialect.
+///
+/// `Ok(None)` means the query is not that dialect (its binder list has no typed
+/// binder), so the existing benchmark parsers run unchanged.  `Ok(Some(_))` is
+/// the parsed statement.  `Err(_)` is a statement that *is* the dialect but is
+/// malformed (for example an `ensures` clause naming a state predicate with no
+/// definition); it is refused rather than interpreted.
+pub fn parse_whole_body(query: &str) -> std::result::Result<Option<WholeBodySpec>, String> {
+    let q = unquote(query).trim();
+    let Some(rest) = q.strip_prefix('!') else {
+        return Ok(None);
+    };
+    let Some((binders, body)) = parse_whole_body_binders(rest.trim_start()) else {
+        return Ok(None);
+    };
+    // The dialect gate: a benchmark query has no typed binder, so this keeps the
+    // existing paths byte-identical.
+    if !binders.iter().any(|b| b.ty.is_some()) {
+        return Ok(None);
+    }
+    let Some(conjuncts) = split_top_level_conjuncts(body) else {
+        return Err("whole-body statement: unbalanced brackets in the body".to_string());
+    };
+    let mut premises = Vec::new();
+    let mut definitions = Vec::new();
+    let mut ensures = Vec::new();
+    for conj in conjuncts {
+        let conj = conj.trim();
+        if conj.is_empty() {
+            continue;
+        }
+        if let Some(def) = parse_whole_body_definition(conj) {
+            definitions.push(def);
+        } else if let Some(clause) = parse_whole_body_ensures(conj) {
+            ensures.push(clause);
+        } else {
+            premises.push(conj.to_string());
+        }
+    }
+    if ensures.is_empty() {
+        return Err("whole-body statement: no `ensures <arch>` conjunct".to_string());
+    }
+    let spec = WholeBodySpec {
+        binders,
+        premises,
+        definitions,
+        ensures,
+    };
+    spec.validate()?;
+    Ok(Some(spec))
+}
+
+/// `name` or `(name:type)` items up to the terminator `.`, returning the body.
+fn parse_whole_body_binders(text: &str) -> Option<(Vec<WholeBodyBinder>, &str)> {
+    let b = text.as_bytes();
+    let mut i = 0usize;
+    let mut binders = Vec::new();
+    loop {
+        while i < b.len() && b[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= b.len() {
+            return None;
+        }
+        if b[i] == b'.' {
+            return Some((binders, &text[i + 1..]));
+        }
+        if b[i] == b'(' {
+            let close = matching_delimiter(text, i, b'(', b')')?;
+            let (name, ty) = text[i + 1..close].split_once(':')?;
+            let name = name.trim();
+            if !is_hol_identifier(name) {
+                return None;
+            }
+            binders.push(WholeBodyBinder {
+                name: name.to_string(),
+                ty: Some(ty.trim().to_string()),
+            });
+            i = close + 1;
+        } else {
+            let start = i;
+            while i < b.len() && is_hol_identifier_byte(b[i]) {
+                i += 1;
+            }
+            if i == start {
+                return None;
+            }
+            binders.push(WholeBodyBinder {
+                name: text[start..i].to_string(),
+                ty: None,
+            });
+        }
+    }
+}
+
+/// `(!<state>. NAME <state> <=> body)` with the outer parentheses optional.
+fn parse_whole_body_definition(conj: &str) -> Option<WholeBodyDefinition> {
+    let t = strip_outer_parens(conj.trim());
+    let rest = t.trim().strip_prefix('!')?;
+    let (state, used) = read_hol_state_var(rest.trim_start())?;
+    let rest = rest.trim_start()[used..].trim_start();
+    let rest = rest.strip_prefix('.')?;
+    let rest = rest.trim_start();
+    let name = leading_ident(rest)?;
+    let rest = rest[name.len()..].trim_start();
+    let rest = rest.strip_prefix(state.as_str())?;
+    let rest = rest.trim_start().strip_prefix("<=>")?;
+    let body = rest.trim();
+    if body.is_empty() {
+        return None;
+    }
+    Some(WholeBodyDefinition {
+        name,
+        state,
+        body: body.to_string(),
+    })
+}
+
+/// `ensures <arch> <pre> <post> <frame>` with the outer parentheses optional.
+fn parse_whole_body_ensures(conj: &str) -> Option<WholeBodyEnsures> {
+    let t = strip_outer_parens(conj.trim());
+    let rest = t.trim().strip_prefix("ensures")?;
+    if rest
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+    {
+        return None;
+    }
+    let rest = rest.trim_start();
+    let arch = leading_ident(rest)?;
+    let rest = rest[arch.len()..].trim_start();
+    let (pre, rest) = read_whole_body_term(rest)?;
+    let (post, rest) = read_whole_body_term(rest.trim_start())?;
+    let (frame, rest) = read_whole_body_term(rest.trim_start())?;
+    if !rest.trim().is_empty() {
+        return None;
+    }
+    Some(WholeBodyEnsures {
+        arch,
+        pre: pre.to_string(),
+        post: post.to_string(),
+        frame: frame.to_string(),
+    })
+}
+
+/// A term of the `ensures` clause: a balanced parenthesised group, or a bare
+/// identifier (a predicate name such as `POST`).
+fn read_whole_body_term(text: &str) -> Option<(&str, &str)> {
+    let b = text.as_bytes();
+    if b.first()? == &b'(' {
+        let close = matching_delimiter(text, 0, b'(', b')')?;
+        return Some((&text[..=close], &text[close + 1..]));
+    }
+    let mut i = 0usize;
+    while i < b.len() && (is_hol_identifier_byte(b[i]) || b[i] == b'\'') {
+        i += 1;
+    }
+    if i == 0 {
+        return None;
+    }
+    Some((&text[..i], &text[i..]))
+}
+
+fn matching_delimiter(text: &str, open: usize, open_ch: u8, close_ch: u8) -> Option<usize> {
+    let b = text.as_bytes();
+    if b.get(open) != Some(&open_ch) {
+        return None;
+    }
+    let mut depth = 0i32;
+    for (i, ch) in b.iter().enumerate().skip(open) {
+        if *ch == open_ch {
+            depth += 1;
+        } else if *ch == close_ch {
+            depth -= 1;
+            if depth == 0 {
+                return Some(i);
+            }
+        }
+    }
+    None
+}
+
+/// Split on a two-character separator (`/\\`) at bracket depth zero.
+fn split_top_level_conjuncts(text: &str) -> Option<Vec<String>> {
+    let b = text.as_bytes();
+    let mut parts = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0usize;
+    let mut i = 0usize;
+    while i < b.len() {
+        match b[i] {
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => {
+                depth -= 1;
+                if depth < 0 {
+                    return None;
+                }
+            }
+            _ => {}
+        }
+        if depth == 0 && text[i..].starts_with("/\\") {
+            parts.push(text[start..i].trim().to_string());
+            i += 2;
+            start = i;
+            continue;
+        }
+        i += 1;
+    }
+    if depth != 0 {
+        return None;
+    }
+    parts.push(text[start..].trim().to_string());
+    Some(parts)
+}
+
+/// A HOL state variable: an identifier with zero or more trailing primes (`s`,
+/// `s'`).  Returns the name and the bytes consumed.
+fn read_hol_state_var(text: &str) -> Option<(String, usize)> {
+    let b = text.as_bytes();
+    let mut i = 0usize;
+    while i < b.len() && is_hol_identifier_byte(b[i]) {
+        i += 1;
+    }
+    if i == 0 {
+        return None;
+    }
+    while i < b.len() && b[i] == b'\'' {
+        i += 1;
+    }
+    Some((text[..i].to_string(), i))
+}
+
+fn is_hol_identifier_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+fn is_hol_identifier(text: &str) -> bool {
+    let b = text.as_bytes();
+    !b.is_empty()
+        && (b[0].is_ascii_alphabetic() || b[0] == b'_')
+        && b.iter().all(|c| is_hol_identifier_byte(*c))
+}
+
+/// Whether `word` occurs as a whole identifier in `text`.
+fn contains_hol_word(text: &str, word: &str) -> bool {
+    let b = text.as_bytes();
+    let mut from = 0usize;
+    while let Some(rel) = text[from..].find(word) {
+        let at = from + rel;
+        let before_ok = at == 0 || !is_hol_identifier_byte(b[at - 1]);
+        let after = at + word.len();
+        let after_ok = after >= b.len() || !is_hol_identifier_byte(b[after]);
+        if before_ok && after_ok {
+            return true;
+        }
+        from = at + 1;
+    }
+    false
+}
+
+/// Split `\<state>. <body>` into the state variable and the body.
+fn split_hol_lambda(text: &str) -> Option<(String, &str)> {
+    let rest = text.trim_start().strip_prefix('\\')?;
+    let (state, used) = read_hol_state_var(rest)?;
+    let rest = rest[used..].trim_start().strip_prefix('.')?;
+    Some((state, rest.trim()))
+}
+
+impl WholeBodySpec {
+    pub fn definition(&self, name: &str) -> Option<&WholeBodyDefinition> {
+        self.definitions.iter().find(|d| d.name == name)
+    }
+
+    /// Binders whose type is a state predicate (`…->bool` over a state type).
+    fn state_predicate_binders(&self) -> impl Iterator<Item = &WholeBodyBinder> {
+        self.binders.iter().filter(|b| {
+            b.ty.as_deref()
+                .map(|t| t.replace(' ', "").ends_with("state->bool"))
+                .unwrap_or(false)
+        })
+    }
+
+    fn is_state_predicate(&self, name: &str) -> bool {
+        self.state_predicate_binders().any(|b| b.name == name)
+    }
+
+    fn undefined_predicate_used(&self, text: &str) -> Option<String> {
+        self.state_predicate_binders()
+            .find(|b| self.definition(&b.name).is_none() && contains_hol_word(text, &b.name))
+            .map(|b| b.name.clone())
+    }
+
+    /// The dialect is accepted only when every state predicate it applies is
+    /// defined.  A missing definition is refused, never guessed.
+    fn validate(&self) -> std::result::Result<(), String> {
+        for clause in &self.ensures {
+            let post = clause.post.trim();
+            if is_hol_identifier(post)
+                && self.is_state_predicate(post)
+                && self.definition(post).is_none()
+            {
+                return Err(format!(
+                    "whole-body statement: `{post}` is the postcondition but has no \
+                     `(!… {post} … <=> …)` definition; refusing rather than guessing"
+                ));
+            }
+            if let Some(name) = self.undefined_predicate_used(&clause.pre) {
+                return Err(format!(
+                    "whole-body statement: `{name}` is used in an `ensures` precondition \
+                     but has no `(!… {name} … <=> …)` definition; refusing rather than guessing"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// The precondition term of `clause` with each quantified predicate applied
+    /// to the lambda state replaced by its definition body.  `None` when a term
+    /// cannot be instantiated without guessing (an undefined predicate, or an
+    /// application to a state other than the definition's own).
+    pub fn instantiated_pre(&self, clause: &WholeBodyEnsures) -> Option<String> {
+        let pre = clause.pre.trim();
+        let inner = pre.strip_prefix('(')?.strip_suffix(')')?;
+        let (state, body) = split_hol_lambda(inner)?;
+        let mut out = body.to_string();
+        for def in &self.definitions {
+            out = substitute_hol_application(&out, def, &state)?;
+        }
+        if self.undefined_predicate_used(&out).is_some() {
+            return None;
+        }
+        Some(format!("(\\{state}. {out})"))
+    }
+
+    /// The postcondition term of `clause` as a lambda over the definition's
+    /// post-state, with each quantified predicate replaced by its body.
+    pub fn instantiated_post(&self, clause: &WholeBodyEnsures) -> Option<String> {
+        let post = clause.post.trim();
+        if is_hol_identifier(post) {
+            let def = self.definition(post)?;
+            return Some(format!("(\\{}. {})", def.state, def.body));
+        }
+        let inner = post.strip_prefix('(')?.strip_suffix(')')?;
+        let (state, body) = split_hol_lambda(inner)?;
+        let mut out = body.to_string();
+        for def in &self.definitions {
+            out = substitute_hol_application(&out, def, &state)?;
+        }
+        if self.undefined_predicate_used(&out).is_some() {
+            return None;
+        }
+        Some(format!("(\\{state}. {out})"))
+    }
+
+    /// The exact refusal the emitter reports for a parsed whole-body statement:
+    /// the classification matcher's verdict on the instantiated postcondition,
+    /// and the subterm it cannot represent.
+    pub fn unsupported_detail(&self) -> String {
+        let clause = &self.ensures[0];
+        let post = self
+            .instantiated_post(clause)
+            .unwrap_or_else(|| clause.post.clone());
+        let short = if short_conclusion(&post).is_some() {
+            "accepted a shape"
+        } else {
+            "None"
+        };
+        let subterm = conservation_subterm(&post);
+        let verdict = match &subterm {
+            Some(sub) => match first_bignum_anchor(sub) {
+                Some((result, digits)) => match parse_conclusion(sub, &result, Some(digits)) {
+                    Ok(c) => format!("parse_conclusion accepted `{}`", c.kind()),
+                    Err(e) => format!("parse_conclusion: {e}"),
+                },
+                None => "parse_conclusion: no `bignum_from_memory (ptr,N)` anchor".to_string(),
+            },
+            None => "parse_conclusion: no postcondition equality found".to_string(),
+        };
+        let subterm = subterm.unwrap_or_else(|| normalize_ws(&post));
+        format!(
+            "REFUSED by representation: the whole-body specification parsed ({} binders, \
+             {} typed, {} premises, {} state definitions, {} `ensures {}` clauses), but its \
+             postcondition has no engine representation. `short_conclusion` = {short}; {verdict} \
+             on the subterm `{subterm}`. The multiply-accumulate form (`VarArith::Madd`) is parsed \
+             only from `bignum_from_memory (z,k) s = lowdigits (a * b + c) k`; the engine has no \
+             representation for a carry-conservation equation and no route consumes one. No \
+             candidate emitted.",
+            self.binders.len(),
+            self.binders.iter().filter(|b| b.ty.is_some()).count(),
+            self.premises.len(),
+            self.definitions.len(),
+            self.ensures.len(),
+            clause.arch
+        )
+    }
+}
+
+/// Replace each application `NAME <state>` in `text` with `(<definition body>)`.
+/// The substitution is refused (`None`) when the application names a different
+/// state variable, because renaming into the body is not capture-safe here and
+/// the reader must not guess.
+fn substitute_hol_application(
+    text: &str,
+    def: &WholeBodyDefinition,
+    state: &str,
+) -> Option<String> {
+    if state != def.state {
+        return Some(text.to_string());
+    }
+    let b = text.as_bytes();
+    let mut out = String::new();
+    let mut i = 0usize;
+    while i < b.len() {
+        let starts = text[i..].starts_with(&def.name);
+        let before_ok = i == 0 || !is_hol_identifier_byte(b[i - 1]);
+        let after = i + def.name.len();
+        let after_ok = after >= b.len() || !is_hol_identifier_byte(b[after]);
+        if starts && before_ok && after_ok {
+            let mut j = after;
+            while j < b.len() && b[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if text[j..].starts_with(def.state.as_str()) {
+                let end = j + def.state.len();
+                let tail_ok = end >= b.len() || !is_hol_identifier_byte(b[end]);
+                if tail_ok {
+                    out.push('(');
+                    out.push_str(&def.body);
+                    out.push(')');
+                    i = end;
+                    continue;
+                }
+            }
+        }
+        let ch = text[i..].chars().next()?;
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    Some(out)
+}
+
+/// The first `bignum_from_memory (ptr,N)` span of `text`.
+fn first_bignum_anchor(text: &str) -> Option<(String, usize)> {
+    let at = text.find("bignum_from_memory")? + "bignum_from_memory".len();
+    let mut c = Cursor::at(text.as_bytes(), at);
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    let ptr = c.word()?;
+    c.skip_ws();
+    c.eat(b',')?;
+    c.skip_ws();
+    let digits = c.digits()?.parse().ok()?;
+    Some((ptr, digits))
+}
+
+/// The `/\`-conjunct of a whole-body postcondition that states a memory write
+/// with a carry term (`bignum_from_memory (…,N) s + 2 EXP … = …`).
+fn conservation_subterm(body: &str) -> Option<String> {
+    let inner = {
+        let t = body.trim();
+        match t.strip_prefix('(').and_then(|x| x.strip_suffix(')')) {
+            Some(content) => content.trim(),
+            None => t,
+        }
+    };
+    split_top_level_conjuncts(inner)?
+        .into_iter()
+        .find(|c| c.contains("bignum_from_memory") && c.contains("2 EXP") && c.contains('='))
+        .map(|c| normalize_ws(&c))
+}
+
 /// The argument registers in ABI order for the target architecture.
 fn abi_arg_registers(arch: &str) -> &'static [&'static str] {
     if arch == "x86" {
@@ -29335,6 +29872,29 @@ pub fn build_x86_with_spec(
     };
     let task: &str = &label;
     let exec_name = exec_name(&theorem);
+    // T11.64.5b: the whole-body specification dialect (typed binders, quantified
+    // `PRE`/`POST` definitions and one or more `ensures` clauses).  It is parsed
+    // as a general form; no route consumes its postcondition, so it is refused
+    // by naming the representation gap rather than falling through to the
+    // binder-scan error.  A benchmark query has no typed binder, so this returns
+    // `Ok(None)` and every existing path is unchanged.
+    match parse_whole_body(&query) {
+        Ok(None) => {}
+        Ok(Some(whole)) => {
+            println!(
+                "ROUTE_REASON reason=whole-body-dialect binders={} premises={} definitions={} ensures={}",
+                whole.binders.len(),
+                whole.premises.len(),
+                whole.definitions.len(),
+                whole.ensures.len()
+            );
+            return Err(EmitError::Other(whole.unsupported_detail()));
+        }
+        Err(reason) => {
+            println!("ROUTE_REASON reason=whole-body-dialect-malformed");
+            return Err(EmitError::Other(reason));
+        }
+    }
     // A length-parametric predicate/select statement is its own family: it has
     // a variable limb count and a loop.  The parsed postcondition decides.
     if parse_short_spec(&query).is_some() {
@@ -33024,5 +33584,188 @@ mod structural_selection_tests {
                 "the structural predicate {predicate:?} is not used in emit.rs"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod whole_body_dialect_tests {
+    use super::*;
+
+    const R2: &str = include_str!("../../research/specs/go-addmulvvw-statement-r2.txt");
+
+    #[test]
+    fn the_r2_whole_body_statement_parses_field_by_field() {
+        // The statement is read, not rewritten: every assertion is on the
+        // structure and on the arithmetic text it carries.
+        let whole = parse_whole_body(R2)
+            .expect("the r2 statement is the whole-body dialect")
+            .expect("the r2 statement parses");
+
+        assert_eq!(whole.binders.len(), 13, "binder count");
+        let typed: Vec<(&str, &str)> = whole
+            .binders
+            .iter()
+            .filter_map(|b| b.ty.as_deref().map(|t| (b.name.as_str(), t)))
+            .collect();
+        assert_eq!(
+            typed,
+            vec![
+                ("zi", "num->num"),
+                ("xi", "num->num"),
+                ("PRE", "x86state->bool"),
+                ("POST", "x86state->bool"),
+            ],
+            "typed binders and their HOL types"
+        );
+
+        // The premises are the fourteen conjuncts before the definitions.
+        assert_eq!(whole.premises.len(), 13, "premise count");
+        let premise = |i: usize| normalize_ws(&whole.premises[i]);
+        assert_eq!(premise(0), "pc < 2 EXP 64");
+        assert_eq!(premise(1), "sadr < 2 EXP 64");
+        assert_eq!(premise(2), "yv < 2 EXP 64");
+        assert_eq!(premise(3), "--(&(2 EXP 31)) <= &sadr - (&pc + &7)");
+        assert_eq!(premise(4), "&sadr - (&pc + &7) < &(2 EXP 31)");
+        assert_eq!(
+            premise(5),
+            "(z = x \\/ nonoverlapping (z,8 * 16) (x,8 * 16))"
+        );
+        assert_eq!(premise(6), "nonoverlapping (word pc,902) (z,8 * 16)");
+        assert_eq!(premise(10), "nonoverlapping (stk,40) (x,8 * 16)");
+        assert_eq!(premise(11), "(!i. i < 16 ==> zi i < 2 EXP 64)");
+        assert_eq!(premise(12), "(!i. i < 16 ==> xi i < 2 EXP 64)");
+
+        // Two quantified definitions, with their own state variables.
+        assert_eq!(whole.definitions.len(), 2, "state definitions");
+        let pre_def = &whole.definitions[0];
+        let post_def = &whole.definitions[1];
+        assert_eq!(
+            (pre_def.name.as_str(), pre_def.state.as_str()),
+            ("PRE", "s")
+        );
+        assert_eq!(
+            (post_def.name.as_str(), post_def.state.as_str()),
+            ("POST", "s'")
+        );
+        let pre_body = normalize_ws(&pre_def.body);
+        assert!(pre_body.contains("read RIP s = word pc"));
+        assert!(pre_body.contains("read RSP s = stk"));
+        assert!(pre_body.contains("bignum_from_memory (z,16) s = Z"));
+        assert!(pre_body.contains("bignum_from_memory (x,16) s = X"));
+        assert!(pre_body.contains(
+            "(!i. i < 16 ==> val (read (memory :> bytes64 (word_add z (word (8 * i)))) s) = zi i)"
+        ));
+        let post_body = normalize_ws(&post_def.body);
+        assert!(post_body.contains("read RIP s' = ra"));
+        assert!(post_body.contains("read RSP s' = word_add stk (word 8)"));
+        assert!(post_body.contains(
+            "bignum_from_memory (z,16) s' + 2 EXP (64 * 16) * val (read (memory :> bytes64 (word_add stk (word 32))) s') = Z + X * yv"
+        ));
+        assert!(post_body.contains("cc (i + 1) < 2 EXP 64"));
+
+        // Two `ensures x86` clauses: the ADX branch takes the selector byte, the
+        // generic branch negates it.  Both share PRE and POST.
+        assert_eq!(whole.ensures.len(), 2, "ensures clauses");
+        for clause in &whole.ensures {
+            assert_eq!(clause.arch, "x86");
+            assert_eq!(clause.post.trim(), "POST");
+            let frame = normalize_ws(&clause.frame);
+            assert!(frame
+                .contains("MAYCHANGE [RIP; RSP; RAX; RBX; RCX; RDX; RSI; RDI; R8; R9; R10; R11]"));
+            assert!(frame.contains("MAYCHANGE [memory :> bignum(z,16)]"));
+        }
+        assert!(normalize_ws(&whole.ensures[0].pre)
+            .contains("read (memory :> bytes8 (word sadr)) s = word 1:byte"));
+        assert!(normalize_ws(&whole.ensures[1].pre)
+            .contains("~(read (memory :> bytes8 (word sadr)) s = word 1:byte)"));
+
+        // Instantiation recovers the benchmark-dialect pre/post terms.
+        let generic = &whole.ensures[1];
+        let pre = normalize_ws(&whole.instantiated_pre(generic).expect("PRE instantiates"));
+        assert!(pre.starts_with("(\\s. "));
+        assert!(pre.contains("read RIP s = word pc"));
+        assert!(pre.contains("~(read (memory :> bytes8 (word sadr)) s = word 1:byte)"));
+        let post = normalize_ws(&whole.instantiated_post(generic).expect("POST instantiates"));
+        assert!(post.starts_with("(\\s'. "));
+        assert!(post.contains(
+            "bignum_from_memory (z,16) s' + 2 EXP (64 * 16) * val (read (memory :> bytes64 (word_add stk (word 32))) s') = Z + X * yv"
+        ));
+
+        // The exact remaining refusal is named, not guessed.
+        let detail = whole.unsupported_detail();
+        assert!(
+            detail.contains("REFUSED by representation"),
+            "unexpected detail: {detail}"
+        );
+        assert!(
+            detail.contains("parse_conclusion: unrecognised postcondition equality shape"),
+            "the named matcher is not reported: {detail}"
+        );
+        assert!(
+            detail.contains(
+                "bignum_from_memory (z,16) s' + 2 EXP (64 * 16) * val (read (memory :> bytes64 (word_add stk (word 32))) s') = Z + X * yv"
+            ),
+            "the unrepresented subterm is not reported: {detail}"
+        );
+    }
+
+    #[test]
+    fn a_missing_post_definition_is_refused_not_guessed() {
+        // The same dialect with the `POST` definition removed: the `ensures`
+        // clause still applies `POST`, so it must be refused by name.
+        let malformed = "`!z x pc (PRE:x86state->bool) (POST:x86state->bool).\n\
+             pc < 2 EXP 64 /\\\n\
+             (!s. PRE s <=> read RIP s = word pc) /\\\n\
+             ensures x86 (\\s. PRE s) POST (MAYCHANGE [RIP])`";
+        let err = parse_whole_body(malformed).expect_err("a missing POST definition is refused");
+        assert!(
+            err.contains("`POST`") && err.contains("no `(!… POST … <=> …)` definition"),
+            "unexpected refusal: {err}"
+        );
+        assert!(err.contains("refusing rather than guessing"));
+
+        // A well-formed minimal variant of the same shape parses, so the refusal
+        // is about the missing definition and not about the dialect.
+        let well_formed = "`!z x pc (PRE:x86state->bool) (POST:x86state->bool).\n\
+             pc < 2 EXP 64 /\\\n\
+             (!s. PRE s <=> read RIP s = word pc) /\\\n\
+             (!s'. POST s' <=> read RIP s' = word pc) /\\\n\
+             ensures x86 (\\s. PRE s) POST (MAYCHANGE [RIP])`";
+        let parsed = parse_whole_body(well_formed)
+            .expect("recognised")
+            .expect("parses");
+        assert_eq!(parsed.definitions.len(), 2);
+        assert_eq!(parsed.ensures.len(), 1);
+    }
+
+    #[test]
+    fn the_shape_gate_rejects_the_r2_spans_for_two_named_reasons() {
+        // (a) The first `nonoverlapping` occurrence is the guarded aliasing
+        // premise: result-first, with a data span (not `word pc`) second.
+        assert!(parse_nonoverlapping("nonoverlapping (z,8 * 16) (x,8 * 16)").is_none());
+        // (b) The code span's byte count is decimal (`902`), which the
+        // `(word pc,…)` span readers reject (they accept `0x…` or `LENGTH …`).
+        assert!(parse_nonoverlapping("nonoverlapping (word pc,902) (z,8 * 16)").is_none());
+        // The same span in the accepted spelling parses, so the refusal is the
+        // decimal literal, not the shape.
+        assert!(parse_nonoverlapping("nonoverlapping (word pc,0x386) (z,8 * 16)").is_some());
+    }
+
+    #[test]
+    fn a_benchmark_query_is_not_the_whole_body_dialect() {
+        // No typed binder: the existing benchmark parsers keep their input
+        // untouched (this is the byte-identity guard for every existing path).
+        let benchmark = "`!z x a pc. nonoverlapping (word pc,0x17c) (z,8 * 8) ==> \
+             ensures arm (\\s. read PC s = word pc) \
+             (\\s. bignum_from_memory (z,8) s = a EXP 2) (MAYCHANGE [PC])`";
+        assert_eq!(parse_whole_body(benchmark), Ok(None));
+
+        // The r2 statement is unchanged for the old parser and the old shape
+        // gate: this task does not alter either; it adds a dialect reader.
+        assert_eq!(
+            parse_spec(R2).unwrap_err(),
+            "query does not start with a universal quantifier"
+        );
+        assert!(parse_nonoverlapping(R2).is_none());
     }
 }

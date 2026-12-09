@@ -17790,7 +17790,7 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   `research/receipts/xcii369-go-proof-attempt.md` (stale-freeze blocker) and
   `research/receipts/xcii371-go-proof-run.md` (this run).
 
-- [ ] **T11.64.5b (P0)** Make the emitter accept the whole-body Go specification dialect: typed
+- [x] **T11.64.5b (P0)** Make the emitter accept the whole-body Go specification dialect: typed
   binders (`(zi:num->num)`, `(PRE:x86state->bool)`, `(POST:x86state->bool)`), the quantified
   `PRE`/`POST` definitions, and the two `ensures x86` conjuncts, then produce a generic-path
   candidate for `go_addmulvvw1024_mc.o` against r2. This is a parser/representation capability,
@@ -17799,6 +17799,19 @@ and is what T11.64.3 fixes. The gate does refuse the old statement, so its *resu
   changing the statement, then either an emitted candidate or the exact matcher that still
   refuses (named, with the subterm it could not match). After it lands, re-mint the freeze and
   run T11.64.5.
+  **Done (parser); no candidate — exact gap named.** `parse_whole_body` in `src/tools/emit.rs`
+  parses the dialect generally (13 binders incl. 4 typed, 13 premises, 2 `<=>` definitions,
+  2 `ensures x86` clauses; `PRE`/`POST` instantiate back to pre/post terms) and is hooked into
+  `build_x86_with_spec` ahead of the short/word/fixed routes; every benchmark query still
+  returns `Ok(None)` (tests 774→778 lib, 152 `tools_arith_derive` unchanged). No candidate is
+  emitted because the postcondition has **no representation**: `short_conclusion` = None and
+  `parse_conclusion` refuses `unrecognised postcondition equality shape` on
+  `bignum_from_memory (z,16) s' + 2 EXP (64 * 16) * val (…) s' = Z + X * yv`; the nearest form,
+  `VarArith::Madd`, is parsed only from `bignum_from_memory (z,k) s = lowdigits (a * b + c) k`.
+  Branch selection across the two `ensures` clauses and the ABI0-frame→`C_ARGUMENTS` map are
+  further representation gaps. The change makes the freeze stale (`emit_x86` now `1f21c6d6…`,
+  pinned `51de3fcd…`), so the freeze must be re-minted before T11.64.5. Receipt:
+  `research/receipts/xcii372-go-spec-dialect.md`.
 
 - [ ] **T11.64.6 (P0)** x86 `madd`: close `EXIT_OPEN_3` (the conservation obligation at `s9`), so the
   stitch stops seeing three goals with two tactics. Connect the proved branch predicate directly
