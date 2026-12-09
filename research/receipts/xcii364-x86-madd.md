@@ -976,3 +976,165 @@ a full-candidate run, or **coverage 256** (still 255/898).
   and `.bench/xcii364/arm_madd_now2.answer` — captures and the regenerated ARM answer
   (git-ignored).
 - `research/receipts/xcii364-x86-madd.md` — this section.
+
+## 18. T11.62.3.1 — reverse the operand orientation, measure the step goal, and locate `s13`
+
+Scope: branch `staging`, **no commit/push**, no sealed target, **one** process at a time,
+every allocating command through `tools/cap.sh` (12 GiB for the proof runs, 8 GiB for
+`cargo`), and **no** full/unbounded replay of the candidate. The stepper run is an
+instrumented scratch capture under the git-ignored `.bench/xcii364/s1probe/bodyprobe/`;
+it is not the emitted x86 artifact.
+
+### 18.1 Resource record
+
+`free -g` before the instrumented capture (available `75` GB), before the timed re-run
+(`73`), before the library run (`72`), before the ARM re-emit (`70`) and before the
+`cargo` tests (`70`); every reading is ≥ 3 × 12 GiB. Disk
+`/dev/nvme1n1p1 1.3T 1.2T 117G 91%`. The prelude and its `.cmx` were reused; no HOL Light
+build was run.
+
+### 18.2 The `s13` blocker is in the inner-**initial**, not the body
+
+`§17.5` said "the inner-step simulation runs `s1 .. s13` and fails at `s13`" and attributed
+it to the body (`TSIZE=1418`). Instrumenting every step of the `(3.1)` inner-initial
+`X86_ACCSIM_TAC BIGNUM_MADD_EXEC [] (1--14)` and of the `(3.2)` body separates the two:
+
+| capture step | before step (TSIZE/HYPS/RIP asms) | outcome |
+| --- | --- | --- |
+| `init_s1` | 1495 / 36 / 1 | ok |
+| … | 1219 / 43 / 1 | ok |
+| `init_s12` | 1219 / 36 / 1 (`read RIP s11 = word (pc + 65)`) | ok |
+| `init_s13` | **1219 / 35 / 0** | **`Failure("X86_CONV: can't find read RIP .. = .. from ths")`** |
+| `body_s1` | 1373 / 44 / 1 | ok |
+| `body_s2 … body_s7` | 1267 / — / 2…7 | all ok (one goal) |
+
+`pc + 65` is decimal (`0x41` trimmed): at `init_s12` the current instruction is the
+conditional branch `jbe` (original offset `0x45`, `jbe 0x6b`). Its post-state carries **no**
+unconditional `read RIP` assumption (RIP asm count drops to `0`), so `init_s13` (`lea
+r12,[rcx+rax*8]`, original `0x47`) cannot decode. The blocker is therefore a
+**conditional-RIP** step: the branch condition `rbx - rax <= 0` is not resolved from the
+section's assumptions, so the simulated state keeps a conditional RIP rather than
+`read RIP s13 = word(pc + 0x43)`. This is an arithmetic/flag fact about the branch, not a
+term-size fact about the digit operands.
+
+The `(3.2)` body has only `s1 .. s7` and **all seven steps succeed**, each leaving exactly one
+goal. So the earlier "body runs `s1..s13`" attribution is corrected: `s1..s13` is the
+inner-initial prologue/loop-entry simulation `(1--14)`.
+
+### 18.3 The reversed orientation and the measured step goal
+
+`T11.62.3.1`: instead of rewriting `bigdigit` **into** the 35-node inline load, the two
+source loads are stated **before** stepping in the reverse direction,
+
+```
+read (memory :> bytes64 (word_add (word x) (word (8 * (MIN (i+1) m - (i'+1)))))) s0
+  = word (bigdigit a (MIN (i+1) m - (i'+1)))
+read (memory :> bytes64 (word_add (word y) (word (8 * (i - (MIN (i+1) m - (i'+1))))))) s0
+  = word (bigdigit b (i - (MIN (i+1) m - (i'+1))))
+```
+
+each proved from the obligation's own frame (`read (memory :> bytes (word x,8*m)) s0 = a`,
+`… word y … = b`) through `READ_EQ_WORD_BIGDIGIT` and the index bounds
+`X_SRC_INDEX_BOUND` / `Y_SRC_INDEX_BOUND`. The instrumented body measured:
+
+| point | TSIZE | HYPS | notes |
+| --- | ---: | ---: | --- |
+| body start, before abstraction | 1373 | 44 | |
+| after inserting the two oriented facts | **1373** | **46** | conclusion unchanged; +2 facts |
+| after one capped step `body_s1` | 1267 | 65 | one goal |
+| after `body_s7` (end of body) | 1267 | 269 | one goal |
+
+The stepping goal's conclusion does not shrink when the facts are added (the `while`
+invariant dominates it); the abstraction adds two hypotheses and, at the arithmetic close,
+lets `val (read …) = bigdigit …` replace the 35-node read with the 5-node atom (measured
+`TSIZE_INLINE_READ=35`, `TSIZE_DIGIT_READ=5`, product `77` vs `17`).
+
+**The abstraction does not resolve `s13`.** The failing step is upstream in the inner-initial
+and fails because its RIP is conditional; no operand fact can fix that. Per the brief this
+run stopped at the next blocker and did not run the exit or the full candidate.
+
+Wall time of the single capped execution: **56.3 s**; peak RSS
+**`max_process_vmhwm_kb=308680`** (~301 MiB), far under 12 GiB. The build-time run peaked at
+`307960` KB. The capture runs the p=0 branch (which closes) and the four `p ≠ 0` obligations;
+it does not run the full candidate.
+
+### 18.4 The per-step `c4 = 0` conjunct from the range engine
+
+The `range_engine` (`T11.62.1`) certificate for `x86_madd_bounds(64).c4_zero` is
+`RadixFold { corollary: "RADIX_FOLD_BOUNDED", derived: 0 }` and its exact goal is
+
+```
+(A = B^3*c4 + low_three_words /\ 0 <= low_three_words /\
+ A <= 6277101735386680763155224689365789489249393205895336296445) ==> c4 <= 0
+```
+
+with `B = 2 EXP 64` and the right-hand side equal to `B^3 - 2*B^2 + 4*B - 3`. The engine
+derives that numeral from the digit bounds (`C <= B^2-1`, `z <= B-1`, `N <= B-1`); the
+derivation is a witness, not a kernel discharge (XCII.362 §7). The kernel discharge is now
+`X86_MADD_C4_ZERO_FROM_RANGE` in `tools/bigdigit_correspondence.ml`,
+
+```
+!A c4 low. A = (2 EXP 64) EXP 3 * c4 + low /\ 0 <= low /\
+           A <= 6277101735386680763155224689365789489249393205895336296445
+           ==> c4 = 0
+```
+
+proved through the generic `CARRY_ZERO_FROM_BELOW_WINDOW` (`A = B^3*c4 + low /\ A < B^3
+==> c4 = 0`) — no `ACC_BOUND_3WORD`-shape prefix. Both are `hyps=0, mask=[1,2,3]`.
+
+### 18.5 The tracked, reproducible library and runner
+
+The scratch script under `.bench/xcii364/bigdigit-correspondence/` is now tracked as
+`tools/bigdigit_correspondence.ml`, with the small runner
+`tools/run_bigdigit_correspondence.sh` (defaults to `.bench/bigdigit-correspondence-run`,
+`.bench/hol-light-stamp3`, `.bench/xcii34/gen`; every compile/link/run capped, one
+process). Ten lemmas prove `hyps=0, mask=[1,2,3]`:
+
+```
+X86_BIGDIGIT_MEMORY              READ_EQ_WORD_BIGDIGIT
+X86_MADD_INNER_SOURCE_READS      X86_MADD_INNER_DEST_READ
+X_SRC_INDEX_BOUND                Y_SRC_INDEX_BOUND
+X_SRC_READ                       Y_SRC_READ
+CARRY_ZERO_FROM_BELOW_WINDOW     X86_MADD_C4_ZERO_FROM_RANGE
+===BIGDIGIT_CORRESPONDENCE_OK===
+TSIZE_INLINE_READ=35  TSIZE_DIGIT_READ=5
+TSIZE_INLINE_PRODUCT=77  TSIZE_DIGIT_PRODUCT=17
+===REPLAY_OK===
+cap.sh: group=1305790 rc=0 sampled_group_peak_rss_kb=44540 max_process_vmhwm_kb=25692
+real 0m55.713s
+```
+
+### 18.6 Tests and ARM byte-identity
+
+- `tests/range_engine.rs` gains `the_x86_madd_top_carry_reports_its_exact_goal`, which
+  asserts the `c4 <= 0` goal text and prints it. `cargo test --test range_engine`: **11
+  passed**.
+- `xcii364_x86_madd_zero_trip` **5 passed**, `xcii253_x86_madd_decode` **2 passed**,
+  `xcii245_zero_trip` **5 passed**; `cargo clippy --all-targets -- -D warnings` clean.
+- **ARM is byte-identical.** `emit` was rebuilt from the current `src/tools/emit.rs` and
+  regenerated `.bench/s2n-bignum/arm/generic/bignum_madd.o` in `--mode answer`:
+  `bytes=123653`, SHA-256 `f6397ed4224164151ddd6a1ad2e3a7cd338369a8360453904cafa16603551c05`,
+  identical to `.bench/xcii364/arm.madd.answer` (`diff -q`).
+
+### 18.7 What is and is not claimed
+
+Claimed/measured: the exact `s13` blocker is a conditional `jbe` RIP with no `read RIP`
+assumption at `init_s13` (TSIZE 1219 / HYPS 35 / RIP 0), which corrects §17.5; the body
+`(3.2)` steps `s1..s7` all succeed; the reversed, pre-step `read = word (bigdigit …)` facts
+are consumable (TSIZE 1373/44 → 1373/46, then one step → 1267/65) but do not resolve `s13`;
+the `c4 = 0` conjunct is closed from the range engine's exact goal with a generic window
+lemma; the correspondence is now tracked and reruns at 55.7 s / ~25 MiB; the ARM answer is
+byte-identical.
+
+Not claimed: an x86 `madd` answer, closure, a judge `OK`, a dependency-closed replay, a
+full-candidate run, or **coverage 256** (still 255/898). The `s13` conditional-RIP step and
+the exit's `seqapply: Length mismatch` remain open. No commit and no push.
+
+### 18.8 Files in this follow-up
+
+- `tools/bigdigit_correspondence.ml` — the tracked proof script (ten lemmas).
+- `tools/run_bigdigit_correspondence.sh` — the capped runner.
+- `tests/range_engine.rs` — `the_x86_madd_top_carry_reports_its_exact_goal`.
+- `.bench/xcii364/s1probe/bodyprobe/` — the instrumented capture, `build.log`,
+  `run_timed.log` (git-ignored).
+- `research/receipts/xcii364-x86-madd.md` — this section.
