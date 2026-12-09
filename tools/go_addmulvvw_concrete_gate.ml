@@ -36,9 +36,13 @@
 (*     scalar state (`pc`, `sadr`, `yv`, `zi`, `xi`); the rest are recorded    *)
 (*     as `uninterpreted` (never dropped) and named in the verdict.           *)
 (*  5. VERDICT TAXONOMY.  Per vector: `witness_satisfies`,                   *)
-(*     `concrete_refutes`, `witness_failed_unresolved`, `unsupported`.  A     *)
-(*     failing existential witness is `witness_failed_unresolved`, never      *)
-(*     `concrete_refutes`.                                                   *)
+(*     `concrete_refutes`, `witness_failed_unresolved`, `unsupported`.  An   *)
+(*     existential is *decided*, not searched: `cc 0` pins the per-limb      *)
+(*     recurrence and every `cc (i+1)` is forced, so the unique candidate is  *)
+(*     checked for integrality, `[0, 2^64)`, the statement's own bound and   *)
+(*     the terminal constraint.  UNSAT then is `concrete_refutes`; a shape    *)
+(*     that does not pin the sequence is `witness_failed_unresolved` and a    *)
+(*     SURVIVOR, never silently settled.                                     *)
 (*                                                                           *)
 (* DECLARED INTERPRETATION (the vector fixes a concrete pre-state):          *)
 (*                                                                           *)
@@ -1039,6 +1043,208 @@ let eval_ground env t existential =
   | Unsupported s -> (v_unsupported, s)
   | e -> (v_unsupported, Printexc.to_string e);;
 
+(* ------------------------------------------------------------------------- *)
+(* Existential decision (T11.65.8b).                                         *)
+(*                                                                           *)
+(* The frozen statement's existential has the shape                          *)
+(*                                                                           *)
+(*   ?cc. cc 0 = a /\ cc W = t /\                                            *)
+(*         (!i. i < W ==> eq_i(cc i, cc (i+1)) /\ cc (i+1) < 2^64)           *)
+(*                                                                           *)
+(* For a fixed vector every ground quantity in `eq_i` is concrete.  `eq_i`   *)
+(* is affine in `cc (i+1)`; the standard recurrence gives it coefficient     *)
+(* 2^64 (a mutation that deletes the occurrence has zero coefficient and is  *)
+(* refused rather than guessed).  So `cc 0 = a` pins the whole sequence:     *)
+(* `cc (i+1)` is the unique value that satisfies `eq_i`.  There is no search: *)
+(* the procedure computes the unique candidate, requires it to be an integer  *)
+(* in `[0, 2^64)`, checks the statement's own `cc (i+1) < 2^64` conjunct,    *)
+(* `cc (i+1) < 2^64` conjunct, and finally checks every other pin (the       *)
+(* terminal `cc W = t`).  If any step fails the existential is UNSATISFIABLE *)
+(* for this vector.  If the shape does not pin the sequence the result is    *)
+(* `witness_failed_unresolved` (a survivor), never `concrete_refutes`.       *)
+(* ------------------------------------------------------------------------- *)
+
+exception Decide_unsat of string;;
+
+let cc_index name tm =
+  try
+    let (f, a) = dest_comb tm in
+    if is_var_named name f then Some (term_to_int a) else None
+  with _ -> None;;
+
+let rec occurs_index name idx tm =
+  match cc_index name tm with
+  | Some j -> j = idx
+  | None ->
+      if is_comb tm then
+        occurs_index name idx (rator tm) || occurs_index name idx (rand tm)
+      else if is_abs tm then occurs_index name idx (body tm)
+      else false;;
+
+let is_eq_term tm =
+  try (ignore (dest_eq tm); true) with _ -> false;;
+
+let num_table_cell tbl i =
+  try mk_numeral (List.assoc i tbl)
+  with Not_found ->
+    failwith (Printf.sprintf "decide: cc %d is not determined by the recurrence" i);;
+
+let env_with_cc env tbl =
+  { env with cc_val = (fun i -> num_table_cell tbl i) };;
+
+let eval_num_tbl env tbl tm =
+  let t = interp (env_with_cc env tbl) tm in
+  dest_numeral (rhs (concl (NUM_REDUCE_CONV t)));;
+
+let eval_bool_tbl env tbl tm =
+  let g = interp (env_with_cc env tbl) tm in
+  let r = rhs (concl (NUM_REDUCE_CONV g)) in
+  if is_const_named "T" r then true
+  else if is_const_named "F" r then false
+  else raise (Unsupported ("decide: conjunct did not reduce: " ^ string_of_term r));;
+
+let seq_string seq =
+  String.concat " "
+    (List.map (fun (i, v) -> Printf.sprintf "cc%d=%s" i (Num.string_of_num v)) seq);;
+
+let decide_exists env tm =
+  try
+    let (v, body) = dest_exists tm in
+    let name = fst (dest_var v) in
+    let conjs = flat_conj body in
+    let uni =
+      try List.find (fun c -> try (ignore (dest_forall c); true) with _ -> false) conjs
+      with Not_found ->
+        raise (Unsupported "decide: existential has no per-limb universal") in
+    let (iv, imp) = dest_forall uni in
+    let (ant, concl) = (try dest_imp imp with _ ->
+      raise (Unsupported "decide: universal is not `i < W ==> ...`")) in
+    let (lc, lo, hi) = (try binop_parts ant with _ ->
+      raise (Unsupported "decide: recurrence antecedent is not binary")) in
+    if not (head_named "<" lc) || not (aconv lo iv) then
+      raise (Unsupported "decide: recurrence is not `i < W ==> ...`");
+    let w = term_to_int (interp env hi) in
+    let pins =
+      List.fold_right (fun c acc ->
+          if (try (ignore (dest_forall c); true) with _ -> false) then acc
+          else if is_eq_term c then
+            let (a, b) = dest_eq c in
+            (match cc_index name a with
+             | Some j when not (occurs_index name j b) -> (j, b) :: acc
+             | _ ->
+                 (match cc_index name b with
+                  | Some j when not (occurs_index name j a) -> (j, a) :: acc
+                  | _ -> acc))
+          else acc)
+        conjs [] in
+    let find_pin j =
+      let rec go = function
+        | [] -> None
+        | (k, t) :: r -> if k = j then Some t else go r in
+      go pins in
+    (match find_pin 0 with
+     | None -> raise (Unsupported "decide: no `cc 0 = ...` base constraint")
+     | Some base ->
+         let v0 = eval_num_tbl env [] base in
+         if Num.compare_num v0 zero < 0 || Num.compare_num v0 base64 >= 0 then
+           raise (Decide_unsat
+                    (Printf.sprintf "base cc0=%s is outside [0, 2^64)"
+                       (Num.string_of_num v0)));
+         let seq = ref [ (0, v0) ] in
+         let table () = !seq in
+         let instantiate k =
+           subst [ (mk_small_numeral k, iv) ] concl in
+         for k = 0 to w - 1 do
+           let parts = flat_conj (instantiate k) in
+           let eqs = List.filter is_eq_term parts in
+           let eq = match eqs with
+             | e :: _ -> e
+             | [] -> raise (Unsupported
+                              (Printf.sprintf
+                                 "decide: recurrence at i=%d is not an equation" k)) in
+           let (a, b) = dest_eq eq in
+           let idx = k + 1 in
+           let a_has = occurs_index name idx a in
+           let b_has = occurs_index name idx b in
+           let solve_side lhs rhs =
+             let l0 = eval_num_tbl env ((idx, zero) :: table ()) lhs in
+             let l1 = eval_num_tbl env ((idx, one) :: table ()) lhs in
+             let r  = eval_num_tbl env (table ()) rhs in
+             let slope = Num.sub_num l1 l0 in
+             if Num.compare_num slope zero = 0 then
+               raise (Unsupported
+                        (Printf.sprintf
+                           "decide: cc %d does not occur with a nonzero coefficient at i=%d"
+                           idx k))
+             else begin
+               let diff = Num.sub_num r l0 in
+               let q = Num.quo_num diff slope in
+               if Num.compare_num (Num.sub_num diff (Num.mult_num q slope)) zero <> 0 then
+                 raise (Decide_unsat
+                          (Printf.sprintf
+                             "i=%d: %s is not divisible by the cc%d coefficient %s (forced %s)"
+                             k (Num.string_of_num diff) idx (Num.string_of_num slope)
+                             (seq_string (List.rev !seq))));
+               if Num.compare_num q zero < 0 || Num.compare_num q base64 >= 0 then
+                 raise (Decide_unsat
+                          (Printf.sprintf
+                             "i=%d: forced cc%d=%s is outside [0, 2^64) (forced %s)"
+                             k idx (Num.string_of_num q) (seq_string (List.rev !seq))));
+               q
+             end in
+           let q =
+             if a_has && not b_has then solve_side a b
+             else if b_has && not a_has then solve_side b a
+             else raise (Unsupported
+                           (Printf.sprintf
+                              "decide: cc %d is not pinned unambiguously at i=%d" idx k)) in
+           seq := (idx, q) :: !seq;
+           List.iter (fun t ->
+               if not (is_eq_term t) && not (eval_bool_tbl env (table ()) t) then
+                 raise (Decide_unsat
+                          (Printf.sprintf "i=%d: bound `%s` fails (forced %s)"
+                             k (string_of_term t) (seq_string (List.rev !seq)))))
+             parts
+         done;
+         List.iter (fun (j, t) ->
+             if j <> 0 then begin
+               let want = eval_num_tbl env (table ()) t in
+               let got =
+                 try Some (List.assoc j (table ()))
+                 with Not_found -> None in
+               match got with
+               | Some v ->
+                   if Num.compare_num want v <> 0 then
+                     raise (Decide_unsat
+                              (Printf.sprintf
+                                 "terminal cc%d=%s but the recurrence forces %s (forced %s)"
+                                 j (Num.string_of_num want) (Num.string_of_num v)
+                                 (seq_string (List.rev !seq))))
+               | None ->
+                   (* cc j is outside the recurrence's 0..W range: it is a free
+                      witness cell, so the pin assigns it (range still checked). *)
+                   if Num.compare_num want zero < 0
+                      || Num.compare_num want base64 >= 0 then
+                     raise (Decide_unsat
+                              (Printf.sprintf
+                                 "terminal cc%d=%s is outside [0, 2^64)"
+                                 j (Num.string_of_num want)))
+                   else seq := (j, want) :: !seq
+             end)
+           pins;
+         for k = 0 to w - 1 do
+           List.iter (fun t ->
+               if not (eval_bool_tbl env (table ()) t) then
+                 raise (Decide_unsat
+                          (Printf.sprintf "i=%d: final verification failed" k)))
+             (flat_conj (instantiate k))
+         done;
+         (v_satisfies, seq_string (List.rev !seq)))
+  with
+  | Decide_unsat d -> (v_refutes, d)
+  | Unsupported s -> (v_witness_failed, "undecided: " ^ s)
+  | e -> (v_witness_failed, "undecided: " ^ Printexc.to_string e);;
+
 let eval_prepared mode prep ((name, _, zf, xf, y) as vec) =
   let env = make_env zf xf y prep.p_kpre_z prep.p_kpre_x
               prep.p_postvar mode in
@@ -1050,10 +1256,9 @@ let eval_prepared mode prep ((name, _, zf, xf, y) as vec) =
   | None ->
       let rs =
         List.map (fun c ->
-            let existential =
-              try (ignore (dest_exists c); true) with _ -> false in
-            let body = if existential then snd (dest_exists c) else c in
-            eval_ground env body existential)
+            if (try (ignore (dest_exists c); true) with _ -> false)
+            then decide_exists env c
+            else eval_ground env c false)
           prep.p_postconj in
       let pick pred =
         let rec go = function
@@ -1174,6 +1379,16 @@ let m5_variant =
    "window 14: per-limb recurrence `i < 16` -> `i < 14` (deliberately \
     inequivalent; no kernel theorem applies)",
    "i < 16", "i < 14");;
+
+(* T11.65.8b regression control: the terminal equality is replaced by a
+   tautology, so the existential is satisfied by the true carry sequence on
+   every vector.  It must be reported SATISFIABLE, not refuted.  Kept out of
+   `mutants` so it cannot change the survivor count. *)
+let satisfiable_control =
+  ("CTL_SAT",
+   "deliberately satisfiable existential: terminal `cc 16 = val(...)` -> `cc 16 = cc 16`",
+   "cc 16 = val (read (memory :> bytes64 (word_add stk (word 32))) s')",
+   "cc 16 = cc 16");;
 
 let mutate_text text (name, mdescr0, needle, repl) =
   let ps = find_sub "(!s'." text in
@@ -1455,8 +1670,8 @@ let () =
         && all_have v_unsupported m7_after
         && detail_contains "atom_bignum: state argument" m7_after in
       let ok_m8 =
-        all_have v_witness_failed m8_rs
-        && not (List.exists (fun r -> r.r_class = v_refutes) m8_rs) in
+        all_have v_refutes m8_rs
+        && not (List.exists (fun r -> r.r_class = v_witness_failed) m8_rs) in
       let ok_m9 =
         all_satisfy m9_before
         && all_have v_unsupported m9_after
@@ -1466,7 +1681,7 @@ let () =
         (if ok_m7 then "caught by the state key, not by a value collision"
          else "DEFECT");
       Printf.printf "EXISTENTIAL_TAXONOMY: M8 %s\n%!"
-        (if ok_m8 then "witness_failed_unresolved, never concrete_refutes"
+        (if ok_m8 then "decided by the forced recurrence: concrete_refutes, never witness_failed"
          else "DEFECT");
       Printf.printf "READ_STRUCTURE_DEMO: M9 %s\n%!"
         (if ok_m9 then "refused by atom_val, not reinterpreted"
@@ -1522,7 +1737,9 @@ let () =
                 else if has v_unsupported then
                   (incr n_unsupported; "REJECTED(unsupported)")
                 else if has v_witness_failed then
-                  (incr n_unresolved; "witness_failed_unresolved")
+                  (incr n_unresolved;
+                   survivors := mname :: !survivors;
+                   "SURVIVOR(unresolved)")
                 else match equiv_reason mname with
                      | Some (thm, _) ->
                          (incr n_equivalent; "EQUIVALENT(" ^ thm ^ ")")
@@ -1563,14 +1780,57 @@ let () =
               Printf.printf "EQUIVALENT (%s): %s [%s]\n%!" thm m ev
           | None -> ())
         (List.map (fun (n,_,_,_) -> n) mutants);
-      if !survivors = [] && !unparseable = [] then begin
+
+      (* T11.65.8b regression: a deliberately satisfiable existential mutant    *)
+      (* must be reported SATISFIABLE, not refuted.                            *)
+      let ctl_rs =
+        try
+          let p = prepare (mutate_text r2 satisfiable_control) in
+          List.map (fun v -> eval_prepared mode_strict p v) vectors
+        with Unsupported s ->
+          Printf.printf "DECISION_CONTROL DEFECT: control did not prepare: %s\n%!" s;
+          [] in
+      let ctl_all_sat =
+        ctl_rs <> [] && List.for_all (fun r -> r.r_class = v_satisfies) ctl_rs in
+      Printf.printf "DECISION_CONTROL %s %s => %s\n%!"
+        (let (n, _, _, _) = satisfiable_control in n)
+        (String.concat " "
+           (List.map (fun r -> r.r_name ^ "=" ^ vclass_letter r.r_class) ctl_rs))
+        (if ctl_all_sat then "SATISFIABLE" else "DEFECT");
+
+      (* T11.65.8b regression: the chosen M4 instance is REFUTED, and the     *)
+      (* verdict does not depend on vector ordering.                          *)
+      let m4spec = List.find (fun (n, _, _, _) -> n = "M4") mutants in
+      let m4prep = prepare (mutate_text r2 m4spec) in
+      let pick name vs = List.find (fun (n, _, _, _, _) -> n = name) vs in
+      let chosen = "V3_max" in
+      let rf = eval_prepared mode_strict m4prep (pick chosen vectors) in
+      let rr = eval_prepared mode_strict m4prep (pick chosen (List.rev vectors)) in
+      let order_ok =
+        rf.r_class = rr.r_class && rf.r_class = v_refutes in
+      Printf.printf "M4_DECISION %s forward=%s reverse=%s => %s\n  FORCED %s\n%!"
+        chosen rf.r_class rr.r_class
+        (if order_ok then "REFUTED, order-independent" else "DEFECT")
+        rf.r_detail;
+      let decision_ok = ref order_ok in
+      if not ctl_all_sat then decision_ok := false;
+
+      let n_surv = List.length !survivors in
+      let n_unp = List.length !unparseable in
+      if n_surv = 0 && n_unp = 0 && !decision_ok then begin
         Printf.printf
-          "MUTATE_RESULT: no defective survivors (%d mutants; %d refuted, %d unsupported, %d witness_failed_unresolved, %d equivalent)\n%!"
-          (List.length mutants) !n_rejected !n_unsupported !n_unresolved
-          !n_equivalent;
+          "MUTATE_RESULT: no survivors (%d mutants; %d refuted, %d unsupported, %d equivalent, %d survivors, %d unresolved, %d unparseable)\n%!"
+          (List.length mutants) !n_rejected !n_unsupported !n_equivalent
+          n_surv !n_unresolved n_unp;
         print_string "=== MUTATION_GATE_OK ===\n";
         exit 0
       end else begin
+        Printf.printf
+          "MUTATE_RESULT: survivors present (%d mutants; %d refuted, %d unsupported, %d equivalent, %d survivors, %d unresolved, %d unparseable)\n%!"
+          (List.length mutants) !n_rejected !n_unsupported !n_equivalent
+          n_surv !n_unresolved n_unp;
+        if not !decision_ok then
+          print_string "DECISION_DEFECT: an existential control failed\n";
         List.iter (fun m -> Printf.printf "SURVIVOR: %s\n%!" m) (List.rev !survivors);
         List.iter (fun m ->
             Printf.printf "UNPARSEABLE (not a rejection): %s\n%!" m)
