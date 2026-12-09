@@ -18477,6 +18477,28 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   no general terminal-conservation close. The reported minor-GC allocation did not reproduce
   (peaks ≤ 367 MB). Receipt: `research/receipts/xcii405-madd-emitter.md`.
 
+- [ ] **T11.66.2b (P0)** Make the ledger self-consistent after the 256th acceptance: add the row to
+  `research/axis-a/evidence-dimensions.csv` with honest values (`historically_accepted=yes`,
+  `valid_proof=yes` from the sealed verdict, `dependency_closed=yes`, `artifact_bound=yes`,
+  `currently_reproducible=no` until the emitter reproduces it, `independently_constructed=no` —
+  hand-guided), and update the two consistency tests that pin 255 (`tests/axis_a_ledger.rs:51`,
+  `tests/xcii218_sealed_targets.rs:208`) to the new population **with a comment naming the 256th**.
+  Any hand-maintained census (README prose, sealed-253/strata tables) gets the row or an explicit
+  note; no count is invented. The 9 failures in 5 binaries the emitter run reported must go to 0
+  or be individually explained as pre-existing.
+  *Acceptance:* the previously failing binaries pass, `evidence-dimensions.csv` has 256 rows, and
+  no table claims 255 accepted.
+
+- [ ] **T11.66.3b (P0)** Close the emitter's terminal exit stitch: the live route emits a candidate
+  whose sealed check matches the conclusion `00dd0e49…` but fails at marker 203 with
+  `seqapply: Length mismatch`, because `terminal_exit_stitch` / `render_discovered_invariant_exit`
+  assume every ARM-shaped helper (`SUM_RECOVER`/`BRIDGE_POS`/`CONJ1`/`EXIT_CARRY_S`) closes. Add a
+  **general** x86 terminal-conservation close (the same store-and-shift theorem, no routine branch)
+  and make the stitch's tactic count follow the goals it actually produces. Then the emitter, not
+  the harness, carries the 256th proof and `currently_reproducible` can become `yes`.
+  *Acceptance:* sealed `CheckedVerdict` from the emitted candidate, same conclusion, `hyp=0`,
+  mask `[1;2;3]`; no madd-specific branch.
+
 - [ ] **T11.66.4 (P1)** Measure check time against the human proof of the same theorem (as was done
   for `muladd10` at 0.997×). Report the ratio for this nested-loop routine with its method.
   *Acceptance:* a receipt with both wall times, the command and the ratio.
