@@ -147,6 +147,33 @@ fn the_x86_madd_top_carry_is_zero() {
     }
 }
 
+/// The exact goal and certificate the range engine reports for the per-step
+/// `c4 = 0` conjunct, so a kernel script can cite it verbatim.  Run with
+/// `--nocapture` to print the goal.
+#[test]
+fn the_x86_madd_top_carry_reports_its_exact_goal() {
+    let mut madd = x86_madd_bounds(64);
+    let answer = close_twice(&mut madd.engine, &madd.c4_zero);
+    match answer {
+        RangeAnswer::Certified(RangeCertificate::RadixFold {
+            corollary,
+            derived,
+            goal,
+        }) => {
+            println!("X86_MADD_C4_COROLLARY={corollary}");
+            println!("X86_MADD_C4_DERIVED={:?}", derived.constant_value());
+            println!("X86_MADD_C4_GOAL={goal}");
+            assert_eq!(corollary, "RADIX_FOLD_BOUNDED");
+            assert!(goal.contains("c4 <= 0"), "goal names c4 <= 0: {goal}");
+            assert!(
+                goal.contains("c4") && goal.contains("low_three_words"),
+                "goal states the conservation identity: {goal}"
+            );
+        }
+        other => panic!("c4 must be zero: {other:?}"),
+    }
+}
+
 #[test]
 fn the_go_adx_final_flags_are_zero_under_the_limb_bound() {
     let mut adx = go_adx_bounds(64);
