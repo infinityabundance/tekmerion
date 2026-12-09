@@ -18020,12 +18020,16 @@ one layer never implies the next.**
   pre-existing (entry equality, outer back-edge, inner body, inner preservation, non-overlap,
   inner exit, final carry). No `CheckedVerdict`; theorem not closed; coverage stays **255/898**.
 
-- [ ] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
+- [x] **T11.65.7 (P1)** Rename `BranchCertificate` to `BranchCandidate` and reserve `CheckedBranch`
   for a result that binds the executable and instruction address, the reaching flag definitions,
   the pre-branch machine state, the proved predicate and the selected edge, and the checked theorem
   that establishes it. The resolver must not accept a supplied edge without checking the numeric
   proposition and its premise (`cmp rax,rax` + `jne` cannot be taken). Keep the emitted HOL tactic's
   discharge, but stop calling the input a certificate.
+  Done: `BranchCandidate` (input) and `CheckedBranch` (sealed result minted by `check_branch` with
+  `BranchEvidence`), `resolve_branch` refuses `cmp rax,rax; jne` taken with `UnreachableEdge`;
+  receipt `xcii384-branch-trust-boundary.md`. lib 792, xcii364 12, tools_arith_derive 152 green;
+  clippy `-D warnings` clean.
 
 - [ ] **T11.65.8 (P1)** Make the specification gate's interpretation explicit and test it. The
   evaluator must distinguish `bignum_from_memory (z,16) s` from `… s'` and use the state argument;
