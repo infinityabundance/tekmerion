@@ -19588,6 +19588,14 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   without that forbidden file, record the refusal and pick another sibling rather than improvising.
   Outcome recorded as either `closing-generalises` (same `PASS_CLOSE_TACTIC`, no edit), `needs-new-
   template` (size and diff recorded), or `refused` (named reason).
+  **Result (2026-12-10, XCII.449): `refused` — no same-shape sibling exercised the closing.**
+  Statements came from `.bench/problems.json` queries, never a proof file. `x86.bignum_madd_n25519`
+  and `_alt` refused at the postcondition parser (`unrecognised postcondition equality shape`,
+  modular statements); `x86.bignum_cmadd` decoded `form=madd phases=2` then refused at the versioned
+  lift (conflicting add/sub carry forms; missing inner recurrence/composed facts); `x86.bignum_muladd10`
+  closed via `MulAddConst` (`9c605873…`, 5760 B, byte-identical to XCII.321) and does not use
+  `PASS_CLOSE_TACTIC`. No `closing-generalises` evidence; no new template authored; the madd closing
+  remains untested beyond `madd`. The blind holdout stays unspent. Receipt: `xcii449-sibling-transfer.md`.
 - [ ] **T11.77.3 (P0)** Commit the evidence, not just cite it: place the emitter-only answer
   (`ac6c4c0e…`, 169177 B), the verdict file and the sealed transcript (or their digests with a
   timestamp) under a tracked path, and reference that path from the construction record. The
@@ -19648,6 +19656,21 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   OCaml string with typed Rust/IR operations (shape selection, witness construction, sum split)
   that render the tactic; no `.bench` file and no Python splice. *Acceptance:* the emitter output is
   byte-identical or admitted, and the raw-string constant is gone.
+- [ ] **T11.77.18 (P0)** `bignum_cmadd` composed-phase closure: it is a true `Madd` (`phases=2`) but
+  the versioned lift refuses the body (two add/sub-with-carry steps with conflicting forms; no
+  inner phase). Derive the inner-loop recurrence summed over its own bound and the register-carried
+  accumulator channels across the two loops. *Acceptance:* `cmadd` reaches a named residual from
+  the composed facts, without a routine-specific template.
+- [ ] **T11.77.19 (P0)** Modular madd postcondition parser: `bignum_madd_n25519` and `_alt` refuse at
+  `unrecognised postcondition equality shape`. Recognise the modular equality form and route it;
+  refuse by name otherwise. *Acceptance:* both decode to a named `VarArith` form and either close or
+  leave a named residual.
+- [ ] **T11.77.20 (P0)** Same-shape sibling without an exposed proof: build a `bignum_madd` variant
+  with a different register allocation or instruction schedule (or another implementation with a
+  generated query), then run the **unmodified** `PASS_CLOSE_TACTIC`. If it closes, the template is
+  shape-general; if not, record the template needed. This is the admissible version of the sibling
+  test that XCII.449 could not run from the bench. *Acceptance:* one answer or a named refusal, with
+  the closing bytes unchanged.
 
 ## T11.78 — Lean 4 and cross-backend construction
 
