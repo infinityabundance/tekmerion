@@ -1,0 +1,25 @@
+#!/bin/sh
+# T11.77.5 — refuse a claim-bearing subject without a staged verdict receipt.
+#
+# Modern git does not pass the pending message to pre-commit.  Verified on this
+# host: stdin is empty, and .git/COMMIT_EDITMSG is either empty (first commit) or
+# the *previous/aborted* message (after a commit).  Reading that file here refuses
+# the wrong subject, so this hook uses stdin only when a wrapper supplies a
+# message and otherwise defers to .githooks/commit-msg, which git always invokes
+# with the pending message file.  commit-msg is the enforcing hook.
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+msg=""
+if [ ! -t 0 ]; then
+  # Read stdin only when it is a pipe or redirect; a terminal would block.
+  msg=$(cat 2>/dev/null || true)
+fi
+if [ -z "$msg" ]; then
+  echo "pre-commit: git does not provide the pending message here; subject check deferred to commit-msg" >&2
+  exit 0
+fi
+
+exec python3 tools/commit_subject_check.py --staged --message-text "$msg"
