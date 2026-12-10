@@ -34349,7 +34349,24 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     // unknown-operation placeholder is not a proof (see XCII.275).
     ensure_no_unknown_operation(&info.tactic)?;
     let text = if args.mode == "answer" {
-        assemble_judged_answer(&info.tactic, &info.task, repo)?
+        let mut text = assemble_judged_answer(&info.tactic, &info.task, repo)?;
+        // XCII.438: the decoded variable-length `madd` candidate stops at the
+        // total-conservation residual `P = P' + M`; the pass-carries closing is
+        // appended for that decoded form only.  The closing is a compiled-in,
+        // proof-time shape-selecting tactic (no `.bench` read, no routine-name
+        // branch, no fixed hypothesis indices) that restores the goal on any
+        // shape mismatch.  Only the x86 emitter calls this, so the ARM answer
+        // stays byte-identical.
+        if matches!(
+            &info.spec.conclusion,
+            Conclusion::VariableArith {
+                form: VarArith::Madd,
+                ..
+            }
+        ) {
+            text = arith_derive::append_to_assembled_answer(text);
+        }
+        text
     } else if args.mode == "phase" {
         inlined_answer_measured(&phase_tactic(&info.tactic, &info.task), repo)?
     } else if args.mode == "partial" {
