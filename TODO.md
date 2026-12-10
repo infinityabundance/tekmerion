@@ -20335,6 +20335,14 @@ section; it is never a production dependency.
   graph and negative knowledge; content addressing, replay context and admission-refusal capture
   remain. *Acceptance:* every listed class has a replayable record and the logical/insufficient/
   unsupported/exhausted distinction is tested.
+  **Progress (2026-12-10, XCII.470).** `dev/failure_store/` now provides content-addressed,
+  append-only records over 8 real events (x86 strict-admission refusal, n25519 reduction, cmadd
+  memory-destination and sequential gaps, variant-A tactic exception, the withheld resource run),
+  with 9 appended diagnoses, 6 typed links and `research/failures/index.json`. All source digests
+  are recomputed; no record claims a replay that was not run. There are 0 certified impossibilities
+  and 0 logical refutations; the three negative entries are empirical scheduling hints. 15 tests
+  pass. The full list of failure classes and a complete replayable record for every class remain
+  open.
 - [~] **T11.86.3.2** Higher-order residual representations: first-order residuals, differences across
   proof states, trajectories, cross-obligation interactions, structural propagation, dependency-
   sensitive and compositional residuals, invariants, contraction/divergence, hierarchical
