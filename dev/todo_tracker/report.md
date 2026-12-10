@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b`  
-TODO digest: `sha256:edb181468bebaf075a16f8fd51961e73a3b07dc424b5dd58fb74c94621039c71`
+Revision: `9316e44475001431c9905ff5a22a970b40d2b78e`  
+TODO digest: `sha256:67b88e7ac2bf813b17f469b0b33df8a9f9a70249ada16c1e821e8df2a9f72616`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,18 +12,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3436 |
-| Checkbox items | 2930 |
+| Total actionable (current) | 3493 |
+| Checkbox items | 2987 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 3 |
-| Unaudited | 3433 |
+| Unaudited | 3490 |
 | Completed and acceptance-verified | 2 |
 | Historically complete, unverified | 1154 |
-| In progress | 203 |
+| In progress | 207 |
 | Partial | 0 |
-| Open | 1471 |
+| Open | 1524 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -54,10 +54,10 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 
 ## Prose accounting
 
-- Non-item prose blocks read: 519
+- Non-item prose blocks read: 520
 - Cue-captured prose items: 126
-- Explicitly classified by the prose review: 519
-  (informational 444, actionable 14,
+- Explicitly classified by the prose review: 520
+  (informational 445, actionable 14,
   uncertain-actionable 61)
 - Unaccounted prose: 0
 
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 25 | `D4` | blocked | 168 | **D4. Put DSFB on the per-step simulation channel.** |
 | 26 | `D5` | historically_complete_unverified | 176 | **D5. Primary endpoint.** |
 | 27 | `E1` | historically_complete_unverified | 186 | **E1. No retrieval over s2n-bignum proof text.** Preregistered exclusion. **Done:** enforc |
-| … | … | … | … | 3408 more |
+| … | … | … | … | 3465 more |
 
 ## Deferrals before the execution cursor
 

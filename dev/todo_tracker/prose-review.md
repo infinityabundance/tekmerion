@@ -1,10 +1,10 @@
 # Prose review — every non-item prose block
 
-Blocks read: 519.  Blocks recorded here: 519.  Unaccounted: 0.
+Blocks read: 520.  Blocks recorded here: 520.  Unaccounted: 0.
 
 | Classification | Count |
 |---|---:|
-| informational | 444 |
+| informational | 445 |
 | actionable | 14 |
 | uncertain-actionable | 61 |
 
@@ -535,3 +535,4 @@ alongside the 393 blocks that were previously unaccounted; none is dropped.
 | 19944 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.82 — Higher-order DSFB | `prose:t11-82-higher-order-dsfb:9ea1430c62cf` | uncertain-actionable | modal obligation ('must') without a recorded acceptance line | Discover the missing derivation mechanism, not only the missing term. Certified transformation contracts guarantee DSFB may change *how* a t |
 | 19986 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.83 — Claim authority and evidence integrity | `prose:t11-83-claim-authority-and-evidence-integrity:9435a9b777ff` | informational | records context, provenance or a measured result; states no new obligation | From the review of `05ab9c8` and XCII.441. Textual markers are not authority; a claim names its precise evidence record and the event establ |
 | 20050 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.84 — Standalone exhaustive TODO tracker | `prose:t11-84-standalone-exhaustive-todo-tracker:7b07bd8f2721` | informational | records context, provenance or a measured result; states no new obligation | A development-only instrument in `dev/todo_tracker/`. It observes the repository; Tekmerion never depends on it, and deleting the directory  |
+| 20202 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.86 — Priority Implementation Directive (2026-12-10, binding) | `prose:t11-86-priority-implementation-directive-2026-12-10-binding:bafc026dd0cd` | informational | records context, provenance or a measured result; states no new obligation | This section is the complete intake of the P0/P1 directive. It does not replace T11.76–T11.85; those remain the detailed workstreams. Status |

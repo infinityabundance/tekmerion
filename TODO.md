@@ -20196,3 +20196,249 @@ depends on it, and deleting the directory leaves the build and API unchanged.
   the fixture was re-adjudicated; 867 lib, 154 derive and 22 lifecycle tests pass; ARM
   `3bee1769…` and x86 madd `ac6c4c0e…` are byte-identical. Tag signature and OTS remain blocked
   (T11.85.6).
+
+## T11.86 — Priority Implementation Directive (2026-12-10, binding)
+
+This section is the complete intake of the P0/P1 directive. It does not replace T11.76–T11.85;
+those remain the detailed workstreams. Status here is an audit of the repository at `9316e44`,
+not a claim that the directive is complete. The directory `dev/todo_tracker/` observes this
+section; it is never a production dependency.
+
+### T11.86.0 — Current audit against the directive
+
+| Priority | Workstream | Honest status at `9316e44` |
+|---|---|---|
+| P0.1 | Independent synthesis / blind generalisation | `[~]` Sealed harness and withholding protocol defined; one same-shape sibling is kernel-checked; no 30–50 unseen-implementation population; blind Go holdout unspent. |
+| P0.2 | Native Rust checker formal soundness | `[!]` Abstract Lean soundness exists (G4/Tnps); refinement to the executing Rust checker is open; no complete executable-soundness theorem. |
+| P0.3 | DSFB causal validation / higher-order residuals | `[~]` First-order DSFB and typed failure IR exist; higher-order residuals are design-only; no matched A/B/C ablation. |
+| P0.4 | Strict evidence admission / reproducibility | `[~]` Bundle roles and claim authority bound; x86 madd strict admission still refused (`no-audited-answer-identity`); 255/255 dependency-closed replay excludes the 256th. |
+| P1.1 | 898/898 coverage | `[ ]` 256/898 accepted (212 generated + 44 transplanted); 642 unsupported. |
+| P1.2 | AI-facing verification API | `[ ]` Roadmap only (T11.79); no stable external API or demonstrated agent workflow. |
+| P1.3 | Continuous formal assurance lifecycle | `[~]` Evidence lifecycle, invalidation and supersession exist (25 lifecycle tests); no complete dependency-aware continuous workflow. |
+| P1.4 | End-to-end autonomous demonstration | `[ ]` Not implemented. |
+| P1.5 | Publication and reproducible release | `[~]` README/CHANGELOG/release artefacts exist; no research paper and no fully pinned reproducible release beyond 0.5.1. |
+| Admin | Implementation ledger | `[~]` Tracker exists and is separated; 3/3,436 audited, A3 cursor; most historical completion unverified. |
+
+### T11.86.1 — P0.1 Independent proof synthesis and blind generalisation
+
+- [~] **T11.86.1.1** Harden the sealed evaluation infrastructure and enforce a reference-proof
+  withholding protocol that is checked, not declared. Reuse `research/protocols/tekmerion-sealed.md`
+  and the withholding record; close the gap between `defined-no-runs` and an executed protocol.
+  *Acceptance:* a sealed run refuses when a withheld proof is reachable or read, and the verifier
+  records the refusal.
+- [ ] **T11.86.1.2** Freeze compiler revision, dependency inventory, configuration, budgets and
+  initial proof state before target exposure; record them in a manifest and refuse a run whose
+  actual values differ. *Acceptance:* one byte-identical rerun from the frozen manifest.
+- [ ] **T11.86.1.3** Construct a genuinely unseen population of at least 30–50 machine-code
+  problems, spanning ARM and x86, multiple arithmetic families and real implementation variation
+  (not renamed or superficially transformed existing targets). *Acceptance:* a population manifest
+  with provenance and no development exposure.
+- [ ] **T11.86.1.4** Eliminate dependence on benchmark identifiers, routine names, specification
+  spelling and reference-proof text; progress from operation-token independence to specification-
+  spelling independence and implementation independence. *Acceptance:* matched controls rename the
+  task id, routine and spec spelling without changing the proof or the refusal.
+- [ ] **T11.86.1.5** Independently adjudicate every generated proof through the authoritative kernel;
+  record every attempt, refusal, timeout, failure and success with cost, certificate size and route.
+  *Acceptance:* a complete sealed result table, including negatives.
+- [ ] **T11.86.1.6** Prevent contamination between development, validation and sealed populations.
+  After an unsuccessful sealed experiment, preserve the full result and use a fresh, uncontaminated
+  population for the next evaluation. *Acceptance:* a population-reuse control is refused.
+- [ ] **T11.86.1.7** Report single-attempt success, budget-constrained success, dependency-closed
+  count, construction independence, route-selection independence, cost, certificate size, refusal
+  classes and cross-family generalisation. *Acceptance:* a machine-readable report generated from
+  the sealed records, not hand-typed.
+- [ ] **T11.86.1.8** Acceptance gate: a reproducible, independently checkable construction result on
+  previously unseen implementations under a verified withholding protocol. Do not retroactively
+  classify development-exposed tasks as independent. *Acceptance:* an external reviewer can rerun
+  the decisive command from the pinned revision.
+
+### T11.86.2 — P0.2 Native Rust checker formal soundness
+
+- [ ] **T11.86.2.1** Formalise all supported certificate grammars and the term, certificate, DIMACS
+  and LRAT parsing obligations. *Acceptance:* a Lean/Coq grammar and parser model covers every
+  accepted production form and rejects the malformed fixtures.
+- [ ] **T11.86.2.2** Establish canonical encoding properties and reject noncanonical encodings.
+  *Acceptance:* a mechanically checked injectivity/canonicality theorem and a firing control.
+- [ ] **T11.86.2.3** Prove correspondence between the Lean bit-blasting model and the executing Rust
+  implementation, including Boolean and fixed-width word semantics. *Acceptance:* a refinement
+  theorem whose statement names the Rust function and its assumptions.
+- [ ] **T11.86.2.4** Prove the arithmetic encodings correct, including overflow, truncation and
+  boundary behaviour. *Acceptance:* the specified word operations are covered by checked lemmas.
+- [ ] **T11.86.2.5** Establish executable RUP/LRAT checking refinement and the parser-to-checker
+  composition. *Acceptance:* accepted executable certificate implies the modelled valid proposition.
+- [ ] **T11.86.2.6** State the full trusted computing base: compiler, runtime, hardware, FFI and any
+  unformalised assumption. *Acceptance:* a TCB document with no hidden axioms, admitted lemmas or
+  unacknowledged gaps; every remaining assumption is named.
+- [ ] **T11.86.2.7** Investigate and adopt the strongest defensible Rust verification tooling where it
+  improves the refinement guarantee; do not substitute testing for proof. *Acceptance:* a decision
+  record with the tool, fragment and checked obligations.
+- [ ] **T11.86.2.8** Maintain separate soundness arguments for native word checking and HOL
+  proof-object replay. *Acceptance:* two scoped theorems and two TCB statements.
+- [ ] **T11.86.2.9** Adversarial programme: malformed/noncanonical certificates, integer overflow,
+  resource exhaustion, adversarial proof objects, property-based tests, coverage-guided fuzzing,
+  differential checking against independent implementations, and fail-closed behaviour. *Acceptance:*
+  a published control matrix with each refusal demonstrated; testing is labelled as testing.
+- [ ] **T11.86.2.10** Acceptance gate: for a precisely defined fragment, executable acceptance
+  implies proposition validity under the documented semantics and TCB, with every refinement
+  obligation mechanically checked. *Acceptance:* a clean build of the full soundness chain and an
+  independent statement of the remaining assumptions.
+
+### T11.86.3 — P0.3 DSFB causal validation and higher-order residuals
+
+- [~] **T11.86.3.1** First-class failure evidence: content-addressed records with failed obligations,
+  contradictions, counterexamples, unsatisfied assumptions, missing dependencies, unsupported
+  semantics, failed inferences, invalid witnesses, resource exhaustion, structural mismatches,
+  failed recovery, admission refusals and temporal/causal links. T11.81.1–.3 cover the typed IR,
+  graph and negative knowledge; content addressing, replay context and admission-refusal capture
+  remain. *Acceptance:* every listed class has a replayable record and the logical/insufficient/
+  unsupported/exhausted distinction is tested.
+- [~] **T11.86.3.2** Higher-order residual representations: first-order residuals, differences across
+  proof states, trajectories, cross-obligation interactions, structural propagation, dependency-
+  sensitive and compositional residuals, invariants, contraction/divergence, hierarchical
+  decomposition, interaction graphs and higher-order behaviour changes. Implement only mechanisms
+  with operational meaning and measurable value; T11.82.1–.6 are the detailed items. *Acceptance:*
+  one second-order residual is produced from a failed first-order derivation and yields information
+  not available from the first-order record.
+- [ ] **T11.86.3.3** Residual-driven reasoning for route selection, missing lemmas, assumption
+  refinement, counterexample interpretation, structural recognition, failure localisation, search
+  reduction, arithmetic decomposition, recovery planning, proof-state prioritisation, cross-task
+  transfer and deterministic repair. Keep DSFB outside the acceptance trust boundary. *Acceptance:*
+  one matched task pair where residual guidance changes the route or repair and the kernel, not DSFB,
+  decides acceptance.
+- [ ] **T11.86.3.4** Controlled causal arms A (DSFB disabled), B (first-order residuals), C
+  (higher-order residuals), with controls for conventional heuristics and simpler diagnostics.
+  Hold population, compiler, authority, budget, dependencies, hardware, initial state and stopping
+  conditions constant. *Acceptance:* a preregistered A/B/C protocol and one measured comparison.
+- [ ] **T11.86.3.5** Measure accepted proofs, construction time, primitive inferences, search
+  exploration, recovery rate, diagnostic precision/recall, certificate size, overhead, transfer and
+  worst-case behaviour; use paired comparisons and uncertainty estimates. Publish negative results.
+  *Acceptance:* a statistical report with the raw records, not a headline scalar.
+- [ ] **T11.86.3.6** Retention complexity only where it produces justified value; identify which
+  mechanisms contribute and where they do not. *Acceptance:* a keep/remove decision per mechanism
+  with evidence.
+
+### T11.86.4 — P0.4 Strict evidence admission and reproducibility
+
+- [~] **T11.86.4.1** Resolve the outstanding strict-admission refusals and reconcile historical and
+  current artefact identities. x86 madd remains refused (`no-audited-answer-identity`); the
+  construction record is hand-guided and the object pin is the original. *Acceptance:* every
+  advertised accepted artefact has a validated admission record or an explicit incomplete status.
+- [ ] **T11.86.4.2** Preserve exact compiler, checker and dependency identities, and the historical
+  executable bytes required for reproduction. *Acceptance:* a clean-machine replay from the recorded
+  identities, or a named refusal.
+- [ ] **T11.86.4.3** Eliminate ambiguity between checked, admitted, superseded, refused and
+  unsupported states in every report and table. *Acceptance:* a state-transition audit with no
+  table that collapses the distinction.
+- [ ] **T11.86.4.4** Bind statements, certificates, binaries, semantics and dependency closures
+  cryptographically; ensure the adjudication record authenticates the exact certificate checked.
+  T11.83.6 covers the bundle roles; the certificate/adjudication binding needs its own control.
+  *Acceptance:* a substituted certificate with recomputed hashes is refused.
+- [ ] **T11.86.4.5** Complete dependency-closed replay for every advertised accepted artefact
+  (including the 256th). *Acceptance:* 256/256 dependency-closed, or explicit per-row gaps.
+- [ ] **T11.86.4.6** Establish complete evidence collection roots and deterministic reproduction
+  from clean environments; validate authenticity independently of construction. *Acceptance:* a
+  clean clone reproduces one advertised result without `.bench/` or a development receipt.
+- [ ] **T11.86.4.7** Preserve historical failures and supersession events; derive benchmark summaries
+  from authoritative evidence rather than manually maintained claims. *Acceptance:* a regenerated
+  summary matches the committed ledger; the generator is the only writer.
+- [ ] **T11.86.4.8** Acceptance gate: every advertised accepted result has a traceable, independently
+  verifiable evidence record with an explicit admission status; missing evidence refuses, never
+  infers acceptance.
+
+### T11.86.5 — P1.1 Complete 898/898 coverage
+
+- [ ] **T11.86.5.1** Close every remaining arithmetic family: Montgomery, modular reduction,
+  variable-length arithmetic, multiplication/squaring, carry/borrow/dual-carry, SIMD where required,
+  and architecture-specific semantic adapters.
+- [ ] **T11.86.5.2** Generalise structural arithmetic compilation and compositional region reasoning;
+  eliminate unnecessary routine-specific templates and replace transplanted fragments with general
+  mechanisms where technically feasible.
+- [ ] **T11.86.5.3** Minimise dependence on general-purpose solver search while preserving the
+  solver-free/solver-assisted provenance split.
+- [ ] **T11.86.5.4** Final evaluation on all 898 with one frozen compiler, one pinned benchmark, the
+  declared budgets, the unmodified official evaluator, independent kernel adjudication, complete
+  evidence accounting, no manual intervention, no denominator changes and no selective exclusion.
+- [ ] **T11.86.5.5** Acceptance gate: 898/898 official acceptance, zero unsupported, zero unresolved
+  failures, zero timeouts, zero cheated targets, 898/898 dependency-closed replay, strict admission
+  for every claimed artefact, and full reproduction from the frozen revision. Report retrospective
+  coverage, independent synthesis, generalisation and frontier superiority separately.
+
+### T11.86.6 — P1.2 AI-facing verification API
+
+- [ ] **T11.86.6.1** Typed operations for proof obligations, machine-code artefacts, proof
+  construction, external certificate verification, assumptions, dependency closures,
+  counterexamples, structured failures, DSFB residuals, localisation, repair guidance, assurance
+  status, freshness, provenance, trust-boundary capabilities, budgets, evidence bundles, evidence
+  comparison and dependency-aware re-verification.
+- [ ] **T11.86.6.2** Design principles: strongly typed schemas, deterministic semantics, explicit
+  budgets, versioning, stable error classes, machine-readable responses, content addressing,
+  uncertainty/refusal states, capability discovery, idempotency, minimal integration and language/
+  model independence.
+- [ ] **T11.86.6.3** Preserve the strict distinction between suggested repair and established fact;
+  an external agent cannot promote its own assertion into accepted evidence. *Acceptance:* an agent
+  repair is only a candidate until the independent checker admits it.
+- [ ] **T11.86.6.4** Acceptance gate: an external agent completes a verification-and-repair workflow
+  through documented stable interfaces.
+
+### T11.86.7 — P1.3 Continuous formal assurance lifecycle
+
+- [ ] **T11.86.7.1** Dependency-aware construction, checking, admission, assumption/defeater/
+  dependency tracking, invalidation, revocation, supersession, incremental re-verification,
+  restoration, historical inspection and audit reconstruction.
+- [ ] **T11.86.7.2** Integrate first-class failure evidence into the lifecycle and use residual
+  changes to identify the assumptions, dependencies or obligations that require re-evaluation;
+  avoid unsound global re-verification.
+- [ ] **T11.86.7.3** Adversarial scenarios: modified bytes, changed specifications, altered
+  dependencies, invalidated assumptions, revoked certificates, changed semantics, stale evidence,
+  incompatible checkers, malicious substitution, interrupted workflows, concurrent modification and
+  transitive invalidation.
+- [ ] **T11.86.7.4** Acceptance gate: affected assurance is invalidated, unaffected assurance is
+  preserved where justified, restoration is newly admitted, and stale evidence never silently
+  remains valid.
+
+### T11.86.8 — P1.4 End-to-end autonomous verification demonstration
+
+- [ ] **T11.86.8.1** Implement the 16-step sequence: unseen routine; analysis; structural
+  obligations; proof; independent check; admission/artefact binding; controlled defect; detection/
+  invalidation; failed re-verification or counterexample; failure capture; higher-order diagnosis;
+  agent repair; independent evaluation; reconstructed evidence; restoration; inspectable history.
+- [ ] **T11.86.8.2** Include both successful and deliberately unsuccessful repair scenarios; use real
+  executable components, never mocked verification outcomes or scripted correctness claims.
+- [ ] **T11.86.8.3** Acceptance gate: a repeatable automated demonstration independently checkable
+  end to end.
+
+### T11.86.9 — P1.5 Technical publication and reproducible release
+
+- [ ] **T11.86.9.1** Publish a rigorous account: motivation, literature, formal foundations,
+  structure compilation, independent checking, Rust refinement, DSFB/higher-order residuals, failure
+  evidence, algorithms, continuous assurance, trust boundaries, methodology, benchmark comparisons,
+  sealed generalisation, ablations, complexity, performance, failure modes, negative results,
+  limitations and open questions.
+- [ ] **T11.86.9.2** Compare against frontier systems under matched, defensible conditions; make no
+  superiority claim without evidence.
+- [ ] **T11.86.9.3** Release: pinned revision, reproducible build, locked dependencies, verification
+  instructions, benchmark commands, sealed protocols, machine-readable results, evidence manifests,
+  independently checkable certificates, API/architecture/trust documentation, regression tests and
+  stated limitations.
+- [ ] **T11.86.9.4** Acceptance gate: an independent reader can build, reproduce a result, inspect the
+  evidence chain and identify every limitation without private context.
+
+### T11.86.10 — Administration, states and principles
+
+- [ ] **T11.86.10.1** Track every directive requirement individually with stable id, priority,
+  dependencies, status, acceptance, source files, tests, formal obligations, evidence, blockers,
+  remaining work and completion evidence.
+- [ ] **T11.86.10.2** Use the explicit states Not started / In progress / Blocked / Implemented /
+  Tested / Formally verified / Experimentally validated / Completed; never conflate implementation
+  with verification or completion.
+- [ ] **T11.86.10.3** Keep administration entirely outside the production library, checker, compiler
+  and public API; reconcile the ledger against actual repository evidence continuously.
+- [ ] **T11.86.10.4** Audit compliance with the non-negotiable principles: structure before search,
+  evidence before authority, identity before admission, soundness before convenience, generality
+  before shortcuts, reproducibility before performance claims, causal evidence before superiority
+  claims, explicit refusal before unsound acceptance, mathematical justification before complexity,
+  and architectural coherence before feature accumulation. *Acceptance:* a recorded audit with no
+  weakened test, changed denominator, concealed failure or unsound fallback.
+- [ ] **T11.86.10.5** Final completion is the fifteen-point definition in the directive. No point is
+  inferred from code presence; each needs its own evidence. *Acceptance:* a final audit table with
+  every point independently verified or explicitly open.
