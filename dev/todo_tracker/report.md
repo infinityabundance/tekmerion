@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `c54731df07cd009c86b697e8d97cc2f10a310e20`  
-TODO digest: `sha256:f9f312de4ef360d06c18aea2366da93572fd2e8465880181f042e33089d0eb5c`
+Revision: `d03380822181291ddcbb5b538f7e00458f5e96dd`  
+TODO digest: `sha256:1d21b030a69e437cff90806fdf9a8eb562496ba20c688826407f9d44f4a2d4d4`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,16 +12,16 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3435 |
-| Checkbox items | 2929 |
+| Total actionable (current) | 3436 |
+| Checkbox items | 2930 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 1 |
-| Unaudited | 3434 |
+| Unaudited | 3435 |
 | Completed and acceptance-verified | 0 |
 | Historically complete, unverified | 1153 |
-| In progress | 201 |
+| In progress | 202 |
 | Partial | 0 |
 | Open | 1475 |
 | Blocked | 100 |
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 23 | `D2` | blocked | 155 | **D2. ARM↔x86 sibling transfer.** |
 | 24 | `D3` | in_progress | 163 | **D3. Smallest-first, one architecture before the other.** |
 | 25 | `D4` | blocked | 168 | **D4. Put DSFB on the per-step simulation channel.** |
-| … | … | … | … | 3409 more |
+| … | … | … | … | 3410 more |
 
 ## Deferrals before the execution cursor
 
