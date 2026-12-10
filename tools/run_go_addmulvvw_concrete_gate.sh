@@ -13,6 +13,8 @@
 #   tools/run_go_addmulvvw_concrete_gate.sh --whole-check FILE
 #   tools/run_go_addmulvvw_concrete_gate.sh --dump FILE
 #   tools/run_go_addmulvvw_concrete_gate.sh --mutate [R2PATH [MUTDIR]]
+#   tools/run_go_addmulvvw_concrete_gate.sh --selfcheck R2PATH R3PATH
+#   tools/run_go_addmulvvw_concrete_gate.sh --selftest-partition-old FILE
 #   tools/run_go_addmulvvw_concrete_gate.sh --selftest-m5-variant [R2PATH]
 #   tools/run_go_addmulvvw_concrete_gate.sh --selftest-interpretation [R2PATH]
 #
@@ -76,13 +78,26 @@ else
       MODE_ARGS=(--selftest-m5-variant "$R2")
       STAMPS=("$R2")
       ;;
+    --selfcheck)
+      [ "$#" -eq 3 ] || { echo "usage: $0 --selfcheck R2PATH R3PATH" >&2; exit 2; }
+      R2="$(realpath -m "$2")"
+      R3="$(realpath -m "$3")"
+      MODE_ARGS=(--selfcheck "$R2" "$R3")
+      STAMPS=("$R2" "$R3")
+      ;;
+    --selftest-partition-old)
+      [ "$#" -eq 2 ] || { echo "usage: $0 --selftest-partition-old FILE" >&2; exit 2; }
+      FC="$(realpath -m "$2")"
+      MODE_ARGS=(--selftest-partition-old "$FC")
+      STAMPS=("$FC")
+      ;;
     --selftest-interpretation)
       R2="$(realpath -m "${2:-$NEW}")"
       MODE_ARGS=(--selftest-interpretation "$R2")
       STAMPS=("$R2")
       ;;
     *)
-      echo "usage: $0 [--selftest OLD NEW | --selftest-reconstruct OLD NEW | --freeze-check FILE | --structure-check FILE | --whole-check FILE | --dump FILE | --mutate [R2PATH [MUTDIR]] | --selftest-m5-variant [R2PATH] | --selftest-interpretation [R2PATH]]" >&2
+      echo "usage: $0 [--selftest OLD NEW | --selftest-reconstruct OLD NEW | --freeze-check FILE | --structure-check FILE | --whole-check FILE | --dump FILE | --mutate [R2PATH [MUTDIR]] | --selfcheck R2PATH R3PATH | --selftest-partition-old FILE | --selftest-m5-variant [R2PATH] | --selftest-interpretation [R2PATH]]" >&2
       exit 2
       ;;
   esac
@@ -123,7 +138,7 @@ echo "=== run: tools/cap.sh --timeout $RUNTO $CAPMEM -- replay.exe ${MODE_ARGS[*
   > "$WORK/console.log" 2>&1
 rc=$?
 echo "=== gate output (GATE/VEC/VERDICT/MUT*/=== lines) ==="
-grep -E '^(GATE |FORM |VEC |VERDICT |WHOLE |WHOLE_ALIAS |WHOLE_TABLE |WHOLE_VERDICT |WHOLE_FORM |WHOLE_REFUSAL |POSTBLOCK |PARSED_POST |PARSE_REFUSAL |PRE_CENSUS |KPRE |DUMPVEC |MUTANT |MUTROW |M6_DEMO |TAXONOMY |VACUOUS_CONTRACT |M7_|M8 |M9_|STATE_KEYING|EXISTENTIAL_TAXONOMY|READ_STRUCTURE|PARSE_POST|PARSEPOST|EQUIVALENT|SURVIVOR|UNPARSEABLE|MUTATE_RESULT|DECISION_CONTROL|DECISION_DEFECT|M4_DECISION|M5_VARIANT|INTERPRETATION_GATE|STRUCTURE|PATH_PARTITION|=== |  RESIDUE |  WITNESS |  REASON |  FORCED )' "$WORK/console.log" || true
+grep -E '^(GATE |FORM |VEC |VERDICT |WHOLE |WHOLE_ALIAS |WHOLE_TABLE |WHOLE_VERDICT |WHOLE_FORM |WHOLE_REFUSAL |POSTBLOCK |PARSED_POST |PARSE_REFUSAL |PRE_CENSUS |KPRE |DUMPVEC |MUTANT |MUTROW |M6_DEMO |TAXONOMY |VACUOUS_CONTRACT |M7_|M8 |M9_|STATE_KEYING|EXISTENTIAL_TAXONOMY|READ_STRUCTURE|PARSE_POST|PARSEPOST|EQUIVALENT|SURVIVOR|UNPARSEABLE|MUTATE_RESULT|DECISION_CONTROL|DECISION_DEFECT|M4_DECISION|M5_VARIANT|SELFCHECK|PARTITION|INTERPRETATION_GATE|STRUCTURE|PATH_PARTITION|=== |  RESIDUE |  WITNESS |  REASON |  FORCED )' "$WORK/console.log" || true
 echo "=== cap.sh resource line (run step) ==="
 grep '^cap.sh:' "$WORK/console.log" || true
 echo "=== replay exit rc=$rc ==="

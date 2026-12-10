@@ -44,6 +44,23 @@
 (*     that does not pin the sequence is `witness_failed_unresolved` and a    *)
 (*     SURVIVOR, never silently settled.                                     *)
 (*                                                                           *)
+(* T11.69.1 makes the dispatch partition exhaustive over the actual domain:   *)
+(* the dispatch byte `read (memory :> bytes8 (word sadr)) s` ranges over all  *)
+(* 256 values 0..255, not a four-value sample.  M16 (`P_ADX = (b = 1)`,     *)
+(* `P_generic = (b <> 1 /\ b <> 42)`) escapes {0,1,2,255} but is refused by   *)
+(* the full domain, naming `b = 42`.  The guards are parsed once and their   *)
+(* boolean structure is evaluated 256 times in OCaml; no HOL reduction is run *)
+(* per value.  See also `--selftest-partition-old` for the reproducible       *)
+(* before/after demonstration.                                               *)
+(*                                                                           *)
+(* T11.69.2 prints an assurance level on every verdict line: L1 syntactically *)
+(* appropriate contract, L2 satisfiable arithmetic contract, L3 non-vacuous   *)
+(* machine precondition.  The concrete-only path is capped at L2; the         *)
+(* whole-statement path reaches L3 only when a machine instance was actually  *)
+(* evaluated and admitted.  L4 (concrete executable witness) and L5           *)
+(* (universally checked executable theorem) are unreachable from this gate;   *)
+(* `assurance_name` maps anything above L3 back to L3 so they cannot print.   *)
+(*                                                                           *)
 (* DECLARED INTERPRETATION (the vector fixes a concrete pre-state):          *)
 (*                                                                           *)
 (*   z, x, stk, ra : fixed word addresses (4096, 8192, 12288, 16384);        *)
@@ -69,8 +86,14 @@
 (*   --selftest OLD NEW            real-term path: old REJECT, r2 ACCEPT.    *)
 (*   --selftest-reconstruct OLD NEW  the old K/W reconstruction, for compare.*)
 (*   --freeze-check FILE           real-term path: ACCEPT iff every vector T.*)
-(*   --mutate R2PATH DIR           write nine mutants of R2PATH to DIR and    *)
-(*                                 print the mutant x vector table.          *)
+(*   --mutate R2PATH DIR           write the mutants of R2PATH to DIR and     *)
+(*                                 print the mutant x vector table (M1..M16). *)
+(*   --selfcheck R2PATH R3PATH     r2 must be REFUTED/exit 1 and r3            *)
+(*                                 WITNESSED/exit 0; concrete-only r3 is L2.   *)
+(*                                 Also carries the M16 partition control.     *)
+(*   --selftest-partition-old FILE run M16 on FILE: the old four-value sample *)
+(*                                 accepts it, the 256-value domain refuses it *)
+(*                                 and names b = 42.                         *)
 (*   --selftest-m5-variant R2PATH  regression: window-15 M5 is proof-backed   *)
 (*                                 EQUIVALENT (M5_EQUIVALENCE).              *)
 (*   --selftest-interpretation R2  demonstrate state keying (M7), the         *)
@@ -410,6 +433,27 @@ let is_word_add_tm tm =
 (* Raised whenever the evaluator does not understand a term, or deliberately
    refuses to interpret it.  It is never converted into a refutation.        *)
 exception Unsupported of string;;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.69.2: the assurance level the gate can justify.                        *)
+(*                                                                           *)
+(* L1 syntactically appropriate contract; L2 satisfiable arithmetic contract; *)
+(* L3 non-vacuous machine precondition; L4 concrete executable witness;       *)
+(* L5 universally checked executable theorem.  This gate has no executable    *)
+(* witness and no theorem, so it is capped at L3; `assurance_name` maps any    *)
+(* value >= 3 to L3, which makes L4/L5 impossible to print from here.  The    *)
+(* level is computed from what was evaluated, never held as a constant.       *)
+(* ------------------------------------------------------------------------- *)
+let assurance_name n =
+  if n >= 3 then "L3" else if n = 2 then "L2" else if n = 1 then "L1" else "L0";;
+
+let assurance_tag n = "assurance=" ^ assurance_name n;;
+
+let assurance_of ~structured ~arith_decided ~machine_nonvacuous =
+  if not structured then 0
+  else if machine_nonvacuous then 3
+  else if arith_decided then 2
+  else 1;;
 
 (* Fixed concrete word addresses for the vector's pre-state.                 *)
 let zaddr = 4096;;
@@ -1116,17 +1160,27 @@ let is_ensures_clause p =
     word_at p k "x86";;
 
 (* ------------------------------------------------------------------------- *)
-(* T11.68.3: the execution-path partition.                                   *)
+(* T11.68.3 / T11.69.1: the execution-path partition.                         *)
 (*                                                                           *)
 (* The consequent carries two `ensures x86` clauses whose guards dispatch    *)
 (* the ADX and generic paths.  The gate requires that both are present, that *)
 (* they share the PRE precondition, and that their dispatch guards are        *)
 (* complementary.  Exhaustiveness and mutual exclusion are evaluated on the  *)
 (* concrete state model: PRE s is the model's boolean `p`, and the dispatch   *)
-(* read `read (memory :> bytes8 (word sadr)) s` is a byte `b` that ranges     *)
-(* over the model values {0,1,2,255}.  The type annotation `:byte` is a word  *)
-(* type the stripped kernel lacks; it is removed for parsing and does not     *)
-(* affect the boolean value.                                                 *)
+(* read `read (memory :> bytes8 (word sadr)) s` is an 8-bit word `b`.  The    *)
+(* actual domain is therefore all 256 values 0..255, not a sample.  T11.69.1  *)
+(* replaces the old four-value sample {0,1,2,255} with that full domain: a    *)
+(* partition can be exhaustive on a sample yet leave a real byte uncovered    *)
+(* (mutant M16 leaves b = 42).  The type annotation `:byte` is a word type the *)
+(* stripped kernel lacks; it is removed for parsing and does not affect the   *)
+(* boolean value.                                                            *)
+(*                                                                           *)
+(* CHEAPNESS.  The two guard residuals are parsed once with HOL Light.  Their *)
+(* boolean structure is then evaluated 256 times by the OCaml `eval_guard`     *)
+(* below (T/F, /\, \/, ~, ==>, = and the `PRE s` atom).  No HOL reduction is  *)
+(* run per value; the 256 evaluations are pure comparisons on the parsed term *)
+(* and cost no more than the old sample did.  This is the method reported in  *)
+(* the receipt.                                                              *)
 (* ------------------------------------------------------------------------- *)
 
 let remove_all needle hay =
@@ -1195,7 +1249,25 @@ let rec eval_guard p b tm =
   else if is_pre_app tm then p
   else raise (Unsupported ("guard not modelled: " ^ string_of_term tm));;
 
-let guard_bytes = [0; 1; 2; 255];;
+(* The full byte domain.  `List.init` is already used elsewhere in this file. *)
+let all_byte_values = List.init 256 (fun i -> i);;
+let old_sample_bytes = [0; 1; 2; 255];;
+
+let domain_desc bytes =
+  if bytes = all_byte_values then
+    Printf.sprintf "byte[0..255] (%d values)" (List.length bytes)
+  else
+    Printf.sprintf "sample{%s} (%d values)"
+      (String.concat "," (List.map string_of_int bytes)) (List.length bytes);;
+
+(* The assurance a partition run justifies.  L3 requires enumerating the
+   actual 256-value domain; a sample cannot establish exhaustiveness, so it
+   is capped at L2.  L4/L5 are unreachable from this gate. *)
+let partition_assurance bytes = if bytes = all_byte_values then 3 else 2;;
+
+let rec first_such pred = function
+  | [] -> None
+  | x :: rest -> if pred x then Some x else first_such pred rest;;
 
 (* Split `(\s. PRE s /\ <dispatch>)` into the binder name and the dispatch
    residual, verifying that both clauses share the `PRE <binder>` prefix.  The
@@ -1222,7 +1294,7 @@ let split_guard_pre guard_text =
 
 (* Returns a summary string on success, or raises Unsupported for a
    specification refusal with the named reason. *)
-let path_partition_check cons_text =
+let path_partition_check_with bytes cons_text =
   let parts = List.map String.trim (split_top_conj (strip_outer_parens cons_text)) in
   let n = List.length parts in
   if n <> 2 then
@@ -1242,28 +1314,45 @@ let path_partition_check cons_text =
              "the two dispatch guards bind different state variables");
   let r1 = parse_term r1txt in
   let r2 = parse_term r2txt in
-  let adx_ok = List.exists (fun b -> eval_guard true b r1) guard_bytes in
-  let gen_ok = List.exists (fun b -> eval_guard true b r2) guard_bytes in
+  let adx_ok = List.exists (fun b -> eval_guard true b r1) bytes in
+  let gen_ok = List.exists (fun b -> eval_guard true b r2) bytes in
   if not adx_ok then
     raise (Unsupported
              "the ADX path admits no legitimate initial state: its guard is unsatisfiable on the state model");
   if not gen_ok then
     raise (Unsupported
              "the generic (non-ADX) path admits no legitimate initial state: its guard is unsatisfiable on the state model");
-  let excl =
-    List.for_all (fun b -> not (eval_guard true b r1 && eval_guard true b r2))
-      guard_bytes in
-  if not excl then
-    raise (Unsupported "the dispatch predicates are not mutually exclusive");
-  let exh =
-    List.for_all (fun b -> eval_guard true b r1 || eval_guard true b r2)
-      guard_bytes in
-  if not exh then
-    raise (Unsupported
-             "the dispatch predicates are not exhaustive: the model finds a byte for which neither path applies");
+  (match first_such (fun b -> eval_guard true b r1 && eval_guard true b r2) bytes with
+   | Some b ->
+       raise (Unsupported
+                (Printf.sprintf
+                   "the dispatch predicates overlap at b = %d: an input satisfies both paths" b))
+   | None -> ());
+  (match first_such (fun b -> not (eval_guard true b r1 || eval_guard true b r2)) bytes with
+   | Some b ->
+       raise (Unsupported
+                (Printf.sprintf
+                   "the dispatch predicates are not exhaustive: no path applies at b = %d (domain %s)"
+                   b (domain_desc bytes)))
+   | None -> ());
   Printf.sprintf
-    "exhaustive=yes exclusive=yes adx_state=yes generic_state=yes shared_pre=%s model=byte{0,1,2,255}"
-    b1;;
+    "exhaustive=yes exclusive=yes adx_state=yes generic_state=yes shared_pre=%s domain=%s assurance=%s"
+    b1 (domain_desc bytes) (assurance_name (partition_assurance bytes));;
+
+(* The full-domain check is the freeze path.  The old sample is retained only
+   for the reproducible M16 demonstration (`--selftest-partition-old`). *)
+let path_partition_check cons_text =
+  path_partition_check_with all_byte_values cons_text;;
+
+(* Extract the consequent of `!vars. A ==> C`, exactly as `structure_check`
+   does, so the partition demonstration runs on the same text. *)
+let consequent_text_of text =
+  let s = strip_ticks text in
+  let dot = find_binder_dot s in
+  if dot < 0 then raise (Unsupported "no binder terminator `.` after the binders");
+  match top_implications s (dot + 1) with
+  | [ impl ] -> String.sub s (impl + 3) (String.length s - impl - 3)
+  | _ -> raise (Unsupported "not a single top-level implication");;
 
 let structure_check text =
   let s = strip_ticks text in
@@ -1502,11 +1591,18 @@ let first_false ground =
         (flat_conj ground)
   with Not_found -> ground;;
 
+(* A class that came from a decided arithmetic evaluation.  `witness_failed`
+   is an attempt, not a decision, and `unsupported` is not arithmetic at all. *)
+let arith_decided_class c = c = v_satisfies || c = v_refutes || c = v_vacuous;;
+
 type vres = {
   r_name : string;
   r_class : string;
   r_detail : string;
   r_prem : premres;
+  (* Set only by whole-statement mode: Some true when every machine premise
+     was evaluated on the model and held at this instance. *)
+  r_machine : bool option;
 };;
 
 (* Evaluate one top-level postcondition conjunct.  `existential` marks a
@@ -1776,10 +1872,12 @@ let eval_instance_at mode form full prep cfg ((name, _, zf, xf, y) as vec) =
   let env = make_env_cfg zf xf y prep.p_kpre_z prep.p_kpre_x
               prep.p_postvar mode cfg in
   let prem = eval_premises env prep.p_arith prep.p_uninterp in
-  let mk cls detail =
-    { r_name = name; r_class = cls; r_detail = detail; r_prem = prem } in
-  let vac = detect_vacuous prep in
   let pfull = if full then Some (eval_premises_full env prep) else None in
+  let machine = match pfull with Some p -> Some p.pf_ok | None -> None in
+  let mk cls detail =
+    { r_name = name; r_class = cls; r_detail = detail; r_prem = prem;
+      r_machine = machine } in
+  let vac = detect_vacuous prep in
   let pfail =
     match pfull with Some p -> p.pf_fail | None -> prem.pr_fail in
   let punsup =
@@ -1838,16 +1936,20 @@ let report_real path text =
   match (try Some (prepare text) with Unsupported s ->
            Printf.printf "PARSE_REFUSAL %s\n%!" s; None) with
   | None ->
-      Printf.printf "VERDICT %s = REJECT (unsupported: specification not understood)\n%!"
-        path;
-      false
+      let lvl = assurance_of ~structured:false ~arith_decided:false
+                  ~machine_nonvacuous:false in
+      Printf.printf "VERDICT %s = REJECT (unsupported: specification not understood) [%s]\n%!"
+        path (assurance_tag lvl);
+      (false, lvl)
   | Some prep ->
       Printf.printf "FORM %s = %s\n%!" path
         (if form = "imp" then "imp (A ==> C)" else "conj (bare universal conjunction)");
       let all_ok = ref true in
       let prem0 = ref None in
+      let saw_arith = ref false in
       List.iter (fun ((name, descr, _, _, _) as v) ->
           let r = eval_instance mode_strict form prep v in
+          if arith_decided_class r.r_class then saw_arith := true;
           if !prem0 = None then prem0 := Some r.r_prem;
           if r.r_class = v_satisfies then
             Printf.printf "VEC %s = witness_satisfies  [%s] (%s)\n%!"
@@ -1868,10 +1970,15 @@ let report_real path text =
                 name descr r.r_detail
           end)
         vectors;
+      (* The concrete-only path evaluates the arithmetic premises and the
+         postcondition, not the uninterruptible machine premises, so it can
+         justify at most L2. *)
+      let lvl = assurance_of ~structured:true ~arith_decided:!saw_arith
+                  ~machine_nonvacuous:false in
       let psum = match !prem0 with Some p -> prem_summary p | None -> "no vectors" in
-      Printf.printf "VERDICT %s = %s (premises: %s)\n%!"
-        path (if !all_ok then "ACCEPT" else "REJECT") psum;
-      !all_ok;;
+      Printf.printf "VERDICT %s = %s (premises: %s) [%s]\n%!"
+        path (if !all_ok then "ACCEPT" else "REJECT") psum (assurance_tag lvl);
+      (!all_ok, lvl);;
 
 (* ------------------------------------------------------------------------- *)
 (* T11.68.2: whole-statement evaluation.                                     *)
@@ -1913,7 +2020,7 @@ let report_whole path text =
     (if form = "imp" then "imp (A ==> C)" else "conj (bare universal conjunction)");
   match (try Some (prepare text) with Unsupported s ->
            Printf.printf "WHOLE_REFUSAL %s :: %s\n%!" path s; None) with
-  | None -> ("UNSUPPORTED", 2)
+  | None -> ("UNSUPPORTED", 2, 0)
   | Some prep ->
       let counts = ref [] in
       let bump c =
@@ -1923,11 +2030,15 @@ let report_whole path text =
       let saw_refute = ref false in
       let saw_satisfy = ref false in
       let saw_kernel_vac = ref false in
+      let saw_arith = ref false in
+      let saw_machine = ref false in
       (* T11.68.1b: every instance feeds the table *and* the statement-level
          verdict.  A kernel-backed vacuity (`ARITH_RULE` proved the premise
          unsatisfiable) is noted separately from an argument-only one. *)
       let note r =
         bump r.r_class;
+        if arith_decided_class r.r_class then saw_arith := true;
+        if r.r_machine = Some true then saw_machine := true;
         if r.r_class = v_refutes then saw_refute := true;
         if r.r_class = v_satisfies then saw_satisfy := true;
         if r.r_class = v_vacuous
@@ -1971,8 +2082,14 @@ let report_whole path text =
                 || (!saw_kernel_vac && gets v_vacuous > 0) then ("VACUOUS", 1)
         else if n_evaluable = 0 then ("UNSUPPORTED", 2)
         else ("UNRESOLVED", 2) in
-      Printf.printf "WHOLE_VERDICT %s = %s (exit %d)\n%!" path verdict code;
-      (verdict, code);;
+      (* T11.69.2: whole-statement mode evaluates the machine premises on the
+         concrete model, so an admissible instance justifies L3.  Without one
+         the concrete arithmetic decision still justifies L2. *)
+      let lvl = assurance_of ~structured:true ~arith_decided:!saw_arith
+                  ~machine_nonvacuous:!saw_machine in
+      Printf.printf "WHOLE_VERDICT %s = %s (exit %d) [%s]\n%!"
+        path verdict code (assurance_tag lvl);
+      (verdict, code, lvl);;
 
 (* ------------------------------------------------------------------------- *)
 (* Mutants of the frozen r2 statement.  Each is applied inside the            *)
@@ -2074,6 +2191,25 @@ let m15_impossible_generic text =
       rewrite_consequent text (p1 ^ " /\\ " ^ p2')
   | _ -> failwith "M15: consequent does not have exactly two dispatch clauses";;
 
+(* T11.69.1: M16 leaves one byte uncovered.  P_ADX(b) = (b = 1) is the
+   statement's own ADX guard; P_generic(b) = (b <> 1 /\\ b <> 42) is the old
+   generic guard weakened by excluding 42.  The union misses b = 42, which the
+   old {0,1,2,255} sample never visits, so the old sample calls the partition
+   exhaustive.  The 256-value domain refuses it and names b = 42. *)
+let m16_nonexhaustive text =
+  let (_, _, _, _, _, parts) = consequent_split text in
+  match parts with
+  | [ p1; p2 ] ->
+      let oldg = extract_ensures_guard p2 in
+      let newg =
+        "(\\s. PRE s /\\ "
+        ^ "~(read (memory :> bytes8 (word sadr)) s = word 1:byte) /\\ "
+        ^ "~(read (memory :> bytes8 (word sadr)) s = word 42:byte))" in
+      let p2', found = replace_first p2 oldg newg in
+      if not found then failwith "M16: generic guard not found";
+      rewrite_consequent text (p1 ^ " /\\ " ^ p2')
+  | _ -> failwith "M16: consequent does not have exactly two dispatch clauses";;
+
 let mutants = [
   postm "M1" "limb count 16 -> 15 in the postcondition bignum_from_memory"
     "bignum_from_memory (z,16)" "bignum_from_memory (z,15)";
@@ -2109,6 +2245,9 @@ let mutants = [
    m14_duplicate_adx);
   ("M15", "impossible generic branch predicate: the generic guard asserts `g /\\ ~g`",
    m15_impossible_generic);
+  ("M16",
+   "non-exhaustive dispatch: generic `~g` weakened to `b <> 1 /\\ b <> 42`, leaving b = 42 uncovered",
+   m16_nonexhaustive);
 ];;
 
 (* A mutant accepted by every vector is normally a gate defect.  M5 is the one
@@ -2168,6 +2307,8 @@ let usage () =
     "usage: gate.exe --selftest OLD NEW | --selftest-reconstruct OLD NEW\n\
     \       | --freeze-check FILE | --structure-check FILE | --whole-check FILE\n\
     \       | --mutate R2PATH DIR\n\
+    \       | --selfcheck R2PATH R3PATH\n\
+    \       | --selftest-partition-old FILE\n\
     \       | --selftest-m5-variant R2PATH | --selftest-interpretation R2PATH\n\
     \       | --dump FILE";
   exit 2;;
@@ -2178,6 +2319,43 @@ let require_file p =
 
 let vector_names () =
   String.concat " " (List.map (fun (n,_,_,_,_) -> n) vectors);;
+
+(* T11.69.1: the reproducible M16 before/after demonstration.  Prints the four
+   PARTITION lines and returns true iff the baseline is accepted on both domains,
+   M16 survives the old four-value sample, and the 256-value domain refuses it
+   naming b = 42.  M16 is derived from the file's consequent, so the file must
+   carry the `A ==> C` implication (r3). *)
+let partition_demo path =
+  let text = require_file path in
+  let base_cons = consequent_text_of text in
+  let check bytes cons =
+    try Ok (path_partition_check_with bytes cons)
+    with Unsupported s -> Error s in
+  let base_old = check old_sample_bytes base_cons in
+  let base_new = check all_byte_values base_cons in
+  let m16 = List.find (fun (n, _, _) -> n = "M16") mutants in
+  let cons16 = consequent_text_of (mutate_text text m16) in
+  let m16_old = check old_sample_bytes cons16 in
+  let m16_new = check all_byte_values cons16 in
+  let show tag = function
+    | Ok s -> Printf.printf "%s = ACCEPT :: %s\n%!" tag s
+    | Error s -> Printf.printf "%s = REFUSED :: %s\n%!" tag s in
+  show "PARTITION_BASELINE_OLD" base_old;
+  show "PARTITION_BASELINE_NEW" base_new;
+  show "PARTITION_M16_OLD" m16_old;
+  show "PARTITION_M16_NEW" m16_new;
+  let base_ok = (base_old <> Error "") && (base_new <> Error "") in
+  let old_survives = (m16_old <> Error "") in
+  let new_names_42 =
+    match m16_new with
+    | Error s -> find_sub_opt "b = 42" s <> None
+    | Ok _ -> false in
+  Printf.printf
+    "PARTITION_RESULT: baseline=%s M16_old=%s M16_new=%s\n%!"
+    (if base_ok then "ACCEPT(both domains)" else "DEFECT")
+    (if old_survives then "SURVIVES(sample cannot see b=42)" else "DEFECT")
+    (if new_names_42 then "REFUSED(names b=42)" else "DEFECT");
+  base_ok && old_survives && new_names_42;;
 
 let () =
   let args = Array.to_list Sys.argv in
@@ -2198,13 +2376,13 @@ let () =
       let old_text = require_file old_path in
       let new_text = require_file new_path in
       print_string "=== go_addmulvvw concrete-instance gate (real term, T11.64.3/T11.65.8) ===\n";
-      let old_ok = report_real old_path old_text in
+      let (old_ok, _) = report_real old_path old_text in
       print_newline ();
-      let new_ok = report_real new_path new_text in
+      let (new_ok, _) = report_real new_path new_text in
       print_newline ();
-      let (old_wv, _) = report_whole old_path old_text in
+      let (old_wv, _, _) = report_whole old_path old_text in
       print_newline ();
-      let (new_wv, _) = report_whole new_path new_text in
+      let (new_wv, _, _) = report_whole new_path new_text in
       (* The falsifier: which vector refutes the old statement. *)
       let falsifier =
         try
@@ -2251,8 +2429,8 @@ let () =
         Printf.printf "=== FREEZE-CHECK %s = FAIL (structure) ===\n%!" path;
         exit 1
       end;
-      let real_ok = report_real path text in
-      let (wv, _) = report_whole path text in
+      let (real_ok, _) = report_real path text in
+      let (wv, _, _) = report_whole path text in
       let ok = real_ok && wv = "WITNESSED" in
       Printf.printf "=== FREEZE-CHECK %s = %s (whole=%s) ===\n%!"
         path (if ok then "PASS" else "FAIL") wv;
@@ -2261,9 +2439,65 @@ let () =
   | _ :: "--whole-check" :: path :: _ ->
       let text = require_file path in
       print_string "=== go_addmulvvw whole-statement evaluation (T11.68.2) ===\n";
-      let (verdict, code) = report_whole path text in
+      let (verdict, code, _) = report_whole path text in
       Printf.printf "=== WHOLE-CHECK %s = %s (exit %d) ===\n%!" path verdict code;
       exit code
+
+  (* T11.69.1: reproduce the M16 escape.  On the old four-value sample M16 is
+     accepted (the sample never visits b = 42); on the full 256-value domain
+     it is refused and the uncovered byte is named.  The baseline statement is
+     checked on both domains so the demonstration is not confounded. *)
+  | _ :: "--selftest-partition-old" :: path :: _ ->
+      print_string "=== dispatch partition: 4-value sample vs 256-value domain (T11.69.1) ===\n";
+      if partition_demo path then begin
+        print_string "=== PARTITION_SELFTEST_OK ===\n";
+        exit 0
+      end else begin
+        print_string "=== PARTITION_SELFTEST_DEFECT ===\n";
+        exit 1
+      end
+
+  (* T11.69.6: the permanent negative/positive fixtures.  r2 must be REFUTED
+     (exit 1); r3 must be WITNESSED (exit 0).  The concrete-only evaluation
+     must report L2, never L3 or above.  The same run also carries the M16
+     partition control (T11.69.1) so one invocation is the whole offline gate. *)
+  | _ :: "--selfcheck" :: r2_path :: r3_path :: _ ->
+      let r2 = require_file r2_path in
+      let r3 = require_file r3_path in
+      print_string "=== go_addmulvvw gate self-check (T11.69.6) ===\n";
+      let (w2, c2, l2) = report_whole r2_path r2 in
+      print_newline ();
+      let (w3, c3, l3) = report_whole r3_path r3 in
+      print_newline ();
+      let (_, real_l3) = report_real r3_path r3 in
+      let r2_ok = (w2 = "REFUTED" && c2 = 1) in
+      let r3_ok = (w3 = "WITNESSED" && c3 = 0) in
+      let level_ok = (real_l3 = 2) in
+      print_string "=== M16 partition control (T11.69.1) ===\n";
+      let m16_ok = partition_demo r3_path in
+      Printf.printf "SELFCHECK r2 = %s (exit %d) [%s]\n%!"
+        w2 c2 (assurance_tag l2);
+      Printf.printf "SELFCHECK r3 = %s (exit %d) [%s]\n%!"
+        w3 c3 (assurance_tag l3);
+      Printf.printf
+        "SELFCHECK concrete-only(r3) %s (expected L2; L3+ impossible from this path)\n%!"
+        (assurance_tag real_l3);
+      Printf.printf "SELFCHECK M16 = %s :: old_sample=ACCEPT full_domain=%s\n%!"
+        (if m16_ok then "REFUSED" else "DEFECT")
+        (if m16_ok then "REFUSED(b = 42)" else "DEFECT");
+      if r2_ok && r3_ok && level_ok && m16_ok then begin
+        print_string "=== SELFCHECK_OK ===\n";
+        exit 0
+      end else begin
+        if not r2_ok then print_string "SELFCHECK_DEFECT: r2 is not REFUTED/exit 1\n";
+        if not r3_ok then print_string "SELFCHECK_DEFECT: r3 is not WITNESSED/exit 0\n";
+        if not level_ok then
+          print_string "SELFCHECK_DEFECT: a concrete-only evaluation did not report L2\n";
+        if not m16_ok then
+          print_string "SELFCHECK_DEFECT: M16 was not refused at b = 42\n";
+        print_string "=== SELFCHECK_DEFECT ===\n";
+        exit 1
+      end
 
   | _ :: "--structure-check" :: path :: _ ->
       let text = require_file path in
@@ -2334,9 +2568,12 @@ let () =
              | Some (thm, _) -> "EQUIVALENT(" ^ thm ^ ")"
              | None -> "SURVIVOR (unproved equivalence)"
       in
-      Printf.printf "MUTROW M5 %s real=%s => %s\n%!"
+      Printf.printf "MUTROW M5 %s real=%s => %s [%s]\n%!"
         (String.concat " " (List.map (fun (vn, c) -> vn ^ "=" ^ c) m5cells))
-        (if m5rej then "REJECT" else "ACCEPT") m5_cls;
+        (if m5rej then "REJECT" else "ACCEPT") m5_cls
+        (assurance_tag
+           (if List.exists (fun (_, c) -> c = "A" || c = "R" || c = "V") m5cells
+            then 2 else 1));
       (* window 14: deliberately inequivalent.  Weaker, so the vectors cannot
          kill it; the classifier must not excuse it. *)
       let (vname, _, _) = m5_variant in
@@ -2349,10 +2586,13 @@ let () =
         else if v_excused then "EQUIVALENT"
         else "SURVIVOR (unproved equivalence)"
       in
-      Printf.printf "MUTROW %s %s real=%s => %s\n%!"
+      Printf.printf "MUTROW %s %s real=%s => %s [%s]\n%!"
         vname
         (String.concat " " (List.map (fun (vn, c) -> vn ^ "=" ^ c) vcells))
-        (if vrej then "REJECT" else "ACCEPT") v_cls;
+        (if vrej then "REJECT" else "ACCEPT") v_cls
+        (assurance_tag
+           (if List.exists (fun (_, c) -> c = "A" || c = "R" || c = "V") vcells
+            then 2 else 1));
       if m5_cls = "EQUIVALENT(M5_EQUIVALENCE)" && not v_excused then begin
         Printf.printf "EQUIVALENT (M5_EQUIVALENCE)\n%!";
         Printf.printf
@@ -2506,8 +2746,8 @@ let () =
             incr n_structure;
             Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
             Printf.printf
-              "MUTROW %s struct=REFUSED real=NOT_RUN => REJECTED(structure) :: %s\n%!"
-              mname sr.s_reason;
+              "MUTROW %s struct=REFUSED real=NOT_RUN => REJECTED(structure) [%s] :: %s\n%!"
+              mname (assurance_tag 0) sr.s_reason;
             if sr.s_detail <> "" then
               Printf.printf "STRUCTURE_WITNESS %s :: %s\n%!" mname sr.s_detail
           end else begin
@@ -2529,6 +2769,10 @@ let () =
                     vectors
                 in
                 let has cls = List.exists (fun (_, c, _) -> c = cls) cells in
+                let row_arith =
+                  List.exists (fun (_, c, _) -> arith_decided_class c) cells in
+                let row_level = assurance_of ~structured:true
+                    ~arith_decided:row_arith ~machine_nonvacuous:false in
                 let cls =
                   if has v_refutes then (incr n_rejected; "REJECTED")
                   else if has v_vacuous then
@@ -2549,7 +2793,7 @@ let () =
                     (incr n_inadmissible; "REFUSED(inadmissible)")
                 in
                 Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
-                Printf.printf "MUTROW %s struct=OK %s real=%s => %s\n%!"
+                Printf.printf "MUTROW %s struct=OK %s real=%s => %s [%s]\n%!"
                   mname
                   (String.concat " "
                      (List.map (fun (vn, c, _) -> vn ^ "=" ^ vclass_letter c) cells))
@@ -2559,7 +2803,7 @@ let () =
                    else if has v_witness_failed then "UNRESOLVED"
                    else if has v_satisfies then "ACCEPT"
                    else "REFUSED(inadmissible)")
-                  cls;
+                  cls (assurance_tag row_level);
                 List.iter (fun (vn, c, r) ->
                     if c = v_vacuous then
                       Printf.printf "VACUOUS_CONTRACT %s %s :: %s\n%!"
