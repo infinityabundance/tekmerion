@@ -1,42 +1,43 @@
-//! T11.69.6 — offline controls for the `addMulVVW` specification gate.
+//! T11.69.6 / T11.70 — offline controls for the `addMulVVW` specification gate.
 //!
 //! The gate is a self-contained OCaml script loaded into the stamped HOL Light
 //! image.  It is driven through `tools/run_go_addmulvvw_concrete_gate.sh`, which
 //! compiles, links and runs it under `tools/cap.sh 12G` (the wrapper caps a
-//! single process; one gate run is all this test asks for).  The run is
-//! hermetic: no network, no proofs, and the statement fixtures are read-only.
+//! single process; one gate run is all a test asks for).  The run is hermetic:
+//! no network, no proofs, and the statement fixtures are read-only.  The runner
+//! injects `research/specs/go-addmulvvw-dispatch.tsv` as the decoded dispatch
+//! fact (obligation ii).
 //!
-//! What is asserted on a single `--selfcheck r2 r3` run:
+//! `--selfcheck` asserts, on one run:
 //!
 //! * r2 (the bare universal conjunction) is `REFUTED` with exit 1;
-//! * r3 (the superseded implication form) is `WITNESSED` with exit 0;
-//! * the whole-statement table is r2 18/6/0 and r3 18/0/6 (checked by the gate
-//!   and reproduced in `research/receipts/xcii412-gate-domain.md`);
-//! * the concrete-only path is capped at L2, and no verdict ever prints L4/L5;
-//! * mutant M16 (`P_ADX = (b = 1)`, `P_generic = (b <> 1 /\ b <> 42)`) is
-//!   refused by the 256-value dispatch domain, naming `b = 42`, while the old
-//!   four-value sample accepts it.
+//! * r3 (the implication form) is `WITNESSED` with exit 0;
+//! * the whole-statement tables are r2 18/6/0 and r3 18/0/6;
+//! * the concrete-only path is capped at L2;
+//! * the structural path reaches L4 only through the kernel partition theorem
+//!   (hyps=0, mask [1;2;3]) plus the decoded dispatch fact; L5 never prints;
+//! * M16 (`P_ADX = (b = 1)`, `P_generic = (b <> 1 /\ b <> 42)`) is refused by
+//!   the 256-value dispatch domain, naming `b = 42`.
+//!
+//! `--selftest-escapes` (T11.70) asserts the three source-inspection escapes
+//! are closed:
+//!
+//! * the partition theorem is proved and its digest is printed;
+//! * obligation (ii) is refused when the dispatch fact is absent or names a
+//!   different byte;
+//! * a look-alike dispatch atom with a different state operand is refused by
+//!   name (M18);
+//! * `word 257` is read as `word 1` at 8 bits: the old reading grows an overlap
+//!   at `b = 1`, the truncated reading is equivalent to the baseline (M17),
+//!   backed by `257 MOD 256 = 1`;
+//! * the kernel theorem itself refuses M16;
+//! * L5 maps to L4, i.e. it is unreachable.
 //!
 //! The fixtures are asserted to exist *before* the stamp check, so deleting
 //! either statement fails this test even on a host without the stamped image.
 //! When the stamped HOL directory (`.bench/hol-light-stamp3`, or `$HOL_LIGHT_DIR`)
 //! is absent the executable half is skipped with a printed reason rather than
 //! failing: the image is git-ignored and cannot be assumed in every checkout.
-//! On this host the run takes about ten seconds, well under the two-minute
-//! budget.  The executable controls are also available by hand:
-//!
-//! ```text
-//! tools/run_go_addmulvvw_concrete_gate.sh --selfcheck \
-//!     research/specs/go-addmulvvw-statement-r2.txt \
-//!     research/specs/go-addmulvvw-statement-r3.txt
-//! ```
-//!
-//! and, for the isolated before/after demonstration:
-//!
-//! ```text
-//! tools/run_go_addmulvvw_concrete_gate.sh --selftest-partition-old \
-//!     research/specs/go-addmulvvw-statement-r3.txt
-//! ```
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -71,7 +72,7 @@ fn hol_stamp() -> Option<PathBuf> {
 fn assert_fixture(path: &Path) {
     assert!(
         path.is_file(),
-        "statement fixture is missing: {} (T11.69.6 requires it)",
+        "statement fixture is missing: {} (T11.70 requires it)",
         path.display()
     );
 }
@@ -96,40 +97,32 @@ fn cap_mem() -> String {
     "12G".to_string()
 }
 
-/// One gate run drives every T11.69 control.  The fixtures are checked first so
-/// a deleted statement fails here regardless of whether the HOL image exists.
-#[test]
-fn spec_gate_refutes_r2_witnesses_r3_and_refuses_m16() {
+fn run_gate(work_name: &str, args: &[&Path]) -> Option<(Output, String)> {
     let root = repo();
-    let r2 = root.join("research/specs/go-addmulvvw-statement-r2.txt");
-    let r3 = root.join("research/specs/go-addmulvvw-statement-r3.txt");
-    assert_fixture(&r2);
-    assert_fixture(&r3);
-
     let Some(stamp) = hol_stamp() else {
         eprintln!(
             "spec_gate_controls: no stamped HOL Light image found \
              (set HOL_LIGHT_DIR); skipping the executable gate run. \
              Fixtures were still verified present."
         );
-        return;
+        return None;
     };
-
     let script = root.join("tools/run_go_addmulvvw_concrete_gate.sh");
     assert!(
         script.is_file(),
         "gate driver is missing: {}",
         script.display()
     );
-
-    // The run script caps its compile/link/run internally; feed it the
-    // inherited limit so a nested `cap.sh 8G` outer cap is not exceeded.
-    let work = std::env::temp_dir().join(format!("tekmerion-spec-gate-{}", std::process::id()));
+    let work = std::env::temp_dir().join(format!(
+        "tekmerion-spec-gate-{}-{work_name}",
+        std::process::id()
+    ));
     let capmem = cap_mem();
-    let out = Command::new(&script)
-        .arg("--selfcheck")
-        .arg(&r2)
-        .arg(&r3)
+    let mut cmd = Command::new(&script);
+    for a in args {
+        cmd.arg(a);
+    }
+    let out = cmd
         .current_dir(&root)
         .env("HOL_LIGHT_DIR", &stamp)
         .env("WORKDIR", &work)
@@ -137,6 +130,24 @@ fn spec_gate_refutes_r2_witnesses_r3_and_refuses_m16() {
         .output()
         .unwrap_or_else(|e| panic!("running {}: {e}", script.display()));
     let text = combined(&out);
+    let _ = fs::remove_dir_all(&work);
+    Some((out, text))
+}
+
+/// One gate run drives every T11.69/T11.70 acceptance control.
+#[test]
+fn spec_gate_refutes_r2_witnesses_r3_and_refuses_m16() {
+    let root = repo();
+    let r2 = root.join("research/specs/go-addmulvvw-statement-r2.txt");
+    let r3 = root.join("research/specs/go-addmulvvw-statement-r3.txt");
+    let fact = root.join("research/specs/go-addmulvvw-dispatch.tsv");
+    assert_fixture(&r2);
+    assert_fixture(&r3);
+    assert_fixture(&fact);
+
+    let Some((out, text)) = run_gate("selfcheck", &[Path::new("--selfcheck"), &r2, &r3]) else {
+        return;
+    };
 
     assert!(
         out.status.success(),
@@ -154,14 +165,28 @@ fn spec_gate_refutes_r2_witnesses_r3_and_refuses_m16() {
         text.contains("SELFCHECK r3 = WITNESSED (exit 0)"),
         "r3 was not WITNESSED with exit 0:\n{text}"
     );
-    // (c) The concrete-only path is capped at L2, and L4/L5 never print.
+    // (c) The concrete-only path is capped at L2, and L5 never prints.
     assert!(
         text.contains("SELFCHECK concrete-only(r3) assurance=L2"),
         "the concrete-only evaluation did not report L2:\n{text}"
     );
     assert!(
-        !text.contains("assurance=L4") && !text.contains("assurance=L5"),
-        "a verdict printed L4/L5, which this gate must never reach:\n{text}"
+        !text.contains("assurance=L5"),
+        "a verdict printed L5, which this gate must never reach:\n{text}"
+    );
+    // (c') The structural path reaches L4 only through the kernel theorem and
+    // the decoded dispatch fact.
+    assert!(
+        text.contains("SELFCHECK structure(r3) = ACCEPT(assurance=L4)"),
+        "the structural path did not reach L4:\n{text}"
+    );
+    assert!(
+        text.contains("PARTITION_THEOREM_DIGEST") && text.contains("hyps=0 mask=[1;2;3]"),
+        "the partition theorem digest/hyps/mask was not printed:\n{text}"
+    );
+    assert!(
+        text.contains("obligation_i=kernel_theorem obligation_ii=decoded"),
+        "the two obligations were not reported separately:\n{text}"
     );
     // (d) The whole-statement tables are the frozen 18/6/0 and 18/0/6.
     assert!(
@@ -185,12 +210,96 @@ fn spec_gate_refutes_r2_witnesses_r3_and_refuses_m16() {
         text.contains("b = 42"),
         "the refusal did not name the uncovered byte b = 42:\n{text}"
     );
+}
 
-    let _ = fs::remove_dir_all(&work);
+/// T11.70: the kernel theorem is the evidence; the word, atom and path escapes
+/// are closed and every before/after is reported.
+#[test]
+fn spec_gate_closes_word_atom_and_path_escapes() {
+    let root = repo();
+    let r3 = root.join("research/specs/go-addmulvvw-statement-r3.txt");
+    let fact = root.join("research/specs/go-addmulvvw-dispatch.tsv");
+    assert_fixture(&r3);
+    assert_fixture(&fact);
+
+    let Some((out, text)) = run_gate("escapes", &[Path::new("--selftest-escapes"), &r3]) else {
+        return;
+    };
+
+    assert!(
+        out.status.success(),
+        "the escapes self-test did not succeed (status {:?}):\n{text}",
+        out.status.code()
+    );
+    assert!(
+        text.contains("=== ESCAPES_SELFTEST_OK ==="),
+        "the escapes self-test did not report OK:\n{text}"
+    );
+
+    // (A) The partition theorem exists with the required stamp and digest.
+    assert!(
+        text.contains("ESCAPE obligation_i_theorem = PROVEN"),
+        "the partition theorem was not proved:\n{text}"
+    );
+    assert!(
+        text.contains("hyps=0 mask=[1;2;3]"),
+        "the partition theorem did not carry hyps=0 / mask [1;2;3]:\n{text}"
+    );
+    assert!(
+        text.contains("digest=sha256:"),
+        "the partition theorem digest was not printed:\n{text}"
+    );
+    assert!(
+        text.contains("ESCAPE assurance = L4"),
+        "the theorem did not raise the assurance to L4:\n{text}"
+    );
+
+    // (B) M17 word truncation: the old reading is refused for overlap at b = 1;
+    // the truncated reading is equivalent, backed by 257 MOD 256 = 1.
+    assert!(
+        text.contains("ESCAPE M17_old = REFUSED") && text.contains("overlap at b = 1"),
+        "the old interpretation of word 257 was not shown to differ:\n{text}"
+    );
+    assert!(
+        text.contains("ESCAPE M17_new = ACCEPT(equivalent)")
+            && text.contains("257 MOD 256 = 1")
+            && text.contains("theorem_matches_baseline=true"),
+        "word 257 was not handled by 8-bit truncation and proved equivalent:\n{text}"
+    );
+
+    // (C) The look-alike atom with a different state operand is refused by name.
+    assert!(
+        text.contains("ESCAPE atom_lookalike = REFUSED")
+            && text.contains("not exactly")
+            && text.contains("state or memory operand differs"),
+        "the look-alike dispatch atom was not refused by name:\n{text}"
+    );
+
+    // (D) Obligation (ii): absent and wrong-byte facts are refused by name.
+    assert!(
+        text.contains("ESCAPE obligation_ii_absent = REFUSED")
+            && text.contains("no decoded dispatch fact supplied"),
+        "a missing dispatch fact was not refused at obligation (ii):\n{text}"
+    );
+    assert!(
+        text.contains("ESCAPE obligation_ii_wrong_byte = REFUSED") && text.contains("names byte 2"),
+        "a wrong-byte dispatch fact was not refused at obligation (ii):\n{text}"
+    );
+    // The partition theorem alone refuses M16 (the theorem is the evidence).
+    assert!(
+        text.contains("ESCAPE M16_theorem = REFUSED"),
+        "the kernel theorem did not refuse M16:\n{text}"
+    );
+    // L5 stays unreachable.
+    assert!(
+        text.contains("ESCAPE L5 = UNREACHABLE"),
+        "L5 was reported reachable:\n{text}"
+    );
 }
 
 /// Cheap source-contract guard (no HOL image needed).  It fails if the
-/// exhaustive-domain walk, the M16 mutant, or the L3 assurance cap is removed.
+/// exhaustive-domain walk, the kernel theorem, the M16/M17/M18 mutants, the
+/// dispatch fact, or the L4/L5 assurance discipline is removed.
 #[test]
 fn spec_gate_source_keeps_the_full_domain_and_the_assurance_cap() {
     let gate = fs::read_to_string(repo().join("tools/go_addmulvvw_concrete_gate.ml"))
@@ -215,19 +324,41 @@ fn spec_gate_source_keeps_the_full_domain_and_the_assurance_cap() {
         gate.contains("not exhaustive: no path applies at b = %d"),
         "the partition refusal must name the uncovered byte"
     );
-    // The assurance level is derived, capped at L3; L4/L5 are unreachable.
+    // T11.70.1: the kernel partition theorem and its digest.
+    assert!(
+        gate.contains("partition_theorem_of") && gate.contains("ARITH_RULE tm"),
+        "the kernel partition theorem must be proved (ARITH_RULE)"
+    );
+    assert!(
+        gate.contains("theorem_hyps=0 theorem_mask=[1;2;3]"),
+        "the partition summary must record hyps=0 and mask [1;2;3]"
+    );
+    // T11.70.2: word literals are truncated to 8 bits, with M17.
+    assert!(
+        gate.contains("n mod 256") && gate.contains("m17_word_truncation"),
+        "8-bit word truncation and M17 must be present"
+    );
+    // T11.70.3: the exact dispatch atom, with M18.
+    assert!(
+        gate.contains("is_exact_read_atom") && gate.contains("m18_alien_state"),
+        "exact dispatch-atom matching and M18 must be present"
+    );
+    // T11.70.4: the decoded dispatch fact and the two named obligations.
+    assert!(
+        gate.contains("--dispatch-fact") && gate.contains("obligation (ii) path correspondence"),
+        "obligation (ii) must require the decoded dispatch fact"
+    );
+    // The assurance level is derived; L4 requires the theorem, L5 is unreachable.
     assert!(
         gate.contains("let assurance_of ~structured ~arith_decided ~machine_nonvacuous"),
         "the assurance level must be derived from what was evaluated"
     );
     assert!(
-        gate.contains(
-            "if n >= 3 then \"L3\" else if n = 2 then \"L2\" else if n = 1 then \"L1\" else \"L0\""
-        ),
-        "assurance_name must map anything at or above L3 back to L3"
+        gate.contains("if n >= 4 then \"L4\""),
+        "assurance_name must map anything at or above L4 back to L4"
     );
     assert!(
-        !gate.contains("\"L4\"") && !gate.contains("\"L5\""),
-        "the gate must not be able to print L4 or L5"
+        !gate.contains("\"L5\""),
+        "the gate must not be able to print L5"
     );
 }

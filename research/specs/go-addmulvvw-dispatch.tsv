@@ -1,0 +1,18 @@
+# T11.70.4 — decoded dispatch fact for Go addMulVVW1024 (the supportADX selector).
+#
+# Derived from the recorded 209-instruction decode in
+# tests/fixtures/go_addmulvvw1024.steps.tsv (rows 0 and 1), whose provenance is
+# research/receipts/xcii364-go-assembly.md §18.2 and
+# research/receipts/xcii364-go-adx.md.  The compare site is the `CMPB
+# supportADX` at body offset 0x0; the branch is the `JE` at 0x7 to 0x1f2.
+#
+# The frozen statement writes the selector as
+#   read (memory :> bytes8 (word sadr)) s = word 1:byte   (ADX, JE taken)
+#   ~(read (memory :> bytes8 (word sadr)) s = word 1:byte) (generic, fall-through)
+# so obligation (ii) requires the decoded compare byte to be 1.
+site_offset	0x0
+site_mnemonic	cmpb
+compare_byte	0x1
+branch_offset	0x7
+branch_mnemonic	je
+branch_target	0x1f2

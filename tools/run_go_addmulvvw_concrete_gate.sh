@@ -14,9 +14,13 @@
 #   tools/run_go_addmulvvw_concrete_gate.sh --dump FILE
 #   tools/run_go_addmulvvw_concrete_gate.sh --mutate [R2PATH [MUTDIR]]
 #   tools/run_go_addmulvvw_concrete_gate.sh --selfcheck R2PATH R3PATH
-#   tools/run_go_addmulvvw_concrete_gate.sh --selftest-partition-old FILE
+#   tools/run_go_addmulvvw_concrete_gate.sh --selftest-escapes FILE
 #   tools/run_go_addmulvvw_concrete_gate.sh --selftest-m5-variant [R2PATH]
 #   tools/run_go_addmulvvw_concrete_gate.sh --selftest-interpretation [R2PATH]
+#
+# T11.70: `--dispatch-fact FILE` (default research/specs/
+# go-addmulvvw-dispatch.tsv, override with DISPATCH_FACT) is passed to every
+# run and supplies obligation (ii), the decoded compare byte.
 #
 # --whole-check exits with the statement's verdict (T11.68.1b), not with the
 # run's completion: REFUTED=1, WITNESSED=0, VACUOUS=1, UNSUPPORTED=2,
@@ -39,6 +43,7 @@ GATE="$ROOT/tools/go_addmulvvw_concrete_gate.ml"
 OLD="$ROOT/research/specs/go-addmulvvw-statement.txt"
 NEW="$ROOT/research/specs/go-addmulvvw-statement-r3.txt"
 MUTDIR_DEFAULT="$ROOT/research/specs/mutants"
+FACT="${DISPATCH_FACT:-$ROOT/research/specs/go-addmulvvw-dispatch.tsv}"
 WORK="${WORKDIR:-$ROOT/.bench/go-addmulvvw-concrete-gate}"
 CAPMEM="${CAPMEM:-12G}"
 RUNTO="${RUNTO:-600}"
@@ -91,13 +96,19 @@ else
       MODE_ARGS=(--selftest-partition-old "$FC")
       STAMPS=("$FC")
       ;;
+    --selftest-escapes)
+      [ "$#" -eq 2 ] || { echo "usage: $0 --selftest-escapes FILE" >&2; exit 2; }
+      FC="$(realpath -m "$2")"
+      MODE_ARGS=(--selftest-escapes "$FC")
+      STAMPS=("$FC" "$FACT")
+      ;;
     --selftest-interpretation)
       R2="$(realpath -m "${2:-$NEW}")"
       MODE_ARGS=(--selftest-interpretation "$R2")
       STAMPS=("$R2")
       ;;
     *)
-      echo "usage: $0 [--selftest OLD NEW | --selftest-reconstruct OLD NEW | --freeze-check FILE | --structure-check FILE | --whole-check FILE | --dump FILE | --mutate [R2PATH [MUTDIR]] | --selfcheck R2PATH R3PATH | --selftest-partition-old FILE | --selftest-m5-variant [R2PATH] | --selftest-interpretation [R2PATH]]" >&2
+      echo "usage: $0 [--selftest OLD NEW | --selftest-reconstruct OLD NEW | --freeze-check FILE | --structure-check FILE | --whole-check FILE | --dump FILE | --mutate [R2PATH [MUTDIR]] | --selfcheck R2PATH R3PATH | --selftest-partition-old FILE | --selftest-escapes FILE | --selftest-m5-variant [R2PATH] | --selftest-interpretation [R2PATH]]" >&2
       exit 2
       ;;
   esac
@@ -105,6 +116,9 @@ fi
 
 mkdir -p "$WORK"
 WORK="$(realpath -m "$WORK")"
+
+# T11.70.4: inject the decoded dispatch fact (obligation ii) before the mode.
+MODE_ARGS=(--dispatch-fact "$FACT" "${MODE_ARGS[@]}")
 
 # The gate file is self-contained (only hol_lib); use it as the replay source.
 cp "$GATE" "$WORK/replay.ml"
@@ -138,7 +152,7 @@ echo "=== run: tools/cap.sh --timeout $RUNTO $CAPMEM -- replay.exe ${MODE_ARGS[*
   > "$WORK/console.log" 2>&1
 rc=$?
 echo "=== gate output (GATE/VEC/VERDICT/MUT*/=== lines) ==="
-grep -E '^(GATE |FORM |VEC |VERDICT |WHOLE |WHOLE_ALIAS |WHOLE_TABLE |WHOLE_VERDICT |WHOLE_FORM |WHOLE_REFUSAL |POSTBLOCK |PARSED_POST |PARSE_REFUSAL |PRE_CENSUS |KPRE |DUMPVEC |MUTANT |MUTROW |M6_DEMO |TAXONOMY |VACUOUS_CONTRACT |M7_|M8 |M9_|STATE_KEYING|EXISTENTIAL_TAXONOMY|READ_STRUCTURE|PARSE_POST|PARSEPOST|EQUIVALENT|SURVIVOR|UNPARSEABLE|MUTATE_RESULT|DECISION_CONTROL|DECISION_DEFECT|M4_DECISION|M5_VARIANT|SELFCHECK|PARTITION|INTERPRETATION_GATE|STRUCTURE|PATH_PARTITION|=== |  RESIDUE |  WITNESS |  REASON |  FORCED )' "$WORK/console.log" || true
+grep -E '^(GATE |FORM |VEC |VERDICT |WHOLE |WHOLE_ALIAS |WHOLE_TABLE |WHOLE_VERDICT |WHOLE_FORM |WHOLE_REFUSAL |POSTBLOCK |PARSED_POST |PARSE_REFUSAL |PRE_CENSUS |KPRE |DUMPVEC |MUTANT |MUTROW |M6_DEMO |TAXONOMY |VACUOUS_CONTRACT |M7_|M8 |M9_|STATE_KEYING|EXISTENTIAL_TAXONOMY|READ_STRUCTURE|PARSE_POST|PARSEPOST|EQUIVALENT|SURVIVOR|UNPARSEABLE|MUTATE_RESULT|DECISION_CONTROL|DECISION_DEFECT|M4_DECISION|M5_VARIANT|SELFCHECK|PARTITION|INTERPRETATION_GATE|STRUCTURE|PATH_PARTITION|ESCAPE |=== |  RESIDUE |  WITNESS |  REASON |  FORCED )' "$WORK/console.log" || true
 echo "=== cap.sh resource line (run step) ==="
 grep '^cap.sh:' "$WORK/console.log" || true
 echo "=== replay exit rc=$rc ==="
