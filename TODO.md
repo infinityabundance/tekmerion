@@ -18616,12 +18616,26 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   *Acceptance:* the four XCII.401 root causes become automated cases; a wrong instantiation is
   refused; the witness cannot be forged from identifiers alone.
 
-- [ ] **T11.66.7 (P1)** Decoder-generated frame facts: emit each store's memory-write fact and each
+- [~] **T11.66.7 (P1)** Decoder-generated frame facts: emit each store's memory-write fact and each
   pointer update's invariant term from the decoded stream, so the hand-transcribed class
   (PADOWN pointer, counters, product index, store frame) disappears. First consumer: the madd
   harness, then Montgomery.
   *Acceptance:* the generated facts replace the hand-written ones for at least the madd exit and
   the Montgomery prologue, with no change in the proved statements.
+  **Progress (2026-12-10, XCII.422):** `arith_derive::derive_frame_facts` (`frame.rs`) derives the
+  four facts from the decoded stream: the prologue counter (`inc r10` → `R10 = i + 1`), the
+  overwritten argument (`mov rdx,r10`/`sub rdx,rbx`/`mul` → `RDX` is not an invariant), the
+  per-pass destination-pointer advance (`add rsi,0x8` → `RSI = word_add (word z) (word (8*i))`),
+  and the destination store frame (`add qword ptr [rsi],r13`, base stride 8). `lower_frame` renders
+  the outer form (`base + per_pass*k`) and the post-prologue inner form (`base + per_pass*i +
+  prologue`); a clobbered register is dropped; an underivable shape is a named
+  `FrameFactRefusal`. The store frame is wired into the `NONSELFMODIFYING` containment, which now
+  passes on the zero-trip store. The sealed path still returns no `CheckedVerdict`: 4 residuals
+  (inner exit, body, initial, zero-trip), all carrying the corrected invariant; the remaining
+  work is the accumulator/conservation arithmetic and the pointer-successor word identity. ARM
+  byte-identical (`123568 B`, `3bee1769…`), 811 lib tests, 33 integration tests, whole suite and
+  kernel library OK. Record unchanged (`emitter_reproduces: false`, `hand_choices.count: 18`).
+  Receipt: `research/receipts/xcii422-frame-facts.md`.
 
 - [ ] **T11.66.8 (P1)** Make failure structured: every guarded `TRY` in a conservation block reports
   the name of the step that failed (`PREM_CLOSED`/`PREM_LEFT`/`PREM_FAIL`/`PREM_OPEN`), and every

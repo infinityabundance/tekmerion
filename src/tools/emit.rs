@@ -17557,11 +17557,23 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     let code_len = code_bytes;
     // The word type must be pinned to `int64`: a fresh subgoal whose `word` stays
     // polymorphic is not matched by the `int64` library lemma.
-    let store = format!(
-        "(word_add (word {}) (word (8 * {}))):int64,8",
-        kernel.result, kernel.body_index
-    );
-    let contain = format!("(word {}):int64,8 * {}", kernel.result, kernel.len_p);
+    // T11.66.7: the store frame is the decoded destination store (the x86
+    // base-only RMW address or the ARM indexed store), derived with the rest of
+    // the frame facts.  A role map without decoded facts keeps the previous
+    // expression, so the legacy callers are unchanged.
+    let (store, contain) = match roles.frame_facts.as_ref().and_then(|facts| facts.store.as_ref()) {
+        Some(decoded) => (
+            format!("({}):int64,8", decoded.address),
+            decoded.region.clone(),
+        ),
+        None => (
+            format!(
+                "(word_add (word {}) (word (8 * {}))):int64,8",
+                kernel.result, kernel.body_index
+            ),
+            format!("(word {}):int64,8 * {}", kernel.result, kernel.len_p),
+        ),
+    };
     // The non-overlap list is the statement's: the code region followed by each
     // preserved source array, in the source-array register order the decoded
     // role map records.  The destination is the containing region, not a list
@@ -22380,6 +22392,44 @@ fn build_short(
                                                                     "ROUTE_REASON reason=pointer-derivation-refused inner_counter={} detail={refusal}",
                                                                     phase.counter
                                                                 ),
+                                                            }
+                                                            // T11.66.7: derive the frame facts from the
+                                                            // decoded stream -- the per-pass counter
+                                                            // increment, the overwritten argument
+                                                            // registers, the advancing destination
+                                                            // pointer, and the destination store frame.
+                                                            // A shape the derivation cannot decode is a
+                                                            // named refusal, never a hand-shaped term.
+                                                            match arith_derive::derive_frame_facts(
+                                                                &steps, &kernel, &roles, arch,
+                                                            ) {
+                                                                Ok(facts) => {
+                                                                    for advance in facts.advances.values() {
+                                                                        println!(
+                                                                            "ROUTE_REASON reason=frame-advance register={} per_pass={} prologue={}",
+                                                                            advance.register,
+                                                                            advance.per_pass,
+                                                                            advance.prologue
+                                                                        );
+                                                                    }
+                                                                    for register in &facts.clobbered {
+                                                                        println!(
+                                                                            "ROUTE_REASON reason=frame-clobbered register={register}"
+                                                                        );
+                                                                    }
+                                                                    if let Some(store) = &facts.store {
+                                                                        println!(
+                                                                            "ROUTE_REASON reason=frame-store address={} region={}",
+                                                                            store.address, store.region
+                                                                        );
+                                                                    }
+                                                                    roles = roles.with_frame_facts(facts);
+                                                                }
+                                                                Err(refusal) => {
+                                                                    return other(format!(
+                                                                        "the decoded frame facts refuse: {refusal}"
+                                                                    ));
+                                                                }
                                                             }
                                                             // The typed summary above spells decoded operands
                                                             // and versioned carries as the derivation records
