@@ -1,0 +1,243 @@
+# XCII.437 — the pass-contribution existential: witness constructor proven, sealed integration reverted
+
+Branch `staging`, base commit `8146163` (`T11.73: seal the x86 pointer init arms; product bridge is the last residual`). This receipt reports a **negative sealed result with a positive arithmetic side-result**: the pass-contribution witness constructor is proved in the kernel with `hyps=0`, but the sealed unit that appends it to the candidate **reverted** (its `TRY` guard) and left the original existential unchanged. No `CheckedVerdict` was produced; neither acceptance rung landed in the sealed run.
+
+## 1. Status
+
+* **Claimed:** the full hypothesis context at the residual is reproduced and read (§3). The witness construction `MADD_PASS_CARRIES` is proved with `hyps=0` in the stamped kernel (§4). The sealed unit that appends the constructor compiles, links and runs to a clean exit, but the appended tactic raises during application and the `TRY` guard restores the goal, so the sealed residual is **the original existential unchanged** (§6). ARM is byte-identical (`3bee1769…`, 123568 B); `cargo test --offline --lib` is 865 passed; no cap fired.
+* **Not claimed:** a `CheckedVerdict`; a reduced sealed residual; that `TOTAL_DIGIT` is proved (its final matching step did not complete, and it is not used by the constructor); `tools/check_kernel_library.sh` (HOL budget exhausted — §7).
+* Two things are separate and must not be conflated: the **constructor lemma** is a checked kernel theorem (`hyps=0`), and the **sealed reduction** — appending that lemma to the candidate so the residual becomes the constructor's premises — was attempted and **reverted**.
+
+## 2. Environment
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          39          23           0          62          85
+Swap:            125           1         124
+$ df -h . | tail -1
+/dev/nvme1n1p1  1.3T  1.2T  106G  92% /mnt/1tb_kingston
+```
+
+One HOL process at a time. Reused the stamped kernel `.bench/hol-light-stamp3`, the x86 library `.bench/xcii34/gen`, the frozen statement `.bench/xcii339/x86madd/query.txt`, and the object `.bench/s2n-bignum/x86/generic/bignum_madd.o`. Artefacts were written only under `.bench/xcii437/`. Every allocating command ran through `tools/cap.sh` (the sealed unit under `12G`, the builds/tests under `8G`). Every `free -g` check before a run showed ≥ 23 GB free (well above `3 × 12G`).
+
+## 3. The full hypothesis context at the residual
+
+The residual is exactly the goal-stack printed by the XCII.436 sealed unit (`.bench/xcii436/sealed10/verdict.transcript`, lines 22117–22946) and reproduced by this task's sealed run (`.bench/xcii437/sealed2/verdict.transcript`, lines 22123–22952). The **full 272-hypothesis stack** is in those transcripts; the decisive hypotheses are quoted verbatim here.
+
+The goal (unchanged):
+
+```
+`exists plo hp k1 k2 a13 a14 a15.
+     18446744073709551616 = 2 EXP 64 /\
+     340282366920938463463374607431768211456 =
+     18446744073709551616 * 18446744073709551616 /\
+     6277101735386680763835789423207666416102355444464034512896 =
+     340282366920938463463374607431768211456 * 18446744073709551616 /\
+     a13 +
+     18446744073709551616 * a14 +
+     340282366920938463463374607431768211456 * a15 =
+     18446744073709551616 * h0 + l0 /\
+     plo + 18446744073709551616 * hp =
+     nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+     (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) /\
+     a13 + plo = val sum_s4 + 18446744073709551616 * k1 /\
+     a14 + hp + k1 = val sum_s5 + 18446744073709551616 * k2 /\
+     a15 + k2 =
+     val sum_s6 +
+     18446744073709551616 *
+     nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'} (\j. c4 j)`
+```
+
+The context lines that name the quantities the goal is built from (verbatim; indices are the transcript's):
+
+```
+ 36 [`val (read R13 s0) + 2 EXP 64 * val (read R14 s0) + 2 EXP (2 * 64) * val (read R15 s0)
+      + 2 EXP (3 * 64) * nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - (i' + 1)} (\j. c4 j)
+      = 2 EXP 64 * h0 + l0
+      + nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - (i' + 1)}
+        (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j))`]
+ 37 [`forall t. t < MIN (i + 1) m - ((i + 1) - n) - (i' + 1) ==> c4 t = 0`]
+ 38 [`i' + 1 <= MIN (i + 1) m - ((i + 1) - n)`]
+ 39 [`h0 < 2 EXP 64`]
+ 40 [`l0 < 2 EXP 64`]
+ 41 [`read R11 s0 = word_add (word y) (word (8 * ((i + 1) - MIN (i + 1) m) + 2 EXP 64 - 8))`]
+ 42 [`read R12 s0 = word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1))))`]
+ 45 [`read R12 s1 = word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1))))`]
+ 46 [`read R11 s1 = word_add (word y) (word (8 * ((i + 1) - MIN (i + 1) m) + 2 EXP 64 - 8))`]
+ 92 [`&2 pow 64 * &(val mulhi_s2) + &(val mullo_s2) =
+      &(val (read (memory :> bytes64 (word_add (word y)
+           (word ((8 * ((i + 1) - MIN (i + 1) m) + 18446744073709551608)
+                  + 8 * val (word (i' + 1)))))) s0))
+      * &(val (read (memory :> bytes64 (word_add (word x)
+           (word (8 * (MIN (i + 1) m - (i' + 1)))))) s1))`]
+ 162 [`&2 pow 64 * &(bitval carry_s4) + &(val sum_s4) =
+       &(val (read R13 s1)) + &(val mullo_s2)`]
+ 163 [`read R13 s4 = sum_s4`]
+ 198 [`&2 pow 64 * &(bitval carry_s5) + &(val sum_s5) =
+       &(val (read R14 s1)) + &(val mulhi_s2) + &(bitval carry_s4)`]
+ 199 [`read R14 s5 = sum_s5`]
+ 232 [`&2 pow 64 * &(bitval carry_s6) + &(val sum_s6) =
+       &(val (read R15 s1)) + &(bitval carry_s5)`]
+ 233 [`read R15 s6 = sum_s6`]
+ 36/47/103 (at s0, s1, s3): the inner pass conservation quoted above.
+```
+
+The rest of the stack (0–35, 43–71, 73–91, 93–161, 164–231, 234–271) is the `s0 … s7` simulation of the decoded ten-instruction inner body (`mov/mul/add/adc/adc/dec/jne` plus the two `lea` pointer setups) and the outer-loop frame and overflow equation; it is reproduced in the cited transcripts and is not re-typed here. In particular hypothesis 47 is the same conservation at `s1`, hypothesis 37 is the `c4`-zero prefix, and hypotheses 41/42/45/46 are the two decoded pointer facts (already carried by the inner invariant).
+
+## 4. Witness choice and the proven constructor
+
+The residual is the premise set of `NESTED_PASS_STEP` with `Pc = 0`, `prod = P`, `Cin = B*h0 + l0`, `a13b/a14b/a15b = val sum_s4/sum_s5/sum_s6`, `k3 = Σ c4`. The natural division witnesses are
+
+```
+plo = P MOD B            hp  = P DIV B
+a13 = l0                 a14 = h0                 a15 = 0
+k1  = (l0 + P MOD B) DIV B
+k2  = val sum_s6 + B * (Σ_{j<L} c4 j)
+```
+
+with `B = 2 EXP 64`, `P = nsum {j | j < MIN (i+1) m - ((i+1)-n) - i'} (bigdigit b … * bigdigit a …)`. The constructor that consumes them is
+
+```
+MADD_PASS_CARRIES:
+  !B B2 B3 h0 l0 P S4 S5 S6 C PM PH K1.
+    B = 2 EXP 64 /\ B2 = B*B /\ B3 = B2*B /\
+    P = PH*B + PM /\ l0 + PM = S4 + B*K1 /\
+    S4 < B /\ S5 < B /\ S6 < B /\
+    B*h0 + l0 + P = S4 + B*S5 + B2*S6 + B3*C
+    ==> ?plo hp k1 k2 a13 a14 a15.
+          B = 2 EXP 64 /\ B2 = B*B /\ B3 = B2*B /\
+          a13 + B*a14 + B2*a15 = B*h0 + l0 /\
+          plo + B*hp = P /\
+          a13 + plo = S4 + B*k1 /\
+          a14 + hp + k1 = S5 + B*k2 /\
+          a15 + k2 = S6 + B*C
+```
+
+It is pure `num` arithmetic: `plo+…=P` is `DIVISION`; the two carry equations are `NUM_RING` over the additive chain; the witness is `PM,PH,K1,S6+B*C,l0,h0,0`. **It was proved in the stamped kernel with `hyps=0`** (development run, §6). Its ring atoms are plain variables (never `P MOD B` applications — `NUM_RING` fails with "find" on application atoms; that is why the lemma is parameterised by `PM`/`PH`/`K1`).
+
+Applying `MADD_PASS_CARRIES` to the residual reduces it to its premises: the total conservation
+`B*h0 + l0 + P = S4 + B*S5 + B2*S6 + B3*C` (equivalently, the top carry `bitval carry_s6 = 0` and the last-term split `P = Σ_{j<L-1} f j + M`), the digit split `l0 + P MOD B = S4 + B*((l0+P MOD B) DIV B)`, `P = P DIV B*B + P MOD B`, and the three `val` bounds. The two substantive premises are the **total conservation** and the **digit split**; both are named goals, strictly smaller than the existential.
+
+The digit split follows from the total by a modular reduction (`TOTAL_DIGIT`, §6) plus `DIVISION` reorientation; `TOTAL_DIGIT`'s statement was formed and its ring step succeeded, but its final `MOD_MULT_ADD`/`S4 MOD B` matching step did not complete in the development session and it is **not** relied on here.
+
+## 5. The appended closing tactic
+
+The candidate `.bench/xcii436/x86.candidate2.answer` (the XCII.436 candidate with the pointer arms) is wrapped as
+
+```
+<original answer>
+THEN
+(TRY
+ <closing>)
+```
+
+so the closing runs on the one residual goal and, on any failure, `TRY` restores it unchanged. The closing extracts the terms from the goal (`strip_exists`, `conjuncts`, `lhs/rhs/lhand/rand`), builds `P MOD B`, `P DIV B`, `(l0 + P MOD B) DIV B`, re-proves `MADD_PASS_CARRIES` in the sealed context (renamed `qB … qK1` to avoid the prelude's AVX `K1` component), then
+
+```
+SUBGOAL_THEN <total conservation> (fun th ->
+  MATCH_MP_TAC (ISPECL [...] MADD_PASS_CARRIES) THEN
+  REPEAT CONJ_TAC THENL
+   [NUM_REDUCE; NUM_REDUCE; NUM_REDUCE; DIVISION; ALL_TAC; bound; bound; bound; th])
+```
+
+The `ALL_TAC` is the digit-split premise; the `SUBGOAL_THEN` is the total conservation. Had it applied, the residual would be exactly `{total conservation, digit split}`. The full text is `.bench/xcii437/closing.ml`; the assembled answer is `.bench/xcii437/x86.answer` (`sha256=94c12577af363a834a1182a928d723b103ce054b5e6df64777bc58a8ffdc4ca9`, 141704 B).
+
+## 6. Development runs and the sealed run (verbatim)
+
+### 6.1 Development (in-stamped-kernel) runs
+
+The witness constructor was tested standalone against the stamped image (core `num` arithmetic, no prelude):
+
+```
+$ tools/cap.sh --timeout 900 12G -- bash -c "cat .bench/xcii437/helper_test.ml | .bench/hol-light-stamp3/hol.sh"
+...
+val MADD_PASS_CARRIES : thm =
+  |- forall B B2 B3 h0 l0 P S4 S5 S6 C PM PH K1.
+         B = 2 EXP 64 /\ B2 = B * B /\ B3 = B2 * B /\
+         P = PH * B + PM /\ l0 + PM = S4 + B * K1 /\
+         S4 < B /\ S5 < B /\ S6 < B /\
+         B * h0 + l0 + P = S4 + B * S5 + B2 * S6 + B3 * C
+         ==> (exists plo hp k1 k2 a13 a14 a15. ... )
+#   MADD_PASS_CARRIES_OK
+val it : unit = ()
+# hyps=0
+```
+
+The same session reported `TOTAL_DIGIT` unbound (its final matching step failed) and is not used. `MOD_DIV_ID` (re-oriented `DIVISION`) was defined in the same session.
+
+### 6.2 Sealed run (absolute workdir)
+
+```
+$ tools/sealed_capture.sh --task x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 \
+    --statement .bench/xcii339/x86madd/query.txt --library-dir .bench/xcii34/gen \
+    --answer .bench/xcii437/x86.answer --exec-ctor X86_MK_CORE_EXEC_RULE \
+    --object .bench/s2n-bignum/x86/generic/bignum_madd.o --cap 12G --timeout 2400 \
+    --workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii437/sealed2
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: MissingVerdict { detail: Diagnostic { text: "the process exited successfully but printed no explicit verdict" } }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=1740811 rc=0 sampled_group_peak_rss_kb=477296 max_process_vmhwm_kb=477296
+```
+
+The kernel ran to a clean exit; the residual is **the original existential**, count `1 subgoal (1 total)`:
+
+```
+===RESIDUAL===
+1 subgoal (1 total)
+...
+`exists plo hp k1 k2 a13 a14 a15.
+     18446744073709551616 = 2 EXP 64 /\ ... /\`   (identical to §3)
+===END===
+```
+
+No `===TACTIC EXCEPTION===` and no `ANSWER_EXCEPTION` was printed; the appended tactic raised inside the `TRY`, which restored the goal. The exact raising subgoal could not be isolated: the six-invocation HOL budget was exhausted. The host-likely loci are the `MATCH_MP_TAC (ISPECL … MADD_PASS_CARRIES)` unification or one of the premise discharges (`DIVISION` match, `val` bound, or the `SUBGOAL_THEN` total identity). **This is recorded as a reverted attempt, not a reduction.**
+
+A prior sealed attempt (`.bench/xcii437/sealed1/`) raised at construction with the prelude name clash `K1 has type (x86state,(64)word)component, it cannot be used with type num`; the `q`-renaming fixed that, and the final unit constructs cleanly.
+
+### 6.3 HOL invocation ledger
+
+4 development runs (`helper_test` v1–v4) + 2 kernel-running sealed attempts (`sealed1` construction clash, `sealed2` revert) = **6 kernel HOL invocations**. The budget is exhausted; the stop condition applies.
+
+## 7. Controls (no regression)
+
+ARM byte-identity (non-HOL; `emit` only):
+
+```
+$ tools/cap.sh 8G -- ./target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out .bench/xcii437/arm.answer
+wrote .bench/xcii437/arm.answer mode=answer task=arm.bignum_madd.BIGNUM_MADD_CORRECT accumulate=[] bytes=123568
+$ sha256sum .bench/xcii437/arm.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f  .bench/xcii437/arm.answer
+$ wc -c .bench/xcii437/arm.answer
+123568 .bench/xcii437/arm.answer
+```
+
+Library tests (non-HOL):
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --lib
+test result: ok. 865 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+cap.sh: group=1743265 rc=0 sampled_group_peak_rss_kb=2889380 max_process_vmhwm_kb=2962492
+```
+
+`tools/check_kernel_library.sh` was **not run**: it is a seventh HOL invocation and the budget is six. It is recorded as **not run**, not as passing. The kernel library is not touched by this task; the sealed unit's recorded library digests (§6.2 manifest) still match the committed ones (`x25_prelude_x86.cmx 8c775dd4…`, `x25_defs.cmx e78b3c4b…`), and no file under the kernel library, prelude, `positional.rs`, the exit/pointer code, `research/axis-a/**`, `TODO.md`, `CLAIMS.md`, or the construction record was edited.
+
+## 8. Files changed and git state
+
+```
+$ git --no-optional-locks status --short
+?? research/receipts/xcii437-pass-contribution.md
+$ git --no-pager diff --stat
+(empty; no tracked file modified)
+```
+
+Written (all under the git-ignored `.bench/xcii437/`): `closing.ml`, `x86.answer`, `arm.answer`, `helper_test.ml`, `sealed1/`, `sealed2/`. The only tracked addition is this receipt. Nothing was committed or pushed.
+
+## 9. What remains, and why
+
+1. **Apply the constructor in the sealed unit.** The constructor is proved (`hyps=0`); the sealed application reverted for an undiagnosed reason. The next run should instrument the closing (print before `MATCH_MP_TAC`, before each premise) to identify the raising step — a diagnostic build, which the six-invocation budget did not allow.
+2. **Total conservation** (`B*h0 + l0 + P = S4 + B*S5 + B2*S6 + B3*C`). From hypotheses 36/162/198/232 and the product identity 92 this is the recurrence total; it is equivalent to the top carry `bitval carry_s6 = 0`, which needs the `c4`-bound (`c4 (L-1) = 0` via `C4_PREFIX_INDEX`, already in the candidate's scope) plus the `ACC_BOUND_3WORD` window. This is the single substantive arithmetic fact still to derive from the decoded inner-loop semantics.
+3. **Digit split** (`l0 + P MOD B = val sum_s4 + B*((l0 + P MOD B) DIV B)`). Follows from the total by `TOTAL_DIGIT` (modular reduction) and re-oriented `DIVISION`; `TOTAL_DIGIT`'s statement is formed but its final matching step needs tightening (`MOD_MULT_ADD`/`S4 MOD B`).
+4. **Product bridge at the last term.** The total step uses `P = Σ_{j<L-1} f j + M` with `M = mullo + B*mulhi`; the pointer facts 41/42/45/46 plus `BIGDIGIT_BYTES64_VAL` identify the two loads with `bigdigit a (MIN(i+1)m-(i'+1))` and `bigdigit b (i - (MIN(i+1)m-(i'+1)))`, which is the `j = L-1` term. This is why the task's step 3 applies only when the last term is a single product — here the prefix is multiplied out, so the division witnesses (not a single-product bridge for all of `P`) are correct.
+
+No claim of closure is made. A `CheckedVerdict` requires a sealed residual of 0; a fallback requires the sealed residual to be the named total-conservation/digit-split goals. Neither was measured; the sealed residual remains the original existential.
