@@ -18930,7 +18930,7 @@ exhaustive check may be a proof by evaluation only if the evaluator is the seman
   (`research/specs/go-addmulvvw-dispatch.tsv`, site 0x0 `cmpb`, byte 1, `je` 0x1f2). Absent or
   different-byte facts are refused by name at (ii), independently of (i).
 
-- [ ] **T11.70.5 (P0)** CI strict mode for the gate controls: `spec_gate_controls` currently
+- [x] **T11.70.5 (P0)** CI strict mode for the gate controls: `spec_gate_controls` currently
   returns success with a printed reason when the stamped HOL image is absent. Split into
   **strict** (assurance CI, release qualification, sealed experiment: a missing image is a hard
   failure) and **lenient** (developer checkout: explicit skip). Make the strict mode the one the
@@ -18938,21 +18938,21 @@ exhaustive check may be a proof by evaluation only if the evaluator is the seman
   *Acceptance:* with the image absent, strict fails and lenient skips-with-reason; a CI job that
   loses the image cannot pass silently.
 
-- [ ] **T11.70.6 (P0)** Finish the ledger half of T11.69.6 and pair it with the forgery control:
+- [x] **T11.70.6 (P0)** Finish the ledger half of T11.69.6 and pair it with the forgery control:
   a fixture where a negative flips to positive and `--check-dimensions` must refuse it, plus the
   fabricated-policy control. Verify whether the current `evidence_lifecycle` tests already cover
   the first; if they do, name the test and add the missing half; if not, add it.
   *Acceptance:* both controls fail when removed; the pair is documented as testing one hole from
   two sides.
 
-- [ ] **T11.70.7 (P0)** `hand_choices` as a reported metric: madd x86 records 18 (12 premises + 6
+- [x] **T11.70.7 (P0)** `hand_choices` as a reported metric: madd x86 records 18 (12 premises + 6
   terminal-stitch facts). Report per row and in total alongside coverage; a row with zero hand
   choices is the level-3 claim ("from the decoder and the certificates alone"). Add a tool that
   totals the counts from `research/axis-a/construction-records/` and a CLAIMS row.
   *Acceptance:* a receipt/table prints `x86 madd: 18` and the total; the tool fails on a record
   without a count.
 
-- [ ] **T11.70.8 (P1)** Correct the construction record wording: `sealed_verdict: ADMITTED` while
+- [x] **T11.70.8 (P1)** Correct the construction record wording: `sealed_verdict: ADMITTED` while
   the row is `currently_admissible: no` and strict admission refused it. Use the promotion-ladder
   name (`CHECKED`) or `CheckedVerdict`, and record the `session` that made the choices for future
   rows instead of `not recorded` (the commit is already bound).

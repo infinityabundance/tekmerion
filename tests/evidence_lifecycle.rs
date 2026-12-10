@@ -14,9 +14,16 @@
 //!   carries `historical=yes` and `strict=no` side by side.
 //! * `a_strict_change_does_not_alter_the_historical_assessment` — removing the
 //!   construction record moves only the strict verdict.
-//! * `a_synthetic_no_to_yes_promotion_is_refused` — a bare column edit fails.
-//! * `a_fabricated_policy_promotion_is_refused` — an unknown policy id is
-//!   refused by name.
+//!
+//! T11.70.6: the two tests below control one ledger hole from both sides;
+//! removing either one must fail the suite.
+//!
+//! * `a_synthetic_no_to_yes_promotion_is_refused` (side 2) — a bare column
+//!   edit flips `independently_constructed` from `no` to `yes` with no cited
+//!   evidence and `--check-dimensions` refuses it by name.
+//! * `a_fabricated_policy_promotion_is_refused` (side 1) — an unknown policy id
+//!   plus an arbitrary reason is refused by name.  A fabricated policy cannot
+//!   launder the same flip.
 //! * `a_promotion_without_cited_evidence_is_refused` — a valid policy and a
 //!   reason are not enough.
 //! * `a_genuine_promotion_with_a_bound_observation_passes` — an admitted
@@ -342,7 +349,14 @@ fn a_strict_change_does_not_alter_the_historical_assessment() {
 }
 
 // ---------------------------------------------------------------------------
-// Cited evidence for promotion (T11.69.3)
+// Cited evidence for promotion (T11.69.3 / T11.70.6)
+//
+// ONE HOLE, TWO SIDES.  The ledger is only as strong as the weaker control:
+//   side 1 (fabrication) — a_fabricated_policy_promotion_is_refused
+//   side 2 (bare flip)   — a_synthetic_no_to_yes_promotion_is_refused
+// Side 2 proves a `no` cannot become `yes` by editing the column; side 1 proves
+// a made-up policy cannot authorise the same edit.  Removing either test leaves
+// the other side untested, so each is required by the suite.
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -896,6 +910,124 @@ fn a_construction_record_with_bad_evidence_is_refused() {
         report.contains("evidence[0]-missing:demand.md")
             || report.contains("evidence[0]-sha256-mismatch:demand.md"),
         "expected the bad evidence to be named; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+// ---------------------------------------------------------------------------
+// Schema wording: CHECKED is not ADMITTED (T11.70.8)
+// ---------------------------------------------------------------------------
+
+/// The schema is the contract for the record's `sealed_verdict.status`.  A
+/// sealed `CheckedVerdict` is `CHECKED`; `ADMITTED` is a stronger claim and is
+/// refused unless the record names the admission record that granted it.
+///
+/// If the `jsonschema` package is present the record is validated by it;
+/// otherwise the one declared conditional (`status == ADMITTED` requires
+/// `admission_record`) is read from the schema and applied.  No count or
+/// status is hand-typed into this test: the schema file is the source.
+#[test]
+fn the_schema_refuses_admitted_without_an_admission_record() {
+    const SCHEMA_CHECK: &str = r#"
+import json, sys
+schema = json.load(open(sys.argv[1], encoding="utf-8"))
+record = json.load(open(sys.argv[2], encoding="utf-8"))
+jsonschema = None
+try:
+    import jsonschema as _jsonschema
+except Exception:
+    pass
+else:
+    jsonschema = _jsonschema
+
+if jsonschema is not None:
+    try:
+        jsonschema.validate(record, schema)
+    except jsonschema.ValidationError as exc:
+        print("schema: refused " + exc.message)
+        sys.exit(1)
+    except Exception as exc:
+        print("schema: jsonschema unusable (" + str(exc) + "); checking the declared conditional")
+    else:
+        print("schema: accepted")
+        sys.exit(0)
+
+sealed = schema["properties"]["sealed_verdict"]
+required = None
+for branch in sealed.get("allOf", []):
+    cond = branch.get("if", {}).get("properties", {}).get("status", {})
+    if cond.get("const") == "ADMITTED":
+        required = branch.get("then", {}).get("required", [])
+if required is None:
+    print("schema: no ADMITTED conditional declared")
+    sys.exit(3)
+verdict = record.get("sealed_verdict") or {}
+if verdict.get("status") == "ADMITTED":
+    missing = [name for name in required if name not in verdict]
+    if missing:
+        print("schema: refused ADMITTED without " + ", ".join(missing))
+        sys.exit(1)
+print("schema: accepted (declared conditional)")
+"#;
+
+    let schema = repo().join("research/axis-a/construction-records/schema.json");
+    let record = repo().join(concat!(
+        "research/axis-a/construction-records/",
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json"
+    ));
+    let check = |path: &Path| {
+        let out = Command::new("python3")
+            .args(["-c", SCHEMA_CHECK])
+            .arg(&schema)
+            .arg(path)
+            .current_dir(repo())
+            .output()
+            .unwrap_or_else(|e| panic!("running the schema check: {e}"));
+        let report = text(&out);
+        (out.status.success(), report)
+    };
+
+    let (ok, report) = check(&record);
+    assert!(
+        ok,
+        "the committed construction record must satisfy the schema; output:\n{report}"
+    );
+    assert!(report.contains("schema: accepted"), "{report}");
+
+    let dir = temp_dir("admitted-status");
+    let body = fs::read_to_string(&record).unwrap_or_else(|e| panic!("{}: {e}", record.display()));
+    let admitted = body.replace("\"status\": \"CHECKED\"", "\"status\": \"ADMITTED\"");
+    assert!(
+        admitted.contains("\"status\": \"ADMITTED\""),
+        "the fixture must actually flip the status"
+    );
+    let bare = dir.join("admitted-without-admission.json");
+    fs::write(&bare, &admitted).unwrap_or_else(|e| panic!("{}: {e}", bare.display()));
+    let (ok, report) = check(&bare);
+    assert!(
+        !ok,
+        "ADMITTED without an admission record must be refused; output:\n{report}"
+    );
+    assert!(
+        report.contains("ADMITTED") || report.contains("admission_record"),
+        "the refusal must name ADMITTED or admission_record; output:\n{report}"
+    );
+
+    let bound = admitted.replace(
+        "\"status\": \"ADMITTED\",",
+        "\"status\": \"ADMITTED\",\n    \"admission_record\": \"research/admissions/example.json\",",
+    );
+    assert!(
+        bound.contains("\"admission_record\""),
+        "the fixture must actually add an admission record"
+    );
+    let with_admission = dir.join("admitted-with-admission.json");
+    fs::write(&with_admission, &bound)
+        .unwrap_or_else(|e| panic!("{}: {e}", with_admission.display()));
+    let (ok, report) = check(&with_admission);
+    assert!(
+        ok,
+        "ADMITTED with an admission record must pass the schema; output:\n{report}"
     );
     let _ = fs::remove_dir_all(&dir);
 }

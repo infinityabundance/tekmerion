@@ -20,7 +20,7 @@
   },
   "sealed_verdict": {
     "theorem": "BIGNUM_MADD_CORRECT",
-    "status": "ADMITTED",
+    "status": "CHECKED",
     "kernel_rc": 0,
     "adjudicator_rc": 0,
     "hyp": 0,
@@ -71,6 +71,7 @@
     }
   ],
   "hand_choices": {
+    "count": 18,
     "summary": "The proof was assembled in the committed capture harness by choosing, by hand, the twelve premises of MADD_EXIT_STORE_CONSERVATION and the terminal stitch facts that discharge them. The kernel checked every step; the choice of premises and instantiations was not derived by the emitter and was not an independent synthesis.",
     "premises": [
       "0: B = 2 EXP 64 (REFL_TAC)",
@@ -99,7 +100,7 @@
       "commit": "a251ad7531a097599fc778e542cf19f3f9b4b928",
       "author": "infinityabundance <255699974+infinityabundance@users.noreply.github.com>",
       "date": "2026-12-09T22:30:19Z",
-      "session": "not recorded in the receipts"
+      "session": "not recorded: the receipts record the commit a251ad7531a097599fc778e542cf19f3f9b4b928, its author and date, but no distinct session identifier; the commit is the evidence (XCII.411 section 1)"
     },
     "chosen_at": "2026-12-09"
   },
