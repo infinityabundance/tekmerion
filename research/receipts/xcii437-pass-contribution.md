@@ -487,3 +487,90 @@ $ git --no-pager diff --stat
 ```
 
 No `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, or exit/pointer code was edited; nothing was committed or pushed.
+
+## 12. Third resume: digit-0 split closed; residual is one goal
+
+This section supersedes §11. Budget: 5 HOL invocations, all used (3 development `split_diag2` runs + 2 sealed candidates `fixed3`, `fixed4`); ARM is non-HOL. **Goal 1 (the digit-0 split) is closed and the sealed residual is `1 subgoal`** — the total conservation. No `CheckedVerdict`.
+
+### 12.1 The instrumented `MATCH_ACCEPT_TAC` (verbatim)
+
+`dbg_accept label th` prints `DBG[label] GOAL=<concl of goal>`, `DBG[label] RULE=<concl of th>` and then `MATCH_ACCEPT_TAC th`. The first failure (`split_diag2`, run 1):
+
+```
+DBG[APMOD] GOAL=(b * h0 + l0 + pp) MOD b = (s4 + b * (s5 + b * s6 + b2 * cc)) MOD b
+DBG[APMOD] RULE=(\x. x MOD b) (b * h0 + l0 + pp) =
+                   (\x. x MOD b) (s4 + b * (s5 + b * s6 + b2 * cc))
+Exception: Failure "ACCEPT_TAC".
+```
+
+The mismatch is a **beta-redex**: `AP_TERM \x. x MOD b` produces `(\x. x MOD b)(…)` (not beta-reduced), while the goal is `(…) MOD b`. Fix: rewrite the subgoal with the already-established factored equation instead of `AP_TERM`.
+
+Second failure after that fix (run 2):
+
+```
+DBG[COMB] GOAL=(b * h0 + l0 + pp) MOD b = s4 MOD b
+DBG[COMB] RULE=(l0 + pp) MOD b = s4 MOD b
+Exception: Failure "ACCEPT_TAC".
+```
+
+That is a **subgoal-term typo**: the `REWRITE_RULE` yields `(l0 + pp) MOD b = s4 MOD b`, not `(b*h0+l0+pp) MOD b = …`. Fix: use the term the rewrite actually produces (and drop the now-redundant transfer step).
+
+With those two fixes, `split_diag2` (run 3) reports every `DBG` GOAL==RULE and:
+
+```
+#   SPLIT_FROM_TOTAL_OK
+# split_hyps=0
+```
+
+### 12.2 Sealed candidate `.bench/xcii437/fixed3/` — the duplicate-total defect
+
+First sealed run with the fixes: SPLIT closed but the residual was `2 subgoals`, **both** the total conservation (not total+split). Cause: `split_tac` was defined outside `fun th` and closed `SPLIT_FROM_TOTAL`'s **8th premise (the total equation)** with `ALL_TAC`, leaking it as a goal equal to the `SUBGOAL_THEN` total. Fix: make `split_tac th` and close that premise with `MATCH_ACCEPT_TAC th`.
+
+### 12.3 Sealed candidate `.bench/xcii437/fixed4/` — Goal 1 closed
+
+Answer `sha256=54113fb36f2eaf2c5508041145388e35bb06d0d7ea23aba8760c3d91a38b14f7`, 146370 B.
+
+```
+Rejection: MissingVerdict { detail: Diagnostic { text: "the process exited successfully but printed no explicit verdict" } }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=1805418 rc=0 sampled_group_peak_rss_kb=504516 max_process_vmhwm_kb=504516
+```
+
+The residual is now **`1 subgoal (1 total)`** — the digit-0 split is discharged:
+
+```
+`18446744073709551616 * h0 +
+ l0 +
+ nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+ (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) =
+ val sum_s4 +
+ 18446744073709551616 * val sum_s5 +
+ 340282366920938463463374607431768211456 * val sum_s6 +
+ 6277101735386680763835789423207666416102355444464034512896 *
+ nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'} (\j. c4 j)`
+```
+
+So the reduction chain is now `existential → 2 goals → 1 goal` (the total conservation). No `SPLIT_LEMMA_*` marker printed in `fixed4`, i.e. `SPLIT_FROM_TOTAL` proved and applied.
+
+### 12.4 Controls (third resume)
+
+ARM byte-identity (non-HOL):
+
+```
+$ sha256sum .bench/xcii437/arm.resume3.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f  .bench/xcii437/arm.resume3.answer
+$ wc -c .bench/xcii437/arm.resume3.answer
+123568 .bench/xcii437/arm.resume3.answer
+```
+
+`tools/check_kernel_library.sh` was **not re-run this resume**: the five granted HOL invocations were all spent on Goal 1 (three development diagnostics + two sealed candidates). The kernel library was not edited; the last run of the check (§11.3) reported `===KERNEL_LIBRARY_OK=== (no drift; canonical generation agrees)`. No cap fired.
+
+### 12.5 What remains
+
+* **GOAL 2 (total conservation)** — the single remaining goal, verbatim in §12.3. It was not attempted (budget exhausted). The recorded plan stands: real→`num` conversion of hits 162/198/232, the last-term split `P = Σ_{j<L-1} f j + (mullo + B*mulhi)` from `BIGDIGIT_BYTES64_VAL` + pointer facts 41/42/45/46 + hyp 92, `c4 (L-1) = 0` via `C4_PREFIX_INDEX`, `bitval carry_s6 = 0` via `ACC_BOUND_3WORD`, then `NUM_RING` over the nat carry chain.
+
+No closure is claimed: a `CheckedVerdict` still requires this last goal discharged.
+
+### 12.6 Repository state
+
+HEAD `c1269af` (the orchestrator's commit of §11) at resume. The resume wrote only under git-ignored `.bench/xcii437/` and appended this section. All three fixes are confined to the git-ignored closing artefact; no `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, or exit/pointer code was edited; nothing was committed or pushed.
