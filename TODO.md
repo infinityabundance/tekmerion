@@ -18628,6 +18628,13 @@ autonomous.
   M12 is `REFUSED(vacuous)` with `VACUOUS_CONTRACT` lines; M4/M8 unchanged; M5 still
   `EQUIVALENT(M5_EQUIVALENCE)`. Receipt: `research/receipts/xcii408-gate-truth.md`.
 
+- [ ] **T11.68.1b (P0)** `--whole-check` prints `WHOLE_VERDICT … = OK` and exits 0 for r2 even
+  though six instances are `concrete_refutes`. The verdict word and exit code must reflect the
+  statement's status, not the run's completion: `REFUTED` + non-zero when any instance refutes,
+  `WITNESSED` + zero when at least one satisfies and none refutes, `UNSUPPORTED` when no instance
+  is evaluable. A diagnostic that says OK about a false statement is the fail-open pattern again.
+  *Acceptance:* r2 `--whole-check` is `REFUTED` with exit 1; r3 is `WITNESSED` with exit 0.
+
 - [x] **T11.68.2 (P0)** Whole-statement concrete evaluation: evaluate the **entire closed statement**
   (not only the postcondition) on instances covering boundary values `0`, `2^64 − 1`, `2^64`, and
   aliasing `z = x`. This would have refuted r2 directly; the structure gate only catches its shape.
