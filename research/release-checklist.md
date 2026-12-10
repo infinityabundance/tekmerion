@@ -76,12 +76,12 @@ actual output (stored under `research/receipts/`).
 - [ ] Six anchor emissions byte-identical
       (`fec6d538…` 376129, `74f29f03…` 376644, `04a6a56e…` 372319,
       `674d3ed9…` 376452, `9e5fe2d5…` 373177, `035e1634…` 377206).
-- [ ] `research/axis-a/coverage.csv` still `253 official_accepted`; no ledger or
-      aggregate file touched.
+- [ ] `research/axis-a/coverage.csv` still `256 official_accepted` (ARM 120, x86 136), and
+      `research/axis-a/coverage-summary.json` agrees; no ledger or aggregate file touched.
 
 ## 8. Release mechanics
 
-- [ ] Version bumped in `Cargo.toml`; `CHANGELOG.md` `[Unreleased]` promoted.
+- [ ] Version bumped in `Cargo.toml` (to `0.5.0`); `CHANGELOG.md` `[Unreleased]` promoted to `[0.5.0]`.
 - [ ] Commit on `staging`, push; then `git checkout main && git merge --ff-only staging`.
 - [ ] Tag, `cargo publish`, push tags. Publish only after §1–§7 pass.
 

@@ -5,7 +5,19 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
-## [Unreleased]
+## [0.5.0] — 2026-12-10
+
+### Release summary — the emitter-only x86 `madd` check, and its limits
+
+- **Emitter-reproduced x86 `bignum_madd`.** `emit_x86 --task x86.bignum_madd.BIGNUM_MADD_CORRECT --mode answer` emits the whole answer itself, with no spliced text. Answer `ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, 169177 B. The sealed capture records a `CheckedVerdict` with `hyp=0`, `frees=0`, axiom mask `[1,2,3]`, term/conclusion digest `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f`, object `2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80`, kernel `rc=0`, adjudicator `rc=0`; independently re-run in XCII.440. Receipts `xcii438-emitter-closing.md`, `xcii440-independent-rerun.md`.
+- **Checked, not admitted.** The observation path was refused (`no-audited-answer-identity`); strict admission has not run. The 256th row is `checked`.
+- **Portable evidence.** `research/evidence/x86.bignum_madd/` commits the answer, verdict, object, statement, `xz` transcript and `MANIFEST.json`, so a clean checkout can re-hash the bytes.
+- **Honest template count.** `tools/hand_choices.py` reports **1 routine-specific hand-authored text** (`PASS_CLOSE_TACTIC`, 712 lines, keyed on `VarArith::Madd`) plus **0 still-hand-supplied historical items**; the 18 historical items are 13 derived and 5 no longer needed. `independently_constructed` is `false`; the row is templated, not discovered.
+- **Coverage ledger.** **256 accepted / 898** (ARM 120 / 463; x86 136 / 435), **0 failures**, **642 unsupported**; provenance **117 structural / 72 ported / 67 mixed**; construction **212 generated / 44 transplanted**; solver **187 solver-free / 69 solver-assisted**.
+- **Tests at this release.** `cargo test --offline --lib`: **867 passed, 0 failed**. `tools_derive`: **33 passed**. `commit_subject`: **14 passed**. `evidence_lifecycle`: **21 passed, 1 failed** — the failure is a fixture, not a proof regression: the recorded `Cargo.lock` digest under `research/axis-a/observations/**` still names the 0.4.1 lock, and the 0.5.0 bump changes that file's hash. That path is protected from this documentation pass, so the fixture update is a follow-up (recorded in `research/receipts/xcii443-docs-audit.md`). The last full run before the bump recorded 22 `evidence_lifecycle` tests passing.
+- **Two statement hashes.** `00dd0e49…` is the term/conclusion digest; `2d220a28…` is the sha256 of the statement file `query.txt`. They are different objects.
+
+The detailed engineering entries for this release follow.
 
 ### The `madd` exit certificate is discharged end to end (T11.39.6(b), T11.39.7)
 
