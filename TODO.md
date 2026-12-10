@@ -19697,11 +19697,24 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   name. The principal phase is unchanged. No answer is emitted; the remaining gap is sequential
   assembly (T11.77.22). 869 lib, 157 derive; ARM `3bee1769…`, x86 madd `ac6c4c0e…` byte-identical.
   Receipt: `xcii456-cmadd-tail-channel.md`.
-- [ ] **T11.77.22 (P0)** Sequential two-phase candidate assembly: `analyze_loop` reports `nested=[]`
+- [x] **T11.77.22 (P0)** Sequential two-phase candidate assembly: `analyze_loop` reports `nested=[]`
   for `cmadd`'s two disjoint CFG regions, and the madd candidate is gated on `plan.nested`, so no
   answer is built even when both phases compose. Allow sequential (non-nested) phases to be
   composed, with an explicit ordering and a checked interface between them. *Acceptance:* `cmadd`
   reaches the close (or a named post-composition residual), with `nested` no longer required.
+  **Done as a named post-composition residual (2026-12-10, XCII.457).** New general
+  `src/tools/arith_derive/sequential.rs` orders disjoint phases from the decoded CFG (phase `a`
+  precedes `b` only when `b`'s head is reachable from `a`'s latch along non-back edges) and checks
+  the handoff interface by quantity/width/identity. For `cmadd` it derives order `0 -> 1` and binds
+  `r11 -> r11@0`, `c3 -> c0`, and `mem[rsi+r10*8]` at 64 bits. `plan.nested` no longer gates the
+  assembly. No answer is emitted; the residual is now the kernel instantiation of each recurrence
+  over its own decoded bound plus the terminal stored-limb/accumulator bridge. 869 lib, 163 derive;
+  both goldens byte-identical. Receipt: `xcii457-cmadd-sequential.md`.
+- [ ] **T11.77.25 (P0)** Kernel instantiation of the `cmadd` sequential composition: sum each
+  phase recurrence over its own decoded bound, discharge the terminal stored-limb/accumulator
+  bridge, and emit an answer that reaches the unmodified `PASS_CLOSE_TACTIC`. *Acceptance:* a
+  sealed `CheckedVerdict` for `BIGNUM_CMADD_CORRECT`, or a further named residual with the exact
+  missing kernel lemma; no routine-specific template.
 - [x] **T11.77.23 (P0)** Modular reduction close for `(a*b+c) MOD n_25519`: both `madd_n25519`
   siblings now decode as `nat_mul_add_mod` and refuse with the named missing capability. Derive the
   modular reduction (conditional fold / modulus-specific residue) as a general close, or leave a

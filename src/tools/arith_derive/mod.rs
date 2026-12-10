@@ -83,6 +83,7 @@ mod range;
 pub mod range_engine;
 mod remainder;
 mod returned;
+mod sequential;
 mod signature;
 mod solve;
 mod sum;
@@ -150,6 +151,7 @@ pub use range_engine::{
 };
 pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};
+pub use sequential::*;
 pub use signature::*;
 pub use solve::*;
 pub use sum::*;

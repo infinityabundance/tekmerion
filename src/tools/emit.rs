@@ -23978,13 +23978,61 @@ fn build_short(
                         ),
                     }
                 }
+                // T11.77.22: general sequential-phase assembly.  When two or
+                // more decoded loops are disjoint (the `nested` list is empty,
+                // or only some phases are nested), impose an order from the
+                // decoded control flow and check the handoff interface between
+                // adjacent phases.  This path is deliberately *not* gated on
+                // `plan.nested`: disjoint sequential phases are exactly the
+                // case the nested-loop answer path cannot express.
+                let sequential_positions: Vec<usize> = (0..plan.phases.len())
+                    .filter(|index| !nested_phases.contains(index))
+                    .collect();
+                let mut sequential_assembled: Option<arith_derive::SequentialAssembly> = None;
+                if sequential_positions.len() >= 2 {
+                    let windows: Vec<arith_derive::SequentialPhase> = sequential_positions
+                        .iter()
+                        .map(|&index| {
+                            let phase = &plan.phases[index];
+                            arith_derive::SequentialPhase {
+                                index,
+                                head_step: phase.head_step,
+                                tail_step: phase.tail_step,
+                                test_step: phase.test_step,
+                                counter: phase.counter.clone(),
+                            }
+                        })
+                        .collect();
+                    match arith_derive::assemble_sequential(arch_kind, &steps, &windows) {
+                        Ok(assembly) => {
+                            for line in assembly.route_lines() {
+                                println!("ROUTE_REASON {line}");
+                            }
+                            sequential_assembled = Some(assembly);
+                        }
+                        Err(refusal) => {
+                            println!(
+                                "ROUTE_REASON reason=sequential-assembly-refused detail={refusal}"
+                            );
+                            inner_detail.push(format!(
+                                "the sequential-phase assembly refuses by name: {refusal}"
+                            ));
+                        }
+                    }
+                }
                 let inner_detail = if inner_detail.is_empty() {
                     "no inner phase is decoded".to_string()
                 } else {
                     inner_detail.join("; ")
                 };
                 let remaining = if summed.is_empty() {
-                    if sequential_composed {
+                    if let Some(assembly) = &sequential_assembled {
+                        format!(
+                            "the disjoint phases are ordered by the decoded control flow (`{}`), and every crossing quantity is checked and bound by name (`{}`); the sequential assembly path is therefore established and no longer requires the nested-loop gate. What remains is the kernel instantiation of each phase's recurrence over its own decoded bound and the terminal stored-limb/accumulator bridge, not the phase assembly itself. The 64x64->128 product is not the blocker.",
+                            assembly.render_order(),
+                            assembly.render_handoffs()
+                        )
+                    } else if sequential_composed {
                         "The stored-limb tail composes as its own typed recurrence; what remains is the sequential assembly of the principal transition with that tail (channelling the principal's terminal accumulator and carry into the tail entry, and linking the stored-limb phases across the two loops), which the nested-loop composition path does not express (T11.77.22). The 64x64->128 product is not the blocker.".to_string()
                     } else {
                         "The missing composed facts are the inner-loop recurrence summed over its own bound (T11.21.7) and the register-carried accumulator words as channels across the two loops; the 64x64->128 product is no longer the blocker.".to_string()
