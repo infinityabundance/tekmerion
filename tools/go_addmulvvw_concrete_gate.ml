@@ -55,11 +55,12 @@
 (*                                                                           *)
 (* T11.69.2 prints an assurance level on every verdict line: L1 syntactically *)
 (* appropriate contract, L2 satisfiable arithmetic contract, L3 non-vacuous   *)
-(* machine precondition.  The concrete-only path is capped at L2; the         *)
-(* whole-statement path reaches L3 only when a machine instance was actually  *)
-(* evaluated and admitted.  L4 (concrete executable witness) and L5           *)
-(* (universally checked executable theorem) are unreachable from this gate;   *)
-(* `assurance_name` maps anything above L3 back to L3 so they cannot print.   *)
+(* machine precondition.  T11.70.1 adds L4: the dispatch partition proved in *)
+(* the kernel, hyps=0 and mask [1;2;3].  The OCaml 256-value enumeration is a *)
+(* pre-filter and can never reach L4 by itself; a statement without the       *)
+(* partition theorem is refused rather than promoted.  L5 (a universally      *)
+(* checked executable theorem) remains unreachable: this gate proves a        *)
+(* property of the guards, not a refinement of the machine code.              *)
 (*                                                                           *)
 (* DECLARED INTERPRETATION (the vector fixes a concrete pre-state):          *)
 (*                                                                           *)
@@ -435,17 +436,22 @@ let is_word_add_tm tm =
 exception Unsupported of string;;
 
 (* ------------------------------------------------------------------------- *)
-(* T11.69.2: the assurance level the gate can justify.                        *)
+(* T11.69.2 / T11.70.1: the assurance level the gate can justify.            *)
 (*                                                                           *)
 (* L1 syntactically appropriate contract; L2 satisfiable arithmetic contract; *)
-(* L3 non-vacuous machine precondition; L4 concrete executable witness;       *)
-(* L5 universally checked executable theorem.  This gate has no executable    *)
-(* witness and no theorem, so it is capped at L3; `assurance_name` maps any    *)
-(* value >= 3 to L3, which makes L4/L5 impossible to print from here.  The    *)
-(* level is computed from what was evaluated, never held as a constant.       *)
+(* L3 non-vacuous machine precondition; L4 a dispatch partition proven IN THE *)
+(* KERNEL (hyps=0, mask [1;2;3]); L5 universally checked executable theorem.  *)
+(*                                                                           *)
+(* T11.70.1 raises the cap from L3 to L4, and only the kernel partition       *)
+(* theorem can reach L4.  The OCaml 256-value enumeration is a pre-filter; it *)
+(* can justify L3 (the actual domain was walked) but never L4.  L5 stays      *)
+(* unreachable: this gate proves a property of the dispatch guards, not an    *)
+(* executable refinement theorem.  `assurance_name` maps anything above L4    *)
+(* back to L4, so L5 can never print.                                        *)
 (* ------------------------------------------------------------------------- *)
 let assurance_name n =
-  if n >= 3 then "L3" else if n = 2 then "L2" else if n = 1 then "L1" else "L0";;
+  if n >= 4 then "L4" else if n = 3 then "L3" else if n = 2 then "L2"
+  else if n = 1 then "L1" else "L0";;
 
 let assurance_tag n = "assurance=" ^ assurance_name n;;
 
@@ -1051,12 +1057,17 @@ type sres = {
   s_defs : int;
   s_ensures : int;
   s_path : string;
+  s_theorem : string;
+  s_theorem_defs : string;
+  s_theorem_digest : string;
+  s_theorem_method : string;
 };;
 
 let sres_fail reason detail =
   { s_ok = false; s_reason = reason; s_detail = detail;
     s_binders = 0; s_ante_conjs = 0; s_premises = 0; s_defs = 0; s_ensures = 0;
-    s_path = "" };;
+    s_path = ""; s_theorem = ""; s_theorem_defs = "";
+    s_theorem_digest = ""; s_theorem_method = "" };;
 
 let strip_ticks text =
   let s = String.trim text in
@@ -1204,15 +1215,43 @@ let extract_ensures_guard clause =
     raise (Unsupported "ensures x86 is not followed by a parenthesised guard");
   extract_balanced c p;;
 
-let is_read_sadr_atom t =
-  try
-    let (rf, st0) = dest_comb t in
-    let (r, mem0) = dest_comb rf in
-    ignore st0; ignore mem0;
-    head_named "read" r
-    && find_subterm (head_named "bytes8") t <> None
-    && find_subterm (head_named "sadr") t <> None
-  with _ -> false;;
+(* T11.70.3: the dispatch atom must be EXACTLY
+     read (memory :> bytes8 (word sadr)) <state>
+   where <state> is the clause's own lambda binder.  The old check only asked
+   whether the subterms `read`, `bytes8` and `sadr` occurred, so a term with a
+   different state or memory operand was silently abstracted as the dispatch
+   byte.  A look-alike is now refused by name.  The `:>` operator is not a
+   declared infix in the bare stamped kernel; it parses as an ordinary symbol,
+   so `memory :> bytes8 (word sadr)` is the application spine
+   `memory :> bytes8 (word sadr)` and is matched structurally. *)
+let looks_like_read_atom t =
+  find_subterm (head_named "read") t <> None
+  && find_subterm (head_named "bytes8") t <> None
+  && find_subterm (head_named "sadr") t <> None;;
+
+let is_exact_read_atom state_name t =
+  match comb2 t with
+  | Some (rf, st) ->
+      is_var_named state_name st &&
+      (match comb2 rf with
+       | Some (r, m) ->
+           head_named "read" r &&
+           (match comb2 m with
+            | Some (prefix, wsadr) ->
+                (match comb2 prefix with
+                 | Some (prefix2, b8) ->
+                     head_named "bytes8" b8 &&
+                     (match comb2 prefix2 with
+                      | Some (memhead, colon) ->
+                          head_named "memory" memhead && head_named ":>" colon
+                      | None -> false)
+                 | None -> false) &&
+                (match comb2 wsadr with
+                 | Some (w, a) -> head_named "word" w && is_var_named "sadr" a
+                 | None -> false)
+            | None -> false)
+       | None -> false)
+  | None -> false;;
 
 let is_pre_app t =
   try let (f, _) = dest_comb t in head_named "PRE" f with _ -> false;;
@@ -1223,29 +1262,47 @@ let is_word_operand t =
     head_named "word" f && is_numeral a
   with _ -> false;;
 
-(* A numeric operand of an equality in a dispatch guard: a byte value read at
+(* T11.70.2: an 8-bit word literal is read modulo the word width.  `word 257`
+   and `word 1` are the same byte; treating 257 as a distinct value is the
+   escape this control closes.  `truncate=false` reproduces the old reading for
+   the before/after demonstration only. *)
+let int_of_word_lit ~truncate t =
+  let n = dest_small_numeral (snd (dest_comb t)) in
+  if truncate then n mod 256 else n;;
+
+(* A numeric operand of an equality in a dispatch guard: the byte value read at
    sadr, or a `word n` constant. *)
-let guard_num b t =
+let guard_num ~truncate state_name b t =
   if is_numeral t then dest_numeral t
-  else if is_word_operand t then dest_numeral (snd (dest_comb t))
-  else if is_read_sadr_atom t then Num.num_of_int b
+  else if is_word_operand t then Num.num_of_int (int_of_word_lit ~truncate t)
+  else if is_exact_read_atom state_name t then Num.num_of_int b
+  else if looks_like_read_atom t then
+    raise (Unsupported
+             (Printf.sprintf
+                "dispatch atom is not exactly `read (memory :> bytes8 (word sadr)) %s`: the state or memory operand differs"
+                state_name))
   else raise (Unsupported ("guard equality operand not modelled: " ^ string_of_term t));;
 
 (* Evaluate a dispatch guard with PRE = p and the dispatch byte = b. *)
-let rec eval_guard p b tm =
+let rec eval_guard ~truncate state_name p b tm =
   if is_const_named "T" tm then true
   else if is_const_named "F" tm then false
-  else if is_abs tm then eval_guard p b (body tm)
+  else if is_abs tm then eval_guard ~truncate state_name p b (body tm)
   else if is_conj tm then
-    let (x, y) = dest_conj tm in eval_guard p b x && eval_guard p b y
+    let (x, y) = dest_conj tm in
+    eval_guard ~truncate state_name p b x && eval_guard ~truncate state_name p b y
   else if is_disj tm then
-    let (x, y) = dest_disj tm in eval_guard p b x || eval_guard p b y
-  else if is_neg tm then not (eval_guard p b (dest_neg tm))
+    let (x, y) = dest_disj tm in
+    eval_guard ~truncate state_name p b x || eval_guard ~truncate state_name p b y
+  else if is_neg tm then not (eval_guard ~truncate state_name p b (dest_neg tm))
   else if is_imp tm then
-    let (x, y) = dest_imp tm in (not (eval_guard p b x)) || eval_guard p b y
+    let (x, y) = dest_imp tm in
+    (not (eval_guard ~truncate state_name p b x))
+    || eval_guard ~truncate state_name p b y
   else if is_eq tm then
     let (x, y) = dest_eq tm in
-    Num.compare_num (guard_num b x) (guard_num b y) = 0
+    Num.compare_num (guard_num ~truncate state_name b x)
+      (guard_num ~truncate state_name b y) = 0
   else if is_pre_app tm then p
   else raise (Unsupported ("guard not modelled: " ^ string_of_term tm));;
 
@@ -1260,9 +1317,11 @@ let domain_desc bytes =
     Printf.sprintf "sample{%s} (%d values)"
       (String.concat "," (List.map string_of_int bytes)) (List.length bytes);;
 
-(* The assurance a partition run justifies.  L3 requires enumerating the
-   actual 256-value domain; a sample cannot establish exhaustiveness, so it
-   is capped at L2.  L4/L5 are unreachable from this gate. *)
+(* The assurance the OCaml PRE-FILTER alone justifies.  L3 requires enumerating
+   the actual 256-value domain; a sample cannot establish exhaustiveness, so it
+   is capped at L2.  L4 is not available from the pre-filter at all: it needs
+   the kernel theorem in `dispatch_path_check_with` (T11.70.1).  L5 stays
+   unreachable. *)
 let partition_assurance bytes = if bytes = all_byte_values then 3 else 2;;
 
 let rec first_such pred = function
@@ -1292,9 +1351,175 @@ let split_guard_pre guard_text =
       raise (Unsupported
                "a dispatch guard is not `PRE s /\\ <predicate>`");;
 
-(* Returns a summary string on success, or raises Unsupported for a
-   specification refusal with the named reason. *)
-let path_partition_check_with bytes cons_text =
+(* ------------------------------------------------------------------------- *)
+(* SHA-256 statement digest (project convention, as in                         *)
+(* tools/mul_forms_check.ml / tools/w1_hol_capture.ml): the printed term is    *)
+(* whitespace-collapsed so the digest is independent of line breaking.        *)
+(* ------------------------------------------------------------------------- *)
+let canon s =
+  let b = Buffer.create (String.length s) in
+  let sp = ref true in
+  String.iter
+    (fun c ->
+      if c = ' ' || c = '\n' || c = '\t' || c = '\r' then
+        (if not !sp then Buffer.add_char b ' '; sp := true)
+      else (Buffer.add_char b c; sp := false))
+    s;
+  Buffer.contents b;;
+
+let sha256_hex (message : string) =
+  let k = [|
+    0x428a2f98l; 0x71374491l; 0xb5c0fbcfl; 0xe9b5dba5l;
+    0x3956c25bl; 0x59f111f1l; 0x923f82a4l; 0xab1c5ed5l;
+    0xd807aa98l; 0x12835b01l; 0x243185bel; 0x550c7dc3l;
+    0x72be5d74l; 0x80deb1fel; 0x9bdc06a7l; 0xc19bf174l;
+    0xe49b69c1l; 0xefbe4786l; 0x0fc19dc6l; 0x240ca1ccl;
+    0x2de92c6fl; 0x4a7484aal; 0x5cb0a9dcl; 0x76f988dal;
+    0x983e5152l; 0xa831c66dl; 0xb00327c8l; 0xbf597fc7l;
+    0xc6e00bf3l; 0xd5a79147l; 0x06ca6351l; 0x14292967l;
+    0x27b70a85l; 0x2e1b2138l; 0x4d2c6dfcl; 0x53380d13l;
+    0x650a7354l; 0x766a0abbl; 0x81c2c92el; 0x92722c85l;
+    0xa2bfe8a1l; 0xa81a664bl; 0xc24b8b70l; 0xc76c51a3l;
+    0xd192e819l; 0xd6990624l; 0xf40e3585l; 0x106aa070l;
+    0x19a4c116l; 0x1e376c08l; 0x2748774cl; 0x34b0bcb5l;
+    0x391c0cb3l; 0x4ed8aa4al; 0x5b9cca4fl; 0x682e6ff3l;
+    0x748f82eel; 0x78a5636fl; 0x84c87814l; 0x8cc70208l;
+    0x90befffal; 0xa4506cebl; 0xbef9a3f7l; 0xc67178f2l |] in
+  let rotr x n =
+    Int32.logor (Int32.shift_right_logical x n) (Int32.shift_left x (32 - n)) in
+  let get32 s i =
+    let b j = Int32.of_int (Char.code s.[i + j]) in
+    Int32.logor (Int32.shift_left (b 0) 24)
+      (Int32.logor (Int32.shift_left (b 1) 16)
+        (Int32.logor (Int32.shift_left (b 2) 8) (b 3))) in
+  let len = String.length message in
+  let padded = Buffer.create (len + 72) in
+  Buffer.add_string padded message;
+  Buffer.add_char padded '\x80';
+  let pad = if len mod 64 < 56 then 56 - len mod 64 else 120 - len mod 64 in
+  for _ = 1 to pad - 1 do Buffer.add_char padded '\x00' done;
+  let bitlen = Int64.mul (Int64.of_int len) 8L in
+  for i = 7 downto 0 do
+    Buffer.add_char padded
+      (Char.chr
+         (Int64.to_int
+            (Int64.logand (Int64.shift_right_logical bitlen (8 * i)) 0xffL)))
+  done;
+  let data = Buffer.contents padded in
+  let h0 = ref 0x6a09e667l and h1 = ref 0xbb67ae85l
+  and h2 = ref 0x3c6ef372l and h3 = ref 0xa54ff53al
+  and h4 = ref 0x510e527fl and h5 = ref 0x9b05688cl
+  and h6 = ref 0x1f83d9abl and h7 = ref 0x5be0cd19l in
+  let w = Array.make 64 0l in
+  let blocks = String.length data / 64 in
+  for block = 0 to blocks - 1 do
+    let base = block * 64 in
+    for i = 0 to 15 do w.(i) <- get32 data (base + (i * 4)) done;
+    for i = 16 to 63 do
+      let s0 = Int32.logxor (rotr w.(i - 15) 7)
+                 (Int32.logxor (rotr w.(i - 15) 18)
+                    (Int32.shift_right_logical w.(i - 15) 3)) in
+      let s1 = Int32.logxor (rotr w.(i - 2) 17)
+                 (Int32.logxor (rotr w.(i - 2) 19)
+                    (Int32.shift_right_logical w.(i - 2) 10)) in
+      w.(i) <- Int32.add (Int32.add w.(i - 16) s0) (Int32.add w.(i - 7) s1)
+    done;
+    let a = ref !h0 and b = ref !h1 and c = ref !h2 and d = ref !h3
+    and e = ref !h4 and f = ref !h5 and g = ref !h6 and h = ref !h7 in
+    for i = 0 to 63 do
+      let s1 = Int32.logxor (rotr !e 6)
+                 (Int32.logxor (rotr !e 11) (rotr !e 25)) in
+      let ch = Int32.logxor (Int32.logand !e !f)
+                 (Int32.logand (Int32.lognot !e) !g) in
+      let t1 = Int32.add (Int32.add (Int32.add !h s1)
+                            (Int32.add ch k.(i))) w.(i) in
+      let s0 = Int32.logxor (rotr !a 2)
+                 (Int32.logxor (rotr !a 13) (rotr !a 22)) in
+      let maj = Int32.logxor (Int32.logand !a !b)
+                  (Int32.logxor (Int32.logand !a !c) (Int32.logand !b !c)) in
+      let t2 = Int32.add s0 maj in
+      h := !g; g := !f; f := !e;
+      e := Int32.add !d t1;
+      d := !c; c := !b; b := !a;
+      a := Int32.add t1 t2
+    done;
+    h0 := Int32.add !h0 !a; h1 := Int32.add !h1 !b;
+    h2 := Int32.add !h2 !c; h3 := Int32.add !h3 !d;
+    h4 := Int32.add !h4 !e; h5 := Int32.add !h5 !f;
+    h6 := Int32.add !h6 !g; h7 := Int32.add !h7 !h
+  done;
+  String.concat ""
+    (List.map (fun x -> Printf.sprintf "%08lx" x)
+       [!h0; !h1; !h2; !h3; !h4; !h5; !h6; !h7]);;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.70.4: the decoded dispatch fact.  `--dispatch-fact FILE` names the      *)
+(* compare site and the byte; the fact is a small TSV (or key:value) derived   *)
+(* from the 209-instruction decode.  Obligation (ii) is refused by name when   *)
+(* the fact is absent, unreadable, or names a different byte.                  *)
+(* ------------------------------------------------------------------------- *)
+type dispatch_fact = { df_site : string; df_byte : int; df_source : string };;
+let dispatch_fact_ref : dispatch_fact option ref = ref None;;
+let dispatch_fact_error : string option ref = ref None;;
+let dispatch_fact_required = ref true;;
+
+let int_of_hex_or_dec s =
+  let s = String.trim s in
+  let n = String.length s in
+  if n > 2 && s.[0] = '0' && (s.[1] = 'x' || s.[1] = 'X') then
+    int_of_string ("0x" ^ String.sub s 2 (n - 2))
+  else int_of_string s;;
+
+let load_dispatch_fact path =
+  dispatch_fact_ref := None; dispatch_fact_error := None;
+  try
+    let text = read_whole_file path in
+    let pairs =
+      List.filter_map
+        (fun line ->
+          let l = String.trim line in
+          if l = "" || l.[0] = '#' then None
+          else match String.index_opt l '\t' with
+               | Some i ->
+                   Some (String.trim (String.sub l 0 i),
+                         String.trim (String.sub l (i + 1) (String.length l - i - 1)))
+               | None ->
+                   (match String.index_opt l ':' with
+                    | Some i ->
+                        Some (String.trim (String.sub l 0 i),
+                              String.trim (String.sub l (i + 1) (String.length l - i - 1)))
+                    | None -> None))
+        (String.split_on_char '\n' text) in
+    let find k =
+      List.fold_left
+        (fun acc (a, b) -> if a = k then Some b else acc) None pairs in
+    let site =
+      match find "site_offset" with
+      | Some v -> "offset " ^ v
+      | None -> "unspecified site" in
+    match find "compare_byte" with
+    | None -> dispatch_fact_error := Some "the fact has no `compare_byte` field"
+    | Some v ->
+        (try
+           let b = int_of_hex_or_dec v in
+           dispatch_fact_ref := Some { df_site = site; df_byte = b; df_source = path }
+         with _ ->
+           dispatch_fact_error := Some ("`compare_byte` is not an integer: " ^ v))
+  with e ->
+    dispatch_fact_error := Some ("cannot read dispatch fact: " ^ Printexc.to_string e);;
+
+(* Parse the two dispatch clauses into (binder, residual terms).  This is the
+   syntactic half shared by the pre-filter, the kernel theorem and the M16
+   demonstration; it never evaluates anything. *)
+type dispatch_guards = {
+  dg_binder : string;
+  dg_r1txt : string;
+  dg_r2txt : string;
+  dg_r1 : term;
+  dg_r2 : term;
+};;
+
+let parse_dispatch_guards cons_text =
   let parts = List.map String.trim (split_top_conj (strip_outer_parens cons_text)) in
   let n = List.length parts in
   if n <> 2 then
@@ -1314,35 +1539,211 @@ let path_partition_check_with bytes cons_text =
              "the two dispatch guards bind different state variables");
   let r1 = parse_term r1txt in
   let r2 = parse_term r2txt in
-  let adx_ok = List.exists (fun b -> eval_guard true b r1) bytes in
-  let gen_ok = List.exists (fun b -> eval_guard true b r2) bytes in
+  { dg_binder = b1; dg_r1txt = r1txt; dg_r2txt = r2txt; dg_r1 = r1; dg_r2 = r2 };;
+
+type partition_pre = { pp_summary : string; pp_binder : string; pp_r1 : term; pp_r2 : term };;
+
+(* The OCaml 256-value pre-filter.  It can justify L3 (or L2 on a sample) and
+   is never the evidence once the kernel theorem runs. *)
+let partition_prefilter_with ?(truncate = true) bytes cons_text =
+  let g = parse_dispatch_guards cons_text in
+  let b1 = g.dg_binder and r1 = g.dg_r1 and r2 = g.dg_r2 in
+  let adx_ok = List.exists (fun b -> eval_guard ~truncate b1 true b r1) bytes in
+  let gen_ok = List.exists (fun b -> eval_guard ~truncate b1 true b r2) bytes in
   if not adx_ok then
     raise (Unsupported
              "the ADX path admits no legitimate initial state: its guard is unsatisfiable on the state model");
   if not gen_ok then
     raise (Unsupported
              "the generic (non-ADX) path admits no legitimate initial state: its guard is unsatisfiable on the state model");
-  (match first_such (fun b -> eval_guard true b r1 && eval_guard true b r2) bytes with
+  (match first_such (fun b -> eval_guard ~truncate b1 true b r1 && eval_guard ~truncate b1 true b r2) bytes with
    | Some b ->
        raise (Unsupported
                 (Printf.sprintf
                    "the dispatch predicates overlap at b = %d: an input satisfies both paths" b))
    | None -> ());
-  (match first_such (fun b -> not (eval_guard true b r1 || eval_guard true b r2)) bytes with
+  (match first_such (fun b -> not (eval_guard ~truncate b1 true b r1 || eval_guard ~truncate b1 true b r2)) bytes with
    | Some b ->
        raise (Unsupported
                 (Printf.sprintf
                    "the dispatch predicates are not exhaustive: no path applies at b = %d (domain %s)"
                    b (domain_desc bytes)))
    | None -> ());
-  Printf.sprintf
-    "exhaustive=yes exclusive=yes adx_state=yes generic_state=yes shared_pre=%s domain=%s assurance=%s"
-    b1 (domain_desc bytes) (assurance_name (partition_assurance bytes));;
+  { pp_summary =
+      Printf.sprintf
+        "exhaustive=yes exclusive=yes adx_state=yes generic_state=yes shared_pre=%s domain=%s assurance=%s"
+        b1 (domain_desc bytes) (assurance_name (partition_assurance bytes));
+    pp_binder = b1; pp_r1 = r1; pp_r2 = r2 };;
 
-(* The full-domain check is the freeze path.  The old sample is retained only
-   for the reproducible M16 demonstration (`--selftest-partition-old`). *)
+let path_partition_check_with ?(truncate = true) bytes cons_text =
+  (partition_prefilter_with ~truncate bytes cons_text).pp_summary;;
+
+(* The full-domain pre-filter, retained for the M16 demonstration. *)
 let path_partition_check cons_text =
   path_partition_check_with all_byte_values cons_text;;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.70.1: the kernel partition theorem.                                    *)
+(*                                                                            *)
+(* The parsed guard residuals are translated to predicates of the dispatch    *)
+(* byte `b`: the atom `read (memory :> bytes8 (word sadr)) s` becomes `b` and  *)
+(* every `word n` literal becomes `n MOD 256` (T11.70.2).  Nothing else is     *)
+(* interpreted; an unmodelled operand is a named refusal.  `ARITH_RULE` then  *)
+(* decides the closed Presburger formula                                         *)
+(*                                                                            *)
+(*   !b. b < 256 ==> (P_ADX b \/ P_generic b) /\ ~(P_ADX b /\ P_generic b)     *)
+(*                                                                            *)
+(* in the kernel with hyps=0 and mask [1;2;3].  If it cannot be proved the     *)
+(* gate refuses; the OCaml enumeration is only a pre-filter and cannot reach   *)
+(* L4 on its own.                                                             *)
+(* ------------------------------------------------------------------------- *)
+let app2 c a b = mk_comb (mk_comb (c, a), b);;
+let lt_const = mk_const ("<", []);;
+let ints_to_string xs = "[" ^ String.concat ";" (List.map string_of_int xs) ^ "]";;
+let word_lit_term ~truncate t = mk_small_numeral (int_of_word_lit ~truncate t);;
+
+let kernel_guard_term ~truncate state_name bvar tm =
+  let rec go tm =
+    if is_const_named "T" tm then `T`
+    else if is_const_named "F" tm then `F`
+    else if is_abs tm then go (body tm)
+    else if is_conj tm then
+      let (x, y) = dest_conj tm in mk_conj (go x, go y)
+    else if is_disj tm then
+      let (x, y) = dest_disj tm in mk_disj (go x, go y)
+    else if is_neg tm then mk_neg (go (dest_neg tm))
+    else if is_imp tm then
+      let (x, y) = dest_imp tm in mk_imp (go x, go y)
+    else if is_eq tm then
+      let (x, y) = dest_eq tm in
+      if is_exact_read_atom state_name x && is_word_operand y then
+        mk_eq (bvar, word_lit_term ~truncate y)
+      else if is_word_operand x && is_exact_read_atom state_name y then
+        mk_eq (bvar, word_lit_term ~truncate x)
+      else if is_word_operand x && is_word_operand y then
+        mk_eq (word_lit_term ~truncate x, word_lit_term ~truncate y)
+      else if looks_like_read_atom x || looks_like_read_atom y then
+        raise (Unsupported
+                 (Printf.sprintf
+                    "dispatch atom is not exactly `read (memory :> bytes8 (word sadr)) %s`: the state or memory operand differs"
+                    state_name))
+      else
+        raise (Unsupported ("guard equality operand not modelled: " ^ string_of_term tm))
+    else if is_pre_app tm then `T`
+    else raise (Unsupported ("guard not modelled: " ^ string_of_term tm))
+  in
+  go tm;;
+
+type partition_theorem = {
+  pth_term : term;
+  pth_method : string;
+  pth_digest : string;
+  pth_g1 : term;
+  pth_g2 : term;
+};;
+
+let partition_theorem_of ~truncate state_name r1 r2 =
+  let bvar = mk_var ("b", `:num`) in
+  let g1 = kernel_guard_term ~truncate state_name bvar r1 in
+  let g2 = kernel_guard_term ~truncate state_name bvar r2 in
+  let conj = mk_conj (mk_disj (g1, g2), mk_neg (mk_conj (g1, g2))) in
+  let body = mk_imp (app2 lt_const bvar (mk_small_numeral 256), conj) in
+  let tm = mk_forall (bvar, body) in
+  let proved =
+    try Some (ARITH_RULE tm, "ARITH_RULE (kernel Presburger)")
+    with _ ->
+      (try
+         let th0 = TAUT tm in
+         (* TAUT alone carries mask [1;2]; conjoin a num witness so the derived
+            theorem carries the standard [1;2;3] mask and project it back. *)
+         let aux = ARITH_RULE (parse_term "0 < 256") in
+         Some (CONJUNCT1 (CONJ th0 aux), "TAUT + num-witness (kernel)")
+       with _ -> None) in
+  match proved with
+  | None ->
+      raise (Unsupported
+               (Printf.sprintf
+                  "the kernel partition theorem could not be proved for the parsed guards P_ADX b = %s and P_generic b = %s: the guards are not exhaustive and exclusive over b < 256"
+                  (string_of_term g1) (string_of_term g2)))
+  | Some (th, method_) ->
+      if length (hyp th) <> 0 then
+        raise (Unsupported "the kernel partition theorem has hypotheses");
+      let mask = stamp_of th in
+      if mask <> [1; 2; 3] then
+        raise (Unsupported
+                 (Printf.sprintf
+                    "the kernel partition theorem has axiom mask %s, not [1;2;3]"
+                    (ints_to_string mask)));
+      { pth_term = tm; pth_method = method_;
+        pth_digest = sha256_hex (canon (string_of_term tm));
+        pth_g1 = g1; pth_g2 = g2 };;
+
+(* The byte constant of clause 1 (the ADX equality), if that clause is exactly
+   `atom = word n`.  A swapped or negated first clause yields None and is
+   refused at obligation (ii). *)
+let adx_dispatch_const ~truncate state_name tm =
+  if is_eq tm then
+    let (a, b) = dest_eq tm in
+    if is_exact_read_atom state_name a && is_word_operand b then
+      Some (int_of_word_lit ~truncate b)
+    else if is_word_operand a && is_exact_read_atom state_name b then
+      Some (int_of_word_lit ~truncate a)
+    else None
+  else None;;
+
+(* Obligation (ii): the decoded compare must name the same byte the ADX guard
+   tests.  Partition correctness (i) does not establish this. *)
+let check_dispatch_fact ~truncate state_name r1 =
+  if not !dispatch_fact_required then ""
+  else
+    match adx_dispatch_const ~truncate state_name r1 with
+    | None ->
+        raise (Unsupported
+                 "obligation (ii) path correspondence: the first ensures guard is not an equality of the dispatch atom with a byte, so it cannot be associated with the decoded compare")
+    | Some c ->
+        (match !dispatch_fact_ref with
+         | Some f ->
+             if f.df_byte <> c then
+               raise (Unsupported
+                        (Printf.sprintf
+                           "obligation (ii) path correspondence: the decoded dispatch fact names byte %d, but the ADX guard tests byte %d"
+                           f.df_byte c));
+             Printf.sprintf "site=%s byte=%d" f.df_site f.df_byte
+         | None ->
+             (match !dispatch_fact_error with
+              | Some why ->
+                  raise (Unsupported
+                           ("obligation (ii) path correspondence: dispatch fact unusable: " ^ why))
+              | None ->
+                  raise (Unsupported
+                           "obligation (ii) path correspondence: no decoded dispatch fact supplied (pass --dispatch-fact FILE)")));;
+
+type dispatch_check = {
+  dc_summary : string;
+  dc_theorem : string;
+  dc_digest : string;
+  dc_method : string;
+  dc_defs : string;
+};;
+
+(* The accept path: pre-filter, then the kernel theorem, then obligation (ii).
+   Reaching L4 requires all three. *)
+let dispatch_path_check_with ?(truncate = true) bytes cons_text =
+  let pp = partition_prefilter_with ~truncate bytes cons_text in
+  let pth = partition_theorem_of ~truncate pp.pp_binder pp.pp_r1 pp.pp_r2 in
+  let fact = check_dispatch_fact ~truncate pp.pp_binder pp.pp_r1 in
+  { dc_summary =
+      Printf.sprintf
+        "exhaustive=yes exclusive=yes adx_state=yes generic_state=yes shared_pre=%s domain=%s assurance=%s obligation_i=kernel_theorem obligation_ii=%s theorem_hyps=0 theorem_mask=[1;2;3] method=%s digest=sha256:%s"
+        pp.pp_binder (domain_desc bytes) (assurance_name 4)
+        (if fact = "" then "waived" else "decoded(" ^ fact ^ ")")
+        pth.pth_method pth.pth_digest;
+    dc_theorem = string_of_term pth.pth_term;
+    dc_digest = pth.pth_digest;
+    dc_method = pth.pth_method;
+    dc_defs =
+      Printf.sprintf "P_ADX = \\b. %s ; P_generic = \\b. %s"
+        (string_of_term pth.pth_g1) (string_of_term pth.pth_g2) };;
 
 (* Extract the consequent of `!vars. A ==> C`, exactly as `structure_check`
    does, so the partition demonstration runs on the same text. *)
@@ -1415,15 +1816,19 @@ let structure_check text =
                       "the antecedent has no premises (bare implication without premises)"
                       ""
                   else
-                    match (try Ok (path_partition_check cons_text)
+                    match (try Ok (dispatch_path_check_with all_byte_values cons_text)
                            with Unsupported why -> Error why) with
                     | Error why -> sres_fail why ""
-                    | Ok psum ->
+                    | Ok dc ->
                         { s_ok = true; s_reason = ""; s_detail = "";
                           s_binders = count_binders s dot;
                           s_ante_conjs = List.length conjs;
                           s_premises = nprem; s_defs = ndef; s_ensures = n_ens;
-                          s_path = psum }
+                          s_path = dc.dc_summary;
+                          s_theorem = dc.dc_theorem;
+                          s_theorem_defs = dc.dc_defs;
+                          s_theorem_digest = dc.dc_digest;
+                          s_theorem_method = dc.dc_method }
           end
       | _ ->
           sres_fail
@@ -1437,6 +1842,13 @@ let print_structure path sr =
       path sr.s_binders sr.s_ante_conjs sr.s_premises sr.s_defs sr.s_ensures;
     if sr.s_path <> "" then
       Printf.printf "PATH_PARTITION %s :: %s\n%!" path sr.s_path;
+    if sr.s_theorem <> "" then begin
+      Printf.printf "PARTITION_DEFS %s :: %s\n%!" path sr.s_theorem_defs;
+      Printf.printf "PARTITION_THEOREM %s :: |- %s\n%!" path sr.s_theorem;
+      Printf.printf
+        "PARTITION_THEOREM_DIGEST %s :: sha256:%s (hyps=0 mask=[1;2;3] method=%s)\n%!"
+        path sr.s_theorem_digest sr.s_theorem_method
+    end;
     Printf.printf "STRUCTURE_ACCEPT %s\n%!" path
   end else begin
     Printf.printf "STRUCTURE_REFUSAL %s :: %s\n%!" path sr.s_reason;
@@ -2210,6 +2622,41 @@ let m16_nonexhaustive text =
       rewrite_consequent text (p1 ^ " /\\ " ^ p2')
   | _ -> failwith "M16: consequent does not have exactly two dispatch clauses";;
 
+(* T11.70.2: M17 changes the generic guard's literal from `word 1` (the r3
+   form) to `word 257`.  At 8 bits `word 257 = word 1`, so the mutant is
+   equivalent to the baseline; the old reading (257 treated as a distinct
+   numeral) instead makes `~(b = 257)` true at b = 1, an overlap with the ADX
+   guard.  The control below shows both readings. *)
+let m17_word_truncation text =
+  let (_, _, _, _, _, parts) = consequent_split text in
+  match parts with
+  | [ p1; p2 ] ->
+      let oldg = extract_ensures_guard p2 in
+      let newg =
+        "(\\s. PRE s /\\ "
+        ^ "~(read (memory :> bytes8 (word sadr)) s = word 257:byte))" in
+      let p2', found = replace_first p2 oldg newg in
+      if not found then failwith "M17: generic guard not found";
+      rewrite_consequent text (p1 ^ " /\\ " ^ p2')
+  | _ -> failwith "M17: consequent does not have exactly two dispatch clauses";;
+
+(* T11.70.3: M18 keeps every subterm of the dispatch atom but changes the
+   STATE operand: the ADX guard reads `... s9` while the clause binds `\s.`.
+   The old `is_read_sadr_atom` accepted it because `read`, `bytes8` and `sadr`
+   are still present; the exact matcher refuses it by name. *)
+let m18_alien_state text =
+  let (_, _, _, _, _, parts) = consequent_split text in
+  match parts with
+  | [ p1; p2 ] ->
+      let oldg = extract_ensures_guard p1 in
+      let newg =
+        "(\\s. PRE s /\\ "
+        ^ "read (memory :> bytes8 (word sadr)) s9 = word 1:byte)" in
+      let p1', found = replace_first p1 oldg newg in
+      if not found then failwith "M18: ADX guard not found";
+      rewrite_consequent text (p1' ^ " /\\ " ^ p2)
+  | _ -> failwith "M18: consequent does not have exactly two dispatch clauses";;
+
 let mutants = [
   postm "M1" "limb count 16 -> 15 in the postcondition bignum_from_memory"
     "bignum_from_memory (z,16)" "bignum_from_memory (z,15)";
@@ -2246,8 +2693,14 @@ let mutants = [
   ("M15", "impossible generic branch predicate: the generic guard asserts `g /\\ ~g`",
    m15_impossible_generic);
   ("M16",
-   "non-exhaustive dispatch: generic `~g` weakened to `b <> 1 /\\ b <> 42`, leaving b = 42 uncovered",
+   "non-exhaustive dispatch: generic `~g` weakened to `b <> 1 /\ b <> 42`, leaving b = 42 uncovered",
    m16_nonexhaustive);
+  ("M17",
+   "word truncation: the generic guard tests `word 257` where r3 tests `word 1` (the same byte at 8 bits)",
+   m17_word_truncation);
+  ("M18",
+   "look-alike dispatch atom: the ADX guard reads `... s9` while the clause binds `\\s.`",
+   m18_alien_state);
 ];;
 
 (* A mutant accepted by every vector is normally a gate defect.  M5 is the one
@@ -2265,6 +2718,22 @@ let proved_equivalent = [
   ("M5", "M5_EQUIVALENCE",
    "tools/conservation_check.ml: M5_EQUIVALENCE (hyps=0, stamp=[1;2;3])");
 ];;
+
+(* T11.70.2: M17 is equivalent to the baseline because an 8-bit word literal
+   is read modulo the word width: `257 MOD 256 = 1`.  The equivalence is only
+   granted once that fact has actually been proved in the kernel below. *)
+let word_truncation_ok = ref false;;
+let word_truncation_evidence = ref "unproved";;
+let check_word_truncation () =
+  try
+    let th = ARITH_RULE (parse_term "257 MOD 256 = 1") in
+    if length (hyp th) = 0 then begin
+      word_truncation_ok := true;
+      word_truncation_evidence :=
+        Printf.sprintf "M17_WORD_TRUNCATION: |- %s (hyps=0 mask=%s)"
+          (string_of_term (concl th)) (ints_to_string (stamp_of th))
+    end
+  with _ -> ();;
 
 (* Negative control for the classifier: window 14.  The window-14 body is NOT
    equivalent to r2 and `M5_EQUIVALENCE` does not apply to it.  Its
@@ -2292,11 +2761,16 @@ let satisfiable_control =
 let mutate_text text (_, _, apply) = apply text;;
 
 let equiv_reason name =
-  try
-    let (_, thm, ev) =
-      List.find (fun (n, _, _) -> n = name) proved_equivalent in
-    Some (thm, ev)
-  with Not_found -> None;;
+  if name = "M17" then
+    (if !word_truncation_ok then
+       Some ("M17_WORD_TRUNCATION", !word_truncation_evidence)
+     else None)
+  else
+    try
+      let (_, thm, ev) =
+        List.find (fun (n, _, _) -> n = name) proved_equivalent in
+      Some (thm, ev)
+    with Not_found -> None;;
 
 (* ------------------------------------------------------------------------- *)
 (* CLI.                                                                      *)
@@ -2304,11 +2778,13 @@ let equiv_reason name =
 
 let usage () =
   prerr_endline
-    "usage: gate.exe --selftest OLD NEW | --selftest-reconstruct OLD NEW\n\
+    "usage: gate.exe [--dispatch-fact FILE] MODE\n\
+    \       | --selftest OLD NEW | --selftest-reconstruct OLD NEW\n\
     \       | --freeze-check FILE | --structure-check FILE | --whole-check FILE\n\
     \       | --mutate R2PATH DIR\n\
     \       | --selfcheck R2PATH R3PATH\n\
     \       | --selftest-partition-old FILE\n\
+    \       | --selftest-escapes R3PATH [FACTFILE]\n\
     \       | --selftest-m5-variant R2PATH | --selftest-interpretation R2PATH\n\
     \       | --dump FILE";
   exit 2;;
@@ -2358,7 +2834,21 @@ let partition_demo path =
   base_ok && old_survives && new_names_42;;
 
 let () =
-  let args = Array.to_list Sys.argv in
+  (* T11.70.2: prove the 8-bit truncation fact once; M17's equivalence is only
+     granted if this succeeds. *)
+  check_word_truncation ();
+  (* T11.70.4: `--dispatch-fact FILE` is a global option, stripped before the
+     mode is matched so every accepting mode can run obligation (ii). *)
+  let rec extract_fact acc = function
+    | "--dispatch-fact" :: p :: rest -> (Some p, List.rev_append acc rest)
+    | a :: rest -> extract_fact (a :: acc) rest
+    | [] -> (None, List.rev acc) in
+  let (fact_path, args) = extract_fact [] (Array.to_list Sys.argv) in
+  (match fact_path with
+   | None -> ()
+   | Some p -> if not (Sys.file_exists p) then begin
+       dispatch_fact_error := Some ("no such dispatch fact file: " ^ p)
+     end else load_dispatch_fact p);
   match args with
   | _ :: "--selftest-reconstruct" :: old_path :: new_path :: _ ->
       print_string "=== go_addmulvvw concrete-instance gate (reconstruction, T11.63.4.1) ===\n";
@@ -2456,11 +2946,130 @@ let () =
         print_string "=== PARTITION_SELFTEST_DEFECT ===\n";
         exit 1
       end
+  (* T11.70: the three source-inspection escapes, plus the two obligations.
+     One run exercises the kernel partition theorem (i), the decoded dispatch
+     fact (ii), 8-bit word truncation (M17), and exact atom matching (M18). *)
+  | _ :: "--selftest-escapes" :: path :: rest ->
+      let text = require_file path in
+      (match rest with
+       | fact :: _ when Sys.file_exists fact -> load_dispatch_fact fact
+       | _ -> ());
+      print_string "=== go_addmulvvw escapes: theorem, words, atoms, path fact (T11.70) ===\n";
+      let base_cons = consequent_text_of text in
+      let try_check f =
+        try Ok (f ()) with Unsupported s -> Error s in
+      (* Obligation (i): the kernel theorem. *)
+      let sr = structure_check text in
+      let theorem_ok = sr.s_ok in
+      let theorem_refusal =
+        if sr.s_ok then "" else sr.s_reason in
+      if sr.s_ok then begin
+        Printf.printf "ESCAPE obligation_i_theorem = PROVEN :: hyps=0 mask=[1;2;3] method=%s digest=sha256:%s\n%!"
+          sr.s_theorem_method sr.s_theorem_digest;
+        Printf.printf "ESCAPE partition_defs = %s\n%!" sr.s_theorem_defs;
+        Printf.printf "ESCAPE partition_theorem = |- %s\n%!" sr.s_theorem;
+        Printf.printf "ESCAPE assurance = %s\n%!"
+          (if find_sub_opt "assurance=L4" sr.s_path <> None then "L4" else "not-L4")
+      end else
+        Printf.printf "ESCAPE obligation_i_theorem = REFUSED :: %s\n%!" theorem_refusal;
+      (* Save and restore the global fact while exercising (ii). *)
+      let saved_ref = !dispatch_fact_ref and saved_err = !dispatch_fact_error in
+      let base_check () = dispatch_path_check_with all_byte_values base_cons in
+      (* (ii) with the supplied fact. *)
+      let ii_ok = try_check base_check in
+      (match ii_ok with
+       | Ok dc -> Printf.printf "ESCAPE obligation_ii_fact = ACCEPT :: %s\n%!" dc.dc_summary
+       | Error s -> Printf.printf "ESCAPE obligation_ii_fact = REFUSED :: %s\n%!" s);
+      (* (ii) with the fact absent. *)
+      dispatch_fact_ref := None; dispatch_fact_error := None;
+      let ii_absent = try_check base_check in
+      (match ii_absent with
+       | Error s ->
+           Printf.printf "ESCAPE obligation_ii_absent = REFUSED :: %s\n%!" s
+       | Ok _ -> Printf.printf "ESCAPE obligation_ii_absent = ACCEPT (DEFECT)\n%!");
+      (* (ii) with a fact that names a different byte. *)
+      dispatch_fact_ref := Some { df_site = "synthetic control"; df_byte = 2;
+                                   df_source = "<control>" };
+      dispatch_fact_error := None;
+      let ii_wrong = try_check base_check in
+      (match ii_wrong with
+       | Error s -> Printf.printf "ESCAPE obligation_ii_wrong_byte = REFUSED :: %s\n%!" s
+       | Ok _ -> Printf.printf "ESCAPE obligation_ii_wrong_byte = ACCEPT (DEFECT)\n%!");
+      dispatch_fact_ref := saved_ref; dispatch_fact_error := saved_err;
+      (* M18: a look-alike atom with a different state operand. *)
+      let m18 = List.find (fun (n, _, _) -> n = "M18") mutants in
+      let cons18 = consequent_text_of (mutate_text text m18) in
+      let atom = try_check (fun () -> dispatch_path_check_with all_byte_values cons18) in
+      (match atom with
+       | Error s -> Printf.printf "ESCAPE atom_lookalike = REFUSED :: %s\n%!" s
+       | Ok _ -> Printf.printf "ESCAPE atom_lookalike = ACCEPT (DEFECT)\n%!");
+      (* M17: old reading grows an overlap at b = 1; the truncated reading is
+         the baseline partition, and 257 MOD 256 = 1 is a kernel fact. *)
+      let m17 = List.find (fun (n, _, _) -> n = "M17") mutants in
+      let cons17 = consequent_text_of (mutate_text text m17) in
+      let old17 =
+        try_check (fun () -> partition_prefilter_with ~truncate:false all_byte_values cons17) in
+      (match old17 with
+       | Error s -> Printf.printf "ESCAPE M17_old = REFUSED :: %s\n%!" s
+       | Ok _ -> Printf.printf "ESCAPE M17_old = ACCEPT (DEFECT)\n%!");
+      let new17 = try_check (fun () -> dispatch_path_check_with all_byte_values cons17) in
+      let equiv17 =
+        if not !word_truncation_ok then false
+        else
+          try
+            let g = parse_dispatch_guards cons17 in
+            let p = partition_theorem_of ~truncate:true g.dg_binder g.dg_r1 g.dg_r2 in
+            let p0 = partition_theorem_of ~truncate:true
+                (parse_dispatch_guards base_cons).dg_binder
+                (parse_dispatch_guards base_cons).dg_r1
+                (parse_dispatch_guards base_cons).dg_r2 in
+            p.pth_term = p0.pth_term
+          with _ -> false in
+      (match new17 with
+       | Ok dc ->
+           Printf.printf
+             "ESCAPE M17_new = ACCEPT(%s) :: %s :: theorem_matches_baseline=%b\n%!"
+             (if equiv17 then "equivalent" else "unproved-equivalence")
+             !word_truncation_evidence equiv17
+       | Error s -> Printf.printf "ESCAPE M17_new = REFUSED (DEFECT) :: %s\n%!" s);
+      (* M16: the sample-blind mutant is refused by the kernel theorem itself. *)
+      let m16 = List.find (fun (n, _, _) -> n = "M16") mutants in
+      let cons16 = consequent_text_of (mutate_text text m16) in
+      let m16_thm =
+        try
+          let g = parse_dispatch_guards cons16 in
+          ignore (partition_theorem_of ~truncate:true g.dg_binder g.dg_r1 g.dg_r2);
+          Ok ()
+        with Unsupported s -> Error s in
+      (match m16_thm with
+       | Error s -> Printf.printf "ESCAPE M16_theorem = REFUSED :: %s\n%!" s
+       | Ok _ -> Printf.printf "ESCAPE M16_theorem = PROVEN (DEFECT)\n%!");
+      (* L5 stays unreachable. *)
+      let l5_maps_to_l4 = (assurance_name 5 = "L4") in
+      Printf.printf "ESCAPE L5 = %s :: assurance_name 5 = %s\n%!"
+        (if l5_maps_to_l4 then "UNREACHABLE(maps to L4)" else "REACHABLE(DEFECT)")
+        (assurance_name 5);
+      let ok =
+        theorem_ok
+        && (match ii_ok with Ok dc -> find_sub_opt "assurance=L4" dc.dc_summary <> None | Error _ -> false)
+        && (match ii_absent with Error s -> find_sub_opt "obligation (ii)" s <> None | Ok _ -> false)
+        && (match ii_wrong with Error s -> find_sub_opt "byte 2" s <> None | Ok _ -> false)
+        && (match atom with Error s -> find_sub_opt "not exactly" s <> None | Ok _ -> false)
+        && (match old17 with Error s -> find_sub_opt "overlap at b = 1" s <> None | Ok _ -> false)
+        && (match new17 with Ok _ -> true | Error _ -> false)
+        && equiv17
+        && (match m16_thm with Error _ -> true | Ok _ -> false)
+        && l5_maps_to_l4 in
+      if ok then begin
+        print_string "=== ESCAPES_SELFTEST_OK ===\n"; exit 0
+      end else begin
+        print_string "=== ESCAPES_SELFTEST_DEFECT ===\n"; exit 1
+      end
 
   (* T11.69.6: the permanent negative/positive fixtures.  r2 must be REFUTED
      (exit 1); r3 must be WITNESSED (exit 0).  The concrete-only evaluation
-     must report L2, never L3 or above.  The same run also carries the M16
-     partition control (T11.69.1) so one invocation is the whole offline gate. *)
+     must report L2.  T11.70 adds the structural path: r3 must carry the
+     kernel partition theorem (i) and the decoded dispatch fact (ii), i.e. L4. *)
   | _ :: "--selfcheck" :: r2_path :: r3_path :: _ ->
       let r2 = require_file r2_path in
       let r3 = require_file r3_path in
@@ -2470,22 +3079,33 @@ let () =
       let (w3, c3, l3) = report_whole r3_path r3 in
       print_newline ();
       let (_, real_l3) = report_real r3_path r3 in
+      let sr3 = structure_check r3 in
       let r2_ok = (w2 = "REFUTED" && c2 = 1) in
       let r3_ok = (w3 = "WITNESSED" && c3 = 0) in
       let level_ok = (real_l3 = 2) in
+      let structure_ok =
+        sr3.s_ok && find_sub_opt "assurance=L4" sr3.s_path <> None
+        && sr3.s_theorem <> "" && sr3.s_theorem_digest <> "" in
       print_string "=== M16 partition control (T11.69.1) ===\n";
       let m16_ok = partition_demo r3_path in
+      print_structure r3_path sr3;
       Printf.printf "SELFCHECK r2 = %s (exit %d) [%s]\n%!"
         w2 c2 (assurance_tag l2);
       Printf.printf "SELFCHECK r3 = %s (exit %d) [%s]\n%!"
         w3 c3 (assurance_tag l3);
       Printf.printf
-        "SELFCHECK concrete-only(r3) %s (expected L2; L3+ impossible from this path)\n%!"
+        "SELFCHECK concrete-only(r3) %s (expected L2)\n%!"
         (assurance_tag real_l3);
+      Printf.printf "SELFCHECK structure(r3) = %s :: theorem_digest=sha256:%s obligation_i=%s obligation_ii=%s\n%!"
+        (if structure_ok then "ACCEPT(assurance=L4)" else "REFUSED")
+        sr3.s_theorem_digest
+        (if sr3.s_theorem <> "" then "kernel_theorem" else "absent")
+        (if find_sub_opt "obligation_ii=decoded" sr3.s_path <> None then "decoded"
+         else "refused");
       Printf.printf "SELFCHECK M16 = %s :: old_sample=ACCEPT full_domain=%s\n%!"
         (if m16_ok then "REFUSED" else "DEFECT")
         (if m16_ok then "REFUSED(b = 42)" else "DEFECT");
-      if r2_ok && r3_ok && level_ok && m16_ok then begin
+      if r2_ok && r3_ok && level_ok && structure_ok && m16_ok then begin
         print_string "=== SELFCHECK_OK ===\n";
         exit 0
       end else begin
@@ -2493,6 +3113,8 @@ let () =
         if not r3_ok then print_string "SELFCHECK_DEFECT: r3 is not WITNESSED/exit 0\n";
         if not level_ok then
           print_string "SELFCHECK_DEFECT: a concrete-only evaluation did not report L2\n";
+        if not structure_ok then
+          print_string "SELFCHECK_DEFECT: r3 has no kernel partition theorem / L4 (or the dispatch fact is absent)\n";
         if not m16_ok then
           print_string "SELFCHECK_DEFECT: M16 was not refused at b = 42\n";
         print_string "=== SELFCHECK_DEFECT ===\n";
@@ -2725,6 +3347,9 @@ let () =
       if not (Sys.file_exists mutdir) then begin
         Printf.eprintf "no mutant directory: %s\n" mutdir; exit 2
       end;
+      (* The mutation table exercises the spec/guard shape, not the decoded
+         path association of the baseline, so obligation (ii) is waived here. *)
+      dispatch_fact_required := false;
       print_string "=== go_addmulvvw spec gate: mutation table (T11.65.8/T11.66.1/T11.68) ===\n";
       Printf.printf "VECTORS %s\n%!" (vector_names ());
       let form = statement_form r2 in

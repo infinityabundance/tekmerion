@@ -18890,33 +18890,45 @@ so exhaustive sampling is a test, not a proof. Two rules: **when the domain is s
 exhaustive check may be a proof by evaluation only if the evaluator is the semantics**; otherwise
 **prove the property in the kernel**. And **a control that can skip is not a control**.
 
-- [ ] **T11.70.1 (P0)** Kernel partition theorem, default for every dispatch statement:
+- [x] **T11.70.1 (P0)** Kernel partition theorem, default for every dispatch statement:
   `∀b. b < 256 ⇒ (P_ADX b ∨ P_generic b) ∧ ¬(P_ADX b ∧ P_generic b)` proved by case split (or a
   256-way reduction for an arbitrary decidable guard), `hyps=0`, mask `[1;2;3]`. The OCaml check
   becomes a fast pre-filter; **the theorem is the evidence**. This is the L3→L4 step the assurance
   levels anticipate. Cite the theorem digest in the gate verdict.
   *Acceptance:* the theorem exists and is checked; the gate refuses when it cannot be instantiated;
   a dispatch statement without a partition theorem cannot reach L4.
+  *Done:* `partition_theorem_of` translates the parsed guards to `b`/`n MOD 256`, proves the
+  formula with `ARITH_RULE` (hyps=0, mask `[1;2;3]`, digest
+  `sha256:1686e0ee…c0b75a`), and `dispatch_path_check_with` refuses when it fails. `assurance_name`
+  now allows L4 and still caps L5 at L4. Receipt `research/receipts/xcii415-partition-theorem.md`.
 
-- [ ] **T11.70.2 (P0)** M17 word truncation control: `word_8(257) = word_8(1)`. `guard_num`
+- [x] **T11.70.2 (P0)** M17 word truncation control: `word_8(257) = word_8(1)`. `guard_num`
   extracts the numeral from `word n` without visibly normalising to the word width. A permanent
   mutant whose dispatch constant is `257` must be treated as `1` (and thus overlap/leave a gap
   accordingly), not as a distinct value. Exhaustive enumeration does not help if constants are
   misread.
   *Acceptance:* M17 exists; a guard using `word 257` is refused for the right reason; the old
   behaviour (if any) is demonstrated.
+  *Done:* `word n` normalises to `n MOD 256`; M17 (`word 257`) is equivalent to the baseline and the
+  kernel proves `257 MOD 256 = 1`; the old reading is refused for overlap at `b = 1`.
 
-- [ ] **T11.70.3 (P1)** Exact typed structural matching for the dispatch atom:
+- [x] **T11.70.3 (P1)** Exact typed structural matching for the dispatch atom:
   `is_read_sadr_atom` checks subterm presence and discards the state and memory operands. Require
   the atom to be `read (memory :> bytes8 (word sadr)) <state>` with the exact state binder, and
   refuse anything else by name.
   *Acceptance:* a mutant with the same subterms but a different state operand is refused.
+  *Done:* `is_exact_read_atom` requires `memory :> bytes8 (word sadr)` and the clause's binder; M18
+  (`... s9` under `\s.`) is refused by name by both the pre-filter and the kernel translation.
 
-- [ ] **T11.70.4 (P1)** Separate the two obligations the partition check currently conflates:
+- [x] **T11.70.4 (P1)** Separate the two obligations the partition check currently conflates:
   (i) the predicates are exhaustive and exclusive; (ii) each predicate corresponds to the decoded
   machine-code execution path. Partition correctness does not establish path correspondence. Emit
   them as two named obligations, with (ii) refused when the decoded branch/dispatch fact is absent.
   *Acceptance:* a statement with a correct partition but a wrong path association is refused at (ii).
+  *Done:* `dispatch_path_check_with` emits `obligation_i=kernel_theorem` and
+  `obligation_ii=decoded(...)`; `--dispatch-fact` supplies the recorded compare byte
+  (`research/specs/go-addmulvvw-dispatch.tsv`, site 0x0 `cmpb`, byte 1, `je` 0x1f2). Absent or
+  different-byte facts are refused by name at (ii), independently of (i).
 
 - [ ] **T11.70.5 (P0)** CI strict mode for the gate controls: `spec_gate_controls` currently
   returns success with a printed reason when the stamped HOL image is absent. Split into
