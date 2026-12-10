@@ -38,11 +38,11 @@
     "by_checkbox": {
       " ": 1524,
       "!": 100,
-      "x": 1156,
+      "x": 1157,
       "~": 207
     },
     "by_kind": {
-      "checkbox": 2987,
+      "checkbox": 2988,
       "numbered": 380,
       "prose": 126
     },
@@ -50,7 +50,7 @@
       "blocked": 100,
       "completed_with_evidence": 2,
       "duplicate": 0,
-      "historically_complete_unverified": 1154,
+      "historically_complete_unverified": 1155,
       "in_progress": 207,
       "open": 1524,
       "partial": 0,
@@ -60,21 +60,21 @@
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3493,
-    "unaudited": 3490
+    "total": 3494,
+    "unaudited": 3491
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 2,
-    "HISTORICALLY_MARKED_COMPLETE": 1156,
+    "HISTORICALLY_MARKED_COMPLETE": 1157,
     "SUPPORTING_EVIDENCE_LOCATED": 313,
-    "current_x": 1156,
+    "current_x": 1157,
     "dispositions": {
       "completed_with_evidence": 2,
-      "historically_complete_unverified": 1154
+      "historically_complete_unverified": 1155
     },
     "removed_x": 0,
-    "total_x": 1156,
-    "unverified": 1154
+    "total_x": 1157,
+    "unverified": 1155
   },
   "items": [
     {
@@ -49203,6 +49203,20 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
+      "disposition": "historically_complete_unverified",
+      "evidence": [],
+      "id": "T11.86.1.9",
+      "kind": "checkbox",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "original_id": "T11.86.1.9",
+      "removed": false,
+      "status": "historically_complete_unverified"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
       "disposition": "open",
       "evidence": [],
       "id": "T11.86.2.1",
@@ -49885,7 +49899,7 @@
       "status": "open"
     }
   ],
-  "revision": "9316e44475001431c9905ff5a22a970b40d2b78e",
+  "revision": "07a84e9650de2585fcad289ad544141fd5b88b05",
   "schema": 2,
-  "todo_digest": "67b88e7ac2bf813b17f469b0b33df8a9f9a70249ada16c1e821e8df2a9f72616"
+  "todo_digest": "9bad7f36b30aa6fa2e9ce2d551d5a12eef3434279e2ad14b3242ea959d607a99"
 }

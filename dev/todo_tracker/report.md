@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `9316e44475001431c9905ff5a22a970b40d2b78e`  
-TODO digest: `sha256:67b88e7ac2bf813b17f469b0b33df8a9f9a70249ada16c1e821e8df2a9f72616`
+Revision: `07a84e9650de2585fcad289ad544141fd5b88b05`  
+TODO digest: `sha256:9bad7f36b30aa6fa2e9ce2d551d5a12eef3434279e2ad14b3242ea959d607a99`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,15 +12,15 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3493 |
-| Checkbox items | 2987 |
+| Total actionable (current) | 3494 |
+| Checkbox items | 2988 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 3 |
-| Unaudited | 3490 |
+| Unaudited | 3491 |
 | Completed and acceptance-verified | 2 |
-| Historically complete, unverified | 1154 |
+| Historically complete, unverified | 1155 |
 | In progress | 207 |
 | Partial | 0 |
 | Open | 1524 |
@@ -41,10 +41,10 @@ These are three separate states.  Only the third counts as verified.
 
 | State | Count |
 |---|---:|
-| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1156 |
+| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1157 |
 | SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 313 |
 | ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 2 |
-| Unverified (marked but not acceptance-verified) | 1154 |
+| Unverified (marked but not acceptance-verified) | 1155 |
 
 A `[x]` tick is a historical marker.  A located item-ID pointer in
 `research/receipts/**` or a commit subject is supporting evidence that
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 25 | `D4` | blocked | 168 | **D4. Put DSFB on the per-step simulation channel.** |
 | 26 | `D5` | historically_complete_unverified | 176 | **D5. Primary endpoint.** |
 | 27 | `E1` | historically_complete_unverified | 186 | **E1. No retrieval over s2n-bignum proof text.** Preregistered exclusion. **Done:** enforc |
-| … | … | … | … | 3465 more |
+| … | … | … | … | 3466 more |
 
 ## Deferrals before the execution cursor
 
