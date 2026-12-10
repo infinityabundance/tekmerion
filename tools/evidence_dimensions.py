@@ -4225,13 +4225,23 @@ def main(argv: list[str]) -> int:
                     file=sys.stderr,
                 )
                 return 2
-    events = load_json(EVENTS).get("events", [])
+    events_doc = load_json(EVENTS)
+    events = events_doc.get("events", [])
+    # XCII.407: a reinstatement lifts a recorded supersession.  Current status
+    # is `events` minus `reinstatement_events`; the historical event stays in
+    # `events` (append-only evidence) and only a task with a recorded
+    # reinstatement is subtracted.  Unrecorded event tasks still refuse below.
+    reinstated = {
+        event["task"]
+        for event in (events_doc.get("reinstatement_events") or [])
+        if event.get("event") == "reinstated"
+    }
     artifact_bindings = load_csv_map(opts["artifacts"])
     emission = load_csv_map(CURRENT_EMISSION)
     expected = load_csv_map(EXPECTED_STATEMENTS)
     protocol = load_json(WITHHOLDING_PROTOCOL) if os.path.exists(WITHHOLDING_PROTOCOL) else {}
 
-    event_tasks = {event["task"] for event in events}
+    event_tasks = {event["task"] for event in events} - reinstated
     accepted_tasks = [row["task"] for row in accepted]
     if len(set(accepted_tasks)) != len(accepted_tasks):
         print("refusing: duplicate accepted task", file=sys.stderr)

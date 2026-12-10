@@ -831,7 +831,18 @@ let Y_SRC_INDEX_BOUND = prove
     `i' + 1 <= MIN (i + 1) m - ((i + 1) - n) /\ MIN (i + 1) m <= i + 1
      ==> i - (MIN (i + 1) m - (i' + 1)) < n`) THEN
   ASM_REWRITE_TAC[]);;
-let bignum_madd_mc = define_from_elf "bignum_madd_mc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/generic/bignum_madd.o";;
+(* The executable object is read from the git-ignored `.bench` tree, which is
+ * never committed, so its location is resolved at run time instead of being
+ * pinned to this host: `TEKMERION_ROOT` names the repository root, and the
+ * default is the repository-relative path below (run from the repository
+ * root when the variable is unset). *)
+let tekmerion_root =
+  match Sys.getenv_opt "TEKMERION_ROOT" with
+  | Some root when root <> "" -> root
+  | _ -> ".";;
+let bignum_madd_object =
+  Filename.concat tekmerion_root ".bench/s2n-bignum/x86/generic/bignum_madd.o";;
+let bignum_madd_mc = define_from_elf "bignum_madd_mc" bignum_madd_object;;
 let bignum_madd_tmc = define_trimmed "bignum_madd_tmc" bignum_madd_mc;;
 let BIGNUM_MADD_EXEC = X86_MK_EXEC_RULE bignum_madd_tmc;;
 let capture_goal : term =

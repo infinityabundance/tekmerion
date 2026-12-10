@@ -30,7 +30,7 @@ The results below are repository-recorded experiments, not independently reprodu
 
 | Result | Measured outcome | Scope |
 | --- | ---: | --- |
-| Functional-correctness synthesis | **115 / 898** generated text-structural answers (12.8%; the measured token class is **116** text-structural, but one — `arm.bignum_mul_4_8` — is a disclosed staged-proof port and is excluded from the generated text-structural count; this count is a textual classification, and construction provenance is the authoritative record of origin), plus **72** accepted text-ports and **67** ambiguous (`mixed`); **255** accepted in total. Ledger `construction`: **211 generated / 44 transplanted / 0 unrecorded** | Official evaluator; provenance from the token-level detector (ordered-token coverage). Proof-DAG corroboration exists for only 13 tasks (ports at exactly 1.0, `sqr_4_8` at 0.34) — see xcii37 |
+| Functional-correctness synthesis | **115 / 898** generated text-structural answers (12.8%; the measured token class is **116** text-structural, but one — `arm.bignum_mul_4_8` — is a disclosed staged-proof port and is excluded from the generated text-structural count; this count is a textual classification, and construction provenance is the authoritative record of origin), plus **72** accepted text-ports and **67** ambiguous (`mixed`); **256** accepted in total, the 256th being the sealed hand-guided x86 `bignum_madd` close ([`xcii403`](research/receipts/xcii403-madd-closure.md)). Ledger `construction` over the prior 255 rows: **211 generated / 44 transplanted / 0 unrecorded** | Official evaluator; provenance from the token-level detector (ordered-token coverage). Proof-DAG corroboration exists for only 13 tasks (ports at exactly 1.0, `sqr_4_8` at 0.34) — see xcii37 |
 | ARM Curve25519 subtraction | **0.6894×** the expert's task cost | Both proofs on Tekmerion's simulation engine |
 | ARM P-521 addition | **112.66×** fewer strict inferences | Against Tekmerion's historical SAT-based route (421,975,664 → 3,745,339; receipts `lxxii`, `lxxxvi`); no external SAT solver is invoked — re-proved with CaDiCaL replaced by an exit-127 shim (`lxxxvi`) |
 | Abstract certificate soundness | **Proved in Lean 4** | Modelled word-logic fragment, not the Rust executable |
@@ -76,8 +76,8 @@ On the pinned s2n-bignum-bench v1.1 corpus, Tekmerion has **115 generated text-s
 | Architecture | Accepted | Functional-correctness tasks |
 | --- | ---: | ---: |
 | ARM | 120 | 463 |
-| x86 | 135 | 435 |
-| **Total** | **255** | **898** |
+| x86 | 136 | 435 |
+| **Total** | **256** | **898** |
 
 **Structural dispatch, beside coverage.** A static source classification finds **40 (15.69%)** of the 255 accepted rows selecting their route with no text-keyed decision site ([`xcii354`](research/receipts/xcii354-structural-baseline.md), corrected in XCII.356). XCII.364 then converted four dispatches — doubling, Montgomery, mod-conditional-subtract and mul/sqr (including the four Karatsuba recognisers) — to select from the parsed conclusion rather than the `op` token. A measured re-emission of all 255 accepted tasks with the current debug emitters prints a runtime `ROUTE_SELECTION basis=conclusion class=…` marker **only when one of those four guards fires**: **68** tasks did (12 doubling, 22 Montgomery, 8 mod-condsub, 26 mul-sqr), so reclassifying exactly those gives **108 / 255 (42.35%) structural** and **147 text-keyed**. This is **Level 1 (operation-token independence) only**, measured for those four dispatches; the remaining 147 rows still read a text-keyed site, and no full 255-task text-keyed-site-disabled run was performed. Specification-spelling independence (Level 2) and implementation independence (Level 3) are **not established** ([`xcii364`](research/receipts/xcii364-dynamic-structural.md), [`xcii364-gates`](research/receipts/xcii364-gates.md)). Acceptance and structural selection are separate axes: a proof can be accepted while its route is text-keyed.
 
