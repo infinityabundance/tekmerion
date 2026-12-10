@@ -19902,15 +19902,33 @@ depends on it, and deleting the directory leaves the build and API unchanged.
 
 ## T11.85 — Documentation, release and publication
 
-- [ ] **T11.85.1 (P0)** Three-pass documentation audit: (1) factual staleness (version, counts,
+- [x] **T11.85.1 (P0)** Three-pass documentation audit: (1) factual staleness (version, counts,
   paths, status); (2) claims versus evidence (no "admitted", no "zero hand choices" without the
   template counted); (3) presentation (best parts, architecture, quickstart, verified result,
   evidence bundle, honest limits). *Acceptance:* each pass is recorded with the files changed.
-- [ ] **T11.85.2 (P0)** Update `README.md` to show the best of Tekmerion: the emitter-only x86 madd
+  **Done (2026-12-10, XCII.443).** Three passes over `README.md` (all 365 lines), `SOUNDNESS.md`,
+  `research/CLAIMS.md`, `research/release-checklist.md` and `CHANGELOG.md`; the receipt records
+  every file/line changed, the ledger numbers, and the renewed claims split. `SOUNDNESS.md` was
+  checked and left unchanged (no stale denominator; its 255/255 is the dependency-closed replay
+  population, which the 256th is not part of).
+- [x] **T11.85.2 (P0)** Update `README.md` to show the best of Tekmerion: the emitter-only x86 madd
   `CheckedVerdict`, the evidence bundle, the structure-before-search architecture, the failure/
   provenance discipline, the honest templated ladder and the roadmap. *Acceptance:* every number
   traces to a receipt or command, and the verified/unverified split is explicit.
-- [ ] **T11.85.3 (P0)** Merge `staging` to `main` (ff-only where possible), clean up stale branches
+  **Done (2026-12-10, XCII.443).** New `## Current milestone` and `### Reproduce the x86 madd
+  result` sections; 256/898 (120/463 ARM, 136/435 x86), 117 structural / 72 ported / 67 mixed,
+  212 generated / 44 transplanted, 187 solver-free / 69 solver-assisted, all from
+  `coverage-summary.json`; the closing template is counted as 1 routine-specific hand-authored
+  text; `independently_constructed` is false; strict admission is explicitly outstanding.
+- [x] **T11.85.3 (P0)** Merge `staging` to `main` (ff-only where possible), clean up stale branches
   with a decision record, bump the version, tag, and publish to crates.io. *Acceptance:* the release
   commit, tag and crate are recorded; if credentials are absent, the step is reported as blocked,
   never faked.
+  **Done (2026-12-10, XCII.443/445/446).** Version `0.5.0`; `main` fast-forwarded to `349dac9`
+  (after merging the remote `Delete claude directory` commit); tag `v0.5.0` (moved twice before
+  publication while fixing the package inputs, never after); crate published as
+  `tekmerion v0.5.0` (680 files, 22.1 MiB, 5.2 MiB compressed — the 10 MB registry limit required
+  the include list, not a blanket exclude). The 0.5.0 engine re-identification is XCII.445 (old
+  `frozen.json` `81691c7…` archived; new `080f34e…`; old lock `d363bbf7…` → `342dac90…`; fixture
+  re-adjudicated, 22/22 lifecycle tests). The two stale WIP branches are preserved as
+  `archive/wip-*` tags and deleted (XCII.446).
