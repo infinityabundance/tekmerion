@@ -31,6 +31,7 @@ Useful options:
 
 ```sh
 python3 dev/research_scheduler/schedule.py --shortlist 30 --quota 0.25
+python3 dev/research_scheduler/schedule.py --capabilities dev/research_scheduler/capabilities.json
 python3 dev/research_scheduler/schedule.py --help
 ```
 
@@ -42,6 +43,7 @@ python3 dev/research_scheduler/schedule.py --help
 | `research/axis-a/coverage-summary.json` | Cross-check: total, unsupported, per-arch unsupported counts. A mismatch is a refusal. |
 | `research/axis-a/coverage-by-op.csv` | Cross-check: per-op unsupported counts. A mismatch is a refusal. |
 | `research/axis-a/coverage-by-family.csv` | Cross-check: per-family unsupported counts. A mismatch is a refusal. |
+| `dev/research_scheduler/capabilities.json` | Declared operation-to-capability map. Every unsupported op is either mapped once or listed as `unmapped` with a reason; a duplicate or missing assignment is a refusal. |
 | `research/failures/index.json` + records | Failure events, links, diagnoses and negative knowledge. Every record file is re-hashed; its file name must equal the SHA-256 of its bytes. |
 
 The `xcii464` 50-variant manifest is **not** read. It is a generality
@@ -62,6 +64,40 @@ Every cluster row shows exact task counts, the per-family and per-architecture
 breakdown, the distinct family/architecture lists, and every failure-store
 entry that mentions the cluster (matched through the task id before the first
 `/` in an event's `attempt`).
+
+## Capability-level ranking (T11.87.4)
+
+The scheduler also emits a ranking above the operation level. The grouping is
+**declared**, not inferred: `dev/research_scheduler/capabilities.json` maps each
+unsupported `op` to one mathematical capability and records a `source` and
+`rationale` for every capability. An operation whose name does not identify one
+mathematical capability is listed under `unmapped` with a reason and is not
+scored. The current map has 12 capabilities, 51 mapped operations and one
+unmapped operation (`copy`), accounting for 641 mapped tasks plus 1 unmapped
+task = the same **642** unsupported tasks.
+
+For a capability cluster:
+
+- `R` = blocked tasks across every mapped op.
+- `G` = `distinct_ops × distinct_families × distinct_architectures`, all
+  measured from `coverage.csv`; the distinct op/family/architecture counts are
+  also reported separately.
+- `P`, `C`, `V` and `eps` are the **same uncalibrated priors** used by the
+  operation ranking, and the formula is the same.
+- The rare-cluster quota (`mark_rare` + `select_shortlist`) is reused
+  unchanged. Rareness is still a measured task-count property, not a
+  probability.
+
+The operation-level ranking remains available under `clusters`; the capability
+ranking is under `capability_clusters`, with its own `capability_map`,
+`capability_counts`, `capability_rarity` and `capability_selection`. The
+command prints the capability top 10 first, then the operation top 15. The
+generated JSON and Markdown are emitted by the script; neither is hand-edited.
+
+Empirical failures are aggregated into a capability by union of its ops'
+records. Negative knowledge with `may_exclude_in_its_domain=false` never
+removes a capability; every capability reports
+`scheduler_inferred_impossibilities = 0`.
 
 ## Ranking formula
 
@@ -137,7 +173,10 @@ python3 -m unittest dev/test_research_scheduler.py -v
 The tests cover the measured counts and summary agreement, determinism across
 two runs, the rare-cluster quota (and its `0` parameter), empirical failures not
 excluding a cluster, the clean missing-CSV refusal, and the uncalibrated label
-on every prior.
+on every prior. The capability tests additionally cover mapping-total
+reconciliation to 642 (and the op set to 52), the explicit unmapped operation,
+capability-ranking determinism, the reused quota firing on capabilities, and
+empirical failures not excluding a capability.
 
 ## Provenance and limits
 
@@ -145,5 +184,9 @@ The generated Markdown records input SHA-256 digests and the SHA-256 of
 `xcii472-schedule.json`. Re-running the command reproduces both files
 byte-for-byte. The scheduler deliberately does not estimate `P`, `C` or `V`
 from outcomes; those values are placeholders until a separate calibration
-item supplies measured values. `G` is a family/architecture spread, not a
-generalisation factor, and it must not be read as a probability.
+item supplies measured values. `G` is a family/architecture spread (and, at
+capability level, an op × family × architecture spread), not a generalisation
+factor, and it must not be read as a probability. The capability grouping is a
+reviewable declaration in `capabilities.json`, with its own source and rationale
+per capability; changing that grouping is a research decision, not a scheduler
+inference.

@@ -72,6 +72,62 @@ The envelope repeats the trust boundary in every response:
 }
 ```
 
+## 2a. Packaging status and limitation (T11.87.5)
+
+The versioned API schemas now ship with the crate. `Cargo.toml`'s `include`
+list contains `schemas/**`, so all eight files under `schemas/` are part of the
+published package:
+
+```text
+schemas/tekmerion.api-request.v1.json
+schemas/tekmerion.api-response.v1.json
+schemas/tekmerion.capabilities-result.v1.json
+schemas/tekmerion.claim-assessment-result.v1.json
+schemas/tekmerion.coverage-summary-result.v1.json
+schemas/tekmerion.evidence-status-result.v1.json
+schemas/tekmerion.failure-result.v1.json
+schemas/tekmerion.withholding-status-result.v1.json
+```
+
+`tools/**` was already included, so the reference CLI and the two authority
+modules it invokes (`tools/claim_assessment.py` and
+`tools/evidence_dimensions.py`) ship as well.
+
+**The reference CLI is still repository-only.** `dev/**` is deliberately *not*
+in `include`. `tools/tekmerion_api.py` imports `dev/failure_store/store.py` and
+reads repository data at:
+
+```text
+dev/failure_store/store.py
+research/failures/
+research/axis-a/coverage.csv
+research/axis-a/coverage-summary.json
+research/assessments/claims/
+research/protocols/withholding.json
+research/evidence/
+```
+
+A consumer of the crate therefore gets the schemas and the Python tools, but
+must have a repository checkout to run the full reference CLI. This is a
+documented packaging boundary, not a claim that the CLI is self-contained. The
+agent interface is intended to ship as a separate package that owns its data
+dependencies; it is not moved into this crate.
+
+The packaging check recorded here is **static**. `cargo package --list` was not
+run because available memory was 3 GB, below the project's 3x cap rule. The
+static check read `Cargo.toml` with `tomllib`, expanded the `include` patterns
+and matched the working tree:
+
+- `schemas/**` matches all 8 schema files;
+- `dev/**` matches 0 files;
+- `tools/tekmerion_api.py`, `tools/claim_assessment.py` and
+  `tools/evidence_dimensions.py` match;
+- `dev/failure_store/store.py` does not match.
+
+`Cargo.toml` also records this boundary under
+`[package.metadata.tekmerion.packaging]`. No source file was changed; the only
+changes are `Cargo.toml` and this documentation.
+
 ## 3. Operations
 
 Every operation is read-only and idempotent. Responses are deterministic: lists

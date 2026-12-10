@@ -16,6 +16,7 @@ include = [
     "tools/**",
     "trace/**",
     "examples/**",
+    "schemas/**",
     "research/sealed/queries/**",
     "research/specs/**",
     "research/axis-a/conservation-lemmas.json",
@@ -28,6 +29,23 @@ include = [
     "/README.md",
     "/Cargo.toml",
     "/Cargo.lock",
+]
+
+[package.metadata.tekmerion.packaging]
+# The crate ships the versioned API schemas. The reference CLI also reads the
+# repository-only failure store and research inputs listed below; those are not
+# packaged. The agent interface is intended to ship as a separate package.
+schemas = "schemas/**"
+reference_cli = "tools/tekmerion_api.py"
+note = "schemas/** ships with the crate. The reference CLI's dev/failure_store and research data dependencies are repository-only; the agent interface is a planned separate package."
+repository_only = [
+    "dev/failure_store/**",
+    "research/failures/**",
+    "research/axis-a/coverage.csv",
+    "research/axis-a/coverage-summary.json",
+    "research/assessments/claims/**",
+    "research/protocols/withholding.json",
+    "research/evidence/**",
 ]
 
 [dependencies]

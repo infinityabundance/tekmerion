@@ -203,7 +203,7 @@ toolchain tested, and do not claim a gap.
 
 ---
 
-## E4 · Goal-state forecasting (R3 for free)
+## E4 · Goal-state forecasting
 
 **Why.** `TacticTrace` records `goal_before` and `goals_after` for successful tactic
 applications. Predicting the post-tactic goal state and scoring the error is a
@@ -212,8 +212,11 @@ white-box calibration signal that needs no new instrumentation.
 **Hypothesis (narrowed).** A model's prediction error about a tactic's effect identifies when
 its future recommendations are unreliable, and using that signal online raises kernel-accepted
 proofs at equal compute. Post-tactic state prediction is already published (3D-Prover, arXiv
-2410.11133); novelty is claimed only for online per-region error as a trust signal on an
-industrial machine-code corpus. See `receipts/forecast-prior-art.md`.
+2410.11133); Xin et al. (2024) use successful environment responses as an auxiliary training
+objective; and *Learning Proof Transformations and Its Applications in Interactive Theorem
+Proving* (2023) learns proof-state transformations for tactic prediction. Novelty is claimed only
+for online per-region error as a trust signal on an industrial machine-code corpus. See
+`receipts/forecast-prior-art.md`.
 
 **Construction.**
 

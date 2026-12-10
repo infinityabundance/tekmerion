@@ -34,6 +34,8 @@ from pathlib import Path
 
 SCHEMA = "tekmerion-research-schedule/v1"
 PRIOR_SCHEMA = "tekmerion-research-scheduler-priors/v1"
+CAPABILITY_SCHEMA = "tekmerion-research-capabilities/v1"
+CAPABILITY_LABEL = "declared_capability_map"
 UNSUPPORTED = "unsupported"
 FORMULA = "S = P * G * R * V / (C + eps)"
 UNASSIGNED_FAMILY = "(unassigned)"
@@ -48,6 +50,7 @@ DEFAULT_BY_OP = "research/axis-a/coverage-by-op.csv"
 DEFAULT_BY_FAMILY = "research/axis-a/coverage-by-family.csv"
 DEFAULT_FAILURES = "research/failures"
 DEFAULT_PRIORS = "dev/research_scheduler/priors.json"
+DEFAULT_CAPABILITIES = "dev/research_scheduler/capabilities.json"
 DEFAULT_OUT = "research/assessments/xcii472-schedule.json"
 DEFAULT_MARKDOWN = "research/assessments/xcii472-research-scheduler.md"
 
@@ -161,6 +164,88 @@ def load_priors(path: Path) -> dict:
     return priors
 
 
+def load_capabilities(path: Path) -> dict:
+    """Load and validate the declared operation-to-capability map.
+
+    The map is a research declaration, not an inference.  Every operation must
+    appear exactly once, either in one capability's ``ops`` list or in the
+    ``unmapped`` list with a reason.  The scheduler refuses a map that assigns
+    an operation twice or that omits a mandatory field.
+    """
+    data = read_json(path)
+    if data.get("schema") != CAPABILITY_SCHEMA:
+        raise Refusal(
+            "%s has schema %r, expected %r"
+            % (path, data.get("schema"), CAPABILITY_SCHEMA)
+        )
+    if data.get("label") != CAPABILITY_LABEL:
+        raise Refusal("%s must be labelled %r" % (path, CAPABILITY_LABEL))
+    capabilities = data.get("capabilities")
+    if not isinstance(capabilities, dict) or not capabilities:
+        raise Refusal("%s has no capabilities object" % path)
+    unmapped = data.get("unmapped")
+    if not isinstance(unmapped, list):
+        raise Refusal("%s is missing the unmapped list" % path)
+
+    seen: dict[str, str] = {}
+    cleaned: dict[str, dict] = {}
+    for name in sorted(capabilities):
+        entry = capabilities[name]
+        if not isinstance(entry, dict):
+            raise Refusal("%s capability %r must be an object" % (path, name))
+        ops = entry.get("ops")
+        if not isinstance(ops, list) or not ops:
+            raise Refusal("%s capability %r has no ops list" % (path, name))
+        cleaned_ops = []
+        for op in ops:
+            if not isinstance(op, str) or not op.strip():
+                raise Refusal("%s capability %r has a non-string op" % (path, name))
+            if op in seen:
+                raise Refusal(
+                    "%s assigns op %r to both %r and %r" % (path, op, seen[op], name)
+                )
+            seen[op] = name
+            cleaned_ops.append(op)
+        if len(set(cleaned_ops)) != len(cleaned_ops):
+            raise Refusal("%s capability %r lists an op twice" % (path, name))
+        for field in ("source", "rationale"):
+            value = entry.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise Refusal(
+                    "%s capability %r is missing %s" % (path, name, field)
+                )
+        cleaned[name] = {
+            "ops": sorted(cleaned_ops),
+            "source": entry["source"],
+            "rationale": entry["rationale"],
+        }
+
+    cleaned_unmapped: dict[str, str] = {}
+    for item in unmapped:
+        if not isinstance(item, dict):
+            raise Refusal("%s unmapped entries must be objects" % path)
+        op = item.get("op")
+        reason = item.get("reason")
+        if not isinstance(op, str) or not op.strip():
+            raise Refusal("%s unmapped entry has no op" % path)
+        if not isinstance(reason, str) or not reason.strip():
+            raise Refusal("%s unmapped op %r has no reason" % (path, op))
+        if op in seen:
+            raise Refusal("%s lists op %r as both mapped and unmapped" % (path, op))
+        if op in cleaned_unmapped:
+            raise Refusal("%s lists unmapped op %r twice" % (path, op))
+        cleaned_unmapped[op] = reason
+
+    return {
+        "schema": data["schema"],
+        "label": data["label"],
+        "note": data.get("note", ""),
+        "sources": list(data.get("sources", [])),
+        "capabilities": cleaned,
+        "unmapped": cleaned_unmapped,
+    }
+
+
 def load_failure_store(directory: Path) -> tuple[dict, dict[str, dict]]:
     """Load the derived index and verify every content-addressed record.
 
@@ -258,6 +343,175 @@ def build_family_subclusters(rows: list[dict[str, str]]) -> list[dict]:
             }
         )
     return out
+
+
+def build_capability_clusters(
+    rows: list[dict[str, str]], capability_map: dict
+) -> tuple[list[dict], list[dict]]:
+    """Aggregate unsupported tasks above the op level using the declared map.
+
+    Each capability cluster reports the measured blocked task count ``R`` and
+    the distinct op, family and architecture counts.  ``G`` is their product
+    (distinct_ops x distinct_families x distinct_architectures), so the same
+    formula scores a capability without redefining any symbol.  Unmapped ops
+    are returned separately with their measured task count and the declared
+    reason; they are never silently dropped or assigned.
+    """
+    unsupported = [row for row in rows if row["status"] == UNSUPPORTED]
+    by_op: dict[str, list[dict[str, str]]] = collections.defaultdict(list)
+    for row in unsupported:
+        by_op[row["op"]].append(row)
+    known_ops = set(by_op)
+
+    clusters = []
+    mapped_ops: set[str] = set()
+    for name in sorted(capability_map["capabilities"]):
+        entry = capability_map["capabilities"][name]
+        ops = list(entry["ops"])
+        for op in ops:
+            if op not in known_ops:
+                raise Refusal(
+                    "capability map assigns op %r to %r, but it has no unsupported tasks"
+                    % (op, name)
+                )
+            if op in mapped_ops:
+                raise Refusal("op %r is assigned to more than one capability" % op)
+            mapped_ops.add(op)
+        members = sorted(
+            (row for op in ops for row in by_op[op]), key=lambda row: row["task"]
+        )
+        families = collections.Counter(
+            (row["family"] or UNASSIGNED_FAMILY) for row in members
+        )
+        architectures = collections.Counter(row["arch"] for row in members)
+        distinct_ops = len(ops)
+        family_spread = len(families)
+        architecture_spread = len(architectures)
+        clusters.append(
+            {
+                "cluster": name,
+                "op": name,
+                "capability": name,
+                "ops": ops,
+                "blocked_tasks": len(members),
+                "tasks": [row["task"] for row in members],
+                "measured": {
+                    "R": len(members),
+                    "distinct_ops": distinct_ops,
+                    "family_spread": family_spread,
+                    "architecture_spread": architecture_spread,
+                    "spread_G": distinct_ops * family_spread * architecture_spread,
+                    "distinct_families": sorted(families),
+                    "distinct_architectures": sorted(architectures),
+                    "tasks_by_family": dict(sorted(families.items())),
+                    "tasks_by_architecture": dict(sorted(architectures.items())),
+                },
+            }
+        )
+
+    unmapped = []
+    unmapped_ops: set[str] = set()
+    for op in sorted(capability_map["unmapped"]):
+        if op not in known_ops:
+            raise Refusal(
+                "capability map lists unmapped op %r, but it has no unsupported tasks"
+                % op
+            )
+        unmapped_ops.add(op)
+        unmapped.append(
+            {
+                "op": op,
+                "reason": capability_map["unmapped"][op],
+                "blocked_tasks": len(by_op[op]),
+                "tasks": sorted(row["task"] for row in by_op[op]),
+            }
+        )
+
+    leftover = known_ops - mapped_ops - unmapped_ops
+    if leftover:
+        raise Refusal(
+            "capability map has no assignment for unsupported ops: %s"
+            % ", ".join(sorted(leftover))
+        )
+    return clusters, unmapped
+
+
+def aggregate_capability_failures(
+    clusters: list[dict], op_ranking: list[dict]
+) -> None:
+    """Aggregate op-level failure awareness into each capability cluster.
+
+    Aggregation is by union of event/diagnosis/link/negative ids, so a
+    capability reports exactly the records its mapped ops report.  The verdict
+    never removes a capability: empirical negative knowledge is preserved and
+    labelled as not an impossibility.
+    """
+    by_op = {cluster["op"]: cluster for cluster in op_ranking}
+    for cluster in clusters:
+        events: dict[str, dict] = {}
+        diagnoses: dict[str, dict] = {}
+        edges: dict[str, dict] = {}
+        negative: dict[str, dict] = {}
+        established: dict[str, dict] = {}
+        for op in cluster["ops"]:
+            awareness = by_op[op]["failure_awareness"]
+            for item in awareness["events"]:
+                events[item["id"]] = item
+            for item in awareness["diagnoses"]:
+                diagnoses[item["id"]] = item
+            for item in awareness["edges"]:
+                edges[item["id"]] = item
+            for item in awareness["negative_knowledge"]:
+                negative[item["id"]] = item
+            for item in awareness["established_resolved_by"]:
+                established[item["id"]] = item
+
+        if established:
+            verdict = "established_resolution_available"
+            statement = (
+                "An established resolved_by edge connects recorded events in this "
+                "capability. That is a recorded mechanism, not a coverage change."
+            )
+        elif negative:
+            verdict = "empirical_negative_knowledge_only"
+            statement = (
+                "Recorded failures in this capability are empirical negative knowledge "
+                "only. may_exclude_in_its_domain is false: this is not an impossibility, "
+                "and no capability is removed because of an empirical failure."
+            )
+        elif events:
+            verdict = "empirical_events_only"
+            statement = (
+                "Recorded failure events exist in this capability; none is an "
+                "impossibility."
+            )
+        else:
+            verdict = "no_recorded_failure"
+            statement = "No failure-store record mentions an operation in this capability."
+
+        certified = sum(
+            1
+            for item in negative.values()
+            if item.get("may_exclude_in_its_domain") is not False
+        )
+        cluster["failure_awareness"] = {
+            "events": sorted(events.values(), key=lambda item: item["id"]),
+            "diagnoses": sorted(diagnoses.values(), key=lambda item: item["id"]),
+            "edges": sorted(edges.values(), key=lambda item: item["id"]),
+            "negative_knowledge": sorted(
+                negative.values(), key=lambda item: item["id"]
+            ),
+            "established_resolved_by": sorted(
+                established.values(), key=lambda item: item["id"]
+            ),
+            "certified_impossibilities": certified,
+            "scheduler_inferred_impossibilities": 0,
+            "ops_with_events": sorted(
+                {item["event_op"] for item in events.values() if item.get("event_op")}
+            ),
+            "verdict": verdict,
+            "statement": statement,
+        }
 
 
 def annotate_failures(
@@ -384,10 +638,23 @@ def annotate_failures(
     return sorted(unmapped)
 
 
-def rank_clusters(clusters: list[dict], priors: dict, priors_path: str) -> list[dict]:
-    """Score every cluster with S = P * G * R * V / (C + eps)."""
+def rank_clusters(
+    clusters: list[dict],
+    priors: dict,
+    priors_path: str,
+    spread_provenance: str | None = None,
+) -> list[dict]:
+    """Score every cluster with S = P * G * R * V / (C + eps).
+
+    ``spread_provenance`` lets a caller that aggregates above the op level
+    describe how ``G`` was measured.  The formula and the rare-cluster quota
+    are otherwise identical for operation clusters and capability clusters.
+    """
     eps = float(priors["eps"]["value"])
     overrides = priors.get("overrides", {})
+    spread_source = spread_provenance or (
+        "measured:%s:distinct_families x distinct_architectures" % DEFAULT_COVERAGE
+    )
 
     def prior_value(kind: str) -> tuple[float, str, dict]:
         entry = priors[kind]
@@ -437,7 +704,7 @@ def rank_clusters(clusters: list[dict], priors: dict, priors_path: str) -> list[
         }
         cluster["provenance"] = {
             "P": provenance["P"],
-            "G": "measured:%s:distinct_families x distinct_architectures" % DEFAULT_COVERAGE,
+            "G": spread_source,
             "R": "measured:%s:count of status=%s" % (DEFAULT_COVERAGE, UNSUPPORTED),
             "V": provenance["V"],
             "C": provenance["C"],
@@ -650,6 +917,7 @@ def build_schedule(
     command: str,
     shortlist_size: int | None = None,
     quota_fraction: float | None = None,
+    capabilities_path: Path | None = None,
 ) -> dict:
     rows = read_coverage(coverage_path)
     summary = read_json(summary_path)
@@ -686,6 +954,72 @@ def build_schedule(
         entry["provenance"] = dict(cluster["provenance"])
         entry["labels"] = dict(cluster["labels"])
 
+    # Capability-level view: a declared map above the op level, scored with the
+    # same formula and the same rare-cluster quota.  Both rankings are kept.
+    capability_path = (
+        Path(DEFAULT_CAPABILITIES) if capabilities_path is None else Path(capabilities_path)
+    )
+    capability_map = load_capabilities(capability_path)
+    capability_clusters, unmapped_capabilities = build_capability_clusters(
+        rows, capability_map
+    )
+    capability_ranking = rank_clusters(
+        capability_clusters,
+        priors,
+        str(priors_path),
+        spread_provenance=(
+            "measured:%s:distinct_ops x distinct_families x distinct_architectures"
+            % DEFAULT_COVERAGE
+        ),
+    )
+    capability_threshold = mark_rare(
+        capability_ranking, float(selection_params["rarity_fraction"])
+    )
+    capability_selection = select_shortlist(capability_ranking, budget, quota)
+    aggregate_capability_failures(capability_ranking, ranking)
+
+    capability_by_name = {
+        cluster["cluster"]: cluster for cluster in capability_ranking
+    }
+    for entry in capability_selection["entries"]:
+        cluster = capability_by_name[entry["cluster"]]
+        entry["blocked_tasks"] = cluster["measured"]["R"]
+        entry["distinct_ops"] = cluster["measured"]["distinct_ops"]
+        entry["spread_G"] = cluster["measured"]["spread_G"]
+        entry["inputs"] = dict(cluster["inputs"])
+        entry["provenance"] = dict(cluster["provenance"])
+        entry["labels"] = dict(cluster["labels"])
+
+    capability_mapped_task_sum = sum(
+        cluster["measured"]["R"] for cluster in capability_ranking
+    )
+    capability_unmapped_task_sum = sum(
+        item["blocked_tasks"] for item in unmapped_capabilities
+    )
+    capability_mapped_op_count = sum(
+        len(cluster["ops"]) for cluster in capability_ranking
+    )
+    capability_unmapped_op_count = len(unmapped_capabilities)
+    if (
+        capability_mapped_task_sum + capability_unmapped_task_sum
+        != crosscheck["unsupported"]
+    ):
+        raise Refusal(
+            "capability map accounts for %d tasks but coverage has %d unsupported"
+            % (
+                capability_mapped_task_sum + capability_unmapped_task_sum,
+                crosscheck["unsupported"],
+            )
+        )
+    if capability_mapped_op_count + capability_unmapped_op_count != len(ranking):
+        raise Refusal(
+            "capability map accounts for %d ops but the op ranking has %d"
+            % (
+                capability_mapped_op_count + capability_unmapped_op_count,
+                len(ranking),
+            )
+        )
+
     events = failure_index.get("events", [])
     links = failure_index.get("edges", [])
     negative = failure_index.get("negative_knowledge", [])
@@ -709,6 +1043,7 @@ def build_schedule(
         ("coverage", coverage_path),
         ("coverage_summary", summary_path),
         ("priors", priors_path),
+        ("capability_map", capability_path),
         ("failure_index", failures_path / "index.json"),
     ):
         inputs[name] = {
@@ -812,6 +1147,44 @@ def build_schedule(
         "selection": selection,
         "clusters": ranking,
         "family_subclusters": family_subclusters,
+        "capability_map": {
+            "path": str(capability_path),
+            "schema": capability_map["schema"],
+            "label": capability_map["label"],
+            "note": capability_map.get("note", ""),
+            "sources": capability_map.get("sources", []),
+            "capabilities": capability_map["capabilities"],
+            "unmapped": [
+                {
+                    "op": item["op"],
+                    "reason": item["reason"],
+                    "blocked_tasks": item["blocked_tasks"],
+                }
+                for item in unmapped_capabilities
+            ],
+            "mapped_operations": capability_mapped_op_count,
+            "unmapped_operations": capability_unmapped_op_count,
+            "mapped_tasks": capability_mapped_task_sum,
+            "unmapped_tasks": capability_unmapped_task_sum,
+            "reconciles_to_unsupported": True,
+        },
+        "capability_counts": {
+            "capabilities": len(capability_ranking),
+            "capability_task_sum": capability_mapped_task_sum,
+            "unmapped_operation_count": capability_unmapped_op_count,
+            "unmapped_task_sum": capability_unmapped_task_sum,
+            "total_task_sum": capability_mapped_task_sum + capability_unmapped_task_sum,
+            "unsupported": crosscheck["unsupported"],
+        },
+        "capability_rarity": {
+            "rarity_fraction": float(selection_params["rarity_fraction"]),
+            "count_threshold": capability_threshold,
+            "rare_capabilities": [
+                cluster["cluster"] for cluster in capability_ranking if cluster["rare"]
+            ],
+        },
+        "capability_selection": capability_selection,
+        "capability_clusters": capability_ranking,
     }
     return schedule
 
@@ -820,6 +1193,187 @@ def canonical_json(schedule: dict) -> bytes:
     return (
         json.dumps(schedule, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     ).encode("utf-8")
+
+
+def render_capability_section(schedule: dict, json_path: Path) -> list[str]:
+    """Render the capability-level ranking that accompanies the op ranking."""
+    capmap = schedule["capability_map"]
+    capcounts = schedule["capability_counts"]
+    caprarity = schedule["capability_rarity"]
+    capselection = schedule["capability_selection"]
+    clusters = schedule["capability_clusters"]
+    lines = []
+    lines.append("## 2b. Capability-level ranking (T11.87.4)")
+    lines.append("")
+    lines.append(
+        "The capability map is declared in `%s` (schema `%s`, label `%s`). "
+        "It groups the unsupported operations into mathematical capabilities. "
+        "An operation is assigned only where the map records a `source` and "
+        "`rationale`; an operation whose name does not identify one mathematical "
+        "capability is listed as `unmapped` with a reason and is not scored. "
+        "Both rankings are emitted in `%s`."
+        % (capmap["path"], capmap["schema"], capmap["label"], json_path)
+    )
+    lines.append("")
+    lines.append("| Quantity | Value |")
+    lines.append("|---|---:|")
+    lines.append("| Capabilities | %d |" % capcounts["capabilities"])
+    lines.append("| Mapped operations | %d |" % capmap["mapped_operations"])
+    lines.append(
+        "| Unmapped operations (explicit) | %d |" % capmap["unmapped_operations"]
+    )
+    lines.append("| Mapped tasks | %d |" % capmap["mapped_tasks"])
+    lines.append("| Unmapped tasks | %d |" % capmap["unmapped_tasks"])
+    lines.append("| Total tasks | %d |" % capcounts["total_task_sum"])
+    lines.append("| Unsupported tasks | %d |" % capcounts["unsupported"])
+    lines.append("")
+    lines.append(
+        "Reconciliation: mapped tasks **%d** + unmapped tasks **%d** = **%d**, "
+        "equal to the unsupported total **%d** (checked at load time)."
+        % (
+            capmap["mapped_tasks"],
+            capmap["unmapped_tasks"],
+            capcounts["total_task_sum"],
+            capcounts["unsupported"],
+        )
+    )
+    lines.append("")
+    lines.append("### Declared capability map")
+    lines.append("")
+    lines.append("| capability | ops | source | rationale |")
+    lines.append("|---|---|---|---|")
+    for name in sorted(capmap["capabilities"]):
+        entry = capmap["capabilities"][name]
+        lines.append(
+            "| `%s` | %s | %s | %s |"
+            % (
+                name,
+                ", ".join("`%s`" % op for op in entry["ops"]),
+                entry["source"],
+                entry["rationale"],
+            )
+        )
+    for item in capmap["unmapped"]:
+        lines.append(
+            "| `unmapped` | `%s` (%d task(s)) | — | %s |"
+            % (item["op"], item["blocked_tasks"], item["reason"])
+        )
+    lines.append("")
+    lines.append("### Top 10 capabilities by score")
+    lines.append("")
+    lines.append(
+        "| rank | capability | R | ops | families | archs | G | P | C | V | Score | rare | failure verdict |"
+    )
+    lines.append("|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|")
+    for cluster in clusters[:10]:
+        measured = cluster["measured"]
+        inputs = cluster["inputs"]
+        lines.append(
+            "| %d | `%s` | %d | %d | %d | %d | %d | %s | %s | %s | %.6f | %s | %s |"
+            % (
+                cluster["rank"],
+                cluster["cluster"],
+                measured["R"],
+                measured["distinct_ops"],
+                measured["family_spread"],
+                measured["architecture_spread"],
+                measured["spread_G"],
+                inputs["P"],
+                inputs["C"],
+                inputs["V"],
+                cluster["score"],
+                str(cluster["rare"]).lower(),
+                cluster["failure_awareness"]["verdict"],
+            )
+        )
+    lines.append("")
+    lines.append(
+        "`G` at capability level is measured as `distinct_ops x distinct_families x "
+        "distinct_architectures`; `R` is the blocked task count. `P`, `C`, `V` and "
+        "`eps` are the same **%s** values used by the operation ranking." % PRIOR_LABEL
+    )
+    lines.append("")
+    lines.append("### Capability exploration quota")
+    lines.append("")
+    lines.append(
+        "The same quota is reused: rare capabilities are those at or below **%d** "
+        "tasks (the lowest %.0f%% by count; ties included: %d capabilities). The "
+        "shortlist is **%d** with **%.0f%% = %d** reserved slot(s)."
+        % (
+            caprarity["count_threshold"],
+            100.0 * caprarity["rarity_fraction"],
+            len(caprarity["rare_capabilities"]),
+            capselection["shortlist_size"],
+            100.0 * capselection["quota_fraction"],
+            capselection["quota_slots"],
+        )
+    )
+    lines.append("")
+    lines.append(
+        "Result: %d rare slot(s) reserved; %d rare capabilities in the shortlist; "
+        "quota satisfied: **%s**."
+        % (
+            capselection["reserved_rare_slots"],
+            capselection["rare_in_shortlist"],
+            str(capselection["quota_satisfied"]).lower(),
+        )
+    )
+    lines.append("")
+    lines.append("| # | Capability | rank | R | G | score | rare | reason |")
+    lines.append("|---:|---|---:|---:|---:|---:|---|---|")
+    for number, entry in enumerate(capselection["entries"], start=1):
+        lines.append(
+            "| %d | `%s` | %d | %d | %d | %.6f | %s | %s |"
+            % (
+                number,
+                entry["cluster"],
+                entry["rank"],
+                entry["blocked_tasks"],
+                entry["spread_G"],
+                entry["score"],
+                str(entry["rare"]).lower(),
+                entry["selection_reason"],
+            )
+        )
+    lines.append("")
+    lines.append("### Full capability ranking (all %d capabilities)" % len(clusters))
+    lines.append("")
+    lines.append(
+        "| rank | capability | R | ops | families | architectures | arch_n | G | P | C | V | eps | Score | rare |"
+    )
+    lines.append("|---:|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---:|---|")
+    for cluster in clusters:
+        measured = cluster["measured"]
+        inputs = cluster["inputs"]
+        lines.append(
+            "| %d | `%s` | %d | %d | %d | %s | %d | %d | %s | %s | %s | %s | %.6f | %s |"
+            % (
+                cluster["rank"],
+                cluster["cluster"],
+                measured["R"],
+                measured["distinct_ops"],
+                measured["family_spread"],
+                ", ".join(measured["distinct_architectures"]),
+                measured["architecture_spread"],
+                measured["spread_G"],
+                inputs["P"],
+                inputs["C"],
+                inputs["V"],
+                inputs["eps"],
+                cluster["score"],
+                str(cluster["rare"]).lower(),
+            )
+        )
+    lines.append("")
+    lines.append(
+        "Every capability row's `P`, `C`, `V` and `eps` carry the **%s** label. "
+        "`R`, `distinct_ops`, `family_spread`, `architecture_spread` and `G` are "
+        "measured from `coverage.csv`. No capability is removed because of an "
+        "empirical failure; `scheduler_inferred_impossibilities` is 0 for every "
+        "capability." % PRIOR_LABEL
+    )
+    lines.append("")
+    return lines
 
 
 def render_markdown(schedule: dict, json_path: Path, json_sha: str) -> str:
@@ -899,6 +1453,7 @@ def render_markdown(schedule: dict, json_path: Path, json_sha: str) -> str:
     lines.append("")
     lines.append("The cluster task sum is **%d**, equal to the unsupported total; `coverage-summary.json` is checked at load time and a mismatch is a refusal." % counts["cluster_task_sum"])
     lines.append("")
+    lines.extend(render_capability_section(schedule, json_path))
     lines.append("## 3. Exploration quota")
     lines.append("")
     lines.append(
@@ -1147,6 +1702,30 @@ def top15_text(schedule: dict) -> str:
     return "\n".join(lines)
 
 
+def capability_top10_text(schedule: dict) -> str:
+    lines = [
+        "rank  capability                          R    ops  fam  arch    G       score  rare  verdict"
+    ]
+    for cluster in schedule["capability_clusters"][:10]:
+        measured = cluster["measured"]
+        lines.append(
+            "%-4d  %-32s %-4d %-4d %-4d %-4d %-6d %10.6f  %-4s  %s"
+            % (
+                cluster["rank"],
+                cluster["cluster"],
+                measured["R"],
+                measured["distinct_ops"],
+                measured["family_spread"],
+                measured["architecture_spread"],
+                measured["spread_G"],
+                cluster["score"],
+                str(cluster["rare"]).lower(),
+                cluster["failure_awareness"]["verdict"],
+            )
+        )
+    return "\n".join(lines)
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Deterministic, provenance-carrying research scheduler (advisory only)."
@@ -1157,6 +1736,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--by-family", default=DEFAULT_BY_FAMILY)
     parser.add_argument("--failures", default=DEFAULT_FAILURES)
     parser.add_argument("--priors", default=DEFAULT_PRIORS)
+    parser.add_argument("--capabilities", default=DEFAULT_CAPABILITIES)
     parser.add_argument("--out", default=DEFAULT_OUT)
     parser.add_argument("--markdown", default=DEFAULT_MARKDOWN)
     parser.add_argument("--shortlist", type=int, default=None)
@@ -1181,6 +1761,7 @@ def main(argv: list[str] | None = None) -> int:
             command=command,
             shortlist_size=args.shortlist,
             quota_fraction=args.quota,
+            capabilities_path=Path(args.capabilities),
         )
         out_path = Path(args.out)
         markdown_path = Path(args.markdown)
@@ -1196,6 +1777,10 @@ def main(argv: list[str] | None = None) -> int:
         print("schedule: refused: %s" % exc, file=sys.stderr)
         return 2
 
+    print("capability ranking (top 10):")
+    print(capability_top10_text(schedule))
+    print("")
+    print("operation ranking (top 15):")
     print(top15_text(schedule))
     print("")
     counts = schedule["counts"]
@@ -1208,6 +1793,21 @@ def main(argv: list[str] | None = None) -> int:
             counts["by_arch"]["x86"]["unsupported"],
             counts["unsupported_by_op_clusters"],
             counts["unsupported_by_op_family_subclusters"],
+        )
+    )
+    capcounts = schedule["capability_counts"]
+    capmap = schedule["capability_map"]
+    print(
+        "capability totals: capabilities=%d mapped_ops=%d unmapped_ops=%d "
+        "mapped_tasks=%d unmapped_tasks=%d total=%d unsupported=%d"
+        % (
+            capcounts["capabilities"],
+            capmap["mapped_operations"],
+            capmap["unmapped_operations"],
+            capmap["mapped_tasks"],
+            capmap["unmapped_tasks"],
+            capcounts["total_task_sum"],
+            capcounts["unsupported"],
         )
     )
     print(

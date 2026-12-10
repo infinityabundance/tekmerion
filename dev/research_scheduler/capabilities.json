@@ -1,0 +1,79 @@
+{
+  "schema": "tekmerion-research-capabilities/v1",
+  "label": "declared_capability_map",
+  "note": "Declared, reviewable grouping of the unsupported operation tokens in research/axis-a/coverage.csv into mathematical capabilities. This file is not inferred from operation names alone: an operation is assigned only where the listed source establishes its mathematical content. Operations whose operation-level name does not identify one mathematical capability are listed under `unmapped` with a reason and are not scored. Adding, moving or removing an operation is a research decision recorded here, not a scheduler inference.",
+  "sources": [
+    "research/axis-a/coverage.csv: the op, family and arch columns of the 642 status=unsupported rows",
+    "tools/coverage_lattice.py: the declared op -> proof-capability groups and the section headers (plain arithmetic, Montgomery family, inversion/exponentiation, conditional/constant-time variants, predicates/selection/division, curves, post-quantum, symmetric)",
+    "research/axis-a/coverage-lattice.md: the declared capability vocabulary and per-op unsupported counts",
+    "upstream s2n-bignum routine comments for the vendored corpus (semantics of cmul, cmod, cdiv, modifier, normalize, mux16, bitfield, copy); the vendored tree is not committed and is used only to confirm meaning, never to assign an operation on its name alone"
+  ],
+  "unmapped": [
+    {
+      "op": "copy",
+      "reason": "The operation token `copy` conflates two routines: `bignum_copy` (a plain zero-extending/truncating memory copy) and `bignum_copy_row_from_table` (a constant-time table-row selection, the only unsupported family). The declared lattice assigns this op only the proof obligations `abi-region` and `relational`, which are not a mathematical capability. Because the operation-level name does not identify one mathematical capability, it is left unmapped rather than guessed."
+    }
+  ],
+  "capabilities": {
+    "certified-quotient-witness-synthesis": {
+      "ops": ["cdiv", "coprime", "divmod10", "word"],
+      "source": "tools/coverage_lattice.py OP_CAPS and family rules; upstream s2n-bignum comments for bignum_cdiv, bignum_coprime, bignum_divmod10, word_divstep59 and word_recip",
+      "rationale": "Each routine's proof must synthesize an existential quotient/remainder, gcd, division step or reciprocal witness. bignum_cdiv returns the true remainder of a bignum divided by a word, bignum_coprime tests gcd(x,y)=1, bignum_divmod10 divides by ten, and the `word` families are divstep59 and recip. The lattice family rules add quotient-witness for divstep59 and recip. This is the capability the lattice calls the quotient-witness frontier."
+    },
+    "fixed-modulus-reduction": {
+      "ops": ["cmod", "mod"],
+      "source": "tools/coverage_lattice.py OP_CAPS for mod and cmod; upstream s2n-bignum comments for bignum_cmod and bignum_mod_p*",
+      "rationale": "Every unsupported `mod` row is a fixed-modulus reduction (bignum_mod_p256, ...; the length-parameterised bignum_mod is already accepted). bignum_cmod returns a bignum modulo a single word. Both reduce an integer modulo a fixed modulus and require modular-reduction and quotient-witness obligations, without Montgomery-domain products."
+    },
+    "montgomery-arithmetic": {
+      "ops": ["amontifier", "amontmul", "amontredc", "amontsqr", "deamont", "demont", "emontredc", "modifier", "montifier", "montmul", "montredc", "montsqr", "tomont"],
+      "source": "tools/coverage_lattice.py section 'Montgomery family'; upstream s2n-bignum comments for bignum_modifier, bignum_tomont, bignum_demont and the amont variants",
+      "rationale": "These routines multiply, square, reduce or convert representation in the Montgomery domain. bignum_modifier computes 2^(64k) mod m, the identity constant for Montgomery multiplication; tomont/demont/deamont/montifier/amontifier convert to or from the domain; montmul/montsqr/montredc and the amont/emont variants perform the domain product and reduction."
+    },
+    "elliptic-curve-group-operations": {
+      "ops": ["curve25519", "edwards25519", "p256", "p384", "p521", "secp256k1", "sm2"],
+      "source": "tools/coverage_lattice.py section 'curves' and CURVE_OPS; coverage.csv families (jadd/jdouble/jmixadd/jscalarmul, ladderstep/x25519, epadd/epdouble, encode/decode, scalarmulbase/scalarmuldouble)",
+      "rationale": "These operations are the point group law, scalar multiplication and point serialisation for named elliptic curves (Edwards25519, Curve25519, P-256, P-384, P-521, secp256k1, SM2). Their families are point-addition, doubling, mixed addition, ladder and scalar-multiplication steps, not generic field reduction."
+    },
+    "polynomial-and-lattice-arithmetic": {
+      "ops": ["mldsa", "mlkem"],
+      "source": "tools/coverage_lattice.py section 'post-quantum' and the mldsa/mlkem OP_CAPS; coverage.csv families (ntt, intt, basemul, pointwise, reduce, rej_uniform, tobytes/frombytes)",
+      "rationale": "ML-DSA and ML-KEM are polynomial-ring/lattice schemes. Their unsupported families are number-theoretic transforms (ntt/intt), pointwise and basemul products, coefficient reduction and packed polynomial I/O, not integer bignum or curve arithmetic."
+    },
+    "bignum-multiplication-and-squaring": {
+      "ops": ["kmul", "ksqr", "madd", "mul", "muladd10", "sqr"],
+      "source": "tools/coverage_lattice.py section 'plain arithmetic' for mul, sqr, kmul, ksqr, muladd10, madd",
+      "rationale": "These are integer product and sum-of-products routines: schoolbook multiply/square, Karatsuba multiply/square (kmul/ksqr), multiply-accumulate by ten (muladd10) and a general multiply-add (madd). The lattice assigns them carry, product-channel, positional-weight and range obligations, not modular reduction."
+    },
+    "modular-inversion-and-exponentiation": {
+      "ops": ["inv", "modinv", "modexp", "montinv", "negmodinv"],
+      "source": "tools/coverage_lattice.py section 'inversion / exponentiation' for inv, montinv, modinv, negmodinv, modexp",
+      "rationale": "Each routine computes a modular inverse (inv, montinv, modinv, negmodinv) or a modular power (modexp). The lattice groups them together because their proofs share a divstep/Binary-GCD or exponentiation loop with modular reduction and a quotient/Bezout witness."
+    },
+    "square-root-and-quadratic-residue": {
+      "ops": ["invsqrt", "sqrt"],
+      "source": "tools/coverage_lattice.py OP_CAPS for sqrt and invsqrt; coverage.csv families p25519 and p25519_alt",
+      "rationale": "sqrt and invsqrt compute a square root and inverse square root in the p25519 field. Their proofs share exponentiation-by-(p+1)/4-style exponent chains and a residue/range obligation distinct from general inversion."
+    },
+    "bitfield-scan-and-selection": {
+      "ops": ["bitfield", "mux16", "normalize"],
+      "source": "tools/coverage_lattice.py section 'predicates / selection' for bitfield and mux16; upstream s2n-bignum comments for bignum_bitfield, bignum_mux16 and bignum_normalize",
+      "rationale": "bignum_bitfield extracts a one-word bitfield, bignum_mux16 selects one element from a 16-element table, and bignum_normalize shifts a bignum left until its top bit is set and returns the shift count (a leading-zero scan). These are bit/scan/selection operations, not arithmetic on field elements."
+    },
+    "constant-time-conditional-arithmetic": {
+      "ops": ["cmadd", "cmnegadd", "optneg", "optsubadd"],
+      "source": "tools/coverage_lattice.py section 'conditional / constant-time variants' for cmadd, cmnegadd, optneg, optsubadd",
+      "rationale": "These routines provide optional negation, optional addition/subtraction and constant-time conditional add variants. The lattice assigns them carry, relational (select/conditional) and range obligations; they do not perform an unconditional field product or reduction."
+    },
+    "prime-field-scalar-multiplication": {
+      "ops": ["cmul"],
+      "source": "research/receipts/v4-protocol-notes.md:54 ('small-constant cmul'); research/receipts/xcii67-shr-add-sub.md:370 ('scalar multiply (cmul)'); tools/coverage_lattice.py OP_CAPS for cmul; upstream s2n-bignum comments for bignum_cmul_p25519/p256/p256k1/p384/p521/sm2 ('multiply by a single word modulo p')",
+      "rationale": "bignum_cmul_* computes z := (c * x) mod p for a single-word scalar c and a reduced field element x. Committed receipts describe it as a scalar/small-constant multiply, and the upstream comment fixes the modulo-p reduction. It is a modular scalar multiplication, distinct from full-width bignum multiplication and from Montgomery-domain products. The lattice records product-channel, positional-weight and relational obligations."
+    },
+    "symmetric-cryptographic-permutations": {
+      "ops": ["aes", "sha3"],
+      "source": "tools/coverage_lattice.py section 'symmetric' for aes and sha3; coverage.csv families (xts_encrypt/xts_decrypt, keccak*_f1600)",
+      "rationale": "AES-XTS rounds and Keccak-f[1600] permutations are lane-structured symmetric primitives. Their unsupported families are the AES XTS encrypt/decrypt paths and the Keccak f1600 permutations, not integer or field arithmetic."
+    }
+  }
+}

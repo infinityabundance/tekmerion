@@ -111,8 +111,10 @@ is E3, on real reassembled bytes.
 **E4 is the sharpest idea in the brief, once its novelty is narrowed.** `TacticTrace` records
 `goal_before` and `goals_after`, so predicting the post-tactic state is affordable. It is not
 novel: 3D-Prover (arXiv 2410.11133) already represents a tactic's effect on the proving
-environment, its success likelihood and its cost, and Xin et al. (2024) use environment
-responses as a training signal. What remains is narrower and testable: use the forecast error
+environment, its success likelihood and its cost; Xin et al. (2024) use environment responses as a
+training signal; and *Learning Proof Transformations and Its Applications in Interactive Theorem
+Proving* (2023) learns proof-state transformations for tactic prediction. What remains is narrower
+and testable: use the forecast error
 **online, per region, as a trust signal**, and show it raises kernel-accepted proofs at equal
 compute. It is also **not free**. `TacticTrace` keeps at most 20 records per tactic, prefers
 the shortest goals and records no step order, so forecast data drawn from it is biased toward
