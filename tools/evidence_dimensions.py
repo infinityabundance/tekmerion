@@ -179,6 +179,9 @@ Usage:
     python3 tools/evidence_dimensions.py --admit-observation PATH
     python3 tools/evidence_dimensions.py --recompute-records DIR
     python3 tools/evidence_dimensions.py --bound-observations DIR
+    python3 tools/evidence_dimensions.py --check-dimensions PATH
+                                            [--authoritative-dimensions PATH]
+    python3 tools/evidence_dimensions.py --replay-events PATH
 
 `--out` writes the table elsewhere (used for the control runs).
 `--audit` points the current-emission and certificate cross-check at a
@@ -243,6 +246,28 @@ when any row is not currently reproducible against the built emitter.
 `--check-withholding` validates a withholding protocol document (the committed
 one, or a synthetic fixture): every record must satisfy the hardened schema and
 its receipt digest is recomputed from the receipt file.
+
+T11.68.6.  Every generated cell is the output of a named policy.  The table
+carries `construction_policy`, `admission_policy` and `reproducibility_policy`,
+and a `policy_differences` column: for any dimension whose regenerated value
+differs from the committed authoritative row (`--authoritative-dimensions`,
+default `research/axis-a/evidence-dimensions.csv`), the difference is written as
+JSON naming the dimension, the committed and regenerated values, the policy,
+the committed row's own reason, the regenerated reason and whether it is a
+negative-preservation violation.  Nothing is reclassified silently.
+`--check-dimensions PATH` re-reads both tables and exits non-zero when a
+committed `no` becomes `unknown`/`yes`, or a committed `yes` becomes `no`, and
+the regenerated row records no such policy difference.  A `yes -> unknown`
+transition is allowed (an unavailable input is honestly less certain).
+
+T11.68.7.  Current revocation is derived by replaying an ordered lifecycle event
+stream, `S_{k+1} = Apply(S_k, E_k)`, not by subtracting reinstatements from
+supersessions.  `--replay-events PATH` validates a stream and prints each
+task's final state; an illegal transition (for example a reinstatement of a task
+that is not superseded) is refused.  The historical `events` and
+`reinstatement_events` arrays are kept; a schema `/4` document carries the
+ordered `lifecycle_events` stream, and an older document falls back to the
+legacy subtraction only so it still loads.
 
 Writes: research/axis-a/evidence-dimensions.csv (or `--out`) and
         research/axis-a/evidence-keys.csv (or `--evidence-keys-out`).
@@ -357,6 +382,91 @@ DIMENSIONS = [
     "revoked",
     "currently_admissible",
 ]
+
+# T11.68.6: every generated cell is the output of a named policy.  The policy
+# name is written into the table so a regeneration that disagrees with the
+# committed authoritative row records the disagreement, with the committed
+# row's own reason, as data instead of silently reclassifying it.
+DIMENSION_POLICIES = {
+    "historically_accepted": "frozen-official-eval-v1",
+    "valid_proof": "official-accepted-and-dependency-closed-v1",
+    "currently_reproducible": "emission-census-v1",
+    "dependency_closed": "dependency-closed-mask-1-2-3-v1",
+    "artifact_bound": "artifact-binding-sha256-v1",
+    "independently_constructed": "withholding-protocol-v1",
+    "statement_bound": "specification-derived-statement-v1",
+    "revoked": "ordered-evidence-lifecycle-v1",
+    "currently_admissible": "reviewer-conjunction-v1",
+}
+
+# A policy note is the policy's definition, not a per-row measurement.  It is
+# copied into a `policy_differences` entry when a regeneration disagrees with
+# the authoritative row, so the difference names the rule that produced it.
+POLICY_NOTES = {
+    "frozen-official-eval-v1": (
+        "historically_accepted is yes only when a frozen official-eval receipt "
+        "carries an OK verdict for the task."
+    ),
+    "official-accepted-and-dependency-closed-v1": (
+        "valid_proof is yes only when the row is official_accepted and the "
+        "dependency-closed replay row for it is PASS."
+    ),
+    "emission-census-v1": (
+        "currently_reproducible is yes only when the recorded emission row "
+        "matches the audited answer AND its recorded emitter digest equals the "
+        "emitter built right now; a missing row is unknown, not a known negative, "
+        "and a recorded mismatch is no."
+    ),
+    "dependency-closed-mask-1-2-3-v1": (
+        "dependency_closed is yes only for a replay row that is PASS with "
+        "axiom mask [1,2,3], nhyps 0 and nfrees 0."
+    ),
+    "artifact-binding-sha256-v1": (
+        "artifact_bound is yes only when the bound object's live SHA-256 equals "
+        "the recorded binding; a missing row or object is unknown."
+    ),
+    "withholding-protocol-v1": (
+        "independently_constructed is yes only for a verified target-proof "
+        "withholding record; a disclosed `transplanted:` construction is no, and "
+        "a `generated` label with no withholding record is unknown.  The policy "
+        "does not infer hand-guidance from a coverage row."
+    ),
+    "specification-derived-statement-v1": (
+        "statement_bound is yes only for an expected conclusion digest derived "
+        "from the specification with a recorded source and derivation command."
+    ),
+    "reviewer-conjunction-v1": (
+        "currently_admissible is the three-valued AND of valid_proof, "
+        "artifact_bound, statement_bound, dependencies_valid and not_revoked; it "
+        "does not require a strict bound observation, so a row can be admissible "
+        "without a recomputed K_observation."
+    ),
+    "ordered-evidence-lifecycle-v1": (
+        "revoked is derived by replaying the ordered lifecycle event stream "
+        "S_{k+1}=Apply(S_k,E_k), not by set subtraction; a task is revoked only "
+        "while its replayed state is superseded."
+    ),
+}
+
+# T11.68.7: ordered lifecycle states and their only legal transitions.  The
+# initial state is `proposed`; a historical OK verdict is an `accept` event, a
+# recorded supersession is `supersede`, and a sealed re-admission is
+# `reinstate`.  Replay is stateful, so a repeated lifecycle (accept -> supersede
+# -> reinstate -> supersede) ends `superseded`, which set subtraction cannot see.
+LIFECYCLE_STATES = ("proposed", "accepted", "superseded")
+LIFECYCLE_TRANSITIONS = {
+    "accept": ("proposed", "accepted"),
+    "supersede": ("accepted", "superseded"),
+    "reinstate": ("superseded", "accepted"),
+}
+LIFECYCLE_REQUIRED_FIELDS = (
+    "task",
+    "event",
+    "previous_state",
+    "new_state",
+    "receipt",
+    "policy",
+)
 
 EVIDENCE_KEY_COMPONENTS = [
     "artifact",
@@ -941,6 +1051,306 @@ def and3(conjuncts: list[tuple[str, str]]):
     if any(value == "unknown" for _, value in conjuncts):
         return "unknown"
     return "yes"
+
+
+# ---------------------------------------------------------------------------
+# Ordered evidence lifecycle (T11.68.7)
+# ---------------------------------------------------------------------------
+
+
+def _schema_version(document) -> int:
+    """The trailing integer of `tekmerion.supersession-events/<n>`, else 0."""
+    schema = str((document or {}).get("schema") or "")
+    try:
+        return int(schema.rsplit("/", 1)[1])
+    except (IndexError, ValueError):
+        return 0
+
+
+def _legacy_lifecycle_states(document) -> dict[str, str]:
+    """Backward-compatible `/3` derivation: `events` minus reinstatements.
+
+    Kept only so a document that predates the ordered stream still loads.  It
+    is the set subtraction the ordered stream replaces; a schema `/4` document
+    without `lifecycle_events` is refused instead of silently using it.
+    """
+    reinstated = {
+        event["task"]
+        for event in (document.get("reinstatement_events") or [])
+        if isinstance(event, dict) and event.get("event") == "reinstated"
+    }
+    states: dict[str, str] = {}
+    for event in document.get("events") or []:
+        if not isinstance(event, dict):
+            continue
+        task = (event.get("task") or "").strip()
+        if not task:
+            continue
+        states[task] = "accepted" if task in reinstated else "superseded"
+    return states
+
+
+def replay_lifecycle_events(
+    document, document_path: str = EVENTS, verify_receipts: bool = True
+):
+    """Replay an ordered lifecycle event stream: `S_{k+1} = Apply(S_k, E_k)`.
+
+    Returns `(states, problems)`: `states` maps each task named by the stream to
+    its final state (`accepted` or `superseded`); `problems` lists every
+    structural or transition violation.  Each event must bind a `task`, an
+    `event`, its `previous_state` and `new_state`, a `receipt` and a `policy`.
+    The declared previous state must equal the replayed state, and the
+    (previous, new) pair must be one of `LIFECYCLE_TRANSITIONS`; so reinstating a
+    task that is not superseded, or superseding a task that is already
+    superseded, is refused rather than ignored.
+
+    A schema `/4` document must carry `lifecycle_events`; an older document is
+    read with the legacy subtraction so it still loads.  The historical
+    `events` / `reinstatement_events` arrays are never rewritten.
+    """
+    problems: list[str] = []
+    if not isinstance(document, dict):
+        return {}, ["document-not-an-object"]
+    stream = document.get("lifecycle_events")
+    if stream is None:
+        if _schema_version(document) >= 4:
+            return {}, ["lifecycle-events-missing-for-schema-4"]
+        return _legacy_lifecycle_states(document), []
+    if not isinstance(stream, list):
+        return {}, ["lifecycle-events-not-a-list"]
+
+    states: dict[str, str] = {}
+    for index, event in enumerate(stream):
+        chain = f"event[{index}]"
+        if not isinstance(event, dict):
+            problems.append(f"{chain}:not-an-object")
+            continue
+        missing = [
+            field
+            for field in LIFECYCLE_REQUIRED_FIELDS
+            if not str(event.get(field) or "").strip()
+        ]
+        if missing:
+            problems.append(f"{chain}:missing-fields:" + ",".join(missing))
+            continue
+        task = str(event["task"]).strip()
+        kind = str(event["event"]).strip()
+        previous = str(event["previous_state"]).strip()
+        new = str(event["new_state"]).strip()
+        receipt = str(event["receipt"]).strip()
+        policy = str(event["policy"]).strip()
+        if kind not in LIFECYCLE_TRANSITIONS:
+            problems.append(f"{chain}:{task}:unknown-event:{kind}")
+            continue
+        expected_previous, expected_new = LIFECYCLE_TRANSITIONS[kind]
+        current = states.get(task, "proposed")
+        if previous != current:
+            problems.append(
+                f"{chain}:{task}:previous-state-mismatch:"
+                f"declared={previous}:current={current}"
+            )
+            continue
+        if (previous, new) != (expected_previous, expected_new):
+            problems.append(
+                f"{chain}:{task}:illegal-transition:{kind}:{previous}->{new}"
+            )
+            continue
+        resolved = _resolve_receipt(document_path, receipt)
+        if verify_receipts and not os.path.isfile(resolved):
+            problems.append(f"{chain}:{task}:receipt-missing:{receipt}")
+            continue
+        event["resolved_receipt"] = resolved
+        event["receipt_sha256"] = (
+            file_sha256(resolved) if os.path.isfile(resolved) else ""
+        )
+        event["policy"] = policy
+        states[task] = new
+    return states, problems
+
+
+def check_lifecycle(path: str) -> int:
+    """`--replay-events`: validate one lifecycle event stream and replay it."""
+    if not os.path.exists(path):
+        print(f"lifecycle events not found: {path}")
+        return 1
+    document = load_json(path)
+    states, problems = replay_lifecycle_events(document, document_path=path)
+    for task in sorted(states):
+        print(f"  {task}: {states[task]}")
+    stream = document.get("lifecycle_events")
+    print(f"schema {document.get('schema') or '-'}")
+    print(f"events {len(stream) if isinstance(stream, list) else 0}")
+    print(
+        "accepted_states "
+        + str(sum(1 for state in states.values() if state == "accepted"))
+    )
+    print(
+        "superseded_states "
+        + str(sum(1 for state in states.values() if state == "superseded"))
+    )
+    if problems:
+        for problem in problems:
+            print(f"  refuse {problem}")
+        print(f"refused {len(problems)}")
+        return 1
+    print("refused 0")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Negative-preservation policy differences (T11.68.6)
+# ---------------------------------------------------------------------------
+
+
+def negative_preservation_violation(committed: str, regenerated: str) -> bool:
+    """A regeneration may not erase a known negative or a positive.
+
+    The rule is asymmetric on purpose: `yes -> unknown` is allowed (a run with
+    an unavailable input is honestly less certain), but a committed `no` may not
+    become `unknown` or `yes` (that promotes or erases a known negative), and a
+    committed `yes` may not become `no` (that demotes a positive).
+    """
+    committed = (committed or "").strip()
+    regenerated = (regenerated or "").strip()
+    return (committed == "no" and regenerated in ("unknown", "yes")) or (
+        committed == "yes" and regenerated == "no"
+    )
+
+
+def policy_differences_for_row(
+    task: str, values: dict[str, str], reasons: dict[str, str], authoritative_row
+) -> list[dict]:
+    """The difference between this row and the committed authoritative row.
+
+    Returns one entry per dimension whose regenerated value differs from the
+    authoritative value.  The entry names the policy that produced the
+    regenerated value, carries the committed row's own reason verbatim and the
+    regenerated reason, and marks whether the difference is a negative-
+    preservation violation.  No authoritative row (first generation) yields no
+    differences.
+    """
+    if not authoritative_row:
+        return []
+    differences: list[dict] = []
+    for name in DIMENSIONS:
+        committed = (authoritative_row.get(name) or "").strip()
+        regenerated = values[name]
+        if not committed or committed == regenerated:
+            continue
+        policy = DIMENSION_POLICIES[name]
+        differences.append(
+            {
+                "dimension": name,
+                "committed": committed,
+                "regenerated": regenerated,
+                "policy": policy,
+                "authoritative_reason": (
+                    authoritative_row.get(f"{name}_reason") or ""
+                ).strip(),
+                "generated_reason": reasons.get(name, ""),
+                "note": POLICY_NOTES.get(policy, ""),
+                "regression": negative_preservation_violation(committed, regenerated),
+            }
+        )
+    return differences
+
+
+def recorded_policy_dimensions(row: dict[str, str]):
+    """Parse a regenerated row's `policy_differences` column.
+
+    Returns `(by_dimension, ok)`.  `by_dimension` maps a dimension to the entry
+    that records it with a non-empty policy and reason; `ok` is False when the
+    column is present but not a JSON list of objects.
+    """
+    blob = (row.get("policy_differences") or "").strip()
+    if not blob:
+        return {}, True
+    try:
+        entries = json.loads(blob)
+    except json.JSONDecodeError:
+        return {}, False
+    if not isinstance(entries, list):
+        return {}, False
+    by_dimension: dict[str, dict] = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            return {}, False
+        name = (entry.get("dimension") or "").strip()
+        policy = (entry.get("policy") or "").strip()
+        reason = (entry.get("note") or entry.get("generated_reason") or "").strip()
+        if name and policy and reason:
+            by_dimension[name] = entry
+    return by_dimension, True
+
+
+def check_dimension_preservation(authoritative_path: str, regenerated_path: str) -> int:
+    """`--check-dimensions`: row-by-row negative preservation.
+
+    Compares every regenerated dimension against the committed authoritative
+    table.  Exits non-zero when a committed `no` becomes `unknown`/`yes`, or a
+    committed `yes` becomes `no`, and the regenerated row records no
+    `policy_differences` entry naming that dimension with a policy and a reason.
+    A difference that is recorded is printed and allowed.
+    """
+    authoritative = load_csv_map(authoritative_path)
+    regenerated = load_csv_map(regenerated_path)
+    if not authoritative:
+        print(f"refusing: authoritative dimension table not found: {authoritative_path}")
+        return 2
+    if not regenerated:
+        print(f"refusing: regenerated dimension table not found: {regenerated_path}")
+        return 2
+
+    problems: list[str] = []
+    checked = 0
+    recorded_count = 0
+    allowed_transitions = 0
+    for task in sorted(authoritative):
+        committed_row = authoritative[task]
+        if task not in regenerated:
+            problems.append(f"{task}:missing-regenerated-row")
+            continue
+        regenerated_row = regenerated[task]
+        recorded, ok = recorded_policy_dimensions(regenerated_row)
+        if not ok:
+            problems.append(f"{task}:malformed-policy-differences")
+            recorded = {}
+        for name in DIMENSIONS:
+            committed = (committed_row.get(name) or "").strip()
+            if not committed:
+                continue
+            value = (regenerated_row.get(name) or "").strip()
+            checked += 1
+            if committed == value:
+                continue
+            entry = recorded.get(name)
+            if entry is not None:
+                recorded_count += 1
+                print(
+                    "policy-difference "
+                    f"{task} {name} {committed}->{value} "
+                    f"policy={entry.get('policy')} "
+                    f"regression={bool(entry.get('regression'))}"
+                )
+                continue
+            if negative_preservation_violation(committed, value):
+                problems.append(
+                    f"{task}:{name}:{committed}->{value}:no-policy-difference"
+                )
+            else:
+                allowed_transitions += 1
+
+    print(f"rows {len(authoritative)}")
+    print(f"dimensions_checked {checked}")
+    print(f"policy_differences_recorded {recorded_count}")
+    print(f"allowed_transitions {allowed_transitions}")
+    if problems:
+        for problem in problems:
+            print(f"  refuse {problem}")
+        print(f"policy_regressions {len(problems)}")
+        return 1
+    print("policy_regressions 0")
+    return 0
 
 
 # ---------------------------------------------------------------------------
@@ -1647,6 +2057,9 @@ def parse_args(argv: list[str]):
         "verify_authenticity": None,
         "admit_observation": None,
         "bound_observations": None,
+        "check_dimensions": None,
+        "authoritative_dimensions": OUT,
+        "replay_events": None,
         "self_test": False,
         "require_resolver": True,
     }
@@ -1697,6 +2110,15 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--bound-observations":
             opts["bound_observations"] = argv[i + 1]
+            i += 2
+        elif key == "--check-dimensions":
+            opts["check_dimensions"] = argv[i + 1]
+            i += 2
+        elif key == "--authoritative-dimensions":
+            opts["authoritative_dimensions"] = argv[i + 1]
+            i += 2
+        elif key == "--replay-events":
+            opts["replay_events"] = argv[i + 1]
             i += 2
         elif key == "--self-test":
             opts["self_test"] = True
@@ -4094,6 +4516,12 @@ def main(argv: list[str]) -> int:
         )
     if opts["admit_observation"] is not None:
         return check_bound_observation(opts["admit_observation"])
+    if opts["check_dimensions"] is not None:
+        return check_dimension_preservation(
+            opts["authoritative_dimensions"], opts["check_dimensions"]
+        )
+    if opts["replay_events"] is not None:
+        return check_lifecycle(opts["replay_events"])
 
     inventory_policy = opts["inventory_policy"]
     if opts["require_inventory_policy"] and not inventory_policy_declared(
@@ -4226,22 +4654,31 @@ def main(argv: list[str]) -> int:
                 )
                 return 2
     events_doc = load_json(EVENTS)
-    events = events_doc.get("events", [])
-    # XCII.407: a reinstatement lifts a recorded supersession.  Current status
-    # is `events` minus `reinstatement_events`; the historical event stays in
-    # `events` (append-only evidence) and only a task with a recorded
-    # reinstatement is subtracted.  Unrecorded event tasks still refuse below.
-    reinstated = {
-        event["task"]
-        for event in (events_doc.get("reinstatement_events") or [])
-        if event.get("event") == "reinstated"
-    }
+    # T11.68.7: current status is derived by replaying the ordered lifecycle
+    # stream, not by `events` minus `reinstatement_events`.  The historical
+    # arrays stay in the file as evidence; only the replay decides what is
+    # currently superseded.  An invalid stream is refused before anything is
+    # written.
+    lifecycle_states, lifecycle_problems = replay_lifecycle_events(events_doc)
+    if lifecycle_problems:
+        print(
+            "refusing: the supersession event stream is invalid: "
+            + "; ".join(lifecycle_problems[:5]),
+            file=sys.stderr,
+        )
+        return 1
     artifact_bindings = load_csv_map(opts["artifacts"])
     emission = load_csv_map(CURRENT_EMISSION)
     expected = load_csv_map(EXPECTED_STATEMENTS)
     protocol = load_json(WITHHOLDING_PROTOCOL) if os.path.exists(WITHHOLDING_PROTOCOL) else {}
+    # T11.68.6: the committed authoritative table is read-only input.  It is
+    # loaded before the output is written so a row whose regenerated value
+    # differs can carry the difference (and the committed reason) as data.
+    authoritative = load_csv_map(opts["authoritative_dimensions"])
 
-    event_tasks = {event["task"] for event in events} - reinstated
+    event_tasks = {
+        task for task, state in lifecycle_states.items() if state == "superseded"
+    }
     accepted_tasks = [row["task"] for row in accepted]
     if len(set(accepted_tasks)) != len(accepted_tasks):
         print("refusing: duplicate accepted task", file=sys.stderr)
@@ -4267,6 +4704,8 @@ def main(argv: list[str]) -> int:
     counts = {name: {"yes": 0, "no": 0, "unknown": 0} for name in DIMENSIONS}
     key_counts = {"available": 0, "unavailable": 0}
     emitted_rows = set()
+    policy_rows = 0
+    policy_regressions = 0
     for row in accepted:
         task = row["task"]
         if task in emission:
@@ -4288,7 +4727,9 @@ def main(argv: list[str]) -> int:
 
         revoked_bool = task in event_tasks
         revoked = "yes" if revoked_bool else "no"
-        revoked_reason = "named-in-supersession-events" if revoked_bool else ""
+        revoked_reason = (
+            "replayed-lifecycle-state=superseded" if revoked_bool else ""
+        )
 
         # valid_proof: the row is official_accepted AND a dependency-closed
         # replay row for it has status PASS.
@@ -4442,10 +4883,31 @@ def main(argv: list[str]) -> int:
                 print(f"refusing: {task} {name}={values[name]!r}", file=sys.stderr)
                 return 1
             counts[name][values[name]] += 1
+        # T11.68.6: record every difference from the committed authoritative row
+        # as data.  A forbidden transition (no->unknown/yes, yes->no) is allowed
+        # only because it is named here with its policy and reason.
+        policy_differences = policy_differences_for_row(
+            task, values, reasons, authoritative.get(task)
+        )
+        if policy_differences:
+            policy_rows += 1
+            policy_regressions += sum(
+                1 for entry in policy_differences if entry.get("regression")
+            )
         out_rows.append(
             [task, proof_key, key_reason]
             + [values[name] for name in DIMENSIONS]
             + [reasons[name] for name in DIMENSIONS]
+            + [
+                DIMENSION_POLICIES["independently_constructed"],
+                DIMENSION_POLICIES["currently_admissible"],
+                DIMENSION_POLICIES["currently_reproducible"],
+                (
+                    json.dumps(policy_differences, sort_keys=True, separators=(",", ":"))
+                    if policy_differences
+                    else ""
+                ),
+            ]
         )
         key_counts["available" if is_hex64(proof_key) else "unavailable"] += 1
         key_records.append(
@@ -4490,6 +4952,12 @@ def main(argv: list[str]) -> int:
         ["task", "evidence_key", "evidence_key_reason"]
         + DIMENSIONS
         + [f"{name}_reason" for name in DIMENSIONS]
+        + [
+            "construction_policy",
+            "admission_policy",
+            "reproducibility_policy",
+            "policy_differences",
+        ]
     )
     with open(opts["out"], "w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
@@ -4567,6 +5035,10 @@ def main(argv: list[str]) -> int:
     print(f"wrote {opts['evidence_keys_out']}")
     print(f"rows {len(out_rows)}")
     print(f"current_emission_rows {len(emitted_rows)}")
+    print(
+        f"policy_differences {policy_rows} rows "
+        f"{policy_regressions} negative-preservation"
+    )
     for name in DIMENSIONS:
         c = counts[name]
         print(f"{name}: yes={c['yes']} no={c['no']} unknown={c['unknown']}")

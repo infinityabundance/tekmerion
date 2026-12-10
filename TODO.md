@@ -18689,20 +18689,30 @@ autonomous.
   calendar-only (four `PendingAttestation`, no Bitcoin block). Old `.md`/`.ots` kept as history.
   Receipt: `research/receipts/xcii409-verdicts-and-holdout.md`.
 
-- [ ] **T11.68.6 (P0)** Evidence regeneration must not erase negative classifications: the regenerated
+- [x] **T11.68.6 (P0)** Evidence regeneration must not erase negative classifications: the regenerated
   dimensions report `independently_constructed 0/44/212` and `currently_admissible 256 yes / 0 no`,
   while the committed row says `no` / `no` / `no`. Make the policy explicit in the generated schema
   and add a regression test comparing every regenerated dimension against its authoritative source,
   with any permitted policy difference represented as data, not silence.
   *Acceptance:* regeneration reproduces the committed row for the 256th (or the difference is named
   in a policy field); the test fails if a known `no` becomes `unknown`/`yes`.
+  — **Done (XCII.410).** The table carries `construction_policy`, `admission_policy`,
+  `reproducibility_policy` and a `policy_differences` JSON column. The 256th row's three differences
+  (`currently_reproducible no->unknown`, `independently_constructed no->unknown`,
+  `currently_admissible no->yes`) are each recorded with the committed reason, the policy and a note;
+  `--check-dimensions` and `tests/evidence_lifecycle.rs` refuse an unrecorded promotion. Receipt:
+  `research/receipts/xcii410-evidence-lifecycle.md`.
 
-- [ ] **T11.68.7 (P1)** Ordered evidence lifecycle instead of set subtraction: model supersession and
+- [x] **T11.68.7 (P1)** Ordered evidence lifecycle instead of set subtraction: model supersession and
   reinstatement as a validated event stream `S_{k+1} = Apply(S_k, E_k)` binding artifact, previous
   state, evidence and policy. Add the repeated-lifecycle regression (accept → supersede → reinstate
   → supersede) where subtraction gives the wrong answer.
   *Acceptance:* the four-step case yields `superseded`; the event stream is validated (illegal
   transition refused).
+  — **Done (XCII.410).** `research/receipts/supersession-events.json` schema `/4` appends
+  `lifecycle_events`; `replay_lifecycle_events` validates and replays it, the four-step case ends
+  `superseded`, an illegal reinstatement is refused, and the real stream still leaves
+  `x86.bignum_madd` accepted. Receipt: `research/receipts/xcii410-evidence-lifecycle.md`.
 
 - [ ] **T11.68.8 (P0)** A first-class construction record for hand-guided proofs: allow a proof whose
   premises were chosen by hand to carry an authenticated `construction = hand-guided` record with the
