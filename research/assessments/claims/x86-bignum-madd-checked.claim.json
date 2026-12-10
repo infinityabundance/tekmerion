@@ -1,0 +1,34 @@
+{
+  "schema": "tekmerion.claim/1",
+  "id": "x86-bignum-madd-checked",
+  "statement": "The x86 BIGNUM_MADD_CORRECT candidate is checked by the sealed kernel.",
+  "target": {
+    "kind": "theorem",
+    "name": "BIGNUM_MADD_CORRECT",
+    "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+  },
+  "transition": "checked",
+  "chain": [
+    "construction_record",
+    "evidence_bundle"
+  ],
+  "required": [
+    {
+      "role": "construction_record",
+      "kind": "construction_record",
+      "path": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
+      "sha256": "dc6b2684f6f88e8199454eb84338062672d57752c7660fdb8c23101c785a1c25",
+      "target": "BIGNUM_MADD_CORRECT",
+      "transition": "checked"
+    },
+    {
+      "role": "evidence_bundle",
+      "kind": "evidence_bundle",
+      "path": "research/evidence/x86.bignum_madd/MANIFEST.json",
+      "sha256": "c5b9db4c17de2ed18aab92a27effbd38d5b44b091c399a370799a8d689aa88c3",
+      "bundle_root": "research/evidence/x86.bignum_madd",
+      "target": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+      "transition": "checked"
+    }
+  ]
+}

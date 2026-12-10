@@ -1,0 +1,36 @@
+{
+  "schema": "tekmerion.claim/1",
+  "id": "variant-a-generalises",
+  "statement": "The x86 madd close generalises to variant A (all eight internal roles renamed).",
+  "target": {
+    "kind": "theorem",
+    "name": "BIGNUM_MADD_CORRECT",
+    "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+  },
+  "transition": "generalises",
+  "chain": [
+    "variant_a_transfer",
+    "variant_a_kernel_verdict"
+  ],
+  "required": [
+    {
+      "role": "variant_a_transfer",
+      "kind": "sibling_transfer",
+      "path": "research/receipts/xcii460-sibling-transfer.md",
+      "sha256": "2ddbba34f4a7094a961ca4efa1f9e0be51f283c9084177f68afd5aa5626c33a9",
+      "variant_object_sha256": "5270f8bd55a5234b6d26ce337e840c876dbe6bf381e49a7cb7dc11ebcde2a820",
+      "answer_marker": "bignum_madd_variant.answer",
+      "target": "BIGNUM_MADD_CORRECT",
+      "transition": "generalises"
+    },
+    {
+      "role": "variant_a_kernel_verdict",
+      "kind": "checked_verdict",
+      "path": "research/receipts/xcii460-sibling-transfer.md",
+      "sha256": "2ddbba34f4a7094a961ca4efa1f9e0be51f283c9084177f68afd5aa5626c33a9",
+      "variant_object_sha256": "5270f8bd55a5234b6d26ce337e840c876dbe6bf381e49a7cb7dc11ebcde2a820",
+      "target": "BIGNUM_MADD_CORRECT",
+      "transition": "generalises"
+    }
+  ]
+}

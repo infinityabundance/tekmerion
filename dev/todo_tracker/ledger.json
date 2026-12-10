@@ -36,9 +36,9 @@
   "counts": {
     "audited": 3,
     "by_checkbox": {
-      " ": 1523,
+      " ": 1521,
       "!": 100,
-      "x": 1158,
+      "x": 1160,
       "~": 207
     },
     "by_kind": {
@@ -50,9 +50,9 @@
       "blocked": 100,
       "completed_with_evidence": 2,
       "duplicate": 0,
-      "historically_complete_unverified": 1156,
+      "historically_complete_unverified": 1158,
       "in_progress": 207,
-      "open": 1523,
+      "open": 1521,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -65,16 +65,16 @@
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 2,
-    "HISTORICALLY_MARKED_COMPLETE": 1158,
+    "HISTORICALLY_MARKED_COMPLETE": 1160,
     "SUPPORTING_EVIDENCE_LOCATED": 313,
-    "current_x": 1158,
+    "current_x": 1160,
     "dispositions": {
       "completed_with_evidence": 2,
-      "historically_complete_unverified": 1156
+      "historically_complete_unverified": 1158
     },
     "removed_x": 0,
-    "total_x": 1158,
-    "unverified": 1156
+    "total_x": 1160,
+    "unverified": 1158
   },
   "items": [
     {
@@ -48727,28 +48727,28 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.83.7",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.83.7",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.83.8",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.83.8",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -49899,7 +49899,7 @@
       "status": "open"
     }
   ],
-  "revision": "bd21c9757c206ff0b4d59d5848b3261515313887",
+  "revision": "0afc1b7081644fefe15b12c9a1c59d9722456da7",
   "schema": 2,
-  "todo_digest": "c528a874679df10e94675544e2ce19f93f46210ae9de8cdc5838ececa86fa69e"
+  "todo_digest": "61a7e7c07e1fec075f61923af7fbeb66943c220553ab05e38313f83f0892df31"
 }
