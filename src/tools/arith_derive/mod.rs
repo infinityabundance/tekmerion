@@ -69,6 +69,7 @@ mod inner_addend;
 mod inverse;
 mod library_fact;
 mod lift;
+mod literal_word;
 mod madd_library;
 mod montgomery;
 mod multiflag;
@@ -110,6 +111,7 @@ pub use library_fact::{
     NSUM_FACTOR, NSUM_LMUL, NSUM_LMUL_WEIGHTED,
 };
 pub use lift::*;
+pub use literal_word::*;
 pub use madd_library::{
     madd_library_from_repo, madd_library_from_repo_for_state, madd_library_from_sources,
     parse_blocks, parse_blocks_with_definitions, LemmaBlock, MADD_BRIDGE_X86_SCRIPT,
