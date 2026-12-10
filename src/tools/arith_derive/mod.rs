@@ -65,6 +65,7 @@ mod fold;
 mod frame;
 mod ghost;
 mod history;
+mod inner_addend;
 mod inverse;
 mod library_fact;
 mod lift;
@@ -102,6 +103,7 @@ pub use fold::*;
 pub use frame::*;
 pub use ghost::*;
 pub use history::*;
+pub use inner_addend::*;
 pub use inverse::*;
 pub use library_fact::{
     LibraryFact, MONT_ENTRY_CARRY, MONT_FOLD_FACTOR, MONT_INVERSE_PRECONDITION, MONT_OUTER_LINEAR,
