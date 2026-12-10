@@ -13,6 +13,9 @@
 .DS_Store
 
 .bench/
+# 136 MB historical adjudicator: archived as .xz; materialize with
+# tools/restore_historical_adjudicator.sh before strict admission.
+research/evidence/x86.bignum_madd/historical/adjudicate-54a47815
 __pycache__/
 *.pyc
 research/receipts/**/bin/

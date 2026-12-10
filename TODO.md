@@ -20393,6 +20393,18 @@ section; it is never a production dependency.
   current artefact identities. x86 madd remains refused (`no-audited-answer-identity`); the
   construction record is hand-guided and the object pin is the original. *Acceptance:* every
   advertised accepted artefact has a validated admission record or an explicit incomplete status.
+  **Progress (2026-12-10, XCII.473).** A strict `bound-observation/v1` was reconstructed from the
+  **historical** sealed capture (no new HOL run) using the preserved adjudicator
+  `target/debug/deps/adjudicate-491ae18621b38d6f` (`54a47815…`), copied to
+  `research/evidence/x86.bignum_madd/historical/adjudicate-54a47815`. The production path
+  `--admit-observation` returned `admitted 1` with `K_proof 041fdf5d…`, `K_construction
+  84be4287…`, `K_observation eda654ec…`, and every engine binary re-hashed. The original
+  `refusal.json` is preserved beside the new `bound-observation.json`/`observation.json`.
+  **Still open:** the global fold refuses on a pre-existing stale engine binding in
+  `xcii329-accepted-identity-audit.json` and on `certificate-no-recorded-emission-row`; the audit
+  split is `1e78c583…` (historical replay) vs `ac6c4c0e…` (sealed capture), recorded in the
+  record’s `audit_identity_split`. The table/evidence-key is not yet folded to `yes`. Receipt:
+  `xcii473-strict-admission-from-capture.md`.
 - [ ] **T11.86.4.2** Preserve exact compiler, checker and dependency identities, and the historical
   executable bytes required for reproduction. *Acceptance:* a clean-machine replay from the recorded
   identities, or a named refusal.
