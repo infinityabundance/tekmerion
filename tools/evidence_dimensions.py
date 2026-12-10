@@ -198,6 +198,11 @@ Usage:
     python3 tools/evidence_dimensions.py --check-dimensions PATH
                                             [--authoritative-dimensions PATH]
     python3 tools/evidence_dimensions.py --check-construction-record PATH
+    python3 tools/evidence_dimensions.py --recompute-construction-record PATH
+                                            --verdict FILE --answer FILE
+                                            [--classification FILE]
+                                            [--evidence-dimensions-out PATH]
+                                            [--hand-choices-out PATH]
     python3 tools/evidence_dimensions.py --replay-events PATH
 
 `--out` writes the table elsewhere (used for the control runs).
@@ -299,12 +304,31 @@ recomputed bound observation for `currently_admissible`.  The flag
 `--check-construction-record PATH` validates one record and prints the two
 cells it selects.
 
+T11.72.7 / XCII.439.  `--recompute-construction-record PATH` rewrites a record
+from evidence, never by hand.  A supplied `--verdict FILE` must carry a
+`CheckedVerdict` whose `conclusion_sha256` equals the record's expected
+conclusion and whose `answer_sha256` equals the sha256 of the supplied
+`--answer FILE`; otherwise the tool refuses by name and leaves the record
+byte-identical.  The per-item classification is read from `--classification`
+(the XCII.438 §7.2 table or a JSON equivalent) or, when omitted, from an
+existing `hand_choices.items` array or exactly one receipt in the record's
+evidence that carries the table.  Each of the historical items is classified
+`derived`, `no_longer_needed` or `still_hand_supplied`; `hand_choices.count` is
+recomputed as the number of `still_hand_supplied`, and a `derived` item must
+name an emitted lemma/fact that occurs in the answer text.  The original arrays
+remain as historical input and `hand_choices.migration` documents the changed
+count basis.  The record is written atomically; the construction
+`hand-choices.csv` ledger and the record's row in `evidence-dimensions.csv` are
+regenerated (other rows are untouched).  `--evidence-dimensions-out` and
+`--hand-choices-out` redirect those ledgers for tests.
+
 Writes: research/axis-a/evidence-dimensions.csv (or `--out`) and
         research/axis-a/evidence-keys.csv (or `--evidence-keys-out`).
 """
 
 from __future__ import annotations
 
+import copy
 import csv
 import gzip
 import hashlib
@@ -315,6 +339,7 @@ import re
 import shlex
 import sys
 import tempfile
+from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -349,6 +374,10 @@ WITHHOLDING_PROTOCOL = os.path.join(ROOT, "research", "protocols", "withholding.
 # protocol or the emission census did not establish.  Every record's evidence
 # paths are re-hashed, so a negative is recorded only against committed bytes.
 CONSTRUCTION_RECORDS = os.path.join(ROOT, "research", "axis-a", "construction-records")
+# The ledger the recompute mode owns: one row per construction record with the
+# per-item hand-choice totals.  `evidence-dimensions.csv` is regenerated for the
+# record's row (never hand-edited); see `recompute_construction_record`.
+HAND_CHOICES_LEDGER = os.path.join(CONSTRUCTION_RECORDS, "hand-choices.csv")
 CONSTRUCTION_RECORD_SCHEMA = "tekmerion.construction-record/1"
 CONSTRUCTION_METHODS = (
     "hand-guided",
@@ -356,6 +385,13 @@ CONSTRUCTION_METHODS = (
     "transplanted",
     "independent-synthesis",
 )
+# T11.72.7 / XCII.439: a construction record now carries the per-item state of
+# every hand choice.  `count` is the number of `still_hand_supplied` items, not
+# the length of the historical arrays; the migration is documented in
+# `hand_choices.migration` and enforced by `validate_construction_record`.
+HAND_CHOICE_STATES = ("derived", "no_longer_needed", "still_hand_supplied")
+HAND_CHOICE_ITEM_KINDS = ("premise", "terminal_stitch_fact")
+HAND_CHOICE_MIGRATION_SCHEMA = "tekmerion.construction-record/1+hand-choice-items"
 OUT = os.path.join(ROOT, "research", "axis-a", "evidence-dimensions.csv")
 EVIDENCE_KEYS = os.path.join(ROOT, "research", "axis-a", "evidence-keys.csv")
 # The frozen engine descriptor pins the freeze identities a verdict is about:
@@ -886,18 +922,49 @@ def current_emission_dimension(
     """
     row = emission.get(task)
     if row is None:
-        if construction_entry is not None and (
-            construction_entry["record"].get("emitter_reproduces") is False
-        ):
-            attempts = _construction_evidence_paths(
-                construction_entry, "emitter-attempt"
-            )
-            return (
-                "no",
-                f"construction-record:{construction_entry['path']}:emitter_reproduces=false"
-                ";evidence="
-                + ",".join(attempts),
-            )
+        if construction_entry is not None:
+            record = construction_entry["record"]
+            emitter_reproduces = record.get("emitter_reproduces")
+            where = f"construction-record:{construction_entry['path']}"
+            if emitter_reproduces is False:
+                attempts = _construction_evidence_paths(
+                    construction_entry, "emitter-attempt"
+                )
+                return (
+                    "no",
+                    f"{where}:emitter_reproduces=false;evidence="
+                    + ",".join(attempts),
+                )
+            if emitter_reproduces is True:
+                # XCII.439: the record may reproduce a sealed answer that is not
+                # the audited identity.  The dimension asks whether the *audited*
+                # answer was re-emitted, so a different emitter answer is still a
+                # known negative, named by both digests.
+                emitter_answer = str(
+                    (record.get("certificate") or {}).get("answer_sha256") or ""
+                ).strip().lower()
+                audited = str(
+                    (audit_row or {}).get("answer_sha256") or ""
+                ).strip().lower()
+                if (
+                    is_hex64(emitter_answer)
+                    and is_hex64(audited)
+                    and emitter_answer != audited
+                ):
+                    return (
+                        "no",
+                        f"{where}:emitter_reproduces=true:emitted={emitter_answer}:"
+                        f"audited={audited}:exact-audited-answer-not-re-emitted",
+                    )
+                if is_hex64(emitter_answer):
+                    return (
+                        "unknown",
+                        f"{where}:emitter_reproduces=true;no-current-emission-row",
+                    )
+                return (
+                    "unknown",
+                    f"{where}:emitter_reproduces=true;answer-unrecorded",
+                )
         return "unknown", "no-current-emission-row"
     path = (row.get("emission_path") or "").strip()
     if path not in EMISSION_PATHS:
@@ -1143,6 +1210,124 @@ def _resolve_construction_evidence(record_path: str, path: str) -> str:
     return os.path.join(ROOT, path)
 
 
+def _validate_hand_choice_items(choices: dict, problems: list[str]) -> None:
+    """Validate the per-item hand-choice classification (T11.72.7).
+
+    The migration keeps the original `premises` and `terminal_stitch_facts`
+    arrays as historical input and adds `items`, one object per historical
+    entry.  When `items` is present, `count` is the number of
+    `still_hand_supplied` items; when it is absent, the legacy rule
+    (`count == len(premises) + len(terminal_stitch_facts)`) still applies.
+    """
+    items = choices.get("items")
+    if items is None:
+        if "count" in choices:
+            premises = choices.get("premises")
+            terminal = choices.get("terminal_stitch_facts")
+            if isinstance(premises, list) and isinstance(terminal, list):
+                expected = len(premises) + len(terminal)
+                if choices.get("count") != expected:
+                    problems.append(
+                        f"hand-choices-count:{choices.get('count')!r}-is-not-{expected}"
+                    )
+        return
+    if not isinstance(items, list):
+        problems.append("hand-choices-items-not-a-list")
+        return
+
+    premises = choices.get("premises") if isinstance(choices.get("premises"), list) else []
+    terminal = (
+        choices.get("terminal_stitch_facts")
+        if isinstance(choices.get("terminal_stitch_facts"), list)
+        else []
+    )
+    expected_keys = {("premise", index) for index in range(len(premises))}
+    expected_keys |= {
+        ("terminal_stitch_fact", index) for index in range(len(terminal))
+    }
+    seen: set[tuple[str, int]] = set()
+    still = 0
+    for position, item in enumerate(items):
+        if not isinstance(item, dict):
+            problems.append(f"hand-choices-items[{position}]-not-an-object")
+            continue
+        item_id = str(item.get("id") or "").strip()
+        kind = str(item.get("kind") or "").strip()
+        state = str(item.get("state") or "").strip()
+        evidence = str(item.get("evidence") or "").strip()
+        choice = str(item.get("choice") or "").strip()
+        index = item.get("index")
+        if not item_id:
+            problems.append(f"hand-choices-items[{position}]-id-missing")
+        if kind not in HAND_CHOICE_ITEM_KINDS:
+            problems.append(f"hand-choices-items[{position}]-kind:{kind!r}")
+        if state not in HAND_CHOICE_STATES:
+            problems.append(f"hand-choices-items[{position}]-state:{state!r}")
+        elif state == "still_hand_supplied":
+            still += 1
+        if not choice:
+            problems.append(f"hand-choices-items[{position}]-choice-missing")
+        if not evidence:
+            problems.append(f"hand-choices-items[{position}]-evidence-missing")
+        if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+            problems.append(f"hand-choices-items[{position}]-index:{index!r}")
+            continue
+        key = (kind, index)
+        if key in seen:
+            problems.append(f"hand-choices-items[{position}]-duplicate:{kind}:{index}")
+        else:
+            seen.add(key)
+        historical = premises if kind == "premise" else terminal
+        if 0 <= index < len(historical):
+            if choice != str(historical[index]):
+                problems.append(
+                    f"hand-choices-items[{item_id or position}]-choice-disagrees-with-"
+                    f"{kind}[{index}]"
+                )
+    for kind, index in sorted(expected_keys - seen):
+        problems.append(f"hand-choices-items-missing:{kind}:{index}")
+    for kind, index in sorted(seen - expected_keys):
+        problems.append(f"hand-choices-items-extra:{kind}:{index}")
+    if "count" in choices and choices.get("count") != still:
+        problems.append(
+            f"hand-choices-count:{choices.get('count')!r}-is-not-still-hand-supplied:{still}"
+        )
+
+
+def _validate_recomputation(recomputation, choices, problems: list[str]) -> None:
+    """Validate the record of the recompute run (digests, states, count)."""
+    if not isinstance(recomputation, dict):
+        problems.append("recomputation-not-an-object")
+        return
+    for name in ("verdict_file", "answer_file"):
+        if not str(recomputation.get(name) or "").strip():
+            problems.append(f"recomputation-{name}-missing")
+    for name in ("verdict_sha256", "answer_sha256"):
+        if not is_hex64(str(recomputation.get(name) or "")):
+            problems.append(f"recomputation-{name}-malformed")
+    states = recomputation.get("states")
+    items = choices.get("items") if isinstance(choices, dict) else None
+    if not isinstance(states, dict) or any(
+        state not in states for state in HAND_CHOICE_STATES
+    ):
+        problems.append("recomputation-states-missing")
+        return
+    if any(
+        isinstance(states[state], bool)
+        or not isinstance(states[state], int)
+        or states[state] < 0
+        for state in HAND_CHOICE_STATES
+    ):
+        problems.append("recomputation-states-not-non-negative-integers")
+        return
+    if isinstance(items, list) and sum(states[state] for state in HAND_CHOICE_STATES) != len(
+        items
+    ):
+        problems.append("recomputation-states-do-not-sum-to-the-item-count")
+    if isinstance(choices, dict) and choices.get("count") != states["still_hand_supplied"]:
+        problems.append("recomputation-count-disagrees-with-still-hand-supplied")
+
+
 def validate_construction_record(record, record_path: str) -> list[str]:
     """Enforce every field of a `tekmerion.construction-record/1` document.
 
@@ -1307,6 +1492,7 @@ def validate_construction_record(record, record_path: str) -> list[str]:
             problems.append("hand-choices-chosen-by-missing")
         if not str(choices.get("chosen_at") or "").strip():
             problems.append("hand-choices-chosen-at-missing")
+        _validate_hand_choice_items(choices, problems)
 
     claims = record.get("claims")
     if not isinstance(claims, dict):
@@ -1316,8 +1502,35 @@ def validate_construction_record(record, record_path: str) -> list[str]:
             problems.append("claims-independently-constructed-not-a-boolean")
         if not isinstance(claims.get("emitter_reproduced"), bool):
             problems.append("claims-emitter-reproduced-not-a-boolean")
+        elif isinstance(emitter, bool) and claims.get("emitter_reproduced") is not emitter:
+            problems.append(
+                "claims-emitter-reproduced-disagrees-with-emitter_reproduces"
+            )
         if not str(claims.get("statement") or "").strip():
             problems.append("claims-statement-missing")
+
+    # A true reproduction claim must be tied to the sealed verdict it came from;
+    # otherwise a bare flag edit could claim a reproduction with the old answer.
+    if emitter is True:
+        if not isinstance(record.get("sealed_verdict"), dict):
+            problems.append("emitter-reproduces-true-without-sealed-verdict")
+        else:
+            sealed_answer = str(
+                record["sealed_verdict"].get("answer_sha256") or ""
+            ).strip().lower()
+            certificate_answer = str(certificate.get("answer_sha256") or "").strip().lower()
+            if (
+                is_hex64(sealed_answer)
+                and is_hex64(certificate_answer)
+                and sealed_answer != certificate_answer
+            ):
+                problems.append(
+                    "emitter-reproduces-true-sealed-answer-disagrees-with-certificate"
+                )
+
+    recomputation = record.get("recomputation")
+    if recomputation is not None:
+        _validate_recomputation(recomputation, choices, problems)
 
     # A record may say "other than no" only for an independent-synthesis claim;
     # that claim is still decided by the withholding protocol, never by the
@@ -1454,8 +1667,17 @@ def check_construction_record(path: str, protocol_path: str = WITHHOLDING_PROTOC
     independent, independent_reason = independence_dimension(
         task, {}, protocol, protocol_path, construction_entry=entry
     )
+    audit_doc = load_json(AUDIT) if os.path.exists(AUDIT) else {"tasks": []}
+    audit_row = next(
+        (
+            item
+            for item in audit_doc.get("tasks", [])
+            if isinstance(item, dict) and str(item.get("task")) == task
+        ),
+        None,
+    )
     reproducible, reproducible_reason = current_emission_dimension(
-        task, None, {}, {}, construction_entry=entry
+        task, audit_row, {}, {}, construction_entry=entry
     )
     binding = record["answer_binding"]
     print(f"  method {record['method']}")
@@ -1479,12 +1701,730 @@ def check_construction_record(path: str, protocol_path: str = WITHHOLDING_PROTOC
     )
     print(f"  independently_constructed {independent} {independent_reason}")
     print(f"  currently_reproducible {reproducible} {reproducible_reason}")
-    print(f"  hand_premises {len(record['hand_choices']['premises'])}")
+    choices = record["hand_choices"]
+    items = choices.get("items")
+    if isinstance(items, list):
+        counts = {
+            state: sum(1 for item in items if item.get("state") == state)
+            for state in HAND_CHOICE_STATES
+        }
+        print(f"  hand_choices_count {choices.get('count')}")
+        print(
+            "  hand_choices_items "
+            + str(len(items))
+            + f" derived={counts['derived']}"
+            + f" no_longer_needed={counts['no_longer_needed']}"
+            + f" still_hand_supplied={counts['still_hand_supplied']}"
+        )
+    print(f"  hand_premises {len(choices['premises'])}")
     print(
         "  hand_terminal_stitch_facts "
-        + str(len(record["hand_choices"]["terminal_stitch_facts"]))
+        + str(len(choices["terminal_stitch_facts"]))
     )
     print("admitted 1")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# T11.72.7 / XCII.439: recompute a construction record from evidence
+# ---------------------------------------------------------------------------
+
+CLASSIFICATION_ROW_RE = re.compile(
+    r"^\|\s*([PT]\d+)\s*\|(.*?)\|(.*?)\|(.*?)\|\s*$", re.MULTILINE
+)
+MARKER_RE = re.compile(r"`([^`]+)`")
+
+
+def _atomic_write_text(path: str, text: str) -> None:
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    descriptor, temporary = tempfile.mkstemp(
+        prefix=".recompute-", suffix=".tmp", dir=directory
+    )
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+        os.replace(temporary, path)
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
+
+
+def _atomic_write_json(path: str, document) -> None:
+    _atomic_write_text(
+        path, json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+    )
+
+
+def _atomic_write_csv(path: str, header: list[str], rows: list[list]) -> None:
+    import io
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(header)
+    writer.writerows(rows)
+    _atomic_write_text(path, buffer.getvalue())
+
+
+def _parse_checked_verdict_file(path: str):
+    """Return the last `CheckedVerdict` event in a supplied verdict file."""
+    with open(path, "r", encoding="utf-8", errors="replace") as handle:
+        text = handle.read()
+    event = parse_adjudication_event(text)
+    if event is None:
+        raise ValueError(f"verdict:no-checked-verdict:{_repo_relative(path)}")
+    return event
+
+
+def _mask_ids(value) -> list[int]:
+    return [int(found) for found in re.findall(r"\d+", str(value or ""))]
+
+
+def _strip_markdown(text: str) -> str:
+    text = re.sub(r"\*\*(.*?)\*\*", r"\1", text.strip())
+    return text.replace("`", "").strip()
+
+
+def _parse_hand_choice_classification(
+    path: str, task: str, premises: list, terminal: list
+):
+    """Parse the per-item classification from a receipt table or a JSON file.
+
+    The receipt is the XCII.438 §7.2 table: `| id | old choice | recomputation |
+    evidence pointer |`.  A JSON classification may carry the same rows as
+    `{"items": [{"id", "state", "evidence"}, ...]}`.  The state words are the
+    receipt's; the tool never maps an unknown state to a count.
+    """
+    with open(path, "r", encoding="utf-8", errors="replace") as handle:
+        text = handle.read()
+    if path.lower().endswith(".json"):
+        try:
+            document = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"classification:invalid-json:{exc}") from exc
+        raw_rows = document.get("items") if isinstance(document, dict) else None
+        if not isinstance(raw_rows, list):
+            raise ValueError("classification:json-no-items")
+        rows = []
+        for raw in raw_rows:
+            if not isinstance(raw, dict):
+                raise ValueError("classification:json-item-not-an-object")
+            rows.append(
+                {
+                    "id": raw.get("id"),
+                    "state": raw.get("state"),
+                    "evidence": raw.get("evidence"),
+                }
+            )
+    else:
+        if task and task not in text:
+            raise ValueError(f"classification:receipt-does-not-name-task:{task}")
+        rows = []
+        for match in CLASSIFICATION_ROW_RE.finditer(text):
+            ident = match.group(1).strip().upper()
+            state_text = _strip_markdown(match.group(3)).lower()
+            if "no longer needed" in state_text:
+                state = "no_longer_needed"
+            elif "derived" in state_text:
+                state = "derived"
+            elif "still hand" in state_text:
+                state = "still_hand_supplied"
+            else:
+                raise ValueError(
+                    f"classification:unknown-state:{ident}:{state_text!r}"
+                )
+            rows.append(
+                {
+                    "id": ident,
+                    "state": state,
+                    "evidence": match.group(4).strip(),
+                    "receipt_choice": _strip_markdown(match.group(2)),
+                }
+            )
+    if not rows:
+        raise ValueError(f"classification:no-items:{_repo_relative(path)}")
+
+    items = []
+    seen = set()
+    for row in rows:
+        ident = str(row.get("id") or "").strip().upper()
+        if not ident:
+            raise ValueError("classification:item-id-missing")
+        if ident in seen:
+            raise ValueError(f"classification:duplicate-item:{ident}")
+        seen.add(ident)
+        premise = re.fullmatch(r"P(\d+)", ident)
+        terminal_fact = re.fullmatch(r"T(\d+)", ident)
+        if premise:
+            kind, index, historical = "premise", int(premise.group(1)), premises
+        elif terminal_fact:
+            kind = "terminal_stitch_fact"
+            index, historical = int(terminal_fact.group(1)) - 1, terminal
+        else:
+            raise ValueError(f"classification:unknown-item-id:{ident}")
+        if index < 0 or index >= len(historical):
+            raise ValueError(f"classification:index-out-of-range:{ident}")
+        state = str(row.get("state") or "").strip()
+        if state not in HAND_CHOICE_STATES:
+            raise ValueError(f"classification:unknown-state:{ident}:{state!r}")
+        evidence = str(row.get("evidence") or "").strip()
+        if not evidence:
+            raise ValueError(f"classification:evidence-missing:{ident}")
+        item = {
+            "id": ident,
+            "kind": kind,
+            "index": index,
+            "choice": historical[index],
+            "state": state,
+            "evidence": evidence,
+        }
+        if "receipt_choice" in row:
+            item["receipt_choice"] = row["receipt_choice"]
+        items.append(item)
+
+    expected = {("premise", index) for index in range(len(premises))}
+    expected |= {
+        ("terminal_stitch_fact", index) for index in range(len(terminal))
+    }
+    got = {(item["kind"], item["index"]) for item in items}
+    missing = sorted(expected - got)
+    extra = sorted(got - expected)
+    if missing:
+        raise ValueError(f"classification:missing-items:{missing}")
+    if extra:
+        raise ValueError(f"classification:extra-items:{extra}")
+    items.sort(key=lambda item: (0 if item["kind"] == "premise" else 1, item["index"]))
+    return items
+
+
+def _answer_markers(evidence: str, answer_text: str):
+    """The backticked lemma/fact names in an evidence pointer, split by presence."""
+    tokens = []
+    for token in MARKER_RE.findall(evidence or ""):
+        token = token.strip()
+        if token and token not in tokens:
+            tokens.append(token)
+    present = [token for token in tokens if token in answer_text]
+    absent = [token for token in tokens if token not in answer_text]
+    return present, absent
+
+
+def _find_classification_receipt(record: dict, record_path: str):
+    """Find exactly one receipt in the record's evidence with an item table."""
+    candidates = []
+    for item in record.get("evidence") or []:
+        if not isinstance(item, dict) or item.get("kind") != "receipt":
+            continue
+        path = str(item.get("path") or "").strip()
+        if not path:
+            continue
+        resolved = _resolve_construction_evidence(record_path, path)
+        try:
+            with open(resolved, "r", encoding="utf-8", errors="replace") as handle:
+                text = handle.read()
+        except OSError:
+            continue
+        if CLASSIFICATION_ROW_RE.search(text):
+            candidates.append(resolved)
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def _regenerate_hand_choices_ledger(directory: str, out_path: str) -> None:
+    header = [
+        "task",
+        "emitter_reproduces",
+        "count",
+        "historical_premises",
+        "historical_terminal_stitch_facts",
+        "derived",
+        "no_longer_needed",
+        "still_hand_supplied",
+        "item_count",
+        "record_sha256",
+    ]
+    rows = []
+    for name in sorted(os.listdir(directory)):
+        if not name.endswith(".json") or name == "schema.json":
+            continue
+        path = os.path.join(directory, name)
+        with open(path, "rb") as handle:
+            data = handle.read()
+        try:
+            record = json.loads(data)
+        except json.JSONDecodeError:
+            continue
+        choices = record.get("hand_choices")
+        if not isinstance(choices, dict):
+            continue
+        items = choices.get("items")
+        if isinstance(items, list):
+            counts = {
+                state: sum(1 for item in items if item.get("state") == state)
+                for state in HAND_CHOICE_STATES
+            }
+            item_count = len(items)
+            count = choices.get("count")
+        else:
+            counts = {state: 0 for state in HAND_CHOICE_STATES}
+            item_count = ""
+            count = choices.get("count")
+        rows.append(
+            [
+                str(record.get("task") or ""),
+                str(record.get("emitter_reproduces")).lower(),
+                count,
+                len(choices.get("premises") or []),
+                len(choices.get("terminal_stitch_facts") or []),
+                counts["derived"],
+                counts["no_longer_needed"],
+                counts["still_hand_supplied"],
+                item_count,
+                hashlib.sha256(data).hexdigest(),
+            ]
+        )
+    _atomic_write_csv(out_path, header, rows)
+
+
+def _update_evidence_dimensions_row(record_path: str, out_path: str) -> tuple[str, str, str]:
+    """Regenerate the record's row in the evidence-dimension table.
+
+    Only the two cells a construction record can select are recomputed: the
+    exact-audited-answer reproduction cell and independence.  Every other row
+    is left byte-identical, so a run does not rewrite an unrelated emitter
+    census.  Returns `(task, before_reproducible, after_reproducible)`.
+    """
+    with open(record_path, "rb") as handle:
+        data = handle.read()
+    record = json.loads(data)
+    task = str(record.get("task") or "").strip()
+    entry = {
+        "record": record,
+        "path": _repo_relative(record_path),
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
+    with open(out_path, "r", encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        fieldnames = list(reader.fieldnames or [])
+        rows = list(reader)
+    target = next((row for row in rows if row.get("task") == task), None)
+    if target is None:
+        raise ValueError(f"ledger:no-row-for-task:{task}")
+
+    audit_doc = load_json(AUDIT) if os.path.exists(AUDIT) else {"tasks": []}
+    audit = {
+        str(item.get("task")): item
+        for item in audit_doc.get("tasks", [])
+        if isinstance(item, dict)
+    }
+    emission = load_csv_map(CURRENT_EMISSION)
+    protocol = load_json(WITHHOLDING_PROTOCOL) if os.path.exists(WITHHOLDING_PROTOCOL) else {}
+    emitter_cache = emitter_cache_for({task})
+
+    before = (target.get("currently_reproducible") or "").strip()
+    before_independent = (target.get("independently_constructed") or "").strip()
+    reproducible, reproducible_reason = current_emission_dimension(
+        task, audit.get(task), emission, emitter_cache, entry
+    )
+    independent, independent_reason = independence_dimension(
+        task, {}, protocol, construction_entry=entry
+    )
+    target["currently_reproducible"] = reproducible
+    target["currently_reproducible_reason"] = reproducible_reason
+    target["independently_constructed"] = independent
+    target["independently_constructed_reason"] = independent_reason
+
+    # A changed cell is data: record the difference and its policy, exactly as
+    # the full generator does.  An unchanged value leaves the column alone.
+    differences = []
+    raw = (target.get("policy_differences") or "").strip()
+    if raw:
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list):
+                differences = parsed
+        except json.JSONDecodeError:
+            differences = []
+    for dimension, old, new, reason in (
+        ("currently_reproducible", before, reproducible, reproducible_reason),
+        (
+            "independently_constructed",
+            before_independent,
+            independent,
+            independent_reason,
+        ),
+    ):
+        if not old or old == new:
+            continue
+        policy = DIMENSION_POLICIES[dimension]
+        differences = [
+            item
+            for item in differences
+            if not (isinstance(item, dict) and item.get("dimension") == dimension)
+        ]
+        differences.append(
+            {
+                "dimension": dimension,
+                "committed": old,
+                "regenerated": new,
+                "policy": policy,
+                "authoritative_reason": "",
+                "generated_reason": reason,
+                "note": POLICY_NOTES.get(policy, ""),
+                "regression": negative_preservation_violation(old, new),
+            }
+        )
+    target["policy_differences"] = (
+        json.dumps(differences, sort_keys=True, separators=(",", ":"))
+        if differences
+        else ""
+    )
+
+    _atomic_write_csv(
+        out_path,
+        fieldnames,
+        [[row.get(name, "") for name in fieldnames] for row in rows],
+    )
+    return task, before, reproducible
+
+
+def recompute_construction_record(
+    path: str,
+    verdict_path: str,
+    answer_path: str,
+    classification_path: str | None = None,
+    *,
+    evidence_dimensions_out: str | None = None,
+    hand_choices_out: str | None = None,
+) -> int:
+    """`--recompute-construction-record PATH`: rewrite a record from evidence.
+
+    The sealed verdict and the emitter-only answer are mandatory and are
+    checked before anything is written: the `CheckedVerdict` conclusion must
+    equal the record's expected conclusion and its `answer_sha256` must equal
+    the sha256 of the supplied answer.  A mismatch is refused by name and the
+    record is left byte-identical.
+
+    The per-item classification is read from the receipt named by
+    `--classification` (the XCII.438 §7.2 table) or a JSON equivalent; when it
+    is omitted, an existing `hand_choices.items` array or exactly one receipt
+    in the record's evidence carrying the table is used.  `hand_choices.count`
+    is recomputed as the number of `still_hand_supplied` items.  Derived items
+    must name at least one emitted lemma/fact that occurs in the answer text.
+    The record is written atomically, the construction `hand-choices.csv`
+    ledger is regenerated, and the record's row in `evidence-dimensions.csv` is
+    regenerated (the other rows are left untouched).
+    """
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read()
+    except OSError as exc:
+        print(f"recompute: refused unreadable-record: {exc}")
+        return 2
+    try:
+        record = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        print(f"recompute: refused invalid-json: {exc}")
+        return 2
+    if not isinstance(record, dict):
+        print("recompute: refused record:not-an-object")
+        return 2
+    task = str(record.get("task") or "").strip()
+
+    try:
+        verdict = _parse_checked_verdict_file(verdict_path)
+    except (OSError, ValueError) as exc:
+        print(f"recompute: refused {exc}")
+        return 1
+    try:
+        with open(answer_path, "rb") as handle:
+            answer_bytes = handle.read()
+    except OSError as exc:
+        print(f"recompute: refused answer-unreadable: {exc}")
+        return 2
+    answer_sha = hashlib.sha256(answer_bytes).hexdigest()
+
+    statement = record.get("statement") if isinstance(record.get("statement"), dict) else {}
+    certificate = (
+        record.get("certificate") if isinstance(record.get("certificate"), dict) else {}
+    )
+    expected_conclusion = str(
+        statement.get("expected_conclusion_sha256") or ""
+    ).strip().lower()
+    verdict_conclusion = str(verdict.get("conclusion_sha256") or "").strip().lower()
+    verdict_answer = str(verdict.get("answer_sha256") or "").strip().lower()
+    if not is_hex64(verdict_conclusion):
+        print("recompute: refused verdict:conclusion-malformed")
+        return 1
+    if verdict_conclusion != expected_conclusion:
+        print(
+            "recompute: refused verdict:conclusion-mismatch:"
+            f"verdict={verdict_conclusion}:record={expected_conclusion}"
+        )
+        return 1
+    if not is_hex64(verdict_answer):
+        print("recompute: refused verdict:answer-malformed")
+        return 1
+    if verdict_answer != answer_sha:
+        print(
+            "recompute: refused verdict:answer-mismatch:"
+            f"verdict={verdict_answer}:answer={answer_sha}"
+        )
+        return 1
+    certificate_conclusion = str(certificate.get("conclusion_sha256") or "").strip().lower()
+    if certificate_conclusion != expected_conclusion:
+        print("recompute: refused record:certificate-conclusion-disagrees-with-expected")
+        return 1
+    record_object = str((record.get("object") or {}).get("sha256") or "").strip().lower()
+    verdict_object = str(verdict.get("object_sha256") or "").strip().lower()
+    if is_hex64(verdict_object) and is_hex64(record_object) and verdict_object != record_object:
+        print(
+            "recompute: refused verdict:object-mismatch:"
+            f"verdict={verdict_object}:record={record_object}"
+        )
+        return 1
+
+    choices = record.get("hand_choices")
+    if not isinstance(choices, dict):
+        print("recompute: refused record:hand-choices-missing")
+        return 1
+    premises = choices.get("premises")
+    terminal = choices.get("terminal_stitch_facts")
+    if not isinstance(premises, list) or not isinstance(terminal, list):
+        print("recompute: refused record:hand-choices-arrays-missing")
+        return 1
+
+    source = {"path": "", "sha256": ""}
+    items = choices.get("items")
+    if classification_path is not None:
+        try:
+            items = _parse_hand_choice_classification(
+                classification_path, task, premises, terminal
+            )
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"recompute: refused {exc}")
+            return 1
+        source = {
+            "path": _repo_relative(classification_path),
+            "sha256": file_sha256(classification_path),
+        }
+    elif not (isinstance(items, list) and items):
+        candidate = _find_classification_receipt(record, path)
+        if candidate is None:
+            print("recompute: refused classification:no-classification-source")
+            return 1
+        try:
+            items = _parse_hand_choice_classification(candidate, task, premises, terminal)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"recompute: refused {exc}")
+            return 1
+        source = {"path": _repo_relative(candidate), "sha256": file_sha256(candidate)}
+    if not isinstance(items, list) or not items:
+        print("recompute: refused classification:no-items")
+        return 1
+
+    answer_text = answer_bytes.decode("utf-8", errors="replace")
+    for item in items:
+        present, absent = _answer_markers(str(item.get("evidence") or ""), answer_text)
+        item["markers"] = {"present": present, "absent": absent}
+        if item.get("state") == "derived" and not present:
+            print(
+                "recompute: refused classification:derived-evidence-not-in-answer:"
+                + str(item.get("id"))
+            )
+            return 1
+    counts = {
+        state: sum(1 for item in items if item.get("state") == state)
+        for state in HAND_CHOICE_STATES
+    }
+    count = counts["still_hand_supplied"]
+    if sum(counts.values()) != len(items):
+        print("recompute: refused classification:unclassified-item")
+        return 1
+
+    previous = {
+        "emitter_reproduces": record.get("emitter_reproduces"),
+        "hand_choices_count": choices.get("count"),
+        "certificate_answer_sha256": certificate.get("answer_sha256"),
+    }
+
+    new = copy.deepcopy(record)
+    new["emitter_reproduces"] = True
+    new["independently_constructed"] = False
+
+    new_certificate = dict(certificate)
+    new_certificate["answer_sha256"] = answer_sha
+    new_certificate["conclusion_sha256"] = expected_conclusion
+    new_certificate["answer_source"] = (
+        f"the emitter-only answer {_repo_relative(answer_path)} (sha256 {answer_sha}), "
+        "sealed by the XCII.438 CheckedVerdict"
+    )
+    new["certificate"] = new_certificate
+
+    previous_sealed = (
+        record.get("sealed_verdict")
+        if isinstance(record.get("sealed_verdict"), dict)
+        else {}
+    )
+    new_sealed = {
+        "theorem": str(verdict.get("theorem") or ""),
+        "status": "CHECKED",
+        "hyp": int(str(verdict.get("hyp") or "0")),
+        "frees": int(str(verdict.get("frees") or "0")),
+        "axiom_mask": _mask_ids(verdict.get("axiom_mask")),
+        "answer_sha256": verdict_answer,
+        "conclusion_sha256": verdict_conclusion,
+        "object_sha256": verdict_object or record_object,
+        "source": "research/receipts/xcii438-emitter-closing.md",
+    }
+    # The CheckedVerdict line does not carry the kernel/adjudicator exit codes;
+    # the sealed run records them separately.  Preserve the recorded codes when
+    # the supplied verdict file does not repeat them.
+    for name, source_name in (
+        ("kernel_rc", "kernel_exit"),
+        ("adjudicator_rc", "adjudicator_exit"),
+    ):
+        if verdict.get(source_name) is not None:
+            new_sealed[name] = int(verdict[source_name])
+        elif previous_sealed.get(name) is not None:
+            new_sealed[name] = previous_sealed[name]
+    new["sealed_verdict"] = new_sealed
+
+    binding = dict(record.get("answer_binding") or {})
+    harness_answer = str(binding.get("harness_answer_sha256") or "").strip().lower()
+    if not is_hex64(harness_answer):
+        harness_answer = str(certificate.get("answer_sha256") or "").strip().lower()
+    binding["harness_answer_sha256"] = harness_answer
+    binding["sealed_verdict_answer_sha256"] = answer_sha
+    binding["emitter_answer_sha256"] = answer_sha
+    binding["differ"] = harness_answer != answer_sha
+    binding["binds"] = "sealed_verdict_answer_sha256"
+    binding["note"] = (
+        "The historical harness answer and the XCII.438 emitter-only answer are both "
+        "recorded; the certificate binds the sealed verdict's answer, which is the "
+        "sha256 of the supplied emitter answer. They differ, so `differ` is true; no "
+        "reader has to infer which answer the record is about."
+    )
+    new["answer_binding"] = binding
+
+    evidence = list(record.get("evidence") or [])
+    receipt_rel = "research/receipts/xcii438-emitter-closing.md"
+    if not any(
+        isinstance(item, dict) and item.get("path") == receipt_rel for item in evidence
+    ):
+        evidence.append(
+            {
+                "kind": "receipt",
+                "path": receipt_rel,
+                "sha256": file_sha256(os.path.join(ROOT, receipt_rel)),
+                "role": (
+                    "the sealed emitter-only CheckedVerdict and the item-by-item "
+                    "hand-choice recomputation (XCII.438)"
+                ),
+            }
+        )
+    for item in evidence:
+        if isinstance(item, dict) and item.get("path") == (
+            "research/receipts/xcii405-madd-emitter.md"
+        ):
+            item["role"] = (
+                "historical: before XCII.438 the live emitter's candidate returned no "
+                "CheckedVerdict; superseded by XCII.438 for the reproduction claim"
+            )
+    new["evidence"] = evidence
+
+    new_choices = dict(choices)
+    new_choices["count"] = count
+    new_choices["count_basis"] = "items: number of still_hand_supplied"
+    new_choices["items"] = items
+    new_choices["migration"] = {
+        "schema": HAND_CHOICE_MIGRATION_SCHEMA,
+        "note": (
+            "The original 18 choices remain in premises and terminal_stitch_facts "
+            "as historical input. `items` carries the per-item recomputation: "
+            "each historical choice is classified derived, no_longer_needed or "
+            "still_hand_supplied with an evidence pointer. `count` is the number "
+            "of still_hand_supplied items, not len(premises) + "
+            "len(terminal_stitch_facts)."
+        ),
+        "historical_count": len(premises) + len(terminal),
+        "recomputed_count": count,
+        "states": list(HAND_CHOICE_STATES),
+    }
+    new_choices["summary"] = (
+        "XCII.438 recomputes the 18 historical choices item by item: "
+        f"{counts['derived']} are derived by the current emitter, "
+        f"{counts['no_longer_needed']} are no longer needed, and {count} are still "
+        "hand-supplied. The 12 premises and 6 terminal stitch facts remain in the "
+        "historical arrays; `items` carries the per-item state and the emitted "
+        "lemma/fact evidence pointer. `count` is the number of still-hand-supplied "
+        "items, not the historical array length."
+    )
+    new["hand_choices"] = new_choices
+
+    claims = dict(record.get("claims") or {})
+    claims["independently_constructed"] = False
+    claims["emitter_reproduced"] = True
+    claims["statement"] = (
+        "This construction is NOT independently constructed. The current emitter "
+        "reproduces a sealed CheckedVerdict for the same statement (XCII.438) and "
+        "the emitted answer is byte-identical to the supplied answer, so "
+        "emitter_reproduced is true; but the closing and the inlined lemma library "
+        "are hand-authored emitter texts, so independence stays false and no "
+        "withholding record exists."
+    )
+    new["claims"] = claims
+
+    new["recomputation"] = {
+        "mode": "tools/evidence_dimensions.py --recompute-construction-record",
+        "verdict_file": _repo_relative(verdict_path),
+        "verdict_sha256": file_sha256(verdict_path),
+        "answer_file": _repo_relative(answer_path),
+        "answer_sha256": answer_sha,
+        "classification_source": source,
+        "previous": previous,
+        "states": counts,
+        "count": count,
+        "recomputed_at": date.today().isoformat(),
+        "recomputed_by": "T11.72.7 / XCII.439 recompute agent session",
+    }
+
+    problems = validate_construction_record(new, path)
+    if problems:
+        print("recompute: refused record:the recomputed record does not validate")
+        for problem in problems:
+            print(f"  refuse {problem}")
+        return 1
+
+    _atomic_write_json(path, new)
+    print(f"recompute: wrote {_repo_relative(path)}")
+    print(f"  task {task}")
+    print(f"  emitter_reproduces true")
+    print(
+        "  hand_choices_count "
+        f"{count} of {len(items)} items "
+        f"(derived={counts['derived']}, "
+        f"no_longer_needed={counts['no_longer_needed']}, "
+        f"still_hand_supplied={counts['still_hand_supplied']})"
+    )
+    print(f"  verdict_answer_sha256 {verdict_answer}")
+    print(f"  answer_sha256 {answer_sha}")
+
+    ledger_out = hand_choices_out or HAND_CHOICES_LEDGER
+    _regenerate_hand_choices_ledger(CONSTRUCTION_RECORDS, ledger_out)
+    print(f"  wrote {_repo_relative(ledger_out)}")
+
+    dimensions_out = evidence_dimensions_out or OUT
+    try:
+        ledger_task, before, after = _update_evidence_dimensions_row(
+            path, dimensions_out
+        )
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"recompute: refused ledger-regeneration: {exc}", file=sys.stderr)
+        return 1
+    print(f"  wrote {_repo_relative(dimensions_out)} ({ledger_task} "
+          f"currently_reproducible {before}->{after})")
     return 0
 
 
@@ -2977,6 +3917,12 @@ def parse_args(argv: list[str]):
         "authoritative_dimensions": OUT,
         "construction_records": CONSTRUCTION_RECORDS,
         "check_construction_record": None,
+        "recompute_construction_record": None,
+        "verdict": None,
+        "answer": None,
+        "classification": None,
+        "evidence_dimensions_out": None,
+        "hand_choices_out": None,
         "replay_events": None,
         "self_test": False,
         "require_resolver": True,
@@ -3037,6 +3983,24 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--check-construction-record":
             opts["check_construction_record"] = argv[i + 1]
+            i += 2
+        elif key == "--recompute-construction-record":
+            opts["recompute_construction_record"] = argv[i + 1]
+            i += 2
+        elif key == "--verdict":
+            opts["verdict"] = argv[i + 1]
+            i += 2
+        elif key == "--answer":
+            opts["answer"] = argv[i + 1]
+            i += 2
+        elif key == "--classification":
+            opts["classification"] = argv[i + 1]
+            i += 2
+        elif key == "--evidence-dimensions-out":
+            opts["evidence_dimensions_out"] = argv[i + 1]
+            i += 2
+        elif key == "--hand-choices-out":
+            opts["hand_choices_out"] = argv[i + 1]
             i += 2
         elif key == "--authoritative-dimensions":
             opts["authoritative_dimensions"] = argv[i + 1]
@@ -5476,6 +6440,27 @@ def main(argv: list[str]) -> int:
         )
     if opts["check_construction_record"] is not None:
         return check_construction_record(opts["check_construction_record"])
+    if opts["recompute_construction_record"] is not None:
+        if not opts["verdict"]:
+            print(
+                "refusing: --recompute-construction-record requires --verdict FILE",
+                file=sys.stderr,
+            )
+            return 2
+        if not opts["answer"]:
+            print(
+                "refusing: --recompute-construction-record requires --answer FILE",
+                file=sys.stderr,
+            )
+            return 2
+        return recompute_construction_record(
+            opts["recompute_construction_record"],
+            opts["verdict"],
+            opts["answer"],
+            opts["classification"],
+            evidence_dimensions_out=opts["evidence_dimensions_out"],
+            hand_choices_out=opts["hand_choices_out"],
+        )
     if opts["replay_events"] is not None:
         return check_lifecycle(opts["replay_events"], opts["artifacts"])
 
