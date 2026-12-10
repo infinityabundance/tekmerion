@@ -1066,6 +1066,26 @@ fn the_x86_taken_edge_and_compare_frame_are_decoded() {
         answer.contains("INNER_JBE_TAKEN_WORD"),
         "the taken-edge numeric lemma is inlined"
     );
+    // T11.66.7: the frame facts are derived from the decoded stream.  The counter
+    // is `i + 1` at the inner head (the prologue `inc`), the destination pointer
+    // is the decoded per-pass `add rsi,0x8`, and the overwritten `RDX` argument
+    // is not an invariant.
+    assert!(
+        answer.contains("read R10 s = word (i + 1)"),
+        "the inner counter carries the decoded prologue increment"
+    );
+    assert!(
+        answer.contains("read RSI s = word_add (word z) (word (8 * i))"),
+        "the destination pointer carries the decoded per-pass advance"
+    );
+    assert!(
+        answer.contains("read RSI s = word_add (word z) (word (8 * k))"),
+        "the outer destination pointer advances with the pass index"
+    );
+    assert!(
+        !answer.contains("read RDX s = word m"),
+        "an overwritten argument register is not an invariant"
+    );
     assert!(
         answer.contains("taken-edge resolution for the decoded `jbe`"),
         "the zero-trip arm resolves the decoded taken edge"

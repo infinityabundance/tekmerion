@@ -2494,6 +2494,10 @@ pub struct StateRoleMap {
     /// fails to typecheck.  Empty for ARM, whose decoded lowercase tokens are not
     /// prelude constants.
     pub reserved_binders: BTreeSet<String>,
+    /// Whether the body overwrites a register (or pointer) non-affinely; the
+    /// frame renderer drops it rather than naming a static value.  Empty for a
+    /// role map without decoded frame facts.
+    pub frame_facts: Option<super::frame::FrameFacts>,
     /// Render a source-array limb as `bigdigit <value> <index>` rather than as an
     /// inline `val (read (memory :> bytes64 ...))` (XCII.364).  The value is the
     /// mathematical operand the frame already records
@@ -2518,6 +2522,7 @@ impl StateRoleMap {
             renames: BTreeMap::new(),
             pointers: Vec::new(),
             reserved_binders: BTreeSet::new(),
+            frame_facts: None,
             digit_operands: false,
         }
     }
@@ -2525,6 +2530,12 @@ impl StateRoleMap {
     /// Record a prelude constant name a rendered binder must avoid.
     pub fn with_reserved_binder(mut self, name: impl Into<String>) -> StateRoleMap {
         self.reserved_binders.insert(role_key(&name.into()));
+        self
+    }
+
+    /// Attach the frame facts derived from the decoded stream (T11.66.7).
+    pub fn with_frame_facts(mut self, facts: super::frame::FrameFacts) -> StateRoleMap {
+        self.frame_facts = Some(facts);
         self
     }
 
@@ -3188,33 +3199,117 @@ impl StateRoleMap {
     /// the registers the body reads but never writes -- the bound registers
     /// (`read X0 s = word p`), the array pointers (`read X1 s = word z`), the
     /// loop counter (`read X9 s = word k`) -- and the preserved source arrays
-    /// (`bignum_from_memory(word x,m) s = a`).  The destination array is
-    /// excluded: it is overwritten as the loop advances.
+    /// (`bignum_from_memory(word x,m) s = a`).  A pointer the decoded body
+    /// advances is named at `base + stride*k`; a register the body overwrites
+    /// non-affinely is dropped; the destination array is otherwise excluded
+    /// from the source facts because it is overwritten as the loop advances.
     pub fn lower_outer_frame(&self, index: &str) -> String {
+        self.lower_frame(index, false)
+    }
+
+    /// Render one frame fact `read REG s = <value>` at the loop index.
+    ///
+    /// `post_prologue` selects the state at the inner head (after the decoded
+    /// prologue) instead of the outer head: the counter is then
+    /// `word (index + prologue)` and each advancing pointer
+    /// `base + per_pass*index + prologue`.  A register the decoded body
+    /// overwrites non-affinely is omitted.  With no decoded frame facts the
+    /// rendering is exactly the pre-T11.66.7 static frame, so a role map
+    /// without them is unchanged.
+    pub fn lower_frame(&self, index: &str, post_prologue: bool) -> String {
+        let index = self.renamed(index);
+        let advance = |register: &str| -> (i64, i64) {
+            self.frame_facts
+                .as_ref()
+                .and_then(|facts| facts.advance(register))
+                .map(|advance| (advance.per_pass, advance.prologue))
+                .unwrap_or((0, 0))
+        };
+        let clobbered = |register: &str| -> bool {
+            self.frame_facts
+                .as_ref()
+                .is_some_and(|facts| facts.is_clobbered(register))
+        };
+        // Build `a * index + b` with the natural signs.
+        fn signed_expr(coefficient: i64, constant: i64, index: &str) -> String {
+            let mut out = String::new();
+            let mut push = |term: String, positive: bool| {
+                if out.is_empty() {
+                    if !positive {
+                        out.push('-');
+                    }
+                } else if positive {
+                    out.push_str(" + ");
+                } else {
+                    out.push_str(" - ");
+                }
+                out.push_str(&term);
+            };
+            if coefficient != 0 {
+                push(
+                    format!("{} * {}", coefficient.abs(), index),
+                    coefficient > 0,
+                );
+            }
+            if constant != 0 {
+                push(format!("{}", constant.abs()), constant > 0);
+            }
+            if out.is_empty() {
+                out.push('0');
+            }
+            out
+        }
+        let affine = |base: &str, register: &str| -> String {
+            let (per_pass, prologue) = advance(register);
+            let prologue = if post_prologue { prologue } else { 0 };
+            if per_pass == 0 && prologue == 0 {
+                format!("read {register} {} = {base}", self.state)
+            } else if per_pass >= 0 {
+                format!(
+                    "read {register} {} = word_add ({base}) (word ({}))",
+                    self.state,
+                    signed_expr(per_pass, prologue, &index)
+                )
+            } else {
+                format!(
+                    "read {register} {} = word_sub ({base}) (word ({}))",
+                    self.state,
+                    signed_expr(-per_pass, -prologue, &index)
+                )
+            }
+        };
         let mut reads: Vec<(String, String)> = Vec::new();
         for role in self.registers.values() {
             match role {
-                RegisterRole::Counter { register } => reads.push((
-                    register.clone(),
-                    format!(
-                        "read {register} {} = word {}",
-                        self.state,
-                        self.renamed(index)
-                    ),
-                )),
-                RegisterRole::Bound { register, value } => reads.push((
-                    register.clone(),
-                    format!("read {register} {} = {value}", self.state),
-                )),
+                RegisterRole::Counter { register } => {
+                    let (_, prologue) = advance(register);
+                    let text = if post_prologue && prologue != 0 {
+                        let op = if prologue >= 0 { '+' } else { '-' };
+                        format!(
+                            "read {register} {} = word ({index} {op} {})",
+                            self.state,
+                            prologue.abs()
+                        )
+                    } else {
+                        format!("read {register} {} = word {index}", self.state)
+                    };
+                    reads.push((register.clone(), text));
+                }
+                RegisterRole::Bound { register, value } => {
+                    if clobbered(register) {
+                        continue;
+                    }
+                    reads.push((register.clone(), affine(value, register)));
+                }
                 _ => {}
             }
         }
         for role in self.arrays.values() {
             let register = role.register.to_ascii_uppercase();
-            reads.push((
-                register.clone(),
-                format!("read {register} {} = {}", self.state, role.pointer),
-            ));
+            if clobbered(&register) {
+                continue;
+            }
+            reads.push((register.clone(), affine(&role.pointer, &register)));
         }
         reads.sort();
         let mut parts: Vec<String> = reads.into_iter().map(|(_, text)| text).collect();
@@ -3351,7 +3446,18 @@ impl PositionalRelation {
         roles: &StateRoleMap,
         index: &str,
     ) -> Result<String, LoweringRefusal> {
-        let mut text = self.outer_invariant(roles, index)?;
+        // T11.66.7: the inner invariant is read at the inner head, after the
+        // decoded prologue, so the frame is rendered in its *post-prologue*
+        // form (the counter is `i + prologue`; an advancing pointer is at its
+        // pass offset).  The relation itself is the outer conservation at
+        // `index`, which the inner pass has not yet advanced.
+        let relation = roles.lower_invariant_at(self, index, ProgramPoint::Current)?;
+        let frame = roles.lower_frame(index, true);
+        let mut text = if frame.is_empty() {
+            relation
+        } else {
+            format!("{frame} /\\ {relation}")
+        };
         if let Some(carried) = &self.carried {
             for (word, _coefficient) in &carried.terms {
                 let (base, _) = split_name(word);
@@ -3409,9 +3515,18 @@ impl PositionalRelation {
         // head state reads the addend `c` from `z` unchanged (the preamble never
         // writes `z`), so the entry equation still bounds it.  The tactic below is
         // the exact sequence verified in the XCII.157 sealed capture.
+        // T11.66.7: an advancing destination pointer is named
+        // `word_add (word z) (word (stride * k))`, which at `k = 0` is
+        // `word_add (word z) (word 0)`; `WORD_ADD_0` closes it.  x86-only so the
+        // ARM answer is byte-identical.
+        let zero_offset = if state_type == "x86state" {
+            "; WORD_ADD_0"
+        } else {
+            ""
+        };
         lines.push(format!(
-            "{sim_tac} {} (1--{sim_len}) THEN REWRITE_TAC[VAL_WORD_0; CONJUNCT1 LT; EMPTY_GSPEC; NSUM_CLAUSES; MULT_CLAUSES; EXP; ADD_CLAUSES] THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]",
-            plan.exec
+            "{sim_tac} {} (1--{sim_len}) THEN REWRITE_TAC[VAL_WORD_0; CONJUNCT1 LT; EMPTY_GSPEC; NSUM_CLAUSES; MULT_CLAUSES; EXP; ADD_CLAUSES{}] THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]",
+            plan.exec, zero_offset
         ));
         for (value, count) in roles.addend_bounds() {
             // T11.66.3: the state index at the loop head is the decoded preamble
