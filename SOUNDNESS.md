@@ -188,7 +188,7 @@ listed separately because their consequences are not the same.
 | --- | --- | --- | --- | --- |
 | **Constructor** | `emit`, `emit_x86` | emits a malformed, incomplete, or wrong proof | the kernel rejects it; no false theorem is admitted | unverified by design; the kernel is the authority |
 | **Checker / adjudicator** | `capture_outcome`, `adjudicate` | classifies a failed proof as `Closed`/accepted (a false Accept) | a false theorem can be admitted | unverified; constrained by the structured verdict, the `[1,2,3]` mask, `nhyps=0` and `nfrees=0`, but not proved |
-| **Admission manager** | `current_evidence.py`, `evidence_dimensions.py`, `strict_endpoint.py`, `freeze_sealed_engine.py` | keeps/counts evidence that should be rejected (fail-open) | a false **assurance claim** can be made even with a sound kernel | being hardened: resolver fail-closed (XCII.347), endpoint requires a firing control (XCII.287/332), freeze is a byte pin with `egress: unverified` |
+| **Admission manager** | `current_evidence.py`, `evidence_dimensions.py`, `strict_endpoint.py`, `freeze_sealed_engine.py` | keeps/counts evidence that should be rejected (fail-open) | a false **assurance claim** can be made even with a sound kernel | being hardened: resolver fail-closed (XCII.347), endpoint requires a firing control (XCII.287/332), freeze is a byte pin with `egress: unverified`, evidence-bundle roles bound to manifest anchors (XCII.454), post-baseline commit claims audited in CI (XCII.458/459) |
 
 The soundness target therefore has two halves, not one:
 

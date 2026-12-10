@@ -81,7 +81,7 @@ actual output (stored under `research/receipts/`).
 
 ## 8. Release mechanics
 
-- [ ] Version bumped in `Cargo.toml` (to `0.5.0`); `CHANGELOG.md` `[Unreleased]` promoted to `[0.5.0]`.
+- [ ] Version bumped in `Cargo.toml`; `CHANGELOG.md` `[Unreleased]` promoted to the new version.
 - [ ] Commit on `staging`, push; then `git checkout main && git merge --ff-only staging`.
 - [ ] Tag, `cargo publish`, push tags. Publish only after §1–§7 pass.
 

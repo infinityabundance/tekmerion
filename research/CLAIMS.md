@@ -25,7 +25,7 @@ makes the public corpus unseen.
 | i | **898/898 retrospective coverage** | **256 / 898** accepted (28.50%); **642** unsupported; **0** recorded failures | `research/axis-a/coverage-summary.json` → `official_accepted: 256`, `total: 898`, `unsupported: 642`, `official_failure: 0` |
 | ii | **898/898 dependency-closed assurance** | **255 / 255** of the prior accepted answers replay dependency-closed in the genuine upstream session; **not** 898/898, because 642 tasks have no accepted answer, and the 256th acceptance (`x86.bignum_madd`) is a new sealed `CheckedVerdict`, not yet added to that replay | `research/receipts/xcii25-dependency-closed-replay.json` → `foundational_closure.current_artefact_closure: {closed: 255, total: 255}` |
 | iii | **Independent synthesis under a verified withholding protocol** | **yes = 0, no = 44, unknown = 211** (255 rows; the 256th, `x86.bignum_madd`, is `independently_constructed: false`) | `research/axis-a/evidence-dimensions.csv` → `independently_constructed` column: `no` 44, `unknown` 211 (no `yes`); `research/protocols/withholding.json` → `status: "defined-no-runs"` |
-| iv | **Generalisation to unseen code with a frozen compiler** | **No evaluation.** The sealed harness is built and self-tested on synthetic targets only | `research/protocols/tekmerion-sealed.md` §"Status"; `research/axis-a/sealed-results.csv` → all rows `synthetic=true`; `tests/sealed_bench.rs` → six self-tests |
+| iv | **Generalisation to unseen code with a frozen compiler** | **No sealed/held-out evaluation.** One same-shape register-renamed sibling transfer is kernel-checked (XCII.460), but that is not an S2–S4 result; the sealed harness is built and self-tested on synthetic targets only | `research/receipts/xcii460-sibling-transfer.md`; `research/protocols/tekmerion-sealed.md` §"Status"; `research/axis-a/sealed-results.csv` → all rows `synthetic=true`; `tests/sealed_bench.rs` → six self-tests |
 | v | **Frontier superiority under matched budgets** | **No causal result.** Only scoped, in-sample, same-engine cost comparisons on three ARM Curve25519 routines | `README.md` Results table → add 740,901 vs 1,576,920 (0.4698×), sub 683,597 vs 991,532 (0.6894×), neg 688,058 vs 562,053 (1.2242×); `TODO.md` T11.11 → arms registered, none run |
 
 ---
@@ -311,6 +311,12 @@ has already read is development data, not a sealed result.
   and lists what is still missing: an external supplier, a frozen engine that
   consumes the supplied object and specification, real withheld proofs, a real
   sealed family, and independent adjudication.
+- Separately, a **same-shape sibling transfer** is kernel-checked: the unmodified x86 `madd`
+  close emits an answer for a five-of-eight-role register rename, and the sealed kernel returns
+  `CheckedVerdict` with `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`; strict admission is refused
+  only by `ObjectMismatch` against the pinned original object. This is a generality test on one
+  renamed sibling, **not** an S2–S4 held-out result and **not** independent synthesis
+  (`independently_constructed: no`). `research/receipts/xcii460-sibling-transfer.md`.
 - The 255 accepted answers are **S1 with disclosed exposure**, not S2–S4.
 
 So there is **no** generalisation result at any tier beyond S1.

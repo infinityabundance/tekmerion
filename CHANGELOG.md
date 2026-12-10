@@ -5,6 +5,66 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [Unreleased]
+
+Documentation and admission hardening after `v0.5.1`. The coverage count is unchanged at
+**256/898 (212 generated + 44 transplanted)**; the entries below record the source, evidence and
+kernel work that landed after the tag, with each limit stated.
+
+### Evidence binding and claim authority
+
+- **Evidence bundle roles are bound to their anchors (XCII.454).**
+  `research/evidence/x86.bignum_madd/object.o` is tracked (the global `*.o` rule no longer excludes
+  evidence bundles), and `tools/evidence_dimensions.py --check-bundle` now requires
+  `answer.answer`, `object.o`, `statement.query.txt`, `verdict.txt` and the decompressed
+  `sealed.transcript.xz` to be the files whose digests equal the manifest's anchor digests. The
+  committed bundle passes (`files 6`); five tampering controls are refused by name;
+  `cargo test --offline --test evidence_lifecycle` is 25/25; a fresh-checkout CI step runs the
+  check. Receipt `xcii454-evidence-binding.md`.
+- **Commit claims must bind evidence (XCII.458).** `prove (` and a bare admission banner are no
+  longer authority. A closure claim needs a `CheckedVerdict` or kernel-theorem record; an admission
+  claim must validate a `bound-observation/v1` record, with the evidence file and digest bound.
+  Self-test 33 cases; `cargo test --offline --test commit_subject` 16/16. Receipt
+  `xcii458-claim-authority.md`.
+- **Claim authority is enforced in CI (XCII.459).** A new mandatory `claim-authority` job audits
+  every commit since the latest `v*` tag with no grandfather list. The `v0.5.1..HEAD` range passed
+  (11 commits at the receipt's HEAD); a negative-control `close` subject is refused with
+  `subject-claim-without-verdict`, and a shallow clone is refused. Receipt `xcii459-claim-ci.md`.
+
+### Assembly and residual work (typed; no new kernel verdict)
+
+- **The n25519 residual is smaller and named (XCII.455).** `MOD_STEP`, `MOD_ADD_SELF`,
+  `RING_HIGH` and `RING_LOW` are kernel-checked with mask `[1,2,3]`, and a word-level replay checks
+  the reduction over 200005 cases. `REDUCE_STEP_ARITH`, its five-round application and the
+  instruction-level x86 simulation remain open; both `madd_n25519` siblings still refuse and no
+  closure is claimed. Receipt `xcii455-modular-close.md`.
+- **A general stored-limb channel composes the `cmadd` tail (XCII.456).** `adc [base+index*stride], r`
+  lifts to the exact typed recurrence `z' + B*c_out = z + r + c_in`. No `cmadd` answer is emitted,
+  so there is no HOL run and no kernel claim. Receipt `xcii456-cmadd-tail-channel.md`.
+- **Disjoint phases are assembled from the decoded CFG (XCII.457).** The `cmadd` phases are ordered
+  `0 -> 1` from control flow (not from the phase list), and the handoff (accumulator, carry, stored
+  limb) is checked and bound at 64 bits. No `cmadd` answer and no kernel verdict; the residual is
+  the kernel instantiation of each phase recurrence and the terminal bridge. Receipt
+  `xcii457-cmadd-sequential.md`.
+
+### Same-shape sibling transfer (generality test)
+
+- **The unmodified x86 `madd` close transfers (XCII.460).** A same-shape variant that renames five
+  of eight internal role registers emits a 169177-byte answer, and the sealed kernel returns
+  `CheckedVerdict` with `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`, conclusion `00dd0e49…` and object
+  `0d0f2e9d…`. Strict admission is refused only by `ObjectMismatch` against the pinned original
+  object `2cd7c6ce…`. The all-eight-role variant A now emits a deterministic 169177-byte answer
+  (`7bc1cf8f…`), but its sealed run was withheld by the resource gate, so it is **not**
+  kernel-checked. This is a generality test, not independent synthesis (`independently_constructed:
+  no`). Receipt `xcii460-sibling-transfer.md`.
+
+### Tests reported by these receipts
+
+The counts below are from separate receipt runs, not one combined suite: `cargo test --offline
+--lib` **869/869**; `tools_arith_derive` **166/166** (XCII.460 §14.2); `evidence_lifecycle`
+**25/25** (XCII.454); `commit_subject` **16/16** (XCII.458); the claim-range unit tests **5/5**
+(XCII.459).
+
 ## [0.5.1] — 2026-12-10
 
 - **README correction only.** The published 0.5.0 tarball still carried the stale `Pass@1` label; this patch corrects it to "accepted in development mode" and states the headline split explicitly as **212 generated + 44 transplanted**.
