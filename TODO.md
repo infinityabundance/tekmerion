@@ -20251,6 +20251,15 @@ section; it is never a production dependency.
   previously unseen implementations under a verified withholding protocol. Do not retroactively
   classify development-exposed tasks as independent. *Acceptance:* an external reviewer can rerun
   the decisive command from the pinned revision.
+- [x] **T11.86.1.9** Mechanical register-mutation sweep (emission-level). Generate 50 deterministic
+  permutations of the eight internal `bignum_madd` roles, assemble each, and run the unmodified
+  emitter. *Result (2026-12-10, XCII.464):* frozen query 23/50 emitted, 27/50 refused only at
+  `short-exit-mismatch` because ±1-byte REX changes move the pinned exit; a mechanically generated
+  per-variant query (same mathematical postcondition, only code span and exit offset changed)
+  emits **50/50**, with 50 distinct 169177-byte answers; five semantic controls pass. No kernel
+  verdict is claimed. This is a specification-layout adaptation, not an official pass@1 result.
+  Receipt: `xcii464-register-mutations.md`; generator: `research/experiments/xcii464/`.
+  *Remaining for P0.1:* kernel adjudication of a sample, then the genuinely unseen population.
 
 ### T11.86.2 — P0.2 Native Rust checker formal soundness
 
