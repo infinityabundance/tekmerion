@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `d574ce952f68257f754dbd9f9eb71c8e1a2b6d9a`  
-TODO digest: `sha256:e01a4bb9a8b5f12b424d567eef9175667470b87a0a8d1816fc99215b2170f2d6`
+Revision: `8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b`  
+TODO digest: `sha256:edb181468bebaf075a16f8fd51961e73a3b07dc424b5dd58fb74c94621039c71`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -17,10 +17,10 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 0 |
-| Audited | 1 |
-| Unaudited | 3435 |
-| Completed and acceptance-verified | 0 |
-| Historically complete, unverified | 1156 |
+| Audited | 3 |
+| Unaudited | 3433 |
+| Completed and acceptance-verified | 2 |
+| Historically complete, unverified | 1154 |
 | In progress | 203 |
 | Partial | 0 |
 | Open | 1471 |
@@ -42,9 +42,9 @@ These are three separate states.  Only the third counts as verified.
 | State | Count |
 |---|---:|
 | HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1156 |
-| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 312 |
-| ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 0 |
-| Unverified (marked but not acceptance-verified) | 1156 |
+| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 313 |
+| ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 2 |
+| Unverified (marked but not acceptance-verified) | 1154 |
 
 A `[x]` tick is a historical marker.  A located item-ID pointer in
 `research/receipts/**` or a commit subject is supporting evidence that
@@ -63,21 +63,19 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 
 ## Cursors
 
-- Audit cursor: `A1` at line 26 — historically_complete_unverified — `TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim`
-- Execution cursor: `A1` at line 26 — historically_complete_unverified — `TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim`
-- Earliest outstanding: `A1` at line 26 — historically_complete_unverified — `TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim`
-- Current requirement: `A1`
-- Current document position: line 26
+- Audit cursor: `A3` at line 38 — historically_complete_unverified — `TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim`
+- Execution cursor: `A3` at line 38 — historically_complete_unverified — `TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim`
+- Earliest outstanding: `A3` at line 38 — historically_complete_unverified — `TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim`
+- Current requirement: `A3`
+- Current document position: line 38
 - Next executable action: verify the acceptance criteria and record the verification; a pointer is not verification
-- Last audited revision: `a10030f7468856eafa5b3b633f816a8a90ceec7b`
+- Last audited revision: `8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b`
 - Consistency issues: 0
 
 ## Outstanding items (first 25, document order)
 
 | Order | ID | Status | Line | Title |
 |---:|---|---|---:|---|
-| 1 | `A1` | historically_complete_unverified | 26 | **A1. Fix the attribution of 10.26% and 0/864.** |
-| 2 | `A2` | historically_complete_unverified | 33 | **A2. Source or delete the Grok 4.6 / five-v1.1-FC-successes line.** |
 | 3 | `A3` | historically_complete_unverified | 38 | **A3. Narrow E4's novelty claim.** |
 | 4 | `A4` | historically_complete_unverified | 46 | **A4. Withdraw "R3 for free".** |
 | 5 | `A5` | historically_complete_unverified | 52 | **A5. Rewrite C2's mechanism.** |
@@ -101,7 +99,9 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 23 | `D2` | blocked | 155 | **D2. ARM↔x86 sibling transfer.** |
 | 24 | `D3` | in_progress | 163 | **D3. Smallest-first, one architecture before the other.** |
 | 25 | `D4` | blocked | 168 | **D4. Put DSFB on the per-step simulation channel.** |
-| … | … | … | … | 3410 more |
+| 26 | `D5` | historically_complete_unverified | 176 | **D5. Primary endpoint.** |
+| 27 | `E1` | historically_complete_unverified | 186 | **E1. No retrieval over s2n-bignum proof text.** Preregistered exclusion. **Done:** enforc |
+| … | … | … | … | 3408 more |
 
 ## Deferrals before the execution cursor
 

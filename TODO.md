@@ -20105,6 +20105,12 @@ depends on it, and deleting the directory leaves the build and API unchanged.
   frontier, the execution cursor moved from C1 to **A1** (line 26), where the next action is
   "verify the acceptance criteria and record the verification; a pointer is not verification".
   The audit cursor is also A1; 1 item is explicitly audited.
+  **Progress (2026-12-10, tracker audit).** A1 and A2 are now **ACCEPTANCE_CRITERIA_VERIFIED** against
+  `research/receipts/s2n-bignum-bench-abstract.md`: the receipt quotes the NeurIPS 2026 poster
+  abstract verbatim (6.35%, 10.26% with five attempts/execution feedback, 0/864, Grok 4.6 on
+  v1.1), names the poster URL, and states that the arXiv paper and leaderboard data do not carry
+  items 2–4. The audit cursor is now **A3** (line 38); 3 items audited total, 2
+  acceptance-verified.
 - [x] **T11.84.12 (P1)** Classify the 393 unaccounted prose blocks explicitly: each becomes
   `informational`, `actionable`, or `uncertain-actionable`, with a note. *Acceptance:* the
   unaccounted count is 0 and every disposition is inspectable.

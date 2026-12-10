@@ -1,7 +1,40 @@
 {
-  "attempts": [],
+  "attempts": [
+    {
+      "action": "",
+      "attempt_no": 1,
+      "blocker": "",
+      "closed": true,
+      "end_revision": "8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b",
+      "evidence": [
+        "research/receipts/s2n-bignum-bench-abstract.md"
+      ],
+      "next_action": "continue to A2",
+      "remaining": "",
+      "requirement_id": "A1",
+      "result": "A1 acceptance verified against research/receipts/s2n-bignum-bench-abstract.md.",
+      "start_revision": "8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b",
+      "tests": ""
+    },
+    {
+      "action": "",
+      "attempt_no": 1,
+      "blocker": "",
+      "closed": true,
+      "end_revision": "8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b",
+      "evidence": [
+        "research/receipts/s2n-bignum-bench-abstract.md"
+      ],
+      "next_action": "continue to A3",
+      "remaining": "",
+      "requirement_id": "A2",
+      "result": "A2 acceptance verified against research/receipts/s2n-bignum-bench-abstract.md.",
+      "start_revision": "8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b",
+      "tests": ""
+    }
+  ],
   "counts": {
-    "audited": 1,
+    "audited": 3,
     "by_checkbox": {
       " ": 1471,
       "!": 100,
@@ -15,9 +48,9 @@
     },
     "statuses": {
       "blocked": 100,
-      "completed_with_evidence": 0,
+      "completed_with_evidence": 2,
       "duplicate": 0,
-      "historically_complete_unverified": 1156,
+      "historically_complete_unverified": 1154,
       "in_progress": 203,
       "open": 1471,
       "partial": 0,
@@ -28,19 +61,20 @@
       "unaudited": 505
     },
     "total": 3436,
-    "unaudited": 3435
+    "unaudited": 3433
   },
   "historical": {
-    "ACCEPTANCE_CRITERIA_VERIFIED": 0,
+    "ACCEPTANCE_CRITERIA_VERIFIED": 2,
     "HISTORICALLY_MARKED_COMPLETE": 1156,
-    "SUPPORTING_EVIDENCE_LOCATED": 312,
+    "SUPPORTING_EVIDENCE_LOCATED": 313,
     "current_x": 1156,
     "dispositions": {
-      "historically_complete_unverified": 1156
+      "completed_with_evidence": 2,
+      "historically_complete_unverified": 1154
     },
     "removed_x": 0,
     "total_x": 1156,
-    "unverified": 1156
+    "unverified": 1154
   },
   "items": [
     {
@@ -58,35 +92,38 @@
       "status": "standing"
     },
     {
-      "audit_note": "",
-      "audit_revision": null,
-      "audited": false,
+      "audit_note": "Verified: the receipt quotes the NeurIPS 2026 poster abstract verbatim (6.35%, 10.26% with five attempts/execution feedback, 0/864), names the poster URL, and states the arXiv paper and leaderboard do not carry items 2-4.",
+      "audit_revision": "8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b",
+      "audited": true,
       "blocker": "",
-      "disposition": "historically_complete_unverified",
-      "evidence": [],
+      "disposition": "completed_with_evidence",
+      "evidence": [
+        "research/receipts/s2n-bignum-bench-abstract.md"
+      ],
       "id": "A1",
       "kind": "checkbox",
-      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "next_action": "continue to A2",
       "original_id": "A1",
       "removed": false,
-      "status": "historically_complete_unverified"
+      "status": "completed_with_evidence"
     },
     {
-      "audit_note": "",
-      "audit_revision": null,
-      "audited": false,
+      "audit_note": "Verified: the receipt quotes the poster abstract sentence naming Grok 4.6 and the first five functional-correctness successes on the refreshed v1.1 snapshot, and explicitly says the Grok line was not found in the leaderboard results.json/index.html.",
+      "audit_revision": "8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b",
+      "audited": true,
       "blocker": "",
-      "disposition": "historically_complete_unverified",
+      "disposition": "completed_with_evidence",
       "evidence": [
         "commit:4a0187f:XVII.A1/A2: probe the disassembler; bind executable identity by digests",
-        "research/receipts/xcii336-structural-dispatch-audit.md:248"
+        "research/receipts/xcii336-structural-dispatch-audit.md:248",
+        "research/receipts/s2n-bignum-bench-abstract.md"
       ],
       "id": "A2",
       "kind": "checkbox",
-      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "next_action": "continue to A3",
       "original_id": "A2",
       "removed": false,
-      "status": "historically_complete_unverified"
+      "status": "completed_with_evidence"
     },
     {
       "audit_note": "",
@@ -49050,7 +49087,7 @@
       "status": "historically_complete_unverified"
     }
   ],
-  "revision": "d574ce952f68257f754dbd9f9eb71c8e1a2b6d9a",
+  "revision": "8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b",
   "schema": 2,
-  "todo_digest": "e01a4bb9a8b5f12b424d567eef9175667470b87a0a8d1816fc99215b2170f2d6"
+  "todo_digest": "edb181468bebaf075a16f8fd51961e73a3b07dc424b5dd58fb74c94621039c71"
 }
