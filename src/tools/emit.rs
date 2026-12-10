@@ -14669,6 +14669,151 @@ fn prestore_decomposition(
     format!("(fun (asl,w) -> let tm = `{mid}` in let tb = `{beta}` in let sv = find (fun v -> fst (dest_var v) = \"{pre_state}\") (frees w) in let ty = type_of sv in let fix t = match type_vars_in_term t with [] -> t | tv::_ -> inst [(tv,ty)] t in let tm' = fix tm in let tb' = fix tb in (MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tm' THEN CONJ_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY] THEN MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tb' THEN CONJ_TAC THENL [ MATCH_MP_TAC (GSYM NSUM_DELETE) THEN REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN ASM_REWRITE_TAC[]; BETA_TAC THEN REWRITE_TAC[] ]; ASM_REWRITE_TAC[] ]) (asl,w))")
 }
 
+/// T11.71.3f: the decoded x86 exit conservation close.
+///
+/// The residual is the post-store three-word transport; this renders the
+/// proof from the decoded roles (`accumulator`, `shift_words`, the store and
+/// shift step indices) and the decoded states.  Every lemma is a general
+/// kernel lemma; the terms are the plan's.  A missing premise leaves a
+/// printed, named residual rather than a silent revert.
+const X86_EXIT_CONSERVATION_CLOSE_TEMPLATE: &str = r#"
+(* normalise the two carry bits to the decoded flags *)
+SUBGOAL_THEN `bitval (read CF @SHIFT@) = bitval (2 EXP 64 <= val (read @MID@ @ENTRY@) + 0 + bitval (2 EXP 64 <= val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + val (read @LOW@ @PRE@)))` (fun th -> REWRITE_TAC[SYM th]) THENL
+ [ MATCH_MP_TAC BITVAL_CONG THEN MATCH_ACCEPT_TAC (ASSUME `read CF @SHIFT@ <=> 2 EXP 64 <= val (read @MID@ @ENTRY@) + 0 + bitval (2 EXP 64 <= val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + val (read @LOW@ @PRE@))`) ; ALL_TAC ] THEN
+SUBGOAL_THEN `bitval (read CF @STORE@) = bitval (2 EXP 64 <= val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + val (read @LOW@ @PRE@))` (fun th -> REWRITE_TAC[SYM th]) THENL
+ [ MATCH_MP_TAC BITVAL_CONG THEN MATCH_ACCEPT_TAC (ASSUME `read CF @STORE@ <=> 2 EXP 64 <= val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + val (read @LOW@ @PRE@)`) ; ALL_TAC ] THEN
+(* split the pass sums at @IDX@+1; restore the x+1 normal form so the instantiated
+   Cc/Si/PC terms match the hypotheses as well as the goal *)
+REWRITE_TAC[GSYM ADD1; NSUM_APPEND_ONE] THEN REWRITE_TAC[ADD1] THEN
+SUBGOAL_THEN `nsum {k:num | k < MIN (@IDX@ + 1) @LM@ - ((@IDX@ + 1) - @LN@)} (\k. c4 k) = 0` ASSUME_TAC THENL
+ [ MATCH_MP_TAC NSUM_EQ_0 THEN X_GEN_TAC `k:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN
+   MATCH_MP_TAC (SPEC `k:num` (REWRITE_RULE[SUB_0] (ASSUME `forall t. t < MIN (@IDX@ + 1) @LM@ - ((@IDX@ + 1) - @LN@) - 0 ==> c4 t = 0`))) THEN
+   REWRITE_TAC[SUB_0] THEN FIRST_X_ASSUM ACCEPT_TAC ;
+   ALL_TAC ] THEN
+REWRITE_TAC[ASSUME `nsum {k:num | k < MIN (@IDX@ + 1) @LM@ - ((@IDX@ + 1) - @LN@)} (\k. c4 k) = 0`] THEN REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES] THEN
+(* weight at @IDX@+1: MULT_CLAUSES has already normalised 64 * SUC @IDX@ to 64 + 64 * @IDX@. *)
+(* Prove the Wt*Radix orientation the transport conclusion uses. *)
+SUBGOAL_THEN `2 EXP (64 * @IDX@) * 2 EXP 64 = 2 EXP (64 * (@IDX@ + 1))` (fun th -> REWRITE_TAC[GSYM th]) THENL
+ [ REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ARITH_TAC ; ALL_TAC ] THEN
+(* pre-store partition: rewrite the outer invariant in place.  Do not leave
+   the equation as an assumption: the pointwise frame's ASM_REWRITE would then
+   consume its own pre-partition premise, and the four-arm THENL would see one
+   goal too few. *)
+SUBGOAL_THEN `read (memory :> bytes (word @ZP@,8 * @LP@)) @PRE@ = 2 EXP (64 * @IDX@) * val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + Rghost` (fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th])) THENL
+ [ REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN (fun (asl,w) -> let tm = `2 EXP (64 * @IDX@) * val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + nsum ({j:num | j < @LP@} DELETE @IDX@) (\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * j)))) @PRE@))` in let tb = `(\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * j)))) @PRE@)) @IDX@ + nsum ({j:num | j < @LP@} DELETE @IDX@) (\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * j)))) @PRE@))` in let sv = find (fun v -> fst (dest_var v) = "@PRE@") (frees w) in let ty = type_of sv in let fix t = match type_vars_in_term t with [] -> t | tv::_ -> inst [(tv,ty)] t in let tm' = fix tm in let tb' = fix tb in (MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tm' THEN CONJ_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY] THEN MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tb' THEN CONJ_TAC THENL [ MATCH_MP_TAC (GSYM NSUM_DELETE) THEN REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN ASM_REWRITE_TAC[]; BETA_TAC THEN REWRITE_TAC[] ]; ASM_REWRITE_TAC[] ]) (asl,w)) ; ALL_TAC ] THEN
+(* post-store partition via the pointwise frame *)
+SUBGOAL_THEN `read (memory :> bytes (word @ZP@,8 * @LP@)) @FINAL@ = 2 EXP (64 * @IDX@) * val (word_add (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) (read @LOW@ @PRE@)) + Rghost` (fun th -> ONCE_REWRITE_TAC[th]) THENL
+ [ MATCH_MP_TAC (ISPECL [`word @ZP@:int64` ; `@LP@:num` ; `@IDX@:num` ; `(val (word_add (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) (read @LOW@ @PRE@))):num` ; `@PRE@:x86state` ; `@FINAL@:x86state` ; `Rghost:num`] BIGNUM_FROM_MEMORY_POINTWISE_FRAME) THEN
+   REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; NSUM_DELETE] THEN ASM_REWRITE_TAC[] THEN
+   REPEAT CONJ_TAC THENL
+    [ MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(word_add (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) (read @LOW@ @PRE@)):int64` VAL_BOUND)) ;
+      MATCH_ACCEPT_TAC (SYM (ISPEC `(word_add (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) (read @LOW@ @PRE@)):int64` WORD_VAL)) ;
+      X_GEN_TAC `j:num` THEN STRIP_TAC THEN SUBGOAL_THEN `8 * @LP@ < 2 EXP 64` ASSUME_TAC THENL [ EVERY_ASSUM (fun th -> try let th1 = REWRITE_RULE[ALL; NONOVERLAPPING_CLAUSES] th in MAP_EVERY (fun q -> try MP_TAC (MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_2) q) with _ -> ALL_TAC) (CONJUNCTS th1) with _ -> ALL_TAC) THEN UNDISCH_TAC `@IDX@ < @LP@` THEN ARITH_TAC; ALL_TAC ] THEN SUBGOAL_THEN `!jj:num. jj < @LP@ /\ ~(jj = @IDX@) ==> nonoverlapping ((word_add (word @ZP@) (word (8 * @IDX@))):int64,8) ((word_add (word @ZP@) (word (8 * jj))):int64,8)` ASSUME_TAC THENL [ MATCH_MP_TAC WITHIN_ARRAY_POINTWISE THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `nonoverlapping ((word_add (word @ZP@) (word (8 * @IDX@))):int64,8) ((word_add (word @ZP@) (word (8 * j))):int64,8)` ASSUME_TAC THENL [ FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN RULE_ASSUM_TAC (fun th -> try let l,r = dest_eq (concl th) in if is_var r && fst (dest_var r) <> "@PRE@" && is_const (fst (strip_comb l)) && fst (dest_const (fst (strip_comb l))) = "write" then SYM th else th with _ -> th) THEN ASM_REWRITE_TAC[] THEN READ_OVER_WRITE_ORTHOGONAL_TAC ;
+      REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES] THEN (fun (asl,w) -> let tm = `2 EXP (64 * @IDX@) * val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + nsum ({j:num | j < @LP@} DELETE @IDX@) (\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * j)))) @PRE@))` in let tb = `(\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * j)))) @PRE@)) @IDX@ + nsum ({j:num | j < @LP@} DELETE @IDX@) (\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * j)))) @PRE@))` in let sv = find (fun v -> fst (dest_var v) = "@PRE@") (frees w) in let ty = type_of sv in let fix t = match type_vars_in_term t with [] -> t | tv::_ -> inst [(tv,ty)] t in let tm' = fix tm in let tb' = fix tb in (MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tm' THEN CONJ_TAC THENL [ REWRITE_TAC[BIGNUM_FROM_MEMORY] THEN MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC tb' THEN CONJ_TAC THENL [ MATCH_MP_TAC (GSYM NSUM_DELETE) THEN REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN ASM_REWRITE_TAC[]; BETA_TAC THEN REWRITE_TAC[] ]; ASM_REWRITE_TAC[] ]) (asl,w)) ] ;
+   ALL_TAC ] THEN
+(* the conservation lemma *)
+MATCH_MP_TAC (ISPECL
+ [ `2 EXP 64` ; `2 EXP (2 * 64)` ; `2 EXP (3 * 64)` ; `2 EXP (64 * @IDX@)` ;
+   `2 EXP 64 * h0 + l0` ; `val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@)` ; `val (word_add (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) (read @LOW@ @PRE@))` ; `bitval (read CF @STORE@)` ; `bitval (read CF @SHIFT@)` ;
+   `val (read @LOW@ @PRE@)` ; `val (read @MID@ @ENTRY@)` ; `val (read @HIGH@ @ENTRY@)` ; `val (word_add (read @MID@ @ENTRY@) (word (bitval (read CF @STORE@))))` ; `val (word_add (read @HIGH@ @ENTRY@) (word (bitval (read CF @SHIFT@))))` ; `nsum {j:num | j < MIN (@IDX@ + 1) @LM@ - ((@IDX@ + 1) - @LN@)} (\j. bigdigit @OB@ (@IDX@ - ((@IDX@ + 1) - @LN@ + j)) * bigdigit @OA@ ((@IDX@ + 1) - @LN@ + j))` ; `nsum {r101:num | r101 < @IDX@} (\r101. 2 EXP (64 * r101) * nsum {k1:num | k1 < MIN (r101 + 1) @LM@ - ((r101 + 1) - @LN@)} (\k1. c4 k1))` ; `Rghost:num` ; `nsum {r101:num | r101 < @IDX@} (\r101. 2 EXP (64 * r101) * nsum {k1:num | k1 < MIN (r101 + 1) @LM@ - ((r101 + 1) - @LN@)} (\k1. bigdigit @OB@ (r101 - ((r101 + 1) - @LN@ + k1)) * bigdigit @OA@ ((r101 + 1) - @LN@ + k1)))` ; `c:num` ]
+ NESTED_PASS_TRANSPORT) THEN
+REPEAT CONJ_TAC THENL
+ [ REFL_TAC ;
+   SUBGOAL_THEN `2 * 64 = 64 + 64` SUBST1_TAC THENL [ ARITH_TAC ; REWRITE_TAC[EXP_ADD] ] ;
+   SUBGOAL_THEN `3 * 64 = 2 * 64 + 64` SUBST1_TAC THENL [ ARITH_TAC ; REWRITE_TAC[EXP_ADD] ] ;
+   (* (1) outer invariant *)
+   FIRST_X_ASSUM MATCH_ACCEPT_TAC ;
+   (* (2) exit accumulator, Cq = 0.  The transport's premise groups Cin as
+      B*h0 + l0, while the decoded accumulator is B*h0 + (l0 + P); group only
+      the right-hand side so the right-associative LHS is untouched. *)
+   FIRST_X_ASSUM (fun th -> ACCEPT_TAC (CONV_RULE (RAND_CONV (REWRITE_CONV[ADD_ASSOC])) (REWRITE_RULE[SUB_0; (ASSUME `read @MID@ @PRE@ = read @MID@ @ENTRY@`); (ASSUME `read @HIGH@ @PRE@ = read @HIGH@ @ENTRY@`); (ASSUME `nsum {k:num | k < MIN (@IDX@ + 1) @LM@ - ((@IDX@ + 1) - @LN@)} (\k. c4 k) = 0`); MULT_CLAUSES; ADD_CLAUSES] th))) ;
+   (* (3) store carry *)
+   MATCH_MP_TAC (ISPECL [ `2 EXP 64` ; `read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@` ; `read @LOW@ @PRE@` ; `val (word_add (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) (read @LOW@ @PRE@))` ; `read CF @STORE@` ] STORE_FRAME_CARRY) THEN
+   REPEAT CONJ_TAC THENL
+    [ REFL_TAC ; REFL_TAC ;
+      MATCH_ACCEPT_TAC (ASSUME `read CF @STORE@ <=> 2 EXP 64 <= val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + val (read @LOW@ @PRE@)`) ] ;
+   (* (4) first shift carry *)
+   MATCH_MP_TAC (ISPECL [ `2 EXP 64` ; `read @MID@ @ENTRY@` ; `val (read @MID@ @ENTRY@)` ; `read CF @STORE@` ; `read CF @SHIFT@` ; `val (word_add (read @MID@ @ENTRY@) (word (bitval (read CF @STORE@))))` ] STORE_FRAME_SHIFT_CARRY) THEN
+   REPEAT CONJ_TAC THENL
+    [ REFL_TAC ; REFL_TAC ; REFL_TAC ;
+      MATCH_ACCEPT_TAC (REWRITE_RULE[SYM (MATCH_MP BITVAL_CONG (ASSUME `read CF @STORE@ <=> 2 EXP 64 <= val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + val (read @LOW@ @PRE@)`)); ADD_CLAUSES] (ASSUME `read CF @SHIFT@ <=> 2 EXP 64 <= val (read @MID@ @ENTRY@) + 0 + bitval (2 EXP 64 <= val (read (memory :> bytes64 (word_add (word @ZP@) (word (8 * @IDX@)))) @PRE@) + val (read @LOW@ @PRE@))`)) ] ;
+   (* (5) no top carry *)
+   SUBGOAL_THEN `2 EXP 64 = 18446744073709551616` ASSUME_TAC THENL [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+   SUBGOAL_THEN `2 EXP (2 * 64) = 18446744073709551616 * 18446744073709551616` ASSUME_TAC THENL [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+   SUBGOAL_THEN `val (read @HIGH@ @ENTRY@) + 1 < 18446744073709551616` ASSUME_TAC THENL
+    [ MATCH_MP_TAC (ISPECL [ `18446744073709551616` ; `val (read @LOW@ @PRE@)` ; `val (read @MID@ @ENTRY@)` ; `val (read @HIGH@ @ENTRY@)` ; `h0:num` ; `l0:num` ; `nsum {j:num | j < MIN (@IDX@ + 1) @LM@ - ((@IDX@ + 1) - @LN@)} (\j. bigdigit @OB@ (@IDX@ - ((@IDX@ + 1) - @LN@ + j)) * bigdigit @OA@ ((@IDX@ + 1) - @LN@ + j))` ] MADD_EXIT_TOP_BOUND_X) THEN
+      REPEAT CONJ_TAC THENL
+       [ MATCH_ACCEPT_TAC (SYM (ASSUME `2 EXP 64 = 18446744073709551616`)) ;
+         FIRST_X_ASSUM (fun th -> ACCEPT_TAC (REWRITE_RULE[SUB_0; (ASSUME `nsum {k:num | k < MIN (@IDX@ + 1) @LM@ - ((@IDX@ + 1) - @LN@)} (\k. c4 k) = 0`); MULT_CLAUSES; ADD_CLAUSES; (ASSUME `2 EXP 64 = 18446744073709551616`); (ASSUME `2 EXP (2 * 64) = 18446744073709551616 * 18446744073709551616`); (ASSUME `read @MID@ @PRE@ = read @MID@ @ENTRY@`); (ASSUME `read @HIGH@ @PRE@ = read @HIGH@ @ENTRY@`)] th)) ;
+         MATCH_ACCEPT_TAC (REWRITE_RULE[(ASSUME `2 EXP 64 = 18446744073709551616`)] (ASSUME `h0 < 2 EXP 64`)) ;
+         MATCH_ACCEPT_TAC (REWRITE_RULE[(ASSUME `2 EXP 64 = 18446744073709551616`)] (ASSUME `l0 < 2 EXP 64`)) ;
+         REWRITE_TAC[GSYM ADD1] THEN MATCH_MP_TAC (ISPECL [ `@OA@:num` ; `@OB@:num` ; `@LM@:num` ; `@LN@:num` ; `@IDX@:num` ] MADD_EXIT_SUM_BOUND) THEN MATCH_ACCEPT_TAC (ASSUME `@LM@ < 2 EXP 64`) ] ;
+      ALL_TAC ] THEN
+   SUBGOAL_THEN `bitval (read CF @SHIFT@) <= 1` ASSUME_TAC THENL [ MATCH_ACCEPT_TAC (ISPEC `(read CF @SHIFT@):bool` BITVAL_BOUND) ; ALL_TAC ] THEN
+   MATCH_MP_TAC (ISPECL [ `18446744073709551616` ; `read @HIGH@ @ENTRY@` ; `read CF @SHIFT@` ; `val (word_add (read @HIGH@ @ENTRY@) (word (bitval (read CF @SHIFT@))))` ] MADD_SHIFT_NO_TOP) THEN
+   REPEAT CONJ_TAC THENL
+    [ MATCH_ACCEPT_TAC (SYM (ASSUME `2 EXP 64 = 18446744073709551616`)) ;
+      REFL_TAC ;
+      UNDISCH_TAC `val (read @HIGH@ @ENTRY@) + 1 < 18446744073709551616` THEN UNDISCH_TAC `bitval (read CF @SHIFT@) <= 1` THEN REWRITE_TAC[ASSUME `2 EXP 64 = 18446744073709551616`] THEN ARITH_TAC ] ]
+"#;
+
+#[allow(clippy::too_many_arguments)]
+fn x86_exit_conservation_close(
+    result: &str,
+    body_index: &str,
+    len_p: &str,
+    len_m: &str,
+    len_n: &str,
+    operand_a: &str,
+    operand_b: &str,
+    transport: &arith_derive::PassTransport,
+    frame: &arith_derive::ExitFrame,
+    epilogue_start: usize,
+    exit_len: usize,
+) -> Option<String> {
+    // Only the decoded three-word store + two zero-`adc` shift chain is
+    // modelled; any other write set is refused by name.
+    if transport.shift_words.len() != 2
+        || frame.store_index.is_none()
+        || frame.shift_indices.len() < 2
+    {
+        println!(
+            "ROUTE_REASON reason=exit-conservation-refused \
+             detail=the decoded exit is not the three-word store/shift chain"
+        );
+        return None;
+    }
+    let low = &transport.accumulator[0];
+    let mid = &transport.accumulator[1];
+    let high = &transport.accumulator[2];
+    // Exit step k runs the instruction at 0-based index
+    // `epilogue_start - 2 + k`, so the state after step k is `s{k}`.
+    let local = |index: usize| -> String {
+        format!("s{}", (index + 3).saturating_sub(epilogue_start))
+    };
+    let store_state = local(frame.store_index?);
+    let shift_state = local(*frame.shift_indices.first()?);
+    let final_state = format!("s{exit_len}");
+    Some(
+        X86_EXIT_CONSERVATION_CLOSE_TEMPLATE
+            .replace("@ZP@", result)
+            .replace("@IDX@", body_index)
+            .replace("@LP@", len_p)
+            .replace("@LM@", len_m)
+            .replace("@LN@", len_n)
+            .replace("@OA@", operand_a)
+            .replace("@OB@", operand_b)
+            .replace("@LOW@", low)
+            .replace("@MID@", mid)
+            .replace("@HIGH@", high)
+            .replace("@PRE@", "s1")
+            .replace("@ENTRY@", "s0")
+            .replace("@FINAL@", &final_state)
+            .replace("@STORE@", &store_state)
+            .replace("@SHIFT@", &shift_state),
+    )
+}
+
 /// XCII.178: render the exit arithmetic from the derived decomposition.
 ///
 /// Every application in the returned tactic comes from an
@@ -14702,6 +14847,7 @@ pub fn render_derived_exit_tactic_with_carrier(
         carrier,
         emit_pointwise,
         None,
+        None,
     )
 }
 
@@ -14722,6 +14868,7 @@ pub fn render_derived_exit_tactic_with_carrier_and_successor(
     carrier: &str,
     emit_pointwise: bool,
     successor: Option<&str>,
+    exit_conservation: Option<&str>,
 ) -> String {
     let find = |relation: &str| facts.iter().find(|fact| fact.relation == relation);
     let step = |fact: &arith_derive::ExitFact| {
@@ -14813,12 +14960,22 @@ pub fn render_derived_exit_tactic_with_carrier_and_successor(
     // attempt is therefore not emitted behind a bare `TRY`; the residual is
     // left observable and named, never swallowed.
     let pair = if successor.is_some() {
-        format!(
-            "CONJ_TAC THENL [ {pointer_step}; \
-             (* T11.72.3d: named exit residual -- post-store conservation with the \
-                decoded three-word window; closed only if the top-word no-wrap \
-                fact is supplied. *) ALL_TAC ]"
-        )
+        match exit_conservation {
+            Some(close) => format!(
+                "CONJ_TAC THENL [ {pointer_step}; \
+                 (* T11.71.3f: post-store conservation with the decoded three-word \
+                    window; the top-word no-wrap is derived by \
+                    MADD_EXIT_TOP_BOUND_X + MADD_EXIT_SUM_BOUND + \
+                    MADD_SHIFT_NO_TOP.  A failure is named, not swallowed. *) \
+                 (({close}) ORELSE (fun g -> print_string \"EXIT_CONSERVATION_UNCLOSED: post-store conservation\\n\"; ALL_TAC g)) ]"
+            ),
+            None => format!(
+                "CONJ_TAC THENL [ {pointer_step}; \
+                 (* T11.72.3d: named exit residual -- post-store conservation with the \
+                    decoded three-word window; closed only if the top-word no-wrap \
+                    fact is supplied. *) ALL_TAC ]"
+            ),
+        }
     } else {
         format!("CONJ_TAC THENL [ {pointer_step}; {conservation} ] THEN ALL_TAC")
     };
@@ -15862,6 +16019,141 @@ REPEAT CONJ_TAC THENL
 "#;
 
 
+
+/// T11.71.3f: the x86 exit top-word no-wrap lemmas.
+///
+/// `NESTED_PASS_TRANSPORT` consumes `a15 + d2 = a14b` as a plain `num`
+/// equality.  The decoded second `adc $0,%r15` only gives
+/// `a14b = (a15 + d2) MOD 2^64`; the equality needs the no-top-carry bound
+/// `a15 + d2 < 2^64`.  That bound is the exit accumulator window's top word:
+/// `MADD_EXIT_SUM_BOUND` bounds the pass contribution by `(B-1)^3` and
+/// `MADD_EXIT_TOP_BOUND_X` turns the accumulator equation into `a15 + 1 < B`.
+/// `MADD_SHIFT_NO_TOP` is the resulting two-word shift identity.  The lemmas
+/// mention no routine, register or state; they are instantiated by the decoded
+/// exit values.  Emitted only on the register-only route.
+pub fn exit_carry_prelude() -> String {
+    let mut out = String::new();
+    out.push_str(EXIT_BITVAL_CONG_LEMMA);
+    out.push_str(EXIT_STORE_CARRY_LEMMA);
+    out.push_str(EXIT_SHIFT_CARRY_LEMMA);
+    out.push_str(EXIT_SHIFT_NO_TOP_LEMMA);
+    out.push_str(EXIT_TOP_BOUND_LEMMA);
+    out.push_str(EXIT_SUM_BOUND_LEMMA);
+    out.push_str(r#"let () = Printf.printf "MADD_EXIT_TOP_BOUND_X hyps=%d mask=[%s]\n%!" (List.length (hyp MADD_EXIT_TOP_BOUND_X)) (String.concat "," (List.map string_of_int (stamp_of MADD_EXIT_TOP_BOUND_X))) in let () = Printf.printf "MADD_EXIT_SUM_BOUND hyps=%d mask=[%s]\n%!" (List.length (hyp MADD_EXIT_SUM_BOUND)) (String.concat "," (List.map string_of_int (stamp_of MADD_EXIT_SUM_BOUND))) in let () = Printf.printf "MADD_SHIFT_NO_TOP hyps=%d mask=[%s]\n%!" (List.length (hyp MADD_SHIFT_NO_TOP)) (String.concat "," (List.map string_of_int (stamp_of MADD_SHIFT_NO_TOP))) in "#);
+    out
+}
+
+const EXIT_BITVAL_CONG_LEMMA: &str = r#"let BITVAL_CONG = prove
+ (`!a b:bool. (a <=> b) ==> bitval a = bitval b`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[bitval] THEN
+  ASM_CASES_TAC `a:bool` THEN ASM_CASES_TAC `b:bool` THEN ASM_REWRITE_TAC[]) in
+"#;
+
+const EXIT_STORE_CARRY_LEMMA: &str = r#"let STORE_FRAME_CARRY = prove
+ (`!B (x:int64) (y:int64) z:num b:bool.
+     B = 2 EXP 64 /\ z = val(word_add x y) /\ (b <=> (B <= val x + val y))
+     ==> val x + val y = z + B * bitval b`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `(B:num) = 2 EXP 64`) THEN
+  SUBST_ALL_TAC (ASSUME `z = val (word_add (x:int64) (y:int64))`) THEN
+  SUBGOAL_THEN `bitval (b:bool) = bitval (2 EXP 64 <= val (x:int64) + val (y:int64))` SUBST1_TAC THENL
+   [ MATCH_MP_TAC BITVAL_CONG THEN MATCH_ACCEPT_TAC (ASSUME `(b:bool) <=> (2 EXP 64 <= val (x:int64) + val (y:int64))`) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + val (y:int64)) + val (word_add (x:int64) (y:int64))` THEN
+  CONJ_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPECL [`x:int64`; `y:int64`] ACCUMULATE_ADD) ;
+     MATCH_ACCEPT_TAC (ISPECL [`2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + val (y:int64))`; `val (word_add (x:int64) (y:int64))`] ADD_SYM) ]) in
+"#;
+
+const EXIT_SHIFT_CARRY_LEMMA: &str = r#"let STORE_FRAME_SHIFT_CARRY = prove
+ (`!B (x:int64) h b c:bool z:num.
+     B = 2 EXP 64 /\ h = val x /\ z = val(word_add x (word(bitval b))) /\
+     (c <=> (B <= h + bitval b))
+     ==> h + bitval b = z + B * bitval c`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `(h:num) = val (x:int64)`) THEN
+  SUBST_ALL_TAC (ASSUME `(B:num) = 2 EXP 64`) THEN
+  SUBST_ALL_TAC (ASSUME `z = val (word_add (x:int64) (word (bitval b)))`) THEN
+  SUBGOAL_THEN `bitval (c:bool) = bitval (2 EXP 64 <= val (x:int64) + bitval b)` SUBST1_TAC THENL
+   [ MATCH_MP_TAC BITVAL_CONG THEN MATCH_ACCEPT_TAC (ASSUME `(c:bool) <=> (2 EXP 64 <= val (x:int64) + bitval b)`) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + bitval b) + val (word_add x (word (bitval b)))` THEN
+  CONJ_TAC THENL
+   [ MATCH_ACCEPT_TAC (REWRITE_RULE[VAL_WORD_BITVAL] (ISPECL [`b:bool`; `x:int64`] ACCUMULATE_ADC_0)) ;
+     MATCH_ACCEPT_TAC (ISPECL [`2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + bitval b)`; `val (word_add x (word (bitval b)))`] ADD_SYM) ]) in
+"#;
+
+const EXIT_SHIFT_NO_TOP_LEMMA: &str = r#"let MADD_SHIFT_NO_TOP = prove
+ (`!B (x:int64) b:bool z:num.
+     B = 2 EXP 64 /\ z = val(word_add x (word(bitval b))) /\
+     ~(B <= val x + bitval b)
+     ==> val x + bitval b = z`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `(B:num) = 2 EXP 64`) THEN
+  SUBST_ALL_TAC (ASSUME `z = val (word_add (x:int64) (word (bitval b)))`) THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + bitval b) + val (word_add x (word (bitval b)))` THEN
+  CONJ_TAC THENL
+   [ MATCH_ACCEPT_TAC (REWRITE_RULE[VAL_WORD_BITVAL] (ISPECL [`b:bool`; `x:int64`] ACCUMULATE_ADC_0)) ;
+     SUBGOAL_THEN `bitval (2 EXP 64 <= val (x:int64) + bitval b) = 0` SUBST1_TAC THENL
+      [ REWRITE_TAC[BITVAL_EQ_0] THEN MATCH_ACCEPT_TAC (ASSUME `~(2 EXP 64 <= val (x:int64) + bitval b)`) ;
+        REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES] ] ]) in
+"#;
+
+const EXIT_TOP_BOUND_LEMMA: &str = r#"let MADD_EXIT_TOP_BOUND_X = prove
+ (`!B a13 a14 a15 h0 l0 P:num.
+     B = 2 EXP 64 /\
+     a13 + B*a14 + (B*B)*a15 = B*h0 + l0 + P /\
+     h0 < B /\ l0 < B /\ P <= (B - 1) EXP 3
+     ==> a15 + 1 < B`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `(B:num) = 2 EXP 64`) THEN
+  SUBGOAL_THEN `2 EXP 64 = 18446744073709551616` ASSUME_TAC THENL
+   [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+  SUBST_ALL_TAC (ASSUME `2 EXP 64 = 18446744073709551616`) THEN
+  SUBGOAL_THEN `18446744073709551616 * 18446744073709551616 = 340282366920938463463374607431768211456` ASSUME_TAC THENL
+   [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+  SUBST_ALL_TAC (ASSUME `18446744073709551616 * 18446744073709551616 = 340282366920938463463374607431768211456`) THEN
+  SUBGOAL_THEN `(18446744073709551616 - 1) EXP 3 = 6277101735386680762814942322444851025767571854389858533375` ASSUME_TAC THENL
+   [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+  SUBST_ALL_TAC (ASSUME `(18446744073709551616 - 1) EXP 3 = 6277101735386680762814942322444851025767571854389858533375`) THEN
+  ASM_ARITH_TAC) in
+"#;
+
+const EXIT_SUM_BOUND_LEMMA: &str = r#"let MADD_EXIT_SUM_BOUND = prove
+ (`!a b m n i:num.
+     m < 2 EXP 64
+     ==> nsum {k | k < (MIN (SUC i) m) - (SUC i - n)}
+              (\k. bigdigit b (i - (SUC i - n + k)) * bigdigit a (SUC i - n + k))
+         <= (18446744073709551616 - 1) EXP 3`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `(18446744073709551616 - 1) EXP 3 = (2 EXP 64 - 1) * ((2 EXP 64 - 1) * (2 EXP 64 - 1))` SUBST1_TAC THENL
+   [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN
+  MATCH_MP_TAC LE_TRANS THEN
+  EXISTS_TAC `(MIN (SUC i) m - (SUC i - n)) * ((2 EXP 64 - 1) * (2 EXP 64 - 1))` THEN
+  CONJ_TAC THENL
+   [ MATCH_MP_TAC LE_TRANS THEN
+     EXISTS_TAC `nsum {k | k < (MIN (SUC i) m) - (SUC i - n)} (\k. (2 EXP 64 - 1) * (2 EXP 64 - 1))` THEN
+     CONJ_TAC THENL
+      [ MATCH_MP_TAC NSUM_LE THEN
+        REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM] THEN
+        X_GEN_TAC `k:num` THEN DISCH_TAC THEN
+        MATCH_MP_TAC LE_MULT2 THEN CONJ_TAC THENL
+         [ MP_TAC (ISPECL [`b:num`; `i - (SUC i - n + k)`] BIGDIGIT_BOUND) THEN ARITH_TAC ;
+           MP_TAC (ISPECL [`a:num`; `SUC i - n + k`] BIGDIGIT_BOUND) THEN ARITH_TAC ] ;
+        SIMP_TAC[LE_REFL; NSUM_CONST; FINITE_NUMSEG_LT; CARD_NUMSEG_LT] ] ;
+     REWRITE_TAC[LE_MULT_RCANCEL] THEN DISJ1_TAC THEN
+     SUBGOAL_THEN `MIN (SUC i) m - (SUC i - n) <= m` ASSUME_TAC THENL
+      [ MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC `MIN (SUC i) m` THEN
+        CONJ_TAC THENL [ ARITH_TAC ; REWRITE_TAC[MIN] THEN COND_CASES_TAC THEN ARITH_TAC ] ;
+        ALL_TAC ] THEN
+     UNDISCH_TAC `MIN (SUC i) m - (SUC i - n) <= m` THEN
+     UNDISCH_TAC `m < 2 EXP 64` THEN
+     SUBGOAL_THEN `2 EXP 64 = 18446744073709551616` SUBST1_TAC THENL
+      [ CONV_TAC NUM_REDUCE_CONV ; ALL_TAC ] THEN ARITH_TAC ]) in
+"#;
 
 /// The decoded destination write the zero-trip conservation carries across.
 ///
@@ -17392,6 +17684,7 @@ pub fn inner_padown_close_checked_with_code_bytes(
         let mut prelude = String::new();
         if pass_transport.is_some() {
             prelude.push_str(&arith_derive::pass_conservation_prelude());
+            prelude.push_str(&exit_carry_prelude());
         }
         if product_bridge.is_some() {
             prelude.push_str(&arith_derive::product_bridge_prelude());
@@ -18743,6 +19036,28 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     let exit_stability = String::new();
     let exit_arith = if carry_regs.len() == 3 && exit_len >= 3 {
         let low = &carry_regs[0];
+        // T11.71.3f: the decoded three-word exit conservation, from the decoded
+        // roles and step indices (no register or routine name is written here).
+        let x86_exit_conservation = if pass_transport.is_some() {
+            match (&pass_transport, &exit_frame) {
+                (Some(transport), Some(frame)) => x86_exit_conservation_close(
+                    &kernel.result,
+                    &kernel.body_index,
+                    &kernel.len_p,
+                    &kernel.len_m,
+                    &kernel.len_n,
+                    &kernel.operand_a,
+                    &kernel.operand_b,
+                    transport,
+                    frame,
+                    body.epilogue.0,
+                    exit_len,
+                ),
+                _ => None,
+            }
+        } else {
+            None
+        };
         // XCII.178: the exit is a function of the derived decomposition.  When
         // all five relations were derived, every application below is selected
         // by that derivation; only an obstructed run falls back to the terse
@@ -18769,6 +19084,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                         .and_then(|facts| facts.successor.as_ref())
                         .filter(|_| decoded_arch(steps) == "x86")
                         .map(|_| "MADD_POINTER_SUCCESSOR"),
+                    x86_exit_conservation.as_deref(),
                 )
             )),
             _ => normalise(format!(
