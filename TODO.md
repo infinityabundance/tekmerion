@@ -19708,12 +19708,22 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   sealed run at 11G (available 34 GiB < 36 for 12G; recorded decision) still fails
   `EXIT_CONSERVATION_UNCLOSED: post-store conservation` / `Failure("hd")`, so the stability
   **subgoal indices/roles** also need to be derived from the transport. Remaining item: T11.77.27.
-- [ ] **T11.77.27 (P1)** Derive the exit-stability subgoals from the transport: after the T11.77.26
+- [~] **T11.77.27 (P1)** Derive the exit-stability subgoals from the transport: after the T11.77.26
   keep-list fix, the all-eight-role variant still fails `EXIT_CONSERVATION_UNCLOSED` /
   `Failure("hd")`. The generated `read R11 s2 = read R11 s1` / `read R14 s3 = read R14 s1` facts
   must be indexed from the decoded step roles, not the original accumulator letters. *Acceptance:*
   the variant-A sealed run reaches `===CLOSED===` / `status=checked` (or a named smaller kernel
   residual), with variant B, the original x86 and ARM answers byte-identical.
+  **Progress (2026-12-10, XCII.460 §14).** The stability cuts were already decoded correctly; the
+  real blocker was the inner invariant's summand order (`quantity_terms` visited register tokens,
+  so a renamed triple rendered `B*mid + low + B^2*high` while the transport lemma consumes
+  `low + B*mid + B^2*high`). `inner_summary_lowered_with` now stable-sorts LHS summands by
+  monomial degree. Variant A emits `7bc1cf8f…` (169,177 B); 869 lib, 166 derive; original x86
+  `ac6c4c0e…`, ARM `3bee1769…`, variant B `e9539e5a…` unchanged. The sealed run is **blocked on
+  memory** (available 6–18 GiB; 11G needs 33), so no kernel verdict is claimed. Pending command:
+  `tools/cap.sh --timeout 2400 11G -- tools/sealed_capture.sh ... --object
+  .bench/s2n-bignum/x86/generic/bignum_madd_variant.o --answer
+  .bench/xcii460/bignum_madd_variantA.v27.answer ...`; run when available ≥ 33 GiB.
 - [x] **T11.77.21 (P0)** Memory-destination carry propagation: the `cmadd` tail `adc qword ptr
   [z+i],r11` is refused because `lift_body_events` only types general-register destinations, so the
   stored limb has no SSA symbol and its recurrence cannot be summed over the loop bound. Add a

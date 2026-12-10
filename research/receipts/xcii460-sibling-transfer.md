@@ -1033,3 +1033,216 @@ asserts `read R11 s2 = read R11 s1` / `read R14 s3 = read R14 s1` from the
 original accumulator letter positions rather than deriving those indices from the
 decoded transport. This is recorded as T11.77.27; no kernel verdict is claimed
 for variant A, and variant B / the original goldens remain unchanged.
+
+---
+
+## 14. T11.77.27 — the blocker was the invariant window order, not the stability-cut indices
+
+- **Repository / branch / HEAD:** `/mnt/1tb_kingston/Tekmerion`, `staging` at
+  `c919b03`. No commit, push or tag; edits left for review.
+- **Task:** T11.77.27 (P1). After the T11.77.26 keep-list fix, make the
+  all-eight-role variant A reach the kernel, deriving the exit-stability cut
+  indices/roles from the decoded steps rather than the original accumulator
+  letters.
+- **Result in one line:** the §13 diagnosis is **corrected**. The emitted
+  stability cuts were already the decoded post-store first-write states — `h`
+  (`R11`) is first written by the first `adc` at `s2`, `c` (`R14`) by the second
+  `adc` at `s3`, so `read R11 s2 = read R11 s1` / `read R14 s3 = read R14 s1` were
+  already right. The actual remaining kernel blocker was the **inner invariant's
+  accumulator window order**: the summary renderer iterated the relation's terms
+  in register-token order, so the renamed triple emitted
+  `2 EXP 64*val (read R11 s) + val (read R12 s) + 2 EXP (2 * 64)*val (read R14 s)`
+  (`B*mid + low + B²*high`) where the transport lemma's premise and the exit
+  conservation require `val (read R12 s) + 2 EXP 64*val (read R11 s) + …`
+  (`low + B*mid + B²*high`). The candidate's post-store conservation's
+  `FIRST_X_ASSUM … ACCEPT_TAC` step therefore could not accept the invariant,
+  `EXIT_CONSERVATION_UNCLOSED` fired, and the trailing close raised
+  `Failure("hd")` from `el 8 (conjuncts body)`. The fix renders the window in
+  base-power (significance) order; the three controls stay byte-identical. The
+  sealed kernel run was **withheld** by the resource gate (see §14.4), so no
+  verdict is claimed.
+- **`independently_constructed`: no.** Still a generality test; no new proof
+  text was authored and `pass_close.rs` is byte-identical to `HEAD`.
+
+### 14.1 Root cause and fix
+
+The typed transport and the exit frame were already correct:
+
+```
+ROUTE_REASON reason=pass-transport accumulator=["R12", "R11", "R14"] store_value=R12 shift_words=["R11", "R14"] product=["RAX", "RDX"] counter=R10
+ROUTE_REASON reason=exit-frame written=["r11", "r12", "r14", "rsi"] stable=[] store=Some(35) shifts=[36, 37]
+```
+
+`ExitFrame::stability_facts` maps the first-write position `k` to the state
+`s{k}` (`pre = s1`), giving the two cuts above; those are the states just before
+`adc h,0` (step 3) and `adc c,0` (step 4), i.e. the post-store states. They were
+not the failure.
+
+The two-word and three-word accumulator renderers were not. `LinearEquation`'s
+`quantity_terms()` iterates the relation's `BTreeMap` in **token order**; for the
+reference (`r13 < r14 < r15`) that coincides with significance (low/mid/high),
+but for variant A (`r11 < r12 < r14`) it visits the middle word before the low
+word. `PositionalRelation::inner_summary_lowered_with` pushed each LHS summand
+in that iteration order, so the invariant's window became `B*mid + low + B²*high`.
+The `NESTED_PASS_TRANSPORT` `(2) exit accumulator` premise is stated as
+`a13 + B*a14 + B²*a15` (`low + B*mid + B²*high`), and the close discharges it by
+`FIRST_X_ASSUM … ACCEPT_TAC` of the transformed invariant, which requires the same
+syntactic summand order. The close text is byte-identical to the reference (only
+the register spellings differ), so the invariant's order was the sole mismatch.
+
+The fix is in `src/tools/arith_derive/positional.rs`,
+`inner_summary_lowered_with`: each LHS summand is retained with its monomial
+(base-power) degree and the LHS is stably sorted by degree ascending before
+joining. Degree 0/1/2 are exactly low/mid/high, so the window is presented in
+significance order regardless of the register spelling; equal-degree terms keep
+their relation order, and the reference/carry-preserving answers are already
+ascending and stay byte-identical. No routine name, register spelling,
+target-specific text, or `pass_close.rs` change is involved.
+
+### 14.2 Tests (verbatim)
+
+`free -g` before the work:
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125         107           8           0          10          17
+Swap:            125         104          21
+```
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --lib
+...
+test result: ok. 869 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+cap.sh: group=2650463 rc=0 sampled_group_peak_rss_kb=1152928 max_process_vmhwm_kb=1172632
+```
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive
+...
+test result: ok. 166 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+cap.sh: group=2651874 rc=0 sampled_group_peak_rss_kb=98040 max_process_vmhwm_kb=64180
+```
+
+The new regression test in `tests/tools_arith_derive.rs`,
+`a_renamed_accumulator_invariant_is_in_significance_order`, runs the real
+`emit_x86` on the variant-A object (skipping when the git-ignored `.bench`
+inputs are absent). It asserts the significance-ordered window, forbids the
+token-ordered `B*mid + low + B²*high`, checks the two post-store stability cuts
+`read R11 s2`/`read R14 s3`, and checks the reference window is unchanged.
+
+To confirm it bites, the sort was temporarily disabled (the pre-fix renderer was
+restored) and the test was run; it failed exactly on the window order, then the
+sort was restored and it passed again:
+
+```
+---- a_renamed_accumulator_invariant_is_in_significance_order stdout ----
+thread '...' panicked at tests/tools_arith_derive.rs:4980:5:
+the renamed accumulator window is in significance order
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 165 filtered out
+```
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive a_renamed_accumulator_invariant_is_in_significance_order
+test a_renamed_accumulator_invariant_is_in_significance_order ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out
+```
+
+### 14.3 Variant A — build and emitted answer
+
+```
+$ tools/cap.sh 8G -- ./target/debug/emit_x86 \
+    --object .bench/s2n-bignum/x86/generic/bignum_madd_variant.o \
+    --query .bench/xcii339/x86madd/query.txt --theorem BIGNUM_MADD_CORRECT --op madd \
+    --mode answer --out .bench/xcii460/bignum_madd_variantA.check.answer
+ROUTE_REASON reason=pass-transport accumulator=["R12", "R11", "R14"] store_value=R12 shift_words=["R11", "R14"] product=["RAX", "RDX"] counter=R10
+ROUTE_REASON reason=exit-frame written=["r11", "r12", "r14", "rsi"] stable=[] store=Some(35) shifts=[36, 37]
+ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=98139 outer_composed=true summed=["R10"]
+wrote .bench/xcii460/bignum_madd_variantA.check.answer mode=answer task=BIGNUM_MADD_CORRECT entry=0 last=50 neg=false accumulate=[] bytes=169177
+cap.sh: group=2652462 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
+$ sha256sum .bench/xcii460/bignum_madd_variantA.check.answer
+7bc1cf8f117d16e2adad44302b90f2cf884abc60da14f618a7f82e429b13c102  .bench/xcii460/bignum_madd_variantA.check.answer
+```
+
+The emitted accumulator window is now the significance order:
+
+```
+val (read R12 s) + 2 EXP 64*val (read R11 s) + 2 EXP (2 * 64)*val (read R14 s)
+```
+
+and the exit-stability cuts are unchanged (`read R11 s2 = read R11 s1`,
+`read R14 s3 = read R14 s1`), the post-store first-write states.
+
+### 14.4 Sealed adjudication — withheld (resource gate)
+
+The sealed run was **not started**. AGENTS.md §7a requires `available >= 3 x cap`
+before a capped run; the task authorises an 11G cap only when `available >= 33 GiB`
+(3 x 11). The host was under severe memory pressure (editor/firefox/chrome, and
+104 of 125 GiB of swap in use), so `free -g` reported available `17 GiB < 33` and
+the run was withheld and recorded as a resource decision, not a close refusal:
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125         107           8           0          10          17
+Swap:            125         104          21
+```
+
+The exact command that is ready to run once `available >= 33 GiB`:
+
+```
+$ tools/cap.sh --timeout 2400 11G -- tools/sealed_capture.sh \
+    --task x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 \
+    --statement .bench/xcii339/x86madd/query.txt --library-dir .bench/xcii34/gen \
+    --object .bench/s2n-bignum/x86/generic/bignum_madd_variant.o \
+    --answer .bench/xcii460/bignum_madd_variantA.check.answer \
+    --exec-ctor X86_MK_CORE_EXEC_RULE --cap 11G --timeout 2400 \
+    --workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii460/sealedA-check
+```
+
+The expected decisive lines are `===RESIDUAL===` / `===CLOSED===` /
+`===VERDICT=== status=checked …` followed by the strict-admission
+`ObjectMismatch` (expected original `2cd7c6ce…`, found variant `5270f8bd…`),
+which is an artifact-binding gate, not a close failure. This is a resource
+blocker, not a close refusal: **no kernel verdict is claimed for variant A in
+this section.**
+
+### 14.5 No-regression goldens (close unchanged)
+
+All three re-emitted with the rebuilt emitter; byte-identical to the sealed
+goldens:
+
+```
+$ sha256sum .bench/xcii460/t117727_x86-original.answer .bench/xcii460/t117727_arm-original.answer .bench/xcii460/t117727_variantB.answer
+ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927  .bench/xcii460/t117727_x86-original.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f  .bench/xcii460/t117727_arm-original.answer
+e9539e5adef2255d708d8b4a6797f233ca8b76a4d35d258acde708e18cd0dc17  .bench/xcii460/t117727_variantB.answer
+$ stat -c '%n %s' .bench/xcii460/t117727_x86-original.answer .bench/xcii460/t117727_arm-original.answer .bench/xcii460/t117727_variantB.answer
+.bench/xcii460/t117727_x86-original.answer 169177
+.bench/xcii460/t117727_arm-original.answer 123568
+.bench/xcii460/t117727_variantB.answer 169177
+```
+
+### 14.6 Integrity and tree state
+
+```
+$ sha256sum src/tools/arith_derive/pass_close.rs .bench/xcii339/x86madd/query.txt
+27ffd799febab34826874b6f5cfecb294f1dd37a62b46f785ad77ec28a651272  src/tools/arith_derive/pass_close.rs
+2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18  .bench/xcii339/x86madd/query.txt
+$ git --no-pager diff --stat HEAD -- src/tools/arith_derive/pass_close.rs
+                      (empty)
+$ git --no-optional-locks status --short
+ M research/experiments/xcii460/README.md
+ M research/receipts/xcii460-sibling-transfer.md
+ M src/tools/arith_derive/positional.rs
+ M tests/tools_arith_derive.rs
+```
+
+`pass_close.rs`, the frozen query, the original x86 object, and the variant-A
+object are unchanged. No `.o`, answer, transcript, or bench artifact is tracked.
+`TODO.md`, `CLAIMS.md`, the top-level `README.md`, and the original goldens are
+unchanged.
+
+**Supersedes the §13 diagnosis:** the exit-stability cut indices/roles were
+already decoded correctly; the residual was the invariant's accumulator-window
+order, which is now rendered from the base-power degree rather than the register
+token. The only remaining step is the sealed kernel run withheld by the resource
+gate above.

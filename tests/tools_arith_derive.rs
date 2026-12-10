@@ -4914,6 +4914,100 @@ fn a_reference_order_is_unchanged_by_the_transport() {
     );
 }
 
+/// T11.77.27: the inner invariant presents the accumulator window in
+/// significance order (`low + B*mid + B^2*high`), not in the role map's
+/// register-token order.
+///
+/// A renamed accumulator triple (`l = R12`, `h = R11`, `c = R14`) makes the
+/// token order `R11 < R12 < R14`; before this fix the renderer emitted
+/// `B*mid + low + B^2*high`.  The transport lemma and the exit conservation
+/// consume the window as `low + B*mid + B^2*high`, so that candidate failed the
+/// post-store conservation close (`EXIT_CONSERVATION_UNCLOSED`) and then the
+/// closing tactic raised `Failure("hd")`.  The exit-stability cuts it emits must
+/// still name the decoded first-write (post-store) states `s2`/`s3`.
+///
+/// The regression is exercised on the real variant-A object when the
+/// (git-ignored) `.bench` inputs are present, and the reference object's answer
+/// is checked alongside to prove its order is unchanged.  On the pre-fix
+/// emitter the significance-order assertion fails; it skips cleanly when the
+/// bench inputs are absent.
+#[test]
+fn a_renamed_accumulator_invariant_is_in_significance_order() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let variant = root.join(".bench/s2n-bignum/x86/generic/bignum_madd_variant.o");
+    let reference = root.join(".bench/s2n-bignum/x86/generic/bignum_madd.o");
+    let query = root.join(".bench/xcii339/x86madd/query.txt");
+    if !variant.is_file() || !reference.is_file() || !query.is_file() {
+        return;
+    }
+    let emit = |object: &std::path::Path, name: &str| -> String {
+        let out = std::env::temp_dir().join(format!(
+            "tekmerion-xcii460-t117727-{}-{}.answer",
+            name,
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&out);
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_emit_x86"))
+            .arg("--object")
+            .arg(object)
+            .arg("--query")
+            .arg(&query)
+            .args([
+                "--theorem",
+                "BIGNUM_MADD_CORRECT",
+                "--op",
+                "madd",
+                "--mode",
+                "answer",
+                "--out",
+            ])
+            .arg(&out)
+            .output()
+            .expect("the emit_x86 binary runs");
+        assert!(
+            output.status.success(),
+            "the emitter writes the answer: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let answer = std::fs::read_to_string(&out).expect("the answer was written");
+        let _ = std::fs::remove_file(&out);
+        answer
+    };
+
+    let variant_answer = emit(&variant, "variant-a");
+    // Significance order: low (`R12`), then `B*mid` (`R11`), then `B^2*high`
+    // (`R14`).  The token order `R11 < R12 < R14` must not leak in.
+    assert!(
+        variant_answer.contains(
+            "val (read R12 s) + 2 EXP 64*val (read R11 s) + 2 EXP (2 * 64)*val (read R14 s)"
+        ),
+        "the renamed accumulator window is in significance order"
+    );
+    assert!(
+        !variant_answer.contains(
+            "2 EXP 64*val (read R11 s) + val (read R12 s) + 2 EXP (2 * 64)*val (read R14 s)"
+        ),
+        "the middle word must not precede the low word in the window"
+    );
+    // The exit-stability cuts still name the decoded first-write (post-store)
+    // states: `h` (`R11`) is first written by the first `adc` at `s2`, `c`
+    // (`R14`) by the second `adc` at `s3`.
+    assert!(
+        variant_answer.contains("read R11 s2 = read R11 s1")
+            && variant_answer.contains("read R14 s3 = read R14 s1"),
+        "the stability cuts name the post-store first-write states"
+    );
+
+    // The reference routine's significance order is unchanged.
+    let reference_answer = emit(&reference, "reference");
+    assert!(
+        reference_answer.contains(
+            "val (read R13 s) + 2 EXP 64*val (read R14 s) + 2 EXP (2 * 64)*val (read R15 s)"
+        ),
+        "the reference accumulator window is unchanged"
+    );
+}
+
 /// The decoded loop geometry for the `madd` kernel steps.  The operand lengths
 /// and the offsets are the decoded plan's; the test fixes them so the rendered
 /// text can be read, and mutating a field must change the emission.

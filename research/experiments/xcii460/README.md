@@ -8,9 +8,10 @@ committed here.
 
 - **Variant B** (T11.77.20) renames the five non-accumulator roles and keeps
   `c/h/l` in place.
-- **Variant A** (T11.77.26) renames all eight internal roles, including the
-  accumulator triple `c/h/l`. It now reaches the unmodified `PASS_CLOSE_TACTIC`
-  after the T11.77.26 exit-stability ordering fix described below.
+- **Variant A** (T11.77.26–27) renames all eight internal roles, including the
+  accumulator triple `c/h/l`. It now emits a candidate that splices the
+  unmodified `PASS_CLOSE_TACTIC`: T11.77.26 fixed the exit-stability keep list
+  and T11.77.27 fixed the invariant accumulator-window order (described below).
 
 ## Provenance
 
@@ -102,11 +103,27 @@ only as a no-transport fallback. The emitted exit-stability block is now
 `X86_VSTEPS_KEEP_TAC BIGNUM_MADD_EXEC [`R11`; `R14`]` with facts
 `read R11 s2 = read R11 s1` and `read R14 s3 = read R14 s1`.
 
-Expected variant-A answer (T11.77.26; the pre-fix answer was
-`3e8b93fac979df59d0c8b5e795b26de14562583536b707c56ca021f7ab2633dc`, same size):
+### What T11.77.27 changed
+
+The exit-stability cuts above were already the decoded post-store first-write
+states (`h = R11` at `s2`, `c = R14` at `s3`). The remaining blocker was the
+**invariant accumulator-window order**: `inner_summary_lowered_with` iterated the
+relation's `BTreeMap` in register-token order, so variant A emitted
+`2 EXP 64*val (read R11 s) + val (read R12 s) + …` (`B*mid + low + B²*high`)
+where the `NESTED_PASS_TRANSPORT` premise and the exit conservation consume
+`val (read R12 s) + 2 EXP 64*val (read R11 s) + …` (`low + B*mid + B²*high`).
+The fix (`src/tools/arith_derive/positional.rs`) stably sorts the rendered LHS
+summands by their base-power degree, so the window is in significance order
+regardless of spelling; the reference and variant-B answers are already
+ascending and stay byte-identical.
+
+Expected variant-A answer (T11.77.27; the T11.77.26 answer was
+`c90658ae2959aa4045643815497e3863d64b0c98963c306966ea4316093a80d9`, same size,
+and the original pre-T11.77.26 answer was
+`3e8b93fac979df59d0c8b5e795b26de14562583536b707c56ca021f7ab2633dc`):
 
 ```
-c90658ae2959aa4045643815497e3863d64b0c98963c306966ea4316093a80d9  bignum_madd_variantA.answer   (169177 B)
+7bc1cf8f117d16e2adad44302b90f2cf884abc60da14f618a7f82e429b13c102  bignum_madd_variantA.answer   (169177 B)
 ```
 
 ## Files
@@ -229,9 +246,10 @@ digest; that is a provenance gate, not a close dependency.
 - Variant B is the carry-preserving sibling. Variant A (all eight roles renamed,
   including `c/h/l`) previously failed in the generated candidate's
   exit-stability renderer before `PASS_CLOSE_TACTIC` was entered. T11.77.26
-  orders the accumulator window from the typed transport, so variant A now emits
-  the correct exit-stability facts and reaches the unmodified close. The sealed
-  adjudication of variant A is recorded in
+  orders the accumulator keep list from the typed transport; T11.77.27 presents
+  the invariant accumulator window in base-power (significance) order. Variant A
+  now emits the correct exit-stability facts and window order and splices the
+  unmodified close. The sealed adjudication of variant A is recorded in
   `research/receipts/xcii460-sibling-transfer.md`; an `ObjectMismatch` on the
   variant object is expected (artifact binding, not a close failure).
 - This is a **generality test**, not an independent synthesis: the proof text is

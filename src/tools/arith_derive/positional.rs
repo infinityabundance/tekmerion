@@ -953,7 +953,16 @@ impl PositionalRelation {
             None => extent.clone(),
             Some(bound) => bound.to_string(),
         };
-        let mut lhs = Vec::new();
+        // T11.77.27: `lhs` keeps each rendered summand with its base-power degree
+        // so the accumulator window can be presented in significance order
+        // (low = B^0, middle = B^1, high = B^2).  The relation's term iteration
+        // is keyed by the register token, so a renamed accumulator triple can
+        // visit the middle word before the low word; the transport lemma and the
+        // exit conservation consume the window as `low + B*mid + B^2*high`, so a
+        // token-ordered `B*mid + low + B^2*high` does not match.  Sorting by the
+        // monomial degree restores the significance order regardless of spelling;
+        // it is stable, so equal-degree terms keep their relation order.
+        let mut lhs: Vec<(usize, String)> = Vec::new();
         let mut rhs = Vec::new();
         // The typed inner summary's RHS constant is the accumulator at the *inner
         // loop entry* (`x6@0 + B*x7@0 + B²*x8@0`).  That is not the outer-body
@@ -1019,11 +1028,13 @@ impl PositionalRelation {
                 format!("{factor}*{body}")
             };
             if sign >= 0 {
-                lhs.push(text);
+                lhs.push((degree, text));
             } else {
                 rhs.push(text);
             }
         }
+        lhs.sort_by_key(|(degree, _)| *degree);
+        let lhs: Vec<String> = lhs.into_iter().map(|(_, text)| text).collect();
         if !entry_written {
             // No typed `@0` boundary (a single-loop product): fall back to the
             // typed entry terms, which are zero or the pre-loop words.
