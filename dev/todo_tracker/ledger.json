@@ -6,10 +6,10 @@
       " ": 1475,
       "!": 100,
       "x": 1153,
-      "~": 201
+      "~": 202
     },
     "by_kind": {
-      "checkbox": 2929,
+      "checkbox": 2930,
       "numbered": 380,
       "prose": 126
     },
@@ -18,7 +18,7 @@
       "completed_with_evidence": 0,
       "duplicate": 0,
       "historically_complete_unverified": 1153,
-      "in_progress": 201,
+      "in_progress": 202,
       "open": 1475,
       "partial": 0,
       "regressed": 0,
@@ -27,8 +27,8 @@
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3435,
-    "unaudited": 3434
+    "total": 3436,
+    "unaudited": 3435
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 0,
@@ -47777,12 +47777,26 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.77.26",
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.77.26",
+      "removed": false,
+      "status": "in_progress"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.77.27",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.77.27",
       "removed": false,
       "status": "open"
     },
@@ -49030,7 +49044,7 @@
       "status": "historically_complete_unverified"
     }
   ],
-  "revision": "c54731df07cd009c86b697e8d97cc2f10a310e20",
+  "revision": "d03380822181291ddcbb5b538f7e00458f5e96dd",
   "schema": 2,
-  "todo_digest": "f9f312de4ef360d06c18aea2366da93572fd2e8465880181f042e33089d0eb5c"
+  "todo_digest": "1d21b030a69e437cff90806fdf9a8eb562496ba20c688826407f9d44f4a2d4d4"
 }
