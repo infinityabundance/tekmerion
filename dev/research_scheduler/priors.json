@@ -1,0 +1,47 @@
+{
+  "schema": "tekmerion-research-scheduler-priors/v1",
+  "label": "uncalibrated_prior",
+  "uncalibrated": true,
+  "note": "Every value in this file is an author-chosen prior. None of it is estimated from coverage, from the failure store, or from any benchmark result. The scheduler prints this label beside every row that uses these values.",
+  "measured_inputs": [
+    "R: count of unsupported tasks in the op cluster, from research/axis-a/coverage.csv",
+    "G: distinct families x distinct architectures in the op cluster, from research/axis-a/coverage.csv",
+    "failure events, links and negative knowledge: research/failures/index.json"
+  ],
+  "P": {
+    "value": 0.5,
+    "uncalibrated": true,
+    "source": "author-set default in dev/research_scheduler/priors.json",
+    "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate."
+  },
+  "C": {
+    "value": 1.0,
+    "uncalibrated": true,
+    "source": "author-set default in dev/research_scheduler/priors.json",
+    "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists."
+  },
+  "V": {
+    "value": 1.0,
+    "uncalibrated": true,
+    "source": "author-set default in dev/research_scheduler/priors.json",
+    "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file."
+  },
+  "eps": {
+    "value": 1e-09,
+    "uncalibrated": true,
+    "source": "author-set constant in dev/research_scheduler/priors.json",
+    "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity."
+  },
+  "overrides": {
+    "P": {},
+    "C": {},
+    "V": {}
+  },
+  "selection": {
+    "shortlist_size": 20,
+    "quota_fraction": 0.2,
+    "rarity_fraction": 0.25,
+    "source": "author-set parameters in dev/research_scheduler/priors.json",
+    "rationale": "Reserve one fifth of the shortlist for clusters in the lowest quartile by measured task count, so that frequency alone cannot starve a rare cluster."
+  }
+}
