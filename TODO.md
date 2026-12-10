@@ -19968,22 +19968,33 @@ depends on it, and deleting the directory leaves the build and API unchanged.
   *Acceptance:* the tracker's `status` shows the audit cursor advancing with dispositions, and
   `next` names the current executable action after every session; no item is marked audited by
   parsing alone.
-- [ ] **T11.84.12 (P1)** Classify the 393 unaccounted prose blocks explicitly: each becomes
+  **Progress (2026-12-10, XCII.451).** With historically-unverified items back in the execution
+  frontier, the execution cursor moved from C1 to **A1** (line 26), where the next action is
+  "verify the acceptance criteria and record the verification; a pointer is not verification".
+  The audit cursor is also A1; 1 item is explicitly audited.
+- [x] **T11.84.12 (P1)** Classify the 393 unaccounted prose blocks explicitly: each becomes
   `informational`, `actionable`, or `uncertain-actionable`, with a note. *Acceptance:* the
   unaccounted count is 0 and every disposition is inspectable.
-- [ ] **T11.84.13 (P1)** Split historical completion into three states:
+- [x] **T11.84.13 (P1)** Split historical completion into three states:
   `HISTORICALLY_MARKED_COMPLETE`, `SUPPORTING_EVIDENCE_LOCATED`, `ACCEPTANCE_CRITERIA_VERIFIED`.
   Only the third counts as verified; a commit mentioning an item may report failure or deferral.
   *Acceptance:* the three states are separate columns and the report never collapses them.
-- [ ] **T11.84.14 (P1)** Historically-complete-but-unverified items remain in the execution
+- [x] **T11.84.14 (P1)** Historically-complete-but-unverified items remain in the execution
   frontier: an unresolved audit can reopen a `[x]` requirement. *Acceptance:* a synthetic `[x]`
   with no verified acceptance appears in `next`/`remaining`.
-- [ ] **T11.84.15 (P1)** Reliable restoration: rebuild `state.sqlite3` from the committed JSON
+- [x] **T11.84.15 (P1)** Reliable restoration: rebuild `state.sqlite3` from the committed JSON
   exports and verify byte-identical counts/cursors. *Acceptance:* delete the DB, restore, and
   `status` matches.
-- [ ] **T11.84.16 (P1)** Duplicate identifiers are not assumed equivalent: each duplicate pair
+- [x] **T11.84.16 (P1)** Duplicate identifiers are not assumed equivalent: each duplicate pair
   records why it is genuinely duplicate or is re-opened as a distinct requirement. *Acceptance:*
   the 46 duplicates each have a justification or a split.
+  **Done (2026-12-10, XCII.451).** `prose-review.md` covers all **519** prose blocks (444
+  informational, 14 actionable, 61 uncertain-actionable); unaccounted = 0. Evidence states are
+  separate: **1,136 HISTORICALLY_MARKED_COMPLETE**, **302 SUPPORTING_EVIDENCE_LOCATED**, **0
+  ACCEPTANCE_CRITERIA_VERIFIED**. Unverified history is back in the execution frontier (`next` =
+  A1). `restore --from inventory.json` rebuilds the DB and matches; all **46** duplicate IDs are
+  reviewed as distinct (section-scoped stable IDs), 0 unreviewed. 23 tests pass; production
+  untouched.
 
 ## T11.85 — Documentation, release and publication
 
