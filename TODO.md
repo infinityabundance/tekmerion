@@ -19054,3 +19054,72 @@ exhaustive check may be a proof by evaluation only if the evaluator is the seman
 - [ ] **T11.70.10 (P0)** Then return to the constructor as T11.69.10 says: the emitter's exit stitch
   (T11.66.3b) — driving madd's 18 hand choices toward zero — the premise resolver (T11.66.6),
   Montgomery's machine instantiation (T11.66.5), and the blind Go `mulAddVWW` run (T11.68.13).
+
+## T11.71 — P0/P1: branch facts, phase composition, and honest commit subjects
+
+Provenance: reviews of `9479016`, `2490c5a`, `78eadc3` (2026-12-10). The single unlock for the
+remaining madd emitter goals is the same missing capability ARM's decoder has: for every
+`cmp`/`test` + `jcc` pair, the decoded flag condition and the operands it tests.
+
+- [ ] **T11.71.1 (P0)** Decoder branch facts, general for every `cmp`/`test` + `jcc`: emit the
+  flag condition (`CF ∨ ZF` for `jbe`, `¬CF ∨ ZF` for `jbe` after an unsigned compare, etc.), the
+  operands read, and the flag writes that reach the branch. Close the inner-initial and zero-trip
+  goals with them; expect the inner body/exit to follow since they turn on the same branches.
+  *Acceptance:* the facts are per-instruction, no routine branch; the two named goals close; the
+  sealed candidate either produces `CheckedVerdict` or a smaller named residual.
+
+- [ ] **T11.71.2 (P1)** Typed, architecture-neutral branch predicate:
+  `BranchPredicate { UnsignedLess, UnsignedLessEqual, UnsignedGreater, UnsignedGreaterEqual,
+  Equal, NotEqual }`, with the decoded semantics supplying an architecture-specific correspondence
+  certificate (x86 `CF∨ZF`, ARM `¬C∨Z`). The constructor works with the relation; only lowering
+  knows the flags. Feeds T11.71.1 and makes the two branch residuals one mechanism.
+
+- [ ] **T11.71.3 (P1)** Certified phase composition: compose `I ∧ T₁ ⇒ J` and `J ∧ T₂ ⇒ K` into
+  `I ∧ (T₁;T₂) ⇒ K`, including memory frames, conservation laws and state identities, so the inner
+  body and exit are one engine rather than two tactic tails. DSFB's role: compute the mismatch
+  between one phase's postcondition and the next phase's precondition as a typed obligation.
+  *Acceptance:* the two compositions are discharged by the engine with no per-routine facts.
+
+- [ ] **T11.71.4 (P1)** Every `TRY` that does not close reports which conjunct failed, in the
+  residual output. The final two-conjunct `TRY` is sound (the adjudicator refuses), but it hides
+  the failure the way the carrier block did. Keep the `TRY`, name the failure.
+
+- [ ] **T11.71.5 (P0)** Commit-subject discipline: "close" only when a verdict exists; otherwise
+  "advance", "narrow" or "partial". Add a check (script or test) that flags a subject containing
+  `close`/`closed`/`completes` unless the same commit's receipt quotes a `CheckedVerdict` or names
+  the proof as closed. Two overclaims tonight (`0543aa2`, `2490c5a`) are the reason.
+  *Acceptance:* the check fails on a synthetic offending subject and passes on the tree; the rule is
+  stated in `research/receipts/README.md`.
+
+- [ ] **T11.71.6 (P0)** CI must actually run the strict gate: cache the stamped HOL image as a CI
+  artifact (or use a self-hosted runner) and add one job with `TEKMERION_SPEC_GATE_STRICT=1`, so a
+  runner without the image fails instead of skipping. Until this exists the gate controls only run
+  when someone runs them.
+
+- [ ] **T11.71.7 (P1)** Orthogonal typed evidence instead of a single ordinal: L4 currently means
+  both "concrete executable witness" and "structural partition theorem". Represent
+  `(syntactic, arithmetic, machine_nonvacuous, partition_theorem, executable_witness, universal_theorem)`
+  as separate typed facts, and derive any printed level from them; a structural theorem must not
+  read as a witness.
+
+- [ ] **T11.71.8 (P1)** Dispatch correspondence to authenticated bytes: bind the decoded dispatch
+  fact to the object's own bytes (digest + offset) and, where feasible, prove the correspondence
+  rather than asserting the recorded TSV. A recorded fact is evidence only if it is tied to the
+  artifact.
+
+- [ ] **T11.71.9 (P1)** Receipt-based promotion must name the semantic validation, not the hash: a
+  cited receipt authorises a dimension only through a dimension-specific check (already true for
+  admissibility/emission/construction; extend to any remaining dimension that accepts a receipt).
+
+- [ ] **T11.71.10 (P2)** Formal checker refinement: connect the abstract soundness theorem to the
+  executing Rust checker (the remaining assurance boundary). Out of scope until the constructor
+  work lands; recorded so it is not lost.
+
+- [ ] **T11.71.11 (P2)** Extend the hand-choice metric to mathematical intervention complexity:
+  count hand-supplied invariants, theorem selections, witness instantiations, intermediate facts
+  and phase boundaries, per row and total. Zero recorded choices is not blind independence —
+  provenance stays a separate obligation.
+
+- [ ] **T11.71.12 (P0)** Transfer experiments and the blind holdout: once the emitter closes madd
+  with zero hand choices, run the same machinery on a structurally related routine, then freeze and
+  run the blind `math/big` `mulAddVWW` holdout with the information-flow record.
