@@ -930,10 +930,16 @@ fn the_x86_madd_invariant_is_lowered_and_the_arm_answer_is_unchanged() {
     );
     let answer = fs::read(&arm_out).expect("the ARM madd answer was written");
     let _ = fs::remove_file(&arm_out);
-    assert_eq!(answer.len(), 123653, "the ARM madd answer length changed");
+    // T11.66.3b: the terminal stitch now keeps its helper continuations inside
+    // the second `THENL` arm (so a failed helper cannot replicate the chain) and
+    // derives the exit state from the statement.  On ARM the derived state is
+    // the same `s3`; only the regrouping changes the bytes.  The regrouped
+    // answer was re-sealed on the ARM object: `CheckedVerdict`, conclusion
+    // `de78735c…`, hyp=0, mask `[1,2,3]`, answer sha `3bee1769…`.
+    assert_eq!(answer.len(), 123568, "the ARM madd answer length changed");
     assert_eq!(
         sha256::hex(&answer),
-        "f6397ed4224164151ddd6a1ad2e3a7cd338369a8360453904cafa16603551c05",
+        "3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f",
         "the ARM madd answer sha256 changed"
     );
 }
