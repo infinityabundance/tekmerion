@@ -20566,9 +20566,10 @@ section; it is never a production dependency.
   and a verified/refused count for the 50 variants.
   **Progress (2026-12-10, XCII.474).** Variant A and five register variants were run under the
   existing 12G cap with 62 GiB available; measured peak group RSS was 551–566 MB per run. The
-  variant-A verdict is checked; the 5/5 sample is checked. A calibrated 3G cap (≈5× measured peak)
-  is now justified for same-shape madd adjudications and is recorded for future runs, but it has
-  not yet been exercised in a sweep. The full 50-variant sweep remains open (T11.87.8).
+  variant-A verdict is checked; the 5/5 sample is checked. A calibrated **3G** cap (≈5× measured
+  peak, 3×3G=9 GiB gate) was then exercised for variants 5–19: all 15 closed, peak group RSS
+  473–570 MB, no cap fired, no OOM. Cumulative 20/20 checked. The full 50-variant sweep remains
+  open (T11.87.8).
 - [x] **T11.87.2 (P1)** Extend the mutation sweep beyond register permutation: reorder independent
   instructions and substitute equivalent instructions (`xor r,r` ↔ `mov r,0`, `lea` ↔ `add`).
   Report the pass rate per operator. *Acceptance:* a seeded set per operator, assembled and emitted
@@ -20606,8 +20607,9 @@ section; it is never a production dependency.
   **Progress (2026-12-10, XCII.474).** A seeded sample of five register variants (0–4) all returned
   `===CLOSED===` / `status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`; three were refused by
   `ConclusionMismatch` because their generated query names a different exit, two by
-  `ObjectMismatch` only. No close failures. The full 50-variant kernel sweep remains open; variants
-  must be run sequentially per AGENTS.md.
+  `ObjectMismatch` only. Batch 5–19 then ran sequentially under the calibrated 3G cap: **15/15
+  closed**, no cap fired, peak 473–570 MB. **Cumulative 20/20 kernel-checked**, 0 close failures;
+  12 `ConclusionMismatch`, 8 `ObjectMismatch`, 0 strict admissions. Remaining indices 20–49.
 - [ ] **T11.87.9 (P0)** Real sealed external evaluation with at least one non-synthetic withheld
   record, using the existing harness and an external supplier. *Acceptance:* a real
   `withholding.json` record and a sealed result; synthetic self-tests do not count.
