@@ -4,10 +4,10 @@
  "complete": true,
  "free_g_before": [
   "total        used        free      shared  buff/cache   available",
-  "Mem:             125          66          52           0           7          59",
-  "Swap:            125         107          17"
+  "Mem:             125          43          18           0          62          82",
+  "Swap:            125          16         109"
  ],
- "generated_at_utc": "2026-12-09T22:48:58+00:00",
+ "generated_at_utc": "2026-12-10T17:30:50+00:00",
  "processed": 256,
  "refused": 34,
  "run_tasks": 1,
@@ -3218,18 +3218,18 @@
    "transcript_sha256": "0052aa04d98084c625c22ee8a0674ce39bfa6e20616e264d71f5cd49ff7691a9"
   },
   {
-   "K_observation": "8254aa2ac0ca2e8f93a08a988a5d08f2e93b42201ce2cf36babbadfc9b7fd12e",
-   "K_proof": "f9ee9aee0f54b7cf8a8c08106822468ef639b74beff6662c420d0b24b90b1ac2",
-   "admission": "bound_observation x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT\n  K_proof f9ee9aee0f54b7cf8a8c08106822468ef639b74beff6662c420d0b24b90b1ac2\n  K_observation 8254aa2ac0ca2e8f93a08a988a5d08f2e93b42201ce2cf36babbadfc9b7fd12e\nadmitted 1",
+   "K_observation": "d7d87c9570bf5d92089b025c71619231d74c7813de59e6b2d192204411c35125",
+   "K_proof": "c717868d78f048ab6352c558dd7b3f12e940e643e58da065895af970e3eebeb3",
+   "admission": "bound_observation x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT\n  K_proof c717868d78f048ab6352c558dd7b3f12e940e643e58da065895af970e3eebeb3\n  K_construction c7263eed45e22a3fc541146dabd44e5cb8d61389c260d7a5638bb5a4615f26ea\n  K_observation d7d87c9570bf5d92089b025c71619231d74c7813de59e6b2d192204411c35125\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
    "observation": "research/axis-a/observations/x86__bignum_triple_p521__BIGNUM_TRIPLE_P521_CORRECT/observation.json",
    "peak": {
-    "max_process_vmhwm_kb": 1460508,
-    "sampled_group_peak_rss_kb": 1460508
+    "max_process_vmhwm_kb": 1458060,
+    "sampled_group_peak_rss_kb": 1458060
    },
    "status": "admitted",
    "task": "x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT",
-   "transcript_bytes": 790036,
-   "transcript_sha256": "33820c86ef27125cb5ab25676d5770b2bb0d5a85eed1793fbbe3b191d667013c"
+   "transcript_bytes": 790010,
+   "transcript_sha256": "5931c88701a0d648563e7914595d463b127b104633d3813ed00e17b3a981ddeb"
   },
   {
    "K_observation": "2935e6aa60c8725254e1b1f40d744e4ed80d30454e4103f35fdfe56d20e16dca",
