@@ -33247,8 +33247,13 @@ pub fn build_x86_with_spec(
     // truncated `lowdigits (a * b + c) k` madd (whose mask is `2^(64k)`), the
     // reduction here is modulo the declared field modulus, so the close needs a
     // modular reduction of a three-operand value rather than a per-limb carry
-    // fold.  Refuse by name, carrying the decoded form and the mathematical
-    // gap, before object/family resolution can fail with an unrelated message.
+    // fold.  The gap is reduced (XCII.455): the product-plus-addend identity is
+    // generic, and the Horner composition law is kernel-checked (`MOD_STEP` in
+    // `tools/n25519_reduce_check.ml`).  What is not yet registered is the
+    // per-round conditional reduction lemma (quotient `q = value DIV 2^b`,
+    // subtract the modulus tail `q*(p - 2^b)`, add `p` back on borrow) and its
+    // application over the decoded rounds.  Refuse by name, before
+    // object/family resolution can fail with an unrelated message.
     if let Conclusion::NatMulAddMod {
         left,
         right,
@@ -33264,8 +33269,10 @@ pub fn build_x86_with_spec(
         return Err(EmitError::Other(format!(
             "REFUSED at close: {task:?} parses as modular multiply-add `(a * b + c) MOD p` \
              (form=nat_mul_add_mod, operands=[{left};{right};{addend}], modulus={modulus}, \
-             limbs={}); no structural close is registered - needs a modular reduction of the \
-             product-plus-addend modulo the declared modulus",
+             limbs={}); no structural close is registered - needs a per-round conditional \
+             modular-reduction lemma (a quotient/remainder round with a borrow-corrected \
+             add-back) composed over the decoded reduction rounds; the product-plus-addend \
+             identity and the Horner composition law (`MOD_STEP`) are already reduced",
             spec.digits
         )));
     }
