@@ -18857,17 +18857,25 @@ negative may become positive only with cited evidence, not with a written column
   `checker_controls`.
   Receipt (gate half): `research/receipts/xcii412-gate-domain.md`.
 
-- [ ] **T11.69.7 (P1)** Re-audit the engine binding before binding any observation:
+- [x] **T11.69.7 (P1)** Re-audit the engine binding before binding any observation:
   `--bound-observations` exits 2 on a stale audit (`72dd940b…` vs current `ea4ed837…`). Record the
   decision (re-audit with the recorded producer, or bind to the archived artifacts) and make the
   path run. Do not silently relax the freshness check.
+  *Done:* regenerated `research/receipts/xcii329-accepted-identity-audit.json` with
+  `python3 tools/current_evidence.py --out` against the XCII.370 re-minted freeze; the audit now
+  binds `engine_sha256 ea4ed837…` (the freeze re-mint is a recorded event, the audit follows it).
+  The freshness check is unchanged and `--bound-observations` now exits 0. Receipt:
+  `research/receipts/xcii414-engine-reaudit.md`.
 
 - [ ] **T11.69.8 (P2)** Report denominators exactly as the tool computes them: "222 admitted, 34
   refused, of 256", alongside the historical 222/255 population; never restate a numerator against
   a different denominator.
 
-- [ ] **T11.69.9 (P2)** `ots upgrade` the re-declaration once Bitcoin confirms; commit the upgraded
+- [x] **T11.69.9 (P2)** `ots upgrade` the re-declaration once Bitcoin confirms; commit the upgraded
   `.ots` and quote the attestation. Until then it stays calendar-only and is described as such.
+  *Done:* `ots upgrade` produced `BitcoinBlockHeaderAttestation(979490)` (merkle root
+  `72fb1dc0…`); the upgraded `research/specs/go-holdouts-declaration-r2.md.ots` is committed.
+  Receipt: `research/receipts/xcii414-engine-reaudit.md`.
 
 - [ ] **T11.69.10 (P0)** Return the majority of effort to the constructor: close the live madd
   emitter (T11.66.3b), the checked premise resolver (T11.66.6), Montgomery machine correspondence

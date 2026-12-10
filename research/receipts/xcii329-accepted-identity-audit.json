@@ -1,6 +1,6 @@
 {
  "engine_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
- "engine_sha256": "72dd940b069133a657270f35c9032e3395e9845c756581e38a46efba5bb31cb3",
+ "engine_sha256": "ea4ed837217270a882985ccc0f6dcab099562499794b9e5fcbe11eb0503b2180",
  "generated_by": "tools/current_evidence.py",
  "kernel_environment_sha256": "1e9f1b3901ced3a0c23b869542e4023ff4d0fa77c2a49d706ec320ca268506d4",
  "ledger_sha256": "149980ff92b0321126350ee4f6d35a9e7ecd8c3e67263542e7f7924c9d3a51e3",
@@ -1036,6 +1036,12 @@
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT"
+  },
+  {
+   "answer_sha256": "1e78c583a82e5ee2e746dd240c34dcad8da16a20ae59f3d4a8b974ddcf141278",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
   },
   {
    "answer_sha256": "01d423d2c0fa9b836f167c27a136b8cf3cf3a52265574bc8ed968ffcd37b1810",
