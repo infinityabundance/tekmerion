@@ -63,6 +63,24 @@ fn text(out: &std::process::Output) -> String {
     text
 }
 
+fn hand_choices_tool() -> PathBuf {
+    repo().join("tools/hand_choices.py")
+}
+
+fn run_hand_choices(args: &[&str]) -> std::process::Output {
+    Command::new("python3")
+        .arg(hand_choices_tool())
+        .args(args)
+        .current_dir(repo())
+        .output()
+        .unwrap_or_else(|e| {
+            panic!(
+                "running python3 {} {args:?}: {e}",
+                hand_choices_tool().display()
+            )
+        })
+}
+
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
         "tekmerion-evidence-lifecycle-{}-{name}",
@@ -878,11 +896,17 @@ fn the_hand_guided_construction_record_is_valid() {
         "the record must select reproducibility no; output:\n{report}"
     );
     assert!(report.contains("emitter_reproduces yes"), "{report}");
-    assert!(report.contains("hand_choices_count 0"), "{report}");
+    assert!(report.contains("hand_choices_count 1"), "{report}");
     assert!(
         report
             .contains("hand_choices_items 18 derived=13 no_longer_needed=5 still_hand_supplied=0"),
         "the recomputed per-item states must be reported; output:\n{report}"
+    );
+    assert!(
+        report.contains("hand_authored_texts 6 routine_specific=1")
+            && report.contains("PASS_CLOSE_TACTIC kind=text")
+            && report.contains("lines=712"),
+        "the routine-specific closing template must be counted; output:\n{report}"
     );
     // The historical arrays are retained as input; the count is the number of
     // still-hand-supplied items, not their length (T11.72.7 / XCII.439).
@@ -969,15 +993,15 @@ fn the_recompute_refuses_a_mismatched_verdict_and_succeeds_on_the_real_pair() {
         written.contains("\"emitter_reproduces\": true"),
         "{written}"
     );
-    assert!(written.contains("\"count\": 0"), "{written}");
+    assert!(written.contains("\"count\": 1"), "{written}");
     assert!(written.contains("\"derived\": 13"), "{written}");
     assert!(
-        report.contains("hand_choices_count 0 of 18 items "),
+        report.contains("hand_choices_count 1 = 1 routine-specific hand-authored text(s) + 0 still_hand_supplied of 18 historical items"),
         "{report}"
     );
     let ledger_body = fs::read_to_string(&ledger).unwrap_or_else(|e| panic!("{}", e));
     assert!(
-        ledger_body.contains(",true,0,12,6,13,5,0,18,"),
+        ledger_body.contains(",true,1,12,6,13,5,0,1,18,"),
         "{ledger_body}"
     );
 
@@ -1024,6 +1048,148 @@ fn the_recompute_refuses_a_mismatched_verdict_and_succeeds_on_the_real_pair() {
         before,
         sha256_hex(&record),
         "a refusal must not touch the record"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+// ---------------------------------------------------------------------------
+// T11.77.1 / XCII.442: hand-authored texts are counted, not hidden at zero
+// ---------------------------------------------------------------------------
+
+/// The real record reports the routine-specific closing template plus the
+/// historical item states.  The count is not the 18-item array length and not
+/// zero: it is one hand-authored text plus zero still-hand-supplied items.
+#[test]
+fn the_hand_choices_tool_counts_the_routine_specific_closing() {
+    let out = run_hand_choices(&[]);
+    let report = text(&out);
+    assert!(
+        out.status.success(),
+        "the real record must total; output:\n{report}"
+    );
+    assert!(
+        report.contains(
+            "x86 madd: 1 routine-specific hand-authored text + 0 \
+             still-hand-supplied historical items (13 derived, 5 no longer needed of 18)"
+        ),
+        "the closing must be counted explicitly; output:\n{report}"
+    );
+    assert!(
+        report.contains(
+            "hand-authored: PASS_CLOSE_TACTIC \
+             (src/tools/arith_derive/pass_close.rs, 712 lines, keyed on VarArith::Madd, \
+             routine-specific"
+        ),
+        "the inventory entry must name its source and 712 lines; output:\n{report}"
+    );
+    assert!(
+        report.contains(
+            "historical: 12 premises + 6 terminal-stitch facts retained as input (18 items; \
+             13 derived + 5 no longer needed + 0 still hand-supplied)"
+        ),
+        "the 18 historical items must be retained underneath; output:\n{report}"
+    );
+}
+
+/// A forged zero is refused by name when the routine-specific template is
+/// still present in the inventory.
+#[test]
+fn a_forged_zero_with_a_routine_specific_text_is_refused_by_name() {
+    let dir = temp_dir("hand-choices-forged-zero");
+    let committed = repo().join(concat!(
+        "research/axis-a/construction-records/",
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json"
+    ));
+    let body =
+        fs::read_to_string(&committed).unwrap_or_else(|e| panic!("{}: {e}", committed.display()));
+    let forged = body.replacen("\"count\": 1,", "\"count\": 0,", 1);
+    assert_ne!(
+        body, forged,
+        "the committed record must carry the reported count"
+    );
+    let path = dir.join("x86.bignum_madd.construction.json");
+    fs::write(&path, forged).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+
+    let records = dir.display().to_string();
+    let out = run_hand_choices(&["--records", &records]);
+    let report = text(&out);
+    assert!(
+        !out.status.success(),
+        "a forged zero must be refused; output:\n{report}"
+    );
+    assert!(
+        report.contains("hand-authored-text-uncounted:PASS_CLOSE_TACTIC"),
+        "the refusal must name the uncounted text; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A general template proven on another routine (`routine_specific: false`)
+/// does not add to the count.
+#[test]
+fn a_general_template_proven_on_another_routine_does_not_add_to_the_count() {
+    let dir = temp_dir("hand-choices-general-text");
+    let committed = repo().join(concat!(
+        "research/axis-a/construction-records/",
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json"
+    ));
+    let body =
+        fs::read_to_string(&committed).unwrap_or_else(|e| panic!("{}: {e}", committed.display()));
+    let general = body
+        .replacen("\"count\": 1,", "\"count\": 0,", 1)
+        .replace("\"routine_specific\": true", "\"routine_specific\": false")
+        .replace(
+            "\"routine_specific_hand_authored_texts\": 1",
+            "\"routine_specific_hand_authored_texts\": 0",
+        );
+    let path = dir.join("x86.bignum_madd.construction.json");
+    fs::write(&path, general).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+
+    let records = dir.display().to_string();
+    let out = run_hand_choices(&["--records", &records]);
+    let report = text(&out);
+    assert!(
+        out.status.success(),
+        "a general template must not be counted; output:\n{report}"
+    );
+    assert!(
+        report.contains(
+            "0 routine-specific hand-authored texts + 0 still-hand-supplied historical items"
+        ),
+        "the general template must add zero; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// An inventory entry with no source or evidence pointer is refused by name.
+#[test]
+fn an_inventory_entry_without_a_source_pointer_is_refused() {
+    let dir = temp_dir("hand-choices-no-source");
+    let committed = repo().join(concat!(
+        "research/axis-a/construction-records/",
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json"
+    ));
+    let body =
+        fs::read_to_string(&committed).unwrap_or_else(|e| panic!("{}: {e}", committed.display()));
+    let broken = body.replacen(
+        "\"source\": \"src/tools/arith_derive/pass_close.rs\",",
+        "\"source\": \"\",",
+        1,
+    );
+    assert_ne!(body, broken, "the text entry must carry a source");
+    let path = dir.join("x86.bignum_madd.construction.json");
+    fs::write(&path, broken).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+
+    let records = dir.display().to_string();
+    let out = run_hand_choices(&["--records", &records]);
+    let report = text(&out);
+    assert!(
+        !out.status.success(),
+        "an entry without a source must be refused; output:\n{report}"
+    );
+    assert!(
+        report.contains("hand-authored-text-missing-source:PASS_CLOSE_TACTIC"),
+        "the refusal must name the entry; output:\n{report}"
     );
     let _ = fs::remove_dir_all(&dir);
 }

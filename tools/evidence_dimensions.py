@@ -314,11 +314,18 @@ byte-identical.  The per-item classification is read from `--classification`
 (the XCII.438 §7.2 table or a JSON equivalent) or, when omitted, from an
 existing `hand_choices.items` array or exactly one receipt in the record's
 evidence that carries the table.  Each of the historical items is classified
-`derived`, `no_longer_needed` or `still_hand_supplied`; `hand_choices.count` is
-recomputed as the number of `still_hand_supplied`, and a `derived` item must
-name an emitted lemma/fact that occurs in the answer text.  The original arrays
-remain as historical input and `hand_choices.migration` documents the changed
-count basis.  The record is written atomically; the construction
+`derived`, `no_longer_needed` or `still_hand_supplied`, and a `derived` item
+must name an emitted lemma/fact that occurs in the answer text.  T11.77.1 /
+XCII.442 adds `hand_choices.hand_authored_texts`: the emitter's hand-authored
+sources, derived from the answer and the committed source (the 712-line
+`PASS_CLOSE_TACTIC` for the decoded `VarArith::Madd` form), with its shape
+selectors, `WORD_P64`, `lhand`/`rand`, `w`→`bw` and `nsum` decisions recorded
+as `kind=decision` entries.  `hand_choices.count` is recomputed as the number
+of routine-specific, non-independently-derived texts used by the emitter plus
+the number of `still_hand_supplied` items; a zero count with such a text
+present is refused (`hand-authored-text-uncounted:<name>`).  The original
+arrays remain as historical input and `hand_choices.migration` documents the
+changed count basis.  The record is written atomically; the construction
 `hand-choices.csv` ledger and the record's row in `evidence-dimensions.csv` are
 regenerated (other rows are untouched).  `--evidence-dimensions-out` and
 `--hand-choices-out` redirect those ledgers for tests.
@@ -387,12 +394,27 @@ CONSTRUCTION_METHODS = (
     "independent-synthesis",
 )
 # T11.72.7 / XCII.439: a construction record now carries the per-item state of
-# every hand choice.  `count` is the number of `still_hand_supplied` items, not
-# the length of the historical arrays; the migration is documented in
-# `hand_choices.migration` and enforced by `validate_construction_record`.
+# every hand choice.  T11.77.1 / XCII.442 adds the hand-authored text inventory;
+# the reported count is still_hand_supplied items plus routine-specific
+# hand-authored texts.  The migration is documented in `hand_choices.migration`
+# and enforced by `validate_construction_record`.
 HAND_CHOICE_STATES = ("derived", "no_longer_needed", "still_hand_supplied")
 HAND_CHOICE_ITEM_KINDS = ("premise", "terminal_stitch_fact")
 HAND_CHOICE_MIGRATION_SCHEMA = "tekmerion.construction-record/1+hand-choice-items"
+HAND_AUTHORED_TEXT_KINDS = ("text", "decision")
+HAND_AUTHORED_TEXT_FLAGS = (
+    "routine_specific",
+    "independently_derived",
+    "used_by_emitter",
+)
+PASS_CLOSE_SOURCE = "src/tools/arith_derive/pass_close.rs"
+PASS_CLOSE_LINES = 712
+PASS_CLOSE_LINE_START = 29
+PASS_CLOSE_LINE_END = 652
+PASS_CLOSE_EMIT_CONDITION = (
+    "src/tools/emit.rs:34360-34367 "
+    "(Conclusion::VariableArith { form: VarArith::Madd, .. })"
+)
 OUT = os.path.join(ROOT, "research", "axis-a", "evidence-dimensions.csv")
 EVIDENCE_KEYS = os.path.join(ROOT, "research", "axis-a", "evidence-keys.csv")
 # The frozen engine descriptor pins the freeze identities a verdict is about:
@@ -1477,14 +1499,78 @@ def _validate_evidence_bundle(record, record_path: str, problems: list[str]) -> 
             )
 
 
-def _validate_hand_choice_items(choices: dict, problems: list[str]) -> None:
+def _hand_authored_text_counts(choices: dict):
+    """Validate `hand_authored_texts` and return `(entries, counted, problems)`.
+
+    Only a top-level `kind=text` entry that is `routine_specific`, used by the
+    emitter and not independently derived is counted.  A `kind=decision` entry
+    documents a choice inside a text and carries `part_of`, so it is never
+    double-counted.  Every entry must name a `source` and at least one
+    `evidence` pointer; an entry without either is refused by name.
+    """
+    entries = choices.get("hand_authored_texts") if isinstance(choices, dict) else None
+    if entries is None:
+        return [], [], []
+    if not isinstance(entries, list):
+        return [], [], ["hand-authored-texts-not-a-list"]
+
+    problems: list[str] = []
+    counted: list[dict] = []
+    names: set[str] = set()
+    for position, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            problems.append(f"hand-authored-texts[{position}]-not-an-object")
+            continue
+        name = str(entry.get("name") or "").strip()
+        kind = str(entry.get("kind") or "text").strip()
+        label = name or str(position)
+        if not name:
+            problems.append(f"hand-authored-texts[{position}]-name-missing")
+        elif name in names:
+            problems.append(f"hand-authored-text-duplicate:{name}")
+        else:
+            names.add(name)
+        if kind not in HAND_AUTHORED_TEXT_KINDS:
+            problems.append(f"hand-authored-text-kind:{label}:{kind!r}")
+        if not str(entry.get("source") or "").strip():
+            problems.append(f"hand-authored-text-missing-source:{label}")
+        evidence = entry.get("evidence")
+        if isinstance(evidence, str):
+            evidence_values = [evidence.strip()] if evidence.strip() else []
+        elif isinstance(evidence, list):
+            evidence_values = [
+                str(value).strip() for value in evidence if str(value).strip()
+            ]
+        else:
+            evidence_values = []
+        if not evidence_values:
+            problems.append(f"hand-authored-text-missing-evidence:{label}")
+        for flag in HAND_AUTHORED_TEXT_FLAGS:
+            if not isinstance(entry.get(flag), bool):
+                problems.append(
+                    f"hand-authored-text-{flag.replace('_', '-')}-not-a-boolean:{label}"
+                )
+        if (
+            kind == "text"
+            and entry.get("routine_specific") is True
+            and entry.get("independently_derived") is False
+            and entry.get("used_by_emitter") is True
+        ):
+            counted.append(entry)
+    return entries, counted, problems
+
+
+def _validate_hand_choice_items(
+    choices: dict, problems: list[str], text_count: int = 0
+) -> None:
     """Validate the per-item hand-choice classification (T11.72.7).
 
     The migration keeps the original `premises` and `terminal_stitch_facts`
     arrays as historical input and adds `items`, one object per historical
-    entry.  When `items` is present, `count` is the number of
-    `still_hand_supplied` items; when it is absent, the legacy rule
-    (`count == len(premises) + len(terminal_stitch_facts)`) still applies.
+    entry.  The reported `count` is the number of `still_hand_supplied` items
+    plus the number of routine-specific hand-authored texts (T11.77.1); when
+    `items` is absent, the legacy rule
+    (`count == len(premises) + len(terminal_stitch_facts) + text_count`) applies.
     """
     items = choices.get("items")
     if items is None:
@@ -1492,7 +1578,7 @@ def _validate_hand_choice_items(choices: dict, problems: list[str]) -> None:
             premises = choices.get("premises")
             terminal = choices.get("terminal_stitch_facts")
             if isinstance(premises, list) and isinstance(terminal, list):
-                expected = len(premises) + len(terminal)
+                expected = len(premises) + len(terminal) + text_count
                 if choices.get("count") != expected:
                     problems.append(
                         f"hand-choices-count:{choices.get('count')!r}-is-not-{expected}"
@@ -1555,9 +1641,21 @@ def _validate_hand_choice_items(choices: dict, problems: list[str]) -> None:
         problems.append(f"hand-choices-items-missing:{kind}:{index}")
     for kind, index in sorted(seen - expected_keys):
         problems.append(f"hand-choices-items-extra:{kind}:{index}")
-    if "count" in choices and choices.get("count") != still:
+    if "still_hand_supplied" in choices and choices.get("still_hand_supplied") != still:
         problems.append(
-            f"hand-choices-count:{choices.get('count')!r}-is-not-still-hand-supplied:{still}"
+            f"hand-choices-still-hand-supplied:{choices.get('still_hand_supplied')!r}-is-not-{still}"
+        )
+    if (
+        "routine_specific_hand_authored_texts" in choices
+        and choices.get("routine_specific_hand_authored_texts") != text_count
+    ):
+        problems.append(
+            "hand-choices-routine-specific-hand-authored-texts:"
+            f"{choices.get('routine_specific_hand_authored_texts')!r}-is-not-{text_count}"
+        )
+    if "count" in choices and choices.get("count") != still + text_count:
+        problems.append(
+            f"hand-choices-count:{choices.get('count')!r}-is-not-{still}+{text_count}"
         )
 
 
@@ -1591,8 +1689,21 @@ def _validate_recomputation(recomputation, choices, problems: list[str]) -> None
         items
     ):
         problems.append("recomputation-states-do-not-sum-to-the-item-count")
-    if isinstance(choices, dict) and choices.get("count") != states["still_hand_supplied"]:
-        problems.append("recomputation-count-disagrees-with-still-hand-supplied")
+    _entries, counted, _text_problems = _hand_authored_text_counts(
+        choices if isinstance(choices, dict) else {}
+    )
+    text_count = len(counted)
+    if isinstance(choices, dict) and choices.get("count") != (
+        states["still_hand_supplied"] + text_count
+    ):
+        problems.append("recomputation-count-disagrees-with-hand-choices-count")
+    if recomputation.get("count") != choices.get("count"):
+        problems.append("recomputation-count-disagrees-with-the-record-count")
+    if (
+        isinstance(recomputation.get("hand_authored_texts"), int)
+        and recomputation["hand_authored_texts"] != text_count
+    ):
+        problems.append("recomputation-hand-authored-texts-disagree-with-the-inventory")
 
 
 def validate_construction_record(record, record_path: str) -> list[str]:
@@ -1759,7 +1870,12 @@ def validate_construction_record(record, record_path: str) -> list[str]:
             problems.append("hand-choices-chosen-by-missing")
         if not str(choices.get("chosen_at") or "").strip():
             problems.append("hand-choices-chosen-at-missing")
-        _validate_hand_choice_items(choices, problems)
+        _entries, counted, text_problems = _hand_authored_text_counts(choices)
+        problems.extend(text_problems)
+        text_count = len(counted)
+        if text_count > 0 and choices.get("count") == 0:
+            problems.append(f"hand-authored-text-uncounted:{counted[0]['name']}")
+        _validate_hand_choice_items(choices, problems, text_count)
 
     claims = record.get("claims")
     if not isinstance(claims, dict):
@@ -1982,6 +2098,7 @@ def check_construction_record(path: str, protocol_path: str = WITHHOLDING_PROTOC
             state: sum(1 for item in items if item.get("state") == state)
             for state in HAND_CHOICE_STATES
         }
+        entries, counted_texts, _text_problems = _hand_authored_text_counts(choices)
         print(f"  hand_choices_count {choices.get('count')}")
         print(
             "  hand_choices_items "
@@ -1990,6 +2107,19 @@ def check_construction_record(path: str, protocol_path: str = WITHHOLDING_PROTOC
             + f" no_longer_needed={counts['no_longer_needed']}"
             + f" still_hand_supplied={counts['still_hand_supplied']}"
         )
+        print(
+            "  hand_authored_texts "
+            + str(len(entries))
+            + f" routine_specific={len(counted_texts)}"
+        )
+        for entry in entries:
+            print(
+                "    hand_authored_text "
+                f"{entry.get('name')} kind={entry.get('kind')} "
+                f"source={entry.get('source')} lines={entry.get('lines')} "
+                f"keyed_on={entry.get('keyed_on')} "
+                f"routine_specific={str(entry.get('routine_specific')).lower()}"
+            )
     print(f"  hand_premises {len(choices['premises'])}")
     print(
         "  hand_terminal_stitch_facts "
@@ -2205,6 +2335,108 @@ def _find_classification_receipt(record: dict, record_path: str):
     return candidates[0] if len(candidates) == 1 else None
 
 
+def _hand_authored_text_inventory(answer_text: str) -> list[dict]:
+    """Return the hand-authored texts the emitter applied to this answer.
+
+    XCII.438 compiled `PASS_CLOSE_TACTIC` into the x86 emitter and the emitter
+    splices it only for the decoded `VarArith::Madd` form (T11.77.1).  The
+    emitted answer carries the closing's markers, so the inventory is
+    evidence-driven: if the closing is absent from the answer, no entry is
+    emitted.  The source line count is pinned to the receipted 712 lines; a
+    changed source refuses until the inventory is re-receipted.
+    """
+    source_path = os.path.join(ROOT, PASS_CLOSE_SOURCE)
+    if not os.path.isfile(source_path):
+        raise ValueError(f"hand-authored-text-source-missing:{PASS_CLOSE_SOURCE}")
+    with open(source_path, "rb") as handle:
+        lines = sum(1 for _ in handle)
+    if lines != PASS_CLOSE_LINES:
+        raise ValueError(
+            "hand-authored-text-source-lines-mismatch:"
+            f"{PASS_CLOSE_SOURCE}:{lines}!={PASS_CLOSE_LINES}"
+        )
+    if "MADD_PASS_CARRIES" not in answer_text or "findshape" not in answer_text:
+        return []
+
+    def decision(
+        name: str,
+        line_start: int,
+        line_end: int,
+        evidence: str,
+    ) -> dict:
+        return {
+            "name": name,
+            "kind": "decision",
+            "part_of": "PASS_CLOSE_TACTIC",
+            "source": PASS_CLOSE_SOURCE,
+            "lines": line_end - line_start + 1,
+            "line_start": line_start,
+            "line_end": line_end,
+            "keyed_on": "VarArith::Madd",
+            "routine_specific": True,
+            "independently_derived": False,
+            "used_by_emitter": True,
+            "emit_condition": PASS_CLOSE_EMIT_CONDITION,
+            "evidence": [evidence],
+        }
+
+    return [
+        {
+            "name": "PASS_CLOSE_TACTIC",
+            "kind": "text",
+            "source": PASS_CLOSE_SOURCE,
+            "lines": lines,
+            "line_start": PASS_CLOSE_LINE_START,
+            "line_end": PASS_CLOSE_LINE_END,
+            "keyed_on": "VarArith::Madd",
+            "routine_specific": True,
+            "independently_derived": False,
+            "used_by_emitter": True,
+            "emit_condition": PASS_CLOSE_EMIT_CONDITION,
+            "evidence": [PASS_CLOSE_SOURCE, PASS_CLOSE_EMIT_CONDITION],
+        },
+        decision(
+            "PASS_CLOSE_SHAPE_SELECTORS",
+            303,
+            356,
+            f"{PASS_CLOSE_SOURCE}:303-356 (findshape and the shape predicates)",
+        ),
+        decision(
+            "PASS_CLOSE_WORD_P64",
+            253,
+            259,
+            f"{PASS_CLOSE_SOURCE}:253-259 (WORD_P64)",
+        ),
+        decision(
+            "PASS_CLOSE_LHAND_RAND",
+            294,
+            299,
+            f"{PASS_CLOSE_SOURCE}:294-299 (lhand/rand term extraction)",
+        ),
+        {
+            "name": "PASS_CLOSE_W_TO_BW_RENAME",
+            "kind": "decision",
+            "part_of": "PASS_CLOSE_TACTIC",
+            "source": PASS_CLOSE_SOURCE,
+            "lines": 2,
+            "keyed_on": "VarArith::Madd",
+            "routine_specific": True,
+            "independently_derived": False,
+            "used_by_emitter": True,
+            "emit_condition": PASS_CLOSE_EMIT_CONDITION,
+            "evidence": [
+                f"{PASS_CLOSE_SOURCE}:256,462 (goal variable w; read base bw)"
+            ],
+        },
+        decision(
+            "PASS_CLOSE_NSUM_BRIDGE",
+            493,
+            502,
+            f"{PASS_CLOSE_SOURCE}:493-502 (nsum bridge)",
+        ),
+    ]
+
+
 def _regenerate_hand_choices_ledger(directory: str, out_path: str) -> None:
     header = [
         "task",
@@ -2215,6 +2447,7 @@ def _regenerate_hand_choices_ledger(directory: str, out_path: str) -> None:
         "derived",
         "no_longer_needed",
         "still_hand_supplied",
+        "routine_specific_hand_authored_texts",
         "item_count",
         "record_sha256",
     ]
@@ -2233,6 +2466,7 @@ def _regenerate_hand_choices_ledger(directory: str, out_path: str) -> None:
         if not isinstance(choices, dict):
             continue
         items = choices.get("items")
+        _entries, counted, _text_problems = _hand_authored_text_counts(choices)
         if isinstance(items, list):
             counts = {
                 state: sum(1 for item in items if item.get("state") == state)
@@ -2254,6 +2488,7 @@ def _regenerate_hand_choices_ledger(directory: str, out_path: str) -> None:
                 counts["derived"],
                 counts["no_longer_needed"],
                 counts["still_hand_supplied"],
+                len(counted),
                 item_count,
                 hashlib.sha256(data).hexdigest(),
             ]
@@ -2520,10 +2755,24 @@ def recompute_construction_record(
         state: sum(1 for item in items if item.get("state") == state)
         for state in HAND_CHOICE_STATES
     }
-    count = counts["still_hand_supplied"]
+    still_count = counts["still_hand_supplied"]
     if sum(counts.values()) != len(items):
         print("recompute: refused classification:unclassified-item")
         return 1
+    try:
+        hand_authored_texts = _hand_authored_text_inventory(answer_text)
+    except (OSError, ValueError) as exc:
+        print(f"recompute: refused {exc}")
+        return 1
+    _entries, counted_texts, text_problems = _hand_authored_text_counts(
+        {"hand_authored_texts": hand_authored_texts}
+    )
+    if text_problems:
+        for problem in text_problems:
+            print(f"recompute: refused {problem}")
+        return 1
+    text_count = len(counted_texts)
+    count = still_count + text_count
 
     previous = {
         "emitter_reproduces": record.get("emitter_reproduces"),
@@ -2637,30 +2886,42 @@ def recompute_construction_record(
 
     new_choices = dict(choices)
     new_choices["count"] = count
-    new_choices["count_basis"] = "items: number of still_hand_supplied"
+    new_choices["still_hand_supplied"] = still_count
+    new_choices["routine_specific_hand_authored_texts"] = text_count
+    new_choices["count_basis"] = (
+        "hand_authored_texts (routine_specific, used_by_emitter, not "
+        "independently_derived) + items (still_hand_supplied)"
+    )
     new_choices["items"] = items
+    new_choices["hand_authored_texts"] = hand_authored_texts
     new_choices["migration"] = {
         "schema": HAND_CHOICE_MIGRATION_SCHEMA,
         "note": (
             "The original 18 choices remain in premises and terminal_stitch_facts "
             "as historical input. `items` carries the per-item recomputation: "
             "each historical choice is classified derived, no_longer_needed or "
-            "still_hand_supplied with an evidence pointer. `count` is the number "
-            "of still_hand_supplied items, not len(premises) + "
-            "len(terminal_stitch_facts)."
+            "still_hand_supplied with an evidence pointer. `count` is "
+            "routine-specific hand-authored texts (not independently derived) "
+            "plus still_hand_supplied items; `recomputed_count` is the item-only "
+            "still_hand_supplied count."
         ),
         "historical_count": len(premises) + len(terminal),
-        "recomputed_count": count,
+        "recomputed_count": still_count,
+        "hand_authored_texts": text_count,
+        "reported_count": count,
         "states": list(HAND_CHOICE_STATES),
     }
     new_choices["summary"] = (
         "XCII.438 recomputes the 18 historical choices item by item: "
         f"{counts['derived']} are derived by the current emitter, "
-        f"{counts['no_longer_needed']} are no longer needed, and {count} are still "
-        "hand-supplied. The 12 premises and 6 terminal stitch facts remain in the "
-        "historical arrays; `items` carries the per-item state and the emitted "
-        "lemma/fact evidence pointer. `count` is the number of still-hand-supplied "
-        "items, not the historical array length."
+        f"{counts['no_longer_needed']} are no longer needed, and {still_count} are "
+        "still hand-supplied. XCII.442 adds the hand-authored text inventory: "
+        f"{text_count} routine-specific hand-authored text(s) are used by the "
+        f"emitter and not independently derived, so the reported count is {count} "
+        f"({text_count} text(s) + {still_count} still-hand-supplied item(s)). The "
+        "12 premises and 6 terminal stitch facts remain in the historical arrays; "
+        "`items` carries the per-item state and the emitted lemma/fact evidence "
+        "pointer. `count` is not the historical array length."
     )
     new["hand_choices"] = new_choices
 
@@ -2686,9 +2947,11 @@ def recompute_construction_record(
         "classification_source": source,
         "previous": previous,
         "states": counts,
+        "still_hand_supplied": still_count,
+        "hand_authored_texts": text_count,
         "count": count,
         "recomputed_at": date.today().isoformat(),
-        "recomputed_by": "T11.72.7 / XCII.439 recompute agent session",
+        "recomputed_by": "T11.72.7 / XCII.439 + T11.77.1 / XCII.442 recompute agent session",
     }
 
     if attach_evidence is not None:
@@ -2716,11 +2979,19 @@ def recompute_construction_record(
     print(f"  emitter_reproduces true")
     print(
         "  hand_choices_count "
-        f"{count} of {len(items)} items "
+        f"{count} = {text_count} routine-specific hand-authored text(s) + "
+        f"{still_count} still_hand_supplied of {len(items)} historical items "
         f"(derived={counts['derived']}, "
-        f"no_longer_needed={counts['no_longer_needed']}, "
-        f"still_hand_supplied={counts['still_hand_supplied']})"
+        f"no_longer_needed={counts['no_longer_needed']})"
     )
+    for entry in hand_authored_texts:
+        if entry.get("kind") == "text":
+            print(
+                "  hand_authored_text "
+                f"{entry.get('name')} source={entry.get('source')} "
+                f"lines={entry.get('lines')} keyed_on={entry.get('keyed_on')} "
+                f"routine_specific={str(entry.get('routine_specific')).lower()}"
+            )
     print(f"  verdict_answer_sha256 {verdict_answer}")
     print(f"  answer_sha256 {answer_sha}")
     if attach_evidence is not None:

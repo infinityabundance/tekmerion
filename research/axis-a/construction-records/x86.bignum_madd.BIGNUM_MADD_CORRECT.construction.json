@@ -82,8 +82,8 @@
     }
   ],
   "hand_choices": {
-    "count": 0,
-    "summary": "XCII.438 recomputes the 18 historical choices item by item: 13 are derived by the current emitter, 5 are no longer needed, and 0 are still hand-supplied. The 12 premises and 6 terminal stitch facts remain in the historical arrays; `items` carries the per-item state and the emitted lemma/fact evidence pointer. `count` is the number of still-hand-supplied items, not the historical array length.",
+    "count": 1,
+    "summary": "XCII.438 recomputes the 18 historical choices item by item: 13 are derived by the current emitter, 5 are no longer needed, and 0 are still hand-supplied. XCII.442 adds the hand-authored text inventory: 1 routine-specific hand-authored text(s) are used by the emitter and not independently derived, so the reported count is 1 (1 text(s) + 0 still-hand-supplied item(s)). The 12 premises and 6 terminal stitch facts remain in the historical arrays; `items` carries the per-item state and the emitted lemma/fact evidence pointer. `count` is not the historical array length.",
     "premises": [
       "0: B = 2 EXP 64 (REFL_TAC)",
       "1: B2 = B*B (2*64 = 64+64; EXP_ADD)",
@@ -114,7 +114,7 @@
       "session": "not recorded: the receipts record the commit a251ad7531a097599fc778e542cf19f3f9b4b928, its author and date, but no distinct session identifier; the commit is the evidence (XCII.411 section 1)"
     },
     "chosen_at": "2026-12-09",
-    "count_basis": "items: number of still_hand_supplied",
+    "count_basis": "hand_authored_texts (routine_specific, used_by_emitter, not independently_derived) + items (still_hand_supplied)",
     "items": [
       {
         "id": "P0",
@@ -421,15 +421,121 @@
     ],
     "migration": {
       "schema": "tekmerion.construction-record/1+hand-choice-items",
-      "note": "The original 18 choices remain in premises and terminal_stitch_facts as historical input. `items` carries the per-item recomputation: each historical choice is classified derived, no_longer_needed or still_hand_supplied with an evidence pointer. `count` is the number of still_hand_supplied items, not len(premises) + len(terminal_stitch_facts).",
+      "note": "The original 18 choices remain in premises and terminal_stitch_facts as historical input. `items` carries the per-item recomputation: each historical choice is classified derived, no_longer_needed or still_hand_supplied with an evidence pointer. `count` is routine-specific hand-authored texts (not independently derived) plus still_hand_supplied items; `recomputed_count` is the item-only still_hand_supplied count.",
       "historical_count": 18,
       "recomputed_count": 0,
+      "hand_authored_texts": 1,
+      "reported_count": 1,
       "states": [
         "derived",
         "no_longer_needed",
         "still_hand_supplied"
       ]
-    }
+    },
+    "still_hand_supplied": 0,
+    "routine_specific_hand_authored_texts": 1,
+    "hand_authored_texts": [
+      {
+        "name": "PASS_CLOSE_TACTIC",
+        "kind": "text",
+        "source": "src/tools/arith_derive/pass_close.rs",
+        "lines": 712,
+        "line_start": 29,
+        "line_end": 652,
+        "keyed_on": "VarArith::Madd",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "evidence": [
+          "src/tools/arith_derive/pass_close.rs",
+          "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })"
+        ]
+      },
+      {
+        "name": "PASS_CLOSE_SHAPE_SELECTORS",
+        "kind": "decision",
+        "part_of": "PASS_CLOSE_TACTIC",
+        "source": "src/tools/arith_derive/pass_close.rs",
+        "lines": 54,
+        "line_start": 303,
+        "line_end": 356,
+        "keyed_on": "VarArith::Madd",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "evidence": [
+          "src/tools/arith_derive/pass_close.rs:303-356 (findshape and the shape predicates)"
+        ]
+      },
+      {
+        "name": "PASS_CLOSE_WORD_P64",
+        "kind": "decision",
+        "part_of": "PASS_CLOSE_TACTIC",
+        "source": "src/tools/arith_derive/pass_close.rs",
+        "lines": 7,
+        "line_start": 253,
+        "line_end": 259,
+        "keyed_on": "VarArith::Madd",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "evidence": [
+          "src/tools/arith_derive/pass_close.rs:253-259 (WORD_P64)"
+        ]
+      },
+      {
+        "name": "PASS_CLOSE_LHAND_RAND",
+        "kind": "decision",
+        "part_of": "PASS_CLOSE_TACTIC",
+        "source": "src/tools/arith_derive/pass_close.rs",
+        "lines": 6,
+        "line_start": 294,
+        "line_end": 299,
+        "keyed_on": "VarArith::Madd",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "evidence": [
+          "src/tools/arith_derive/pass_close.rs:294-299 (lhand/rand term extraction)"
+        ]
+      },
+      {
+        "name": "PASS_CLOSE_W_TO_BW_RENAME",
+        "kind": "decision",
+        "part_of": "PASS_CLOSE_TACTIC",
+        "source": "src/tools/arith_derive/pass_close.rs",
+        "lines": 2,
+        "keyed_on": "VarArith::Madd",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "evidence": [
+          "src/tools/arith_derive/pass_close.rs:256,462 (goal variable w; read base bw)"
+        ]
+      },
+      {
+        "name": "PASS_CLOSE_NSUM_BRIDGE",
+        "kind": "decision",
+        "part_of": "PASS_CLOSE_TACTIC",
+        "source": "src/tools/arith_derive/pass_close.rs",
+        "lines": 10,
+        "line_start": 493,
+        "line_end": 502,
+        "keyed_on": "VarArith::Madd",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "evidence": [
+          "src/tools/arith_derive/pass_close.rs:493-502 (nsum bridge)"
+        ]
+      }
+    ]
   },
   "claims": {
     "independently_constructed": false,
@@ -458,9 +564,11 @@
       "no_longer_needed": 5,
       "still_hand_supplied": 0
     },
-    "count": 0,
+    "still_hand_supplied": 0,
+    "hand_authored_texts": 1,
+    "count": 1,
     "recomputed_at": "2026-12-10",
-    "recomputed_by": "T11.72.7 / XCII.439 recompute agent session"
+    "recomputed_by": "T11.72.7 / XCII.439 + T11.77.1 / XCII.442 recompute agent session"
   },
   "evidence_bundle": {
     "schema": "tekmerion.evidence-bundle/1",

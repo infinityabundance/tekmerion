@@ -133,9 +133,87 @@
         "count": {
           "type": "integer",
           "minimum": 0,
-          "description": "len(premises) + len(terminal_stitch_facts). A zero count is the level-3 claim, not missing data."
+          "description": "The reported hand-choice count: the number of routine-specific hand-authored texts the emitter uses and does not independently derive, plus the number of still_hand_supplied historical items. A zero count is the level-3 claim only when no routine-specific hand-authored text is present."
         },
         "summary": {"type": "string"},
+        "still_hand_supplied": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The item-only count: the number of historical items whose state is still_hand_supplied."
+        },
+        "routine_specific_hand_authored_texts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The number of hand_authored_texts entries that are kind=text, routine_specific, used_by_emitter and not independently_derived. They add to `count`."
+        },
+        "count_basis": {
+          "type": "string",
+          "description": "The rule used to compute `count`, stated so a reader never has to infer it."
+        },
+        "hand_authored_texts": {
+          "type": "array",
+          "description": "The hand-authored source texts the emitter applies. A top-level kind=text entry that is routine_specific, used by the emitter and not independently derived is counted in `count`; kind=decision entries document decisions inside a text and carry part_of so they are never double-counted.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "kind",
+              "source",
+              "routine_specific",
+              "independently_derived",
+              "used_by_emitter",
+              "evidence"
+            ],
+            "properties": {
+              "name": {"type": "string", "description": "The identifier of the text or decision."},
+              "kind": {
+                "enum": ["text", "decision"],
+                "description": "text: a distinct hand-authored text counted when routine-specific; decision: a documented choice inside a text, never counted separately."
+              },
+              "part_of": {
+                "type": "string",
+                "description": "For kind=decision, the name of the containing kind=text entry."
+              },
+              "source": {
+                "type": "string",
+                "description": "Repository-relative path to the hand-authored source file."
+              },
+              "lines": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The number of lines in the source file (or in the cited decision region)."
+              },
+              "line_start": {"type": "integer", "minimum": 1},
+              "line_end": {"type": "integer", "minimum": 1},
+              "keyed_on": {
+                "type": "string",
+                "description": "The emitter form the text is keyed on (for example VarArith::Madd)."
+              },
+              "routine_specific": {
+                "type": "boolean",
+                "description": "True when the text was authored for this routine's closing rather than a general, reusable template."
+              },
+              "independently_derived": {
+                "type": "boolean",
+                "description": "True only when the text was independently derived; such a text does not add to the hand-choice count."
+              },
+              "used_by_emitter": {
+                "type": "boolean",
+                "description": "True when the emitter applies the text."
+              },
+              "emit_condition": {
+                "type": "string",
+                "description": "The condition under which the emitter applies the text, with the source location."
+              },
+              "evidence": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "string"},
+                "description": "Pointers to the source file and the emit condition. An entry with no evidence pointer is refused."
+              }
+            }
+          }
+        },
         "premises": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "terminal_stitch_facts": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "chosen_by": {
