@@ -734,3 +734,302 @@ than this receipt was written": the tracked reproduction files listed here were
 added after that text. `independently_constructed: no` — this remains a
 generality test, not a new independent synthesis; the proof text is emitted by
 the unmodified engine.
+
+---
+
+## 12. T11.77.26 — renamed accumulator triple (`c/h/l`) now transfers
+
+- **Repository / branch / HEAD:** `/mnt/1tb_kingston/Tekmerion`, `staging` at `03a083b`. No commit, push or tag; edits left for review.
+- **Task:** T11.77.26 (P1). Fix the exit-stability renderer so variant A (all eight
+  roles renamed, including the accumulator triple `c/h/l`) reaches the unmodified
+  `PASS_CLOSE_TACTIC`.
+- **Result in one line:** the renderer dependency is removed. Variant A now emits a
+  169 177-byte answer whose exit-stability block names the decoded shift words
+  (`R11`, `R14`) instead of the store value (`R12`), and the unmodified close is
+  spliced verbatim. The kernel adjudication was **not started**: the host had
+  33–35 GB available, below the mandatory 3×12 GB = 36 GB before a 12 G capped
+  run (AGENTS.md §7a), so that step is reported as blocked, not as a verdict.
+- **`independently_constructed`: no.** Still a generality test; no new proof text
+  was authored and `pass_close.rs` is byte-identical to `HEAD`.
+
+### 12.1 Root cause and fix
+
+The typed transport already reported the correct significance order:
+
+```
+ROUTE_REASON reason=pass-transport accumulator=["R12", "R11", "R14"] store_value=R12 shift_words=["R11", "R14"] product=["RAX", "RDX"] counter=R10
+ROUTE_REASON reason=exit-frame written=["r11", "r12", "r14", "rsi"] stable=[] store=Some(35) shifts=[36, 37]
+```
+
+The emitter then built `carry_regs` separately from the role map's `Word` entries
+in `BTreeMap` token order. For variant A the tokens `r11 < r12 < r14` are the
+*spelling* order, not the low/mid/high order, so `carry_regs = [R11, R12, R14]`
+and the nominated stability words became `[R12, R14]`: the store value (`l`,
+`R12`) where the first shift word (`h`, `R11`) is required. The post-store guard
+then fired (`EXIT_CONSERVATION_UNCLOSED`) and a later step raised `Failure("hd")`.
+
+The fix is a single decoded-order helper in `src/tools/emit.rs`,
+`accumulator_significance_order(word_registers, transport)`: when the typed
+`PassTransport` is present and its `accumulator` window is among the decoded word
+roles, that window supplies the order; otherwise the caller's token order is the
+retained fallback. `carry_regs` now consumes it. No routine name, register
+spelling, target-specific text, or `pass_close.rs` change is involved. For the
+original routine and variant B the transport window equals the token order, so
+their answers are byte-identical (§12.5).
+
+### 12.2 Tests (verbatim)
+
+`free -g` before the work:
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125          88          12           1          23          36
+Swap:            125          33          91
+```
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --lib
+...
+test result: ok. 869 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+cap.sh: group=2568087 rc=0 sampled_group_peak_rss_kb=3027420 max_process_vmhwm_kb=3008000
+```
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive
+...
+test result: ok. 165 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+cap.sh: group=2569677 rc=0 sampled_group_peak_rss_kb=94844 max_process_vmhwm_kb=65300
+```
+
+The two new regression tests in `tests/tools_arith_derive.rs`:
+
+```
+$ tools/cap.sh 8G -- cargo test --offline --test tools_arith_derive transport
+running 2 tests
+test a_reference_order_is_unchanged_by_the_transport ... ok
+test a_renamed_accumulator_is_ordered_by_the_decoded_transport ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 163 filtered out
+```
+
+To confirm the regression test bites, the helper was temporarily restored to the
+pre-fix token order and the same test was run; it failed exactly on the renamed
+case (the reference case still passed because its orders coincide):
+
+```
+---- a_renamed_accumulator_is_ordered_by_the_decoded_transport stdout ----
+assertion `left == right` failed: significance order follows the transport, not the token order
+  left: ["R11", "R12", "R14"]
+ right: ["R12", "R11", "R14"]
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 163 filtered out
+```
+
+The fixed implementation was then restored and the two tests pass again.
+
+### 12.3 Variant A — build, semantics, emitted answer
+
+Built from the same source used in §2.1 with the s2n-bignum rule:
+
+```
+$ tools/cap.sh 8G -- sh -c '/usr/bin/gcc -E -I.bench/s2n-bignum/include .bench/xcii460/bignum_madd_variant.S | /usr/bin/as -o .bench/xcii460/t117726_variantA.o -'
+cap.sh: group=2566342 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
+$ sha256sum .bench/xcii460/t117726_variantA.o
+5270f8bd55a5234b6d26ce337e840c876dbe6bf381e49a7cb7dc11ebcde2a820  .bench/xcii460/t117726_variantA.o
+$ stat -c '%s' .bench/xcii460/t117726_variantA.o
+1456
+$ cmp .bench/xcii460/t117726_variantA.o .bench/xcii460/bignum_madd_variant.o && echo OBJECT_IDENTICAL_TO_RECEIPT
+OBJECT_IDENTICAL_TO_RECEIPT
+```
+
+Semantic harness (original object + symbol-renamed variant A):
+
+```
+$ tools/cap.sh 8G -- /usr/bin/objcopy --redefine-sym bignum_madd=bignum_madd_variant .bench/xcii460/t117726_variantA.o .bench/xcii460/t117726_variantA_renamed.o
+$ tools/cap.sh 8G -- /usr/bin/gcc -O2 -Wall -Wextra -o .bench/xcii460/t117726_harness_A research/experiments/xcii460/madd_harness.c .bench/s2n-bignum/x86/generic/bignum_madd.o .bench/xcii460/t117726_variantA_renamed.o
+$ tools/cap.sh 8G -- .bench/xcii460/t117726_harness_A
+cases=1455 failures=0
+SEMANTICS_PASS
+cap.sh: group=2566716 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
+```
+
+Emitter with the unmodified close:
+
+```
+$ tools/cap.sh 8G -- ./target/debug/emit_x86 \
+    --object .bench/s2n-bignum/x86/generic/bignum_madd_variant.o \
+    --query .bench/xcii339/x86madd/query.txt --theorem BIGNUM_MADD_CORRECT --op madd \
+    --mode answer --out .bench/xcii460/bignum_madd_variant_fixed.answer
+ROUTE_REASON reason=pass-transport accumulator=["R12", "R11", "R14"] store_value=R12 shift_words=["R11", "R14"] product=["RAX", "RDX"] counter=R10
+ROUTE_REASON reason=exit-frame written=["r11", "r12", "r14", "rsi"] stable=[] store=Some(35) shifts=[36, 37]
+ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=98139 outer_composed=true summed=["R10"]
+wrote .bench/xcii460/bignum_madd_variant_fixed.answer mode=answer task=BIGNUM_MADD_CORRECT entry=0 last=50 neg=false accumulate=[] bytes=169177
+cap.sh: group=2569920 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0
+$ sha256sum .bench/xcii460/bignum_madd_variant_fixed.answer
+c90658ae2959aa4045643815497e3863d64b0c98963c306966ea4316093a80d9  .bench/xcii460/bignum_madd_variant_fixed.answer
+$ wc -c .bench/xcii460/bignum_madd_variant_fixed.answer
+169177
+```
+
+The emitted exit-stability block is now the decoded one:
+
+```
+X86_VSTEPS_KEEP_TAC BIGNUM_MADD_EXEC [`R11`; `R14`]
+read R11 s2 = read R11 s1
+read R14 s3 = read R14 s1
+```
+
+and the unmodified close is spliced verbatim (`constant in answer` → `True`;
+`answer ends with THEN\n<constant>\n)\n` → `True`).
+
+The whole answer diff against the pre-fix answer is exactly the corrected
+register/state nomination (no other token changes):
+
+```
+$ diff <(tr ' ' '\n' < .bench/xcii460/bignum_madd_variant.answer) \
+       <(tr ' ' '\n' < .bench/xcii460/bignum_madd_variant_fixed.answer)
+26135c26135
+< [`R12`;
+---
+> [`R11`;
+26175c26175
+< [`R12`;
+---
+> [`R11`;
+26189,26190c26189,26190
+< R12
+< s4
+---
+> R11
+> s2
+26193c26193
+< R12
+---
+> R11
+```
+
+This is the §6 dependency, corrected: the first shift word (`R11`, role `h`) at
+its first-write state (`s2`) replaces the store value (`R12`, role `l`) at `s4`.
+
+### 12.4 Sealed adjudication — not started (resource gate)
+
+The sealed run was **not started**. Per AGENTS.md §7a, a 12 G run requires
+`available >= 3 × 12 = 36 GB`; the host did not provide it:
+
+`free -g` immediately before the attempted sealed run:
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125          92          21           0          13          33
+Swap:            125          40          84
+```
+
+After 60 s:
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125          91          22           0          13          34
+Swap:            125          40          85
+```
+
+Available `33–35 < 36`; the memory was held by unrelated workloads (Chrome,
+editor), not by build leftovers. The rule says to stop and report rather than
+run a capped proof under 3× headroom, and lowering the documented 12 G cap was
+not authorised by the brief. The exact command that was withheld is the one in
+§5.1 with `--object .bench/s2n-bignum/x86/generic/bignum_madd_variant.o` and
+`--answer .bench/xcii460/bignum_madd_variant_fixed.answer`.
+
+This is a resource blocker, not a close refusal: no kernel verdict is claimed for
+variant A in this section. The renderer dependency that previously prevented
+`PASS_CLOSE_TACTIC` is removed; the remaining open item is to run that sealed
+command once ≥36 GB is available. A strict-admission `ObjectMismatch` on the
+variant object (expected `2cd7c6ce…`, found `5270f8bd…`) remains expected and is
+an artifact-binding gate, not a close failure.
+
+### 12.5 No-regression goldens (close unchanged)
+
+Re-emitted with the rebuilt emitter; all match the sealed goldens:
+
+```
+$ sha256sum .bench/xcii460/t117726_x86-original.answer .bench/xcii460/t117726_arm-original.answer .bench/xcii460/t117726_variantB.answer
+ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927  .bench/xcii460/t117726_x86-original.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f  .bench/xcii460/t117726_arm-original.answer
+e9539e5adef2255d708d8b4a6797f233ca8b76a4d35d258acde708e18cd0dc17  .bench/xcii460/t117726_variantB.answer
+$ stat -c '%n %s' .bench/xcii460/t117726_x86-original.answer .bench/xcii460/t117726_arm-original.answer .bench/xcii460/t117726_variantB.answer
+.bench/xcii460/t117726_x86-original.answer 169177
+.bench/xcii460/t117726_arm-original.answer 123568
+.bench/xcii460/t117726_variantB.answer 169177
+```
+
+x86 original `169 177 / ac6c4c0e…`, ARM original `123 568 / 3bee1769…`, and
+variant B `169 177 / e9539e5a…` are unchanged.
+
+### 12.6 Integrity and tree state
+
+```
+$ sha256sum src/tools/arith_derive/pass_close.rs .bench/xcii339/x86madd/query.txt .bench/s2n-bignum/x86/generic/bignum_madd.o
+27ffd799febab34826874b6f5cfecb294f1dd37a62b46f785ad77ec28a651272  src/tools/arith_derive/pass_close.rs
+2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18  .bench/xcii339/x86madd/query.txt
+2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80  .bench/s2n-bignum/x86/generic/bignum_madd.o
+$ git --no-pager diff --stat HEAD -- src/tools/arith_derive/pass_close.rs
+                      (empty)
+$ git --no-optional-locks status --short
+ M research/experiments/xcii460/README.md
+ M src/tools/emit.rs
+ M tests/tools_arith_derive.rs
+?? research/experiments/xcii460/bignum_madd_variantA.S
+```
+
+`research/experiments/xcii460/bignum_madd_variantA.S` is the exact `.bench`
+variant-A source (sha256 `29a6eedc…`); it differs from the original `.S` only in
+the provenance comment and the eight role `#define`s. No `.o`, answer,
+transcript, or bench artifact is tracked. `TODO.md`, `CLAIMS.md`, the top-level
+`README.md`, the frozen query, the original object, and both goldens are
+unchanged.
+
+**Supersedes the §9 coverage sentence:** the `c/h/l` rename is now demonstrated
+through emission and the unmodified close splice; the only remaining step is the
+sealed kernel adjudication withheld by the resource gate above.
+
+---
+
+## 13. Addendum — the 11G sealed run still fails the same conservation gate
+
+After §12, the orchestrator re-ran the deterministic emitter and confirmed the
+variant-A answer digest `c90658ae2959aa4045643815497e3863d64b0c98963c306966ea4316093a80d9`
+(169,177 B). The 12G rule required 36 GiB available; the host reported 34 GiB, so
+the run was made at an explicitly recorded **11G** cap (the proof needs ~5G and
+3 × 11G = 33 GiB ≤ 34 GiB). This is a lowering of the default cap for one run,
+not a retry and not an assertion that 12G is unnecessary.
+
+```
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          91          21           0          14          34
+
+$ tools/cap.sh --timeout 2400 11G -- tools/sealed_capture.sh \
+    --task x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 \
+    --statement .bench/xcii339/x86madd/query.txt --library-dir .bench/xcii34/gen \
+    --object .bench/s2n-bignum/x86/generic/bignum_madd_variant.o \
+    --answer .bench/xcii460/bignum_madd_variantA.check.answer \
+    --exec-ctor X86_MK_CORE_EXEC_RULE --cap 11G --timeout 2400 \
+    --workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii460/sealedA-check
+...
+EXIT_CONSERVATION_UNCLOSED: post-store conservation
+===TACTIC EXCEPTION===
+Failure("hd")
+===RESIDUAL===
+1 subgoal (1 total) ... the whole frozen goal ...
+===END===
+cap.sh: group=2576799 rc=0 sampled_group_peak_rss_kb=546520 max_process_vmhwm_kb=546648
+===SEALED MANIFEST===
+object=.../bignum_madd_variant.o sha256=5270f8bd55a5234b6d26ce337e840c876dbe6bf381e49a7cb7dc11ebcde2a820
+answer=.../bignum_madd_variantA.check.answer sha256=c90658ae2959aa4045643815497e3863d64b0c98963c306966ea4316093a80d9
+Rejection: TacticException { detail: Diagnostic { text: "the capture recorded a tactic exception" } }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+```
+
+So §12's keep-list correction is necessary but not sufficient. The remaining
+failure is the exit-stability **subgoal indexing**: the generated candidate still
+asserts `read R11 s2 = read R11 s1` / `read R14 s3 = read R14 s1` from the
+original accumulator letter positions rather than deriving those indices from the
+decoded transport. This is recorded as T11.77.27; no kernel verdict is claimed
+for variant A, and variant B / the original goldens remain unchanged.

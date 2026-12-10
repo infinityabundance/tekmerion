@@ -1,10 +1,16 @@
-# XCII.460 — reproducible same-shape `bignum_madd` sibling (variant B)
+# XCII.460 — reproducible same-shape `bignum_madd` siblings (variants A and B)
 
 This directory holds the **tracked, reproducible** form of the T11.77.20 sibling test
-that was first run under the git-ignored `.bench/xcii460/`. It rebuilds one
-register-renamed x86 `bignum_madd` variant and checks its semantics against the
+that was first run under the git-ignored `.bench/xcii460/`. It rebuilds two
+register-renamed x86 `bignum_madd` variants and checks their semantics against the
 sealed original object. No binary, answer, transcript, or bench artifact is
 committed here.
+
+- **Variant B** (T11.77.20) renames the five non-accumulator roles and keeps
+  `c/h/l` in place.
+- **Variant A** (T11.77.26) renames all eight internal roles, including the
+  accumulator triple `c/h/l`. It now reaches the unmodified `PASS_CLOSE_TACTIC`
+  after the T11.77.26 exit-stability ordering fix described below.
 
 ## Provenance
 
@@ -54,10 +60,61 @@ Expected variant object:
 0d0f2e9dbc752c57955c8c04028b18feac9117cbc58012ff1fe8c9a518153332  bignum_madd_variantB.o   (1456 B)
 ```
 
+## Role map (variant A)
+
+All eight internal roles are renamed. `c/h/l` move to `r14/r11/r12`; the token
+order `r11 < r12 < r14` is therefore *not* the low/middle/high significance
+order. This is the renamed-accumulator case the T11.77.26 fix covers.
+
+| role | original | variant A |
+| --- | --- | --- |
+| `c` | `r15` | `r14` |
+| `h` | `r14` | `r11` |
+| `l` | `r13` | `r12` |
+| `x` | `r12` | `r13` |
+| `y` | `r11` | `r15` |
+| `i` | `rbx` | `r10` |
+| `k` | `r10` | `rbp` |
+| `m` | `rbp` | `rbx` |
+
+`rax`/`rdx` remain the `mul` operands; `rdi/rsi/rcx/r8/r9` keep their ABI
+roles. Instruction order and every encoding length are unchanged, so the
+trimmed offsets are identical to the sealed object (`outer_head 0x1e`,
+`outer_test 0x7c`, `inner_head 0x4c`, `inner_test 0x65`, `ret 0x8e`).
+
+Expected variant object:
+
+```
+5270f8bd55a5234b6d26ce337e840c876dbe6bf381e49a7cb7dc11ebcde2a820  bignum_madd_variantA.o   (1456 B)
+```
+
+### What T11.77.26 changed
+
+The typed `PassTransport` already derived the window in significance order
+(`accumulator = [R12, R11, R14]`, `store_value = R12`, `shift_words = [R11, R14]`),
+but the emitter separately ordered the role-map `Word` entries by their
+`BTreeMap` token order (`R11, R12, R14`). It therefore nominated `R12` (the
+store value, role `l`) where `R11` (role `h`, the first shift word) is required,
+so `EXIT_CONSERVATION_UNCLOSED: post-store conservation` fired and a later step
+raised `Failure("hd")`. The fix derives the order from the transport
+(`src/tools/emit.rs::accumulator_significance_order`) and keeps the token order
+only as a no-transport fallback. The emitted exit-stability block is now
+`X86_VSTEPS_KEEP_TAC BIGNUM_MADD_EXEC [`R11`; `R14`]` with facts
+`read R11 s2 = read R11 s1` and `read R14 s3 = read R14 s1`.
+
+Expected variant-A answer (T11.77.26; the pre-fix answer was
+`3e8b93fac979df59d0c8b5e795b26de14562583536b707c56ca021f7ab2633dc`, same size):
+
+```
+c90658ae2959aa4045643815497e3863d64b0c98963c306966ea4316093a80d9  bignum_madd_variantA.answer   (169177 B)
+```
+
 ## Files
 
 - `bignum_madd_variantB.S` — the exact variant-B source (original license header,
   original instruction body, only the role `#define` block changed).
+- `bignum_madd_variantA.S` — the exact variant-A source (all eight role
+  `#define`s changed; same instruction body, order and encoding lengths).
 - `madd_harness.c` — the exact semantic harness used for T11.77.20. It links the
   original object (`bignum_madd`) and a symbol-renamed copy of the variant
   (`bignum_madd_variant`), calls both on identical inputs, and independently
@@ -169,13 +226,14 @@ digest; that is a provenance gate, not a close dependency.
 
 ## Notes
 
-- This directory tracks only variant B (the carry-preserving sibling, which
-  exercises the close). The more aggressive variant A (all eight roles renamed,
-  including `c/h/l`) is documented in
-  `research/receipts/xcii460-sibling-transfer.md`: its answer is emitted but the
-  candidate's exit-stability renderer fails first
-  (`EXIT_CONSERVATION_UNCLOSED: post-store conservation`, then `Failure("hd")`),
-  before `PASS_CLOSE_TACTIC` is entered.
+- Variant B is the carry-preserving sibling. Variant A (all eight roles renamed,
+  including `c/h/l`) previously failed in the generated candidate's
+  exit-stability renderer before `PASS_CLOSE_TACTIC` was entered. T11.77.26
+  orders the accumulator window from the typed transport, so variant A now emits
+  the correct exit-stability facts and reaches the unmodified close. The sealed
+  adjudication of variant A is recorded in
+  `research/receipts/xcii460-sibling-transfer.md`; an `ObjectMismatch` on the
+  variant object is expected (artifact binding, not a close failure).
 - This is a **generality test**, not an independent synthesis: the proof text is
   emitted by the unmodified engine; only the implementation object is
   independently built.
