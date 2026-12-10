@@ -20007,8 +20007,16 @@ depends on it, and deleting the directory leaves the build and API unchanged.
   **256 accepted = 212 generated + 44 transplanted**, so a reader of the first number still gets the
   honest picture. *Acceptance:* the headline, Results row and machine-code paragraph carry the
   split.
-- [ ] **T11.85.6 (P0)** Release provenance to the madd-bundle standard: (a) sign the `v0.5.0` tag;
+- [~] **T11.85.6 (P0)** Release provenance to the madd-bundle standard: (a) sign the `v0.5.0` tag;
   (b) record the published crate's sha256 and size in an evidence manifest; (c) anchor the manifest
   with `ots stamp`. *Status (2026-12-10):* (a) **blocked** — no GPG/SSH signing key is configured;
-  (c) **blocked** — `ots` is not installed. (b) is done from the packaged crate; the manifest records
-  the blocked items explicitly, never a fake signature or timestamp.
+  (c) **blocked** — `ots` is not installed. (b) **done**: `research/evidence/crates/` holds the
+  published `tekmerion-0.5.0.crate` (5,478,103 B, `30a16ba9…`) with `MANIFEST.json` and
+  `tekmerion-0.5.0.sha256`; the manifest records the blocked items explicitly, never a fake
+  signature or timestamp. Receipt: `xcii448-release-provenance.md`.
+- [ ] **T11.85.7 (P0)** Correct the **published crate** README: the 0.5.0 tarball still says
+  `Pass@1` (verified from the downloaded crate), while the GitHub README is fixed. Crate versions
+  are immutable, so the crates.io page can only be corrected by a README-only `0.5.1` patch release
+  (with the same engine re-identification/re-adjudication cycle), or the discrepancy is explicitly
+  accepted. *Acceptance:* `0.5.1` published with the corrected README and a recorded digest, or a
+  dated decision accepting the stale 0.5.0 page.
