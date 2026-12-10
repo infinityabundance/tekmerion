@@ -19061,18 +19061,36 @@ Provenance: reviews of `9479016`, `2490c5a`, `78eadc3` (2026-12-10). The single 
 remaining madd emitter goals is the same missing capability ARM's decoder has: for every
 `cmp`/`test` + `jcc` pair, the decoded flag condition and the operands it tests.
 
-- [ ] **T11.71.1 (P0)** Decoder branch facts, general for every `cmp`/`test` + `jcc`: emit the
+- [~] **T11.71.1 (P0)** Decoder branch facts, general for every `cmp`/`test` + `jcc`: emit the
   flag condition (`CF ∨ ZF` for `jbe`, `¬CF ∨ ZF` for `jbe` after an unsigned compare, etc.), the
   operands read, and the flag writes that reach the branch. Close the inner-initial and zero-trip
   goals with them; expect the inner body/exit to follow since they turn on the same branches.
   *Acceptance:* the facts are per-instruction, no routine branch; the two named goals close; the
   sealed candidate either produces `CheckedVerdict` or a smaller named residual.
+  **Progress (2026-12-10, XCII.423):** `arith_derive::derive_branch_fact` / `derive_branch_facts`
+  (`branch.rs`) emit, for every decoded x86 conditional branch, the condition, the flags read, the
+  producing compare's operands, and the reaching flag writes with their producer; a pair that is
+  not understood is a named `BranchRefusal` (`FlagsNotProduced`, `UndefinedComparison`,
+  `UnknownFlagModel`, `NoReachingProducer`). The x86 madd route reports four general facts:
+  `test rdi,rdi; je` (Equal), `sub rbx,rax; jbe` (UnsignedLessEqual), `dec rbx; jne` (NotEqual),
+  `cmp r10,rdi; jb` (UnsignedLess). The x86 inner-initial/taken decisions now gate on the decoded
+  relation (`BranchPredicate`), not a hard-coded `BelowOrEqual`. The emitted candidate is
+  byte-identical (`108838 B`, `7eb398a3…`) and still fails closed with 4 residuals; those residuals
+  are not branch-determined. The inner-initial accumulator conjunct reduces to
+  `l0 + B*h0 = B*h0 + l0 + val(read(mem, z+8i))`, i.e. it needs the destination-limb term the x86
+  inner loop does not accumulate; that is the phase composition of T11.71.3. Receipt:
+  `research/receipts/xcii423-branch-facts.md`.
 
-- [ ] **T11.71.2 (P1)** Typed, architecture-neutral branch predicate:
+- [x] **T11.71.2 (P1)** Typed, architecture-neutral branch predicate:
   `BranchPredicate { UnsignedLess, UnsignedLessEqual, UnsignedGreater, UnsignedGreaterEqual,
   Equal, NotEqual }`, with the decoded semantics supplying an architecture-specific correspondence
   certificate (x86 `CF∨ZF`, ARM `¬C∨Z`). The constructor works with the relation; only lowering
   knows the flags. Feeds T11.71.1 and makes the two branch residuals one mechanism.
+  **Done (2026-12-10, XCII.423):** `branch.rs` implements the six relations, `from_condition`
+  (x86), `from_arm_mnemonic` (AArch64 `b.cond`), `negate`, and the two correspondence renderers
+  (`x86_flag_condition`, `arm_flag_condition`). A test pins that x86 `CF∨ZF` (`jbe`) and ARM
+  `¬C∨Z` (`b.ls`) are the same relation (`UnsignedLessEqual`). The x86 taken/not-taken constructors
+  now work on the relation and refuse a pair that is not unsigned-below-or-equal.
 
 - [ ] **T11.71.3 (P1)** Certified phase composition: compose `I ∧ T₁ ⇒ J` and `J ∧ T₂ ⇒ K` into
   `I ∧ (T₁;T₂) ⇒ K`, including memory frames, conservation laws and state identities, so the inner

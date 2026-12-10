@@ -286,6 +286,8 @@ pub enum BranchRefusal {
         supplied: String,
         computed: String,
     },
+    /// No instruction before the branch writes the flags it reads.
+    NoReachingProducer { branch: String, reads: Vec<FlagId> },
 }
 
 impl std::fmt::Display for BranchRefusal {
@@ -353,6 +355,11 @@ impl std::fmt::Display for BranchRefusal {
             } => write!(
                 f,
                 "the statement digest supplied for `{theorem}` is `{supplied}`, but the statement hashes to `{computed}`"
+            ),
+            BranchRefusal::NoReachingProducer { branch, reads } => write!(
+                f,
+                "`{branch}` reads {:?}, but no preceding instruction writes them",
+                reads
             ),
         }
     }
@@ -727,6 +734,273 @@ pub fn resolve_branch(
     }
 }
 
+/// An architecture-neutral relation a conditional branch decides.
+///
+/// This is the relation the branch's flags denote once the producing compare is
+/// read back: `cmp a,b; jbe` decides unsigned below-or-equal, `test a,a; jne`
+/// decides inequality.  Only the six relation forms are represented; a signed,
+/// parity or overflow condition has no relation here and is refused by the
+/// constructor rather than guessed.  The decoded condition supplies the
+/// correspondence certificate ([`BranchPredicate::x86_flag_condition`] /
+/// [`BranchPredicate::arm_flag_condition`]), so the relation is keyed to the
+/// instruction, not to a routine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BranchPredicate {
+    UnsignedLess,
+    UnsignedLessEqual,
+    UnsignedGreater,
+    UnsignedGreaterEqual,
+    Equal,
+    NotEqual,
+}
+
+impl BranchPredicate {
+    /// The relation an x86 condition code decides, when it is one of the six
+    /// forms.  Signed, parity and overflow conditions yield `None`.
+    pub fn from_condition(condition: ConditionCode) -> Option<BranchPredicate> {
+        Some(match condition {
+            ConditionCode::Below => BranchPredicate::UnsignedLess,
+            ConditionCode::BelowOrEqual => BranchPredicate::UnsignedLessEqual,
+            ConditionCode::Above => BranchPredicate::UnsignedGreater,
+            ConditionCode::AboveOrEqual => BranchPredicate::UnsignedGreaterEqual,
+            ConditionCode::Zero => BranchPredicate::Equal,
+            ConditionCode::NotZero => BranchPredicate::NotEqual,
+            _ => return None,
+        })
+    }
+
+    /// The x86 condition code for this relation.
+    pub fn x86_condition(self) -> ConditionCode {
+        match self {
+            BranchPredicate::UnsignedLess => ConditionCode::Below,
+            BranchPredicate::UnsignedLessEqual => ConditionCode::BelowOrEqual,
+            BranchPredicate::UnsignedGreater => ConditionCode::Above,
+            BranchPredicate::UnsignedGreaterEqual => ConditionCode::AboveOrEqual,
+            BranchPredicate::Equal => ConditionCode::Zero,
+            BranchPredicate::NotEqual => ConditionCode::NotZero,
+        }
+    }
+
+    /// The complementary relation (the other edge of the branch).
+    pub fn negate(self) -> BranchPredicate {
+        match self {
+            BranchPredicate::UnsignedLess => BranchPredicate::UnsignedGreaterEqual,
+            BranchPredicate::UnsignedLessEqual => BranchPredicate::UnsignedGreater,
+            BranchPredicate::UnsignedGreater => BranchPredicate::UnsignedLessEqual,
+            BranchPredicate::UnsignedGreaterEqual => BranchPredicate::UnsignedLess,
+            BranchPredicate::Equal => BranchPredicate::NotEqual,
+            BranchPredicate::NotEqual => BranchPredicate::Equal,
+        }
+    }
+
+    /// The relation an AArch64 `b.cond` / `csel` condition decides, when it is
+    /// one of the six forms.  The unsigned forms are `lo`,`ls`,`hi`,`hs`.
+    pub fn from_arm_mnemonic(mnemonic: &str) -> Option<BranchPredicate> {
+        let m = mnemonic.trim().to_ascii_lowercase();
+        let stem = m.strip_prefix("b.").unwrap_or(&m);
+        Some(match stem {
+            "lo" | "cc" => BranchPredicate::UnsignedLess,
+            "ls" => BranchPredicate::UnsignedLessEqual,
+            "hi" => BranchPredicate::UnsignedGreater,
+            "hs" | "cs" => BranchPredicate::UnsignedGreaterEqual,
+            "eq" => BranchPredicate::Equal,
+            "ne" => BranchPredicate::NotEqual,
+            _ => return None,
+        })
+    }
+
+    /// The x86 flag condition that certifies this relation, rendered over the
+    /// caller's state.  Taken straight from the authoritative condition table.
+    pub fn x86_flag_condition(self, state: &str) -> String {
+        self.x86_condition().render(state)
+    }
+
+    /// The AArch64 flag condition that certifies the same relation.  x86's
+    /// `CF \/ ZF` (`jbe`) and ARM's `~C \/ Z` (`b.ls`) are the same relation;
+    /// only the vocabulary differs.
+    pub fn arm_flag_condition(self, state: &str) -> String {
+        let c = format!("read C {state}");
+        let z = format!("read Z {state}");
+        match self {
+            BranchPredicate::UnsignedLess => format!("~{c}"),
+            BranchPredicate::UnsignedLessEqual => format!("(~{c} \\/ {z})"),
+            BranchPredicate::UnsignedGreater => format!("({c} /\\ ~{z})"),
+            BranchPredicate::UnsignedGreaterEqual => c,
+            BranchPredicate::Equal => z,
+            BranchPredicate::NotEqual => format!("~{z}"),
+        }
+    }
+}
+
+/// The instruction that produces the flags a branch reads: its decoded index,
+/// address, mnemonic, operands and modelled flag writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FlagProducer {
+    pub index: usize,
+    pub address: i64,
+    pub mnemonic: String,
+    pub operands: Vec<String>,
+    pub writes: Vec<(FlagId, FlagEffect)>,
+}
+
+/// The general decoded fact set for one conditional branch.
+///
+/// This is what the emitter consumes: the condition the branch tests, the
+/// operands its producing compare reads, the flag writes that reach the branch
+/// (one [`FlagDefinition`] per read flag, naming the producer), and the relation
+/// the condition decides.  Nothing here names a routine, a register list, a task
+/// id or a step count; a branch whose producing pair is not understood is a
+/// named [`BranchRefusal`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BranchFact {
+    /// The branch's decoded 1-based step index and address.
+    pub branch_index: usize,
+    pub branch_address: i64,
+    pub branch_mnemonic: String,
+    /// The condition the branch decodes.
+    pub condition: ConditionCode,
+    /// The architecture-neutral relation, when the condition is one of the six
+    /// forms.
+    pub predicate: Option<BranchPredicate>,
+    /// Every flag the branch reads, in canonical order.
+    pub flags_read: Vec<FlagId>,
+    /// The instruction that wrote those flags.
+    pub producer: FlagProducer,
+    /// The reaching flag writes, one per read flag, attributed to the producer.
+    pub reaching: Vec<FlagDefinition>,
+}
+
+impl BranchFact {
+    /// The flags the branch reads and their producing instruction, as one fact.
+    pub fn flag_condition(&self, state: &str) -> String {
+        self.condition.render(state)
+    }
+}
+
+/// One branch examined by [`derive_branch_facts`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BranchFactOutcome {
+    /// The branch's position in the decoded slice (0-based).
+    pub position: usize,
+    /// The decoded fact, or the named refusal.
+    pub fact: Result<BranchFact, BranchRefusal>,
+}
+
+/// Derive the fact set of one conditional branch by scanning backward to the
+/// nearest instruction that writes the flags it reads.
+///
+/// The scan is the general counterpart of [`decode_branch`], which requires the
+/// caller to name the compare.  It refuses by name when the nearest flag-writing
+/// instruction does not produce every flag the branch reads, leaves one
+/// architecturally undefined, or when no preceding instruction writes them.  An
+/// instruction whose effects are not modelled is refused rather than skipped:
+/// it could write the flags, so the reaching set cannot be trusted.
+pub fn derive_branch_fact(steps: &[Step], branch: usize) -> Result<BranchFact, BranchRefusal> {
+    let step = steps.get(branch).ok_or(BranchRefusal::NotConditional {
+        mnemonic: String::new(),
+    })?;
+    let condition = ConditionCode::from_mnemonic(&step.mnemonic).ok_or_else(|| {
+        BranchRefusal::NotConditional {
+            mnemonic: step.mnemonic.clone(),
+        }
+    })?;
+    let reads = condition.reads();
+    for index in (0..branch).rev() {
+        let producer = &steps[index];
+        let model = x86_flag_model(&producer.mnemonic, &producer.operands).map_err(|error| {
+            BranchRefusal::UnknownFlagModel {
+                mnemonic: error_display(error),
+            }
+        })?;
+        if !model.writes_any() {
+            continue;
+        }
+        let writes: Vec<(FlagId, FlagEffect)> = model.writes().collect();
+        // Only instructions that write one of the flags the branch reads can be
+        // its producer; anything else is passed over, not attributed.
+        if !reads
+            .iter()
+            .any(|flag| writes.iter().any(|(written, _)| written == flag))
+        {
+            continue;
+        }
+        let missing: Vec<FlagId> = reads
+            .iter()
+            .copied()
+            .filter(|flag| !writes.iter().any(|(written, _)| written == flag))
+            .collect();
+        if !missing.is_empty() {
+            return Err(BranchRefusal::FlagsNotProduced {
+                branch: step.mnemonic.clone(),
+                reads: missing,
+                compare_writes: writes.iter().map(|(flag, _)| *flag).collect(),
+            });
+        }
+        let undefined: Vec<FlagId> = reads
+            .iter()
+            .copied()
+            .filter(|flag| {
+                writes
+                    .iter()
+                    .any(|(written, effect)| written == flag && *effect == FlagEffect::Undefined)
+            })
+            .collect();
+        if !undefined.is_empty() {
+            return Err(BranchRefusal::UndefinedComparison {
+                branch: step.mnemonic.clone(),
+                flags: undefined,
+            });
+        }
+        let reaching = reads
+            .iter()
+            .map(|flag| FlagDefinition {
+                flag: *flag,
+                effect: model.effect(*flag),
+                producer_index: producer.index,
+                producer_address: producer.address,
+            })
+            .collect();
+        return Ok(BranchFact {
+            branch_index: step.index,
+            branch_address: step.address,
+            branch_mnemonic: step.mnemonic.clone(),
+            condition,
+            predicate: BranchPredicate::from_condition(condition),
+            flags_read: reads.to_vec(),
+            producer: FlagProducer {
+                index: producer.index,
+                address: producer.address,
+                mnemonic: producer.mnemonic.clone(),
+                operands: producer.operands.clone(),
+                writes,
+            },
+            reaching,
+        });
+    }
+    Err(BranchRefusal::NoReachingProducer {
+        branch: step.mnemonic.clone(),
+        reads: reads.to_vec(),
+    })
+}
+
+/// Derive a fact set for every x86 conditional branch in the decoded stream.
+///
+/// A non-conditional step (an unconditional branch, a move, a call) is not a
+/// subject and is skipped.  A conditional branch whose pair is not understood is
+/// returned as `Err` with the named refusal, never silently dropped, so the
+/// caller can report it.
+pub fn derive_branch_facts(steps: &[Step]) -> Vec<BranchFactOutcome> {
+    steps
+        .iter()
+        .enumerate()
+        .filter(|(_, step)| ConditionCode::from_mnemonic(&step.mnemonic).is_some())
+        .map(|(position, _)| BranchFactOutcome {
+            position,
+            fact: derive_branch_fact(steps, position),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1085,5 +1359,157 @@ mod tests {
     fn the_compare_frame_refuses_a_non_conditional_branch() {
         let (sub, jmp) = (step("sub", &["rbx", "rax"]), step("jmp", &["0x6b"]));
         assert!(compare_frame(&sub, &jmp).is_err());
+    }
+
+    /// T11.71.1: the general fact set for a decoded `sub; jbe` pair — the
+    /// condition, the operands the compare reads, and the reaching flag writes
+    /// with their producer.  Nothing is keyed to a routine or a step number.
+    #[test]
+    fn a_sub_jbe_pair_yields_the_general_branch_fact() {
+        let (compare, branch) = sub_jbe();
+        let fact = derive_branch_fact(&[compare, branch], 1).expect("the pair decodes");
+        assert_eq!(fact.condition, ConditionCode::BelowOrEqual);
+        assert_eq!(fact.predicate, Some(BranchPredicate::UnsignedLessEqual));
+        assert_eq!(fact.flags_read, vec![FlagId::Cf, FlagId::Zf]);
+        assert_eq!(fact.producer.mnemonic, "sub");
+        assert_eq!(fact.producer.operands, vec!["rbx", "rax"]);
+        assert_eq!(fact.producer.index, 6);
+        assert_eq!(fact.producer.address, 0x3e);
+        assert_eq!(
+            fact.reaching,
+            vec![
+                FlagDefinition {
+                    flag: FlagId::Cf,
+                    effect: FlagEffect::Written,
+                    producer_index: 6,
+                    producer_address: 0x3e,
+                },
+                FlagDefinition {
+                    flag: FlagId::Zf,
+                    effect: FlagEffect::Written,
+                    producer_index: 6,
+                    producer_address: 0x3e,
+                },
+            ]
+        );
+    }
+
+    /// T11.71.1: `test a,a; jne` is the same schema — a different mnemonic, a
+    /// different single flag, the same relation kind.
+    #[test]
+    fn a_test_jne_pair_yields_a_relation_fact() {
+        let steps = [
+            step_at(4, 0x20, "test", &["rax", "rax"]),
+            step_at(5, 0x23, "jne", &["0x6b"]),
+        ];
+        let fact = derive_branch_fact(&steps, 1).expect("the test/jne pair decodes");
+        assert_eq!(fact.condition, ConditionCode::NotZero);
+        assert_eq!(fact.predicate, Some(BranchPredicate::NotEqual));
+        assert_eq!(fact.flags_read, vec![FlagId::Zf]);
+        assert_eq!(fact.producer.mnemonic, "test");
+        assert_eq!(fact.producer.operands, vec!["rax", "rax"]);
+    }
+
+    /// The scan finds the compare even when flag-neutral instructions sit
+    /// between it and the branch, and it never attributes a flag to them.
+    #[test]
+    fn the_scan_skips_flag_neutral_instructions() {
+        let steps = [
+            step_at(3, 0x10, "cmp", &["rbx", "rax"]),
+            step_at(4, 0x13, "mov", &["rcx", "rdx"]),
+            step_at(5, 0x16, "lea", &["rsi", "[rsi+0x8]"]),
+            step_at(6, 0x19, "jbe", &["0x6b"]),
+        ];
+        let fact = derive_branch_fact(&steps, 3).expect("the compare reaches the branch");
+        assert_eq!(fact.producer.index, 3);
+        assert_eq!(fact.producer.mnemonic, "cmp");
+    }
+
+    /// The scan refuses a pair whose nearest flag writer does not produce every
+    /// flag the branch reads: `inc` writes ZF but deliberately leaves CF alone.
+    #[test]
+    fn a_branch_after_inc_is_refused_by_name() {
+        let steps = [
+            step_at(1, 0x10, "inc", &["rbx"]),
+            step_at(2, 0x13, "jbe", &["0x6b"]),
+        ];
+        assert_eq!(
+            derive_branch_fact(&steps, 1),
+            Err(BranchRefusal::FlagsNotProduced {
+                branch: "jbe".into(),
+                reads: vec![FlagId::Cf],
+                compare_writes: vec![FlagId::Of, FlagId::Sf, FlagId::Zf, FlagId::Af, FlagId::Pf],
+            })
+        );
+    }
+
+    /// A conditional branch with no preceding flag writer is refused by name.
+    #[test]
+    fn a_branch_with_no_producer_is_refused_by_name() {
+        let steps = [
+            step_at(1, 0x10, "mov", &["rbx", "rax"]),
+            step_at(2, 0x13, "jne", &["0x6b"]),
+        ];
+        assert_eq!(
+            derive_branch_fact(&steps, 1),
+            Err(BranchRefusal::NoReachingProducer {
+                branch: "jne".into(),
+                reads: vec![FlagId::Zf],
+            })
+        );
+    }
+
+    /// An unmodelled instruction between the branch and any writer is refused:
+    /// it could write the flags, so the reaching set cannot be trusted.
+    #[test]
+    fn an_unmodelled_instruction_before_the_branch_is_refused_by_name() {
+        let steps = [
+            step_at(1, 0x10, "cmp", &["rbx", "rax"]),
+            step_at(2, 0x13, "vzeroupper", &[]),
+            step_at(3, 0x16, "jbe", &["0x6b"]),
+        ];
+        assert!(matches!(
+            derive_branch_fact(&steps, 2),
+            Err(BranchRefusal::UnknownFlagModel { .. })
+        ));
+    }
+
+    /// Every conditional branch in the decoded stream gets an outcome; the
+    /// unconditional `jmp` and the flag-neutral instructions are not subjects.
+    #[test]
+    fn the_stream_yields_one_outcome_per_conditional_branch() {
+        let steps = [
+            step_at(1, 0x10, "cmp", &["rbx", "rax"]),
+            step_at(2, 0x13, "jbe", &["0x6b"]),
+            step_at(3, 0x16, "mov", &["rcx", "rdx"]),
+            step_at(4, 0x19, "jmp", &["0x30"]),
+            step_at(5, 0x1c, "test", &["rcx", "rcx"]),
+            step_at(6, 0x1f, "jne", &["0x10"]),
+        ];
+        let outcomes = derive_branch_facts(&steps);
+        assert_eq!(outcomes.len(), 2);
+        assert_eq!(outcomes[0].position, 1);
+        assert_eq!(outcomes[1].position, 5);
+        assert!(outcomes.iter().all(|outcome| outcome.fact.is_ok()));
+    }
+
+    /// T11.71.2: the x86 `CF \/ ZF` (`jbe`) and ARM `~C \/ Z` (`b.ls`) are the
+    /// same relation; only the decoded vocabulary differs.
+    #[test]
+    fn the_x86_and_arm_certificates_name_the_same_relation() {
+        let x86 = BranchPredicate::from_condition(ConditionCode::BelowOrEqual).unwrap();
+        let arm = BranchPredicate::from_arm_mnemonic("b.ls").unwrap();
+        assert_eq!(x86, arm);
+        assert_eq!(x86, BranchPredicate::UnsignedLessEqual);
+        assert_eq!(x86.x86_flag_condition("s"), "(read CF s \\/ read ZF s)");
+        assert_eq!(arm.arm_flag_condition("s"), "(~read C s \\/ read Z s)");
+        assert_eq!(
+            BranchPredicate::from_arm_mnemonic("b.hi"),
+            Some(BranchPredicate::UnsignedGreater)
+        );
+        assert_eq!(
+            BranchPredicate::from_arm_mnemonic("b.eq"),
+            Some(BranchPredicate::Equal)
+        );
     }
 }

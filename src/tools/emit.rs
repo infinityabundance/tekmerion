@@ -16163,8 +16163,27 @@ pub fn x86_padown_branch_resolution(
     outer_extent: &str,
 ) -> std::result::Result<String, String> {
     use arith_derive::{
-        resolve_branch, BranchCandidate, BranchEdge, BranchEvidence, BranchSite,
+        compare_frame, resolve_branch, BranchCandidate, BranchEdge, BranchEvidence, BranchPredicate,
+        BranchSite,
     };
+    // T11.71.1/T11.71.2: the decoded fact set decides the relation.  The
+    // constructor works on the relation; only the decoded flags supply the
+    // correspondence.  A pair that is not the unsigned below-or-equal relation
+    // is refused by name rather than given a below-or-equal numeric face.
+    let frame = compare_frame(compare, branch)
+        .map_err(|refusal| format!("the branch obligation refuses: the decoded facts refuse: {refusal}"))?;
+    let predicate = BranchPredicate::from_condition(frame.condition).ok_or_else(|| {
+        format!(
+            "the decoded `{}` is not one of the six relation forms",
+            branch.mnemonic
+        )
+    })?;
+    if predicate != BranchPredicate::UnsignedLessEqual {
+        return Err(format!(
+            "the decoded `{}` decides {predicate:?}, not unsigned-below-or-equal; no numeric face is emitted",
+            branch.mnemonic
+        ));
+    }
     let numeric = format!("val ({lower}) > val ({upper})");
     let candidate = BranchCandidate {
         edge: BranchEdge::NotTaken,
@@ -16241,14 +16260,20 @@ pub fn x86_padown_taken_decision(
     outer_extent: &str,
 ) -> std::result::Result<String, String> {
     use arith_derive::{
-        compare_frame, resolve_branch, BranchCandidate, BranchEdge, BranchEvidence, BranchSite,
-        ConditionCode,
+        compare_frame, resolve_branch, BranchCandidate, BranchEdge, BranchEvidence, BranchPredicate,
+        BranchSite,
     };
     let frame = compare_frame(compare, branch)
         .map_err(|refusal| format!("the taken-edge compare refuses: {refusal}"))?;
-    if frame.condition != ConditionCode::BelowOrEqual {
+    let predicate = BranchPredicate::from_condition(frame.condition).ok_or_else(|| {
+        format!(
+            "the decoded `{}` is not one of the six relation forms",
+            branch.mnemonic
+        )
+    })?;
+    if predicate != BranchPredicate::UnsignedLessEqual {
         return Err(format!(
-            "the decoded `{}` is not the below-or-equal edge; no taken numeric face is emitted",
+            "the decoded `{}` decides {predicate:?}, not unsigned-below-or-equal; no taken numeric face is emitted",
             branch.mnemonic
         ));
     }
@@ -22429,6 +22454,35 @@ fn build_short(
                                                                     return other(format!(
                                                                         "the decoded frame facts refuse: {refusal}"
                                                                     ));
+                                                                }
+                                                            }
+                                                            // T11.71.1: the fact set of every decoded
+                                                            // conditional branch -- the condition, the
+                                                            // operands its producing compare reads, and the
+                                                            // reaching flag writes with their producer.  A
+                                                            // pair the decoder does not understand is a named
+                                                            // refusal, not a silent fallback.  These are
+                                                            // general facts (no routine, register list, task
+                                                            // id or step count); the x86 path consumes them
+                                                            // through `BranchPredicate`.
+                                                            for outcome in
+                                                                arith_derive::derive_branch_facts(&steps)
+                                                            {
+                                                                match outcome.fact {
+                                                                    Ok(fact) => println!(
+                                                                        "ROUTE_REASON reason=branch-fact position={} branch_address=0x{:x} condition={:?} flags={:?} producer_address=0x{:x} operands={:?} predicate={:?}",
+                                                                        outcome.position,
+                                                                        fact.branch_address,
+                                                                        fact.condition,
+                                                                        fact.flags_read,
+                                                                        fact.producer.address,
+                                                                        fact.producer.operands,
+                                                                        fact.predicate,
+                                                                    ),
+                                                                    Err(refusal) => println!(
+                                                                        "ROUTE_REASON reason=branch-fact-refused position={} detail={refusal}",
+                                                                        outcome.position
+                                                                    ),
                                                                 }
                                                             }
                                                             // The typed summary above spells decoded operands
