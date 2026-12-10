@@ -4844,6 +4844,76 @@ fn the_emit_path_uses_the_shared_close() {
     );
 }
 
+/// T11.77.26: the accumulator window is ordered by the decoded transport's
+/// significance (low/middle/high), not by the role map's register-token order.
+///
+/// Variant A renames `c`/`h`/`l` so the token order `r11 < r12 < r14` is *not*
+/// the significance order; the transport derives `l = R12`, `h = R11`,
+/// `c = R14`.  Before T11.77.26 the emit path used the token order and
+/// nominated the store-value word (`R12`) where the first shift word (`R11`) is
+/// required, so the post-store conservation guard fired.
+#[test]
+fn a_renamed_accumulator_is_ordered_by_the_decoded_transport() {
+    use tekmerion::tools::arith_derive::PassTransport;
+    use tekmerion::tools::emit::accumulator_significance_order;
+
+    let transport = PassTransport {
+        // low = store value (l), mid = first shift (h), high = second shift (c).
+        accumulator: ["R12".to_string(), "R11".to_string(), "R14".to_string()],
+        store_value: "R12".to_string(),
+        shift_words: ["R11".to_string(), "R14".to_string()],
+        product: ["RAX".to_string(), "RDX".to_string()],
+        counter: "RBP".to_string(),
+        store_index: 35,
+    };
+    // The role map's `BTreeMap` iteration order over tokens r11 < r12 < r14.
+    let token_order = ["R11".to_string(), "R12".to_string(), "R14".to_string()];
+
+    let ordered = accumulator_significance_order(&token_order, Some(&transport));
+    assert_eq!(
+        ordered,
+        ["R12".to_string(), "R11".to_string(), "R14".to_string()],
+        "significance order follows the transport, not the token order"
+    );
+    // The nominated stability/keep registers are the middle and high words --
+    // exactly the two shift words -- never the store value.
+    let stability: Vec<&String> = ordered.iter().skip(1).collect();
+    assert_eq!(
+        stability,
+        vec![&transport.shift_words[0], &transport.shift_words[1]]
+    );
+    assert!(!stability.contains(&&transport.store_value));
+}
+
+/// The transport-derived order is the token order for the reference routine and
+/// the carry-preserving sibling, so their emitted answers stay identical; with
+/// no transport the token order is the retained fallback.
+#[test]
+fn a_reference_order_is_unchanged_by_the_transport() {
+    use tekmerion::tools::arith_derive::PassTransport;
+    use tekmerion::tools::emit::accumulator_significance_order;
+
+    let transport = PassTransport {
+        accumulator: ["R13".to_string(), "R14".to_string(), "R15".to_string()],
+        store_value: "R13".to_string(),
+        shift_words: ["R14".to_string(), "R15".to_string()],
+        product: ["RAX".to_string(), "RDX".to_string()],
+        counter: "RBX".to_string(),
+        store_index: 6,
+    };
+    let token_order = ["R13".to_string(), "R14".to_string(), "R15".to_string()];
+    assert_eq!(
+        accumulator_significance_order(&token_order, Some(&transport)),
+        token_order,
+        "the reference routine's order is unchanged"
+    );
+    assert_eq!(
+        accumulator_significance_order(&token_order, None),
+        token_order,
+        "the no-transport fallback keeps the token order"
+    );
+}
+
 /// The decoded loop geometry for the `madd` kernel steps.  The operand lengths
 /// and the offsets are the decoded plan's; the test fixes them so the rendered
 /// text can be read, and mutating a field must change the emission.

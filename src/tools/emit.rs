@@ -17447,6 +17447,35 @@ fn accumulator_word_order(
     }
 }
 
+/// T11.77.26: order the decoded accumulator words by significance.
+///
+/// The role map's `Word` entries name the loop-carried accumulator window, but
+/// its `BTreeMap` iteration order is the *token* order (`r11 < r12 < r14`),
+/// which is the register spelling, not the carry chain.  When a same-shape
+/// sibling renames the accumulator triple (`c`/`h`/`l`) the token order permutes
+/// away from the low/middle/high significance order, and using it renders the
+/// store-value (`l`) as the first shift word.  The typed
+/// [`arith_derive::PassTransport`] already derives the window from the decoded
+/// store plus the two following zero-`adc` shifts, in significance order, so
+/// that is the authority.  The caller's token order is kept only as the
+/// fallback when no transport was derived or its words are not all decoded word
+/// roles.  No register spelling is written here.
+pub fn accumulator_significance_order(
+    word_registers: &[String],
+    transport: Option<&arith_derive::PassTransport>,
+) -> Vec<String> {
+    if let Some(transport) = transport {
+        let window = &transport.accumulator;
+        if window
+            .iter()
+            .all(|word| word_registers.iter().any(|reg| reg.eq_ignore_ascii_case(word)))
+        {
+            return window.to_vec();
+        }
+    }
+    word_registers.to_vec()
+}
+
 /// XCII.236 (T11.44.2): the fallible renderer.  It returns
 /// [`EmitError::StrictUnavailable`] when a strict construction is requested and
 /// the certificate/ledger it needs is unavailable; it never degrades silently to
@@ -18723,7 +18752,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // not expose exactly those three (a non-`madd` body), the carrier and
     // stability steps fall back to the previous behaviour rather than inventing
     // registers.
-    let carry_regs: Vec<String> = roles
+    let word_registers: Vec<String> = roles
         .registers
         .values()
         .filter_map(|role| match role {
@@ -18731,6 +18760,13 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             _ => None,
         })
         .collect();
+    // T11.77.26: the significance order (low/mid/high) is the decoded transport
+    // window, not the role map's token order.  A renamed accumulator triple
+    // (`c`/`h`/`l`) makes the token order the spelling order `r11 < r12 < r14`,
+    // which would nominate the store-value word as the first shift word.  The
+    // transport-derived order is the same as the token order for the reference
+    // routine and the carry-preserving sibling, so their answers stay identical.
+    let carry_regs = accumulator_significance_order(&word_registers, pass_transport.as_ref());
     // XCII.203: exit simulation step `k` (1-based) is the instruction at 0-based
     // index `body.inner.1 - 2 + k`: the stepper is split after step 1 (the
     // untaken `b.ne`), so step 2 is the store (`body.epilogue.0`).  The `mov`s

@@ -19695,12 +19695,25 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   candidate exit-stability renderer (`EXIT_CONSERVATION_UNCLOSED`, `Failure("hd")`) — now
   T11.77.26. `pass_close.rs` byte-identical (`27ffd799…`); both original goldens unchanged.
   Tracked source: `research/experiments/xcii460/`; receipt: `xcii460-sibling-transfer.md`.
-- [ ] **T11.77.26 (P1)** Exit-stability renderer for an accumulator-register rename: the all-eight-
+- [~] **T11.77.26 (P1)** Exit-stability renderer for an accumulator-register rename: the all-eight-
   role sibling fails at `EXIT_CONSERVATION_UNCLOSED` / `Failure("hd")` because the generated
   candidate emits the store-value register where the first shift word is required. Make the
   renderer derive the shift/store roles from the typed transport rather than the original register
   names. *Acceptance:* the all-eight-role variant reaches `PASS_CLOSE_TACTIC` (or a named smaller
   residual), with variant-B and both goldens unchanged.
+  **Progress (2026-12-10, XCII.460 §12–13).** `accumulator_significance_order` now takes the
+  low/mid/high window from the decoded `PassTransport`, so the keep list is `[R11; R14]` (shift
+  words) rather than token order. The answer changes `c90658ae…` and the all-eight-role variant
+  emits 169,177 B; 869 lib and 165 derive tests pass; variant B and both goldens unchanged. But a
+  sealed run at 11G (available 34 GiB < 36 for 12G; recorded decision) still fails
+  `EXIT_CONSERVATION_UNCLOSED: post-store conservation` / `Failure("hd")`, so the stability
+  **subgoal indices/roles** also need to be derived from the transport. Remaining item: T11.77.27.
+- [ ] **T11.77.27 (P1)** Derive the exit-stability subgoals from the transport: after the T11.77.26
+  keep-list fix, the all-eight-role variant still fails `EXIT_CONSERVATION_UNCLOSED` /
+  `Failure("hd")`. The generated `read R11 s2 = read R11 s1` / `read R14 s3 = read R14 s1` facts
+  must be indexed from the decoded step roles, not the original accumulator letters. *Acceptance:*
+  the variant-A sealed run reaches `===CLOSED===` / `status=checked` (or a named smaller kernel
+  residual), with variant B, the original x86 and ARM answers byte-identical.
 - [x] **T11.77.21 (P0)** Memory-destination carry propagation: the `cmadd` tail `adc qword ptr
   [z+i],r11` is refused because `lift_body_events` only types general-register destinations, so the
   stored limb has no SSA symbol and its recurrence cannot be summed over the loop bound. Add a
