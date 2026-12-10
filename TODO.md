@@ -19576,12 +19576,18 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   `VarArith::Madd`) plus 0 still-hand-supplied historical items, with the 18 historical items
   retained (13 derived, 5 no longer needed). A forged zero is refused by name. Receipt:
   `research/receipts/xcii442-hand-authored-texts.md`.
-- [ ] **T11.77.2 (P0)** Sibling transfer **before** the blind holdout: run the emitter on a
+- [~] **T11.77.2 (P0)** Sibling transfer **before** the blind holdout: run the emitter on a
   non-sealed multiply-accumulate sibling (a similar nested loop in s2n-bignum, not
   `mulAddVWW`). If it closes with no new hand-written text, the closing generalises and the corrected
   count can fall honestly; if it needs a new template, record the new template and its size. This is
   the cheap generality test; do not spend the one-shot blind holdout on it. T11.71.12's holdout gate
   stays closed until this is done.
+  **Started (2026-12-10, XCII.448).** Candidate: `x86.bignum_madd_n25519` (non-sealed, modular
+  multiply-add, not the Go holdout). The statement must come from the benchmark's statement metadata
+  or frozen query, never from the target's own `proofs/<base>.ml`; if no statement can be obtained
+  without that forbidden file, record the refusal and pick another sibling rather than improvising.
+  Outcome recorded as either `closing-generalises` (same `PASS_CLOSE_TACTIC`, no edit), `needs-new-
+  template` (size and diff recorded), or `refused` (named reason).
 - [ ] **T11.77.3 (P0)** Commit the evidence, not just cite it: place the emitter-only answer
   (`ac6c4c0e…`, 169177 B), the verdict file and the sealed transcript (or their digests with a
   timestamp) under a tracked path, and reference that path from the construction record. The
@@ -19785,6 +19791,13 @@ epistemic defeaters stay distinct; the tracker is evidence, never authority.
   failure memory, full failure-driven DSFB) with identical targets, information, policy and budgets;
   measure repeated-failure rate and whether knowledge accumulation lowers marginal cost.
   *Acceptance:* a preregistered protocol and one measured comparison.
+- [ ] **T11.81.13 (P0)** C1 recording hierarchy, not a binary logging choice: (i) lossless event
+  occurrence accounting (identity, count, cost); (ii) dictionary/run-length encoding of repeated
+  equivalent events; (iii) content-addressed structured mathematical residuals; (iv) complete
+  diagnostic evidence for novel substantive failures; (v) full execution traces only in explicit
+  research mode. Keep the 128 MiB default budget; a suppressed-event digest is accounting, not
+  recovery. *Acceptance:* a 4.2M-event run stays within budget while one novel residual keeps a full
+  replayable artifact, and the original C1 acceptance is met or explicitly re-scoped.
 
 ## T11.82 — Higher-order DSFB
 
@@ -19914,6 +19927,22 @@ depends on it, and deleting the directory leaves the build and API unchanged.
   *Acceptance:* the tracker's `status` shows the audit cursor advancing with dispositions, and
   `next` names the current executable action after every session; no item is marked audited by
   parsing alone.
+- [ ] **T11.84.12 (P1)** Classify the 393 unaccounted prose blocks explicitly: each becomes
+  `informational`, `actionable`, or `uncertain-actionable`, with a note. *Acceptance:* the
+  unaccounted count is 0 and every disposition is inspectable.
+- [ ] **T11.84.13 (P1)** Split historical completion into three states:
+  `HISTORICALLY_MARKED_COMPLETE`, `SUPPORTING_EVIDENCE_LOCATED`, `ACCEPTANCE_CRITERIA_VERIFIED`.
+  Only the third counts as verified; a commit mentioning an item may report failure or deferral.
+  *Acceptance:* the three states are separate columns and the report never collapses them.
+- [ ] **T11.84.14 (P1)** Historically-complete-but-unverified items remain in the execution
+  frontier: an unresolved audit can reopen a `[x]` requirement. *Acceptance:* a synthetic `[x]`
+  with no verified acceptance appears in `next`/`remaining`.
+- [ ] **T11.84.15 (P1)** Reliable restoration: rebuild `state.sqlite3` from the committed JSON
+  exports and verify byte-identical counts/cursors. *Acceptance:* delete the DB, restore, and
+  `status` matches.
+- [ ] **T11.84.16 (P1)** Duplicate identifiers are not assumed equivalent: each duplicate pair
+  records why it is genuinely duplicate or is re-opened as a distinct requirement. *Acceptance:*
+  the 46 duplicates each have a justification or a split.
 
 ## T11.85 — Documentation, release and publication
 
@@ -19947,3 +19976,16 @@ depends on it, and deleting the directory leaves the build and API unchanged.
   `frozen.json` `81691c7…` archived; new `080f34e…`; old lock `d363bbf7…` → `342dac90…`; fixture
   re-adjudicated, 22/22 lifecycle tests). The two stale WIP branches are preserved as
   `archive/wip-*` tags and deleted (XCII.446).
+- [x] **T11.85.4 (P0)** Fix the README `Pass@1` label: the 256 rows were reached in development
+  with unlimited checker feedback, not one attempt per task. Use "accepted in development mode
+  (unlimited checker iterations)"; reserve "pass@1" for a future sealed single-attempt run.
+  *Acceptance:* no unqualified `Pass@1` remains in the README.
+- [x] **T11.85.5 (P0)** Put the construction split in the headline line itself:
+  **256 accepted = 212 generated + 44 transplanted**, so a reader of the first number still gets the
+  honest picture. *Acceptance:* the headline, Results row and machine-code paragraph carry the
+  split.
+- [ ] **T11.85.6 (P0)** Release provenance to the madd-bundle standard: (a) sign the `v0.5.0` tag;
+  (b) record the published crate's sha256 and size in an evidence manifest; (c) anchor the manifest
+  with `ots stamp`. *Status (2026-12-10):* (a) **blocked** — no GPG/SSH signing key is configured;
+  (c) **blocked** — `ots` is not installed. (b) is done from the packaged crate; the manifest records
+  the blocked items explicitly, never a fake signature or timestamp.

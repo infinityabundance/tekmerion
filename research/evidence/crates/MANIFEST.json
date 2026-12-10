@@ -1,0 +1,31 @@
+{
+  "schema": "tekmerion.crate-evidence/1",
+  "crate": "tekmerion",
+  "version": "0.5.0",
+  "registry": "https://crates.io/crates/tekmerion/0.5.0",
+  "published_utc": "2026-12-10",
+  "release_commit": "349dac95f55b00c9a7cdf3945bdfc6c3f970fc50",
+  "release_tag": "v0.5.0",
+  "package": {
+    "name": "tekmerion-0.5.0.crate",
+    "bytes": 5478103,
+    "sha256": "30a16ba9c8520651cc9651ad188ede0f581adb3f934c75478e1c18cd003bd609"
+  },
+  "source_of_bytes": "crates.io download endpoint, fetched 2026-12-10",
+  "anchors": {
+    "ots": {
+      "status": "blocked",
+      "reason": "the `ots` binary is not installed on this host",
+      "command_to_run_when_available": "ots stamp research/evidence/crates/tekmerion-0.5.0.sha256"
+    },
+    "tag_signature": {
+      "status": "blocked",
+      "reason": "no GPG or SSH signing key is configured (`git config user.signingkey` is unset; no secret keys present)"
+    }
+  },
+  "notes": [
+    "The crate digest is the published bytes, downloaded from the crates.io download endpoint and re-hashed locally.",
+    "A blocked anchor is recorded as blocked, never as a fake signature or timestamp.",
+    "The local `target/package` directory is not evidence: the published crate is the authority."
+  ]
+}
