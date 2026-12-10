@@ -18557,6 +18557,23 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   stays `emitter_reproduces: false`, `hand_choices.count: 18`. Receipt:
   `research/receipts/xcii420-emitter-loop.md`.
 
+- [~] **T11.66.3e (P0)** Resolve the inner guard's taken edge ISA-neutrally and expose the decoded
+  compare frame facts. Decode the compare/branch pair through the flag model (not the ARM `b.ls`
+  idiom), resolve the target from the branch's own decoded condition (not an `"arm"` lookup), and
+  nominate the decoded flag reads and operand registers so the inner-initial resolution attaches.
+  **Progress (2026-12-10, XCII.421):** `branch.rs` gains `decoded_branch_target` and
+  `CompareFrame`/`compare_frame`; the emitter's zero-trip arm dispatches on the decode, renders
+  `x86_padown_taken_decision` (`INNER_JBE_TAKEN_WORD`/`INNER_JBE_TAKEN_TAIL`), nominates the
+  decoded compare frame in the keeping stepper, and binds the decoded preamble copy (`RBP` =
+  `word m`). The inner-initial branch resolution now **attaches** (the arm runs to `s14` at
+  `RIP = pc + 76` and leaves a four-conjunct arithmetic residual there); the zero-trip arm reaches
+  the epilogue store instead of `ALL_TAC`. The sealed residual is still 4 (inner initial, body,
+  exit, zero-trip); the remaining blockers are invariant terms — the post-prologue counter, the
+  argument register the prologue overwrites, the per-pass pointer offsets, and the store frame
+  (T11.66.7). ARM byte-identical (`123568 B`, `3bee1769…`), 804 lib tests, 33 integration tests,
+  kernel library OK. No `CheckedVerdict`; the record stays `emitter_reproduces: false`,
+  `hand_choices.count: 18`. Receipt: `research/receipts/xcii421-taken-edge.md`.
+
 - [x] **T11.66.2c (P0)** Close the last two consistency failures: (a) the README ledger table still
   says 255 accepted where `coverage.csv` says 256 (`readme_ledger_counts_equal_coverage_csv`);
   (b) `tools/arm_montredc_pass.capture.ml` and `tools/x86_madd_exit.capture.ml` embed `/mnt/`

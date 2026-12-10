@@ -15922,6 +15922,94 @@ pub fn decoded_padown_x86_branch(
 }
 
 
+/// T11.66.3e: bound registers the decoded loop reads through a preamble copy.
+///
+/// A compare's operand can be a register the pre-loop preamble copied from a
+/// decoded bound argument (for the x86 `madd` inner guard, `mov %rdx,%rbp`
+/// precedes the loop head and the guard compares `%rbp`).  The clamp and the
+/// branch predicate then read that copy, so the invariant must fix it to the
+/// same value as its source; otherwise the compare's numeric face is
+/// underdetermined and no decoded operand fact can close the branch.  The
+/// derivation scans the decoded preamble for a plain register move whose source
+/// already has a [`arith_derive::RegisterRole::Bound`] role, keeps the
+/// destination when the loop actually reads it, and binds it to the same value.
+/// It returns nothing when the chain does not decode, so nothing is guessed and
+/// no routine or register is named.
+fn decoded_loop_bound_copies(
+    steps: &[derive::Step],
+    kernel: &arith_derive::KernelPlan,
+    roles: &arith_derive::StateRoleMap,
+) -> Vec<(String, arith_derive::RegisterRole)> {
+    let pc_offset = |text: &str| -> Option<i64> {
+        text.rsplit("0x")
+            .next()
+            .and_then(|hex| i64::from_str_radix(hex.trim(), 16).ok())
+    };
+    let Some(outer_head) = pc_offset(&kernel.outer_head) else {
+        return Vec::new();
+    };
+    let Some(outer_test) = pc_offset(&kernel.outer_test) else {
+        return Vec::new();
+    };
+    let key = |token: &str| token.trim().to_ascii_lowercase();
+    // Every general register the loop reads, in any operand role.
+    let mut loop_reads: Vec<String> = Vec::new();
+    for step in steps
+        .iter()
+        .filter(|step| step.address >= outer_head && step.address <= outer_test)
+    {
+        for operand in &step.operands {
+            let token = key(operand.trim_start_matches('%'));
+            if derive::is_general_register(&token) && !loop_reads.contains(&token) {
+                loop_reads.push(token);
+            }
+        }
+    }
+    let mut bindings: Vec<(String, arith_derive::RegisterRole)> = Vec::new();
+    for step in steps.iter().filter(|step| step.address < outer_head) {
+        let mnemonic = step.mnemonic.to_ascii_lowercase();
+        if !matches!(
+            mnemonic.as_str(),
+            "mov" | "movq" | "movl" | "movw" | "movb" | "movabs"
+        ) {
+            continue;
+        }
+        let operands: Vec<String> = step
+            .operands
+            .iter()
+            .map(|operand| key(operand.trim_start_matches('%')))
+            .collect();
+        if operands.len() != 2 {
+            continue;
+        }
+        // Intel syntax: the destination is the first operand.
+        let destination = &operands[0];
+        let source = &operands[1];
+        if !derive::is_general_register(source) || !derive::is_general_register(destination) {
+            continue;
+        }
+        if !loop_reads.contains(destination)
+            || roles.registers.contains_key(destination)
+            || bindings.iter().any(|(token, _)| token == destination)
+        {
+            continue;
+        }
+        let Some(arith_derive::RegisterRole::Bound { value, .. }) = roles.registers.get(source)
+        else {
+            continue;
+        };
+        bindings.push((
+            destination.clone(),
+            arith_derive::RegisterRole::Bound {
+                register: hol_reg(destination),
+                value: value.clone(),
+            },
+        ));
+    }
+    bindings.sort_by(|left, right| left.0.cmp(&right.0));
+    bindings
+}
+
 /// XCII.224: the decoded prologue operands and the `b.ls` decision, as a
 /// `SUBGOAL_THEN` asserting the exact expanded conditional the simulator will
 /// build.  `taken = true` states the condition (zero extent, `b.ls` taken),
@@ -16019,10 +16107,40 @@ pub const X86_PADOWN_BRANCH_HELPERS: &str = r#"let INNER_JBE_WORD = prove
   ASM_CASES_TAC `i + 1 < n` THEN
   ASM_SIMP_TAC[MIN; VAL_WORD_SUB_CASES; VAL_WORD_0; VAL_WORD_1; DIMINDEX_64] THEN
   ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC) in
+let INNER_JBE_TAKEN_WORD = prove
+ (`!i m n.
+      i < 2 EXP 64 /\ i + 1 < 2 EXP 64 /\ m < 2 EXP 64 /\ n < 2 EXP 64 /\
+      MIN (i + 1) m - ((i + 1) - n) = 0
+      ==> val ((if val ((word_add ((word i):int64) ((word 1):int64)):int64) < m
+                  then (word_add ((word i):int64) ((word 1):int64))
+                  else ((word m):int64)):int64) <=
+            val ((if val ((word_add ((word i):int64) ((word 1):int64)):int64) < n
+                  then ((word 0):int64)
+                  else word_sub ((word_add ((word i):int64) ((word 1):int64)):int64)
+                                ((word n):int64)):int64)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `val ((word n):int64) = n` ASSUME_TAC THENL
+   [ ASM_SIMP_TAC[VAL_WORD; DIMINDEX_64; MOD_LT]; ALL_TAC ] THEN
+  SUBGOAL_THEN `val ((word m):int64) = m` ASSUME_TAC THENL
+   [ ASM_SIMP_TAC[VAL_WORD; DIMINDEX_64; MOD_LT]; ALL_TAC ] THEN
+  SUBGOAL_THEN `val ((word_add ((word i):int64) ((word 1):int64)):int64) = i + 1`
+    ASSUME_TAC THENL
+   [ ASM_SIMP_TAC[VAL_WORD_ADD; VAL_WORD; VAL_WORD_1; DIMINDEX_64; MOD_LT]; ALL_TAC ] THEN
+  ASM_CASES_TAC `i + 1 < m` THEN
+  ASM_CASES_TAC `i + 1 < n` THEN
+  ASM_SIMP_TAC[MIN; VAL_WORD_SUB_CASES; VAL_WORD_0; VAL_WORD_1; DIMINDEX_64] THEN
+  ASM_ARITH_TAC) in
+let INNER_JBE_TAKEN_TAIL = prove
+ (`!a b:int64. val a <= val b ==> val a < val b \/ val (word_sub a b) = 0`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN
+  MATCH_MP_TAC(ARITH_RULE
+    `val (a:int64) <= val b ==> val a < val b \/ val a = val b`) THEN
+  ASM_REWRITE_TAC[]) in
 "#;
 
-/// T11.63.5: render the x86 branch-resolution obligation for the decoded
-/// clamp-and-skip `jbe`.
+/// T11.63.5 / T11.66.3e: render the x86 branch-resolution obligation for the
+/// decoded clamp-and-skip `jbe`.
 ///
 /// The branch subject is decoded by [`arith_derive::resolve_branch`] from the
 /// compare/branch pair and the authoritative flag model; `exec` is bound as the
@@ -16099,6 +16217,78 @@ pub fn x86_padown_branch_resolution(
     ))
 }
 
+
+/// T11.66.3e: render the x86 **taken**-edge decision for the decoded
+/// clamp-and-skip `jbe`.
+///
+/// This is the mirror of [`x86_padown_branch_resolution`]: the same decoded
+/// pair and flag model, but the checked edge is taken (the inner pass has zero
+/// extent).  The numeric face `val lower <= val upper` follows from the
+/// zero-extent hypothesis (`INNER_JBE_TAKEN_WORD`), and the flag disjunction the
+/// conditional simulator consumes (`read CF \/ read ZF`) is derived from the
+/// keeping stepper's own operand-spelled flag relations plus the general
+/// `INNER_JBE_TAKEN_TAIL`.  A pair that is not the below-or-equal edge, or whose
+/// flags do not come from the compare, is a typed refusal.
+#[allow(clippy::too_many_arguments)]
+pub fn x86_padown_taken_decision(
+    exec: &str,
+    compare: &derive::Step,
+    branch: &derive::Step,
+    pre_state: &str,
+    lower: &str,
+    upper: &str,
+    body_index: &str,
+    outer_extent: &str,
+) -> std::result::Result<String, String> {
+    use arith_derive::{
+        compare_frame, resolve_branch, BranchCandidate, BranchEdge, BranchEvidence, BranchSite,
+        ConditionCode,
+    };
+    let frame = compare_frame(compare, branch)
+        .map_err(|refusal| format!("the taken-edge compare refuses: {refusal}"))?;
+    if frame.condition != ConditionCode::BelowOrEqual {
+        return Err(format!(
+            "the decoded `{}` is not the below-or-equal edge; no taken numeric face is emitted",
+            branch.mnemonic
+        ));
+    }
+    let numeric = format!("val ({lower}) <= val ({upper})");
+    let candidate = BranchCandidate {
+        edge: BranchEdge::Taken,
+        numeric: numeric.clone(),
+        premise: "the inner pass has zero extent".to_string(),
+    };
+    let evidence = BranchEvidence::new("INNER_JBE_TAKEN_WORD", numeric);
+    let site = BranchSite {
+        executable: exec,
+        state: pre_state,
+    };
+    let resolution = resolve_branch(compare, branch, &site, Some(&candidate), Some(&evidence))
+        .map_err(|refusal| format!("the taken-edge obligation refuses: {refusal}"))?;
+    let assumption = resolution
+        .assumption()
+        .ok_or_else(|| "the taken-edge obligation did not resolve an edge".to_string())?;
+    Ok(format!(
+        "(* T11.66.3e: taken-edge resolution for the decoded `{branch}` from the compare `{compare}` \
+         and the zero-extent bound; the certified edge is taken.  The flag disjunction is derived \
+         from the keeping stepper's operand-spelled flag relations, not asserted. *)\n\
+         SUBGOAL_THEN `val {lower} <= val {upper}` ASSUME_TAC THENL\n\
+         [ (MATCH_MP_TAC INNER_JBE_TAKEN_WORD THEN\n\
+            REPEAT CONJ_TAC THENL\n\
+            [ MATCH_MP_TAC(ARITH_RULE `{i} < {p} /\\ {p} < 2 EXP 64 ==> {i} < 2 EXP 64`) THEN ASM_REWRITE_TAC[];\n\
+              MATCH_MP_TAC(ARITH_RULE `{i} < {p} /\\ {p} < 2 EXP 64 ==> {i} + 1 < 2 EXP 64`) THEN ASM_REWRITE_TAC[];\n\
+              ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[] ]) THEN NO_TAC;\n\
+           ALL_TAC ] THEN\n\
+         SUBGOAL_THEN `{assumption}` ASSUME_TAC THENL\n\
+         [ ASM_REWRITE_TAC[] THEN MATCH_MP_TAC INNER_JBE_TAKEN_TAIL THEN \
+           ASM_REWRITE_TAC[];\n\
+           ALL_TAC ]",
+        branch = branch.mnemonic,
+        compare = compare.mnemonic,
+        i = body_index,
+        p = outer_extent,
+    ))
+}
 
 /// XCII.239 (T11.44.6): the prologue accumulator conjunct, closed from the
 /// retained carry chain.  `ACCUMULATE_ARITH_TAC` keeps the real equations
@@ -16813,8 +17003,79 @@ pub fn inner_padown_close_checked_with_code_bytes(
     // word).  `memory` is nominated on the prologue steps (it is not written
     // there) so the `z[i]` read transports to `s16`; the store, which does write
     // memory, is stepped without it.
-    let prologue_regs = format!("[`memory`; `{low_reg}`; `{mid_reg}`; `{high_reg}`]");
-    let zero_regs = format!("[`{low_reg}`; `{mid_reg}`; `{high_reg}`]");
+    // T11.66.3e: the decoder-generated frame slice.  The conditional branch's
+    // flag reads and the prologue's operand registers are decoded, not listed:
+    // `compare_frame` verifies the decoded compare/branch pair through the
+    // authoritative flag model and returns exactly the flags the branch reads,
+    // while the operand registers are the general registers the decoded prologue
+    // mentions.  Nominating them on the keeping stepper makes it retain the
+    // compare's flag writes and the operand reads in the exact spelling the
+    // branch resolver consumes, so the numeric face attaches without a
+    // routine-specific register list.  Empty when the preamble does not decode
+    // as an x86 compare/branch pair, so the ARM answer stays byte-identical.
+    let padown_frame = decoded_padown_x86_branch(steps, body).and_then(|branch| {
+        let compare = branch.checked_sub(1)?;
+        arith_derive::compare_frame(steps.get(compare)?, steps.get(branch)?)
+            .ok()
+            .map(|frame| (branch, frame))
+    });
+    let frame_regs: Vec<String> = match &padown_frame {
+        Some(_) => {
+            let lo = body.prologue.0.saturating_sub(1).min(steps.len());
+            let hi = body.inner.0.saturating_sub(1).min(steps.len());
+            let mut registers: Vec<String> = Vec::new();
+            for step in &steps[lo..hi.max(lo)] {
+                for operand in &step.operands {
+                    let token = operand.trim().trim_start_matches('%').to_ascii_lowercase();
+                    if derive::is_general_register(&token) {
+                        let register = hol_reg(&token);
+                        if !registers.contains(&register) {
+                            registers.push(register);
+                        }
+                    }
+                }
+            }
+            registers.sort();
+            registers
+        }
+        None => Vec::new(),
+    };
+    let frame_flags: Vec<String> = padown_frame
+        .as_ref()
+        .map(|(_, frame)| {
+            frame
+                .flags_read
+                .iter()
+                .map(|flag| flag.symbol().to_string())
+                .collect()
+        })
+        .unwrap_or_default();
+    // The keep list for a step: the caller's accumulator nominations, extended
+    // by the decoded frame registers and the branch's flag reads.  Stable order,
+    // no duplicates.
+    let frame_extra = |base: &[&str]| -> String {
+        let mut names: Vec<String> = base.iter().map(|name| format!("`{name}`")).collect();
+        for register in &frame_regs {
+            let name = format!("`{register}`");
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        for flag in &frame_flags {
+            let name = format!("`{flag}`");
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        format!("[{}]", names.join("; "))
+    };
+    let prologue_regs = frame_extra(&[
+        "memory",
+        low_reg.as_str(),
+        mid_reg.as_str(),
+        high_reg.as_str(),
+    ]);
+    let zero_regs = frame_extra(&[low_reg.as_str(), mid_reg.as_str(), high_reg.as_str()]);
     let keep_range = |lo: usize, hi: usize, accs: &[usize], regs: &str| -> String {
         let mut out = String::new();
         for k in lo..=hi {
@@ -16855,9 +17116,9 @@ pub fn inner_padown_close_checked_with_code_bytes(
                 .unwrap_or(false);
             let aflag = prologue_acc_steps.contains(&k) && !plain_adc;
             let regs = match k {
-                1 => format!("[`memory`; `{low_reg}`; `{mid_reg}`]"),
-                2 => format!("[`memory`; `{mid_reg}`]"),
-                3 | 4 => "[`memory`]".to_string(),
+                1 => frame_extra(&["memory", low_reg.as_str(), mid_reg.as_str()]),
+                2 => frame_extra(&["memory", mid_reg.as_str()]),
+                3 | 4 => frame_extra(&["memory"]),
                 _ => prologue_regs.clone(),
             };
             out.push_str(&format!(
@@ -17907,13 +18168,13 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // (`P_k = 0`).  The whole attempt is `TRY`-guarded: if any obligation does
     // not attach, the zero-trip goal is left observable, never raised.
     let zero_attempt = (|| -> Option<String> {
-        // XCII.268 (T11.49.2.3): the taken `b.ls` decision is emitted only for
-        // the decoded clamp-and-skip idiom; otherwise the zero-trip goal is left
-        // observable (the `ALL_TAC` arm) rather than handed a `madd`-shaped
-        // branch decision under `TRY`.
-        if !decoded_padown_idiom(steps, body) {
-            return None;
-        }
+        // XCII.268 (T11.49.2.3): the taken decision is emitted only for a
+        // decoded clamp-and-skip idiom.  T11.66.3e: the ISA is read from the
+        // decoded compare/branch pair (`compare_frame` verifies it through the
+        // flag model), not from an architecture name; the ARM `b.ls` keeps the
+        // extent decision because the decoder refuses it as an x86 condition,
+        // and any other shape leaves the goal observable (the `ALL_TAC` arm)
+        // rather than handing a routine-shaped decision under `TRY`.
         let addr_of = |text: &str| -> Option<i64> {
             text.rsplit("0x")
                 .next()
@@ -17931,13 +18192,48 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             .filter(|(_, s)| is_control_branch(&s.mnemonic))
             .map(|(i, _)| i)
             .last()?;
-        let target = branch_target_index(steps, branch, "arm")?;
+        let x86_taken = padown_frame.as_ref().is_some_and(|(frame_branch, frame)| {
+            *frame_branch == branch
+                && frame.condition == arith_derive::ConditionCode::BelowOrEqual
+                && decoded_padown_idiom_x86(steps, body)
+        });
+        let arm_idiom = decoded_padown_idiom(steps, body);
+        if !x86_taken && !arm_idiom {
+            return None;
+        }
+        // T11.66.3e: the target is resolved from the branch's own decoded
+        // condition and the step stream; the x86 stream's `ENDBR64` trim is
+        // applied by the resolver, not by an architecture literal here.
+        let target = arith_derive::decoded_branch_target(steps, branch)?;
         if target < branch || test < target || start > branch {
             return None;
         }
         let zero_len = (branch - start + 1) + (test - target);
         let pre = branch - start;
         let post_start = pre + 1;
+        // T11.66.3e: the taken edge's two decoded words (the `cmovb` clamp
+        // results) and its flag-model-checked decision.  The x86 arm is rendered
+        // from the decoded pair; the ARM arm keeps the extent decision.
+        let branch_tactic = if x86_taken {
+            let ta = format!("((word_add (word {bi}) (word 1)):int64)");
+            let min_word = format!("(if val {ta} < {mm} then {ta} else (word {mm}):int64)");
+            let diff_word = format!(
+                "(if val {ta} < {nn} then (word 0):int64 else word_sub {ta} ((word {nn}):int64))"
+            );
+            x86_padown_taken_decision(
+                exec,
+                &steps[branch - 1],
+                &steps[branch],
+                &format!("s{pre}"),
+                &min_word,
+                &diff_word,
+                bi,
+                &kernel.outer_extent,
+            )
+            .ok()?
+        } else {
+            prologue_branch_decision(kernel, true)
+        };
         // XCII.238: the prologue and the branch-preserving step use the
         // non-discarding accumulate stepper so the entry-ghost bindings, the
         // carry chain and the pre-store outer conservation `I(i)` survive.  The
@@ -18023,7 +18319,20 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             }
             _ => format!("{zero_conserv} THEN ASM_REWRITE_TAC[]"),
         };
-        let helpers = format!("{MADD_PROLOGUE_BRANCH_HELPERS}{MADD_ZERO_TRIP_HELPERS}");
+        let helpers = if x86_taken {
+            format!(
+                "{X86_PADOWN_BRANCH_HELPERS}{MADD_PROLOGUE_BRANCH_HELPERS}{MADD_ZERO_TRIP_HELPERS}"
+            )
+        } else {
+            format!("{MADD_PROLOGUE_BRANCH_HELPERS}{MADD_ZERO_TRIP_HELPERS}")
+        };
+        // T11.66.3e note is x86-only so the ARM answer stays byte-identical.
+        let zero_note = if x86_taken {
+            "(* T11.66.3e: the taken edge is resolved from the decoded compare/branch \
+             pair and the flag model; the target is resolved from the decoded condition. *) "
+        } else {
+            ""
+        };
         let zero_body = format!(
             "(* premise identity: {label_zero} *) \
              (* XCII.185 zero-trip: the decoded b.ls is taken at extent 0; run the \
@@ -18034,15 +18343,16 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              prologue/branch runs are non-discarding so the pre-store facts survive \
              the store.  XCII.245: the goal-1 conservation is closed from CONSERV_ZERO \
              through the store frame (the ghosted complement sum survives the store). *) \
-             {helpers}{nonoverlap}REWRITE_TAC(!simulation_precanon_thms) THEN \
+             {helpers}{zero_note}{nonoverlap}REWRITE_TAC(!simulation_precanon_thms) THEN \
                   ENSURES_INIT_TAC \"z0\" THEN \
-                  {keep_pre}{branch} THEN \
+                  {keep_pre}{branch_tactic} THEN \
                   {keep_branch}{keep_post}\
                   ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
                   REWRITE_TAC[ADD_CLAUSES; SUB_REFL] THEN \
                   {zero_tail}",
             nonoverlap = nonoverlap,
-            branch = prologue_branch_decision(kernel, true),
+            branch_tactic = branch_tactic,
+            zero_note = zero_note,
             zero_tail = zero_tail,
             keep_pre = keep_pre,
             keep_branch = keep_branch,
@@ -21996,6 +22306,35 @@ fn build_short(
                                                                             },
                                                                         );
                                                                     }
+                                                                }
+                                                            }
+                                                            // T11.66.3e: the decoded compare's
+                                                            // bound operand.  When the preamble
+                                                            // copies a decoded bound argument into
+                                                            // the register the guard compares, the
+                                                            // invariant must fix that copy too, or
+                                                            // the guard's numeric face is
+                                                            // underdetermined.  The binding is
+                                                            // derived from the decoded move and the
+                                                            // source's bound role; no register is
+                                                            // named and no routine is consulted.
+                                                            if arch == "x86" {
+                                                                for (token, role) in
+                                                                    decoded_loop_bound_copies(
+                                                                        &steps, &kernel, &roles,
+                                                                    )
+                                                                {
+                                                                    if let arith_derive::RegisterRole::Bound {
+                                                                        register,
+                                                                        value,
+                                                                    } = &role
+                                                                    {
+                                                                        println!(
+                                                                            "ROUTE_REASON reason=compare-bound-copy token={token} register={register} value={value}"
+                                                                        );
+                                                                    }
+                                                                    roles =
+                                                                        roles.with_register(token, role);
                                                                 }
                                                             }
                                                             // XCII.340: the x86 prelude defines
