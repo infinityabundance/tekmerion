@@ -1,2 +1,2 @@
 task,emitter_reproduces,count,historical_premises,historical_terminal_stitch_facts,derived,no_longer_needed,still_hand_supplied,item_count,record_sha256
-x86.bignum_madd.BIGNUM_MADD_CORRECT,true,0,12,6,13,5,0,18,528886cd950e4576758dea0b4758275030dc192e994f387f9d446258e3b61399
+x86.bignum_madd.BIGNUM_MADD_CORRECT,true,0,12,6,13,5,0,18,095ea2cf43007393c7ffc429d27877458ccdab7d678245da1cb673b60cf95711

@@ -359,3 +359,41 @@ manifest).
    is not the pass-carries shape, the closing fails closed (named markers,
    `ALL_TAC`) and leaves the goal; it does not falsely close.  That behaviour is
    by design, not verified object by object here.
+
+## 10. Erratum (XCII.441, 2026-12-10)
+
+Two statements above were true when written but are not the current state, and
+one word is wrong.  The historical text stays in place; this erratum is the
+correction.
+
+**§8, "Nothing committed or pushed".**  Those words were true when written and
+are superseded by the commits that landed the change: `51e7c0d` (the
+CheckedVerdict closure), `a34713e` (the verified closing emitted), `6545dda`
+(the hand-choice recompute) and `7a43183` (the verified emitter-only closure).
+The tree, not this sentence, is the current state.
+
+**The word "admitted".**  §1 and §3 call the verdict "admitted", and the
+captured banner in §1 and §5 reads `sealed: ADMITTED:`.  That is wrong.  The
+sealed run produced a
+`CheckedVerdict` with `status=checked`, an empty `===RESIDUAL===`, `hyp=0`,
+`frees=0` and mask `[1,2,3]`.  The observation path was **refused** —
+`research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/refusal.json`
+records `status: refused`, `reason: no-audited-answer-identity` — and **strict
+admission has not run**.  The correct word everywhere is **checked**; the word
+"admitted" in the historical sections is to be read as "checked".  The record's
+`sealed_verdict.status` is `CHECKED`, and `independently_constructed` remains
+`false`.
+
+**The evidence bundle.**  The git-ignored originals are now preserved, byte for
+byte, under `research/evidence/x86.bignum_madd/`:
+`answer.answer` (`ac6c4c0e…`, 169177 B), `verdict.txt` (`5aa2932b…`),
+`sealed.transcript.xz` (xz -9 of the 792705-byte sealed run log),
+`object.o` (`2cd7c6ce…`), `statement.query.txt` (`2d220a28…`), `MANIFEST.json`
+(sha256 `c5b9db4c17de2ed18aab92a27effbd38d5b44b091c399a370799a8d689aa88c3`) and
+`README.md`.  The construction record's `evidence_bundle` block names these
+paths and digests, attached by `tools/evidence_dimensions.py
+--attach-evidence`; `--check-construction-record` re-hashes every file and
+re-checks the manifest's anchors against the record.  The two statement hashes
+are explained in the bundle README and in XCII.441: `00dd0e49…` is the
+theorem/conclusion term digest the adjudicator checks, while `2d220a28…` is the
+sha256 of the statement file `query.txt`; they are different objects.

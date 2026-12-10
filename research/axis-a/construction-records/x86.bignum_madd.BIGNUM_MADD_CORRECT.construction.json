@@ -77,7 +77,7 @@
     {
       "kind": "receipt",
       "path": "research/receipts/xcii438-emitter-closing.md",
-      "sha256": "576597d1e7ca2aeb39a42fd968d9569d341efd66251dde174d0d2c0512f0fc9f",
+      "sha256": "744d18b3a13784b2afa081de77d4a076e188136a14b8487f7e15d25456de9beb",
       "role": "the sealed emitter-only CheckedVerdict and the item-by-item hand-choice recomputation (XCII.438)"
     }
   ],
@@ -446,7 +446,7 @@
     "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
     "classification_source": {
       "path": "research/receipts/xcii438-emitter-closing.md",
-      "sha256": "576597d1e7ca2aeb39a42fd968d9569d341efd66251dde174d0d2c0512f0fc9f"
+      "sha256": "744d18b3a13784b2afa081de77d4a076e188136a14b8487f7e15d25456de9beb"
     },
     "previous": {
       "emitter_reproduces": false,
@@ -461,5 +461,50 @@
     "count": 0,
     "recomputed_at": "2026-12-10",
     "recomputed_by": "T11.72.7 / XCII.439 recompute agent session"
+  },
+  "evidence_bundle": {
+    "schema": "tekmerion.evidence-bundle/1",
+    "root": "research/evidence/x86.bignum_madd",
+    "manifest": "MANIFEST.json",
+    "manifest_sha256": "c5b9db4c17de2ed18aab92a27effbd38d5b44b091c399a370799a8d689aa88c3",
+    "created_utc": "2026-12-10T16:46:31Z",
+    "files": [
+      {
+        "name": "README.md",
+        "sha256": "12b2e3bce53422b34f929f632dd276998a7963a3293bfe7433514c23e19a2da4",
+        "bytes": 5462
+      },
+      {
+        "name": "answer.answer",
+        "sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "bytes": 169177
+      },
+      {
+        "name": "object.o",
+        "sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
+        "bytes": 1456
+      },
+      {
+        "name": "sealed.transcript.xz",
+        "sha256": "84a625824a0ddefe234f492fd5304b9ad6174fe206c4ba05e1463e5d8b536d00",
+        "bytes": 30672
+      },
+      {
+        "name": "statement.query.txt",
+        "sha256": "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18",
+        "bytes": 970
+      },
+      {
+        "name": "verdict.txt",
+        "sha256": "5aa2932bc9883bf6f621dd1dc28ef3a47265bac8886098adb30600c7cc13bd44",
+        "bytes": 356
+      }
+    ],
+    "digests": {
+      "object_sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
+      "statement_file_sha256": "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18",
+      "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f",
+      "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927"
+    }
   }
 }

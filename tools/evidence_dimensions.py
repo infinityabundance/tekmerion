@@ -201,6 +201,7 @@ Usage:
     python3 tools/evidence_dimensions.py --recompute-construction-record PATH
                                             --verdict FILE --answer FILE
                                             [--classification FILE]
+                                            [--attach-evidence DIR MANIFEST]
                                             [--evidence-dimensions-out PATH]
                                             [--hand-choices-out PATH]
     python3 tools/evidence_dimensions.py --replay-events PATH
@@ -1210,6 +1211,272 @@ def _resolve_construction_evidence(record_path: str, path: str) -> str:
     return os.path.join(ROOT, path)
 
 
+# ---------------------------------------------------------------------------
+# T11.77.3 / XCII.441: a tracked evidence bundle for a construction record
+# ---------------------------------------------------------------------------
+
+EVIDENCE_BUNDLE_SCHEMA = "tekmerion.evidence-bundle/1"
+EVIDENCE_BUNDLE_DIGESTS = (
+    "object_sha256",
+    "statement_file_sha256",
+    "conclusion_sha256",
+    "answer_sha256",
+)
+
+
+def _bundle_file_entry(name: str, sha256: str, size: int) -> dict:
+    return {"name": name, "sha256": sha256, "bytes": size}
+
+
+def _bundle_path_problem(name: str) -> str | None:
+    """A bundle file name must be a plain relative name inside the bundle."""
+    if not name or os.path.isabs(name):
+        return f"evidence-bundle-file-name:{name!r}"
+    normalised = os.path.normpath(name)
+    if normalised != name or normalised.startswith(".."):
+        return f"evidence-bundle-file-name:{name!r}"
+    return None
+
+
+def _check_evidence_bundle_shape(
+    document, label: str, problems: list[str]
+) -> dict | None:
+    """Validate the `files`/`digests` shape shared by manifest and record block."""
+    if not isinstance(document, dict):
+        problems.append(f"{label}-not-an-object")
+        return None
+    if str(document.get("schema") or "").strip() != EVIDENCE_BUNDLE_SCHEMA:
+        problems.append(f"{label}-schema:{document.get('schema')!r}")
+    if not str(document.get("created_utc") or "").strip():
+        problems.append(f"{label}-created-utc-missing")
+
+    files = document.get("files")
+    normalised_files: list[dict] = []
+    if not isinstance(files, list) or not files:
+        problems.append(f"{label}-files-missing")
+        files = []
+    seen: set[str] = set()
+    for index, item in enumerate(files):
+        if not isinstance(item, dict):
+            problems.append(f"{label}-files[{index}]-not-an-object")
+            continue
+        name = str(item.get("name") or "")
+        name_problem = _bundle_path_problem(name)
+        if name_problem:
+            problems.append(f"{label}-files[{index}]-{name_problem}")
+            continue
+        if name in seen:
+            problems.append(f"{label}-files[{index}]-duplicate:{name}")
+            continue
+        seen.add(name)
+        digest = str(item.get("sha256") or "").strip().lower()
+        if not is_hex64(digest):
+            problems.append(f"{label}-files[{index}]-sha256-malformed:{name}")
+            continue
+        size = item.get("bytes")
+        if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+            problems.append(f"{label}-files[{index}]-bytes:{size!r}")
+            continue
+        normalised_files.append(_bundle_file_entry(name, digest, size))
+
+    digests = document.get("digests")
+    normalised_digests: dict[str, str] = {}
+    if not isinstance(digests, dict):
+        problems.append(f"{label}-digests-missing")
+        digests = {}
+    for key in EVIDENCE_BUNDLE_DIGESTS:
+        value = str(digests.get(key) or "").strip().lower()
+        if not is_hex64(value):
+            problems.append(f"{label}-digests-{key}-malformed")
+        normalised_digests[key] = value
+    normalised_files.sort(key=lambda item: item["name"])
+    return {"files": normalised_files, "digests": normalised_digests}
+
+
+def _read_evidence_manifest(manifest_path: str):
+    """Read a manifest once; return (bytes, sha256, parsed document)."""
+    with open(manifest_path, "rb") as handle:
+        raw = handle.read()
+    return raw, hashlib.sha256(raw).hexdigest(), json.loads(raw)
+
+
+def _record_bundle_digest_problem(record: dict, digests: dict) -> str:
+    """Compare the bundle's anchors with the record's own digests."""
+    obj = record.get("object") if isinstance(record.get("object"), dict) else {}
+    statement = (
+        record.get("statement") if isinstance(record.get("statement"), dict) else {}
+    )
+    certificate = (
+        record.get("certificate")
+        if isinstance(record.get("certificate"), dict)
+        else {}
+    )
+    pairs = (
+        ("object_sha256", str(obj.get("sha256") or "")),
+        ("statement_file_sha256", str(statement.get("frozen_sha256") or "")),
+        ("conclusion_sha256", str(statement.get("expected_conclusion_sha256") or "")),
+        ("answer_sha256", str(certificate.get("answer_sha256") or "")),
+    )
+    for key, record_value in pairs:
+        if str(digests.get(key) or "") != record_value:
+            return (
+                f"evidence-bundle-digest-disagrees-with-record:{key}:"
+                f"bundle={digests.get(key)}:record={record_value}"
+            )
+    certificate_conclusion = str(certificate.get("conclusion_sha256") or "")
+    if str(digests.get("conclusion_sha256") or "") != certificate_conclusion:
+        return (
+            "evidence-bundle-digest-disagrees-with-certificate:conclusion_sha256:"
+            f"bundle={digests.get('conclusion_sha256')}:record={certificate_conclusion}"
+        )
+    return ""
+
+
+def evidence_bundle_block(record: dict, bundle_dir: str, manifest_path: str) -> dict:
+    """Build a record `evidence_bundle` block from a manifest on disk.
+
+    Raises `ValueError` with a named reason on any mismatch: a missing file, a
+    file whose digest/size differs from the manifest, a manifest whose anchors
+    differ from the record, or a manifest that lies outside the bundle.
+    """
+    problems: list[str] = []
+    root = os.path.abspath(bundle_dir)
+    if not os.path.isdir(root):
+        raise ValueError(f"evidence-bundle-missing-directory:{_repo_relative(root)}")
+    manifest_abs = os.path.abspath(manifest_path)
+    if os.path.commonpath([root, manifest_abs]) != root:
+        raise ValueError("evidence-bundle-manifest-outside-bundle")
+    try:
+        _raw, manifest_sha, manifest = _read_evidence_manifest(manifest_abs)
+    except OSError as exc:
+        raise ValueError(f"evidence-bundle-manifest-unreadable:{exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"evidence-bundle-manifest-invalid-json:{exc}") from exc
+    shape = _check_evidence_bundle_shape(manifest, "evidence-bundle-manifest", problems)
+    if problems or shape is None:
+        raise ValueError(problems[0] if problems else "evidence-bundle-manifest-invalid")
+    if str(manifest.get("task") or "").strip() != str(record.get("task") or "").strip():
+        raise ValueError(
+            "evidence-bundle-manifest-task-mismatch:"
+            f"manifest={manifest.get('task')!r}:record={record.get('task')!r}"
+        )
+    digest_problem = _record_bundle_digest_problem(record, shape["digests"])
+    if digest_problem:
+        raise ValueError(digest_problem)
+    for item in shape["files"]:
+        candidate = os.path.join(root, item["name"])
+        if not os.path.isfile(candidate):
+            raise ValueError(f"evidence-bundle-file-missing:{item['name']}")
+        actual_sha = file_sha256(candidate)
+        if actual_sha != item["sha256"]:
+            raise ValueError(
+                "evidence-bundle-file-sha256-mismatch:"
+                f"{item['name']}:manifest={item['sha256']}:actual={actual_sha}"
+            )
+        actual_size = os.path.getsize(candidate)
+        if actual_size != item["bytes"]:
+            raise ValueError(
+                "evidence-bundle-file-bytes-mismatch:"
+                f"{item['name']}:manifest={item['bytes']}:actual={actual_size}"
+            )
+    return {
+        "schema": EVIDENCE_BUNDLE_SCHEMA,
+        "root": _repo_relative(root),
+        "manifest": os.path.relpath(manifest_abs, root),
+        "manifest_sha256": manifest_sha,
+        "created_utc": str(manifest.get("created_utc") or "").strip(),
+        "files": shape["files"],
+        "digests": shape["digests"],
+    }
+
+
+def _validate_evidence_bundle(record, record_path: str, problems: list[str]) -> None:
+    """Validate a record's `evidence_bundle` block against the manifest on disk."""
+    if not isinstance(record, dict):
+        return
+    bundle = record.get("evidence_bundle")
+    if bundle is None:
+        return
+    if not isinstance(bundle, dict):
+        problems.append("evidence-bundle-not-an-object")
+        return
+    root_name = str(bundle.get("root") or "").strip()
+    manifest_name = str(bundle.get("manifest") or "").strip()
+    if not root_name:
+        problems.append("evidence-bundle-root-missing")
+        return
+    root = _resolve_construction_evidence(record_path, root_name)
+    if not os.path.isdir(root):
+        problems.append(f"evidence-bundle-root-missing:{root_name}")
+        return
+    if not manifest_name:
+        problems.append("evidence-bundle-manifest-missing")
+        return
+    claimed_manifest_sha = str(bundle.get("manifest_sha256") or "").strip().lower()
+    if not is_hex64(claimed_manifest_sha):
+        problems.append("evidence-bundle-manifest-sha256-malformed")
+        return
+    manifest_abs = os.path.join(root, manifest_name)
+    if os.path.commonpath([os.path.abspath(root), os.path.abspath(manifest_abs)]) != os.path.abspath(root):
+        problems.append("evidence-bundle-manifest-outside-bundle")
+        return
+    if not os.path.isfile(manifest_abs):
+        problems.append(f"evidence-bundle-manifest-missing:{manifest_name}")
+        return
+    actual_manifest_sha = file_sha256(manifest_abs)
+    if actual_manifest_sha != claimed_manifest_sha:
+        problems.append(
+            "evidence-bundle-manifest-sha256-mismatch:"
+            f"claimed={claimed_manifest_sha}:actual={actual_manifest_sha}"
+        )
+        return
+    try:
+        with open(manifest_abs, "r", encoding="utf-8") as handle:
+            manifest = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        problems.append(f"evidence-bundle-manifest-unreadable:{exc}")
+        return
+    manifest_problems: list[str] = []
+    manifest_shape = _check_evidence_bundle_shape(
+        manifest, "evidence-bundle-manifest", manifest_problems
+    )
+    problems.extend(manifest_problems)
+    if manifest_problems or manifest_shape is None:
+        return
+    block_problems: list[str] = []
+    block_shape = _check_evidence_bundle_shape(
+        bundle, "evidence-bundle-block", block_problems
+    )
+    problems.extend(block_problems)
+    if block_problems or block_shape is None:
+        return
+    if block_shape != manifest_shape:
+        problems.append("evidence-bundle-block-disagrees-with-manifest")
+        return
+    if str(manifest.get("task") or "").strip() != str(record.get("task") or "").strip():
+        problems.append("evidence-bundle-manifest-task-mismatch")
+    digest_problem = _record_bundle_digest_problem(record, manifest_shape["digests"])
+    if digest_problem:
+        problems.append(digest_problem)
+    for item in manifest_shape["files"]:
+        candidate = os.path.join(root, item["name"])
+        if not os.path.isfile(candidate):
+            problems.append(f"evidence-bundle-file-missing:{item['name']}")
+            continue
+        actual_sha = file_sha256(candidate)
+        if actual_sha != item["sha256"]:
+            problems.append(
+                "evidence-bundle-file-sha256-mismatch:"
+                f"{item['name']}:manifest={item['sha256']}:actual={actual_sha}"
+            )
+        actual_size = os.path.getsize(candidate)
+        if actual_size != item["bytes"]:
+            problems.append(
+                "evidence-bundle-file-bytes-mismatch:"
+                f"{item['name']}:manifest={item['bytes']}:actual={actual_size}"
+            )
+
+
 def _validate_hand_choice_items(choices: dict, problems: list[str]) -> None:
     """Validate the per-item hand-choice classification (T11.72.7).
 
@@ -1532,6 +1799,8 @@ def validate_construction_record(record, record_path: str) -> list[str]:
     if recomputation is not None:
         _validate_recomputation(recomputation, choices, problems)
 
+    _validate_evidence_bundle(record, record_path, problems)
+
     # A record may say "other than no" only for an independent-synthesis claim;
     # that claim is still decided by the withholding protocol, never by the
     # record alone.
@@ -1695,10 +1964,15 @@ def check_construction_record(path: str, protocol_path: str = WITHHOLDING_PROTOC
         + " binds="
         + str(binding["binds"])
     )
-    print(
-        "  emitter_reproduces "
-        + ("yes" if record["emitter_reproduces"] else "no")
-    )
+    print(f"  emitter_reproduces "
+        + ("yes" if record["emitter_reproduces"] else "no"))
+    bundle = record.get("evidence_bundle")
+    if isinstance(bundle, dict):
+        print(
+            f"  evidence_bundle {bundle.get('root')}/{bundle.get('manifest')} "
+            f"sha256={bundle.get('manifest_sha256')} "
+            f"files={len(bundle.get('files') or [])}"
+        )
     print(f"  independently_constructed {independent} {independent_reason}")
     print(f"  currently_reproducible {reproducible} {reproducible_reason}")
     choices = record["hand_choices"]
@@ -2097,6 +2371,7 @@ def recompute_construction_record(
     *,
     evidence_dimensions_out: str | None = None,
     hand_choices_out: str | None = None,
+    attach_evidence: tuple[str, str] | None = None,
 ) -> int:
     """`--recompute-construction-record PATH`: rewrite a record from evidence.
 
@@ -2115,6 +2390,13 @@ def recompute_construction_record(
     The record is written atomically, the construction `hand-choices.csv`
     ledger is regenerated, and the record's row in `evidence-dimensions.csv` is
     regenerated (the other rows are left untouched).
+
+    `--attach-evidence DIR MANIFEST` (T11.77.3) adds an `evidence_bundle`
+    block.  Every file named by the manifest is re-hashed and re-sized, and the
+    manifest's object/statement/conclusion/answer anchors must equal the
+    record's own digests; any mismatch refuses by name.  An existing block is
+    dropped when no bundle is attached, so a recompute can never leave a stale
+    bundle behind.
     """
     try:
         with open(path, "rb") as handle:
@@ -2248,6 +2530,14 @@ def recompute_construction_record(
         "hand_choices_count": choices.get("count"),
         "certificate_answer_sha256": certificate.get("answer_sha256"),
     }
+    existing_recomputation = record.get("recomputation")
+    if isinstance(existing_recomputation, dict) and isinstance(
+        existing_recomputation.get("previous"), dict
+    ):
+        # The first recompute records the pre-recompute state (XCII.439).
+        # Later recomputes keep that historical `previous` rather than
+        # chaining their own state into it.
+        previous = existing_recomputation["previous"]
 
     new = copy.deepcopy(record)
     new["emitter_reproduces"] = True
@@ -2310,20 +2600,31 @@ def recompute_construction_record(
 
     evidence = list(record.get("evidence") or [])
     receipt_rel = "research/receipts/xcii438-emitter-closing.md"
-    if not any(
-        isinstance(item, dict) and item.get("path") == receipt_rel for item in evidence
-    ):
+    receipt_sha = file_sha256(os.path.join(ROOT, receipt_rel))
+    receipt_entry = next(
+        (
+            item
+            for item in evidence
+            if isinstance(item, dict) and item.get("path") == receipt_rel
+        ),
+        None,
+    )
+    if receipt_entry is None:
         evidence.append(
             {
                 "kind": "receipt",
                 "path": receipt_rel,
-                "sha256": file_sha256(os.path.join(ROOT, receipt_rel)),
+                "sha256": receipt_sha,
                 "role": (
                     "the sealed emitter-only CheckedVerdict and the item-by-item "
                     "hand-choice recomputation (XCII.438)"
                 ),
             }
         )
+    else:
+        # The receipt is append-only and may be corrected by an erratum; the
+        # recompute is what keeps the record's cited digest current.
+        receipt_entry["sha256"] = receipt_sha
     for item in evidence:
         if isinstance(item, dict) and item.get("path") == (
             "research/receipts/xcii405-madd-emitter.md"
@@ -2390,6 +2691,18 @@ def recompute_construction_record(
         "recomputed_by": "T11.72.7 / XCII.439 recompute agent session",
     }
 
+    if attach_evidence is not None:
+        bundle_dir, manifest_path = attach_evidence
+        try:
+            block = evidence_bundle_block(new, bundle_dir, manifest_path)
+        except (OSError, ValueError) as exc:
+            print(f"recompute: refused {exc}")
+            return 1
+        new["evidence_bundle"] = block
+    elif "evidence_bundle" in new:
+        del new["evidence_bundle"]
+        print("recompute: dropped stale evidence_bundle (no --attach-evidence)")
+
     problems = validate_construction_record(new, path)
     if problems:
         print("recompute: refused record:the recomputed record does not validate")
@@ -2410,6 +2723,12 @@ def recompute_construction_record(
     )
     print(f"  verdict_answer_sha256 {verdict_answer}")
     print(f"  answer_sha256 {answer_sha}")
+    if attach_evidence is not None:
+        block = new["evidence_bundle"]
+        print(
+            f"  evidence_bundle {block['root']}/{block['manifest']} "
+            f"sha256={block['manifest_sha256']} files={len(block['files'])}"
+        )
 
     ledger_out = hand_choices_out or HAND_CHOICES_LEDGER
     _regenerate_hand_choices_ledger(CONSTRUCTION_RECORDS, ledger_out)
@@ -3918,6 +4237,7 @@ def parse_args(argv: list[str]):
         "construction_records": CONSTRUCTION_RECORDS,
         "check_construction_record": None,
         "recompute_construction_record": None,
+        "attach_evidence": None,
         "verdict": None,
         "answer": None,
         "classification": None,
@@ -3987,6 +4307,11 @@ def parse_args(argv: list[str]):
         elif key == "--recompute-construction-record":
             opts["recompute_construction_record"] = argv[i + 1]
             i += 2
+        elif key == "--attach-evidence":
+            if i + 2 >= len(argv):
+                raise SystemExit("--attach-evidence requires DIR and MANIFEST")
+            opts["attach_evidence"] = (argv[i + 1], argv[i + 2])
+            i += 3
         elif key == "--verdict":
             opts["verdict"] = argv[i + 1]
             i += 2
@@ -6460,6 +6785,7 @@ def main(argv: list[str]) -> int:
             opts["classification"],
             evidence_dimensions_out=opts["evidence_dimensions_out"],
             hand_choices_out=opts["hand_choices_out"],
+            attach_evidence=opts["attach_evidence"],
         )
     if opts["replay_events"] is not None:
         return check_lifecycle(opts["replay_events"], opts["artifacts"])
