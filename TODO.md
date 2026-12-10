@@ -18511,6 +18511,17 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   the harness, carries the 256th proof and `currently_reproducible` can become `yes`.
   *Acceptance:* sealed `CheckedVerdict` from the emitted candidate, same conclusion, `hyp=0`,
   mask `[1;2;3]`; no madd-specific branch.
+  **Status (XCII.417).** Partial. The exit simulation now stops at the statement's declared end
+  label (`pc + 0x84`, three decoded steps) instead of the `ret` (`pc + 0x8e`, nine); the old
+  candidate carried the false `word (pc + 142) = word (pc + 132)`. The stitch keeps each helper
+  continuation inside its `THENL`'s second arm, so the marker-203 `seqapply: Length mismatch`
+  is gone and every `THENL` has exactly two arms. The ARM answer was re-sealed
+  (`CheckedVerdict`, `hyp=0`, mask `[1,2,3]`, answer `3bee1769…`). The x86 candidate still
+  returns no `CheckedVerdict`: 6 residual subgoals, the first the terminal conservation
+  conjunction. The three missing general facts are named in
+  `research/receipts/xcii417-emitter-exit.md` §5: the invariant's decoded diagonal index
+  (`(r+1)-n+k`, not `r-n+k`), the unconstrained top overflow channel `c4`, and the
+  `bigdigit`→`val` bridge. The construction record stays `emitter_reproduces: false`.
 
 - [x] **T11.66.2c (P0)** Close the last two consistency failures: (a) the README ledger table still
   says 255 accepted where `coverage.csv` says 256 (`readme_ledger_counts_equal_coverage_csv`);
