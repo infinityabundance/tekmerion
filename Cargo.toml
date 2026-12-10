@@ -10,20 +10,24 @@ homepage = "https://github.com/infinityabundance/tekmerion"
 readme = "README.md"
 keywords = ["formal-verification", "hol-light", "machine-code", "proof-checking", "arithmetic"]
 categories = ["development-tools", "science"]
-exclude = [
-    "/target",
-    "/.github",
-    "/research",
-    "/verification",
-    "/.bench",
-    "/claude",
-    "/tekmerion-discovery-001",
-    "/tekmerion-mentorship-findings.md",
-    "/TODO.md",
-    "/AGENTS.md",
-    "/mutation-report.json",
-    "/lifecycle-report.json",
-    "/.pytest_cache",
+include = [
+    "src/**",
+    "tests/**",
+    "tools/**",
+    "trace/**",
+    "examples/**",
+    "research/sealed/queries/**",
+    "research/specs/**",
+    "research/axis-a/conservation-lemmas.json",
+    "research/axis-a/artifact-bindings.csv",
+    "research/receipts/ix54-sealed-manifest.json",
+    "research/receipts/ix58-checktime.json",
+    "research/receipts/ix66-bridge-split.json",
+    "research/receipts/ix66-bridge-split.md",
+    "research/evidence/historical.json",
+    "README.md",
+    "Cargo.toml",
+    "Cargo.lock",
 ]
 
 [dependencies]
