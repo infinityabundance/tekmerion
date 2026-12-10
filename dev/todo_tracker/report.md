@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `a10030f7468856eafa5b3b633f816a8a90ceec7b`  
-TODO digest: `sha256:d5e12967e2c64af3f90d25003502426c223ecda17a616bc295b17e308e295186`
+Revision: `9643b6618fd4bef308a6ed2c7b1315cbe466b9c4`  
+TODO digest: `sha256:6c5595a21a198a80ad282da2829fdc8c6e28ea629635aa0a757b2f2679d40fc6`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,18 +12,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3415 |
-| Checkbox items | 2909 |
+| Total actionable (current) | 3416 |
+| Checkbox items | 2910 |
 | Numbered requirements | 380 |
 | Actionable prose (uncertain) | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 1 |
-| Unaudited | 3414 |
+| Unaudited | 3415 |
 | Completed with evidence | 289 |
-| Historically complete, unverified | 820 |
-| In progress | 195 |
+| Historically complete, unverified | 830 |
+| In progress | 196 |
 | Partial | 0 |
-| Open | 1461 |
+| Open | 1451 |
 | Blocked | 98 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -37,11 +37,11 @@ checkbox is not an audit. Every item starts unaudited.
 
 ## Historical `[x]` dispositions
 
-`[x]` items: 1124.
+`[x]` items: 1134.
 
 - `completed_with_evidence`: 289
 - `duplicate`: 15
-- `historically_complete_unverified`: 820
+- `historically_complete_unverified`: 830
 
 A `completed_with_evidence` row means only that an explicit item-ID pointer was
 found in `research/receipts/**` or a commit subject. It is not a validity judgment.
@@ -92,7 +92,7 @@ found in `research/receipts/**` or a commit subject. It is not a validity judgme
 | 64 | `N4` | blocked | 354 | **N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls + |
 | 65 | `N5` | blocked | 357 | **N5.** Proof repair as semantic transport along a SemantEq-admissible diff; zero-search |
 | 66 | `N6` | blocked | 360 | **N6.** Dual-logic acceptance with a translation certificate; planted translation bugs |
-| … | … | … | … | 2234 more |
+| … | … | … | … | 2225 more |
 
 ## Deferrals before the execution cursor
 
