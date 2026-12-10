@@ -20183,6 +20183,13 @@ depends on it, and deleting the directory leaves the build and API unchanged.
   (5,480,289 B, `f6b5bb99…`) with `MANIFEST.json`, `MANIFEST-0.5.1.json` and both `.sha256` files;
   the manifests record the blocked items explicitly, never a fake signature or timestamp. Receipt:
   `xcii448-release-provenance.md`; the 0.5.1 release is `xcii452-release-0.5.1.md`.
+  **Update (2026-12-10, XCII.465).** (c) is now **done**: `opentimestamps-client 0.8.0`
+  (isolated `.bench/ots-venv`) stamped both digests; `tekmerion-0.5.0.sha256.ots`
+  (`ea8370fe…`) and `tekmerion-0.5.1.sha256.ots` (`4721c623…`) are committed, the manifests
+  record `status: complete`, and `ots info` shows pending calendar attestations (verify later).
+  (a) remains **blocked**: no secret key exists (`git config user.signingkey` empty,
+  `gpg --list-secret-keys` empty, both tags report `no signature found`). Creating a key would
+  change the user's identity and was not done.
 - [x] **T11.85.7 (P0)** Correct the **published crate** README: the 0.5.0 tarball still says
   `Pass@1` (verified from the downloaded crate), while the GitHub README is fixed. Crate versions
   are immutable, so the crates.io page can only be corrected by a README-only `0.5.1` patch release
