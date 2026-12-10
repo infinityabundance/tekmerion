@@ -24,7 +24,7 @@ makes the public corpus unseen.
 |---|---|---|---|
 | i | **898/898 retrospective coverage** | **256 / 898** accepted (28.50%); **642** unsupported; **0** recorded failures | `research/axis-a/coverage-summary.json` → `official_accepted: 256`, `total: 898`, `unsupported: 642`, `official_failure: 0` |
 | ii | **898/898 dependency-closed assurance** | **255 / 255** of the prior accepted answers replay dependency-closed in the genuine upstream session; **not** 898/898, because 642 tasks have no accepted answer, and the 256th acceptance (`x86.bignum_madd`) is a new sealed `CheckedVerdict`, not yet added to that replay | `research/receipts/xcii25-dependency-closed-replay.json` → `foundational_closure.current_artefact_closure: {closed: 255, total: 255}` |
-| iii | **Independent synthesis under a verified withholding protocol** | **yes = 0, no = 44, unknown = 211** (255 rows) | `research/axis-a/evidence-dimensions.csv` → `independently_constructed` column: `no` 44, `unknown` 211 (no `yes`); `research/protocols/withholding.json` → `status: "defined-no-runs"` |
+| iii | **Independent synthesis under a verified withholding protocol** | **yes = 0, no = 44, unknown = 211** (255 rows; the 256th, `x86.bignum_madd`, is `independently_constructed: false`) | `research/axis-a/evidence-dimensions.csv` → `independently_constructed` column: `no` 44, `unknown` 211 (no `yes`); `research/protocols/withholding.json` → `status: "defined-no-runs"` |
 | iv | **Generalisation to unseen code with a frozen compiler** | **No evaluation.** The sealed harness is built and self-tested on synthetic targets only | `research/protocols/tekmerion-sealed.md` §"Status"; `research/axis-a/sealed-results.csv` → all rows `synthetic=true`; `tests/sealed_bench.rs` → six self-tests |
 | v | **Frontier superiority under matched budgets** | **No causal result.** Only scoped, in-sample, same-engine cost comparisons on three ARM Curve25519 routines | `README.md` Results table → add 740,901 vs 1,576,920 (0.4698×), sub 683,597 vs 991,532 (0.6894×), neg 688,058 vs 562,053 (1.2242×); `TODO.md` T11.11 → arms registered, none run |
 
@@ -60,13 +60,14 @@ competitive (claim v).
 
 ```
 "total": 898,
-"official_accepted": 255,
+"official_accepted": 256,
 "official_failure": 0,
 "unsupported": 642,
 ```
 
-with per-architecture accepted counts `arm: 120` of `463` and `x86: 135` of `435`.
-`README.md` stated **28.40 % corpus coverage (255/898)**; the current figure is **256/898 (28.50 %)**, **642** unsupported. So the claim is at **256/898**, not 898/898.
+with per-architecture accepted counts `arm: 120` of `463` and `x86: 136` of `435`.
+`README.md` now records **28.50 % corpus coverage (256/898)**; the ledger records
+**256/898**, **642** unsupported. So the claim is at **256/898**, not 898/898.
 
 ### Structural dispatch, reported beside coverage (XCII.354/356)
 
@@ -189,10 +190,15 @@ and every one of its `rows` (the historical rows plus the XCII.321 extension row
 `status: PASS` with `axiom_mask_ids [1,2,3]` and
 `nhyps 0`. (The 256 raw rows include the two historical `madd` rows; XCII.255
 rebinds the ARM row to the re-emitted XCII.245 bytes and re-runs it in the genuine
-session, while the x86 row remains superseded, so the current-artefact set is the
-255 accepted answers, including the XCII.321 `muladd10` replay.)
+session, while the x86 row is not part of that replay — it was superseded at the
+time. The independent XCII.438 emitter-only answer is a separate 256th
+`CheckedVerdict`, not a row of this 255-row replay, so the current-artefact set
+here is the 255 answers that include the XCII.321 `muladd10` replay.)
 `README.md` states: "**255/255** are dependency-closed when replayed in the genuine
 pinned upstream session (axiom mask exactly `{ETA_AX, SELECT_AX, INFINITY_AX}` …)".
+The 256th (`x86.bignum_madd`) is a sealed `CheckedVerdict` with the same `[1,2,3]`
+mask and zero hypotheses, but it is **not** part of this 255-row replay and strict
+admission has not run, so it is **checked**, not admitted.
 
 So the claim is established **conditionally on the 255 accepted answers**, and is
 **not** established at 898/898: 642 tasks have no answer to replay. It is a
@@ -242,9 +248,11 @@ independently_constructed: yes = 0, no = 44, unknown = 211
 The 44 `no` rows are the disclosed `construction = transplanted:*` answers. The 211
 `unknown` rows are generated rows for which no withholding run exists.
 `research/protocols/withholding.json` is explicitly `"status": "defined-no-runs"`.
-`README.md` records the origin split as **211 generated / 44 transplanted / 0
-unrecorded** and states that this is a supported-surface evaluation, not blind
-generalisation. The XCII.104 receipt (`research/receipts/xcii104-evidence-key.md`)
+`README.md` records the current ledger origin split as **212 generated / 44
+transplanted / 0 unrecorded** (211/44 over the prior 255 rows) and states that this is a supported-surface evaluation, not blind
+generalisation. The 256th (`x86.bignum_madd`) is a templated close with one
+routine-specific hand-authored text; it is explicitly `independently_constructed:
+false`. The XCII.104 receipt (`research/receipts/xcii104-evidence-key.md`)
 records the then-current `yes=0, no=44, unknown=209`.
 
 So **zero** answers are currently established as independently synthesised.
@@ -256,7 +264,8 @@ has not seen the target proof) supplies the object and specification, the human
 proof and any pre-proved equivalent are hashed and kept out of the construction
 path for the whole run, a verifier records the result, and the receipt digest is
 recomputed. `independently_constructed = yes` only when that record is valid. The
-211 generated rows would each need such a record; the 44 transplants cannot become
+211 generated rows of the prior 255-row audit (plus the 256th `x86.bignum_madd`)
+would each need such a record; the 44 transplants cannot become
 `yes` under this protocol, because they used the human proof body.
 
 ---
@@ -375,9 +384,10 @@ bar, the result is "stop", not a reframed null.
 
 These sentences must not be inferred from any file in this repository:
 
-- "898/898" is a **target**, not a current result. The current coverage is 255/898.
-- "255/255 dependency-closed" is scoped to the accepted answers; it is not
-  898/898 assurance.
+- "898/898" is a **target**, not a current result. The current coverage is 256/898.
+- "255/255 dependency-closed" is scoped to the prior 255-row accepted set; it is
+  not 898/898 assurance, and the 256th (`x86.bignum_madd`) is **checked**, not in
+  that replay.
 - No answer is currently `independently_constructed = yes`.
 - The sealed harness is machinery; no sealed evaluation has been run.
 - No causal or frontier-superiority result exists.
@@ -449,3 +459,20 @@ choices is the **level-3 claim** ("from the decoder and the certificates
 alone"); it is reported as `0`, not treated as missing data. Because the tool
 refuses a record that lacks `hand_choices.count`, a genuine zero row and an
 unreported row cannot be confused. Receipt: `research/receipts/xcii416-assurance-tests.md`.
+
+## Hand-choice count correction (append-only, T11.72.7, 2026-12-10)
+
+The T11.70.7 entry above records the historical `18`. The tool has since been
+extended to separate **routine-specific hand-authored emitter text** from
+**still-hand-supplied historical items**. Current output (verbatim):
+
+| Row | Hand choices |
+|---|---|
+| `x86 madd` | **1 routine-specific hand-authored text** (`PASS_CLOSE_TACTIC`, 712 lines, keyed on `VarArith::Madd`) + **0 still-hand-supplied historical items** |
+
+The 18 historical items underneath are **13 derived** and **5 no longer needed**
+(0 still hand-supplied); they remain in the record's `premises` and
+`terminal_stitch_facts` arrays so the history is not erased. The count is
+**templated**, not discovered: `independently_constructed` is **false**. This is
+not "zero hand choices". Receipts: `research/receipts/xcii438-emitter-closing.md`
+§7 and `research/receipts/xcii443-docs-audit.md`.
