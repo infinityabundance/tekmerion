@@ -19956,8 +19956,15 @@ precise evidence record and the event establishing the transition.
   only, so a post-stage edit cannot satisfy the commit; legacy `--commit` audits refuse by name
   without crashing. 33 self-test cases, 16 subject tests, 869 lib. Receipt:
   `xcii458-claim-authority.md`.
-- [ ] **T11.83.4 (P0)** Run the claim check in mandatory CI, not only in optional local hooks.
+- [x] **T11.83.4 (P0)** Run the claim check in mandatory CI, not only in optional local hooks.
   *Acceptance:* a CI job fails on an unsupported subject/claim.
+  **Done (2026-12-10, XCII.459).** `tools/claim_range_check.py` audits every commit since the latest
+  `v*` release tag (no grandfather list, no skipped commit; a merge with no claim word passes
+  naturally), invokes the shipped `commit_subject_check.py --commit` per revision, and refuses a
+  shallow clone. A mandatory `claim-authority` CI job checks out full history (`fetch-depth: 0`)
+  and runs it plus five throwaway-repo tests. Current range `v0.5.1..HEAD` passes 11/11; an
+  unbound `close` commit fails with `subject-claim-without-verdict`. CI itself was not observed
+  from this offline host; receipt: `xcii459-claim-ci.md`.
 - [x] **T11.83.5 (P0)** Fix the missing `object.o` in the committed evidence bundle (git-ignore rule)
   and add a fresh-checkout CI validation of the bundle. *Acceptance:* a clean clone validates every
   manifest file, including `object.o`.

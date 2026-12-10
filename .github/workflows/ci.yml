@@ -23,6 +23,35 @@ permissions:
   contents: read
 
 jobs:
+  # T11.83.4: claim authority is mandatory in CI, not only in the local hook.
+  # Every commit since the latest `v*` release tag is audited with the shipped
+  # tools/commit_subject_check.py. `fetch-depth: 0` is required because the
+  # range auditor refuses a shallow clone (a truncated history would silently
+  # omit commits). Offline and deterministic; no Rust build, no bench, no key.
+  # No continue-on-error: an unsupported claim in any post-baseline commit
+  # fails the workflow. The baseline tag is the published state.
+  claim-authority:
+    name: Claim authority (range audit)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out (full history and tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit every post-baseline commit subject
+        run: python3 tools/claim_range_check.py --since-tag
+
+      - name: Range-auditor tests (throwaway git repos, offline)
+        run: python3 -m unittest discover -s dev -p 'test_claim_range.py' -v
+
   # Ordinary tests, the two explicitly-logged gates, and the lint. This is the
   # job that gates correctness of the library itself.
   tests:
