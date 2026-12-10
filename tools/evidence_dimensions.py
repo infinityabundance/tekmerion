@@ -29,7 +29,12 @@ conjunction, not a label.  T11.16 corrects four schema defects:
                              path) plus the `tests/xcii30_identity.rs` live path
                              (the four p25519 rows whose audited artefact is
                              `inlined_answer`, XCII.87).  A stale emitter digest
-                             makes the cell `unknown`, never `yes`.
+                             makes the cell `unknown`, never `yes`.  A missing
+                             row is `unknown` unless a validated construction
+                             record (`research/axis-a/construction-records/`)
+                             records `emitter_reproduces = false` against
+                             receipted evidence: that is a known negative, so
+                             the cell is `no`.
     dependency_closed        `dependencies_valid`: the genuine XCII.25 replay
                              row is PASS with axiom mask `[1,2,3]`, `nhyps = 0`
                              and `nfrees = 0`.
@@ -50,7 +55,13 @@ conjunction, not a label.  T11.16 corrects four schema defects:
                              digest is deterministic reproducibility, not
                              independence, so neither is used.  With no record
                              the cell is `unknown`; a disclosed
-                             `construction = transplanted:*` row is `no`.
+                             `construction = transplanted:*` row is `no`.  A
+                             validated construction record (T11.68.8) records
+                             *how* the answer was built: `method = hand-guided`
+                             (or `emitter`/`transplanted`) is `no`, and a record
+                             that claims independence still needs the verified
+                             withholding record, so a record never promotes the
+                             cell by itself.
     statement_bound          the task's conclusion is bound to an expected
                              statement digest derived **from the
                              specification**, independently of any proof or
@@ -79,7 +90,12 @@ conjunction, not a label.  T11.16 corrects four schema defects:
                              A row is admissible only if every conjunct is
                              `yes`.  An `unknown` conjunct makes the result
                              `unknown` (never `yes`); a `no` conjunct makes it
-                             `no`.
+                             `no`.  For a row carrying a construction record the
+                             conjunction also requires a recomputed bound
+                             observation binding that record
+                             (`construction_record_bound`); the record is
+                             additive evidence and is never asserted without
+                             the observation path.
 
 Evidence key (T11.16.3 + T11.57.1.3 + T11.58 + T11.59.3 + T11.60.1).  A row
 carries a layered identity graph, not one globally coupled digest:
@@ -181,6 +197,7 @@ Usage:
     python3 tools/evidence_dimensions.py --bound-observations DIR
     python3 tools/evidence_dimensions.py --check-dimensions PATH
                                             [--authoritative-dimensions PATH]
+    python3 tools/evidence_dimensions.py --check-construction-record PATH
     python3 tools/evidence_dimensions.py --replay-events PATH
 
 `--out` writes the table elsewhere (used for the control runs).
@@ -269,6 +286,19 @@ that is not superseded) is refused.  The historical `events` and
 ordered `lifecycle_events` stream, and an older document falls back to the
 legacy subtraction only so it still loads.
 
+T11.68.8.  A construction record (`research/axis-a/construction-records/`,
+`--construction-records DIR`) is the authenticated description of *how* a
+proof was built.  Every record is validated: the schema id, the bound task,
+object, statement, certificate and conclusion, both candidate answers and the
+one the record binds, the hand-chosen premises and terminal stitch facts, and
+an evidence list whose files are re-hashed here.  A validated record with
+`method = hand-guided` derives `independently_constructed = no` and keeps it
+there; `emitter_reproduces = false` derives `currently_reproducible = no` when
+the emission census has no row; and a record on a row additionally requires a
+recomputed bound observation for `currently_admissible`.  The flag
+`--check-construction-record PATH` validates one record and prints the two
+cells it selects.
+
 Writes: research/axis-a/evidence-dimensions.csv (or `--out`) and
         research/axis-a/evidence-keys.csv (or `--evidence-keys-out`).
 """
@@ -313,6 +343,19 @@ EXPECTED_STATEMENTS = os.path.join(ROOT, "research", "axis-a", "expected-stateme
 # identical digest.  No protocol run exists today; the file names the protocol
 # and the shape of a valid record.
 WITHHOLDING_PROTOCOL = os.path.join(ROOT, "research", "protocols", "withholding.json")
+# T11.68.8: a construction record describes *how* an accepted answer was built.
+# It is additive evidence for a hand-guided proof: it makes the method explicit
+# and keeps independence `no`; it never promotes a dimension the withholding
+# protocol or the emission census did not establish.  Every record's evidence
+# paths are re-hashed, so a negative is recorded only against committed bytes.
+CONSTRUCTION_RECORDS = os.path.join(ROOT, "research", "axis-a", "construction-records")
+CONSTRUCTION_RECORD_SCHEMA = "tekmerion.construction-record/1"
+CONSTRUCTION_METHODS = (
+    "hand-guided",
+    "emitter",
+    "transplanted",
+    "independent-synthesis",
+)
 OUT = os.path.join(ROOT, "research", "axis-a", "evidence-dimensions.csv")
 EVIDENCE_KEYS = os.path.join(ROOT, "research", "axis-a", "evidence-keys.csv")
 # The frozen engine descriptor pins the freeze identities a verdict is about:
@@ -415,7 +458,9 @@ POLICY_NOTES = {
         "currently_reproducible is yes only when the recorded emission row "
         "matches the audited answer AND its recorded emitter digest equals the "
         "emitter built right now; a missing row is unknown, not a known negative, "
-        "and a recorded mismatch is no."
+        "and a recorded mismatch is no.  A validated construction record that "
+        "records emitter_reproduces=false against receipted evidence is a "
+        "recorded mismatch: no, not unknown."
     ),
     "dependency-closed-mask-1-2-3-v1": (
         "dependency_closed is yes only for a replay row that is PASS with "
@@ -428,8 +473,11 @@ POLICY_NOTES = {
     "withholding-protocol-v1": (
         "independently_constructed is yes only for a verified target-proof "
         "withholding record; a disclosed `transplanted:` construction is no, and "
-        "a `generated` label with no withholding record is unknown.  The policy "
-        "does not infer hand-guidance from a coverage row."
+        "a `generated` label with no withholding record is unknown.  A validated "
+        "construction record records HOW the answer was built: method=hand-guided "
+        "(or emitter/transplanted) is no, and a record that claims independence "
+        "still needs the verified withholding record.  The policy does not infer "
+        "hand-guidance from a coverage row alone."
     ),
     "specification-derived-statement-v1": (
         "statement_bound is yes only for an expected conclusion digest derived "
@@ -439,7 +487,10 @@ POLICY_NOTES = {
         "currently_admissible is the three-valued AND of valid_proof, "
         "artifact_bound, statement_bound, dependencies_valid and not_revoked; it "
         "does not require a strict bound observation, so a row can be admissible "
-        "without a recomputed K_observation."
+        "without a recomputed K_observation.  For a row carrying a construction "
+        "record, the conjunction additionally requires a recomputed bound "
+        "observation binding that record (construction_record_bound): the record "
+        "is additive and must be bound by the observation path, never asserted."
     ),
     "ordered-evidence-lifecycle-v1": (
         "revoked is derived by replaying the ordered lifecycle event stream "
@@ -772,6 +823,7 @@ def current_emission_dimension(
     audit_row: dict | None,
     emission: dict[str, dict[str, str]],
     emitter_cache: dict[str, str | None],
+    construction_entry: dict | None = None,
 ):
     """Current emission evidence, revision-bound to the built emitter.
 
@@ -786,9 +838,25 @@ def current_emission_dimension(
     currently built emitter binary.  A stale emitter digest means the table was
     written by a different compiler revision and cannot support a *current*
     reproducibility claim.
+
+    A missing emission row is `unknown` (an absence of evidence) unless a
+    validated construction record records `emitter_reproduces = false` against
+    receipted evidence: that is a *known* negative, so the cell is `no`.
     """
     row = emission.get(task)
     if row is None:
+        if construction_entry is not None and (
+            construction_entry["record"].get("emitter_reproduces") is False
+        ):
+            attempts = _construction_evidence_paths(
+                construction_entry, "emitter-attempt"
+            )
+            return (
+                "no",
+                f"construction-record:{construction_entry['path']}:emitter_reproduces=false"
+                ";evidence="
+                + ",".join(attempts),
+            )
         return "unknown", "no-current-emission-row"
     path = (row.get("emission_path") or "").strip()
     if path not in EMISSION_PATHS:
@@ -1009,24 +1077,416 @@ def validate_withholding_record(
     return True, ""
 
 
+def _repo_relative(path: str) -> str:
+    """A path relative to the repository root when it lies inside it."""
+    try:
+        return os.path.relpath(os.path.abspath(path), ROOT)
+    except ValueError:
+        return path
+
+
+def _resolve_construction_evidence(record_path: str, path: str) -> str:
+    """Resolve a record's evidence path.
+
+    Relative paths resolve against the record's own directory first (so a
+    synthetic fixture and its evidence can live together in `/tmp`), then the
+    repository root (the committed record names repo-relative paths).
+    """
+    if os.path.isabs(path):
+        return path
+    record_dir = os.path.dirname(os.path.abspath(record_path))
+    for base in (record_dir, ROOT):
+        candidate = os.path.join(base, path)
+        if os.path.exists(candidate):
+            return candidate
+    return os.path.join(ROOT, path)
+
+
+def validate_construction_record(record, record_path: str) -> list[str]:
+    """Enforce every field of a `tekmerion.construction-record/1` document.
+
+    Returns a list of problems (empty when valid).  The record must bind the
+    task, object, statement, certificate, conclusion and method; name an
+    evidence list whose files re-hash to the recorded digests; record both
+    candidate answers and which one it binds; and state the hand-chosen facts.
+    A record that claims independence for a non-independent method is refused
+    (the withholding protocol is the only path to `yes`).
+    """
+    problems: list[str] = []
+    if not isinstance(record, dict):
+        return ["not-an-object"]
+    if str(record.get("schema") or "").strip() != CONSTRUCTION_RECORD_SCHEMA:
+        problems.append(f"schema:{record.get('schema')!r}")
+    task = str(record.get("task") or "").strip()
+    if not task:
+        problems.append("task-missing")
+    method = str(record.get("method") or "").strip()
+    if method not in CONSTRUCTION_METHODS:
+        problems.append(f"method:{method!r}")
+    independent = record.get("independently_constructed")
+    if not isinstance(independent, bool):
+        problems.append("independently_constructed-not-a-boolean")
+    emitter = record.get("emitter_reproduces")
+    if not isinstance(emitter, bool):
+        problems.append("emitter_reproduces-not-a-boolean")
+
+    obj = record.get("object")
+    if not isinstance(obj, dict):
+        problems.append("object-missing")
+        obj = {}
+    if not is_hex64(str(obj.get("sha256") or "")):
+        problems.append("object-sha256-malformed")
+
+    statement = record.get("statement")
+    if not isinstance(statement, dict):
+        problems.append("statement-missing")
+        statement = {}
+    for name in ("frozen_sha256", "expected_conclusion_sha256"):
+        if not is_hex64(str(statement.get(name) or "")):
+            problems.append(f"statement-{name}-malformed")
+
+    certificate = record.get("certificate")
+    if not isinstance(certificate, dict):
+        problems.append("certificate-missing")
+        certificate = {}
+    for name in ("answer_sha256", "conclusion_sha256"):
+        if not is_hex64(str(certificate.get(name) or "")):
+            problems.append(f"certificate-{name}-malformed")
+    expected_conclusion = str(statement.get("expected_conclusion_sha256") or "")
+    certificate_conclusion = str(certificate.get("conclusion_sha256") or "")
+    if is_hex64(expected_conclusion) and is_hex64(certificate_conclusion):
+        if expected_conclusion != certificate_conclusion:
+            problems.append("certificate-conclusion-disagrees-with-expected-statement")
+
+    sealed = record.get("sealed_verdict")
+    if sealed is not None:
+        if not isinstance(sealed, dict):
+            problems.append("sealed-verdict-not-an-object")
+            sealed = {}
+        for name in ("theorem", "status"):
+            if not str(sealed.get(name) or "").strip():
+                problems.append(f"sealed-verdict-{name}-missing")
+        sealed_digests = {}
+        for name in ("answer_sha256", "conclusion_sha256", "object_sha256"):
+            value = str(sealed.get(name) or "")
+            if not is_hex64(value):
+                problems.append(f"sealed-verdict-{name}-malformed")
+            sealed_digests[name] = value
+        if is_hex64(certificate_conclusion) and is_hex64(
+            sealed_digests["conclusion_sha256"]
+        ):
+            if sealed_digests["conclusion_sha256"] != certificate_conclusion:
+                problems.append("sealed-verdict-conclusion-disagrees-with-certificate")
+        object_sha = str(obj.get("sha256") or "")
+        if is_hex64(object_sha) and is_hex64(sealed_digests["object_sha256"]):
+            if sealed_digests["object_sha256"] != object_sha:
+                problems.append("sealed-verdict-object-disagrees-with-record")
+
+    binding = record.get("answer_binding")
+    if not isinstance(binding, dict):
+        problems.append("answer-binding-missing")
+        binding = {}
+    harness_answer = str(binding.get("harness_answer_sha256") or "")
+    sealed_answer = str(binding.get("sealed_verdict_answer_sha256") or "")
+    if not is_hex64(harness_answer):
+        problems.append("answer-binding-harness-answer-malformed")
+    if not is_hex64(sealed_answer):
+        problems.append("answer-binding-sealed-answer-malformed")
+    binds = str(binding.get("binds") or "").strip()
+    if binds not in (
+        "harness_answer_sha256",
+        "sealed_verdict_answer_sha256",
+        "certificate",
+    ):
+        problems.append(f"answer-binding-binds:{binds!r}")
+    elif binds in ("harness_answer_sha256", "sealed_verdict_answer_sha256"):
+        if str(binding.get(binds) or "") != str(certificate.get("answer_sha256") or ""):
+            problems.append("certificate-answer-does-not-match-the-bound-answer")
+    else:  # binds == certificate
+        if str(certificate.get("answer_sha256") or "") not in (
+            harness_answer,
+            sealed_answer,
+        ):
+            problems.append("certificate-answer-is-neither-recorded-answer")
+    differ = binding.get("differ")
+    if not isinstance(differ, bool) or differ != (harness_answer != sealed_answer):
+        problems.append("answer-binding-differ-flag-disagrees-with-the-digests")
+
+    evidence = record.get("evidence")
+    if not isinstance(evidence, list) or not evidence:
+        problems.append("evidence-missing")
+        evidence = []
+    receipt_seen = False
+    emitter_attempt_seen = False
+    for index, item in enumerate(evidence):
+        if not isinstance(item, dict):
+            problems.append(f"evidence[{index}]-not-an-object")
+            continue
+        kind = str(item.get("kind") or "").strip()
+        path = str(item.get("path") or "").strip()
+        claimed = str(item.get("sha256") or "").strip().lower()
+        if not kind:
+            problems.append(f"evidence[{index}]-kind-missing")
+        if kind == "receipt":
+            receipt_seen = True
+        if kind == "emitter-attempt":
+            emitter_attempt_seen = True
+        if not path:
+            problems.append(f"evidence[{index}]-path-missing")
+            continue
+        if not is_hex64(claimed):
+            problems.append(f"evidence[{index}]-sha256-malformed:{path}")
+            continue
+        resolved = _resolve_construction_evidence(record_path, path)
+        if not os.path.isfile(resolved):
+            problems.append(f"evidence[{index}]-missing:{path}")
+            continue
+        actual = file_sha256(resolved)
+        if actual != claimed:
+            problems.append(
+                f"evidence[{index}]-sha256-mismatch:{path}:claimed={claimed}:actual={actual}"
+            )
+    if not receipt_seen:
+        problems.append("evidence-receipt-missing")
+    if emitter is False and not emitter_attempt_seen:
+        problems.append("emitter-reproduces-false-without-emitter-attempt-evidence")
+
+    choices = record.get("hand_choices")
+    if not isinstance(choices, dict):
+        problems.append("hand-choices-missing")
+    else:
+        if not str(choices.get("summary") or "").strip():
+            problems.append("hand-choices-summary-missing")
+        for name in ("premises", "terminal_stitch_facts"):
+            items = choices.get(name)
+            if not isinstance(items, list) or not items:
+                problems.append(f"hand-choices-{name}-missing")
+        who = choices.get("chosen_by")
+        if not isinstance(who, dict) or not str(who.get("as_recorded") or "").strip():
+            problems.append("hand-choices-chosen-by-missing")
+        if not str(choices.get("chosen_at") or "").strip():
+            problems.append("hand-choices-chosen-at-missing")
+
+    claims = record.get("claims")
+    if not isinstance(claims, dict):
+        problems.append("claims-missing")
+    else:
+        if not isinstance(claims.get("independently_constructed"), bool):
+            problems.append("claims-independently-constructed-not-a-boolean")
+        if not isinstance(claims.get("emitter_reproduced"), bool):
+            problems.append("claims-emitter-reproduced-not-a-boolean")
+        if not str(claims.get("statement") or "").strip():
+            problems.append("claims-statement-missing")
+
+    # A record may say "other than no" only for an independent-synthesis claim;
+    # that claim is still decided by the withholding protocol, never by the
+    # record alone.
+    if independent is True and method != "independent-synthesis":
+        problems.append("independence-claimed-with-non-independent-method")
+    return problems
+
+
+def load_construction_records(directory: str = CONSTRUCTION_RECORDS):
+    """Read and validate every construction record in a directory.
+
+    Returns `(by_task, problems)`.  `by_task` maps a task to
+    `{record, path, sha256}` only for a record that validates; an invalid record
+    is listed and never used, so a broken record cannot silently change a
+    dimension.
+    """
+    by_task: dict[str, dict] = {}
+    problems: list[tuple[str, str]] = []
+    if not directory:
+        return by_task, problems
+    if not os.path.isdir(directory):
+        problems.append((directory, "construction-records-directory-missing"))
+        return by_task, problems
+    for name in sorted(os.listdir(directory)):
+        if not name.endswith(".json") or name == "schema.json":
+            continue
+        path = os.path.join(directory, name)
+        try:
+            with open(path, "rb") as handle:
+                data = handle.read()
+        except OSError as exc:
+            problems.append((name, f"unreadable:{exc}"))
+            continue
+        try:
+            record = json.loads(data)
+        except json.JSONDecodeError as exc:
+            problems.append((name, f"invalid-json:{exc}"))
+            continue
+        issues = validate_construction_record(record, path)
+        if issues:
+            problems.append((name, ";".join(issues)))
+            continue
+        task = str(record["task"]).strip()
+        if task in by_task:
+            problems.append((name, f"duplicate-construction-record:{task}"))
+            continue
+        by_task[task] = {
+            "record": record,
+            "path": _repo_relative(path),
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }
+    return by_task, problems
+
+
+def construction_record_binding_problem(
+    entry: dict, artifact_bindings: dict, expected: dict
+) -> str:
+    """Cross-check a record against the committed binding tables.
+
+    A record is evidence only while its object, statement and conclusion agree
+    with the independent bindings the table already uses.  It never overrides
+    them.
+    """
+    record = entry["record"]
+    task = str(record["task"]).strip()
+    artifact_row = artifact_bindings.get(task)
+    if not artifact_row:
+        return "no-artifact-binding-row"
+    recorded_object = str(artifact_row.get("object_sha256") or "").strip().lower()
+    if recorded_object != str(record["object"]["sha256"]).strip().lower():
+        return "object-sha256-disagrees-with-artifact-bindings"
+    expected_row = expected.get(task)
+    if not expected_row:
+        return "no-expected-statement-row"
+    recorded_conclusion = (
+        str(expected_row.get("expected_statement_sha256") or "").strip().lower()
+    )
+    if recorded_conclusion != str(
+        record["statement"]["expected_conclusion_sha256"]
+    ).strip().lower():
+        return "conclusion-disagrees-with-expected-statements"
+    return ""
+
+
+def _construction_evidence_paths(entry: dict, kind: str) -> list[str]:
+    items = entry["record"].get("evidence") or []
+    return [
+        str(item.get("path"))
+        for item in items
+        if isinstance(item, dict) and item.get("kind") == kind
+    ]
+
+
+def check_construction_record(path: str, protocol_path: str = WITHHOLDING_PROTOCOL) -> int:
+    """`--check-construction-record`: validate one record and derive its cells.
+
+    Prints the bound fields and the two dimensions the record selects
+    (`independently_constructed`, `currently_reproducible`).  A record whose
+    evidence bytes do not re-hash, whose digests disagree, or which claims
+    independence for a non-independent method is refused (rc=1).
+    """
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError as exc:
+        print(f"construction_record {path}")
+        print("refused 1")
+        print(f"  refuse unreadable: {exc}")
+        return 2
+    try:
+        record = json.loads(data)
+    except json.JSONDecodeError as exc:
+        print(f"construction_record {path}")
+        print("refused 1")
+        print(f"  refuse invalid-json: {exc}")
+        return 2
+    issues = validate_construction_record(record, path)
+    task = str((record or {}).get("task") or "?").strip() if isinstance(record, dict) else "?"
+    print(f"construction_record {task}")
+    print(f"  path {_repo_relative(path)}")
+    print(f"  sha256 {hashlib.sha256(data).hexdigest()}")
+    if issues:
+        print("refused 1")
+        for issue in issues:
+            print(f"  refuse {issue}")
+        return 1
+    entry = {
+        "record": record,
+        "path": _repo_relative(path),
+        "sha256": hashlib.sha256(data).hexdigest(),
+    }
+    protocol = load_json(protocol_path) if os.path.exists(protocol_path) else {}
+    independent, independent_reason = independence_dimension(
+        task, {}, protocol, protocol_path, construction_entry=entry
+    )
+    reproducible, reproducible_reason = current_emission_dimension(
+        task, None, {}, {}, construction_entry=entry
+    )
+    binding = record["answer_binding"]
+    print(f"  method {record['method']}")
+    print(f"  object_sha256 {record['object']['sha256']}")
+    print(f"  statement_frozen_sha256 {record['statement']['frozen_sha256']}")
+    print(
+        "  expected_conclusion_sha256 "
+        + record["statement"]["expected_conclusion_sha256"]
+    )
+    print(f"  answer_sha256 {record['certificate']['answer_sha256']}")
+    print(f"  conclusion_sha256 {record['certificate']['conclusion_sha256']}")
+    print(
+        "  answer_binding differs="
+        + ("true" if binding["differ"] else "false")
+        + " binds="
+        + str(binding["binds"])
+    )
+    print(
+        "  emitter_reproduces "
+        + ("yes" if record["emitter_reproduces"] else "no")
+    )
+    print(f"  independently_constructed {independent} {independent_reason}")
+    print(f"  currently_reproducible {reproducible} {reproducible_reason}")
+    print(f"  hand_premises {len(record['hand_choices']['premises'])}")
+    print(
+        "  hand_terminal_stitch_facts "
+        + str(len(record["hand_choices"]["terminal_stitch_facts"]))
+    )
+    print("admitted 1")
+    return 0
+
+
 def independence_dimension(
     task: str,
     coverage_row: dict,
     protocol: dict,
     protocol_path: str = WITHHOLDING_PROTOCOL,
+    construction_entry: dict | None = None,
 ):
     """Target-proof withholding evidence; never `construction = generated`.
 
     Order is deliberate and fail-closed:
 
     1. a disclosed `construction = transplanted:*` row is `no` by definition;
-    2. a record that passes the hardened validator (T11.18.3) makes it `yes`;
-    3. otherwise `unknown` if there is no record, and `no` if there is an
-       invalid record.  A Boolean `verified = true` alone is never enough.
+    2. a validated construction record is `no` unless it claims independence:
+       `hand-guided`, `emitter` and `transplanted` are constructions of the
+       answer, not evidence of an independent one.  A record that claims
+       independence still needs a verified withholding record, so the record
+       can never promote the cell by itself;
+    3. otherwise a record that passes the hardened validator (T11.18.3) makes
+       it `yes`; no record is `unknown`, an invalid record is `no`.  A Boolean
+       `verified = true` alone is never enough.
     """
     construction = (coverage_row.get("construction") or "").strip()
     if construction.startswith("transplanted:"):
         return "no", TRANSPLANTED_REASON
+    if construction_entry is not None:
+        record = construction_entry["record"]
+        where = f"construction-record:{construction_entry['path']}"
+        method = str(record.get("method") or "").strip()
+        if record.get("independently_constructed") is True:
+            if method != "independent-synthesis":
+                return "no", f"{where}:claims-independence-with-method={method}"
+            records = (protocol or {}).get("records", {})
+            entry = records.get(task) if isinstance(records, dict) else None
+            if entry is None:
+                return "no", f"{where}:claims-independence-without-withholding-record"
+            ok, reason = validate_withholding_record(entry, protocol, protocol_path)
+            if ok:
+                return "yes", ""
+            return "no", f"{where}:withholding-record-invalid:{reason}"
+        return "no", f"{where}:method={method}:not-independently-constructed"
     records = (protocol or {}).get("records", {})
     entry = records.get(task) if isinstance(records, dict) else None
     if entry is None:
@@ -2059,6 +2519,8 @@ def parse_args(argv: list[str]):
         "bound_observations": None,
         "check_dimensions": None,
         "authoritative_dimensions": OUT,
+        "construction_records": CONSTRUCTION_RECORDS,
+        "check_construction_record": None,
         "replay_events": None,
         "self_test": False,
         "require_resolver": True,
@@ -2113,6 +2575,12 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--check-dimensions":
             opts["check_dimensions"] = argv[i + 1]
+            i += 2
+        elif key == "--construction-records":
+            opts["construction_records"] = argv[i + 1]
+            i += 2
+        elif key == "--check-construction-record":
+            opts["check_construction_record"] = argv[i + 1]
             i += 2
         elif key == "--authoritative-dimensions":
             opts["authoritative_dimensions"] = argv[i + 1]
@@ -4520,6 +4988,8 @@ def main(argv: list[str]) -> int:
         return check_dimension_preservation(
             opts["authoritative_dimensions"], opts["check_dimensions"]
         )
+    if opts["check_construction_record"] is not None:
+        return check_construction_record(opts["check_construction_record"])
     if opts["replay_events"] is not None:
         return check_lifecycle(opts["replay_events"])
 
@@ -4675,6 +5145,13 @@ def main(argv: list[str]) -> int:
     # loaded before the output is written so a row whose regenerated value
     # differs can carry the difference (and the committed reason) as data.
     authoritative = load_csv_map(opts["authoritative_dimensions"])
+    # T11.68.8: construction records describe how an answer was built.  Every
+    # record is validated (evidence bytes re-hashed) and cross-checked against
+    # the committed binding tables before it may change a cell.  A broken record
+    # is reported and ignored, never silently trusted.
+    construction_records, construction_problems = load_construction_records(
+        opts["construction_records"]
+    )
 
     event_tasks = {
         task for task, state in lifecycle_states.items() if state == "superseded"
@@ -4714,15 +5191,28 @@ def main(argv: list[str]) -> int:
         historically = "yes" if task in ok else "no"
         hist_reason = "" if historically == "yes" else "no-OK-row-in-frozen-verdict-receipts"
 
+        construction_entry = construction_records.get(task)
+        if construction_entry is not None:
+            binding_problem = construction_record_binding_problem(
+                construction_entry, artifact_bindings, expected
+            )
+            if binding_problem:
+                construction_problems.append(
+                    (construction_entry["path"], binding_problem)
+                )
+                construction_entry = None
+
         reproducible, repro_reason = current_emission_dimension(
-            task, audit.get(task), emission, emitters
+            task, audit.get(task), emission, emitters, construction_entry
         )
         certificate_sha, certificate_reason = certificate_evidence(
             task, audit.get(task), emission.get(task)
         )
         dependency, dep_reason = dependency_dimension(task, replay)
         artifact, artifact_reason = artifact_binding(task, artifact_bindings)
-        independent, indep_reason = independence_dimension(task, row, protocol)
+        independent, indep_reason = independence_dimension(
+            task, row, protocol, construction_entry=construction_entry
+        )
         statement, statement_reason = statement_dimension(task, expected)
 
         revoked_bool = task in event_tasks
@@ -4757,12 +5247,27 @@ def main(argv: list[str]) -> int:
             ("dependencies_valid", dependency),
             ("not_revoked", "no" if revoked_bool else "yes"),
         ]
+        # A recorded construction is additive evidence: to admit the row the
+        # observation path must bind it.  Without a recomputed bound observation
+        # the record is unbound and the row is not currently admissible.
+        if construction_entry is not None:
+            conjuncts.append(
+                (
+                    "construction_record_bound",
+                    "yes" if task in bound_observations else "no",
+                )
+            )
         admissible = and3(conjuncts)
         admissible_reason = ""
         if admissible != "yes":
             admissible_reason = ";".join(
                 f"{name}={value}" for name, value in conjuncts if value != "yes"
             )
+            if construction_entry is not None and task not in bound_observations:
+                admissible_reason += (
+                    ";construction-record-not-bound-by-observation:"
+                    + construction_entry["path"]
+                )
 
         components, component_reasons = evidence_components(
             task,
@@ -5039,6 +5544,12 @@ def main(argv: list[str]) -> int:
         f"policy_differences {policy_rows} rows "
         f"{policy_regressions} negative-preservation"
     )
+    print(
+        f"construction_records {len(construction_records)} "
+        f"invalid {len(construction_problems)}"
+    )
+    for name, why in construction_problems:
+        print(f"  refuse construction-record {name}: {why}")
     for name in DIMENSIONS:
         c = counts[name]
         print(f"{name}: yes={c['yes']} no={c['no']} unknown={c['unknown']}")

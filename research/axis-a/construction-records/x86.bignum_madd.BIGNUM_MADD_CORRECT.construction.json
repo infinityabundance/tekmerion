@@ -1,0 +1,113 @@
+{
+  "schema": "tekmerion.construction-record/1",
+  "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+  "method": "hand-guided",
+  "independently_constructed": false,
+  "emitter_reproduces": false,
+  "object": {
+    "path": ".bench/s2n-bignum/x86/generic/bignum_madd.o",
+    "sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80"
+  },
+  "statement": {
+    "source": ".bench/problems.json#x86.bignum_madd.BIGNUM_MADD_CORRECT.query",
+    "frozen_sha256": "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18",
+    "expected_conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+  },
+  "certificate": {
+    "answer_sha256": "28dadd5886fda997bd7b825ab02988846392e2f5eca8a1b857a7ae31888b63a7",
+    "answer_source": "the committed harness tools/x86_madd_exit.capture.ml, extracted by semantic anchors to .bench/xcii364/t656/answer.ml (sha256 28dadd58...)",
+    "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+  },
+  "sealed_verdict": {
+    "theorem": "BIGNUM_MADD_CORRECT",
+    "status": "ADMITTED",
+    "kernel_rc": 0,
+    "adjudicator_rc": 0,
+    "hyp": 0,
+    "frees": 0,
+    "axiom_mask": [1, 2, 3],
+    "answer_sha256": "28dadd5886fda997bd7b825ab02988846392e2f5eca8a1b857a7ae31888b63a7",
+    "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f",
+    "object_sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
+    "source": "research/receipts/xcii403-madd-closure.md"
+  },
+  "answer_binding": {
+    "harness_answer_sha256": "28dadd5886fda997bd7b825ab02988846392e2f5eca8a1b857a7ae31888b63a7",
+    "sealed_verdict_answer_sha256": "28dadd5886fda997bd7b825ab02988846392e2f5eca8a1b857a7ae31888b63a7",
+    "differ": false,
+    "binds": "sealed_verdict_answer_sha256",
+    "note": "The sealed CheckedVerdict's answer_sha256 equals the harness answer (both 28dadd58...); the record binds the sealed verdict's answer, which is byte-identical to the harness answer. If a future re-adjudication produces a different answer, both digests and the bound one are recorded here rather than inferred."
+  },
+  "evidence": [
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii403-madd-closure.md",
+      "sha256": "dfd60383e83e55a0728543b29b491196c085618bba184a44bb2856ecccdd290c",
+      "role": "the sealed CheckedVerdict, the harness run and the answer digest (XCII.403)"
+    },
+    {
+      "kind": "harness",
+      "path": "tools/x86_madd_exit.capture.ml",
+      "sha256": "ac012fe4e75b7269ccd53b63d326bd071742b132ae878107a4e99ae56fa7a56b",
+      "role": "the committed capture harness that is the construction"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii401-madd-carrier.md",
+      "sha256": "d263d75767e04ab69f3ca2aa461c46ccdab7e5d805bb3cbedf2bfcf31da669af",
+      "role": "the twelve premises of MADD_EXIT_STORE_CONSERVATION, verbatim (XCII.401 section 4)"
+    },
+    {
+      "kind": "emitter-attempt",
+      "path": "research/receipts/xcii405-madd-emitter.md",
+      "sha256": "e050312b0e481dbad62401d1a4ad5581d077fdf2c8190a87dbaab84e8b7bf601",
+      "role": "the live emitter's candidate returns no CheckedVerdict (seqapply: Length mismatch), so the harness answer is not re-emitted (XCII.405)"
+    },
+    {
+      "kind": "observation-refusal",
+      "path": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/refusal.json",
+      "sha256": "f1f883661862b99672e97b20ae0b9139f63368945ea23137c7641c6e58887063",
+      "role": "the observation path refuses with no-audited-answer-identity, so no bound observation exists"
+    }
+  ],
+  "hand_choices": {
+    "summary": "The proof was assembled in the committed capture harness by choosing, by hand, the twelve premises of MADD_EXIT_STORE_CONSERVATION and the terminal stitch facts that discharge them. The kernel checked every step; the choice of premises and instantiations was not derived by the emitter and was not an independent synthesis.",
+    "premises": [
+      "0: B = 2 EXP 64 (REFL_TAC)",
+      "1: B2 = B*B (2*64 = 64+64; EXP_ADD)",
+      "2: B3 = B2*B (3*64 = 2*64+64; EXP_ADD)",
+      "3: accumulator a13 + B a14 + B^2 a15 + B^3 Cq = B h0 + l0 + P, group 1 (FIRST_X_ASSUM + SUB_0, GSYM ADD1 from the PADOWN Q at s0)",
+      "4: Cq = 0, group 1 (FIRST_X_ASSUM accepting the derived nsum c4 = 0)",
+      "5: outer invariant W(B h0 + l0) + mp + B^3 Cc = cc + Si, group 2 (FIRST_X_ASSUM + GSYM ADD1)",
+      "6: pass split Ss = Si + W P, group 5 (REFL_TAC after NSUM_APPEND_ONE)",
+      "7: store carry a4 + a13 = a5 + B d1, group 3 (MADD_STORE_CARRY with a5 = val(word_add M1 a13))",
+      "8: shift carry a14 + d1 = a13b + B d2, group 3 (MADD_SHIFT_CARRY)",
+      "9: no top carry a15 + d2 = a14b, group 3 (MADD_EXIT_TOP_BOUND_X + MADD_EXIT_SUM_BOUND + MADD_SHIFT_NO_TOP)",
+      "10: pre partition mp = W a4 + Rr, group 4 (GSYM BIGNUM_FROM_MEMORY_BYTES, EQ_TRANS, NSUM_DELETE)",
+      "11: post partition ms = W a5 + Rr, group 4 (BIGNUM_FROM_MEMORY_POINTWISE_FRAME + four premises: val bound, word val, orthogonal reads, pre partition)"
+    ],
+    "terminal_stitch_facts": [
+      "the s14 carry fact is selected by shape with FIRST_X_ASSUM (matching read CF s14), then rewritten only with already-proved facts, and checked with MATCH_ACCEPT_TAC at the exact goal (tools/x86_madd_exit.capture.ml:2227)",
+      "N2eq' is obtained with CONV_RULE (RAND_CONV (REWRITE_CONV[bth])) (ASSUME n2eq): the conversion rewrites the conclusion only, so the named hypothesis stays in the context (tools/x86_madd_exit.capture.ml:2214,2223)",
+      "carry premises P8/P9/P10 are built at their exact instantiation: one ONCE_REWRITE_CONV[ADD_SYM] on the goal's right-hand side, then SYM of the named accumulator equation (tools/x86_madd_exit.capture.ml:2258,2268)",
+      "P10 uses no_carry with c := carry_s15, s := val sum_s15, d := bitval carry_s14, then ADD_CLAUSES to turn val sum_s15 = bitval carry_s14 into 0 + bitval carry_s14 = val sum_s15 (tools/x86_madd_exit.capture.ml:2275,2283)",
+      "store-conservation premises 4 and 7 are discharged with the two named pass-zero equations plus MULT_CLAUSES; ADD_CLAUSES; ADD_AC and REFL_TAC, not ASM_REWRITE_TAC over the context (tools/x86_madd_exit.capture.ml:2397)",
+      "no hypothesis was added to the outer invariant; every new fact is a local SUBGOAL_THEN and no TRY was widened (XCII.403 section 1)"
+    ],
+    "chosen_by": {
+      "as_recorded": "The receipts record the commit that carries the closure, not a session identifier. The commit is the evidence of who ran the session and when; the receipts do not record a distinct human/agent attribution.",
+      "commit": "a251ad7531a097599fc778e542cf19f3f9b4b928",
+      "author": "infinityabundance <255699974+infinityabundance@users.noreply.github.com>",
+      "date": "2026-12-09T22:30:19Z",
+      "session": "not recorded in the receipts"
+    },
+    "chosen_at": "2026-12-09"
+  },
+  "claims": {
+    "independently_constructed": false,
+    "emitter_reproduced": false,
+    "statement": "This construction is NOT independently constructed and NOT emitter-reproduced. The premises and terminal stitch facts were chosen by hand in the committed capture harness; the sealed CheckedVerdict makes the result mathematically valid, but validity here does not imply autonomy. The record is additive: independently_constructed stays no, currently_reproducible stays no, and the absence of a bound observation is recorded as the observation path's refusal, not as a revocation."
+  },
+  "recorded_at": "2026-12-10",
+  "recorded_by": "T11.68.8 agent session"
+}

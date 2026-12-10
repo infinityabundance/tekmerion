@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tekmerion.construction-record-schema/1",
+  "title": "Tekmerion construction record",
+  "description": "An authenticated record of HOW an accepted answer was constructed. It is additive evidence, not a promotion: a record with method=hand-guided makes the construction method explicit and keeps independently_constructed=no. It never substitutes for a withholding protocol (independence) or an emission (current reproducibility). Schema id of a record: tekmerion.construction-record/1. The generator tools/evidence_dimensions.py validates every record, re-hashes every evidence file, and cross-checks object/statement/conclusion against research/axis-a/artifact-bindings.csv and expected-statements.csv.",
+  "type": "object",
+  "required": [
+    "schema",
+    "task",
+    "method",
+    "independently_constructed",
+    "emitter_reproduces",
+    "object",
+    "statement",
+    "certificate",
+    "answer_binding",
+    "evidence",
+    "hand_choices",
+    "claims"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tekmerion.construction-record/1"
+    },
+    "task": {
+      "type": "string",
+      "description": "The accepted task this record describes (the generator's task id)."
+    },
+    "method": {
+      "enum": ["hand-guided", "emitter", "transplanted", "independent-synthesis"],
+      "description": "How the answer was built. hand-guided: a human/agent chose the premises and the terminal stitch facts by hand; emitter: the live emitter produced it; transplanted: derived from a disclosed external proof; independent-synthesis: claimed independent construction, which still requires a verified withholding record."
+    },
+    "independently_constructed": {
+      "type": "boolean",
+      "description": "The record's claim. false for hand-guided/emitter/transplanted. A true claim is accepted only for method=independent-synthesis AND a verified withholding record for the task; the generator refuses the promotion otherwise."
+    },
+    "emitter_reproduces": {
+      "type": "boolean",
+      "description": "Whether the live emitter re-emits the audited answer and the sealed path accepts it. false requires at least one evidence item of kind=emitter-attempt; the generator then derives currently_reproducible=no (a known negative) instead of unknown."
+    },
+    "object": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "statement": {
+      "type": "object",
+      "required": ["frozen_sha256", "expected_conclusion_sha256"],
+      "properties": {
+        "source": {"type": "string"},
+        "frozen_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Byte digest of the frozen statement file."},
+        "expected_conclusion_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Canonical conclusion digest, equal to expected-statements.csv expected_statement_sha256."}
+      }
+    },
+    "certificate": {
+      "type": "object",
+      "required": ["answer_sha256", "conclusion_sha256"],
+      "properties": {
+        "answer_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The certificate the record binds (the one the sealed verdict checked)."},
+        "answer_source": {"type": "string"},
+        "conclusion_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "sealed_verdict": {
+      "type": "object",
+      "description": "The sealed CheckedVerdict fields, copied from the receipt named in evidence. Optional only because a record may describe a construction before adjudication; when present every digest is cross-checked.",
+      "properties": {
+        "theorem": {"type": "string"},
+        "status": {"type": "string"},
+        "kernel_rc": {"type": "integer"},
+        "adjudicator_rc": {"type": "integer"},
+        "hyp": {"type": "integer"},
+        "frees": {"type": "integer"},
+        "axiom_mask": {"type": "array", "items": {"type": "integer"}},
+        "answer_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "conclusion_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "object_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "source": {"type": "string"}
+      }
+    },
+    "answer_binding": {
+      "type": "object",
+      "required": ["harness_answer_sha256", "sealed_verdict_answer_sha256", "differ", "binds"],
+      "description": "Both answers are recorded. `binds` names the field the certificate binds: harness_answer_sha256, sealed_verdict_answer_sha256, or certificate. When the two digests differ the record still names exactly one, so no reader has to infer which answer the record is about.",
+      "properties": {
+        "harness_answer_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "sealed_verdict_answer_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "differ": {"type": "boolean"},
+        "binds": {"enum": ["harness_answer_sha256", "sealed_verdict_answer_sha256", "certificate"]},
+        "note": {"type": "string"}
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["kind", "path", "sha256"],
+        "properties": {
+          "kind": {
+            "enum": ["receipt", "harness", "emitter-attempt", "observation-refusal", "artifact", "other"]
+          },
+          "path": {"type": "string", "description": "Repository-relative (or absolute) path; the generator re-hashes the bytes."},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "role": {"type": "string"}
+        }
+      }
+    },
+    "hand_choices": {
+      "type": "object",
+      "required": ["summary", "premises", "terminal_stitch_facts", "chosen_by", "chosen_at"],
+      "description": "What was chosen by hand, and by whom, as far as the receipts record it.",
+      "properties": {
+        "summary": {"type": "string"},
+        "premises": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "terminal_stitch_facts": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "chosen_by": {
+          "type": "object",
+          "required": ["as_recorded"],
+          "properties": {
+            "as_recorded": {"type": "string"},
+            "commit": {"type": "string"},
+            "author": {"type": "string"},
+            "date": {"type": "string"},
+            "session": {"type": "string"}
+          }
+        },
+        "chosen_at": {"type": "string"}
+      }
+    },
+    "claims": {
+      "type": "object",
+      "required": ["independently_constructed", "emitter_reproduced", "statement"],
+      "properties": {
+        "independently_constructed": {"type": "boolean"},
+        "emitter_reproduced": {"type": "boolean"},
+        "statement": {"type": "string", "description": "An explicit statement that this construction is not independently constructed and not emitter-reproduced."}
+      }
+    },
+    "recorded_at": {"type": "string"},
+    "recorded_by": {"type": "string"}
+  }
+}

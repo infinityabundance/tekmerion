@@ -1,14 +1,21 @@
-//! T11.68.6 / T11.68.7 — regeneration preserves negatives, and the lifecycle is
-//! replayed in order.
+//! T11.68.6 / T11.68.7 / T11.68.8 — regeneration preserves negatives, the
+//! lifecycle is replayed in order, and a hand-guided construction record makes
+//! the method explicit without promoting a cell.
 //!
 //! These tests drive the shipped generator (`tools/evidence_dimensions.py`) so
 //! the behaviour under test is the same Python that writes the committed
 //! evidence table:
 //!
-//! * `regenerated_dimensions_preserve_authoritative_negatives` — regenerate the
+//! * `regenerated_dimensions_reproduce_the_hand_guided_row` — regenerate the
 //!   table in historical mode and compare every dimension, row by row, against
-//!   the committed authoritative `research/axis-a/evidence-dimensions.csv`.  It
-//!   must pass because the 256th row's differences are recorded as data.
+//!   the committed authoritative `research/axis-a/evidence-dimensions.csv`.  The
+//!   256th row's three dimensions (`no/no/no`) must be reproduced from its
+//!   construction record, so there is no policy difference for it at all.
+//! * `the_hand_guided_construction_record_is_valid` — the committed record
+//!   validates and selects `independently_constructed=no` and
+//!   `currently_reproducible=no`.
+//! * `a_construction_record_with_bad_evidence_is_refused` — a record whose
+//!   evidence bytes do not re-hash is refused.
 //! * `a_synthetic_no_to_yes_promotion_is_refused` — a committed `no` that the
 //!   regenerated table turns into `yes`, with no recorded policy difference, is
 //!   a refusal.
@@ -82,7 +89,7 @@ fn recorded_difference() -> String {
 }
 
 #[test]
-fn regenerated_dimensions_preserve_authoritative_negatives() {
+fn regenerated_dimensions_reproduce_the_hand_guided_row() {
     let dir = temp_dir("tree");
     let out = dir.join("regenerated.csv");
     let keys = dir.join("keys.csv");
@@ -101,6 +108,23 @@ fn regenerated_dimensions_preserve_authoritative_negatives() {
         "historical regeneration must succeed; output:\n{}",
         text(&generation)
     );
+    let generation_report = text(&generation);
+    assert!(
+        generation_report.contains("construction_records 1 invalid 0"),
+        "the committed construction record must validate; output:\n{generation_report}"
+    );
+    assert!(
+        generation_report.contains("independently_constructed: yes=0 no=45 unknown=211"),
+        "the 256th row's hand-guided construction must stay no; output:\n{generation_report}"
+    );
+    assert!(
+        generation_report.contains("currently_reproducible: yes=0 no=45 unknown=211"),
+        "the 256th row's known-emitter negative must stay no, not unknown; output:\n{generation_report}"
+    );
+    assert!(
+        generation_report.contains("currently_admissible: yes=255 no=1 unknown=0"),
+        "the 256th row's construction must be unbound, so it stays not admissible; output:\n{generation_report}"
+    );
 
     let check = run(&["--check-dimensions", &out_str]);
     let report = text(&check);
@@ -112,20 +136,69 @@ fn regenerated_dimensions_preserve_authoritative_negatives() {
         report.contains("policy_regressions 0"),
         "expected no unrecorded policy regressions; output:\n{report}"
     );
-    // The worked case: the 256th row's known negatives are recorded, not erased.
+    // The worked case: the 256th row is reproduced from its construction record,
+    // so it no longer needs a recorded policy difference.
     assert!(
-        report.contains(
-            "policy-difference x86.bignum_madd.BIGNUM_MADD_CORRECT \
-independently_constructed no->unknown"
-        ),
-        "the 256th row must record its independent-construction difference; output:\n{report}"
+        !report.contains("x86.bignum_madd.BIGNUM_MADD_CORRECT"),
+        "the 256th row must reproduce, not record a difference; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_hand_guided_construction_record_is_valid() {
+    let record = repo().join(concat!(
+        "research/axis-a/construction-records/",
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json"
+    ));
+    let out = run(&["--check-construction-record", &record.display().to_string()]);
+    let report = text(&out);
+    assert!(
+        out.status.success(),
+        "the committed construction record must validate; output:\n{report}"
+    );
+    assert!(report.contains("method hand-guided"), "{report}");
+    assert!(
+        report.contains("independently_constructed no construction-record:"),
+        "the record must select independence no; output:\n{report}"
     );
     assert!(
-        report.contains(
-            "policy-difference x86.bignum_madd.BIGNUM_MADD_CORRECT \
-currently_admissible no->yes"
-        ),
-        "the 256th row must record its admissibility difference; output:\n{report}"
+        report.contains("currently_reproducible no construction-record:"),
+        "the record must select reproducibility no; output:\n{report}"
+    );
+    assert!(report.contains("emitter_reproduces no"), "{report}");
+    assert!(report.contains("hand_premises 12"), "{report}");
+}
+
+#[test]
+fn a_construction_record_with_bad_evidence_is_refused() {
+    let dir = temp_dir("bad-record");
+    let path = dir.join("bad.construction.json");
+    let body = r#"{
+  "schema": "tekmerion.construction-record/1",
+  "task": "demo.SYNTHETIC_CORRECT",
+  "method": "hand-guided",
+  "independently_constructed": false,
+  "emitter_reproduces": false,
+  "object": {"path": "object.o", "sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80"},
+  "statement": {"frozen_sha256": "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18", "expected_conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"},
+  "certificate": {"answer_sha256": "28dadd5886fda997bd7b825ab02988846392e2f5eca8a1b857a7ae31888b63a7", "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"},
+  "answer_binding": {"harness_answer_sha256": "28dadd5886fda997bd7b825ab02988846392e2f5eca8a1b857a7ae31888b63a7", "sealed_verdict_answer_sha256": "28dadd5886fda997bd7b825ab02988846392e2f5eca8a1b857a7ae31888b63a7", "differ": false, "binds": "sealed_verdict_answer_sha256"},
+  "evidence": [{"kind": "receipt", "path": "demand.md", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"}],
+  "hand_choices": {"summary": "synthetic", "premises": ["p"], "terminal_stitch_facts": ["f"], "chosen_by": {"as_recorded": "synthetic"}, "chosen_at": "2026-12-10"},
+  "claims": {"independently_constructed": false, "emitter_reproduced": false, "statement": "synthetic"}
+}"#;
+    fs::write(&path, body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let out = run(&["--check-construction-record", &path.display().to_string()]);
+    let report = text(&out);
+    assert!(
+        !out.status.success(),
+        "a record whose evidence does not re-hash must be refused; output:\n{report}"
+    );
+    assert!(
+        report.contains("evidence[0]-missing:demand.md")
+            || report.contains("evidence[0]-sha256-mismatch:demand.md"),
+        "expected the bad evidence to be named; output:\n{report}"
     );
     let _ = fs::remove_dir_all(&dir);
 }
