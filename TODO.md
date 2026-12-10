@@ -19237,13 +19237,18 @@ but the remaining four residuals are arithmetic and structural, not branch-depen
   frame) are now derived, so the count must fall by construction and be justified item by item.
   A count that is edited rather than recomputed is not evidence.
 
-- [ ] **T11.72.9** Land the `03d6fca` logic as a minimal diff: the editor reflowed whitespace across
+- [x] **T11.72.9** Land the `03d6fca` logic as a minimal diff: the editor reflowed whitespace across
   `src/tools/emit.rs` (1,976 changed lines for ~200 of logic), which hides the actual change from a
   reviewer. Restore the file to its pre-commit formatting and reapply only the semantic edits
   (pass-conservation wiring, decoded arm order, the five body obligations), verified by
   `git diff -w` showing the same logic and the full suite plus ARM byte-identity unchanged.
   *Acceptance:* `emit.rs` diff is proportional to the logic; tests, ARM sha `3bee1769…` and the
   sealed residual count are unchanged.
+  *Done:* reconstructed as `aca7b89` + six semantic edits (69 insertions / 6 deletions vs
+  `aca7b89`); significant-token stream identical to the previous `HEAD` (60,695 = 60,695, zero
+  differing opcodes); ARM `123568 B`/`3bee1769…` and x86 `127312 B`/`32e074de…` byte-identical;
+  851 lib tests, 33 `tools_derive`, kernel library OK, sealed residual `5`. Receipt:
+  `research/receipts/xcii430-minimal-diff.md`.
 
 - [x] **T11.72.8** Contribution provenance, not a binary shape classifier: `inner_addend.rs` currently
   treats "a memory read reaches an accumulator" as one case, but `add r13,[rsi]` (destination limb),
