@@ -3,13 +3,13 @@
   "counts": {
     "audited": 1,
     "by_checkbox": {
-      " ": 1480,
+      " ": 1479,
       "!": 100,
-      "x": 1146,
+      "x": 1148,
       "~": 201
     },
     "by_kind": {
-      "checkbox": 2927,
+      "checkbox": 2928,
       "numbered": 380,
       "prose": 126
     },
@@ -17,9 +17,9 @@
       "blocked": 100,
       "completed_with_evidence": 0,
       "duplicate": 0,
-      "historically_complete_unverified": 1146,
+      "historically_complete_unverified": 1148,
       "in_progress": 201,
-      "open": 1480,
+      "open": 1479,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -27,20 +27,20 @@
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3433,
-    "unaudited": 3432
+    "total": 3434,
+    "unaudited": 3433
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 0,
-    "HISTORICALLY_MARKED_COMPLETE": 1146,
-    "SUPPORTING_EVIDENCE_LOCATED": 304,
-    "current_x": 1146,
+    "HISTORICALLY_MARKED_COMPLETE": 1148,
+    "SUPPORTING_EVIDENCE_LOCATED": 306,
+    "current_x": 1148,
     "dispositions": {
-      "historically_complete_unverified": 1146
+      "historically_complete_unverified": 1148
     },
     "removed_x": 0,
-    "total_x": 1146,
-    "unverified": 1146
+    "total_x": 1148,
+    "unverified": 1148
   },
   "items": [
     {
@@ -47774,14 +47774,32 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:2613427:T11.77.21: type the stored-limb carry recurrence"
+      ],
       "id": "T11.77.21",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.77.21",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:b7cf6f7:T11.77.22: assemble cmadd's sequential phases"
+      ],
+      "id": "T11.77.22",
+      "kind": "checkbox",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "original_id": "T11.77.22",
+      "removed": false,
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -47790,10 +47808,10 @@
       "blocker": "",
       "disposition": "open",
       "evidence": [],
-      "id": "T11.77.22",
+      "id": "T11.77.25",
       "kind": "checkbox",
       "next_action": "begin requirement",
-      "original_id": "T11.77.22",
+      "original_id": "T11.77.25",
       "removed": false,
       "status": "open"
     },
@@ -48991,7 +49009,7 @@
       "status": "historically_complete_unverified"
     }
   ],
-  "revision": "1762c0ef8d2636fe7644d4a1325ee1451f204fc9",
+  "revision": "b7cf6f7e0d5f3d9aea03403a6c56482b41d4bb0b",
   "schema": 2,
-  "todo_digest": "8ab343e525941f0402fe5689d3a951836689601976d147b3198a079b1748fb6a"
+  "todo_digest": "ba2b4d2ae16a8530f5610c534ce205b3483ecfe4ea50c9546b3f8a2ced3c6792"
 }
