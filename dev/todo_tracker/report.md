@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `f02d3abf23174bf1e463cbb84ea39b0e42401e37`  
-TODO digest: `sha256:39b5c85954573f2ae1577b8af3c88319cf921c3c0f90115cd9a58426dfd282b8`
+Revision: `372e8731a17486d3c3669de72c41e57122a6290c`  
+TODO digest: `sha256:c12551bad4a86cecf9ead1e064c26cb5b66c4669a9c57d072576e100fc65ad5c`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,18 +12,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3429 |
-| Checkbox items | 2923 |
+| Total actionable (current) | 3431 |
+| Checkbox items | 2925 |
 | Numbered requirements | 380 |
 | Actionable prose (uncertain) | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 1 |
-| Unaudited | 3428 |
+| Unaudited | 3430 |
 | Completed with evidence | 289 |
 | Historically complete, unverified | 832 |
-| In progress | 198 |
+| In progress | 199 |
 | Partial | 0 |
-| Open | 1460 |
+| Open | 1461 |
 | Blocked | 98 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -92,7 +92,7 @@ found in `research/receipts/**` or a commit subject. It is not a validity judgme
 | 64 | `N4` | blocked | 354 | **N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls + |
 | 65 | `N5` | blocked | 357 | **N5.** Proof repair as semantic transport along a SemantEq-admissible diff; zero-search |
 | 66 | `N6` | blocked | 360 | **N6.** Dual-logic acceptance with a translation certificate; planted translation bugs |
-| … | … | … | … | 2236 more |
+| … | … | … | … | 2238 more |
 
 ## Deferrals before the execution cursor
 

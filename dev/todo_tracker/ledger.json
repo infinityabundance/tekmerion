@@ -3,13 +3,13 @@
   "counts": {
     "audited": 1,
     "by_checkbox": {
-      " ": 1487,
+      " ": 1488,
       "!": 100,
       "x": 1136,
-      "~": 200
+      "~": 201
     },
     "by_kind": {
-      "checkbox": 2923,
+      "checkbox": 2925,
       "numbered": 380,
       "prose": 126
     },
@@ -18,8 +18,8 @@
       "completed_with_evidence": 289,
       "duplicate": 46,
       "historically_complete_unverified": 832,
-      "in_progress": 198,
-      "open": 1460,
+      "in_progress": 199,
+      "open": 1461,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -27,8 +27,8 @@
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3429,
-    "unaudited": 3428
+    "total": 3431,
+    "unaudited": 3430
   },
   "historical": {
     "dispositions": {
@@ -47662,14 +47662,14 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.77.18",
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.77.18",
       "removed": false,
-      "status": "open"
+      "status": "in_progress"
     },
     {
       "audit_note": "",
@@ -47696,6 +47696,34 @@
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.77.20",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.77.21",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.77.21",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.77.22",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.77.22",
       "removed": false,
       "status": "open"
     },
@@ -48862,7 +48890,7 @@
       "status": "open"
     }
   ],
-  "revision": "f02d3abf23174bf1e463cbb84ea39b0e42401e37",
+  "revision": "372e8731a17486d3c3669de72c41e57122a6290c",
   "schema": 1,
-  "todo_digest": "39b5c85954573f2ae1577b8af3c88319cf921c3c0f90115cd9a58426dfd282b8"
+  "todo_digest": "c12551bad4a86cecf9ead1e064c26cb5b66c4669a9c57d072576e100fc65ad5c"
 }
