@@ -19184,7 +19184,7 @@ but the remaining four residuals are arithmetic and structural, not branch-depen
   `REWRITE_TAC[MADD_POINTER_SUCCESSOR; AND_CLAUSES]`; the pointer conjunct and the counter step no
   longer appear in the residual (XCII.427 section 5).
 
-- [~] **T11.72.3 (P0)** Conservation-flow analysis: derive, from decoded instruction semantics, when
+- [x] **T11.72.3 (P0)** Conservation-flow analysis: derive, from decoded instruction semantics, when
   each mathematical contribution enters and leaves the accumulator — the destination limb is
   incorporated at the prologue in ARM and at the store in x86, and that is a property of the code,
   not of the ISA name. Model `C_i + z_i + Σ_{j+k=i} x_j y_k = r_i + B*C_{i+1}` and prove each
@@ -19192,10 +19192,16 @@ but the remaining four residuals are arithmetic and structural, not branch-depen
   *Acceptance:* the x86 invariant's contribution timing is derived, the ARM path is unchanged, and
   the mechanism is stated as a general relation for schoolbook/mul-acc/deferred-carry shapes.
   **Progress (2026-12-10, XCII.427):** the zero-trip initialisation and the pointer/counter parts are
-  routed at their creation sites and close/consume. The store conservation remains one residual:
-  `CONSERV_ZERO` needs the x86/register-only store-frame instantiation (pre/post decomposition plus
-  the two-step carry identity); the ARM template consumes `sum_s2`/`sum_s3`/`carry_s2`/`carry_s3`,
-  which x86 does not produce. That is the named missing capability, not a branch literal.
+  routed at their creation sites and close/consume.
+  **Progress (2026-12-10, XCII.428, T11.72.3b):** the store conservation closes. The register-only
+  destination write is selected from the decoded steps (`decode_x86_rmw_footprint`: the unique
+  base-only `add [base],value` whose written word references the previous memory value, its pointer
+  induction, its counter increment, no other memory write) and the close is a named general lemma
+  `STORE_FRAME_CONSERVATION` (hyps=0, mask `[1,2,3]`) instantiated with the destination word
+  before/after the store and the two `adc` carry words (`STORE_FRAME_CARRY` / `STORE_FRAME_SHIFT_CARRY`,
+  from `ACCUMULATE_ADD`/`ACCUMULATE_ADC_0`). The ARM answer is byte-identical (`3bee1769…`). The
+  sealed x86 candidate now leaves **two** residuals — the inner exit and inner body — which are the
+  T11.71.3 composition, not the store frame. See `research/receipts/xcii428-store-frame.md`.
 
 - [ ] **T11.72.4 (P1)** Control-flow-sensitive branch facts: replace the backward linear scan with
   flag-specific reaching definitions over the decoded CFG (joins, back edges), and make the

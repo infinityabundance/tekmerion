@@ -981,6 +981,25 @@ fn the_x86_madd_invariant_is_lowered_and_the_arm_answer_is_unchanged() {
         answer.matches("MADD_BIGDIGIT_SUM_READ").count() >= 2,
         "the exit bridges the bigdigit sum to the val reads"
     );
+    // T11.72.3b: the zero-trip store conservation is closed by a register-only
+    // store-frame instantiation derived from the decoded read-modify-write store.
+    // The named general lemma (hyps=0, mask [1,2,3]) and the two carry lemmas it
+    // consumes are inlined; no `@...@` template placeholder survives.
+    for lemma in [
+        "STORE_FRAME_CONSERVATION",
+        "STORE_FRAME_CARRY",
+        "STORE_FRAME_SHIFT_CARRY",
+    ] {
+        assert!(answer.contains(lemma), "the x86 answer inlines `{lemma}`");
+    }
+    assert!(
+        answer.contains("register-only store-frame conservation"),
+        "the x86 zero-trip close is the register-only store-frame instantiation"
+    );
+    assert!(
+        !answer.contains("@ZP@") && !answer.contains("@PRE@") && !answer.contains("@GHOST@"),
+        "the store-frame template is fully instantiated (no placeholder survives)"
+    );
     // T11.66.3: the x86 candidate uses the statement's trimmed code span and the
     // decoded preamble length (the wrong-offset fixes).
     assert!(
