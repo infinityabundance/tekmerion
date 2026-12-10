@@ -19932,15 +19932,30 @@ contracts guarantee DSFB may change *how* a theorem is proved, never *what* must
 From the review of `05ab9c8` and XCII.441. Textual markers are not authority; a claim names its
 precise evidence record and the event establishing the transition.
 
-- [ ] **T11.83.1 (P0)** Remove `prove (` as evidence in the subject check: a proof *attempt* is not a
+- [x] **T11.83.1 (P0)** Remove `prove (` as evidence in the subject check: a proof *attempt* is not a
   proved theorem. Only a `CheckedVerdict`/kernel record or a validated admission record qualifies.
   *Acceptance:* a receipt with `let th = prove (...)` does not authorise a closure claim.
-- [ ] **T11.83.2 (P0)** Strict-admission claims require a validated admission record with matching
+  **Done (2026-12-10, XCII.458).** `prove (` is no longer closure evidence; only a
+  `CheckedVerdict` or kernel-theorem line qualifies, and naming a `prove (` block as
+  `claim_evidence` refuses with `subject-claim-evidence-without-verdict`. The self-test and
+  `tests/commit_subject.rs` now assert the refusal and keep verdict/kernel positive controls.
+- [x] **T11.83.2 (P0)** Strict-admission claims require a validated admission record with matching
   artifact identities, not the historical `sealed: ADMITTED` banner. *Acceptance:* the banner alone
   is refused; a validated record passes.
-- [ ] **T11.83.3 (P0)** Bind a claim to the precise evidence record and transition, so modifying an
+  **Done (2026-12-10, XCII.458).** An admission now requires an `admission_record=<path>` block with
+  `record_sha256`, `answer_sha256`, `object_sha256`, `transition=admitted` and `target`; the JSON
+  record is parsed and its task/theorem/identities (and any `admitted` boolean) checked. A bare
+  `sealed: ADMITTED` or `status=admitted` banner refuses with
+  `subject-admission-without-strict-admission`.
+- [x] **T11.83.3 (P0)** Bind a claim to the precise evidence record and transition, so modifying an
   old receipt cannot justify an unrelated new claim. *Acceptance:* a historical verdict cannot
   authorise a new theorem.
+  **Done (2026-12-10, XCII.458).** A closure claim requires `claim_evidence`, its
+  `claim_evidence_sha256`, `transition=checked` and a matching `target`; the named file must contain
+  the qualifying line. Unrelated staged verdicts are never consulted. `--staged` reads the index
+  only, so a post-stage edit cannot satisfy the commit; legacy `--commit` audits refuse by name
+  without crashing. 33 self-test cases, 16 subject tests, 869 lib. Receipt:
+  `xcii458-claim-authority.md`.
 - [ ] **T11.83.4 (P0)** Run the claim check in mandatory CI, not only in optional local hooks.
   *Acceptance:* a CI job fails on an unsupported subject/claim.
 - [x] **T11.83.5 (P0)** Fix the missing `object.o` in the committed evidence bundle (git-ignore rule)

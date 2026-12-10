@@ -1,34 +1,74 @@
 #!/usr/bin/env python3
-"""tools/commit_subject_check.py — refuse unsupported claim/admission subjects (T11.77.5).
+"""tools/commit_subject_check.py — refuse unsupported claim/admission subjects.
 
-Two kinds of subject word are treated differently:
+T11.77.5 introduced the check; T11.83 hardens it so that a proof attempt or a
+bare banner can never stand in for a receipted result.
+
+Two kinds of subject word are treated differently.
 
 * **closure words** — ``prove``/``proves``/``proved``/``close``/``closes``/
-  ``closed``/``completes``/``completed`` — require a staged receipt under
-  ``research/receipts/`` that quotes a ``CheckedVerdict`` record or a
-  kernel-theorem line (``hyps=0`` with a theorem name, or a ``prove (`` block);
+  ``closed``/``completes``/``completed`` — require a receipt block that binds
+  the exact evidence file: ``claim_evidence=<path>`` with
+  ``claim_evidence_sha256=<64 hex>``, ``transition=checked`` and a ``target=``
+  matching the subject.  The evidence file itself must contain a
+  ``CheckedVerdict`` record or a kernel-theorem line (``THEOREM hyps=0 ...``).
+  A ``let th = prove (...)`` block is **not** closure evidence (T11.83.1).
 * **admission words** — ``admit``/``admits``/``admitted``/``admission`` (a
   standalone ``admission``; ``strict-admission`` is a hyphenated task label, not
-  a claim) — require a staged receipt that quotes a strict-admission line,
-  ``sealed: ADMITTED`` or ``status=admitted``.  A ``CheckedVerdict`` alone is
-  insufficient.
+  a claim) — require a receipt block that names a validated admission record:
+  ``admission_record=<path>`` with ``record_sha256=<64 hex>``,
+  ``answer_sha256=<64 hex>``, ``object_sha256=<64 hex>``,
+  ``transition=admitted`` (or ``status=admitted``) and a matching ``target=``
+  (T11.83.2).  The record is a JSON object under the repository — for example a
+  ``bound-observation/v1`` record under ``research/axis-a/observations/`` — whose
+  shape and identities are checked here.  A bare ``sealed: ADMITTED`` or
+  ``status=admitted`` banner is never authority.
+
+The canonical statement of the rule, repeated verbatim in
+``research/receipts/README.md`` and ``.githooks/README.md``:
+
+    A claim-bearing subject requires a receipt block that names the exact evidence file and its SHA-256; a bare `sealed: ADMITTED`/`status=admitted` banner, a `prove (` block, or a `CheckedVerdict` in an unrelated receipt is not authority.
 
 When the subject names a theorem (an uppercase identifier with an underscore,
 e.g. ``BIGNUM_MADD_CORRECT``) or a known candidate (e.g. ``madd``, ``x86``),
-every qualifying evidence line must name that same theorem/candidate.
+the qualifying line and the block's ``target=`` must name the same
+theorem/candidate.  No routine name is special-cased.
+
+A ``CheckedVerdict`` (or kernel-theorem) line in a receipt other than the named
+``claim_evidence`` file does not authorise the claim, and a claim with no
+binding block is refused rather than falling back to any staged verdict
+(T11.83.3).
 
 Refusal names:
 
-* ``subject-claim-without-verdict`` — a closure word has no verdict/kernel line;
+* ``subject-claim-without-verdict`` — a closure word has no complete
+  ``claim_evidence`` binding block;
+* ``subject-claim-evidence-unreadable`` — the named ``claim_evidence`` is not a
+  readable repository file (or index blob in ``--staged`` mode);
+* ``subject-claim-evidence-digest-mismatch`` — its bytes do not match
+  ``claim_evidence_sha256``;
+* ``subject-claim-evidence-without-verdict`` — it contains no
+  ``CheckedVerdict``/kernel-theorem line;
+* ``subject-verdict-theorem-mismatch`` — the qualifying line or ``target=`` does
+  not name the subject's theorem/candidate;
 * ``subject-admission-without-strict-admission`` — an admission word has no
-  ``sealed: ADMITTED`` / ``status=admitted`` line (a ``CheckedVerdict`` alone is
-  not enough);
-* ``subject-verdict-theorem-mismatch`` — the qualifying line does not name the
-  subject's theorem/candidate.
+  complete ``admission_record`` binding block (a banner alone refuses here);
+* ``subject-admission-record-unreadable`` — the named record is not a readable
+  repository file or is not a JSON object;
+* ``subject-admission-record-digest-mismatch`` — its bytes do not match
+  ``record_sha256``;
+* ``subject-admission-record-identity-mismatch`` — its ``answer_sha256`` /
+  ``object_sha256`` / ``task`` fields do not match the block;
+* ``subject-admission-record-refused`` — the record itself says
+  ``admitted``/``admission`` is false or reports a refused status;
+* ``subject-admission-record-target-mismatch`` — the record's task/theorem does
+  not match ``target=`` or the subject.
 
 A subject with no closure or admission word always passes.
 
-The four historical overclaims the check was written for:
+The four historical overclaims the check was written for are all refused by the
+binding rule now (their receipts carry no ``claim_evidence``/``admission_record``
+block):
 
 * ``0543aa2`` — "close the terminal exit stitch architecture-neutrally"
 * ``2490c5a`` — "close the emitted loop obligations"
@@ -37,7 +77,7 @@ The four historical overclaims the check was written for:
 
 Usage
 -----
-    python3 tools/commit_subject_check.py "T11.x: close the thing"      # no receipt -> refuse
+    python3 tools/commit_subject_check.py "T11.x: close the thing"      # no block -> refuse
     python3 tools/commit_subject_check.py --staged                      # index + stdin/COMMIT_EDITMSG
     python3 tools/commit_subject_check.py --staged --message-file FILE  # commit-msg hook
     python3 tools/commit_subject_check.py --staged --message-text TEXT  # pre-commit hook
@@ -45,20 +85,26 @@ Usage
     python3 tools/commit_subject_check.py --subject "…" --receipt R     # test fixture
     python3 tools/commit_subject_check.py --selftest
 
-Use ``--receipt PATH`` / ``--receipt-dir DIR`` to supply receipts for an explicit
-subject.  An explicit subject does **not** scan the repository implicitly: with no
-receipt argument it is checked against none, which is what the historical fixtures
-require.
+The binding block lives in a receipt, usually under ``research/receipts/``.  Use
+``--receipt PATH`` / ``--receipt-dir DIR`` to supply receipts for an explicit
+subject.  An explicit subject does **not** scan the repository implicitly: with
+no receipt argument it is checked against none.
 
-In ``--staged`` and ``--commit`` modes the receipt text is read from git (the index
-or the named commit), not from the working tree, so a later edit to a receipt
-cannot retroactively satisfy an earlier commit.  The check is offline and
+In ``--staged`` and ``--commit`` modes both the receipt text and the evidence it
+names are read from git (the index or the named commit), not from the working
+tree, so a later edit to a receipt or an evidence file cannot retroactively
+satisfy an earlier commit.  In ``--staged`` mode a path that is not in the index
+is unreadable; the working tree is never consulted.  The check is offline and
 reproducible.
 
 ``--staged`` falls back to ``.git/COMMIT_EDITMSG`` when stdin is empty, as
 specified.  At *pre-commit* time that file may hold the previous or an aborted
 message, so hooks should pass ``--message-file`` (the ``commit-msg`` hook does)
 or ``--message-text`` rather than rely on the fallback.
+
+Historical commits written before the binding block are reported honestly: an
+``--commit`` audit refuses them with a named reason instead of crashing.  The
+new path is not weakened to accommodate them.
 
 Candidate matching is deliberately conservative: the subject must name an
 uppercase theorem identifier or a candidate in the known vocabulary
@@ -70,6 +116,7 @@ that appears in no receipt and is not in the vocabulary cannot be recognised.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -126,11 +173,19 @@ VERDICT_FIELDS = re.compile(
 KERNEL_RECORD = re.compile(
     r"^[A-Z][A-Z0-9_]*(?:\s+[A-Za-z_][A-Za-z0-9_]*=\S+)*\s+hyps\s*=\s*0\b"
 )
-PROVE_BLOCK = re.compile(r"\bprove\s*\(")
+# --- binding blocks ---------------------------------------------------------
 
-# Strict admission: a line that actually admits an answer, not a checked verdict.
-STRICT_SEALED = re.compile(r"\bsealed\s*:\s*ADMITTED\b", re.IGNORECASE)
-STRICT_STATUS = re.compile(r"\bstatus\s*=\s*admitted\b", re.IGNORECASE)
+# A receipt block is a run of `key=value` lines that names and binds the exact
+# evidence for a claim.  `claim_evidence` anchors a closure claim;
+# `admission_record` anchors an admission claim.  `status` is accepted as an
+# alias for `transition` inside an admission block.
+BINDING_ANCHORS = ("claim_evidence", "admission_record")
+BINDING_FIELD = re.compile(
+    r"^(claim_evidence|claim_evidence_sha256|admission_record|record_sha256"
+    r"|target|answer_sha256|object_sha256|transition|status)\s*=\s*(.+)$",
+    re.IGNORECASE,
+)
+HEX64 = re.compile(r"^[0-9a-fA-F]{64}$")
 
 # --- theorem / candidate matching ------------------------------------------
 
@@ -384,33 +439,25 @@ def is_verdict_record(line: str) -> bool:
     return False
 
 
-def is_strict_admission(line: str) -> bool:
-    text = clean_line(line)
-    return bool(STRICT_SEALED.search(text) or STRICT_STATUS.search(text))
-
-
 def receipt_evidence(text: str) -> dict[str, list[tuple[str, str]]]:
-    """Classify a receipt's qualifying lines.
+    """Classify a receipt's closure evidence lines.
 
-    ``verdict`` lines satisfy a closure claim; ``admission`` lines satisfy an
-    admission claim.  A line may be both (e.g. a strict-admission banner that
-    also names a theorem).
+    Only a ``CheckedVerdict`` record or a kernel-theorem line (``THEOREM hyps=0
+    ...``) is closure evidence.  A ``let th = prove (...)`` block is a proof
+    attempt, not a closure record (T11.83.1), and is deliberately not matched.
     """
     verdicts: list[tuple[str, str]] = []
-    admissions: list[tuple[str, str]] = []
     for line in text.splitlines():
         cleaned = clean_line(line)
         if not cleaned:
             continue
         if is_verdict_record(cleaned):
             verdicts.append(("CheckedVerdict", cleaned))
-        elif KERNEL_RECORD.match(cleaned) or PROVE_BLOCK.search(cleaned):
+        elif KERNEL_RECORD.match(cleaned):
             verdicts.append(("kernel-theorem", cleaned))
-        if is_strict_admission(cleaned):
-            admissions.append(("strict-admission", cleaned))
     # Prefer a genuine CheckedVerdict over a kernel-theorem line in the report.
     verdicts.sort(key=lambda item: 0 if item[0] == "CheckedVerdict" else 1)
-    return {"verdict": verdicts, "admission": admissions}
+    return {"verdict": verdicts}
 
 
 def _components(value: str) -> set[str]:
@@ -481,18 +528,341 @@ def line_matches_targets(line: str, targets: list[tuple[str, str]]) -> bool:
     return all(line_names_target(line, target) for target in targets)
 
 
-def collect_evidence(
+def sha256_hex(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def parse_binding_blocks(text: str) -> list[dict[str, str]]:
+    """Split a receipt into runs of binding ``key=value`` lines.
+
+    A blank line or a non-field line ends the current run, so prose that merely
+    mentions a field cannot create a block.  A repeated key, or the presence of
+    the other anchor, starts a new block, which keeps a closure block and an
+    admission block in the same file separate.
+    """
+    blocks: list[dict[str, str]] = []
+    current: dict[str, str] = {}
+
+    def flush() -> None:
+        nonlocal current
+        if current:
+            blocks.append(current)
+            current = {}
+
+    for raw in text.splitlines():
+        cleaned = clean_line(raw)
+        if not cleaned:
+            flush()
+            continue
+        match = BINDING_FIELD.match(cleaned)
+        if not match:
+            flush()
+            continue
+        key = match.group(1).lower()
+        value = match.group(2).strip()
+        if key in current:
+            flush()
+        elif key in BINDING_ANCHORS:
+            other = (
+                "admission_record" if key == "claim_evidence" else "claim_evidence"
+            )
+            if other in current:
+                flush()
+        current[key] = value
+    flush()
+    return blocks
+
+
+def block_transition(block: dict[str, str]) -> str:
+    return (block.get("transition") or block.get("status") or "").strip().lower()
+
+
+def evidence_blocks(
     receipts: list[tuple[str, str]],
-) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
-    verdicts: list[tuple[str, str, str]] = []
-    admissions: list[tuple[str, str, str]] = []
+) -> list[tuple[str, dict[str, str]]]:
+    blocks: list[tuple[str, dict[str, str]]] = []
     for label, text in receipts:
-        evidence = receipt_evidence(text)
-        for kind, line in evidence["verdict"]:
-            verdicts.append((label, kind, line))
-        for kind, line in evidence["admission"]:
-            admissions.append((label, kind, line))
-    return verdicts, admissions
+        for block in parse_binding_blocks(text):
+            blocks.append((label, block))
+    return blocks
+
+
+def _dig(value) -> str:
+    return value.strip().lower() if isinstance(value, str) else ""
+
+
+def _path_value(record: dict, path: tuple[str, ...]) -> str:
+    node: object = record
+    for key in path:
+        node = node.get(key) if isinstance(node, dict) else None
+    return _dig(node)
+
+
+def record_answer_sha256(record: dict) -> str:
+    for path in (
+        ("answer_sha256",),
+        ("observation", "answer_sha256"),
+        ("certificate", "answer_sha256"),
+        ("adjudication", "answer_sha256"),
+        ("digests", "answer_sha256"),
+    ):
+        value = _path_value(record, path)
+        if value:
+            return value
+    return ""
+
+
+def record_object_sha256(record: dict) -> str:
+    for path in (
+        ("object_sha256",),
+        ("verdict", "object_sha256"),
+        ("adjudication", "object_sha256"),
+        ("artifact", "sha256"),
+        ("digests", "object_sha256"),
+    ):
+        value = _path_value(record, path)
+        if value:
+            return value
+    return ""
+
+
+def record_target(record: dict) -> str:
+    for path in (
+        ("task",),
+        ("observation", "task"),
+        ("adjudication", "task"),
+        ("verdict", "theorem"),
+        ("transcript", "verdict_line", "theorem"),
+        ("theorem",),
+    ):
+        node: object = record
+        for key in path:
+            node = node.get(key) if isinstance(node, dict) else None
+        if isinstance(node, str) and node.strip():
+            return node.strip()
+    return ""
+
+
+def record_not_admitted(record: dict) -> bool:
+    """True when the record itself denies admission.
+
+    A record may carry a boolean ``admission``/``admitted`` field (for example
+    ``verdict.admitted``); a false value refuses the claim.  A ``status`` or
+    ``transition`` of ``refused``/``rejected``/``failed`` also refuses.
+    """
+
+    def walk(node: object) -> bool:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                low = str(key).lower()
+                if low in ("admitted", "admission") and isinstance(value, bool):
+                    if not value:
+                        return True
+                if low in ("status", "transition") and isinstance(value, str):
+                    if value.strip().lower() in {"refused", "rejected", "failed"}:
+                        return True
+                if walk(value):
+                    return True
+        elif isinstance(node, list):
+            return any(walk(item) for item in node)
+        return False
+
+    return walk(record)
+
+
+def value_names_value(haystack: str, needle: str) -> bool:
+    """True when ``haystack`` names ``needle`` (a theorem token or a task)."""
+    needle = needle.strip()
+    if not needle:
+        return True
+    if THEOREM_TOKEN.fullmatch(needle):
+        return (
+            re.search(
+                r"(?<![A-Za-z0-9_])" + re.escape(needle) + r"(?![A-Za-z0-9_])",
+                haystack,
+            )
+            is not None
+        )
+    return (
+        re.search(
+            r"(?i)(?<![A-Za-z0-9])" + re.escape(needle) + r"(?![A-Za-z0-9])",
+            haystack,
+        )
+        is not None
+    )
+
+
+def block_target_matches_subject(
+    block_target: str, targets: list[tuple[str, str]]
+) -> bool:
+    return all(line_names_target(block_target, target) for target in targets)
+
+
+def evaluate_closure(
+    blocks: list[tuple[str, dict[str, str]]],
+    targets: list[tuple[str, str]],
+    reader,
+) -> dict:
+    claim_blocks = [(label, block) for label, block in blocks if "claim_evidence" in block]
+    if not claim_blocks:
+        return {"ok": False, "reason": "subject-claim-without-verdict"}
+    first_failure: dict | None = None
+    for _label, block in claim_blocks:
+        path = block.get("claim_evidence", "").strip()
+        digest = block.get("claim_evidence_sha256", "").strip().lower()
+        target = block.get("target", "").strip()
+        if not path or not HEX64.match(digest) or block_transition(block) != "checked":
+            first_failure = first_failure or {
+                "reason": "subject-claim-without-verdict",
+                "block": block,
+            }
+            continue
+        data = reader(path) if reader is not None else None
+        if data is None:
+            first_failure = first_failure or {
+                "reason": "subject-claim-evidence-unreadable",
+                "block": block,
+            }
+            continue
+        if sha256_hex(data) != digest:
+            first_failure = first_failure or {
+                "reason": "subject-claim-evidence-digest-mismatch",
+                "block": block,
+            }
+            continue
+        text = data.decode("utf-8", errors="replace")
+        if targets and not (target and block_target_matches_subject(target, targets)):
+            first_failure = first_failure or {
+                "reason": "subject-verdict-theorem-mismatch",
+                "block": block,
+            }
+            continue
+        verdicts = [(path, kind, line) for kind, line in receipt_evidence(text)["verdict"]]
+        if not verdicts:
+            first_failure = first_failure or {
+                "reason": "subject-claim-evidence-without-verdict",
+                "block": block,
+            }
+            continue
+        match = find_matching_evidence(verdicts, targets)
+        if match is None:
+            first_failure = first_failure or {
+                "reason": "subject-verdict-theorem-mismatch",
+                "block": block,
+                "evidence_lines": verdicts,
+            }
+            continue
+        return {"ok": True, "evidence": match, "block": block}
+    return first_failure or {"ok": False, "reason": "subject-claim-without-verdict"}
+
+
+def evaluate_admission(
+    blocks: list[tuple[str, dict[str, str]]],
+    targets: list[tuple[str, str]],
+    reader,
+) -> dict:
+    admission_blocks = [
+        (label, block) for label, block in blocks if "admission_record" in block
+    ]
+    if not admission_blocks:
+        return {"ok": False, "reason": "subject-admission-without-strict-admission"}
+    first_failure: dict | None = None
+    for _label, block in admission_blocks:
+        path = block.get("admission_record", "").strip()
+        digest = block.get("record_sha256", "").strip().lower()
+        answer = block.get("answer_sha256", "").strip().lower()
+        obj = block.get("object_sha256", "").strip().lower()
+        target = block.get("target", "").strip()
+        if (
+            not path
+            or not HEX64.match(digest)
+            or not HEX64.match(answer)
+            or not HEX64.match(obj)
+            or block_transition(block) != "admitted"
+        ):
+            first_failure = first_failure or {
+                "reason": "subject-admission-without-strict-admission",
+                "block": block,
+            }
+            continue
+        data = reader(path) if reader is not None else None
+        if data is None:
+            first_failure = first_failure or {
+                "reason": "subject-admission-record-unreadable",
+                "block": block,
+            }
+            continue
+        if sha256_hex(data) != digest:
+            first_failure = first_failure or {
+                "reason": "subject-admission-record-digest-mismatch",
+                "block": block,
+            }
+            continue
+        try:
+            record = json.loads(data.decode("utf-8", errors="replace"))
+        except json.JSONDecodeError:
+            record = None
+        if not isinstance(record, dict):
+            first_failure = first_failure or {
+                "reason": "subject-admission-record-unreadable",
+                "block": block,
+            }
+            continue
+        record_answer = record_answer_sha256(record)
+        record_object = record_object_sha256(record)
+        record_task = record_target(record)
+        if not record_answer or not record_object or not record_task:
+            first_failure = first_failure or {
+                "reason": "subject-admission-record-identity-mismatch",
+                "block": block,
+            }
+            continue
+        if record_answer != answer or record_object != obj:
+            first_failure = first_failure or {
+                "reason": "subject-admission-record-identity-mismatch",
+                "block": block,
+            }
+            continue
+        if record_not_admitted(record):
+            first_failure = first_failure or {
+                "reason": "subject-admission-record-refused",
+                "block": block,
+            }
+            continue
+        if targets:
+            if not target or not block_target_matches_subject(target, targets):
+                first_failure = first_failure or {
+                    "reason": "subject-admission-record-target-mismatch",
+                    "block": block,
+                }
+                continue
+            if not value_names_value(record_task, target):
+                first_failure = first_failure or {
+                    "reason": "subject-admission-record-target-mismatch",
+                    "block": block,
+                }
+                continue
+            if not block_target_matches_subject(record_task, targets):
+                first_failure = first_failure or {
+                    "reason": "subject-admission-record-target-mismatch",
+                    "block": block,
+                }
+                continue
+        elif target and not value_names_value(record_task, target):
+            first_failure = first_failure or {
+                "reason": "subject-admission-record-target-mismatch",
+                "block": block,
+            }
+            continue
+        summary = (
+            f"record={record_task} answer_sha256={record_answer} "
+            f"object_sha256={record_object} transition=admitted"
+        )
+        return {"ok": True, "evidence": (path, "admission-record", summary), "block": block}
+    return first_failure or {
+        "ok": False,
+        "reason": "subject-admission-without-strict-admission",
+    }
 
 
 def find_matching_evidence(
@@ -530,7 +900,7 @@ def admission_words(subject: str) -> list[str]:
 # --- the decision -----------------------------------------------------------
 
 
-def decide(subject: str, receipts: list[tuple[str, str]]) -> dict:
+def decide(subject: str, receipts: list[tuple[str, str]], reader=None) -> dict:
     closure = claim_words(subject)
     admission = admission_words(subject)
     decision = {
@@ -546,47 +916,29 @@ def decide(subject: str, receipts: list[tuple[str, str]]) -> dict:
     if not closure and not admission:
         return decision
 
-    verdict_lines, admission_lines = collect_evidence(receipts)
     known_candidates = build_known_candidates(receipts)
     targets = subject_targets(subject, known_candidates)
     decision["targets"] = targets
+    blocks = evidence_blocks(receipts)
 
-    # Missing evidence is more fundamental than a target mismatch.
-    if closure and not verdict_lines:
-        decision.update(status="refuse", reason="subject-claim-without-verdict")
-        return decision
-    if admission and not admission_lines:
-        decision.update(
-            status="refuse", reason="subject-admission-without-strict-admission"
-        )
-        return decision
+    if closure:
+        result = evaluate_closure(blocks, targets, reader)
+        if not result.get("ok"):
+            decision.update(status="refuse", reason=result["reason"])
+            decision["detail"] = result.get("block")
+            decision["evidence_lines"] = result.get("evidence_lines", [])
+            return decision
+        decision["verdict_evidence"] = result["evidence"]
 
-    verdict_match = find_matching_evidence(verdict_lines, targets) if closure else None
-    admission_match = (
-        find_matching_evidence(admission_lines, targets) if admission else None
-    )
+    if admission:
+        result = evaluate_admission(blocks, targets, reader)
+        if not result.get("ok"):
+            decision.update(status="refuse", reason=result["reason"])
+            decision["detail"] = result.get("block")
+            return decision
+        decision["admission_evidence"] = result["evidence"]
 
-    if closure and verdict_match is None:
-        decision.update(
-            status="refuse",
-            reason="subject-verdict-theorem-mismatch",
-            evidence_lines=verdict_lines,
-        )
-        return decision
-    if admission and admission_match is None:
-        decision.update(
-            status="refuse",
-            reason="subject-verdict-theorem-mismatch",
-            evidence_lines=admission_lines,
-        )
-        return decision
-
-    decision.update(
-        status="pass",
-        reason="evidence-matched",
-        verdict_evidence=verdict_match,
-        admission_evidence=admission_match,
-    )
+    decision.update(status="pass", reason="evidence-matched")
     return decision
 
 
@@ -628,110 +980,321 @@ def report(subject: str, decision: dict) -> int:
     parts.append(f"subject={quote(subject)}")
     print(" ".join(parts))
 
-    hint = {
+    hints = {
         "subject-claim-without-verdict": (
-            "no staged research/receipts/** file quotes a CheckedVerdict record "
-            "or a kernel-theorem line"
+            "a closure claim needs a receipt block: claim_evidence=<path> "
+            "claim_evidence_sha256=<64 hex> transition=checked [target=...]"
+        ),
+        "subject-claim-evidence-unreadable": (
+            "the named claim_evidence is not a readable repository file"
+        ),
+        "subject-claim-evidence-digest-mismatch": (
+            "claim_evidence bytes do not match claim_evidence_sha256"
+        ),
+        "subject-claim-evidence-without-verdict": (
+            "the named claim_evidence contains no CheckedVerdict or kernel-theorem line"
         ),
         "subject-admission-without-strict-admission": (
-            "no staged research/receipts/** file quotes a strict-admission line "
-            "(`sealed: ADMITTED` or `status=admitted`)"
+            "an admission claim needs a receipt block: admission_record=<path> "
+            "record_sha256=<64 hex> answer_sha256=<64 hex> object_sha256=<64 hex> "
+            "transition=admitted [target=...]; a banner alone is not authority"
         ),
-    }.get(decision["reason"])
+        "subject-admission-record-unreadable": (
+            "the named admission_record is not a readable JSON object"
+        ),
+        "subject-admission-record-digest-mismatch": (
+            "admission_record bytes do not match record_sha256"
+        ),
+        "subject-admission-record-identity-mismatch": (
+            "the record's answer_sha256/object_sha256/task do not match the block"
+        ),
+        "subject-admission-record-refused": (
+            "the record says admitted/admission is false or reports a refused status"
+        ),
+        "subject-admission-record-target-mismatch": (
+            "the record's task/theorem does not match target= or the subject"
+        ),
+    }
+    hint = hints.get(decision["reason"])
     if hint:
         print(f"  {hint}", file=sys.stderr)
     elif decision["reason"] == "subject-verdict-theorem-mismatch":
-        missing = [
-            text
-            for kind, text in decision["targets"]
-            if not any(
-                line_names_target(line, (kind, text))
-                for _, _, line in decision["evidence_lines"]
+        if decision["targets"]:
+            missing = [text for _, text in decision["targets"]]
+            print(
+                f"  the qualifying line/block does not name: {', '.join(missing)}",
+                file=sys.stderr,
             )
-        ]
-        print(
-            f"  the qualifying line(s) do not name: {', '.join(missing)}",
-            file=sys.stderr,
-        )
-        for label, kind, line in decision["evidence_lines"]:
-            print(f"  {label}: [{kind}] {line}", file=sys.stderr)
+        for _label, _kind, line in decision.get("evidence_lines") or []:
+            print(f"  evidence: {line}", file=sys.stderr)
     return 1
 
 
 # --- self-test --------------------------------------------------------------
 
+TASK = "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+THEOREM = "BIGNUM_MADD_CORRECT"
+ANSWER = "a" * 64
+OBJECT = "b" * 64
+RECORD_PATH = (
+    "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/"
+    "observation.json"
+)
+VERDICT_TEXT = (
+    "CheckedVerdict theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e49 "
+    "hyp=0 mask=[1, 2, 3]\n"
+)
+KERNEL_TEXT = "MADD_PASS_CARRIES hyps=0 stamp=[1; 2; 3]\n"
+PROVE_TEXT = "let th = prove (concl, NUM_RING) in\n"
+
+
+def _hash(text: str) -> str:
+    return sha256_hex(text.encode("utf-8"))
+
+
+def _closure_block(
+    evidence: str,
+    text: str,
+    *,
+    target: str | None = None,
+    digest: str | None = None,
+    transition: str = "checked",
+) -> str:
+    lines = [
+        f"claim_evidence={evidence}",
+        f"claim_evidence_sha256={digest if digest is not None else _hash(text)}",
+        f"transition={transition}",
+    ]
+    if target is not None:
+        lines.append(f"target={target}")
+    return "\n".join(lines) + "\n"
+
+
+def _admission_json(*, admitted: bool | None = None, status: str = "checked") -> str:
+    record = {
+        "schema": "bound-observation/v1",
+        "task": TASK,
+        "observation": {"status": status, "answer_sha256": ANSWER, "task": TASK},
+        "verdict": {
+            "status": status,
+            "object_sha256": OBJECT,
+            "theorem": THEOREM,
+        },
+        "adjudication": {
+            "answer_sha256": ANSWER,
+            "object_sha256": OBJECT,
+            "task": TASK,
+        },
+    }
+    if admitted is not None:
+        record["verdict"]["admitted"] = admitted
+    return json.dumps(record, sort_keys=True)
+
+
+def _admission_block(
+    record_text: str,
+    *,
+    target: str = TASK,
+    digest: str | None = None,
+    answer: str = ANSWER,
+    obj: str = OBJECT,
+    transition: str = "admitted",
+) -> str:
+    return "\n".join(
+        [
+            f"admission_record={RECORD_PATH}",
+            f"record_sha256={digest if digest is not None else _hash(record_text)}",
+            f"answer_sha256={answer}",
+            f"object_sha256={obj}",
+            f"transition={transition}",
+            f"target={target}",
+        ]
+    ) + "\n"
+
+
+def _case(
+    name: str,
+    subject: str,
+    receipts: list[tuple[str, str]],
+    expect_pass: bool,
+    expect_reason: str | None = None,
+    records: dict[str, str] | None = None,
+) -> dict:
+    return {
+        "name": name,
+        "subject": subject,
+        "receipts": receipts,
+        "expect_pass": expect_pass,
+        "expect_reason": expect_reason,
+        "records": records or {},
+    }
+
+
+ADMISSION_SUBJECT = "T11.66.3b: the emitter-only x86 madd answer is admitted"
+VALID_RECORD = _admission_json()
+VALID_ADMISSION_RECEIPT = _admission_block(VALID_RECORD)
+
 SELF_TEST_CASES = [
-    # (name, subject, [(label, body)], expect_pass, expect_reason)
-    (
+    _case(
         "benign-subject-passes",
         "T11.77: record the subject rule and advance the queue",
         [],
         True,
-        None,
     ),
-    (
+    _case(
         "hyphenated-strict-admission-is-not-a-claim",
         "T11.77: add the fresh-name and strict-admission items",
         [],
         True,
-        None,
     ),
-    (
+    _case(
         "standalone-admission-is-a-claim",
         "T11.x: record the admission gate",
         [],
         False,
         "subject-admission-without-strict-admission",
     ),
-    (
+    _case(
         "admits-is-an-admission-claim",
         "T11.x: the answer admits the claim",
         [],
         False,
         "subject-admission-without-strict-admission",
     ),
-    (
+    _case(
         "close-without-receipt-refused",
         "T11.66.3b: close the terminal exit stitch architecture-neutrally",
         [],
         False,
         "subject-claim-without-verdict",
     ),
-    (
-        "close-with-verdict-passes",
-        "T11.66.3b: close the terminal exit stitch architecture-neutrally",
+    _case(
+        "close-with-bound-verdict-passes",
+        "T11.x: close BIGNUM_MADD_CORRECT",
+        [("r.md", _closure_block("evidence.md", VERDICT_TEXT, target=THEOREM))],
+        True,
+        records={"evidence.md": VERDICT_TEXT},
+    ),
+    _case(
+        "close-with-kernel-record-passes",
+        "T11.73: prove the last-term product",
+        [("r.md", _closure_block("kernel.md", KERNEL_TEXT))],
+        True,
+        records={"kernel.md": KERNEL_TEXT},
+    ),
+    _case(
+        "close-with-prove-block-alone-refused",
+        "T11.73: prove the last-term product",
+        [("r.md", PROVE_TEXT)],
+        False,
+        "subject-claim-without-verdict",
+    ),
+    _case(
+        "prove-block-as-claim-evidence-refused",
+        "T11.73: prove the last-term product",
+        [("r.md", _closure_block("prove.md", PROVE_TEXT))],
+        False,
+        "subject-claim-evidence-without-verdict",
+        records={"prove.md": PROVE_TEXT},
+    ),
+    _case(
+        "claim-evidence-digest-mismatch-refused",
+        "T11.x: close BIGNUM_MADD_CORRECT",
+        [("r.md", _closure_block("evidence.md", VERDICT_TEXT, target=THEOREM, digest="0" * 64))],
+        False,
+        "subject-claim-evidence-digest-mismatch",
+        records={"evidence.md": VERDICT_TEXT},
+    ),
+    _case(
+        "claim-evidence-unreadable-refused",
+        "T11.x: close BIGNUM_MADD_CORRECT",
+        [("r.md", _closure_block("missing.md", VERDICT_TEXT, target=THEOREM))],
+        False,
+        "subject-claim-evidence-unreadable",
+    ),
+    _case(
+        "unrelated-receipt-verdict-refused",
+        "T11.x: close BIGNUM_MADD_CORRECT",
+        [("r.md", "CheckedVerdict theorem=BIGNUM_MADD_CORRECT hyp=0\n")],
+        False,
+        "subject-claim-without-verdict",
+    ),
+    _case(
+        "unrelated-claim-evidence-refused",
+        "T11.x: close BIGNUM_MADD_CORRECT",
+        [
+            ("r.md", _closure_block("unrelated.md", "no verdict here\n", target=THEOREM)),
+            ("other.md", VERDICT_TEXT),
+        ],
+        False,
+        "subject-claim-evidence-without-verdict",
+        records={"unrelated.md": "no verdict here\n"},
+    ),
+    _case(
+        "theorem-match-passes",
+        "T11.x: close BIGNUM_MADD_CORRECT",
+        [("r.md", _closure_block("evidence.md", VERDICT_TEXT, target=THEOREM))],
+        True,
+        records={"evidence.md": VERDICT_TEXT},
+    ),
+    _case(
+        "theorem-mismatch-refused",
+        "T11.x: close BIGNUM_MADD_CORRECT",
         [
             (
                 "r.md",
-                "CheckedVerdict theorem=BIGNUM_MADD_CORRECT conclusion_sha256=abc hyp=0\n",
+                _closure_block(
+                    "add.md",
+                    "CheckedVerdict theorem=BIGNUM_ADD_CORRECT hyp=0\n",
+                    target=THEOREM,
+                ),
             )
         ],
-        True,
-        None,
+        False,
+        "subject-verdict-theorem-mismatch",
+        records={"add.md": "CheckedVerdict theorem=BIGNUM_ADD_CORRECT hyp=0\n"},
     ),
-    (
+    _case(
+        "candidate-match-passes",
+        "T11.x: close the madd candidate",
+        [("r.md", _closure_block("evidence.md", VERDICT_TEXT, target=TASK))],
+        True,
+        records={"evidence.md": VERDICT_TEXT},
+    ),
+    _case(
+        "candidate-mismatch-refused",
+        "T11.x: close the madd candidate",
+        [
+            (
+                "r.md",
+                _closure_block(
+                    "add.md",
+                    "CheckedVerdict theorem=BIGNUM_ADD_CORRECT source=arm.bignum_add.BIGNUM_ADD_CORRECT\n",
+                    target=TASK,
+                ),
+            )
+        ],
+        False,
+        "subject-verdict-theorem-mismatch",
+        records={"add.md": "CheckedVerdict theorem=BIGNUM_ADD_CORRECT source=arm.bignum_add.BIGNUM_ADD_CORRECT\n"},
+    ),
+    _case(
         "admitted-without-receipt-refused",
-        "T11.66.3b: the emitter-only x86 madd answer is admitted",
+        ADMISSION_SUBJECT,
         [],
         False,
         "subject-admission-without-strict-admission",
     ),
-    (
+    _case(
         "admitted-with-only-checkedverdict-refused",
-        "T11.66.3b: the emitter-only x86 madd answer is admitted",
-        [
-            (
-                "r.md",
-                "CheckedVerdict theorem=BIGNUM_MADD_CORRECT "
-                "source=x86.bignum_madd.BIGNUM_MADD_CORRECT\n",
-            )
-        ],
+        ADMISSION_SUBJECT,
+        [("r.md", VERDICT_TEXT)],
         False,
         "subject-admission-without-strict-admission",
     ),
-    (
-        "admitted-with-strict-sealed-passes",
-        "T11.66.3b: the emitter-only x86 madd answer is admitted",
+    _case(
+        "admitted-with-sealed-banner-only-refused",
+        ADMISSION_SUBJECT,
         [
             (
                 "r.md",
@@ -739,12 +1302,12 @@ SELF_TEST_CASES = [
                 "source=x86.bignum_madd.BIGNUM_MADD_CORRECT\n",
             )
         ],
-        True,
-        None,
+        False,
+        "subject-admission-without-strict-admission",
     ),
-    (
-        "admitted-with-status-admitted-passes",
-        "T11.66.3b: the emitter-only x86 madd answer is admitted",
+    _case(
+        "admitted-with-status-banner-only-refused",
+        ADMISSION_SUBJECT,
         [
             (
                 "r.md",
@@ -752,122 +1315,84 @@ SELF_TEST_CASES = [
                 "source=x86.bignum_madd.BIGNUM_MADD_CORRECT\n",
             )
         ],
-        True,
-        None,
-    ),
-    (
-        "admission-line-without-target-is-a-mismatch",
-        "T11.66.3b: the emitter-only x86 madd answer is admitted",
-        [("r.md", "sealed: ADMITTED: kernel rc=0, adjudicator rc=0\n")],
-        False,
-        "subject-verdict-theorem-mismatch",
-    ),
-    (
-        "admission-line-with-wrong-target-is-a-mismatch",
-        "T11.66.3b: the emitter-only x86 madd answer is admitted",
-        [
-            (
-                "r.md",
-                "sealed: ADMITTED theorem=BIGNUM_ADD_CORRECT "
-                "source=arm.bignum_add.BIGNUM_ADD_CORRECT\n",
-            )
-        ],
-        False,
-        "subject-verdict-theorem-mismatch",
-    ),
-    (
-        "prove-with-kernel-record-passes",
-        "T11.73: prove the last-term product",
-        [("r.md", "MADD_PASS_CARRIES hyps=0 stamp=[1; 2; 3]\n")],
-        True,
-        None,
-    ),
-    (
-        "prove-with-prove-block-passes",
-        "T11.73: prove the last-term product",
-        [("r.md", "let th = prove (concl, NUM_RING) in\n")],
-        True,
-        None,
-    ),
-    (
-        "theorem-match-passes",
-        "T11.x: close BIGNUM_MADD_CORRECT",
-        [("r.md", "CheckedVerdict theorem=BIGNUM_MADD_CORRECT hyp=0\n")],
-        True,
-        None,
-    ),
-    (
-        "theorem-mismatch-refused",
-        "T11.x: close BIGNUM_MADD_CORRECT",
-        [("r.md", "CheckedVerdict theorem=BIGNUM_ADD_CORRECT hyp=0\n")],
-        False,
-        "subject-verdict-theorem-mismatch",
-    ),
-    (
-        "candidate-match-passes",
-        "T11.x: close the madd candidate",
-        [
-            (
-                "r.md",
-                "CheckedVerdict theorem=BIGNUM_MADD_CORRECT "
-                "source=x86.bignum_madd.BIGNUM_MADD_CORRECT\n",
-            )
-        ],
-        True,
-        None,
-    ),
-    (
-        "candidate-mismatch-refused",
-        "T11.x: close the madd candidate",
-        [
-            (
-                "r.md",
-                "CheckedVerdict theorem=BIGNUM_ADD_CORRECT "
-                "source=arm.bignum_add.BIGNUM_ADD_CORRECT\n",
-            )
-        ],
-        False,
-        "subject-verdict-theorem-mismatch",
-    ),
-    (
-        "both-closure-and-admission-pass",
-        "T11.x: close the madd candidate and the answer is admitted",
-        [
-            (
-                "v.md",
-                "CheckedVerdict theorem=BIGNUM_MADD_CORRECT "
-                "source=x86.bignum_madd.BIGNUM_MADD_CORRECT\n",
-            ),
-            (
-                "a.md",
-                "sealed: ADMITTED theorem=BIGNUM_MADD_CORRECT "
-                "source=x86.bignum_madd.BIGNUM_MADD_CORRECT\n",
-            ),
-        ],
-        True,
-        None,
-    ),
-    (
-        "closure-without-admission-refused",
-        "T11.x: close the madd candidate and the answer is admitted",
-        [
-            (
-                "v.md",
-                "CheckedVerdict theorem=BIGNUM_MADD_CORRECT "
-                "source=x86.bignum_madd.BIGNUM_MADD_CORRECT\n",
-            )
-        ],
         False,
         "subject-admission-without-strict-admission",
     ),
-    (
+    _case(
+        "admitted-with-valid-record-passes",
+        ADMISSION_SUBJECT,
+        [("r.md", VALID_ADMISSION_RECEIPT)],
+        True,
+        records={RECORD_PATH: VALID_RECORD},
+    ),
+    _case(
+        "admission-record-digest-mismatch-refused",
+        ADMISSION_SUBJECT,
+        [("r.md", _admission_block(VALID_RECORD, digest="0" * 64))],
+        False,
+        "subject-admission-record-digest-mismatch",
+        records={RECORD_PATH: VALID_RECORD},
+    ),
+    _case(
+        "admission-record-identity-mismatch-refused",
+        ADMISSION_SUBJECT,
+        [("r.md", _admission_block(VALID_RECORD, answer="c" * 64))],
+        False,
+        "subject-admission-record-identity-mismatch",
+        records={RECORD_PATH: VALID_RECORD},
+    ),
+    _case(
+        "admission-record-target-mismatch-refused",
+        ADMISSION_SUBJECT,
+        [("r.md", _admission_block(VALID_RECORD, target="BIGNUM_ADD_CORRECT"))],
+        False,
+        "subject-admission-record-target-mismatch",
+        records={RECORD_PATH: VALID_RECORD},
+    ),
+    _case(
+        "admission-record-refused-if-admitted-false",
+        ADMISSION_SUBJECT,
+        [("r.md", _admission_block(_admission_json(admitted=False)))],
+        False,
+        "subject-admission-record-refused",
+        records={RECORD_PATH: _admission_json(admitted=False)},
+    ),
+    _case(
+        "admission-record-unreadable-refused",
+        ADMISSION_SUBJECT,
+        [("r.md", _admission_block(VALID_RECORD))],
+        False,
+        "subject-admission-record-unreadable",
+    ),
+    _case(
+        "both-closure-and-admission-pass",
+        "T11.x: close the madd candidate and the answer is admitted",
+        [
+            ("v.md", _closure_block("evidence.md", VERDICT_TEXT, target=TASK)),
+            ("a.md", VALID_ADMISSION_RECEIPT),
+        ],
+        True,
+        records={"evidence.md": VERDICT_TEXT, RECORD_PATH: VALID_RECORD},
+    ),
+    _case(
+        "closure-without-admission-refused",
+        "T11.x: close the madd candidate and the answer is admitted",
+        [
+            ("v.md", _closure_block("evidence.md", VERDICT_TEXT, target=TASK)),
+            ("a.md", "sealed: ADMITTED theorem=BIGNUM_MADD_CORRECT\n"),
+        ],
+        False,
+        "subject-admission-without-strict-admission",
+        records={"evidence.md": VERDICT_TEXT},
+    ),
+    _case(
         "negative-prose-is-not-a-verdict",
         "T11.x: close the candidate",
         [("r.md", "The sealed path returns no `CheckedVerdict`; the residual is 6.\n")],
         False,
         "subject-claim-without-verdict",
     ),
-    (
+    _case(
         "prose-mentioning-hyps-is-not-a-record",
         "T11.73: prove the last-term product",
         [
@@ -880,14 +1405,14 @@ SELF_TEST_CASES = [
         False,
         "subject-claim-without-verdict",
     ),
-    (
+    _case(
         "hyps-alone-is-not-a-record",
         "T11.73: prove the last-term product",
         [("r.md", "# hyps=0\n")],
         False,
         "subject-claim-without-verdict",
     ),
-    (
+    _case(
         "fabricated-receipt-refused",
         "T11.x: close the candidate",
         [("r.md", "This receipt intends to close the candidate later.\n")],
@@ -899,8 +1424,16 @@ SELF_TEST_CASES = [
 
 def self_test() -> int:
     failures = 0
-    for name, subject, receipts, expect_pass, expect_reason in SELF_TEST_CASES:
-        decision = decide(subject, receipts)
+    for case in SELF_TEST_CASES:
+        name = case["name"]
+        expect_pass = case["expect_pass"]
+        expect_reason = case["expect_reason"]
+        records = case["records"]
+
+        def reader(path: str, records: dict[str, str] = records) -> bytes | None:
+            return records[path].encode("utf-8") if path in records else None
+
+        decision = decide(case["subject"], case["receipts"], reader)
         got_pass = decision["status"] == "pass"
         reason_ok = expect_pass or decision["reason"] == expect_reason
         ok = got_pass == expect_pass and reason_ok
@@ -981,12 +1514,52 @@ def commit_message(root: str) -> str:
 
 
 def index_text(root: str, path: str) -> str:
-    """Read a staged blob; fall back to the working tree only if git cannot."""
+    """Read a staged blob.  The working tree is never consulted."""
     out = git(root, "show", f":{path}", check=False)
-    if out.returncode == 0:
-        return out.stdout
-    full = os.path.join(root, path)
-    return read_text(full) if os.path.isfile(full) else ""
+    return out.stdout if out.returncode == 0 else ""
+
+
+def git_bytes(root: str, *args: str) -> subprocess.CompletedProcess:
+    """Run git and keep the raw bytes, so an evidence digest is reproducible."""
+    return subprocess.run(
+        ["git", "-C", root, *args],
+        capture_output=True,
+        check=False,
+    )
+
+
+class RepoView:
+    """Resolve a repo-relative evidence path in the authoritative tree.
+
+    ``working`` reads the working tree; ``index`` reads the staged blob only
+    (never the working tree); ``commit`` reads the named commit.  A path that is
+    not present in the authoritative tree is unreadable, so a post-stage or
+    post-commit edit cannot satisfy a claim.
+    """
+
+    def __init__(self, root: str, mode: str = "working", rev: str | None = None):
+        self.root = root
+        self.mode = mode
+        self.rev = rev
+
+    def read(self, path: str) -> bytes | None:
+        rel = path.strip()
+        if not rel or os.path.isabs(rel):
+            return None
+        normalized = os.path.normpath(rel)
+        if normalized == "." or normalized.startswith(".."):
+            return None
+        if self.mode == "index":
+            out = git_bytes(self.root, "show", f":{normalized}")
+            return out.stdout if out.returncode == 0 else None
+        if self.mode == "commit":
+            out = git_bytes(self.root, "show", f"{self.rev}:{normalized}")
+            return out.stdout if out.returncode == 0 else None
+        full = os.path.join(self.root, normalized)
+        if os.path.isfile(full):
+            with open(full, "rb") as handle:
+                return handle.read()
+        return None
 
 
 def commit_text(root: str, rev: str, path: str) -> str:
@@ -1179,7 +1752,18 @@ def main(argv: list[str]) -> int:
         )
         return 2
 
-    decision = decide(subject, dedupe(receipts))
+    if args.commit:
+        view: RepoView | None = RepoView(root, "commit", args.commit)
+    elif args.staged:
+        view = RepoView(root, "index")
+    elif root is not None:
+        view = RepoView(root, "working")
+    else:
+        view = None
+
+    decision = decide(
+        subject, dedupe(receipts), view.read if view is not None else None
+    )
     return report(subject, decision)
 
 
