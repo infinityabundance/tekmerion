@@ -18757,3 +18757,72 @@ autonomous.
 - [ ] **T11.68.13 (P0)** Go r3 executable proof and the blind holdout run: after 68.3/68.5, run the
   unfrozen pre-flight on amd64 1024, then freeze and run `math/big` `mulAddVWW`, with the
   information-flow record showing nothing from a human proof was seen.
+
+## T11.69 — P0/P1: controls that can fire, and evidence that must justify itself
+
+Provenance: reviews of `eeba3af` (2026-12-10). Three of the last round's defects were in the
+gates, not the proofs: a false statement passed the concrete gate, the gate's verdict reported
+completion instead of status, and regeneration weakened negatives. The kernel never failed. The
+rule for this workstream: **a gate that cannot fail on a known-wrong input is not a gate**, and a
+negative may become positive only with cited evidence, not with a written column.
+
+- [ ] **T11.69.1 (P0)** Dispatch partition must be exhaustive over the actual domain, not a 4-value
+  sample. Add **M16**: `P_ADX(b) = (b = 1)`, `P_generic(b) = (b ≠ 1 ∧ b ≠ 42)`, which escapes
+  `{0,1,2,255}`. Replace the sample with **all 256 byte values** (modelling word truncation), and
+  keep the mutant as a permanent negative control. Long term: a partition theorem over the typed
+  predicates.
+  *Acceptance:* M16 is refused by the 256-value partition test (and would survive the old 4-value
+  one, demonstrated); no survivors.
+
+- [ ] **T11.69.2 (P1)** State the assurance level the gate actually provides, in the verdict:
+  L1 syntactically appropriate contract; L2 satisfiable arithmetic contract; L3 non-vacuous machine
+  precondition; L4 concrete executable witness; L5 universally checked executable theorem. The
+  gate may report L1–L2 and partial L3; it must never print L4/L5.
+  *Acceptance:* every verdict line carries the level; a test asserts the gate cannot claim L4/L5.
+
+- [ ] **T11.69.3 (P0)** Policy forgery control: `recorded_policy_dimensions()` accepts any non-empty
+  policy name plus reason, so a fabricated policy can promote a known `no` to `yes`. Require a
+  **cited evidence artefact** for any negative→positive transition (e.g. the observation-record
+  digest that justifies `currently_admissible`), validate the policy id against a registry, and
+  fail otherwise. Add a control that fabricates a policy name and an arbitrary reason and must be
+  refused.
+  *Acceptance:* the fabricated-policy control fails the check; a genuine promotion with a bound
+  record passes; `--check-dimensions` fails on a bare column edit.
+
+- [ ] **T11.69.4 (P1)** Preserve both assessments instead of overwriting: `EvidenceAssessment
+  { subject, policy, verdict, evidence }`, so the historical policy's verdict and the stricter
+  observation policy's verdict are both retained and neither is substituted for the other. The
+  table shows both, keyed by policy.
+  *Acceptance:* the 256th row displays `historical` and `strict` verdicts side by side; a change in
+  one does not silently alter the other.
+
+- [ ] **T11.69.5 (P1)** Authenticate lifecycle events: `replay_lifecycle_events()` checks state and
+  receipt existence but does not validate the artifact digest or compare it against a committed
+  expected identity, and the state map is keyed by task rather than artifact. Give each event an
+  identity `H(E_previous, A, S, P, R)` (artifact, statement, policy, validated evidence) and require
+  the transition to be authorised by that evidence, not by a file's presence.
+  *Acceptance:* an event whose artifact digest does not match its receipt is refused; two artifacts
+  of the same task do not share state.
+
+- [ ] **T11.69.6 (P0)** Run the gate controls on every build: keep r2 as a permanent negative fixture
+  that the whole-statement gate must `REFUTED`, add a ledger fixture whose negative flips to positive
+  and which `--check-dimensions` must refuse, and wire both into the same suite as
+  `checker_controls`.
+  *Acceptance:* removing either control makes a test fail; the suite runs offline.
+
+- [ ] **T11.69.7 (P1)** Re-audit the engine binding before binding any observation:
+  `--bound-observations` exits 2 on a stale audit (`72dd940b…` vs current `ea4ed837…`). Record the
+  decision (re-audit with the recorded producer, or bind to the archived artifacts) and make the
+  path run. Do not silently relax the freshness check.
+
+- [ ] **T11.69.8 (P2)** Report denominators exactly as the tool computes them: "222 admitted, 34
+  refused, of 256", alongside the historical 222/255 population; never restate a numerator against
+  a different denominator.
+
+- [ ] **T11.69.9 (P2)** `ots upgrade` the re-declaration once Bitcoin confirms; commit the upgraded
+  `.ots` and quote the attestation. Until then it stays calendar-only and is described as such.
+
+- [ ] **T11.69.10 (P0)** Return the majority of effort to the constructor: close the live madd
+  emitter (T11.66.3b), the checked premise resolver (T11.66.6), Montgomery machine correspondence
+  (T11.66.5), and the Go r3 proof (T11.68.13). Assurance work above must not become a prerequisite
+  for the next executable proof.
