@@ -18115,11 +18115,16 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
 ///
 /// Returns `None` when the derivation is not a `Candidate`, in which case the
 /// caller keeps the previous exit.
+// The eight parameters are the decoded kernel, the role map, the state, the
+// exit point and the already-assembled stitch; grouping them into a struct
+// would only move the same data.  The function is private and called once.
+#[allow(clippy::too_many_arguments)]
 fn render_discovered_invariant_exit(
     correction: &arith_derive::FrameDiscoveryResult,
     relation: &arith_derive::PositionalRelation,
     kernel: &arith_derive::KernelPlan,
     roles: &arith_derive::StateRoleMap,
+    state_type: &str,
     exit_state: &str,
     carried_high: &str,
     stitch: &str,
@@ -18199,6 +18204,70 @@ fn render_discovered_invariant_exit(
            [ MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {high_reg} {exit_state}):int64` VAL_BOUND)); ALL_TAC ] THEN \
            FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] ]"
     );
+    // T11.66.9: the transported invariant carries (a) a defined top overflow
+    // channel `c4` and (b) `bigdigit` products, while the terminal close
+    // (`CONJ1`/`EXIT_CARRY_S`) reads the carry `val`s.  Cancel the c4 sum with
+    // the general `C4_OVERFLOW_ZERO_X86` and rewrite the bigdigit sum to the
+    // `val`-read form with `MADD_BIGDIGIT_SUM_READ`, both inlined in the x86
+    // library.  The terms are the decoded kernel's; nothing is keyed to a
+    // routine.  The ARM library does not carry these state-monomorphic
+    // lemmas, so the steps are emitted only for the x86 state (the same
+    // selection the library uses).  Both steps are `TRY`-wrapped: a helper
+    // that stays open leaves exactly its own subgoal and cannot replicate the
+    // chain.
+    let bridge_steps = if state_type == "x86state" {
+        let ptr_of_value = |value: &str| {
+            roles
+                .arrays
+                .values()
+                .find(|role| role.source_value.as_deref() == Some(value))
+                .map(|role| role.pointer.clone())
+                .unwrap_or_else(|| format!("word {value}"))
+        };
+        let xp = ptr_of_value(&kernel.operand_a);
+        let yp = ptr_of_value(&kernel.operand_b);
+        let (a, b) = (&kernel.operand_a, &kernel.operand_b);
+        let (m, n, p) = (&kernel.len_m, &kernel.len_n, &kernel.len_p);
+        let s = exit_state;
+        let c4_term = format!(
+            "2 EXP (3 * 64) * nsum {{r101 | r101 < {p}}} \
+             (\\r101. 2 EXP (64 * r101) * nsum \
+               {{k1 | k1 < (MIN (r101 + 1) {m}) - ((r101 + 1) - {n})}} \
+               (\\k1. c4 k1))"
+        );
+        let s_big = format!(
+            "nsum {{r101 | r101 < {p}}} \
+             (\\r101. 2 EXP (64 * r101) * nsum \
+               {{k1 | k1 < (MIN (r101 + 1) {m}) - ((r101 + 1) - {n})}} \
+               (\\k1. bigdigit {b} (r101 - (((r101 + 1) - {n}) + k1)) * \
+                     bigdigit {a} (((r101 + 1) - {n}) + k1)))"
+        );
+        let s_val = format!(
+            "nsum {{x9 | x9 < {p}}} \
+             (\\x9. 2 EXP (64 * x9) * nsum \
+               {{k1 | k1 < MIN (x9 + 1) {m} - ((x9 + 1) - {n})}} \
+               (\\k1. val (read (memory :> bytes64 \
+                    (word_add ({xp}) (word (8 * ((x9 + 1) - {n} + k1))))) \
+                    ({s}:{state_type})) * \
+                      val (read (memory :> bytes64 \
+                    (word_add ({yp}) (word (8 * (x9 - ((x9 + 1) - {n} + k1)))))) \
+                    ({s}:{state_type}))))"
+        );
+        format!(
+            "(TRY (SUBGOAL_THEN `{c4_term} = 0` \
+               (fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th; ADD_CLAUSES])) THENL \
+               [ MATCH_MP_TAC (ISPECL [`{m}:num`; `{n}:num`; `{p}:num`] \
+                    C4_OVERFLOW_ZERO_X86) THEN ASM_REWRITE_TAC[] ; ALL_TAC ])) THEN \
+             (TRY (SUBGOAL_THEN `{s_big} = {s_val}` \
+               (fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th]) THEN ASSUME_TAC th) THENL \
+               [ MATCH_MP_TAC (ISPECL [`{m}:num`; `{n}:num`; `{p}:num`; \
+                    `{a}:num`; `{b}:num`; `{xp}:int64`; `{yp}:int64`; \
+                    `{s}:{state_type}`] MADD_BIGDIGIT_SUM_READ) THEN \
+                 ASM_REWRITE_TAC[] ; ALL_TAC ])) THEN "
+        )
+    } else {
+        String::new()
+    };
     Some(format!(
         "(* XCII.180: the exit consumes the discovered invariant \
          I = Z + W*C - S, W = 2 EXP (64 * val X9), C = val X6 + B*val X7; \
@@ -18212,7 +18281,7 @@ fn render_discovered_invariant_exit(
              [ (TRY ({exact_attempt}) THEN ALL_TAC) ;\n\
                SUBGOAL_THEN `{conservation}` ASSUME_TAC THENL\n\
                [ (TRY (REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ASM_REWRITE_TAC[]) THEN ALL_TAC) ;\n\
-                 {stitch} ] ] ] ]"
+                 {bridge_steps}{stitch} ] ] ] ]"
     ))
 }
 
@@ -18449,6 +18518,7 @@ fn assemble_madd_candidate(
                 relation,
                 kernel,
                 roles,
+                state_type,
                 &exit_state,
                 &carried_high,
                 &stitch,

@@ -18578,10 +18578,22 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   *Acceptance:* a deliberately broken premise in a test reports its name and class, and the run
   still exits non-zero.
 
-- [ ] **T11.66.9 (P1)** One shared machine-word-to-arithmetic bridge family keyed on the instruction
+- [~] **T11.66.9 (P1)** One shared machine-word-to-arithmetic bridge family keyed on the instruction
   pattern (add-with-carry, widening multiply, store), consumed by madd and Montgomery, instead of
   two forms proved twice.
   *Acceptance:* both proofs consume the same lemma family; the duplicate forms are removed.
+  **Progress (XCII.418):** the two bridges XCII.417 §5 named for `madd` are now general inlined
+  lemmas. `tools/madd_bridge_x86_check.ml` defines the decoded top overflow channel `c4` (a
+  function of the product position, not a routine constant) and proves `C4_PREFIX_INDEX` and
+  `C4_OVERFLOW_ZERO_X86`; the same script proves `BIGDIGIT_BYTES64_VAL` and
+  `MADD_BIGDIGIT_SUM_READ` (nested `NSUM_EQ`). All four are `hyps=0`, mask `[1,2,3]`, load in the
+  emitted x86 session, and are appended to the x86 library by
+  `madd_library_from_repo_for_state`; the ARM answer is byte-identical. The emitted x86 exit now
+  cancels the transported `c4` lane and proves the correct-index bridge in place. The sealed run
+  still fails closed at the terminal conservation conjunction, with **gap 1** (the invariant's
+  diagonal index) as its only remaining blocker; gap 1 is T11.66.3b's separate construction. The
+  shared family is not yet consumed by Montgomery, so this item stays partial. Receipt
+  `research/receipts/xcii418-shared-bridges.md`.
 
 - [ ] **T11.66.10 (P2)** Run the unmodified official benchmark evaluation for the new row before
   calling it `official_accepted` in the benchmark's own accounting; the current result used a

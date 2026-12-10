@@ -9,6 +9,12 @@
 //!    `SUBBLOCK_*`) that need the benchmark prelude and therefore cannot run
 //!    against the plain stamped image.
 //!
+//! An `x86state` answer additionally carries
+//! `tools/madd_bridge_x86_check.ml`: the general `c4` overflow channel with its
+//! range lemmas and the `bigdigit` -> `val` bridge (T11.66.9).  That script is
+//! monomorphic in the state, so it is appended only to the x86 library and the
+//! ARM answer stays byte-identical.
+//!
 //! This module holds no second copy of the proof text (T11.30.5).  It parses the
 //! scripts into numbered blocks, computes the dependency closure of an explicit
 //! root set, and concatenates the selected blocks in source order.  The result
@@ -35,6 +41,12 @@ pub const MADD_PRELUDE_SCRIPT: &str = "tools/madd_prelude_check.ml";
 /// answer over `x86state` so the ARM answer keeps the original script and stays
 /// byte-identical.
 pub const MADD_PRELUDE_X86_SCRIPT: &str = "tools/madd_prelude_x86_check.ml";
+/// The x86-state overflow channel and `bigdigit` -> `val` bridge (T11.66.9).
+/// General lemmas, appended only to an `x86state` answer: the bridge lemmas are
+/// monomorphic in the state because `read`/`memory` are, and the ARM answer
+/// keeps its script and bytes.  See the file header and
+/// `research/receipts/xcii418-shared-bridges.md`.
+pub const MADD_BRIDGE_X86_SCRIPT: &str = "tools/madd_bridge_x86_check.ml";
 
 /// The lemmas the emitted `madd` answer directly cites.  The rest of the
 /// library is selected as their transitive dependency closure.
@@ -113,6 +125,22 @@ fn lemma_start(line: &str) -> Option<&str> {
     }
 }
 
+/// Recognise the start of a `let <id> = new_definition` binding.  Definitions
+/// may use a lowercase name (`c4`), unlike the uppercase `prove` lemmas.
+fn definition_start(line: &str) -> Option<&str> {
+    let rest = line.strip_prefix("let ")?;
+    let (id, body) = rest.split_once(' ')?;
+    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        return None;
+    }
+    let body = body.trim_start();
+    if body.starts_with("= new_definition") || body.starts_with("=new_definition") {
+        Some(id)
+    } else {
+        None
+    }
+}
+
 fn is_ident_byte(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_'
 }
@@ -138,11 +166,30 @@ fn mentions(text: &str, id: &str) -> bool {
 /// Parse the committed `let <ID> = prove ... ;;` blocks of one script, in file
 /// order.  Non-proof bindings (`lowdigits`, the report machinery) are ignored.
 pub fn parse_blocks(script: &str) -> Vec<LemmaBlock> {
+    parse_blocks_where(script, false)
+}
+
+/// Parse both `prove` lemmas and `new_definition` bindings.  Used only for the
+/// bridge script, whose `c4` definition must travel with its lemmas; the core
+/// script's `lowdigits` definition is deliberately *not* selected by
+/// [`parse_blocks`].
+pub fn parse_blocks_with_definitions(script: &str) -> Vec<LemmaBlock> {
+    parse_blocks_where(script, true)
+}
+
+fn parse_blocks_where(script: &str, allow_definitions: bool) -> Vec<LemmaBlock> {
     let lines: Vec<&str> = script.lines().collect();
     let mut blocks = Vec::new();
     let mut index = 0;
     while index < lines.len() {
-        let Some(id) = lemma_start(lines[index]) else {
+        let start = lemma_start(lines[index]).or_else(|| {
+            if allow_definitions {
+                definition_start(lines[index])
+            } else {
+                None
+            }
+        });
+        let Some(id) = start else {
             index += 1;
             continue;
         };
@@ -205,10 +252,11 @@ pub fn madd_library_from_sources(sources: &[&str]) -> Result<String, String> {
 }
 
 /// Read the canonical scripts from `repo` and generate the inlined library over
-/// the given `state_type`.  `"x86state"` selects [`MADD_PRELUDE_X86_SCRIPT`];
-/// every other value selects [`MADD_PRELUDE_SCRIPT`], so the ARM answer is
-/// unchanged.  The prelude scripts are mutually exclusive: only one is ever
-/// spliced, so their shared lemma ids cannot collide.
+/// the given `state_type`.  `"x86state"` selects [`MADD_PRELUDE_X86_SCRIPT`]
+/// and appends [`MADD_BRIDGE_X86_SCRIPT`]; every other value selects
+/// [`MADD_PRELUDE_SCRIPT`], so the ARM answer is unchanged.  The prelude
+/// scripts are mutually exclusive: only one is ever spliced, so their shared
+/// lemma ids cannot collide.
 pub fn madd_library_from_repo_for_state(repo: &Path, state_type: &str) -> Result<String, String> {
     let prelude = if state_type == "x86state" {
         MADD_PRELUDE_X86_SCRIPT
@@ -221,7 +269,39 @@ pub fn madd_library_from_repo_for_state(repo: &Path, state_type: &str) -> Result
         sources.push(fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?);
     }
     let refs: Vec<&str> = sources.iter().map(String::as_str).collect();
-    madd_library_from_sources(&refs)
+    let mut generated = madd_library_from_sources(&refs)?;
+    // T11.66.9: the x86 answer also carries the `c4` overflow channel and the
+    // `bigdigit` -> `val` bridge.  They are general lemmas (no routine branch),
+    // but monomorphic in the state, so they are appended only to an `x86state`
+    // answer; the ARM library and answer are unchanged.
+    if state_type == "x86state" {
+        let path = repo.join(MADD_BRIDGE_X86_SCRIPT);
+        let src = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let blocks = parse_blocks_with_definitions(&src);
+        if blocks.is_empty() {
+            return Err(format!(
+                "{MADD_BRIDGE_X86_SCRIPT} contains no bridge lemmas"
+            ));
+        }
+        let already: std::collections::BTreeSet<String> = parse_blocks(&generated)
+            .into_iter()
+            .map(|block| block.id)
+            .collect();
+        let mut bridge = String::new();
+        for block in &blocks {
+            if already.contains(&block.id) {
+                return Err(format!(
+                    "bridge lemma {} collides with the core library",
+                    block.id
+                ));
+            }
+            bridge.push_str(&block.text);
+            bridge.push_str("\n\n");
+        }
+        generated = format!("{}\n{}", generated.trim_end(), bridge.trim_end());
+        generated.push('\n');
+    }
+    Ok(generated)
 }
 
 /// The architecture-neutral default: the ARM/`armstate` library.  Callers that
