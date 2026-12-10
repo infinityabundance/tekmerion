@@ -18502,7 +18502,7 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   255 vs coverage 256) and `portability_scan` (`/mnt/` in two must-not-touch capture harnesses).
   Receipt: `research/receipts/xcii406-ledger-256.md`.
 
-- [ ] **T11.66.3b (P0)** Close the emitter's terminal exit stitch: the live route emits a candidate
+- [x] **T11.66.3b (P0)** Close the emitter's terminal exit stitch: the live route emits a candidate
   whose sealed check matches the conclusion `00dd0e49…` but fails at marker 203 with
   `seqapply: Length mismatch`, because `terminal_exit_stitch` / `render_discovered_invariant_exit`
   assume every ARM-shaped helper (`SUM_RECOVER`/`BRIDGE_POS`/`CONJ1`/`EXIT_CARRY_S`) closes. Add a
@@ -18522,6 +18522,18 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   `research/receipts/xcii417-emitter-exit.md` §5: the invariant's decoded diagonal index
   (`(r+1)-n+k`, not `r-n+k`), the unconstrained top overflow channel `c4`, and the
   `bigdigit`→`val` bridge. The construction record stays `emitter_reproduces: false`.
+  **Done (2026-12-10, XCII.438).** The emitter-only answer
+  `.bench/xcii438/x86.emitter.answer` (`ac6c4c0e…`, 169177 B, no splice) is sealed with
+  `status=checked`, conclusion `00dd0e49…`, object `2cd7c6ce…`, `hyp=0`, `frees=0`,
+  `axiom_mask=1,2,3`, `sealed: ADMITTED` (kernel rc=0, adjudicator rc=0). The closing is emitted
+  only on the decoded `VarArith::Madd` form from `pass_close.rs`; no routine-name branch. The
+  construction record now reads `emitter_reproduces: true`, `hand_choices.count: 0`
+  (13 derived, 5 no longer needed, 0 still hand-supplied), recomputed by
+  `tools/evidence_dimensions.py --recompute-construction-record` with a refusal control on a
+  mismatched verdict/answer. ARM is byte-identical (`123568 B`, `3bee1769…`); 867 lib tests and
+  the kernel library check pass. `independently_constructed` stays `false`: the closing is an
+  emitter text, not an independent synthesis. Receipts: `xcii438-emitter-closing.md`,
+  `xcii439-hand-choice-recompute.md`.
 
 - [x] **T11.66.3c (P0)** Derive the decoded diagonal index in the emitter (XCII.417 §5 gap 1). The
   invariant and inner body must use the decoded diagonal `a[((r+1)-n)+k]` (sum `r`), not the store
@@ -19106,7 +19118,7 @@ remaining madd emitter goals is the same missing capability ARM's decoder has: f
   `¬C∨Z` (`b.ls`) are the same relation (`UnsignedLessEqual`). The x86 taken/not-taken constructors
   now work on the relation and refuse a pair that is not unsigned-below-or-equal.
 
-- [~] **T11.71.3 (P1)** Certified phase composition: compose `I ∧ T₁ ⇒ J` and `J ∧ T₂ ⇒ K` into
+- [x] **T11.71.3 (P1)** Certified phase composition: compose `I ∧ T₁ ⇒ J` and `J ∧ T₂ ⇒ K` into
   `I ∧ (T₁;T₂) ⇒ K`, including memory frames, conservation laws and state identities, so the inner
   body and exit are one engine rather than two tactic tails. DSFB's role: compute the mismatch
   between one phase's postcondition and the next phase's precondition as a typed obligation.
@@ -19124,6 +19136,12 @@ remaining madd emitter goals is the same missing capability ARM's decoder has: f
   modulo, counter word step, `c4` channel, accumulator), so there is no `CheckedVerdict` and the
   record stays `false`/`18`. ARM is byte-identical (`3bee1769…`); 851 library tests and the kernel
   library check pass. Receipt: `research/receipts/xcii429-nested-conservation.md`.
+  **Done (2026-12-10, XCII.438).** The x86 non-zero exit, the inner-body accumulator and the pass
+  contribution are all discharged by the emitter's own answer: the emitter-only candidate seals
+  with `CheckedVerdict` (`00dd0e49…`, `hyp=0`, mask `[1,2,3]`). The exit frame uses the decoded
+  first-write states and the `STORE_FRAME_CONSERVATION`/`NESTED_PASS_TRANSPORT` pair; the body uses
+  `NESTED_PASS_STEP` with division witnesses and the last-term product bridge. No per-routine fact:
+  the closing is selected by decoded shapes. Receipts: `xcii433`–`xcii438`.
 
 - [ ] **T11.71.4 (P1)** Every `TRY` that does not close reports which conjunct failed, in the
   residual output. The final two-conjunct `TRY` is sound (the adjudicator refuses), but it hides
@@ -19215,6 +19233,11 @@ but the remaining four residuals are arithmetic and structural, not branch-depen
   from `ACCUMULATE_ADD`/`ACCUMULATE_ADC_0`). The ARM answer is byte-identical (`3bee1769…`). The
   sealed x86 candidate now leaves **two** residuals — the inner exit and inner body — which are the
   T11.71.3 composition, not the store frame. See `research/receipts/xcii428-store-frame.md`.
+  **Done (2026-12-10, XCII.438).** The derived conservation flow now carries through the whole
+  emitter route: the zero-trip store closes (XCII.428), the non-zero exit closes (XCII.435), the
+  operand pointers are derived (XCII.436), and the pass contribution closes (XCII.437–438), giving
+  the sealed `CheckedVerdict` `00dd0e49…` with `hyp=0` and mask `[1,2,3]`. ARM remains
+  byte-identical.
 
 - [ ] **T11.72.4 (P1)** Control-flow-sensitive branch facts: replace the backward linear scan with
   flag-specific reaching definitions over the decoded CFG (joins, back edges), and make the
@@ -19232,10 +19255,16 @@ but the remaining four residuals are arithmetic and structural, not branch-depen
   independently certified facts, unresolved dependencies, residual complexity and the named missing
   capability; keep the fail-closed exit, but record the decomposition artifact.
 
-- [ ] **T11.72.7 (P1)** When the verdict lands, recompute `hand_choices` from what the emitter
+- [x] **T11.72.7 (P1)** When the verdict lands, recompute `hand_choices` from what the emitter
   actually consumed, not by editing the old record: several of the 18 (pointer, counter, store
   frame) are now derived, so the count must fall by construction and be justified item by item.
   A count that is edited rather than recomputed is not evidence.
+  **Done (2026-12-10, XCII.439).** `tools/evidence_dimensions.py --recompute-construction-record`
+  now recomputes the record from a supplied sealed verdict and emitted answer, refusing a
+  mismatched pair by name. On the XCII.438 pair the record reads `emitter_reproduces: true`,
+  `hand_choices.count: 0`: 13 derived (P0–P11, T1), 5 no longer needed (T2–T6), 0 still
+  hand-supplied. The record row in `evidence-dimensions.csv` is regenerated by the tool; coverage
+  stays 256/898. Receipt: `research/receipts/xcii439-hand-choice-recompute.md`.
 
 - [x] **T11.72.9** Land the `03d6fca` logic as a minimal diff: the editor reflowed whitespace across
   `src/tools/emit.rs` (1,976 changed lines for ~200 of logic), which hides the actual change from a
@@ -19502,7 +19531,11 @@ the next easier; success is measured in targets unlocked per mechanism (T11.74.2
 T11.74.7), not in solved instances alone. The constructor, not the assurance infrastructure, is what
 must demonstrate this.
 
-- [ ] **T11.76.1** Autonomous x86 `madd` closure with zero hand choices (T11.66.3b, T11.72.1–.3).
+- [x] **T11.76.1** Autonomous x86 `madd` closure with zero hand choices (T11.66.3b, T11.72.1–.3).
+  **Reached (2026-12-10, XCII.438/439).** The emitter-only answer seals with `CheckedVerdict`
+  (`00dd0e49…`, `hyp=0`, `frees=0`, mask `[1,2,3]`) and the recomputed hand choices are 0
+  (13 derived, 5 no longer needed). `independently_constructed` remains `false`: the closing is an
+  emitter text, not an independent synthesis, and no withholding record exists.
 - [ ] **T11.76.2** Montgomery at `MachineSemanticCertified` (T11.66.5, T11.66.12).
 - [ ] **T11.76.3** The first blind external machine-code proof: `math/big` `mulAddVWW`, frozen engine,
   information-flow ledger showing nothing from a human proof was seen (T11.68.13, T11.75.14).
