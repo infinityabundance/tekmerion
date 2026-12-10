@@ -136,10 +136,10 @@
   "counts": {
     "audited": 7,
     "by_checkbox": {
-      " ": 1522,
+      " ": 1520,
       "!": 100,
       "x": 1163,
-      "~": 213
+      "~": 215
     },
     "by_kind": {
       "checkbox": 2998,
@@ -151,8 +151,8 @@
       "completed_with_evidence": 6,
       "duplicate": 0,
       "historically_complete_unverified": 1157,
-      "in_progress": 213,
-      "open": 1522,
+      "in_progress": 215,
+      "open": 1520,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -50016,14 +50016,14 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.87.1",
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.87.1",
       "removed": false,
-      "status": "open"
+      "status": "in_progress"
     },
     {
       "audit_note": "",
@@ -50114,14 +50114,14 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.87.8",
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.87.8",
       "removed": false,
-      "status": "open"
+      "status": "in_progress"
     },
     {
       "audit_note": "",
@@ -50152,7 +50152,7 @@
       "status": "open"
     }
   ],
-  "revision": "4febaa4055e8ca6704a16d9e9325a503d99af806",
+  "revision": "a25e6886062c52da13e327bbbe93850daf9aecfc",
   "schema": 2,
-  "todo_digest": "a4f1b7593bb8d13d79e42e24d14dbcd545e65b1c8644e65a01d2ea77ab3dab59"
+  "todo_digest": "6dfbc2602cec41350d3da8576e3919c6ca947a9478b4ac049c3aa22d8c773797"
 }

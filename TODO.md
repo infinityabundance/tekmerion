@@ -19728,8 +19728,14 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   `ac6c4c0e…`, ARM `3bee1769…`, variant B `e9539e5a…` unchanged. The sealed run is **blocked on
   memory** (available 6–18 GiB; 11G needs 33), so no kernel verdict is claimed. Pending command:
   `tools/cap.sh --timeout 2400 11G -- tools/sealed_capture.sh ... --object
-  .bench/s2n-bignum/x86/generic/bignum_madd_variant.o --answer
+  `.bench/s2n-bignum/x86/generic/bignum_madd_variant.o --answer
   .bench/xcii460/bignum_madd_variantA.v27.answer ...`; run when available ≥ 33 GiB.
+  **Done (2026-12-10, XCII.474).** With 62 GiB available, variant A emitted `7bc1cf8f…` and the
+  sealed kernel returned `===CLOSED===` / `status=checked` with the frozen conclusion
+  `00dd0e49…`, `hyp=0`, `frees=0`, `axiom_mask=1,2,3`, object `5270f8bd…`. Strict admission is
+  refused only by the expected `ObjectMismatch` against `2cd7c6ce…`. This is the full
+  eight-role register-allocation transfer with the frozen statement. Receipt:
+  `xcii474-kernel-variant-checks.md`.
 - [x] **T11.77.21 (P0)** Memory-destination carry propagation: the `cmadd` tail `adc qword ptr
   [z+i],r11` is refused because `lift_body_events` only types general-register destinations, so the
   stored limb has no SSA symbol and its recurrence cannot be summed over the loop bound. Add a
@@ -20552,12 +20558,17 @@ section; it is never a production dependency.
 
 ## T11.87 — Review intake, 2026-12-10 (post-`5698b62`)
 
-- [ ] **T11.87.1 (P0)** Calibrate the proof cap per task from a measured golden peak, not the
+- [~] **T11.87.1 (P0)** Calibrate the proof cap per task from a measured golden peak, not the
   12G default, and record the decision. Use a margin (e.g. 4× the measured peak) and keep the
   default for runs with no measured peak. Then run the variant-A sealed close and the 50-variant
   kernel sweep **sequentially**; AGENTS.md forbids two proof builds at once even when the cap is
   lower. *Acceptance:* a written calibration record, the peak/cap for each run, variant-A verdict,
   and a verified/refused count for the 50 variants.
+  **Progress (2026-12-10, XCII.474).** Variant A and five register variants were run under the
+  existing 12G cap with 62 GiB available; measured peak group RSS was 551–566 MB per run. The
+  variant-A verdict is checked; the 5/5 sample is checked. A calibrated 3G cap (≈5× measured peak)
+  is now justified for same-shape madd adjudications and is recorded for future runs, but it has
+  not yet been exercised in a sweep. The full 50-variant sweep remains open (T11.87.8).
 - [x] **T11.87.2 (P1)** Extend the mutation sweep beyond register permutation: reorder independent
   instructions and substitute equivalent instructions (`xor r,r` ↔ `mov r,0`, `lea` ↔ `add`).
   Report the pass rate per operator. *Acceptance:* a seeded set per operator, assembled and emitted
@@ -20588,10 +20599,15 @@ section; it is never a production dependency.
 - [ ] **T11.87.7 (P0)** Advance the audit cursor from A3 through the completed claim-correction
   items with acceptance evidence, not pointers. *Acceptance:* A3–A6 have explicit dispositions and
   the cursor and counts move.
-- [ ] **T11.87.8 (P0)** Convert the 50-variant emission result into verified robustness: adjudicate
+- [~] **T11.87.8 (P0)** Convert the 50-variant emission result into verified robustness: adjudicate
   the variants under the calibrated cap and report the verified/refused rate. *Acceptance:* a
   kernel-checked count, not an emission count, with variants that fail classified by the exact
   kernel/structural reason.
+  **Progress (2026-12-10, XCII.474).** A seeded sample of five register variants (0–4) all returned
+  `===CLOSED===` / `status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`; three were refused by
+  `ConclusionMismatch` because their generated query names a different exit, two by
+  `ObjectMismatch` only. No close failures. The full 50-variant kernel sweep remains open; variants
+  must be run sequentially per AGENTS.md.
 - [ ] **T11.87.9 (P0)** Real sealed external evaluation with at least one non-synthetic withheld
   record, using the existing harness and an external supplier. *Acceptance:* a real
   `withholding.json` record and a sealed result; synthetic self-tests do not count.
