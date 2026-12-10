@@ -18614,7 +18614,7 @@ of what the system already computes. A true proposition with impossible premises
 refuted; a rejected proof does not refute its theorem; a hand-guided proof is valid but not
 autonomous.
 
-- [ ] **T11.68.1 (P0)** Gate taxonomy: `eval_prepared()` conflates a failed premise with a refuted
+- [x] **T11.68.1 (P0)** Gate taxonomy: `eval_prepared()` conflates a failed premise with a refuted
   implication, so M12 (`pc < 0`, impossible for a natural) is reported as `concrete_refutes` when
   the universal implication is **vacuously true**. Add a five-way classification — `witness_satisfies`,
   `concrete_refutes` (premises hold and conclusion false), `input_inadmissible` (a premise fails for
@@ -18622,21 +18622,36 @@ autonomous.
   report `VACUOUS_CONTRACT` for M12. Back vacuity with an unsatisfiability argument where possible.
   *Acceptance:* M12 is `VACUOUS_CONTRACT`, not `refuted`; M8/M4 unchanged; the taxonomy distinguishes
   a rejected proof from a false statement.
+  *Done:* `eval_instance form` implements the five-way class; a failed premise is
+  `input_inadmissible` for `A ==> C` and `concrete_refutes` for a bare conjunction; vacuity is
+  detected on `t < 0` (`t : num`) and kernel-backed by `ARITH_RULE` (`!pc. ~(pc < 0)`, `hyps=0`).
+  M12 is `REFUSED(vacuous)` with `VACUOUS_CONTRACT` lines; M4/M8 unchanged; M5 still
+  `EQUIVALENT(M5_EQUIVALENCE)`. Receipt: `research/receipts/xcii408-gate-truth.md`.
 
-- [ ] **T11.68.2 (P0)** Whole-statement concrete evaluation: evaluate the **entire closed statement**
+- [x] **T11.68.2 (P0)** Whole-statement concrete evaluation: evaluate the **entire closed statement**
   (not only the postcondition) on instances covering boundary values `0`, `2^64 − 1`, `2^64`, and
   aliasing `z = x`. This would have refuted r2 directly; the structure gate only catches its shape.
   Classify each instance by T11.68.1's taxonomy.
   *Acceptance:* r2 is `concrete_refutes` at `pc = 2^64` by whole-statement evaluation; r3 has at
   least one `witness_satisfies` and no refutation.
+  *Done:* `--whole-check` instantiates every bound variable and evaluates all premises (including
+  `nonoverlapping`) and the statement's own POST, over `pc = sadr ∈ {0, 2^64−1, 2^64}` and
+  `z = x`. r2: `concrete_refutes=6` (all at `pc=2^64`), `witness_satisfies=18`; r3:
+  `concrete_refutes=0`, `input_inadmissible=6` (at `pc=2^64`), `witness_satisfies=18`. Receipt:
+  `research/receipts/xcii408-gate-truth.md`.
 
-- [ ] **T11.68.3 (P0)** Path-partition controls: M13 (drop the generic execution clause), M14
+- [x] **T11.68.3 (P0)** Path-partition controls: M13 (drop the generic execution clause), M14
   (duplicate the ADX clause in place of the generic one), M15 (replace the generic branch predicate
   with an impossible condition). The gate must establish the dispatch predicates are **exhaustive**
   (`∀s. P_ADX(s) ∨ P_generic(s)`) and **mutually exclusive** (`∀s. ¬(P_ADX(s) ∧ P_generic(s))`), and
   that each path admits a legitimate initial state preserving the shared postcondition.
   *Acceptance:* M13–M15 each refused with a named reason; the mutator reports no survivors; a test
   that a duplicated-clause statement is refused.
+  *Done:* `structure_check` now requires exactly two `ensures x86` dispatch clauses sharing
+  `PRE s`, evaluates the guard residuals on the concrete byte model, and requires both paths
+  nonempty, exclusive and exhaustive over the `PRE` domain. M13 (one clause), M14 (duplicate) and
+  M15 (unsatisfiable generic guard) are each `REJECTED(structure)` with a named reason; no
+  survivors. Receipt: `research/receipts/xcii408-gate-truth.md`.
 
 - [ ] **T11.68.4 (P1)** Type-check the consequent, don't pattern-match it: the structure gate matches
   `ensures` syntactically because the stripped kernel cannot type it (`MAYCHANGE cannot have type …`).

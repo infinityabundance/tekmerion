@@ -440,7 +440,23 @@ type ienv = {
   mode : evalmode;
 };;
 
-let make_env zf xf y kpre_z kpre_x post_state mode =
+(* A concrete instance fixes every bound variable.  `ec_pc` / `ec_sadr` are
+   the scalar boundary values (T11.68.2); `ec_z` / `ec_x` are the addresses,
+   equal for the aliasing case `z = x`. *)
+type envcfg = {
+  ec_pc : Num.num;
+  ec_sadr : Num.num;
+  ec_z : int;
+  ec_x : int;
+  ec_stk : int;
+  ec_ra : int;
+};;
+
+let envcfg_default = {
+  ec_pc = zero; ec_sadr = zero;
+  ec_z = zaddr; ec_x = xaddr; ec_stk = stkaddr; ec_ra = raval };;
+
+let make_env_cfg zf xf y kpre_z kpre_x post_state mode cfg =
   let zout = Array.make 16 zero in
   let cc = Array.make 17 zero in
   let acc = ref zero in
@@ -455,18 +471,20 @@ let make_env zf xf y kpre_z kpre_x post_state mode =
   let zpost i = if i < 16 then zout.(i) else zf i in
   let zval = sum_num kpre_z zf in
   let xval = sum_num kpre_x xf in
+  let z_a = cfg.ec_z and x_a = cfg.ec_x in
   { bindings = [
       ("Z", mk_numeral zval); ("X", mk_numeral xval); ("yv", mk_numeral y);
-      ("z", mk_small_numeral zaddr); ("x", mk_small_numeral xaddr);
-      ("stk", mk_small_numeral stkaddr); ("ra", mk_small_numeral raval);
-      ("pc", mk_small_numeral 0); ("sadr", mk_small_numeral 0) ];
+      ("z", mk_small_numeral z_a); ("x", mk_small_numeral x_a);
+      ("stk", mk_small_numeral cfg.ec_stk);
+      ("ra", mk_small_numeral cfg.ec_ra);
+      ("pc", mk_numeral cfg.ec_pc); ("sadr", mk_numeral cfg.ec_sadr) ];
     bfm_val = (fun addr k ->
-      if addr = zaddr then mk_numeral (sum_num k zpost)
-      else if addr = xaddr then mk_numeral (sum_num k xf)
+      if addr = z_a then mk_numeral (sum_num k zpost)
+      else if addr = x_a then mk_numeral (sum_num k xf)
       else failwith (Printf.sprintf "bfm: unknown address %d" addr));
     mem_val = (fun addr off ->
-      if addr = stkaddr && off = 32 then mk_numeral cval
-      else if addr = zaddr && off >= 0 && off mod 8 = 0 then
+      if addr = cfg.ec_stk && off = 32 then mk_numeral cval
+      else if addr = z_a && off >= 0 && off mod 8 = 0 then
         mk_numeral (zpost (off / 8))
       else failwith (Printf.sprintf "mem: unknown read addr=%d off=%d" addr off));
     cc_val = (fun i ->
@@ -475,9 +493,12 @@ let make_env zf xf y kpre_z kpre_x post_state mode =
     zi_val = (fun i -> mk_numeral (zf i));
     xi_val = (fun i -> mk_numeral (xf i));
     zlimb = zf; xlimb = xf;
-    rip_val = mk_small_numeral raval;
-    rsp_val = mk_small_numeral (stkaddr + 8);
+    rip_val = mk_small_numeral cfg.ec_ra;
+    rsp_val = mk_small_numeral (cfg.ec_stk + 8);
     post_state; mode };;
+
+let make_env zf xf y kpre_z kpre_x post_state mode =
+  make_env_cfg zf xf y kpre_z kpre_x post_state mode envcfg_default;;
 
 (* Refuse a state argument that is not the postcondition's own bound state.   *)
 let require_post_state env what st =
@@ -752,7 +773,11 @@ let rec eval_arith env binds tm =
   else if is_var tm then
     (let n = fst (dest_var tm) in
      try List.assoc n binds
-     with Not_found -> raise Not_arith)
+     with Not_found ->
+       (* The address binders z, x, stk, ra are fixed numerals in the
+          concrete state model; the arithmetic premise `nonoverlapping`
+          needs them, so fall back to the full binding list. *)
+       (try dest_numeral (List.assoc n env.bindings) with _ -> raise Not_arith))
   else if (try let _ = dest_forall tm in true with _ -> false) then begin
     let (v, b) = dest_forall tm in
     let (ant, concl) = (try dest_imp b with _ -> raise Not_arith) in
@@ -783,6 +808,21 @@ let rec eval_arith env binds tm =
            | "/\\" | "==>" | "\\/" ->
                (* tm = c b a: the right operand is bound first. *)
                bin_arith cn (eval_arith env binds b) (eval_arith env binds a)
+           | "word_add" ->
+               Num.add_num (eval_arith env binds b) (eval_arith env binds a)
+           | "nonoverlapping" ->
+               (* `nonoverlapping (a,n) (b,m)` on the concrete state model:
+                  the byte intervals [a,a+n) and [b,b+m) are disjoint.  The
+                  arithmetic stays in Num so a boundary value like 2^64 does
+                  not overflow an OCaml int. *)
+               let iv t =
+                 let (aa, nn) = (try dest_pair t with _ -> raise Not_arith) in
+                 (eval_arith env binds aa, eval_arith env binds nn) in
+               let (a1, n1) = iv b and (a2, n2) = iv a in
+               let disj =
+                 Num.compare_num (Num.add_num a1 n1) a2 <= 0
+                 || Num.compare_num (Num.add_num a2 n2) a1 <= 0 in
+               num_truth disj
            | "zi" -> env.zlimb (Num.int_of_num (eval_arith env binds a))
            | "xi" -> env.xlimb (Num.int_of_num (eval_arith env binds a))
            | _ -> raise Not_arith
@@ -795,6 +835,7 @@ let rec eval_arith env binds tm =
            | "&" | "real_of_num" -> va
            | "--" | "real_neg" -> Num.minus_num va
            | "~" -> num_truth (not (num_istrue va))
+           | "word" -> va
            | "zi" -> env.zlimb (Num.int_of_num va)
            | "xi" -> env.xlimb (Num.int_of_num va)
            | _ -> raise Not_arith
@@ -965,11 +1006,13 @@ type sres = {
   s_premises : int;
   s_defs : int;
   s_ensures : int;
+  s_path : string;
 };;
 
 let sres_fail reason detail =
   { s_ok = false; s_reason = reason; s_detail = detail;
-    s_binders = 0; s_ante_conjs = 0; s_premises = 0; s_defs = 0; s_ensures = 0 };;
+    s_binders = 0; s_ante_conjs = 0; s_premises = 0; s_defs = 0; s_ensures = 0;
+    s_path = "" };;
 
 let strip_ticks text =
   let s = String.trim text in
@@ -1072,6 +1115,156 @@ let is_ensures_clause p =
     let k = skip_ws p (j + String.length "ensures") in
     word_at p k "x86";;
 
+(* ------------------------------------------------------------------------- *)
+(* T11.68.3: the execution-path partition.                                   *)
+(*                                                                           *)
+(* The consequent carries two `ensures x86` clauses whose guards dispatch    *)
+(* the ADX and generic paths.  The gate requires that both are present, that *)
+(* they share the PRE precondition, and that their dispatch guards are        *)
+(* complementary.  Exhaustiveness and mutual exclusion are evaluated on the  *)
+(* concrete state model: PRE s is the model's boolean `p`, and the dispatch   *)
+(* read `read (memory :> bytes8 (word sadr)) s` is a byte `b` that ranges     *)
+(* over the model values {0,1,2,255}.  The type annotation `:byte` is a word  *)
+(* type the stripped kernel lacks; it is removed for parsing and does not     *)
+(* affect the boolean value.                                                 *)
+(* ------------------------------------------------------------------------- *)
+
+let remove_all needle hay =
+  let nl = String.length needle in
+  let b = Buffer.create (String.length hay) in
+  let i = ref 0 and n = String.length hay in
+  while !i < n do
+    if !i + nl <= n && String.sub hay !i nl = needle then i := !i + nl
+    else (Buffer.add_char b hay.[!i]; incr i)
+  done;
+  Buffer.contents b;;
+
+let extract_ensures_guard clause =
+  let c = strip_outer_parens clause in
+  let j = skip_ws c 0 in
+  if not (word_at c j "ensures") then raise (Unsupported "clause is not `ensures`");
+  let k = skip_ws c (j + String.length "ensures") in
+  if not (word_at c k "x86") then raise (Unsupported "clause is not `ensures x86`");
+  let p = skip_ws c (k + String.length "x86") in
+  if p >= String.length c || c.[p] <> '(' then
+    raise (Unsupported "ensures x86 is not followed by a parenthesised guard");
+  extract_balanced c p;;
+
+let is_read_sadr_atom t =
+  try
+    let (rf, st0) = dest_comb t in
+    let (r, mem0) = dest_comb rf in
+    ignore st0; ignore mem0;
+    head_named "read" r
+    && find_subterm (head_named "bytes8") t <> None
+    && find_subterm (head_named "sadr") t <> None
+  with _ -> false;;
+
+let is_pre_app t =
+  try let (f, _) = dest_comb t in head_named "PRE" f with _ -> false;;
+
+let is_word_operand t =
+  try
+    let (f, a) = dest_comb t in
+    head_named "word" f && is_numeral a
+  with _ -> false;;
+
+(* A numeric operand of an equality in a dispatch guard: a byte value read at
+   sadr, or a `word n` constant. *)
+let guard_num b t =
+  if is_numeral t then dest_numeral t
+  else if is_word_operand t then dest_numeral (snd (dest_comb t))
+  else if is_read_sadr_atom t then Num.num_of_int b
+  else raise (Unsupported ("guard equality operand not modelled: " ^ string_of_term t));;
+
+(* Evaluate a dispatch guard with PRE = p and the dispatch byte = b. *)
+let rec eval_guard p b tm =
+  if is_const_named "T" tm then true
+  else if is_const_named "F" tm then false
+  else if is_abs tm then eval_guard p b (body tm)
+  else if is_conj tm then
+    let (x, y) = dest_conj tm in eval_guard p b x && eval_guard p b y
+  else if is_disj tm then
+    let (x, y) = dest_disj tm in eval_guard p b x || eval_guard p b y
+  else if is_neg tm then not (eval_guard p b (dest_neg tm))
+  else if is_imp tm then
+    let (x, y) = dest_imp tm in (not (eval_guard p b x)) || eval_guard p b y
+  else if is_eq tm then
+    let (x, y) = dest_eq tm in
+    Num.compare_num (guard_num b x) (guard_num b y) = 0
+  else if is_pre_app tm then p
+  else raise (Unsupported ("guard not modelled: " ^ string_of_term tm));;
+
+let guard_bytes = [0; 1; 2; 255];;
+
+(* Split `(\s. PRE s /\ <dispatch>)` into the binder name and the dispatch
+   residual, verifying that both clauses share the `PRE <binder>` prefix.  The
+   prefix is checked on the statement's own text, so the shared precondition is
+   not reconstructed. *)
+let split_guard_pre guard_text =
+  let g = strip_outer_parens (String.trim (remove_all ":byte" guard_text)) in
+  let dot = find_binder_dot g in
+  if dot < 1 || g.[0] <> '\\' then
+    raise (Unsupported "guard is not a `\\s. ...` abstraction");
+  let binder = String.trim (String.sub g 1 (dot - 1)) in
+  let body = String.sub g (dot + 1) (String.length g - dot - 1) in
+  let parts = List.map String.trim (split_top_conj body) in
+  match parts with
+  | pre :: rest when rest <> [] ->
+      let norm s = remove_all " " (remove_all "\n" (remove_all "\t" s)) in
+      if norm pre <> ("PRE" ^ binder) then
+        raise (Unsupported
+                 "the two dispatch guards do not share the PRE precondition");
+      (binder, String.concat " /\\ " rest)
+  | _ ->
+      raise (Unsupported
+               "a dispatch guard is not `PRE s /\\ <predicate>`");;
+
+(* Returns a summary string on success, or raises Unsupported for a
+   specification refusal with the named reason. *)
+let path_partition_check cons_text =
+  let parts = List.map String.trim (split_top_conj (strip_outer_parens cons_text)) in
+  let n = List.length parts in
+  if n <> 2 then
+    raise (Unsupported
+             (Printf.sprintf
+                "the consequent has %d `ensures x86` clauses; the frozen statement has two dispatch clauses (ADX and generic), so one execution path is not represented" n));
+  let g1txt = extract_ensures_guard (List.nth parts 0) in
+  let g2txt = extract_ensures_guard (List.nth parts 1) in
+  if remove_all " " (remove_all "\n" (remove_all "\t" g1txt))
+     = remove_all " " (remove_all "\n" (remove_all "\t" g2txt)) then
+    raise (Unsupported
+             "duplicated dispatch clause: both `ensures` guards are the same predicate, so the generic (non-ADX) path is not represented");
+  let (b1, r1txt) = split_guard_pre g1txt in
+  let (b2, r2txt) = split_guard_pre g2txt in
+  if b1 <> b2 then
+    raise (Unsupported
+             "the two dispatch guards bind different state variables");
+  let r1 = parse_term r1txt in
+  let r2 = parse_term r2txt in
+  let adx_ok = List.exists (fun b -> eval_guard true b r1) guard_bytes in
+  let gen_ok = List.exists (fun b -> eval_guard true b r2) guard_bytes in
+  if not adx_ok then
+    raise (Unsupported
+             "the ADX path admits no legitimate initial state: its guard is unsatisfiable on the state model");
+  if not gen_ok then
+    raise (Unsupported
+             "the generic (non-ADX) path admits no legitimate initial state: its guard is unsatisfiable on the state model");
+  let excl =
+    List.for_all (fun b -> not (eval_guard true b r1 && eval_guard true b r2))
+      guard_bytes in
+  if not excl then
+    raise (Unsupported "the dispatch predicates are not mutually exclusive");
+  let exh =
+    List.for_all (fun b -> eval_guard true b r1 || eval_guard true b r2)
+      guard_bytes in
+  if not exh then
+    raise (Unsupported
+             "the dispatch predicates are not exhaustive: the model finds a byte for which neither path applies");
+  Printf.sprintf
+    "exhaustive=yes exclusive=yes adx_state=yes generic_state=yes shared_pre=%s model=byte{0,1,2,255}"
+    b1;;
+
 let structure_check text =
   let s = strip_ticks text in
   let n = String.length s in
@@ -1133,10 +1326,15 @@ let structure_check text =
                       "the antecedent has no premises (bare implication without premises)"
                       ""
                   else
-                    { s_ok = true; s_reason = ""; s_detail = "";
-                      s_binders = count_binders s dot;
-                      s_ante_conjs = List.length conjs;
-                      s_premises = nprem; s_defs = ndef; s_ensures = n_ens }
+                    match (try Ok (path_partition_check cons_text)
+                           with Unsupported why -> Error why) with
+                    | Error why -> sres_fail why ""
+                    | Ok psum ->
+                        { s_ok = true; s_reason = ""; s_detail = "";
+                          s_binders = count_binders s dot;
+                          s_ante_conjs = List.length conjs;
+                          s_premises = nprem; s_defs = ndef; s_ensures = n_ens;
+                          s_path = psum }
           end
       | _ ->
           sres_fail
@@ -1148,6 +1346,8 @@ let print_structure path sr =
     Printf.printf
       "STRUCTURE_TOPLEVEL %s : !vars. A ==> C, %d binders; A = %d conjuncts (%d premises + %d definitions); C = %d `ensures x86` clauses\n%!"
       path sr.s_binders sr.s_ante_conjs sr.s_premises sr.s_defs sr.s_ensures;
+    if sr.s_path <> "" then
+      Printf.printf "PATH_PARTITION %s :: %s\n%!" path sr.s_path;
     Printf.printf "STRUCTURE_ACCEPT %s\n%!" path
   end else begin
     Printf.printf "STRUCTURE_REFUSAL %s :: %s\n%!" path sr.s_reason;
@@ -1207,14 +1407,76 @@ let prepare text =
     p_arith = arith; p_uninterp = uninterp;
     p_kpre_z = kz; p_kpre_x = kx; p_kpost = kp };;
 
+(* T11.68.2: the whole-statement path evaluates *all* premises, including the
+   `nonoverlapping` atoms and the `z = x \/ ...` disjunction, on the concrete
+   state model.  A premise the model cannot decide leaves the instance
+   `unsupported`; it is never assumed true. *)
+type premfull = {
+  pf_ok : bool;
+  pf_fail : string option;
+  pf_unsupported : string option;
+};;
+
+let eval_premises_full env prep =
+  let binds = scalar_binds env in
+  let fails = ref [] and unsup = ref None in
+  List.iter (fun t ->
+      match (try Some (eval_arith env binds t) with Not_arith -> None) with
+      | Some v -> if not (num_istrue v) then fails := string_of_term t :: !fails
+      | None -> if !unsup = None then unsup := Some (string_of_term t))
+    (prep.p_arith @ prep.p_uninterp);
+  { pf_ok = (!fails = [] && !unsup = None);
+    pf_fail = (match List.rev !fails with [] -> None | f :: _ -> Some f);
+    pf_unsupported = !unsup };;
+
+(* T11.68.1: vacuity.  A premise of the shape `t < 0` with `t : num` is false
+   for every natural, so no input satisfies the premise set.  The
+   unsatisfiability claim is kernel-backed where ARITH_RULE proves the closed
+   universal; otherwise it is reported as an `argument` and said so. *)
+let detect_vacuous prep =
+  let try_prem t =
+    try
+      let (c, a, b) = binop_parts t in
+      if not (head_named "<" c) then None
+      else if not (is_numeral b && dest_numeral b = zero) then None
+      else if type_of a <> mk_type ("num", []) then None
+      else begin
+        let vs = frees a in
+        let goal = list_mk_forall
+                     (vs, mk_neg (mk_comb (mk_comb (c, a), b))) in
+        let back =
+          try ignore (ARITH_RULE goal);
+              Printf.sprintf "kernel: ARITH_RULE proved %s (hyps=0)"
+                (string_of_term goal)
+          with _ ->
+            Printf.sprintf
+              "argument: %s is a natural, so %s is unsatisfiable (not kernel-backed)"
+              (string_of_term a) (string_of_term t) in
+        Some (Printf.sprintf
+                "premise `%s` is false for every natural (`%s < 0`)"
+                (string_of_term t) (string_of_term a), back)
+      end
+    with _ -> None in
+  let rec go = function
+    | [] -> None
+    | t :: r -> (match try_prem t with Some x -> Some x | None -> go r) in
+  go prep.p_arith;;
+
 (* ------------------------------------------------------------------------- *)
 (* Verdict taxonomy.                                                         *)
 (* ------------------------------------------------------------------------- *)
 
 (* The camlp5 grammar in this image rejects variant type declarations, so a
-   verdict class is one of these strings. *)
+   verdict class is one of these strings.  T11.68.1 makes the taxonomy
+   five-way.  A failed premise is *not* a refutation of an implication: it
+   means the input lies outside the contract's domain.  A premise set that no
+   input can satisfy makes the contract vacuous.  `proved` is reserved for a
+   statement checked by the kernel and is never inferred from a test. *)
 let v_satisfies = "witness_satisfies";;
 let v_refutes = "concrete_refutes";;
+let v_inadmissible = "input_inadmissible";;
+let v_vacuous = "vacuous_contract";;
+let v_proved = "proved";;
 let v_witness_failed = "witness_failed_unresolved";;
 let v_unsupported = "unsupported";;
 
@@ -1223,8 +1485,16 @@ let vclass_str c = c;;
 let vclass_letter = function
   | "witness_satisfies" -> "A"
   | "concrete_refutes" -> "R"
+  | "input_inadmissible" -> "D"
+  | "vacuous_contract" -> "V"
+  | "proved" -> "P"
   | "witness_failed_unresolved" -> "W"
   | _ -> "X";;
+
+(* A verdict that is a *refusal of the specification*, not a refutation of a
+   proposition.  `--mutate` reports these in their own category and never
+   counts them as a kill. *)
+let vclass_is_refusal c = c = v_vacuous || c = v_unsupported;;
 
 let first_false ground =
   try List.find
@@ -1463,35 +1733,91 @@ let decide_exists env tm =
   | Unsupported s -> (v_witness_failed, "undecided: " ^ s)
   | e -> (v_witness_failed, "undecided: " ^ Printexc.to_string e);;
 
-let eval_prepared mode prep ((name, _, zf, xf, y) as vec) =
-  let env = make_env zf xf y prep.p_kpre_z prep.p_kpre_x
-              prep.p_postvar mode in
+(* Evaluate the postcondition conjuncts of a statement at an instance.  The
+   pick order is refutes > unsupported > unresolved > satisfies. *)
+let post_verdict env prep =
+  let rs =
+    List.map (fun c ->
+        if (try (ignore (dest_exists c); true) with _ -> false)
+        then decide_exists env c
+        else eval_ground env c false)
+      prep.p_postconj in
+  let pick pred =
+    let rec go = function
+      | [] -> None
+      | (c, d) :: rest -> if pred c then Some (c, d) else go rest in
+    go rs in
+  match pick (fun c -> c = v_refutes) with
+  | Some x -> x
+  | None ->
+    (match pick (fun c -> c = v_unsupported) with
+     | Some x -> x
+     | None ->
+       (match pick (fun c -> c = v_witness_failed) with
+        | Some x -> x
+        | None -> (v_satisfies, "")));;
+
+(* T11.68.1 / T11.68.2.  Evaluate one concrete instance of a statement whose
+   top-level body is an implication (`form = "imp"`, r3) or a bare
+   conjunction (`form = "conj"`, r2).
+
+   - a premise that fails is `input_inadmissible` for an implication: the
+     input is not in the contract's domain and the implication is vacuously
+     true there;
+   - for a bare conjunction the same input `concrete_refutes` the statement,
+     because the conjunction asserts the premise;
+   - a premise set that no input can satisfy is `vacuous_contract`, a
+     specification-quality refusal, not a refutation.
+
+   `full = true` evaluates every premise on the model (whole-statement mode);
+   `full = false` keeps the historical arithmetic-premise census for the
+   postcondition-only presentation. *)
+let eval_instance_at mode form full prep cfg ((name, _, zf, xf, y) as vec) =
+  let env = make_env_cfg zf xf y prep.p_kpre_z prep.p_kpre_x
+              prep.p_postvar mode cfg in
   let prem = eval_premises env prep.p_arith prep.p_uninterp in
   let mk cls detail =
     { r_name = name; r_class = cls; r_detail = detail; r_prem = prem } in
-  match prem.pr_fail with
-  | Some f -> mk v_refutes ("premise: " ^ f)
+  let vac = detect_vacuous prep in
+  let pfull = if full then Some (eval_premises_full env prep) else None in
+  let pfail =
+    match pfull with Some p -> p.pf_fail | None -> prem.pr_fail in
+  let punsup =
+    match pfull with Some p -> p.pf_unsupported | None -> None in
+  match punsup with
+  | Some s -> mk v_unsupported ("premise not evaluable on the model: " ^ s)
   | None ->
-      let rs =
-        List.map (fun c ->
-            if (try (ignore (dest_exists c); true) with _ -> false)
-            then decide_exists env c
-            else eval_ground env c false)
-          prep.p_postconj in
-      let pick pred =
-        let rec go = function
-          | [] -> None
-          | (c, d) :: rest -> if pred c then Some (c, d) else go rest in
-        go rs in
-      (match pick (fun c -> c = v_refutes) with
-       | Some (c, d) -> mk c d
-       | None ->
-         (match pick (fun c -> c = v_unsupported) with
-          | Some (c, d) -> mk c d
+    (match pfail with
+     | Some f ->
+         (match vac with
+          | Some (why, back) ->
+              mk v_vacuous ("premise: " ^ f ^ " :: " ^ why ^ " [" ^ back ^ "]")
           | None ->
-            (match pick (fun c -> c = v_witness_failed) with
-             | Some (c, d) -> mk c d
-             | None -> mk v_satisfies "")));;
+              if form = "imp"
+              then mk v_inadmissible ("premise: " ^ f)
+              else mk v_refutes ("premise (asserted conjunct): " ^ f))
+     | None ->
+         let (cls, d) = post_verdict env prep in
+         mk cls d);;
+
+let eval_instance mode form prep vec =
+  eval_instance_at mode form false prep envcfg_default vec;;
+
+let eval_prepared mode prep vec = eval_instance mode "imp" prep vec;;
+
+(* The top-level logical form of the statement text: `imp` iff there is a
+   single `==>` at parenthesis depth 0 after the binder list (r3), else `conj`
+   (r2, a bare universal conjunction). *)
+let statement_form text =
+  let s = strip_ticks text in
+  let n = String.length s in
+  if n = 0 || s.[0] <> '!' then "conj"
+  else
+    let dot = find_binder_dot s in
+    if dot < 0 then "conj"
+    else match top_implications s (dot + 1) with
+         | [ _ ] -> "imp"
+         | _ -> "conj";;
 
 let label_summary labels =
   let uniq = List.sort_uniq compare labels in
@@ -1508,6 +1834,7 @@ let prem_summary p =
 
 let report_real path text =
   Printf.printf "GATE statement=%s path=real-term mode=state-aware\n%!" path;
+  let form = statement_form text in
   match (try Some (prepare text) with Unsupported s ->
            Printf.printf "PARSE_REFUSAL %s\n%!" s; None) with
   | None ->
@@ -1515,10 +1842,12 @@ let report_real path text =
         path;
       false
   | Some prep ->
+      Printf.printf "FORM %s = %s\n%!" path
+        (if form = "imp" then "imp (A ==> C)" else "conj (bare universal conjunction)");
       let all_ok = ref true in
       let prem0 = ref None in
       List.iter (fun ((name, descr, _, _, _) as v) ->
-          let r = eval_prepared mode_strict prep v in
+          let r = eval_instance mode_strict form prep v in
           if !prem0 = None then prem0 := Some r.r_prem;
           if r.r_class = v_satisfies then
             Printf.printf "VEC %s = witness_satisfies  [%s] (%s)\n%!"
@@ -1527,6 +1856,9 @@ let report_real path text =
             all_ok := false;
             if r.r_class = v_refutes then
               Printf.printf "VEC %s = concrete_refutes  [%s]\n  RESIDUE %s\n%!"
+                name descr r.r_detail
+            else if r.r_class = v_inadmissible then
+              Printf.printf "VEC %s = input_inadmissible  [%s]\n  REASON %s\n%!"
                 name descr r.r_detail
             else if r.r_class = v_witness_failed then
               Printf.printf "VEC %s = witness_failed_unresolved  [%s]\n  WITNESS %s\n%!"
@@ -1540,6 +1872,89 @@ let report_real path text =
       Printf.printf "VERDICT %s = %s (premises: %s)\n%!"
         path (if !all_ok then "ACCEPT" else "REJECT") psum;
       !all_ok;;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.68.2: whole-statement evaluation.                                     *)
+(*                                                                           *)
+(* The statement is evaluated with every bound variable instantiated: the    *)
+(* scalar boundary values pc = sadr in {0, 2^64-1, 2^64}, the fixed addresses *)
+(* stk / ra, the vector's Z, X, zi, xi and post-state model, and the aliasing *)
+(* case z = x.  All premises (including `nonoverlapping` and `z = x`) are     *)
+(* evaluated on the model, and the postcondition is decided as before.       *)
+(* The top-level connective then classifies the instance by T11.68.1.  The   *)
+(* `ensures ... MAYCHANGE` frame is not part of the proposition evaluated     *)
+(* here; the POST guarantee it carries is, and the two dispatch clauses are  *)
+(* checked separately by the structure gate (T11.68.3).                      *)
+(* ------------------------------------------------------------------------- *)
+
+(* pc / sadr boundary values.  sadr = pc keeps the relative-range premise    *)
+(* within +/- 2^31; at pc = 2^64 that premise and `pc < 2^64` fail.          *)
+let whole_boundaries = [
+  ("pc=0", zero);
+  ("pc=2^64-1", zmax);
+  ("pc=2^64", base64);
+];;
+
+let alias_cfg = { envcfg_default with ec_x = zaddr };;
+
+let cfg_with_pc v = { envcfg_default with ec_pc = v; ec_sadr = v };;
+
+(* For the aliasing instance x is the same buffer as z: the source limbs are
+   the destination limbs and both addresses are `zaddr`. *)
+let alias_vector (name, descr, zf, _, y) = (name, descr, zf, zf, y);;
+
+let eval_whole_instance prep form vec label cfg =
+  let r = eval_instance_at mode_strict form true prep cfg vec in
+  (label, r);;
+
+let report_whole path text =
+  let form = statement_form text in
+  Printf.printf "WHOLE_FORM %s = %s\n%!" path
+    (if form = "imp" then "imp (A ==> C)" else "conj (bare universal conjunction)");
+  match (try Some (prepare text) with Unsupported s ->
+           Printf.printf "WHOLE_REFUSAL %s :: %s\n%!" path s; None) with
+  | None -> false
+  | Some prep ->
+      let counts = ref [] in
+      let bump c =
+        counts := (c, 1 + (try List.assoc c !counts with Not_found -> 0)) ::
+                  List.remove_assoc c !counts in
+      let gets c = try List.assoc c !counts with Not_found -> 0 in
+      let saw_refute = ref false in
+      let saw_satisfy = ref false in
+      let saw_refute_at_2_64 = ref false in
+      List.iter (fun ((name, _, _, _, _) as v) ->
+          List.iter (fun (label, pcv) ->
+              let (_, r) = eval_whole_instance prep form v label (cfg_with_pc pcv) in
+              bump r.r_class;
+              if r.r_class = v_refutes then saw_refute := true;
+              if r.r_class = v_satisfies then saw_satisfy := true;
+              if label = "pc=2^64" && r.r_class = v_refutes then
+                saw_refute_at_2_64 := true;
+              Printf.printf "WHOLE %s %s %s => %s%s\n%!"
+                path name label r.r_class
+                (if r.r_detail = "" then "" else " :: " ^ r.r_detail))
+            whole_boundaries;
+          let av = alias_vector v in
+          let (_, ar) = eval_whole_instance prep form av "z=x,pc=0" alias_cfg in
+          bump ar.r_class;
+          if ar.r_class = v_refutes then saw_refute := true;
+          if ar.r_class = v_satisfies then saw_satisfy := true;
+          Printf.printf "WHOLE_ALIAS %s %s (z=x, pc=0) => %s%s\n%!"
+            path name ar.r_class
+            (if ar.r_detail = "" then "" else " :: " ^ ar.r_detail))
+        vectors;
+      let keys = [v_satisfies; v_refutes; v_inadmissible; v_vacuous;
+                  v_witness_failed; v_unsupported] in
+      let parts = List.map (fun k ->
+          Printf.sprintf "%s=%d" k (gets k)) keys in
+      Printf.printf "WHOLE_TABLE %s %s\n%!" path (String.concat " " parts);
+      let ok =
+        if form = "conj" then !saw_refute_at_2_64
+        else !saw_satisfy && not !saw_refute in
+      Printf.printf "WHOLE_VERDICT %s = %s\n%!" path
+        (if ok then "OK" else "DEFECT");
+      ok;;
 
 (* ------------------------------------------------------------------------- *)
 (* Mutants of the frozen r2 statement.  Each is applied inside the            *)
@@ -1584,6 +1999,63 @@ let m12_vacuous_precondition text =
   if not found then failwith "M12: premise `pc < 2 EXP 64` not found";
   t;;
 
+(* T11.68.3 path-partition controls.  Each edits the *consequent* (the two
+   `ensures x86` dispatch clauses), not the postcondition block. *)
+let consequent_split text =
+  let lo = (match find_sub_opt "`" text with Some i -> i + 1 | None -> 0) in
+  let ntext = String.length text in
+  let hi = ref (-1) in
+  for i = ntext - 1 downto 0 do
+    if !hi < 0 && text.[i] = '`' then hi := i
+  done;
+  if !hi < lo then failwith "consequent_split: no closing backtick";
+  let s = String.sub text lo (!hi - lo) in
+  let dot = find_binder_dot s in
+  if dot < 0 then failwith "consequent_split: no binder terminator";
+  match top_implications s (dot + 1) with
+  | [ impl ] ->
+      let cs = skip_ws s (impl + 3) in
+      if cs >= String.length s || s.[cs] <> '(' then
+        failwith "consequent_split: consequent is not parenthesised";
+      let blk = extract_balanced s cs in
+      let close = cs + String.length blk - 1 in
+      let inner = String.sub s (cs + 1) (close - cs - 1) in
+      let parts = List.map String.trim (split_top_conj inner) in
+      (lo, !hi, s, cs, close, parts)
+  | _ -> failwith "consequent_split: not a single top-level implication";;
+
+let rewrite_consequent text new_inner =
+  let (lo, hi, s, cs, close, _) = consequent_split text in
+  let new_s = String.sub s 0 cs ^ "(" ^ new_inner ^ ")"
+              ^ String.sub s (close + 1) (String.length s - close - 1) in
+  String.sub text 0 lo ^ new_s ^ String.sub text hi (String.length text - hi);;
+
+let m13_drop_generic text =
+  let (_, _, _, _, _, parts) = consequent_split text in
+  match parts with
+  | [ p1; p2unused ] -> ignore p2unused; rewrite_consequent text p1
+  | _ -> failwith "M13: consequent does not have exactly two dispatch clauses";;
+
+let m14_duplicate_adx text =
+  let (_, _, _, _, _, parts) = consequent_split text in
+  match parts with
+  | [ p1; p2unused ] -> ignore p2unused; rewrite_consequent text (p1 ^ " /\\ " ^ p1)
+  | _ -> failwith "M14: consequent does not have exactly two dispatch clauses";;
+
+let m15_impossible_generic text =
+  let (_, _, _, _, _, parts) = consequent_split text in
+  match parts with
+  | [ p1; p2 ] ->
+      let oldg = extract_ensures_guard p2 in
+      let newg =
+        "(\\s. PRE s /\\ "
+        ^ "(read (memory :> bytes8 (word sadr)) s = word 1:byte) /\\ "
+        ^ "~(read (memory :> bytes8 (word sadr)) s = word 1:byte))" in
+      let p2', found = replace_first p2 oldg newg in
+      if not found then failwith "M15: generic guard not found";
+      rewrite_consequent text (p1 ^ " /\\ " ^ p2')
+  | _ -> failwith "M15: consequent does not have exactly two dispatch clauses";;
+
 let mutants = [
   postm "M1" "limb count 16 -> 15 in the postcondition bignum_from_memory"
     "bignum_from_memory (z,16)" "bignum_from_memory (z,15)";
@@ -1612,6 +2084,13 @@ let mutants = [
     "val (read (memory :> bytes64 (word_add stk (word 32))) s') < 0";
   ("M12", "vacuous precondition: `pc < 2 EXP 64` -> `pc < 0` (no state satisfies the antecedent)",
    m12_vacuous_precondition);
+  (* T11.68.3 path-partition mutants. *)
+  ("M13", "drop the generic (non-ADX) `ensures` clause; only the ADX path is represented",
+   m13_drop_generic);
+  ("M14", "duplicate the ADX `ensures` clause in place of the generic one",
+   m14_duplicate_adx);
+  ("M15", "impossible generic branch predicate: the generic guard asserts `g /\\ ~g`",
+   m15_impossible_generic);
 ];;
 
 (* A mutant accepted by every vector is normally a gate defect.  M5 is the one
@@ -1669,7 +2148,7 @@ let equiv_reason name =
 let usage () =
   prerr_endline
     "usage: gate.exe --selftest OLD NEW | --selftest-reconstruct OLD NEW\n\
-    \       | --freeze-check FILE | --structure-check FILE\n\
+    \       | --freeze-check FILE | --structure-check FILE | --whole-check FILE\n\
     \       | --mutate R2PATH DIR\n\
     \       | --selftest-m5-variant R2PATH | --selftest-interpretation R2PATH\n\
     \       | --dump FILE";
@@ -1704,23 +2183,30 @@ let () =
       let old_ok = report_real old_path old_text in
       print_newline ();
       let new_ok = report_real new_path new_text in
+      print_newline ();
+      let old_whole = report_whole old_path old_text in
+      print_newline ();
+      let new_whole = report_whole new_path new_text in
       (* The falsifier: which vector refutes the old statement. *)
       let falsifier =
         try
           let prep = prepare old_text in
+          let form = statement_form old_text in
           let rec go = function
             | [] -> "none"
             | ((name, _, _, _, _) as v) :: rest ->
-                let r = eval_prepared mode_strict prep v in
+                let r = eval_instance mode_strict form prep v in
                 if r.r_class = v_refutes then name else go rest
           in go vectors
         with _ -> "none"
       in
-      Printf.printf "=== SELFTEST old=%s new=%s falsifier=%s ===\n%!"
+      Printf.printf "=== SELFTEST old=%s new=%s falsifier=%s whole_old=%s whole_new=%s ===\n%!"
         (if old_ok then "ACCEPT" else "REJECT")
         (if new_ok then "ACCEPT" else "REJECT")
-        falsifier;
-      if (not old_ok) && new_ok then begin
+        falsifier
+        (if old_whole then "OK" else "DEFECT")
+        (if new_whole then "OK" else "DEFECT");
+      if (not old_ok) && new_ok && old_whole && new_whole then begin
         print_string "=== CONCRETE_GATE_OK ===\n";
         exit 0
       end else begin
@@ -1744,8 +2230,16 @@ let () =
         Printf.printf "=== FREEZE-CHECK %s = FAIL (structure) ===\n%!" path;
         exit 1
       end;
-      let ok = report_real path text in
+      let ok = report_real path text && report_whole path text in
       Printf.printf "=== FREEZE-CHECK %s = %s ===\n%!"
+        path (if ok then "PASS" else "FAIL");
+      exit (if ok then 0 else 1)
+
+  | _ :: "--whole-check" :: path :: _ ->
+      let text = require_file path in
+      print_string "=== go_addmulvvw whole-statement evaluation (T11.68.2) ===\n";
+      let ok = report_whole path text in
+      Printf.printf "=== WHOLE-CHECK %s = %s ===\n%!"
         path (if ok then "PASS" else "FAIL");
       exit (if ok then 0 else 1)
 
@@ -1767,6 +2261,7 @@ let () =
       (match (try Some (prepare text) with Unsupported s ->
                 Printf.printf "PARSE_REFUSAL %s\n%!" s; None) with
        | Some prep ->
+           let form = statement_form text in
            Printf.printf "KPRE z=%d x=%d KPOST=%d\n%!"
              prep.p_kpre_z prep.p_kpre_x prep.p_kpost;
            Printf.printf "PRE_CENSUS arithmetic=%d uninterpreted=%d [%s]\n%!"
@@ -1778,18 +2273,14 @@ let () =
                  (string_of_term t))
              (prep.p_arith @ prep.p_uninterp);
            List.iter (fun ((name, _, _, _, _) as v) ->
-               let r = eval_prepared mode_strict prep v in
-               if r.r_class = v_satisfies then
-                 Printf.printf "DUMPVEC %s = witness_satisfies\n%!" name
-               else if r.r_class = v_refutes then
-                 Printf.printf "DUMPVEC %s = concrete_refutes\n  RESIDUE %s\n%!"
-                   name r.r_detail
+               let r = eval_instance mode_strict form prep v in
+               Printf.printf "DUMPVEC %s = %s\n%!" name r.r_class;
+               if r.r_class = v_refutes then
+                 Printf.printf "  RESIDUE %s\n%!" r.r_detail
                else if r.r_class = v_witness_failed then
-                 Printf.printf "DUMPVEC %s = witness_failed_unresolved\n  WITNESS %s\n%!"
-                   name r.r_detail
-               else
-                 Printf.printf "DUMPVEC %s = unsupported\n  REASON %s\n%!"
-                   name r.r_detail)
+                 Printf.printf "  WITNESS %s\n%!" r.r_detail
+               else if r.r_detail <> "" then
+                 Printf.printf "  REASON %s\n%!" r.r_detail)
              vectors
        | None -> ());
       print_string "=== DUMP DONE ===\n";
@@ -1972,8 +2463,9 @@ let () =
       if not (Sys.file_exists mutdir) then begin
         Printf.eprintf "no mutant directory: %s\n" mutdir; exit 2
       end;
-      print_string "=== go_addmulvvw spec gate: mutation table (T11.65.8/T11.66.1) ===\n";
+      print_string "=== go_addmulvvw spec gate: mutation table (T11.65.8/T11.66.1/T11.68) ===\n";
       Printf.printf "VECTORS %s\n%!" (vector_names ());
+      let form = statement_form r2 in
       let survivors = ref [] in
       let unparseable = ref [] in
       let n_rejected = ref 0 in
@@ -1981,6 +2473,8 @@ let () =
       let n_unresolved = ref 0 in
       let n_equivalent = ref 0 in
       let n_structure = ref 0 in
+      let n_vacuous = ref 0 in
+      let n_inadmissible = ref 0 in
       List.iter (fun ((mname, mdescr, _) as spec) ->
           let mt = mutate_text r2 spec in
           let path = Filename.concat mutdir (mname ^ ".txt") in
@@ -2008,24 +2502,29 @@ let () =
             | Some mprep ->
                 let cells =
                   List.map (fun v ->
-                      let r = eval_prepared mode_strict mprep v in
+                      let r = eval_instance mode_strict form mprep v in
                       (r.r_name, r.r_class, r))
                     vectors
                 in
                 let has cls = List.exists (fun (_, c, _) -> c = cls) cells in
                 let cls =
                   if has v_refutes then (incr n_rejected; "REJECTED")
+                  else if has v_vacuous then
+                    (incr n_vacuous; "REFUSED(vacuous)")
                   else if has v_unsupported then
                     (incr n_unsupported; "REJECTED(unsupported)")
                   else if has v_witness_failed then
                     (incr n_unresolved;
                      survivors := mname :: !survivors;
                      "SURVIVOR(unresolved)")
-                  else match equiv_reason mname with
-                       | Some (thm, _) ->
-                           (incr n_equivalent; "EQUIVALENT(" ^ thm ^ ")")
-                       | None ->
-                           (survivors := mname :: !survivors; "SURVIVOR")
+                  else if has v_satisfies then
+                    (match equiv_reason mname with
+                     | Some (thm, _) ->
+                         (incr n_equivalent; "EQUIVALENT(" ^ thm ^ ")")
+                     | None ->
+                         (survivors := mname :: !survivors; "SURVIVOR"))
+                  else
+                    (incr n_inadmissible; "REFUSED(inadmissible)")
                 in
                 Printf.printf "MUTANT %s: %s\n%!" mname mdescr;
                 Printf.printf "MUTROW %s struct=OK %s real=%s => %s\n%!"
@@ -2033,12 +2532,18 @@ let () =
                   (String.concat " "
                      (List.map (fun (vn, c, _) -> vn ^ "=" ^ vclass_letter c) cells))
                   (if has v_refutes then "REJECT"
+                   else if has v_vacuous then "VACUOUS"
                    else if has v_unsupported then "REFUSED"
                    else if has v_witness_failed then "UNRESOLVED"
-                   else "ACCEPT")
+                   else if has v_satisfies then "ACCEPT"
+                   else "REFUSED(inadmissible)")
                   cls;
                 List.iter (fun (vn, c, r) ->
-                    if c = v_unsupported || c = v_witness_failed then
+                    if c = v_vacuous then
+                      Printf.printf "VACUOUS_CONTRACT %s %s :: %s\n%!"
+                        mname vn r.r_detail
+                    else if c = v_unsupported || c = v_witness_failed
+                            || c = v_inadmissible then
                       Printf.printf "TAXONOMY %s %s = %s :: %s\n%!"
                         mname vn (vclass_str c) r.r_detail)
                   cells
@@ -2049,7 +2554,7 @@ let () =
       let mt6 = mutate_text r2 m6spec in
       let m6prep = prepare mt6 in
       let m6_real =
-        List.exists (fun v -> (eval_prepared mode_strict m6prep v).r_class = v_refutes)
+        List.exists (fun v -> (eval_instance mode_strict form m6prep v).r_class = v_refutes)
           vectors in
       let m6_recon = recon_all_ok (parse_statement_text mt6) in
       Printf.printf "M6_DEMO real=%s reconstruction=%s (%s)\n%!"
@@ -2068,7 +2573,7 @@ let () =
       let ctl_rs =
         try
           let p = prepare (mutate_text r2 satisfiable_control) in
-          List.map (fun v -> eval_prepared mode_strict p v) vectors
+          List.map (fun v -> eval_instance mode_strict form p v) vectors
         with Unsupported s ->
           Printf.printf "DECISION_CONTROL DEFECT: control did not prepare: %s\n%!" s;
           [] in
@@ -2086,8 +2591,8 @@ let () =
       let m4prep = prepare (mutate_text r2 m4spec) in
       let pick name vs = List.find (fun (n, _, _, _, _) -> n = name) vs in
       let chosen = "V3_max" in
-      let rf = eval_prepared mode_strict m4prep (pick chosen vectors) in
-      let rr = eval_prepared mode_strict m4prep (pick chosen (List.rev vectors)) in
+      let rf = eval_instance mode_strict form m4prep (pick chosen vectors) in
+      let rr = eval_instance mode_strict form m4prep (pick chosen (List.rev vectors)) in
       let order_ok =
         rf.r_class = rr.r_class && rf.r_class = v_refutes in
       Printf.printf "M4_DECISION %s forward=%s reverse=%s => %s\n  FORCED %s\n%!"
@@ -2101,15 +2606,17 @@ let () =
       let n_unp = List.length !unparseable in
       if n_surv = 0 && n_unp = 0 && !decision_ok then begin
         Printf.printf
-          "MUTATE_RESULT: no survivors (%d mutants; %d refuted, %d structure-refused, %d unsupported, %d equivalent, %d survivors, %d unresolved, %d unparseable)\n%!"
-          (List.length mutants) !n_rejected !n_structure !n_unsupported !n_equivalent
+          "MUTATE_RESULT: no survivors (%d mutants; %d refuted, %d structure-refused, %d vacuous, %d inadmissible, %d unsupported, %d equivalent, %d survivors, %d unresolved, %d unparseable)\n%!"
+          (List.length mutants) !n_rejected !n_structure !n_vacuous
+          !n_inadmissible !n_unsupported !n_equivalent
           n_surv !n_unresolved n_unp;
         print_string "=== MUTATION_GATE_OK ===\n";
         exit 0
       end else begin
         Printf.printf
-          "MUTATE_RESULT: survivors present (%d mutants; %d refuted, %d structure-refused, %d unsupported, %d equivalent, %d survivors, %d unresolved, %d unparseable)\n%!"
-          (List.length mutants) !n_rejected !n_structure !n_unsupported !n_equivalent
+          "MUTATE_RESULT: survivors present (%d mutants; %d refuted, %d structure-refused, %d vacuous, %d inadmissible, %d unsupported, %d equivalent, %d survivors, %d unresolved, %d unparseable)\n%!"
+          (List.length mutants) !n_rejected !n_structure !n_vacuous
+          !n_inadmissible !n_unsupported !n_equivalent
           n_surv !n_unresolved n_unp;
         if not !decision_ok then
           print_string "DECISION_DEFECT: an existential control failed\n";
