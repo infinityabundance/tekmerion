@@ -936,3 +936,80 @@ New this resume (all git-ignored): `.bench/xcii437/x86.v23.answer`, `x86.v24.ans
 2. **Bridge the first sums if that is the mismatch.** The two `nsum {j | j < K} f` values have arithmetically equal bounds and the same lambda, so a set-extensionality bridge (`EXTENSION` + `IN_ELIM_THM` + the `hK1` bound equation) should close `A = pt'` without touching the arithmetic. Normalising both to a canonical comprehension (or `REWRITE_TAC[NSUM_…]`) is the alternative.
 3. **Failure mode.** Do not leave the open subgoal inside the inner `ORELSE` (that caused `vsubst`); either `failwith` so `prove_pi`'s outer handler restores `P = P' + M`, or better, close it.
 4. **Do not claim closure without a `CheckedVerdict`.** The kernel library check remains to be run once the seal closes.
+
+## 18. Ninth resume: `CheckedVerdict` obtained — `BIGNUM_MADD_CORRECT` sealed (x86)
+
+Budget: **3 HOL invocations, all used** (`fixed25`, `fixed26`, and `tools/check_kernel_library.sh`). **Closed.**
+
+### 18.1 Root cause of every prior acceptance failure: a variable shadowing bug
+
+Inside `prove_pi`, the b-digit index was bound as `let w = rand fac1 in`. This **shadowed the goal parameter `w`** of `fun (asl,w) -> …`. The final acceptance therefore applied `ACCEPT_TAC goal_th (asl, w)` to `w = i - (MIN (i + 1) m - (i' + 1))` (the b-index), not to the actual goal `P = P' + M`. Every prior “`ACCEPT_TAC`/`MATCH_ACCEPT_TAC` failed although the terms print identically”, the `vsubst: Bad substitution list`, and the `dest_eq` abort in `fixed24` are all explained by this: the tactic was operating on a bogus goal. `GOALNOW: i - (MIN (i + 1) m - (i' + 1))` (beside `GOALTH:` the correctly-built equation) in `fixed25` made it explicit. **This supersedes the `§17` inference that the two terms were not alpha-equivalent** — that inference was wrong; the acceptance had simply been applied to the wrong term. Renaming the b-index to `bw` fixes it.
+
+### 18.2 The bridge (kept, and it works)
+
+Even after the shadowing fix, the two first sums do differ in their internal `GSPEC`/`SETSPEC` wiring, so the acceptance still needs an explicit bridge, which `prove_pi` now builds:
+
+```ocaml
+let hset = prove (mk_eq (sa, sp),
+  REWRITE_TAC[EXTENSION] THEN X_GEN_TAC `x:num` THEN
+  REWRITE_TAC[IN_ELIM_THM; GSPEC; SETSPEC; IN] THEN BETA_TAC THEN MESON_TAC[]) in
+let hstep = AP_THM (AP_TERM nsum_c hset) fa in
+let hlam  = prove (mk_eq (mk_comb (mk_comb (nsum_c, sp), fa), pt'),
+  MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `j:num` THEN DISCH_TAC THEN BETA_TAC THEN REFL_TAC) in
+let hA = TRANS hstep hlam in
+let hax = AP_THM (AP_TERM add_c hA) last in
+let hbx = AP_TERM (mk_comb (add_c, pt')) hf in
+let goal_th = TRANS hsplit (TRANS hax hbx) in
+```
+
+`EXTENSION`+`IN_ELIM_THM` (with `GSPEC`/`SETSPEC`/`IN` and `BETA_TAC` as a general fallback) prove the two comprehensions equal; `NSUM_EQ` bridges the summands; the split is then assembled from `hsplit`, `hA`, and `hf` using the **goal's own** `pt'` and `mt`, so `goal_th : pt = pt' + mt` is checked against the real goal. On any failure the inner branch `failwith`s so `prove_pi`'s outer handler restores `P = P' + M` cleanly.
+
+### 18.3 Sealed result (`fixed26`, `x86.v26.answer`, sha256 `ac6c4c0e…`) — verbatim
+
+```
+PI_START
+PI_SPLIT
+FEQ0: …   FEQ: …
+PI_PRODUCT
+PI_HF
+PI_HSET
+PI_HA
+PI_DONE
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80
+===END===
+```
+
+Adjudicator lines:
+
+```
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+CheckedVerdict theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f answer_sha256=ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927 object_sha256=2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80 hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_madd.BIGNUM_MADD_CORRECT
+sealed: ADMITTED: kernel rc=0, adjudicator rc=0
+```
+
+`===RESIDUAL===` is empty; the verdict sha256 matches the expected statement `00dd0e49…`. **This is the required `CheckedVerdict`; the x86 `bignum_madd` proof is closed.**
+
+### 18.4 Controls (9th resume)
+
+```
+$ tools/cap.sh --timeout 1800 12G -- tools/check_kernel_library.sh
+  30 expected, 30 printed
+=== generation agreement ===
+  roots=26 selected=44 core=30 prelude=14 bytes=34999 sha256=a4441adee24fa0b9ac819d103dc0a67d3b6d5a53ac8a0e4c35d173a7f7723919
+===KERNEL_LIBRARY_OK=== (no drift; canonical generation agrees)
+$ tools/cap.sh 8G -- ./target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out .bench/xcii437/arm.resume9.answer
+$ sha256sum .bench/xcii437/arm.resume9.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f
+$ wc -c .bench/xcii437/arm.resume9.answer
+123568
+$ tools/cap.sh --timeout 600 8G -- cargo test --offline --lib
+test result: ok. 865 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+```
+
+ARM byte-identical (`123568 B` / `3bee1769…`); `865 passed`; kernel library `===KERNEL_LIBRARY_OK===`. No regression.
+
+### 18.5 Files changed and git state
+
+New this resume (all git-ignored): `.bench/xcii437/x86.v25.answer`, `x86.v26.answer`, `fixed25/`, `fixed26/`, `arm.resume9.answer`, and the `bw` rename + bridge edits to `.bench/xcii437/closing_v6.ml`. The only tracked change is this receipt. Nothing committed or pushed.
