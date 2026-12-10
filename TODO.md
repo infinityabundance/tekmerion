@@ -19656,11 +19656,19 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   OCaml string with typed Rust/IR operations (shape selection, witness construction, sum split)
   that render the tactic; no `.bench` file and no Python splice. *Acceptance:* the emitter output is
   byte-identical or admitted, and the raw-string constant is gone.
-- [ ] **T11.77.18 (P0)** `bignum_cmadd` composed-phase closure: it is a true `Madd` (`phases=2`) but
+- [~] **T11.77.18 (P0)** `bignum_cmadd` composed-phase closure: it is a true `Madd` (`phases=2`) but
   the versioned lift refuses the body (two add/sub-with-carry steps with conflicting forms; no
   inner phase). Derive the inner-loop recurrence summed over its own bound and the register-carried
   accumulator channels across the two loops. *Acceptance:* `cmadd` reaches a named residual from
   the composed facts, without a routine-specific template.
+  **Progress (2026-12-10, XCII.450).** The "conflicting forms" were a **false conflict**: the second
+  add/sub-with-carry is a carry materialisation (`sbb r,r`), now operand-checked and typed as a
+  mask→carry channel; the principal phase composes exactly
+  (`2^64*rax@2 + 2^128*rdx@2 + 2^192*c2 + 2^128*c3 = …`). The refusal is now the **tail phase**:
+  `adc qword ptr [z+i],r11` is a memory-destination carry propagation (`LiftRefused{UnsupportedShape}`),
+  and the two phases are sequential disjoint regions (`nested=[]`), so the madd candidate is not
+  assembled. No `CheckedVerdict`; `pass_close.rs` untouched; ARM `3bee1769…` and x86 madd
+  `ac6c4c0e…` byte-identical; 867 lib + 154 `tools_arith_derive` tests. Receipt: `xcii450-cmadd-phase.md`.
 - [ ] **T11.77.19 (P0)** Modular madd postcondition parser: `bignum_madd_n25519` and `_alt` refuse at
   `unrecognised postcondition equality shape`. Recognise the modular equality form and route it;
   refuse by name otherwise. *Acceptance:* both decode to a named `VarArith` form and either close or
@@ -19671,6 +19679,16 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   shape-general; if not, record the template needed. This is the admissible version of the sibling
   test that XCII.449 could not run from the bench. *Acceptance:* one answer or a named refusal, with
   the closing bytes unchanged.
+- [ ] **T11.77.21 (P0)** Memory-destination carry propagation: the `cmadd` tail `adc qword ptr
+  [z+i],r11` is refused because `lift_body_events` only types general-register destinations, so the
+  stored limb has no SSA symbol and its recurrence cannot be summed over the loop bound. Add a
+  stored-limb channel (value, address, phase) and derive the tail recurrence. *Acceptance:* the tail
+  phase composes with a named relation, not a routine branch.
+- [ ] **T11.77.22 (P0)** Sequential two-phase candidate assembly: `analyze_loop` reports `nested=[]`
+  for `cmadd`'s two disjoint CFG regions, and the madd candidate is gated on `plan.nested`, so no
+  answer is built even when both phases compose. Allow sequential (non-nested) phases to be
+  composed, with an explicit ordering and a checked interface between them. *Acceptance:* `cmadd`
+  reaches the close (or a named post-composition residual), with `nested` no longer required.
 
 ## T11.78 — Lean 4 and cross-backend construction
 
