@@ -686,3 +686,61 @@ ARM is byte-identical (`123568 B`, `3bee1769…`). `tools/check_kernel_library.s
 ### 14.4 Repository state (fifth resume)
 
 Work is confined to git-ignored `.bench/xcii437/` (`closing_v5.ml` with the shape selector + `TT`/`NX`/`NA`–`ND` markers, `x86.v12…v15.answer`, `arm.resume5.answer`, `fixed10…fixed13/`) plus this receipt. No `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, `proofs/bignum_madd.ml`, or exit/pointer code was read or edited; nothing was committed or pushed.
+
+## 15. Sixth resume: `nr` removed; total conservation closed to the single named goal `P = P' + M`
+
+Budget: 3 HOL invocations, **all used** (sealed kernel runs `fixed14`–`fixed16`). **No `CheckedVerdict`** (the residual is non-empty), but the total-conservation goal is now **reduced to exactly one named goal** — the last-term split identity — with every other premise discharged. This is the fallback achieved.
+
+### 15.1 The §14.2 mechanical fix, applied
+
+* **`nr` (=`CONV_RULE (DEPTH_CONV NUM_REDUCE_CONV)`) removed.** `fixed14` confirmed the diagnosis: with `nr` gone the `Stack overflow` disappeared and `NCONV` printed, i.e. the raw `MATCH_MP CARRY2/3/M th⋯` conversions succeed on the 65-node carry hypotheses.
+* **All ring reasoning is kept in `2 EXP` form.** `TOTAL_EQ`, `CS6_ZERO`, `P_TOTAL_BOUND` are instantiated with `B := 2 EXP 64`, `B2 := 2 EXP (2*64)`, `B3 := 2 EXP (3*64)`; `CARRY2/3/M` and `th47` are used raw (no conversion); `P_TOTAL_BOUND`'s conclusion was changed to `< 2 EXP (3*64)`.
+* **Only `eqtm` is converted**, inside `final_close`, via two closed facts `2 EXP 64 = <numeral>` and `2 EXP (2*64) = <numeral>` (`CONV_TAC NUM_REDUCE_CONV`).
+
+### 15.2 Two extraction bugs fixed en route
+
+1. **Goal set is a `GSPEC`/`SETSPEC` comprehension**, not a pair; the old manual `u`/`pr`/`bndp` destructuring was wrong (`rand: Not a combination`, `fixed14`). Replaced by reading the needed variables `a,b,i,n,m,i'` directly from `frees pt` — safe because the goal term is shallow (only the deep *hypotheses* caused the earlier `frees` overflow, and none are traversed now).
+2. **`MATCH_MP_TAC: No match`** (`fixed15`): the hand-built `eqtm` did not unify with `TOTAL_EQ`'s conclusion. Fixed by deriving `eqtm` and `boundtm` **from the instantiated lemmas themselves**: `eqtm = concl (ISPECL […] TOTAL_EQ)`, `boundtm = snd (dest_conj (fst (dest_imp (concl (ISPECL […] CS6_ZERO)))))`, and using `MATCH_MP_TAC instEq` / `MATCH_MP_TAC instC`. This guarantees the match by construction.
+
+### 15.3 Sealed result (`fixed16`)
+
+Answer `.bench/xcii437/x86.v18.answer` (sha256 `0bef3bba7dcc2c480db4e75b122a8d0dd5b21f3ed54bc62cf880426dbf646bc2`). Kernel ran to a clean exit; no `TOTAL_TAC_EXN`, no `PEQ*/BOUND_EXN/CS6_FAILED/CG_FAILED/FINAL_FAILED` marker. Residual: **`1 subgoal (1 total)`**, and the goal is exactly
+
+```
+nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+ (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) =
+ nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - (i' + 1)}
+ (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) +
+ val (read (memory :> bytes64 (word_add (word y)
+   (word ((8 * ((i + 1) - MIN (i + 1) m) + 18446744073709551608) +
+    8 * val (word (i' + 1)))))) s0) *
+ val (read (memory :> bytes64 (word_add (word x)
+   (word (8 * (MIN (i + 1) m - (i' + 1)))))) s1)
+```
+
+This is precisely `P = P' + M`, with `M` the product of hyp 92's two loads. So the total conservation is closed **except** for this one named last-term identity; the carries, the s1 conservation, `C' = 0`, `bitval carry_s6 = 0` (via the exit-sum bound) and `Σc4 = 0` are all discharged.
+
+Adjudicator: `Rejection: MissingVerdict …` (`sealed: REFUSED`), as expected for a non-empty residual. **No `CheckedVerdict` is claimed.**
+
+### 15.4 Controls (sixth resume, non-HOL)
+
+```
+$ tools/cap.sh 8G -- ./target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out .bench/xcii437/arm.resume6.answer
+bytes=123568
+$ sha256sum .bench/xcii437/arm.resume6.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f  .bench/xcii437/arm.resume6.answer
+$ wc -c .bench/xcii437/arm.resume6.answer
+123568 .bench/xcii437/arm.resume6.answer
+$ tools/cap.sh --timeout 600 8G -- cargo test --offline --lib
+test result: ok. 865 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+```
+
+ARM byte-identical (`123568 B`, `3bee1769…`). `tools/check_kernel_library.sh` **not run** (sixth resume): the three granted HOL invocations were all spent on the sealed kernel runs. The kernel library was not edited.
+
+### 15.5 What remains
+
+The single residual `P = P' + M` is the last-term split + product bridge: `SPLIT_GENERIC` (proved) gives `P = Σ_{j<L-1} f j + f(L-1)`; the remaining work is to identify the last term `f(L-1) = val(load₁)·val(load₂)` via `BIGDIGIT_BYTES64_VAL` + the pointer facts 41/42/45/46 + hyp 92 (the `2 EXP 64` word-offset identity between `word y + 8·(n−K)` and hyp 92's shifted R11 address). That step is the sole gate between this reduction and a `CheckedVerdict`.
+
+### 15.6 Repository state (sixth resume)
+
+Work is confined to git-ignored `.bench/xcii437/` (`closing_v5.ml`, `x86.v16…v18.answer`, `arm.resume6.answer`, `fixed14…fixed16/`) plus this receipt. No `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, `proofs/bignum_madd.ml`, or exit/pointer code was read or edited; nothing was committed or pushed.
