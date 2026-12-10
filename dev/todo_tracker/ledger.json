@@ -36,13 +36,13 @@
   "counts": {
     "audited": 3,
     "by_checkbox": {
-      " ": 1513,
+      " ": 1523,
       "!": 100,
       "x": 1162,
       "~": 213
     },
     "by_kind": {
-      "checkbox": 2988,
+      "checkbox": 2998,
       "numbered": 380,
       "prose": 126
     },
@@ -52,7 +52,7 @@
       "duplicate": 0,
       "historically_complete_unverified": 1160,
       "in_progress": 213,
-      "open": 1513,
+      "open": 1523,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -60,8 +60,8 @@
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3494,
-    "unaudited": 3491
+    "total": 3504,
+    "unaudited": 3501
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 2,
@@ -49897,9 +49897,149 @@
       "original_id": "T11.86.10.5",
       "removed": false,
       "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.87.1",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.87.1",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.87.2",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.87.2",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.87.3",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.87.3",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.87.4",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.87.4",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.87.5",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.87.5",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.87.6",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.87.6",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.87.7",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.87.7",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.87.8",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.87.8",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.87.9",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.87.9",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.87.10",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.87.10",
+      "removed": false,
+      "status": "open"
     }
   ],
-  "revision": "4c9dab29ea887e6b895f20e01f338526d16a94bb",
+  "revision": "9c8d125d8c6f58396af1ca178758828cc523a7b6",
   "schema": 2,
-  "todo_digest": "116b39cb86732ff260602d6543df5750a2ffbf392fbc8aa0edaff251f67aad5e"
+  "todo_digest": "afd53ee80da1509c0933e14605e8940ab276f9ec53428eca30268cb7eb658870"
 }
