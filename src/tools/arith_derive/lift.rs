@@ -793,6 +793,30 @@ pub(crate) fn versioned_register(operand: &str) -> String {
     operand.trim().trim_start_matches('%').to_ascii_lowercase()
 }
 
+/// Whether the decoded step is a true self-carry materialisation.
+///
+/// The semantics table marks the whole `SBB`/`SBC` mnemonic as
+/// `self_carry_materialisation`, but only the operand-equal form
+/// (`SBB r,r` = `0 - 0 - CF = -CF`) is the carry encoding; `SBB r,s` with
+/// `r != s` is an ordinary subtraction.  The operand equality is checked here
+/// from the decoded operands, exactly as [`mask_materialisation`] does for the
+/// single-step lifter.
+fn is_carry_materialisation(step: &Step, info: &InstructionSemantics) -> bool {
+    if !info.self_carry_materialisation {
+        return false;
+    }
+    let Some(dest) = info.dest.and_then(|index| step.operands.get(index)) else {
+        return false;
+    };
+    let dest = hol_register(dest);
+    !info.sources.is_empty()
+        && info.sources.iter().all(|&index| {
+            step.operands
+                .get(index)
+                .is_some_and(|op| hol_register(op) == dest)
+        })
+}
+
 /// Lift a decoded straight-line body into one SSA-versioned [`StepEquation`] per
 /// carry-threading instruction (T11.21.2).
 ///
@@ -1544,6 +1568,18 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
         if info.form.is_none() || !info.reads_carry {
             continue;
         }
+        // A self-carry materialisation (`SBB r,r` / `SBC r,r`) computes
+        // `r - r - CF = -CF`: it encodes the borrow flag as a mask word, it is
+        // not a digit-sum recurrence (see `derive::x86_semantics` and
+        // `mask_materialisation`).  It must not be counted as a conflicting
+        // add/sub form here, exactly as `lift_step` excludes it from the
+        // recurrence writers; otherwise a body that materialises the carry
+        // between two genuine digit adds is refused as ambiguous.  The
+        // materialisation is still recorded as a typed `FlagWrite` effect
+        // below, so a later read of the mask version is a distinct SSA value.
+        if is_carry_materialisation(step, &info) {
+            continue;
+        }
         candidates += 1;
         match info.form {
             Some(Form::Add) => adds = true,
@@ -1599,6 +1635,12 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
     let mut register_version: BTreeMap<String, usize> = BTreeMap::new();
     let mut carry_writes: usize = 0;
     let mut product_words: BTreeSet<String> = BTreeSet::new();
+    // The reaching definition of each self-carry materialisation, keyed by the
+    // mask register's SSA version (`rbx@1`) and carrying the carry label it
+    // encodes (`c1`).  A later arithmetic step that reads the mask as a source
+    // can then fold `-c` into its own equation instead of treating the mask as
+    // an unconstrained word (T11.77.18).
+    let mut materialised: BTreeMap<String, CarryTerm> = BTreeMap::new();
     let mut equations = Vec::new();
     let mut equation_instructions = Vec::new();
     let mut widening = Vec::new();
@@ -1822,12 +1864,25 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             });
             continue;
         }
-        if info.self_carry_materialisation {
+        if is_carry_materialisation(step, &info) {
             if let Some(dest) = info.dest.and_then(|idx| step.operands.get(idx)) {
-                let register = versioned_register(dest);
-                let next = register_version.get(&register).copied().unwrap_or(0) + 1;
-                register_version.insert(register.clone(), next);
-                mentioned.insert(register);
+                let written = versioned_write(&mut register_version, dest);
+                // The mask holds `-c` where `c` is the carry reaching this step.
+                // Carry labels are `c0` (entry), then `c1`, ... after each
+                // modelled carry write, so the reaching label is `c{carry_writes}`.
+                materialised.insert(
+                    written,
+                    CarryTerm {
+                        register: format!("c{carry_writes}"),
+                        encoding: derive::carry_encoding(
+                            arch.as_str(),
+                            false,
+                            flag.as_deref().unwrap_or("CF"),
+                            None,
+                        ),
+                    },
+                );
+                mention(&mut mentioned, &versioned_register(dest));
             }
             flags_mentioned = true;
             effects.push(StateEffect {
@@ -1893,6 +1948,19 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
         let right_is_zero = is_zero_operand(&right);
         let consumes_product = (!left_is_zero && product_words.contains(&left))
             || (!right_is_zero && product_words.contains(&right));
+        // T11.77.18: a source that is the reaching definition of a self-carry
+        // materialisation (`SBB r,r`) carries the word `-c` (the all-ones
+        // mask), not an unconstrained value.  Fold the encoded carry into the
+        // consuming equation instead of leaving the mask word free: `d - (-c)`
+        // is the add of `c`, and `d + (-c)` is the subtract of `c`, represented
+        // by putting the materialised carry in the equation's carry-input slot.
+        let mask_left = materialised.get(&left).cloned();
+        let mask_right = materialised.get(&right).cloned();
+        if mask_left.is_some() && mask_right.is_some() {
+            return Err(LiftRefusal::UnsupportedShape);
+        }
+        let mask = mask_left.clone().or_else(|| mask_right.clone());
+        let consumes_materialisation = mask.is_some();
         let reads_carry = info.reads_carry;
         let writes_carry = info.writes_carry;
         let carry_in_index = carry_writes;
@@ -1908,7 +1976,11 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             flags_mentioned = true;
         }
 
-        if !reads_carry && !consumes_product && !carry_live[instruction] {
+        if !reads_carry
+            && !consumes_product
+            && !consumes_materialisation
+            && !carry_live[instruction]
+        {
             effects.push(StateEffect {
                 instruction,
                 kind: StateEffectKind::Arithmetic { equation: None },
@@ -1939,10 +2011,47 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
         } else {
             None
         };
+        // The mask rewrite is exact only when this step's own machine flag is
+        // dead: the CF after `SUB d, mask` is the *complement* of the rewritten
+        // add's carry, so a live CF would need the inverted encoding.  Refuse
+        // rather than guess.
+        let (form, left, right, carry_in, carry_out) = match mask {
+            Some(mask_carry) => {
+                if reads_carry || carry_live[instruction] {
+                    return Err(LiftRefusal::UnsupportedShape);
+                }
+                let other = if mask_left.is_some() { right } else { left };
+                let rewritten = match (info.form, mask_left.is_some()) {
+                    // d - (-c) = d + c
+                    (Some(Form::Sub), false) => Form::Add,
+                    // d + (-c) = d - c  (addition commutes)
+                    (Some(Form::Add), _) => Form::Sub,
+                    _ => return Err(LiftRefusal::UnsupportedShape),
+                };
+                flags_mentioned = true;
+                (
+                    rewritten,
+                    other,
+                    "0".to_string(),
+                    Some(CarryTerm {
+                        register: mask_carry.register,
+                        encoding: mask_carry.encoding,
+                    }),
+                    carry_out,
+                )
+            }
+            None => (
+                info.form.expect("checked above"),
+                left,
+                right,
+                carry_in,
+                carry_out,
+            ),
+        };
         let equation = equations.len();
         equations.push(StepEquation {
             arch,
-            form: info.form.expect("checked above"),
+            form,
             result: written,
             left,
             right,

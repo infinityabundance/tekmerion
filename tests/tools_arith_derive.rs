@@ -1428,6 +1428,76 @@ fn the_composed_body_relation_eliminates_the_intermediate_register() {
     );
 }
 
+// T11.77.18: the x86 carry-save multiply-accumulate materialises the borrow in
+// `sbb rbx,rbx` and folds it back with `sub rdx,rbx`.  The two carry-reading
+// steps have different forms, but only the `adc` is a digit sum: `sbb r,r`
+// encodes the carry as the `-c` mask, exactly as `lift_step` records via
+// `mask_materialisation`.  The versioned lift must not call that a conflicting
+// form, and the consuming `sub` must fold the encoded carry in rather than read
+// an unconstrained mask word, so the principal body composes.
+#[test]
+fn the_x86_carry_materialisation_does_not_conflict_and_the_body_composes() {
+    let body = vec![
+        step("adc", &["r11", "[rsi+r10*8]"]),
+        step("sbb", &["rbx", "rbx"]),
+        step("mov", &["rax", "[r8+r10*8]"]),
+        step("mul", &["r9"]),
+        step("sub", &["rdx", "rbx"]),
+        step("add", &["rax", "r11"]),
+        step("mov", &["[rsi+r10*8]", "rax"]),
+        step("mov", &["r11", "rdx"]),
+        step("inc", &["r10"]),
+        step("dec", &["rcx"]),
+    ];
+    let lifted = lift_body(Arch::X86, &body)
+        .expect("the carry materialisation is not a conflicting add/sub form");
+    assert!(
+        lifted.iter().any(|equation| equation.carry_in.is_some()),
+        "the carry chain is lifted, not dropped"
+    );
+    let BodyComposition::Composed(composed) = compose_body(Arch::X86, &body) else {
+        panic!("the materialisation-corrected body must compose");
+    };
+    assert!(
+        composed
+            .relation
+            .coefficient(&Quantity::value("rbx@1"))
+            .is_none(),
+        "the mask word is folded into the carry, not left free: {}",
+        composed.render_with(Base::Symbol)
+    );
+    assert!(
+        composed.render_with(Base::Symbol).contains("rax@0*r9@0"),
+        "the product channel survives without expansion: {}",
+        composed.render_with(Base::Symbol)
+    );
+    composed
+        .certificate
+        .check()
+        .expect("the composed certificate replays over its own equations");
+}
+
+// T11.77.18, named gap: the second `bignum_cmadd` phase is the carry-propagation
+// tail `adc qword ptr [z + 8*i], r11`.  Its destination is a memory word, and the
+// versioned lift has no SSA symbol for a stored limb (only general registers),
+// so the phase's recurrence cannot be lifted and therefore cannot be summed or
+// composed with the principal phase.  This is the exact failing step, not a
+// product or carry-form ambiguity.
+#[test]
+fn a_memory_destination_carry_propagation_is_the_named_two_phase_gap() {
+    let body = vec![
+        step("adc", &["[rsi+r10*8]", "r11"]),
+        step("inc", &["r10"]),
+        step("dec", &["rdi"]),
+    ];
+    match compose_body(Arch::X86, &body) {
+        BodyComposition::Missing(CompositionRefusal::LiftRefused {
+            reason: LiftRefusal::UnsupportedShape,
+        }) => {}
+        other => panic!("expected the memory-destination refusal, got {other:?}"),
+    }
+}
+
 // T11.21.3: the certificate is data produced from the real body; replaying it
 // over its own equations reproduces the recorded identity.
 #[test]
