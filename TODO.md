@@ -19273,6 +19273,18 @@ but the remaining four residuals are arithmetic and structural, not branch-depen
 Every item here is a design proposal from the reviews, not a claim that it exists. Ordering is the
 review's own: nothing in this section displaces T11.66/T11.72 until the constructor closes.
 
+**Adoption principle (review):** industry adopts Tekmerion when formal verification becomes easier to
+use than to avoid — a powerful constructor interests researchers, but frictionless integration,
+low operational cost and actionable diagnostics make engineering organisations depend on it.
+**The review's three exceptional features**, if only three are built: continuous verification
+(T11.73.1), automatic proof repair (T11.73.2) and portable independently verifiable evidence
+(T11.73.6 + T11.73.7).
+
+**Phase sequencing (review):** design all five interfaces now, implement behind the constructor.
+Phase I mathematical foundation = T11.76.1–.7. Phase II industrial usability = T11.73.1, .3, .4, .7.
+Phase III recurring value = T11.73.2, .6 and incremental verification. Phase IV differentiation =
+T11.73.5, .9, .10 and T11.74.10. Phase V ecosystem = T11.73.9, .12, .13, .14.
+
 - [ ] **T11.73.1** Tekmerion CI: GitHub Actions / GitLab / Jenkins / Azure DevOps integrations;
   pull-request verification reports; affected-guarantee identification; incremental verification and
   proof caching; release-blocking policies; SARIF + structured JSON + human reports; reproducible,
@@ -19389,6 +19401,30 @@ Every item carries its own acceptance line; an item without one cannot be judged
   (model alone / Tekmerion alone / model+tools / model+Tekmerion), and "marginal cost of the next
   verified property" as the headline metric.
   *Acceptance:* a preregistered protocol and one completed comparison with uncertainty reported.
+- [ ] **T11.74.13** Proof-native HPC scheduling, not just multiple instances: proof-dependency DAG
+  scheduling; workload fusion to avoid repeated launches/transfers; arithmetic-shape batching to cut
+  divergence; speculative construction of alternative derivations; adaptive cost modelling that picks
+  the backend; persistent GPU arithmetic workers; NUMA-aware CPU placement; out-of-core certificate
+  processing; distributed work stealing; and an explicit deterministic scheduling mode. A learned
+  scheduler is permitted only as an optimisation, never as a source of mathematical authority.
+  *Acceptance:* the DAG scheduler runs two independent subproofs concurrently on the multicore
+  backend and the deterministic mode reproduces a run byte-for-byte; the learned scheduler cannot
+  change a verdict.
+- [ ] **T11.74.14** Compute rollout order and its benchmark suite: (i) optimised scalar reference,
+  (ii) parallel CPU instances over shared immutable knowledge, (iii) SIMD exact arithmetic and
+  residual evaluation, (iv) CUDA batched residual evaluation, (v) CUDA invariant/witness discovery,
+  (vi) multi-GPU distributed construction, (vii) GPU-assisted certificate checking (experimental).
+  Every backend is measured on identical workloads: time to first checked theorem, checked theorems
+  per second, peak memory, energy, cost per verified property, certificate reproducibility; the
+  baseline is optimised multicore+SIMD, never a single scalar thread.
+  *Acceptance:* the scalar and parallel-CPU rows are measured against that baseline and published
+  with the protocol; no CUDA row is claimed before it exists.
+- [ ] **T11.74.15** Deployment tiers over one semantics: Tekmerion Local (CPU/SIMD, offline),
+  Tekmerion Parallel (multicore CI), Tekmerion CUDA (throughput) and Tekmerion Distributed
+  (multi-node/multi-GPU), all producing the same evidence format and independently checkable on a
+  laptop.
+  *Acceptance:* one certificate produced by each implemented tier is checked by the standalone
+  verifier (T11.73.7) with identical results.
 
 ## T11.75 — AI-facing interface (from the AI-tool briefs)
 
@@ -19459,6 +19495,12 @@ Every item carries its own acceptance line; an item without one cannot be judged
 
 The blind proof is the result an outsider will believe; generalisation work must not push it back.
 898/898 is a direction, not a near-term goal.
+
+**The cumulative-capability mechanism is the top research objective.** A general solution to one
+outstanding obligation must become a permanent constructor capability, so each difficult proof makes
+the next easier; success is measured in targets unlocked per mechanism (T11.74.2, T11.74.4,
+T11.74.7), not in solved instances alone. The constructor, not the assurance infrastructure, is what
+must demonstrate this.
 
 - [ ] **T11.76.1** Autonomous x86 `madd` closure with zero hand choices (T11.66.3b, T11.72.1–.3).
 - [ ] **T11.76.2** Montgomery at `MachineSemanticCertified` (T11.66.5, T11.66.12).
