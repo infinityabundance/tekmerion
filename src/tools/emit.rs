@@ -41,10 +41,10 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-#[path = "shape.rs"]
-pub mod shape;
 #[path = "mod_loop_templates.rs"]
 mod mod_loop_templates;
+#[path = "shape.rs"]
+pub mod shape;
 
 // ---------------------------------------------------------------------------
 // Errors
@@ -1776,10 +1776,7 @@ fn strip_outer_parens(text: &str) -> &str {
 }
 
 fn is_bare_word(text: &str) -> bool {
-    !text.is_empty()
-        && text
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
 /// Classify a word-list-result right-hand side (`num_of_bytelist l`,
@@ -1833,11 +1830,7 @@ fn classify_word_result(rhs: &str, limbs: usize, q: &str) -> Option<Conclusion> 
 
 /// Classify a byte-list-result right-hand side (`bytelist_of_num W n` or
 /// `REVERSE(bytelist_of_num W n)`) against the result width `width`.
-fn classify_bytes_result(
-    rhs: &str,
-    width: usize,
-    limbs: usize,
-) -> Option<Conclusion> {
+fn classify_bytes_result(rhs: &str, width: usize, limbs: usize) -> Option<Conclusion> {
     let (reversed, payload) = match rhs.strip_prefix("REVERSE") {
         Some(tail) => (true, strip_outer_parens(tail.trim()).trim()),
         None => (false, rhs.trim()),
@@ -1863,11 +1856,7 @@ fn classify_bytes_result(
 /// Recognise a byte-order postcondition.  Two anchors are possible: a bignum
 /// result (`bignum_from_memory(z,L) s = ...`) or a byte-list result
 /// (`read (memory :> bytelist(z,W)) s = ...`).
-fn find_byte_order(
-    q: &str,
-    result_ptr: &str,
-    input_digits: Option<usize>,
-) -> Option<Conclusion> {
+fn find_byte_order(q: &str, result_ptr: &str, input_digits: Option<usize>) -> Option<Conclusion> {
     let s = q.as_bytes();
     // Case A: word-list result.
     let mut search = 0;
@@ -2108,10 +2097,7 @@ fn parse_word_spec(query: &str) -> Option<(Spec, usize)> {
     if !rest[run..].trim_start().starts_with('.') {
         return None;
     }
-    let variables: Vec<String> = rest[..run]
-        .split_whitespace()
-        .map(str::to_string)
-        .collect();
+    let variables: Vec<String> = rest[..run].split_whitespace().map(str::to_string).collect();
     let exit = word_exit_offset(q)?;
     let operands: Vec<String> = match &conclusion {
         Conclusion::WordFunction(f) => f.operands.clone(),
@@ -2407,10 +2393,7 @@ fn parse_fixed_width_spec(query: &str) -> Option<(Spec, usize)> {
     if !rest[run..].trim_start().starts_with('.') {
         return None;
     }
-    let variables: Vec<String> = rest[..run]
-        .split_whitespace()
-        .map(str::to_string)
-        .collect();
+    let variables: Vec<String> = rest[..run].split_whitespace().map(str::to_string).collect();
     let exit = fixed_width_exit_offset(q)?;
     let mut refs: Vec<InputRef> = Vec::new();
     let mut search = 0;
@@ -2648,9 +2631,7 @@ fn classify_nat_inner(inner: &str, modulus: String) -> Option<Conclusion> {
         if let Some((_, tail)) = inner.split_once('*') {
             let tail = tail.trim();
             let is_ident = |t: &str| {
-                !t.is_empty()
-                    && t.bytes()
-                        .all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                !t.is_empty() && t.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
             };
             if let Some((left, right)) = tail.split_once('*') {
                 let left = left.trim();
@@ -3216,12 +3197,7 @@ fn x86_simulation(exec_name: &str, accumulate: &[usize], last: usize) -> String 
 /// One x86 simulation call over an explicit instruction range.  The reduction
 /// route splits the run at the chain's flag step, exactly where the carry fact
 /// is available, so it needs the same call shape twice.
-fn x86_simulation_range(
-    exec_name: &str,
-    accumulate: &[usize],
-    from: usize,
-    to: usize,
-) -> String {
+fn x86_simulation_range(exec_name: &str, accumulate: &[usize], from: usize, to: usize) -> String {
     if accumulate.is_empty() {
         format!("X86_STEPS_TAC {exec_name} ({from}--{to})")
     } else {
@@ -5192,9 +5168,7 @@ fn exec_name_from_object(obj: &Path) -> Option<String> {
 // ---------------------------------------------------------------------------
 
 /// Destructure a parsed byte-order conclusion.
-fn byte_order_fields(
-    spec: &Spec,
-) -> Option<(usize, usize, bool, ByteInput, ByteOutput, String)> {
+fn byte_order_fields(spec: &Spec) -> Option<(usize, usize, bool, ByteInput, ByteOutput, String)> {
     match &spec.conclusion {
         Conclusion::ByteOrder {
             limbs,
@@ -5203,14 +5177,7 @@ fn byte_order_fields(
             input,
             output,
             operand,
-        } => Some((
-            *limbs,
-            *width,
-            *reversed,
-            *input,
-            *output,
-            operand.clone(),
-        )),
+        } => Some((*limbs, *width, *reversed, *input, *output, operand.clone())),
         _ => None,
     }
 }
@@ -5325,16 +5292,10 @@ ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
 /// same combined file, and discharge the precondition with
 /// `ENSURES_PRECONDITION_THM`.  The operand is `n`; the direction picks the
 /// core theorem and the rewrite set.
-fn byte_order_derive(
-    limbs: usize,
-    width: usize,
-    reversed: bool,
-    output: ByteOutput,
-) -> String {
+fn byte_order_derive(limbs: usize, width: usize, reversed: bool, output: ByteOutput) -> String {
     let core = byte_order_core_name(limbs, reversed);
-    let inst = format!(
-        "ISPECL [`z:int64`; `x:int64`; `bytelist_of_num {width} n`; `pc:num`] {core}"
-    );
+    let inst =
+        format!("ISPECL [`z:int64`; `x:int64`; `bytelist_of_num {width} n`; `pc:num`] {core}");
     match (output, reversed) {
         (ByteOutput::ByteList, false) => format!(
             "MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `n:num`; `pc:num`] THEN\n\
@@ -5389,7 +5350,12 @@ SIMP_TAC[]"
 /// equality with the number-theoretic residue of the top word; every constant
 /// is derived from the parsed `width`/`limbs` (a two-byte tail is the only
 /// partial group this route supports).
-fn byte_order_partial_to_arm(exec_name: &str, executed: usize, limbs: usize, width: usize) -> String {
+fn byte_order_partial_to_arm(
+    exec_name: &str,
+    executed: usize,
+    limbs: usize,
+    width: usize,
+) -> String {
     let full = width / 8;
     let tail = width - 8 * full;
     let high = 8 * full;
@@ -5424,7 +5390,12 @@ CONJ_TAC THENL [AP_TERM_TAC THEN REWRITE_TAC[CONS_11] THEN REPEAT CONJ_TAC THEN 
 /// The truncated p521-style `TOLEBYTES` close (x86).  The x86 object performs
 /// the truncation with a 16-bit load/store, so the residue branch reads the
 /// `int16` value of the tail.
-fn byte_order_partial_to_x86(exec_name: &str, executed: usize, limbs: usize, width: usize) -> String {
+fn byte_order_partial_to_x86(
+    exec_name: &str,
+    executed: usize,
+    limbs: usize,
+    width: usize,
+) -> String {
     let full = width / 8;
     let tail = width - 8 * full;
     let high = 8 * full;
@@ -5534,7 +5505,12 @@ CONV_TAC NUM_REDUCE_CONV THEN CONV_TAC WORD_REDUCE_CONV"
 }
 
 /// The AArch64 tactic for a parsed single-word postcondition.
-fn word_arm_tactic(spec: &Spec, sh: &shape::WordShape, exec: &str, split: Option<i64>) -> Result<String> {
+fn word_arm_tactic(
+    spec: &Spec,
+    sh: &shape::WordShape,
+    exec: &str,
+    split: Option<i64>,
+) -> Result<String> {
     if let Conclusion::WordFunction(WordFunction {
         func: WordFunc::NegModInv,
         operands,
@@ -5564,7 +5540,12 @@ fn word_arm_tactic(spec: &Spec, sh: &shape::WordShape, exec: &str, split: Option
 }
 
 /// The x86 tactic for a parsed single-word postcondition.
-fn word_x86_tactic(spec: &Spec, sh: &shape::WordShape, exec: &str, split: Option<i64>) -> Result<String> {
+fn word_x86_tactic(
+    spec: &Spec,
+    sh: &shape::WordShape,
+    exec: &str,
+    split: Option<i64>,
+) -> Result<String> {
     if let Conclusion::WordFunction(WordFunction {
         func: WordFunc::NegModInv,
         operands,
@@ -5636,9 +5617,7 @@ fn build_word(
     object: Option<&Path>,
 ) -> Result<(Spec, PathBuf, String, usize)> {
     let (spec, exit) = parse_word_spec(&query).ok_or_else(|| {
-        EmitError::Other(format!(
-            "unrecognised single-word postcondition: {task:?}"
-        ))
+        EmitError::Other(format!("unrecognised single-word postcondition: {task:?}"))
     })?;
     let base = word_object_basename(&query).ok_or_else(|| {
         EmitError::Other(format!(
@@ -5665,9 +5644,7 @@ fn build_word(
     })?;
     check_word_conclusion(&spec.conclusion, shape.idiom, task)?;
     let ret = steps.get(shape.executed).ok_or_else(|| {
-        EmitError::Other(format!(
-            "single-word slice of {task:?} has no return step"
-        ))
+        EmitError::Other(format!("single-word slice of {task:?} has no return step"))
     })?;
     if ret.address != exit as i64 {
         println!(
@@ -5755,7 +5732,13 @@ fn fixed_width_select_close(sim: &str, exec: &str, executed: usize) -> String {
 }
 
 /// The close for the OR-reduction zero test.
-fn fixed_width_nonzero_close(sim: &str, exec: &str, executed: usize, operand: &str, x86: bool) -> String {
+fn fixed_width_nonzero_close(
+    sim: &str,
+    exec: &str,
+    executed: usize,
+    operand: &str,
+    x86: bool,
+) -> String {
     let tail = if x86 {
         "THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[WORD_OR_0]"
     } else {
@@ -6098,7 +6081,12 @@ fn parse_opt_add(q: &str) -> Option<Conclusion> {
     let inside = &region[..close];
     let mut parts = inside.splitn(2, ',');
     let result = parts.next()?.trim().to_string();
-    let count = parts.next()?.trim().strip_prefix("val ")?.trim().to_string();
+    let count = parts
+        .next()?
+        .trim()
+        .strip_prefix("val ")?
+        .trim()
+        .to_string();
     if result.is_empty() || count.is_empty() {
         return None;
     }
@@ -6111,9 +6099,7 @@ fn parse_opt_add(q: &str) -> Option<Conclusion> {
         .trim_start()
         .strip_prefix("= word 0)) * ")?;
     let right = leading_ident(tail)?;
-    let bound = tail[right.len()..]
-        .trim_start()
-        .strip_prefix(") (val ")?;
+    let bound = tail[right.len()..].trim_start().strip_prefix(") (val ")?;
     let bound = leading_ident(bound)?;
     if bound != count {
         return None;
@@ -6232,7 +6218,10 @@ fn lea_scale(operands: &[String]) -> Option<u64> {
         let open = op.find('[')?;
         let close = op.rfind(']')?;
         let inner = &op[open + 1..close];
-        let mut factors = inner.split(['+', '*']).map(str::trim).filter_map(|t| t.parse::<u64>().ok());
+        let mut factors = inner
+            .split(['+', '*'])
+            .map(str::trim)
+            .filter_map(|t| t.parse::<u64>().ok());
         if let Some(scale) = factors.next_back() {
             if scale > 1 {
                 return Some(scale);
@@ -6441,9 +6430,9 @@ fn count_relation(
                 "lowdigits count `{text}` is not a numeral digit count"
             )),
         },
-        _ => MaddCountRelation::Unresolved(
-            "lowdigits count is not a known digit count".to_string(),
-        ),
+        _ => {
+            MaddCountRelation::Unresolved("lowdigits count is not a known digit count".to_string())
+        }
     }
 }
 
@@ -6493,9 +6482,7 @@ fn parse_variable_arith(q: &str) -> Option<Conclusion> {
         VarArith::Add
     } else if flat.contains("then m else if") && flat.contains("else (2 EXP (64 * val") {
         VarArith::OptSub
-    } else if flat.contains("ODD n")
-        && flat.contains(" MOD n")
-        && flat.contains("2 EXP (64 * val")
+    } else if flat.contains("ODD n") && flat.contains(" MOD n") && flat.contains("2 EXP (64 * val")
     {
         VarArith::Modifier
     } else if flat.contains("a <= n ==>") && flat.contains("else n - a") {
@@ -6506,7 +6493,8 @@ fn parse_variable_arith(q: &str) -> Option<Conclusion> {
         VarArith::ModSub
     } else if flat.contains(" MOD n") && flat.contains("(a + b)") {
         VarArith::ModAdd
-    } else if flat.contains("if p = word 0 \\/ a = 0 then a else 2 EXP") && !flat.contains(" MOD n") {
+    } else if flat.contains("if p = word 0 \\/ a = 0 then a else 2 EXP") && !flat.contains(" MOD n")
+    {
         VarArith::VarOptNeg
     } else if flat.contains("lowdigits (")
         && flat.contains(" DIV val ")
@@ -6515,9 +6503,7 @@ fn parse_variable_arith(q: &str) -> Option<Conclusion> {
         VarArith::DivExact
     } else if flat.contains("lowdigits (") && flat.contains(" * ") && flat.contains(" + val ") {
         VarArith::MulAddConst
-    } else if flat.contains("(mod ")
-        && flat.contains("inverse_mod ")
-        && flat.contains("lowdigits ")
+    } else if flat.contains("(mod ") && flat.contains("inverse_mod ") && flat.contains("lowdigits ")
     {
         VarArith::AMontLowdigits
     } else if flat.contains("ODD n")
@@ -6582,13 +6568,17 @@ fn parse_scan_family(q: &str) -> Option<Conclusion> {
 
     // The destination region and count immediately before a `= <rhs>` marker.
     let dest_before = |marker_at: usize| -> Option<(String, String)> {
-        let head = q[..marker_at].rfind("bignum_from_memory")?
-            + "bignum_from_memory".len();
+        let head = q[..marker_at].rfind("bignum_from_memory")? + "bignum_from_memory".len();
         let region = q[head..marker_at].trim_start().strip_prefix('(')?;
         let close = region.find(')')?;
         let mut parts = region[..close].splitn(2, ',');
         let dest = parts.next()?.trim().to_string();
-        let count = parts.next()?.trim().strip_prefix("val ")?.trim().to_string();
+        let count = parts
+            .next()?
+            .trim()
+            .strip_prefix("val ")?
+            .trim()
+            .to_string();
         if dest.is_empty() || count.is_empty() {
             return None;
         }
@@ -6621,7 +6611,9 @@ fn parse_scan_family(q: &str) -> Option<Conclusion> {
     if let Some(at) = q.find(NORM) {
         let after = &q[at + NORM.len()..];
         let count = leading_ident(after)?;
-        let rest = after[count.len()..].trim_start().strip_prefix("- bitsize ")?;
+        let rest = after[count.len()..]
+            .trim_start()
+            .strip_prefix("- bitsize ")?;
         let operand = leading_ident(rest)?;
         let (result, dest_count) = dest_before(at)?;
         let ret = format!("C_RETURN s = word(64 * val {count} - bitsize {operand})");
@@ -6655,8 +6647,15 @@ fn parse_scan_family(q: &str) -> Option<Conclusion> {
             let count = leading_ident(r)?;
             let r2 = r[count.len()..].trim_start().strip_prefix("- bitsize ")?;
             let operand = leading_ident(r2)?;
-            if r2[operand.len()..].trim_start().strip_prefix(')').map(|s| s.trim_start().starts_with("DIV 64)")).unwrap_or(false) {
-                if let Some(Conclusion::BignumScan { count: rc, .. }) = scan(ScanForm::Cld, operand.clone()) {
+            if r2[operand.len()..]
+                .trim_start()
+                .strip_prefix(')')
+                .map(|s| s.trim_start().starts_with("DIV 64)"))
+                .unwrap_or(false)
+            {
+                if let Some(Conclusion::BignumScan { count: rc, .. }) =
+                    scan(ScanForm::Cld, operand.clone())
+                {
                     if rc == count {
                         return scan(ScanForm::Cld, operand);
                     }
@@ -6668,7 +6667,9 @@ fn parse_scan_family(q: &str) -> Option<Conclusion> {
             let count = leading_ident(r)?;
             let r2 = r[count.len()..].trim_start().strip_prefix("- bitsize ")?;
             let operand = leading_ident(r2)?;
-            if let Some(Conclusion::BignumScan { count: rc, .. }) = scan(ScanForm::Clz, operand.clone()) {
+            if let Some(Conclusion::BignumScan { count: rc, .. }) =
+                scan(ScanForm::Clz, operand.clone())
+            {
                 if rc == count {
                     return scan(ScanForm::Clz, operand);
                 }
@@ -6723,7 +6724,9 @@ fn parse_scan_family(q: &str) -> Option<Conclusion> {
     if let Some(at) = q.find(RET_IF) {
         let rest = &q[at + RET_IF.len()..];
         let operand = leading_ident(rest)?;
-        let r = rest[operand.len()..].trim_start().strip_prefix("= 0 then ")?;
+        let r = rest[operand.len()..]
+            .trim_start()
+            .strip_prefix("= 0 then ")?;
         // ctz: `word(64 * val k) else word(index 2 x)`.
         if let Some(r2) = r.strip_prefix("word(64 * val ") {
             let _count = leading_ident(r2)?;
@@ -6738,8 +6741,11 @@ fn parse_scan_family(q: &str) -> Option<Conclusion> {
         }
         // ctd: `<k> else word(index 2 x DIV 64)`.
         let _count = leading_ident(r)?;
-        let r3 = r[_count.len()..].trim_start().strip_prefix("else word(index 2 ")?;
-        if leading_ident(r3)? == operand && r3[operand.len()..].trim_start().starts_with("DIV 64)") {
+        let r3 = r[_count.len()..]
+            .trim_start()
+            .strip_prefix("else word(index 2 ")?;
+        if leading_ident(r3)? == operand && r3[operand.len()..].trim_start().starts_with("DIV 64)")
+        {
             return scan(ScanForm::Ctd, operand);
         }
     }
@@ -6787,7 +6793,10 @@ fn short_conclusion(q: &str) -> Option<Conclusion> {
         for (kw, odd) in [("ODD ", true), ("EVEN ", false)] {
             if let Some(r) = rest.strip_prefix(kw) {
                 let operand = leading_ident(r)?;
-                if r[operand.len()..].trim_start().starts_with("then word 1 else word 0") {
+                if r[operand.len()..]
+                    .trim_start()
+                    .starts_with("then word 1 else word 0")
+                {
                     let (source, count, _) = first_ref(&operand)?;
                     return Some(Conclusion::BignumParity {
                         operand,
@@ -6869,8 +6878,7 @@ fn short_conclusion(q: &str) -> Option<Conclusion> {
                 let after = rest6.trim_start().strip_prefix("then ")?;
                 let then_value = leading_ident(after)?;
                 let else_at = after.find(" else ")?;
-                let else_value =
-                    leading_ident(after[else_at + " else ".len()..].trim_start())?;
+                let else_value = leading_ident(after[else_at + " else ".len()..].trim_start())?;
                 return Some(Conclusion::BignumSelect {
                     result,
                     selector,
@@ -6886,8 +6894,7 @@ fn short_conclusion(q: &str) -> Option<Conclusion> {
                     if let Some(inner) = tail.strip_prefix("(val ") {
                         if let Some(bound) = leading_ident(inner) {
                             if bound == count && copy_rhs_is_complete(inner, &bound) {
-                                if let Some((source, source_count)) =
-                                    value_ref(&refs, &value_name)
+                                if let Some((source, source_count)) = value_ref(&refs, &value_name)
                                 {
                                     return Some(Conclusion::BignumCopy {
                                         result,
@@ -6943,15 +6950,25 @@ fn short_pc_offsets(q: &str) -> Vec<usize> {
                 at += 1;
             }
             let rest = q[at..].trim_start();
-            let Some(rest) = rest.strip_prefix('=') else { continue };
+            let Some(rest) = rest.strip_prefix('=') else {
+                continue;
+            };
             let rest = rest.trim_start();
-            let Some(rest) = rest.strip_prefix("word") else { continue };
+            let Some(rest) = rest.strip_prefix("word") else {
+                continue;
+            };
             let rest = rest.trim_start();
-            let Some(rest) = rest.strip_prefix('(') else { continue };
+            let Some(rest) = rest.strip_prefix('(') else {
+                continue;
+            };
             let rest = rest.trim_start();
-            let Some(rest) = rest.strip_prefix("pc") else { continue };
+            let Some(rest) = rest.strip_prefix("pc") else {
+                continue;
+            };
             let rest = rest.trim_start();
-            let Some(rest) = rest.strip_prefix('+') else { continue };
+            let Some(rest) = rest.strip_prefix('+') else {
+                continue;
+            };
             let rest = rest.trim_start();
             if let Some(hex) = rest.strip_prefix("0x") {
                 let digits: String = hex.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
@@ -7021,10 +7038,7 @@ fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
     if !rest[run..].trim_start().starts_with('.') {
         return None;
     }
-    let variables: Vec<String> = rest[..run]
-        .split_whitespace()
-        .map(str::to_string)
-        .collect();
+    let variables: Vec<String> = rest[..run].split_whitespace().map(str::to_string).collect();
     let unquoted = unquote(query);
     let exit = match unquoted.find("s'") {
         Some(at) => short_exit_offset(&unquoted[at..]),
@@ -8650,7 +8664,13 @@ fn generalise_short(spec: &Spec, word_vars: &BTreeSet<String>) -> String {
 /// The parity close.  The low-limb dependence is derived by expanding
 /// `bignum_from_memory` and rewriting with the parity homomorphisms; no limb
 /// index is written into the tactic.
-fn parity_tactic(arch: &str, spec: &Spec, exec: &str, zero_case_sim: usize, ret_step: usize) -> String {
+fn parity_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    zero_case_sim: usize,
+    ret_step: usize,
+) -> String {
     let (operand, count, odd) = match &spec.conclusion {
         Conclusion::BignumParity {
             operand,
@@ -8740,7 +8760,12 @@ fn loop_invariant(prefix: &str, parts: &[String], names: &[&str]) -> String {
     let kept: Vec<String> = parts
         .iter()
         .enumerate()
-        .filter(|(i, _)| names.get(*i).map(|n| loop_conjunct_enabled(n)).unwrap_or(true))
+        .filter(|(i, _)| {
+            names
+                .get(*i)
+                .map(|n| loop_conjunct_enabled(n))
+                .unwrap_or(true)
+        })
         .map(|(_, p)| p.clone())
         .collect();
     format!("{prefix}{}", kept.join(" /\\\n"))
@@ -9037,9 +9062,11 @@ fn from_word_tactic(
     single_steps: usize,
 ) -> String {
     let (result, word, count) = match &spec.conclusion {
-        Conclusion::BignumFromWord { result, word, count } => {
-            (result.clone(), word.clone(), count.clone())
-        }
+        Conclusion::BignumFromWord {
+            result,
+            word,
+            count,
+        } => (result.clone(), word.clone(), count.clone()),
         _ => unreachable!("from_word_tactic on a non-from-word conclusion"),
     };
     let mut word_vars = BTreeSet::new();
@@ -9063,9 +9090,8 @@ fn from_word_tactic(
         "\\dv t. ({}) /\\\n         (read ZF t <=> dv = 1)",
         parts.join(" /\\ ")
     );
-    let base = format!(
-        "ASM_REWRITE_TAC[ARITH_RULE `1 < {count} <=> ~({count} = 0) /\\ ~({count} = 1)`]"
-    );
+    let base =
+        format!("ASM_REWRITE_TAC[ARITH_RULE `1 < {count} <=> ~({count} = 0) /\\ ~({count} = 1)`]");
     let init = format!(
         "MP_TAC(ISPECL [`word {count}:int64`; `word 1:int64`] VAL_WORD_SUB_EQ_0) THEN\n\
          ASM_REWRITE_TAC[VAL_WORD_1] THEN DISCH_TAC THEN\n\
@@ -9194,14 +9220,7 @@ fn select_tactic(
             "\\dv t. ",
             &parts,
             &[
-                "dest",
-                "counter",
-                "flag",
-                "high",
-                "low_else",
-                "low_then",
-                "frame_y",
-                "frame_x",
+                "dest", "counter", "flag", "high", "low_else", "low_then", "frame_y", "frame_x",
             ],
         );
         let init = format!(
@@ -9223,13 +9242,20 @@ fn select_tactic(
              ASM_REWRITE_TAC[SUB_EQ_0; GSYM NOT_LT] THEN MESON_TAC[]",
             sim_expansion(arch, exec, &format!("(1--{})", plan.body_len()))
         );
-        let back = format!("X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN {}", sim_expansion(arch, exec, "[1]"));
+        let back = format!(
+            "X_GEN_TAC `dv:num` THEN STRIP_TAC THEN VAL_INT64_TAC `dv:num` THEN {}",
+            sim_expansion(arch, exec, "[1]")
+        );
         let exit = format!(
             "ASM_REWRITE_TAC[HIGHDIGITS_0; MULT_CLAUSES; WORD_ADD_0; SUB_0] THEN\n\
              {} THEN ASM_REWRITE_TAC[GSYM VAL_EQ_0; COND_SWAP]",
             sim_expansion(arch, exec, "[1]")
         );
-        let zero_arg = if zero_steps == 1 { "[1]".to_string() } else { format!("(1--{zero_steps})") };
+        let zero_arg = if zero_steps == 1 {
+            "[1]".to_string()
+        } else {
+            format!("(1--{zero_steps})")
+        };
         let sim_zero = sim_expansion(arch, exec, &zero_arg);
         format!(
             "{intro} THEN\n\
@@ -9308,7 +9334,11 @@ fn select_tactic(
              COND_CASES_TAC THEN ASM_SIMP_TAC[LOWDIGITS_SELF]",
             sim_expansion(arch, exec, "[1]")
         );
-        let zero_arg = if zero_steps == 1 { "[1]".to_string() } else { format!("(1--{zero_steps})") };
+        let zero_arg = if zero_steps == 1 {
+            "[1]".to_string()
+        } else {
+            format!("(1--{zero_steps})")
+        };
         let sim_zero = sim_expansion(arch, exec, &zero_arg);
         format!(
             "{intro} THEN\n\
@@ -9486,7 +9516,8 @@ fn up_value_body_arm(
     idx: &str,
     vreg: &str,
 ) -> String {
-    format!(r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
+    format!(
+        r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
 VAL_INT64_TAC `j + 1` THEN
 GHOST_INTRO_TAC `r:int64` `read {idx}` THEN
 ABBREV_TAC `i = val(r:int64)` THEN
@@ -9542,7 +9573,8 @@ ASM_CASES_TAC `r:int64 = word 0` THEN ASM_REWRITE_TAC[VAL_WORD_0; SUB_0] THENL
   VAL_INT64_TAC `j:num` THEN ASM_REWRITE_TAC[GSYM WORD_ADD] THEN
   ASM_REWRITE_TAC[GSYM VAL_EQ_0; ADD_EQ_0; ARITH_EQ; ADD_SUB; LE_REFL] THEN
   REWRITE_TAC[SUB_REFL; GSYM BIGNUM_FROM_MEMORY_BYTES] THEN
-  REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL]]"#)
+  REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL]]"#
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -9555,7 +9587,8 @@ fn up_value_body_x86(
     idx: &str,
     vreg: &str,
 ) -> String {
-    format!(r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
+    format!(
+        r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
 VAL_INT64_TAC `j + 1` THEN
 GHOST_INTRO_TAC `r:int64` `read {idx}` THEN
 ABBREV_TAC `i = val(r:int64)` THEN
@@ -9607,7 +9640,8 @@ ASM_CASES_TAC `r:int64 = word 0` THEN ASM_REWRITE_TAC[] THENL
   VAL_INT64_TAC `j:num` THEN ASM_REWRITE_TAC[GSYM WORD_ADD] THEN
   ASM_REWRITE_TAC[GSYM VAL_EQ_0; ADD_EQ_0; ARITH_EQ; ADD_SUB; LE_REFL] THEN
   REWRITE_TAC[SUB_REFL; GSYM BIGNUM_FROM_MEMORY_BYTES] THEN
-  REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL]]"#)
+  REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL]]"#
+    )
 }
 
 fn up_index_body(
@@ -9687,7 +9721,8 @@ fn up_index_body(
   REWRITE_TAC[SUB_REFL; GSYM BIGNUM_FROM_MEMORY_BYTES] THEN
   REWRITE_TAC[BIGNUM_FROM_MEMORY_TRIVIAL]]"#
     };
-    format!(r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
+    format!(
+        r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
 VAL_INT64_TAC `j + 1` THEN
 GHOST_INTRO_TAC `r:int64` `read {idx}` THEN
 ABBREV_TAC `i = val(r:int64)` THEN
@@ -9707,7 +9742,9 @@ CONJ_TAC THENL
 FIRST_X_ASSUM(MP_TAC o check (is_disj o concl)) THEN
 REWRITE_TAC[WORD_SUB_0] THEN
 ASM_CASES_TAC `bigdigit {operand} j = 0` THEN ASM_REWRITE_TAC[] THEN
-ASM_CASES_TAC `r:int64 = word 0` THEN {arms}"#, arms = arms)
+ASM_CASES_TAC `r:int64 = word 0` THEN {arms}"#,
+        arms = arms
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -9720,7 +9757,8 @@ fn down_value_body_arm(
     operand: &str,
     vreg: &str,
 ) -> String {
-    format!(r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
+    format!(
+        r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
 ASSUME_TAC(WORD_RULE `word_sub (word (j + 1)) (word 1):int64 = word j`) THEN
 GHOST_INTRO_TAC `i:num` `{ghost_idx}` THEN
 REWRITE_TAC[VAL_WORD_GALOIS; DIMINDEX_64] THEN
@@ -9741,7 +9779,8 @@ REWRITE_TAC[SUB_EQ_0] THEN COND_CASES_TAC THEN
 ASM_REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; MULT_EQ_0; EXP_EQ_0; ARITH_EQ] THEN
 REWRITE_TAC[WORD_RULE `word_add (word_add a (word (8 * j))) (word 8) = word_add a (word (8 * (j + 1)))`] THEN
 REWRITE_TAC[ARITH_RULE `m - n - 1 = m - (n + 1)`] THEN
-ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]"#)
+ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]"#
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -9755,7 +9794,8 @@ fn down_value_body_x86(
     count: &str,
     vreg: &str,
 ) -> String {
-    format!(r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
+    format!(
+        r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
 VAL_INT64_TAC `j + 1` THEN
 ASSUME_TAC(WORD_RULE `!j. word_sub (word (j + 1)) (word 1):int64 = word j`) THEN
 GHOST_INTRO_TAC `i:num` `{ghost_idx}` THEN
@@ -9780,7 +9820,8 @@ REWRITE_TAC[WORD_RULE `word_add (word_add a (word (8 * j))) (word 8) = word_add 
 REWRITE_TAC[ARITH_RULE `m - n - 1 = m - (n + 1)`] THEN
 RULE_ASSUM_TAC(REWRITE_RULE[WORD_INDEX_WRAP]) THEN
 ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
-REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES]"#)
+REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES]"#
+    )
 }
 
 fn down_index_body_arm(
@@ -9791,7 +9832,8 @@ fn down_index_body_arm(
     body_n: usize,
     operand: &str,
 ) -> String {
-    format!(r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
+    format!(
+        r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
 ASSUME_TAC(WORD_RULE `word_sub (word (j + 1)) (word 1):int64 = word j`) THEN
 GHOST_INTRO_TAC `i:num` `{ghost_idx}` THEN
 REWRITE_TAC[VAL_WORD_GALOIS; DIMINDEX_64] THEN
@@ -9812,7 +9854,8 @@ REWRITE_TAC[SUB_EQ_0] THEN COND_CASES_TAC THEN
 ASM_REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; MULT_EQ_0; EXP_EQ_0; ARITH_EQ] THEN
 REWRITE_TAC[WORD_RULE `word_add (word_add a (word (8 * j))) (word 8) = word_add a (word (8 * (j + 1)))`] THEN
 REWRITE_TAC[ARITH_RULE `m - n - 1 = m - (n + 1)`] THEN
-ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]"#)
+ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES]"#
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -9825,7 +9868,8 @@ fn down_index_body_x86(
     operand: &str,
     count: &str,
 ) -> String {
-    format!(r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
+    format!(
+        r#"X_GEN_TAC `j:num` THEN STRIP_TAC THEN VAL_INT64_TAC `j:num` THEN
 VAL_INT64_TAC `j + 1` THEN
 ASSUME_TAC(WORD_RULE `!j. word_sub (word (j + 1)) (word 1):int64 = word j`) THEN
 GHOST_INTRO_TAC `i:num` `{ghost_idx}` THEN
@@ -9851,7 +9895,8 @@ REWRITE_TAC[WORD_RULE `word_add (word_add a (word (8 * j))) (word 8) = word_add 
 REWRITE_TAC[ARITH_RULE `m - n - 1 = m - (n + 1)`] THEN
 RULE_ASSUM_TAC(REWRITE_RULE[WORD_INDEX_WRAP]) THEN
 ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
-REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES]"#)
+REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES]"#
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -9866,9 +9911,11 @@ fn up_value_exit_arm(
     idx: &str,
     vreg: &str,
 ) -> String {
-    let zero = "REWRITE_TAC[BITSIZE_0; SUB_0] THEN CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC WORD_RULE";
+    let zero =
+        "REWRITE_TAC[BITSIZE_0; SUB_0] THEN CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC WORD_RULE";
     let tail = match form {
-        ScanForm::Clz => format!(r#"REWRITE_TAC[WORD_CLZ_BITSIZE; DIMINDEX_64] THEN
+        ScanForm::Clz => format!(
+            r#"REWRITE_TAC[WORD_CLZ_BITSIZE; DIMINDEX_64] THEN
 EXPAND_TAC "d" THEN SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
 REWRITE_TAC[ARITH_RULE `m - (n + p):num = (m - n) - p`] THEN
 ONCE_REWRITE_TAC[WORD_SUB] THEN
@@ -9882,8 +9929,10 @@ REWRITE_TAC[ARITH_RULE `64 * (i - 1) = 64 * i - 64`] THEN
 ASM_REWRITE_TAC[WORD_SUB; ARITH_RULE `64 <= 64 * i <=> ~(i = 0)`] THEN
 SUBGOAL_THEN `r:int64 = word i` SUBST1_TAC THENL
  [ASM_MESON_TAC[WORD_VAL];
-  CONV_TAC WORD_RULE]"#),
-        _ => format!(r#"REWRITE_TAC[WORD_CLZ_BITSIZE; DIMINDEX_64] THEN
+  CONV_TAC WORD_RULE]"#
+        ),
+        _ => format!(
+            r#"REWRITE_TAC[WORD_CLZ_BITSIZE; DIMINDEX_64] THEN
 EXPAND_TAC "d" THEN SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
 SUBGOAL_THEN `bitsize (bigdigit {operand} (i - 1)) <= 64` MP_TAC THENL
  [REWRITE_TAC[BITSIZE_LE; BIGDIGIT_BOUND];
@@ -9895,9 +9944,11 @@ REWRITE_TAC[ARITH_RULE `64 * (i - 1) = 64 * i - 64`] THEN
 ASM_REWRITE_TAC[WORD_ADD; WORD_SUB; ARITH_RULE `64 <= 64 * i <=> ~(i = 0)`] THEN
 SUBGOAL_THEN `r:int64 = word i` SUBST1_TAC THENL
  [ASM_MESON_TAC[WORD_VAL];
-  CONV_TAC WORD_RULE]"#),
+  CONV_TAC WORD_RULE]"#
+        ),
     };
-    format!(r#"GHOST_INTRO_TAC `r:int64` `read {idx}` THEN
+    format!(
+        r#"GHOST_INTRO_TAC `r:int64` `read {idx}` THEN
 ABBREV_TAC `i = val(r:int64)` THEN
 SUBGOAL_THEN `i < 2 EXP 64` ASSUME_TAC THENL
  [ASM_MESON_TAC[VAL_BOUND_64]; ALL_TAC] THEN
@@ -9931,7 +9982,8 @@ FIRST_X_ASSUM(DISJ_CASES_THEN MP_TAC) THENL
  SUBGOAL_THEN `i = (i - 1) + 1` SUBST1_TAC THENL
  [SIMPLE_ARITH_TAC; REWRITE_TAC[LOWDIGITS_CLAUSES]] THEN
  ASM_SIMP_TAC[BITSIZE_MULT_ADD; LOWDIGITS_BOUND] THEN
- {tail}"#)
+ {tail}"#
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -9948,7 +10000,8 @@ fn up_value_exit_x86(
 ) -> String {
     let zero = "REWRITE_TAC[BITSIZE_0; SUB_0; DIMINDEX_64] THEN CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC NUM_REDUCE_CONV THEN CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC WORD_RULE";
     let tail = match form {
-        ScanForm::Clz => format!(r#"REWRITE_TAC[WORD_CLZ_BITSIZE; DIMINDEX_64] THEN
+        ScanForm::Clz => format!(
+            r#"REWRITE_TAC[WORD_CLZ_BITSIZE; DIMINDEX_64] THEN
 EXPAND_TAC "d" THEN SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
 REWRITE_TAC[ARITH_RULE `m - (n + p):num = (m - n) - p`] THEN
 ONCE_REWRITE_TAC[WORD_SUB] THEN
@@ -9960,8 +10013,10 @@ REPEAT DISCH_TAC THEN REWRITE_TAC[WORD_ADD] THEN
 ASM_SIMP_TAC[LEFT_SUB_DISTRIB; MULT_CLAUSES; WORD_SUB; ARITH_RULE `64 <= 64 * i <=> ~(i = 0)`] THEN
 SUBGOAL_THEN `r:int64 = word i` SUBST1_TAC THENL
  [ASM_MESON_TAC[WORD_VAL];
-  CONV_TAC WORD_RULE]"#),
-        _ => format!(r#"REWRITE_TAC[WORD_CLZ_BITSIZE; DIMINDEX_64] THEN
+  CONV_TAC WORD_RULE]"#
+        ),
+        _ => format!(
+            r#"REWRITE_TAC[WORD_CLZ_BITSIZE; DIMINDEX_64] THEN
 EXPAND_TAC "d" THEN SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
 CONV_TAC NUM_REDUCE_CONV THEN ONCE_REWRITE_TAC[WORD_SUB] THEN
 ASM_REWRITE_TAC[BITSIZE_EQ_0; ARITH_RULE `64 - n <= 63 <=> ~(n = 0)`] THEN
@@ -9972,7 +10027,8 @@ REPEAT DISCH_TAC THEN REWRITE_TAC[WORD_ADD] THEN
 ASM_SIMP_TAC[LEFT_SUB_DISTRIB; MULT_CLAUSES; WORD_SUB; ARITH_RULE `64 <= 64 * i <=> ~(i = 0)`] THEN
 SUBGOAL_THEN `r:int64 = word i` SUBST1_TAC THENL
  [ASM_MESON_TAC[WORD_VAL];
-  CONV_TAC WORD_RULE]"#),
+  CONV_TAC WORD_RULE]"#
+        ),
     };
     let xor_pre = if form == ScanForm::Clz {
         "ONCE_REWRITE_TAC[WORD_XOR_SYM] THEN\n\
@@ -9988,7 +10044,8 @@ SUBGOAL_THEN `r:int64 = word i` SUBST1_TAC THENL
     } else {
         ""
     };
-    format!(r#"GHOST_INTRO_TAC `r:int64` `read {idx}` THEN
+    format!(
+        r#"GHOST_INTRO_TAC `r:int64` `read {idx}` THEN
 ABBREV_TAC `i = val(r:int64)` THEN
 SUBGOAL_THEN `i < 2 EXP 64` ASSUME_TAC THENL
  [ASM_MESON_TAC[VAL_BOUND_64]; ALL_TAC] THEN
@@ -10023,7 +10080,8 @@ SUBGOAL_THEN `highdigits {operand} i = 0` SUBST1_TAC THENL
 SUBGOAL_THEN `i = (i - 1) + 1` SUBST1_TAC THENL
  [SIMPLE_ARITH_TAC; REWRITE_TAC[LOWDIGITS_CLAUSES]] THEN
 ASM_SIMP_TAC[BITSIZE_MULT_ADD; LOWDIGITS_BOUND] THEN
-{tail}"#)
+{tail}"#
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -10054,7 +10112,8 @@ fn up_index_exit(
             } else {
                 format!("REWRITE_TAC[WORD_RULE `word_add (word_neg x) y = word_sub y x`] THEN VAL_INT64_TAC `{count} - i:num` THEN ASM_REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_SUB_CASES]")
             };
-            format!(r#"TRANS_TAC EQ_TRANS `word({count} - i):int64` THEN CONJ_TAC THENL
+            format!(
+                r#"TRANS_TAC EQ_TRANS `word({count} - i):int64` THEN CONJ_TAC THENL
  [{first}; AP_TERM_TAC] THEN
 MP_TAC(SPECL [`d:num`; `64`] BITSIZE_LE) THEN EXPAND_TAC "d" THEN
 REWRITE_TAC[BIGDIGIT_BOUND] THEN
@@ -10062,17 +10121,22 @@ ASM_SIMP_TAC[ARITH_RULE `~(i = 0) /\ i <= {count} /\ d <= 64 ==> 64 * {count} - 
 DISCH_THEN(K ALL_TAC) THEN
 SIMP_TAC[DIV_MULT_ADD; EXP_EQ_0; ARITH_EQ; DIV_EQ_0; ARITH_RULE `a = a + b <=> b = 0`] THEN
 MP_TAC(SPEC `d:num` BITSIZE_EQ_0) THEN ASM_REWRITE_TAC[] THEN
-ARITH_TAC"#, first = first)
+ARITH_TAC"#,
+                first = first
+            )
         }
-        _ => format!(r#"TRANS_TAC EQ_TRANS `word i:int64` THEN CONJ_TAC THENL
+        _ => format!(
+            r#"TRANS_TAC EQ_TRANS `word i:int64` THEN CONJ_TAC THENL
  [ASM_MESON_TAC[WORD_VAL]; AP_TERM_TAC] THEN
 MP_TAC(SPEC `d:num` BITSIZE_EQ_0) THEN ASM_REWRITE_TAC[] THEN
 SUBGOAL_THEN `bitsize (bigdigit {operand} (i - 1)) <= 64` MP_TAC THENL
  [REWRITE_TAC[BITSIZE_LE; BIGDIGIT_BOUND];
   MAP_EVERY UNDISCH_TAC [`~(i = 0)`; `i:num <= {count}`]] THEN
-ASM_REWRITE_TAC[] THEN ARITH_TAC"#),
+ASM_REWRITE_TAC[] THEN ARITH_TAC"#
+        ),
     };
-    format!(r#"GHOST_INTRO_TAC `r:int64` `read {idx}` THEN
+    format!(
+        r#"GHOST_INTRO_TAC `r:int64` `read {idx}` THEN
 ABBREV_TAC `i = val(r:int64)` THEN
 SUBGOAL_THEN `i < 2 EXP 64` ASSUME_TAC THENL
  [ASM_MESON_TAC[VAL_BOUND_64]; ALL_TAC] THEN
@@ -10103,7 +10167,8 @@ SUBGOAL_THEN `highdigits {operand} i = 0` SUBST1_TAC THENL
 SUBGOAL_THEN `i = (i - 1) + 1` SUBST1_TAC THENL
  [SIMPLE_ARITH_TAC; REWRITE_TAC[LOWDIGITS_CLAUSES]] THEN
 ASM_SIMP_TAC[BITSIZE_MULT_ADD; LOWDIGITS_BOUND] THEN
-{tail}"#)
+{tail}"#
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -10117,7 +10182,8 @@ fn down_value_exit_arm(
     vreg: &str,
 ) -> String {
     let common = ctz_arith(operand, count);
-    format!(r#"REWRITE_TAC[MULT_CLAUSES; SUB_0; WORD_ADD_0] THEN
+    format!(
+        r#"REWRITE_TAC[MULT_CLAUSES; SUB_0; WORD_ADD_0] THEN
 GHOST_INTRO_TAC `i:num` `{ghost_idx}` THEN
 REWRITE_TAC[VAL_WORD_GALOIS; DIMINDEX_64] THEN
 GLOBALIZE_PRECONDITION_TAC THEN
@@ -10133,7 +10199,8 @@ FIRST_X_ASSUM(DISJ_CASES_THEN MP_TAC) THENL
   REPEAT(DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
   DISCH_THEN SUBST_ALL_TAC THEN ONCE_REWRITE_TAC[WORD_AND_SYM] THEN
   REWRITE_TAC[WORD_CTZ_EMULATION_REV; DIMINDEX_64]] THEN
-{common}"#)
+{common}"#
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -10147,7 +10214,8 @@ fn down_value_exit_x86(
     vreg: &str,
 ) -> String {
     let common = ctz_arith(operand, count);
-    format!(r#"REWRITE_TAC[MULT_CLAUSES; SUB_0; WORD_ADD_0] THEN
+    format!(
+        r#"REWRITE_TAC[MULT_CLAUSES; SUB_0; WORD_ADD_0] THEN
 GHOST_INTRO_TAC `i:num` `{ghost_idx}` THEN
 REWRITE_TAC[VAL_WORD_GALOIS; DIMINDEX_64] THEN
 REWRITE_TAC[WORD_RULE `word_sub x (word 1) = word i <=> x = word(i + 1)`] THEN
@@ -10163,11 +10231,13 @@ FIRST_X_ASSUM(DISJ_CASES_THEN MP_TAC) THENL
   CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC WORD_RULE;
   REPEAT(DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
   DISCH_THEN SUBST_ALL_TAC] THEN
-{common}"#)
+{common}"#
+    )
 }
 
 fn ctz_arith(operand: &str, count: &str) -> String {
-    format!(r#"ASM_SIMP_TAC[WORD_EQ_0; DIMINDEX_64; BIGDIGIT_BOUND] THEN
+    format!(
+        r#"ASM_SIMP_TAC[WORD_EQ_0; DIMINDEX_64; BIGDIGIT_BOUND] THEN
 ABBREV_TAC `d = bigdigit {operand} i` THEN
 SUBGOAL_THEN `{operand} = 2 EXP (64 * i) * highdigits {operand} i + lowdigits {operand} i` SUBST1_TAC THENL
  [REWRITE_TAC[HIGH_LOW_DIGITS]; ALL_TAC] THEN
@@ -10185,11 +10255,15 @@ SUBGOAL_THEN `index 2 (2 EXP 64 * highdigits {operand} (i + 1) + d) = index 2 d`
 ASM_REWRITE_TAC[WORD_CTZ_INDEX] THEN
 SUBGOAL_THEN `val(word d:int64) = d` ASSUME_TAC THENL
  [MATCH_MP_TAC VAL_WORD_EQ THEN ASM_MESON_TAC[BIGDIGIT_BOUND; DIMINDEX_64];
-  ASM_REWRITE_TAC[GSYM VAL_EQ_0] THEN CONV_TAC WORD_RULE]"#, operand = operand, count = count)
+  ASM_REWRITE_TAC[GSYM VAL_EQ_0] THEN CONV_TAC WORD_RULE]"#,
+        operand = operand,
+        count = count
+    )
 }
 
 fn down_index_arith(operand: &str, count: &str) -> String {
-    format!(r#"ABBREV_TAC `d = bigdigit {operand} i` THEN
+    format!(
+        r#"ABBREV_TAC `d = bigdigit {operand} i` THEN
 SUBGOAL_THEN `{operand} = 2 EXP (64 * i) * highdigits {operand} i + lowdigits {operand} i` SUBST1_TAC THENL
  [REWRITE_TAC[HIGH_LOW_DIGITS]; ALL_TAC] THEN
 ONCE_REWRITE_TAC[HIGHDIGITS_STEP] THEN
@@ -10204,7 +10278,10 @@ REWRITE_TAC[ARITH_RULE `i = i + n DIV 64 <=> n < 64`] THEN
 W(MP_TAC o PART_MATCH (lhand o rand) (CONJUNCT1 INDEX_MULT_ADD) o lhand o snd) THEN
 ASM_REWRITE_TAC[] THEN MATCH_MP_TAC(ARITH_RULE `y < 64 ==> (y < 64 ==> x = y) ==> x < 64`) THEN
 MATCH_MP_TAC INDEX_LT THEN ASM_REWRITE_TAC[] THEN
-EXPAND_TAC "d" THEN REWRITE_TAC[BIGDIGIT_BOUND]"#, operand = operand, count = count)
+EXPAND_TAC "d" THEN REWRITE_TAC[BIGDIGIT_BOUND]"#,
+        operand = operand,
+        count = count
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -10217,7 +10294,8 @@ fn down_index_exit_arm(
     count: &str,
 ) -> String {
     let common = down_index_arith(operand, count);
-    format!(r#"REWRITE_TAC[MULT_CLAUSES; SUB_0; WORD_ADD_0] THEN
+    format!(
+        r#"REWRITE_TAC[MULT_CLAUSES; SUB_0; WORD_ADD_0] THEN
 GHOST_INTRO_TAC `i:num` `{ghost_idx}` THEN
 REWRITE_TAC[VAL_WORD_GALOIS; DIMINDEX_64] THEN
 GLOBALIZE_PRECONDITION_TAC THEN
@@ -10229,7 +10307,9 @@ FIRST_X_ASSUM(DISJ_CASES_THEN MP_TAC) THENL
  [DISCH_THEN SUBST_ALL_TAC THEN
   COND_CASES_TAC THENL [ASM_REWRITE_TAC[]; ASM_MESON_TAC[]];
   STRIP_TAC] THEN
-{common}"#, common = common)
+{common}"#,
+        common = common
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -10242,7 +10322,8 @@ fn down_index_exit_x86(
     count: &str,
 ) -> String {
     let common = down_index_arith(operand, count);
-    format!(r#"REWRITE_TAC[MULT_CLAUSES; SUB_0; WORD_ADD_0] THEN
+    format!(
+        r#"REWRITE_TAC[MULT_CLAUSES; SUB_0; WORD_ADD_0] THEN
 GHOST_INTRO_TAC `i:num` `{ghost_idx}` THEN
 REWRITE_TAC[VAL_WORD_GALOIS; DIMINDEX_64] THEN
 REWRITE_TAC[WORD_RULE `word_sub x (word 1) = word i <=> x = word(i + 1)`] THEN
@@ -10255,7 +10336,9 @@ REWRITE_TAC[WORD_RULE `word_sub (word (i + 1)) (word 1) = word i`] THEN
 FIRST_X_ASSUM(DISJ_CASES_THEN MP_TAC) THENL
  [DISCH_THEN SUBST_ALL_TAC THEN COND_CASES_TAC THENL [ASM_REWRITE_TAC[]; ASM_MESON_TAC[]];
   STRIP_TAC] THEN
-{common}"#, common = common)
+{common}"#,
+        common = common
+    )
 }
 
 /// Close a bit/limb scan from the recovered witness pair.  The boundary index
@@ -10285,9 +10368,9 @@ fn scan_tactic(
             "REFUSED by structure: {form:?} scan carries no recovered boundary-witness pair"
         ))
     })?;
-    let count_reg = regs.get(&count).ok_or_else(|| {
-        EmitError::Other(format!("count {count:?} is not an argument register"))
-    })?;
+    let count_reg = regs
+        .get(&count)
+        .ok_or_else(|| EmitError::Other(format!("count {count:?} is not an argument register")))?;
     let src_reg = regs.get(&source).ok_or_else(|| {
         EmitError::Other(format!("source {source:?} is not an argument register"))
     })?;
@@ -10355,20 +10438,24 @@ fn scan_tactic(
               ~(read {idx} s = word 0) /\\ val(read {idx} s) <= i /\\\n\
               ~(bigdigit {operand} (val(word_sub (read {idx} s) (word 1))) = 0))"
         ),
-        (false, Some(v)) => format!(r#"bignum_from_memory ({source},{count}) s = {operand} /\
+        (false, Some(v)) => format!(
+            r#"bignum_from_memory ({source},{count}) s = {operand} /\
 read {counter} s = word i /\
 read {src_reg} s = {source} /\
 bignum_from_memory(word_add {source} (word(8 * i)), {idx_expr} - i) s = 0 /\
 ({idx_expr} = {count} /\ read {v} s = word 1 \/
  {idx_expr} < {count} /\
  ~(bigdigit {operand} ({idx_expr}) = 0) /\
- read {v} s = word(bigdigit {operand} ({idx_expr})))"#),
-        (false, None) => format!(r#"bignum_from_memory ({source},{count}) s = {operand} /\
+ read {v} s = word(bigdigit {operand} ({idx_expr})))"#
+        ),
+        (false, None) => format!(
+            r#"bignum_from_memory ({source},{count}) s = {operand} /\
 read {counter} s = word i /\
 read {src_reg} s = {source} /\
 bignum_from_memory(word_add {source} (word(8 * i)), {idx_expr} - i) s = 0 /\
 ({idx_expr} = {count} \/
- {idx_expr} < {count} /\ ~(bigdigit {operand} ({idx_expr}) = 0))"#),
+ {idx_expr} < {count} /\ ~(bigdigit {operand} ({idx_expr}) = 0))"#
+        ),
     };
     let invariant = match &q {
         Some(q) => format!("\\i s. ({p}) /\\ ({q})"),
@@ -10422,11 +10509,13 @@ bignum_from_memory(word_add {source} (word(8 * i)), {idx_expr} - i) s = 0 /\
          ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[]"
     );
     let mem_init = if arch == "x86" && !upward {
-        format!(r#"SUBGOAL_THEN `read(memory :> bytes64(word_add {source} (word (8 * (j + 1) + 18446744073709551608)))) s0 = word(bigdigit {operand} j)` ASSUME_TAC THENL
+        format!(
+            r#"SUBGOAL_THEN `read(memory :> bytes64(word_add {source} (word (8 * (j + 1) + 18446744073709551608)))) s0 = word(bigdigit {operand} j)` ASSUME_TAC THENL
  [REWRITE_TAC[WORD_INDEX_WRAP] THEN EXPAND_TAC "{operand}" THEN
   REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGDIGIT_BIGNUM_FROM_MEMORY] THEN
   ASM_REWRITE_TAC[WORD_VAL];
-  ALL_TAC] THEN"#)
+  ALL_TAC] THEN"#
+        )
     } else {
         format!(
             "SUBGOAL_THEN `read(memory :> bytes64(word_add {source} (word(8 * j)))) s0 = word(bigdigit {operand} j)` ASSUME_TAC THENL\n\
@@ -10437,13 +10526,103 @@ bignum_from_memory(word_add {source} (word(8 * i)), {idx_expr} - i) s = 0 /\
         )
     };
     let (body, exit) = match (upward, vreg.is_some(), arch) {
-        (true, true, "arm") => (up_value_body_arm(&mem_init, sim, exec, body_n, &operand, &idx, vreg.as_deref().unwrap()), up_value_exit_arm(sim, exec, exit_n, &source, &operand, form, &count, &idx, vreg.as_deref().unwrap())),
-        (true, true, _) => (up_value_body_x86(&mem_init, sim, exec, body_n, &operand, &idx, vreg.as_deref().unwrap()), up_value_exit_x86(sim, exec, exit_n, &source, &operand, form, &count, &idx, vreg.as_deref().unwrap())),
-        (true, false, _) => (up_index_body(&mem_init, sim, exec, body_n, &operand, &idx), up_index_exit(sim, exec, exit_n, &source, &operand, form, &count, &idx)),
-        (false, true, "arm") => (down_value_body_arm(&mem_init, &ghost_idx, sim, exec, body_n, &operand, vreg.as_deref().unwrap()), down_value_exit_arm(&ghost_idx, sim, exec, exit_n, &operand, &count, vreg.as_deref().unwrap())),
-        (false, true, _) => (down_value_body_x86(&mem_init, &ghost_idx, sim, exec, body_n, &operand, &count, vreg.as_deref().unwrap()), down_value_exit_x86(&ghost_idx, sim, exec, exit_n, &operand, &count, vreg.as_deref().unwrap())),
-        (false, false, "arm") => (down_index_body_arm(&mem_init, &ghost_idx, sim, exec, body_n, &operand), down_index_exit_arm(&ghost_idx, sim, exec, exit_n, &operand, &count)),
-        (false, false, _) => (down_index_body_x86(&mem_init, &ghost_idx, sim, exec, body_n, &operand, &count), down_index_exit_x86(&ghost_idx, sim, exec, exit_n, &operand, &count)),
+        (true, true, "arm") => (
+            up_value_body_arm(
+                &mem_init,
+                sim,
+                exec,
+                body_n,
+                &operand,
+                &idx,
+                vreg.as_deref().unwrap(),
+            ),
+            up_value_exit_arm(
+                sim,
+                exec,
+                exit_n,
+                &source,
+                &operand,
+                form,
+                &count,
+                &idx,
+                vreg.as_deref().unwrap(),
+            ),
+        ),
+        (true, true, _) => (
+            up_value_body_x86(
+                &mem_init,
+                sim,
+                exec,
+                body_n,
+                &operand,
+                &idx,
+                vreg.as_deref().unwrap(),
+            ),
+            up_value_exit_x86(
+                sim,
+                exec,
+                exit_n,
+                &source,
+                &operand,
+                form,
+                &count,
+                &idx,
+                vreg.as_deref().unwrap(),
+            ),
+        ),
+        (true, false, _) => (
+            up_index_body(&mem_init, sim, exec, body_n, &operand, &idx),
+            up_index_exit(sim, exec, exit_n, &source, &operand, form, &count, &idx),
+        ),
+        (false, true, "arm") => (
+            down_value_body_arm(
+                &mem_init,
+                &ghost_idx,
+                sim,
+                exec,
+                body_n,
+                &operand,
+                vreg.as_deref().unwrap(),
+            ),
+            down_value_exit_arm(
+                &ghost_idx,
+                sim,
+                exec,
+                exit_n,
+                &operand,
+                &count,
+                vreg.as_deref().unwrap(),
+            ),
+        ),
+        (false, true, _) => (
+            down_value_body_x86(
+                &mem_init,
+                &ghost_idx,
+                sim,
+                exec,
+                body_n,
+                &operand,
+                &count,
+                vreg.as_deref().unwrap(),
+            ),
+            down_value_exit_x86(
+                &ghost_idx,
+                sim,
+                exec,
+                exit_n,
+                &operand,
+                &count,
+                vreg.as_deref().unwrap(),
+            ),
+        ),
+        (false, false, "arm") => (
+            down_index_body_arm(&mem_init, &ghost_idx, sim, exec, body_n, &operand),
+            down_index_exit_arm(&ghost_idx, sim, exec, exit_n, &operand, &count),
+        ),
+        (false, false, _) => (
+            down_index_body_x86(&mem_init, &ghost_idx, sim, exec, body_n, &operand, &count),
+            down_index_exit_x86(&ghost_idx, sim, exec, exit_n, &operand, &count),
+        ),
     };
     Ok(format!(
         "{intro} THEN\n\
@@ -10605,7 +10784,9 @@ fn copy_tactic(
     }
     let copy_phase = &plan.phases[0];
     let pad_phase = &plan.phases[1];
-    if copy_phase.direction != shape::LoopDirection::Up || pad_phase.direction != shape::LoopDirection::Up {
+    if copy_phase.direction != shape::LoopDirection::Up
+        || pad_phase.direction != shape::LoopDirection::Up
+    {
         return Err(EmitError::Other(
             "REFUSED by structure: the copy phases do not both advance upward".to_string(),
         ));
@@ -10615,7 +10796,11 @@ fn copy_tactic(
     word_vars.insert(count.clone());
     word_vars.insert(source_count.clone());
     let intro = generalise_short(spec, &word_vars);
-    let sim_tac = if arch == "arm" { "ARM_SIM_TAC" } else { "X86_SIM_TAC" };
+    let sim_tac = if arch == "arm" {
+        "ARM_SIM_TAC"
+    } else {
+        "X86_SIM_TAC"
+    };
     // The pre-loop guard branch and the start of its test.
     let guard = (0..copy_phase.head_step)
         .rev()
@@ -10649,9 +10834,7 @@ fn copy_tactic(
             && s.operands[0] == s.operands[1])
             || (s.mnemonic == "mov"
                 && s.operands.len() >= 2
-                && (s.operands[1] == "xzr"
-                    || s.operands[1] == "#0"
-                    || s.operands[1] == "0x0"));
+                && (s.operands[1] == "xzr" || s.operands[1] == "#0" || s.operands[1] == "0x0"));
         if zeroed {
             Some(s.operands[0].to_ascii_uppercase())
         } else {
@@ -10857,7 +11040,9 @@ fn sim_steps(arch: &str, exec: &str, n: usize) -> String {
     } else {
         format!("(1--{n})")
     };
-    format!("ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} {arg} THEN ENSURES_FINAL_STATE_TAC")
+    format!(
+        "ENSURES_INIT_TAC \"s0\" THEN {sim}_STEPS_TAC {exec} {arg} THEN ENSURES_FINAL_STATE_TAC"
+    )
 }
 
 fn step_index_at(steps: &[derive::Step], address: i64) -> Option<usize> {
@@ -10912,18 +11097,22 @@ fn eq_tactic(
         _ => unreachable!("eq_tactic on a non-comparison conclusion"),
     };
     let (mv, sv, mp, sp, mc, sc) = (left, right, ls, rs, lc, rc);
-    let lm = regs.get(&mc).ok_or_else(|| {
-        EmitError::Other(format!("eq: count {mc:?} is not an argument register"))
-    })?.clone();
-    let rn = regs.get(&sc).ok_or_else(|| {
-        EmitError::Other(format!("eq: count {sc:?} is not an argument register"))
-    })?.clone();
-    let lp = regs.get(&mp).ok_or_else(|| {
-        EmitError::Other(format!("eq: source {mp:?} is not an argument register"))
-    })?.clone();
-    let rp = regs.get(&sp).ok_or_else(|| {
-        EmitError::Other(format!("eq: source {sp:?} is not an argument register"))
-    })?.clone();
+    let lm = regs
+        .get(&mc)
+        .ok_or_else(|| EmitError::Other(format!("eq: count {mc:?} is not an argument register")))?
+        .clone();
+    let rn = regs
+        .get(&sc)
+        .ok_or_else(|| EmitError::Other(format!("eq: count {sc:?} is not an argument register")))?
+        .clone();
+    let lp = regs
+        .get(&mp)
+        .ok_or_else(|| EmitError::Other(format!("eq: source {mp:?} is not an argument register")))?
+        .clone();
+    let rp = regs
+        .get(&sp)
+        .ok_or_else(|| EmitError::Other(format!("eq: source {sp:?} is not an argument register")))?
+        .clone();
     let acc = plan
         .accumulator
         .clone()
@@ -10939,7 +11128,9 @@ fn eq_tactic(
     let red_n = plan.phases[..plan.phases.len() - 1]
         .iter()
         .find(|p| p.counter == rn)
-        .ok_or_else(|| EmitError::Other("eq: no reduction phase counts the right operand".into()))?;
+        .ok_or_else(|| {
+            EmitError::Other("eq: no reduction phase counts the right operand".into())
+        })?;
     let red_m = plan.phases[..plan.phases.len() - 1]
         .iter()
         .find(|p| p.counter == lm && p.head_step != red_n.head_step)
@@ -11247,18 +11438,30 @@ fn order_tactic(
     } else {
         (right, left, rs, ls, rc, lc)
     };
-    let mr = regs.get(&mc).ok_or_else(|| {
-        EmitError::Other(format!("order: count {mc:?} is not an argument register"))
-    })?.clone();
-    let sr = regs.get(&sc).ok_or_else(|| {
-        EmitError::Other(format!("order: count {sc:?} is not an argument register"))
-    })?.clone();
-    let mreg = regs.get(&mp).ok_or_else(|| {
-        EmitError::Other(format!("order: source {mp:?} is not an argument register"))
-    })?.clone();
-    let sreg = regs.get(&sp).ok_or_else(|| {
-        EmitError::Other(format!("order: source {sp:?} is not an argument register"))
-    })?.clone();
+    let mr = regs
+        .get(&mc)
+        .ok_or_else(|| {
+            EmitError::Other(format!("order: count {mc:?} is not an argument register"))
+        })?
+        .clone();
+    let sr = regs
+        .get(&sc)
+        .ok_or_else(|| {
+            EmitError::Other(format!("order: count {sc:?} is not an argument register"))
+        })?
+        .clone();
+    let mreg = regs
+        .get(&mp)
+        .ok_or_else(|| {
+            EmitError::Other(format!("order: source {mp:?} is not an argument register"))
+        })?
+        .clone();
+    let sreg = regs
+        .get(&sp)
+        .ok_or_else(|| {
+            EmitError::Other(format!("order: source {sp:?} is not an argument register"))
+        })?
+        .clone();
     let idx = match &plan.secondary_counter {
         Some((reg, shape::LoopDirection::Up)) => reg.clone(),
         _ => {
@@ -11277,7 +11480,9 @@ fn order_tactic(
     // The padding classification must agree with the walk: the common loops
     // read both operands, the unequal-length tails read only the longer one.
     if !(p0.source_loads == 2 && p1.is_pad_tail() && p2.source_loads == 2 && p3.is_pad_tail()) {
-        return other("REFUSED by structure: the four phases are not two common walks plus two padding tails");
+        return other(
+            "REFUSED by structure: the four phases are not two common walks plus two padding tails",
+        );
     }
     if !(p0.counter == sr && p1.counter == mr && p2.counter == mr && p3.counter == sr) {
         return other("REFUSED by structure: the phase counters do not match the operand counts");
@@ -11423,7 +11628,8 @@ REPLICATE_TAC 2 (CONJ_TAC THENL [CONV_TAC WORD_RULE; ALL_TAC]) THEN
 CONJ_TAC THENL
  [ REWRITE_TAC[GSYM WORD_IWORD; LOWDIGITS_CLAUSES] THEN SIMP_TAC[{lex}; LOWDIGITS_BOUND] THEN SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN REWRITE_TAC[bitval] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN ARITH_TAC;
    REWRITE_TAC[WORD_RULE `word_sub (iword({sc} - r)) (iword j) = word_sub (iword {sc}) (iword(r + j))`] THEN REWRITE_TAC[VAL_EQ_0; WORD_SUB_EQ_0] THEN REWRITE_TAC[GSYM WORD_IWORD; INT_OF_NUM_ADD] THEN GEN_REWRITE_TAC RAND_CONV [EQ_SYM_EQ] THEN MATCH_MP_TAC WORD_EQ_IMP THEN REWRITE_TAC[DIMINDEX_64] THEN SIMPLE_ARITH_TAC ]"#,
-            sim = sim, lex = lex
+            sim = sim,
+            lex = lex
         )
     };
     let body_common_arm = |sub_bound: &str, arith_bound: &str, sim: String| {
@@ -11476,7 +11682,11 @@ REPEAT CONJ_TAC THENL
    SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN REWRITE_TAC[ADD_ASSOC; LOWDIGITS_CLAUSES] THEN SIMP_TAC[{lex}; LOWDIGITS_BOUND] THEN SUBGOAL_THEN `bigdigit {sv} ({sc} + r) = 0` SUBST1_TAC THENL [ MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {sc})` THEN ASM_REWRITE_TAC[LE_EXP; ARITH_EQ] THEN ARITH_TAC; REWRITE_TAC[bitval] THEN ARITH_TAC ]{zf} ]"#,
             sim = sim,
             zf = zf_ta,
-            lex = if arch == "arm" { "LEXICOGRAPHIC_LE" } else { "LEXICOGRAPHIC_LT" }
+            lex = if arch == "arm" {
+                "LEXICOGRAPHIC_LE"
+            } else {
+                "LEXICOGRAPHIC_LT"
+            }
         )
     };
     let body_tb = |sim: String| {
@@ -11496,7 +11706,11 @@ REPEAT CONJ_TAC THENL
    SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN REWRITE_TAC[ADD_ASSOC; LOWDIGITS_CLAUSES] THEN SIMP_TAC[{lex}; LOWDIGITS_BOUND] THEN SUBGOAL_THEN `bigdigit {mv} ({mc} + r) = 0` SUBST1_TAC THENL [ MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {mc})` THEN ASM_REWRITE_TAC[LE_EXP; ARITH_EQ] THEN ARITH_TAC; REWRITE_TAC[bitval] THEN ARITH_TAC ]{zf} ]"#,
             sim = sim,
             zf = zf_tb,
-            lex = if arch == "arm" { "LEXICOGRAPHIC_LE" } else { "LEXICOGRAPHIC_LT" }
+            lex = if arch == "arm" {
+                "LEXICOGRAPHIC_LE"
+            } else {
+                "LEXICOGRAPHIC_LT"
+            }
         )
     };
     let back = |expr: String| {
@@ -11579,7 +11793,10 @@ REPEAT CONJ_TAC THENL
     let ca_exit_tac = if arch == "arm" {
         s(ca_exit)
     } else {
-        format!("REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN ASM_REWRITE_TAC[]", s(ca_exit))
+        format!(
+            "REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN ASM_REWRITE_TAC[]",
+            s(ca_exit)
+        )
     };
     let ta_init_tac = if arch == "arm" {
         format!(
@@ -11617,7 +11834,10 @@ REPEAT CONJ_TAC THENL
     let cb_exit_tac = if arch == "arm" {
         s(cb_exit)
     } else {
-        format!("REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN ASM_REWRITE_TAC[]", s(cb_exit))
+        format!(
+            "REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {} THEN ASM_REWRITE_TAC[]",
+            s(cb_exit)
+        )
     };
     let tb_init_tac = "ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC \"s0\" THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[SUB_0; ADD_CLAUSES]".to_string();
     let body_ca = if arch == "arm" {
@@ -11792,29 +12012,30 @@ fn opt_add_tactic(
         return opt_add_x86_tactic(spec, exec, plan, steps, regs);
     }
     if arch != "arm" {
-        return other("REFUSED by structure: the optional-addition close is registered for arm and x86");
+        return other(
+            "REFUSED by structure: the optional-addition close is registered for arm and x86",
+        );
     }
-    let (result, count, left_source, right_source, left, right, selector) =
-        match &spec.conclusion {
-            Conclusion::BignumOptAdd {
-                result,
-                count,
-                left_source,
-                right_source,
-                left,
-                right,
-                selector,
-            } => (
-                result.clone(),
-                count.clone(),
-                left_source.clone(),
-                right_source.clone(),
-                left.clone(),
-                right.clone(),
-                selector.clone(),
-            ),
-            _ => unreachable!("opt_add_tactic on a non-optadd conclusion"),
-        };
+    let (result, count, left_source, right_source, left, right, selector) = match &spec.conclusion {
+        Conclusion::BignumOptAdd {
+            result,
+            count,
+            left_source,
+            right_source,
+            left,
+            right,
+            selector,
+        } => (
+            result.clone(),
+            count.clone(),
+            left_source.clone(),
+            right_source.clone(),
+            left.clone(),
+            right.clone(),
+            selector.clone(),
+        ),
+        _ => unreachable!("opt_add_tactic on a non-optadd conclusion"),
+    };
     if plan.branch_test.as_deref() != Some(plan.counter.as_str()) {
         return other("REFUSED by structure: the optional-addition loop-back does not test its counter for zero");
     }
@@ -11831,14 +12052,26 @@ fn opt_add_tactic(
     let (stride_reg, stride) = stride_register(steps, plan.head_step, plan.tail_step)
         .ok_or_else(|| EmitError::Other("optadd: no stride register in the loop body".into()))?;
     if *count_reg != plan.counter {
-        return other("REFUSED by structure: the optional-addition counter register disagrees with the plan");
+        return other(
+            "REFUSED by structure: the optional-addition counter register disagrees with the plan",
+        );
     }
     let init_sim = plan.head_step;
     let body_sim = plan.test_step - plan.head_step;
     let exit_sim = plan.ret_step - plan.test_step;
     let head = plan.head_offset;
     let test = plan.test_offset;
-    let s = |n: usize| sim_plain(arch, exec, &if n == 1 { "[1]".to_string() } else { format!("(1--{n})") });
+    let s = |n: usize| {
+        sim_plain(
+            arch,
+            exec,
+            &if n == 1 {
+                "[1]".to_string()
+            } else {
+                format!("(1--{n})")
+            },
+        )
+    };
     let intro = generalise_short(spec, &[count.clone()].into_iter().collect());
     let inv = format!(
         "\\j t. read {z_reg} t = {result} /\\ \
@@ -11920,27 +12153,26 @@ fn opt_add_x86_tactic(
     steps: &[derive::Step],
     regs: &BTreeMap<String, String>,
 ) -> Result<String> {
-    let (result, count, left_source, right_source, left, right, selector) =
-        match &spec.conclusion {
-            Conclusion::BignumOptAdd {
-                result,
-                count,
-                left_source,
-                right_source,
-                left,
-                right,
-                selector,
-            } => (
-                result.clone(),
-                count.clone(),
-                left_source.clone(),
-                right_source.clone(),
-                left.clone(),
-                right.clone(),
-                selector.clone(),
-            ),
-            _ => unreachable!("opt_add_x86_tactic on a non-optadd conclusion"),
-        };
+    let (result, count, left_source, right_source, left, right, selector) = match &spec.conclusion {
+        Conclusion::BignumOptAdd {
+            result,
+            count,
+            left_source,
+            right_source,
+            left,
+            right,
+            selector,
+        } => (
+            result.clone(),
+            count.clone(),
+            left_source.clone(),
+            right_source.clone(),
+            left.clone(),
+            right.clone(),
+            selector.clone(),
+        ),
+        _ => unreachable!("opt_add_x86_tactic on a non-optadd conclusion"),
+    };
     let reg = |v: &str| {
         regs.get(v)
             .cloned()
@@ -11958,7 +12190,9 @@ fn opt_add_x86_tactic(
         .map(|s| s.operands[0].trim_start_matches('%').to_ascii_uppercase())
         .ok_or_else(|| EmitError::Other("optadd: no carry register in the x86 loop body".into()))?;
     if *count_reg == index_reg {
-        return other("REFUSED by structure: the optional-addition count and index registers coincide");
+        return other(
+            "REFUSED by structure: the optional-addition count and index registers coincide",
+        );
     }
     let zero_sim = (0..plan.head_step)
         .find(|&i| is_switch(&steps[i].mnemonic))
@@ -11971,7 +12205,15 @@ fn opt_add_x86_tactic(
     let head = plan.head_offset;
     let test = plan.test_offset;
     let sim = |n: usize| {
-        sim_plain("x86", exec, &if n == 1 { "[1]".to_string() } else { format!("(1--{n})") })
+        sim_plain(
+            "x86",
+            exec,
+            &if n == 1 {
+                "[1]".to_string()
+            } else {
+                format!("(1--{n})")
+            },
+        )
     };
     let intro = generalise_short(spec, &[count.clone()].into_iter().collect());
     let inv = format!(
@@ -12100,7 +12342,12 @@ fn source_of_value(
 /// The 1-based index of the carry-accumulating step inside `[head, tail)`: the
 /// `sbcs`/`adcs` (ARM) or `sbb`/`adc` (x86) whose destination is also its first
 /// source, i.e. the step the accumulator lemmas must be told about.
-fn accumulator_index(steps: &[derive::Step], head: usize, tail: usize, arch: &str) -> Option<usize> {
+fn accumulator_index(
+    steps: &[derive::Step],
+    head: usize,
+    tail: usize,
+    arch: &str,
+) -> Option<usize> {
     let wanted: &[&str] = if arch == "arm" {
         &["sbcs", "adcs"]
     } else {
@@ -12112,7 +12359,8 @@ fn accumulator_index(steps: &[derive::Step], head: usize, tail: usize, arch: &st
             if !wanted.contains(&s.mnemonic.as_str()) || s.operands.len() < 2 {
                 return false;
             }
-            let same = s.operands[0].trim_start_matches('%') == s.operands[1].trim_start_matches('%');
+            let same =
+                s.operands[0].trim_start_matches('%') == s.operands[1].trim_start_matches('%');
             // ARM writes both the limb and the carry to one register (`sbcs a,a,b`);
             // x86 splits them, and the accumulator step is the limb subtraction
             // `sbb r11,r10` whose destination differs from its first source.
@@ -12144,23 +12392,32 @@ fn opt_sub_tactic(
         return opt_sub_x86_tactic(spec, exec, plan, steps, regs, query);
     }
     if arch != "arm" {
-        return other("REFUSED by structure: the optional-subtraction close is registered for arm and x86");
+        return other(
+            "REFUSED by structure: the optional-subtraction close is registered for arm and x86",
+        );
     }
     let (result, count, operands) = match &spec.conclusion {
         Conclusion::VariableArith {
-            result, count, operands, ..
+            result,
+            count,
+            operands,
+            ..
         } => (result.clone(), count.clone(), operands.clone()),
         _ => unreachable!("opt_sub_tactic on a non-optsub conclusion"),
     };
     if operands.len() < 2 {
-        return other("REFUSED by structure: the optional-subtraction statement does not read two operands");
+        return other(
+            "REFUSED by structure: the optional-subtraction statement does not read two operands",
+        );
     }
     let (mval, nval) = (operands[0].clone(), operands[1].clone());
     let refs = parse_val_refs(query);
-    let (xsrc, x_reg) = source_of_value(&refs, regs, &mval)
-        .ok_or_else(|| EmitError::Other("optsub: the minuend is not read from an argument".into()))?;
-    let (ysrc, y_reg) = source_of_value(&refs, regs, &nval)
-        .ok_or_else(|| EmitError::Other("optsub: the subtrahend is not read from an argument".into()))?;
+    let (xsrc, x_reg) = source_of_value(&refs, regs, &mval).ok_or_else(|| {
+        EmitError::Other("optsub: the minuend is not read from an argument".into())
+    })?;
+    let (ysrc, y_reg) = source_of_value(&refs, regs, &nval).ok_or_else(|| {
+        EmitError::Other("optsub: the subtrahend is not read from an argument".into())
+    })?;
     let z_reg = regs
         .get(&result)
         .cloned()
@@ -12180,8 +12437,9 @@ fn opt_sub_tactic(
     }
     let (stride_reg, stride) = stride_register(steps, plan.head_step, plan.tail_step)
         .ok_or_else(|| EmitError::Other("optsub: no stride register in the loop body".into()))?;
-    let acc = accumulator_index(steps, plan.head_step, plan.tail_step, arch)
-        .ok_or_else(|| EmitError::Other("optsub: no carry-accumulating step in the loop body".into()))?;
+    let acc = accumulator_index(steps, plan.head_step, plan.tail_step, arch).ok_or_else(|| {
+        EmitError::Other("optsub: no carry-accumulating step in the loop body".into())
+    })?;
     let zero_steps = guard_zero_steps(steps, arch, plan.head_step, plan.ret_step)
         .ok_or_else(|| EmitError::Other("optsub: unresolvable zero-trip path".into()))?;
     let init_sim = plan.head_step;
@@ -12190,7 +12448,11 @@ fn opt_sub_tactic(
     let head = plan.head_offset;
     let test = plan.test_offset;
     let s = |n: usize| {
-        let steps = if n == 1 { "[1]".to_string() } else { format!("(1--{n})") };
+        let steps = if n == 1 {
+            "[1]".to_string()
+        } else {
+            format!("(1--{n})")
+        };
         format!(
             "{} THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]",
             sim_plain(arch, exec, &steps)
@@ -12290,19 +12552,26 @@ fn opt_sub_x86_tactic(
 ) -> Result<String> {
     let (result, count, operands) = match &spec.conclusion {
         Conclusion::VariableArith {
-            result, count, operands, ..
+            result,
+            count,
+            operands,
+            ..
         } => (result.clone(), count.clone(), operands.clone()),
         _ => unreachable!("opt_sub_x86_tactic on a non-optsub conclusion"),
     };
     if operands.len() < 2 {
-        return other("REFUSED by structure: the optional-subtraction statement does not read two operands");
+        return other(
+            "REFUSED by structure: the optional-subtraction statement does not read two operands",
+        );
     }
     let (mval, nval) = (operands[0].clone(), operands[1].clone());
     let refs = parse_val_refs(query);
-    let (xsrc, x_reg) = source_of_value(&refs, regs, &mval)
-        .ok_or_else(|| EmitError::Other("optsub: the minuend is not read from an argument".into()))?;
-    let (ysrc, y_reg) = source_of_value(&refs, regs, &nval)
-        .ok_or_else(|| EmitError::Other("optsub: the subtrahend is not read from an argument".into()))?;
+    let (xsrc, x_reg) = source_of_value(&refs, regs, &mval).ok_or_else(|| {
+        EmitError::Other("optsub: the minuend is not read from an argument".into())
+    })?;
+    let (ysrc, y_reg) = source_of_value(&refs, regs, &nval).ok_or_else(|| {
+        EmitError::Other("optsub: the subtrahend is not read from an argument".into())
+    })?;
     let z_reg = regs
         .get(&result)
         .cloned()
@@ -12326,8 +12595,9 @@ fn opt_sub_x86_tactic(
         .find(|s| s.mnemonic == "sbb" && s.operands.len() == 2 && s.operands[0] == s.operands[1])
         .map(|s| s.operands[0].trim_start_matches('%').to_ascii_uppercase())
         .ok_or_else(|| EmitError::Other("optsub: no carry register in the x86 loop body".into()))?;
-    let acc = accumulator_index(steps, plan.head_step, plan.tail_step, "x86")
-        .ok_or_else(|| EmitError::Other("optsub: no carry-accumulating step in the x86 loop body".into()))?;
+    let acc = accumulator_index(steps, plan.head_step, plan.tail_step, "x86").ok_or_else(|| {
+        EmitError::Other("optsub: no carry-accumulating step in the x86 loop body".into())
+    })?;
     let zero_sim = (0..plan.head_step)
         .find(|&i| is_switch(&steps[i].mnemonic))
         .map(|g| g + 1)
@@ -12339,7 +12609,11 @@ fn opt_sub_x86_tactic(
     let head = plan.head_offset;
     let test = plan.test_offset;
     let sim = |n: usize| {
-        let steps = if n == 1 { "[1]".to_string() } else { format!("(1--{n})") };
+        let steps = if n == 1 {
+            "[1]".to_string()
+        } else {
+            format!("(1--{n})")
+        };
         format!(
             "{} THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]",
             sim_plain("x86", exec, &steps)
@@ -12455,11 +12729,16 @@ fn opt_neg_tactic(
         return opt_neg_x86_tactic(spec, exec, plan, steps, regs, query);
     }
     if arch != "arm" {
-        return other("REFUSED by structure: the optional-negation close is registered for arm and x86");
+        return other(
+            "REFUSED by structure: the optional-negation close is registered for arm and x86",
+        );
     }
     let (result, count, operands) = match &spec.conclusion {
         Conclusion::VariableArith {
-            result, count, operands, ..
+            result,
+            count,
+            operands,
+            ..
         } => (result.clone(), count.clone(), operands.clone()),
         _ => unreachable!("opt_neg_tactic on a non-optneg conclusion"),
     };
@@ -12468,20 +12747,31 @@ fn opt_neg_tactic(
         .cloned()
         .ok_or_else(|| EmitError::Other("optneg: the statement reads no operand".into()))?;
     let refs = parse_val_refs(query);
-    let (xsrc, x_reg) = source_of_value(&refs, regs, &aval)
-        .ok_or_else(|| EmitError::Other("optneg: the operand is not read from an argument".into()))?;
-    let z_reg = regs.get(&result).cloned().ok_or_else(|| EmitError::Other("optneg: destination is not an argument".into()))?;
-    let count_reg = regs.get(&count).cloned().ok_or_else(|| EmitError::Other("optneg: count is not an argument".into()))?;
+    let (xsrc, x_reg) = source_of_value(&refs, regs, &aval).ok_or_else(|| {
+        EmitError::Other("optneg: the operand is not read from an argument".into())
+    })?;
+    let z_reg = regs
+        .get(&result)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optneg: destination is not an argument".into()))?;
+    let count_reg = regs
+        .get(&count)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optneg: count is not an argument".into()))?;
     let sel_var = selector_eq_word0(query)
         .ok_or_else(|| EmitError::Other("optneg: no selector in the statement".into()))?;
-    let sel_reg = regs.get(&sel_var).cloned().ok_or_else(|| EmitError::Other("optneg: selector is not an argument".into()))?;
+    let sel_reg = regs
+        .get(&sel_var)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optneg: selector is not an argument".into()))?;
     if *count_reg != plan.counter || plan.direction != shape::LoopDirection::Down {
         return other("REFUSED by structure: the optional-negation loop does not count the stated register downward");
     }
     let (stride_reg, stride) = stride_register(steps, plan.head_step, plan.tail_step)
         .ok_or_else(|| EmitError::Other("optneg: no stride register in the loop body".into()))?;
-    let acc = accumulator_index(steps, plan.head_step, plan.tail_step, arch)
-        .ok_or_else(|| EmitError::Other("optneg: no carry-accumulating step in the loop body".into()))?;
+    let acc = accumulator_index(steps, plan.head_step, plan.tail_step, arch).ok_or_else(|| {
+        EmitError::Other("optneg: no carry-accumulating step in the loop body".into())
+    })?;
     let zero_steps = guard_zero_steps(steps, arch, plan.head_step, plan.ret_step)
         .ok_or_else(|| EmitError::Other("optneg: unresolvable zero-trip path".into()))?;
     let init_sim = plan.head_step;
@@ -12501,7 +12791,11 @@ fn opt_neg_tactic(
          (if {sel_var}:int64 = word 0 then lowdigits {aval} j else 2 EXP (64 * j) - lowdigits {aval} j)"
     );
     let sim = |from: usize, n: usize| {
-        let steps = if n == 1 { format!("[{from}]") } else { format!("({from}--{})", from + n - 1) };
+        let steps = if n == 1 {
+            format!("[{from}]")
+        } else {
+            format!("({from}--{})", from + n - 1)
+        };
         sim_plain(arch, exec, &steps)
     };
     let zero = format!(
@@ -12590,9 +12884,10 @@ fn x86_carry_register(steps: &[derive::Step], head: usize, tail: usize) -> Optio
             return None;
         }
         let dst = s.operands[0].trim_start_matches('%').to_ascii_uppercase();
-        let capture = matches!(s.mnemonic.as_str(), "sbb" | "adc") && s.operands[0] == s.operands[1];
-        let imm_capture = matches!(s.mnemonic.as_str(), "sbb" | "adc")
-            && !s.operands[1].starts_with('%');
+        let capture =
+            matches!(s.mnemonic.as_str(), "sbb" | "adc") && s.operands[0] == s.operands[1];
+        let imm_capture =
+            matches!(s.mnemonic.as_str(), "sbb" | "adc") && !s.operands[1].starts_with('%');
         if capture || imm_capture {
             Some(dst)
         } else {
@@ -12630,7 +12925,10 @@ fn opt_neg_x86_tactic(
 ) -> Result<String> {
     let (result, count, operands) = match &spec.conclusion {
         Conclusion::VariableArith {
-            result, count, operands, ..
+            result,
+            count,
+            operands,
+            ..
         } => (result.clone(), count.clone(), operands.clone()),
         _ => unreachable!("opt_neg_x86_tactic on a non-optneg conclusion"),
     };
@@ -12639,21 +12937,32 @@ fn opt_neg_x86_tactic(
         .cloned()
         .ok_or_else(|| EmitError::Other("optneg: the statement reads no operand".into()))?;
     let refs = parse_val_refs(query);
-    let (xsrc, x_reg) = source_of_value(&refs, regs, &aval)
-        .ok_or_else(|| EmitError::Other("optneg: the operand is not read from an argument".into()))?;
-    let z_reg = regs.get(&result).cloned().ok_or_else(|| EmitError::Other("optneg: destination is not an argument".into()))?;
-    let count_reg = regs.get(&count).cloned().ok_or_else(|| EmitError::Other("optneg: count is not an argument".into()))?;
+    let (xsrc, x_reg) = source_of_value(&refs, regs, &aval).ok_or_else(|| {
+        EmitError::Other("optneg: the operand is not read from an argument".into())
+    })?;
+    let z_reg = regs
+        .get(&result)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optneg: destination is not an argument".into()))?;
+    let count_reg = regs
+        .get(&count)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optneg: count is not an argument".into()))?;
     let sel_var = selector_eq_word0(query)
         .ok_or_else(|| EmitError::Other("optneg: no selector in the statement".into()))?;
-    let sel_reg = regs.get(&sel_var).cloned().ok_or_else(|| EmitError::Other("optneg: selector is not an argument".into()))?;
+    let sel_reg = regs
+        .get(&sel_var)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("optneg: selector is not an argument".into()))?;
     let index_reg = plan.counter.clone();
     if plan.direction != shape::LoopDirection::Up || *count_reg == index_reg {
         return other("REFUSED by structure: the x86 optional-negation loop does not index upward in a register distinct from the count");
     }
     let carry_reg = x86_carry_register(steps, plan.head_step, plan.tail_step)
         .ok_or_else(|| EmitError::Other("optneg: no carry register in the x86 loop body".into()))?;
-    let acc = x86_accumulator_index(steps, plan.head_step, plan.tail_step, &carry_reg)
-        .ok_or_else(|| EmitError::Other("optneg: no carry-accumulating step in the x86 loop body".into()))?;
+    let acc = x86_accumulator_index(steps, plan.head_step, plan.tail_step, &carry_reg).ok_or_else(
+        || EmitError::Other("optneg: no carry-accumulating step in the x86 loop body".into()),
+    )?;
     let zero_sim = (0..plan.head_step)
         .find(|&i| is_switch(&steps[i].mnemonic))
         .map(|g| g + 1)
@@ -12665,7 +12974,11 @@ fn opt_neg_x86_tactic(
     let head = plan.head_offset;
     let test = plan.test_offset;
     let sim = |n: usize| {
-        let steps = if n == 1 { "[1]".to_string() } else { format!("(1--{n})") };
+        let steps = if n == 1 {
+            "[1]".to_string()
+        } else {
+            format!("(1--{n})")
+        };
         sim_plain("x86", exec, &steps)
     };
     let intro = generalise_short(spec, &[count.clone()].into_iter().collect());
@@ -12769,10 +13082,7 @@ fn is_switch(mnemonic: &str) -> bool {
 }
 
 fn is_compare_mnemonic(mnemonic: &str) -> bool {
-    matches!(
-        mnemonic,
-        "cmp" | "cmn" | "tst" | "test" | "cmpq" | "testq"
-    )
+    matches!(mnemonic, "cmp" | "cmn" | "tst" | "test" | "cmpq" | "testq")
 }
 
 /// The modular-correction family (`modadd`, `modsub`, `moddouble`,
@@ -12788,21 +13098,20 @@ fn modular_loop_tactic(
     exec: &str,
     plan: &shape::LoopPlan,
 ) -> Result<String> {
-    let template = match (form, arch) {
-        (VarArith::ModAdd, "arm") => mod_loop_templates::ARM_MODADD,
-        (VarArith::ModAdd, "x86") => mod_loop_templates::X86_MODADD,
-        (VarArith::ModSub, "arm") => mod_loop_templates::ARM_MODSUB,
-        (VarArith::ModSub, "x86") => mod_loop_templates::X86_MODSUB,
-        (VarArith::ModDouble, "arm") => mod_loop_templates::ARM_MODDOUBLE,
-        (VarArith::ModDouble, "x86") => mod_loop_templates::X86_MODDOUBLE,
-        (VarArith::ModOptNeg, "arm") => mod_loop_templates::ARM_MODOPTNEG,
-        (VarArith::ModOptNeg, "x86") => mod_loop_templates::X86_MODOPTNEG,
-        _ => {
-            return other(
+    let template =
+        match (form, arch) {
+            (VarArith::ModAdd, "arm") => mod_loop_templates::ARM_MODADD,
+            (VarArith::ModAdd, "x86") => mod_loop_templates::X86_MODADD,
+            (VarArith::ModSub, "arm") => mod_loop_templates::ARM_MODSUB,
+            (VarArith::ModSub, "x86") => mod_loop_templates::X86_MODSUB,
+            (VarArith::ModDouble, "arm") => mod_loop_templates::ARM_MODDOUBLE,
+            (VarArith::ModDouble, "x86") => mod_loop_templates::X86_MODDOUBLE,
+            (VarArith::ModOptNeg, "arm") => mod_loop_templates::ARM_MODOPTNEG,
+            (VarArith::ModOptNeg, "x86") => mod_loop_templates::X86_MODOPTNEG,
+            _ => return other(
                 "REFUSED by structure: the modular-correction close is registered for arm and x86",
-            )
-        }
-    };
+            ),
+        };
     let expected_phases = if form == VarArith::ModAdd { 3 } else { 2 };
     if plan.phases.len() != expected_phases {
         println!(
@@ -12906,9 +13215,7 @@ fn shift_small_discovery(
             continue;
         }
         let zeroed = match arch {
-            "arm" => {
-                s.mnemonic == "mov" && s.operands.get(1).map(String::as_str) == Some("xzr")
-            }
+            "arm" => s.mnemonic == "mov" && s.operands.get(1).map(String::as_str) == Some("xzr"),
             _ => {
                 s.mnemonic == "xor"
                     && s.operands
@@ -12951,7 +13258,11 @@ fn shift_small_discovery(
         carry_in_zero,
         producer,
         consumer,
-        flag: if arch == "x86" { "CF".to_string() } else { "-".to_string() },
+        flag: if arch == "x86" {
+            "CF".to_string()
+        } else {
+            "-".to_string()
+        },
         ablate: false,
         baseline: std::env::var_os("TEKMERION_DSFB_BASELINE").is_some(),
         // The recurrence is read out of the decoded principal-loop body.
@@ -13083,9 +13394,7 @@ fn arithmetic_discovery(
         refs.iter()
             .find(|r| r.2 == value)
             .map(|r| r.0.clone())
-            .ok_or_else(|| {
-                EmitError::Other(format!("arithmetic: `{value}` is not a memory read"))
-            })
+            .ok_or_else(|| EmitError::Other(format!("arithmetic: `{value}` is not a memory read")))
     };
     let a_ptr = src_values
         .first()
@@ -13418,12 +13727,12 @@ fn lower_arith_close(
             // named theorem is the kernel-checked lemma for that case in
             // `tools/single_limb_check.ml`.  This records the instantiation; it
             // does not by itself discharge the surrounding phase body.
-            let has_a = sum.relation.terms.iter().any(|t| {
-                matches!(&t.value, proof_ir::ValueRef::Limb { array, .. } if *array == a_name)
-            });
-            let has_b = sum.relation.terms.iter().any(|t| {
-                matches!(&t.value, proof_ir::ValueRef::Limb { array, .. } if *array == b_name)
-            });
+            let has_a = sum.relation.terms.iter().any(
+                |t| matches!(&t.value, proof_ir::ValueRef::Limb { array, .. } if *array == a_name),
+            );
+            let has_b = sum.relation.terms.iter().any(
+                |t| matches!(&t.value, proof_ir::ValueRef::Limb { array, .. } if *array == b_name),
+            );
             let (availability, case) = match (has_a, has_b) {
                 (true, true) => ("both", "BOTH"),
                 (true, false) => ("first", "FIRST"),
@@ -13650,7 +13959,9 @@ fn arith_partial_tactic(
     query: &str,
 ) -> Result<String> {
     if arch != "arm" {
-        return other("REFUSED by structure: the partial variable-arith candidate is registered for arm");
+        return other(
+            "REFUSED by structure: the partial variable-arith candidate is registered for arm",
+        );
     }
     let (result, operands, declared_count) = match &spec.conclusion {
         Conclusion::VariableArith {
@@ -13688,9 +13999,10 @@ fn arith_partial_tactic(
                 plan.counter
             ))
         })?;
-    let z_reg = regs.get(&result).cloned().ok_or_else(|| {
-        EmitError::Other("partial: the destination is not an argument".into())
-    })?;
+    let z_reg = regs
+        .get(&result)
+        .cloned()
+        .ok_or_else(|| EmitError::Other("partial: the destination is not an argument".into()))?;
     let a_reg = regs.get(&a_name).cloned().unwrap_or_else(|| "X3".into());
     let b_reg = regs.get(&b_name).cloned().unwrap_or_else(|| "X5".into());
     let terms = partial_terms();
@@ -13751,13 +14063,9 @@ fn arith_partial_tactic(
         };
         if terms.contains("carry") {
             if form == VarArith::Add {
-                prefix.push_str(&format!(
-                    " - &2 pow (64 * j) * &({carry_term})"
-                ));
+                prefix.push_str(&format!(" - &2 pow (64 * j) * &({carry_term})"));
             } else {
-                prefix.push_str(&format!(
-                    " + &2 pow (64 * j) * &({carry_term})"
-                ));
+                prefix.push_str(&format!(" + &2 pow (64 * j) * &({carry_term})"));
             }
         }
         parts.push(prefix);
@@ -13769,11 +14077,7 @@ fn arith_partial_tactic(
     // obligation it must discharge next instead of the opaque `{exit}` tag.
     if let Ok(obs) = lower_arith_close(arch, form, spec, plan, steps, regs, query) {
         let tags: Vec<&str> = obs.iter().map(|o| o.tag()).collect();
-        println!(
-            "PARTIAL_OBLIGATIONS count={} tags={:?}",
-            obs.len(),
-            tags
-        );
+        println!("PARTIAL_OBLIGATIONS count={} tags={:?}", obs.len(), tags);
     }
     // The omitted obligations, named exactly as `lower_arith_close` tags them.
     println!(
@@ -13783,7 +14087,12 @@ fn arith_partial_tactic(
         plan.exits.first().map(|e| e.offset).unwrap_or(0),
         plan.exits.last().map(|e| e.offset).unwrap_or(0),
     );
-    println!("ROUTE_REASON reason=partial-candidate form={} counter={} invariant={}", form.token(), plan.counter, invariant);
+    println!(
+        "ROUTE_REASON reason=partial-candidate form={} counter={} invariant={}",
+        form.token(),
+        plan.counter,
+        invariant
+    );
     let _ = declared_count;
     // The zero-trip branch and the principal-loop obligations are both left as
     // residuals.  The loop tactic is applied only in the non-zero branch (the
@@ -13841,10 +14150,7 @@ fn outer_loop_partial_tactic(
     let z_reg = reg(&result)?;
     let p_reg = reg(&count)?;
     let a_name = operands.first().cloned().unwrap_or_else(|| "a".to_string());
-    let b_name = operands
-        .get(1)
-        .cloned()
-        .unwrap_or_else(|| "b".to_string());
+    let b_name = operands.get(1).cloned().unwrap_or_else(|| "b".to_string());
     let a_ptr = pointer(&a_name);
     let b_ptr = pointer(&b_name);
     let a_reg = reg(&a_ptr)?;
@@ -13857,10 +14163,7 @@ fn outer_loop_partial_tactic(
         "\\k s. read {} s = word k /\\ read {} s = word {} /\\ read {} s = {} /\\ read {} s = {} /\\ read {} s = {}",
         plan.counter, p_reg, count, z_reg, result, a_reg, a_ptr, b_reg, b_ptr
     );
-    let word_vars: BTreeSet<String> = c_arguments(query)
-        .unwrap_or_default()
-        .into_iter()
-        .collect();
+    let word_vars: BTreeSet<String> = c_arguments(query).unwrap_or_default().into_iter().collect();
     let intro = spec
         .variables
         .iter()
@@ -14657,12 +14960,7 @@ pub fn render_derived_exit_tactic(
 /// `EQ_TRANS` is stated with `(\j. …) i` and `BETA_TAC` lowers it back.  The
 /// goal's `pre_state` is found from its free variables, so the same text serves
 /// the pointwise frame and the P3 assumption.
-fn prestore_decomposition(
-    result: &str,
-    body_index: &str,
-    len_p: &str,
-    pre_state: &str,
-) -> String {
+fn prestore_decomposition(result: &str, body_index: &str, len_p: &str, pre_state: &str) -> String {
     let mid = format!("2 EXP (64 * {body_index}) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * {body_index})))) {pre_state}) + nsum ({{j:num | j < {len_p}}} DELETE {body_index}) (\\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) {pre_state}))");
     let g = format!("(\\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (word {result}) (word (8 * j)))) {pre_state}))");
     let beta = format!("{g} {body_index} + nsum ({{j:num | j < {len_p}}} DELETE {body_index}) {g}");
@@ -15551,7 +15849,6 @@ let MADD_ACC_FOLD = prove
   REPEAT (POP_ASSUM MP_TAC) THEN ARITH_TAC) in
 "#;
 
-
 /// XCII.245 (T11.46.1): the inline lemmas the goal-1 zero-trip close needs.
 ///
 /// `MADD_ACC_FOLD`/`ZT_FOLD` fold the two `adds`/`adcs` carry equations into the
@@ -15845,8 +16142,6 @@ REPEAT CONJ_TAC THENL
    FIRST_ASSUM MATCH_ACCEPT_TAC ]
 "#;
 
-
-
 /// The decoded destination write the zero-trip conservation carries across.
 ///
 /// The close ghosts the complement sum at the pre-store state and carries one
@@ -15917,10 +16212,8 @@ fn decode_store_footprint(
         if !step.mnemonic.eq_ignore_ascii_case("str") {
             return None;
         }
-        let (base, index_register, stride_bytes) =
-            indexed_store_operand(step.operands.get(1)?)?;
-        (base == index.store_base && index_register == index.dest_index)
-            .then_some(stride_bytes)
+        let (base, index_register, stride_bytes) = indexed_store_operand(step.operands.get(1)?)?;
+        (base == index.store_base && index_register == index.dest_index).then_some(stride_bytes)
     });
     let stride_bytes = destination_stores.next()?;
     // A second destination store is a different write footprint: conserving one
@@ -16095,7 +16388,6 @@ fn x86_zero_trip_store_frame_close(
         .replace("@ADDR@", &addr)
 }
 
-
 /// XCII.245 (T11.46.1): **negative control only**.  Replaces the zero-trip
 /// close's final `ASM_REWRITE_TAC[]` with `ALL_TAC`, leaving the last
 /// `CONSERV_ZERO` premise open.  Under `TEKMERION_STRICT_ZT=1` the trailing
@@ -16132,9 +16424,11 @@ pub fn decoded_padown_idiom(
     }
     // The last control branch whose 1-based position is strictly before the
     // inner head.  `steps` is 0-based; the decomposition is 1-based.
-    let branch = (0..inner_head.saturating_sub(1))
-        .rev()
-        .find(|&i| steps.get(i).is_some_and(|step| is_control_branch(&step.mnemonic)));
+    let branch = (0..inner_head.saturating_sub(1)).rev().find(|&i| {
+        steps
+            .get(i)
+            .is_some_and(|step| is_control_branch(&step.mnemonic))
+    });
     let Some(branch) = branch else {
         return false;
     };
@@ -16204,7 +16498,6 @@ pub fn decoded_padown_x86_branch(
         .is_some_and(|step| step.mnemonic.eq_ignore_ascii_case("jbe"))
         .then_some(branch)
 }
-
 
 /// T11.66.3e: bound registers the decoded loop reads through a preamble copy.
 ///
@@ -16349,7 +16642,6 @@ fn prologue_branch_decision(kernel: &arith_derive::KernelPlan, taken: bool) -> S
            ALL_TAC ]"
     )
 }
-
 
 /// T11.63.5: the inline arithmetic face of the x86 clamp-and-skip `jbe`.
 ///
@@ -16509,15 +16801,16 @@ pub fn x86_padown_branch_resolution(
     outer_extent: &str,
 ) -> std::result::Result<String, String> {
     use arith_derive::{
-        compare_frame, resolve_branch, BranchCandidate, BranchEdge, BranchEvidence, BranchPredicate,
-        BranchSite,
+        compare_frame, resolve_branch, BranchCandidate, BranchEdge, BranchEvidence,
+        BranchPredicate, BranchSite,
     };
     // T11.71.1/T11.71.2: the decoded fact set decides the relation.  The
     // constructor works on the relation; only the decoded flags supply the
     // correspondence.  A pair that is not the unsigned below-or-equal relation
     // is refused by name rather than given a below-or-equal numeric face.
-    let frame = compare_frame(compare, branch)
-        .map_err(|refusal| format!("the branch obligation refuses: the decoded facts refuse: {refusal}"))?;
+    let frame = compare_frame(compare, branch).map_err(|refusal| {
+        format!("the branch obligation refuses: the decoded facts refuse: {refusal}")
+    })?;
     let predicate = BranchPredicate::from_condition(frame.condition).ok_or_else(|| {
         format!(
             "the decoded `{}` is not one of the six relation forms",
@@ -16543,14 +16836,8 @@ pub fn x86_padown_branch_resolution(
         executable: exec,
         state: pre_state,
     };
-    let resolution = resolve_branch(
-        compare,
-        branch,
-        &site,
-        Some(&candidate),
-        Some(&evidence),
-    )
-    .map_err(|refusal| format!("the branch obligation refuses: {refusal}"))?;
+    let resolution = resolve_branch(compare, branch, &site, Some(&candidate), Some(&evidence))
+        .map_err(|refusal| format!("the branch obligation refuses: {refusal}"))?;
     let assumption = resolution
         .assumption()
         .ok_or_else(|| "the branch obligation did not resolve an edge".to_string())?;
@@ -16582,7 +16869,6 @@ pub fn x86_padown_branch_resolution(
     ))
 }
 
-
 /// T11.66.3e: render the x86 **taken**-edge decision for the decoded
 /// clamp-and-skip `jbe`.
 ///
@@ -16606,8 +16892,8 @@ pub fn x86_padown_taken_decision(
     outer_extent: &str,
 ) -> std::result::Result<String, String> {
     use arith_derive::{
-        compare_frame, resolve_branch, BranchCandidate, BranchEdge, BranchEvidence, BranchPredicate,
-        BranchSite,
+        compare_frame, resolve_branch, BranchCandidate, BranchEdge, BranchEvidence,
+        BranchPredicate, BranchSite,
     };
     let frame = compare_frame(compare, branch)
         .map_err(|refusal| format!("the taken-edge compare refuses: {refusal}"))?;
@@ -17084,7 +17370,16 @@ pub fn inner_padown_close_checked(
     // The test-facing form has no statement; fall back to the decoded extent.
     let code_bytes = steps.iter().map(|s| s.address).max().unwrap_or(0).max(0) as usize + 4;
     inner_padown_close_checked_with_code_bytes(
-        exec, kernel, body, inner, steps, roles, outer, summation, code_bytes, &[],
+        exec,
+        kernel,
+        body,
+        inner,
+        steps,
+        roles,
+        outer,
+        summation,
+        code_bytes,
+        &[],
     )
 }
 
@@ -17276,10 +17571,7 @@ pub fn inner_padown_close_checked_with_code_bytes(
     fn decoded_arch(steps: &[derive::Step]) -> &'static str {
         for step in steps {
             for operand in &step.operands {
-                let token = operand
-                    .trim()
-                    .trim_start_matches('%')
-                    .to_ascii_lowercase();
+                let token = operand.trim().trim_start_matches('%').to_ascii_lowercase();
                 if !derive::is_general_register(&token) {
                     continue;
                 }
@@ -17303,10 +17595,50 @@ pub fn inner_padown_close_checked_with_code_bytes(
     // signatures match; `X86_VACCSTEP_TAC` is already non-discarding, so the
     // local keep-helper below adds only the read-stability nomination.
     let x86 = arch == "x86";
+    // T11.71.3: derive the non-zero pass-transport facts from the decoded
+    // register-only chain (the RMW store, its two `adc` shifts, the three-word
+    // accumulator window, the multiplying instruction and the inner counter).
+    // This is a decoded-shape derivation, never a routine or register name.
+    let pass_transport = if x86 {
+        match arith_derive::derive_pass_transport(steps, body, arch, &roles.registers) {
+            Ok(transport) => {
+                println!(
+                    "ROUTE_REASON reason=pass-transport accumulator={:?} store_value={} shift_words={:?} product={:?} counter={}",
+                    transport.accumulator,
+                    transport.store_value,
+                    transport.shift_words,
+                    transport.product,
+                    transport.counter,
+                );
+                Some(transport)
+            }
+            Err(refusal) => {
+                println!("ROUTE_REASON reason=pass-transport-refused detail={refusal}");
+                None
+            }
+        }
+    } else {
+        None
+    };
+    // The general lemmas are emitted once, before the tactic that consumes them,
+    // only on the register-only route so the ARM answer stays byte-identical.
+    let pass_prelude = if pass_transport.is_some() {
+        arith_derive::pass_conservation_prelude()
+    } else {
+        String::new()
+    };
     let state_type = if x86 { "x86state" } else { "armstate" };
     let sim_tac = if x86 { "X86_SIM_TAC" } else { "ARM_SIM_TAC" };
-    let accsim_tac = if x86 { "X86_ACCSIM_TAC" } else { "ARM_ACCSIM_TAC" };
-    let vsteps_tac = if x86 { "X86_VSTEPS_TAC" } else { "ARM_VSTEPS_TAC" };
+    let accsim_tac = if x86 {
+        "X86_ACCSIM_TAC"
+    } else {
+        "ARM_ACCSIM_TAC"
+    };
+    let vsteps_tac = if x86 {
+        "X86_VSTEPS_TAC"
+    } else {
+        "ARM_VSTEPS_TAC"
+    };
     let vaccstep_keep_tac = if x86 {
         "X86_VACCSTEP_KEEP_TAC"
     } else {
@@ -17337,9 +17669,7 @@ pub fn inner_padown_close_checked_with_code_bytes(
                     }
                 }
                 Err(derive::UnsupportedSemantics::Mnemonic(mnemonic)) => {
-                    return Err(EmitError::Other(format!(
-                        "unknown semantics: {mnemonic}"
-                    )));
+                    return Err(EmitError::Other(format!("unknown semantics: {mnemonic}")));
                 }
             }
         }
@@ -17373,33 +17703,24 @@ pub fn inner_padown_close_checked_with_code_bytes(
     // roles.  Refuse rather than default to `X6`/`X7`/`X8` when the role map
     // does not expose them: the old fallbacks let a non-`madd` body emit a
     // `madd`-shaped close over registers it never decoded (5.2 row 16).
-    let low_reg = ordered
-        .first()
-        .cloned()
-        .ok_or_else(|| {
-            EmitError::Other(format!(
-                "the accumulator close needs three word roles; decoded {}",
-                ordered.len()
-            ))
-        })?;
-    let mid_reg = ordered
-        .get(1)
-        .cloned()
-        .ok_or_else(|| {
-            EmitError::Other(format!(
-                "the accumulator close needs three word roles; decoded {}",
-                ordered.len()
-            ))
-        })?;
-    let high_reg = ordered
-        .get(2)
-        .cloned()
-        .ok_or_else(|| {
-            EmitError::Other(format!(
-                "the accumulator close needs three word roles; decoded {}",
-                ordered.len()
-            ))
-        })?;
+    let low_reg = ordered.first().cloned().ok_or_else(|| {
+        EmitError::Other(format!(
+            "the accumulator close needs three word roles; decoded {}",
+            ordered.len()
+        ))
+    })?;
+    let mid_reg = ordered.get(1).cloned().ok_or_else(|| {
+        EmitError::Other(format!(
+            "the accumulator close needs three word roles; decoded {}",
+            ordered.len()
+        ))
+    })?;
+    let high_reg = ordered.get(2).cloned().ok_or_else(|| {
+        EmitError::Other(format!(
+            "the accumulator close needs three word roles; decoded {}",
+            ordered.len()
+        ))
+    })?;
     // XCII.238 (T11.44.5): the prologue and the zero-trip must keep the
     // pre-state.  `ARM_ACCSTEPS_TAC` is `ARM_XACCSTEPS_TAC`, whose step is
     // `ARM_SINGLE_STEP_TAC`; that applies `DISCARD_OLDSTATE_TAC`, erasing every
@@ -17725,9 +18046,30 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     .replace("X6", &low_reg)
     .replace("X7", &mid_reg)
     .replace("X8", &high_reg);
-    let body_conjuncts = format!(
-        " THEN REPEAT CONJ_TAC THENL [ {body_accumulator}; {body_bound}; {body_ptr}; {body_word_sub}; {body_modulo} ]"
-    );
+    // T11.71.3: the register-only inner invariant leaves, in the decoded order,
+    // the modulo flag, the counter word step, the progress bound, the `c4`
+    // channel and the accumulator recurrence.  The ARM template's order
+    // (accumulator first, a pointer conjunct) is the ARM invariant's, not this
+    // one's; applying it here raised `THENL: wrong number of subgoals` and
+    // reverted the whole body.  Each arm is guarded so a failure narrows the
+    // residual instead of reverting it.
+    let body_accumulator = if x86 && pass_transport.is_some() {
+        // The per-iteration recurrence from the decoded register-only chain.
+        // Fail-closed: a goal not in the recurrence's form leaves the
+        // accumulator conjunct observable, exactly as the ARM template did.
+        format!("TRY (MATCH_MP_TAC NESTED_PASS_STEP) THEN ({body_accumulator})")
+    } else {
+        body_accumulator
+    };
+    let body_conjuncts = if x86 {
+        format!(
+            " THEN REPEAT CONJ_TAC THENL [ TRY({body_modulo}); TRY({body_word_sub}); TRY({body_bound}); ALL_TAC; TRY({body_accumulator}) ]"
+        )
+    } else {
+        format!(
+            " THEN REPEAT CONJ_TAC THENL [ {body_accumulator}; {body_bound}; {body_ptr}; {body_word_sub}; {body_modulo} ]"
+        )
+    };
     let rw_empty = "NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; ADD_CLAUSES; MULT_CLAUSES";
     // XCII.185 (T11.40.7): each inner premise carries a *construction-time*
     // identity naming the region, the induction rule and the component it
@@ -17736,18 +18078,12 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // Initialisation / Preservation / Exit / ZeroTrip.
     let label_initial =
         "region=inner-initial rule=Initialisation component=accumulator transition=prologue";
-    let label_body =
-        "region=inner-body rule=Preservation component=accumulator transition=body";
-    let label_back =
-        "region=inner-back rule=Preservation component=counter transition=back-edge";
-    let label_store =
-        "region=inner-exit rule=Exit component=store-frame transition=store";
-    let label_sim =
-        "region=inner-exit rule=Exit component=simulation transition=store";
-    let label_carriers =
-        "region=inner-exit rule=Exit component=carriers transition=store";
-    let label_zero =
-        "region=inner-zero rule=ZeroTrip component=conservation transition=skip";
+    let label_body = "region=inner-body rule=Preservation component=accumulator transition=body";
+    let label_back = "region=inner-back rule=Preservation component=counter transition=back-edge";
+    let label_store = "region=inner-exit rule=Exit component=store-frame transition=store";
+    let label_sim = "region=inner-exit rule=Exit component=simulation transition=store";
+    let label_carriers = "region=inner-exit rule=Exit component=carriers transition=store";
+    let label_zero = "region=inner-zero rule=ZeroTrip component=conservation transition=skip";
     // XCII.224 (T11.34.3): if the decoded prologue contains a control branch
     // (the `b.ls` guard), split the simulation there.  Stepping the whole
     // prologue in one call leaves the conditional PC symbolic, and `ARM_CONV`
@@ -18062,7 +18398,11 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // base-only RMW address or the ARM indexed store), derived with the rest of
     // the frame facts.  A role map without decoded facts keeps the previous
     // expression, so the legacy callers are unchanged.
-    let (store, contain) = match roles.frame_facts.as_ref().and_then(|facts| facts.store.as_ref()) {
+    let (store, contain) = match roles
+        .frame_facts
+        .as_ref()
+        .and_then(|facts| facts.store.as_ref())
+    {
         Some(decoded) => (
             format!("({}):int64,8", decoded.address),
             decoded.region.clone(),
@@ -18335,12 +18675,8 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 // inner-sum congruence reads each limb through `bigdigit` of the
                 // preserved region (whose `bytes` value is equal at the two
                 // states), so no routine name is keyed.
-                let decomp_core = prestore_decomposition(
-                    &kernel.result,
-                    &kernel.body_index,
-                    &kernel.len_p,
-                    "s1",
-                );
+                let decomp_core =
+                    prestore_decomposition(&kernel.result, &kernel.body_index, &kernel.len_p, "s1");
                 let post = format!("s{exit_len}");
                 let pre = "s1";
                 let cv = kernel.operand_c.clone();
@@ -18377,10 +18713,8 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 let factor = |ptr: &str, cnt: &str, idx: &str| -> String {
                     let t5 = rd(ptr, idx, &post);
                     let t1 = rd(ptr, idx, pre);
-                    let b5 =
-                        format!("bigdigit (bignum_from_memory ({ptr},{cnt}) {post}) ({idx})");
-                    let b1 =
-                        format!("bigdigit (bignum_from_memory ({ptr},{cnt}) {pre}) ({idx})");
+                    let b5 = format!("bigdigit (bignum_from_memory ({ptr},{cnt}) {post}) ({idx})");
+                    let b1 = format!("bigdigit (bignum_from_memory ({ptr},{cnt}) {pre}) ({idx})");
                     format!(
                         "SUBGOAL_THEN `{t5} = {t1}` ASSUME_TAC THENL [ \
                          SUBGOAL_THEN `{t5} = {b5}` ASSUME_TAC THENL [ REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
@@ -18569,6 +18903,16 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         }
     } else {
         "TRY (MATCH_MP_TAC (REWRITE_RULE[GSYM ADD1] NESTED_CONSERVATION))".to_string()
+    };
+    // T11.71.3: for the register-only route, the general non-zero pass
+    // transport is tried before the ARM-shaped carrier.  It is fail-closed: if
+    // the conservation goal is not in the transport's form the guard reverts and
+    // the carrier above still runs.  The lemma is the `NESTED_CONSERVATION`-class
+    // composition with `P != 0`, proved once in the prelude with `hyps=0`.
+    let carrier = if pass_transport.is_some() {
+        format!("TRY (MATCH_MP_TAC NESTED_PASS_TRANSPORT) THEN {carrier}")
+    } else {
+        carrier
     };
     let exit_arith = if carry_regs.len() == 3 && exit_len >= 3 {
         let low = &carry_regs[0];
@@ -19058,7 +19402,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         format!("TRY ({initial})")
     };
     let body = format!(
-        "({keep_helper}{premises}\
+        "({pass_prelude}{keep_helper}{premises}\
          (* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
          ASM_CASES_TAC `{extent}:num = 0` THENL \
          [ (* zero-trip: the decoded b.ls skips the inner loop; the epilogue stores; \
@@ -19453,8 +19797,7 @@ fn assemble_madd_candidate(
         // architecture name.  An unrecognised shape is reported by name and the
         // historical ARM-shaped relation is kept so non-`madd` fixtures are
         // unchanged.
-        let accumulator_words: Vec<String> =
-            loop_accumulator_registers(plan).into_iter().collect();
+        let accumulator_words: Vec<String> = loop_accumulator_registers(plan).into_iter().collect();
         let frames = arith_derive::MemoryFrames::from_roles(roles);
         let addend = match arith_derive::derive_inner_addend(
             steps,
@@ -19496,8 +19839,7 @@ fn assemble_madd_candidate(
     // the short spec, which does not carry `code_bytes`, so read the span from
     // the non-overlap premise the statement states.  ARM keeps its prior extent
     // so its answer stays byte-identical.
-    let decoded_code_bytes =
-        steps.iter().map(|s| s.address).max().unwrap_or(0).max(0) as usize + 4;
+    let decoded_code_bytes = steps.iter().map(|s| s.address).max().unwrap_or(0).max(0) as usize + 4;
     let code_bytes = if x86 {
         parse_nonoverlapping(query)
             .map(|no| no.code_bytes)
@@ -19508,8 +19850,18 @@ fn assemble_madd_candidate(
     };
     let span_order = declared_source_span_order(query);
     let padown = inner_padown_close_checked_with_code_bytes(
-        exec, kernel, decomposition, &inner, steps, roles, outer, summation, code_bytes, &span_order)
-        .map_err(|error| error.to_string())?;
+        exec,
+        kernel,
+        decomposition,
+        &inner,
+        steps,
+        roles,
+        outer,
+        summation,
+        code_bytes,
+        &span_order,
+    )
+    .map_err(|error| error.to_string())?;
     let body = if ghosts.is_empty() {
         format!("{body_intro} THEN {padown}")
     } else {
@@ -19517,8 +19869,7 @@ fn assemble_madd_candidate(
     };
     // The outer back edge runs the decoded test's compare and the taken branch.
     let back_len = plan.tail_step.saturating_sub(plan.test_step) + 1;
-    let back =
-        format!("{body_intro} THEN {sim_tac} {exec} (1--{back_len}) THEN ASM_REWRITE_TAC[]");
+    let back = format!("{body_intro} THEN {sim_tac} {exec} (1--{back_len}) THEN ASM_REWRITE_TAC[]");
     // The exit runs the decoded test compare, the untaken branch and the
     // returned-carry move; the `mov` value is ghost-captured first so the
     // linkage survives the simulation (XCII.156). The arithmetic that closes the
@@ -19736,7 +20087,9 @@ fn arith_close_arm(
         .filter_map(|v| refs.iter().find(|r| &r.2 == v).cloned())
         .collect();
     if src.len() < 2 {
-        return other(format!("REFUSED by structure: the {nom} statement does not read two operands"));
+        return other(format!(
+            "REFUSED by structure: the {nom} statement does not read two operands"
+        ));
     }
     let (x, m, a) = src[0].clone();
     let (y, n, b) = src[1].clone();
@@ -19754,7 +20107,9 @@ fn arith_close_arm(
     let r4 = get(&n)?;
     let r5 = get(&y)?;
     if plan.phases.len() != 5 {
-        return other(format!("REFUSED by structure: the {nom} slice does not decode five phases"));
+        return other(format!(
+            "REFUSED by structure: the {nom} slice does not decode five phases"
+        ));
     }
     let ph = &plan.phases;
     let (main_a, tail_a, main_b, tail_b, pad) = (&ph[0], &ph[1], &ph[2], &ph[3], &ph[4]);
@@ -19772,7 +20127,9 @@ fn arith_close_arm(
         && tail_b.counter == r4
         && pad.counter == r0)
     {
-        return other("REFUSED by structure: the phase counters do not match the clamped operand registers");
+        return other(
+            "REFUSED by structure: the phase counters do not match the clamped operand registers",
+        );
     }
     let ri = first_dest(&steps[main_a.head_step..main_a.tail_step], "add")
         .ok_or_else(|| EmitError::Other(format!("{nom}: no index increment in the common walk")))?;
@@ -19848,7 +20205,10 @@ fn arith_close_arm(
     // reference uses `ARM_SIM_TAC` here, unlike the main/tail bodies which are
     // preceded by an explicit `GHOST_INTRO_TAC ... ENSURES_INIT_TAC "s0"`.
     let body_pad = if sub {
-        format!("{} THEN ASM_REWRITE_TAC[]", body(pad.tail_step - pad.head_step))
+        format!(
+            "{} THEN ASM_REWRITE_TAC[]",
+            body(pad.tail_step - pad.head_step)
+        )
     } else {
         s(c_padbody)
     };
@@ -19883,7 +20243,9 @@ fn arith_close_arm(
         if sub { -1 } else { 1 },
     )?;
     // T11.6.2 / T11.6.3: weight by B^j, sum over j < i, telescope, render.
-    let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
+    let rel = |idx: arith_derive::Expr| -> String {
+        equation.sum(initial.clone(), idx, &arrays).render()
+    };
     let rel_n = rel(arith_derive::Expr::var(&n));
     let rel_i = rel(arith_derive::Expr::var("i"));
     let rel_n_i = rel(arith_derive::Expr::add(&n, "i"));
@@ -19901,14 +20263,18 @@ fn arith_close_arm(
   DISCH_THEN(SUBST1_TAC o SYM) THEN CONV_TAC SYM_CONV THEN
   MATCH_MP_TAC INT_REM_LT THEN
   REWRITE_TAC[INT_OF_NUM_POW; INT_POS; INT_OF_NUM_LT] THEN
-  REWRITE_TAC[BIGNUM_FROM_MEMORY_BOUND];"#.to_string()
+  REWRITE_TAC[BIGNUM_FROM_MEMORY_BOUND];"#
+            .to_string()
     } else {
-        format!(r#"DISCH_THEN(MP_TAC o AP_TERM `\x. x MOD 2 EXP (64 * {p})`) THEN
+        format!(
+            r#"DISCH_THEN(MP_TAC o AP_TERM `\x. x MOD 2 EXP (64 * {p})`) THEN
   SIMP_TAC[MOD_MULT_ADD; MOD_LT; BIGNUM_FROM_MEMORY_BOUND] THEN
-  CONV_TAC MOD_DOWN_CONV THEN REWRITE_TAC[];"#)
+  CONV_TAC MOD_DOWN_CONV THEN REWRITE_TAC[];"#
+        )
     };
     let arith_m1 = if sub {
-        format!(r#"REWRITE_TAC[LOWDIGITS_CLAUSES; NOT_LE; ARITH_RULE
+        format!(
+            r#"REWRITE_TAC[LOWDIGITS_CLAUSES; NOT_LE; ARITH_RULE
      `(t * e) * x + t * y + z:num = t * (e * x + y) + z`] THEN
     MP_TAC(SPECL
      [`~cin`; `word(bigdigit {a} i):int64`; `word(bigdigit {b} i):int64`]
@@ -19916,23 +20282,29 @@ fn arith_close_arm(
     SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
     DISCH_THEN SUBST1_TAC THEN
     ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN
-    ARITH_TAC;"#)
+    ARITH_TAC;"#
+        )
     } else {
         r#"REWRITE_TAC[GSYM SINGLE_LIMB_ACCUM; ARITH_RULE
      `(t * e) * x + z + t * y:num = t * (e * x + y) + z`] THEN
     ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN
     SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
-    REWRITE_TAC[LOWDIGITS_CLAUSES] THEN ARITH_TAC;"#.to_string()
+    REWRITE_TAC[LOWDIGITS_CLAUSES] THEN ARITH_TAC;"#
+            .to_string()
     };
-    let arith_m2 = if sub { arith_m1.clone() } else {
+    let arith_m2 = if sub {
+        arith_m1.clone()
+    } else {
         r#"REWRITE_TAC[GSYM SINGLE_LIMB_ACCUM; ARITH_RULE
      `(t * e) * y + z + t * x:num = t * (e * y + x) + z`] THEN
     ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN
     SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
-    REWRITE_TAC[LOWDIGITS_CLAUSES] THEN ARITH_TAC;"#.to_string()
+    REWRITE_TAC[LOWDIGITS_CLAUSES] THEN ARITH_TAC;"#
+            .to_string()
     };
     let arith_t1 = if sub {
-        format!(r#"REWRITE_TAC[LOWDIGITS_CLAUSES; NOT_LE; ADD_CLAUSES; ARITH_RULE
+        format!(
+            r#"REWRITE_TAC[LOWDIGITS_CLAUSES; NOT_LE; ADD_CLAUSES; ARITH_RULE
      `(t * e) * x + t * y + z:num = t * (e * x + y) + z`] THEN
     MP_TAC(SPECL
      [`~cin`; `word(bigdigit {a} i):int64`] ACCUMULATE_SBB_RZERO) THEN
@@ -19942,19 +20314,23 @@ fn arith_close_arm(
     MATCH_MP_TAC(NUM_RING
      `d = 0 ==> e * w + m + b = m + e * w + e * d + b`) THEN
     MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {n})` THEN
-    ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];"#)
+    ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];"#
+        )
     } else {
-        format!(r#"REWRITE_TAC[GSYM ACCUMULATE_ADC_0; ADD_CLAUSES; ARITH_RULE
+        format!(
+            r#"REWRITE_TAC[GSYM ACCUMULATE_ADC_0; ADD_CLAUSES; ARITH_RULE
      `(t * e) * x + z + t * y:num = t * (e * x + y) + z`] THEN
     ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN
     SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
     REWRITE_TAC[LOWDIGITS_CLAUSES; GSYM ADD_ASSOC; EQ_ADD_LCANCEL] THEN
     MATCH_MP_TAC(NUM_RING `{b} = 0 ==> x = e * {b} + x`) THEN
     MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {n})` THEN
-    ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];"#)
+    ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];"#
+        )
     };
     let arith_t2 = if sub {
-        format!(r#"REWRITE_TAC[WORD_SUB_LZERO] THEN
+        format!(
+            r#"REWRITE_TAC[WORD_SUB_LZERO] THEN
     REWRITE_TAC[LOWDIGITS_CLAUSES; NOT_LE; ADD_CLAUSES; ARITH_RULE
      `(t * e) * x + t * y + z:num = t * (e * x + y) + z`] THEN
     MP_TAC(SPECL
@@ -19968,16 +20344,19 @@ fn arith_close_arm(
      [MATCH_MP_TAC BIGDIGIT_ZERO THEN
       TRANS_TAC LTE_TRANS `2 EXP (64 * {m})` THEN
       ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];
-      ARITH_TAC];"#)
+      ARITH_TAC];"#
+        )
     } else {
-        format!(r#"REWRITE_TAC[GSYM ACCUMULATE_ADC_0; ADD_CLAUSES; ARITH_RULE
+        format!(
+            r#"REWRITE_TAC[GSYM ACCUMULATE_ADC_0; ADD_CLAUSES; ARITH_RULE
      `(t * e) * y + z + t * x:num = t * (e * y + x) + z`] THEN
     ASM_REWRITE_TAC[LEFT_ADD_DISTRIB; GSYM ADD_ASSOC; VAL_WORD_BITVAL] THEN
     SIMP_TAC[VAL_WORD_EQ; DIMINDEX_64; BIGDIGIT_BOUND] THEN
     REWRITE_TAC[LOWDIGITS_CLAUSES; GSYM ADD_ASSOC; EQ_ADD_LCANCEL] THEN
     MATCH_MP_TAC(NUM_RING `{a} = 0 ==> x + y + z = e * {a} + y + x + z`) THEN
     MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {m})` THEN
-    ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];"#)
+    ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL];"#
+        )
     };
     let tail1_mn = if sub {
         "ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; SUB_REFL]"
@@ -20012,7 +20391,8 @@ fn arith_close_arm(
                     &arrays,
                 )
                 .render();
-            format!(r##"GHOST_INTRO_TAC `carryout:bool` `read CF` THEN ASM_CASES_TAC `{base}:num = {p}` THENL [UNDISCH_THEN `{base}:num = {p}` SUBST_ALL_TAC THEN GHOST_INTRO_TAC `cout:bool` `read CF` THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {sim_two} THEN ONCE_REWRITE_TAC[GSYM COND_SWAP] THEN ASM_REWRITE_TAC[GSYM WORD_BITVAL; VAL_WORD_BITVAL] THEN FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (NUM_RING `e * c + a':num
+            format!(
+                r##"GHOST_INTRO_TAC `carryout:bool` `read CF` THEN ASM_CASES_TAC `{base}:num = {p}` THENL [UNDISCH_THEN `{base}:num = {p}` SUBST_ALL_TAC THEN GHOST_INTRO_TAC `cout:bool` `read CF` THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN {sim_two} THEN ONCE_REWRITE_TAC[GSYM COND_SWAP] THEN ASM_REWRITE_TAC[GSYM WORD_BITVAL; VAL_WORD_BITVAL] THEN FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (NUM_RING `e * c + a':num
 = m + b' ==> a' = a /\ b' = b ==> e * c + a = m + b`)) THEN CONJ_TAC THEN MATCH_MP_TAC LOWDIGITS_SELF THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN SUBGOAL_THEN `0 < {p} - {base} /\ ~({p} - {base} = 0)` STRIP_ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN VAL_INT64_TAC `{p} - {base}:num` THEN ENSURES_WHILE_PUP_TAC `{p} - {base}:num` `pc + 0x{pah:x}` `pc + 0x{pat:x}` `\i s. (read {r0} s = word({p} -
 {base} - i) /\ read {ri} s = word({base} + i) /\ read {r1} s = {z} /\ read X7 s = word_neg(word(bitval(~carryout))) /\ {pad_inv}) /\ (read ZF s <=> i = {p} - {base})` THEN ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL [REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES; SUB_0] THEN
 {sim_two} THEN ASM_REWRITE_TAC[ADD_CLAUSES] THEN ASM_REWRITE_TAC[VAL_EQ_0; WORD_SUB_EQ_0; GSYM VAL_EQ_1] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC WORD_REDUCE_CONV; ALL_TAC; X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `{p} - {base} - i:num` THEN GHOST_INTRO_TAC `z:num` `bignum_from_memory({z},{base} + i)` THEN ASM_REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN
@@ -20021,9 +20401,11 @@ THEN ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL]] THEN X_GEN_TAC `j:num` 
 1 = {p} - {base} <=> ({base} + j) + 1 = {p}) /\ (j < {p} - {base} <=> {base} + j < {p}) /\ (j = {p} - {base} <=> {base} + j = {p})`] THEN SPEC_TAC(`{base} + j:num`,`i:num`) THEN REPEAT STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC "s0" THEN {body_pad} THEN REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES;
 ADD_CLAUSES] THEN REWRITE_TAC[ARITH_RULE `{p} - (i + 1) = {p} - i - 1`] THEN MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL [GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN ASM_SIMP_TAC[ARITH_RULE `i < {n} ==> 1 <= {n} - i`]; DISCH_THEN SUBST1_TAC] THEN CONJ_TAC THENL [CONV_TAC WORD_RULE; ALL_TAC] THEN CONJ_TAC THENL [REWRITE_TAC[ARITH_RULE `64 * (i + 1) = 64 * i + 64`; EXP_ADD] THEN
 ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; ARITH_RULE `(t * 2 EXP 64) * b + t * h + l = (t * b + l) + (t * ((2 EXP 64 - 1) * b + h))`] THEN SUBGOAL_THEN `bigdigit {a} i = 0 /\ bigdigit {b} i = 0` (CONJUNCTS_THEN SUBST1_TAC) THENL [CONJ_TAC THEN MATCH_MP_TAC BIGDIGIT_ZERO THEN TRANS_TAC LTE_TRANS `2 EXP (64 * {base})` THEN ASM_REWRITE_TAC[LE_EXP; ARITH_EQ; LE_MULT_LCANCEL]; BOOL_CASES_TAC `carryout:bool`
-THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC WORD_REDUCE_CONV THEN ARITH_TAC]; ASM_SIMP_TAC[ARITH_RULE `i < {p} ==> (i + 1 = {p} <=> {p} - i - 1 = 0)`] THEN REWRITE_TAC[VAL_EQ_0] THEN MATCH_MP_TAC WORD_EQ_0 THEN REWRITE_TAC[DIMINDEX_64] THEN UNDISCH_TAC `{p} < 2 EXP 64` THEN ARITH_TAC]"##)
+THEN ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC WORD_REDUCE_CONV THEN ARITH_TAC]; ASM_SIMP_TAC[ARITH_RULE `i < {p} ==> (i + 1 = {p} <=> {p} - i - 1 = 0)`] THEN REWRITE_TAC[VAL_EQ_0] THEN MATCH_MP_TAC WORD_EQ_0 THEN REWRITE_TAC[DIMINDEX_64] THEN UNDISCH_TAC `{p} < 2 EXP 64` THEN ARITH_TAC]"##
+            )
         } else {
-            format!(r##"ASM_CASES_TAC `{base}:num = {p}` THENL [UNDISCH_THEN `{base}:num = {p}` SUBST_ALL_TAC THEN GHOST_INTRO_TAC `cout:bool` `read CF` THEN ASM_REWRITE_TAC[] THEN {sim_two} THEN ASM_REWRITE_TAC[COND_SWAP; GSYM WORD_BITVAL; VAL_WORD_BITVAL] THEN BINOP_TAC THEN MATCH_MP_TAC LOWDIGITS_SELF THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN SUBGOAL_THEN `0 < {p} - {base} /\ ~({p} - {base} = 0)` STRIP_ASSUME_TAC THENL
+            format!(
+                r##"ASM_CASES_TAC `{base}:num = {p}` THENL [UNDISCH_THEN `{base}:num = {p}` SUBST_ALL_TAC THEN GHOST_INTRO_TAC `cout:bool` `read CF` THEN ASM_REWRITE_TAC[] THEN {sim_two} THEN ASM_REWRITE_TAC[COND_SWAP; GSYM WORD_BITVAL; VAL_WORD_BITVAL] THEN BINOP_TAC THEN MATCH_MP_TAC LOWDIGITS_SELF THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN SUBGOAL_THEN `0 < {p} - {base} /\ ~({p} - {base} = 0)` STRIP_ASSUME_TAC THENL
 [SIMPLE_ARITH_TAC; ALL_TAC] THEN VAL_INT64_TAC `{p} - {base}:num` THEN ENSURES_SEQUENCE_TAC `pc + 0x{split_pad:x}` `\s. read {r0} s = word({p} - {base}) /\ read {r1} s = {z} /\ read {ri} s = word {base} /\ bignum_from_memory({z},{base} + 1) s = {a} + {b}` THEN CONJ_TAC THENL [REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN GHOST_INTRO_TAC `cout:bool` `read CF` THEN {sim_padseq} THEN GEN_REWRITE_TAC
 LAND_CONV [ADD_SYM] THEN ASM_REWRITE_TAC[COND_SWAP; GSYM WORD_BITVAL; VAL_WORD_BITVAL] THEN BINOP_TAC THEN MATCH_MP_TAC LOWDIGITS_SELF THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN ASM_CASES_TAC `{p} = {base} + 1` THENL [UNDISCH_THEN `{p} = {base} + 1` SUBST_ALL_TAC THEN REWRITE_TAC[ADD_SUB2] THEN RULE_ASSUM_TAC(REWRITE_RULE[ADD_SUB2]) THEN {sim_padsp} THEN REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES;
 MULT_CLAUSES]; ALL_TAC] THEN SUBGOAL_THEN `0 < {p} - ({base} + 1) /\ ~({p} - ({base} + 1) = 0) /\ ~({p} - {base} = 1) /\ {base} + 1 <= {p}` STRIP_ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN ENSURES_WHILE_UP_TAC `{p} - ({base} + 1):num` `pc + 0x{pah:x}` `pc + 0x{pat:x}` `\i s. read {r0} s = word({p} - ({base} + 1) - i) /\ read {ri} s = word(({base} + 1) + i) /\ read {r1} s = {z} /\
@@ -20031,7 +20413,8 @@ bignum_from_memory({z},({base} + 1) + i) s = {a} + {b}` THEN ASM_REWRITE_TAC[] T
 THEN SIMPLE_ARITH_TAC; ALL_TAC; X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `{p} - ({base} + 1) - i` THEN ASM_REWRITE_TAC[] THEN {sim_one}; ASM_SIMP_TAC[ARITH_RULE `0 < {base} - {other} ==> {other} + {base} - {other} = {base}`] THEN {sim_two} THEN REWRITE_TAC[VAL_WORD_0; ADD_CLAUSES; MULT_CLAUSES]] THEN X_GEN_TAC `j:num` THEN MP_TAC(ARITH_RULE `{base} + 1 <= ({base} + 1) + j`) THEN
 REWRITE_TAC[ARITH_RULE `{p} - ({base} + 1) - (j + 1) = {p} - (({base} + 1) + (j + 1))`] THEN REWRITE_TAC[ARITH_RULE `{p} - ({base} + 1) - j = {p} - (({base} + 1) + j)`] THEN REWRITE_TAC[ARITH_RULE `({base} + 1) + (j + 1) = (({base} + 1) + j) + 1`] THEN ASM_SIMP_TAC[ARITH_RULE `0 < {p} - ({base} + 1) ==> (j + 1 = {p} - ({base} + 1) <=> (({base} + 1) + j) + 1 = {p}) /\ (j < {p} - ({base} + 1) <=>
 ({base} + 1) + j < {p}) /\ (j = {p} - ({base} + 1) <=> ({base} + 1) + j = {p})`] THEN SPEC_TAC(`({base} + 1) + j:num`,`i:num`) THEN REPEAT STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP] THEN {body_pad} THEN REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES] THEN REWRITE_TAC[ARITH_RULE `{p} - (i + 1) = {p} - i - 1`] THEN CONJ_TAC THENL [ALL_TAC; CONV_TAC WORD_RULE]
-THEN GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN ASM_SIMP_TAC[ARITH_RULE `i < {n} ==> 1 <= {n} - i`]"##)
+THEN GEN_REWRITE_TAC RAND_CONV [WORD_SUB] THEN ASM_SIMP_TAC[ARITH_RULE `i < {n} ==> 1 <= {n} - i`]"##
+            )
         }
     };
     let pad_m = pad_block("m", "n");
@@ -20426,7 +20809,8 @@ let SINGLE_LIMB_ACCUM =
       val(word_add (word_add x y) (word (bitval b)))`,
     REPEAT GEN_TAC THEN
     MP_TAC (SPECL [`x:int64`; `y:int64`; `b:bool`] SINGLE_LIMB_ADD_BOTH) THEN
-    REWRITE_TAC[VAL_WORD_BITVAL] THEN ARITH_TAC) in"#.to_string()
+    REWRITE_TAC[VAL_WORD_BITVAL] THEN ARITH_TAC) in"#
+            .to_string()
     };
     Ok(format!("{lemma} {pre} {b1} {b2}"))
 }
@@ -20684,9 +21068,13 @@ fn arith_close_x86(
             .register,
         1,
     )?;
-    let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
+    let rel = |idx: arith_derive::Expr| -> String {
+        equation.sum(initial.clone(), idx, &arrays).render()
+    };
     let rel_ret = |idx: arith_derive::Expr| -> String {
-        equation.sum_word(initial.clone(), idx, &arrays, &ret).render()
+        equation
+            .sum_word(initial.clone(), idx, &arrays, &ret)
+            .render()
     };
     let rel_n = rel(arith_derive::Expr::var(&n));
     let rel_i = rel(arith_derive::Expr::var("i"));
@@ -21387,7 +21775,9 @@ fn arith_close_x86_sub(
             .register,
         -1,
     )?;
-    let rel = |idx: arith_derive::Expr| -> String { equation.sum(initial.clone(), idx, &arrays).render() };
+    let rel = |idx: arith_derive::Expr| -> String {
+        equation.sum(initial.clone(), idx, &arrays).render()
+    };
     let rel_n = rel(arith_derive::Expr::var(&n));
     let rel_i = rel(arith_derive::Expr::var("i"));
     let rel_n_i = rel(arith_derive::Expr::add(&n, "i"));
@@ -21962,9 +22352,12 @@ fn build_short(
     repo: &Path,
     query: String,
     object: Option<&Path>,
-) -> Result<(Spec, PathBuf, String, usize, bool)> { // XCII.326: trailing bool = strict_applied
+) -> Result<(Spec, PathBuf, String, usize, bool)> {
+    // XCII.326: trailing bool = strict_applied
     let (spec, exit) = parse_short_spec(&query).ok_or_else(|| {
-        EmitError::Other(format!("unrecognised short-predicate postcondition: {task:?}"))
+        EmitError::Other(format!(
+            "unrecognised short-predicate postcondition: {task:?}"
+        ))
     })?;
     let base = word_object_basename(&query).ok_or_else(|| {
         EmitError::Other(format!(
@@ -22155,12 +22548,7 @@ fn build_short(
         }
         if form == VarArith::Mux16 {
             let row_index = c_arguments(&query).and_then(|v| v.get(3).cloned());
-            if let Conclusion::VariableArith {
-                result,
-                count,
-                ..
-            } = &spec.conclusion
-            {
+            if let Conclusion::VariableArith { result, count, .. } = &spec.conclusion {
                 println!(
                     "ROUTE_REASON reason=mux16-shape result={result} row_width={count} row_index={:?}",
                     row_index
@@ -22288,9 +22676,7 @@ fn build_short(
             }
         }
         let tactic = match form {
-            VarArith::OptSub => {
-                opt_sub_tactic(arch, &spec, &exec, &plan, &steps, &regs, &query)?
-            }
+            VarArith::OptSub => opt_sub_tactic(arch, &spec, &exec, &plan, &steps, &regs, &query)?,
             VarArith::VarOptNeg => {
                 opt_neg_tactic(arch, &spec, &exec, &plan, &steps, &regs, &query)?
             }
@@ -22328,8 +22714,9 @@ fn build_short(
                 // multi-exit carry-threading discharge, so the residual loop
                 // can start on a target with no complete close.
                 if partial_requested() {
-                    let tactic =
-                        arith_partial_tactic(arch, form, &spec, &exec, &plan, &steps, &regs, &query)?;
+                    let tactic = arith_partial_tactic(
+                        arch, form, &spec, &exec, &plan, &steps, &regs, &query,
+                    )?;
                     return Ok((spec, obj, tactic, ret_step, false));
                 }
                 // XCII.78: the plan-derived principal-body close.  The two
@@ -22396,10 +22783,7 @@ fn build_short(
                     .filter_map(|o| match o {
                         proof_ir::ProofObligation::LoopExit {
                             exit_pc, padding, ..
-                        } => Some(format!(
-                            "{exit_pc}{}",
-                            if *padding { " pad" } else { "" }
-                        )),
+                        } => Some(format!("{exit_pc}{}", if *padding { " pad" } else { "" })),
                         _ => None,
                     })
                     .collect();
@@ -23320,10 +23704,12 @@ fn build_short(
                                 )),
                             }
                         }
-                        arith_derive::BodyComposition::Missing(missing) => inner_detail.push(format!(
-                            "the inner body (counter {}) still refuses: {missing}",
-                            phase.counter
-                        )),
+                        arith_derive::BodyComposition::Missing(missing) => {
+                            inner_detail.push(format!(
+                                "the inner body (counter {}) still refuses: {missing}",
+                                phase.counter
+                            ))
+                        }
                     }
                 }
                 let inner_detail = if inner_detail.is_empty() {
@@ -23421,7 +23807,10 @@ fn build_short(
                 ));
             }
         };
-        println!("ROUTE_REASON reason=variable-arith-close form={} ret_step={ret_step}", form.token());
+        println!(
+            "ROUTE_REASON reason=variable-arith-close form={} ret_step={ret_step}",
+            form.token()
+        );
         // XCII.326: the remaining variable-arith closes (optabs, optsub,
         // optneg, modular, shift) apply no strict contract.
         return Ok((spec, obj, tactic, ret_step, false));
@@ -23472,13 +23861,12 @@ fn build_short(
             ));
         }
     }
-    let plan = shape::analyze_loop(&steps, arch)
-        .map_err(|reason| {
-            println!("ROUTE_REASON reason=loop-plan detail={reason}");
-            EmitError::Other(format!(
-                "REFUSED by structure: {task:?} has no recoverable loop plan (reason={reason})"
-            ))
-        })?;
+    let plan = shape::analyze_loop(&steps, arch).map_err(|reason| {
+        println!("ROUTE_REASON reason=loop-plan detail={reason}");
+        EmitError::Other(format!(
+            "REFUSED by structure: {task:?} has no recoverable loop plan (reason={reason})"
+        ))
+    })?;
     let exec = exec_name(theorem);
     let tactic = match &spec.conclusion {
         Conclusion::BignumParity { .. } => {
@@ -23491,20 +23879,16 @@ fn build_short(
             let branch_step = steps
                 .iter()
                 .position(|s| {
-                    matches!(s.mnemonic.as_str(), "cbz" | "cbnz")
-                        || s.mnemonic.starts_with('j')
+                    matches!(s.mnemonic.as_str(), "cbz" | "cbnz") || s.mnemonic.starts_with('j')
                 })
-                .ok_or_else(|| {
-                    EmitError::Other(format!("no zero-test branch in {task:?}"))
-                })?;
+                .ok_or_else(|| EmitError::Other(format!("no zero-test branch in {task:?}")))?;
             // The zero-trip path executes the branch, lands on its target and
             // runs on to the return.  The number of instructions to simulate
             // is therefore derived from the decoded target, not assumed to be
             // the branch itself.
-            let target_idx = branch_target_index(&steps, branch_step, arch)
-                .ok_or_else(|| {
-                    EmitError::Other(format!("unresolvable branch target in {task:?}"))
-                })?;
+            let target_idx = branch_target_index(&steps, branch_step, arch).ok_or_else(|| {
+                EmitError::Other(format!("unresolvable branch target in {task:?}"))
+            })?;
             let zero_case_sim = (branch_step + 1) + (ret_step - target_idx);
             println!(
                 "ROUTE_REASON reason=parity-close branch_step={} branch_target={} ret_step={} zero_case_sim={}",
@@ -23514,9 +23898,8 @@ fn build_short(
             // must be the array an argument register points at, and the
             // decoded slice must actually touch that register.
             if let Conclusion::BignumParity { source, .. } = &spec.conclusion {
-                let regs = argument_registers(arch, &query).ok_or_else(|| {
-                    EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-                })?;
+                let regs = argument_registers(arch, &query)
+                    .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
                 let reg = regs.get(source).ok_or_else(|| {
                     EmitError::Other(format!(
                         "REFUSED by structure: {task:?} reads {source:?} but it is not an argument"
@@ -23531,11 +23914,7 @@ fn build_short(
             }
             parity_tactic(arch, &spec, &exec, zero_case_sim, ret_step)
         }
-        Conclusion::BignumZeroTest {
-            count,
-            source,
-            ..
-        } => {
+        Conclusion::BignumZeroTest { count, source, .. } => {
             let plan = plan.as_ref().ok_or_else(|| {
                 EmitError::Other(format!(
                     "REFUSED by structure: {task:?} states a zero-test but decodes no loop"
@@ -23557,9 +23936,8 @@ fn build_short(
                     "REFUSED by structure: {task:?} zero-test loop has no running OR accumulator"
                 ));
             }
-            let regs = argument_registers(arch, &query).ok_or_else(|| {
-                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-            })?;
+            let regs = argument_registers(arch, &query)
+                .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
             let source_reg = regs.get(source).ok_or_else(|| {
                 EmitError::Other(format!(
                     "REFUSED by structure: {task:?} reads {source:?} but it is not an argument"
@@ -23636,9 +24014,8 @@ fn build_short(
                     "REFUSED by structure: {task:?} digit loop has no index-conditioned select"
                 ))
             })?;
-            let regs = argument_registers(arch, &query).ok_or_else(|| {
-                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-            })?;
+            let regs = argument_registers(arch, &query)
+                .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
             let source_reg = regs.get(source).ok_or_else(|| {
                 EmitError::Other(format!(
                     "REFUSED by structure: {task:?} reads {source:?} but it is not an argument"
@@ -23728,9 +24105,8 @@ fn build_short(
                     "REFUSED by structure: {task:?} word-write loop is not the PADOWN k-to-1 shape"
                 ));
             }
-            let regs = argument_registers(arch, &query).ok_or_else(|| {
-                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-            })?;
+            let regs = argument_registers(arch, &query)
+                .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
             let source_reg = regs.get(result).ok_or_else(|| {
                 EmitError::Other(format!(
                     "REFUSED by structure: {task:?} writes {result:?} but it is not an argument"
@@ -23782,12 +24158,9 @@ fn build_short(
                 }
             }
             let zero_steps = leading_guard_zero_steps(&steps, arch, plan.head_step, plan.ret_step)
-                .ok_or_else(|| {
-                    EmitError::Other(format!("unresolvable zero path in {task:?}"))
-                })?;
-            let single_steps = second_guard_steps(&steps, plan.head_step).ok_or_else(|| {
-                EmitError::Other(format!("no single-limb guard in {task:?}"))
-            })?;
+                .ok_or_else(|| EmitError::Other(format!("unresolvable zero path in {task:?}")))?;
+            let single_steps = second_guard_steps(&steps, plan.head_step)
+                .ok_or_else(|| EmitError::Other(format!("no single-limb guard in {task:?}")))?;
             println!(
                 "ROUTE_REASON reason=from-word-close direction={} counter={} dest={} word={} base={:?} zero_reg={:?} head=0x{:x} test=0x{:x} preamble={} body={} back={} exit={} zero_steps={} single_steps={}",
                 plan.direction.token(),
@@ -23806,7 +24179,14 @@ fn build_short(
                 single_steps
             );
             from_word_tactic(
-                arch, &spec, &exec, plan, source_reg, count_reg, zero_steps, single_steps,
+                arch,
+                &spec,
+                &exec,
+                plan,
+                source_reg,
+                count_reg,
+                zero_steps,
+                single_steps,
             )
         }
         Conclusion::BignumSelect {
@@ -23821,9 +24201,8 @@ fn build_short(
                     "REFUSED by structure: {task:?} states a limb select but decodes no loop"
                 ))
             })?;
-            let regs = argument_registers(arch, &query).ok_or_else(|| {
-                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-            })?;
+            let regs = argument_registers(arch, &query)
+                .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
             let z_reg = regs.get(result).ok_or_else(|| {
                 EmitError::Other(format!(
                     "REFUSED by structure: {task:?} writes {result:?} but it is not an argument"
@@ -23945,9 +24324,8 @@ fn build_short(
                     "REFUSED by structure: {task:?} states a copy but decodes no loop"
                 ))
             })?;
-            let regs = argument_registers(arch, &query).ok_or_else(|| {
-                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-            })?;
+            let regs = argument_registers(arch, &query)
+                .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
             let count_reg = regs.get(count).ok_or_else(|| {
                 EmitError::Other(format!(
                     "REFUSED by structure: {task:?} counts {count:?} but it is not an argument"
@@ -23978,7 +24356,9 @@ fn build_short(
                 value,
                 plan.phases.first().map(|p| p.head_offset).unwrap_or(0)
             );
-            copy_tactic(arch, &spec, &exec, plan, &steps, count_reg, z_reg, n_reg, source_reg)?
+            copy_tactic(
+                arch, &spec, &exec, plan, &steps, count_reg, z_reg, n_reg, source_reg,
+            )?
         }
         Conclusion::BignumCompare { relation, .. } => {
             let plan = plan.as_ref().ok_or_else(|| {
@@ -23986,11 +24366,14 @@ fn build_short(
                     "REFUSED by structure: {task:?} states a comparison but decodes no loop"
                 ))
             })?;
-            let regs = argument_registers(arch, &query).ok_or_else(|| {
-                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-            })?;
+            let regs = argument_registers(arch, &query)
+                .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
             let windows = base.ends_with("_windows");
-            let exec_id = if windows { "execth".to_string() } else { exec.clone() };
+            let exec_id = if windows {
+                "execth".to_string()
+            } else {
+                exec.clone()
+            };
             let prefix = if windows {
                 format!("let execth = X86_MK_EXEC_RULE {base}_tmc in\n")
             } else {
@@ -24022,9 +24405,8 @@ fn build_short(
                     "REFUSED by structure: {task:?} states an optional addition but decodes no loop"
                 ))
             })?;
-            let regs = argument_registers(arch, &query).ok_or_else(|| {
-                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-            })?;
+            let regs = argument_registers(arch, &query)
+                .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
             println!(
                 "ROUTE_REASON reason=optadd-close direction={} counter={} phases={} head=0x{:x} test=0x{:x}",
                 plan.direction.token(),
@@ -24070,9 +24452,8 @@ fn build_short(
                     select.index, plan.counter
                 ));
             }
-            let regs = argument_registers(arch, &query).ok_or_else(|| {
-                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-            })?;
+            let regs = argument_registers(arch, &query)
+                .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
             let dest_reg = regs.get(result).ok_or_else(|| {
                 EmitError::Other(format!(
                     "REFUSED by structure: {task:?} writes {result:?} but it is not an argument"
@@ -24116,7 +24497,9 @@ fn build_short(
                 plan.ret_step - plan.test_step,
                 zero_steps
             );
-            pow2_tactic(arch, &spec, &exec, plan, dest_reg, count_reg, select, zero_steps)
+            pow2_tactic(
+                arch, &spec, &exec, plan, dest_reg, count_reg, select, zero_steps,
+            )
         }
         Conclusion::BignumScan { form, source, .. } => {
             let plan = plan.as_ref().ok_or_else(|| {
@@ -24144,18 +24527,14 @@ fn build_short(
                     form.token()
                 ))
             })?;
-            let regs = argument_registers(arch, &query).ok_or_else(|| {
-                EmitError::Other(format!("no C_ARGUMENTS list in {task:?}"))
-            })?;
+            let regs = argument_registers(arch, &query)
+                .ok_or_else(|| EmitError::Other(format!("no C_ARGUMENTS list in {task:?}")))?;
             let src_reg = regs.get(source).ok_or_else(|| {
                 EmitError::Other(format!(
                     "REFUSED by structure: {task:?} reads {source:?} but it is not an argument"
                 ))
             })?;
-            let loads = plan
-                .memory
-                .iter()
-                .any(|m| !m.store && m.base == *src_reg);
+            let loads = plan.memory.iter().any(|m| !m.store && m.base == *src_reg);
             if !loads {
                 println!("ROUTE_REASON reason=scan-region-mismatch base={src_reg}");
                 return other(format!(
@@ -24314,9 +24693,7 @@ fn build_fixed_width(
     object: Option<&Path>,
 ) -> Result<(Spec, PathBuf, String, usize)> {
     let (spec, exit) = parse_fixed_width_spec(&query).ok_or_else(|| {
-        EmitError::Other(format!(
-            "unrecognised fixed-width postcondition: {task:?}"
-        ))
+        EmitError::Other(format!("unrecognised fixed-width postcondition: {task:?}"))
     })?;
     let base = word_object_basename(&query).ok_or_else(|| {
         EmitError::Other(format!(
@@ -24625,8 +25002,7 @@ fn sublist_parent(text: &str, mc: &str) -> Option<String> {
                 }
                 if p < bytes.len() && (bytes[p].is_ascii_alphabetic() || bytes[p] == b'_') {
                     let start = p;
-                    while p < bytes.len()
-                        && (bytes[p].is_ascii_alphanumeric() || bytes[p] == b'_')
+                    while p < bytes.len() && (bytes[p].is_ascii_alphanumeric() || bytes[p] == b'_')
                     {
                         p += 1;
                     }
@@ -25196,7 +25572,7 @@ fn schoolbook_plan(
 /// reconcile the machine's carry chain with the real expansion.
 fn karatsuba_mul_product_identity(bits: usize) -> String {
     format!(
-r#"REWRITE_TAC[REAL_MUL_RZERO; REAL_ADD_RID] THEN
+        r#"REWRITE_TAC[REAL_MUL_RZERO; REAL_ADD_RID] THEN
 MATCH_MP_TAC EQUAL_FROM_CONGRUENT_REAL THEN
 EXISTS_TAC `{bits}` THEN EXISTS_TAC `&0:real` THEN
 ASM_REWRITE_TAC[INTEGER_CLOSED] THEN
@@ -25279,8 +25655,7 @@ fn karatsuba_mul_tactic(
             .map(|n| limb(p, n))
             .collect()
     };
-    let step_words =
-        |steps: &[usize]| -> Vec<String> { steps.iter().map(|n| sum(*n)).collect() };
+    let step_words = |steps: &[usize]| -> Vec<String> { steps.iter().map(|n| sum(*n)).collect() };
 
     let acc = |lo: usize, hi: usize| -> Vec<usize> {
         plan.accumulate
@@ -25334,7 +25709,7 @@ fn karatsuba_mul_tactic(
         let lo = sum(prod.asm_step[0]);
         let hi = sum(prod.asm_step[1]);
         format!(
-r#"SUBGOAL_THEN
+            r#"SUBGOAL_THEN
  `&2 pow 64 * &(val({hi}:int64)) + &(val({lo}:int64)):real =
   &(val({ma}:int64)) * &(val({mb}:int64))`
  MP_TAC THENL
@@ -25364,7 +25739,7 @@ r#"SUBGOAL_THEN
         list(&lo_mem(&p1))
     );
     let lo_identity = format!(
-r#"ABBREV_TAC `p_lo = {p_lo}` THEN
+        r#"ABBREV_TAC `p_lo = {p_lo}` THEN
 ABBREV_TAC `p_hi = {p_hi}` THEN
 SUBGOAL_THEN
  `{id}`
@@ -25387,7 +25762,7 @@ SUBGOAL_THEN
         list(&hi_mem(&p1))
     );
     let hi_identity = format!(
-r#"ABBREV_TAC `p_mid = {p_mid}` THEN
+        r#"ABBREV_TAC `p_mid = {p_mid}` THEN
 SUBGOAL_THEN
  `{id}`
  ASSUME_TAC THENL
@@ -25410,7 +25785,7 @@ SUBGOAL_THEN
         list(&hi_mem(&p1))
     );
     let aug_identity = format!(
-r#"ABBREV_TAC `p_hi_lo = {p_lo}` THEN
+        r#"ABBREV_TAC `p_hi_lo = {p_lo}` THEN
 ABBREV_TAC `p_hi_hi = {p_hi}` THEN
 SUBGOAL_THEN
  `{id}`
@@ -25448,7 +25823,7 @@ SUBGOAL_THEN
     let factor = |minuend: String, subtrahend: String, mag: &str, borrow: usize| -> String {
         let c = carry(borrow);
         format!(
-r#"SUBGOAL_THEN
+            r#"SUBGOAL_THEN
  `&({minuend}):real - &({subtrahend}) =
   --(&1) pow bitval {c} * &{mag}`
  ASSUME_TAC THENL
@@ -25489,7 +25864,7 @@ r#"SUBGOAL_THEN
     };
 
     let diff_abbrev = format!(
-r#"MAP_EVERY ABBREV_TAC
+        r#"MAP_EVERY ABBREV_TAC
  [`sgnr <=> ~({cy} <=> {cx})`;
   `xmag = {xmag}`;
   `ymag = {ymag}`]"#,
@@ -25500,7 +25875,7 @@ r#"MAP_EVERY ABBREV_TAC
     );
 
     let diff_section = format!(
-r#"{abbrev} THEN
+        r#"{abbrev} THEN
 SUBGOAL_THEN
  `(&({x_hi}) - &({x_lo})) * (&({y_lo}) - &({y_hi})):real =
   --(&1) pow bitval sgnr * &xmag * &ymag`
@@ -25539,7 +25914,7 @@ SUBGOAL_THEN
         })
         .collect();
     let mid_identity = format!(
-r#"SUBGOAL_THEN
+        r#"SUBGOAL_THEN
  `&xmag * &ymag:real = &({p_mag})`
  SUBST_ALL_TAC THENL
  [MAP_EVERY EXPAND_TAC ["xmag"; "ymag"] THEN
@@ -25555,7 +25930,7 @@ r#"SUBGOAL_THEN
     // B*(B-A)(C-D)` with `B = 2^width`.  It is the block algebra the plan
     // computes, instantiated with the three identities above.
     let final_tail = format!(
-r#"ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
+        r#"ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN
 CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
 DISCARD_STATE_TAC "s{h_end}" THEN
 REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN
@@ -25607,8 +25982,7 @@ DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC"#,
     // setup's cheated copy, and it stays local so answers that do not use it are
     // byte-identical to before.
     let shl32_mod = "let tekmerion_shl32_mod = prove\n (`!n. (2 EXP 32 * n) MOD 2 EXP 64 = 2 EXP 32 * n MOD 2 EXP 32`,\n  REWRITE_TAC[GSYM MOD_MULT2] THEN ARITH_TAC) in";
-    let low_bit_rewrite =
-        "RULE_ASSUM_TAC(REWRITE_RULE[BRIDGE_UMULL32_LIFT; tekmerion_shl32_mod; \
+    let low_bit_rewrite = "RULE_ASSUM_TAC(REWRITE_RULE[BRIDGE_UMULL32_LIFT; tekmerion_shl32_mod; \
          VAL_WORD_USHR; VAL_WORD_SHL; DIMINDEX_64])";
     let sign_rewrite =
         "RULE_ASSUM_TAC(REWRITE_RULE[BRIDGE_SIGN_MAGNITUDE_DIFF; BRIDGE_SIGN_REGISTER])";
@@ -25617,13 +25991,19 @@ DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC"#,
         format!("{} THEN", preamble.join(" THEN\n")),
         format!("{} THEN", sim(1, a_end)),
         format!("{low_bit_rewrite} THEN"),
-        format!("{} THEN", asm_product(&plan.lo, &lo_mem(&p0)[0], &lo_mem(&p1)[0])),
+        format!(
+            "{} THEN",
+            asm_product(&plan.lo, &lo_mem(&p0)[0], &lo_mem(&p1)[0])
+        ),
         format!("{} THEN", sim(a_end + 1, b_end)),
         format!("{sign_rewrite} THEN"),
         format!("{} THEN", lo_identity),
         format!("{} THEN", sim(b_end + 1, c_end)),
         format!("{low_bit_rewrite} THEN"),
-        format!("{} THEN", asm_product(&plan.hi, &hi_mem(&p0)[0], &hi_mem(&p1)[0])),
+        format!(
+            "{} THEN",
+            asm_product(&plan.hi, &hi_mem(&p0)[0], &hi_mem(&p1)[0])
+        ),
         format!("{} THEN", sim(c_end + 1, d_end)),
         format!("{sign_rewrite} THEN"),
         format!("{} THEN", hi_identity),
@@ -26172,7 +26552,6 @@ fn karatsuba_sqr_tactic(
     .join("\n")
 }
 
-
 /// The preamble for the 3-limb-half ADK square close.  The input is digitised
 /// as the weighted limb sum (`BIGNUM_DIGITIZE_TAC`) the upstream single-
 /// simulation proof uses, so the final `EXPAND_TAC` reproduces the operand and
@@ -26196,9 +26575,7 @@ fn karatsuba_adk_sqr_preamble(spec: &Spec, limbs: usize) -> String {
         "REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES]".to_string(),
         "DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)".to_string(),
         "ENSURES_INIT_TAC \"s0\"".to_string(),
-        format!(
-            "BIGNUM_DIGITIZE_TAC \"{pointer}_\" `bignum_from_memory ({pointer},{limbs}) s0`"
-        ),
+        format!("BIGNUM_DIGITIZE_TAC \"{pointer}_\" `bignum_from_memory ({pointer},{limbs}) s0`"),
     ]
     .join(" THEN\n")
 }
@@ -26913,7 +27290,6 @@ const MONT_P256_MUL_CLOSE: &str = r####"
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
 "####;
 
-
 const MONT_P256_SQR_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
   REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
@@ -26992,7 +27368,6 @@ const MONT_P256_SQR_CLOSE: &str = r####"
   ASM_REWRITE_TAC[BITVAL_CLAUSES; VAL_WORD_BITVAL] THEN
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
 "####;
-
 
 const MONT_P384_MUL_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
@@ -27098,7 +27473,6 @@ const MONT_P384_MUL_CLOSE: &str = r####"
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
 "####;
 
-
 const MONT_P384_SQR_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
    [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
@@ -27201,7 +27575,6 @@ const MONT_P384_SQR_CLOSE: &str = r####"
   ASM_REWRITE_TAC[BITVAL_CLAUSES; VAL_WORD_BITVAL] THEN
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN REAL_INTEGER_TAC
 "####;
-
 
 const MONT_P521_MUL_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
@@ -27428,7 +27801,6 @@ const MONT_P521_MUL_CLOSE: &str = r####"
       GEN_REWRITE_CONV I [BITVAL_CLAUSES])) THEN
     REWRITE_TAC[GSYM REAL_OF_NUM_CLAUSES] THEN REAL_INTEGER_TAC]
 "####;
-
 
 const MONT_P521_SQR_CLOSE: &str = r####"
   MAP_EVERY X_GEN_TAC
@@ -30456,21 +30828,27 @@ pub fn build_arm_with_spec(
     // A fully external build (object + query + theorem) does not need the
     // benchmark problem set at all; loading it only for the fallbacks keeps the
     // object-driven construction independent of `problems.json`.
-    let problems = if spec_override.query.is_some()
-        && spec_override.theorem.is_some()
-        && object_driven
-    {
-        None
-    } else {
-        Some(load_problems(repo)?)
-    };
+    let problems =
+        if spec_override.query.is_some() && spec_override.theorem.is_some() && object_driven {
+            None
+        } else {
+            Some(load_problems(repo)?)
+        };
     let query = match &spec_override.query {
         Some(q) => q.clone(),
-        None => query_of(problems.as_ref().expect("problems loaded for fallback"), task)?.to_string(),
+        None => query_of(
+            problems.as_ref().expect("problems loaded for fallback"),
+            task,
+        )?
+        .to_string(),
     };
     let theorem = match &spec_override.theorem {
         Some(t) => t.clone(),
-        None => theorem_of(problems.as_ref().expect("problems loaded for fallback"), task)?.to_string(),
+        None => theorem_of(
+            problems.as_ref().expect("problems loaded for fallback"),
+            task,
+        )?
+        .to_string(),
     };
     // The operation comes from the explicit specification when one is supplied;
     // otherwise the caller-derived token is used unchanged.
@@ -30500,16 +30878,15 @@ pub fn build_arm_with_spec(
     // a variable limb count and a loop, neither of which the straight-line
     // `parse_spec` understands.  The parsed postcondition decides.
     if parse_short_spec(&query).is_some() {
-        let (spec, obj, tactic, last, strict_applied) =
-            build_short(
-                "arm",
-                task,
-                &theorem,
-                policy,
-                repo,
-                query.clone(),
-                spec_override.object.as_deref(),
-            )?;
+        let (spec, obj, tactic, last, strict_applied) = build_short(
+            "arm",
+            task,
+            &theorem,
+            policy,
+            repo,
+            query.clone(),
+            spec_override.object.as_deref(),
+        )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -30542,16 +30919,15 @@ pub fn build_arm_with_spec(
     // anchor with the bignum shapes. The parsed postcondition, not the id,
     // decides: any query without the word forms falls through unchanged.
     if parse_word_spec(&query).is_some() {
-        let (spec, obj, tactic, last) =
-            build_word(
-                "arm",
-                task,
-                &theorem,
-                policy,
-                repo,
-                query.clone(),
-                spec_override.object.as_deref(),
-            )?;
+        let (spec, obj, tactic, last) = build_word(
+            "arm",
+            task,
+            &theorem,
+            policy,
+            repo,
+            query.clone(),
+            spec_override.object.as_deref(),
+        )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -30575,16 +30951,15 @@ pub fn build_arm_with_spec(
     // A fixed-width memory postcondition (conditional negation, limb select or
     // zero-test) is its own family; the parsed postcondition decides.
     if parse_fixed_width_spec(&query).is_some() {
-        let (spec, obj, tactic, last) =
-            build_fixed_width(
-                "arm",
-                task,
-                &theorem,
-                policy,
-                repo,
-                query.clone(),
-                spec_override.object.as_deref(),
-            )?;
+        let (spec, obj, tactic, last) = build_fixed_width(
+            "arm",
+            task,
+            &theorem,
+            policy,
+            repo,
+            query.clone(),
+            spec_override.object.as_deref(),
+        )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -30676,8 +31051,7 @@ pub fn build_arm_with_spec(
     // The official answer takes the solver-free close by default for the
     // measured ARM family/operation set (see `solver_free_close_default`); the
     // environment variable remains the explicit per-task force.
-    let gated = algebraic_close_requested(task)
-        || solver_free_close_default("arm", &family, op);
+    let gated = algebraic_close_requested(task) || solver_free_close_default("arm", &family, op);
     // The doubling class is selected by the parsed conclusion, not by the
     // operation token: only a `(2 * x) MOD p` postcondition has the additive
     // doubling close, and the decoded slice alone decides the class. The
@@ -30725,35 +31099,33 @@ pub fn build_arm_with_spec(
     // the structural reason it computed.  See
     // research/receipts/xcii3-sqr48-obstruction.md for the two measured gaps
     // that still refuse the Karatsuba objects.
-    let mul_class = if is_square_conclusion(&spec.conclusion)
-        || is_product_conclusion(&spec.conclusion)
-    {
-        Some(shape::classify_mul(&steps))
-    } else {
-        None
-    };
+    let mul_class =
+        if is_square_conclusion(&spec.conclusion) || is_product_conclusion(&spec.conclusion) {
+            Some(shape::classify_mul(&steps))
+        } else {
+            None
+        };
     // The reduced product/square: a schoolbook product region composed with a
     // pseudo-Mersenne reduction region.  The recogniser reads the decoded
     // constants (`mov #977; orr #2^32` for the `2^256` fold, `extr/lsr #9` for
     // the `2^521` fold) and the correction chain, and returns the three region
     // boundaries.  It uses no task id, object name or operation spelling (the
     // operation comes from the parsed postcondition kind).
-    let modmul = if is_square_conclusion(&spec.conclusion)
-        || is_product_conclusion(&spec.conclusion)
-    {
-        let kind = match &spec.conclusion {
-            Conclusion::NatSquare { .. } | Conclusion::NatSquareMod { .. } => {
-                Some(shape::ModMulOp::Sqr)
-            }
-            Conclusion::NatProduct { .. } | Conclusion::NatProductMod { .. } => {
-                Some(shape::ModMulOp::Mul)
-            }
-            _ => None,
+    let modmul =
+        if is_square_conclusion(&spec.conclusion) || is_product_conclusion(&spec.conclusion) {
+            let kind = match &spec.conclusion {
+                Conclusion::NatSquare { .. } | Conclusion::NatSquareMod { .. } => {
+                    Some(shape::ModMulOp::Sqr)
+                }
+                Conclusion::NatProduct { .. } | Conclusion::NatProductMod { .. } => {
+                    Some(shape::ModMulOp::Mul)
+                }
+                _ => None,
+            };
+            kind.map(|k| shape::classify_modmul(&steps, k, spec.digits))
+        } else {
+            None
         };
-        kind.map(|k| shape::classify_modmul(&steps, k, spec.digits))
-    } else {
-        None
-    };
     // The Montgomery product/square: a product region composed with a per-word
     // reduction (`m = t0*n' mod 2^64`, shifted add) and a conditional
     // subtraction (p256/p384), or the 521-bit fold with a final 55-bit rotation
@@ -30782,7 +31154,9 @@ pub fn build_arm_with_spec(
         let (limbs, width, _, _, _, _) = byte_order_fields(&spec).ok_or_else(|| {
             EmitError::Other(format!("byte-order conclusion missing fields: {task:?}"))
         })?;
-        Some(shape::classify_byte_order_arm_dispatch(&steps, limbs, width))
+        Some(shape::classify_byte_order_arm_dispatch(
+            &steps, limbs, width,
+        ))
     } else {
         None
     };
@@ -30922,8 +31296,8 @@ pub fn build_arm_with_spec(
         match result {
             Ok(sh) => {
                 last = sh.executed;
-                let (limbs, width, reversed, input, output, operand) =
-                    byte_order_fields(&spec).ok_or_else(|| {
+                let (limbs, width, reversed, input, output, operand) = byte_order_fields(&spec)
+                    .ok_or_else(|| {
                         EmitError::Other(format!("byte-order conclusion missing fields: {task:?}"))
                     })?;
                 let expected = if reversed {
@@ -31419,7 +31793,6 @@ fn find_rip(text: &str) -> Vec<i64> {
     find_register_pc(text, "RIP")
 }
 
-
 /// The ARM PC clauses as `(constant, symbolic LENGTH symbol)`.  A clause is
 /// `read PC s = word (pcN [+ k] [+ (m + LENGTH sym)])`; the ARM 8_16 core
 /// queries write their stop offset as `0x8 + LENGTH bignum_..._core_mc`, whose
@@ -31699,8 +32072,7 @@ pub fn decoded_madd_accumulate(
             .first()
             .map(|dest| accumulator.contains(&dest.trim().to_ascii_lowercase()))
             .unwrap_or(false);
-        let top_word =
-            writes_accumulator && derive::is_top_word_carry_materialisation(step);
+        let top_word = writes_accumulator && derive::is_top_word_carry_materialisation(step);
         if product || top_word || (derived.contains(&step.index) && writes_accumulator) {
             out.push(step.index);
         }
@@ -31784,9 +32156,7 @@ pub fn emitted_accumulate_calls(
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
         {
-            return Err(format!(
-                "unrecognised {needle} execution constant {exec:?}"
-            ));
+            return Err(format!("unrecognised {needle} execution constant {exec:?}"));
         }
         let after_exec = trimmed[exec_end..].trim_start();
         let (steps, after_accumulate) = if let Some(list_body) = after_exec.strip_prefix('[') {
@@ -31927,9 +32297,7 @@ fn parse_simulation_interval(text: &str) -> Option<(usize, usize)> {
 /// a close that proves the arithmetic from the typed relation uses `*_STEPS_TAC`
 /// and therefore contributes no list at all.  Unrecognised or malformed syntax is
 /// refused rather than skipped (T11.29.1).
-pub fn emitted_accumulate_sets(
-    tactic: &str,
-) -> std::result::Result<Vec<Vec<usize>>, String> {
+pub fn emitted_accumulate_sets(tactic: &str) -> std::result::Result<Vec<Vec<usize>>, String> {
     Ok(emitted_accumulate_calls(tactic)?
         .into_iter()
         .map(|call| call.steps)
@@ -31989,10 +32357,7 @@ fn expected_outer_body_accumulate(
     let p = body.prologue;
     let e = body.epilogue;
     let prologue_len = p.1.saturating_sub(p.0) + 1;
-    let epi_interval = (
-        e.0.saturating_sub(p.0) + 1,
-        e.1.saturating_sub(p.0) + 1,
-    );
+    let epi_interval = (e.0.saturating_sub(p.0) + 1, e.1.saturating_sub(p.0) + 1);
     let epi_steps = relative_accumulate_steps(&body.accumulate, e, p.0);
     vec![
         EmittedAccumulate {
@@ -32411,21 +32776,27 @@ pub fn build_x86_with_spec(
     // A fully external build (object + query + theorem) does not need the
     // benchmark problem set at all; loading it only for the fallbacks keeps the
     // object-driven construction independent of `problems.json`.
-    let problems = if spec_override.query.is_some()
-        && spec_override.theorem.is_some()
-        && object_driven
-    {
-        None
-    } else {
-        Some(load_problems(repo)?)
-    };
+    let problems =
+        if spec_override.query.is_some() && spec_override.theorem.is_some() && object_driven {
+            None
+        } else {
+            Some(load_problems(repo)?)
+        };
     let query = match &spec_override.query {
         Some(q) => q.clone(),
-        None => query_of(problems.as_ref().expect("problems loaded for fallback"), task)?.to_string(),
+        None => query_of(
+            problems.as_ref().expect("problems loaded for fallback"),
+            task,
+        )?
+        .to_string(),
     };
     let theorem = match &spec_override.theorem {
         Some(t) => t.clone(),
-        None => theorem_of(problems.as_ref().expect("problems loaded for fallback"), task)?.to_string(),
+        None => theorem_of(
+            problems.as_ref().expect("problems loaded for fallback"),
+            task,
+        )?
+        .to_string(),
     };
     // The operation comes from the explicit specification when one is supplied;
     // otherwise the caller-derived token is used unchanged.
@@ -32477,16 +32848,15 @@ pub fn build_x86_with_spec(
     // A length-parametric predicate/select statement is its own family: it has
     // a variable limb count and a loop.  The parsed postcondition decides.
     if parse_short_spec(&query).is_some() {
-        let (spec, obj, tactic, last, strict_applied) =
-            build_short(
-                "x86",
-                task,
-                &theorem,
-                policy,
-                repo,
-                query.clone(),
-                spec_override.object.as_deref(),
-            )?;
+        let (spec, obj, tactic, last, strict_applied) = build_short(
+            "x86",
+            task,
+            &theorem,
+            policy,
+            repo,
+            query.clone(),
+            spec_override.object.as_deref(),
+        )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -32532,16 +32902,15 @@ pub fn build_x86_with_spec(
     // A single-word functional postcondition is its own family; the parsed
     // postcondition, not the id, decides. Unrelated queries fall through.
     if parse_word_spec(&query).is_some() {
-        let (spec, obj, tactic, last) =
-            build_word(
-                "x86",
-                task,
-                &theorem,
-                policy,
-                repo,
-                query.clone(),
-                spec_override.object.as_deref(),
-            )?;
+        let (spec, obj, tactic, last) = build_word(
+            "x86",
+            task,
+            &theorem,
+            policy,
+            repo,
+            query.clone(),
+            spec_override.object.as_deref(),
+        )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -32568,16 +32937,15 @@ pub fn build_x86_with_spec(
     // A fixed-width memory postcondition is its own family; the parsed
     // postcondition, not the id, decides.
     if parse_fixed_width_spec(&query).is_some() {
-        let (spec, obj, tactic, last) =
-            build_fixed_width(
-                "x86",
-                task,
-                &theorem,
-                policy,
-                repo,
-                query.clone(),
-                spec_override.object.as_deref(),
-            )?;
+        let (spec, obj, tactic, last) = build_fixed_width(
+            "x86",
+            task,
+            &theorem,
+            policy,
+            repo,
+            query.clone(),
+            spec_override.object.as_deref(),
+        )?;
         let family = obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -32662,13 +33030,12 @@ pub fn build_x86_with_spec(
     let (entry, end) = entry_and_end(&query)?;
     let full_steps = disasm::disassemble(&obj, None, Some("x86"))?;
     let steps = disasm::enter_at(full_steps, entry)?;
-    let mul_class = if is_square_conclusion(&spec.conclusion)
-        || is_product_conclusion(&spec.conclusion)
-    {
-        Some(shape::classify_mul_x86(&steps))
-    } else {
-        None
-    };
+    let mul_class =
+        if is_square_conclusion(&spec.conclusion) || is_product_conclusion(&spec.conclusion) {
+            Some(shape::classify_mul_x86(&steps))
+        } else {
+            None
+        };
     // The x86 `_alt` Montgomery pairs: legacy-`mul` partial products with an
     // x86 reduction (an `sbb`/`sub` borrow chain and `cmov` selects for the 4-
     // and 6-limb fields, a 9/55-bit `shrd` fold/rotation for the 9-limb field).
@@ -32683,13 +33050,12 @@ pub fn build_x86_with_spec(
     // the schoolbook rule refuses by construction.  The separate recogniser
     // reads the relations it needs; a slice it does not describe is still
     // refused with the schoolbook rule's named reason below.
-    let mulx_plan = if is_square_conclusion(&spec.conclusion)
-        || is_product_conclusion(&spec.conclusion)
-    {
-        Some(shape::classify_mulx_dual_carry(&steps))
-    } else {
-        None
-    };
+    let mulx_plan =
+        if is_square_conclusion(&spec.conclusion) || is_product_conclusion(&spec.conclusion) {
+            Some(shape::classify_mulx_dual_carry(&steps))
+        } else {
+            None
+        };
     if let Some(class) = mul_class.filter(|c| !c.is_schoolbook()) {
         match &mulx_plan {
             Some(Ok(_)) => {
@@ -32735,11 +33101,7 @@ pub fn build_x86_with_spec(
     // `sbb r,r` restore mask, and the arithmetic steps that write the stored
     // result words are all decoded; the modulus is the parsed statement's.
     let mod_condsub_x86 = if is_remainder_conclusion(&spec.conclusion) {
-        Some(shape::classify_mod_condsub_x86(
-            &steps,
-            spec.digits,
-            last,
-        ))
+        Some(shape::classify_mod_condsub_x86(&steps, spec.digits, last))
     } else {
         None
     };
@@ -32760,8 +33122,8 @@ pub fn build_x86_with_spec(
         match result {
             Ok(sh) => {
                 last = sh.executed;
-                let (limbs, width, reversed, input, output, operand) =
-                    byte_order_fields(&spec).ok_or_else(|| {
+                let (limbs, width, reversed, input, output, operand) = byte_order_fields(&spec)
+                    .ok_or_else(|| {
                         EmitError::Other(format!("byte-order conclusion missing fields: {task:?}"))
                     })?;
                 let expected = if reversed {
@@ -32999,13 +33361,7 @@ pub fn build_x86_with_spec(
         // `bit 8' of the top limb.  Anything without that seed keeps the raw
         // route unchanged.
         let seed = triple_rotation_seed(&steps);
-        let post = match guarded_triple_post(
-            op,
-            !spec.guard.is_empty(),
-            seed,
-            &state,
-            &modulus,
-        ) {
+        let post = match guarded_triple_post(op, !spec.guard.is_empty(), seed, &state, &modulus) {
             Some(mut text) => {
                 if uses_neg {
                     text = insert_neg_cf_rewrite(&text);
@@ -33526,12 +33882,13 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
     // `build_x86_with_spec`).  The sealed ARM id therefore stays unconstructible
     // through this registry.
     let at = find_from(task.as_bytes(), b"bignum_", 0).ok_or_else(|| {
-        format!("not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: {task:?}")
+        format!(
+            "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: {task:?}"
+        )
     })?;
     let rest = &task[at + "bignum_".len()..];
     for &op in BIGNUM_OPS {
-        if rest.starts_with(op)
-            && matches!(rest.as_bytes().get(op.len()), Some(b'_') | Some(b'.'))
+        if rest.starts_with(op) && matches!(rest.as_bytes().get(op.len()), Some(b'_') | Some(b'.'))
         {
             return Ok(op.to_string());
         }
@@ -33823,7 +34180,7 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
                 info.strict_applied,
                 route,
             )
-                .map_err(EmitError::Other)?;
+            .map_err(EmitError::Other)?;
         }
     }
     println!(
@@ -33884,7 +34241,10 @@ mod backend_tests {
         assert_eq!(decoded_exit_length(&steps, 0, 4, query, "x86"), 3);
         // With no declared postcondition the decoded `ret` is the stop, which is
         // the ARM shape (`ret_step - test_step`).
-        assert_eq!(decoded_exit_length(&steps, 0, 4, "no offsets here", "arm"), 4);
+        assert_eq!(
+            decoded_exit_length(&steps, 0, 4, "no offsets here", "arm"),
+            4
+        );
         steps.truncate(4);
         assert_eq!(decoded_exit_length(&steps, 0, 3, query, "x86"), 3);
     }
@@ -34283,8 +34643,14 @@ mod backend_tests {
             dstep(3, "sbcs", &["x3", "x3", "x4"]),
             dstep(4, "str", &["x3", "[x2, x1, lsl #3]"]),
         ];
-        assert_eq!(arith_b_coefficient("arm", VarArith::Add, &arm_add, "x2"), Ok(1));
-        assert_eq!(arith_b_coefficient("arm", VarArith::Sub, &arm_sub, "x2"), Ok(-1));
+        assert_eq!(
+            arith_b_coefficient("arm", VarArith::Add, &arm_add, "x2"),
+            Ok(1)
+        );
+        assert_eq!(
+            arith_b_coefficient("arm", VarArith::Sub, &arm_sub, "x2"),
+            Ok(-1)
+        );
         // x86-64: the same decision from `adc` and `sbb`.
         let x86_add = [
             dstep(1, "mov", &["rax", "qword ptr [rcx+rdx*8]"]),
@@ -34296,8 +34662,14 @@ mod backend_tests {
             dstep(2, "sbb", &["rax", "qword ptr [r8+r9*8]"]),
             dstep(3, "mov", &["qword ptr [rsi+rdx*8]", "rax"]),
         ];
-        assert_eq!(arith_b_coefficient("x86", VarArith::Add, &x86_add, "rsi"), Ok(1));
-        assert_eq!(arith_b_coefficient("x86", VarArith::Sub, &x86_sub, "rsi"), Ok(-1));
+        assert_eq!(
+            arith_b_coefficient("x86", VarArith::Add, &x86_add, "rsi"),
+            Ok(1)
+        );
+        assert_eq!(
+            arith_b_coefficient("x86", VarArith::Sub, &x86_sub, "rsi"),
+            Ok(-1)
+        );
     }
 
     #[test]
@@ -34352,7 +34724,10 @@ mod backend_tests {
             dstep(6, "dec", &["r11"]),
             dstep(7, "mov", &["qword ptr [rsi]", "rax"]),
         ];
-        assert_eq!(arith_b_coefficient("x86", VarArith::Add, &x86, "rsi"), Ok(1));
+        assert_eq!(
+            arith_b_coefficient("x86", VarArith::Add, &x86, "rsi"),
+            Ok(1)
+        );
     }
 
     #[test]
@@ -34393,14 +34768,8 @@ mod backend_tests {
             dstep(3, "adox", &["rax", "rbx"]),
         ];
         assert_eq!(triple_rotation_seed(&other), Some(53));
-        let post = guarded_triple_post(
-            "triple",
-            true,
-            triple_rotation_seed(&other),
-            "s9",
-            "p",
-        )
-        .expect("guarded tripling post");
+        let post = guarded_triple_post("triple", true, triple_rotation_seed(&other), "s9", "p")
+            .expect("guarded tripling post");
         assert!(!post.contains("BRIDGE_TRIPLE_RAW_REF_SEED_TAC"));
     }
 
@@ -34411,14 +34780,9 @@ mod backend_tests {
             dstep(2, "add", &["rbx", "rbx"]),
             dstep(3, "adox", &["rax", "rbx"]),
         ];
-        let post = guarded_triple_post(
-            "triple",
-            true,
-            triple_rotation_seed(&seeded),
-            "s9",
-            "p_521",
-        )
-        .expect("guarded tripling post");
+        let post =
+            guarded_triple_post("triple", true, triple_rotation_seed(&seeded), "s9", "p_521")
+                .expect("guarded tripling post");
         assert!(post.contains("BRIDGE_TRIPLE_RAW_REF_SEED_TAC"));
     }
 
@@ -35211,7 +35575,10 @@ mod mul_slice_grammar_tests {
         ] {
             let plan = route_plan(idiom, limbs, op, false);
             let close = mont_x86_tactic(&plan, "EXEC_NAME").expect("registered x86 route emits");
-            assert!(close.contains("EXEC_NAME"), "the execution theorem is parameterised");
+            assert!(
+                close.contains("EXEC_NAME"),
+                "the execution theorem is parameterised"
+            );
             assert!(close.contains("X86_ACCSTEPS_TAC") || close.contains("X86_STEPS_TAC"));
             assert!(!close.contains("CHEAT_TAC"));
             assert!(!close.contains("CORE_CORRECT"));
@@ -35251,7 +35618,10 @@ mod mul_slice_grammar_tests {
         }
         // A recognised idiom at an unregistered limb count is refused.
         assert_eq!(
-            mont_x86_tactic(&route_plan(MontIdiom::WordCarry, 8, ModMulOp::Mul, false), "E"),
+            mont_x86_tactic(
+                &route_plan(MontIdiom::WordCarry, 8, ModMulOp::Mul, false),
+                "E"
+            ),
             Err("montgomery-x86-unregistered-shape")
         );
     }
@@ -35488,11 +35858,7 @@ mod accumulator_word_order_tests {
             step(2, "add", &["x7", "x3", "x4"]),
             step(3, "adc", &["x3", "xzr", "xzr"]),
         ];
-        let tokens = vec![
-            "X19".to_string(),
-            "X7".to_string(),
-            "X3".to_string(),
-        ];
+        let tokens = vec!["X19".to_string(), "X7".to_string(), "X3".to_string()];
         assert_eq!(
             derive::carry_chain_order(&steps, "arm", &tokens),
             None,
@@ -35523,7 +35889,6 @@ mod accumulator_word_order_tests {
         );
     }
 }
-
 
 #[cfg(test)]
 mod sealed_spec_shape_tests {
@@ -35933,7 +36298,9 @@ mod madd_shape_tests {
 
     #[test]
     fn a_val_coercion_is_accepted_but_not_folded_away() {
-        let bare = structured_candidate("a * b + c").expect("bare madd").candidate;
+        let bare = structured_candidate("a * b + c")
+            .expect("bare madd")
+            .candidate;
         let coerced = structured_candidate("a * b + val c")
             .expect("coerced madd")
             .candidate;
@@ -36076,7 +36443,6 @@ mod madd_shape_tests {
             "the retired Boolean Madd predicate is still called"
         );
     }
-
 }
 
 #[cfg(test)]
@@ -36205,11 +36571,9 @@ mod structural_selection_tests {
 
     #[test]
     fn the_retired_decisive_operation_token_guards_are_gone() {
-        let source = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/src/tools/emit.rs"
-        ))
-        .expect("read src/tools/emit.rs");
+        let source =
+            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/tools/emit.rs"))
+                .expect("read src/tools/emit.rs");
         // Assemble each retired guard from pieces so this test's own source does
         // not contain the literal it forbids.
         let retired = [

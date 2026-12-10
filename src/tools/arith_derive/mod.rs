@@ -75,6 +75,7 @@ mod montgomery;
 mod multiflag;
 mod multiscale;
 mod partition;
+mod pass_conservation;
 mod positional;
 mod range;
 pub mod range_engine;
@@ -128,6 +129,7 @@ pub use montgomery::{
 pub use multiflag::*;
 pub use multiscale::*;
 pub use partition::{is_deleted_sum, is_weighted_atom, MemoryPartition};
+pub use pass_conservation::*;
 pub use positional::*;
 pub use range::{
     assess_window, terminal_carry_max, AccumulatorDerivation, Bound as RangeBound, DiagonalExtent,
