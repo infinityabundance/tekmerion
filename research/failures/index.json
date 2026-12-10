@@ -1,0 +1,332 @@
+{
+  "counts": {
+    "certified_impossibilities": 0,
+    "diagnoses": 9,
+    "empirical_strategy_failures": 3,
+    "events": 8,
+    "links": 6,
+    "links_established": 4,
+    "links_hypothesis": 2,
+    "logical_refutations": 0,
+    "negative_knowledge": 3
+  },
+  "diagnoses": [
+    {
+      "confidence": "high",
+      "id": "0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd",
+      "kind": "resource_exhaustion",
+      "of": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a",
+      "relation": "confirms",
+      "supersedes": null
+    },
+    {
+      "confidence": "medium",
+      "id": "127e234e343928f97fbd1deee5ff664d44828fe3bfef9da09bb82b1ee9f3a3a1",
+      "kind": "mathematical_residual",
+      "of": "fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69",
+      "relation": "confirms",
+      "supersedes": null
+    },
+    {
+      "confidence": "medium",
+      "id": "1491a2401b4c67e33bbd19647c264ec1803ef4615348ba44953744dfccd15a22",
+      "kind": "mathematical_residual",
+      "of": "90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d",
+      "relation": "confirms",
+      "supersedes": null
+    },
+    {
+      "confidence": "medium",
+      "id": "35a4c2dfeac28fe83bc9b94fb1ee0d726c26f67250fe7341222c8de1509e2adc",
+      "kind": "mathematical_residual",
+      "of": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e",
+      "relation": "confirms",
+      "supersedes": null
+    },
+    {
+      "confidence": "high",
+      "id": "97786ca9d570dd9ccc55626d40d01050d8c2df894b072a4dae1a00644ac20a05",
+      "kind": "semantic_gap",
+      "of": "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83",
+      "relation": "confirms",
+      "supersedes": null
+    },
+    {
+      "confidence": "high",
+      "id": "9b3831c2e223cdc36bb50bfedcb9f0e980260173ad17bb807c21d3454ac27f15",
+      "kind": "representation_mismatch",
+      "of": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+      "relation": "supersedes",
+      "supersedes": "a3f39905bbb9894925fa67b04370313386d2bfad1017d79fa46353d86327bddf"
+    },
+    {
+      "confidence": "medium",
+      "id": "a3f39905bbb9894925fa67b04370313386d2bfad1017d79fa46353d86327bddf",
+      "kind": "implementation_defect",
+      "of": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+      "relation": "confirms",
+      "supersedes": null
+    },
+    {
+      "confidence": "high",
+      "id": "b54cc5b3668060d7974101eee8aa4e2aa371211c4eccf883ce45bb313192875b",
+      "kind": "assurance_refusal",
+      "of": "05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc",
+      "relation": "confirms",
+      "supersedes": null
+    },
+    {
+      "confidence": "high",
+      "id": "cbede459fb4f2548d5f7fcfb2843b6f5cf584a0cb62eeb19d18082c1629782a0",
+      "kind": "semantic_gap",
+      "of": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256",
+      "relation": "confirms",
+      "supersedes": null
+    }
+  ],
+  "edges": [
+    {
+      "evidence": [
+        {
+          "detail": "§2.3 order=[0,1] handoffs=1; the assembly no longer requires nested",
+          "source": "research/receipts/xcii457-cmadd-sequential.md"
+        }
+      ],
+      "from": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256",
+      "id": "dbf949543ee158e0a6bda5743c89dcea350794914fd95113f64d6e1edae74847",
+      "kind": "resolved_by",
+      "meaning": "from is resolved by to",
+      "status": "established",
+      "to": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e"
+    },
+    {
+      "evidence": [
+        {
+          "detail": "§1.1 stored-limb address/read/write composes the tail recurrence; §4.3 relation",
+          "source": "research/receipts/xcii456-cmadd-tail-channel.md"
+        }
+      ],
+      "from": "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83",
+      "id": "613ae51a7611fc67900a663e4fc0f2d039100dfda25cd60496eb7ebcaa387a8b",
+      "kind": "resolved_by",
+      "meaning": "from is resolved by to",
+      "status": "established",
+      "to": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256"
+    },
+    {
+      "evidence": [
+        {
+          "detail": "§14.1 root-cause fix and passing regression test",
+          "source": "research/receipts/xcii460-sibling-transfer.md"
+        }
+      ],
+      "from": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+      "id": "b375304042194183e73d4e393a330fb6f4d2ed1caaa5301b0351aec555615c5f",
+      "kind": "resolved_by",
+      "meaning": "from is resolved by to",
+      "status": "hypothesis",
+      "to": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a"
+    },
+    {
+      "evidence": [
+        {
+          "detail": "the assembler composes the xcii456 stored-limb channel; it does not replace it",
+          "source": "research/receipts/xcii457-cmadd-sequential.md"
+        }
+      ],
+      "from": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e",
+      "id": "86f9e13435214a7e1fd2544beac923a8d6e83b85bf742e33fbad6eec8447fcd6",
+      "kind": "depends_on",
+      "meaning": "from depends on to",
+      "status": "established",
+      "to": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256"
+    },
+    {
+      "evidence": [
+        {
+          "detail": "§5 replaces the coarse residual with REDUCE_STEP_ARITH and its application",
+          "source": "research/receipts/xcii455-modular-close.md"
+        }
+      ],
+      "from": "90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d",
+      "id": "30ec9f0f20d3a4e2666514e67182785301c19aa95b0a04988e95db5609cc6240",
+      "kind": "refines",
+      "meaning": "from is refined to to (to is the smaller residual or record)",
+      "status": "established",
+      "to": "fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69"
+    },
+    {
+      "evidence": [
+        {
+          "detail": "§14 is the follow-up task to the §13 tactic exception",
+          "source": "research/receipts/xcii460-sibling-transfer.md"
+        }
+      ],
+      "from": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a",
+      "id": "2240ed774508671f039c06af0122795baff19a904fd350d72b9395f4531801c0",
+      "kind": "caused_by",
+      "meaning": "from was caused by to",
+      "status": "hypothesis",
+      "to": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6"
+    }
+  ],
+  "events": [
+    {
+      "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/strict-admission",
+      "epistemic_category": "policy-refusal",
+      "id": "05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc",
+      "kind": "assurance_refusal",
+      "logical_status": "not-refuted",
+      "obligation": "strict admission of a sealed observation for x86.bignum_madd.BIGNUM_MADD_CORRECT",
+      "outcome_type": "policy_refusal",
+      "recorded_at": "2026-12-10",
+      "retention_tier": "structured",
+      "sources": [
+        "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/refusal.json"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii456",
+      "epistemic_category": "typed-residual",
+      "id": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256",
+      "kind": "mathematical_residual",
+      "logical_status": "not-refuted",
+      "obligation": "sequential assembly of the principal transition with the stored-limb tail",
+      "outcome_type": "residual",
+      "recorded_at": "2026-12-10",
+      "retention_tier": "diagnostic",
+      "sources": [
+        "research/receipts/xcii456-cmadd-tail-channel.md"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/lift-before-xcii456",
+      "epistemic_category": "unsupported-functionality",
+      "id": "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83",
+      "kind": "semantic_gap",
+      "logical_status": "not-refuted",
+      "obligation": "carry recurrence over a memory destination in the x86 typed lift",
+      "outcome_type": "unsupported_semantics",
+      "recorded_at": "2026-12-10",
+      "retention_tier": "structured",
+      "sources": [
+        "research/receipts/xcii456-cmadd-tail-channel.md"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-11G",
+      "epistemic_category": "implementation-fault",
+      "id": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+      "kind": "implementation_defect",
+      "logical_status": "not-refuted",
+      "obligation": "sealed adjudication of the renamed variant-A bignum_madd answer",
+      "outcome_type": "backend_exception",
+      "recorded_at": "2026-12-10",
+      "retention_tier": "diagnostic",
+      "sources": [
+        "research/receipts/xcii460-sibling-transfer.md"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii457",
+      "epistemic_category": "typed-residual",
+      "id": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e",
+      "kind": "mathematical_residual",
+      "logical_status": "not-refuted",
+      "obligation": "kernel instantiation of the assembled cmadd phase recurrences",
+      "outcome_type": "residual",
+      "recorded_at": "2026-12-10",
+      "retention_tier": "diagnostic",
+      "sources": [
+        "research/receipts/xcii457-cmadd-sequential.md"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close",
+      "epistemic_category": "typed-residual",
+      "id": "90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d",
+      "kind": "mathematical_residual",
+      "logical_status": "not-refuted",
+      "obligation": "structural close of NatMulAddMod (a*b+c) MOD n_25519",
+      "outcome_type": "residual",
+      "recorded_at": "2026-12-10",
+      "retention_tier": "diagnostic",
+      "sources": [
+        "research/receipts/xcii455-modular-close.md"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-after-order-fix",
+      "epistemic_category": "exhausted-resources",
+      "id": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a",
+      "kind": "resource_exhaustion",
+      "logical_status": "not-refuted",
+      "obligation": "sealed adjudication after the invariant-window order fix",
+      "outcome_type": "resource_exhausted",
+      "recorded_at": "2026-12-10",
+      "retention_tier": "structured",
+      "sources": [
+        "research/receipts/xcii460-sibling-transfer.md"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close-refined",
+      "epistemic_category": "typed-residual",
+      "id": "fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69",
+      "kind": "mathematical_residual",
+      "logical_status": "not-refuted",
+      "obligation": "per-round conditional modular-reduction lemma REDUCE_STEP_ARITH",
+      "outcome_type": "residual",
+      "recorded_at": "2026-12-10",
+      "retention_tier": "diagnostic",
+      "sources": [
+        "research/receipts/xcii455-modular-close.md",
+        "tools/n25519_reduce_replay.py"
+      ]
+    }
+  ],
+  "generated_by": "dev/failure_store/store.py",
+  "negative_knowledge": [
+    {
+      "attempts": 1,
+      "authority": "empirical_strategy_failure",
+      "domain": "x86 typed lift: memory destination without a typed stored-limb address",
+      "events": [
+        "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83"
+      ],
+      "id": "262769c80deebfff32f3b680f87fcde21d52cb0f347a444120bc359dacdf82db",
+      "kind": "semantic_gap",
+      "may_exclude_in_its_domain": false,
+      "scheduling_weight": 1,
+      "statement": "a memory destination without a typed stored-limb address cannot be lifted into the carry recurrence"
+    },
+    {
+      "attempts": 1,
+      "authority": "empirical_strategy_failure",
+      "domain": "x86 madd answer path: nested-only phase assembly",
+      "events": [
+        "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256"
+      ],
+      "id": "92152724023468a4a9abcb85e50750ef9c18e8991508d8243f1e840d74128b3b",
+      "kind": "semantic_gap",
+      "may_exclude_in_its_domain": false,
+      "scheduling_weight": 1,
+      "statement": "requiring a nested phase pair leaves disjoint sequential phases unassembled in the madd answer path"
+    },
+    {
+      "attempts": 1,
+      "authority": "empirical_strategy_failure",
+      "domain": "positional invariant renderer: register-token iteration order",
+      "events": [
+        "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+        "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a"
+      ],
+      "id": "9e95b3d62d764244ac3da9526ab9aad1ff4612cac02a2dd77907f8d25fd2e878",
+      "kind": "representation_mismatch",
+      "may_exclude_in_its_domain": false,
+      "scheduling_weight": 2,
+      "statement": "register-token order is not significance order for a renamed accumulator window"
+    }
+  ],
+  "schema": "tekmerion-failure-store-index/v1"
+}
