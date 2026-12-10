@@ -23,9 +23,10 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import parser as census_parser  # noqa: E402
+import review  # noqa: E402
 import storage  # noqa: E402
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 DEFAULT_REPO = HERE.parents[1]
 TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9._-]*")
 EVIDENCE_CUE_RE = re.compile(
@@ -44,7 +45,8 @@ NEXT = {
     "superseded": "no action; superseded",
     "standing": "standing obligation; observe only",
     "completed_with_evidence": "",
-    "historically_complete_unverified": "supply an explicit item-ID receipt or commit pointer",
+    "historically_complete_unverified":
+        "verify the acceptance criteria and record the verification; a pointer is not verification",
     "unaudited": "audit requirement",
 }
 AUDIT_DISPOSITIONS = ("open", "in_progress", "partial", "blocked",
@@ -83,7 +85,12 @@ def _prose(conn) -> dict:
     return {
         "blocks_total": int(storage.get_meta(conn, "prose_blocks_total", "0") or 0),
         "captured": int(storage.get_meta(conn, "prose_captured", "0") or 0),
+        "classified": int(storage.get_meta(conn, "prose_classified", "0") or 0),
         "unaccounted": int(storage.get_meta(conn, "prose_unaccounted", "0") or 0),
+        "informational": int(storage.get_meta(conn, "prose_informational", "0") or 0),
+        "actionable": int(storage.get_meta(conn, "prose_actionable", "0") or 0),
+        "uncertain_actionable": int(
+            storage.get_meta(conn, "prose_uncertain_actionable", "0") or 0),
     }
 
 
@@ -141,24 +148,39 @@ def build_evidence_index(repo: Path, candidate_ids: set[str]) -> dict[str, list[
 def derive_initial(item: census_parser.Item, evidence: dict[str, list[str]]) -> dict:
     if item.duplicate_of:
         return {"status": "duplicate", "disposition": "duplicate", "evidence": [],
-                "blocker": "", "next_action": NEXT["duplicate"]}
+                "blocker": "", "next_action": NEXT["duplicate"],
+                "historical_marked_complete": False, "evidence_located": False,
+                "acceptance_verified": False, "verification_note": ""}
     if item.kind != "checkbox":
         return {"status": "unaudited", "disposition": "unaudited", "evidence": [],
-                "blocker": "", "next_action": NEXT["unaudited"]}
+                "blocker": "", "next_action": NEXT["unaudited"],
+                "historical_marked_complete": False, "evidence_located": False,
+                "acceptance_verified": False, "verification_note": ""}
+    flags = {"historical_marked_complete": False, "evidence_located": False,
+             "acceptance_verified": False, "verification_note": ""}
     if item.checkbox == "x":
+        # A tick is a historical marker, never verification.  An item-ID
+        # pointer is recorded separately as located supporting evidence; it
+        # does not promote the item to completed.  Only an explicit audit that
+        # records the acceptance check does that.
         pointers = evidence.get(item.original_id or "", [])
-        status = "completed_with_evidence" if pointers else "historically_complete_unverified"
-        return {"status": status, "disposition": status, "evidence": pointers,
-                "blocker": "", "next_action": NEXT[status]}
+        return {"status": "historically_complete_unverified",
+                "disposition": "historically_complete_unverified",
+                "evidence": pointers, "blocker": "",
+                "next_action": NEXT["historically_complete_unverified"],
+                "historical_marked_complete": True,
+                "evidence_located": bool(pointers),
+                "acceptance_verified": False, "verification_note": ""}
     status = {"~": "in_progress", "!": "blocked"}.get(item.checkbox or " ", "open")
-    return {
+    flags.update({
         "status": status,
         "disposition": status,
         "evidence": [],
         "blocker": (census_parser.extract_blocker(item.text) or "blocked by TODO.md state")
         if status == "blocked" else "",
         "next_action": NEXT[status],
-    }
+    })
+    return flags
 
 
 def _row_for(item: census_parser.Item, derived: dict, revision: str,
@@ -173,19 +195,37 @@ def _row_for(item: census_parser.Item, derived: dict, revision: str,
     audited = bool(old.get("audited", False))
     audit_note = old.get("audit_note", "")
     audited_at = old.get("audited_at_revision") if audited else None
+    # Evidence-state flags are preserved across ordinary scans, but a changed
+    # requirement invalidates acceptance verification exactly as it invalidates
+    # the audit.
+    historical = bool(old.get("historical_marked_complete",
+                              derived["historical_marked_complete"]))
+    located = bool(old.get("evidence_located", derived["evidence_located"]))
+    verified = bool(old.get("acceptance_verified", derived["acceptance_verified"]))
+    verification_note = old.get("verification_note", "")
+    if item.checkbox != "x":
+        historical = False
+    elif old.get("checkbox") != item.checkbox or not audited:
+        historical = True
     if old:
         digest_changed = old.get("requirement_digest") != item.requirement_digest
         checkbox_changed = old.get("checkbox") != item.checkbox
         if digest_changed or checkbox_changed:
-            # A changed requirement invalidates the previous audit.  Reading
-            # (or re-reading) a checkbox is never an audit.
+            # A changed requirement invalidates the previous audit and any
+            # recorded acceptance verification.  Reading (or re-reading) a
+            # checkbox is never an audit.
             audited = False
             audit_note = ""
             audited_at = None
             locked = False
+            verified = False
+            verification_note = ""
+            located = False
         reset = (old.get("removed") or checkbox_changed) and not locked
         if reset:
             status, evidence, blocker = derived["status"], derived["evidence"], derived["blocker"]
+            historical = derived["historical_marked_complete"]
+            located = derived["evidence_located"]
         if item.kind == "checkbox" and not audited and not locked:
             disposition = derived["disposition"]
         if digest_changed and old.get("status") in storage.COMPLETED_STATUSES and not locked:
@@ -194,16 +234,19 @@ def _row_for(item: census_parser.Item, derived: dict, revision: str,
             if (old.get("status") == "duplicate"
                     and item.duplicate_of != old.get("duplicate_of") and not locked):
                 status, evidence, blocker = derived["status"], derived["evidence"], derived["blocker"]
-            if (old.get("status") == "historically_complete_unverified"
-                    and derived["status"] == "completed_with_evidence" and not locked):
-                status, evidence = derived["status"], derived["evidence"]
-            if (old.get("status") == "completed_with_evidence"
-                    and derived["status"] == "historically_complete_unverified" and not locked):
-                status, evidence = derived["status"], []
-        if status == "completed_with_evidence" and not evidence:
-            evidence = derived["evidence"]
+            if (old.get("status") in storage.HISTORICAL_UNVERIFIED
+                    and item.checkbox == "x" and not verified and not locked):
+                status = "historically_complete_unverified"
+        if status == "completed_with_evidence" and not verified:
+            # A status of completed is only sound when the acceptance check is
+            # recorded.  A bare pointer demotes the row to unverified.
+            status = "historically_complete_unverified" if item.checkbox == "x" else "open"
         if status == "blocked" and not blocker:
             blocker = derived["blocker"]
+        if status == "historically_complete_unverified" and not audited:
+            # The old v1 wording implied that locating a pointer completed the
+            # item.  Verification is now the required next action.
+            next_action = NEXT["historically_complete_unverified"]
         if not next_action:
             next_action = NEXT.get(status, "")
     return {
@@ -222,6 +265,10 @@ def _row_for(item: census_parser.Item, derived: dict, revision: str,
         "audited_at_revision": audited_at,
         "created_revision": old.get("created_revision", revision),
         "updated_revision": revision,
+        "historical_marked_complete": historical,
+        "evidence_located": located or bool(evidence),
+        "acceptance_verified": verified,
+        "verification_note": verification_note,
     }
 
 
@@ -229,18 +276,30 @@ def _row_for(item: census_parser.Item, derived: dict, revision: str,
 
 
 def sync_census(conn, census: census_parser.Census, revision: str,
-                evidence_index: dict[str, list[str]]) -> dict:
+                evidence_index: dict[str, list[str]],
+                id_mappings: Optional[list[tuple[str, str]]] = None,
+                duplicate_reviews: Optional[list[dict]] = None,
+                prose_reviews: Optional[list[dict]] = None) -> dict:
     result = {key: [] for key in (
         "added", "removed", "revived", "text_changed", "acceptance_changed",
         "checkbox_changed", "reordered", "split", "merge",
     )}
-    result.update({"duplicates": list(census.duplicates), "unchanged": 0})
+    result.update({"duplicates": list(census.duplicates), "unchanged": 0,
+                   "renamed": list(id_mappings or [])})
     existing_items = storage.list_requirements(conn, include_removed=True)
     existing = {i["id"]: i for i in existing_items}
-    seen: set[str] = set()
     with conn:
+        # Preserve audit/attempt/history rows when a duplicate is re-opened
+        # under a stable derived identifier.
+        for old_id, new_id in (id_mappings or []):
+            if old_id in existing and new_id not in existing:
+                if storage.rename_requirement(conn, old_id, new_id):
+                    row = existing.pop(old_id)
+                    row["id"] = new_id
+                    existing[new_id] = row
         for order, section in enumerate(census.sections):
             storage.save_section(conn, section, order)
+        seen: set[str] = set()
         for item in census.items:
             seen.add(item.id)
             derived = derive_initial(item, evidence_index)
@@ -293,9 +352,24 @@ def sync_census(conn, census: census_parser.Census, revision: str,
             ("todo_path", census.todo_path),
             ("prose_blocks_total", census.prose_blocks_total),
             ("prose_captured", census.prose_captured),
-            ("prose_unaccounted", census.prose_unaccounted),
+            ("schema_version", SCHEMA_VERSION),
         ):
             storage.set_meta(conn, key, str(value))
+        if prose_reviews is not None:
+            for row in prose_reviews:
+                storage.prose_review_upsert(conn, row)
+            counts = storage.prose_review_counts(conn)
+            storage.set_meta(conn, "prose_classified", counts["classified"])
+            storage.set_meta(conn, "prose_unaccounted", counts["unaccounted"])
+            storage.set_meta(conn, "prose_informational",
+                             counts["by_classification"].get("informational", 0))
+            storage.set_meta(conn, "prose_actionable",
+                             counts["by_classification"].get("actionable", 0))
+            storage.set_meta(conn, "prose_uncertain_actionable",
+                             counts["by_classification"].get("uncertain-actionable", 0))
+        if duplicate_reviews is not None:
+            for row in duplicate_reviews:
+                storage.duplicate_review_upsert(conn, row)
     return result
 
 
@@ -371,6 +445,8 @@ def status_payload(conn, cursors: dict) -> dict:
         "todo_digest": storage.get_meta(conn, "todo_digest", ""),
         "counts": storage.summary_counts(conn, include_removed=False),
         "historical": storage.historical_counts(conn),
+        "historical_evidence": storage.historical_counts(conn),
+        "duplicates_review": storage.duplicate_review_counts(conn),
         "removed": sum(1 for i in storage.list_requirements(conn, True) if i["removed"]),
         "prose": _prose(conn),
         "audit_cursor": cursor_position(cursors.get("audit_cursor")),
@@ -392,8 +468,12 @@ def _write(out_dir: Path, name: str, payload: dict) -> Path:
     return path
 
 
-def export_inventory(conn, out_dir: Path) -> Path:
+def export_inventory(conn, out_dir: Path, cursors: Optional[dict] = None) -> Path:
     items = storage.list_requirements(conn, include_removed=True)
+    meta_keys = ("revision", "todo_path", "todo_digest", "last_audited_revision",
+                 "schema_version", "prose_blocks_total", "prose_captured",
+                 "prose_classified", "prose_unaccounted", "prose_informational",
+                 "prose_actionable", "prose_uncertain_actionable")
     payload = {
         "schema": SCHEMA_VERSION,
         "revision": storage.get_meta(conn, "revision", "local"),
@@ -401,18 +481,21 @@ def export_inventory(conn, out_dir: Path) -> Path:
         "todo_digest": storage.get_meta(conn, "todo_digest", ""),
         "counts": storage.summary_counts(conn, include_removed=False),
         "historical": storage.historical_counts(conn),
+        "historical_evidence": storage.historical_counts(conn),
         "removed": sum(1 for i in items if i["removed"]),
         "prose": _prose(conn),
+        "duplicates_review": storage.duplicate_review_counts(conn),
+        "meta": {key: storage.get_meta(conn, key, "") for key in meta_keys},
+        "cursors": {
+            "audit_cursor": cursor_position((cursors or {}).get("audit_cursor")),
+            "execution_cursor": cursor_position((cursors or {}).get("execution_cursor")),
+            "earliest_outstanding": cursor_position((cursors or {}).get("earliest_outstanding")),
+        },
         "sections": [dict(r) for r in conn.execute(
             "SELECT * FROM sections ORDER BY document_order").fetchall()],
-        "items": [{key: i[key] for key in (
-            "id", "original_id", "kind", "section_slug", "section_path", "heading",
-            "document_order", "line_start", "line_end", "indent", "checkbox", "text",
-            "title", "acceptance", "requirement_digest", "dependencies", "parent_id",
-            "duplicate_of", "uncertain", "removed", "status", "disposition",
-            "evidence", "blocker", "next_action", "audited", "audit_note",
-            "audited_at_revision",
-        )} for i in items],
+        "items": [{key: i.get(key) for key in storage.FIELDS} for i in items],
+        "prose_review": storage.prose_review_list(conn),
+        "duplicate_review": storage.duplicate_review_list(conn),
     }
     return _write(out_dir, "inventory.json", payload)
 
@@ -464,9 +547,24 @@ def export_continuation(conn, cursors: dict, out_dir: Path) -> Path:
     return _write(out_dir, "continuation.json", payload)
 
 
+def export_all(conn, cursors: dict, out_dir: Path) -> None:
+    export_inventory(conn, out_dir, cursors)
+    export_ledger(conn, out_dir)
+    export_continuation(conn, cursors, out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "report.md").write_text(build_report(conn, cursors), encoding="utf-8")
+    prose_rows = storage.prose_review_list(conn)
+    if prose_rows:
+        review.write_prose_review(out_dir / "prose-review.md", prose_rows,
+                                  int(storage.get_meta(conn, "prose_blocks_total", "0") or 0))
+    duplicate_rows = storage.duplicate_review_list(conn)
+    review.write_duplicates_review(out_dir / "duplicates-review.md", duplicate_rows)
+
+
 def build_report(conn, cursors: dict) -> str:
     status = status_payload(conn, cursors)
     counts, st, hist = status["counts"], status["counts"]["statuses"], status["historical"]
+    prose = status["prose"]
     current = cursors.get("execution_cursor") or cursors.get("audit_cursor")
     outstanding = [i for i in storage.list_requirements(conn, include_removed=False)
                    if i["status"] in storage.OUTSTANDING_STATUSES]
@@ -482,10 +580,10 @@ def build_report(conn, cursors: dict) -> str:
         f"| Total actionable (current) | {counts['total']} |",
         f"| Checkbox items | {counts['by_kind'].get('checkbox', 0)} |",
         f"| Numbered requirements | {counts['by_kind'].get('numbered', 0)} |",
-        f"| Actionable prose (uncertain) | {counts['by_kind'].get('prose', 0)} |",
+        f"| Cue-captured prose items | {counts['by_kind'].get('prose', 0)} |",
         f"| Removed (historical baseline) | {status['removed']} |",
         f"| Audited | {counts['audited']} |", f"| Unaudited | {counts['unaudited']} |",
-        f"| Completed with evidence | {st.get('completed_with_evidence', 0)} |",
+        f"| Completed and acceptance-verified | {st.get('completed_with_evidence', 0)} |",
         f"| Historically complete, unverified | {st.get('historically_complete_unverified', 0)} |",
         f"| In progress | {st.get('in_progress', 0)} |", f"| Partial | {st.get('partial', 0)} |",
         f"| Open | {st.get('open', 0)} |", f"| Blocked | {st.get('blocked', 0)} |",
@@ -496,18 +594,27 @@ def build_report(conn, cursors: dict) -> str:
         "No percentage is reported. Benchmark and assurance counts are separate and are",
         "not derived here. `Audited` counts explicit `audit` records only; parsing a",
         "checkbox is not an audit. Every item starts unaudited.", "",
-        "## Historical `[x]` dispositions", "",
-        f"`[x]` items: {hist['total_x']}.", "",
-    ]
-    for key, value in sorted(hist["dispositions"].items()):
-        lines.append(f"- `{key}`: {value}")
-    lines += [
-        "", "A `completed_with_evidence` row means only that an explicit item-ID pointer was",
-        "found in `research/receipts/**` or a commit subject. It is not a validity judgment.", "",
+        "## Historical completion evidence states", "",
+        "These are three separate states.  Only the third counts as verified.", "",
+        "| State | Count |", "|---|---:|",
+        f"| HISTORICALLY_MARKED_COMPLETE (`[x]`) | {hist['HISTORICALLY_MARKED_COMPLETE']} |",
+        f"| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | "
+        f"{hist['SUPPORTING_EVIDENCE_LOCATED']} |",
+        f"| ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | "
+        f"{hist['ACCEPTANCE_CRITERIA_VERIFIED']} |",
+        f"| Unverified (marked but not acceptance-verified) | {hist['unverified']} |", "",
+        "A `[x]` tick is a historical marker.  A located item-ID pointer in",
+        "`research/receipts/**` or a commit subject is supporting evidence that",
+        "something was said; a commit may mention an item and still report failure or",
+        "deferral.  Neither is verification.  Only an explicit audit that records the",
+        "acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.", "",
         "## Prose accounting", "",
-        f"- Non-item prose blocks read: {status['prose']['blocks_total']}",
-        f"- Actionable prose captured (explicit cue): {status['prose']['captured']}",
-        f"- Unaccounted prose (no explicit requirement cue): {status['prose']['unaccounted']}", "",
+        f"- Non-item prose blocks read: {prose['blocks_total']}",
+        f"- Cue-captured prose items: {prose['captured']}",
+        f"- Explicitly classified by the prose review: {prose['classified']}",
+        f"  (informational {prose['informational']}, actionable {prose['actionable']},",
+        f"  uncertain-actionable {prose['uncertain_actionable']})",
+        f"- Unaccounted prose: {prose['unaccounted']}", "",
         "## Cursors", "",
     ]
     for label, key in (("Audit cursor", "audit_cursor"), ("Execution cursor", "execution_cursor"),
@@ -563,17 +670,24 @@ def _do_scan(conn, todo: Path, repo: Path, out_dir: Path, export: bool = True) -
     census = census_parser.parse_todo(todo)
     census.todo_path = _rel(repo, todo)
     revision = git_revision(repo)
+    decisions = review.load_duplicate_decisions()
+    duplicate_reviews, renames = review.apply_duplicate_decisions(census.items, decisions)
+    census.duplicates = [
+        {"id": item.id, "duplicate_of": item.duplicate_of, "kind": item.kind,
+         "original_id": item.original_id, "line": item.line_start}
+        for item in census.items if item.duplicate_of
+    ]
+    prose_reviews = review.build_prose_reviews(census.prose_blocks)
     candidates = {i.original_id for i in census.items
                   if i.kind == "checkbox" and i.checkbox == "x" and i.original_id}
-    result = sync_census(conn, census, revision, build_evidence_index(repo, candidates))
+    result = sync_census(conn, census, revision, build_evidence_index(repo, candidates),
+                         id_mappings=renames, duplicate_reviews=duplicate_reviews,
+                         prose_reviews=prose_reviews)
+    census.prose_unaccounted = storage.prose_review_counts(conn)["unaccounted"]
     cursors = compute_cursors(conn)
     persist_cursors(conn, cursors)
     if export:
-        export_inventory(conn, out_dir)
-        export_ledger(conn, out_dir)
-        export_continuation(conn, cursors, out_dir)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        (out_dir / "report.md").write_text(build_report(conn, cursors), encoding="utf-8")
+        export_all(conn, cursors, out_dir)
     return census, result, cursors
 
 
@@ -590,13 +704,20 @@ def _human_status(payload: dict) -> str:
         f"audited: {counts['audited']}; unaudited: {counts['unaudited']}",
         f"open: {st.get('open', 0)}; in progress: {st.get('in_progress', 0)}; "
         f"partial: {st.get('partial', 0)}; blocked: {st.get('blocked', 0)}",
-        f"completed with evidence: {st.get('completed_with_evidence', 0)}; "
+        f"completed and acceptance-verified: {st.get('completed_with_evidence', 0)}; "
         f"historically complete unverified: {st.get('historically_complete_unverified', 0)}",
+        f"historical states: HISTORICALLY_MARKED_COMPLETE "
+        f"{payload['historical']['HISTORICALLY_MARKED_COMPLETE']}; "
+        f"SUPPORTING_EVIDENCE_LOCATED "
+        f"{payload['historical']['SUPPORTING_EVIDENCE_LOCATED']}; "
+        f"ACCEPTANCE_CRITERIA_VERIFIED "
+        f"{payload['historical']['ACCEPTANCE_CRITERIA_VERIFIED']}",
         f"stale: {st.get('stale', 0)}; regressed: {st.get('regressed', 0)}; "
         f"duplicate: {st.get('duplicate', 0)}; superseded: {st.get('superseded', 0)}; "
         f"standing: {st.get('standing', 0)}",
         f"prose blocks: {payload['prose']['blocks_total']}; captured: "
-        f"{payload['prose']['captured']}; unaccounted: {payload['prose']['unaccounted']}",
+        f"{payload['prose']['captured']}; classified: {payload['prose']['classified']}; "
+        f"unaccounted: {payload['prose']['unaccounted']}",
         f"current: {cur['id']} (line {cur['line_start']}, {cur['status']}) "
         f"— {cur['section_path']}" if cur else "current: none",
         f"earliest outstanding: {payload['earliest_outstanding']['id']} "
@@ -741,6 +862,13 @@ def cmd_inspect(args) -> int:
     print(f"{item['id']}  {item['status']}  ({item['kind']})")
     print(f"line {item['line_start']}  section: {item['section_path']}")
     print(f"digest: {item['requirement_digest']}")
+    if item.get("historical_marked_complete") or item.get("acceptance_verified"):
+        print("historical states: " + ", ".join(
+            name for name, flag in (
+                ("HISTORICALLY_MARKED_COMPLETE", item.get("historical_marked_complete")),
+                ("SUPPORTING_EVIDENCE_LOCATED", item.get("evidence_located")),
+                ("ACCEPTANCE_CRITERIA_VERIFIED", item.get("acceptance_verified")),
+            ) if flag))
     print(f"acceptance: {item['acceptance'] or '(none)'}")
     print(f"evidence: {', '.join(item['evidence']) or '(none)'}")
     print(f"blocker: {item['blocker'] or '(none)'}")
@@ -861,8 +989,9 @@ def cmd_audit(args) -> int:
     prepared = []
     for item in targets:
         evidence = list(dict.fromkeys(list(item["evidence"]) + list(args.evidence or [])))
-        if args.status == "completed_with_evidence" and not evidence:
-            print("error: completed_with_evidence requires --evidence", file=sys.stderr)
+        if args.status == "completed_with_evidence" and not args.acceptance_verified:
+            print("error: completed_with_evidence requires --acceptance-verified "
+                  "(a pointer or commit is not verification)", file=sys.stderr)
             return 2
         prepared.append((item, evidence))
 
@@ -878,16 +1007,25 @@ def cmd_audit(args) -> int:
                            else NEXT.get(args.status, ""))
             changed = (not item.get("audited") or item["status"] != args.status
                        or item.get("audit_note", "") != note
-                       or list(item["evidence"]) != evidence)
+                       or list(item["evidence"]) != evidence
+                       or bool(item.get("acceptance_verified")) != bool(args.acceptance_verified))
             attempt_requested = any((args.action, args.result, args.tests, args.remaining,
                                      args.blocker, args.next_action))
             if changed:
+                verified = bool(args.acceptance_verified)
+                verification_note = note if verified else ""
+                historical = (item["kind"] == "checkbox" and item["checkbox"] == "x")
+                located = bool(evidence)
                 conn.execute(
                     "UPDATE requirements SET status=?, disposition=?, evidence=?, "
                     "blocker=?, next_action=?, status_locked=1, audited=1, audit_note=?, "
-                    "audit_revision=?, audited_at_revision=?, updated_revision=? WHERE id=?",
+                    "audit_revision=?, audited_at_revision=?, updated_revision=?, "
+                    "historical_marked_complete=?, evidence_located=?, acceptance_verified=?, "
+                    "verification_note=? WHERE id=?",
                     (args.status, args.status, json.dumps(evidence, ensure_ascii=False),
-                     blocker, next_action, note, revision, revision, revision, item["id"]),
+                     blocker, next_action, note, revision, revision, revision,
+                     1 if historical else 0, 1 if located else 0,
+                     1 if verified else 0, verification_note, item["id"]),
                 )
                 storage.audit_add(conn, item["id"], item["status"], args.status, note, revision)
                 changed_any = True
@@ -906,11 +1044,7 @@ def cmd_audit(args) -> int:
 
     cursors = compute_cursors(conn)
     persist_cursors(conn, cursors)
-    export_inventory(conn, out)
-    export_ledger(conn, out)
-    export_continuation(conn, cursors, out)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "report.md").write_text(build_report(conn, cursors), encoding="utf-8")
+    export_all(conn, cursors, out)
     payload = {"audited": results, "count": len(results), "changed": changed_any,
                "audit_cursor": cursor_position(cursors["audit_cursor"]),
                "execution_cursor": cursor_position(cursors["execution_cursor"])}
@@ -925,6 +1059,93 @@ def cmd_audit(args) -> int:
         print(f"audit cursor: {cur['id']} (line {cur['line_start']}, {cur['status']})"
               if cur else "audit cursor: none (all items audited)")
     return 0
+
+
+def cmd_restore(args) -> int:
+    """Rebuild local state from the committed deterministic exports."""
+    repo = Path(args.repo).resolve()
+    db = Path(args.db).resolve() if args.db else HERE / "state.sqlite3"
+    source = Path(args.from_path).resolve() if args.from_path else (
+        Path(args.out_dir).resolve() if args.out_dir else HERE)
+    inventory_path = source if source.is_file() else source / "inventory.json"
+    ledger_path = inventory_path.with_name("ledger.json")
+    if not inventory_path.exists():
+        print(f"restore: missing {inventory_path}", file=sys.stderr)
+        return 1
+    try:
+        inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+        ledger = (json.loads(ledger_path.read_text(encoding="utf-8"))
+                  if ledger_path.exists() else {"attempts": []})
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"restore: cannot read exports: {exc}", file=sys.stderr)
+        return 1
+    if db.exists() and not args.force:
+        print(f"restore: {db} exists; pass --force to replace it", file=sys.stderr)
+        return 2
+    for suffix in ("", "-wal", "-shm"):
+        Path(str(db) + suffix).unlink(missing_ok=True)
+    conn = storage.connect(db)
+    storage.init_schema(conn)
+    _CONNECTIONS.append(conn)
+    with conn:
+        conn.execute("DELETE FROM sections")
+        conn.execute("DELETE FROM requirements")
+        conn.execute("DELETE FROM attempts")
+        conn.execute("DELETE FROM prose_review")
+        conn.execute("DELETE FROM duplicate_review")
+        for section in inventory.get("sections", []):
+            storage.save_section(conn, type("_S", (), section), section.get("document_order", 0))
+        for item in inventory.get("items", []):
+            storage.upsert_requirement(conn, item)
+        for attempt in ledger.get("attempts", []):
+            storage.attempt_restore(conn, attempt)
+        for row in inventory.get("prose_review", []):
+            storage.prose_review_upsert(conn, row)
+        for row in inventory.get("duplicate_review", []):
+            storage.duplicate_review_upsert(conn, row)
+        for key, value in (inventory.get("meta") or {}).items():
+            storage.set_meta(conn, key, value)
+        storage.set_meta(conn, "schema_version", SCHEMA_VERSION)
+    cursors = compute_cursors(conn)
+    persist_cursors(conn, cursors)
+
+    expected_counts = inventory.get("counts", {})
+    actual_counts = storage.summary_counts(conn, include_removed=False)
+    expected_hist = inventory.get("historical", {})
+    actual_hist = storage.historical_counts(conn)
+    expected_cursors = inventory.get("cursors", {})
+    actual_cursors = {
+        "audit_cursor": cursor_position(cursors.get("audit_cursor")),
+        "execution_cursor": cursor_position(cursors.get("execution_cursor")),
+        "earliest_outstanding": cursor_position(cursors.get("earliest_outstanding")),
+    }
+    checks = {
+        "counts": (expected_counts, actual_counts),
+        "historical": (expected_hist, actual_hist),
+        "cursors": (expected_cursors, actual_cursors),
+        "removed": (inventory.get("removed"),
+                    sum(1 for i in storage.list_requirements(conn, True) if i["removed"])),
+    }
+    mismatches = []
+    for name, (expected, actual) in checks.items():
+        if expected and json.dumps(expected, sort_keys=True) != json.dumps(actual, sort_keys=True):
+            mismatches.append({"field": name, "expected": expected, "actual": actual})
+    payload = {"restored_from": str(inventory_path), "db": str(db),
+               "counts": actual_counts, "historical": actual_hist,
+               "cursors": actual_cursors, "mismatches": mismatches,
+               "verified": not mismatches}
+    if args.json:
+        print(dump_json(payload))
+    else:
+        print(f"restored {actual_counts['total']} requirements from {inventory_path}")
+        print(f"audited {actual_counts['audited']}; unaudited {actual_counts['unaudited']}; "
+              f"removed {checks['removed'][1]}")
+        print(f"acceptance-verified {actual_hist['ACCEPTANCE_CRITERIA_VERIFIED']}; "
+              f"evidence located {actual_hist['SUPPORTING_EVIDENCE_LOCATED']}; "
+              f"marked complete {actual_hist['HISTORICALLY_MARKED_COMPLETE']}")
+        print("counts and cursors match the exports" if not mismatches
+              else f"MISMATCH: {json.dumps(mismatches, sort_keys=True)}")
+    return 0 if not mismatches else 1
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -949,6 +1170,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
         (("--status",), {"choices": AUDIT_DISPOSITIONS}), (("--note",), {"default": ""}),
         (("--limit",), {"type": int, "default": None}),
         (("--evidence",), {"action": "append"}), (("--action",), {"default": ""}),
+        (("--acceptance-verified",), {"dest": "acceptance_verified",
+                                       "action": "store_true"}),
         (("--result",), {"default": ""}), (("--tests",), {"default": ""}),
         (("--remaining",), {"default": ""}), (("--blocker",), {"default": None}),
         (("--next-action",), {"dest": "next_action", "default": None}),
@@ -967,6 +1190,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     add("resume", cmd_resume, (("--json",), {"action": "store_true"}))
     add("report", cmd_report, (("--json",), {"action": "store_true"}),
         (("--write",), {"action": "store_true"}))
+    add("restore", cmd_restore, (("--from",), {"dest": "from_path", "default": None}),
+        (("--force",), {"action": "store_true"}), (("--json",), {"action": "store_true"}))
     return ap
 
 

@@ -1,0 +1,375 @@
+{
+  "entries": {
+    "A1#2": {
+      "base_id": "A1",
+      "derived_id": "A1@arms",
+      "duplicate_id": "A1#2",
+      "rationale": "Id re-used in a different section (line 659 vs base line 26); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "0efd918eacea",
+      "verdict": "distinct"
+    },
+    "C1#2": {
+      "base_id": "C1",
+      "derived_id": "C1@wall-1-c-sat-close-the-arithmetic-with-certified-sat-not-tem",
+      "duplicate_id": "C1#2",
+      "rationale": "Id re-used in a different section (line 788 vs base line 101); text differs (similarity 0.04), so this is a distinct requirement, not a copy.",
+      "text_digest": "03be1049ccb5",
+      "verdict": "distinct"
+    },
+    "C2#2": {
+      "base_id": "C2",
+      "derived_id": "C2@wall-1-c-sat-close-the-arithmetic-with-certified-sat-not-tem",
+      "duplicate_id": "C2#2",
+      "rationale": "Id re-used in a different section (line 797 vs base line 108); text differs (similarity 0.04), so this is a distinct requirement, not a copy.",
+      "text_digest": "124f021798ba",
+      "verdict": "distinct"
+    },
+    "C3#2": {
+      "base_id": "C3",
+      "derived_id": "C3@wall-1-c-sat-close-the-arithmetic-with-certified-sat-not-tem",
+      "duplicate_id": "C3#2",
+      "rationale": "Id re-used in a different section (line 801 vs base line 119); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "df2b68dbfeef",
+      "verdict": "distinct"
+    },
+    "C4#2": {
+      "base_id": "C4",
+      "derived_id": "C4@wall-1-c-sat-close-the-arithmetic-with-certified-sat-not-tem",
+      "duplicate_id": "C4#2",
+      "rationale": "Id re-used in a different section (line 804 vs base line 132); text differs (similarity 0.07), so this is a distinct requirement, not a copy.",
+      "text_digest": "1e5f48f4edf9",
+      "verdict": "distinct"
+    },
+    "D1#2": {
+      "base_id": "D1",
+      "derived_id": "D1@defects-and-protocol-from-review",
+      "duplicate_id": "D1#2",
+      "rationale": "Id re-used in a different section (line 842 vs base line 146); text differs (similarity 0.06), so this is a distinct requirement, not a copy.",
+      "text_digest": "aa91818b417c",
+      "verdict": "distinct"
+    },
+    "D2#2": {
+      "base_id": "D2",
+      "derived_id": "D2@defects-and-protocol-from-review",
+      "duplicate_id": "D2#2",
+      "rationale": "Id re-used in a different section (line 846 vs base line 155); text differs (similarity 0.02), so this is a distinct requirement, not a copy.",
+      "text_digest": "07347488bfd5",
+      "verdict": "distinct"
+    },
+    "D3#2": {
+      "base_id": "D3",
+      "derived_id": "D3@defects-and-protocol-from-review",
+      "duplicate_id": "D3#2",
+      "rationale": "Id re-used in a different section (line 849 vs base line 163); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "fce703a794b0",
+      "verdict": "distinct"
+    },
+    "D4#2": {
+      "base_id": "D4",
+      "derived_id": "D4@defects-and-protocol-from-review",
+      "duplicate_id": "D4#2",
+      "rationale": "Id re-used in a different section (line 852 vs base line 168); text differs (similarity 0.01), so this is a distinct requirement, not a copy.",
+      "text_digest": "b04c00e12f63",
+      "verdict": "distinct"
+    },
+    "D5#2": {
+      "base_id": "D5",
+      "derived_id": "D5@defects-and-protocol-from-review",
+      "duplicate_id": "D5#2",
+      "rationale": "Id re-used in a different section (line 854 vs base line 176); text differs (similarity 0.07), so this is a distinct requirement, not a copy.",
+      "text_digest": "abb48ad7b3fd",
+      "verdict": "distinct"
+    },
+    "F4#2": {
+      "base_id": "F4",
+      "derived_id": "F4@ledger-corrections-from-external-review",
+      "duplicate_id": "F4#2",
+      "rationale": "Id re-used in a different section (line 581 vs base line 214); text differs (similarity 0.07), so this is a distinct requirement, not a copy.",
+      "text_digest": "897c83f37e1f",
+      "verdict": "distinct"
+    },
+    "G1#2": {
+      "base_id": "G1",
+      "derived_id": "G1@t7-14-milestone-gates-0-5-review-s-execution-programme",
+      "duplicate_id": "G1#2",
+      "rationale": "Id re-used in a different section (line 10856 vs base line 225); text differs (similarity 0.07), so this is a distinct requirement, not a copy.",
+      "text_digest": "bfe33fa4b899",
+      "verdict": "distinct"
+    },
+    "G2#2": {
+      "base_id": "G2",
+      "derived_id": "G2@t7-14-milestone-gates-0-5-review-s-execution-programme",
+      "duplicate_id": "G2#2",
+      "rationale": "Id re-used in a different section (line 10858 vs base line 229); text differs (similarity 0.06), so this is a distinct requirement, not a copy.",
+      "text_digest": "30fcdd9c2ed7",
+      "verdict": "distinct"
+    },
+    "G3#2": {
+      "base_id": "G3",
+      "derived_id": "G3@t7-14-milestone-gates-0-5-review-s-execution-programme",
+      "duplicate_id": "G3#2",
+      "rationale": "Id re-used in a different section (line 10861 vs base line 234); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "81fc70b43d0b",
+      "verdict": "distinct"
+    },
+    "LX.2.3c#2": {
+      "base_id": "LX.2.3c",
+      "derived_id": "LX.2.3c@lx-2-p1-the-root-pruned-holtrace-comparison",
+      "duplicate_id": "LX.2.3c#2",
+      "rationale": "Id re-used in a different section (line 8239 vs base line 4092); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "7b42edc8a920",
+      "verdict": "distinct"
+    },
+    "P0#2": {
+      "base_id": "P0",
+      "derived_id": "P0@xxxiii-5-priorities-the-review-s-table-made-executable",
+      "duplicate_id": "P0#2",
+      "rationale": "Id re-used in a different section (line 6618 vs base line 2583); text differs (similarity 0.07), so this is a distinct requirement, not a copy.",
+      "text_digest": "e668ca5f4283",
+      "verdict": "distinct"
+    },
+    "P0#3": {
+      "base_id": "P0",
+      "derived_id": "P0@xxxiv-2-priorities-merged-executable",
+      "duplicate_id": "P0#3",
+      "rationale": "Id re-used in a different section (line 6689 vs base line 2583); text differs (similarity 0.07), so this is a distinct requirement, not a copy.",
+      "text_digest": "baafd28c030e",
+      "verdict": "distinct"
+    },
+    "P1#2": {
+      "base_id": "P1",
+      "derived_id": "P1@xii-p-immediate-engineering-mandate-p0-p7",
+      "duplicate_id": "P1#2",
+      "rationale": "Id re-used in a different section (line 2586 vs base line 543); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "95692ff89db1",
+      "verdict": "distinct"
+    },
+    "P1#3": {
+      "base_id": "P1",
+      "derived_id": "P1@xxxiii-5-priorities-the-review-s-table-made-executable",
+      "duplicate_id": "P1#3",
+      "rationale": "Id re-used in a different section (line 6619 vs base line 543); text differs (similarity 0.06), so this is a distinct requirement, not a copy.",
+      "text_digest": "debab2ba6417",
+      "verdict": "distinct"
+    },
+    "P1#4": {
+      "base_id": "P1",
+      "derived_id": "P1@xxxiv-2-priorities-merged-executable",
+      "duplicate_id": "P1#4",
+      "rationale": "Id re-used in a different section (line 6693 vs base line 543); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "63b1f3741651",
+      "verdict": "distinct"
+    },
+    "P2#2": {
+      "base_id": "P2",
+      "derived_id": "P2@xii-p-immediate-engineering-mandate-p0-p7",
+      "duplicate_id": "P2#2",
+      "rationale": "Id re-used in a different section (line 2587 vs base line 549); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "c8b5f073779b",
+      "verdict": "distinct"
+    },
+    "P2#3": {
+      "base_id": "P2",
+      "derived_id": "P2@xxxiii-5-priorities-the-review-s-table-made-executable",
+      "duplicate_id": "P2#3",
+      "rationale": "Id re-used in a different section (line 6620 vs base line 549); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "f57db38ac24d",
+      "verdict": "distinct"
+    },
+    "P2#4": {
+      "base_id": "P2",
+      "derived_id": "P2@xxxiv-2-priorities-merged-executable",
+      "duplicate_id": "P2#4",
+      "rationale": "Id re-used in a different section (line 6702 vs base line 549); text differs (similarity 0.07), so this is a distinct requirement, not a copy.",
+      "text_digest": "d1f4fd6e9f49",
+      "verdict": "distinct"
+    },
+    "P3#2": {
+      "base_id": "P3",
+      "derived_id": "P3@xii-p-immediate-engineering-mandate-p0-p7",
+      "duplicate_id": "P3#2",
+      "rationale": "Id re-used in a different section (line 2589 vs base line 555); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "5550f0ee7f50",
+      "verdict": "distinct"
+    },
+    "P3#3": {
+      "base_id": "P3",
+      "derived_id": "P3@xxxiii-5-priorities-the-review-s-table-made-executable",
+      "duplicate_id": "P3#3",
+      "rationale": "Id re-used in a different section (line 6621 vs base line 555); text differs (similarity 0.04), so this is a distinct requirement, not a copy.",
+      "text_digest": "8a3182164f47",
+      "verdict": "distinct"
+    },
+    "P3#4": {
+      "base_id": "P3",
+      "derived_id": "P3@xxxiv-2-priorities-merged-executable",
+      "duplicate_id": "P3#4",
+      "rationale": "Id re-used in a different section (line 6704 vs base line 555); text differs (similarity 0.08), so this is a distinct requirement, not a copy.",
+      "text_digest": "58b2b5cc5977",
+      "verdict": "distinct"
+    },
+    "P4#2": {
+      "base_id": "P4",
+      "derived_id": "P4@xii-p-immediate-engineering-mandate-p0-p7",
+      "duplicate_id": "P4#2",
+      "rationale": "Id re-used in a different section (line 2591 vs base line 560); text differs (similarity 0.05), so this is a distinct requirement, not a copy.",
+      "text_digest": "8b64fad89b4e",
+      "verdict": "distinct"
+    },
+    "P4#3": {
+      "base_id": "P4",
+      "derived_id": "P4@xxxiii-5-priorities-the-review-s-table-made-executable",
+      "duplicate_id": "P4#3",
+      "rationale": "Id re-used in a different section (line 6623 vs base line 560); text differs (similarity 0.06), so this is a distinct requirement, not a copy.",
+      "text_digest": "597e6b056106",
+      "verdict": "distinct"
+    },
+    "P4#4": {
+      "base_id": "P4",
+      "derived_id": "P4@xxxiv-2-priorities-merged-executable",
+      "duplicate_id": "P4#4",
+      "rationale": "Id re-used in a different section (line 6706 vs base line 560); text differs (similarity 0.08), so this is a distinct requirement, not a copy.",
+      "text_digest": "8858f96fcdd2",
+      "verdict": "distinct"
+    },
+    "P5#2": {
+      "base_id": "P5",
+      "derived_id": "P5@xii-p-immediate-engineering-mandate-p0-p7",
+      "duplicate_id": "P5#2",
+      "rationale": "Id re-used in a different section (line 2593 vs base line 566); text differs (similarity 0.08), so this is a distinct requirement, not a copy.",
+      "text_digest": "d49dcf868715",
+      "verdict": "distinct"
+    },
+    "P5#3": {
+      "base_id": "P5",
+      "derived_id": "P5@xxxiii-5-priorities-the-review-s-table-made-executable",
+      "duplicate_id": "P5#3",
+      "rationale": "Id re-used in a different section (line 6624 vs base line 566); text differs (similarity 0.06), so this is a distinct requirement, not a copy.",
+      "text_digest": "e09b8e71df43",
+      "verdict": "distinct"
+    },
+    "P5#4": {
+      "base_id": "P5",
+      "derived_id": "P5@xxxiv-2-priorities-merged-executable",
+      "duplicate_id": "P5#4",
+      "rationale": "Id re-used in a different section (line 6707 vs base line 566); text differs (similarity 0.07), so this is a distinct requirement, not a copy.",
+      "text_digest": "25baac926f2a",
+      "verdict": "distinct"
+    },
+    "P6#2": {
+      "base_id": "P6",
+      "derived_id": "P6@xxxiii-5-priorities-the-review-s-table-made-executable",
+      "duplicate_id": "P6#2",
+      "rationale": "Id re-used in a different section (line 6626 vs base line 2594); text differs (similarity 0.41), so this is a distinct requirement, not a copy.",
+      "text_digest": "5ac75c1e8383",
+      "verdict": "distinct"
+    },
+    "P6#3": {
+      "base_id": "P6",
+      "derived_id": "P6@xxxiv-2-priorities-merged-executable",
+      "duplicate_id": "P6#3",
+      "rationale": "Id re-used in a different section (line 6709 vs base line 2594); text differs (similarity 0.35), so this is a distinct requirement, not a copy.",
+      "text_digest": "a4f6b3a284fc",
+      "verdict": "distinct"
+    },
+    "P7#2": {
+      "base_id": "P7",
+      "derived_id": "P7@xxxiv-2-priorities-merged-executable",
+      "duplicate_id": "P7#2",
+      "rationale": "Id re-used in a different section (line 6710 vs base line 2595); text differs (similarity 0.43), so this is a distinct requirement, not a copy.",
+      "text_digest": "df4cd4fccc57",
+      "verdict": "distinct"
+    },
+    "RV.49#2": {
+      "base_id": "RV.49",
+      "derived_id": "RV.49@lxxxix-2026-12-01-finish-rv-49-then-measure-generalisation",
+      "duplicate_id": "RV.49#2",
+      "rationale": "Id re-used in a different section (line 9410 vs base line 9271); text differs (similarity 0.06), so this is a distinct requirement, not a copy.",
+      "text_digest": "1f687e462d27",
+      "verdict": "distinct"
+    },
+    "RV.50#2": {
+      "base_id": "RV.50",
+      "derived_id": "RV.50@lxxxix-2026-12-01-finish-rv-49-then-measure-generalisation",
+      "duplicate_id": "RV.50#2",
+      "rationale": "Id re-used in a different section (line 9418 vs base line 9279); text differs (similarity 0.10), so this is a distinct requirement, not a copy.",
+      "text_digest": "8fa4f048d82b",
+      "verdict": "distinct"
+    },
+    "TELOS.032#2": {
+      "base_id": "TELOS.032",
+      "derived_id": "TELOS.032@telos-v-research-integrity-coverage-proof-economy",
+      "duplicate_id": "TELOS.032#2",
+      "rationale": "Same section and re-used id; text differs (similarity 0.08) and records a different requirement/state, so collapsing would lose distinct work.",
+      "text_digest": "21e46e573f3d",
+      "verdict": "distinct"
+    },
+    "V8.18#2": {
+      "base_id": "V8.18",
+      "derived_id": "V8.18@r4-reference-route-across-the-family-2026-11-23",
+      "duplicate_id": "V8.18#2",
+      "rationale": "Id re-used in a different section (line 1193 vs base line 1118); text differs (similarity 0.10), so this is a distinct requirement, not a copy.",
+      "text_digest": "7fb020a4b87b",
+      "verdict": "distinct"
+    },
+    "V8.19#2": {
+      "base_id": "V8.19",
+      "derived_id": "V8.19@r3-first-coverage-increase-2026-11-23",
+      "duplicate_id": "V8.19#2",
+      "rationale": "Id re-used in a different section (line 1148 vs base line 1068); text differs (similarity 0.07), so this is a distinct requirement, not a copy.",
+      "text_digest": "227bb47d0bbc",
+      "verdict": "distinct"
+    },
+    "X1#2": {
+      "base_id": "X1",
+      "derived_id": "X1@wall-3-x86",
+      "duplicate_id": "X1#2",
+      "rationale": "Id re-used in a different section (line 827 vs base line 413); text differs (similarity 0.04), so this is a distinct requirement, not a copy.",
+      "text_digest": "eb40a9dd71e2",
+      "verdict": "distinct"
+    },
+    "X2#2": {
+      "base_id": "X2",
+      "derived_id": "X2@wall-3-x86",
+      "duplicate_id": "X2#2",
+      "rationale": "Id re-used in a different section (line 834 vs base line 417); text differs (similarity 0.06), so this is a distinct requirement, not a copy.",
+      "text_digest": "d935c75956f3",
+      "verdict": "distinct"
+    },
+    "XIII.A8#2": {
+      "base_id": "XIII.A8",
+      "derived_id": "XIII.A8@xiv-j-ix-61-certificates-as-data-measured-and-the-in-answer",
+      "duplicate_id": "XIII.A8#2",
+      "rationale": "Id re-used in a different section (line 3204 vs base line 2794); text differs (similarity 0.11), so this is a distinct requirement, not a copy.",
+      "text_digest": "6983964cfeb4",
+      "verdict": "distinct"
+    },
+    "XIII.A9#2": {
+      "base_id": "XIII.A9",
+      "derived_id": "XIII.A9@xiv-j-ix-61-certificates-as-data-measured-and-the-in-answer",
+      "duplicate_id": "XIII.A9#2",
+      "rationale": "Id re-used in a different section (line 3216 vs base line 2800); text differs (similarity 0.06), so this is a distinct requirement, not a copy.",
+      "text_digest": "50f9d4ca94ad",
+      "verdict": "distinct"
+    },
+    "XXX.B1#2": {
+      "base_id": "XXX.B1",
+      "derived_id": "XXX.B1@xxx-b-update-ix-102",
+      "duplicate_id": "XXX.B1#2",
+      "rationale": "Id re-used in a different section (line 6160 vs base line 6116); text differs (similarity 0.15), so this is a distinct requirement, not a copy.",
+      "text_digest": "9af54cdb012b",
+      "verdict": "distinct"
+    },
+    "XXX.G2#2": {
+      "base_id": "XXX.G2",
+      "derived_id": "XXX.G2@xxx-g-p6-one-typed-certificate-representation",
+      "duplicate_id": "XXX.G2#2",
+      "rationale": "Id re-used in a different section (line 6203 vs base line 5881); text differs (similarity 0.09), so this is a distinct requirement, not a copy.",
+      "text_digest": "a7db53f9473d",
+      "verdict": "distinct"
+    }
+  },
+  "policy": "A duplicate id is re-opened as distinct unless the two blocks are equivalent; every entry carries its own rationale.",
+  "schema": 1,
+  "source": "dev/todo_tracker/inventory.json at HEAD e9e04de"
+}
