@@ -320,3 +320,111 @@ $ git --no-pager diff --stat
 `main` was not touched, nothing was committed or pushed, and no proof script,
 `research/axis-a/**`, `TODO.md`, `CLAIMS.md`, the kernel library, or the
 exit-carrier code from XCII.435 was edited.
+
+## 13. Resumed run (fresh budget: 2 HOL invocations)
+
+Invocation 1 — `sealed9` on the candidate `a6e09c0e…` (138239 B), no cap fire:
+
+```
+===TACTIC EXCEPTION===
+Failure("ARITH_RULE `b <= a`: REAL_ARITH `~(&0 <= real_of_int _382016 /\
+  &0 <= real_of_int _382017 /\
+  real_of_int _382016 + &1 <= real_of_int _382017)`: linear_ineqs: no contradiction")
+===RESIDUAL===
+1 subgoal (1 total)
+```
+
+The residual is the **whole theorem** (`forall p m n z x y a b c pc. … ensures x86 …`),
+not a proof residual: the exception is a **construction-time** failure of the
+`MIN_LE_LEFT` helper I added in the post-cap fix. Its proof used a bare
+`ARITH_TAC` in the `MIN` else branch, where the goal is `b <= a` under
+`~(a <= b)`; `ARITH_TAC` does not consume that negated hypothesis, exactly the
+failure first seen in the XCII.436 debug script. The wrapper cap line (not a
+cap fire; kernel peak 402 MB):
+
+```
+Rejection: TacticException { detail: Diagnostic { text: "the capture recorded a tactic exception" } }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=1713892 rc=5 sampled_group_peak_rss_kb=29848 max_process_vmhwm_kb=6220
+cap.sh: group=1714312 rc=0 sampled_group_peak_rss_kb=402156 max_process_vmhwm_kb=402156
+```
+
+Concrete fix (the run showed the error): the `MIN_LE_LEFT` else branch is
+`UNDISCH_TAC `~(a:num <= b)` THEN ARITH_TAC`, as in the ARM `mn_le_succ`.
+Regenerated candidate `.bench/xcii436/x86.candidate2.answer`
+(`sha256=81008617096d962e4d6482d4265f4498c7ed1c67221940121a7d663fdfc4da3a`,
+138291 B). **This fixed candidate was not sealed** (the second granted
+invocation was directed at the kernel-library check).
+
+Invocation 2 — kernel-library check:
+
+```
+===KERNEL_LIBRARY_OK=== (no drift; canonical generation agrees)
+cap.sh: group=1719760 rc=0 sampled_group_peak_rss_kb=44260 max_process_vmhwm_kb=6220
+```
+
+Resumed-budget ledger: 2 used (`sealed9`, `check_kernel_library.sh`). The
+remaining step to the fallback is one sealed run of `x86.candidate2.answer`.
+
+## 14. sealed10 — fallback reached
+
+The fixed candidate `.bench/xcii436/x86.candidate2.answer`
+(`sha256=81008617096d962e4d6482d4265f4498c7ed1c67221940121a7d663fdfc4da3a`,
+138291 B; identical to the fed copy) was sealed into `.bench/xcii436/sealed10/`
+with the same `X86_MK_CORE_EXEC_RULE` command.
+
+```
+===RESIDUAL===
+1 subgoal (1 total)
+```
+
+The single residual is the `NESTED_PASS_STEP` **product-bridge existential
+alone** (not a smaller goal):
+
+```
+`exists plo hp k1 k2 a13 a14 a15.
+     18446744073709551616 = 2 EXP 64 /\
+     340282366920938463463374607431768211456 =
+     18446744073709551616 * 18446744073709551616 /\
+     6277101735386680763835789423207666416102355444464034512896 =
+     340282366920938463463374607431768211456 * 18446744073709551616 /\
+     a13 +
+     18446744073709551616 * a14 +
+     340282366920938463463374607431768211456 * a15 =
+     18446744073709551616 * h0 + l0 /\
+     plo + 18446744073709551616 * hp =
+     nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+     (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) /\
+     a13 + plo = val sum_s4 + 18446744073709551616 * k1 /\
+     a14 + hp + k1 = val sum_s5 + 18446744073709551616 * k2 /\
+     a15 + k2 =
+     val sum_s6 +
+     18446744073709551616 *
+     nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'} (\j. c4 j)`
+```
+
+The pointer facts are discharged and carried at both states (residual
+hypotheses 41/42/45/46 verbatim):
+
+```
+ 41 [`read R11 s0 =
+      word_add (word y) (word (8 * ((i + 1) - MIN (i + 1) m) + 2 EXP 64 - 8))`]
+ 42 [`read R12 s0 = word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1))))`]
+ 45 [`read R12 s1 = word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1))))`]
+ 46 [`read R11 s1 =
+      word_add (word y) (word (8 * ((i + 1) - MIN (i + 1) m) + 2 EXP 64 - 8))`]
+```
+
+Verdict and cap lines:
+
+```
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: MissingVerdict { detail: Diagnostic { text: "the process exited successfully but printed no explicit verdict" } }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=1725167 rc=5 sampled_group_peak_rss_kb=39824 max_process_vmhwm_kb=6204
+cap.sh: group=1725587 rc=0 sampled_group_peak_rss_kb=486284 max_process_vmhwm_kb=486284
+```
+
+**Fallback reached.** The exit and both decoded pointer facts (`R11`, `R12`)
+are closed at the sealed unit; the product bridge is the only residual; no
+`CheckedVerdict` was produced. No cap fired (kernel peak ≈ 475 MB).

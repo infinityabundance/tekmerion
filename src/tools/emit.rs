@@ -16747,7 +16747,8 @@ let MADD_VAL_CSEL_SUB = prove
 let MIN_LE_LEFT = prove
  (`!a b:num. MIN a b <= a`,
   REPEAT GEN_TAC THEN REWRITE_TAC[MIN] THEN
-  COND_CASES_TAC THEN ARITH_TAC) in
+  COND_CASES_TAC THENL
+   [ ARITH_TAC; UNDISCH_TAC `~(a:num <= b)` THEN ARITH_TAC ]) in
 let MADD_VAL_CMOVB_SUB = prove
  (`!a:int64 n:num. n < 2 EXP 64
      ==> val (if val a < n then (word 0):int64 else word_sub a (word n)) = (val a) - n`,
