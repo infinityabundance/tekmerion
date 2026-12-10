@@ -18523,6 +18523,24 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   (`(r+1)-n+k`, not `r-n+k`), the unconstrained top overflow channel `c4`, and the
   `bigdigit`→`val` bridge. The construction record stays `emitter_reproduces: false`.
 
+- [x] **T11.66.3c (P0)** Derive the decoded diagonal index in the emitter (XCII.417 §5 gap 1). The
+  invariant and inner body must use the decoded diagonal `a[((r+1)-n)+k]` (sum `r`), not the store
+  offset applied a second time to the loop-head binder (`a[(r-n)+k]`, sum `r-1`). The rendered
+  variable is the binder of the `-1` reindex (`binder = counter + positional_offset`), so the offset
+  cancels and the pair is `(binder+1)-n+k`, `binder-((binder+1)-n+k)`; no madd/ARM constant. Re-emit
+  and re-run the sealed path; if it closes, set `emitter_reproduces: true` and recount
+  `hand_choices`, otherwise report the exact new residual and leave the record at `false`/`18`.
+  ARM byte-identical (`123568 B`, `3bee1769…`), 801 lib tests, kernel library OK.
+  **Done (2026-12-10, XCII.419).** `inner_operand_indices` now builds the pair in the binder
+  (`plus(1)`/`plus(0)`); the decode check against `sum = counter + positional_offset` is unchanged
+  and still refuses a non-diagonal pair. The emitted x86 invariant/body use
+  `bigdigit a ((((r101 + 1) - n) + k1))` and the matching complement. The sealed run drops from 6 to
+  **5** residual subgoals: the terminal conservation conjunction is closed. The five remaining are
+  the pre-existing open body obligations (three `ensures x86`, one `ALL (nonoverlapping …)` list
+  order, one `forall i'`), so no `CheckedVerdict` and the construction record stays
+  `emitter_reproduces: false`, `hand_choices.count: 18`. T11.66.3b is therefore **not** complete.
+  Receipt: `research/receipts/xcii419-diagonal-index.md`.
+
 - [x] **T11.66.2c (P0)** Close the last two consistency failures: (a) the README ledger table still
   says 255 accepted where `coverage.csv` says 256 (`readme_ledger_counts_equal_coverage_csv`);
   (b) `tools/arm_montredc_pass.capture.ml` and `tools/x86_madd_exit.capture.ml` embed `/mnt/`

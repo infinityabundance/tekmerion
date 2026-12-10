@@ -1724,14 +1724,17 @@ impl IndexExpr {
 /// The derived inner operand indices `x[a + i]`, `y[D - a - i]` with
 /// `(a + i) + (D - a - i) = D`, read from the decoded outer index relation.
 ///
-/// `D = outer_counter + positional_offset` is the destination limb the diagonal
+/// `D = counter + positional_offset` is the destination limb the diagonal
 /// contributes to (the key fact, not the outer counter itself): the ARM indexed
 /// store writes limb `k` (offset `0`), while the x86 role-X pointer-stride RMW
-/// writes `k - 1` (offset `-1`, XCII.253).  The diagonal start is `a = D + 1 - n`
-/// (the decoded `outer - n` on x86, `outer + 1 - n` on ARM) and the pair is
-/// `(a + i, D - (a + i))`.  Dropping either the start (XCII.147) or the offset
-/// read the wrong limbs; using both operands at the same binder is the
-/// `a_k * b_k` defect, not the schoolbook diagonal.
+/// writes `k - 1` (offset `-1`, XCII.253).  But the rendered variable is the
+/// invariant binder, related to the decoded counter by the same reindex the
+/// positional sums use (`binder = counter + positional_offset`), so in the binder
+/// the diagonal is the binder and the start is `a = binder + 1 - n`.  The pair is
+/// `(a + i, binder - (a + i))`.  Dropping the start (XCII.147) reads the wrong
+/// limbs; applying the store offset *again* to the binder (XCII.417 gap 1) reads
+/// one limb low; using both operands at the same binder is the `a_k * b_k`
+/// defect, not the schoolbook diagonal.
 ///
 /// `operand_left` and `operand_right` mention the inner counter and the stop
 /// register, both overwritten by the loads inside the loop, so the state cannot
@@ -1757,8 +1760,23 @@ pub fn inner_operand_indices(
             right: right_coefficient,
         });
     }
-    // `outer + delta`, written without a negative numeral so the HOL quotation
-    // stays in `num` arithmetic.
+    // The rendered variable is the **invariant binder**, not the decoded
+    // counter register.  `lower_sum_with_extent` reindexes every positional sum
+    // by the change of variable `binder = counter + positional_offset` — the
+    // same `-1` reindex that turns a written `z[counter - 1]` into `z[binder]`
+    // (see [`PositionalSum::reindexed_body`] and `reindex_counter`).  The
+    // recorded `sum` is stated in the decoded counter, so in the binder the
+    // diagonal is `counter + positional_offset` evaluated at
+    // `counter = binder - positional_offset`, which is the binder itself.  The
+    // offset therefore cancels out of the operand pair: it belongs to the raw
+    // counter, and applying it a second time to the binder (the old form) shifted
+    // the pair one limb below the destination row (`r - n + k` instead of the
+    // decoded `(r + 1) - n + k` on the x86 role-X shape).
+    //
+    // `binder + delta`, written without a negative numeral so the HOL quotation
+    // stays in `num` arithmetic.  [`IndexExpr::Register`] holds the counter
+    // token, which the role map renames to the binder (`i` in the body, the sum
+    // binder outside it).
     let plus = |delta: i64| -> IndexExpr {
         let base = IndexExpr::Register(index.outer_counter.clone());
         match delta {
@@ -1767,18 +1785,14 @@ pub fn inner_operand_indices(
             d => IndexExpr::Sub(Box::new(base), Box::new(IndexExpr::Const(-d))),
         }
     };
-    // The decoded diagonal start `a = D + 1 - n`, expressed in the surrounding
-    // outer-counter variable so it follows the same rename the rest of the
-    // summand does: `i` inside the body, the sum binder outside it.
+    // The decoded diagonal start in the binder `a = max(0, binder + 1 - n)`, so
+    // the pair is `(a + progress, binder - (a + progress))`.
     let start = IndexExpr::Sub(
-        Box::new(plus(index.positional_offset + 1)),
+        Box::new(plus(1)),
         Box::new(IndexExpr::Term(len_n.to_string())),
     );
     let left = IndexExpr::Add(Box::new(start), Box::new(IndexExpr::Binder));
-    let right = IndexExpr::Sub(
-        Box::new(plus(index.positional_offset)),
-        Box::new(left.clone()),
-    );
+    let right = IndexExpr::Sub(Box::new(plus(0)), Box::new(left.clone()));
     Ok((left, right))
 }
 
@@ -4106,13 +4120,16 @@ mod xcii340_tests {
         assert!(inner_operand_indices(&relation(binder.scale(1), binder.scale(1)), "n").is_err());
     }
 
-    /// XCII.364: the x86 decoder can fold the inner counter into a pointer base
-    /// (`rdx = r10 - rbx`), leaving `operand_left`/`operand_right` degenerate in
-    /// `rbx`.  The diagonal is still the decoded `sum = r10 - 1`, so the pair is
-    /// `(r10 - n) + k` and `(r10 - 1) - ((r10 - n) + k)` — opposite indices, not
-    /// the `a_k * b_k` pair the fallback produced when the coefficients refused.
+    /// XCII.364 / T11.66.3c: the x86 decoder can fold the inner counter into a
+    /// pointer base (`rdx = r10 - rbx`), leaving
+    /// `operand_left`/`operand_right` degenerate in `rbx`.  The recorded
+    /// diagonal is `sum = r10 - 1` in the **write-time** counter.  The invariant
+    /// states the pair in the reindexed binder (`binder = counter - 1`), where
+    /// the diagonal is the binder, so the pair is `((r10 + 1) - n) + k` and
+    /// `r10 - (((r10 + 1) - n) + k)` — the decoded diagonal, not
+    /// `(r10 - n) + k` (one limb low) and not the `a_k * b_k` fallback.
     #[test]
-    fn the_x86_diagonal_uses_the_decoded_offset_and_not_matching_indices() {
+    fn the_x86_diagonal_is_reindexed_to_the_binder_and_not_shifted_again() {
         let relation = OuterIndexRelation {
             outer_counter: "r10".into(),
             inner_counter: "rbx".into(),
@@ -4133,18 +4150,24 @@ mod xcii340_tests {
             .expect("the decoded diagonal is certified even with degenerate operands");
         assert_eq!(
             left.render(&roles, "k", ProgramPoint::Current),
-            "((r10 - n) + k)",
-            "the x index starts at the decoded r10 - n"
+            "(((r10 + 1) - n) + k)",
+            "the x index starts at the decoded diagonal low limb `(r10 + 1) - n`"
         );
         assert_eq!(
             right.render(&roles, "k", ProgramPoint::Current),
-            "((r10 - 1) - ((r10 - n) + k))",
-            "the y index is the complement on the decoded r10 - 1 diagonal"
+            "(r10 - (((r10 + 1) - n) + k))",
+            "the y index is the complement on the decoded r10 diagonal"
         );
         // The two indices differ, so the product is a[j] * b[k - j], not a[k] * b[k].
         let left_text = left.render(&roles, "k", ProgramPoint::Current);
         let right_text = right.render(&roles, "k", ProgramPoint::Current);
         assert_ne!(left_text, right_text);
+        // The pair decomposes the binder, not the write-time counter: the old
+        // form applied the `-1` offset twice and summed to `r10 - 1`.
+        assert!(
+            !left_text.contains("r10 - n"),
+            "the store offset is applied to the raw counter, not again to the binder: {left_text}"
+        );
         // A decomposition that does not add up to the diagonal is refused.
         let mut inconsistent = relation.clone();
         inconsistent.operand_right = LimbIndex::symbol("rbx");
