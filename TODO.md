@@ -19679,12 +19679,28 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   the `first * second + <ident>` tail and still refuses `- c`/extra factors. No answer or sealed
   verdict (the close is T11.77.23). 869 lib (2 new tests), 154 derive, ARM `3bee1769…`, x86 madd
   `ac6c4c0e…` byte-identical. Receipt: `xcii453-modular-madd.md`.
-- [ ] **T11.77.20 (P0)** Same-shape sibling without an exposed proof: build a `bignum_madd` variant
+- [x] **T11.77.20 (P0)** Same-shape sibling without an exposed proof: build a `bignum_madd` variant
   with a different register allocation or instruction schedule (or another implementation with a
   generated query), then run the **unmodified** `PASS_CLOSE_TACTIC`. If it closes, the template is
   shape-general; if not, record the template needed. This is the admissible version of the sibling
   test that XCII.449 could not run from the bench. *Acceptance:* one answer or a named refusal, with
   the closing bytes unchanged.
+  **Done (2026-12-10, XCII.460).** A tracked, reproducible variant-B (five non-accumulator roles
+  renamed; identical instruction order and offsets) builds to `0d0f2e9d…`, passes 1,455 semantic
+  cases, emits a 169,177 B answer (`e9539e5a…`) with the unmodified `PASS_CLOSE_TACTIC`, and the
+  sealed kernel returns `===CLOSED===` / `status=checked` with the frozen conclusion `00dd0e49…`,
+  `hyp=0`, `frees=0`, `mask=[1,2,3]`. Strict admission is refused only by the artifact-binding pin
+  (`ObjectMismatch`: expected original `2cd7c6ce…`, found variant `0d0f2e9d…`), not by the close.
+  A more aggressive all-eight-role rename emits an answer but fails before `PI_START` in the
+  candidate exit-stability renderer (`EXIT_CONSERVATION_UNCLOSED`, `Failure("hd")`) — now
+  T11.77.26. `pass_close.rs` byte-identical (`27ffd799…`); both original goldens unchanged.
+  Tracked source: `research/experiments/xcii460/`; receipt: `xcii460-sibling-transfer.md`.
+- [ ] **T11.77.26 (P1)** Exit-stability renderer for an accumulator-register rename: the all-eight-
+  role sibling fails at `EXIT_CONSERVATION_UNCLOSED` / `Failure("hd")` because the generated
+  candidate emits the store-value register where the first shift word is required. Make the
+  renderer derive the shift/store roles from the typed transport rather than the original register
+  names. *Acceptance:* the all-eight-role variant reaches `PASS_CLOSE_TACTIC` (or a named smaller
+  residual), with variant-B and both goldens unchanged.
 - [x] **T11.77.21 (P0)** Memory-destination carry propagation: the `cmadd` tail `adc qword ptr
   [z+i],r11` is refused because `lift_body_events` only types general-register destinations, so the
   stored limb has no SSA symbol and its recurrence cannot be summed over the loop bound. Add a
