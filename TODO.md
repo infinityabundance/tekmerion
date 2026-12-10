@@ -19870,17 +19870,32 @@ Measured artefacts only; no coverage comparison with Anthropic or Theorem.
 A failure is a typed research object, not a log line. Operational events, mathematical residuals and
 epistemic defeaters stay distinct; the tracker is evidence, never authority.
 
-- [ ] **T11.81.1 (P0)** Failure taxonomy and first-class `FailureEvent` / `FailureOutcome` IR
+- [x] **T11.81.1 (P0)** Failure taxonomy and first-class `FailureEvent` / `FailureOutcome` IR
   (residual, missing premise, counterexample, representation mismatch, unsupported semantics,
   resource exhaustion, backend exception, policy refusal), immutable observations with appended
   diagnoses. *Acceptance:* one failure of each class round-trips through the IR and is classified.
-- [ ] **T11.81.2 (P0)** Persistent mathematical failure graph with typed edges (`depends_on`,
+  **Done (2026-12-10, XCII.462).** New exploration-plane `src/tools/failure.rs`: all eight
+  outcomes round-trip through canonical JSON and classify with evidence + confidence; a later
+  `Diagnosis` appends and can `Corrects`/`Supersedes`, never mutating the observation. The 13
+  cause classes are documented; `regression` is modelled as a temporal relation
+  (`RecursIn`/`Supersedes`/`InvalidatedBy`), not a cause. Resource exhaustion is not a false
+  theorem; an unvalidated counterexample is `MissingWitness`. 8 focused tests. No DSFB or
+  production integration, no kernel claim. Receipt: `xcii462-failure-ir.md`.
+- [x] **T11.81.2 (P0)** Persistent mathematical failure graph with typed edges (`depends_on`,
   `caused_by`, `refines`, `contradicts`, `resolved_by`, `generalizes`, `recurs_in`, `supersedes`,
   `invalidated_by`); an edge is a hypothesis until independently established. *Acceptance:* one
   cluster of failures shares a checked mathematical origin.
-- [ ] **T11.81.3 (P1)** Negative-knowledge registry separating certified impossibility (may exclude
+  **Done (2026-12-10, XCII.462).** All nine edge kinds; `add_hypothesis` never promotes, and
+  `establish` is the explicit evidence-bearing promotion. `causes` reads established `CausedBy`
+  edges only; `cluster` is insertion-order independent; a directed cycle is reported and
+  `topological_order` refuses it. The cluster test uses synthetic typed facts, not a kernel run.
+- [x] **T11.81.3 (P1)** Negative-knowledge registry separating certified impossibility (may exclude
   candidates in its domain) from empirical strategy failure (may only affect scheduling).
   *Acceptance:* a refuted invariant is excluded; a thrice-failed tactic is not declared impossible.
+  **Done (2026-12-10, XCII.462).** `may_exclude` is true only for a `CertifiedImpossibility` with
+  an exactly matching domain; `EmpiricalStrategyFailure` returns false and only contributes a
+  scheduling weight. `add` refuses certified impossibility without evidence and empirical failure
+  with zero attempts. Tests cover both sides.
 - [ ] **T11.81.4 (P1)** Controlled residual generation: remove one carry premise / invariant conjunct /
   range bound / quotient witness, change a register allocation / schedule / radix, and measure
   whether the machinery recovers it; deliberately perturbed fixtures stay separate from blind
