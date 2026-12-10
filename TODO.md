@@ -19695,11 +19695,25 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   answer is built even when both phases compose. Allow sequential (non-nested) phases to be
   composed, with an explicit ordering and a checked interface between them. *Acceptance:* `cmadd`
   reaches the close (or a named post-composition residual), with `nested` no longer required.
-- [ ] **T11.77.23 (P0)** Modular reduction close for `(a*b+c) MOD n_25519`: both `madd_n25519`
+- [x] **T11.77.23 (P0)** Modular reduction close for `(a*b+c) MOD n_25519`: both `madd_n25519`
   siblings now decode as `nat_mul_add_mod` and refuse with the named missing capability. Derive the
   modular reduction (conditional fold / modulus-specific residue) as a general close, or leave a
   strictly smaller named residual. *Acceptance:* one sibling closes or the residual names the exact
   missing reduction lemma; no routine-specific template.
+  **Done as option (B) (2026-12-10, XCII.455).** No sibling closes and no answer is emitted, so
+  no adjudication was run. The gap is now named `REDUCE_STEP_ARITH` (a single conditional Barrett
+  round: `q = m DIV 2^252`, `lo = m MOD 2^252`, `p = q*d`, `p < n`, conditional `lo+n-p` /
+  `lo-p` = `m MOD n`) plus its five-round application and instruction simulation. Replay confirms
+  the object's exact fold on 200,005 cases; `MOD_STEP`, `MOD_ADD_SELF`, `RING_HIGH`, `RING_LOW` are
+  kernel-checked (mask `[1,2,3]`, no hyps) in `tools/n25519_reduce_check.ml`. Refusal message now
+  names the smaller residual; no routine branch, no `PASS_CLOSE_TACTIC` edit. 869 lib, 154 derive;
+  ARM `3bee1769…`, x86 madd `ac6c4c0e…` byte-identical. Receipt: `xcii455-modular-close.md`.
+- [ ] **T11.77.24 (P0)** Finish the n25519 conditional reduction: prove `REDUCE_STEP_ARITH` in HOL
+  with witness variables for the two truncated subtractions, instantiate the kernel-checked
+  `MOD_STEP` over the five decoded rounds, and connect the x86 `mul`/`shld`/`sub`/`sbb`/masked
+  add-back simulation to the round. *Acceptance:* the composition reaches a sealed
+  `CheckedVerdict` for one `madd_n25519` sibling, or leaves a further named residual with the exact
+  missing instruction-level lemma; no routine-specific template.
 
 ## T11.78 — Lean 4 and cross-backend construction
 
