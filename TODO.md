@@ -19916,9 +19916,17 @@ epistemic defeaters stay distinct; the tracker is evidence, never authority.
   storage, explicit incomplete attempts and deterministic ordering; do not remove the retention cap.
   *Acceptance:* the `word_max` run's 3.67M records stay under budget and one residual keeps a full
   replayable artifact.
-- [ ] **T11.81.9 (P1)** Failure-driven research scheduling, with an explicit deterministic exploration
+- [x] **T11.81.9 (P1)** Failure-driven research scheduling, with an explicit deterministic exploration
   budget so a rare high-capability obstruction is not starved. *Acceptance:* a prioritised list with
   measured inputs, not hand-assigned order.
+  **Done (2026-12-10, XCII.472).** `dev/research_scheduler/schedule.py` ranks the 642 unsupported
+  tasks into 52 op clusters (248 `(op,family)` subclusters). `R` (blocked task count) and `G`
+  (distinct families × architectures) are measured from `coverage.csv`; `P`, `C`, `V`, `eps` come
+  from `prior.json` and every row is labelled `uncalibrated_prior`. The default 20% shortlist quota
+  reserves 4 slots for rare clusters (`amontifier`, `amontmul`, `amontredc`, `amontsqr`). The
+  failure store reports 0 certified impossibilities and 0 inferred impossibilities. 7 tests pass;
+  the JSON and Markdown are generated, not hand-edited. The ranking is advisory and does not
+  change coverage or admit a proof.
 - [ ] **T11.81.10 (P1)** AI-facing failure operations (`analyse_failure`, `retrieve_similar_failures`,
   `minimize_residual`, `explain_missing_premises`, `propose_refinement`, `check_counterexample`,
   `compare_attempts`, `repair_from_failure`, `generalize_failure_family`, `certify_discovery`) with
@@ -20350,20 +20358,31 @@ section; it is never a production dependency.
   with operational meaning and measurable value; T11.82.1–.6 are the detailed items. *Acceptance:*
   one second-order residual is produced from a failed first-order derivation and yields information
   not available from the first-order record.
-- [ ] **T11.86.3.3** Residual-driven reasoning for route selection, missing lemmas, assumption
+- [~] **T11.86.3.3** Residual-driven reasoning for route selection, missing lemmas, assumption
   refinement, counterexample interpretation, structural recognition, failure localisation, search
   reduction, arithmetic decomposition, recovery planning, proof-state prioritisation, cross-task
   transfer and deterministic repair. Keep DSFB outside the acceptance trust boundary. *Acceptance:*
   one matched task pair where residual guidance changes the route or repair and the kernel, not DSFB,
   decides acceptance.
-- [ ] **T11.86.3.4** Controlled causal arms A (DSFB disabled), B (first-order residuals), C
+  **Progress (2026-12-10, XCII.472).** The scheduler provides priority and failure-aware input for
+  route selection, and the failure store records established vs empirical resolutions. No matched
+  pair has yet shown residual guidance changing a route/repair with kernel adjudication; that
+  remains open.
+- [~] **T11.86.3.4** Controlled causal arms A (DSFB disabled), B (first-order residuals), C
   (higher-order residuals), with controls for conventional heuristics and simpler diagnostics.
   Hold population, compiler, authority, budget, dependencies, hardware, initial state and stopping
   conditions constant. *Acceptance:* a preregistered A/B/C protocol and one measured comparison.
-- [ ] **T11.86.3.5** Measure accepted proofs, construction time, primitive inferences, search
+  **Progress (2026-12-10, XCII.472).** The scheduler and failure store provide the measured
+  population/failure inputs and the deterministic exploration quota, but no A/B/C run has been
+  executed. No causal claim is made.
+- [~] **T11.86.3.5** Measure accepted proofs, construction time, primitive inferences, search
   exploration, recovery rate, diagnostic precision/recall, certificate size, overhead, transfer and
   worst-case behaviour; use paired comparisons and uncertainty estimates. Publish negative results.
   *Acceptance:* a statistical report with the raw records, not a headline scalar.
+  **Progress (2026-12-10, XCII.472).** The scheduler reports measured blocked-task counts and the
+  failure store reports empirical/established links; no matched A/B/C timing or precision/recall
+  measurements exist yet. The negative results (variant-A kernel pending, no certified
+  impossibilities) are preserved.
 - [ ] **T11.86.3.6** Retention complexity only where it produces justified value; identify which
   mechanisms contribute and where they do not. *Acceptance:* a keep/remove decision per mechanism
   with evidence.
