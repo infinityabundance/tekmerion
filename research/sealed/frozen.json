@@ -3,7 +3,7 @@
     "bytes": 2392,
     "path": "Cargo.lock",
     "present": true,
-    "sha256": "342dac9038fddb871cb9c07815ba4a5e94fc0f079d428d987fbc1982d58b03a1"
+    "sha256": "ceea1699a63f840fb4a1a88edf9223a4b29bfd9190692c78a8ece87adb60ccd3"
   },
   "dependency_closure": [
     {
@@ -40,7 +40,7 @@
     },
     {
       "name": "tekmerion",
-      "version": "0.5.0"
+      "version": "0.5.1"
     },
     {
       "name": "typenum",
@@ -55,20 +55,20 @@
   "egress": "unverified",
   "engine_binaries": [
     {
-      "bytes": 6216536,
+      "bytes": 6229176,
       "name": "emit",
       "path": "target/release/emit",
       "present": true,
       "profile": "release",
-      "sha256": "f701d48451874434a7992fa18a0fd6cbe762bfa827c68024271b56b295ccf72c"
+      "sha256": "1c6bb2ec49b0ab6adee6c189b5bec19768df6f59385201f2ce42b936512be134"
     },
     {
-      "bytes": 6234072,
+      "bytes": 6246664,
       "name": "emit_x86",
       "path": "target/release/emit_x86",
       "present": true,
       "profile": "release",
-      "sha256": "0a1b72f0d268f6d2b839e10fcc1fa43fe82240283422e2f0f7fa6a6bb1baabed"
+      "sha256": "d5377018ff2f91093ddd27abe9cfe7d7de1311b9c83f95dd815000f1af458108"
     }
   ],
   "engine_profile": "release",

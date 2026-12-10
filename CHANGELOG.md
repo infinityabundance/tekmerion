@@ -5,6 +5,11 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [0.5.1] — 2026-12-10
+
+- **README correction only.** The published 0.5.0 tarball still carried the stale `Pass@1` label; this patch corrects it to "accepted in development mode" and states the headline split explicitly as **212 generated + 44 transplanted**.
+- **No code or proof change.** `src/**`, the kernel, the proofs and every published result are unchanged from 0.5.0; only the README and the version bump differ. Historical results stay bound to the archived freeze descriptor.
+
 ## [0.5.0] — 2026-12-10
 
 ### Release summary — the emitter-only x86 `madd` check, and its limits
