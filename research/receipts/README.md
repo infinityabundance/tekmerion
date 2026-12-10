@@ -32,6 +32,22 @@ in place. A correction is a new record, linked to the record it corrects.
    edited for clarity, but any measured number in them follows the same rule:
    it is derived from a stored command output or a cited source.
 
+## Subject claims (T11.77.5)
+
+`close`/`prove`/`admitted` in a subject require a staged receipt that quotes a `CheckedVerdict` or a kernel theorem; otherwise use `advance`, `narrow`, `record` or `prepare`.
+
+The check is `tools/commit_subject_check.py`. It refuses by name
+`subject-claim-without-verdict`. Install the hooks with
+`tools/install_git_hooks.sh` (`core.hooksPath=.githooks`).
+
+Refinement (T11.77.5). For admissions, the stricter rule applies:
+`admit`/`admitted`/`admission` require a staged receipt quoting a strict-admission
+line (`sealed: ADMITTED` or `status=admitted`), not merely a `CheckedVerdict`;
+the refusal is `subject-admission-without-strict-admission`. When the subject
+names a theorem or candidate (for example `BIGNUM_MADD_CORRECT` or `madd`), the
+qualifying receipt line must name the same theorem/candidate; the refusal is
+`subject-verdict-theorem-mismatch`.
+
 ## Fields a new experiment receipt should carry
 
 At the top of each new experiment receipt:

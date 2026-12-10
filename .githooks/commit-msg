@@ -1,0 +1,15 @@
+#!/bin/sh
+# T11.77.5 — the enforcing hook: git passes the proposed message file in $1
+# (and the message on stdin).  Check the subject against the staged receipts.
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+msgfile=${1:-}
+if [ -z "$msgfile" ] || [ ! -f "$msgfile" ]; then
+  # Fall back to the standard path when invoked without an argument.
+  msgfile=$(git rev-parse --git-path COMMIT_EDITMSG 2>/dev/null || echo "$root/.git/COMMIT_EDITMSG")
+fi
+
+exec python3 tools/commit_subject_check.py --staged --message-file "$msgfile"
