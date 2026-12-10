@@ -76,8 +76,9 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
    `xcii323-strict-dryrun.md` §10.
 6. **Identity lifecycle.** Re-emissions that change an artifact's bytes are recorded as
    identity-rebinding events; the historical replay rows are preserved. The evidence table is
-   rebound to the accepted identities in `xcii329-evidence-rebind.md` §14
-   (`currently_reproducible` 211 yes / 37 transplanted no / 7 unknown).
+   rebound to the accepted identities in `xcii329-evidence-rebind.md` §14; after the XCII.364
+   repairs the current `currently_reproducible` split over the 255 rows is **211 yes / 44 no /
+   0 unknown** (`xcii364-evidence-repairs.md` §8.3).
 
 ---
 

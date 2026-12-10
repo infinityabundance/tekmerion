@@ -58,6 +58,49 @@ kernel work that landed after the tag, with each limit stated.
   kernel-checked. This is a generality test, not independent synthesis (`independently_constructed:
   no`). Receipt `xcii460-sibling-transfer.md`.
 
+### Strict admission from the historical capture (record level)
+
+- **A `bound-observation/v1` record admits from the existing sealed capture (XCII.473).** The record
+  is reconstructed without a new HOL run; `--admit-observation` exits 0 and prints `admitted 1`,
+  re-hashing the artifact, statement, certificate, semantics, target manifest and transcript.
+  **Limit:** the global fold/table still refuses — the accepted-identity audit names answer
+  `1e78c583…` while the sealed capture checked `ac6c4c0e…`, so the record's certificate is
+  `certificate-no-recorded-emission-row`, and production table generation is blocked by an unrelated
+  stale `xcii329` engine binding. `evidence_key`/table admission remains outstanding. The historical
+  adjudicator (`54a47815…`, 136,705,944 B) is preserved as a tracked 14,837,688-byte `.xz` and
+  restored by `tools/restore_historical_adjudicator.sh`; the uncompressed binary is not tracked.
+  Receipt `xcii473-strict-admission-from-capture.md`.
+
+### OpenTimestamps anchors for the crate digests
+
+- **Both published crate digests are OpenTimestamps-anchored (XCII.465).**
+  `tekmerion-0.5.0.sha256.ots` (840 B) and `tekmerion-0.5.1.sha256.ots` (875 B) are committed and
+  their manifests record `status: complete`; the crate digests are unchanged. **Limit:** the proofs
+  carried pending calendar attestations at stamp time (`ots verify` must be re-run after Bitcoin
+  confirmation), and no signature is claimed. Tag signing remains blocked — no secret key exists
+  (`git tag -v v0.5.1` reports `no signature found`). Receipt `xcii465-ots-anchors.md`.
+
+### Mechanical register-variant sweep (emission only)
+
+- **Layout refusal is separated from arithmetic (XCII.464).** A seeded 50-variant register rename of
+  x86 `madd` emits **23/50** under the frozen query (27 refused `exit-offset-mismatch`) and **50/50**
+  under a mechanically generated query that changes only the `(word pc,span)` and `pc+exit` numerals;
+  five generated-query variants pass a 1455-case semantic harness. **Limit:** emission only — no HOL
+  and no kernel verdict, so it is not a benchmark pass and does not change coverage. Receipt
+  `xcii464-register-mutations.md`.
+
+### Development tooling
+
+- **Typed claims, failure store, reference API and scheduler (XCII.469–XCII.472).** Four
+  development-only tools read committed evidence and add no proof, admission or authority: a typed
+  claim assessor (`tools/claim_assessment.py`; the established x86 fixture `ESTABLISHED`, the
+  variant-A generalisation fixture `UNRESOLVED` with `no-checked-verdict`), a content-addressed
+  append-only failure store (`dev/failure_store/`, empirical negatives only), a scoped read-only
+  reference CLI (`tools/tekmerion_api.py`, nine operations, `suggestions_are_evidence: false`), and a
+  deterministic advisory scheduler (`dev/research_scheduler/`, uncalibrated priors, zero certified
+  impossibilities). **Limit:** no kernel run, no coverage change, and no promotion of a suggestion to
+  evidence. Assessments `xcii469`–`xcii472`.
+
 ### Tests reported by these receipts
 
 The counts below are from separate receipt runs, not one combined suite: `cargo test --offline

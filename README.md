@@ -26,13 +26,13 @@ Three design principles govern the work:
 
 ## Current milestone
 
-The best current **accepted** result is one **checked** machine-code theorem, the x86 `bignum_madd` close. A same-shape register-renamed sibling is also kernel-checked, but as a generality test, not a new coverage row. Keep the splits explicit: the HOL Light kernel is the authority; the emitter is an untrusted constructor; and **checked** means a sealed kernel verdict, while **strict admission has not run** for the original artifact (the sibling's strict admission was refused by object binding).
+The best current **accepted** result is one **checked** machine-code theorem, the x86 `bignum_madd` close. A same-shape register-renamed sibling is also kernel-checked, but as a generality test, not a new coverage row. Keep the splits explicit: the HOL Light kernel is the authority; the emitter is an untrusted constructor; and **checked** means a sealed kernel verdict. A `bound-observation/v1` record was then reconstructed from the historical sealed capture and **record-level** strict admission runs (`--admit-observation` → `admitted 1`), but the global fold/table still refuses on a stale `xcii329` engine binding and `certificate-no-recorded-emission-row`, so `evidence_key`/table admission remains outstanding (XCII.473). The sibling's strict admission is separately refused by object binding.
 
-**x86 `bignum_madd` — emitter-only, sealed `checked`.** `emit_x86` now emits the whole answer itself, with no spliced text. The emitted answer is `ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, **169177 B**. Its sealed `CheckedVerdict` has `hyp=0`, `frees=0` and `axiom_mask=[1,2,3]`, with term/conclusion digest `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` and object `2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80`; kernel `rc=0`, adjudicator `rc=0` (XCII.438, independently re-run in XCII.440). It is **checked**, not *admitted*: the observation path was refused with `no-audited-answer-identity`, and strict admission has not run.
+**x86 `bignum_madd` — emitter-only, sealed `checked`.** `emit_x86` now emits the whole answer itself, with no spliced text. The emitted answer is `ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, **169177 B**. Its sealed `CheckedVerdict` has `hyp=0`, `frees=0` and `axiom_mask=[1,2,3]`, with term/conclusion digest `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` and object `2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80`; kernel `rc=0`, adjudicator `rc=0` (XCII.438, independently re-run in XCII.440). It is **checked**. A record-level strict admission now succeeds: a `bound-observation/v1` record reconstructed from the historical sealed capture re-hashes every component and `--admit-observation` returns `admitted 1` (XCII.473). It is **not** table-admitted: the accepted-identity audit names a different answer (`1e78c583…`) than the sealed capture checked (`ac6c4c0e…`), so the fold reports `certificate-no-recorded-emission-row` and production table generation is additionally blocked by an unrelated stale `xcii329` engine binding; `evidence_key` stays `unknown`.
 
 **Two hashes, different objects.** `00dd0e49…` is the **term/conclusion digest** the adjudicator checks against the frozen statement. `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` is the **sha256 of the statement file** `query.txt` (raw bytes on disk). They are not interchangeable, and both are recorded.
 
-**Portable evidence.** The committed bundle [`research/evidence/x86.bignum_madd/`](research/evidence/x86.bignum_madd/) holds the answer, verdict, object, statement, compressed transcript, `MANIFEST.json` and README, so a clean checkout can re-check the bytes without `.bench/`. `object.o` is tracked (the global `*.o` ignore no longer excludes evidence bundles), and `--check-bundle` now binds each role — answer, object, statement, verdict and decompressed transcript — to the manifest's anchor digest (XCII.454); the committed bundle passes with `files 6`, and five tampering controls are refused by name. The transcript is **30672 B** compressed from **792705 B**.
+**Portable evidence.** The committed bundle [`research/evidence/x86.bignum_madd/`](research/evidence/x86.bignum_madd/) holds the answer, verdict, object, statement, compressed transcript, `MANIFEST.json` and README, so a clean checkout can re-check the bytes without `.bench/`. `object.o` is tracked (the global `*.o` ignore no longer excludes evidence bundles), and `--check-bundle` now binds each role — answer, object, statement, verdict and decompressed transcript — to the manifest's anchor digest (XCII.454); the committed bundle passes with `files 6`, and five tampering controls are refused by name. The transcript is **30672 B** compressed from **792705 B**. The historical capture's adjudicator (`54a47815…`, 136,705,944 B) is preserved as a tracked 14,837,688-byte `.xz` (`research/evidence/x86.bignum_madd/historical/adjudicate-54a47815.xz`) and restored by `tools/restore_historical_adjudicator.sh`, which refuses unless the restored bytes hash to `54a47815…`; the uncompressed 136 MB binary is git-ignored and not tracked.
 
 **Honest template count.** `tools/hand_choices.py` reports **1 routine-specific hand-authored text** (`PASS_CLOSE_TACTIC`, 712 lines, keyed on `VarArith::Madd`) and **0 still-hand-supplied historical items**; the 18 historical items underneath are 13 derived and 5 no longer needed. The row is **templated**, not discovered, and `independently_constructed` is **false**. This is not "zero hand choices".
 
@@ -40,7 +40,7 @@ The best current **accepted** result is one **checked** machine-code theorem, th
 
 **Architecture in one line:** structure before search, evidence before authority, identity before admission.
 
-**Next experiments, in order:** sealed adjudication of the all-eight-role sibling variant A (answer emitted, run withheld by the resource gate); strict admission of the new x86 `madd` artifact (currently refused, `no-audited-answer-identity`); the n25519 `REDUCE_STEP_ARITH` residual; and kernel instantiation of the `cmadd` sequential assembly. The blind holdout follows these.
+**Next experiments, in order:** a current-identity audit entry binding the emitted answer `ac6c4c0e…` to the current artifact (via `tools/current_evidence.py`) plus a refresh of the stale `xcii329` engine binding, which together would let the fold ingest the record and move `evidence_key`/table admission forward (XCII.473); sealed adjudication of the all-eight-role sibling variant A (answer emitted, run withheld by the resource gate); the n25519 `REDUCE_STEP_ARITH` residual; and kernel instantiation of the `cmadd` sequential assembly. The blind holdout follows these.
 
 ### Reproduce the x86 madd result
 
@@ -113,6 +113,50 @@ Between `v0.5.1` and this commit the following landed. Each item states its limi
   subject is refused with `subject-claim-without-verdict`
   ([`xcii458`](research/receipts/xcii458-claim-authority.md),
   [`xcii459`](research/receipts/xcii459-claim-ci.md)).
+- **Record-level strict admission from the historical capture (XCII.473).** A
+  `bound-observation/v1` record was reconstructed from the existing sealed x86 `madd` capture with
+  no new HOL run; `--admit-observation` exits 0 and prints `admitted 1`, re-hashing the artifact,
+  statement, certificate, semantics, target manifest and transcript. **Limit:** the global fold/table
+  still refuses — the accepted-identity audit names answer `1e78c583…` while the capture checked
+  `ac6c4c0e…`, so the record's certificate is `certificate-no-recorded-emission-row`, and production
+  table generation is blocked by an unrelated stale `xcii329` engine binding. This is a *historical
+  capture binding*, not a current-artifact reproduction; `evidence_key`/table admission remains
+  outstanding ([`xcii473`](research/receipts/xcii473-strict-admission-from-capture.md)).
+- **Both crate digests are OpenTimestamps-anchored (XCII.465).** `tekmerion-0.5.0.sha256.ots`
+  (840 B) and `tekmerion-0.5.1.sha256.ots` (875 B) are committed, and their manifests record
+  `status: complete`; the crate digests are unchanged. **Limit:** the proofs carried pending
+  calendar attestations at stamp time (`ots verify` must be re-run after Bitcoin confirmation), and
+  no signature is claimed; tag signing remains blocked because no secret key exists
+  (`git tag -v v0.5.1` → `no signature found`)
+  ([`xcii465`](research/receipts/xcii465-ots-anchors.md)).
+- **A 50-variant mechanical sweep separates layout from arithmetic (XCII.464).** A seeded set of
+  50 register-renaming variants of x86 `madd` was run under two queries: with the frozen statement,
+  **23/50** emit and **27/50** are refused (`exit-offset-mismatch`, because ±1-byte REX changes move
+  the pinned `pc+0x84` off an instruction boundary); with a mechanically generated query that
+  changes only the `(word pc,span)` and `pc+exit` numerals, **50/50** emit. Five generated-query
+  variants each pass a 1455-case semantic harness. **Limit:** emission only — no HOL and **no kernel
+  verdict** for any variant, so this is not a benchmark pass and does not move coverage
+  ([`xcii464`](research/receipts/xcii464-register-mutations.md)).
+- **The Rust checker's trust base is audited (XCII.467).** An explicit TCB audit records that **no
+  executable soundness theorem exists** for the native Rust checker: the Lean theorems
+  (`Cert.checked_sound`, `Cert.theorem1`, `G1`, `Ale04.checkStr_sound`, …) are about Lean definitions
+  and model functions, not the Rust binary or compiled machine code; acceptance is connected to
+  validity only by the open assumptions A2/A6 and by testing. This restates the existing trust
+  boundary and adds no new result
+  ([`xcii467`](research/assessments/xcii467-rust-checker-tcb.md)).
+- **Development tooling for evidence review (XCII.469–XCII.472).** Four development-only tools read
+  committed evidence and add no proof, admission or authority: a typed-claim assessor
+  (`tools/claim_assessment.py`, `tekmerion.claim/1`; the established x86 fixture returns
+  `ESTABLISHED`, the variant-A generalisation fixture `UNRESOLVED` with `no-checked-verdict`), a
+  content-addressed append-only failure store (`dev/failure_store/`, empirical negatives only), a
+  scoped read-only reference CLI over the assurance tools (`tools/tekmerion_api.py`, nine JSON
+  operations, `suggestions_are_evidence: false`), and a deterministic advisory research scheduler
+  (`dev/research_scheduler/`, uncalibrated priors, zero certified impossibilities). **Limit:** none
+  runs a kernel, changes coverage, or promotes a suggestion to evidence; the API is a local reference
+  CLI, not a network service ([`xcii469`](research/assessments/xcii469-claim-assessment.md),
+  [`xcii470`](research/assessments/xcii470-failure-store.md),
+  [`xcii471`](research/assessments/xcii471-ai-api.md),
+  [`xcii472`](research/assessments/xcii472-research-scheduler.md)).
 
 ## Results
 
@@ -173,9 +217,9 @@ On the pinned s2n-bignum-bench v1.1 corpus, Tekmerion has **117 structural-token
 
 That is 28.50% corpus coverage (256/898) **accepted in development mode (unlimited checker iterations)**, with **212 generated + 44 transplanted**; `pass@1` is reserved for a future sealed single-attempt run. **642** are unsupported (no supported route) and **none** is a recorded failure. Historical failure verdicts are preserved in the [p521 CSV](research/receipts/xcii2-official-eval-p521.csv) next to the [superseding run](research/receipts/xcii9-official-eval-p521-triple.csv). **Solver split:** 187 of 256 are solver-free — the ARM Curve25519 doubling, the ARM p25519 `add`/`sub`/`neg` algebraic closes, the twelve schoolbook `mul`/`sqr` closes, the four Karatsuba 4×8/6×12 closes, the six x86 `mulx`/dual-carry closes, the four `MOD p` compositional closes, the six ARM and fourteen x86 Montgomery closes (including both `_alt` and non-`alt`), the four `AMONTMUL` variants, the 14 fixed-width select, zero-test and conditional modular-negation closes (XCII.36), the 14 ordered/equality comparison closes (XCII.46), the four variable-arith `optsub`/`optneg` borrow and conditional-negation closes (XCII.50), the two power-of-two write closes (XCII.52), and the eight modular-correction loop closes (XCII.53, disclosed ports), and the twelve bit/limb scan closes (XCII.55), the two XCII.65 generated `shl` closes, and the two XCII.67 generated `shr` closes, the XCII.85 generated generic variable-length `add` close and the XCII.88 shared-`arith_close_arm` generic `sub` close, the XCII.96 x86 generic `add` close, and the XCII.98 x86 generic `sub` close, the two XCII.99 Windows x64 `add`/`sub` closes, and the XCII.321 plan-derived x86 `muladd10` close, whose applied tails invoke none of `CSAT_TAC`/`CSAT_PROVE`/`CSAT_REFUTE`/`BRIDGE_FINISH_KEEP_TAC`, and the emitter-only x86 `bignum_madd` close (XCII.438). The other 69 are solver-assisted (SAT/reference closes ending in `BRIDGE_FINISH_KEEP_TAC`, confirmed by an exit-127 shim on p256 tripling and halving). **Integrity exclusion:** the six non-`alt` ARM Montgomery `OK`s are *not* in this count — their proof cites a `…_CORE_CORRECT` theorem that the benchmark setup proves with `CHEAT_TAC`; see [`xcii18`](research/receipts/xcii18-montgomery-nonalt.md) §9. That route is disabled.
 
-**Update (T11.65, XCII.438/XCII.440):** x86 `bignum_madd` is the **256th** accepted row — an emitter-only answer (`ac6c4c0e…`, 169177 B) sealed as a `CheckedVerdict` with `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]` — so the current figure is **256/898 (28.50%) = 212 generated + 44 transplanted**, the solver-free split is **187 of 256**, and **642** remain unsupported. It is **checked**, not strictly admitted: the observation path was refused (`no-audited-answer-identity`). The 255-row figures in the historical receipts are unchanged. See [`xcii438`](research/receipts/xcii438-emitter-closing.md) and [`xcii440`](research/receipts/xcii440-independent-rerun.md).
+**Update (T11.65, XCII.438/XCII.440):** x86 `bignum_madd` is the **256th** accepted row — an emitter-only answer (`ac6c4c0e…`, 169177 B) sealed as a `CheckedVerdict` with `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]` — so the current figure is **256/898 (28.50%) = 212 generated + 44 transplanted**, the solver-free split is **187 of 256**, and **642** remain unsupported. It is **checked**: a record-level `bound-observation/v1` strict admission now succeeds from the historical capture (`admitted 1`), but the table/fold still refuses (`certificate-no-recorded-emission-row` plus a stale `xcii329` engine binding), so `evidence_key` admission is outstanding (XCII.473). The 255-row figures in the historical receipts are unchanged. See [`xcii438`](research/receipts/xcii438-emitter-closing.md) and [`xcii440`](research/receipts/xcii440-independent-rerun.md).
 
-**Coverage is not one number.** On the exact per-theorem axiom audit ([`xcii21`](research/receipts/xcii21-axiom-mask-audit.md)), over the prior 255-row population: **255/255** answers have no target-specific cheat; **255/255** are dependency-closed when replayed in the genuine pinned upstream session (axiom mask exactly `{ETA_AX, SELECT_AX, INFINITY_AX}`, XCII.25/30/34/44/46/54/56/59/255/314), and **0/255** are closed in the benchmark's own cheated `ml_files` session under the strict three-axiom criterion, because the benchmark's `ml_files` prefix cheats the shared library wholesale (every proof touches 99-157 setup axioms). `OK` therefore means "valid under the benchmark's declared environment", not "valid from an empty base"; the trust base is stated, not hidden. The 256th (`x86.bignum_madd`) is a new sealed `CheckedVerdict` with the same `[1,2,3]` mask and zero hypotheses, but it is not yet part of this replay, and strict admission has not run. The full trust boundary — what is checked, what is only trusted, and what remains open — is in [`SOUNDNESS.md`](SOUNDNESS.md), including the setup-prefix `axioms()` gap disclosure ([`research/disclosures/setup-prefix-axiom-gap.md`](research/disclosures/setup-prefix-axiom-gap.md)).
+**Coverage is not one number.** On the exact per-theorem axiom audit ([`xcii21`](research/receipts/xcii21-axiom-mask-audit.md)), over the prior 255-row population: **255/255** answers have no target-specific cheat; **255/255** are dependency-closed when replayed in the genuine pinned upstream session (axiom mask exactly `{ETA_AX, SELECT_AX, INFINITY_AX}`, XCII.25/30/34/44/46/54/56/59/255/314), and **0/255** are closed in the benchmark's own cheated `ml_files` session under the strict three-axiom criterion, because the benchmark's `ml_files` prefix cheats the shared library wholesale (every proof touches 99-157 setup axioms). `OK` therefore means "valid under the benchmark's declared environment", not "valid from an empty base"; the trust base is stated, not hidden. The 256th (`x86.bignum_madd`) is a new sealed `CheckedVerdict` with the same `[1,2,3]` mask and zero hypotheses. It is not part of this 255-row replay; a record-level strict admission from its historical capture now succeeds (`admitted 1`), but table/`evidence_key` admission remains outstanding because the fold cannot bind its certificate to an audit row (XCII.473). The full trust boundary — what is checked, what is only trusted, and what remains open — is in [`SOUNDNESS.md`](SOUNDNESS.md), including the setup-prefix `axioms()` gap disclosure ([`research/disclosures/setup-prefix-axiom-gap.md`](research/disclosures/setup-prefix-axiom-gap.md)).
 
 **What solver-assisted does and does not mean.** In an assisted close the solver (`cadical`) only *searches*; what it emits is an LRAT refutation that is replayed inside the HOL Light kernel (`LRAT_REFUTE_GEN`). A wrong or adversarial solver therefore cannot produce a false theorem — it can only fail to produce one. The real cost of the assisted route is not trust but *size and headroom*: these closes carry hundreds of millions of kernel-replayed inferences, and two tripling tasks sit at 11.0% (ARM p521) and 12.9% (ARM p384) of the evaluator's 120 s budget. Replacing the most fragile of them with algebraic closes is a performance and dependency argument, not a soundness one.
 
@@ -199,7 +243,7 @@ These measurements describe particular proof objects on the recorded host. Small
 
 ### What is not claimed
 
-The results above are one claim: **retrospective coverage of the public corpus (tier S1, with disclosed exposure)**. They do not establish independent synthesis, generalisation to unseen code, or frontier superiority, and coverage does not stand in for any of them. At this commit the **256** accepted answers are S1; over the prior 255-row audit `independently_constructed` is **yes = 0, no = 44, unknown = 211**, and the 256th (`x86.bignum_madd`) is explicitly `independently_constructed: false` and **checked**, not strictly admitted; the Tekmerion-Sealed harness exists but no sealed evaluation has been run; and no causal experiment has a result. The five claims, the evidence each requires, its current status, and its tier are separated in [research/CLAIMS.md](research/CLAIMS.md).
+The results above are one claim: **retrospective coverage of the public corpus (tier S1, with disclosed exposure)**. They do not establish independent synthesis, generalisation to unseen code, or frontier superiority, and coverage does not stand in for any of them. At this commit the **256** accepted answers are S1; over the prior 255-row audit `independently_constructed` is **yes = 0, no = 44, unknown = 211**, and the 256th (`x86.bignum_madd`) is explicitly `independently_constructed: false` and **checked**; a record-level strict admission from its historical capture succeeds, but table admission remains outstanding (XCII.473); the Tekmerion-Sealed harness exists but no sealed evaluation has been run; and no causal experiment has a result. The five claims, the evidence each requires, its current status, and its tier are separated in [research/CLAIMS.md](research/CLAIMS.md).
 
 ## Architecture
 
@@ -435,8 +479,11 @@ Apache-2.0 OR MIT, at your option.
   `adjudication:answer_sha256-mismatch`. The records name three historical adjudicator identities
   (`15976e51…` 184, `4b0a23a1…` 30, `c9420d10…` 8) and the live `target/debug/adjudicate` is
   `1b46916d…` (rebuilt after every capture), so its live bytes are reported separately
-  (`engine_live_bytes mismatch = 222, unknown = 0`) and do not move `K_proof`. The historical
-  adjudicator bytes are **not** retrievable; the two emitter identities (`c31578c0…` arm,
+  (`engine_live_bytes mismatch = 222, unknown = 0`) and do not move `K_proof`. The three
+  historical adjudicator identities above are **not** retrievable; separately, the adjudicator
+  behind the XCII.440 `madd` capture (`54a47815…`) *is* preserved as a tracked
+  14,837,688-byte `.xz` and restored by `tools/restore_historical_adjudicator.sh` (XCII.473);
+  the two emitter identities (`c31578c0…` arm,
   `1f7170b5…` x86) and the current capture driver are preserved under
   `.bench/historical-binaries/` and recorded in `research/axis-a/construction-binaries.csv`.
   `currently_reproducible` is **211 yes / 44 no / 0 unknown** with the recorded emitter binaries
