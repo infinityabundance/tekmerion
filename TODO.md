@@ -19237,6 +19237,14 @@ but the remaining four residuals are arithmetic and structural, not branch-depen
   frame) are now derived, so the count must fall by construction and be justified item by item.
   A count that is edited rather than recomputed is not evidence.
 
+- [ ] **T11.72.9** Land the `03d6fca` logic as a minimal diff: the editor reflowed whitespace across
+  `src/tools/emit.rs` (1,976 changed lines for ~200 of logic), which hides the actual change from a
+  reviewer. Restore the file to its pre-commit formatting and reapply only the semantic edits
+  (pass-conservation wiring, decoded arm order, the five body obligations), verified by
+  `git diff -w` showing the same logic and the full suite plus ARM byte-identity unchanged.
+  *Acceptance:* `emit.rs` diff is proportional to the logic; tests, ARM sha `3bee1769…` and the
+  sealed residual count are unchanged.
+
 - [x] **T11.72.8** Contribution provenance, not a binary shape classifier: `inner_addend.rs` currently
   treats "a memory read reaches an accumulator" as one case, but `add r13,[rsi]` (destination limb),
   `add r13,[rcx]` (source operand) and `mov r13,[rsi]` (replace) differ mathematically, and
