@@ -23945,13 +23945,50 @@ fn build_short(
                         )),
                     }
                 }
+                // T11.77.21: phases that are neither the principal loop nor part
+                // of a nested pair are sequential (disjoint) loops.  The typed
+                // lift now covers a stored-limb carry propagation, so report
+                // what such a phase composes to instead of silently dropping it;
+                // the remaining gap is then the sequential assembly itself.
+                let mut nested_phases: Vec<usize> = Vec::new();
+                for pair in &plan.nested {
+                    nested_phases.push(pair.outer);
+                    nested_phases.push(pair.inner);
+                }
+                let mut sequential_composed = false;
+                for (index, phase) in plan.phases.iter().enumerate() {
+                    if index == plan.principal || nested_phases.contains(&index) {
+                        continue;
+                    }
+                    let slice = &steps[phase.head_step..phase.tail_step];
+                    match arith_derive::compose_body(arch_kind, slice) {
+                        arith_derive::BodyComposition::Composed(composed) => {
+                            sequential_composed = true;
+                            inner_detail.push(format!(
+                                "the sequential phase (counter {}) composes per iteration to `{}`",
+                                phase.counter,
+                                composed.render_with(arith_derive::Base::Exp64)
+                            ));
+                        }
+                        arith_derive::BodyComposition::Missing(missing) => inner_detail.push(
+                            format!(
+                                "the sequential phase (counter {}) still refuses: {missing}",
+                                phase.counter
+                            ),
+                        ),
+                    }
+                }
                 let inner_detail = if inner_detail.is_empty() {
                     "no inner phase is decoded".to_string()
                 } else {
                     inner_detail.join("; ")
                 };
                 let remaining = if summed.is_empty() {
-                    "The missing composed facts are the inner-loop recurrence summed over its own bound (T11.21.7) and the register-carried accumulator words as channels across the two loops; the 64x64->128 product is no longer the blocker.".to_string()
+                    if sequential_composed {
+                        "The stored-limb tail composes as its own typed recurrence; what remains is the sequential assembly of the principal transition with that tail (channelling the principal's terminal accumulator and carry into the tail entry, and linking the stored-limb phases across the two loops), which the nested-loop composition path does not express (T11.77.22). The 64x64->128 product is not the blocker.".to_string()
+                    } else {
+                        "The missing composed facts are the inner-loop recurrence summed over its own bound (T11.21.7) and the register-carried accumulator words as channels across the two loops; the 64x64->128 product is no longer the blocker.".to_string()
+                    }
                 } else if outer_composed {
                     format!(
                         "The inner recurrence (counter {}) is summed over its own decoded bound (T11.21.7) and composed into the outer loop with the derived positional weight B^(i+j) (T11.26.1); the inner summary is a premise of the outer certificate and the outer transition is the other, and the shared positional emitter now renders the invariant and its induction/exit obligations from the typed terms. What remains is the kernel instantiation of the composed relation against the stated postcondition `lowdigits (a*b+c) p` with the binary terminal carry: the corrected carried window `A < B^3` is derived (XCII.137/XCII.138), so the top word is propagated, not zero. The 64x64->128 product is not the blocker; the missing kernel step is the terminal `nsum`/`lowdigits` bridge (`BIGDIGITSUM_WORKS`, `NSUM_NSUM_PRODUCT`) and the inner accumulator recursion, which is proof plumbing, not the mathematics.",

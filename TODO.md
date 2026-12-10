@@ -19685,11 +19685,18 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   shape-general; if not, record the template needed. This is the admissible version of the sibling
   test that XCII.449 could not run from the bench. *Acceptance:* one answer or a named refusal, with
   the closing bytes unchanged.
-- [ ] **T11.77.21 (P0)** Memory-destination carry propagation: the `cmadd` tail `adc qword ptr
+- [x] **T11.77.21 (P0)** Memory-destination carry propagation: the `cmadd` tail `adc qword ptr
   [z+i],r11` is refused because `lift_body_events` only types general-register destinations, so the
   stored limb has no SSA symbol and its recurrence cannot be summed over the loop bound. Add a
   stored-limb channel (value, address, phase) and derive the tail recurrence. *Acceptance:* the tail
   phase composes with a named relation, not a routine branch.
+  **Done (2026-12-10, XCII.456).** The versioned lift now has a general stored-limb channel keyed by
+  a typed `base + index*stride` address and a per-location SSA phase. The `cmadd` tail composes to
+  `mem[rsi@0+r10@0*8]@1 + 2^64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0` (`z' + B*c_out = z + r +
+  c_in`), with the certificate replaying. Base-only, non-qword/stride and aliasing cases refuse by
+  name. The principal phase is unchanged. No answer is emitted; the remaining gap is sequential
+  assembly (T11.77.22). 869 lib, 157 derive; ARM `3bee1769…`, x86 madd `ac6c4c0e…` byte-identical.
+  Receipt: `xcii456-cmadd-tail-channel.md`.
 - [ ] **T11.77.22 (P0)** Sequential two-phase candidate assembly: `analyze_loop` reports `nested=[]`
   for `cmadd`'s two disjoint CFG regions, and the madd candidate is gated on `plan.nested`, so no
   answer is built even when both phases compose. Allow sequential (non-nested) phases to be
