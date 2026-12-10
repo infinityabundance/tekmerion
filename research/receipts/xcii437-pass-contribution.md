@@ -870,3 +870,69 @@ All new/changed files are under git-ignored `.bench/xcii437/`: `closing_v6.ml` (
 ### 16.6 What remains
 
 The last residual is the single named goal `P = P' + M`. Everything except the final acceptance is now proved and sealed-verified: the prefix split (`SPLIT_GENERIC` + `hK1`), the digit identifications (`BIGDIGIT_BYTES64_VAL` on `th49`/`th32`), the `2^64` word-offset identity (`haddr_nat`/`hval_ip1`/`WORD_P64`), and the assembly `last = mt` (`PI_PRODUCT`/`PI_DONE`). The remaining gate is one `ACCEPT_TAC`/`MATCH_ACCEPT_TAC` formality; the one-word fix is applied. A `CheckedVerdict` is expected on the next single sealed run of the current `.bench/xcii437/closing_v6.ml`, and `tools/check_kernel_library.sh` still needs its own invocation.
+
+## 17. Eighth resume: `ACCEPT_TAC` fix does not close; the two terms are not alpha-equivalent (2-run budget exhausted)
+
+Budget: **2 HOL kernel invocations, both used** (`fixed23`, `fixed24`). **No `CheckedVerdict`.** The applied fix was sealed (`fixed23`): both `ACCEPT_TAC` and `MATCH_ACCEPT_TAC` fail, so the constructed theorem is **not alpha-equivalent** to the goal even though the two print identically — the hidden difference is almost certainly the internal `GSPEC`/`SETSPEC` comprehension of the two `nsum` first sums (elided by the `{j | …}` pretty-printer).
+
+### 17.1 `fixed23` (the applied `ACCEPT_TAC` fix, `x86.v23.answer`, sha256 `125a0df2…`)
+
+```
+PI_START
+PI_SPLIT
+FEQ0: …  FEQ: …
+PI_PRODUCT
+PI_DONE
+PI_ACCEPT_FAILED: nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+(\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) =
+… (the equation; identical to the goal)
+===TACTIC EXCEPTION===
+Failure("vsubst: Bad substitution list")
+===RESIDUAL===
+1 subgoal (1 total)
+  `forall p m n z x y a b c pc. …`      (the whole original theorem: progress lost this run)
+```
+
+Interpretation: both `ACCEPT_TAC goal_th` (pure `aconv`) and `MATCH_ACCEPT_TAC goal_th` (its `PART_MATCH` path) fail, so `concl goal_th` is **not** alpha-equivalent to the goal. Because the 10th subgoal was left open *inside* the inner `ORELSE` (the handler did `ALL_TAC g`), the surrounding `SUBGOAL_THEN eqtm ASSUME_TAC` continuation later used the unproven `eqtm`, producing `vsubst: Bad substitution list`, which escaped `prove_pi` and reverted the whole answer to the original theorem. (In `fixed22`, the failing `MATCH_ACCEPT_TAC` raised to `prove_pi`'s outer handler, which restored cleanly to `P = P' + M`; leaving a goal inside the inner `ORELSE` is the wrong failure mode.)
+
+### 17.2 `fixed24` (diagnostic instrumentation, `x86.v24.answer`)
+
+Added a diagnostics block after `goal_th` that prints `aconv` of `(concl goal_th, w)`, its two sides, the split's first sum, and the product, then `failwith`. It aborted earlier, with:
+
+```
+PI_START
+PI_SPLIT
+… FEQ0/FEQ …
+PI_PRODUCT
+PI_FAILED: Failure("dest_eq")
+PI_GOAL: nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'} … = … (the P = P' + M equation)
+===RESIDUAL===
+1 subgoal (1 total)
+```
+
+So the diagnostic aborted at the newly added `dest_eq w` / `rhs (concl hf)` extraction before `PI_DONE` and before the aconv flags could be printed (the goal nevertheless prints as `P = P' + M`). The `ACCEPT_TAC`/`MATCH_ACCEPT_TAC` question is therefore still open: we know the terms are **not** aconv, but not which subterm (LHS sum, RHS first sum, or product) differs. Both granted invocations are spent, so this is recorded as the stop point.
+
+### 17.3 Controls (8th resume, non-HOL)
+
+```
+$ tools/cap.sh 8G -- ./target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out .bench/xcii437/arm.resume8.answer
+$ sha256sum .bench/xcii437/arm.resume8.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f
+$ wc -c .bench/xcii437/arm.resume8.answer
+123568
+$ tools/cap.sh --timeout 600 8G -- cargo test --offline --lib
+test result: ok. 865 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+```
+
+ARM unchanged (`123568 B` / `3bee1769…`); `865 passed`. `tools/check_kernel_library.sh` was **not run**: it was scheduled only if the seal closed, which it did not. The kernel library was not edited.
+
+### 17.4 Files changed and git state
+
+New this resume (all git-ignored): `.bench/xcii437/x86.v23.answer`, `x86.v24.answer`, `fixed23/`, `fixed24/`, `arm.resume8.answer`, and the diagnostic edits to `.bench/xcii437/closing_v6.ml`. The only tracked change remains this receipt. Nothing committed or pushed.
+
+### 17.5 What remains (concrete)
+
+1. **Locate the non-aconv subterm.** Replace the fragile `dest_eq w`/`rhs (concl hf)` extraction with whole-term checks: `print_string (string_of_term w)`, `(string_of_term (concl goal_th))`, and compare the split's first sum and the goal's first sum directly via `string_of_term` + `aconv` (obtain them without destructuring `w` — e.g. from `hsplit` and from the already-extracted `pt'`). This will show whether the LHS, the first sum, or the product differs.
+2. **Bridge the first sums if that is the mismatch.** The two `nsum {j | j < K} f` values have arithmetically equal bounds and the same lambda, so a set-extensionality bridge (`EXTENSION` + `IN_ELIM_THM` + the `hK1` bound equation) should close `A = pt'` without touching the arithmetic. Normalising both to a canonical comprehension (or `REWRITE_TAC[NSUM_…]`) is the alternative.
+3. **Failure mode.** Do not leave the open subgoal inside the inner `ORELSE` (that caused `vsubst`); either `failwith` so `prove_pi`'s outer handler restores `P = P' + M`, or better, close it.
+4. **Do not claim closure without a `CheckedVerdict`.** The kernel library check remains to be run once the seal closes.
