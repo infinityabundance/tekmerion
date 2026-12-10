@@ -20282,9 +20282,19 @@ section; it is never a production dependency.
   boundary behaviour. *Acceptance:* the specified word operations are covered by checked lemmas.
 - [ ] **T11.86.2.5** Establish executable RUP/LRAT checking refinement and the parser-to-checker
   composition. *Acceptance:* accepted executable certificate implies the modelled valid proposition.
-- [ ] **T11.86.2.6** State the full trusted computing base: compiler, runtime, hardware, FFI and any
+- [x] **T11.86.2.6** State the full trusted computing base: compiler, runtime, hardware, FFI and any
   unformalised assumption. *Acceptance:* a TCB document with no hidden axioms, admitted lemmas or
   unacknowledged gaps; every remaining assumption is named.
+  **Done (2026-12-10, XCII.467).** `research/assessments/xcii467-rust-checker-tcb.md` separates the
+  native word checker, the HOL verdict adjudicator and the proof-object replay; records what is
+  mechanically established (abstract/model Lean theorems) versus tested (differential oracle, 19
+  mutation families, 3,000 fuzz iterations) versus assumed (compiler, std/alloc, overflow, parsers,
+  SHA-256, I/O, OS, hardware, HOL kernel); and lists obligations O1–O13. It reports zero
+  `sorry`/`admit`/`unsafe` in the checker path and one `unreachable!`, two budget `assert!`s and
+  several documented `.expect()`/`.unwrap()` sites. **No executable soundness theorem for the Rust
+  checker exists**; `Ale04.checkStr_sound` is a computable Lean model over `G2.Str`, not the Rust
+  binary. The audit flags two stale Lean README line-count/anchor references. No source or proof
+  was changed.
 - [ ] **T11.86.2.7** Investigate and adopt the strongest defensible Rust verification tooling where it
   improves the refinement guarantee; do not substitute testing for proof. *Acceptance:* a decision
   record with the tool, fragment and checked obligations.
