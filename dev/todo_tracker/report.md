@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `58f8a62f8107eaf15ee62b5d15fffbec2fb08ccb`  
-TODO digest: `sha256:55a0c1984d8932062dc7229c8485228fcb8956ceb038bd75846f7caefac1432f`
+Revision: `1762c0ef8d2636fe7644d4a1325ee1451f204fc9`  
+TODO digest: `sha256:8ab343e525941f0402fe5689d3a951836689601976d147b3198a079b1748fb6a`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,18 +12,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3432 |
-| Checkbox items | 2926 |
+| Total actionable (current) | 3433 |
+| Checkbox items | 2927 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 1 |
-| Unaudited | 3431 |
+| Unaudited | 3432 |
 | Completed and acceptance-verified | 0 |
-| Historically complete, unverified | 1143 |
+| Historically complete, unverified | 1146 |
 | In progress | 201 |
 | Partial | 0 |
-| Open | 1482 |
+| Open | 1480 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -41,10 +41,10 @@ These are three separate states.  Only the third counts as verified.
 
 | State | Count |
 |---|---:|
-| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1143 |
-| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 303 |
+| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1146 |
+| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 304 |
 | ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 0 |
-| Unverified (marked but not acceptance-verified) | 1143 |
+| Unverified (marked but not acceptance-verified) | 1146 |
 
 A `[x]` tick is a historical marker.  A located item-ID pointer in
 `research/receipts/**` or a commit subject is supporting evidence that
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 23 | `D2` | blocked | 155 | **D2. ARM↔x86 sibling transfer.** |
 | 24 | `D3` | in_progress | 163 | **D3. Smallest-first, one architecture before the other.** |
 | 25 | `D4` | blocked | 168 | **D4. Put DSFB on the per-step simulation channel.** |
-| … | … | … | … | 3406 more |
+| … | … | … | … | 3407 more |
 
 ## Deferrals before the execution cursor
 
