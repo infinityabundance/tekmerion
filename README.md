@@ -10,7 +10,7 @@ Tekmerion constructs proofs for real arithmetic routines, exploits the structure
 
 [Crates.io](https://crates.io/crates/tekmerion) · [Quickstart](#quickstart) · [Results](#results) · [Trust boundary](#trust-boundary) · [Research](#research)
 
-> **Research software.** The release described here is `0.5.0`, prepared on the `staging` development branch as of 10 December 2026. Abstract certificate soundness has been proved in Lean; refinement to the executing Rust checker remains open. No safety certification or production qualification is claimed.
+> **Research software.** The release described here is `0.5.1` (tag `v0.5.1`), prepared on the `staging` development branch as of 10 December 2026. Abstract certificate soundness has been proved in Lean; refinement to the executing Rust checker remains open. No safety certification or production qualification is claimed.
 
 ## Why Tekmerion
 
@@ -26,13 +26,13 @@ Three design principles govern the work:
 
 ## Current milestone
 
-The best current result is one **checked** machine-code theorem, not a claim of independent synthesis. Keep the splits explicit: the HOL Light kernel is the authority; the emitter is an untrusted constructor; and **checked** means a sealed kernel verdict, while **strict admission has not run** for the new artifact.
+The best current **accepted** result is one **checked** machine-code theorem, the x86 `bignum_madd` close. A same-shape register-renamed sibling is also kernel-checked, but as a generality test, not a new coverage row. Keep the splits explicit: the HOL Light kernel is the authority; the emitter is an untrusted constructor; and **checked** means a sealed kernel verdict, while **strict admission has not run** for the original artifact (the sibling's strict admission was refused by object binding).
 
 **x86 `bignum_madd` — emitter-only, sealed `checked`.** `emit_x86` now emits the whole answer itself, with no spliced text. The emitted answer is `ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, **169177 B**. Its sealed `CheckedVerdict` has `hyp=0`, `frees=0` and `axiom_mask=[1,2,3]`, with term/conclusion digest `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` and object `2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80`; kernel `rc=0`, adjudicator `rc=0` (XCII.438, independently re-run in XCII.440). It is **checked**, not *admitted*: the observation path was refused with `no-audited-answer-identity`, and strict admission has not run.
 
 **Two hashes, different objects.** `00dd0e49…` is the **term/conclusion digest** the adjudicator checks against the frozen statement. `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` is the **sha256 of the statement file** `query.txt` (raw bytes on disk). They are not interchangeable, and both are recorded.
 
-**Portable evidence.** The committed bundle [`research/evidence/x86.bignum_madd/`](research/evidence/x86.bignum_madd/) holds the answer, verdict, object, statement, compressed transcript, `MANIFEST.json` and README, so a clean checkout can re-check the bytes without `.bench/`. The transcript is **30672 B** compressed from **792705 B**.
+**Portable evidence.** The committed bundle [`research/evidence/x86.bignum_madd/`](research/evidence/x86.bignum_madd/) holds the answer, verdict, object, statement, compressed transcript, `MANIFEST.json` and README, so a clean checkout can re-check the bytes without `.bench/`. `object.o` is tracked (the global `*.o` ignore no longer excludes evidence bundles), and `--check-bundle` now binds each role — answer, object, statement, verdict and decompressed transcript — to the manifest's anchor digest (XCII.454); the committed bundle passes with `files 6`, and five tampering controls are refused by name. The transcript is **30672 B** compressed from **792705 B**.
 
 **Honest template count.** `tools/hand_choices.py` reports **1 routine-specific hand-authored text** (`PASS_CLOSE_TACTIC`, 712 lines, keyed on `VarArith::Madd`) and **0 still-hand-supplied historical items**; the 18 historical items underneath are 13 derived and 5 no longer needed. The row is **templated**, not discovered, and `independently_constructed` is **false**. This is not "zero hand choices".
 
@@ -40,7 +40,7 @@ The best current result is one **checked** machine-code theorem, not a claim of 
 
 **Architecture in one line:** structure before search, evidence before authority, identity before admission.
 
-**Next experiments, in order:** sibling transfer before the blind holdout; Montgomery completion; strict admission of the new artifact (currently refused, `no-audited-answer-identity`).
+**Next experiments, in order:** sealed adjudication of the all-eight-role sibling variant A (answer emitted, run withheld by the resource gate); strict admission of the new x86 `madd` artifact (currently refused, `no-audited-answer-identity`); the n25519 `REDUCE_STEP_ARITH` residual; and kernel instantiation of the `cmadd` sequential assembly. The blind holdout follows these.
 
 ### Reproduce the x86 madd result
 
@@ -64,7 +64,55 @@ PY
 # 3. Validate the construction record against the bundle.
 python3 tools/evidence_dimensions.py --check-construction-record \
   research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json
+
+# 4. Validate the role-bound bundle (answer, object, statement, verdict, transcript).
+python3 tools/evidence_dimensions.py --check-bundle \
+  research/evidence/x86.bignum_madd research/evidence/x86.bignum_madd/MANIFEST.json
 ```
+
+## What has been demonstrated since 0.5.1
+
+Between `v0.5.1` and this commit the following landed. Each item states its limit; none changes the
+**256 / 898** coverage ledger or the **212 generated + 44 transplanted** split.
+
+- **A register-renamed sibling transfers (kernel-checked).** With the unmodified close and no
+  `pass_close.rs` change, the x86 `madd` route emits a 169177-byte answer for a same-shape variant
+  that renames five of the eight internal role registers. Its sealed `CheckedVerdict` has `hyp=0`,
+  `frees=0`, `axiom_mask=[1,2,3]`, the frozen conclusion `00dd0e49…` and object `0d0f2e9d…`.
+  Strict admission is refused only by `ObjectMismatch` against the pinned original object
+  `2cd7c6ce…` — an artifact-identity gate, not a close failure. **Limit:** this is a generality
+  test, not independent synthesis; `independently_constructed` stays false. The all-eight-role
+  variant A now emits a deterministic 169177-byte answer (`7bc1cf8f…`), but its sealed run was
+  withheld by the resource gate, so **no kernel verdict is claimed for variant A**
+  ([`xcii460`](research/receipts/xcii460-sibling-transfer.md)).
+- **The evidence bundle is tracked and role-bound.** `object.o` is in git, and `--check-bundle`
+  now requires the answer, object, statement, verdict and decompressed transcript to be the files
+  whose digests equal the manifest's anchor digests. The committed bundle passes (`files 6`), five
+  tampering controls are refused by name, and a fresh-checkout CI step runs the check offline
+  ([`xcii454`](research/receipts/xcii454-evidence-binding.md)).
+- **Stored-limb and sequential assembly are typed and general.** A general
+  `base + index*stride` stored-limb channel lifts `adc [addr], r` and composes the exact recurrence
+  `z' + B*c_out = z + r + c_in`; a separate module orders disjoint phases from the decoded control
+  flow and checks the `0 -> 1` handoff (accumulator, carry and stored limb) for `cmadd`. The order
+  test feeds the phases in reverse and still recovers `principal -> tail`. **Limit:** no `cmadd`
+  answer is emitted, so this is typed/certificate-level work only — no HOL run and no kernel
+  verdict ([`xcii456`](research/receipts/xcii456-cmadd-tail-channel.md),
+  [`xcii457`](research/receipts/xcii457-cmadd-sequential.md)).
+- **The n25519 residual is smaller and named.** The product-plus-addend identity, the Horner
+  composition law (`MOD_STEP`), the two conditional-round ring steps (`RING_HIGH`, `RING_LOW`)
+  and `+n` idempotence (`MOD_ADD_SELF`) are kernel-checked with mask `[1,2,3]`, and a word-level
+  replay checks the reduction over 200005 cases. **Limit:** `REDUCE_STEP_ARITH`, its five-round
+  application and the instruction-level x86 simulation remain open; both `madd_n25519` siblings
+  still refuse, and **no closure is claimed**
+  ([`xcii455`](research/receipts/xcii455-modular-close.md)).
+- **Claims are checked against bytes, in CI.** Commit subjects can no longer use `prove (` or a
+  bare admission banner as authority: a closure or admission claim must bind an evidence file and
+  digest, and an admission must validate a `bound-observation/v1` record. A new `claim-authority`
+  CI job audits every commit since the latest `v*` tag with no grandfather list; the
+  `v0.5.1..HEAD` range passed (11 commits at the receipt's HEAD), and a negative-control `close`
+  subject is refused with `subject-claim-without-verdict`
+  ([`xcii458`](research/receipts/xcii458-claim-authority.md),
+  [`xcii459`](research/receipts/xcii459-claim-ci.md)).
 
 ## Results
 
@@ -244,7 +292,7 @@ See the [reassembly example](examples/reassembly.rs), [assurance charter](resear
 
 ## Quickstart
 
-Use the development branch for the experiments and formalisation described above. For the release described here, use the `v0.5.0` tag or the corresponding [crate release](https://crates.io/crates/tekmerion/0.5.0). `main` is the released state; `staging` is ahead of it.
+Use the development branch for the experiments and formalisation described above. For the release described here, use the `v0.5.1` tag or the [crate](https://crates.io/crates/tekmerion). `main` holds the published history; `v0.5.1` is the current release tag, and `staging` is ahead of it.
 
 ```sh
 git clone https://github.com/infinityabundance/tekmerion.git
