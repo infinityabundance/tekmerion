@@ -744,3 +744,129 @@ The single residual `P = P' + M` is the last-term split + product bridge: `SPLIT
 ### 15.6 Repository state (sixth resume)
 
 Work is confined to git-ignored `.bench/xcii437/` (`closing_v5.ml`, `x86.v16…v18.answer`, `arm.resume6.answer`, `fixed14…fixed16/`) plus this receipt. No `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, `proofs/bignum_madd.ml`, or exit/pointer code was read or edited; nothing was committed or pushed.
+
+## 16. Seventh resume: the product bridge is proved; the residual is one `ACCEPT_TAC` formality (4-run budget exhausted)
+
+Budget: **4 HOL kernel invocations, all used** (`fixed19`–`fixed22`; the sealed runs `fixed17`, `fixed18` were compile-time failures and, per §13.3 precedent, consumed **no** HOL kernel run). **No `CheckedVerdict`**: the sealed residual is still the single goal `P = P' + M`, but this resume **built the whole last-term product bridge** (`PI_PRODUCT`/`PI_DONE` printed) and reduced the remaining failure to a one-word acceptance formality, now applied to the worktree but **not run** (budget).
+
+Environment: repo `/mnt/1tb_kingston/Tekmerion`, branch `staging`, HEAD `95e6597`. New assembly file `.bench/xcii437/closing_v6.ml` (copy of `closing_v5.ml` with the added lemmas + `prove_pi`), spliced inside the candidate's outer parens (the §13.1 fix):
+
+```python
+s=open('.bench/xcii436/x86.candidate2.answer').read().rstrip()
+body=s[:-1]
+cl=open('.bench/xcii437/closing_v6.ml').read()
+open('.bench/xcii437/x86.vNN.answer','w').write(body+"\nTHEN\n"+cl+"\n)\n")
+```
+
+Sealed invocation (fixed `fixed19`–`fixed22`):
+
+```
+tools/cap.sh --timeout 3000 12G -- tools/sealed_capture.sh --task x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 \
+  --statement .bench/xcii339/x86madd/query.txt --library-dir .bench/xcii34/gen \
+  --answer .bench/xcii437/x86.vNN.answer --exec-ctor X86_MK_CORE_EXEC_RULE \
+  --object .bench/s2n-bignum/x86/generic/bignum_madd.o --cap 12G --timeout 2400 \
+  --workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii437/fixedNN
+```
+
+### 16.1 What `closing_v6.ml` adds inside the candidate's `let`-chain
+
+* `SPLIT_GENERIC` (core `NSUM_CLAUSES_NUMSEG_LT`), `MIN_LE_L`, `MIN_LE_R`, `WORD_P64` (`!k. word(k + 2^64):int64 = word k`, via `WORD_ADD`/`WORD_REDUCE_CONV`/`WORD_ADD_0`, mirroring the prelude's `WORD_INDEX_WRAP`).
+* A goal-directed, shape-selected set of hypotheses (no `frees`/`free_in` scan): `th20`, `th38`, `th32` (`read (memory :> bytes (word y,8*n)) s0 = b`), `th49` (`read (memory :> bytes (word x,8*m)) s1 = a`).
+* `prove_pi`, a closed-composition tactic: `PART_MATCH` `SPLIT_GENERIC` at `P`; `hK1`/`hpos` from `th20`; `hY` from `th38`; `BETA_CONV` + `PURE_REWRITE_RULE[hY]` to reduce the last term; `BIGDIGIT_BYTES64_VAL` for both digits; the `2^64` word-offset identity (`haddr_nat` + `hval_ip1` + `WORD_P64`) to reconcile the b-load address with hyp 92's shifted address; and `TRANS`/`MK_COMB`/`AP_TERM`/`AP_THM` to assemble `last = mt`. No `prove` with empty assumptions, no context-wide arithmetic.
+* Every premise has a `PI_*` marker, so a failure is named.
+
+### 16.2 Sealed results (verbatim)
+
+`fixed19` (`x86.v19.answer`) — first run; the last-term reduction raised `dest_eq`:
+
+```
+PI_START
+PI_SPLIT
+PI_FAILED: Failure("dest_eq")
+```
+
+Cause: `lhs`/`rhs` are `fst/snd o dest_eq` and were applied to `concl th38`, which is a `<=` relation, not an equation. Fixed to `lhand`/`rand` (`mn = lhand (rand (concl th38))`, `ip1 = lhand (concl th38)`). (`fixed20` was the diagnostic run that confirmed the raise was before `BETA_CONV`; it printed `PI_START`, `PI_SPLIT`, `PI_FAILED: Failure("dest_eq")` identically.)
+
+`fixed21` (`x86.v21.answer`, sha256 `179eec8c…`) — the bridge now runs end to end:
+
+```
+PI_START
+PI_SPLIT
+FEQ0: (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j))
+(MIN (i + 1) m - ((i + 1) - n) - (i' + 1)) =
+bigdigit b (i - ((i + 1) - n + MIN (i + 1) m - ((i + 1) - n) - (i' + 1))) *
+bigdigit a ((i + 1) - n + MIN (i + 1) m - ((i + 1) - n) - (i' + 1))
+FEQ: (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j))
+(MIN (i + 1) m - ((i + 1) - n) - (i' + 1)) =
+bigdigit b (i - (MIN (i + 1) m - (i' + 1))) *
+bigdigit a (MIN (i + 1) m - (i' + 1))
+PI_PRODUCT
+PI_DONE
+PI_FAILED: Failure("ACCEPT_TAC")
+```
+
+`fixed22` (`x86.v22.answer`, sha256 `8d9eafa6…`; manifest recorded) — with `SPLIT`/`HF`/`GOAL_TH` printed, the constructed theorem and the goal are **textually identical**:
+
+```
+GOAL_TH: nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+(\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) =
+nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - (i' + 1)}
+(\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) +
+val (read (memory :> bytes64 (word_add (word y) (word ((8 * ((i + 1) - MIN (i + 1) m) + 18446744073709551608) + 8 * val (word (i' + 1)))))) s0) *
+val (read (memory :> bytes64 (word_add (word x) (word (8 * (MIN (i + 1) m - (i' + 1)))))) s1)
+PI_DONE
+PI_FAILED: Failure("ACCEPT_TAC")
+PI_GOAL: <the same term, line for line>
+```
+
+A `difflib` comparison of the `GOAL_TH:` and `PI_GOAL:` blocks is identical except for the prefix. The residual is `1 subgoal (1 total)`:
+
+```
+nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+ (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) =
+ nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - (i' + 1)}
+ (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) +
+ val (read (memory :> bytes64 (word_add (word y)
+   (word ((8 * ((i + 1) - MIN (i + 1) m) + 18446744073709551608) +
+    8 * val (word (i' + 1)))))) s0) *
+ val (read (memory :> bytes64 (word_add (word x)
+   (word (8 * (MIN (i + 1) m - (i' + 1)))))) s1)
+```
+
+**No `CheckedVerdict`.** The adjudicator refused with `MissingVerdict` (residual non-empty), as on every prior resume.
+
+### 16.3 Diagnosis and the applied (unrun) one-word fix
+
+`MATCH_ACCEPT_TAC` is `REPEAT GEN_TAC THEN rawtac`, where `rawtac th (asl,w)` calls `PART_MATCH I th w` and maps **any** `PART_MATCH` failure to `Failure "ACCEPT_TAC"`. Since `concl goal_th` prints identically to `w` (and the product is literally `mt` reconstructed from `dest_comb mt`), the failure is in `PART_MATCH`'s matching/sanity path (the comprehension's `GSPEC`/`SETSPEC` binders are hidden by the `{j | …}` pretty-printer), not a mathematical gap. The applied fix changes only the final acceptance to a pure `aconv` check first:
+
+```ocaml
+((ACCEPT_TAC goal_th) ORELSE (MATCH_ACCEPT_TAC goal_th)
+ ORELSE (fun g -> print_string ("PI_ACCEPT_FAILED: " ^ string_of_term (concl goal_th) ^ "\n"); ALL_TAC g)) (asl,w)
+```
+
+`ACCEPT_TAC` checks only `aconv (concl th) w`, so if the two printed-identical terms are alpha-equivalent it closes `P = P' + M` with no further work. This edit is in `.bench/xcii437/closing_v6.ml` but was **not run** (the four kernel invocations were spent on `fixed19`–`fixed22`). If `aconv` also fails (a hidden type/structure difference), the fallback is to bridge the first sums with `NSUM_EQ` + set extensionality (`EXTENSION`/`IN_ELIM_THM`), which is a pure rewrite and does not change the arithmetic.
+
+### 16.4 Controls (non-HOL)
+
+```
+$ tools/cap.sh 8G -- ./target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out .bench/xcii437/arm.resume7.answer
+wrote .bench/xcii437/arm.resume7.answer mode=answer task=arm.bignum_madd.BIGNUM_MADD_CORRECT accumulate=[] bytes=123568
+cap.sh: group=1931966 rc=0 sampled_group_peak_rss_kb=62220 max_process_vmhwm_kb=66656
+$ sha256sum .bench/xcii437/arm.resume7.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f  .bench/xcii437/arm.resume7.answer
+$ wc -c .bench/xcii437/arm.resume7.answer
+123568 .bench/xcii437/arm.resume7.answer
+$ tools/cap.sh --timeout 600 8G -- cargo test --offline --lib
+test result: ok. 865 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+cap.sh: group=1931031 rc=0 sampled_group_peak_rss_kb=39208 max_process_vmhwm_kb=101444
+```
+
+ARM is byte-identical (`123568 B`, `3bee1769…`); library tests `865 passed`. `tools/check_kernel_library.sh` was **not run**: it is a fifth HOL invocation and the four granted were all used on `fixed19`–`fixed22`. The kernel library was not edited; the sealed manifest digests are unchanged (`x25_prelude_x86.cmx 8c775dd4…`, `x25_defs.cmx e78b3c4b…`).
+
+### 16.5 Files changed and git state
+
+All new/changed files are under git-ignored `.bench/xcii437/`: `closing_v6.ml` (lemmas + `prove_pi` + the applied-but-unrun `ACCEPT_TAC` fix), `x86.v19…v22.answer`, `arm.resume7.answer`, `fixed19…fixed22/`. The only tracked change is this receipt. Nothing was committed or pushed.
+
+### 16.6 What remains
+
+The last residual is the single named goal `P = P' + M`. Everything except the final acceptance is now proved and sealed-verified: the prefix split (`SPLIT_GENERIC` + `hK1`), the digit identifications (`BIGDIGIT_BYTES64_VAL` on `th49`/`th32`), the `2^64` word-offset identity (`haddr_nat`/`hval_ip1`/`WORD_P64`), and the assembly `last = mt` (`PI_PRODUCT`/`PI_DONE`). The remaining gate is one `ACCEPT_TAC`/`MATCH_ACCEPT_TAC` formality; the one-word fix is applied. A `CheckedVerdict` is expected on the next single sealed run of the current `.bench/xcii437/closing_v6.ml`, and `tools/check_kernel_library.sh` still needs its own invocation.
