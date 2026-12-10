@@ -14801,8 +14801,24 @@ pub fn render_derived_exit_tactic_with_carrier_and_successor(
     // whole pair would revert the pointer close along with a failing
     // conservation; splitting the pair discharges the identity independently and
     // leaves at most the conservation observable.
+    //
+    // T11.72.3d: on the non-zero x86 exit the pointer successor is an
+    // independent fact and is closed first, so nothing after it can revert it
+    // (T11.71.4).  The post-store conservation is then left as the *named*
+    // exit residual.  The decoded exit carries a three-word window: the
+    // residual's factor is `B*val(word_add (read R15 s0) (word d2)) + ...`, so
+    // the two-word `STORE_FRAME_CONSERVATION` cannot instantiate its `B*d2`
+    // (it would need `read R15 s0 = 0`), and `NESTED_PASS_TRANSPORT`'s no-wrap
+    // premise `a15 + d2 = a14b` is not among the current hypotheses.  The
+    // attempt is therefore not emitted behind a bare `TRY`; the residual is
+    // left observable and named, never swallowed.
     let pair = if successor.is_some() {
-        format!("CONJ_TAC THENL [ {pointer_step}; TRY ({conservation}) ] THEN ALL_TAC")
+        format!(
+            "CONJ_TAC THENL [ {pointer_step}; \
+             (* T11.72.3d: named exit residual -- post-store conservation with the \
+                decoded three-word window; closed only if the top-word no-wrap \
+                fact is supplied. *) ALL_TAC ]"
+        )
     } else {
         format!("CONJ_TAC THENL [ {pointer_step}; {conservation} ] THEN ALL_TAC")
     };
@@ -18714,28 +18730,17 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     } else {
         carrier
     };
-    // T11.71.3b: the decoded exit frame's stability facts.  The transport needs
-    // the values of the registers the exit does not write to be the same after
-    // it; each fact is a `read REG sK = read REG s1` derived from the decoded
-    // write set (via `derive_exit_frame`) and discharged from the exit
-    // simulation.  Guarded, so a fact the simulation cannot supply reverts to
-    // the previous residual rather than raising.
-    let exit_stability: String = match &exit_frame {
-        Some(frame) if x86 => {
-            let registers = arith_derive::invariant_registers(&roles.registers);
-            let post = format!("s{exit_len}");
-            frame
-                .stability_facts(&registers, "s1", &post)
-                .iter()
-                .map(|fact| {
-                    format!(
-                        "TRY(SUBGOAL_THEN `{fact}` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ]) THEN "
-                    )
-                })
-                .collect()
-        }
-        _ => String::new(),
-    };
+    // T11.72.3d: the exit arithmetic does not re-add the invariant-register
+    // stability facts here.  The decoded first-write cuts the simulation needs
+    // are already established by `exit_sim` (`read R14 s2 = read R14 s1`,
+    // `read R15 s3 = read R15 s1`).  The remaining invariant registers' cuts
+    // (`read R13 s4 = ...`, the clobbered `read RDX s7 = ...`) are not supplied
+    // by the kept step equations, so emitting them before the `CONJ_TAC` split
+    // left stray equality subgoals; the split then threw on the first
+    // non-conjunction and the enclosing `TRY` reverted the whole attempt,
+    // leaving the pointer conjunct unconsumed (T11.71.4).  The conservation is
+    // now left as an explicit named residual instead.
+    let exit_stability = String::new();
     let exit_arith = if carry_regs.len() == 3 && exit_len >= 3 {
         let low = &carry_regs[0];
         // XCII.178: the exit is a function of the derived decomposition.  When
