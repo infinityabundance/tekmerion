@@ -20558,11 +20558,17 @@ section; it is never a production dependency.
   kernel sweep **sequentially**; AGENTS.md forbids two proof builds at once even when the cap is
   lower. *Acceptance:* a written calibration record, the peak/cap for each run, variant-A verdict,
   and a verified/refused count for the 50 variants.
-- [ ] **T11.87.2 (P1)** Extend the mutation sweep beyond register permutation: reorder independent
+- [x] **T11.87.2 (P1)** Extend the mutation sweep beyond register permutation: reorder independent
   instructions and substitute equivalent instructions (`xor r,r` ↔ `mov r,0`, `lea` ↔ `add`).
   Report the pass rate per operator. *Acceptance:* a seeded set per operator, assembled and emitted
   under the unmodified close, with refusals classified; no kernel claim unless the calibrated runs
   are executed.
+  **Done (2026-12-10, XCII.464 follow-up).** Added conservative operand/flag/memory independence
+  checks. Schedule reordering: 50/50 assembled, 41/50 emitted in both query arms, 9 refused
+  `outer-composition-refused` (loop-recognition order sensitivity, not arithmetic). Instruction
+  substitution: 50/50 assembled; frozen 0/50 (24 structural, 26 exit-offset), generated 12/50
+  (all xor-only; 38 lea variants refuse at close). Five semantic controls per operator pass; no
+  kernel verdict is claimed. Manifest reproduces byte-for-byte. Receipt: `xcii464` follow-up.
 - [ ] **T11.87.3 (P0)** Fix the failure-authority model in `src/tools/failure.rs`. Presence of an
   evidence record must not establish an edge; introduce `ObservedEvidence`, `ValidatedEvidence`
   and `CertifiedExclusion`, with only the certificate-validation authority able to construct a

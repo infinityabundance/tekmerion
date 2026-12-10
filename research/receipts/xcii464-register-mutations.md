@@ -503,3 +503,359 @@ DETERMINISTIC_MANIFEST=yes
 - No cherry-picking: the same seeded 50-variant set as the frozen arm; no
   query, object, golden or proof file was edited; the frozen query remains
   byte-identical (`2d220a28…`).
+
+---
+
+# Follow-up: schedule-reordering and instruction-substitution operators
+
+Date: 2026-12-10. Branch: `staging` (HEAD `4febaa4`).
+Scope: **emission-level only**. No HOL process was run and no kernel verdict is
+claimed. `pass_close.rs` is unchanged; the frozen query, original object and
+golden were not edited. No `cargo` was run.
+
+## Environment
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125          63          60           0           2          62
+Swap:            125          55          69
+```
+
+## Generator command
+
+```
+python3 research/experiments/xcii464/generate_variants.py
+```
+
+The generator runs all three operators. The two new operators mutate clean
+preprocessed Intel assembly (the cleaned original assembles byte-identically to
+the sealed object) and run the unmodified emitter under both query arms.
+
+## Verbatim generator stdout
+
+```
+[register_permutation] variant 000: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 001: ret=0x8f text=0x94 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 002: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 003: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 004: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 005: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 006: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 007: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 008: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 009: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 010: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 011: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 012: ret=0x8f text=0x94 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 013: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 014: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 015: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 016: ret=0x8f text=0x94 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 017: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 018: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 019: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 020: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 021: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 022: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 023: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 024: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 025: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 026: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 027: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 028: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 029: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 030: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 031: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 032: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 033: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 034: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 035: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 036: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 037: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 038: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 039: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 040: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 041: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 042: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 043: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 044: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 045: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 046: ret=0x8d text=0x92 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 047: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] variant 048: ret=0x8f text=0x94 | frozen exit-offset-mismatch | generated emitted
+[register_permutation] variant 049: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[register_permutation] semantics [frozen_query] variant 002: PASS
+[register_permutation] semantics [frozen_query] variant 000: PASS
+[register_permutation] semantics [frozen_query] variant 001: PASS
+[register_permutation] semantics [frozen_query] variant 003: PASS
+[register_permutation] semantics [frozen_query] variant 004: PASS
+[register_permutation] semantics [generated_query] variant 000: PASS
+[register_permutation] semantics [generated_query] variant 001: PASS
+[register_permutation] semantics [generated_query] variant 002: PASS
+[register_permutation] semantics [generated_query] variant 003: PASS
+[register_permutation] semantics [generated_query] variant 004: PASS
+[schedule_reordering] variant 000: ret=0x8e text=0x93 | frozen outer-composition-refused | generated outer-composition-refused
+[schedule_reordering] variant 001: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 002: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 003: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 004: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 005: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 006: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 007: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 008: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 009: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 010: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 011: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 012: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 013: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 014: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 015: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 016: ret=0x8e text=0x93 | frozen outer-composition-refused | generated outer-composition-refused
+[schedule_reordering] variant 017: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 018: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 019: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 020: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 021: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 022: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 023: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 024: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 025: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 026: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 027: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 028: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 029: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 030: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 031: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 032: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 033: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 034: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 035: ret=0x8e text=0x93 | frozen outer-composition-refused | generated outer-composition-refused
+[schedule_reordering] variant 036: ret=0x8e text=0x93 | frozen outer-composition-refused | generated outer-composition-refused
+[schedule_reordering] variant 037: ret=0x8e text=0x93 | frozen outer-composition-refused | generated outer-composition-refused
+[schedule_reordering] variant 038: ret=0x8e text=0x93 | frozen outer-composition-refused | generated outer-composition-refused
+[schedule_reordering] variant 039: ret=0x8e text=0x93 | frozen outer-composition-refused | generated outer-composition-refused
+[schedule_reordering] variant 040: ret=0x8e text=0x93 | frozen outer-composition-refused | generated outer-composition-refused
+[schedule_reordering] variant 041: ret=0x8e text=0x93 | frozen outer-composition-refused | generated outer-composition-refused
+[schedule_reordering] variant 042: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 043: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 044: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 045: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 046: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 047: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 048: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] variant 049: ret=0x8e text=0x93 | frozen emitted | generated emitted
+[schedule_reordering] semantics [frozen_query] variant 001: PASS
+[schedule_reordering] semantics [frozen_query] variant 000: PASS
+[schedule_reordering] semantics [frozen_query] variant 002: PASS
+[schedule_reordering] semantics [frozen_query] variant 003: PASS
+[schedule_reordering] semantics [frozen_query] variant 004: PASS
+[schedule_reordering] semantics [generated_query] variant 001: PASS
+[schedule_reordering] semantics [generated_query] variant 000: PASS
+[schedule_reordering] semantics [generated_query] variant 002: PASS
+[schedule_reordering] semantics [generated_query] variant 003: PASS
+[schedule_reordering] semantics [generated_query] variant 004: PASS
+[instruction_substitution] variant 000: ret=0xb7 text=0xbc | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 001: ret=0xb7 text=0xbc | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 002: ret=0xb3 text=0xb8 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 003: ret=0xa4 text=0xa9 | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 004: ret=0x99 text=0x9e | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 005: ret=0xa8 text=0xad | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 006: ret=0x96 text=0x9b | frozen refused-by-structure | generated emitted
+[instruction_substitution] variant 007: ret=0x9e text=0xa3 | frozen exit-offset-mismatch | generated emitted
+[instruction_substitution] variant 008: ret=0x96 text=0x9b | frozen refused-by-structure | generated emitted
+[instruction_substitution] variant 009: ret=0xb3 text=0xb8 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 010: ret=0xb3 text=0xb8 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 011: ret=0xb3 text=0xb8 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 012: ret=0xa8 text=0xad | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 013: ret=0x9a text=0x9f | frozen refused-by-structure | generated emitted
+[instruction_substitution] variant 014: ret=0xa9 text=0xae | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 015: ret=0x96 text=0x9b | frozen refused-by-structure | generated emitted
+[instruction_substitution] variant 016: ret=0xad text=0xb2 | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 017: ret=0xac text=0xb1 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 018: ret=0xa8 text=0xad | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 019: ret=0xa8 text=0xad | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 020: ret=0x9c text=0xa1 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 021: ret=0x92 text=0x97 | frozen exit-offset-mismatch | generated emitted
+[instruction_substitution] variant 022: ret=0xa8 text=0xad | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 023: ret=0xac text=0xb1 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 024: ret=0xb7 text=0xbc | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 025: ret=0xa0 text=0xa5 | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 026: ret=0xa1 text=0xa6 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 027: ret=0xb3 text=0xb8 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 028: ret=0xb0 text=0xb5 | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 029: ret=0x96 text=0x9b | frozen refused-by-structure | generated emitted
+[instruction_substitution] variant 030: ret=0x9a text=0x9f | frozen refused-by-structure | generated emitted
+[instruction_substitution] variant 031: ret=0x96 text=0x9b | frozen refused-by-structure | generated emitted
+[instruction_substitution] variant 032: ret=0xa1 text=0xa6 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 033: ret=0xa4 text=0xa9 | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 034: ret=0x9a text=0x9f | frozen refused-by-structure | generated emitted
+[instruction_substitution] variant 035: ret=0xac text=0xb1 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 036: ret=0x9e text=0xa3 | frozen exit-offset-mismatch | generated emitted
+[instruction_substitution] variant 037: ret=0xb0 text=0xb5 | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 038: ret=0xa8 text=0xad | frozen refused-by-structure | generated outer-composition-refused
+[instruction_substitution] variant 039: ret=0xa5 text=0xaa | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 040: ret=0xaf text=0xb4 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 041: ret=0xa5 text=0xaa | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 042: ret=0xbb text=0xc0 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 043: ret=0x9a text=0x9f | frozen refused-by-structure | generated emitted
+[instruction_substitution] variant 044: ret=0xa1 text=0xa6 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 045: ret=0xa9 text=0xae | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 046: ret=0xa1 text=0xa6 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 047: ret=0xa5 text=0xaa | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 048: ret=0xa5 text=0xaa | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] variant 049: ret=0xb3 text=0xb8 | frozen exit-offset-mismatch | generated outer-composition-refused
+[instruction_substitution] semantics [frozen_query] variant 000: PASS
+[instruction_substitution] semantics [frozen_query] variant 001: PASS
+[instruction_substitution] semantics [frozen_query] variant 002: PASS
+[instruction_substitution] semantics [frozen_query] variant 003: PASS
+[instruction_substitution] semantics [frozen_query] variant 004: PASS
+[instruction_substitution] semantics [generated_query] variant 006: PASS
+[instruction_substitution] semantics [generated_query] variant 000: PASS
+[instruction_substitution] semantics [generated_query] variant 001: PASS
+[instruction_substitution] semantics [generated_query] variant 002: PASS
+[instruction_substitution] semantics [generated_query] variant 003: PASS
+
+register_permutation       frozen_query     assembled=50 emitted=23 refused=27 classes={'exit-offset-mismatch': 27}
+register_permutation       generated_query  assembled=50 emitted=50 refused=0 classes={}
+schedule_reordering        frozen_query     assembled=50 emitted=41 refused=9 classes={'outer-composition-refused': 9}
+schedule_reordering        generated_query  assembled=50 emitted=41 refused=9 classes={'outer-composition-refused': 9}
+instruction_substitution   frozen_query     assembled=50 emitted=0 refused=50 classes={'refused-by-structure': 24, 'exit-offset-mismatch': 26}
+instruction_substitution   generated_query  assembled=50 emitted=12 refused=38 classes={'outer-composition-refused': 38}
+manifest=research/experiments/xcii464/manifest.json
+```
+
+## Per-operator summary (from `manifest.json`)
+
+```
+register_permutation       frozen_query     assembled=50 emitted=23 refused=27 distinct=23 classes={'exit-offset-mismatch': 27}
+register_permutation       generated_query  assembled=50 emitted=50 refused=0 distinct=50 classes={}
+schedule_reordering        frozen_query     assembled=50 emitted=41 refused=9 distinct=2 classes={'outer-composition-refused': 9}
+schedule_reordering        generated_query  assembled=50 emitted=41 refused=9 distinct=2 classes={'outer-composition-refused': 9}
+instruction_substitution   frozen_query     assembled=50 emitted=0 refused=50 distinct=0 classes={'refused-by-structure': 24, 'exit-offset-mismatch': 26}
+instruction_substitution   generated_query  assembled=50 emitted=12 refused=38 distinct=7 classes={'outer-composition-refused': 38}
+```
+
+## Refusal classes and samples
+
+- `register_permutation`: frozen 27 `exit-offset-mismatch`; generated none.
+- `schedule_reordering`: 9 `outer-composition-refused` in both arms. Sample:
+  `REFUSED at close: "BIGNUM_MADD_CORRECT" parses as variable-length madd
+  (phases=2 direction=down counter=RBX head=0x1e test=0x7f ret=0x8e); …`
+  (the emitter re-identifies the loop after a tail reorder).
+- `instruction_substitution`: frozen 26 `exit-offset-mismatch` and 24
+  `refused-by-structure`; generated 38 `outer-composition-refused`. Samples:
+  `REFUSED by structure: "BIGNUM_MADD_CORRECT" returns at offset 0xb3 but the
+  postcondition names pc + 0x84 (stated exit 0x84 is not an instruction
+  boundary in the decoded slice)` and
+  `… (stated exit 0x84 is not the epilogue entry: 0xaa is "mov", not a pop)`.
+  The generated-arm close refusal states: `the outer contract refuses: the two
+  inner operand indices do not have a constant sum: expected two inner operand
+  loads, decoded 1`.
+
+## Duplicate emitted answers
+
+```
+schedule_reordering: group ac6c4c0ed89f… n=27 bytes=[169177] indices=[1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 22, 23, 24, 25, 28, 42, 43, 44, 45, 46, 47, 48, 49]
+schedule_reordering: group 2e636a1e8eb4… n=14 bytes=[148434] indices=[2, 17, 18, 19, 20, 21, 26, 27, 29, 30, 31, 32, 33, 34]
+instruction_substitution: group d00e6156cac6… n=5 bytes=[169234] indices=[6, 8, 15, 29, 31]
+instruction_substitution: group 4d4f39df332a… n=2 bytes=[168962] indices=[30, 43]
+```
+
+For `schedule_reordering` there are two answer groups (27 golden `169177 B`, 14
+alternate `148434 B`) and no singletons. For `instruction_substitution` there
+are 7 distinct answers among 12 emissions (two duplicate groups and five
+singletons).
+
+## Semantic harness (5 variants per operator, generated-query selections)
+
+`cases=1455 failures=0` / `SEMANTICS_PASS` for every run:
+
+```
+--- register_permutation (generated-query arm selection) ---
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+--- schedule_reordering (generated-query arm selection) ---
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+--- instruction_substitution (generated-query arm selection) ---
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+cases=1455 failures=0
+SEMANTICS_PASS
+```
+
+The frozen-arm selections also pass (recorded in `manifest.json`), including
+refused variants, so the refusals are shape/route refusals, not arithmetic
+failures.
+
+## Unmodified close
+
+```
+27ffd799febab34826874b6f5cfecb294f1dd37a62b46f785ad77ec28a651272  src/tools/arith_derive/pass_close.rs
+```
+
+## Determinism
+
+Two consecutive three-operator generator runs produced the same manifest bytes:
+
+```
+manifest sha256 before = f8c191f745cd86725412d350fc89d9bb03b51dfac0f2667b52dd7489bc5548c2
+manifest sha256 after  = f8c191f745cd86725412d350fc89d9bb03b51dfac0f2667b52dd7489bc5548c2
+DETERMINISTIC_MANIFEST=yes
+```
+
+## `git status --short`
+
+```
+ M research/experiments/xcii464/README.md
+ M research/experiments/xcii464/generate_variants.py
+ M research/experiments/xcii464/manifest.json
+ M research/receipts/xcii464-register-mutations.md
+?? research/experiments/xcii464/asm_mutations.py
+```
+
+## Honest interpretation
+
+- **Schedule reordering:** 50/50 assembled, 41/50 emitted, 9/50 refused
+  (`outer-composition-refused`) in both arms. The generated query equals the
+  frozen query because instruction lengths are unchanged. The emitted answers
+  collapse to two byte-identical groups (golden 27, alternate 14); no emitted
+  answer is unique. The 9 refusals are order-sensitivity of the emitter's loop
+  recognition, not arithmetic failures (all five harness checks pass, including
+  refused variants).
+- **Instruction substitution:** 50/50 assembled, frozen 0/50 emitted, generated
+  12/50 emitted and 38/50 refused (`outer-composition-refused`). All 12
+  emissions are xor-only; all 38 lea-containing variants refuse at close
+  because the inserted `add`s change the decoded outer/inner operand structure.
+  The substituted objects are semantically correct (harness passes).
+- **No kernel verdict.** No HOL was run; every emitted answer is a candidate,
+  not a checked theorem. Adjudication remains pending on memory.
+- **The generated-query arm is not an official pass@1.** It changes only the two
+  layout numerals derived from the object's decoded `ret`, leaving the theorem,
+  ABI, memory and arithmetic postcondition byte-identical. It proves nothing.
+- **No weakening.** Reordering used only proved-independent moves; substitution
+  used only proved-dead-flag sites. There were zero assembly failures and zero
+  label/target changes in either operator.
+
