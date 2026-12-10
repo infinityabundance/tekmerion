@@ -914,6 +914,24 @@ fn the_x86_madd_invariant_is_lowered_and_the_arm_answer_is_unchanged() {
         !answer.contains("(bigdigit a (((r101 - n) + k1))) * bigdigit a"),
         "the product is not a single operand squared"
     );
+    // T11.66.3c: the invariant's operand pair is the decoded diagonal in the
+    // reindexed binder, `a[(r + 1) - n + k] * b[r - ((r + 1) - n + k)]` (sum
+    // `r`), not the store-offset-shifted `a[(r - n) + k]` (sum `r - 1`).  The
+    // body uses the same pair at `i`.
+    assert!(
+        answer.contains("bigdigit a ((((r101 + 1) - n) + k1))")
+            && answer.contains("bigdigit b (r101 - (((r101 + 1) - n) + k1))"),
+        "the x86 invariant's operands are the decoded diagonal"
+    );
+    assert!(
+        answer.contains("bigdigit a ((((i + 1) - n) + j))")
+            && answer.contains("bigdigit b ((i - (((i + 1) - n) + j)))"),
+        "the x86 inner body's operands are the decoded diagonal"
+    );
+    assert!(
+        !answer.contains("((r101 - n) + k1)") && !answer.contains("((i - n) + j)"),
+        "the store offset is not applied a second time to the loop-head binder"
+    );
     // The overflow channel is constrained over the completed prefix.
     assert!(
         answer.contains("c4 t = 0"),
