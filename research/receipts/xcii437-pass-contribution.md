@@ -413,3 +413,77 @@ Closing these two would give `0` residuals and thus a `CheckedVerdict`; neither 
 ### 10.7 Repository state
 
 HEAD was `d12079e` (the orchestrator's commit of the §1–§9 record) at resume. The resume wrote only under the git-ignored `.bench/xcii437/` and appended this section; no `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, or exit/pointer code was edited. Nothing was committed or pushed by this agent.
+
+## 11. Second resume: digit-0 split attempted; not closed (2 goals remain)
+
+This section supersedes the "remaining" note of §10: the budget granted was 6 HOL invocations, all six were used (4 development `split_test` runs, 1 sealed candidate `.bench/xcii437/fixed2/`, 1 kernel check); ARM is non-HOL. **No `CheckedVerdict`**, and the two named goals are **not** closed — the validated two-goal fallback stands.
+
+### 11.1 What was proved
+
+* `MOD_DIV_ID` (`~b=0 /\ r = n MOD b /\ q = n DIV b ==> n = r + b*q`) is now a checked kernel theorem, `hyps=0` — the re-oriented `DIVISION`/`MOD` join used by the split.
+* `SPLIT_FROM_TOTAL` — the digit-0 split derived from the total conservation via `MOD_MULT_ADD`/`MOD_ADD_MOD`/`MOD_LT` — was written and nearly proved; **one `MATCH_ACCEPT_TAC` step still fails** (`Failure("ACCEPT_TAC")`), so it is not a theorem.
+
+Development command (repeated, plain HOL):
+
+```
+$ tools/cap.sh --timeout 300 12G -- bash -c "cat .bench/xcii437/split_test.ml | .bench/hol-light-stamp3/hol.sh"
+val MOD_DIV_ID : thm = |- forall n b r q. ~(b = 0) /\ r = n MOD b /\ q = n DIV b ==> n = r + b * q
+#   MOD_DIV_ID_OK
+Exception: Failure "ACCEPT_TAC".      (* inside SPLIT_FROM_TOTAL *)
+```
+
+### 11.2 Sealed candidate `.bench/xcii437/fixed2/`
+
+The fixed closing attempts the split **fail-closed**: `SPLIT_FROM_TOTAL` is wrapped in `try Some (prove …) with e -> print …; None`, and if it is unavailable (or its application fails) the tactic leaves the split open (`SPLIT_LEMMA_UNAVAILABLE` / `SPLIT_STEP_FAILED`), with the whole attempt under `one ORELSE fallback`. Answer `sha256=9c7189861c1ca83f19ad48721d0858c6310e0e5ccbb187fb55c74e35c3dca617`, 146722 B.
+
+```
+Rejection: MissingVerdict { detail: Diagnostic { text: "the process exited successfully but printed no explicit verdict" } }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=1790831 rc=0 sampled_group_peak_rss_kb=564556 max_process_vmhwm_kb=564620
+```
+
+The transcript prints the failure and keeps the fallback:
+
+```
+SPLIT_LEMMA_EXN: Failure("ACCEPT_TAC")
+SPLIT_LEMMA_UNAVAILABLE
+===RESIDUAL===
+2 subgoals (2 total)
+```
+
+The residual is **unchanged** from §10.4: the digit-0 split and the total conservation, both quoted there. The existential remains discharged; the split-attempt did not reduce the count.
+
+### 11.3 Controls (second resume)
+
+```
+$ tools/cap.sh --timeout 1800 12G -- tools/check_kernel_library.sh
+===KERNEL_LIBRARY_OK=== (no drift; canonical generation agrees)
+cap.sh: group=1793233 rc=0 sampled_group_peak_rss_kb=39676 max_process_vmhwm_kb=6172
+
+$ sha256sum .bench/xcii437/arm.resume2.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f  .bench/xcii437/arm.resume2.answer
+$ wc -c .bench/xcii437/arm.resume2.answer
+123568 .bench/xcii437/arm.resume2.answer
+```
+
+No cap fired.
+
+### 11.4 What remains, and the honest blocker
+
+* **GOAL 1 (digit-0 split).** `SPLIT_FROM_TOTAL` is complete except for one `MATCH_ACCEPT_TAC` term-match inside the `MOD_MULT_ADD`/`MOD_ADD_MOD` reduction. The next run should put a marker on each `MATCH_ACCEPT` (as `diag3` did for the pass premises) to name the exact mismatched term, then fix the re-association. It was **not** closed in this budget.
+* **GOAL 2 (total conservation).** Not attempted this resume. It remains the bounded derivation from hypotheses 36/162/198/232 and product 92: convert the three real carry identities to `num`, split `P` at the last term `f(L-1) = mullo + B*mulhi` (`BIGDIGIT_BYTES64_VAL` + pointer facts 41/42/45/46 + `hyp 92`), show `c4 (L-1) = 0` (`C4_PREFIX_INDEX`), and show the top carry `bitval carry_s6 = 0` from the `ACC_BOUND_3WORD` window. Then `NUM_RING` over the nat carry chain yields the total.
+
+No closure is claimed. The fallback remains the two named goals of §10.4.
+
+### 11.5 Repository state
+
+HEAD `7701b6d` at resume; the resume wrote only under git-ignored `.bench/xcii437/` and appended this section. `git status --short` / `git --no-pager diff --stat` after appending:
+
+```
+$ git --no-optional-locks status --short
+ M research/receipts/xcii437-pass-contribution.md
+$ git --no-pager diff --stat
+ research/receipts/xcii437-pass-contribution.md | ... (this section)
+```
+
+No `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, or exit/pointer code was edited; nothing was committed or pushed.
