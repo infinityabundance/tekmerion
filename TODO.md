@@ -19201,3 +19201,155 @@ but the remaining four residuals are arithmetic and structural, not branch-depen
   actually consumed, not by editing the old record: several of the 18 (pointer, counter, store
   frame) are now derived, so the count must fall by construction and be justified item by item.
   A count that is edited rather than recomputed is not evidence.
+
+## T11.73 — Productisation and adoption (from the industrial-usability briefs)
+
+Every item here is a design proposal from the reviews, not a claim that it exists. Ordering is the
+review's own: nothing in this section displaces T11.66/T11.72 until the constructor closes.
+
+- [ ] **T11.73.1** Tekmerion CI: GitHub Actions / GitLab / Jenkins / Azure DevOps integrations;
+  pull-request verification reports; affected-guarantee identification; incremental verification and
+  proof caching; release-blocking policies; SARIF + structured JSON + human reports; reproducible,
+  resource-bounded environments. *Acceptance:* a demo repo where a PR blocks on an unresolved
+  obligation and a cached obligation re-checks without recomputation.
+- [ ] **T11.73.2** Automatic proof repair and semantic change detection: four repair classes
+  (implementation change, instruction rescheduling, dependency change, specification revision);
+  specification revisions authorised separately and never auto-weakened; a verification-impact report
+  (affected/reusable/repaired/reconstructed/unresolved). *Acceptance:* one real upstream revision is
+  repaired with the impact report and no silent weakening.
+- [ ] **T11.73.3** Specification compiler and workbench: property templates, Rust-embedded DSL,
+  mathematical specification language, HOL Light/Lean import-export, NL-assisted drafting that never
+  acquires contractual authority; automatic checks for vacuity, inconsistency, missing cases, domain
+  errors, wrong memory frames, unintended aliasing, weak postconditions; semantic spec differencing
+  (stronger/weaker/equivalent where establishable). *Acceptance:* the M16–M18 controls become a
+  documented workbench check, and a spec diff is classified.
+- [ ] **T11.73.4** Counterexample and diagnostics: minimal counterexample with a reproducible
+  regression test, root cause, suggested investigation, export as a test; the result taxonomy
+  (Proved / Refuted / Unresolved / Unsupported / Invalid specification / Superseded) surfaced in every
+  report. *Acceptance:* one refuted obligation produces a runnable regression test.
+- [ ] **T11.73.5** Verified equivalence and optimisation engine: `tekmerion equivalence --reference
+  --candidate --contract`, under a declared observation model and preconditions; translation
+  validation for rescheduling/register allocation/SIMD. *Acceptance:* one optimised variant certified
+  equivalent, one deliberately wrong variant refuted with a witness.
+- [ ] **T11.73.6** Portable proof-carrying artefact: a versioned `.tkmproof` bundle (manifest,
+  specification, certificate, semantics.lock, dependencies.lock, assumptions, evidence, provenance,
+  policy, attestations) with independent verification and interop with in-toto / Sigstore / SLSA;
+  signatures authenticate origin, the checker establishes validity — never conflated.
+  *Acceptance:* an offline third party verifies a bundle without the constructor.
+- [ ] **T11.73.7** Standalone lightweight verifier: a separate, small-trust-boundary, offline,
+  deterministic, resource-bounded Rust binary; hardened against malformed/exhausting certificates.
+  *Acceptance:* it checks a certificate with the constructor absent.
+- [ ] **T11.73.8** Assurance dashboard: property coverage per class (functional, memory, arithmetic
+  bounds, ABI, constant-time), unresolved critical, stale certificates, and claim→evidence tracing.
+  *Acceptance:* every displayed claim links to a checked evidence id.
+- [ ] **T11.73.9** Verified mathematical knowledge registry: index certified invariants, identities,
+  induction schemes, correspondences, bounds, quotient witnesses, carry relations and phase contracts
+  by **applicability**, with semantic versioning, dependency resolution, replay, applicability
+  conditions and explicit trust policies; private registries supported. Semantic similarity never
+  authorises reuse. *Acceptance:* one identity found on ARM is instantiated on x86 only through a
+  checked correspondence.
+- [ ] **T11.73.10** Native security-property verification: constant-time, secret-independent control
+  flow and memory access, overflow safety, ABI compliance, zeroisation, termination, implementation
+  equivalence — each with its own leakage/assumption model and no blanket microarchitectural claim.
+  *Acceptance:* one routine carries a constant-time theorem with a stated model.
+- [ ] **T11.73.11** Developer experience: `cargo install`, `init/inspect/prove/verify/report`, LSP and
+  VS Code integration, obligation navigation, counterexample playback, proof explorer; onboarding
+  targets (install < 60 s, first proof < 5 min, first CI < 15 min). *Acceptance:* a measured
+  time-to-first-verified-property on a clean machine.
+- [ ] **T11.73.12** Enterprise deployment: on-premises and air-gapped, private evidence stores, no
+  mandatory telemetry, reproducible toolchains, LTS, RBAC, audit logs, sandboxed construction,
+  deterministic budgets, policy-controlled network; externally supplied tactics treated as hostile
+  code. *Acceptance:* an air-gapped run with audit output.
+- [ ] **T11.73.13** Extension ecosystem: plugins may propose facts and candidates but cannot mint
+  theorems or bypass policy; extension points for semantics, domains, strategies, frontends,
+  certificate formats, backends. *Acceptance:* a plugin that tries to mint a theorem is refused.
+- [ ] **T11.73.14** Public continuously evaluated benchmark: coverage, autonomy, generalisation,
+  efficiency, maintainability, semantic robustness, adversarial robustness, reproducibility, spec
+  quality, integration cost. *Acceptance:* published methodology and one external replication.
+
+## T11.74 — Research architecture (from the frontier and compute briefs)
+
+- [ ] **T11.74.1** Tekmerion Proof IR: typed, content-addressed, proof-carrying transformations, explicit
+  side conditions, architecture-independent conservation relations, canonical serialization,
+  deterministic execution, independently checked lowering into HOL/Lean. This is the interface scalar,
+  SIMD and GPU backends would share.
+- [ ] **T11.74.2** Parametric theorem-family synthesis: prove one theorem over radix width, limb count,
+  modulus, carry representation and schedule, then instantiate; measure "targets unlocked per
+  mechanism" rather than tasks completed.
+- [ ] **T11.74.3** Proof-producing equality saturation: e-graph exploration with domain separation
+  (nat / int / words / modular rings), extraction cost including kernel inferences, certificate
+  checking for merge and extraction.
+- [ ] **T11.74.4** Discovery levels D0–D5 (retrieve / instantiate / compose / derive / generalise /
+  transfer), recorded per obligation, so "autonomous discovery" is a measured level, not a label.
+- [ ] **T11.74.5** Proof-native heterogeneous compute: backend abstraction
+  (Scalar/Simd/Multicore/Cuda/Auto) returning `CandidateBatch`, never a checked theorem; CPU
+  multi-instance and SIMD before CUDA; batched residual evaluation and witness discovery; exact
+  integers, canonical ordering, deterministic tie-breaking, CPU replay, scalar fallback; benchmark
+  against an optimised multicore+SIMD baseline, not a single thread.
+- [ ] **T11.74.6** Streaming and compression: stream certificates into the checker; shared proof DAGs,
+  certified derived rules, dependency-minimal certificates; report inference counts alongside closure.
+- [ ] **T11.74.7** Semantic proof cache: applicability-checked reuse across implementations, keyed by
+  canonical structure/domain/invariant shape; similarity alone never authorises reuse.
+- [ ] **T11.74.8** Proof-system interoperability: a specified common arithmetic fragment with
+  independently checked semantic bridges (HOL Light, Lean, Rocq, Isabelle, SMT certificates), following
+  Dedukti/Lambdapi precedent, not a general translation.
+- [ ] **T11.74.9** Weakest-precondition and assumption synthesis: derive sufficient preconditions
+  (ranges, separation, alignment, aliasing, bounds) for a target postcondition, and minimality where
+  the domain allows; return the missing conditions with certificates.
+- [ ] **T11.74.10** Verified superoptimiser: generate candidates under functional/constant-time
+  constraints and certify or refuse each; performance is an objective, correctness is a constraint.
+- [ ] **T11.74.11** Heterogeneous-hardware verification: SIMD lanes, then deterministic exact-arithmetic
+  GPU kernels under a declared execution model; synchronisation/ordering/races explicitly out of scope
+  until modelled.
+- [ ] **T11.74.12** Quantitative competitive frontier: matched-budget comparisons, the same frontier
+  model with and without Tekmerion (four arms), inference/token/cost measurements, and the marginal
+  cost of the next verified property as the headline metric.
+
+## T11.75 — AI-facing interface (from the AI-tool briefs)
+
+- [ ] **T11.75.1** Tool surface: `prove`, `refute`, `derive`, `simplify`, `discover_invariant`,
+  `infer_preconditions`, `check_equivalence`, `analyse_residual`, `retrieve_lemma`, `compose`,
+  `repair`, `verify` — each with typed inputs, a budget, and a result that never conflates a rejected
+  proof with a refuted proposition.
+- [ ] **T11.75.2** Residual explanations an agent can act on: what is established, what is required,
+  the missing sufficient condition, and the recommended next operation.
+- [ ] **T11.75.3** Persistent sessions: immutable content-addressed proof states, branching, rollback,
+  checkpoints, named certified facts, dependency tracking, exportable transcripts.
+- [ ] **T11.75.4** Context compression: return only the assumptions, relations, residuals and
+  references a request needs; the full evidence stays addressable by id.
+- [ ] **T11.75.5** Certified normalisation for supported domains (polynomial, modular, bit-vector,
+  finite-field, multiprecision, induction, machine arithmetic, memory/aliasing).
+- [ ] **T11.75.6** Epistemology taxonomy in the API: `PROVED`, `REFUTED`, `CONDITIONAL`, `CANDIDATE`,
+  `UNRESOLVED`, `UNSUPPORTED`, `INVALID_SPECIFICATION`, `RESOURCE_EXHAUSTED`, plus historical validity
+  vs current admissibility as separate fields.
+- [ ] **T11.75.7** Knowledge oracle: query by mathematical shape ("unsigned accumulator with two
+  independent carry channels"), return applicable lemmas, side conditions, proposed substitutions,
+  applicability certificates, known counterexamples and estimated cost.
+- [ ] **T11.75.8** Proof-guided code generation: generate against a checked contract for unsafe Rust /
+  cryptographic / numerical kernels, so tests are complemented by evidence.
+- [ ] **T11.75.9** Resource-aware delegation: an estimate response (strategy, reusable lemmas,
+  unresolved obligations, backend, runtime, confidence, resumability) and hard budgets on time,
+  memory, backends and evidence level.
+- [ ] **T11.75.10** Teaching Tekmerion safely: an agent may submit a candidate identity; it is
+  certified, its applicability conditions derived, and only then admitted to a project registry —
+  the kernel remains the authority.
+- [ ] **T11.75.11** Four-arm evaluation and RL rewards: model alone / Tekmerion alone / model+existing
+  tools / model+Tekmerion, measuring success, tokens, wall time, cost, interventions and invalid
+  conclusions; richer verified-progress rewards with explicit anti-hacking checks (no credit for
+  weakened specifications or inflated subgoal counts).
+- [ ] **T11.75.12** Batch service and integrations: MCP, JSON-Schema function tools, Rust, Python, CLI,
+  gRPC, REST, standalone verifier — one semantics, one authority boundary; batched, deterministic,
+  checkpointed, accounted per request.
+- [ ] **T11.75.13** Research dataset and curriculum: certified derivations, exact residuals, verified
+  counterexamples, generalised families, dependency-minimal proofs, repair histories and resource
+  measurements, with licensing, contamination controls and train/test separation; curriculum levels
+  from single-word arithmetic to unseen executables.
+
+## T11.76 — Milestones the reviews say would change the assessment
+
+- [ ] **T11.76.1** Autonomous x86 `madd` closure with zero hand choices (T11.66.3b/T11.72).
+- [ ] **T11.76.2** Generalised nested-induction construction (T11.71.3/T11.72.3).
+- [ ] **T11.76.3** Certified quotient-witness discovery.
+- [ ] **T11.76.4** First blind external machine-code proof (`math/big` `mulAddVWW`, T11.68.13).
+- [ ] **T11.76.5** Executable Rust checker refinement (T11.71.10).
+- [ ] **T11.76.6** 898/898.
