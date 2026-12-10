@@ -129,6 +129,28 @@ class Item:
 
 
 @dataclass
+class ProseBlock:
+    """Every non-item prose block, captured or not.
+
+    An id is assigned to *all* prose blocks so that a review can account for
+    the uncaptured ones explicitly.  A prose block outside an item is never a
+    requirement by itself: it has to be classified before it can count as
+    accounted for.
+    """
+
+    id: str
+    section_slug: str
+    section_path: str
+    heading: str
+    line_start: int
+    line_end: int
+    text: str
+    digest: str
+    cue: bool
+    captured: bool
+
+
+@dataclass
 class Census:
     todo_path: str
     todo_digest: str
@@ -140,6 +162,7 @@ class Census:
     prose_captured: int
     prose_unaccounted: int
     duplicates: list[dict]
+    prose_blocks: list[ProseBlock] = field(default_factory=list)
 
     def counts(self) -> dict:
         by_kind: dict[str, int] = {}
@@ -374,11 +397,25 @@ def parse_todo(path: str | Path) -> Census:
         block.uid = block.base_uid
 
     prose_blocks_total = len(raw_prose)
-    prose_captured: list[_Raw] = []
+    # Assign an id to every prose block, whether or not it carries an explicit
+    # requirement cue.  Identical text in the same section gets a stable
+    # positional suffix so that no block is silently merged away.
+    prose_seen: dict[str, int] = {}
+    prose_bodies: dict[int, str] = {}
+    prose_ids: dict[int, str] = {}
     for block in raw_prose:
         body = _block_text(block.lines)
+        prose_bodies[id(block)] = body
+        base = f"prose:{block.section_slug}:{digest12(normalize(body))}"
+        count = prose_seen.get(base, 0) + 1
+        prose_seen[base] = count
+        block.uid = base if count == 1 else f"{base}#{count}"
+        prose_ids[id(block)] = block.uid
+    prose_captured: list[_Raw] = []
+    for block in raw_prose:
+        body = prose_bodies[id(block)]
         if CUE_RE.search(body):
-            block.base_uid = block.uid = f"prose:{block.section_slug}:{digest12(normalize(body))}"
+            block.base_uid = block.uid
             prose_captured.append(block)
 
     all_raw = checkbox_blocks + numbered_blocks + prose_captured
@@ -417,9 +454,23 @@ def parse_todo(path: str | Path) -> Census:
             dependencies=sorted(set(DEPENDENCY_RE.findall(body))), parent_id=raw.parent_id,
             duplicate_of=duplicate_map.get(raw.uid), uncertain=(raw.kind == "prose")))
 
+    captured_ids = {id(block) for block in prose_captured}
+    prose_blocks = [
+        ProseBlock(
+            id=prose_ids[id(block)], section_slug=block.section_slug,
+            section_path=block.section_path, heading=block.heading,
+            line_start=block.line_start, line_end=block.line_end,
+            text=prose_bodies[id(block)], digest=digest12(prose_bodies[id(block)]),
+            cue=bool(CUE_RE.search(prose_bodies[id(block)])),
+            captured=id(block) in captured_ids,
+        )
+        for block in raw_prose
+    ]
+
     return Census(
         todo_path=str(path), todo_digest=sha256_text(text), line_count=len(lines),
         sections=tracker.sections, items=items,
         checkbox_markers=sum(1 for line in lines if CHECKBOX_RE.match(line)),
         prose_blocks_total=prose_blocks_total, prose_captured=len(prose_captured),
-        prose_unaccounted=prose_blocks_total - len(prose_captured), duplicates=duplicates)
+        prose_unaccounted=prose_blocks_total - len(prose_captured), duplicates=duplicates,
+        prose_blocks=prose_blocks)

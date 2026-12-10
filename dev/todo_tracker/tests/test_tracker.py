@@ -23,6 +23,7 @@ REPO_ROOT = HERE.parents[3]
 sys.path.insert(0, str(TRACKER_DIR))
 
 import parser  # noqa: E402
+import review  # noqa: E402
 import storage  # noqa: E402
 import tracker  # noqa: E402
 
@@ -187,17 +188,25 @@ class TrackerTest(unittest.TestCase):
     def test_completed_vs_incomplete_separation(self) -> None:
         self.scan()
         c = self.conn()
-        self.assertEqual(self.item(c, "A2")["status"], "completed_with_evidence")
+        # A pointer is supporting evidence, not acceptance verification.
+        self.assertEqual(self.item(c, "A2")["status"], "historically_complete_unverified")
+        self.assertTrue(self.item(c, "A2")["historical_marked_complete"])
+        self.assertTrue(self.item(c, "A2")["evidence_located"])
+        self.assertFalse(self.item(c, "A2")["acceptance_verified"])
         self.assertFalse(self.item(c, "A2")["audited"])
         self.assertEqual(self.item(c, "A6")["status"], "historically_complete_unverified")
+        self.assertFalse(self.item(c, "A6")["evidence_located"])
         self.assertFalse(self.item(c, "A6")["audited"])
         self.assertEqual(self.item(c, "A1")["status"], "open")
         self.assertEqual(self.item(c, "A4")["status"], "in_progress")
         self.assertEqual(self.item(c, "A3")["status"], "blocked")
         historical = storage.historical_counts(c)
         self.assertEqual(historical["total_x"], 2)
-        self.assertEqual(historical["dispositions"]["completed_with_evidence"], 1)
-        self.assertEqual(historical["dispositions"]["historically_complete_unverified"], 1)
+        self.assertEqual(historical["HISTORICALLY_MARKED_COMPLETE"], 2)
+        self.assertEqual(historical["SUPPORTING_EVIDENCE_LOCATED"], 1)
+        self.assertEqual(historical["ACCEPTANCE_CRITERIA_VERIFIED"], 0)
+        self.assertEqual(historical["unverified"], 2)
+        self.assertEqual(storage.summary_counts(c, False)["statuses"]["completed_with_evidence"], 0)
         c.close()
 
     def test_fresh_scan_has_zero_audited(self) -> None:
@@ -215,7 +224,7 @@ class TrackerTest(unittest.TestCase):
         c = self.conn()
         self.assertEqual(sum(1 for i in storage.list_requirements(c, False) if i["audited"]), 0)
         self.assertFalse(self.item(c, "A2")["audited"])
-        self.assertEqual(self.item(c, "A2")["status"], "completed_with_evidence")
+        self.assertEqual(self.item(c, "A2")["status"], "historically_complete_unverified")
         c.close()
 
     def test_audit_limit_advances_and_requires_disposition(self) -> None:
@@ -300,7 +309,10 @@ class TrackerTest(unittest.TestCase):
         self.assertIn("A1", payload["acceptance_changed"])
         self.assertIn("A2", payload["acceptance_changed"])
         c = self.conn()
-        self.assertEqual(self.item(c, "A2")["status"], "stale")
+        # A changed criterion invalidates any verification.  An unverified
+        # historical item stays in the frontier rather than being marked stale.
+        self.assertEqual(self.item(c, "A2")["status"], "historically_complete_unverified")
+        self.assertFalse(self.item(c, "A2")["acceptance_verified"])
         c.close()
 
     def test_blocked_retention(self) -> None:
@@ -391,7 +403,141 @@ class TrackerTest(unittest.TestCase):
             )
         issues = storage.consistency_check(c)
         c.close()
-        self.assertTrue(any(i["code"] == "completed_without_evidence" for i in issues))
+        self.assertTrue(any(i["code"] == "completed_without_acceptance_verification"
+                            for i in issues))
+
+    def test_acceptance_verification_promotes_only_after_check(self) -> None:
+        self.scan()
+        base = ["--repo", str(self.root), "--todo", str(self.todo),
+                "--db", str(self.db), "--out-dir", str(self.out)]
+        rc, _ = self.cli("audit", "A2", "--status", "completed_with_evidence",
+                         "--note", "acceptance checked", *base)
+        self.assertEqual(rc, 2)  # verification flag is mandatory
+        rc, out = self.cli("audit", "A2", "--status", "completed_with_evidence",
+                           "--acceptance-verified", "--note", "acceptance checked",
+                           *base, "--json")
+        self.assertEqual(rc, 0)
+        self.assertTrue(json.loads(out)["changed"])
+        c = self.conn()
+        item = self.item(c, "A2")
+        self.assertEqual(item["status"], "completed_with_evidence")
+        self.assertTrue(item["acceptance_verified"])
+        self.assertTrue(item["audited"])
+        historical = storage.historical_counts(c)
+        self.assertEqual(historical["ACCEPTANCE_CRITERIA_VERIFIED"], 1)
+        self.assertEqual(historical["unverified"], 1)
+        self.assertEqual(storage.summary_counts(c, False)["statuses"]["completed_with_evidence"], 1)
+        c.close()
+
+        rc, out = self.cli("status", *base, "--json")
+        self.assertEqual(rc, 0)
+        payload = json.loads(out)
+        self.assertEqual(payload["historical_evidence"]["HISTORICALLY_MARKED_COMPLETE"], 2)
+        self.assertEqual(payload["historical_evidence"]["SUPPORTING_EVIDENCE_LOCATED"], 1)
+        self.assertEqual(payload["historical_evidence"]["ACCEPTANCE_CRITERIA_VERIFIED"], 1)
+
+    def test_next_and_remaining_include_historically_unverified(self) -> None:
+        only_x = self.root / "TODO-x.md"
+        only_x.write_text(
+            "# Only a historical tick\n\n"
+            "- [x] **ZX1. Marked done in an old pass.**\n"
+            "  *Acceptance:* nobody checked this yet.\n", encoding="utf-8")
+        base = ["--repo", str(self.root), "--todo", str(only_x),
+                "--db", str(self.root / "x.sqlite3"), "--out-dir", str(self.root / "xout")]
+        rc, _ = self.cli("scan", *base)
+        self.assertEqual(rc, 0)
+        rc, out = self.cli("next", *base, "--json")
+        self.assertEqual(rc, 0)
+        payload = json.loads(out)
+        self.assertIsNotNone(payload["execution_cursor"])
+        self.assertEqual(payload["execution_cursor"]["id"], "ZX1")
+        self.assertEqual(payload["execution_cursor"]["status"],
+                         "historically_complete_unverified")
+        rc, out = self.cli("remaining", *base, "--json")
+        self.assertEqual(rc, 0)
+        ids = [i["id"] for i in json.loads(out)["items"]]
+        self.assertIn("ZX1", ids)
+
+    def test_restore_rebuilds_identical_state(self) -> None:
+        self.scan()
+        base = ["--repo", str(self.root), "--todo", str(self.todo),
+                "--db", str(self.db), "--out-dir", str(self.out)]
+        rc, before = self.cli("status", *base, "--json")
+        self.assertEqual(rc, 0)
+        for suffix in ("", "-wal", "-shm"):
+            Path(str(self.db) + suffix).unlink(missing_ok=True)
+        rc, out = self.cli("restore", *base, "--json")
+        self.assertEqual(rc, 0, out)
+        payload = json.loads(out)
+        self.assertTrue(payload["verified"])
+        self.assertEqual(payload["mismatches"], [])
+        rc, after = self.cli("status", *base, "--json")
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(before), json.loads(after))
+
+    def test_prose_review_accounts_for_every_block(self) -> None:
+        self.scan()
+        census = parser.parse_todo(self.todo)
+        c = self.conn()
+        rows = storage.prose_review_list(c)
+        self.assertEqual(len(rows), census.prose_blocks_total)
+        self.assertTrue(all(row["reviewed"] for row in rows))
+        self.assertTrue(all(row["classification"] in storage.PROSE_CLASSES for row in rows))
+        self.assertTrue(all(row["rationale"] for row in rows))
+        counts = storage.prose_review_counts(c)
+        self.assertEqual(counts["unaccounted"], 0)
+        self.assertEqual(counts["total"], census.prose_blocks_total)
+        c.close()
+        rc, out = self.cli("status", "--repo", str(self.root), "--todo", str(self.todo),
+                           "--db", str(self.db), "--out-dir", str(self.out), "--json")
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(out)["prose"]["unaccounted"], 0)
+        self.assertTrue((self.out / "prose-review.md").exists())
+
+    def test_migration_preserves_audit_records(self) -> None:
+        self.scan()
+        c = self.conn()
+        with c:
+            c.execute("UPDATE requirements SET audited=1, audit_note='kept', "
+                      "status='standing', disposition='standing', status_locked=1 "
+                      "WHERE id='A6'")
+            storage.audit_add(c, "A6", "historically_complete_unverified", "standing",
+                              "kept", "test")
+        # Simulate a v1 database: remove the v2 evidence-state columns and the
+        # version marker, then run init_schema again.
+        for column in ("historical_marked_complete", "evidence_located",
+                       "acceptance_verified", "verification_note"):
+            c.execute(f"ALTER TABLE requirements DROP COLUMN {column}")
+        c.execute("DELETE FROM meta WHERE key='schema_version'")
+        c.commit()
+        storage.init_schema(c)
+        self.assertEqual(storage.get_meta(c, "schema_version"), "2")
+        migrated = storage.get_requirement(c, "A6")
+        self.assertTrue(migrated["audited"])
+        self.assertEqual(migrated["audit_note"], "kept")
+        self.assertEqual(migrated["status"], "standing")
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0], 1)
+        c.close()
+
+    def test_real_duplicate_decisions_cover_every_duplicate(self) -> None:
+        todo = REPO_ROOT / "TODO.md"
+        if not todo.exists():
+            self.skipTest("TODO.md not found")
+        census = parser.parse_todo(todo)
+        decisions = review.load_duplicate_decisions()
+        entries = decisions.get("entries", {})
+        self.assertEqual(len(census.duplicates), 46)
+        for duplicate in census.duplicates:
+            self.assertIn(duplicate["id"], entries, duplicate["id"])
+            entry = entries[duplicate["id"]]
+            self.assertTrue(entry.get("rationale"), duplicate["id"])
+            self.assertIn(entry.get("verdict"), ("duplicate", "distinct"))
+            if entry["verdict"] == "distinct":
+                self.assertTrue(entry.get("derived_id"))
+        reviews, _renames = review.apply_duplicate_decisions(census.items, decisions)
+        self.assertEqual(len(reviews), 46)
+        self.assertTrue(all(r["reviewed"] for r in reviews))
+        self.assertEqual(sum(1 for i in census.items if i.duplicate_of), 0)
 
     # -- CLI ---------------------------------------------------------------
 
