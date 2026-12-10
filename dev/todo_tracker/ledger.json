@@ -3,9 +3,9 @@
   "counts": {
     "audited": 1,
     "by_checkbox": {
-      " ": 1479,
+      " ": 1475,
       "!": 100,
-      "x": 1148,
+      "x": 1152,
       "~": 201
     },
     "by_kind": {
@@ -17,9 +17,9 @@
       "blocked": 100,
       "completed_with_evidence": 0,
       "duplicate": 0,
-      "historically_complete_unverified": 1148,
+      "historically_complete_unverified": 1152,
       "in_progress": 201,
-      "open": 1479,
+      "open": 1475,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -32,15 +32,15 @@
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 0,
-    "HISTORICALLY_MARKED_COMPLETE": 1148,
-    "SUPPORTING_EVIDENCE_LOCATED": 306,
-    "current_x": 1148,
+    "HISTORICALLY_MARKED_COMPLETE": 1152,
+    "SUPPORTING_EVIDENCE_LOCATED": 308,
+    "current_x": 1152,
     "dispositions": {
-      "historically_complete_unverified": 1148
+      "historically_complete_unverified": 1152
     },
     "removed_x": 0,
-    "total_x": 1148,
-    "unverified": 1148
+    "total_x": 1152,
+    "unverified": 1152
   },
   "items": [
     {
@@ -48565,56 +48565,60 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.83.1",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.83.1",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "research/receipts/xcii458-claim-authority.md:25"
+      ],
       "id": "T11.83.2",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.83.2",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.83.3",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.83.3",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:bd0bbaa:T11.83.4: enforce claim authority in CI"
+      ],
       "id": "T11.83.4",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.83.4",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -49009,7 +49013,7 @@
       "status": "historically_complete_unverified"
     }
   ],
-  "revision": "b7cf6f7e0d5f3d9aea03403a6c56482b41d4bb0b",
+  "revision": "bd0bbaa091ef2f07e7880cfa80ea4d49a9dd0805",
   "schema": 2,
-  "todo_digest": "ba2b4d2ae16a8530f5610c534ce205b3483ecfe4ea50c9546b3f8a2ced3c6792"
+  "todo_digest": "eae39de0cc449bbb9981c1f0064b1123fe025566530e5d237428a176b81c939c"
 }
