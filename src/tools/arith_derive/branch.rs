@@ -47,7 +47,8 @@
 //! that instead of silently using the stale flag.
 
 use super::flags::{x86_flag_model, ConditionCode, FlagEffect, FlagId};
-use crate::tools::derive::Step;
+use crate::tools::derive::{is_general_register, Step};
+use crate::tools::disasm::X86_TRIM_BYTES;
 use crate::tools::sha256;
 
 /// Which edge of a conditional branch a candidate proposes.
@@ -425,6 +426,95 @@ pub fn decode_branch(compare: &Step, branch: &Step) -> Result<BranchSubject, Bra
         branch_mnemonic: branch.mnemonic.clone(),
         condition,
     })
+}
+
+/// The decoded compare facts a frame generator needs, exposed from the
+/// authoritative flag model rather than re-derived per routine.
+///
+/// `flags_read` is exactly the set the branch's condition consumes; `flag_writes`
+/// is what the compare defines; `operands` is the decoded operand list (the x86
+/// stream decodes in Intel order, so the destination is first).  A consumer that
+/// renders a frame fact must spell the operand reads in its own state
+/// vocabulary; this type only carries the decoded facts, so nothing here is
+/// keyed to a routine, a register or a step number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompareFrame {
+    /// The condition the branch decodes, verified against the compare's writes.
+    pub condition: ConditionCode,
+    /// Every flag the branch reads, in the condition's canonical order.
+    pub flags_read: Vec<FlagId>,
+    /// Every flag the compare writes, with its modelled effect.
+    pub flag_writes: Vec<(FlagId, FlagEffect)>,
+    /// The decoded operands of the compare, unmodified.
+    pub operands: Vec<String>,
+}
+
+impl CompareFrame {
+    /// The general-register tokens among the decoded operands, lower-cased.
+    /// Both bare Intel spellings and `%`-prefixed AT&T spellings decode through
+    /// the shared register table; immediates and memory operands are omitted.
+    /// Nothing is assumed about which operand is the destination.
+    pub fn operand_registers(&self) -> Vec<String> {
+        self.operands
+            .iter()
+            .filter_map(|operand| {
+                let token = operand.trim();
+                let token = token
+                    .strip_prefix('%')
+                    .unwrap_or(token)
+                    .to_ascii_lowercase();
+                is_general_register(&token).then_some(token)
+            })
+            .collect()
+    }
+}
+
+/// Decode the compare/branch pair into the frame facts a generated tactic
+/// consumes: which flags the branch reads, which flags the compare writes, and
+/// the decoded operands.  This is [`decode_branch`] plus the model's write set,
+/// so it refuses exactly what the obligation refuses.
+pub fn compare_frame(compare: &Step, branch: &Step) -> Result<CompareFrame, BranchRefusal> {
+    let subject = decode_branch(compare, branch)?;
+    let model = x86_flag_model(&compare.mnemonic, &compare.operands).map_err(|error| {
+        BranchRefusal::UnknownFlagModel {
+            mnemonic: error_display(error),
+        }
+    })?;
+    Ok(CompareFrame {
+        condition: subject.condition,
+        flags_read: subject.condition.reads().to_vec(),
+        flag_writes: model.writes().collect(),
+        operands: compare.operands.clone(),
+    })
+}
+
+/// The target instruction index of a decoded branch, resolved from the branch's
+/// own decoded condition and the step stream — not from a caller-supplied
+/// architecture name.
+///
+/// The x86 decoder trims the leading `ENDBR64` from every address, while objdump
+/// leaves the branch operand at its pre-trim value.  The condition table decides
+/// which reading to try first: a branch whose mnemonic decodes as an x86
+/// condition is from a trimmed stream, so the operand needs `X86_TRIM_BYTES`
+/// removed; anything else (an ARM `b.cond`) is addressed as printed.  The other
+/// reading is still tried as a fallback, so a stream that never needed the trim
+/// resolves too.  No routine, register, step count or architecture literal is
+/// involved.
+pub fn decoded_branch_target(steps: &[Step], branch: usize) -> Option<usize> {
+    let step = steps.get(branch)?;
+    let operand = step.operands.last()?;
+    let head = operand.split_whitespace().next()?.trim();
+    let body = head.strip_prefix("0x").unwrap_or(head);
+    let raw = i64::from_str_radix(body, 16).ok()?;
+    let trimmed = ConditionCode::from_mnemonic(&step.mnemonic).is_some();
+    let candidates = if trimmed {
+        [raw - X86_TRIM_BYTES, raw]
+    } else {
+        [raw, raw - X86_TRIM_BYTES]
+    };
+    candidates
+        .iter()
+        .find_map(|address| steps.iter().position(|s| s.address == *address))
 }
 
 fn error_display(error: super::flags::FlagModelRefusal) -> String {
@@ -949,5 +1039,51 @@ mod tests {
     fn width_suffixed_mnemonics_resolve() {
         let (compare, branch) = (step("subq", &["rbx", "rax"]), step("jbe", &["0x6b"]));
         assert!(decode_branch(&compare, &branch).is_ok());
+    }
+
+    /// T11.66.3e: the target resolver reads the branch's own decoded condition,
+    /// never a caller-supplied architecture name.  An x86 stream is trimmed by
+    /// `ENDBR64` while the operand is not; an ARM stream is addressed as printed.
+    #[test]
+    fn the_branch_target_resolves_without_an_architecture_name() {
+        let steps = vec![
+            step_at(1, 0x3e, "sub", &["rbx", "rax"]),
+            step_at(2, 0x41, "jbe", &["0x67 <innerend>"]),
+            step_at(3, 0x63, "add", &["r13", "qword ptr [rsi]"]),
+            step_at(4, 0x7c, "cmp", &["r10", "rdi"]),
+        ];
+        assert_eq!(decoded_branch_target(&steps, 1), Some(2));
+
+        let arm = vec![
+            step_at(1, 0x10, "b.ls", &["0x50 <inner>"]),
+            step_at(2, 0x50, "ldr", &["x0", "[x1]"]),
+        ];
+        assert_eq!(decoded_branch_target(&arm, 0), Some(1));
+    }
+
+    /// T11.66.3e: the decoded compare frame carries exactly the branch's read
+    /// flags, the compare's writes and its operand registers — the facts a frame
+    /// generator renders, general over any flag-writing compare.
+    #[test]
+    fn the_compare_frame_exposes_the_flag_and_operand_facts() {
+        let (sub, jbe) = sub_jbe();
+        let frame = compare_frame(&sub, &jbe).expect("the sub/jbe pair decodes");
+        assert_eq!(frame.condition, ConditionCode::BelowOrEqual);
+        assert_eq!(frame.flags_read, vec![FlagId::Cf, FlagId::Zf]);
+        assert_eq!(frame.operand_registers(), vec!["rbx", "rax"]);
+        assert!(frame
+            .flag_writes
+            .iter()
+            .any(|(flag, _)| *flag == FlagId::Cf));
+        assert!(frame
+            .flag_writes
+            .iter()
+            .any(|(flag, _)| *flag == FlagId::Zf));
+    }
+
+    #[test]
+    fn the_compare_frame_refuses_a_non_conditional_branch() {
+        let (sub, jmp) = (step("sub", &["rbx", "rax"]), step("jmp", &["0x6b"]));
+        assert!(compare_frame(&sub, &jmp).is_err());
     }
 }

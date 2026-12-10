@@ -1013,3 +1013,74 @@ fn the_x86_madd_invariant_is_lowered_and_the_arm_answer_is_unchanged() {
         "the ARM madd answer sha256 changed"
     );
 }
+
+/// T11.66.3e: the x86 emitted candidate must carry the *decoded* compare frame
+/// and the ISA-neutral taken edge, not an ARM idiom.
+///
+/// The frame facts are generated from the decoded compare/branch pair (the
+/// branch's read flags and the prologue's operand registers), the bound register
+/// the guard reads is bound from the decoded preamble copy, and the zero-trip arm
+/// resolves its taken edge through the flag model.  Nothing here is keyed to a
+/// routine; the assertions are on the emitted text.
+#[test]
+fn the_x86_taken_edge_and_compare_frame_are_decoded() {
+    let root = repo();
+    let object = root.join(".bench/s2n-bignum/x86/generic/bignum_madd.o");
+    if !object.is_file() || !root.join(".bench/problems.json").is_file() {
+        return; // hermetic when the benchmark tree is absent
+    }
+    let out = std::env::temp_dir().join(format!(
+        "tekmerion_xcii421_xmadd_{}.tactic",
+        std::process::id()
+    ));
+    let _ = fs::remove_file(&out);
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_emit_x86"))
+        .args([
+            "--task",
+            "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+            "--mode",
+            "answer",
+            "--out",
+        ])
+        .arg(&out)
+        .output()
+        .expect("the emit_x86 binary runs");
+    assert!(
+        output.status.success(),
+        "the x86 madd route emits its candidate: {}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let answer = fs::read_to_string(&out).expect("the emitted x86 candidate was written");
+    let _ = fs::remove_file(&out);
+
+    // The decoded bound copy (`mov rdx,rbp` in the preamble) is a generated
+    // invariant fact; without it the guard's numeric face is underdetermined.
+    assert!(
+        answer.contains("read RBP s = word m"),
+        "the invariant carries the decoded bound copy"
+    );
+    // The taken edge is emitted for the decoded `jbe` and discharged by the
+    // taken numeric lemma, not by the ARM `b.ls` extent decision.
+    assert!(
+        answer.contains("INNER_JBE_TAKEN_WORD"),
+        "the taken-edge numeric lemma is inlined"
+    );
+    assert!(
+        answer.contains("taken-edge resolution for the decoded `jbe`"),
+        "the zero-trip arm resolves the decoded taken edge"
+    );
+    assert!(
+        answer.contains("INNER_JBE_TAKEN_TAIL"),
+        "the taken edge derives the flag disjunction through the general tail lemma"
+    );
+    // The keeping stepper nominates the decoded flag reads and operands.
+    assert!(
+        answer.contains("`CF`; `ZF`]"),
+        "the compare's read flags are nominated"
+    );
+    assert!(
+        answer.contains("`RAX`; `RBP`; `RBX`"),
+        "the compare's operand registers are nominated"
+    );
+}
