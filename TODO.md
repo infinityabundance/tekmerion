@@ -18766,19 +18766,31 @@ completion instead of status, and regeneration weakened negatives. The kernel ne
 rule for this workstream: **a gate that cannot fail on a known-wrong input is not a gate**, and a
 negative may become positive only with cited evidence, not with a written column.
 
-- [ ] **T11.69.1 (P0)** Dispatch partition must be exhaustive over the actual domain, not a 4-value
+- [x] **T11.69.1 (P0)** Dispatch partition must be exhaustive over the actual domain, not a 4-value
   sample. Add **M16**: `P_ADX(b) = (b = 1)`, `P_generic(b) = (b ≠ 1 ∧ b ≠ 42)`, which escapes
   `{0,1,2,255}`. Replace the sample with **all 256 byte values** (modelling word truncation), and
   keep the mutant as a permanent negative control. Long term: a partition theorem over the typed
   predicates.
   *Acceptance:* M16 is refused by the 256-value partition test (and would survive the old 4-value
   one, demonstrated); no survivors.
+  *Done:* `path_partition_check` now walks `List.init 256` (all byte values); the guards are parsed
+  once and evaluated 256 times in OCaml, with no per-value HOL reduction. M16 is a permanent
+  mutant: `--selftest-partition-old` reproduces `PARTITION_M16_OLD = ACCEPT` on `{0,1,2,255}` and
+  `PARTITION_M16_NEW = REFUSED ... no path applies at b = 42` on the full domain, and `--mutate`
+  reports `MUTROW M16 ... REJECTED(structure)` with no survivors. Receipt:
+  `research/receipts/xcii412-gate-domain.md`.
 
-- [ ] **T11.69.2 (P1)** State the assurance level the gate actually provides, in the verdict:
+- [x] **T11.69.2 (P1)** State the assurance level the gate actually provides, in the verdict:
   L1 syntactically appropriate contract; L2 satisfiable arithmetic contract; L3 non-vacuous machine
   precondition; L4 concrete executable witness; L5 universally checked executable theorem. The
   gate may report L1–L2 and partial L3; it must never print L4/L5.
   *Acceptance:* every verdict line carries the level; a test asserts the gate cannot claim L4/L5.
+  *Done:* every verdict line carries `assurance=Ln` derived by
+  `assurance_of ~structured ~arith_decided ~machine_nonvacuous`; `assurance_name` maps `n >= 3`
+  to `L3`, so L4/L5 are unreachable. The concrete-only path is capped at L2; the whole-statement
+  path reaches L3 only when an admissible instance had all machine premises evaluated. The offline
+  test rejects any output containing `assurance=L4`/`L5`. Receipt:
+  `research/receipts/xcii412-gate-domain.md`.
 
 - [ ] **T11.69.3 (P0)** Policy forgery control: `recorded_policy_dimensions()` accepts any non-empty
   policy name plus reason, so a fabricated policy can promote a known `no` to `yes`. Require a
@@ -18804,11 +18816,17 @@ negative may become positive only with cited evidence, not with a written column
   *Acceptance:* an event whose artifact digest does not match its receipt is refused; two artifacts
   of the same task do not share state.
 
-- [ ] **T11.69.6 (P0)** Run the gate controls on every build: keep r2 as a permanent negative fixture
+- [~] **T11.69.6 (P0)** Run the gate controls on every build: keep r2 as a permanent negative fixture
   that the whole-statement gate must `REFUTED`, add a ledger fixture whose negative flips to positive
   and which `--check-dimensions` must refuse, and wire both into the same suite as
   `checker_controls`.
   *Acceptance:* removing either control makes a test fail; the suite runs offline.
+  *Done (gate half):* `tests/spec_gate_controls.rs` runs the gate once on r2 and r3 and asserts
+  r2 `REFUTED`/exit 1, r3 `WITNESSED`/exit 0, the `18/6/0` and `18/0/6` tables, the L2 cap and
+  the M16 refusal at `b = 42`; the fixtures are asserted present before the stamped-image check,
+  so deleting either fails the test. Runs offline in the normal `cargo test` set in ~10 s. The
+  ledger fixture (negative flips to positive, `--check-dimensions` refuses) remains to do.
+  Receipt: `research/receipts/xcii412-gate-domain.md`.
 
 - [ ] **T11.69.7 (P1)** Re-audit the engine binding before binding any observation:
   `--bound-observations` exits 2 on a stale audit (`72dd940b…` vs current `ea4ed837…`). Record the
