@@ -23,7 +23,7 @@
 use super::positional::BodyDecomposition;
 use super::RegisterRole;
 use crate::tools::derive::{self, Step};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The decoded exit frame: which registers the exit writes, which it reads but
 /// leaves unchanged, and the single destination store it folds in.
@@ -31,8 +31,15 @@ use std::collections::BTreeSet;
 pub struct ExitFrame {
     /// The registers the exit sequence writes, canonical lower-case, sorted.
     pub written: Vec<String>,
+    /// For each written register, the 1-based local exit-step index of its
+    /// first write.  The exit is simulated from the pre-store state `s1`, and
+    /// exit step 1 is the store, so the state *before* exit step `k` is `s{k}`:
+    /// the register's value is stable from `s1` through `s{k}` and the
+    /// stability fact is `read REG s{k} = read REG s1`.  A first write at step
+    /// 1 (`k = 1`) makes that fact vacuous and contributes nothing.
+    pub first_write: BTreeMap<String, usize>,
     /// The registers the exit sequence reads but never writes, canonical
-    /// lower-case, sorted.  These are the register stability facts.
+    /// lower-case, sorted.
     pub stable: Vec<String>,
     /// Whether the exit writes memory at all.
     pub writes_memory: bool,
@@ -62,25 +69,55 @@ impl ExitFrame {
     }
 
     /// Render the stability facts the transport consumes: for every register in
-    /// `registers` (HOL spellings, e.g. `R10`) that the exit does not write,
-    /// `read REG <post> = read REG <pre>`.
+    /// `registers` (HOL spellings, e.g. `R10`) that the exit writes, the fact
+    /// `read REG s{k} = read REG <pre>`, where `s{k}` is the state just before
+    /// the register's first write; for every register the exit never writes,
+    /// `read REG <final> = read REG <pre>`.
     ///
     /// This is a decoded renderer, not a fixed list: the caller passes the
-    /// registers the invariant mentions and the write set decides which facts
-    /// survive.
-    pub fn stability_facts(&self, registers: &[String], pre: &str, post: &str) -> Vec<String> {
+    /// registers the invariant mentions and the decoded write order decides
+    /// which state each fact is stated at.  A register first written by exit
+    /// step 1 is already at its written value in `<pre>`, so its fact would be
+    /// vacuous and is dropped.
+    pub fn stability_facts(
+        &self,
+        registers: &[String],
+        pre: &str,
+        final_state: &str,
+    ) -> Vec<String> {
+        let pre_index = state_index(pre);
         let mut out: Vec<String> = registers
             .iter()
-            .filter(|register| {
+            .filter_map(|register| {
                 let token = register.trim().trim_start_matches('%').to_ascii_lowercase();
-                self.is_unchanged(&token)
+                match self.first_write.get(&token) {
+                    Some(&k) => {
+                        // The state before exit step `k` is `pre_index + k - 1`.
+                        let post_index = pre_index + k - 1;
+                        if post_index == pre_index {
+                            return None;
+                        }
+                        Some(format!(
+                            "read {register} s{post_index} = read {register} {pre}"
+                        ))
+                    }
+                    None => Some(format!(
+                        "read {register} {final_state} = read {register} {pre}"
+                    )),
+                }
             })
-            .map(|register| format!("read {register} {post} = read {register} {pre}"))
             .collect();
         out.sort();
         out.dedup();
         out
     }
+}
+
+/// The numeric index of a simulation state name (`s4` -> 4).  A name that does
+/// not carry an index is treated as the pre-state `s1`, the only state the exit
+/// facts are stated from.
+fn state_index(state: &str) -> usize {
+    state.trim().trim_start_matches('s').parse().unwrap_or(1)
 }
 
 /// Why the exit frame could not be derived.
@@ -212,6 +249,7 @@ pub fn derive_exit_frame(
         return Err(ExitFrameRefusal::NoExitRange);
     }
     let mut written: BTreeSet<String> = BTreeSet::new();
+    let mut first_write: BTreeMap<String, usize> = BTreeMap::new();
     let mut read: BTreeSet<String> = BTreeSet::new();
     let mut writes_memory = false;
     let mut store: Option<ExitStore> = None;
@@ -220,8 +258,13 @@ pub fn derive_exit_frame(
     for (index, step) in steps.iter().enumerate().take(hi).skip(lo) {
         let effects = derive::instruction_effects(step, arch)
             .map_err(|error| ExitFrameRefusal::UnsupportedWrite(error.to_string()))?;
+        // The 1-based local exit-step index of this instruction.  Exit step 1 is
+        // the store, so the state before step `k` is `s{k}`.
+        let position = index - lo + 1;
         for register in &effects.registers {
-            written.insert(register.to_ascii_lowercase());
+            let token = register.to_ascii_lowercase();
+            written.insert(token.clone());
+            first_write.entry(token).or_insert(position);
         }
         writes_memory |= effects.writes_memory;
         for operand in &step.operands {
@@ -247,6 +290,7 @@ pub fn derive_exit_frame(
     let writes_memory = writes_memory || store.is_some();
     Ok(ExitFrame {
         written: written.into_iter().collect(),
+        first_write,
         stable,
         writes_memory,
         store,
@@ -354,11 +398,14 @@ mod tests {
     }
 
     /// The reference x86 inner exit, in the decoder's stripped Intel order
-    /// (destination first, `%`/`$` removed): `add r13,(rsi); adc r14,0;
-    /// adc r15,0; mov r13,r14; mov r14,r15; add rsi,8; cmp r10,rdi`.
+    /// (destination first, `%`/`$` removed): `add qword ptr [rsi],r13;
+    /// adc r14,0; adc r15,0; mov r13,r14; mov r14,r15; add rsi,8; cmp r10,rdi`.
+    /// The store's memory destination is spelled as the decoder emits it
+    /// (`qword ptr [rsi]`), so the effect decoder does not mistake the source
+    /// register for the destination.
     fn x86_exit() -> Vec<Step> {
         vec![
-            step(1, "add", &["(rsi)", "r13"]),
+            step(1, "add", &["qword ptr [rsi]", "r13"]),
             step(2, "adc", &["r14", "0"]),
             step(3, "adc", &["r15", "0"]),
             step(4, "mov", &["r13", "r14"]),
@@ -395,7 +442,7 @@ mod tests {
     }
 
     #[test]
-    fn stability_facts_are_rendered_only_for_unchanged_registers() {
+    fn stability_facts_cover_both_unchanged_and_written_registers() {
         let steps = x86_exit();
         let frame = derive_exit_frame(&steps, (1, steps.len() + 1), "x86").unwrap();
         let registers = vec![
@@ -404,8 +451,48 @@ mod tests {
             "R14".to_string(),
             "RSI".to_string(),
         ];
-        let facts = frame.stability_facts(&registers, "s1", "s5");
-        assert_eq!(facts, vec!["read R10 s5 = read R10 s1".to_string()]);
+        let facts = frame.stability_facts(&registers, "s1", "s7");
+        assert_eq!(
+            facts,
+            vec![
+                "read R10 s7 = read R10 s1".to_string(),
+                "read R13 s4 = read R13 s1".to_string(),
+                "read R14 s2 = read R14 s1".to_string(),
+                "read RSI s6 = read RSI s1".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_never_written_register_is_stable_to_the_final_state() {
+        let steps = x86_exit();
+        let frame = derive_exit_frame(&steps, (1, steps.len() + 1), "x86").unwrap();
+        assert!(!frame.first_write.contains_key("r10"));
+        let facts = frame.stability_facts(&["R10".to_string()], "s1", "s7");
+        assert_eq!(facts, vec!["read R10 s7 = read R10 s1".to_string()]);
+    }
+
+    #[test]
+    fn a_register_first_written_at_step_four_is_stable_to_s4() {
+        // `r13` is first written by exit step 4 (`mov r13,r14`); the two `adc`
+        // shifts write `r14`/`r15` and the store writes memory only.
+        let steps = x86_exit();
+        let frame = derive_exit_frame(&steps, (1, steps.len() + 1), "x86").unwrap();
+        assert_eq!(frame.first_write.get("r13"), Some(&4));
+        let facts = frame.stability_facts(&["R13".to_string()], "s1", "s7");
+        assert_eq!(facts, vec!["read R13 s4 = read R13 s1".to_string()]);
+    }
+
+    #[test]
+    fn a_register_first_written_by_the_first_step_has_no_fact() {
+        let steps = vec![
+            step(1, "mov", &["rax", "rbx"]),
+            step(2, "add", &["rsi", "8"]),
+        ];
+        let frame = derive_exit_frame(&steps, (1, 3), "x86").unwrap();
+        assert_eq!(frame.first_write.get("rax"), Some(&1));
+        let facts = frame.stability_facts(&["RAX".to_string()], "s1", "s2");
+        assert!(facts.is_empty(), "{facts:?}");
     }
 
     #[test]

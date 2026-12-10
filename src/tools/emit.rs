@@ -18324,8 +18324,29 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // high sK`) are pulled back to `s1`, the pre-store state the outer invariant
     // and the store frame are stated at.  Each fact is a cut: if the kept step
     // equations are absent it stays an observable residual rather than silently
-    // reverting.
-    let stability = if stability_regs.len() == 2 {
+    // reverting.  On x86 the cut states are the *decoded* first-write states
+    // (`read R14 s2 = read R14 s1`, `read R15 s3 = read R15 s1`): the register is
+    // stable only up to the state before its first write.  The previous x86 text
+    // used the `mov`-input states (`s4`/`s5`), which are the post-`adc` values
+    // and therefore do not close.  ARM keeps its byte-identical text.
+    let stability = if x86 {
+        match (&exit_frame, stability_regs.len()) {
+            (Some(frame), 2) => {
+                let registers = vec![stability_regs[0].clone(), stability_regs[1].clone()];
+                let facts = frame.stability_facts(&registers, "s1", &format!("s{exit_len}"));
+                format!(
+                    "(* premise identity: region=inner-exit rule=Exit component=stability transition=store *) {}",
+                    facts
+                        .iter()
+                        .map(|fact| format!(
+                            "SUBGOAL_THEN `{fact}` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN "
+                        ))
+                        .collect::<String>()
+                )
+            }
+            _ => String::new(),
+        }
+    } else if stability_regs.len() == 2 {
         let mid = stability_regs[0];
         let high = stability_regs[1];
         let mid_state = mov_steps[0].saturating_sub(1);
