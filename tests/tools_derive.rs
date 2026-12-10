@@ -681,8 +681,8 @@ fn the_inlined_library_is_generated_from_the_canonical_scripts() {
         madd_library_from_repo, madd_library_from_sources, parse_blocks, MADD_CORE_SCRIPT,
         MADD_PRELUDE_SCRIPT, MADD_ROOTS,
     };
-    let core = std::fs::read_to_string(repo().join(MADD_CORE_SCRIPT))
-        .expect("the core script is tracked");
+    let core =
+        std::fs::read_to_string(repo().join(MADD_CORE_SCRIPT)).expect("the core script is tracked");
     let prelude = std::fs::read_to_string(repo().join(MADD_PRELUDE_SCRIPT))
         .expect("the prelude script is tracked");
     let generated = madd_library_from_sources(&[&core, &prelude])
@@ -715,7 +715,10 @@ fn the_inlined_library_is_generated_from_the_canonical_scripts() {
         let text = canonical
             .get(id)
             .unwrap_or_else(|| panic!("{id} is not canonical"));
-        assert!(generated.contains(text.as_str()), "{id} is emitted verbatim");
+        assert!(
+            generated.contains(text.as_str()),
+            "{id} is emitted verbatim"
+        );
     }
 
     // Deterministic and artifact-free.
@@ -723,7 +726,10 @@ fn the_inlined_library_is_generated_from_the_canonical_scripts() {
         generated,
         madd_library_from_sources(&[&core, &prelude]).expect("generation is deterministic")
     );
-    assert!(!generated.contains(".bench"), "the library names no artifact path");
+    assert!(
+        !generated.contains(".bench"),
+        "the library names no artifact path"
+    );
 }
 
 /// XCII.339/T11.66.9: the x86-state support library is the ARM library with
@@ -779,7 +785,10 @@ fn the_x86_support_library_differs_only_in_the_state_binders() {
         "let MADD_BIGDIGIT_SUM_READ = prove",
     ] {
         assert!(x86.contains(lemma), "the x86 library carries {lemma}");
-        assert!(!arm.contains(lemma), "the ARM library does not carry {lemma}");
+        assert!(
+            !arm.contains(lemma),
+            "the ARM library does not carry {lemma}"
+        );
     }
     for script in [
         MADD_CORE_SCRIPT,
@@ -898,6 +907,22 @@ fn the_x86_madd_invariant_is_lowered_and_the_arm_answer_is_unchanged() {
     assert!(
         answer.contains("X86_MK_CORE_EXEC_RULE"),
         "the x86 candidate uses the trimmed core exec rule"
+    );
+    // T11.72.3: the literal-word pass runs where the PADOWN initialisation goal
+    // is created, so no `val (word 0)` literal survives into the obligation; the
+    // two inline counter/clamp facts and the pointer-successor rewrite are
+    // emitted at their creation sites.
+    assert!(
+        !answer.contains("val (word 0)"),
+        "the literal-word pass leaves no `val (word 0)` in the candidate"
+    );
+    assert!(
+        answer.contains("INNER_INIT_RBX") && answer.contains("INNER_INIT_WORD_ADD"),
+        "the x86 initialisation close carries its two inline facts"
+    );
+    assert!(
+        answer.contains("MADD_POINTER_SUCCESSOR"),
+        "the pointer successor is consumed on the zero-trip postcondition"
     );
     assert!(
         answer.contains("val (read") || answer.contains("bignum_from_memory"),

@@ -19162,33 +19162,40 @@ Provenance: reviews of `b390b56`, `803454d` (2026-12-10). The branch-fact predic
 decoded facts corrected the invariants (`NONSELFMODIFYING` passes, the counter conjunct is true),
 but the remaining four residuals are arithmetic and structural, not branch-dependent.
 
-- [~] **T11.72.1 (P0)** Literal-word normalisation pass before any arithmetic closer:
+- [x] **T11.72.1 (P0)** Literal-word normalisation pass before any arithmetic closer:
   `val (word k)` → `k MOD 2^64` for numerals, so `val (word 0)` becomes `0`. This closes the
   zero-trip residue `l0 + B*h0 + B²*val(word 0) = B*h0 + l0` and every future goal where a decoded
   `mov reg, 0` leaves a literal behind. A normalisation pass, not a per-goal tactic.
   **Progress (2026-12-10, XCII.425):** the general pass `arith_derive::literal_word` (width 8/16/32/64,
   named refusal otherwise) rewrites `val (word k)` and renders `REWRITE_TAC[VAL_WORD; DIMINDEX_w]`;
-  the kernel fact is `hyps=0`. It is emitted before the x86 zero-trip tail and the derived exit. The
-  sealed candidate still fails closed with the zero-trip residue observable (XCII.425 section 5), so
-  the item stays in progress.
+  the kernel fact is `hyps=0`. It is emitted before the x86 zero-trip tail and the derived exit.
+  **Done (2026-12-10, XCII.427):** the pass now runs **where the x86 PADOWN initialisation goal is
+  created** (`inner_padown_close_checked_with_code_bytes`, the `initial` x86 arm), with `MOD_0`
+  folding; the initialisation residue closes and the emitted answer contains no `val (word 0)`.
 
-- [~] **T11.72.2 (P0)** Emit the pointer-successor identity with the fact that justifies it:
+- [x] **T11.72.2 (P0)** Emit the pointer-successor identity with the fact that justifies it:
   `derive_frame_facts` already sums affine writes, so have it also emit
   `word_add (word_add z (word (8*i))) (word 8) = word_add z (word (8*(i+1)))`
   proved from word-addition associativity and the numeral words, alongside each derived pointer
   fact. The fact and its successor equation then come from the same derivation.
   **Progress (2026-12-10, XCII.425):** `FrameFacts::successor` is derived beside the store frame and
-  emitted as the kernel fact `MADD_POINTER_SUCCESSOR` (`hyps=0`, mask `[1,2,3]`), consumed by the
-  derived inner-exit arithmetic and the zero-trip conservation. The ARM answer is byte-identical;
-  the sealed candidate still leaves the zero-trip pointer instance observable (XCII.425 section 5).
+  emitted as the kernel fact `MADD_POINTER_SUCCESSOR` (`hyps=0`, mask `[1,2,3]`).
+  **Done (2026-12-10, XCII.427):** the zero-trip postcondition consumes the fact by
+  `REWRITE_TAC[MADD_POINTER_SUCCESSOR; AND_CLAUSES]`; the pointer conjunct and the counter step no
+  longer appear in the residual (XCII.427 section 5).
 
-- [ ] **T11.72.3 (P0)** Conservation-flow analysis: derive, from decoded instruction semantics, when
+- [~] **T11.72.3 (P0)** Conservation-flow analysis: derive, from decoded instruction semantics, when
   each mathematical contribution enters and leaves the accumulator — the destination limb is
   incorporated at the prologue in ARM and at the store in x86, and that is a property of the code,
   not of the ISA name. Model `C_i + z_i + Σ_{j+k=i} x_j y_k = r_i + B*C_{i+1}` and prove each
   implementation realises it. Replaces the inherited ARM-shaped formulation with a derived one.
   *Acceptance:* the x86 invariant's contribution timing is derived, the ARM path is unchanged, and
   the mechanism is stated as a general relation for schoolbook/mul-acc/deferred-carry shapes.
+  **Progress (2026-12-10, XCII.427):** the zero-trip initialisation and the pointer/counter parts are
+  routed at their creation sites and close/consume. The store conservation remains one residual:
+  `CONSERV_ZERO` needs the x86/register-only store-frame instantiation (pre/post decomposition plus
+  the two-step carry identity); the ARM template consumes `sum_s2`/`sum_s3`/`carry_s2`/`carry_s3`,
+  which x86 does not produce. That is the named missing capability, not a branch literal.
 
 - [ ] **T11.72.4 (P1)** Control-flow-sensitive branch facts: replace the backward linear scan with
   flag-specific reaching definitions over the decoded CFG (joins, back edges), and make the
