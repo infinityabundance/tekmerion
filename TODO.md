@@ -20038,12 +20038,23 @@ precise evidence record and the event establishing the transition.
   produce distinct named refusals for a missing object, a changed answer, a self-consistent wrong
   file, a symlink escape and a transcript mismatch. `evidence_lifecycle` 25/25, lib 869, bundle
   and construction record both admit; proof artefacts unchanged.
-- [ ] **T11.83.7 (P1)** Typed `ResearchClaim`/`ClaimAssessment` (established, unresolved, refuted,
+- [x] **T11.83.7 (P1)** Typed `ResearchClaim`/`ClaimAssessment` (established, unresolved, refuted,
   stale) instead of regex policing; prose describes evidence, never establishes it.
   *Acceptance:* one claim is assessed from validated evidence and its residuals are listed.
-- [ ] **T11.83.8 (P1)** Evidence residual calculus `R = E_required \ E_validated` with higher-order
+  **Done (2026-12-10, XCII.469).** `tools/claim_assessment.py` validates typed evidence roles,
+  recomputes digests, checks the target/transition and delegates bundle/record/admission checks to
+  `tools/evidence_dimensions.py`. Statuses are `ESTABLISHED`/`UNRESOLVED`/`REFUTED`/`STALE`; prose
+  is marked `statement_is_authority: false`. The real x86 madd `checked` claim is `ESTABLISHED`
+  from the construction record and bundle; the variant-A generalisation claim is `UNRESOLVED`.
+  10 tests pass.
+- [x] **T11.83.8 (P1)** Evidence residual calculus `R = E_required \ E_validated` with higher-order
   epistemic residuals (missing evidence → missing mechanism → missing capability). *Acceptance:* a
   "constructor generalises" claim yields the actual missing sibling-transfer evidence.
+  **Done (2026-12-10, XCII.469).** Residual classes are `MissingEvidence`, `MissingMechanism` and
+  `MissingCapability`, derived from files rather than prose. The variant-A claim reports the actual
+  missing sealed-kernel evidence for object `5270f8bd…` plus `MissingMechanism` for the unsupported
+  `generalises` transition. No kernel verdict is claimed. Receipt:
+  `research/assessments/xcii469-claim-assessment.md`.
 
 ## T11.84 — Standalone exhaustive TODO tracker
 
