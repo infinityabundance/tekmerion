@@ -17328,12 +17328,59 @@ pub fn inner_padown_close_checked_with_code_bytes(
     } else {
         None
     };
+    // T11.71.3b: arm the decoded exit from its own write set.  The registers the
+    // exit leaves unchanged are the stability facts; the store and the two
+    // `adc` shifts are the effect facts the transport consumes.  Derived from
+    // `instruction_effects` over the decoded epilogue, never a register or
+    // mnemonic list (a general decoder, gated only by the decoded arch).
+    let exit_frame = if x86 {
+        match arith_derive::derive_exit_frame(steps, body.epilogue, arch) {
+            Ok(frame) => {
+                println!(
+                    "ROUTE_REASON reason=exit-frame written={:?} stable={:?} store={:?} shifts={:?}",
+                    frame.written, frame.stable, frame.store_index, frame.shift_indices,
+                );
+                Some(frame)
+            }
+            Err(refusal) => {
+                println!("ROUTE_REASON reason=exit-frame-refused detail={refusal}");
+                None
+            }
+        }
+    } else {
+        None
+    };
+    // T11.71.3b: the product bridge.  The decoded multiplying instruction's two
+    // result words (RAX/RDX for the one-operand x86 `mul`) are connected to the
+    // accumulator contribution by `NESTED_PRODUCT_BRIDGE`, proved in the kernel.
+    let product_bridge = if x86 {
+        match arith_derive::derive_product_bridge(steps, body, arch) {
+            Ok(bridge) => {
+                println!(
+                    "ROUTE_REASON reason=product-bridge low={} high={} operand={}",
+                    bridge.low, bridge.high, bridge.operand,
+                );
+                Some(bridge)
+            }
+            Err(refusal) => {
+                println!("ROUTE_REASON reason=product-bridge-refused detail={refusal}");
+                None
+            }
+        }
+    } else {
+        None
+    };
     // The general lemmas are emitted once, before the tactic that consumes them,
     // only on the register-only route so the ARM answer stays byte-identical.
-    let pass_prelude = if pass_transport.is_some() {
-        arith_derive::pass_conservation_prelude()
-    } else {
-        String::new()
+    let pass_prelude = {
+        let mut prelude = String::new();
+        if pass_transport.is_some() {
+            prelude.push_str(&arith_derive::pass_conservation_prelude());
+        }
+        if product_bridge.is_some() {
+            prelude.push_str(&arith_derive::product_bridge_prelude());
+        }
+        prelude
     };
     let state_type = if x86 { "x86state" } else { "armstate" };
     let sim_tac = if x86 { "X86_SIM_TAC" } else { "ARM_SIM_TAC" };
@@ -17772,9 +17819,22 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     } else {
         body_accumulator
     };
+    // T11.71.3b: the inner-body conjunct order, measured from the decoded
+    // postcondition (a diagnostic run printed the goal stack at the split), is
+    // `[accumulator; c4; bound; word_sub; modulo]`.  The previous arm list was
+    // the reverse -- it mirrored the goal-stack print order, not the subgoal
+    // order -- so the modulo and counter arms were applied to the wrong
+    // conjuncts, which is why they stayed open.  The `c4` channel is a generic
+    // consequence of the derived `C4_PREFIX_INDEX` bound, not a routine fact:
+    // the prefix carries no overflow up to `MIN (i+1) m - ((i+1) - n)`, a bound
+    // that dominates the goal's `... - i'`.
+    let body_c4 = "TRY(REPEAT STRIP_TAC THEN \
+        MATCH_MP_TAC (ISPECL [`m:num`; `n:num`; `i:num`] C4_PREFIX_INDEX) THEN \
+        CONJ_TAC THENL [ ASM_REWRITE_TAC[]; \
+          MATCH_MP_TAC(ARITH_RULE `t:num < D - i' ==> t < D`) THEN ASM_REWRITE_TAC[] ])";
     let body_conjuncts = if x86 {
         format!(
-            " THEN REPEAT CONJ_TAC THENL [ TRY({body_modulo}); TRY({body_word_sub}); TRY({body_bound}); ALL_TAC; TRY({body_accumulator}) ]"
+            " THEN REPEAT CONJ_TAC THENL [ TRY({body_accumulator}); {body_c4}; TRY({body_bound}); TRY({body_word_sub}); TRY({body_modulo}) ]"
         )
     } else {
         format!(
@@ -18633,6 +18693,28 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     } else {
         carrier
     };
+    // T11.71.3b: the decoded exit frame's stability facts.  The transport needs
+    // the values of the registers the exit does not write to be the same after
+    // it; each fact is a `read REG sK = read REG s1` derived from the decoded
+    // write set (via `derive_exit_frame`) and discharged from the exit
+    // simulation.  Guarded, so a fact the simulation cannot supply reverts to
+    // the previous residual rather than raising.
+    let exit_stability: String = match &exit_frame {
+        Some(frame) if x86 => {
+            let registers = arith_derive::invariant_registers(&roles.registers);
+            let post = format!("s{exit_len}");
+            frame
+                .stability_facts(&registers, "s1", &post)
+                .iter()
+                .map(|fact| {
+                    format!(
+                        "TRY(SUBGOAL_THEN `{fact}` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ]) THEN "
+                    )
+                })
+                .collect()
+        }
+        _ => String::new(),
+    };
     let exit_arith = if carry_regs.len() == 3 && exit_len >= 3 {
         let low = &carry_regs[0];
         // XCII.178: the exit is a function of the derived decomposition.  When
@@ -18644,7 +18726,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             .and_then(|run| arith_derive::derived_exit_facts(run).ok())
         {
             Some(facts) if !facts.is_empty() => normalise(format!(
-                "(* premise identity: {label_carriers} *) {}",
+                "(* premise identity: {label_carriers} *) {exit_stability}{}",
                 render_derived_exit_tactic_with_carrier_and_successor(
                     &facts,
                     &kernel.result,
