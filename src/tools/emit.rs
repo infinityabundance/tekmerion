@@ -16120,6 +16120,68 @@ fn prologue_branch_decision(kernel: &arith_derive::KernelPlan, taken: bool) -> S
 /// parameterised by `i`, `m`, `n` and the two word terms; it names no routine.
 /// It is the kernel discharge of the branch's numeric face when the inner pass
 /// has positive extent.
+/// T11.72.3: the two counter/clamp facts the x86 PADOWN *initialisation*
+/// obligation leaves after the literal-word pass.  They are the same facts the
+/// hand harness proves (`INNER_INIT_WORD_ADD`, `INNER_INIT_RBX`); re-bound here
+/// as a local `let ... in` so the answer gains no new library root and the ARM
+/// answer is untouched (this block is emitted on the x86 route only).
+const MADD_X86_INIT_HELPERS: &str = r#"let INNER_INIT_WORD_ADD = prove
+ (`!i. i < 2 EXP 64 /\ i + 1 < 2 EXP 64
+      ==> (word_add ((word i):int64) ((word 1):int64) = word (i + 1))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `val ((word_add ((word i):int64) ((word 1):int64))) = i + 1`
+    ASSUME_TAC THENL
+   [ ASM_SIMP_TAC[VAL_WORD_ADD; VAL_WORD; VAL_WORD_1; DIMINDEX_64; MOD_LT];
+     ALL_TAC ] THEN
+  REWRITE_TAC[GSYM VAL_EQ] THEN ASM_SIMP_TAC[VAL_WORD; DIMINDEX_64; MOD_LT]) in
+let INNER_INIT_RBX = prove
+ (`!i m n. i < 2 EXP 64 /\ i + 1 < 2 EXP 64 /\ m < 2 EXP 64 /\ n < 2 EXP 64 /\
+      ~(MIN (i + 1) m - ((i + 1) - n) = 0)
+      ==> (word_sub
+             ((if val ((word_add ((word i):int64) ((word 1):int64)):int64) < m
+               then (word_add ((word i):int64) ((word 1):int64))
+               else ((word m):int64)):int64)
+             ((if val ((word_add ((word i):int64) ((word 1):int64)):int64) < n
+               then ((word 0):int64)
+               else word_sub ((word_add ((word i):int64) ((word 1):int64)):int64)
+                             ((word n):int64)):int64)
+           = word (MIN (i + 1) m - ((i + 1) - n)))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `val ((word_add ((word i):int64) ((word 1):int64))) = i + 1`
+    ASSUME_TAC THENL
+   [ ASM_SIMP_TAC[VAL_WORD_ADD; VAL_WORD; VAL_WORD_1; DIMINDEX_64; MOD_LT];
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `0 < MIN (i + 1) m - ((i + 1) - n)` ASSUME_TAC THENL
+   [ REWRITE_TAC[LT_NZ] THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+  SUBGOAL_THEN `((i + 1) - n) < MIN (i + 1) m` ASSUME_TAC THENL
+   [ MATCH_MP_TAC(ARITH_RULE `0 < a - b:num ==> b < a`) THEN ASM_REWRITE_TAC[];
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `MIN (i + 1) m <= m` ASSUME_TAC THENL
+   [ REWRITE_TAC[MIN] THEN COND_CASES_TAC THEN ARITH_TAC; ALL_TAC ] THEN
+  SUBGOAL_THEN `((i + 1) - n) <= m` ASSUME_TAC THENL
+   [ UNDISCH_TAC `((i + 1) - n) < MIN (i + 1) m` THEN
+     UNDISCH_TAC `MIN (i + 1) m <= m` THEN ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `MIN (i + 1) m < 2 EXP 64` ASSUME_TAC THENL
+   [ UNDISCH_TAC `MIN (i + 1) m <= m` THEN UNDISCH_TAC `m < 2 EXP 64` THEN
+     ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `((i + 1) - n) < 2 EXP 64` ASSUME_TAC THENL
+   [ UNDISCH_TAC `((i + 1) - n) <= m` THEN UNDISCH_TAC `m < 2 EXP 64` THEN
+     ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `MIN (i + 1) m - ((i + 1) - n) < 2 EXP 64` ASSUME_TAC THENL
+   [ UNDISCH_TAC `MIN (i + 1) m < 2 EXP 64` THEN ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `word_add ((word i):int64) ((word 1):int64) = word (i + 1)`
+    ASSUME_TAC THENL
+   [ REWRITE_TAC[GSYM VAL_EQ] THEN
+     ASM_SIMP_TAC[VAL_WORD_ADD; VAL_WORD; VAL_WORD_1; DIMINDEX_64; MOD_LT];
+     ALL_TAC ] THEN
+  REWRITE_TAC[GSYM VAL_EQ] THEN
+  ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[VAL_WORD_SUB_CASES; VAL_WORD; DIMINDEX_64] THEN
+  ASM_CASES_TAC `i + 1 < m` THEN ASM_CASES_TAC `i + 1 < n` THEN
+  ASM_SIMP_TAC[MIN; VAL_WORD_SUB_CASES; VAL_WORD; VAL_WORD_0; VAL_WORD_1; DIMINDEX_64; MOD_LT] THEN
+  ASM_ARITH_TAC) in
+"#;
+
 pub const X86_PADOWN_BRANCH_HELPERS: &str = r#"let INNER_JBE_WORD = prove
  (`!i m n.
       i < 2 EXP 64 /\ i + 1 < 2 EXP 64 /\ m < 2 EXP 64 /\ n < 2 EXP 64 /\
@@ -17493,6 +17555,47 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         }
         Some((pre, branch))
     })();
+    // T11.72.3: the x86 PADOWN initialisation goal is created here.  The
+    // literal-word pass runs on the goal itself (not only in the guarded tail),
+    // then the six conjuncts the decoded prologue leaves are closed from the two
+    // inline counter/clamp facts.  The close is guarded so an unexpected shape
+    // keeps the (now literal-free) residual instead of reverting the split.
+    let x86_init_suffix = match &literal_normalisation {
+        Some(tactic) => format!(" THEN {tactic} THEN REWRITE_TAC[MOD_0]"),
+        None => String::new(),
+    };
+    let x86_init_close = if x86 {
+        let last = format!("s{prologue_len}");
+        let bound = |ghost: &str, register: &str| -> String {
+            format!(
+                "SUBGOAL_THEN `{ghost} = val (read {register} ({last}:{state_type}))` \
+                 (fun th -> REWRITE_TAC[th] THEN \
+                   MATCH_ACCEPT_TAC (REWRITE_RULE[DIMINDEX_64] (ISPEC `(read {register} ({last}:{state_type})):int64` VAL_BOUND))) \
+                 THEN ASM_REWRITE_TAC[]"
+            )
+        };
+        // The `i` successor bounds are derived by the same small `ARITH_RULE`
+        // step the zero-trip counter close uses, not `ASM_ARITH_TAC`: the
+        // initial goal carries the whole decoded conservation, and a
+        // context-wide arithmetic search over it exhausts the address-space cap.
+        let bounds = "SUBGOAL_THEN `i < 2 EXP 64` ASSUME_TAC THENL \
+             [ MATCH_MP_TAC(ARITH_RULE `i < p /\\ p < 2 EXP 64 ==> i < 2 EXP 64`) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+             SUBGOAL_THEN `i + 1 < 2 EXP 64` ASSUME_TAC THENL \
+             [ MATCH_MP_TAC(ARITH_RULE `i < p /\\ p < 2 EXP 64 ==> i + 1 < 2 EXP 64`) THEN ASM_REWRITE_TAC[]; ALL_TAC ]";
+        format!(
+            " THEN TRY (REPEAT CONJ_TAC THENL [ \
+               ({bounds} THEN MATCH_MP_TAC INNER_INIT_WORD_ADD THEN ASM_REWRITE_TAC[]); \
+               (REWRITE_TAC[MOD_0; VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES; NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; NSUM_CLAUSES] THEN ARITH_TAC); \
+               (REPEAT STRIP_TAC THEN UNDISCH_TAC `t < 0` THEN ARITH_TAC); \
+               ({mid_bound}); \
+               ({low_bound}); \
+               ({bounds} THEN MATCH_MP_TAC INNER_INIT_RBX THEN ASM_REWRITE_TAC[]) ])",
+            mid_bound = bound("h0", &mid_reg),
+            low_bound = bound("l0", &low_reg),
+        )
+    } else {
+        String::new()
+    };
     let initial = match prologue_split {
         Some((pre, branch)) if x86 => {
             let ta = format!("((word_add (word {bi}) (word 1)):int64)");
@@ -17518,15 +17621,16 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             .map_err(EmitError::Other)?;
             let keep_pre = prologue_keep(pre);
             let keep_post = keep_range(pre + 1, prologue_len, &[], &prologue_regs);
+            let helpers = format!("{MADD_X86_INIT_HELPERS}{X86_PADOWN_BRANCH_HELPERS}");
             format!(
                 "(* premise identity: {label_initial} *)                  (* (3.1) x86 inner initial: prologue {outer} -> {inner}; T11.63.5 \
                  resolves the decoded jbe on the not-taken edge. *) \
                  {helpers}(REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
                  {keep_pre}{resolution} THEN {keep_post}ENSURES_FINAL_STATE_TAC THEN \
-                 ASM_REWRITE_TAC[{rw_empty}]) \
+                 ASM_REWRITE_TAC[{rw_empty}]{normalise}{close}) \
                  ORELSE ({accsim_tac} {exec} [{prologue_acc}] (1--{prologue_len}) THEN \
-                 ASM_REWRITE_TAC[{rw_empty}])",
-                helpers = X86_PADOWN_BRANCH_HELPERS,
+                 ASM_REWRITE_TAC[{rw_empty}]{normalise})",
+                helpers = helpers,
                 prologue_len = prologue_len,
                 prologue_acc = prologue_acc,
                 rw_empty = rw_empty,
@@ -17535,6 +17639,8 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 keep_pre = keep_pre,
                 keep_post = keep_post,
                 resolution = resolution,
+                normalise = x86_init_suffix,
+                close = x86_init_close,
             )
         }
         Some((pre, _)) => {
@@ -18338,11 +18444,34 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             .and_then(|facts| facts.successor.as_ref())
             .is_some()
     {
-        format!("TRY (REWRITE_TAC[MADD_POINTER_SUCCESSOR]) THEN {zero_word_step}")
+        format!("TRY (REWRITE_TAC[MADD_POINTER_SUCCESSOR]) THEN TRY ({zero_word_step})")
     } else {
         zero_word_step.to_string()
     };
+    // T11.72.3: when the derived pointer successor exists, the zero-trip
+    // postcondition is the conjunction `pointer /\ conservation`.  Rewriting the
+    // pointer inside the conjunction (`AND_CLAUSES` collapses `T /\ p` to `p`)
+    // consumes it without a `CONJ_TAC`/`THENL` split: the split reverts to the
+    // unsplit conjunction under `ORELSE ALL_TAC` when either arm leaves a goal.
+    let x86_pointer = decoded_arch(steps) == "x86"
+        && roles
+            .frame_facts
+            .as_ref()
+            .and_then(|facts| facts.successor.as_ref())
+            .is_some();
     let zero_conserv = match &zero_ledger {
+        Ok(ledger) if x86_pointer => format!(
+            "(* zero-trip conservation: certificate ledger (correction {cc}, z {zc}, \
+             sum {sc}, weight {w}) *) \
+             TRY (REWRITE_TAC[MADD_POINTER_SUCCESSOR; AND_CLAUSES]) THEN \
+             TRY (CONJ_TAC THENL [ {word} ; ALL_TAC ]) THEN \
+             TRY (REWRITE_TAC[GSYM EXP_MULT] THEN MATCH_MP_TAC CONSERV_ZERO)",
+            cc = ledger.correction_coefficient,
+            zc = ledger.z_coefficient,
+            sc = ledger.sum_coefficient,
+            w = ledger.weight,
+            word = zero_word_step,
+        ),
         Ok(ledger) => format!(
             "(* zero-trip conservation: certificate ledger (correction {cc}, z {zc}, \
              sum {sc}, weight {w}) *) \
@@ -18352,6 +18481,13 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             sc = ledger.sum_coefficient,
             w = ledger.weight,
             word = zero_first,
+        ),
+        Err(reason) if x86_pointer => format!(
+            "(* zero-trip conservation: certificate ledger unavailable ({reason}); \
+             the guarded chain is omitted *) \
+             TRY (REWRITE_TAC[MADD_POINTER_SUCCESSOR; AND_CLAUSES]) THEN \
+             TRY (MATCH_MP_TAC CONSERV_ZERO)",
+            reason = reason,
         ),
         Err(reason) => format!(
             "(* zero-trip conservation: certificate ledger unavailable ({reason}); \
@@ -33423,6 +33559,17 @@ mod backend_tests {
         let helper = X86_PADOWN_BRANCH_HELPERS.trim_end();
         assert!(helper.ends_with("in"), "helper terminates with: {helper}");
         assert!(!helper.contains(";;"), "helper carries a top-level `;;`");
+    }
+
+    #[test]
+    fn the_x86_init_helper_is_an_inline_let_binding() {
+        // T11.72.3: the PADOWN initialisation helper is spliced inside a tactic
+        // expression, so it must be a `let ... in` block with no top-level `;;`.
+        let helper = MADD_X86_INIT_HELPERS.trim_end();
+        assert!(helper.ends_with("in"), "helper terminates with: {helper}");
+        assert!(!helper.contains(";;"), "helper carries a top-level `;;`");
+        assert!(helper.contains("INNER_INIT_WORD_ADD"), "{helper}");
+        assert!(helper.contains("INNER_INIT_RBX"), "{helper}");
     }
 
     #[test]
