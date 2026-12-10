@@ -14691,6 +14691,38 @@ pub fn render_derived_exit_tactic_with_carrier(
     carrier: &str,
     emit_pointwise: bool,
 ) -> String {
+    render_derived_exit_tactic_with_carrier_and_successor(
+        facts,
+        result,
+        body_index,
+        len_p,
+        pre_state,
+        post_state,
+        low_register,
+        carrier,
+        emit_pointwise,
+        None,
+    )
+}
+
+/// As [`render_derived_exit_tactic_with_carrier`], but consuming the derived
+/// pointer-successor fact when the frame derivation produced one (T11.72.2).
+/// The first conjunct of the exit is exactly that identity; a named successor
+/// theorem replaces the bare `WORD_ADD` rewrite that leaves the arithmetic
+/// `word ((z + 8i) + 8) = word (z + 8(i+1))` open.
+#[allow(clippy::too_many_arguments)]
+pub fn render_derived_exit_tactic_with_carrier_and_successor(
+    facts: &[arith_derive::ExitFact],
+    result: &str,
+    body_index: &str,
+    len_p: &str,
+    pre_state: &str,
+    post_state: &str,
+    low_register: &str,
+    carrier: &str,
+    emit_pointwise: bool,
+    successor: Option<&str>,
+) -> String {
     let find = |relation: &str| facts.iter().find(|fact| fact.relation == relation);
     let step = |fact: &arith_derive::ExitFact| {
         let expansion = fact
@@ -14755,16 +14787,30 @@ pub fn render_derived_exit_tactic_with_carrier(
         })
         .collect::<Vec<_>>()
         .join(" + ");
+    let conservation = format!(
+        "SUBGOAL_THEN `{frame}` (fun th -> ONCE_REWRITE_TAC[th]) THENL \
+         [ {frame_steps} THEN ASM_REWRITE_TAC[]{pointwise}; \
+           {arith_steps} THEN REWRITE_TAC[EXP_MULT; SUB_0; GSYM ADD_ASSOC] THEN \
+           {carrier} ]"
+    );
+    let pointer_step = successor
+        .map(|name| format!("REWRITE_TAC[{name}]"))
+        .unwrap_or_else(|| "REWRITE_TAC[WORD_ADD]".to_string());
+    // T11.72.2: when the derived pointer-successor fact is available, its
+    // conjunct is closed *before* the conservation attempt.  A `TRY` around the
+    // whole pair would revert the pointer close along with a failing
+    // conservation; splitting the pair discharges the identity independently and
+    // leaves at most the conservation observable.
+    let pair = if successor.is_some() {
+        format!("CONJ_TAC THENL [ {pointer_step}; TRY ({conservation}) ] THEN ALL_TAC")
+    } else {
+        format!("CONJ_TAC THENL [ {pointer_step}; {conservation} ] THEN ALL_TAC")
+    };
     format!(
         "(* XCII.178: the exit is generated from the derived decomposition (T11.34.1). \
          Derived relations: {ledger}. \
          NESTED_CONSERVATION uses the derived coefficients B = 2 EXP 64 and B^i = {weight}. *) \
-         CONJ_TAC THENL \
-         [ REWRITE_TAC[WORD_ADD]; \
-           SUBGOAL_THEN `{frame}` (fun th -> ONCE_REWRITE_TAC[th]) THENL \
-           [ {frame_steps} THEN ASM_REWRITE_TAC[]{pointwise}; \
-             {arith_steps} THEN REWRITE_TAC[EXP_MULT; SUB_0; GSYM ADD_ASSOC] THEN \
-             {carrier} ] ] THEN ALL_TAC"
+         {pair}"
     )
 }
 
@@ -16776,6 +16822,32 @@ fn declared_source_span_order(query: &str) -> Vec<String> {
     order
 }
 
+/// T11.72.1: the word width the decoded frame pins.
+///
+/// The store frame's region carries the target word type (`:int64`), so the
+/// literal-word normalisation takes its width from the same derivation as the
+/// pointer fact.  A frame that names no word type is a named refusal, never an
+/// assumed 64-bit rewrite.
+fn model_word_width(
+    roles: &arith_derive::StateRoleMap,
+) -> std::result::Result<arith_derive::LiteralWordWidth, arith_derive::LiteralWordRefusal> {
+    if let Some(store) = roles
+        .frame_facts
+        .as_ref()
+        .and_then(|facts| facts.store.as_ref())
+    {
+        if let Some((_, tail)) = store.region.split_once(':') {
+            let ty: String = tail.chars().take_while(|ch| ch.is_alphanumeric()).collect();
+            if !ty.is_empty() {
+                return arith_derive::LiteralWordWidth::from_type_name(&ty);
+            }
+        }
+    }
+    Err(arith_derive::LiteralWordRefusal::UnknownWidth(
+        "the frame names no word type".to_string(),
+    ))
+}
+
 /// T11.66.3: the emitter's form, taking the statement's declared code span (the
 /// trimmed `.text` length) instead of a decoded estimate.
 #[allow(clippy::too_many_arguments)]
@@ -16793,6 +16865,27 @@ pub fn inner_padown_close_checked_with_code_bytes(
 ) -> std::result::Result<String, EmitError> {
     let extent = kernel.diagonal_extent_in(&kernel.body_index);
     let diagnostic = prologue_unguarded_requested();
+    // T11.72.1: the literal-word normalisation, run once before any arithmetic
+    // closer in this close.  The width comes from the decoded frame; an
+    // unknown width is a named refusal and leaves every closer unchanged.  The
+    // pass is applied on the x86 route so the ARM answer stays byte-identical.
+    let literal_normalisation = if decoded_arch(steps) == "x86" {
+        match model_word_width(roles).and_then(arith_derive::normalisation_tactic) {
+            Ok(tactic) => Some(tactic),
+            Err(refusal) => {
+                println!("ROUTE_REASON reason=literal-word-refused detail={refusal}");
+                None
+            }
+        }
+    } else {
+        None
+    };
+    let normalise = |closer: String| -> String {
+        match &literal_normalisation {
+            Some(tactic) => format!("{tactic} THEN {closer}"),
+            None => closer,
+        }
+    };
     let relative = |range: (usize, usize)| -> String {
         let mut nums: Vec<usize> = body
             .accumulate
@@ -18141,9 +18234,9 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             .as_ref()
             .and_then(|run| arith_derive::derived_exit_facts(run).ok())
         {
-            Some(facts) if !facts.is_empty() => format!(
+            Some(facts) if !facts.is_empty() => normalise(format!(
                 "(* premise identity: {label_carriers} *) {}",
-                render_derived_exit_tactic_with_carrier(
+                render_derived_exit_tactic_with_carrier_and_successor(
                     &facts,
                     &kernel.result,
                     &kernel.body_index,
@@ -18153,15 +18246,21 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                     low,
                     &carrier,
                     true,
+                    roles
+                        .frame_facts
+                        .as_ref()
+                        .and_then(|facts| facts.successor.as_ref())
+                        .filter(|_| decoded_arch(steps) == "x86")
+                        .map(|_| "MADD_POINTER_SUCCESSOR"),
                 )
-            ),
-            _ => format!(
+            )),
+            _ => normalise(format!(
                 "(* premise identity: {label_carriers} *) (* (3.4c) inner exit (XCII.178 fallback): the derived decomposition \
                  is obstructed, so the terse pointwise-frame/conservation attempt is \
                  emitted instead.  The obligation is left observable (`ALL_TAC`), never raised: if the frame \
                  premise does not attach the outer `TRY` leaves the residual. *) \
                  CONJ_TAC THENL \
-                 [ REWRITE_TAC[WORD_ADD]; \
+                 [ {pointer_step}; \
                    SUBGOAL_THEN \
                      `read (memory :> bytes (word {res},8 * {len})) s{exit_len} = \
                       2 EXP (64 * {bi}) * val (read {low} s1) + Rghost` \
@@ -18173,16 +18272,27 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 res = kernel.result,
                 len = kernel.len_p,
                 bi = kernel.body_index,
-            ),
+                pointer_step = if decoded_arch(steps) == "x86"
+                    && roles
+                        .frame_facts
+                        .as_ref()
+                        .and_then(|facts| facts.successor.as_ref())
+                        .is_some()
+                {
+                    "REWRITE_TAC[MADD_POINTER_SUCCESSOR]"
+                } else {
+                    "REWRITE_TAC[WORD_ADD]"
+                },
+            )),
         }
     } else {
-        format!(
+        normalise(format!(
             "(* premise identity: {label_carriers} *) \
              (* (3.4c) inner exit arithmetic: no three-word carry is exposed, so the \
              composition stays the inlined `NESTED_CONSERVATION` rewrite. *) \
              REWRITE_TAC[BIGNUM_FROM_MEMORY_STEP; LOWDIGITS_CLAUSES] THEN \
              ASM_REWRITE_TAC[LOWDIGITS_CLAUSES; ADD_CLAUSES]"
-        )
+        ))
     };
     // XCII.237 (T11.44.3): the zero-trip postcondition is the pair
     // `word_add (word i) (word 1) = word (i + 1) /\ (I at i + 1)`.  The first
@@ -18214,6 +18324,22 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 kernel,
             )
         });
+    // T11.72.2: the zero-trip postcondition's first conjunct is either the
+    // counter step (the inner invariant) or the derived pointer successor (the
+    // outer invariant after the store).  When the frame derivation produced the
+    // successor fact, try it first; a mismatch is caught by `TRY`, so the
+    // counter close still runs.
+    let zero_first = if decoded_arch(steps) == "x86"
+        && roles
+            .frame_facts
+            .as_ref()
+            .and_then(|facts| facts.successor.as_ref())
+            .is_some()
+    {
+        format!("TRY (REWRITE_TAC[MADD_POINTER_SUCCESSOR]) THEN {zero_word_step}")
+    } else {
+        zero_word_step.to_string()
+    };
     let zero_conserv = match &zero_ledger {
         Ok(ledger) => format!(
             "(* zero-trip conservation: certificate ledger (correction {cc}, z {zc}, \
@@ -18223,14 +18349,14 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             zc = ledger.z_coefficient,
             sc = ledger.sum_coefficient,
             w = ledger.weight,
-            word = zero_word_step,
+            word = zero_first,
         ),
         Err(reason) => format!(
             "(* zero-trip conservation: certificate ledger unavailable ({reason}); \
              the guarded chain is omitted *) \
              ((CONJ_TAC THENL [ {word} ; TRY (MATCH_MP_TAC CONSERV_ZERO) ]) ORELSE ALL_TAC)",
             reason = reason,
-            word = zero_word_step,
+            word = zero_first,
         ),
     };
     // XCII.185 (T11.40.8): attempt the zero-trip branch as a real decoded
@@ -18391,7 +18517,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 format!("{zero_conserv} THEN ASM_REWRITE_TAC[] THEN TRY ({zero_close})")
             }
             }
-            _ => format!("{zero_conserv} THEN ASM_REWRITE_TAC[]"),
+            _ => normalise(format!("{zero_conserv} THEN ASM_REWRITE_TAC[]")),
         };
         let helpers = if x86_taken {
             format!(
@@ -18500,7 +18626,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     } else {
         format!("TRY ({initial})")
     };
-    Ok(format!(
+    let body = format!(
         "({keep_helper}{premises}\
          (* XCII.161/XCII.167: split the zero-trip pass (N_i = 0) from the inner PADOWN rule *) \
          ASM_CASES_TAC `{extent}:num = 0` THENL \
@@ -18517,7 +18643,23 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              {body_arm} \
              TRY ({back_step}); \
              {exit_tail} ] ])"
-    ))
+    );
+    // T11.72.2: the pointer-successor fact is derived with the store frame and
+    // proved once, before the body that consumes it.  The exit's first conjunct
+    // is exactly that identity; `MADD_POINTER_SUCCESSOR` closes it.
+    let body = match roles
+        .frame_facts
+        .as_ref()
+        .and_then(|facts| facts.successor.as_ref())
+        .filter(|_| decoded_arch(steps) == "x86")
+    {
+        Some(successor) => format!(
+            "({}{body})",
+            successor.prove_binding("MADD_POINTER_SUCCESSOR")
+        ),
+        None => body,
+    };
+    Ok(body)
 }
 
 /// XCII.180: render the outer exit so it consumes the **discovered** invariant.

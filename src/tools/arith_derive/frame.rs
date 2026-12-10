@@ -85,6 +85,61 @@ pub struct FrameFacts {
     pub clobbered: BTreeSet<String>,
     /// The decoded destination store frame.
     pub store: Option<StoreFrame>,
+    /// The pointer-successor identity paired with the store frame, when the
+    /// decoded destination pointer is a `word <variable>` base.
+    pub successor: Option<PointerSuccessor>,
+}
+
+/// The pointer-successor identity implied by one derived pointer frame step.
+///
+/// The store frame's address is `word_add base (word (stride * index))`; after
+/// one pass the same pointer is `word_add base (word (stride * (index + 1)))`.
+/// The stepwise successor and the direct form are equated by word-addition
+/// associativity and the numeral words.  The fact is derived here, beside the
+/// pointer fact that names the address, so the equation and its proof come from
+/// one derivation rather than two hand-written places.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PointerSuccessor {
+    /// The pointer base expression, e.g. `word z`.
+    pub base: String,
+    /// The underlying pointer variable, e.g. `z` (a `num`).
+    pub base_variable: String,
+    /// The per-pass stride in bytes.
+    pub stride: i64,
+    /// The loop index binder, e.g. `i`.
+    pub index: String,
+}
+
+impl PointerSuccessor {
+    /// The successor equation in the plan's vocabulary.
+    pub fn equation(&self) -> String {
+        format!(
+            "word_add (word_add ({base}) (word ({stride} * {index}))) (word {stride}) = \
+             word_add ({base}) (word ({stride} * ({index} + 1)))",
+            base = self.base,
+            stride = self.stride,
+            index = self.index,
+        )
+    }
+
+    /// Render a kernel-checked universal fact (no hypotheses) proving the
+    /// equation, as a `let <binding> = prove (...)` prelude.
+    ///
+    /// The pointer base is `word <variable>`, so the quantified variable is a
+    /// `num`; `WORD_ADD_ASSOC` moves the step inside the base and `GSYM WORD_ADD`
+    /// folds the two numeral words; the only arithmetic left is
+    /// `stride*index + stride = stride*(index + 1)`.
+    pub fn prove_binding(&self, binding: &str) -> String {
+        format!(
+            "let {binding} = prove\n\
+             (`!{base_var}:num {index}:num. {equation}`,\n\
+             REPEAT GEN_TAC THEN REWRITE_TAC[WORD_ADD_ASSOC; GSYM WORD_ADD] THEN\n\
+             REPEAT AP_TERM_TAC THEN ARITH_TAC) in\n",
+            base_var = self.base_variable,
+            index = self.index,
+            equation = self.equation(),
+        )
+    }
 }
 
 impl FrameFacts {
@@ -384,11 +439,12 @@ pub fn derive_frame_facts(
         }
     }
 
-    let store = derive_store_frame(steps, plan, roles, arch, &advances)?;
+    let (store, successor) = derive_store_frame(steps, plan, roles, arch, &advances)?;
     Ok(FrameFacts {
         advances,
         clobbered,
         store: Some(store),
+        successor,
     })
 }
 
@@ -411,13 +467,17 @@ fn parse_arm_scaled_index(text: &str) -> Option<(String, String)> {
 }
 
 /// Derive the destination store frame from the decoded store.
+///
+/// Returns the store frame and, when the destination pointer is a `word
+/// <variable>` base, the pointer-successor identity derived from the same frame
+/// step.
 fn derive_store_frame(
     steps: &[Step],
     plan: &KernelPlan,
     roles: &StateRoleMap,
     arch: &str,
     advances: &BTreeMap<String, FrameAdvance>,
-) -> Result<StoreFrame, FrameFactRefusal> {
+) -> Result<(StoreFrame, Option<PointerSuccessor>), FrameFactRefusal> {
     let counter = roles
         .registers
         .values()
@@ -481,10 +541,34 @@ fn derive_store_frame(
         .ok_or_else(|| FrameFactRefusal::StoreRegionUnknown { base: base.clone() })?;
     let pointer = role.pointer.clone();
     let index = &plan.body_index;
-    Ok(StoreFrame {
-        address: format!("word_add ({pointer}) (word ({stride} * {index}))"),
-        region: format!("({pointer}):int64,8 * {count}"),
-    })
+    let successor = pointer
+        .trim()
+        .strip_prefix("word ")
+        .map(str::trim)
+        .filter(|variable| is_identifier(variable))
+        .map(|variable| PointerSuccessor {
+            base: pointer.clone(),
+            base_variable: variable.to_string(),
+            stride,
+            index: index.clone(),
+        });
+    Ok((
+        StoreFrame {
+            address: format!("word_add ({pointer}) (word ({stride} * {index}))"),
+            region: format!("({pointer}):int64,8 * {count}"),
+        },
+        successor,
+    ))
+}
+
+/// Whether `text` is a plain HOL identifier.
+fn is_identifier(text: &str) -> bool {
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(first) if first.is_alphabetic() || first == '_' => {}
+        _ => return false,
+    }
+    chars.all(|ch| ch.is_alphanumeric() || ch == '_' || ch == '\'')
 }
 
 #[cfg(test)]
@@ -663,6 +747,31 @@ mod tests {
         let store = facts.store.expect("the decoded store frame");
         assert_eq!(store.address, "word_add (word z) (word (8 * i))");
         assert_eq!(store.region, "(word z):int64,8 * p");
+    }
+
+    #[test]
+    fn the_pointer_successor_is_derived_with_the_store_frame() {
+        let facts = derive_frame_facts(&x86_body(), &plan(), &roles(), "x86").unwrap();
+        let successor = facts.successor.expect("the derived pointer successor");
+        assert_eq!(successor.base, "word z");
+        assert_eq!(successor.base_variable, "z");
+        assert_eq!(successor.stride, 8);
+        assert_eq!(successor.index, "i");
+        assert_eq!(
+            successor.equation(),
+            "word_add (word_add (word z) (word (8 * i))) (word 8) = \
+             word_add (word z) (word (8 * (i + 1)))"
+        );
+    }
+
+    #[test]
+    fn the_pointer_successor_renders_a_checkable_fact() {
+        let facts = derive_frame_facts(&x86_body(), &plan(), &roles(), "x86").unwrap();
+        let successor = facts.successor.expect("the derived pointer successor");
+        let binding = successor.prove_binding("MADD_POINTER_SUCCESSOR");
+        assert!(binding.contains("let MADD_POINTER_SUCCESSOR = prove"));
+        assert!(binding.contains("!z:num i:num."));
+        assert!(binding.contains("WORD_ADD_ASSOC; GSYM WORD_ADD"));
     }
 
     #[test]
