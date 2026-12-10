@@ -18628,12 +18628,20 @@ autonomous.
   M12 is `REFUSED(vacuous)` with `VACUOUS_CONTRACT` lines; M4/M8 unchanged; M5 still
   `EQUIVALENT(M5_EQUIVALENCE)`. Receipt: `research/receipts/xcii408-gate-truth.md`.
 
-- [ ] **T11.68.1b (P0)** `--whole-check` prints `WHOLE_VERDICT … = OK` and exits 0 for r2 even
+- [x] **T11.68.1b (P0)** `--whole-check` prints `WHOLE_VERDICT … = OK` and exits 0 for r2 even
   though six instances are `concrete_refutes`. The verdict word and exit code must reflect the
   statement's status, not the run's completion: `REFUTED` + non-zero when any instance refutes,
   `WITNESSED` + zero when at least one satisfies and none refutes, `UNSUPPORTED` when no instance
   is evaluable. A diagnostic that says OK about a false statement is the fail-open pattern again.
   *Acceptance:* r2 `--whole-check` is `REFUTED` with exit 1; r3 is `WITNESSED` with exit 0.
+  *Done:* `report_whole` now returns `(verdict, exit code)` and prints
+  `WHOLE_VERDICT … = REFUTED|WITNESSED|VACUOUS|UNSUPPORTED (exit n)`, precedence as briefed
+  (refute > witness > vacuity, including a kernel-backed `ARITH_RULE` vacuity, > unsupported);
+  an `UNRESOLVED` exit-2 fallback covers a table of only unresolved witnesses. r2 = `REFUTED`
+  exit 1; r3 = `WITNESSED` exit 0. `--whole-check` exits with the verdict's code;
+  `--freeze-check` threads the verdict (PASS only on `WITNESSED`) and names it; `--selftest`
+  still old `REJECT`, new `ACCEPT`, `CONCRETE_GATE_OK`. Receipt:
+  `research/receipts/xcii409-verdicts-and-holdout.md`.
 
 - [x] **T11.68.2 (P0)** Whole-statement concrete evaluation: evaluate the **entire closed statement**
   (not only the postcondition) on instances covering boundary values `0`, `2^64 − 1`, `2^64`, and
@@ -18668,10 +18676,18 @@ autonomous.
   *Acceptance:* a malformed `ensures` clause (wrong arity or a non-predicate frame) is refused by
   type checking, with the error quoted.
 
-- [ ] **T11.68.5 (P0)** The holdout declaration must name r3, not r2: check
+- [x] **T11.68.5 (P0)** The holdout declaration must name r3, not r2: check
   `research/specs/go-holdouts-declaration.md*` for a pinned digest; if it pins r2
   (`bd9cb0b7…`), re-declare against r3 (`32ba3726…`), anchor the re-declaration fresh, and keep
   r2's timestamp as history. A blind claim is only as good as the statement it was declared against.
+  *Done:* the declaration pins **no** statement digest; it names r2 only by path (Purpose, §1).
+  The check is recorded and the declaration of record is re-anchored in
+  `research/specs/go-holdouts-declaration-r2.md` (2026-12-10T00:40Z) against r3
+  (`32ba3726…`), stating that the earlier declaration referenced `go-addmulvvw-statement-r2.txt`
+  (`bd9cb0b7…`), false as written (six `concrete_refutes` at `pc=2^64`) and superseded. Holdout
+  targets and hashes unchanged. New `.ots` stamped and committed; `ots info` reports
+  calendar-only (four `PendingAttestation`, no Bitcoin block). Old `.md`/`.ots` kept as history.
+  Receipt: `research/receipts/xcii409-verdicts-and-holdout.md`.
 
 - [ ] **T11.68.6 (P0)** Evidence regeneration must not erase negative classifications: the regenerated
   dimensions report `independently_constructed 0/44/212` and `currently_admissible 256 yes / 0 no`,

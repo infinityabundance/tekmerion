@@ -1913,7 +1913,7 @@ let report_whole path text =
     (if form = "imp" then "imp (A ==> C)" else "conj (bare universal conjunction)");
   match (try Some (prepare text) with Unsupported s ->
            Printf.printf "WHOLE_REFUSAL %s :: %s\n%!" path s; None) with
-  | None -> false
+  | None -> ("UNSUPPORTED", 2)
   | Some prep ->
       let counts = ref [] in
       let bump c =
@@ -1922,24 +1922,28 @@ let report_whole path text =
       let gets c = try List.assoc c !counts with Not_found -> 0 in
       let saw_refute = ref false in
       let saw_satisfy = ref false in
-      let saw_refute_at_2_64 = ref false in
+      let saw_kernel_vac = ref false in
+      (* T11.68.1b: every instance feeds the table *and* the statement-level
+         verdict.  A kernel-backed vacuity (`ARITH_RULE` proved the premise
+         unsatisfiable) is noted separately from an argument-only one. *)
+      let note r =
+        bump r.r_class;
+        if r.r_class = v_refutes then saw_refute := true;
+        if r.r_class = v_satisfies then saw_satisfy := true;
+        if r.r_class = v_vacuous
+           && find_sub_opt "kernel: ARITH_RULE proved" r.r_detail <> None then
+          saw_kernel_vac := true in
       List.iter (fun ((name, _, _, _, _) as v) ->
           List.iter (fun (label, pcv) ->
               let (_, r) = eval_whole_instance prep form v label (cfg_with_pc pcv) in
-              bump r.r_class;
-              if r.r_class = v_refutes then saw_refute := true;
-              if r.r_class = v_satisfies then saw_satisfy := true;
-              if label = "pc=2^64" && r.r_class = v_refutes then
-                saw_refute_at_2_64 := true;
+              note r;
               Printf.printf "WHOLE %s %s %s => %s%s\n%!"
                 path name label r.r_class
                 (if r.r_detail = "" then "" else " :: " ^ r.r_detail))
             whole_boundaries;
           let av = alias_vector v in
           let (_, ar) = eval_whole_instance prep form av "z=x,pc=0" alias_cfg in
-          bump ar.r_class;
-          if ar.r_class = v_refutes then saw_refute := true;
-          if ar.r_class = v_satisfies then saw_satisfy := true;
+          note ar;
           Printf.printf "WHOLE_ALIAS %s %s (z=x, pc=0) => %s%s\n%!"
             path name ar.r_class
             (if ar.r_detail = "" then "" else " :: " ^ ar.r_detail))
@@ -1949,12 +1953,26 @@ let report_whole path text =
       let parts = List.map (fun k ->
           Printf.sprintf "%s=%d" k (gets k)) keys in
       Printf.printf "WHOLE_TABLE %s %s\n%!" path (String.concat " " parts);
-      let ok =
-        if form = "conj" then !saw_refute_at_2_64
-        else !saw_satisfy && not !saw_refute in
-      Printf.printf "WHOLE_VERDICT %s = %s\n%!" path
-        (if ok then "OK" else "DEFECT");
-      ok;;
+      (* T11.68.1b: the verdict and the exit code describe the statement, not
+         the run.  Precedence is the brief's: a refutation dominates; then a
+         witness; then vacuity (all evaluable instances vacuous, or a
+         kernel-backed vacuity argument); then `unsupported` when nothing is
+         evaluable.  An instance is evaluable unless it is `unsupported`; an
+         inadmissible instance is evaluable and merely outside the domain.
+         The fallback `UNRESOLVED` (exit 2) covers a table of only unresolved
+         witnesses: it is not a witness and must not be reported as one. *)
+      let n_unsupported = gets v_unsupported in
+      let n_total = List.fold_left (fun a (_, n) -> a + n) 0 !counts in
+      let n_evaluable = n_total - n_unsupported in
+      let (verdict, code) =
+        if gets v_refutes > 0 then ("REFUTED", 1)
+        else if gets v_satisfies > 0 then ("WITNESSED", 0)
+        else if (n_evaluable > 0 && gets v_vacuous = n_evaluable)
+                || (!saw_kernel_vac && gets v_vacuous > 0) then ("VACUOUS", 1)
+        else if n_evaluable = 0 then ("UNSUPPORTED", 2)
+        else ("UNRESOLVED", 2) in
+      Printf.printf "WHOLE_VERDICT %s = %s (exit %d)\n%!" path verdict code;
+      (verdict, code);;
 
 (* ------------------------------------------------------------------------- *)
 (* Mutants of the frozen r2 statement.  Each is applied inside the            *)
@@ -2184,9 +2202,9 @@ let () =
       print_newline ();
       let new_ok = report_real new_path new_text in
       print_newline ();
-      let old_whole = report_whole old_path old_text in
+      let (old_wv, _) = report_whole old_path old_text in
       print_newline ();
-      let new_whole = report_whole new_path new_text in
+      let (new_wv, _) = report_whole new_path new_text in
       (* The falsifier: which vector refutes the old statement. *)
       let falsifier =
         try
@@ -2203,10 +2221,13 @@ let () =
       Printf.printf "=== SELFTEST old=%s new=%s falsifier=%s whole_old=%s whole_new=%s ===\n%!"
         (if old_ok then "ACCEPT" else "REJECT")
         (if new_ok then "ACCEPT" else "REJECT")
-        falsifier
-        (if old_whole then "OK" else "DEFECT")
-        (if new_whole then "OK" else "DEFECT");
-      if (not old_ok) && new_ok && old_whole && new_whole then begin
+        falsifier old_wv new_wv;
+      (* The falsifier control is satisfied when the old statement's own
+         whole-statement verdict is a refusal (refuted or vacuous) and the new
+         statement's is a witness.  The verdict words, not the run, decide. *)
+      let old_whole_caught = old_wv = "REFUTED" || old_wv = "VACUOUS" in
+      let new_whole_ok = new_wv = "WITNESSED" in
+      if (not old_ok) && new_ok && old_whole_caught && new_whole_ok then begin
         print_string "=== CONCRETE_GATE_OK ===\n";
         exit 0
       end else begin
@@ -2230,18 +2251,19 @@ let () =
         Printf.printf "=== FREEZE-CHECK %s = FAIL (structure) ===\n%!" path;
         exit 1
       end;
-      let ok = report_real path text && report_whole path text in
-      Printf.printf "=== FREEZE-CHECK %s = %s ===\n%!"
-        path (if ok then "PASS" else "FAIL");
+      let real_ok = report_real path text in
+      let (wv, _) = report_whole path text in
+      let ok = real_ok && wv = "WITNESSED" in
+      Printf.printf "=== FREEZE-CHECK %s = %s (whole=%s) ===\n%!"
+        path (if ok then "PASS" else "FAIL") wv;
       exit (if ok then 0 else 1)
 
   | _ :: "--whole-check" :: path :: _ ->
       let text = require_file path in
       print_string "=== go_addmulvvw whole-statement evaluation (T11.68.2) ===\n";
-      let ok = report_whole path text in
-      Printf.printf "=== WHOLE-CHECK %s = %s ===\n%!"
-        path (if ok then "PASS" else "FAIL");
-      exit (if ok then 0 else 1)
+      let (verdict, code) = report_whole path text in
+      Printf.printf "=== WHOLE-CHECK %s = %s (exit %d) ===\n%!" path verdict code;
+      exit code
 
   | _ :: "--structure-check" :: path :: _ ->
       let text = require_file path in

@@ -16,13 +16,18 @@
 #   tools/run_go_addmulvvw_concrete_gate.sh --selftest-m5-variant [R2PATH]
 #   tools/run_go_addmulvvw_concrete_gate.sh --selftest-interpretation [R2PATH]
 #
+# --whole-check exits with the statement's verdict (T11.68.1b), not with the
+# run's completion: REFUTED=1, WITNESSED=0, VACUOUS=1, UNSUPPORTED=2,
+# UNRESOLVED=2.
+#
 # Environment:
 #   HOL_LIGHT_DIR  stamped HOL Light directory (default .bench/hol-light-stamp3)
 #   WORKDIR        build directory (default .bench/go-addmulvvw-concrete-gate)
 #   CAPMEM         address-space cap (default 12G)
 #   RUNTO          run timeout in seconds (default 600)
 #
-# Exit status: the gate's own exit status (0 iff its expectation holds).
+# Exit status: the gate's own exit status.  --selftest/--freeze-check exit 0
+# iff their expectation holds; --whole-check exits with the verdict's code.
 set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
