@@ -1,0 +1,79 @@
+{
+  "$id": "tekmerion.api-claim-assessment/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assessment": {
+      "required": [
+        "schema",
+        "id",
+        "status",
+        "statement_is_authority",
+        "validated_roles",
+        "residual"
+      ],
+      "type": "object"
+    },
+    "claim": {
+      "required": [
+        "id",
+        "path",
+        "sha256",
+        "transition"
+      ],
+      "type": "object"
+    },
+    "promotion": {
+      "required": [
+        "suggestions_total",
+        "suggestions_admitted",
+        "suggestions_checked",
+        "evidence_from_suggestions"
+      ],
+      "type": "object"
+    },
+    "residual": {
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "ESTABLISHED",
+        "UNRESOLVED",
+        "REFUTED",
+        "STALE"
+      ],
+      "type": "string"
+    },
+    "suggestions": {
+      "items": {
+        "required": [
+          "label",
+          "kind",
+          "action",
+          "is_evidence",
+          "admitted",
+          "checked"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "validated_roles": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "claim",
+    "status",
+    "assessment",
+    "validated_roles",
+    "residual",
+    "suggestions",
+    "promotion"
+  ],
+  "title": "Claim assessment result",
+  "type": "object"
+}

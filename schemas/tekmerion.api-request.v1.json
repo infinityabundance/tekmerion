@@ -1,0 +1,25 @@
+{
+  "$id": "tekmerion.api-request/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "api_version": {
+      "const": "1.0.0"
+    },
+    "arguments": {
+      "type": "object"
+    },
+    "operation": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "repo": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "operation"
+  ],
+  "title": "Tekmerion reference API logical request",
+  "type": "object"
+}

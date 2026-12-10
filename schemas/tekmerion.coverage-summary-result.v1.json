@@ -1,0 +1,35 @@
+{
+  "$id": "tekmerion.api-coverage-summary/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "consistency": {
+      "type": "object"
+    },
+    "path": {
+      "type": "string"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "consistent",
+        "inconsistent"
+      ],
+      "type": "string"
+    },
+    "summary": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "path",
+    "sha256",
+    "summary",
+    "consistency",
+    "status"
+  ],
+  "title": "Axis A coverage summary",
+  "type": "object"
+}

@@ -20416,20 +20416,37 @@ section; it is never a production dependency.
 
 ### T11.86.6 — P1.2 AI-facing verification API
 
-- [ ] **T11.86.6.1** Typed operations for proof obligations, machine-code artefacts, proof
+- [~] **T11.86.6.1** Typed operations for proof obligations, machine-code artefacts, proof
   construction, external certificate verification, assumptions, dependency closures,
   counterexamples, structured failures, DSFB residuals, localisation, repair guidance, assurance
   status, freshness, provenance, trust-boundary capabilities, budgets, evidence bundles, evidence
   comparison and dependency-aware re-verification.
-- [ ] **T11.86.6.2** Design principles: strongly typed schemas, deterministic semantics, explicit
+  **Progress (2026-12-10, XCII.471).** `tools/tekmerion_api.py` provides nine read-only typed
+  operations: capabilities, evidence.status, claim.assess, failure.list/show/graph/negative,
+  withholding.status and coverage.summary, with eight versioned schemas, stable error classes and
+  canonical JSON. Missing: mutation/construction, external certificate submission, budgeted
+  re-verification, evidence comparison and repair execution.
+- [~] **T11.86.6.2** Design principles: strongly typed schemas, deterministic semantics, explicit
   budgets, versioning, stable error classes, machine-readable responses, content addressing,
   uncertainty/refusal states, capability discovery, idempotency, minimal integration and language/
   model independence.
-- [ ] **T11.86.6.3** Preserve the strict distinction between suggested repair and established fact;
+  **Progress (2026-12-10, XCII.471).** Versioned schemas, deterministic ordering, capability
+  discovery, idempotent reads, stable error/exit codes, content-addressed failure IDs and explicit
+  refusal/uncertainty states are implemented and tested. Explicit budget arguments and a network
+  service are not.
+- [x] **T11.86.6.3** Preserve the strict distinction between suggested repair and established fact;
   an external agent cannot promote its own assertion into accepted evidence. *Acceptance:* an agent
   repair is only a candidate until the independent checker admits it.
-- [ ] **T11.86.6.4** Acceptance gate: an external agent completes a verification-and-repair workflow
+  **Done (2026-12-10, XCII.471).** Every next action is labelled `suggestion`, with
+  `admitted:false`/`checked:false`; the workflow demo ends with the variant-A claim still
+  `UNRESOLVED`, `kernel-role-validated=false`, `evidence_from_suggestions=false`. The API has no
+  admission operation and cannot promote an assertion.
+- [~] **T11.86.6.4** Acceptance gate: an external agent completes a verification-and-repair workflow
   through documented stable interfaces.
+  **Progress (2026-12-10, XCII.471).** `dev/agent_workflow_demo.py` completes a six-step read-only
+  workflow through the API only: capabilities → evidence status → variant-A claim assessment →
+  failure selection → failure diagnosis → promotion check. It does not construct, verify or repair
+  a proof, so the full acceptance gate remains open.
 
 ### T11.86.7 — P1.3 Continuous formal assurance lifecycle
 

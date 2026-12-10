@@ -1,0 +1,56 @@
+{
+  "$id": "tekmerion.api-withholding-status/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "accepted": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "declared_status": {
+      "type": "string"
+    },
+    "interpretation": {
+      "type": "string"
+    },
+    "protocol": {
+      "type": "string"
+    },
+    "protocol_path": {
+      "type": "string"
+    },
+    "record_count": {
+      "type": "integer"
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "validator": {
+      "required": [
+        "command",
+        "exit",
+        "ok",
+        "output"
+      ],
+      "type": "object"
+    },
+    "version": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "protocol_path",
+    "sha256",
+    "protocol",
+    "version",
+    "declared_status",
+    "record_count",
+    "accepted",
+    "validator",
+    "interpretation"
+  ],
+  "title": "Withholding protocol status",
+  "type": "object"
+}

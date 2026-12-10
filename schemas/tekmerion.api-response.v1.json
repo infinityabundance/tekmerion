@@ -1,0 +1,81 @@
+{
+  "$id": "tekmerion.api-response/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "api_version": {
+      "const": "1.0.0"
+    },
+    "error": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "unknown-operation",
+            "invalid-input",
+            "not-found",
+            "refused",
+            "internal"
+          ],
+          "type": "string"
+        },
+        "detail": {},
+        "message": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "operation": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "result": {
+      "type": [
+        "object",
+        "array",
+        "null"
+      ]
+    },
+    "schema": {
+      "const": "tekmerion.api-response/1"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "not-established",
+        "refused",
+        "error"
+      ],
+      "type": "string"
+    },
+    "trust_boundary": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "api_version",
+    "operation",
+    "ok",
+    "status",
+    "result",
+    "error"
+  ],
+  "title": "Tekmerion reference API response envelope",
+  "type": "object"
+}
