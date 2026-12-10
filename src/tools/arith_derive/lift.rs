@@ -56,6 +56,15 @@ pub enum LiftRefusal {
     UnsupportedShape,
     /// A carry is read but never written, so no loop-carried recurrence exists.
     NoCarryFlag,
+    /// A memory destination is not an addressable stored limb: it is not a
+    /// general `base + index*stride` location (T11.77.21).
+    StoredLimbAddress { operand: String },
+    /// A memory destination is a limb access, but not one 64-bit word (`qword`,
+    /// stride 8), so it cannot join the `2^64` carry recurrence (T11.77.21).
+    StoredLimbWidth { operand: String },
+    /// A stored-limb read-modify-write cannot exclude aliasing between the
+    /// value operand and the address or the old limb (T11.77.21).
+    StoredLimbAlias { operand: String },
 }
 
 impl std::fmt::Display for LiftRefusal {
@@ -91,6 +100,18 @@ impl std::fmt::Display for LiftRefusal {
                     "the decoded body reads a carry but threads no carry flag"
                 )
             }
+            LiftRefusal::StoredLimbAddress { operand } => write!(
+                f,
+                "the stored-limb address `{operand}` is not a general base + index*stride location"
+            ),
+            LiftRefusal::StoredLimbWidth { operand } => write!(
+                f,
+                "the stored-limb access `{operand}` is not one 64-bit limb (qword, stride 8)"
+            ),
+            LiftRefusal::StoredLimbAlias { operand } => write!(
+                f,
+                "the stored-limb read-modify-write `{operand}` has a value or address operand it cannot prove disjoint"
+            ),
         }
     }
 }
@@ -1057,6 +1078,96 @@ fn source_symbol(versions: &BTreeMap<String, usize>, operand: &str) -> String {
     }
 }
 
+/// A decoded indexed limb address: a general base plus a general index scaled by
+/// a byte stride.  This is the typed key of the stored-limb channel; it is
+/// derived from the operand structure, never from a routine name or a fixed
+/// register (T11.77.21).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct StoredLimbAddress {
+    base: String,
+    index: String,
+    stride: usize,
+}
+
+impl StoredLimbAddress {
+    /// The channel key at the current SSA versions of the address registers.
+    /// Two accesses to the same location in the same phase share the key; a
+    /// changed base or index register is a different location.
+    fn key(&self, versions: &BTreeMap<String, usize>) -> String {
+        let base = versioned_read(versions, &self.base);
+        let index = versioned_read(versions, &self.index);
+        format!("mem[{base}+{index}*{}]", self.stride)
+    }
+}
+
+/// Parse a memory destination as a stored-limb address.
+///
+/// The access must be exactly `base + index*stride` with no displacement, the
+/// base and index general registers (distinct), and one 64-bit limb (a `qword`
+/// access and an 8-byte stride).  A non-`qword` size prefix or a wrong stride is
+/// a width mismatch; anything that is not a general indexed location is an
+/// address refusal.  The size prefix is optional so a hand-built step that names
+/// only `[base+index*stride]` is accepted.
+fn stored_limb_address(operand: &str) -> Result<StoredLimbAddress, LiftRefusal> {
+    let text = operand.trim().to_ascii_lowercase();
+    let has_ptr = text.split_whitespace().any(|token| token == "ptr");
+    let is_qword = text.starts_with("qword ptr");
+    if has_ptr && !is_qword {
+        return Err(LiftRefusal::StoredLimbWidth {
+            operand: operand.trim().to_string(),
+        });
+    }
+    let parsed = if is_qword {
+        super::eliminate::parse_x86_memory_full(&text)
+    } else {
+        super::eliminate::parse_x86_lea_full(&text)
+    };
+    let Some((base, index, displacement)) = parsed else {
+        return Err(LiftRefusal::StoredLimbAddress {
+            operand: operand.trim().to_string(),
+        });
+    };
+    let Some((index, stride)) = index else {
+        return Err(LiftRefusal::StoredLimbAddress {
+            operand: operand.trim().to_string(),
+        });
+    };
+    if displacement != 0
+        || !derive::is_general_register(&base)
+        || !derive::is_general_register(&index)
+        || base == index
+    {
+        return Err(LiftRefusal::StoredLimbAddress {
+            operand: operand.trim().to_string(),
+        });
+    }
+    if stride != (LIMB_BITS / 8) as usize {
+        return Err(LiftRefusal::StoredLimbWidth {
+            operand: operand.trim().to_string(),
+        });
+    }
+    Ok(StoredLimbAddress {
+        base: versioned_register(&base),
+        index: versioned_register(&index),
+        stride,
+    })
+}
+
+/// The reaching stored-limb symbol at the current phase, and the new symbol a
+/// store defines.  Phases are per-location SSA versions, the memory counterpart
+/// of the register versions, so the old and new values of an `adc [addr],r` are
+/// distinct quantities.
+fn stored_limb_read(phases: &BTreeMap<String, usize>, key: &str) -> String {
+    let phase = phases.get(key).copied().unwrap_or(0);
+    format!("{key}@{phase}")
+}
+
+fn stored_limb_write(phases: &mut BTreeMap<String, usize>, key: &str) -> String {
+    let next = phases.get(key).copied().unwrap_or(0) + 1;
+    phases.insert(key.to_string(), next);
+    format!("{key}@{next}")
+}
+
 /// Canonical architectural base of a register operand (`%X11` -> `x11`), or
 /// `None` for a memory/immediate operand.
 fn operand_base(operand: &str) -> Option<String> {
@@ -1633,6 +1744,10 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
 
     let flag = derive::carried_flag_register(arch.as_str(), body);
     let mut register_version: BTreeMap<String, usize> = BTreeMap::new();
+    // Per-stored-location SSA phase, keyed by the typed limb address.  This is
+    // the memory counterpart of `register_version`: a read sees the reaching
+    // phase, a write defines the next one (T11.77.21).
+    let mut stored_limb_versions: BTreeMap<String, usize> = BTreeMap::new();
     let mut carry_writes: usize = 0;
     let mut product_words: BTreeSet<String> = BTreeSet::new();
     // The reaching definition of each self-carry materialisation, keyed by the
@@ -1929,9 +2044,7 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             .get(dest)
             .cloned()
             .ok_or(LiftRefusal::UnsupportedShape)?;
-        if !derive::is_general_register(&dest_operand) {
-            return Err(LiftRefusal::UnsupportedShape);
-        }
+        let destination_is_register = derive::is_general_register(&dest_operand);
         let left_operand = step
             .operands
             .get(left_ix)
@@ -1942,8 +2055,43 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             .get(right_ix)
             .cloned()
             .ok_or(LiftRefusal::UnsupportedShape)?;
-        let left = source_symbol(&register_version, &left_operand);
-        let right = source_symbol(&register_version, &right_operand);
+        // A memory destination is a stored limb (T11.77.21): the same typed
+        // address names the old value (the read side) and the new value (the
+        // write side), distinguished by the location's SSA phase.  A register
+        // destination keeps the existing register-version channel.
+        let (left, right, stored_key) = if destination_is_register {
+            let left = source_symbol(&register_version, &left_operand);
+            let right = source_symbol(&register_version, &right_operand);
+            (left, right, None)
+        } else {
+            let address = stored_limb_address(&dest_operand)?;
+            // The read-modify-write reads the destination location as its first
+            // source.  A different source address would be a memory-to-memory
+            // operation this channel does not model, so refuse it by name.
+            let read_address = stored_limb_address(&left_operand)?;
+            if read_address != address {
+                return Err(LiftRefusal::StoredLimbAddress {
+                    operand: dest_operand.trim().to_string(),
+                });
+            }
+            if right_operand.contains('[') {
+                return Err(LiftRefusal::StoredLimbAlias {
+                    operand: dest_operand.trim().to_string(),
+                });
+            }
+            if derive::is_general_register(&right_operand) {
+                let value = versioned_register(&right_operand);
+                if value == address.base || value == address.index {
+                    return Err(LiftRefusal::StoredLimbAlias {
+                        operand: dest_operand.trim().to_string(),
+                    });
+                }
+            }
+            let key = address.key(&register_version);
+            let left = stored_limb_read(&stored_limb_versions, &key);
+            let right = source_symbol(&register_version, &right_operand);
+            (left, right, Some(key))
+        };
         let left_is_zero = is_zero_operand(&left);
         let right_is_zero = is_zero_operand(&right);
         let consumes_product = (!left_is_zero && product_words.contains(&left))
@@ -1968,10 +2116,17 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             carry_writes += 1;
         }
         let carry_out_index = carry_writes;
-        mention(&mut mentioned, &left);
         mention(&mut mentioned, &right);
-        let written = versioned_write(&mut register_version, &dest_operand);
-        mention(&mut mentioned, &written);
+        let written = match stored_key {
+            Some(key) => stored_limb_write(&mut stored_limb_versions, &key),
+            None => {
+                mention(&mut mentioned, &left);
+                versioned_write(&mut register_version, &dest_operand)
+            }
+        };
+        if destination_is_register {
+            mention(&mut mentioned, &written);
+        }
         if reads_carry || writes_carry {
             flags_mentioned = true;
         }

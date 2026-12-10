@@ -1477,25 +1477,72 @@ fn the_x86_carry_materialisation_does_not_conflict_and_the_body_composes() {
         .expect("the composed certificate replays over its own equations");
 }
 
-// T11.77.18, named gap: the second `bignum_cmadd` phase is the carry-propagation
-// tail `adc qword ptr [z + 8*i], r11`.  Its destination is a memory word, and the
-// versioned lift has no SSA symbol for a stored limb (only general registers),
-// so the phase's recurrence cannot be lifted and therefore cannot be summed or
-// composed with the principal phase.  This is the exact failing step, not a
-// product or carry-form ambiguity.
+// T11.77.21: the second `bignum_cmadd` phase is the carry-propagation tail
+// `adc qword ptr [z + 8*i], r11`.  Its destination is a stored limb: the same
+// typed address (`base + index*stride`) names the old value and the new value,
+// distinguished by SSA phase, so the memory read-modify-write is a recurrence
+// over the same typed carry quantities the register path uses.  The relation is
+// `z' + B*c_out = z + r + c_in`.
 #[test]
-fn a_memory_destination_carry_propagation_is_the_named_two_phase_gap() {
+fn a_stored_limb_carry_propagation_composes_to_its_recurrence() {
     let body = vec![
-        step("adc", &["[rsi+r10*8]", "r11"]),
+        step("adc", &["qword ptr [rsi+r10*8]", "r11"]),
         step("inc", &["r10"]),
         step("dec", &["rdi"]),
     ];
-    match compose_body(Arch::X86, &body) {
-        BodyComposition::Missing(CompositionRefusal::LiftRefused {
-            reason: LiftRefusal::UnsupportedShape,
-        }) => {}
-        other => panic!("expected the memory-destination refusal, got {other:?}"),
+    let BodyComposition::Composed(composed) = compose_body(Arch::X86, &body) else {
+        panic!("a stored-limb carry propagation must compose");
+    };
+    composed
+        .certificate
+        .check()
+        .expect("the single stored-limb equation replays from its own certificate");
+    assert_eq!(
+        composed.render_with(Base::Symbol),
+        "mem[rsi@0+r10@0*8]@1 + B*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0"
+    );
+}
+
+// T11.77.21: the stored-limb channel is keyed by a typed general
+// `base + index*stride` address.  A base-only access is refused by name rather
+// than coerced into a channel.
+#[test]
+fn a_stored_limb_channel_refuses_a_non_general_address() {
+    let body = vec![step("adc", &["qword ptr [rsi]", "r11"])];
+    assert_eq!(
+        lift_body(Arch::X86, &body),
+        Err(LiftRefusal::StoredLimbAddress {
+            operand: "qword ptr [rsi]".to_string(),
+        })
+    );
+}
+
+// T11.77.21: the stored limb must be exactly one 64-bit word; a 32-bit access
+// (`dword ptr`) or a non-8-byte stride is a width mismatch, not a channel.
+#[test]
+fn a_stored_limb_channel_refuses_a_mismatched_width() {
+    for operand in ["dword ptr [rsi+r10*8]", "qword ptr [rsi+r10*4]"] {
+        let body = vec![step("adc", &[operand, "r11"])];
+        assert_eq!(
+            lift_body(Arch::X86, &body),
+            Err(LiftRefusal::StoredLimbWidth {
+                operand: operand.to_string(),
+            })
+        );
     }
+}
+
+// T11.77.21: the value operand must be provably disjoint from the address.  A
+// value register that is also the base or index is refused by name.
+#[test]
+fn a_stored_limb_channel_refuses_an_aliasing_value() {
+    let body = vec![step("adc", &["qword ptr [rsi+r10*8]", "rsi"])];
+    assert_eq!(
+        lift_body(Arch::X86, &body),
+        Err(LiftRefusal::StoredLimbAlias {
+            operand: "qword ptr [rsi+r10*8]".to_string(),
+        })
+    );
 }
 
 // T11.21.3: the certificate is data produced from the real body; replaying it

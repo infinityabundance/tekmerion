@@ -562,10 +562,15 @@ fn compose_chain(
     equations: &[StepEquation],
     base_bits: u32,
 ) -> Result<Composition, CompositionRefusal> {
-    if equations.len() < 2 {
-        return Err(CompositionRefusal::NotAChain {
-            equations: equations.len(),
-        });
+    if equations.is_empty() {
+        return Err(CompositionRefusal::NotAChain { equations: 0 });
+    }
+    // A single carry-threading equation is already a complete per-iteration
+    // relation; there is no intermediate to eliminate.  This is what a stored
+    // limb carry-propagation loop (one `adc [addr], r` per pass) composes to
+    // (T11.77.21).  The certificate replays the equation against itself.
+    if equations.len() == 1 {
+        return compose_single(&equations[0], base_bits);
     }
     let linears: Vec<LinearEquation> = equations
         .iter()
@@ -639,6 +644,39 @@ fn compose_chain(
         )?;
     }
     Ok(composed)
+}
+
+/// Compose a single lifted equation into a certificate-bearing relation.
+///
+/// There is nothing to eliminate, so the certificate is the equation itself
+/// with unit multiplier.  This is the general one-step case of a carry
+/// recurrence (the stored-limb tail is its first user), not a special case for
+/// a particular routine.
+fn compose_single(
+    equation: &StepEquation,
+    base_bits: u32,
+) -> Result<Composition, CompositionRefusal> {
+    let relation = equation.linear_over_labels();
+    let result = Quantity::value(&equation.result);
+    let order = display_order(&relation, &result, &[]);
+    let side_conditions = composition_side_conditions(std::slice::from_ref(equation), base_bits);
+    let certificate = EliminationCertificate {
+        base_bits,
+        equations: vec![CertificateEquation::from_relation("equation 0", &relation)],
+        multipliers: vec![BasePoly::constant(1)],
+        eliminated: Vec::new(),
+        result: CertificateEquation::from_relation("result", &relation),
+        side_conditions,
+    };
+    certificate
+        .check()
+        .map_err(|_| CompositionRefusal::UnsupportedShape)?;
+    Ok(Composition {
+        relation,
+        order,
+        certificate,
+        memory: Vec::new(),
+    })
 }
 
 fn equation_mentions(equation: &StepEquation, register: &str) -> bool {
