@@ -238,6 +238,163 @@ class SchedulerTests(unittest.TestCase):
             1,
         )
 
+    # 8. Capability mapping reconciles to the same 642 --------------------
+    def test_capability_mapping_totals_reconcile(self) -> None:
+        capmap = self.schedule["capability_map"]
+        capcounts = self.schedule["capability_counts"]
+        clusters = self.schedule["capability_clusters"]
+        rows = research_schedule.read_coverage(
+            REPO_ROOT / research_schedule.DEFAULT_COVERAGE
+        )
+        unsupported = [row for row in rows if row["status"] == "unsupported"]
+
+        self.assertEqual(capcounts["capabilities"], len(clusters))
+        self.assertEqual(capmap["mapped_operations"], 51)
+        self.assertEqual(capmap["unmapped_operations"], 1)
+        self.assertEqual(capmap["mapped_tasks"], 641)
+        self.assertEqual(capmap["unmapped_tasks"], 1)
+        self.assertEqual(capcounts["capability_task_sum"], 641)
+        self.assertEqual(capcounts["total_task_sum"], 642)
+        self.assertEqual(capcounts["unsupported"], 642)
+        self.assertIs(capmap["reconciles_to_unsupported"], True)
+
+        mapped_ops = [op for cluster in clusters for op in cluster["ops"]]
+        unmapped_ops = [item["op"] for item in capmap["unmapped"]]
+        self.assertEqual(len(mapped_ops), 51)
+        self.assertEqual(len(set(mapped_ops)), 51)
+        self.assertEqual(len(unmapped_ops), 1)
+        self.assertEqual(set(mapped_ops) | set(unmapped_ops), {row["op"] for row in unsupported})
+        self.assertFalse(set(mapped_ops) & set(unmapped_ops))
+
+        capability_tasks = [task for cluster in clusters for task in cluster["tasks"]]
+        unmapped_tasks = [
+            row["task"] for row in unsupported if row["op"] in set(unmapped_ops)
+        ]
+        self.assertEqual(len(capability_tasks), 641)
+        self.assertEqual(len(set(capability_tasks)), 641)
+        self.assertEqual(len(unmapped_tasks), 1)
+        self.assertEqual(
+            set(capability_tasks) | set(unmapped_tasks),
+            {row["task"] for row in unsupported},
+        )
+        self.assertEqual(
+            sum(cluster["measured"]["R"] for cluster in clusters)
+            + sum(item["blocked_tasks"] for item in capmap["unmapped"]),
+            642,
+        )
+
+        for cluster in clusters:
+            measured = cluster["measured"]
+            self.assertEqual(measured["R"], len(cluster["tasks"]))
+            self.assertEqual(measured["distinct_ops"], len(cluster["ops"]))
+            self.assertEqual(
+                measured["spread_G"],
+                measured["distinct_ops"]
+                * measured["family_spread"]
+                * measured["architecture_spread"],
+            )
+
+    # 9. Unmapped operations are explicit --------------------------------
+    def test_unmapped_operations_are_explicit(self) -> None:
+        capmap = self.schedule["capability_map"]
+        self.assertEqual([item["op"] for item in capmap["unmapped"]], ["copy"])
+        for item in capmap["unmapped"]:
+            self.assertTrue(item["reason"].strip())
+            self.assertGreater(item["blocked_tasks"], 0)
+        self.assertEqual(
+            capmap["unmapped_operations"], len(capmap["unmapped"])
+        )
+        self.assertEqual(
+            self.schedule["capability_counts"]["unmapped_task_sum"],
+            sum(item["blocked_tasks"] for item in capmap["unmapped"]),
+        )
+
+    # 10. Capability ranking is deterministic ----------------------------
+    def test_capability_ranking_is_deterministic(self) -> None:
+        first = build_schedule()
+        second = build_schedule()
+        self.assertEqual(
+            research_schedule.canonical_json(first),
+            research_schedule.canonical_json(second),
+        )
+        signature = lambda item: (
+            item["rank"],
+            item["cluster"],
+            item["score"],
+            item["measured"]["R"],
+            item["measured"]["distinct_ops"],
+            item["measured"]["spread_G"],
+            item["rare"],
+        )
+        self.assertEqual(
+            [signature(item) for item in first["capability_clusters"]],
+            [signature(item) for item in second["capability_clusters"]],
+        )
+        ranks = sorted(item["rank"] for item in first["capability_clusters"])
+        self.assertEqual(ranks, list(range(1, len(first["capability_clusters"]) + 1)))
+
+    # 11. The same rare-cluster quota applies to capabilities --------------
+    def test_capability_quota_fires(self) -> None:
+        selection = self.schedule["capability_selection"]
+        rarity = self.schedule["capability_rarity"]
+        self.assertEqual(
+            selection["quota_fraction"], self.schedule["selection"]["quota_fraction"]
+        )
+        self.assertGreater(selection["quota_slots"], 0)
+        self.assertGreaterEqual(selection["reserved_rare_slots"], 1)
+        self.assertTrue(selection["quota_satisfied"])
+        reserved = [
+            entry
+            for entry in selection["entries"]
+            if entry["selection_reason"] == "exploration_quota"
+        ]
+        self.assertGreaterEqual(len(reserved), 1)
+        for entry in reserved:
+            self.assertTrue(entry["rare"])
+        self.assertGreater(len(rarity["rare_capabilities"]), 0)
+        for cluster in self.schedule["capability_clusters"]:
+            self.assertEqual(
+                cluster["rare"],
+                cluster["measured"]["R"] <= rarity["count_threshold"],
+            )
+
+    # 12. Empirical failure does not exclude a capability -----------------
+    def test_empirical_failure_does_not_exclude_a_capability(self) -> None:
+        clusters = {
+            cluster["cluster"]: cluster
+            for cluster in self.schedule["capability_clusters"]
+        }
+        bignum = clusters["bignum-multiplication-and-squaring"]
+        self.assertEqual(
+            bignum["failure_awareness"]["verdict"],
+            "empirical_negative_knowledge_only",
+        )
+        self.assertGreater(len(bignum["failure_awareness"]["negative_knowledge"]), 0)
+        self.assertIn("not an impossibility", bignum["failure_awareness"]["statement"])
+        for entry in bignum["failure_awareness"]["negative_knowledge"]:
+            self.assertIs(entry["may_exclude_in_its_domain"], False)
+        self.assertIn("madd", bignum["ops"])
+        self.assertEqual(bignum["measured"]["R"], 52)
+
+        conditional = clusters["constant-time-conditional-arithmetic"]
+        self.assertEqual(
+            conditional["failure_awareness"]["verdict"],
+            "established_resolution_available",
+        )
+        self.assertGreater(
+            len(conditional["failure_awareness"]["established_resolved_by"]), 0
+        )
+
+        self.assertEqual(len(self.schedule["capability_clusters"]), 12)
+        for cluster in self.schedule["capability_clusters"]:
+            self.assertEqual(
+                cluster["failure_awareness"]["scheduler_inferred_impossibilities"], 0
+            )
+            self.assertEqual(
+                cluster["failure_awareness"]["certified_impossibilities"], 0
+            )
+        self.assertEqual(self.schedule["capability_counts"]["total_task_sum"], 642)
+
 
 if __name__ == "__main__":
     unittest.main()

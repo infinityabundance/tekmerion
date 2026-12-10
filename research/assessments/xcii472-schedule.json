@@ -1,6 +1,3044 @@
 {
   "admits_proofs": false,
   "advisory_only": true,
+  "capability_clusters": [
+    {
+      "blocked_tasks": 197,
+      "capability": "elliptic-curve-group-operations",
+      "cluster": "elliptic-curve-group-operations",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 630,
+        "P": 0.5,
+        "R": 197,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 197,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "decode",
+          "decode_alt",
+          "encode",
+          "epadd",
+          "epadd_alt",
+          "epdouble",
+          "epdouble_alt",
+          "jadd",
+          "jadd_alt",
+          "jdouble",
+          "jdouble_alt",
+          "jmixadd",
+          "jmixadd_alt",
+          "jscalarmul",
+          "jscalarmul_alt",
+          "ladderstep",
+          "ladderstep_alt",
+          "montjadd",
+          "montjadd_alt",
+          "montjdouble",
+          "montjdouble_alt",
+          "montjmixadd",
+          "montjmixadd_alt",
+          "montjscalarmul",
+          "montjscalarmul_alt",
+          "pdouble",
+          "pdouble_alt",
+          "pepadd",
+          "pepadd_alt",
+          "pxscalarmul",
+          "pxscalarmul_alt",
+          "scalarmul",
+          "scalarmul_alt",
+          "scalarmulbase",
+          "scalarmulbase_alt",
+          "scalarmuldouble",
+          "scalarmuldouble_alt",
+          "x25519",
+          "x25519_alt",
+          "x25519_byte",
+          "x25519_byte_alt",
+          "x25519base",
+          "x25519base_alt",
+          "x25519base_byte",
+          "x25519base_byte_alt"
+        ],
+        "distinct_ops": 7,
+        "family_spread": 45,
+        "spread_G": 630,
+        "tasks_by_architecture": {
+          "arm": 104,
+          "x86": 93
+        },
+        "tasks_by_family": {
+          "decode": 6,
+          "decode_alt": 6,
+          "encode": 2,
+          "epadd": 2,
+          "epadd_alt": 2,
+          "epdouble": 2,
+          "epdouble_alt": 2,
+          "jadd": 5,
+          "jadd_alt": 4,
+          "jdouble": 4,
+          "jdouble_alt": 4,
+          "jmixadd": 7,
+          "jmixadd_alt": 4,
+          "jscalarmul": 15,
+          "jscalarmul_alt": 17,
+          "ladderstep": 2,
+          "ladderstep_alt": 2,
+          "montjadd": 10,
+          "montjadd_alt": 6,
+          "montjdouble": 9,
+          "montjdouble_alt": 6,
+          "montjmixadd": 6,
+          "montjmixadd_alt": 6,
+          "montjscalarmul": 6,
+          "montjscalarmul_alt": 6,
+          "pdouble": 2,
+          "pdouble_alt": 2,
+          "pepadd": 2,
+          "pepadd_alt": 2,
+          "pxscalarmul": 2,
+          "pxscalarmul_alt": 2,
+          "scalarmul": 2,
+          "scalarmul_alt": 2,
+          "scalarmulbase": 4,
+          "scalarmulbase_alt": 4,
+          "scalarmuldouble": 10,
+          "scalarmuldouble_alt": 10,
+          "x25519": 2,
+          "x25519_alt": 2,
+          "x25519_byte": 1,
+          "x25519_byte_alt": 1,
+          "x25519base": 2,
+          "x25519base_alt": 2,
+          "x25519base_byte": 1,
+          "x25519base_byte_alt": 1
+        }
+      },
+      "op": "elliptic-curve-group-operations",
+      "ops": [
+        "curve25519",
+        "edwards25519",
+        "p256",
+        "p384",
+        "p521",
+        "secp256k1",
+        "sm2"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 1,
+      "rare": false,
+      "score": 62054.999937944995,
+      "score_display": "62054.999938",
+      "tasks": [
+        "arm.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
+        "arm.curve25519_ladderstep_alt.CURVE25519_LADDERSTEP_ALT_CORRECT",
+        "arm.curve25519_pxscalarmul.CURVE25519_PXSCALARMUL_CORRECT",
+        "arm.curve25519_pxscalarmul_alt.CURVE25519_PXSCALARMUL_ALT_CORRECT",
+        "arm.curve25519_x25519.CURVE25519_X25519_CORRECT",
+        "arm.curve25519_x25519_alt.CURVE25519_X25519_ALT_CORRECT",
+        "arm.curve25519_x25519_byte.CURVE25519_X25519_BYTE_CORRECT",
+        "arm.curve25519_x25519_byte_alt.CURVE25519_X25519_BYTE_ALT_CORRECT",
+        "arm.curve25519_x25519base.CURVE25519_X25519BASE_CORRECT",
+        "arm.curve25519_x25519base_alt.CURVE25519_X25519BASE_ALT_CORRECT",
+        "arm.curve25519_x25519base_byte.CURVE25519_X25519BASE_BYTE_CORRECT",
+        "arm.curve25519_x25519base_byte_alt.CURVE25519_X25519BASE_BYTE_ALT_CORRECT",
+        "arm.edwards25519_decode.EDWARDS25519_DECODE_CORRECT",
+        "arm.edwards25519_decode.LOCAL_MUL_P25519_CORRECT",
+        "arm.edwards25519_decode.LOCAL_NSQR_P25519_CORRECT",
+        "arm.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT",
+        "arm.edwards25519_decode_alt.LOCAL_MUL_P25519_CORRECT",
+        "arm.edwards25519_decode_alt.LOCAL_NSQR_P25519_CORRECT",
+        "arm.edwards25519_encode.EDWARDS25519_ENCODE_CORRECT",
+        "arm.edwards25519_epadd.EDWARDS25519_EPADD_CORRECT",
+        "arm.edwards25519_epadd_alt.EDWARDS25519_EPADD_ALT_CORRECT",
+        "arm.edwards25519_epdouble.EDWARDS25519_EPDOUBLE_CORRECT",
+        "arm.edwards25519_epdouble_alt.EDWARDS25519_EPDOUBLE_ALT_CORRECT",
+        "arm.edwards25519_pdouble.EDWARDS25519_PDOUBLE_CORRECT",
+        "arm.edwards25519_pdouble_alt.EDWARDS25519_PDOUBLE_ALT_CORRECT",
+        "arm.edwards25519_pepadd.EDWARDS25519_PEPADD_CORRECT",
+        "arm.edwards25519_pepadd_alt.EDWARDS25519_PEPADD_ALT_CORRECT",
+        "arm.edwards25519_scalarmulbase.EDWARDS25519_SCALARMULBASE_CORRECT",
+        "arm.edwards25519_scalarmulbase_alt.EDWARDS25519_SCALARMULBASE_ALT_CORRECT",
+        "arm.edwards25519_scalarmuldouble.EDWARDS25519_SCALARMULDOUBLE_CORRECT",
+        "arm.edwards25519_scalarmuldouble.LOCAL_EPADD_CORRECT",
+        "arm.edwards25519_scalarmuldouble.LOCAL_EPDOUBLE_CORRECT",
+        "arm.edwards25519_scalarmuldouble.LOCAL_PDOUBLE_CORRECT",
+        "arm.edwards25519_scalarmuldouble.LOCAL_PEPADD_CORRECT",
+        "arm.edwards25519_scalarmuldouble_alt.EDWARDS25519_SCALARMULDOUBLE_ALT_CORRECT",
+        "arm.edwards25519_scalarmuldouble_alt.LOCAL_EPADD_CORRECT",
+        "arm.edwards25519_scalarmuldouble_alt.LOCAL_EPDOUBLE_CORRECT",
+        "arm.edwards25519_scalarmuldouble_alt.LOCAL_PDOUBLE_CORRECT",
+        "arm.edwards25519_scalarmuldouble_alt.LOCAL_PEPADD_CORRECT",
+        "arm.p256_montjadd.P256_MONTJADD_CORRECT",
+        "arm.p256_montjadd.P256_MONTJADD_UNOPT_CORE_CORRECT",
+        "arm.p256_montjadd.P256_MONTJADD_UNOPT_CORRECT",
+        "arm.p256_montjadd_alt.P256_MONTJADD_ALT_CORRECT",
+        "arm.p256_montjdouble.P256_MONTJDOUBLE_CORRECT",
+        "arm.p256_montjdouble.P256_MONTJDOUBLE_UNOPT_CORE_CORRECT",
+        "arm.p256_montjdouble_alt.P256_MONTJDOUBLE_ALT_CORRECT",
+        "arm.p256_montjmixadd.P256_MONTJMIXADD_CORRECT",
+        "arm.p256_montjmixadd_alt.P256_MONTJMIXADD_ALT_CORRECT",
+        "arm.p256_montjscalarmul.P256_MONTJSCALARMUL_CORRECT",
+        "arm.p256_montjscalarmul_alt.P256_MONTJSCALARMUL_ALT_CORRECT",
+        "arm.p256_scalarmul.P256_SCALARMUL_CORRECT",
+        "arm.p256_scalarmul_alt.P256_SCALARMUL_ALT_CORRECT",
+        "arm.p256_scalarmulbase.P256_SCALARMULBASE_CORRECT",
+        "arm.p256_scalarmulbase_alt.P256_SCALARMULBASE_ALT_CORRECT",
+        "arm.p384_montjadd.P384_MONTJADD_CORRECT",
+        "arm.p384_montjadd.P384_MONTJADD_UNOPT_CORE_CORRECT",
+        "arm.p384_montjadd.P384_MONTJADD_UNOPT_CORE_CORRECT_SP",
+        "arm.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+        "arm.p384_montjdouble.P384_MONTJDOUBLE_CORRECT",
+        "arm.p384_montjdouble.P384_MONTJDOUBLE_UNOPT_CORE_CORRECT",
+        "arm.p384_montjdouble.P384_MONTJDOUBLE_UNOPT_CORE_CORRECT_SP",
+        "arm.p384_montjdouble_alt.P384_MONTJDOUBLE_ALT_CORRECT",
+        "arm.p384_montjmixadd.P384_MONTJMIXADD_CORRECT",
+        "arm.p384_montjmixadd_alt.P384_MONTJMIXADD_ALT_CORRECT",
+        "arm.p384_montjscalarmul.P384_MONTJSCALARMUL_CORRECT",
+        "arm.p384_montjscalarmul_alt.P384_MONTJSCALARMUL_ALT_CORRECT",
+        "arm.p521_jadd.LOCAL_SUB_P521_CORRECT",
+        "arm.p521_jadd.P521_JADD_CORRECT",
+        "arm.p521_jadd_alt.P521_JADD_ALT_CORRECT",
+        "arm.p521_jdouble.P521_JDOUBLE_CORRECT",
+        "arm.p521_jdouble_alt.P521_JDOUBLE_ALT_CORRECT",
+        "arm.p521_jmixadd.LOCAL_MUL_P521_CORRECT",
+        "arm.p521_jmixadd.LOCAL_SQR_P521_CORRECT",
+        "arm.p521_jmixadd.LOCAL_SUB_P521_CORRECT",
+        "arm.p521_jmixadd.P521_JMIXADD_CORRECT",
+        "arm.p521_jmixadd_alt.P521_JMIXADD_ALT_CORRECT",
+        "arm.p521_jscalarmul.LOCAL_JADD_CORRECT",
+        "arm.p521_jscalarmul.LOCAL_JADD_SUBR_CORRECT",
+        "arm.p521_jscalarmul.LOCAL_JDOUBLE_CORRECT",
+        "arm.p521_jscalarmul.LOCAL_JDOUBLE_SUBR_CORRECT",
+        "arm.p521_jscalarmul.LOCAL_SUB_P521_SUBR_CORRECT",
+        "arm.p521_jscalarmul.P521_JSCALARMUL_CORRECT",
+        "arm.p521_jscalarmul_alt.LOCAL_JADD_CORRECT",
+        "arm.p521_jscalarmul_alt.LOCAL_JADD_SUBR_CORRECT",
+        "arm.p521_jscalarmul_alt.LOCAL_JDOUBLE_CORRECT",
+        "arm.p521_jscalarmul_alt.LOCAL_JDOUBLE_SUBR_CORRECT",
+        "arm.p521_jscalarmul_alt.LOCAL_MUL_P521_SUBR_CORRECT",
+        "arm.p521_jscalarmul_alt.LOCAL_SQR_P521_SUBR_CORRECT",
+        "arm.p521_jscalarmul_alt.LOCAL_SUB_P521_SUBR_CORRECT",
+        "arm.p521_jscalarmul_alt.P521_JSCALARMUL_ALT_CORRECT",
+        "arm.secp256k1_jadd.SECP256K1_JADD_CORRECT",
+        "arm.secp256k1_jadd_alt.SECP256K1_JADD_ALT_CORRECT",
+        "arm.secp256k1_jdouble.SECP256K1_JDOUBLE_CORRECT",
+        "arm.secp256k1_jdouble_alt.SECP256K1_JDOUBLE_ALT_CORRECT",
+        "arm.secp256k1_jmixadd.SECP256K1_JMIXADD_CORRECT",
+        "arm.secp256k1_jmixadd_alt.SECP256K1_JMIXADD_ALT_CORRECT",
+        "arm.sm2_montjadd.SM2_MONTJADD_CORRECT",
+        "arm.sm2_montjadd_alt.SM2_MONTJADD_ALT_CORRECT",
+        "arm.sm2_montjdouble.SM2_MONTJDOUBLE_CORRECT",
+        "arm.sm2_montjdouble_alt.SM2_MONTJDOUBLE_ALT_CORRECT",
+        "arm.sm2_montjmixadd.SM2_MONTJMIXADD_CORRECT",
+        "arm.sm2_montjmixadd_alt.SM2_MONTJMIXADD_ALT_CORRECT",
+        "arm.sm2_montjscalarmul.SM2_MONTJSCALARMUL_CORRECT",
+        "arm.sm2_montjscalarmul_alt.SM2_MONTJSCALARMUL_ALT_CORRECT",
+        "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
+        "x86.curve25519_ladderstep_alt.CURVE25519_LADDERSTEP_ALT_CORRECT",
+        "x86.curve25519_pxscalarmul.CURVE25519_PXSCALARMUL_CORRECT",
+        "x86.curve25519_pxscalarmul_alt.CURVE25519_PXSCALARMUL_ALT_CORRECT",
+        "x86.curve25519_x25519.CURVE25519_X25519_CORRECT",
+        "x86.curve25519_x25519_alt.CURVE25519_X25519_ALT_CORRECT",
+        "x86.curve25519_x25519base.CURVE25519_X25519BASE_CORRECT",
+        "x86.curve25519_x25519base_alt.CURVE25519_X25519BASE_ALT_CORRECT",
+        "x86.edwards25519_decode.EDWARDS25519_DECODE_CORRECT",
+        "x86.edwards25519_decode.LOCAL_MUL_P25519_CORRECT",
+        "x86.edwards25519_decode.LOCAL_NSQR_P25519_CORRECT",
+        "x86.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT",
+        "x86.edwards25519_decode_alt.LOCAL_MUL_P25519_CORRECT",
+        "x86.edwards25519_decode_alt.LOCAL_NSQR_P25519_CORRECT",
+        "x86.edwards25519_encode.EDWARDS25519_ENCODE_CORRECT",
+        "x86.edwards25519_epadd.EDWARDS25519_EPADD_CORRECT",
+        "x86.edwards25519_epadd_alt.EDWARDS25519_EPADD_ALT_CORRECT",
+        "x86.edwards25519_epdouble.EDWARDS25519_EPDOUBLE_CORRECT",
+        "x86.edwards25519_epdouble_alt.EDWARDS25519_EPDOUBLE_ALT_CORRECT",
+        "x86.edwards25519_pdouble.EDWARDS25519_PDOUBLE_CORRECT",
+        "x86.edwards25519_pdouble_alt.EDWARDS25519_PDOUBLE_ALT_CORRECT",
+        "x86.edwards25519_pepadd.EDWARDS25519_PEPADD_CORRECT",
+        "x86.edwards25519_pepadd_alt.EDWARDS25519_PEPADD_ALT_CORRECT",
+        "x86.edwards25519_scalarmulbase.EDWARDS25519_SCALARMULBASE_CORRECT",
+        "x86.edwards25519_scalarmulbase_alt.EDWARDS25519_SCALARMULBASE_ALT_CORRECT",
+        "x86.edwards25519_scalarmuldouble.EDWARDS25519_SCALARMULDOUBLE_CORRECT",
+        "x86.edwards25519_scalarmuldouble.LOCAL_EPADD_CORRECT",
+        "x86.edwards25519_scalarmuldouble.LOCAL_EPDOUBLE_CORRECT",
+        "x86.edwards25519_scalarmuldouble.LOCAL_PDOUBLE_CORRECT",
+        "x86.edwards25519_scalarmuldouble.LOCAL_PEPADD_CORRECT",
+        "x86.edwards25519_scalarmuldouble_alt.EDWARDS25519_SCALARMULDOUBLE_ALT_CORRECT",
+        "x86.edwards25519_scalarmuldouble_alt.LOCAL_EPADD_CORRECT",
+        "x86.edwards25519_scalarmuldouble_alt.LOCAL_EPDOUBLE_CORRECT",
+        "x86.edwards25519_scalarmuldouble_alt.LOCAL_PDOUBLE_CORRECT",
+        "x86.edwards25519_scalarmuldouble_alt.LOCAL_PEPADD_CORRECT",
+        "x86.p256_montjadd.P256_MONTJADD_CORRECT",
+        "x86.p256_montjadd_alt.P256_MONTJADD_ALT_CORRECT",
+        "x86.p256_montjdouble.P256_MONTJDOUBLE_CORRECT",
+        "x86.p256_montjdouble_alt.P256_MONTJDOUBLE_ALT_CORRECT",
+        "x86.p256_montjmixadd.P256_MONTJMIXADD_CORRECT",
+        "x86.p256_montjmixadd_alt.P256_MONTJMIXADD_ALT_CORRECT",
+        "x86.p256_montjscalarmul.P256_MONTJSCALARMUL_CORRECT",
+        "x86.p256_montjscalarmul_alt.P256_MONTJSCALARMUL_ALT_CORRECT",
+        "x86.p256_scalarmul.P256_SCALARMUL_CORRECT",
+        "x86.p256_scalarmul_alt.P256_SCALARMUL_ALT_CORRECT",
+        "x86.p256_scalarmulbase.P256_SCALARMULBASE_CORRECT",
+        "x86.p256_scalarmulbase_alt.P256_SCALARMULBASE_ALT_CORRECT",
+        "x86.p384_montjadd.P384_MONTJADD_CORRECT",
+        "x86.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+        "x86.p384_montjdouble.P384_MONTJDOUBLE_CORRECT",
+        "x86.p384_montjdouble_alt.P384_MONTJDOUBLE_ALT_CORRECT",
+        "x86.p384_montjmixadd.P384_MONTJMIXADD_CORRECT",
+        "x86.p384_montjmixadd_alt.P384_MONTJMIXADD_ALT_CORRECT",
+        "x86.p384_montjscalarmul.P384_MONTJSCALARMUL_CORRECT",
+        "x86.p384_montjscalarmul_alt.P384_MONTJSCALARMUL_ALT_CORRECT",
+        "x86.p521_jadd.P521_JADD_CORRECT",
+        "x86.p521_jadd_alt.P521_JADD_ALT_CORRECT",
+        "x86.p521_jdouble.P521_JDOUBLE_CORRECT",
+        "x86.p521_jdouble_alt.P521_JDOUBLE_ALT_CORRECT",
+        "x86.p521_jmixadd.P521_JMIXADD_CORRECT",
+        "x86.p521_jmixadd_alt.P521_JMIXADD_ALT_CORRECT",
+        "x86.p521_jscalarmul.LOCAL_JADD_CORRECT",
+        "x86.p521_jscalarmul.LOCAL_JADD_SUBR_CORRECT",
+        "x86.p521_jscalarmul.LOCAL_JDOUBLE_CORRECT",
+        "x86.p521_jscalarmul.LOCAL_JDOUBLE_SUBR_CORRECT",
+        "x86.p521_jscalarmul.LOCAL_MUL_P521_CORRECT",
+        "x86.p521_jscalarmul.LOCAL_MUL_P521_SUBR_CORRECT",
+        "x86.p521_jscalarmul.LOCAL_SQR_P521_CORRECT",
+        "x86.p521_jscalarmul.LOCAL_SQR_P521_SUBR_CORRECT",
+        "x86.p521_jscalarmul.P521_JSCALARMUL_CORRECT",
+        "x86.p521_jscalarmul_alt.LOCAL_JADD_CORRECT",
+        "x86.p521_jscalarmul_alt.LOCAL_JADD_SUBR_CORRECT",
+        "x86.p521_jscalarmul_alt.LOCAL_JDOUBLE_CORRECT",
+        "x86.p521_jscalarmul_alt.LOCAL_JDOUBLE_SUBR_CORRECT",
+        "x86.p521_jscalarmul_alt.LOCAL_MUL_P521_CORRECT",
+        "x86.p521_jscalarmul_alt.LOCAL_MUL_P521_SUBR_CORRECT",
+        "x86.p521_jscalarmul_alt.LOCAL_SQR_P521_CORRECT",
+        "x86.p521_jscalarmul_alt.LOCAL_SQR_P521_SUBR_CORRECT",
+        "x86.p521_jscalarmul_alt.P521_JSCALARMUL_ALT_CORRECT",
+        "x86.secp256k1_jadd.SECP256K1_JADD_CORRECT",
+        "x86.secp256k1_jadd_alt.SECP256K1_JADD_ALT_CORRECT",
+        "x86.secp256k1_jdouble.SECP256K1_JDOUBLE_CORRECT",
+        "x86.secp256k1_jdouble_alt.SECP256K1_JDOUBLE_ALT_CORRECT",
+        "x86.secp256k1_jmixadd.SECP256K1_JMIXADD_CORRECT",
+        "x86.secp256k1_jmixadd_alt.SECP256K1_JMIXADD_ALT_CORRECT",
+        "x86.sm2_montjadd.SM2_MONTJADD_CORRECT",
+        "x86.sm2_montjadd_alt.SM2_MONTJADD_ALT_CORRECT",
+        "x86.sm2_montjdouble.SM2_MONTJDOUBLE_CORRECT",
+        "x86.sm2_montjdouble_alt.SM2_MONTJDOUBLE_ALT_CORRECT",
+        "x86.sm2_montjmixadd.SM2_MONTJMIXADD_CORRECT",
+        "x86.sm2_montjmixadd_alt.SM2_MONTJMIXADD_ALT_CORRECT",
+        "x86.sm2_montjscalarmul.SM2_MONTJSCALARMUL_CORRECT",
+        "x86.sm2_montjscalarmul_alt.SM2_MONTJSCALARMUL_ALT_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 136,
+      "capability": "montgomery-arithmetic",
+      "cluster": "montgomery-arithmetic",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 312,
+        "P": 0.5,
+        "R": 136,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 136,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "(unassigned)",
+          "8n",
+          "8n_cdiff",
+          "p256",
+          "p256_alt",
+          "p256k1",
+          "p256k1_alt",
+          "p384",
+          "p384_alt",
+          "p521",
+          "sm2",
+          "sm2_alt"
+        ],
+        "distinct_ops": 13,
+        "family_spread": 12,
+        "spread_G": 312,
+        "tasks_by_architecture": {
+          "arm": 84,
+          "x86": 52
+        },
+        "tasks_by_family": {
+          "(unassigned)": 22,
+          "8n": 2,
+          "8n_cdiff": 3,
+          "p256": 24,
+          "p256_alt": 5,
+          "p256k1": 10,
+          "p256k1_alt": 5,
+          "p384": 24,
+          "p384_alt": 5,
+          "p521": 14,
+          "sm2": 14,
+          "sm2_alt": 8
+        }
+      },
+      "op": "montgomery-arithmetic",
+      "ops": [
+        "amontifier",
+        "amontmul",
+        "amontredc",
+        "amontsqr",
+        "deamont",
+        "demont",
+        "emontredc",
+        "modifier",
+        "montifier",
+        "montmul",
+        "montredc",
+        "montsqr",
+        "tomont"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 2,
+      "rare": false,
+      "score": 21215.999978784,
+      "score_display": "21215.999979",
+      "tasks": [
+        "arm.bignum_amontifier.BIGNUM_AMONTIFIER_CORRECT",
+        "arm.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+        "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT",
+        "arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT",
+        "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+        "arm.bignum_deamont_p256k1.BIGNUM_DEAMONT_P256K1_CORRECT",
+        "arm.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+        "arm.bignum_deamont_p521.BIGNUM_DEAMONT_P521_CORRECT",
+        "arm.bignum_deamont_sm2.BIGNUM_DEAMONT_SM2_CORRECT",
+        "arm.bignum_demont.BIGNUM_DEMONT_CORRECT",
+        "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
+        "arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT",
+        "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
+        "arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT",
+        "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+        "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+        "arm.bignum_emontredc_8n.BIGNUM_EMONTREDC_8N_CORRECT",
+        "arm.bignum_emontredc_8n_cdiff.BIGNUM_EMONTREDC_8N_CDIFF_CORE_CORRECT",
+        "arm.bignum_emontredc_8n_cdiff.BIGNUM_EMONTREDC_8N_CDIFF_CORRECT",
+        "arm.bignum_emontredc_8n_cdiff.BIGNUM_EMONTREDC_8N_CDIFF_MAINLOOP_CORRECT",
+        "arm.bignum_modifier.BIGNUM_MODIFIER_CORRECT",
+        "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT",
+        "arm.bignum_montmul.BIGNUM_MONTMUL_CORRECT",
+        "arm.bignum_montmul_p256.BIGNUM_AMONTMUL_P256_CORE_CORRECT",
+        "arm.bignum_montmul_p256.BIGNUM_AMONTMUL_P256_CORRECT",
+        "arm.bignum_montmul_p256.BIGNUM_AMONTMUL_P256_UNOPT_CORE_CORRECT",
+        "arm.bignum_montmul_p256.BIGNUM_AMONTMUL_P256_UNOPT_CORRECT",
+        "arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORE_CORRECT",
+        "arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORRECT",
+        "arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_UNOPT_CORE_CORRECT",
+        "arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_UNOPT_CORRECT",
+        "arm.bignum_montmul_p256k1.BIGNUM_MONTMUL_P256K1_CORRECT",
+        "arm.bignum_montmul_p256k1_alt.BIGNUM_MONTMUL_P256K1_ALT_CORRECT",
+        "arm.bignum_montmul_p384.BIGNUM_AMONTMUL_P384_CORE_CORRECT",
+        "arm.bignum_montmul_p384.BIGNUM_AMONTMUL_P384_CORRECT",
+        "arm.bignum_montmul_p384.BIGNUM_AMONTMUL_P384_UNOPT_CORE_CORRECT",
+        "arm.bignum_montmul_p384.BIGNUM_AMONTMUL_P384_UNOPT_CORRECT",
+        "arm.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORE_CORRECT",
+        "arm.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORRECT",
+        "arm.bignum_montmul_p384.BIGNUM_MONTMUL_P384_UNOPT_CORE_CORRECT",
+        "arm.bignum_montmul_p384.BIGNUM_MONTMUL_P384_UNOPT_CORRECT",
+        "arm.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORE_CORRECT",
+        "arm.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT",
+        "arm.bignum_montmul_p521.BIGNUM_MONTMUL_P521_UNOPT_CORE_CORRECT",
+        "arm.bignum_montmul_p521.BIGNUM_MONTMUL_P521_UNOPT_CORRECT",
+        "arm.bignum_montmul_sm2.BIGNUM_AMONTMUL_SM2_CORRECT",
+        "arm.bignum_montmul_sm2.BIGNUM_MONTMUL_SM2_CORRECT",
+        "arm.bignum_montmul_sm2_alt.BIGNUM_AMONTMUL_SM2_ALT_CORRECT",
+        "arm.bignum_montmul_sm2_alt.BIGNUM_MONTMUL_SM2_ALT_CORRECT",
+        "arm.bignum_montredc.BIGNUM_MONTREDC_CORRECT",
+        "arm.bignum_montsqr.BIGNUM_MONTSQR_CORRECT",
+        "arm.bignum_montsqr_p256.BIGNUM_AMONTSQR_P256_CORE_CORRECT",
+        "arm.bignum_montsqr_p256.BIGNUM_AMONTSQR_P256_CORRECT",
+        "arm.bignum_montsqr_p256.BIGNUM_AMONTSQR_P256_UNOPT_CORE_CORRECT",
+        "arm.bignum_montsqr_p256.BIGNUM_AMONTSQR_P256_UNOPT_CORRECT",
+        "arm.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORE_CORRECT",
+        "arm.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT",
+        "arm.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_UNOPT_CORE_CORRECT",
+        "arm.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_UNOPT_CORRECT",
+        "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+        "arm.bignum_montsqr_p256k1.BIGNUM_MONTSQR_P256K1_CORRECT",
+        "arm.bignum_montsqr_p256k1_alt.BIGNUM_MONTSQR_P256K1_ALT_CORRECT",
+        "arm.bignum_montsqr_p384.BIGNUM_AMONTSQR_P384_CORE_CORRECT",
+        "arm.bignum_montsqr_p384.BIGNUM_AMONTSQR_P384_CORRECT",
+        "arm.bignum_montsqr_p384.BIGNUM_AMONTSQR_P384_UNOPT_CORE_CORRECT",
+        "arm.bignum_montsqr_p384.BIGNUM_AMONTSQR_P384_UNOPT_CORRECT",
+        "arm.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_CORE_CORRECT",
+        "arm.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_CORRECT",
+        "arm.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_UNOPT_CORE_CORRECT",
+        "arm.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_UNOPT_CORRECT",
+        "arm.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT",
+        "arm.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_CORE_CORRECT",
+        "arm.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_CORRECT",
+        "arm.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_UNOPT_CORE_CORRECT",
+        "arm.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_UNOPT_CORRECT",
+        "arm.bignum_montsqr_sm2.BIGNUM_AMONTSQR_SM2_CORRECT",
+        "arm.bignum_montsqr_sm2.BIGNUM_MONTSQR_SM2_CORRECT",
+        "arm.bignum_montsqr_sm2_alt.BIGNUM_AMONTSQR_SM2_ALT_CORRECT",
+        "arm.bignum_montsqr_sm2_alt.BIGNUM_MONTSQR_SM2_ALT_CORRECT",
+        "arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
+        "arm.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+        "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+        "arm.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
+        "x86.bignum_amontifier.BIGNUM_AMONTIFIER_CORRECT",
+        "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+        "x86.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT",
+        "x86.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT",
+        "x86.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+        "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+        "x86.bignum_deamont_p256k1.BIGNUM_DEAMONT_P256K1_CORRECT",
+        "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+        "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
+        "x86.bignum_deamont_p521.BIGNUM_DEAMONT_P521_CORRECT",
+        "x86.bignum_deamont_sm2.BIGNUM_DEAMONT_SM2_CORRECT",
+        "x86.bignum_demont.BIGNUM_DEMONT_CORRECT",
+        "x86.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
+        "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT",
+        "x86.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT",
+        "x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
+        "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT",
+        "x86.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT",
+        "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+        "x86.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+        "x86.bignum_emontredc_8n.BIGNUM_EMONTREDC_8N_CORRECT",
+        "x86.bignum_modifier.BIGNUM_MODIFIER_CORRECT",
+        "x86.bignum_montifier.BIGNUM_MONTIFIER_CORRECT",
+        "x86.bignum_montmul.BIGNUM_MONTMUL_CORRECT",
+        "x86.bignum_montmul_p256.BIGNUM_AMONTMUL_P256_CORRECT",
+        "x86.bignum_montmul_p256k1.BIGNUM_MONTMUL_P256K1_CORRECT",
+        "x86.bignum_montmul_p256k1_alt.BIGNUM_MONTMUL_P256K1_ALT_CORRECT",
+        "x86.bignum_montmul_p384.BIGNUM_AMONTMUL_P384_CORRECT",
+        "x86.bignum_montmul_sm2.BIGNUM_AMONTMUL_SM2_CORRECT",
+        "x86.bignum_montmul_sm2.BIGNUM_MONTMUL_SM2_CORRECT",
+        "x86.bignum_montmul_sm2_alt.BIGNUM_AMONTMUL_SM2_ALT_CORRECT",
+        "x86.bignum_montmul_sm2_alt.BIGNUM_MONTMUL_SM2_ALT_CORRECT",
+        "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT",
+        "x86.bignum_montsqr.BIGNUM_MONTSQR_CORRECT",
+        "x86.bignum_montsqr_p256.BIGNUM_AMONTSQR_P256_CORRECT",
+        "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+        "x86.bignum_montsqr_p256k1.BIGNUM_MONTSQR_P256K1_CORRECT",
+        "x86.bignum_montsqr_p256k1_alt.BIGNUM_MONTSQR_P256K1_ALT_CORRECT",
+        "x86.bignum_montsqr_p384.BIGNUM_AMONTSQR_P384_CORRECT",
+        "x86.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT",
+        "x86.bignum_montsqr_sm2.BIGNUM_AMONTSQR_SM2_CORRECT",
+        "x86.bignum_montsqr_sm2.BIGNUM_MONTSQR_SM2_CORRECT",
+        "x86.bignum_montsqr_sm2_alt.BIGNUM_AMONTSQR_SM2_ALT_CORRECT",
+        "x86.bignum_montsqr_sm2_alt.BIGNUM_MONTSQR_SM2_ALT_CORRECT",
+        "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
+        "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT",
+        "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
+        "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
+        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+        "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT",
+        "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+        "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 52,
+      "capability": "bignum-multiplication-and-squaring",
+      "cluster": "bignum-multiplication-and-squaring",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [
+          {
+            "confidence": "high",
+            "id": "0180002735f902a6858dd80d36d22a5d5a0420f2fd2e0fa4255946b24e059dcd",
+            "kind": "resource_exhaustion",
+            "of": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a",
+            "relation": "confirms"
+          },
+          {
+            "confidence": "medium",
+            "id": "127e234e343928f97fbd1deee5ff664d44828fe3bfef9da09bb82b1ee9f3a3a1",
+            "kind": "mathematical_residual",
+            "of": "fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69",
+            "relation": "confirms"
+          },
+          {
+            "confidence": "medium",
+            "id": "1491a2401b4c67e33bbd19647c264ec1803ef4615348ba44953744dfccd15a22",
+            "kind": "mathematical_residual",
+            "of": "90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d",
+            "relation": "confirms"
+          },
+          {
+            "confidence": "high",
+            "id": "9b3831c2e223cdc36bb50bfedcb9f0e980260173ad17bb807c21d3454ac27f15",
+            "kind": "representation_mismatch",
+            "of": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+            "relation": "supersedes"
+          },
+          {
+            "confidence": "medium",
+            "id": "a3f39905bbb9894925fa67b04370313386d2bfad1017d79fa46353d86327bddf",
+            "kind": "implementation_defect",
+            "of": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+            "relation": "confirms"
+          },
+          {
+            "confidence": "high",
+            "id": "b54cc5b3668060d7974101eee8aa4e2aa371211c4eccf883ce45bb313192875b",
+            "kind": "assurance_refusal",
+            "of": "05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc",
+            "relation": "confirms"
+          }
+        ],
+        "edges": [
+          {
+            "evidence": [
+              {
+                "detail": "§14 is the follow-up task to the §13 tactic exception",
+                "source": "research/receipts/xcii460-sibling-transfer.md"
+              }
+            ],
+            "from": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a",
+            "id": "2240ed774508671f039c06af0122795baff19a904fd350d72b9395f4531801c0",
+            "kind": "caused_by",
+            "meaning": "from was caused by to",
+            "status": "hypothesis",
+            "to": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6"
+          },
+          {
+            "evidence": [
+              {
+                "detail": "§5 replaces the coarse residual with REDUCE_STEP_ARITH and its application",
+                "source": "research/receipts/xcii455-modular-close.md"
+              }
+            ],
+            "from": "90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d",
+            "id": "30ec9f0f20d3a4e2666514e67182785301c19aa95b0a04988e95db5609cc6240",
+            "kind": "refines",
+            "meaning": "from is refined to to (to is the smaller residual or record)",
+            "status": "established",
+            "to": "fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69"
+          },
+          {
+            "evidence": [
+              {
+                "detail": "§14.1 root-cause fix and passing regression test",
+                "source": "research/receipts/xcii460-sibling-transfer.md"
+              }
+            ],
+            "from": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+            "id": "b375304042194183e73d4e393a330fb6f4d2ed1caaa5301b0351aec555615c5f",
+            "kind": "resolved_by",
+            "meaning": "from is resolved by to",
+            "status": "hypothesis",
+            "to": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a"
+          }
+        ],
+        "established_resolved_by": [],
+        "events": [
+          {
+            "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/strict-admission",
+            "epistemic_category": "policy-refusal",
+            "event_op": "madd",
+            "id": "05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc",
+            "kind": "assurance_refusal",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+            "task_status": "official_accepted"
+          },
+          {
+            "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-11G",
+            "epistemic_category": "implementation-fault",
+            "event_op": "madd",
+            "id": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+            "kind": "implementation_defect",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+            "task_status": "official_accepted"
+          },
+          {
+            "attempt": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close",
+            "epistemic_category": "typed-residual",
+            "event_op": "madd",
+            "id": "90ad1a7542b5945615b037707bbd3544c135fa9aaae92fb98eb56fe49710f24d",
+            "kind": "mathematical_residual",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT",
+            "task_status": "unsupported"
+          },
+          {
+            "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-after-order-fix",
+            "epistemic_category": "exhausted-resources",
+            "event_op": "madd",
+            "id": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a",
+            "kind": "resource_exhaustion",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+            "task_status": "official_accepted"
+          },
+          {
+            "attempt": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close-refined",
+            "epistemic_category": "typed-residual",
+            "event_op": "madd",
+            "id": "fec891158671822410fc3e29a3e5264b8d6dd870a72e42ff2a22da74e4aaad69",
+            "kind": "mathematical_residual",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT",
+            "task_status": "unsupported"
+          }
+        ],
+        "negative_knowledge": [
+          {
+            "attempts": 1,
+            "authority": "empirical_strategy_failure",
+            "domain": "positional invariant renderer: register-token iteration order",
+            "events": [
+              "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
+              "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a"
+            ],
+            "id": "9e95b3d62d764244ac3da9526ab9aad1ff4612cac02a2dd77907f8d25fd2e878",
+            "kind": "representation_mismatch",
+            "may_exclude_in_its_domain": false,
+            "scheduling_weight": 2,
+            "statement": "register-token order is not significance order for a renamed accumulator window"
+          }
+        ],
+        "ops_with_events": [
+          "madd"
+        ],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "Recorded failures in this capability are empirical negative knowledge only. may_exclude_in_its_domain is false: this is not an impossibility, and no capability is removed because of an empirical failure.",
+        "verdict": "empirical_negative_knowledge_only"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 144,
+        "P": 0.5,
+        "R": 52,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 52,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "(unassigned)",
+          "16_32",
+          "32_64",
+          "8_16",
+          "n25519",
+          "n25519_alt",
+          "p25519",
+          "p25519_alt",
+          "p256k1",
+          "p256k1_alt",
+          "p521",
+          "p521_alt"
+        ],
+        "distinct_ops": 6,
+        "family_spread": 12,
+        "spread_G": 144,
+        "tasks_by_architecture": {
+          "arm": 32,
+          "x86": 20
+        },
+        "tasks_by_family": {
+          "(unassigned)": 5,
+          "16_32": 4,
+          "32_64": 5,
+          "8_16": 8,
+          "n25519": 2,
+          "n25519_alt": 2,
+          "p25519": 4,
+          "p25519_alt": 4,
+          "p256k1": 4,
+          "p256k1_alt": 2,
+          "p521": 10,
+          "p521_alt": 2
+        }
+      },
+      "op": "bignum-multiplication-and-squaring",
+      "ops": [
+        "kmul",
+        "ksqr",
+        "madd",
+        "mul",
+        "muladd10",
+        "sqr"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 3,
+      "rare": false,
+      "score": 3743.999996256,
+      "score_display": "3743.999996",
+      "tasks": [
+        "arm.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT",
+        "arm.bignum_kmul_32_64.LOCAL_KMUL_16_32_CORRECT",
+        "arm.bignum_kmul_32_64.LOCAL_KMUL_16_32_SUBR_CORRECT",
+        "arm.bignum_kmul_32_64.LOCAL_MUL_8_16_CORRECT",
+        "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT",
+        "arm.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT",
+        "arm.bignum_madd_n25519_alt.BIGNUM_MADD_N25519_ALT_CORRECT",
+        "arm.bignum_mul.BIGNUM_MUL_CORRECT",
+        "arm.bignum_mul_8_16.BIGNUM_MUL_8_16_CORE_CORRECT",
+        "arm.bignum_mul_8_16.BIGNUM_MUL_8_16_CORRECT",
+        "arm.bignum_mul_8_16.BIGNUM_MUL_8_16_UNOPT_CORE_CORRECT",
+        "arm.bignum_mul_8_16.BIGNUM_MUL_8_16_UNOPT_CORRECT",
+        "arm.bignum_mul_p25519.BIGNUM_MUL_P25519_CORRECT",
+        "arm.bignum_mul_p25519_alt.BIGNUM_MUL_P25519_ALT_CORRECT",
+        "arm.bignum_mul_p256k1.BIGNUM_MUL_P256K1_CORRECT",
+        "arm.bignum_mul_p521.BIGNUM_MUL_P521_CORE_CORRECT",
+        "arm.bignum_mul_p521.BIGNUM_MUL_P521_CORRECT",
+        "arm.bignum_mul_p521.BIGNUM_MUL_P521_UNOPT_CORE_CORRECT",
+        "arm.bignum_mul_p521.BIGNUM_MUL_P521_UNOPT_CORRECT",
+        "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+        "arm.bignum_sqr.BIGNUM_SQR_CORRECT",
+        "arm.bignum_sqr_8_16.BIGNUM_SQR_8_16_CORE_CORRECT",
+        "arm.bignum_sqr_8_16.BIGNUM_SQR_8_16_CORRECT",
+        "arm.bignum_sqr_8_16.BIGNUM_SQR_8_16_UNOPT_CORE_CORRECT",
+        "arm.bignum_sqr_8_16.BIGNUM_SQR_8_16_UNOPT_CORRECT",
+        "arm.bignum_sqr_p25519.BIGNUM_SQR_P25519_CORRECT",
+        "arm.bignum_sqr_p25519_alt.BIGNUM_SQR_P25519_ALT_CORRECT",
+        "arm.bignum_sqr_p256k1.BIGNUM_SQR_P256K1_CORRECT",
+        "arm.bignum_sqr_p521.BIGNUM_SQR_P521_CORE_CORRECT",
+        "arm.bignum_sqr_p521.BIGNUM_SQR_P521_CORRECT",
+        "arm.bignum_sqr_p521.BIGNUM_SQR_P521_UNOPT_CORE_CORRECT",
+        "arm.bignum_sqr_p521.BIGNUM_SQR_P521_UNOPT_CORRECT",
+        "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT",
+        "x86.bignum_kmul_32_64.LOCAL_KMUL_16_32_CORRECT",
+        "x86.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT",
+        "x86.bignum_ksqr_32_64.LOCAL_KSQR_16_32_CORRECT",
+        "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT",
+        "x86.bignum_madd_n25519_alt.BIGNUM_MADD_N25519_ALT_CORRECT",
+        "x86.bignum_mul.BIGNUM_MUL_CORRECT",
+        "x86.bignum_mul_p25519.BIGNUM_MUL_P25519_CORRECT",
+        "x86.bignum_mul_p25519_alt.BIGNUM_MUL_P25519_ALT_CORRECT",
+        "x86.bignum_mul_p256k1.BIGNUM_MUL_P256K1_CORRECT",
+        "x86.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT",
+        "x86.bignum_mul_p521.BIGNUM_MUL_P521_CORRECT",
+        "x86.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT",
+        "x86.bignum_sqr.BIGNUM_SQR_CORRECT",
+        "x86.bignum_sqr_p25519.BIGNUM_SQR_P25519_CORRECT",
+        "x86.bignum_sqr_p25519_alt.BIGNUM_SQR_P25519_ALT_CORRECT",
+        "x86.bignum_sqr_p256k1.BIGNUM_SQR_P256K1_CORRECT",
+        "x86.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT",
+        "x86.bignum_sqr_p521.BIGNUM_SQR_P521_CORRECT",
+        "x86.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 59,
+      "capability": "fixed-modulus-reduction",
+      "cluster": "fixed-modulus-reduction",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 104,
+        "P": 0.5,
+        "R": 59,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 59,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "(unassigned)",
+          "m25519",
+          "m25519_4",
+          "n25519",
+          "n25519_4",
+          "n256",
+          "n256_alt",
+          "n256k1",
+          "n256k1_4",
+          "n384",
+          "n384_alt",
+          "n521_9",
+          "n521_9_alt",
+          "nsm2",
+          "nsm2_4",
+          "nsm2_alt",
+          "p25519_4",
+          "p256",
+          "p256_alt",
+          "p256k1",
+          "p256k1_4",
+          "p384",
+          "p384_alt",
+          "p521_9",
+          "sm2",
+          "sm2_4"
+        ],
+        "distinct_ops": 2,
+        "family_spread": 26,
+        "spread_G": 104,
+        "tasks_by_architecture": {
+          "arm": 20,
+          "x86": 39
+        },
+        "tasks_by_family": {
+          "(unassigned)": 2,
+          "m25519": 2,
+          "m25519_4": 2,
+          "n25519": 2,
+          "n25519_4": 2,
+          "n256": 3,
+          "n256_alt": 2,
+          "n256k1": 3,
+          "n256k1_4": 2,
+          "n384": 3,
+          "n384_alt": 2,
+          "n521_9": 2,
+          "n521_9_alt": 1,
+          "nsm2": 3,
+          "nsm2_4": 2,
+          "nsm2_alt": 2,
+          "p25519_4": 2,
+          "p256": 3,
+          "p256_alt": 2,
+          "p256k1": 3,
+          "p256k1_4": 2,
+          "p384": 3,
+          "p384_alt": 2,
+          "p521_9": 2,
+          "sm2": 3,
+          "sm2_4": 2
+        }
+      },
+      "op": "fixed-modulus-reduction",
+      "ops": [
+        "cmod",
+        "mod"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 4,
+      "rare": false,
+      "score": 3067.999996932,
+      "score_display": "3067.999997",
+      "tasks": [
+        "arm.bignum_cmod.BIGNUM_CMOD_CORRECT",
+        "arm.bignum_mod_m25519.BIGNUM_MOD_M25519_CORRECT",
+        "arm.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT",
+        "arm.bignum_mod_n25519.BIGNUM_MOD_N25519_CORRECT",
+        "arm.bignum_mod_n25519_4.BIGNUM_MOD_N25519_4_CORRECT",
+        "arm.bignum_mod_n256.BIGNUM_MOD_N256_CORRECT",
+        "arm.bignum_mod_n256k1.BIGNUM_MOD_N256K1_CORRECT",
+        "arm.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT",
+        "arm.bignum_mod_n384.BIGNUM_MOD_N384_CORRECT",
+        "arm.bignum_mod_n521_9.BIGNUM_MOD_N521_9_CORRECT",
+        "arm.bignum_mod_nsm2.BIGNUM_MOD_NSM2_CORRECT",
+        "arm.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT",
+        "arm.bignum_mod_p25519_4.BIGNUM_MOD_P25519_4_CORRECT",
+        "arm.bignum_mod_p256.BIGNUM_MOD_P256_CORRECT",
+        "arm.bignum_mod_p256k1.BIGNUM_MOD_P256K1_CORRECT",
+        "arm.bignum_mod_p256k1_4.BIGNUM_MOD_P256K1_4_CORRECT",
+        "arm.bignum_mod_p384.BIGNUM_MOD_P384_CORRECT",
+        "arm.bignum_mod_p521_9.BIGNUM_MOD_P521_9_CORRECT",
+        "arm.bignum_mod_sm2.BIGNUM_MOD_SM2_CORRECT",
+        "arm.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT",
+        "x86.bignum_cmod.BIGNUM_CMOD_CORRECT",
+        "x86.bignum_mod_m25519.BIGNUM_MOD_M25519_CORRECT",
+        "x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT",
+        "x86.bignum_mod_n25519.BIGNUM_MOD_N25519_CORRECT",
+        "x86.bignum_mod_n25519_4.BIGNUM_MOD_N25519_4_CORRECT",
+        "x86.bignum_mod_n256.BIGNUM_MOD_N256_CORRECT",
+        "x86.bignum_mod_n256.BIGNUM_MOD_N256_WINDOWS_CORRECT",
+        "x86.bignum_mod_n256_alt.BIGNUM_MOD_N256_ALT_CORRECT",
+        "x86.bignum_mod_n256_alt.BIGNUM_MOD_N256_ALT_WINDOWS_CORRECT",
+        "x86.bignum_mod_n256k1.BIGNUM_MOD_N256K1_CORRECT",
+        "x86.bignum_mod_n256k1.BIGNUM_MOD_N256K1_WINDOWS_CORRECT",
+        "x86.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT",
+        "x86.bignum_mod_n384.BIGNUM_MOD_N384_CORRECT",
+        "x86.bignum_mod_n384.BIGNUM_MOD_N384_WINDOWS_CORRECT",
+        "x86.bignum_mod_n384_alt.BIGNUM_MOD_N384_ALT_CORRECT",
+        "x86.bignum_mod_n384_alt.BIGNUM_MOD_N384_ALT_WINDOWS_CORRECT",
+        "x86.bignum_mod_n521_9.BIGNUM_MOD_N521_9_CORRECT",
+        "x86.bignum_mod_n521_9_alt.BIGNUM_MOD_N521_9_ALT_CORRECT",
+        "x86.bignum_mod_nsm2.BIGNUM_MOD_NSM2_CORRECT",
+        "x86.bignum_mod_nsm2.BIGNUM_MOD_NSM2_WINDOWS_CORRECT",
+        "x86.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT",
+        "x86.bignum_mod_nsm2_alt.BIGNUM_MOD_NSM2_ALT_CORRECT",
+        "x86.bignum_mod_nsm2_alt.BIGNUM_MOD_NSM2_ALT_WINDOWS_CORRECT",
+        "x86.bignum_mod_p25519_4.BIGNUM_MOD_P25519_4_CORRECT",
+        "x86.bignum_mod_p256.BIGNUM_MOD_P256_CORRECT",
+        "x86.bignum_mod_p256.BIGNUM_MOD_P256_WINDOWS_CORRECT",
+        "x86.bignum_mod_p256_alt.BIGNUM_MOD_P256_ALT_CORRECT",
+        "x86.bignum_mod_p256_alt.BIGNUM_MOD_P256_ALT_WINDOWS_CORRECT",
+        "x86.bignum_mod_p256k1.BIGNUM_MOD_P256K1_CORRECT",
+        "x86.bignum_mod_p256k1.BIGNUM_MOD_P256K1_WINDOWS_CORRECT",
+        "x86.bignum_mod_p256k1_4.BIGNUM_MOD_P256K1_4_CORRECT",
+        "x86.bignum_mod_p384.BIGNUM_MOD_P384_CORRECT",
+        "x86.bignum_mod_p384.BIGNUM_MOD_P384_WINDOWS_CORRECT",
+        "x86.bignum_mod_p384_alt.BIGNUM_MOD_P384_ALT_CORRECT",
+        "x86.bignum_mod_p384_alt.BIGNUM_MOD_P384_ALT_WINDOWS_CORRECT",
+        "x86.bignum_mod_p521_9.BIGNUM_MOD_P521_9_CORRECT",
+        "x86.bignum_mod_sm2.BIGNUM_MOD_SM2_CORRECT",
+        "x86.bignum_mod_sm2.BIGNUM_MOD_SM2_WINDOWS_CORRECT",
+        "x86.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 44,
+      "capability": "polynomial-and-lattice-arithmetic",
+      "cluster": "polynomial-and-lattice-arithmetic",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 88,
+        "P": 0.5,
+        "R": 44,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 44,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "basemul_k2",
+          "basemul_k3",
+          "basemul_k4",
+          "caddq",
+          "frombytes",
+          "intt",
+          "mulcache_compute",
+          "ntt",
+          "nttunpack",
+          "pointwise",
+          "pointwise_acc_l4",
+          "pointwise_acc_l5",
+          "pointwise_acc_l7",
+          "poly_use_hint_32",
+          "poly_use_hint_88",
+          "reduce",
+          "rej_uniform_VARIABLE_TIME",
+          "rej_uniform_eta2_VARIABLE_TIME",
+          "rej_uniform_eta4_VARIABLE_TIME",
+          "tobytes",
+          "tomont",
+          "unpack"
+        ],
+        "distinct_ops": 2,
+        "family_spread": 22,
+        "spread_G": 88,
+        "tasks_by_architecture": {
+          "arm": 21,
+          "x86": 23
+        },
+        "tasks_by_family": {
+          "basemul_k2": 2,
+          "basemul_k3": 2,
+          "basemul_k4": 2,
+          "caddq": 1,
+          "frombytes": 1,
+          "intt": 4,
+          "mulcache_compute": 2,
+          "ntt": 4,
+          "nttunpack": 1,
+          "pointwise": 2,
+          "pointwise_acc_l4": 2,
+          "pointwise_acc_l5": 2,
+          "pointwise_acc_l7": 2,
+          "poly_use_hint_32": 1,
+          "poly_use_hint_88": 1,
+          "reduce": 3,
+          "rej_uniform_VARIABLE_TIME": 5,
+          "rej_uniform_eta2_VARIABLE_TIME": 1,
+          "rej_uniform_eta4_VARIABLE_TIME": 1,
+          "tobytes": 2,
+          "tomont": 2,
+          "unpack": 1
+        }
+      },
+      "op": "polynomial-and-lattice-arithmetic",
+      "ops": [
+        "mldsa",
+        "mlkem"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 5,
+      "rare": false,
+      "score": 1935.999998064,
+      "score_display": "1935.999998",
+      "tasks": [
+        "arm.mldsa_intt.MLDSA_INTT_CORRECT",
+        "arm.mldsa_ntt.MLDSA_NTT_CORRECT",
+        "arm.mldsa_pointwise.MLDSA_POINTWISE_CORRECT",
+        "arm.mldsa_pointwise_acc_l4.MLDSA_POINTWISE_ACC_L4_CORRECT",
+        "arm.mldsa_pointwise_acc_l5.MLDSA_POINTWISE_ACC_L5_CORRECT",
+        "arm.mldsa_pointwise_acc_l7.MLDSA_POINTWISE_ACC_L7_CORRECT",
+        "arm.mldsa_poly_use_hint_32.MLDSA_USE_HINT_32_CORRECT",
+        "arm.mldsa_poly_use_hint_88.MLDSA_USE_HINT_88_CORRECT",
+        "arm.mldsa_rej_uniform_VARIABLE_TIME.MLDSA_REJ_UNIFORM_CORRECT",
+        "arm.mldsa_rej_uniform_eta2_VARIABLE_TIME.MLDSA_REJ_UNIFORM_ETA2_CORRECT",
+        "arm.mldsa_rej_uniform_eta4_VARIABLE_TIME.MLDSA_REJ_UNIFORM_ETA4_CORRECT",
+        "arm.mlkem_basemul_k2.MLKEM_BASEMUL_K2_CORRECT",
+        "arm.mlkem_basemul_k3.MLKEM_BASEMUL_K3_CORRECT",
+        "arm.mlkem_basemul_k4.MLKEM_BASEMUL_K4_CORRECT",
+        "arm.mlkem_intt.MLKEM_INTT_CORRECT",
+        "arm.mlkem_mulcache_compute.MLKEM_MULCACHE_COMPUTE_CORRECT",
+        "arm.mlkem_ntt.MLKEM_NTT_CORRECT",
+        "arm.mlkem_reduce.MLKEM_REDUCE_CORRECT",
+        "arm.mlkem_rej_uniform_VARIABLE_TIME.MLKEM_REJ_UNIFORM_CORRECT",
+        "arm.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+        "arm.mlkem_tomont.MLKEM_TOMONT_CORRECT",
+        "x86.mldsa_caddq.MLDSA_CADDQ_CORRECT",
+        "x86.mldsa_intt.MLDSA_INTT_CORRECT",
+        "x86.mldsa_ntt.MLDSA_NTT_CORRECT",
+        "x86.mldsa_nttunpack.MLDSA_NTTUNPACK_CORRECT",
+        "x86.mldsa_pointwise.MLDSA_POINTWISE_CORRECT",
+        "x86.mldsa_pointwise_acc_l4.MLDSA_POINTWISE_ACC_L4_CORRECT",
+        "x86.mldsa_pointwise_acc_l5.MLDSA_POINTWISE_ACC_L5_CORRECT",
+        "x86.mldsa_pointwise_acc_l7.MLDSA_POINTWISE_ACC_L7_CORRECT",
+        "x86.mldsa_reduce.MLDSA_REDUCE_CORRECT",
+        "x86.mldsa_rej_uniform_VARIABLE_TIME.MLDSA_REJ_UNIFORM_CORRECT",
+        "x86.mldsa_rej_uniform_VARIABLE_TIME.MLDSA_REJ_UNIFORM_CORRECT_BOUND",
+        "x86.mlkem_basemul_k2.MLKEM_BASEMUL_K2_CORRECT",
+        "x86.mlkem_basemul_k3.MLKEM_BASEMUL_K3_CORRECT",
+        "x86.mlkem_basemul_k4.MLKEM_BASEMUL_K4_CORRECT",
+        "x86.mlkem_frombytes.MLKEM_FROMBYTES_CORRECT",
+        "x86.mlkem_intt.MLKEM_INTT_CORRECT",
+        "x86.mlkem_mulcache_compute.MLKEM_MULCACHE_COMPUTE_CORRECT",
+        "x86.mlkem_ntt.MLKEM_NTT_CORRECT",
+        "x86.mlkem_reduce.MLKEM_REDUCE_CORRECT",
+        "x86.mlkem_rej_uniform_VARIABLE_TIME.MLKEM_REJ_UNIFORM_CORRECT",
+        "x86.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+        "x86.mlkem_tomont.MLKEM_TOMONT_CORRECT",
+        "x86.mlkem_unpack.MLKEM_UNPACK_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 56,
+      "capability": "modular-inversion-and-exponentiation",
+      "cluster": "modular-inversion-and-exponentiation",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 60,
+        "P": 0.5,
+        "R": 56,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 56,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "(unassigned)",
+          "p25519",
+          "p256",
+          "p384",
+          "p521",
+          "sm2"
+        ],
+        "distinct_ops": 5,
+        "family_spread": 6,
+        "spread_G": 60,
+        "tasks_by_architecture": {
+          "arm": 28,
+          "x86": 28
+        },
+        "tasks_by_family": {
+          "(unassigned)": 8,
+          "p25519": 6,
+          "p256": 12,
+          "p384": 12,
+          "p521": 6,
+          "sm2": 12
+        }
+      },
+      "op": "modular-inversion-and-exponentiation",
+      "ops": [
+        "inv",
+        "modexp",
+        "modinv",
+        "montinv",
+        "negmodinv"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 6,
+      "rare": false,
+      "score": 1679.99999832,
+      "score_display": "1679.999998",
+      "tasks": [
+        "arm.bignum_inv_p25519.BIGNUM_INV_P25519_CORRECT",
+        "arm.bignum_inv_p25519.CORE_INV_P25519_CORRECT",
+        "arm.bignum_inv_p25519.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "arm.bignum_inv_p256.BIGNUM_INV_P256_CORRECT",
+        "arm.bignum_inv_p256.CORE_INV_P256_CORRECT",
+        "arm.bignum_inv_p256.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "arm.bignum_inv_p384.BIGNUM_INV_P384_CORRECT",
+        "arm.bignum_inv_p384.CORE_INV_P384_CORRECT",
+        "arm.bignum_inv_p384.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "arm.bignum_inv_p521.BIGNUM_INV_P521_CORRECT",
+        "arm.bignum_inv_p521.CORE_INV_P521_CORRECT",
+        "arm.bignum_inv_p521.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "arm.bignum_inv_sm2.BIGNUM_INV_SM2_CORRECT",
+        "arm.bignum_inv_sm2.CORE_INV_SM2_CORRECT",
+        "arm.bignum_inv_sm2.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "arm.bignum_modexp.BIGNUM_MODEXP_CORRECT",
+        "arm.bignum_modinv.BIGNUM_MODINV_CORRECT",
+        "arm.bignum_modinv.CORE_MODINV_CORRECT",
+        "arm.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT",
+        "arm.bignum_montinv_p256.CORE_MONTINV_P256_CORRECT",
+        "arm.bignum_montinv_p256.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "arm.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT",
+        "arm.bignum_montinv_p384.CORE_INV_P384_CORRECT",
+        "arm.bignum_montinv_p384.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "arm.bignum_montinv_sm2.BIGNUM_MONTINV_SM2_CORRECT",
+        "arm.bignum_montinv_sm2.CORE_MONTINV_SM2_CORRECT",
+        "arm.bignum_montinv_sm2.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "arm.bignum_negmodinv.BIGNUM_NEGMODINV_CORRECT",
+        "x86.bignum_inv_p25519.BIGNUM_INV_P25519_CORRECT",
+        "x86.bignum_inv_p25519.CORE_INV_P25519_CORRECT",
+        "x86.bignum_inv_p25519.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "x86.bignum_inv_p256.BIGNUM_INV_P256_CORRECT",
+        "x86.bignum_inv_p256.CORE_INV_P256_CORRECT",
+        "x86.bignum_inv_p256.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "x86.bignum_inv_p384.BIGNUM_INV_P384_CORRECT",
+        "x86.bignum_inv_p384.CORE_INV_P384_CORRECT",
+        "x86.bignum_inv_p384.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "x86.bignum_inv_p521.BIGNUM_INV_P521_CORRECT",
+        "x86.bignum_inv_p521.CORE_INV_P521_CORRECT",
+        "x86.bignum_inv_p521.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "x86.bignum_inv_sm2.BIGNUM_INV_SM2_CORRECT",
+        "x86.bignum_inv_sm2.CORE_INV_SM2_CORRECT",
+        "x86.bignum_inv_sm2.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT",
+        "x86.bignum_modinv.BIGNUM_MODINV_CORRECT",
+        "x86.bignum_modinv.CORE_MODINV_CORRECT",
+        "x86.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT",
+        "x86.bignum_montinv_p256.CORE_MONTINV_P256_CORRECT",
+        "x86.bignum_montinv_p256.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "x86.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT",
+        "x86.bignum_montinv_p384.CORE_INV_P384_CORRECT",
+        "x86.bignum_montinv_p384.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "x86.bignum_montinv_sm2.BIGNUM_MONTINV_SM2_CORRECT",
+        "x86.bignum_montinv_sm2.CORE_MONTINV_SM2_CORRECT",
+        "x86.bignum_montinv_sm2.LOCAL_WORD_DIVSTEP59_CORRECT",
+        "x86.bignum_negmodinv.BIGNUM_NEGMODINV_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 23,
+      "capability": "symmetric-cryptographic-permutations",
+      "cluster": "symmetric-cryptographic-permutations",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 36,
+        "P": 0.5,
+        "R": 23,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 23,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "keccak2_f1600",
+          "keccak2_f1600_alt",
+          "keccak4_f1600",
+          "keccak4_f1600_alt",
+          "keccak4_f1600_alt2",
+          "keccak_f1600",
+          "keccak_f1600_alt",
+          "xts_decrypt",
+          "xts_encrypt"
+        ],
+        "distinct_ops": 2,
+        "family_spread": 9,
+        "spread_G": 36,
+        "tasks_by_architecture": {
+          "arm": 20,
+          "x86": 3
+        },
+        "tasks_by_family": {
+          "keccak2_f1600": 1,
+          "keccak2_f1600_alt": 1,
+          "keccak4_f1600": 2,
+          "keccak4_f1600_alt": 2,
+          "keccak4_f1600_alt2": 1,
+          "keccak_f1600": 2,
+          "keccak_f1600_alt": 1,
+          "xts_decrypt": 7,
+          "xts_encrypt": 6
+        }
+      },
+      "op": "symmetric-cryptographic-permutations",
+      "ops": [
+        "aes",
+        "sha3"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 7,
+      "rare": false,
+      "score": 413.999999586,
+      "score_display": "414.000000",
+      "tasks": [
+        "arm.aes_xts_decrypt.AES_XTS_DECRYPT_CORRECT",
+        "arm.aes_xts_decrypt.AES_XTS_DECRYPT_LT_2BLOCK_CORRECT",
+        "arm.aes_xts_decrypt.AES_XTS_DECRYPT_LT_3BLOCK_CORRECT",
+        "arm.aes_xts_decrypt.AES_XTS_DECRYPT_LT_4BLOCK_CORRECT",
+        "arm.aes_xts_decrypt.AES_XTS_DECRYPT_LT_5BLOCK_CORRECT",
+        "arm.aes_xts_decrypt.AES_XTS_DECRYPT_LT_6BLOCK_CORRECT",
+        "arm.aes_xts_decrypt.CIPHER_STEALING_CORRECT",
+        "arm.aes_xts_encrypt.AES256_XTS_ENCRYPT_CORRECT",
+        "arm.aes_xts_encrypt.AES_XTS_ENCRYPT_LT_2BLOCK_CORRECT",
+        "arm.aes_xts_encrypt.AES_XTS_ENCRYPT_LT_3BLOCK_CORRECT",
+        "arm.aes_xts_encrypt.AES_XTS_ENCRYPT_LT_4BLOCK_CORRECT",
+        "arm.aes_xts_encrypt.AES_XTS_ENCRYPT_LT_5BLOCK_CORRECT",
+        "arm.aes_xts_encrypt.CIPHER_STEALING_ENC_CORRECT",
+        "arm.sha3_keccak2_f1600.SHA3_KECCAK2_F1600_CORRECT",
+        "arm.sha3_keccak2_f1600_alt.SHA3_KECCAK2_F1600_ALT_CORRECT",
+        "arm.sha3_keccak4_f1600.SHA3_KECCAK4_F1600_CORRECT",
+        "arm.sha3_keccak4_f1600_alt.SHA3_KECCAK4_F1600_ALT_CORRECT",
+        "arm.sha3_keccak4_f1600_alt2.SHA3_KECCAK4_F1600_ALT2_CORRECT",
+        "arm.sha3_keccak_f1600.SHA3_KECCAK_F1600_CORRECT",
+        "arm.sha3_keccak_f1600_alt.SHA3_KECCAK_F1600_ALT_CORRECT",
+        "x86.sha3_keccak4_f1600.SHA3_KECCAK4_F1600_CORRECT",
+        "x86.sha3_keccak4_f1600_alt.SHA3_KECCAK4_F1600_ALT_CORRECT",
+        "x86.sha3_keccak_f1600.SHA3_KECCAK_F1600_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 20,
+      "capability": "prime-field-scalar-multiplication",
+      "cluster": "prime-field-scalar-multiplication",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 26,
+        "P": 0.5,
+        "R": 20,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 20,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "(unassigned)",
+          "p25519",
+          "p25519_alt",
+          "p256",
+          "p256_alt",
+          "p256k1",
+          "p256k1_alt",
+          "p384",
+          "p384_alt",
+          "p521",
+          "p521_alt",
+          "sm2",
+          "sm2_alt"
+        ],
+        "distinct_ops": 1,
+        "family_spread": 13,
+        "spread_G": 26,
+        "tasks_by_architecture": {
+          "arm": 7,
+          "x86": 13
+        },
+        "tasks_by_family": {
+          "(unassigned)": 2,
+          "p25519": 2,
+          "p25519_alt": 1,
+          "p256": 2,
+          "p256_alt": 1,
+          "p256k1": 2,
+          "p256k1_alt": 1,
+          "p384": 2,
+          "p384_alt": 1,
+          "p521": 2,
+          "p521_alt": 1,
+          "sm2": 2,
+          "sm2_alt": 1
+        }
+      },
+      "op": "prime-field-scalar-multiplication",
+      "ops": [
+        "cmul"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 8,
+      "rare": false,
+      "score": 259.99999974,
+      "score_display": "260.000000",
+      "tasks": [
+        "arm.bignum_cmul.BIGNUM_CMUL_CORRECT",
+        "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT",
+        "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+        "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
+        "arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+        "arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+        "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
+        "x86.bignum_cmul.BIGNUM_CMUL_CORRECT",
+        "x86.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT",
+        "x86.bignum_cmul_p25519_alt.BIGNUM_CMUL_P25519_ALT_CORRECT",
+        "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+        "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT",
+        "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
+        "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT",
+        "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+        "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
+        "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+        "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
+        "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
+        "x86.bignum_cmul_sm2_alt.BIGNUM_CMUL_SM2_ALT_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 12,
+      "capability": "certified-quotient-witness-synthesis",
+      "cluster": "certified-quotient-witness-synthesis",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 32,
+        "P": 0.5,
+        "R": 12,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 12,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "(unassigned)",
+          "divstep59",
+          "exact",
+          "recip"
+        ],
+        "distinct_ops": 4,
+        "family_spread": 4,
+        "spread_G": 32,
+        "tasks_by_architecture": {
+          "arm": 6,
+          "x86": 6
+        },
+        "tasks_by_family": {
+          "(unassigned)": 6,
+          "divstep59": 2,
+          "exact": 2,
+          "recip": 2
+        }
+      },
+      "op": "certified-quotient-witness-synthesis",
+      "ops": [
+        "cdiv",
+        "coprime",
+        "divmod10",
+        "word"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 9,
+      "rare": true,
+      "score": 191.999999808,
+      "score_display": "192.000000",
+      "tasks": [
+        "arm.bignum_cdiv.BIGNUM_CDIV_CORRECT",
+        "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT",
+        "arm.bignum_coprime.BIGNUM_COPRIME_CORRECT",
+        "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT",
+        "arm.word_divstep59.WORD_DIVSTEP59_CORRECT",
+        "arm.word_recip.WORD_RECIP_CORRECT",
+        "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT",
+        "x86.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT",
+        "x86.bignum_coprime.BIGNUM_COPRIME_CORRECT",
+        "x86.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT",
+        "x86.word_divstep59.WORD_DIVSTEP59_CORRECT",
+        "x86.word_recip.WORD_RECIP_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 12,
+      "capability": "constant-time-conditional-arithmetic",
+      "cluster": "constant-time-conditional-arithmetic",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [
+          {
+            "confidence": "medium",
+            "id": "35a4c2dfeac28fe83bc9b94fb1ee0d726c26f67250fe7341222c8de1509e2adc",
+            "kind": "mathematical_residual",
+            "of": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e",
+            "relation": "confirms"
+          },
+          {
+            "confidence": "high",
+            "id": "97786ca9d570dd9ccc55626d40d01050d8c2df894b072a4dae1a00644ac20a05",
+            "kind": "semantic_gap",
+            "of": "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83",
+            "relation": "confirms"
+          },
+          {
+            "confidence": "high",
+            "id": "cbede459fb4f2548d5f7fcfb2843b6f5cf584a0cb62eeb19d18082c1629782a0",
+            "kind": "semantic_gap",
+            "of": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256",
+            "relation": "confirms"
+          }
+        ],
+        "edges": [
+          {
+            "evidence": [
+              {
+                "detail": "§1.1 stored-limb address/read/write composes the tail recurrence; §4.3 relation",
+                "source": "research/receipts/xcii456-cmadd-tail-channel.md"
+              }
+            ],
+            "from": "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83",
+            "id": "613ae51a7611fc67900a663e4fc0f2d039100dfda25cd60496eb7ebcaa387a8b",
+            "kind": "resolved_by",
+            "meaning": "from is resolved by to",
+            "status": "established",
+            "to": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256"
+          },
+          {
+            "evidence": [
+              {
+                "detail": "the assembler composes the xcii456 stored-limb channel; it does not replace it",
+                "source": "research/receipts/xcii457-cmadd-sequential.md"
+              }
+            ],
+            "from": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e",
+            "id": "86f9e13435214a7e1fd2544beac923a8d6e83b85bf742e33fbad6eec8447fcd6",
+            "kind": "depends_on",
+            "meaning": "from depends on to",
+            "status": "established",
+            "to": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256"
+          },
+          {
+            "evidence": [
+              {
+                "detail": "§2.3 order=[0,1] handoffs=1; the assembly no longer requires nested",
+                "source": "research/receipts/xcii457-cmadd-sequential.md"
+              }
+            ],
+            "from": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256",
+            "id": "dbf949543ee158e0a6bda5743c89dcea350794914fd95113f64d6e1edae74847",
+            "kind": "resolved_by",
+            "meaning": "from is resolved by to",
+            "status": "established",
+            "to": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e"
+          }
+        ],
+        "established_resolved_by": [
+          {
+            "evidence": [
+              {
+                "detail": "§1.1 stored-limb address/read/write composes the tail recurrence; §4.3 relation",
+                "source": "research/receipts/xcii456-cmadd-tail-channel.md"
+              }
+            ],
+            "from": "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83",
+            "id": "613ae51a7611fc67900a663e4fc0f2d039100dfda25cd60496eb7ebcaa387a8b",
+            "kind": "resolved_by",
+            "meaning": "from is resolved by to",
+            "status": "established",
+            "to": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256"
+          },
+          {
+            "evidence": [
+              {
+                "detail": "§2.3 order=[0,1] handoffs=1; the assembly no longer requires nested",
+                "source": "research/receipts/xcii457-cmadd-sequential.md"
+              }
+            ],
+            "from": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256",
+            "id": "dbf949543ee158e0a6bda5743c89dcea350794914fd95113f64d6e1edae74847",
+            "kind": "resolved_by",
+            "meaning": "from is resolved by to",
+            "status": "established",
+            "to": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e"
+          }
+        ],
+        "events": [
+          {
+            "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii456",
+            "epistemic_category": "typed-residual",
+            "event_op": "cmadd",
+            "id": "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256",
+            "kind": "mathematical_residual",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "task_status": "unsupported"
+          },
+          {
+            "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/lift-before-xcii456",
+            "epistemic_category": "unsupported-functionality",
+            "event_op": "cmadd",
+            "id": "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83",
+            "kind": "semantic_gap",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "task_status": "unsupported"
+          },
+          {
+            "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii457",
+            "epistemic_category": "typed-residual",
+            "event_op": "cmadd",
+            "id": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e",
+            "kind": "mathematical_residual",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "task_status": "unsupported"
+          }
+        ],
+        "negative_knowledge": [
+          {
+            "attempts": 1,
+            "authority": "empirical_strategy_failure",
+            "domain": "x86 typed lift: memory destination without a typed stored-limb address",
+            "events": [
+              "2f147c56a505cd0ce41c5122e29678d368bc9c9471a8435661ff0c56fffb4c83"
+            ],
+            "id": "262769c80deebfff32f3b680f87fcde21d52cb0f347a444120bc359dacdf82db",
+            "kind": "semantic_gap",
+            "may_exclude_in_its_domain": false,
+            "scheduling_weight": 1,
+            "statement": "a memory destination without a typed stored-limb address cannot be lifted into the carry recurrence"
+          },
+          {
+            "attempts": 1,
+            "authority": "empirical_strategy_failure",
+            "domain": "x86 madd answer path: nested-only phase assembly",
+            "events": [
+              "0de24003b469fc87ff074c9fd9da3b2cc4b9e8616678a43787ddbc8ff4d75256"
+            ],
+            "id": "92152724023468a4a9abcb85e50750ef9c18e8991508d8243f1e840d74128b3b",
+            "kind": "semantic_gap",
+            "may_exclude_in_its_domain": false,
+            "scheduling_weight": 1,
+            "statement": "requiring a nested phase pair leaves disjoint sequential phases unassembled in the madd answer path"
+          }
+        ],
+        "ops_with_events": [
+          "cmadd"
+        ],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "An established resolved_by edge connects recorded events in this capability. That is a recorded mechanism, not a coverage change.",
+        "verdict": "established_resolution_available"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 32,
+        "P": 0.5,
+        "R": 12,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 12,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "(unassigned)",
+          "p25519",
+          "p256k1",
+          "sm2"
+        ],
+        "distinct_ops": 4,
+        "family_spread": 4,
+        "spread_G": 32,
+        "tasks_by_architecture": {
+          "arm": 6,
+          "x86": 6
+        },
+        "tasks_by_family": {
+          "(unassigned)": 6,
+          "p25519": 2,
+          "p256k1": 2,
+          "sm2": 2
+        }
+      },
+      "op": "constant-time-conditional-arithmetic",
+      "ops": [
+        "cmadd",
+        "cmnegadd",
+        "optneg",
+        "optsubadd"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 10,
+      "rare": true,
+      "score": 191.999999808,
+      "score_display": "192.000000",
+      "tasks": [
+        "arm.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+        "arm.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT",
+        "arm.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT",
+        "arm.bignum_optneg_p256k1.BIGNUM_OPTNEG_P256K1_CORRECT",
+        "arm.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+        "arm.bignum_optsubadd.BIGNUM_OPTSUBADD_CORRECT",
+        "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+        "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT",
+        "x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT",
+        "x86.bignum_optneg_p256k1.BIGNUM_OPTNEG_P256K1_CORRECT",
+        "x86.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+        "x86.bignum_optsubadd.BIGNUM_OPTSUBADD_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 24,
+      "capability": "square-root-and-quadratic-residue",
+      "cluster": "square-root-and-quadratic-residue",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 8,
+        "P": 0.5,
+        "R": 24,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 24,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "p25519",
+          "p25519_alt"
+        ],
+        "distinct_ops": 2,
+        "family_spread": 2,
+        "spread_G": 8,
+        "tasks_by_architecture": {
+          "arm": 12,
+          "x86": 12
+        },
+        "tasks_by_family": {
+          "p25519": 12,
+          "p25519_alt": 12
+        }
+      },
+      "op": "square-root-and-quadratic-residue",
+      "ops": [
+        "invsqrt",
+        "sqrt"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 11,
+      "rare": false,
+      "score": 95.999999904,
+      "score_display": "96.000000",
+      "tasks": [
+        "arm.bignum_invsqrt_p25519.BIGNUM_INVSQRT_P25519_CORRECT",
+        "arm.bignum_invsqrt_p25519.LOCAL_MUL_P25519_CORRECT",
+        "arm.bignum_invsqrt_p25519.LOCAL_NSQR_P25519_CORRECT",
+        "arm.bignum_invsqrt_p25519_alt.BIGNUM_INVSQRT_P25519_ALT_CORRECT",
+        "arm.bignum_invsqrt_p25519_alt.LOCAL_MUL_P25519_CORRECT",
+        "arm.bignum_invsqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
+        "arm.bignum_sqrt_p25519.BIGNUM_SQRT_P25519_CORRECT",
+        "arm.bignum_sqrt_p25519.LOCAL_MUL_P25519_CORRECT",
+        "arm.bignum_sqrt_p25519.LOCAL_NSQR_P25519_CORRECT",
+        "arm.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT",
+        "arm.bignum_sqrt_p25519_alt.LOCAL_MUL_P25519_CORRECT",
+        "arm.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
+        "x86.bignum_invsqrt_p25519.BIGNUM_INVSQRT_P25519_CORRECT",
+        "x86.bignum_invsqrt_p25519.LOCAL_MUL_P25519_CORRECT",
+        "x86.bignum_invsqrt_p25519.LOCAL_NSQR_P25519_CORRECT",
+        "x86.bignum_invsqrt_p25519_alt.BIGNUM_INVSQRT_P25519_ALT_CORRECT",
+        "x86.bignum_invsqrt_p25519_alt.LOCAL_MUL_P25519_CORRECT",
+        "x86.bignum_invsqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
+        "x86.bignum_sqrt_p25519.BIGNUM_SQRT_P25519_CORRECT",
+        "x86.bignum_sqrt_p25519.LOCAL_MUL_P25519_CORRECT",
+        "x86.bignum_sqrt_p25519.LOCAL_NSQR_P25519_CORRECT",
+        "x86.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT",
+        "x86.bignum_sqrt_p25519_alt.LOCAL_MUL_P25519_CORRECT",
+        "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT"
+      ]
+    },
+    {
+      "blocked_tasks": 6,
+      "capability": "bitfield-scan-and-selection",
+      "cluster": "bitfield-scan-and-selection",
+      "eps_source": {
+        "label": "uncalibrated_prior",
+        "rationale": "Guard in the denominator so that C = 0 cannot divide by zero. It is not a measured quantity.",
+        "source": "author-set constant in dev/research_scheduler/priors.json",
+        "value": 1e-09
+      },
+      "failure_awareness": {
+        "certified_impossibilities": 0,
+        "diagnoses": [],
+        "edges": [],
+        "established_resolved_by": [],
+        "events": [],
+        "negative_knowledge": [],
+        "ops_with_events": [],
+        "scheduler_inferred_impossibilities": 0,
+        "statement": "No failure-store record mentions an operation in this capability.",
+        "verdict": "no_recorded_failure"
+      },
+      "inputs": {
+        "C": 1.0,
+        "G": 6,
+        "P": 0.5,
+        "R": 6,
+        "V": 1.0,
+        "eps": 1e-09
+      },
+      "labels": {
+        "C": "uncalibrated_prior",
+        "G": "measured",
+        "P": "uncalibrated_prior",
+        "R": "measured",
+        "V": "uncalibrated_prior",
+        "eps": "uncalibrated_prior"
+      },
+      "measured": {
+        "R": 6,
+        "architecture_spread": 2,
+        "distinct_architectures": [
+          "arm",
+          "x86"
+        ],
+        "distinct_families": [
+          "(unassigned)"
+        ],
+        "distinct_ops": 3,
+        "family_spread": 1,
+        "spread_G": 6,
+        "tasks_by_architecture": {
+          "arm": 3,
+          "x86": 3
+        },
+        "tasks_by_family": {
+          "(unassigned)": 6
+        }
+      },
+      "op": "bitfield-scan-and-selection",
+      "ops": [
+        "bitfield",
+        "mux16",
+        "normalize"
+      ],
+      "prior_sources": {
+        "C": {
+          "label": "uncalibrated_prior",
+          "rationale": "Relative cost of one cluster in cluster-task units. 1.0 makes the division neutral; no per-cluster cost measurement exists.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        },
+        "P": {
+          "label": "uncalibrated_prior",
+          "rationale": "A neutral probability that a cluster is tractable with the current proof pipeline. It is a scheduling placeholder, not a measured success rate.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 0.5
+        },
+        "V": {
+          "label": "uncalibrated_prior",
+          "rationale": "Uniform research value. Raising it for a cluster is a research decision and must be recorded as an override in this file.",
+          "source": "author-set default in dev/research_scheduler/priors.json",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+        "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+        "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+        "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+        "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+        "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+      },
+      "rank": 12,
+      "rare": true,
+      "score": 17.999999982,
+      "score_display": "18.000000",
+      "tasks": [
+        "arm.bignum_bitfield.BIGNUM_BITFIELD_CORRECT",
+        "arm.bignum_mux16.BIGNUM_MUX16_CORRECT",
+        "arm.bignum_normalize.BIGNUM_NORMALIZE_CORRECT",
+        "x86.bignum_bitfield.BIGNUM_BITFIELD_CORRECT",
+        "x86.bignum_mux16.BIGNUM_MUX16_CORRECT",
+        "x86.bignum_normalize.BIGNUM_NORMALIZE_CORRECT"
+      ]
+    }
+  ],
+  "capability_counts": {
+    "capabilities": 12,
+    "capability_task_sum": 641,
+    "total_task_sum": 642,
+    "unmapped_operation_count": 1,
+    "unmapped_task_sum": 1,
+    "unsupported": 642
+  },
+  "capability_map": {
+    "capabilities": {
+      "bignum-multiplication-and-squaring": {
+        "ops": [
+          "kmul",
+          "ksqr",
+          "madd",
+          "mul",
+          "muladd10",
+          "sqr"
+        ],
+        "rationale": "These are integer product and sum-of-products routines: schoolbook multiply/square, Karatsuba multiply/square (kmul/ksqr), multiply-accumulate by ten (muladd10) and a general multiply-add (madd). The lattice assigns them carry, product-channel, positional-weight and range obligations, not modular reduction.",
+        "source": "tools/coverage_lattice.py section 'plain arithmetic' for mul, sqr, kmul, ksqr, muladd10, madd"
+      },
+      "bitfield-scan-and-selection": {
+        "ops": [
+          "bitfield",
+          "mux16",
+          "normalize"
+        ],
+        "rationale": "bignum_bitfield extracts a one-word bitfield, bignum_mux16 selects one element from a 16-element table, and bignum_normalize shifts a bignum left until its top bit is set and returns the shift count (a leading-zero scan). These are bit/scan/selection operations, not arithmetic on field elements.",
+        "source": "tools/coverage_lattice.py section 'predicates / selection' for bitfield and mux16; upstream s2n-bignum comments for bignum_bitfield, bignum_mux16 and bignum_normalize"
+      },
+      "certified-quotient-witness-synthesis": {
+        "ops": [
+          "cdiv",
+          "coprime",
+          "divmod10",
+          "word"
+        ],
+        "rationale": "Each routine's proof must synthesize an existential quotient/remainder, gcd, division step or reciprocal witness. bignum_cdiv returns the true remainder of a bignum divided by a word, bignum_coprime tests gcd(x,y)=1, bignum_divmod10 divides by ten, and the `word` families are divstep59 and recip. The lattice family rules add quotient-witness for divstep59 and recip. This is the capability the lattice calls the quotient-witness frontier.",
+        "source": "tools/coverage_lattice.py OP_CAPS and family rules; upstream s2n-bignum comments for bignum_cdiv, bignum_coprime, bignum_divmod10, word_divstep59 and word_recip"
+      },
+      "constant-time-conditional-arithmetic": {
+        "ops": [
+          "cmadd",
+          "cmnegadd",
+          "optneg",
+          "optsubadd"
+        ],
+        "rationale": "These routines provide optional negation, optional addition/subtraction and constant-time conditional add variants. The lattice assigns them carry, relational (select/conditional) and range obligations; they do not perform an unconditional field product or reduction.",
+        "source": "tools/coverage_lattice.py section 'conditional / constant-time variants' for cmadd, cmnegadd, optneg, optsubadd"
+      },
+      "elliptic-curve-group-operations": {
+        "ops": [
+          "curve25519",
+          "edwards25519",
+          "p256",
+          "p384",
+          "p521",
+          "secp256k1",
+          "sm2"
+        ],
+        "rationale": "These operations are the point group law, scalar multiplication and point serialisation for named elliptic curves (Edwards25519, Curve25519, P-256, P-384, P-521, secp256k1, SM2). Their families are point-addition, doubling, mixed addition, ladder and scalar-multiplication steps, not generic field reduction.",
+        "source": "tools/coverage_lattice.py section 'curves' and CURVE_OPS; coverage.csv families (jadd/jdouble/jmixadd/jscalarmul, ladderstep/x25519, epadd/epdouble, encode/decode, scalarmulbase/scalarmuldouble)"
+      },
+      "fixed-modulus-reduction": {
+        "ops": [
+          "cmod",
+          "mod"
+        ],
+        "rationale": "Every unsupported `mod` row is a fixed-modulus reduction (bignum_mod_p256, ...; the length-parameterised bignum_mod is already accepted). bignum_cmod returns a bignum modulo a single word. Both reduce an integer modulo a fixed modulus and require modular-reduction and quotient-witness obligations, without Montgomery-domain products.",
+        "source": "tools/coverage_lattice.py OP_CAPS for mod and cmod; upstream s2n-bignum comments for bignum_cmod and bignum_mod_p*"
+      },
+      "modular-inversion-and-exponentiation": {
+        "ops": [
+          "inv",
+          "modexp",
+          "modinv",
+          "montinv",
+          "negmodinv"
+        ],
+        "rationale": "Each routine computes a modular inverse (inv, montinv, modinv, negmodinv) or a modular power (modexp). The lattice groups them together because their proofs share a divstep/Binary-GCD or exponentiation loop with modular reduction and a quotient/Bezout witness.",
+        "source": "tools/coverage_lattice.py section 'inversion / exponentiation' for inv, montinv, modinv, negmodinv, modexp"
+      },
+      "montgomery-arithmetic": {
+        "ops": [
+          "amontifier",
+          "amontmul",
+          "amontredc",
+          "amontsqr",
+          "deamont",
+          "demont",
+          "emontredc",
+          "modifier",
+          "montifier",
+          "montmul",
+          "montredc",
+          "montsqr",
+          "tomont"
+        ],
+        "rationale": "These routines multiply, square, reduce or convert representation in the Montgomery domain. bignum_modifier computes 2^(64k) mod m, the identity constant for Montgomery multiplication; tomont/demont/deamont/montifier/amontifier convert to or from the domain; montmul/montsqr/montredc and the amont/emont variants perform the domain product and reduction.",
+        "source": "tools/coverage_lattice.py section 'Montgomery family'; upstream s2n-bignum comments for bignum_modifier, bignum_tomont, bignum_demont and the amont variants"
+      },
+      "polynomial-and-lattice-arithmetic": {
+        "ops": [
+          "mldsa",
+          "mlkem"
+        ],
+        "rationale": "ML-DSA and ML-KEM are polynomial-ring/lattice schemes. Their unsupported families are number-theoretic transforms (ntt/intt), pointwise and basemul products, coefficient reduction and packed polynomial I/O, not integer bignum or curve arithmetic.",
+        "source": "tools/coverage_lattice.py section 'post-quantum' and the mldsa/mlkem OP_CAPS; coverage.csv families (ntt, intt, basemul, pointwise, reduce, rej_uniform, tobytes/frombytes)"
+      },
+      "prime-field-scalar-multiplication": {
+        "ops": [
+          "cmul"
+        ],
+        "rationale": "bignum_cmul_* computes z := (c * x) mod p for a single-word scalar c and a reduced field element x. Committed receipts describe it as a scalar/small-constant multiply, and the upstream comment fixes the modulo-p reduction. It is a modular scalar multiplication, distinct from full-width bignum multiplication and from Montgomery-domain products. The lattice records product-channel, positional-weight and relational obligations.",
+        "source": "research/receipts/v4-protocol-notes.md:54 ('small-constant cmul'); research/receipts/xcii67-shr-add-sub.md:370 ('scalar multiply (cmul)'); tools/coverage_lattice.py OP_CAPS for cmul; upstream s2n-bignum comments for bignum_cmul_p25519/p256/p256k1/p384/p521/sm2 ('multiply by a single word modulo p')"
+      },
+      "square-root-and-quadratic-residue": {
+        "ops": [
+          "invsqrt",
+          "sqrt"
+        ],
+        "rationale": "sqrt and invsqrt compute a square root and inverse square root in the p25519 field. Their proofs share exponentiation-by-(p+1)/4-style exponent chains and a residue/range obligation distinct from general inversion.",
+        "source": "tools/coverage_lattice.py OP_CAPS for sqrt and invsqrt; coverage.csv families p25519 and p25519_alt"
+      },
+      "symmetric-cryptographic-permutations": {
+        "ops": [
+          "aes",
+          "sha3"
+        ],
+        "rationale": "AES-XTS rounds and Keccak-f[1600] permutations are lane-structured symmetric primitives. Their unsupported families are the AES XTS encrypt/decrypt paths and the Keccak f1600 permutations, not integer or field arithmetic.",
+        "source": "tools/coverage_lattice.py section 'symmetric' for aes and sha3; coverage.csv families (xts_encrypt/xts_decrypt, keccak*_f1600)"
+      }
+    },
+    "label": "declared_capability_map",
+    "mapped_operations": 51,
+    "mapped_tasks": 641,
+    "note": "Declared, reviewable grouping of the unsupported operation tokens in research/axis-a/coverage.csv into mathematical capabilities. This file is not inferred from operation names alone: an operation is assigned only where the listed source establishes its mathematical content. Operations whose operation-level name does not identify one mathematical capability are listed under `unmapped` with a reason and are not scored. Adding, moving or removing an operation is a research decision recorded here, not a scheduler inference.",
+    "path": "dev/research_scheduler/capabilities.json",
+    "reconciles_to_unsupported": true,
+    "schema": "tekmerion-research-capabilities/v1",
+    "sources": [
+      "research/axis-a/coverage.csv: the op, family and arch columns of the 642 status=unsupported rows",
+      "tools/coverage_lattice.py: the declared op -> proof-capability groups and the section headers (plain arithmetic, Montgomery family, inversion/exponentiation, conditional/constant-time variants, predicates/selection/division, curves, post-quantum, symmetric)",
+      "research/axis-a/coverage-lattice.md: the declared capability vocabulary and per-op unsupported counts",
+      "upstream s2n-bignum routine comments for the vendored corpus (semantics of cmul, cmod, cdiv, modifier, normalize, mux16, bitfield, copy); the vendored tree is not committed and is used only to confirm meaning, never to assign an operation on its name alone"
+    ],
+    "unmapped": [
+      {
+        "blocked_tasks": 1,
+        "op": "copy",
+        "reason": "The operation token `copy` conflates two routines: `bignum_copy` (a plain zero-extending/truncating memory copy) and `bignum_copy_row_from_table` (a constant-time table-row selection, the only unsupported family). The declared lattice assigns this op only the proof obligations `abi-region` and `relational`, which are not a mathematical capability. Because the operation-level name does not identify one mathematical capability, it is left unmapped rather than guessed."
+      }
+    ],
+    "unmapped_operations": 1,
+    "unmapped_tasks": 1
+  },
+  "capability_rarity": {
+    "count_threshold": 12,
+    "rare_capabilities": [
+      "certified-quotient-witness-synthesis",
+      "constant-time-conditional-arithmetic",
+      "bitfield-scan-and-selection"
+    ],
+    "rarity_fraction": 0.25
+  },
+  "capability_selection": {
+    "entries": [
+      {
+        "blocked_tasks": 197,
+        "cluster": "elliptic-curve-group-operations",
+        "distinct_ops": 7,
+        "inputs": {
+          "C": 1.0,
+          "G": 630,
+          "P": 0.5,
+          "R": 197,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 1,
+        "rare": false,
+        "score": 62054.999937944995,
+        "selection_reason": "score_rank",
+        "spread_G": 630
+      },
+      {
+        "blocked_tasks": 136,
+        "cluster": "montgomery-arithmetic",
+        "distinct_ops": 13,
+        "inputs": {
+          "C": 1.0,
+          "G": 312,
+          "P": 0.5,
+          "R": 136,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 2,
+        "rare": false,
+        "score": 21215.999978784,
+        "selection_reason": "score_rank",
+        "spread_G": 312
+      },
+      {
+        "blocked_tasks": 52,
+        "cluster": "bignum-multiplication-and-squaring",
+        "distinct_ops": 6,
+        "inputs": {
+          "C": 1.0,
+          "G": 144,
+          "P": 0.5,
+          "R": 52,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 3,
+        "rare": false,
+        "score": 3743.999996256,
+        "selection_reason": "score_rank",
+        "spread_G": 144
+      },
+      {
+        "blocked_tasks": 59,
+        "cluster": "fixed-modulus-reduction",
+        "distinct_ops": 2,
+        "inputs": {
+          "C": 1.0,
+          "G": 104,
+          "P": 0.5,
+          "R": 59,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 4,
+        "rare": false,
+        "score": 3067.999996932,
+        "selection_reason": "score_rank",
+        "spread_G": 104
+      },
+      {
+        "blocked_tasks": 44,
+        "cluster": "polynomial-and-lattice-arithmetic",
+        "distinct_ops": 2,
+        "inputs": {
+          "C": 1.0,
+          "G": 88,
+          "P": 0.5,
+          "R": 44,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 5,
+        "rare": false,
+        "score": 1935.999998064,
+        "selection_reason": "score_rank",
+        "spread_G": 88
+      },
+      {
+        "blocked_tasks": 56,
+        "cluster": "modular-inversion-and-exponentiation",
+        "distinct_ops": 5,
+        "inputs": {
+          "C": 1.0,
+          "G": 60,
+          "P": 0.5,
+          "R": 56,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 6,
+        "rare": false,
+        "score": 1679.99999832,
+        "selection_reason": "score_rank",
+        "spread_G": 60
+      },
+      {
+        "blocked_tasks": 23,
+        "cluster": "symmetric-cryptographic-permutations",
+        "distinct_ops": 2,
+        "inputs": {
+          "C": 1.0,
+          "G": 36,
+          "P": 0.5,
+          "R": 23,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 7,
+        "rare": false,
+        "score": 413.999999586,
+        "selection_reason": "score_rank",
+        "spread_G": 36
+      },
+      {
+        "blocked_tasks": 20,
+        "cluster": "prime-field-scalar-multiplication",
+        "distinct_ops": 1,
+        "inputs": {
+          "C": 1.0,
+          "G": 26,
+          "P": 0.5,
+          "R": 20,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 8,
+        "rare": false,
+        "score": 259.99999974,
+        "selection_reason": "score_rank",
+        "spread_G": 26
+      },
+      {
+        "blocked_tasks": 12,
+        "cluster": "certified-quotient-witness-synthesis",
+        "distinct_ops": 4,
+        "inputs": {
+          "C": 1.0,
+          "G": 32,
+          "P": 0.5,
+          "R": 12,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 9,
+        "rare": true,
+        "score": 191.999999808,
+        "selection_reason": "score_rank",
+        "spread_G": 32
+      },
+      {
+        "blocked_tasks": 12,
+        "cluster": "constant-time-conditional-arithmetic",
+        "distinct_ops": 4,
+        "inputs": {
+          "C": 1.0,
+          "G": 32,
+          "P": 0.5,
+          "R": 12,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 10,
+        "rare": true,
+        "score": 191.999999808,
+        "selection_reason": "score_rank",
+        "spread_G": 32
+      },
+      {
+        "blocked_tasks": 6,
+        "cluster": "bitfield-scan-and-selection",
+        "distinct_ops": 3,
+        "inputs": {
+          "C": 1.0,
+          "G": 6,
+          "P": 0.5,
+          "R": 6,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 12,
+        "rare": true,
+        "score": 17.999999982,
+        "selection_reason": "exploration_quota",
+        "spread_G": 6
+      },
+      {
+        "blocked_tasks": 24,
+        "cluster": "square-root-and-quadratic-residue",
+        "distinct_ops": 2,
+        "inputs": {
+          "C": 1.0,
+          "G": 8,
+          "P": 0.5,
+          "R": 24,
+          "V": 1.0,
+          "eps": 1e-09
+        },
+        "labels": {
+          "C": "uncalibrated_prior",
+          "G": "measured",
+          "P": "uncalibrated_prior",
+          "R": "measured",
+          "V": "uncalibrated_prior",
+          "eps": "uncalibrated_prior"
+        },
+        "provenance": {
+          "C": "prior:uncalibrated:dev/research_scheduler/priors.json#C",
+          "G": "measured:research/axis-a/coverage.csv:distinct_ops x distinct_families x distinct_architectures",
+          "P": "prior:uncalibrated:dev/research_scheduler/priors.json#P",
+          "R": "measured:research/axis-a/coverage.csv:count of status=unsupported",
+          "V": "prior:uncalibrated:dev/research_scheduler/priors.json#V",
+          "eps": "prior:uncalibrated:dev/research_scheduler/priors.json#eps"
+        },
+        "rank": 11,
+        "rare": false,
+        "score": 95.999999904,
+        "selection_reason": "rank_fill",
+        "spread_G": 8
+      }
+    ],
+    "quota_fraction": 0.2,
+    "quota_satisfied": true,
+    "quota_slots": 2,
+    "rare_in_shortlist": 3,
+    "reserved_rare_slots": 1,
+    "shortlist_size": 12
+  },
   "changes_coverage": false,
   "clusters": [
     {
@@ -9482,6 +12520,11 @@
   ],
   "formula": "S = P * G * R * V / (C + eps)",
   "inputs": {
+    "capability_map": {
+      "bytes": 9217,
+      "path": "dev/research_scheduler/capabilities.json",
+      "sha256": "a14e96717ec6766b95689274deb1fd3c2742cf911283e2f1a58c1c64cef90623"
+    },
     "coverage": {
       "bytes": 108426,
       "path": "research/axis-a/coverage.csv",

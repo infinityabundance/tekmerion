@@ -42,6 +42,9 @@ exactly one; **no new objective may be added without naming its workstream.** St
   tactic prediction.
   *Acceptance:* E4 states the narrower hypothesis — using forecast error *online, per region*, as a trust
   and calibration signal, evaluated on an industrial machine-code corpus — and cites all three.
+  **Verified (2026-12-10, tracker audit).** `research/02-EXPERIMENTS.md` and
+  `research/00-VERDICT.md` now cite 3D-Prover arXiv 2410.11133, Xin et al. 2024 and the 2023
+  *Learning Proof Transformations* paper inline; the stale “R3 for free” heading is removed.
 
 - [x] **A4. Withdraw "R3 for free".**
   `TacticTrace` keeps at most 20 records per tactic, prefers the shortest goals, and records no step order.
@@ -60,6 +63,9 @@ exactly one; **no new objective may be added without naming its workstream.** St
   must not occupy the only "Measured" slot. E3, on real reassembled bytes, is the part that counts.
   *Acceptance:* README and verdict label C3 infrastructure; the synthetic number is labelled a model
   conformance test; E3 is named as the claim-bearing experiment.
+  **Verified (2026-12-10, tracker audit).** `README.md` now states C3 is infrastructure, its 75%
+  figure is a model-conformance test, and E3 on real reassembled bytes is claim-bearing;
+  `research/00-VERDICT.md` already stated the same.
 
 - [x] **A7. Rewrite the negative-results section.**
   It reads defensively. Nulls are published, but the programme must be designed so the expected outcome

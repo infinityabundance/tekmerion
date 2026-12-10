@@ -31,10 +31,110 @@
       "result": "A2 acceptance verified against research/receipts/s2n-bignum-bench-abstract.md.",
       "start_revision": "8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b",
       "tests": ""
+    },
+    {
+      "action": "",
+      "attempt_no": 1,
+      "blocker": "",
+      "closed": false,
+      "end_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "evidence": [
+        "research/02-EXPERIMENTS.md:212-216",
+        "research/receipts/forecast-prior-art.md:22-28",
+        "research/00-VERDICT.md:111-120"
+      ],
+      "next_action": "Add the two missing inline citations to E4, then re-audit.",
+      "remaining": "Name Xin et al. (2024) and 'Learning Proof Transformations...' (2023) in E4's own text (or state explicitly there that the linked receipt carries the full citation set).",
+      "requirement_id": "A3",
+      "result": "",
+      "start_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "tests": ""
+    },
+    {
+      "action": "",
+      "attempt_no": 2,
+      "blocker": "",
+      "closed": true,
+      "end_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "evidence": [
+        "research/02-EXPERIMENTS.md:212-219; research/00-VERDICT.md:111-116"
+      ],
+      "next_action": "continue to A4",
+      "remaining": "",
+      "requirement_id": "A3",
+      "result": "A3 acceptance verified after inline citations were added.",
+      "start_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "tests": ""
+    },
+    {
+      "action": "",
+      "attempt_no": 3,
+      "blocker": "",
+      "closed": true,
+      "end_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "evidence": [
+        "research/02-EXPERIMENTS.md:212-219; research/00-VERDICT.md:111-116"
+      ],
+      "next_action": "continue to A4",
+      "remaining": "",
+      "requirement_id": "A3",
+      "result": "A3 acceptance verified.",
+      "start_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "tests": ""
+    },
+    {
+      "action": "",
+      "attempt_no": 1,
+      "blocker": "",
+      "closed": false,
+      "end_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "evidence": [
+        "research/00-VERDICT.md:105-109",
+        "research/00-VERDICT.md:158",
+        "README.md:161-246"
+      ],
+      "next_action": "Add the missing README C3 labelling, then re-audit.",
+      "remaining": "Add a README statement that C3 is infrastructure, that the 75% figure is a model-conformance result rather than a measured frontier result, and that E3 is the claim-bearing experiment.",
+      "requirement_id": "A6",
+      "result": "",
+      "start_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "tests": ""
+    },
+    {
+      "action": "",
+      "attempt_no": 2,
+      "blocker": "",
+      "closed": true,
+      "end_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "evidence": [
+        "README.md:224; research/00-VERDICT.md:105-109"
+      ],
+      "next_action": "continue to A7",
+      "remaining": "",
+      "requirement_id": "A6",
+      "result": "A6 acceptance verified in both README and verdict.",
+      "start_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "tests": ""
+    },
+    {
+      "action": "",
+      "attempt_no": 3,
+      "blocker": "",
+      "closed": true,
+      "end_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "evidence": [
+        "README.md:224; research/00-VERDICT.md:105-109"
+      ],
+      "next_action": "continue to A7",
+      "remaining": "",
+      "requirement_id": "A6",
+      "result": "A6 acceptance verified.",
+      "start_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "tests": ""
     }
   ],
   "counts": {
-    "audited": 3,
+    "audited": 7,
     "by_checkbox": {
       " ": 1523,
       "!": 100,
@@ -48,9 +148,9 @@
     },
     "statuses": {
       "blocked": 100,
-      "completed_with_evidence": 2,
+      "completed_with_evidence": 6,
       "duplicate": 0,
-      "historically_complete_unverified": 1160,
+      "historically_complete_unverified": 1156,
       "in_progress": 213,
       "open": 1523,
       "partial": 0,
@@ -61,20 +161,20 @@
       "unaudited": 505
     },
     "total": 3504,
-    "unaudited": 3501
+    "unaudited": 3497
   },
   "historical": {
-    "ACCEPTANCE_CRITERIA_VERIFIED": 2,
+    "ACCEPTANCE_CRITERIA_VERIFIED": 6,
     "HISTORICALLY_MARKED_COMPLETE": 1162,
     "SUPPORTING_EVIDENCE_LOCATED": 313,
     "current_x": 1162,
     "dispositions": {
-      "completed_with_evidence": 2,
-      "historically_complete_unverified": 1160
+      "completed_with_evidence": 6,
+      "historically_complete_unverified": 1156
     },
     "removed_x": 0,
     "total_x": 1162,
-    "unverified": 1160
+    "unverified": 1156
   },
   "items": [
     {
@@ -126,71 +226,84 @@
       "status": "completed_with_evidence"
     },
     {
-      "audit_note": "",
-      "audit_revision": null,
-      "audited": false,
+      "audit_note": "E4 cites 3D-Prover arXiv 2410.11133, Xin et al. 2024 and the 2023 Learning Proof Transformations paper inline; the stale R3-free heading is removed.",
+      "audit_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "audited": true,
       "blocker": "",
-      "disposition": "historically_complete_unverified",
+      "disposition": "completed_with_evidence",
       "evidence": [
         "research/receipts/ix68-ci-and-integrity.md:676",
-        "research/receipts/ix77-enforcement.md:255"
+        "research/receipts/ix77-enforcement.md:255",
+        "research/02-EXPERIMENTS.md:212-216",
+        "research/receipts/forecast-prior-art.md:22-28",
+        "research/00-VERDICT.md:111-120",
+        "research/02-EXPERIMENTS.md:212-219; research/00-VERDICT.md:111-116"
       ],
       "id": "A3",
       "kind": "checkbox",
-      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "next_action": "continue to A4",
       "original_id": "A3",
       "removed": false,
-      "status": "historically_complete_unverified"
+      "status": "completed_with_evidence"
     },
     {
-      "audit_note": "",
-      "audit_revision": null,
-      "audited": false,
+      "audit_note": "Re-verified against the actual files. All three documents state that E4 runs on C1's unsampled stream and why: TacticTrace keeps at most 20 records per tactic, prefers the shortest goals and records no step order, so forecast error from stock traces is biased downward. 00-VERDICT.md:117-119; 02-EXPERIMENTS.md:220-222; 03-INSTRUMENT.md:139-145 (key text 141-144). Acceptance met.",
+      "audit_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "audited": true,
       "blocker": "",
-      "disposition": "historically_complete_unverified",
+      "disposition": "completed_with_evidence",
       "evidence": [
-        "research/receipts/xxviii-statement-check.md:6"
+        "research/receipts/xxviii-statement-check.md:6",
+        "research/00-VERDICT.md:117-119",
+        "research/02-EXPERIMENTS.md:220-222",
+        "research/03-INSTRUMENT.md:139-145"
       ],
       "id": "A4",
       "kind": "checkbox",
-      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "next_action": "",
       "original_id": "A4",
       "removed": false,
-      "status": "historically_complete_unverified"
+      "status": "completed_with_evidence"
     },
     {
-      "audit_note": "",
-      "audit_revision": null,
-      "audited": false,
+      "audit_note": "Re-verified: C2's mechanism is step-level construction, not recall, and the old explanation is withdrawn. 00-VERDICT.md:94-103 states 'My earlier diagnosis was wrong', 'Recall is not the bottleneck', 'The lever is step-level construction' and 'it is not Pass@1'; 02-EXPERIMENTS.md:110-114 states 'The earlier lemma-recall hypothesis is withdrawn' and identifies long symbolic-simulation scripts as the bottleneck. Acceptance met.",
+      "audit_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "audited": true,
       "blocker": "",
-      "disposition": "historically_complete_unverified",
+      "disposition": "completed_with_evidence",
       "evidence": [
         "research/receipts/xcii336-structural-dispatch-audit.md:413",
-        "research/receipts/xcii336-structural-dispatch-audit.md:83"
+        "research/receipts/xcii336-structural-dispatch-audit.md:83",
+        "research/00-VERDICT.md:94-103",
+        "research/02-EXPERIMENTS.md:110-114"
       ],
       "id": "A5",
       "kind": "checkbox",
-      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "next_action": "",
       "original_id": "A5",
       "removed": false,
-      "status": "historically_complete_unverified"
+      "status": "completed_with_evidence"
     },
     {
-      "audit_note": "",
-      "audit_revision": null,
-      "audited": false,
+      "audit_note": "README labels C3 infrastructure, the 75% figure a model-conformance test, and E3 claim-bearing; verdict already did.",
+      "audit_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+      "audited": true,
       "blocker": "",
-      "disposition": "historically_complete_unverified",
+      "disposition": "completed_with_evidence",
       "evidence": [
         "research/receipts/xcii336-structural-dispatch-audit.md:413",
-        "research/receipts/xcii336-structural-dispatch-audit.md:83"
+        "research/receipts/xcii336-structural-dispatch-audit.md:83",
+        "research/00-VERDICT.md:105-109",
+        "research/00-VERDICT.md:158",
+        "README.md:161-246",
+        "README.md:224; research/00-VERDICT.md:105-109"
       ],
       "id": "A6",
       "kind": "checkbox",
-      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "next_action": "continue to A7",
       "original_id": "A6",
       "removed": false,
-      "status": "historically_complete_unverified"
+      "status": "completed_with_evidence"
     },
     {
       "audit_note": "",
@@ -50039,7 +50152,7 @@
       "status": "open"
     }
   ],
-  "revision": "9c8d125d8c6f58396af1ca178758828cc523a7b6",
+  "revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
   "schema": 2,
-  "todo_digest": "afd53ee80da1509c0933e14605e8940ab276f9ec53428eca30268cb7eb658870"
+  "todo_digest": "35b455499f305687c5818463ee78d58dab19f36baa3df9c6eb70eb70887f6475"
 }
