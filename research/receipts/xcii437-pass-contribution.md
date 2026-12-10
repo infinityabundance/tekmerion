@@ -574,3 +574,70 @@ No closure is claimed: a `CheckedVerdict` still requires this last goal discharg
 ### 12.6 Repository state
 
 HEAD `c1269af` (the orchestrator's commit of §11) at resume. The resume wrote only under git-ignored `.bench/xcii437/` and appended this section. All three fixes are confined to the git-ignored closing artefact; no `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, or exit/pointer code was edited; nothing was committed or pushed.
+
+## 13. Fourth resume: scope corrected and tactic built; still reverts (Stack overflow); budget exhausted
+
+This section supersedes §12.4–§12.6. Budget: 6 HOL invocations, **all used** (2 development `hol.sh` runs + 4 sealed kernel runs `fixed6`–`fixed9`; the `fixed5` sealed run was a compile-time failure and consumed no HOL kernel run). **No `CheckedVerdict`; no sealed reduction was achieved this resume** — the last sealed residual is still the unchanged total-conservation goal, because the appended tactic reverted on a `Stack overflow`. The controls (non-HOL) were run and pass.
+
+### 13.1 A decisive scope finding
+
+The earlier attempts appended the closing with `<candidate> THEN <closing>`, which places `closing` **outside** the candidate's own `let`-chain. The generated lemmas `c4`, `C4_PREFIX_INDEX`, `ACC_BOUND_3WORD`, `MADD_EXIT_SUM_BOUND`, `BIGDIGIT_BYTES64_VAL` are defined *inside* that chain (the candidate answer is one big `let … in …` whose body is the tactic), so they are **not visible** to a sibling `THEN`. Two sealed runs (`fixed5`, `fixed6`) exposed this as `Unbound value MADD_EXIT_SUM_BOUND` / `Unbound value C4_PREFIX_INDEX`.
+
+The fix is to splice the closing **inside the candidate's outermost parentheses**, i.e. replace the final `)` of `x86.candidate2.answer` with `THEN <closing> )`. That makes the assembly `<let … in ((tactic) THEN closing)>`, so the closing is evaluated in the same scope and the local lemmas are visible. `fixed7`–`fixed9` use this splice and the unit **compiles and runs to a clean kernel exit** (`rc=0`), confirming the scope fix.
+
+### 13.2 The closing tactic built (`.bench/xcii437/closing_v5.ml`)
+
+`closing_v5.ml` extends the proven existential-closing of `closing_v4.ml` with a `total_tac` that parses the total-conservation goal, locates the decisive hypotheses, and applies the proven ring lemma:
+
+* `CARRY2/CARRY3/CARRYM` — real→`num` conversion of the carry identities (hyp 162/198/232) and the product identity (hyp 92), via `REAL_OF_NUM_POW/MUL/ADD/EQ`. **All three verified `hyps=0` in the bare stamped kernel.**
+* `TOTAL_EQ` — the ring combination (carries + conservation + `C'=0` + `P=P'+M` ⇒ `S4+B*S5+B2*S6+B3*cs6 = B*h0+l0+P`), by `NUM_RING`. **Verified `hyps=0`.**
+* `CS6_ZERO` — `S4+B*S5+B2*S6+B3*cs6 = B*h0+l0+P ∧ B*h0+l0+P < B3 ⇒ cs6=0`, by `ASM_CASES`/`LE_MULT2`. **Verified `hyps=0`.**
+* `P_TOTAL_BOUND` — `B*h0+l0+P < B3` from `h0,l0<B` and `P ≤ (B−1)^3`. **Verified `hyps=0`.**
+* `PARTIAL_SUM_BOUND` — the partial-window analogue of `MADD_EXIT_SUM_BOUND` (re-proved locally because the library version is candidate-local): `nsum{k<W} (bigdigit b … * bigdigit a …) ≤ (2^64−1)^3` for any `W = (MIN(SUC i)m−(SUC i−n))−j`.
+* `SPLIT_GENERIC` — the last-term split via `NSUM_CLAUSES_NUMSEG_LT` (definition validated; the `ISPEC`-on-a-conjunction typo in the first dev run was identified and corrected to `SPEC … (CONJUNCT2 …)`).
+* Term extraction is nesting-robust: an `adds` flattener walks the top-level `+` chain (the sealed goal's right-hand side is **right-associated**, which the earlier `rator o rator` extraction could not parse), and `ac_accept` bridges left-vs-right association with a terminating `ADD_ASSOC` right-normalisation (a first `AC ADD_AC` attempt overflowed).
+* Every premise is discharged behind `ORELSE (print marker; ALL_TACTIC)` so a partial result degrades to a named residual rather than reverting.
+
+### 13.3 Sealed results (verbatim, `fixed7`–`fixed9`)
+
+Scope-splice run `fixed7` (`x86.v9.answer`, closing with `AC ADD_AC`):
+```
+TOTAL_TAC_EXN: Stack overflow
+===RESIDUAL===
+1 subgoal (1 total)
+```
+`ADD_ASSOC`-normalisation run `fixed8` (`x86.v10.answer`):
+```
+TOTAL_TAC_EXN: Stack overflow
+1 subgoal (1 total)
+```
+`findh`-guarded run `fixed9` (`x86.v11.answer`):
+```
+TOTAL_TAC_EXN: Stack overflow
+1 subgoal (1 total)
+```
+
+In all three the kernel ran to a clean exit (`rc=0`) and the adjudicator refused with `MissingVerdict` (no explicit verdict, as the residual is non-empty). The residual is **byte-identical to §12.3** — the total-conservation goal — so the tactic **reverted in full**; no `PEQ*`, `BOUND_EXN`, `CG_FAILED` or `FINAL_FAILED` line appeared, which locates the overflow before any premise tactic runs (eager extraction / `frees` traversal of the deep state-simulation hypotheses, not the premise proofs).
+
+### 13.4 Diagnosis and the one remaining engine bug
+
+The overflow is not in the `AC` (removed) or in the per-premise `ADD_ASSOC` bridge (which is ORELSE-guarded). It persists after guarding `findh`'s per-hypothesis predicate with `try … with _ -> false`, so it lies in a traversal that is **not** inside those guards — most plausibly `frees`/`free_in` over the very deep `write (write …)` state hypotheses when `` fv `` is evaluated outside a guarded call, or a `size`-free but deep `REWRITE_CONV` on a term re-used from a hypothesis. A bounded, non-recursive selector for the nine decisive hypotheses (or a size-limited `frees`) is the concrete next change; it was not reachable within the remaining budget.
+
+### 13.5 Controls (fourth resume, non-HOL)
+
+```
+$ tools/cap.sh 8G -- ./target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out .bench/xcii437/arm.resume4.answer
+bytes=123568
+$ sha256sum .bench/xcii437/arm.resume4.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f  .bench/xcii437/arm.resume4.answer
+$ wc -c .bench/xcii437/arm.resume4.answer
+123568 .bench/xcii437/arm.resume4.answer
+$ tools/cap.sh --timeout 600 8G -- cargo test --offline --lib
+test result: ok. 865 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+```
+
+ARM is byte-identical (`123568 B`, `3bee1769…`). `tools/check_kernel_library.sh` was **not run this resume**: it is a seventh HOL invocation and the six granted were exhausted by the two development runs and four sealed kernel runs. The kernel library was not edited.
+
+### 13.6 Repository state (fourth resume)
+
+All work is confined to git-ignored `.bench/xcii437/` (`dev_found.ml`, `dev2.ml`, `closing_v5.ml`, `x86.v7…v11.answer`, `arm.resume4.answer`, `fixed5…fixed9/`) plus this receipt. No `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, `proofs/bignum_madd.ml`, or exit/pointer code was read or edited; nothing was committed or pushed.
