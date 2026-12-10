@@ -18453,18 +18453,25 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   M11 (flipped polarity) and M12 (vacuous precondition) are in the mutation table;
   `--mutate` reports zero survivors. Receipt: `research/receipts/xcii404-go-r3.md`.
 
-- [ ] **T11.66.2 (P0)** Finish T11.65.17: write the observation record and `capture.log.gz` for the
+- [~] **T11.66.2 (P0)** Finish T11.65.17: write the observation record and `capture.log.gz` for the
   256th row, then run strict admission with the `noop` and `BREAK_CERT` controls firing.
   **Label the construction hand-guided/templated, not discovered** — the twelve premises and their
   instantiation were chosen by hand. Do not quote 222/256 until the record exists.
+  **Progress (XCII.406):** the evidence row exists with `independently_constructed=no` and
+  `currently_reproducible=no`; the observation record itself is blocked on the emitter producing an
+  acceptable candidate (T11.66.3b), so the audited-answer identity is still the harness answer.
   *Acceptance:* strict admission of the new record; controls fire; the CLAIMS row carries the
   hand-guided label and the recomputed denominator.
 
-- [ ] **T11.66.3 (P0)** Live emitter integration: remove the unconditional x86 refusal in
+- [~] **T11.66.3 (P0)** Live emitter integration: remove the unconditional x86 refusal in
   `assemble_madd_candidate()` and make the normal Rust route generate a candidate for
   `x86.bignum_madd` that the sealed path checks. The accepted proof came from the capture
   harness, not the emitter. Preserve the exact submitted answer, transcript and adjudication
   inputs in version control (not only `.bench`).
+  **Progress (XCII.405):** the blanket x86 refusal is gone, three wrong-offset defects are fixed at
+  their cause (last-vs-first `0x`, code span 146→143, hardcoded `s4`), and the live route emits a
+  candidate whose sealed conclusion is `00dd0e49…`. The sealed check still fails at the terminal
+  exit stitch (`seqapply`), tracked as T11.66.3b.
   *Acceptance:* `target/debug/emit_x86 --task x86.bignum_madd...` emits an answer whose sha256
   matches the sealed `answer_sha256`; the sealed capture re-checks it; no target-specific branch.
   *Partial (2026-12-09):* the blanket x86 refusal is removed (replaced by a 4 MiB typed render
