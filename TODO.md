@@ -19863,42 +19863,57 @@ precise evidence record and the event establishing the transition.
 A development-only instrument in `dev/todo_tracker/`. It observes the repository; Tekmerion never
 depends on it, and deleting the directory leaves the build and API unchanged.
 
-- [ ] **T11.84.1 (P0)** Scaffold `dev/todo_tracker/` (Python 3 standard library + SQLite, no
+- [x] **T11.84.1 (P0)** Scaffold `dev/todo_tracker/` (Python 3 standard library + SQLite, no
   production dependency, no Cargo change, no DSFB integration), with its own CLI, tests, README and
   state. *Acceptance:* `cargo build` and the production tests are unchanged with the directory
   deleted.
-- [ ] **T11.84.2 (P0)** Exhaustive sequential census of `TODO.md` from the first entry: every
+- [x] **T11.84.2 (P0)** Exhaustive sequential census of `TODO.md` from the first entry: every
   actionable top-level requirement, numbered item, subordinate requirement, acceptance criterion,
   partial/blocked/historical/superseded/standing item, with stable IDs and document order.
   *Acceptance:* the inventory accounts for the whole document; uncertainties are recorded, not
   dropped.
-- [ ] **T11.84.3 (P0)** SQLite schema and status model (unaudited, open, in progress, partial,
+- [x] **T11.84.3 (P0)** SQLite schema and status model (unaudited, open, in progress, partial,
   blocked, completed-with-evidence, historically-complete-unverified, stale, regressed, duplicate,
   superseded, standing), with `requirement_digest`, dependencies, evidence refs, blocker,
   next_action and audit revision. *Acceptance:* a transaction-safe write survives interruption.
-- [ ] **T11.84.4 (P0)** Two persistent cursors: `audit_cursor` (nothing missed) and
+- [x] **T11.84.4 (P0)** Two persistent cursors: `audit_cursor` (nothing missed) and
   `execution_cursor` (current task); every deferral remains visible. *Acceptance:* a resumed session
   continues at the exact next action without the previous conversation.
-- [ ] **T11.84.5 (P0)** Historical completion audit: implementation exists, acceptance met, evidence
+- [x] **T11.84.5 (P0)** Historical completion audit: implementation exists, acceptance met, evidence
   relates to the right capability, still present, not invalidated; otherwise
   `HISTORICALLY_COMPLETE_UNVERIFIED`. *Acceptance:* every `[x]` receives a disposition.
-- [ ] **T11.84.6 (P0)** Attempt records (requirement, attempt, revisions, action, result, tests,
+- [x] **T11.84.6 (P0)** Attempt records (requirement, attempt, revisions, action, result, tests,
   evidence, remaining, blocker, next) including failures; lightweight links, no duplicated proof
   artefacts. *Acceptance:* an interrupted attempt is resumable.
-- [ ] **T11.84.7 (P1)** Reconciliation on `TODO.md` changes: additions, removals, text/acceptance
+- [x] **T11.84.7 (P1)** Reconciliation on `TODO.md` changes: additions, removals, text/acceptance
   changes, checkbox changes, duplicates, splits/merges, reorder; stable identities and a preserved
   historical baseline. *Acceptance:* a synthetic edit is classified without losing history.
-- [ ] **T11.84.8 (P1)** CLI (`scan`, `audit`, `status`, `next`, `remaining`, `completed`, `blocked`,
+- [x] **T11.84.8 (P1)** CLI (`scan`, `audit`, `status`, `next`, `remaining`, `completed`, `blocked`,
   `unverified`, `regressions`, `inspect`, `reconcile`, `resume`, `report`) with JSON and human
   output. *Acceptance:* every command has a test.
-- [ ] **T11.84.9 (P1)** Dashboard with exact counts (never invented percentages), separate from
+- [x] **T11.84.9 (P1)** Dashboard with exact counts (never invented percentages), separate from
   benchmark/assurance statistics; it may read coverage but never compute or certify it.
   *Acceptance:* counts are reproducible from the database.
-- [ ] **T11.84.10 (P1)** Tests and deliverables: full-document read, missing/duplicate detection,
+- [x] **T11.84.10 (P1)** Tests and deliverables: full-document read, missing/duplicate detection,
   order and identity stability, nested requirements, changed acceptance, blocked retention,
   historical states, new items, resume after interruption, and the initial inventory + ledger +
   first outstanding-work report + continuation record. *Acceptance:* the tracker is useful before
   it is clever, and stays under the design target (~1–1.5k lines excluding tests).
+  **Done (2026-12-10, XCII.447).** `dev/todo_tracker/` is a standalone Python 3 + SQLite tool with
+  `parser.py`, `storage.py`, `tracker.py`, 17 `unittest` tests, README, and deterministic
+  `inventory.json` / `ledger.json` / `report.md` / `continuation.json`. Census: **3,415** actionable
+  items (2,909 checkbox, 380 numbered, 126 actionable prose; 393 prose blocks recorded as
+  unaccounted), **0 audited / 3,415 unaudited** on a fresh scan, 1,124 historical `[x]` splits
+  289 evidence / 820 unverified / 15 duplicate. The first explicit disposition is recorded (the
+  workstream table, `standing`); the audit cursor is **A1** (line 26), the execution cursor is
+  **C1** (line 101). Production is untouched: 867 library tests still pass and deleting the
+  directory changes nothing. `state.sqlite3` is git-ignored.
+- [~] **T11.84.11 (P0)** Sequential audit and execution: walk the audit cursor from **A1** and give
+  every item an explicit disposition with a note/evidence pointer; execute the earliest outstanding
+  actionable item, keeping the execution cursor **C1** until it is resolved or explicitly blocked.
+  *Acceptance:* the tracker's `status` shows the audit cursor advancing with dispositions, and
+  `next` names the current executable action after every session; no item is marked audited by
+  parsing alone.
 
 ## T11.85 — Documentation, release and publication
 
