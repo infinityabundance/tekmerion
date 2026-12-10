@@ -3,9 +3,9 @@
   "counts": {
     "audited": 1,
     "by_checkbox": {
-      " ": 1483,
+      " ": 1482,
       "!": 100,
-      "x": 1141,
+      "x": 1142,
       "~": 201
     },
     "by_kind": {
@@ -17,9 +17,9 @@
       "blocked": 100,
       "completed_with_evidence": 0,
       "duplicate": 0,
-      "historically_complete_unverified": 1141,
+      "historically_complete_unverified": 1142,
       "in_progress": 201,
-      "open": 1483,
+      "open": 1482,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -32,15 +32,15 @@
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 0,
-    "HISTORICALLY_MARKED_COMPLETE": 1141,
+    "HISTORICALLY_MARKED_COMPLETE": 1142,
     "SUPPORTING_EVIDENCE_LOCATED": 302,
-    "current_x": 1141,
+    "current_x": 1142,
     "dispositions": {
-      "historically_complete_unverified": 1141
+      "historically_complete_unverified": 1142
     },
     "removed_x": 0,
-    "total_x": 1141,
-    "unverified": 1141
+    "total_x": 1142,
+    "unverified": 1142
   },
   "items": [
     {
@@ -48947,17 +48947,17 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.85.7",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.85.7",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     }
   ],
-  "revision": "47f237ff43154d87da2ca5a316fab8f92f02e179",
+  "revision": "06fa31229b14dcd126ea0f0b7da41cc3d396440c",
   "schema": 2,
-  "todo_digest": "baf96ed01553fe48601d8ecf8bec9a566c931549fcccc8369beae11f93a2bee0"
+  "todo_digest": "df9ba3e56329d084a0089b63d29b05e98b36328ae50e6755158af6b3678aa5e1"
 }
