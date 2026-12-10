@@ -18792,7 +18792,7 @@ negative may become positive only with cited evidence, not with a written column
   test rejects any output containing `assurance=L4`/`L5`. Receipt:
   `research/receipts/xcii412-gate-domain.md`.
 
-- [ ] **T11.69.3 (P0)** Policy forgery control: `recorded_policy_dimensions()` accepts any non-empty
+- [x] **T11.69.3 (P0)** Policy forgery control: `recorded_policy_dimensions()` accepts any non-empty
   policy name plus reason, so a fabricated policy can promote a known `no` to `yes`. Require a
   **cited evidence artefact** for any negative→positive transition (e.g. the observation-record
   digest that justifies `currently_admissible`), validate the policy id against a registry, and
@@ -18800,21 +18800,44 @@ negative may become positive only with cited evidence, not with a written column
   refused.
   *Acceptance:* the fabricated-policy control fails the check; a genuine promotion with a bound
   record passes; `--check-dimensions` fails on a bare column edit.
+  *Done:* `validate_policy_transition` refuses an id outside `POLICY_REGISTRY` by name and requires
+  the dimension's own policy.  A transition to `yes` must cite `observation-record`
+  (`currently_admissible`), `emission-record` (`currently_reproducible`),
+  `construction-record` (`independently_constructed`) or a digest-checked `receipt`; the artefact
+  is re-hashed or recomputed and must name the subject.  Generation refuses to write an uncited
+  promotion.  `a_fabricated_policy_promotion_is_refused`,
+  `a_promotion_without_cited_evidence_is_refused`, `a_synthetic_no_to_yes_promotion_is_refused` and
+  `a_genuine_promotion_with_a_bound_observation_passes` cover it.  Receipt:
+  `research/receipts/xcii413-evidence-justification.md`.
 
-- [ ] **T11.69.4 (P1)** Preserve both assessments instead of overwriting: `EvidenceAssessment
+- [x] **T11.69.4 (P1)** Preserve both assessments instead of overwriting: `EvidenceAssessment
   { subject, policy, verdict, evidence }`, so the historical policy's verdict and the stricter
   observation policy's verdict are both retained and neither is substituted for the other. The
   table shows both, keyed by policy.
   *Acceptance:* the 256th row displays `historical` and `strict` verdicts side by side; a change in
   one does not silently alter the other.
+  *Done:* every generated row carries an `assessments` JSON object keyed by policy, each entry an
+  `EvidenceAssessment`.  The 256th row shows `historical=yes` and `strict=no`; the historical
+  evidence list never mentions the construction record or a bound observation, so the strict fold
+  cannot rewrite it.  `the_256th_row_keeps_historical_and_strict_assessments` and
+  `a_strict_change_does_not_alter_the_historical_assessment` cover it.  Receipt:
+  `research/receipts/xcii413-evidence-justification.md`.
 
-- [ ] **T11.69.5 (P1)** Authenticate lifecycle events: `replay_lifecycle_events()` checks state and
+- [x] **T11.69.5 (P1)** Authenticate lifecycle events: `replay_lifecycle_events()` checks state and
   receipt existence but does not validate the artifact digest or compare it against a committed
   expected identity, and the state map is keyed by task rather than artifact. Give each event an
   identity `H(E_previous, A, S, P, R)` (artifact, statement, policy, validated evidence) and require
   the transition to be authorised by that evidence, not by a file's presence.
   *Acceptance:* an event whose artifact digest does not match its receipt is refused; two artifacts
   of the same task do not share state.
+  *Done:* `replay_lifecycle_events` checks the event's artifact bytes and the committed identity in
+  `artifact-bindings.csv`, refuses a receipt whose claimed artifact digest disagrees, validates the
+  policy against `POLICY_REGISTRY`, requires a statement identity, computes
+  `H(previous_event, artifact, statement, policy, receipt)` and keys states by `(task, artifact)`.
+  `a_lifecycle_event_with_a_wrong_artifact_digest_is_refused`,
+  `an_event_whose_artifact_digest_disagrees_with_its_receipt_is_refused` and
+  `two_artifacts_of_the_same_task_keep_separate_state` cover it.  Receipt:
+  `research/receipts/xcii413-evidence-justification.md`.
 
 - [~] **T11.69.6 (P0)** Run the gate controls on every build: keep r2 as a permanent negative fixture
   that the whole-statement gate must `REFUTED`, add a ledger fixture whose negative flips to positive
@@ -18824,9 +18847,15 @@ negative may become positive only with cited evidence, not with a written column
   *Done (gate half):* `tests/spec_gate_controls.rs` runs the gate once on r2 and r3 and asserts
   r2 `REFUTED`/exit 1, r3 `WITNESSED`/exit 0, the `18/6/0` and `18/0/6` tables, the L2 cap and
   the M16 refusal at `b = 42`; the fixtures are asserted present before the stamped-image check,
-  so deleting either fails the test. Runs offline in the normal `cargo test` set in ~10 s. The
-  ledger fixture (negative flips to positive, `--check-dimensions` refuses) remains to do.
-  Receipt: `research/receipts/xcii412-gate-domain.md`.
+  so deleting either fails the test. Runs offline in the normal `cargo test` set in ~10 s.
+  *Done (ledger half):* `tests/evidence_lifecycle.rs` carries a fixture whose negative flips to
+  positive with no cited evidence and a fixture with a fabricated policy id; both must be refused
+  by `--check-dimensions`, and a genuine promotion citing an admitted observation must pass.
+  Removing either check makes its control test fail; the suite is offline and runs in the normal
+  `cargo test` set. Receipt: `research/receipts/xcii413-evidence-justification.md`.
+  *Remaining:* wire the gate and ledger controls into one every-build suite alongside
+  `checker_controls`.
+  Receipt (gate half): `research/receipts/xcii412-gate-domain.md`.
 
 - [ ] **T11.69.7 (P1)** Re-audit the engine binding before binding any observation:
   `--bound-observations` exits 2 on a stale audit (`72dd940b…` vs current `ea4ed837…`). Record the

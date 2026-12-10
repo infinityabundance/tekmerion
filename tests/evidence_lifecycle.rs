@@ -1,36 +1,37 @@
-//! T11.68.6 / T11.68.7 / T11.68.8 — regeneration preserves negatives, the
-//! lifecycle is replayed in order, and a hand-guided construction record makes
-//! the method explicit without promoting a cell.
+//! T11.68.6 / T11.68.7 / T11.68.8 / T11.69.3 / T11.69.4 / T11.69.5 — a
+//! negative may only become positive when it cites an artefact that re-checks,
+//! both assessments are kept, and a lifecycle transition is authorised by its
+//! evidence.
 //!
 //! These tests drive the shipped generator (`tools/evidence_dimensions.py`) so
 //! the behaviour under test is the same Python that writes the committed
 //! evidence table:
 //!
 //! * `regenerated_dimensions_reproduce_the_hand_guided_row` — regenerate the
-//!   table in historical mode and compare every dimension, row by row, against
-//!   the committed authoritative `research/axis-a/evidence-dimensions.csv`.  The
-//!   256th row's three dimensions (`no/no/no`) must be reproduced from its
-//!   construction record, so there is no policy difference for it at all.
-//! * `the_hand_guided_construction_record_is_valid` — the committed record
-//!   validates and selects `independently_constructed=no` and
-//!   `currently_reproducible=no`.
-//! * `a_construction_record_with_bad_evidence_is_refused` — a record whose
-//!   evidence bytes do not re-hash is refused.
-//! * `a_synthetic_no_to_yes_promotion_is_refused` — a committed `no` that the
-//!   regenerated table turns into `yes`, with no recorded policy difference, is
-//!   a refusal.
-//! * `a_recorded_policy_difference_allows_the_change` — the same promotion with
-//!   a named policy and reason is allowed, so the check is not vacuous.
-//! * `the_repeated_lifecycle_ends_superseded` — accept -> supersede -> reinstate
-//!   -> supersede ends `superseded`; set subtraction would say otherwise.
-//! * `an_illegal_lifecycle_transition_is_refused` — reinstating a task that is
-//!   not superseded is refused.
-//! * `the_real_event_stream_leaves_bignum_madd_accepted` — replaying the
-//!   committed stream leaves the 256th row accepted.
+//!   table in historical mode and compare every dimension against the committed
+//!   authoritative table.  The 256th row's three dimensions stay `no`.
+//! * `the_256th_row_keeps_historical_and_strict_assessments` — the 256th row
+//!   carries `historical=yes` and `strict=no` side by side.
+//! * `a_strict_change_does_not_alter_the_historical_assessment` — removing the
+//!   construction record moves only the strict verdict.
+//! * `a_synthetic_no_to_yes_promotion_is_refused` — a bare column edit fails.
+//! * `a_fabricated_policy_promotion_is_refused` — an unknown policy id is
+//!   refused by name.
+//! * `a_promotion_without_cited_evidence_is_refused` — a valid policy and a
+//!   reason are not enough.
+//! * `a_genuine_promotion_with_a_bound_observation_passes` — an admitted
+//!   observation record authorises the promotion.
+//! * lifecycle: replay in order, refuse an illegal transition, refuse a wrong
+//!   artifact digest, refuse an artifact that disagrees with its receipt, and
+//!   keep two artifacts of one task in separate states.
+//! * `the_real_event_stream_leaves_bignum_madd_accepted` — the committed stream
+//!   replays authorised by its committed artifact identities.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+use sha2::{Digest, Sha256};
 
 fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -65,28 +66,69 @@ fn temp_dir(name: &str) -> PathBuf {
     dir
 }
 
+fn sha256_hex(path: &Path) -> String {
+    let bytes = fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let digest = Sha256::digest(&bytes);
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
 const DIMENSIONS_HEADER: &str = "task,historically_accepted,valid_proof,\
 currently_reproducible,dependency_closed,artifact_bound,independently_constructed,\
 statement_bound,revoked,currently_admissible,policy_differences\n";
 
-/// Write a one-row dimension table with the given `independently_constructed`
-/// value and optional `policy_differences` cell (already CSV-escaped).
-fn dimension_fixture(dir: &Path, name: &str, independent: &str, policy: &str) -> PathBuf {
-    let row =
-        format!("demo.SYNTHETIC_CORRECT,yes,yes,yes,yes,yes,{independent},yes,no,yes,{policy}\n");
+const TASK_256: &str = "x86.bignum_madd.BIGNUM_MADD_CORRECT";
+const OBSERVATION_TASK: &str = "x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT";
+const STATEMENT_SHA: &str = "1111111111111111111111111111111111111111111111111111111111111111";
+
+/// A CSV-escaped `policy_differences` cell.
+fn policy_cell(json: &str) -> String {
+    format!("\"{}\"", json.replace('"', "\"\""))
+}
+
+/// Write a one-row dimension table.  Every dimension is `yes` except the two the
+/// caller chooses.
+fn dimension_fixture(
+    dir: &Path,
+    name: &str,
+    task: &str,
+    independent: &str,
+    admissible: &str,
+    policy: &str,
+) -> PathBuf {
+    let row = format!("{task},yes,yes,yes,yes,yes,{independent},yes,no,{admissible},{policy}\n");
     let path = dir.join(name);
     fs::write(&path, format!("{DIMENSIONS_HEADER}{row}"))
         .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     path
 }
 
-/// A CSV-escaped `policy_differences` cell that records the promotion.
-fn recorded_difference() -> String {
-    let json = "[{\"dimension\":\"independently_constructed\",\"committed\":\"no\",\
-\"regenerated\":\"yes\",\"policy\":\"withholding-protocol-v1\",\
-\"note\":\"synthetic recorded policy difference\"}]";
-    format!("\"{}\"", json.replace('"', "\"\""))
+/// A `policy_differences` JSON list with one promotion entry.
+fn promotion_entry(dimension: &str, policy: &str, evidence: Option<&str>) -> String {
+    let mut json = format!(
+        "[{{\"dimension\":\"{dimension}\",\"committed\":\"no\",\
+\"regenerated\":\"yes\",\"policy\":\"{policy}\",\
+\"note\":\"synthetic recorded policy difference\""
+    );
+    if let Some(evidence) = evidence {
+        json.push_str(&format!(",\"evidence\":{evidence}"));
+    }
+    json.push_str("}]");
+    json
 }
+
+fn observations_dir() -> PathBuf {
+    repo().join("research/axis-a/observations")
+}
+
+fn observation_record(task: &str) -> PathBuf {
+    observations_dir()
+        .join(task.replace('.', "__"))
+        .join("observation.json")
+}
+
+// ---------------------------------------------------------------------------
+// Dimension regeneration and dual assessments (T11.68.6 / T11.69.4)
+// ---------------------------------------------------------------------------
 
 #[test]
 fn regenerated_dimensions_reproduce_the_hand_guided_row() {
@@ -125,6 +167,10 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         generation_report.contains("currently_admissible: yes=255 no=1 unknown=0"),
         "the 256th row's construction must be unbound, so it stays not admissible; output:\n{generation_report}"
     );
+    assert!(
+        generation_report.contains("observation_denominator 222 admitted, 34 refused, of 256"),
+        "the observation denominator must be reported exactly; output:\n{generation_report}"
+    );
 
     let check = run(&["--check-dimensions", &out_str]);
     let report = text(&check);
@@ -136,14 +182,665 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         report.contains("policy_regressions 0"),
         "expected no unrecorded policy regressions; output:\n{report}"
     );
-    // The worked case: the 256th row is reproduced from its construction record,
-    // so it no longer needs a recorded policy difference.
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Read one CSV column value for one task using a tiny Python helper (the
+/// `assessments` cell is JSON, so splitting on commas in Rust is not safe).
+fn read_cell(path: &Path, task: &str, column: &str) -> String {
+    let script = "import csv,sys\n\
+         rows=list(csv.DictReader(open(sys.argv[1], newline='')))\n\
+         \n\
+         match=[r for r in rows if r['task']==sys.argv[2]]\n\
+         print(match[0][sys.argv[3]] if match else '')\n";
+    let out = Command::new("python3")
+        .arg("-c")
+        .arg(script)
+        .arg(path)
+        .arg(task)
+        .arg(column)
+        .output()
+        .unwrap_or_else(|e| panic!("python3 helper: {e}"));
     assert!(
-        !report.contains("x86.bignum_madd.BIGNUM_MADD_CORRECT"),
-        "the 256th row must reproduce, not record a difference; output:\n{report}"
+        out.status.success(),
+        "reading {} from {}: {}",
+        column,
+        path.display(),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+fn assessment_verdicts(cell: &str) -> (String, String) {
+    let script = "import json,sys\n\
+         d=json.loads(sys.stdin.read())\n\
+         print(d['historical']['verdict'], d['strict']['verdict'])\n";
+    let mut child = Command::new("python3")
+        .arg("-c")
+        .arg(script)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap_or_else(|e| panic!("python3 helper: {e}"));
+    use std::io::Write;
+    child
+        .stdin
+        .as_mut()
+        .expect("stdin")
+        .write_all(cell.as_bytes())
+        .expect("write cell");
+    let out = child.wait_with_output().expect("helper output");
+    assert!(out.status.success(), "parsing assessments: {out:?}");
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut parts = text.split_whitespace();
+    (
+        parts.next().unwrap_or_default().to_string(),
+        parts.next().unwrap_or_default().to_string(),
+    )
+}
+
+#[test]
+fn the_256th_row_keeps_historical_and_strict_assessments() {
+    let dir = temp_dir("dual");
+    let out = dir.join("dual.csv");
+    let keys = dir.join("dual-keys.csv");
+    let generation = run(&[
+        "--historical-audit",
+        "--out",
+        &out.display().to_string(),
+        "--evidence-keys-out",
+        &keys.display().to_string(),
+    ]);
+    assert!(
+        generation.status.success(),
+        "generation must succeed; output:\n{}",
+        text(&generation)
+    );
+    let cell = read_cell(&out, TASK_256, "assessments");
+    assert!(
+        cell.contains("\"policy\":\"historical\"") && cell.contains("\"policy\":\"strict\""),
+        "the cell must key both assessments by policy: {cell}"
+    );
+    let (historical, strict) = assessment_verdicts(&cell);
+    assert_eq!(
+        historical, "yes",
+        "the weaker historical fold admits the 256th row: {cell}"
+    );
+    assert_eq!(
+        strict, "no",
+        "the stricter observation fold does not: {cell}"
+    );
+    // The primary column is the strict verdict; the historical verdict is not
+    // substituted for it.
+    assert_eq!(read_cell(&out, TASK_256, "currently_admissible"), "no");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_strict_change_does_not_alter_the_historical_assessment() {
+    let dir = temp_dir("independent");
+    let empty_records = dir.join("no-records");
+    fs::create_dir_all(&empty_records).unwrap();
+
+    // A one-row authoritative table whose admissibility is `yes` so removing the
+    // construction record cannot look like an uncited promotion to `yes`.
+    let row = format!("{TASK_256},yes,yes,no,yes,yes,no,yes,no,yes\n");
+    let authoritative = dir.join("authoritative.csv");
+    let header = DIMENSIONS_HEADER.replace(",policy_differences", "");
+    fs::write(&authoritative, format!("{header}{row}")).unwrap();
+
+    let with_path = dir.join("with.csv");
+    let with_record = run(&[
+        "--historical-audit",
+        "--authoritative-dimensions",
+        &authoritative.display().to_string(),
+        "--out",
+        &with_path.display().to_string(),
+        "--evidence-keys-out",
+        &dir.join("with-keys.csv").display().to_string(),
+    ]);
+    assert!(
+        with_record.status.success(),
+        "generation with the record must succeed; output:\n{}",
+        text(&with_record)
+    );
+
+    let without_path = dir.join("without.csv");
+    let without = run(&[
+        "--historical-audit",
+        "--authoritative-dimensions",
+        &authoritative.display().to_string(),
+        "--construction-records",
+        &empty_records.display().to_string(),
+        "--out",
+        &without_path.display().to_string(),
+        "--evidence-keys-out",
+        &dir.join("without-keys.csv").display().to_string(),
+    ]);
+    assert!(
+        without.status.success(),
+        "generation without the record must succeed; output:\n{}",
+        text(&without)
+    );
+
+    let (historical_with, strict_with) =
+        assessment_verdicts(&read_cell(&with_path, TASK_256, "assessments"));
+    let (historical_without, strict_without) =
+        assessment_verdicts(&read_cell(&without_path, TASK_256, "assessments"));
+    assert_eq!(historical_with, "yes");
+    assert_eq!(historical_without, "yes");
+    assert_eq!(
+        historical_with, historical_without,
+        "a change on the strict side must not alter the historical assessment"
+    );
+    assert_eq!(strict_with, "no");
+    assert_eq!(
+        strict_without, "yes",
+        "removing the record leaves the strict fold with no extra conjunct"
     );
     let _ = fs::remove_dir_all(&dir);
 }
+
+// ---------------------------------------------------------------------------
+// Cited evidence for promotion (T11.69.3)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn a_synthetic_no_to_yes_promotion_is_refused() {
+    let dir = temp_dir("promotion");
+    let authoritative = dimension_fixture(
+        &dir,
+        "authoritative.csv",
+        "demo.SYNTHETIC_CORRECT",
+        "no",
+        "yes",
+        "",
+    );
+    let regenerated = dimension_fixture(
+        &dir,
+        "regenerated.csv",
+        "demo.SYNTHETIC_CORRECT",
+        "yes",
+        "yes",
+        "",
+    );
+    let out = run(&[
+        "--check-dimensions",
+        &regenerated.display().to_string(),
+        "--authoritative-dimensions",
+        &authoritative.display().to_string(),
+    ]);
+    let report = text(&out);
+    assert!(
+        !out.status.success(),
+        "a committed no promoted to yes must be refused; output:\n{report}"
+    );
+    assert!(
+        report.contains(
+            "demo.SYNTHETIC_CORRECT:independently_constructed:no->yes:no-policy-difference"
+        ),
+        "expected the bare promotion to be named; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_fabricated_policy_promotion_is_refused() {
+    let dir = temp_dir("fabricated-policy");
+    let authoritative = dimension_fixture(
+        &dir,
+        "authoritative.csv",
+        "demo.SYNTHETIC_CORRECT",
+        "no",
+        "yes",
+        "",
+    );
+    let entry = promotion_entry("independently_constructed", "invented-policy-v1", None);
+    let regenerated = dimension_fixture(
+        &dir,
+        "regenerated.csv",
+        "demo.SYNTHETIC_CORRECT",
+        "yes",
+        "yes",
+        &policy_cell(&entry),
+    );
+    let out = run(&[
+        "--check-dimensions",
+        &regenerated.display().to_string(),
+        "--authoritative-dimensions",
+        &authoritative.display().to_string(),
+    ]);
+    let report = text(&out);
+    assert!(
+        !out.status.success(),
+        "a fabricated policy must be refused; output:\n{report}"
+    );
+    assert!(
+        report.contains("unknown-policy:invented-policy-v1"),
+        "the unknown policy id must be refused by name; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_promotion_without_cited_evidence_is_refused() {
+    let dir = temp_dir("uncited");
+    let authoritative = dimension_fixture(
+        &dir,
+        "authoritative.csv",
+        "demo.SYNTHETIC_CORRECT",
+        "no",
+        "yes",
+        "",
+    );
+    // A *real* policy id and a reason are not evidence.
+    let entry = promotion_entry("independently_constructed", "withholding-protocol-v1", None);
+    let regenerated = dimension_fixture(
+        &dir,
+        "regenerated.csv",
+        "demo.SYNTHETIC_CORRECT",
+        "yes",
+        "yes",
+        &policy_cell(&entry),
+    );
+    let out = run(&[
+        "--check-dimensions",
+        &regenerated.display().to_string(),
+        "--authoritative-dimensions",
+        &authoritative.display().to_string(),
+    ]);
+    let report = text(&out);
+    assert!(
+        !out.status.success(),
+        "a promotion with no cited evidence must be refused; output:\n{report}"
+    );
+    assert!(
+        report.contains("uncited-promotion"),
+        "expected the missing citation to be named; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_genuine_promotion_with_a_bound_observation_passes() {
+    let dir = temp_dir("genuine");
+    let authoritative =
+        dimension_fixture(&dir, "authoritative.csv", OBSERVATION_TASK, "yes", "no", "");
+    let record = observation_record(OBSERVATION_TASK);
+    assert!(
+        record.is_file(),
+        "the bound-observation fixture is missing: {}",
+        record.display()
+    );
+    let evidence = format!(
+        "{{\"kind\":\"observation-record\",\"path\":{:?},\"sha256\":\"{}\"}}",
+        record.display().to_string(),
+        sha256_hex(&record)
+    );
+    let entry = promotion_entry(
+        "currently_admissible",
+        "reviewer-conjunction-v1",
+        Some(&evidence),
+    );
+    let regenerated = dimension_fixture(
+        &dir,
+        "regenerated.csv",
+        OBSERVATION_TASK,
+        "yes",
+        "yes",
+        &policy_cell(&entry),
+    );
+    let out = run(&[
+        "--check-dimensions",
+        &regenerated.display().to_string(),
+        "--authoritative-dimensions",
+        &authoritative.display().to_string(),
+    ]);
+    let report = text(&out);
+    assert!(
+        out.status.success(),
+        "a promotion citing an admitted observation must be allowed; output:\n{report}"
+    );
+    assert!(
+        report.contains("policy-difference") && report.contains("currently_admissible no->yes"),
+        "the cited promotion must be printed; output:\n{report}"
+    );
+    assert!(report.contains("policy_regressions 0"));
+    let _ = fs::remove_dir_all(&dir);
+}
+
+// ---------------------------------------------------------------------------
+// Lifecycle authentication (T11.69.5)
+// ---------------------------------------------------------------------------
+
+fn lifecycle_fixture(dir: &Path, name: &str, body: &str) -> PathBuf {
+    let path = dir.join(name);
+    fs::write(&path, body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    path
+}
+
+/// Create an artifact and a one-task binding table.  Returns
+/// `(artifact path, artifact sha256, binding csv path)`.
+fn artifact_fixture(dir: &Path, tag: &str) -> (PathBuf, String, PathBuf) {
+    let artifact = dir.join(format!("{tag}.o"));
+    fs::write(&artifact, format!("synthetic artifact {tag}\n"))
+        .unwrap_or_else(|e| panic!("{}: {e}", artifact.display()));
+    let digest = sha256_hex(&artifact);
+    let binding = dir.join(format!("{tag}-bindings.csv"));
+    fs::write(
+        &binding,
+        format!(
+            "task,object_path,object_sha256,derivation\n\
+demo.SYNTHETIC_CORRECT,{},{},test\n",
+            artifact.display(),
+            digest
+        ),
+    )
+    .unwrap_or_else(|e| panic!("{}: {e}", binding.display()));
+    (artifact, digest, binding)
+}
+
+fn event(
+    receipt: &Path,
+    kind: &str,
+    previous: &str,
+    new: &str,
+    artifact: &Path,
+    artifact_sha: &str,
+    policy: &str,
+) -> String {
+    format!(
+        "{{\"task\":\"demo.SYNTHETIC_CORRECT\",\"event\":\"{kind}\",\
+\"previous_state\":\"{previous}\",\"new_state\":\"{new}\",\
+\"artifact\":{:?},\"artifact_sha256\":\"{artifact_sha}\",\
+\"statement_sha256\":\"{STATEMENT_SHA}\",\
+\"receipt\":{:?},\"policy\":\"{policy}\",\"reason\":\"synthetic step\"}}",
+        artifact.display().to_string(),
+        receipt.display().to_string()
+    )
+}
+
+fn replay(path: &Path, binding: &Path) -> std::process::Output {
+    run(&[
+        "--replay-events",
+        &path.display().to_string(),
+        "--artifact-bindings",
+        &binding.display().to_string(),
+    ])
+}
+
+const TEST_POLICY: &str = "ordered-evidence-lifecycle-v1";
+
+#[test]
+fn the_repeated_lifecycle_ends_superseded() {
+    let dir = temp_dir("repeated");
+    let receipt = dir.join("receipt.md");
+    fs::write(&receipt, "synthetic lifecycle receipt\n").unwrap();
+    let (artifact, digest, binding) = artifact_fixture(&dir, "repeated");
+    let events = [
+        event(
+            &receipt,
+            "accept",
+            "proposed",
+            "accepted",
+            &artifact,
+            &digest,
+            TEST_POLICY,
+        ),
+        event(
+            &receipt,
+            "supersede",
+            "accepted",
+            "superseded",
+            &artifact,
+            &digest,
+            TEST_POLICY,
+        ),
+        event(
+            &receipt,
+            "reinstate",
+            "superseded",
+            "accepted",
+            &artifact,
+            &digest,
+            TEST_POLICY,
+        ),
+        event(
+            &receipt,
+            "supersede",
+            "accepted",
+            "superseded",
+            &artifact,
+            &digest,
+            TEST_POLICY,
+        ),
+    ]
+    .join(",");
+    let body = format!(
+        "{{\"schema\":\"tekmerion.supersession-events/4\",\"lifecycle_events\":[{events}]}}\n"
+    );
+    let path = lifecycle_fixture(&dir, "four.json", &body);
+    let out = replay(&path, &binding);
+    let report = text(&out);
+    assert!(
+        out.status.success(),
+        "a legal four-step lifecycle must replay; output:\n{report}"
+    );
+    assert!(
+        report.contains("demo.SYNTHETIC_CORRECT: superseded"),
+        "accept -> supersede -> reinstate -> supersede must end superseded; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_illegal_lifecycle_transition_is_refused() {
+    let dir = temp_dir("illegal");
+    let receipt = dir.join("receipt.md");
+    fs::write(&receipt, "synthetic lifecycle receipt\n").unwrap();
+    let (artifact, digest, binding) = artifact_fixture(&dir, "illegal");
+    let events = [
+        event(
+            &receipt,
+            "accept",
+            "proposed",
+            "accepted",
+            &artifact,
+            &digest,
+            TEST_POLICY,
+        ),
+        event(
+            &receipt,
+            "reinstate",
+            "accepted",
+            "accepted",
+            &artifact,
+            &digest,
+            TEST_POLICY,
+        ),
+    ]
+    .join(",");
+    let body = format!(
+        "{{\"schema\":\"tekmerion.supersession-events/4\",\"lifecycle_events\":[{events}]}}\n"
+    );
+    let path = lifecycle_fixture(&dir, "illegal.json", &body);
+    let out = replay(&path, &binding);
+    let report = text(&out);
+    assert!(
+        !out.status.success(),
+        "reinstating a task that is not superseded must be refused; output:\n{report}"
+    );
+    assert!(
+        report.contains("illegal-transition:reinstate:accepted->accepted"),
+        "expected the illegal transition to be named; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_lifecycle_event_with_a_wrong_artifact_digest_is_refused() {
+    let dir = temp_dir("wrong-artifact");
+    let receipt = dir.join("receipt.md");
+    fs::write(&receipt, "synthetic lifecycle receipt\n").unwrap();
+    let (artifact, _digest, binding) = artifact_fixture(&dir, "wrong-artifact");
+    let events = [event(
+        &receipt,
+        "accept",
+        "proposed",
+        "accepted",
+        &artifact,
+        &"00".repeat(32),
+        TEST_POLICY,
+    )]
+    .join(",");
+    let body = format!(
+        "{{\"schema\":\"tekmerion.supersession-events/4\",\"lifecycle_events\":[{events}]}}\n"
+    );
+    let path = lifecycle_fixture(&dir, "wrong.json", &body);
+    let out = replay(&path, &binding);
+    let report = text(&out);
+    assert!(
+        !out.status.success(),
+        "an artifact digest that disagrees with the binding must be refused; output:\n{report}"
+    );
+    assert!(
+        report.contains("artifact-digest-disagrees-with-bound-record"),
+        "expected the artifact mismatch to be named; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_event_whose_artifact_digest_disagrees_with_its_receipt_is_refused() {
+    let dir = temp_dir("receipt-disagrees");
+    let receipt = dir.join("receipt.md");
+    let (artifact, digest, binding) = artifact_fixture(&dir, "receipt-disagrees");
+    fs::write(&receipt, format!("artifact_sha256={}\n", "00".repeat(32))).unwrap();
+    let events = [event(
+        &receipt,
+        "accept",
+        "proposed",
+        "accepted",
+        &artifact,
+        &digest,
+        TEST_POLICY,
+    )]
+    .join(",");
+    let body = format!(
+        "{{\"schema\":\"tekmerion.supersession-events/4\",\"lifecycle_events\":[{events}]}}\n"
+    );
+    let path = lifecycle_fixture(&dir, "receipt.json", &body);
+    let out = replay(&path, &binding);
+    let report = text(&out);
+    assert!(
+        !out.status.success(),
+        "an artifact digest that disagrees with its receipt must be refused; output:\n{report}"
+    );
+    assert!(
+        report.contains("artifact-digest-disagrees-with-receipt"),
+        "expected the receipt disagreement to be named; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn two_artifacts_of_the_same_task_keep_separate_state() {
+    let dir = temp_dir("two-artifacts");
+    let receipt = dir.join("receipt.md");
+    fs::write(&receipt, "synthetic lifecycle receipt\n").unwrap();
+
+    let first = dir.join("first.o");
+    let second = dir.join("second.o");
+    fs::write(&first, b"first artifact\n").unwrap();
+    fs::write(&second, b"second artifact\n").unwrap();
+    let first_sha = sha256_hex(&first);
+    let second_sha = sha256_hex(&second);
+    let binding = dir.join("two-bindings.csv");
+    fs::write(
+        &binding,
+        format!(
+            "task,object_path,object_sha256,derivation\n\
+demo.SYNTHETIC_CORRECT,{},{},test\n\
+demo.SYNTHETIC_CORRECT,{},{},test\n",
+            first.display(),
+            first_sha,
+            second.display(),
+            second_sha
+        ),
+    )
+    .unwrap();
+
+    let events = [
+        event(
+            &receipt,
+            "accept",
+            "proposed",
+            "accepted",
+            &first,
+            &first_sha,
+            TEST_POLICY,
+        ),
+        event(
+            &receipt,
+            "accept",
+            "proposed",
+            "accepted",
+            &second,
+            &second_sha,
+            TEST_POLICY,
+        ),
+        event(
+            &receipt,
+            "supersede",
+            "accepted",
+            "superseded",
+            &first,
+            &first_sha,
+            TEST_POLICY,
+        ),
+    ]
+    .join(",");
+    let body = format!(
+        "{{\"schema\":\"tekmerion.supersession-events/4\",\"lifecycle_events\":[{events}]}}\n"
+    );
+    let path = lifecycle_fixture(&dir, "two.json", &body);
+    let out = replay(&path, &binding);
+    let report = text(&out);
+    assert!(
+        out.status.success(),
+        "two artifacts of one task must keep independent state; output:\n{report}"
+    );
+    assert!(
+        report.contains(&format!("{}]: superseded", first.display())),
+        "the first artifact must be superseded; output:\n{report}"
+    );
+    assert!(
+        report.contains(&format!("{}]: accepted", second.display())),
+        "the second artifact must remain accepted; output:\n{report}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_real_event_stream_leaves_bignum_madd_accepted() {
+    let out = run(&[
+        "--replay-events",
+        "research/receipts/supersession-events.json",
+    ]);
+    let report = text(&out);
+    assert!(
+        out.status.success(),
+        "the committed lifecycle stream must replay; output:\n{report}"
+    );
+    assert!(
+        report.contains("x86.bignum_madd.BIGNUM_MADD_CORRECT: accepted"),
+        "the reinstated 256th row must replay as accepted; output:\n{report}"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Construction-record validity (T11.68.8)
+// ---------------------------------------------------------------------------
 
 #[test]
 fn the_hand_guided_construction_record_is_valid() {
@@ -201,142 +898,4 @@ fn a_construction_record_with_bad_evidence_is_refused() {
         "expected the bad evidence to be named; output:\n{report}"
     );
     let _ = fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn a_synthetic_no_to_yes_promotion_is_refused() {
-    let dir = temp_dir("promotion");
-    let authoritative = dimension_fixture(&dir, "authoritative.csv", "no", "");
-    let regenerated = dimension_fixture(&dir, "regenerated.csv", "yes", "");
-    let out = run(&[
-        "--check-dimensions",
-        &regenerated.display().to_string(),
-        "--authoritative-dimensions",
-        &authoritative.display().to_string(),
-    ]);
-    let report = text(&out);
-    assert!(
-        !out.status.success(),
-        "a committed no promoted to yes must be refused; output:\n{report}"
-    );
-    assert!(
-        report.contains(
-            "demo.SYNTHETIC_CORRECT:independently_constructed:no->yes:no-policy-difference"
-        ),
-        "expected the promotion to be named; output:\n{report}"
-    );
-    let _ = fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn a_recorded_policy_difference_allows_the_change() {
-    let dir = temp_dir("recorded");
-    let authoritative = dimension_fixture(&dir, "authoritative.csv", "no", "");
-    let regenerated = dimension_fixture(&dir, "regenerated.csv", "yes", &recorded_difference());
-    let out = run(&[
-        "--check-dimensions",
-        &regenerated.display().to_string(),
-        "--authoritative-dimensions",
-        &authoritative.display().to_string(),
-    ]);
-    let report = text(&out);
-    assert!(
-        out.status.success(),
-        "a promotion recorded with a policy and reason must be allowed; output:\n{report}"
-    );
-    assert!(
-        report.contains("independently_constructed no->yes"),
-        "the recorded difference must be printed; output:\n{report}"
-    );
-    assert!(report.contains("policy_regressions 0"));
-    let _ = fs::remove_dir_all(&dir);
-}
-
-fn lifecycle_fixture(dir: &Path, name: &str, body: &str) -> PathBuf {
-    let receipt = dir.join("receipt.md");
-    fs::write(&receipt, "synthetic lifecycle receipt\n")
-        .unwrap_or_else(|e| panic!("{}: {e}", receipt.display()));
-    let path = dir.join(name);
-    fs::write(&path, body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    path
-}
-
-fn event(receipt: &Path, kind: &str, previous: &str, new: &str) -> String {
-    format!(
-        "{{\"task\":\"demo.SYNTHETIC_CORRECT\",\"event\":\"{kind}\",\
-\"previous_state\":\"{previous}\",\"new_state\":\"{new}\",\
-\"receipt\":{:?},\"policy\":\"test-lifecycle-v1\",\"reason\":\"synthetic step\"}}",
-        receipt.display().to_string()
-    )
-}
-
-#[test]
-fn the_repeated_lifecycle_ends_superseded() {
-    let dir = temp_dir("repeated");
-    let receipt = dir.join("receipt.md");
-    let events = [
-        event(&receipt, "accept", "proposed", "accepted"),
-        event(&receipt, "supersede", "accepted", "superseded"),
-        event(&receipt, "reinstate", "superseded", "accepted"),
-        event(&receipt, "supersede", "accepted", "superseded"),
-    ]
-    .join(",");
-    let body = format!(
-        "{{\"schema\":\"tekmerion.supersession-events/4\",\"lifecycle_events\":[{events}]}}\n"
-    );
-    let path = lifecycle_fixture(&dir, "four.json", &body);
-    let out = run(&["--replay-events", &path.display().to_string()]);
-    let report = text(&out);
-    assert!(
-        out.status.success(),
-        "a legal four-step lifecycle must replay; output:\n{report}"
-    );
-    assert!(
-        report.contains("demo.SYNTHETIC_CORRECT: superseded"),
-        "accept -> supersede -> reinstate -> supersede must end superseded; output:\n{report}"
-    );
-    let _ = fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn an_illegal_lifecycle_transition_is_refused() {
-    let dir = temp_dir("illegal");
-    let receipt = dir.join("receipt.md");
-    let events = [
-        event(&receipt, "accept", "proposed", "accepted"),
-        event(&receipt, "reinstate", "accepted", "accepted"),
-    ]
-    .join(",");
-    let body = format!(
-        "{{\"schema\":\"tekmerion.supersession-events/4\",\"lifecycle_events\":[{events}]}}\n"
-    );
-    let path = lifecycle_fixture(&dir, "illegal.json", &body);
-    let out = run(&["--replay-events", &path.display().to_string()]);
-    let report = text(&out);
-    assert!(
-        !out.status.success(),
-        "reinstating a task that is not superseded must be refused; output:\n{report}"
-    );
-    assert!(
-        report.contains("illegal-transition:reinstate:accepted->accepted"),
-        "expected the illegal transition to be named; output:\n{report}"
-    );
-    let _ = fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn the_real_event_stream_leaves_bignum_madd_accepted() {
-    let out = run(&[
-        "--replay-events",
-        "research/receipts/supersession-events.json",
-    ]);
-    let report = text(&out);
-    assert!(
-        out.status.success(),
-        "the committed lifecycle stream must replay; output:\n{report}"
-    );
-    assert!(
-        report.contains("x86.bignum_madd.BIGNUM_MADD_CORRECT: accepted"),
-        "the reinstated 256th row must replay as accepted; output:\n{report}"
-    );
 }

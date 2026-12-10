@@ -519,6 +519,47 @@ LIFECYCLE_REQUIRED_FIELDS = (
     "policy",
 )
 
+# T11.69.5: a lifecycle event is authorised by its evidence, not by the
+# presence of a receipt file.  The event identity binds the previous event, the
+# artifact, the statement, the policy and the receipt's digest; the state map is
+# keyed by `(task, artifact)` so two artifacts of one task never share state.
+LIFECYCLE_EVENT_PREFIX = "lifecycle-event/v1\n"
+LIFECYCLE_GENESIS = "0" * 64
+
+# T11.69.3: the policy ids that may justify a recorded difference or authorise a
+# lifecycle transition.  This is the *existing* set from `DIMENSION_POLICIES`
+# plus the two lifecycle policies already committed in
+# `research/receipts/supersession-events.json`; no new id is invented.  An id
+# outside this registry is refused by name.
+LIFECYCLE_POLICIES = (
+    "supersession-on-reemission-failure-v1",
+    "sealed-checked-verdict-reinstatement-v1",
+)
+POLICY_REGISTRY = frozenset(DIMENSION_POLICIES.values()) | frozenset(
+    LIFECYCLE_POLICIES
+)
+
+# T11.69.3: a negative->positive promotion must cite an artefact this tool can
+# re-check.  The three dimensions with a dedicated evidence path use it; every
+# other dimension must cite a receipt file whose digest re-hashes.
+DIMENSION_EVIDENCE_KIND = {
+    "currently_admissible": "observation-record",
+    "currently_reproducible": "emission-record",
+    "independently_constructed": "construction-record",
+}
+DEFAULT_EVIDENCE_KIND = "receipt"
+EVIDENCE_KINDS = (
+    "observation-record",
+    "emission-record",
+    "construction-record",
+    "receipt",
+)
+
+# A receipt that claims an artifact digest must agree with the event's.
+RECEIPT_ARTIFACT_RE = re.compile(
+    r"(?:artifact_sha256|object_sha256)\s*[=:]\s*([0-9a-fA-F]{64})"
+)
+
 EVIDENCE_KEY_COMPONENTS = [
     "artifact",
     "statement",
@@ -1513,6 +1554,78 @@ def and3(conjuncts: list[tuple[str, str]]):
     return "yes"
 
 
+def evidence_assessment(subject: str, policy: str, verdict: str, evidence: list) -> dict:
+    """The reviewer's `EvidenceAssessment { subject, policy, verdict, evidence }`.
+
+    T11.69.4: the historical assessment and the stricter observation assessment
+    are separate objects.  One is never derived from the other, so a change in
+    one cannot silently rewrite the other.
+    """
+    return {
+        "subject": subject,
+        "policy": policy,
+        "verdict": verdict,
+        "evidence": list(evidence),
+    }
+
+
+def observation_denominator(directory: str) -> dict | None:
+    """Count observation task directories exactly as they stand on disk.
+
+    Returns `{admitted, refused, total, historical_total}` where `admitted` is
+    the number of `observation.json` records, `refused` the number of task
+    directories that carry only a `refusal.json`, and `total` every task
+    directory.  The historical population excludes the extra ledger row whose
+    refusal is `no-audited-answer-identity` (the 256th row), so the historical
+    denominator stays the 255-row population.
+    """
+    if not directory or not os.path.isdir(directory):
+        return None
+    admitted = 0
+    refused = 0
+    total = 0
+    historical_extra = 0
+    for name in sorted(os.listdir(directory)):
+        task_dir = os.path.join(directory, name)
+        if not os.path.isdir(task_dir):
+            continue
+        has_observation = os.path.isfile(os.path.join(task_dir, "observation.json"))
+        refusal_path = os.path.join(task_dir, "refusal.json")
+        has_refusal = os.path.isfile(refusal_path)
+        if not has_observation and not has_refusal:
+            continue
+        total += 1
+        if has_observation:
+            admitted += 1
+        if has_refusal:
+            refused += 1
+            reason = ""
+            try:
+                reason = str((load_json(refusal_path) or {}).get("reason") or "")
+            except (OSError, json.JSONDecodeError):
+                reason = ""
+            if reason == "no-audited-answer-identity":
+                historical_extra += 1
+    if not total:
+        return None
+    return {
+        "admitted": admitted,
+        "refused": refused,
+        "total": total,
+        "historical_total": total - historical_extra,
+    }
+
+
+def denominator_line(counts: dict | None) -> str:
+    if not counts:
+        return "observation_denominator unavailable"
+    return (
+        f"{counts['admitted']} admitted, {counts['refused']} refused, "
+        f"of {counts['total']} "
+        f"(historical {counts['admitted']}/{counts['historical_total']})"
+    )
+
+
 # ---------------------------------------------------------------------------
 # Ordered evidence lifecycle (T11.68.7)
 # ---------------------------------------------------------------------------
@@ -1527,42 +1640,113 @@ def _schema_version(document) -> int:
         return 0
 
 
-def _legacy_lifecycle_states(document) -> dict[str, str]:
+def _legacy_lifecycle_states(document) -> dict[tuple[str, str], str]:
     """Backward-compatible `/3` derivation: `events` minus reinstatements.
 
     Kept only so a document that predates the ordered stream still loads.  It
     is the set subtraction the ordered stream replaces; a schema `/4` document
-    without `lifecycle_events` is refused instead of silently using it.
+    without `lifecycle_events` is refused instead of silently using it.  The
+    result uses the same `(task, artifact)` key shape as the replayed stream;
+    the legacy derivation names no artifact, so the key's artifact is empty.
     """
     reinstated = {
         event["task"]
         for event in (document.get("reinstatement_events") or [])
         if isinstance(event, dict) and event.get("event") == "reinstated"
     }
-    states: dict[str, str] = {}
+    states: dict[tuple[str, str], str] = {}
     for event in document.get("events") or []:
         if not isinstance(event, dict):
             continue
         task = (event.get("task") or "").strip()
         if not task:
             continue
-        states[task] = "accepted" if task in reinstated else "superseded"
+        states[(task, "")] = "accepted" if task in reinstated else "superseded"
     return states
 
 
+def lifecycle_event_identity(
+    previous_event: str,
+    artifact_sha256: str,
+    statement_sha256: str,
+    policy: str,
+    receipt_sha256: str,
+) -> str:
+    """H(previous_event, artifact, statement, policy, receipt) (T11.69.5)."""
+    material = LIFECYCLE_EVENT_PREFIX + json.dumps(
+        {
+            "previous_event": previous_event,
+            "artifact": artifact_sha256,
+            "statement": statement_sha256,
+            "policy": policy,
+            "receipt": receipt_sha256,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    ) + "\n"
+    return text_sha256(material)
+
+
+def _load_artifact_identities(path: str):
+    """Read the committed expected identities `(task, object_path) -> sha256`.
+
+    The committed table is keyed by task; a lifecycle fixture may list two rows
+    for one task (two artifacts), so the map is keyed by `(task, object_path)`
+    and a single-row task is also reachable by task alone.
+    """
+    by_pair: dict[tuple[str, str], str] = {}
+    by_task: dict[str, list[tuple[str, str]]] = {}
+    for row in read_csv_rows(path) if os.path.exists(path) else []:
+        task = (row.get("task") or "").strip()
+        object_path = (row.get("object_path") or "").strip()
+        digest = (row.get("object_sha256") or "").strip().lower()
+        if not task or not is_hex64(digest):
+            continue
+        by_pair[(task, object_path)] = digest
+        by_task.setdefault(task, []).append((object_path, digest))
+    return by_pair, by_task
+
+
+def _expected_artifact_identity(
+    task: str, artifact: str, by_pair, by_task
+) -> str:
+    """The committed expected digest for one event's artifact, or `""`."""
+    if (task, artifact) in by_pair:
+        return by_pair[(task, artifact)]
+    candidates = by_task.get(task) or []
+    if len(candidates) == 1 and (not artifact or candidates[0][0] == artifact):
+        return candidates[0][1]
+    return ""
+
+
+def _receipt_artifact_claim(text: str) -> str:
+    """The artifact digest a receipt claims, if it claims one."""
+    matches = RECEIPT_ARTIFACT_RE.findall(text or "")
+    return matches[-1].lower() if matches else ""
+
+
 def replay_lifecycle_events(
-    document, document_path: str = EVENTS, verify_receipts: bool = True
+    document,
+    document_path: str = EVENTS,
+    verify_receipts: bool = True,
+    artifacts_path: str = ARTIFACTS,
 ):
     """Replay an ordered lifecycle event stream: `S_{k+1} = Apply(S_k, E_k)`.
 
-    Returns `(states, problems)`: `states` maps each task named by the stream to
-    its final state (`accepted` or `superseded`); `problems` lists every
-    structural or transition violation.  Each event must bind a `task`, an
-    `event`, its `previous_state` and `new_state`, a `receipt` and a `policy`.
-    The declared previous state must equal the replayed state, and the
-    (previous, new) pair must be one of `LIFECYCLE_TRANSITIONS`; so reinstating a
-    task that is not superseded, or superseding a task that is already
-    superseded, is refused rather than ignored.
+    Returns `(states, problems)`: `states` is keyed by `(task, artifact)` and
+    maps each artifact to its final state (`accepted` or `superseded`);
+    `problems` lists every structural, evidence or transition violation.
+
+    T11.69.5.  A transition is authorised by *evidence*, not by a receipt file
+    existing.  Each event must name its `artifact` and `artifact_sha256`; the
+    digest is checked against the artifact bytes (when present) and against the
+    committed expected identity in `artifacts_path`; a receipt that claims an
+    artifact digest must agree; the `policy` must be in `POLICY_REGISTRY`; a
+    statement identity must be available (the event's `statement_sha256`, else
+    the committed `expected-statements.csv` row).  Only then is the event's
+    identity `H(previous_event, artifact, statement, policy, receipt)` computed
+    and the state advanced.  Two artifacts of one task therefore keep separate
+    states and separate event chains.
 
     A schema `/4` document must carry `lifecycle_events`; an older document is
     read with the legacy subtraction so it still loads.  The historical
@@ -1579,7 +1763,10 @@ def replay_lifecycle_events(
     if not isinstance(stream, list):
         return {}, ["lifecycle-events-not-a-list"]
 
-    states: dict[str, str] = {}
+    by_pair, by_task = _load_artifact_identities(artifacts_path)
+    expected_rows = load_csv_map(EXPECTED_STATEMENTS)
+    states: dict[tuple[str, str], str] = {}
+    last_identity: dict[tuple[str, str], str] = {}
     for index, event in enumerate(stream):
         chain = f"event[{index}]"
         if not isinstance(event, dict):
@@ -1599,11 +1786,69 @@ def replay_lifecycle_events(
         new = str(event["new_state"]).strip()
         receipt = str(event["receipt"]).strip()
         policy = str(event["policy"]).strip()
+        artifact = str(event.get("artifact") or "").strip()
+        artifact_sha = str(event.get("artifact_sha256") or "").strip().lower()
+        key = (task, artifact)
         if kind not in LIFECYCLE_TRANSITIONS:
             problems.append(f"{chain}:{task}:unknown-event:{kind}")
             continue
+        if policy not in POLICY_REGISTRY:
+            problems.append(f"{chain}:{task}:unknown-policy:{policy}")
+            continue
+        if not artifact:
+            problems.append(f"{chain}:{task}:artifact-missing")
+            continue
+        if not is_hex64(artifact_sha):
+            problems.append(f"{chain}:{task}:artifact-sha256-malformed")
+            continue
+        expected_artifact = _expected_artifact_identity(
+            task, artifact, by_pair, by_task
+        )
+        if not expected_artifact:
+            problems.append(f"{chain}:{task}:no-committed-artifact-identity:{artifact}")
+            continue
+        if artifact_sha != expected_artifact:
+            problems.append(
+                f"{chain}:{task}:artifact-digest-disagrees-with-bound-record:"
+                f"event={artifact_sha}:committed={expected_artifact}"
+            )
+            continue
+        if os.path.isfile(_resolve_path(artifact)):
+            actual = file_sha256(_resolve_path(artifact))
+            if actual != artifact_sha:
+                problems.append(
+                    f"{chain}:{task}:artifact-bytes-disagree:"
+                    f"recorded={artifact_sha}:actual={actual}"
+                )
+                continue
+        resolved = _resolve_receipt(document_path, receipt)
+        if verify_receipts and not os.path.isfile(resolved):
+            problems.append(f"{chain}:{task}:receipt-missing:{receipt}")
+            continue
+        receipt_sha = file_sha256(resolved) if os.path.isfile(resolved) else ""
+        if os.path.isfile(resolved):
+            try:
+                with open(resolved, "r", encoding="utf-8", errors="replace") as h:
+                    receipt_text = h.read()
+            except OSError:
+                receipt_text = ""
+            claimed = _receipt_artifact_claim(receipt_text)
+            if claimed and claimed != artifact_sha:
+                problems.append(
+                    f"{chain}:{task}:artifact-digest-disagrees-with-receipt:"
+                    f"event={artifact_sha}:receipt={claimed}"
+                )
+                continue
+        statement_sha = str(event.get("statement_sha256") or "").strip().lower()
+        if not is_hex64(statement_sha):
+            statement_sha = (
+                (expected_rows.get(task) or {}).get("expected_statement_sha256") or ""
+            ).strip().lower()
+        if not is_hex64(statement_sha):
+            problems.append(f"{chain}:{task}:no-statement-identity")
+            continue
         expected_previous, expected_new = LIFECYCLE_TRANSITIONS[kind]
-        current = states.get(task, "proposed")
+        current = states.get(key, "proposed")
         if previous != current:
             problems.append(
                 f"{chain}:{task}:previous-state-mismatch:"
@@ -1615,28 +1860,51 @@ def replay_lifecycle_events(
                 f"{chain}:{task}:illegal-transition:{kind}:{previous}->{new}"
             )
             continue
-        resolved = _resolve_receipt(document_path, receipt)
-        if verify_receipts and not os.path.isfile(resolved):
-            problems.append(f"{chain}:{task}:receipt-missing:{receipt}")
+        previous_identity = last_identity.get(key, LIFECYCLE_GENESIS)
+        declared_previous_identity = str(
+            event.get("previous_event") or ""
+        ).strip().lower()
+        if declared_previous_identity and declared_previous_identity != previous_identity:
+            problems.append(
+                f"{chain}:{task}:previous-event-mismatch:"
+                f"declared={declared_previous_identity}:expected={previous_identity}"
+            )
             continue
-        event["resolved_receipt"] = resolved
-        event["receipt_sha256"] = (
-            file_sha256(resolved) if os.path.isfile(resolved) else ""
+        identity = lifecycle_event_identity(
+            previous_identity, artifact_sha, statement_sha, policy, receipt_sha
         )
+        event["resolved_receipt"] = resolved
+        event["receipt_sha256"] = receipt_sha
+        event["artifact_sha256"] = artifact_sha
+        event["statement_sha256"] = statement_sha
+        event["previous_event"] = previous_identity
+        event["identity"] = identity
         event["policy"] = policy
-        states[task] = new
+        states[key] = new
+        last_identity[key] = identity
     return states, problems
 
 
-def check_lifecycle(path: str) -> int:
+def check_lifecycle(path: str, artifacts_path: str = ARTIFACTS) -> int:
     """`--replay-events`: validate one lifecycle event stream and replay it."""
     if not os.path.exists(path):
         print(f"lifecycle events not found: {path}")
         return 1
     document = load_json(path)
-    states, problems = replay_lifecycle_events(document, document_path=path)
-    for task in sorted(states):
-        print(f"  {task}: {states[task]}")
+    states, problems = replay_lifecycle_events(
+        document, document_path=path, artifacts_path=artifacts_path
+    )
+    # A task's artifacts may disagree; print each only when it is unambiguous.
+    by_task: dict[str, list[tuple[str, str]]] = {}
+    for (task, artifact), state in sorted(states.items()):
+        by_task.setdefault(task, []).append((artifact, state))
+    for task in sorted(by_task):
+        entries = by_task[task]
+        if len(entries) == 1:
+            print(f"  {task}: {entries[0][1]}")
+        else:
+            for artifact, state in sorted(entries):
+                print(f"  {task} [{artifact}]: {state}")
     stream = document.get("lifecycle_events")
     print(f"schema {document.get('schema') or '-'}")
     print(f"events {len(stream) if isinstance(stream, list) else 0}")
@@ -1678,7 +1946,11 @@ def negative_preservation_violation(committed: str, regenerated: str) -> bool:
 
 
 def policy_differences_for_row(
-    task: str, values: dict[str, str], reasons: dict[str, str], authoritative_row
+    task: str,
+    values: dict[str, str],
+    reasons: dict[str, str],
+    authoritative_row,
+    evidence_by_dimension: dict[str, dict | None] | None = None,
 ) -> list[dict]:
     """The difference between this row and the committed authoritative row.
 
@@ -1686,9 +1958,10 @@ def policy_differences_for_row(
     authoritative value.  The entry names the policy that produced the
     regenerated value, carries the committed row's own reason verbatim and the
     regenerated reason, and marks whether the difference is a negative-
-    preservation violation.  No authoritative row (first generation) yields no
-    differences.
+    preservation violation.  T11.69.3: a negative->positive promotion also
+    carries the cited `evidence` artefact the generator could establish.
     """
+    evidence_by_dimension = evidence_by_dimension or {}
     if not authoritative_row:
         return []
     differences: list[dict] = []
@@ -1698,49 +1971,223 @@ def policy_differences_for_row(
         if not committed or committed == regenerated:
             continue
         policy = DIMENSION_POLICIES[name]
-        differences.append(
-            {
-                "dimension": name,
-                "committed": committed,
-                "regenerated": regenerated,
-                "policy": policy,
-                "authoritative_reason": (
-                    authoritative_row.get(f"{name}_reason") or ""
-                ).strip(),
-                "generated_reason": reasons.get(name, ""),
-                "note": POLICY_NOTES.get(policy, ""),
-                "regression": negative_preservation_violation(committed, regenerated),
-            }
-        )
+        entry = {
+            "dimension": name,
+            "committed": committed,
+            "regenerated": regenerated,
+            "policy": policy,
+            "authoritative_reason": (
+                authoritative_row.get(f"{name}_reason") or ""
+            ).strip(),
+            "generated_reason": reasons.get(name, ""),
+            "note": POLICY_NOTES.get(policy, ""),
+            "regression": negative_preservation_violation(committed, regenerated),
+        }
+        evidence = evidence_by_dimension.get(name)
+        if evidence:
+            entry["evidence"] = evidence
+        differences.append(entry)
     return differences
 
 
 def recorded_policy_dimensions(row: dict[str, str]):
     """Parse a regenerated row's `policy_differences` column.
 
-    Returns `(by_dimension, ok)`.  `by_dimension` maps a dimension to the entry
-    that records it with a non-empty policy and reason; `ok` is False when the
-    column is present but not a JSON list of objects.
+    Returns `(by_dimension, problems)`.  `by_dimension` maps a dimension to the
+    entry the column records; `problems` names malformed content (non-JSON,
+    non-list, non-object entries, or a dimension outside `DIMENSIONS`).  The
+    policy id and the cited evidence are validated separately against the
+    authoritative row, where the committed and regenerated values are known.
     """
     blob = (row.get("policy_differences") or "").strip()
     if not blob:
-        return {}, True
+        return {}, []
     try:
         entries = json.loads(blob)
     except json.JSONDecodeError:
-        return {}, False
+        return {}, ["malformed-policy-differences"]
     if not isinstance(entries, list):
-        return {}, False
+        return {}, ["policy-differences-not-a-list"]
     by_dimension: dict[str, dict] = {}
+    problems: list[str] = []
     for entry in entries:
         if not isinstance(entry, dict):
-            return {}, False
+            problems.append("policy-difference-not-an-object")
+            continue
         name = (entry.get("dimension") or "").strip()
-        policy = (entry.get("policy") or "").strip()
-        reason = (entry.get("note") or entry.get("generated_reason") or "").strip()
-        if name and policy and reason:
-            by_dimension[name] = entry
-    return by_dimension, True
+        if name not in DIMENSIONS:
+            problems.append(f"unknown-dimension:{name or '-'}")
+            continue
+        by_dimension[name] = entry
+    return by_dimension, problems
+
+
+def _evidence_path(path) -> str | None:
+    if not path:
+        return None
+    resolved = path if os.path.isabs(path) else os.path.join(ROOT, path)
+    if os.path.isdir(resolved):
+        candidate = os.path.join(resolved, "observation.json")
+        return candidate if os.path.isfile(candidate) else None
+    return resolved if os.path.isfile(resolved) else None
+
+
+def _evidence_digest(path: str, claimed, require: bool):
+    """(ok, reason) for a cited artefact's recorded digest."""
+    claimed = str(claimed or "").strip().lower()
+    if not claimed:
+        return (False, "sha256-missing") if require else (True, "")
+    if not is_hex64(claimed):
+        return False, "sha256-malformed"
+    actual = file_sha256(path)
+    if actual != claimed:
+        return False, f"sha256-mismatch:claimed={claimed}:actual={actual}"
+    return True, ""
+
+
+def _validate_observation_evidence(evidence: dict, subject: str):
+    """The record must exist, re-hash, strictly admit, and name the subject."""
+    path = _evidence_path(evidence.get("path"))
+    if path is None:
+        return False, "observation-record-unavailable"
+    ok, why = _evidence_digest(path, evidence.get("sha256"), require=True)
+    if not ok:
+        return False, why
+    try:
+        record = load_json(path)
+    except (OSError, json.JSONDecodeError) as exc:
+        return False, f"observation-record-unreadable:{exc}"
+    problems, _recomputed = recompute_bound_observation(record)
+    if problems:
+        return False, "observation-record-not-admitted:" + problems[0]
+    task = str(record.get("task") or "").strip()
+    if subject and task != subject:
+        return False, f"observation-subject({task})-disagrees-with({subject})"
+    return True, ""
+
+
+def _validate_emission_evidence(evidence: dict, subject: str):
+    """An emission row for the subject that binds the emitted answer to the audit."""
+    path = _evidence_path(evidence.get("path"))
+    if path is None:
+        return False, "emission-record-unavailable"
+    if evidence.get("sha256"):
+        ok, why = _evidence_digest(path, evidence.get("sha256"), require=False)
+        if not ok:
+            return False, why
+    row = None
+    try:
+        if path.lower().endswith(".json"):
+            document = load_json(path)
+            rows = document.get("rows") if isinstance(document, dict) else document
+            if isinstance(rows, list):
+                row = next(
+                    (r for r in rows if str((r or {}).get("task") or "") == subject),
+                    None,
+                )
+            elif isinstance(rows, dict):
+                row = rows.get(subject)
+            elif isinstance(document, dict) and "task" not in document:
+                row = document
+        else:
+            row = next(
+                (
+                    r
+                    for r in read_csv_rows(path)
+                    if (r.get("task") or "").strip() == subject
+                ),
+                None,
+            )
+    except (OSError, json.JSONDecodeError) as exc:
+        return False, f"emission-record-unreadable:{exc}"
+    if not row:
+        return False, "no-emission-record-for-subject"
+    if (row.get("matches") or "").strip().lower() != "yes":
+        return False, "emission-not-matching"
+    emitted = (row.get("emitted_sha256") or "").strip().lower()
+    audited = (row.get("audit_sha256") or "").strip().lower()
+    if not is_hex64(emitted) or not is_hex64(audited):
+        return False, "emission-digests-malformed"
+    if emitted != audited:
+        return False, "emission-does-not-bind-the-answer"
+    return True, ""
+
+
+def _validate_construction_evidence(evidence: dict, subject: str):
+    """The construction record must validate and name the subject."""
+    path = _evidence_path(evidence.get("path"))
+    if path is None:
+        return False, "construction-record-unavailable"
+    if evidence.get("sha256"):
+        ok, why = _evidence_digest(path, evidence.get("sha256"), require=False)
+        if not ok:
+            return False, why
+    try:
+        record = load_json(path)
+    except (OSError, json.JSONDecodeError) as exc:
+        return False, f"construction-record-unreadable:{exc}"
+    problems = validate_construction_record(record, path)
+    if problems:
+        return False, "construction-record-invalid:" + problems[0]
+    task = str(record.get("task") or "").strip()
+    if subject and task != subject:
+        return False, f"construction-subject({task})-disagrees-with({subject})"
+    return True, ""
+
+
+def _validate_receipt_evidence(evidence: dict, subject: str):
+    path = _evidence_path(evidence.get("path"))
+    if path is None:
+        return False, "receipt-unavailable"
+    return _evidence_digest(path, evidence.get("sha256"), require=True)
+
+
+EVIDENCE_VALIDATORS = {
+    "observation-record": _validate_observation_evidence,
+    "emission-record": _validate_emission_evidence,
+    "construction-record": _validate_construction_evidence,
+    "receipt": _validate_receipt_evidence,
+}
+
+
+def validate_promotion_evidence(dimension: str, entry: dict, subject: str):
+    """Validate the cited artefact for a negative->positive promotion.
+
+    The expected kind is fixed per dimension; the citation must name that kind
+    and the artefact must re-check against the committed bytes.  A policy name
+    and a reason are never enough.  Returns `(ok, reason)`.
+    """
+    kind = DIMENSION_EVIDENCE_KIND.get(dimension, DEFAULT_EVIDENCE_KIND)
+    evidence = entry.get("evidence")
+    if not isinstance(evidence, dict):
+        return False, "uncited-evidence"
+    declared = str(evidence.get("kind") or "").strip()
+    if declared != kind:
+        return False, f"evidence-kind({declared or '-'})-is-not({kind})"
+    validator = EVIDENCE_VALIDATORS[kind]
+    return validator(evidence, subject)
+
+
+def validate_policy_transition(
+    subject: str, dimension: str, committed: str, regenerated: str, entry: dict
+):
+    """Validate one recorded `policy_differences` entry.  Returns (ok, reason)."""
+    policy = str(entry.get("policy") or "").strip()
+    if not policy:
+        return False, "policy-missing"
+    if policy not in POLICY_REGISTRY:
+        return False, f"unknown-policy:{policy}"
+    expected_policy = DIMENSION_POLICIES.get(dimension)
+    if expected_policy and policy != expected_policy:
+        return False, f"policy({policy})-is-not-the-{dimension}-policy({expected_policy})"
+    reason = str(entry.get("note") or entry.get("generated_reason") or "").strip()
+    if not reason:
+        return False, "reason-missing"
+    if regenerated == "yes" and committed != "yes":
+        ok, why = validate_promotion_evidence(dimension, entry, subject)
+        if not ok:
+            return False, f"uncited-promotion:{why}"
+    return True, ""
 
 
 def check_dimension_preservation(authoritative_path: str, regenerated_path: str) -> int:
@@ -1749,8 +2196,10 @@ def check_dimension_preservation(authoritative_path: str, regenerated_path: str)
     Compares every regenerated dimension against the committed authoritative
     table.  Exits non-zero when a committed `no` becomes `unknown`/`yes`, or a
     committed `yes` becomes `no`, and the regenerated row records no
-    `policy_differences` entry naming that dimension with a policy and a reason.
-    A difference that is recorded is printed and allowed.
+    `policy_differences` entry naming that dimension.  A recorded difference is
+    allowed only if its policy id is in the registry and, for a
+    negative->positive promotion, it cites an artefact that re-checks.  A bare
+    column edit is therefore refused, and so is a fabricated policy.
     """
     authoritative = load_csv_map(authoritative_path)
     regenerated = load_csv_map(regenerated_path)
@@ -1771,10 +2220,9 @@ def check_dimension_preservation(authoritative_path: str, regenerated_path: str)
             problems.append(f"{task}:missing-regenerated-row")
             continue
         regenerated_row = regenerated[task]
-        recorded, ok = recorded_policy_dimensions(regenerated_row)
-        if not ok:
-            problems.append(f"{task}:malformed-policy-differences")
-            recorded = {}
+        recorded, recorded_problems = recorded_policy_dimensions(regenerated_row)
+        for problem in recorded_problems:
+            problems.append(f"{task}:{problem}")
         for name in DIMENSIONS:
             committed = (committed_row.get(name) or "").strip()
             if not committed:
@@ -1785,6 +2233,14 @@ def check_dimension_preservation(authoritative_path: str, regenerated_path: str)
                 continue
             entry = recorded.get(name)
             if entry is not None:
+                ok, why = validate_policy_transition(
+                    task, name, committed, value, entry
+                )
+                if not ok:
+                    problems.append(
+                        f"{task}:{name}:{committed}->{value}:{why}"
+                    )
+                    continue
                 recorded_count += 1
                 print(
                     "policy-difference "
@@ -3558,6 +4014,8 @@ def load_bound_observations(directory):
             unavailable.append((task or name, problems[0]))
             continue
         recomputed["record"] = record
+        recomputed["path"] = _repo_relative(path)
+        recomputed["sha256"] = file_sha256(path)
         by_task[task] = recomputed
     return by_task, unavailable
 
@@ -3603,14 +4061,31 @@ def check_bound_observations_strict(path: str) -> int:
     The record's `adjudication` block must also bind the certificate digest the
     capture transcript consumed; a record without it, or one whose event names
     different certificate bytes, is refused.  An empty directory is refused.
+
+    T11.69.8: the population is reported exactly as it stands on disk -- every
+    task directory with an `observation.json` or a `refusal.json` is counted, so
+    the line reads `222 admitted, 34 refused, of 256` while the historical
+    population stays `222/255`.
     """
+    refusal_only: list[tuple[str, str]] = []
     if os.path.isdir(path):
         entries = []
         for name in sorted(os.listdir(path)):
-            candidate = os.path.join(path, name, "observation.json")
+            task_dir = os.path.join(path, name)
+            candidate = os.path.join(task_dir, "observation.json")
             if os.path.isfile(candidate):
                 entries.append((name, candidate))
-        if not entries:
+            elif os.path.isfile(os.path.join(task_dir, "refusal.json")):
+                reason = ""
+                label = name
+                try:
+                    refusal = load_json(os.path.join(task_dir, "refusal.json")) or {}
+                    reason = str(refusal.get("reason") or "")
+                    label = str(refusal.get("task") or name)
+                except (OSError, json.JSONDecodeError):
+                    reason = ""
+                refusal_only.append((label, reason))
+        if not entries and not refusal_only:
             print(
                 "admission_mode strict "
                 "(every mandatory component present, recomputed, bytes verified)"
@@ -3646,17 +4121,28 @@ def check_bound_observations_strict(path: str) -> int:
         else:
             admitted.append(task)
 
+    total = len(entries) + len(refusal_only)
+    refused = len(refusals) + len(refusal_only)
+    historical_extra = sum(
+        1 for _task, reason in refusal_only if reason == "no-audited-answer-identity"
+    )
     print(
         "admission_mode strict "
         "(every mandatory component present, recomputed, bytes verified)"
     )
-    print(f"observations {len(entries)}")
+    print(f"observations {total}")
     print(f"admitted {len(admitted)}")
     for task in admitted:
         print(f"  admit {task}")
-    print(f"refused {len(refusals)}")
+    print(f"refused {refused}")
     for task, reason in refusals:
         print(f"  refuse {task}: {reason}")
+    for task, reason in refusal_only:
+        print(f"  refuse {task}: recorded-refusal:{reason or '-'}")
+    print(
+        f"denominator {len(admitted)} admitted, {refused} refused, of {total} "
+        f"(historical {len(admitted)}/{total - historical_extra})"
+    )
     print(
         "engine_live_bytes "
         f"mismatch={engine_live_no} unknown={engine_live_unknown} "
@@ -4991,7 +5477,7 @@ def main(argv: list[str]) -> int:
     if opts["check_construction_record"] is not None:
         return check_construction_record(opts["check_construction_record"])
     if opts["replay_events"] is not None:
-        return check_lifecycle(opts["replay_events"])
+        return check_lifecycle(opts["replay_events"], opts["artifacts"])
 
     inventory_policy = opts["inventory_policy"]
     if opts["require_inventory_policy"] and not inventory_policy_declared(
@@ -5129,7 +5615,9 @@ def main(argv: list[str]) -> int:
     # arrays stay in the file as evidence; only the replay decides what is
     # currently superseded.  An invalid stream is refused before anything is
     # written.
-    lifecycle_states, lifecycle_problems = replay_lifecycle_events(events_doc)
+    lifecycle_states, lifecycle_problems = replay_lifecycle_events(
+        events_doc, artifacts_path=opts["artifacts"]
+    )
     if lifecycle_problems:
         print(
             "refusing: the supersession event stream is invalid: "
@@ -5154,7 +5642,9 @@ def main(argv: list[str]) -> int:
     )
 
     event_tasks = {
-        task for task, state in lifecycle_states.items() if state == "superseded"
+        task
+        for (task, _artifact), state in lifecycle_states.items()
+        if state == "superseded"
     }
     accepted_tasks = [row["task"] for row in accepted]
     if len(set(accepted_tasks)) != len(accepted_tasks):
@@ -5183,6 +5673,7 @@ def main(argv: list[str]) -> int:
     emitted_rows = set()
     policy_rows = 0
     policy_regressions = 0
+    promotion_problems: list[str] = []
     for row in accepted:
         task = row["task"]
         if task in emission:
@@ -5239,14 +5730,21 @@ def main(argv: list[str]) -> int:
         else:
             proof_reason = f"replay-status={replay_row.get('status')!r}"
 
-        # The reviewer's conjunction, three-valued.
-        conjuncts = [
+        # The reviewer's conjunction is evaluated twice, from independent
+        # evidence: the weaker historical fold (the five historical conjuncts)
+        # and the stricter observation fold (which additionally requires a bound
+        # observation when a construction record is present).  T11.69.4 keeps
+        # both; the strict verdict is the table's `currently_admissible` column
+        # and the historical verdict is reported beside it, never substituted.
+        historical_conjuncts = [
             ("valid_proof", valid_proof),
             ("artifact_bound", artifact),
             ("statement_bound", statement),
             ("dependencies_valid", dependency),
             ("not_revoked", "no" if revoked_bool else "yes"),
         ]
+        historical_admissible = and3(historical_conjuncts)
+        conjuncts = list(historical_conjuncts)
         # A recorded construction is additive evidence: to admit the row the
         # observation path must bind it.  Without a recomputed bound observation
         # the record is unbound and the row is not currently admissible.
@@ -5391,14 +5889,101 @@ def main(argv: list[str]) -> int:
         # T11.68.6: record every difference from the committed authoritative row
         # as data.  A forbidden transition (no->unknown/yes, yes->no) is allowed
         # only because it is named here with its policy and reason.
+        # T11.68.6 / T11.69.3: record every difference from the committed
+        # authoritative row as data, citing the artefact that justifies a
+        # negative->positive promotion.  A promotion without a re-checkable
+        # citation is refused rather than written.
+        evidence_by_dimension: dict[str, dict] = {}
+        if task in bound_observations:
+            observation_record = bound_observations[task]
+            evidence_by_dimension["currently_admissible"] = {
+                "kind": "observation-record",
+                "path": observation_record.get("path") or "",
+                "sha256": observation_record.get("sha256") or "",
+            }
+        emission_row = emission.get(task)
+        if emission_row is not None:
+            emitted = (emission_row.get("emitted_sha256") or "").strip().lower()
+            audited = (emission_row.get("audit_sha256") or "").strip().lower()
+            if (
+                (emission_row.get("matches") or "").strip().lower() == "yes"
+                and is_hex64(emitted)
+                and emitted == audited
+            ):
+                evidence_by_dimension["currently_reproducible"] = {
+                    "kind": "emission-record",
+                    "path": _repo_relative(CURRENT_EMISSION),
+                    "sha256": file_sha256(CURRENT_EMISSION),
+                }
+        if construction_entry is not None:
+            evidence_by_dimension["independently_constructed"] = {
+                "kind": "construction-record",
+                "path": construction_entry["path"],
+                "sha256": construction_entry["sha256"],
+            }
         policy_differences = policy_differences_for_row(
-            task, values, reasons, authoritative.get(task)
+            task,
+            values,
+            reasons,
+            authoritative.get(task),
+            evidence_by_dimension,
         )
+        for entry in policy_differences:
+            valid, why = validate_policy_transition(
+                task,
+                entry["dimension"],
+                entry["committed"],
+                entry["regenerated"],
+                entry,
+            )
+            if not valid:
+                promotion_problems.append(
+                    f"{task}:{entry['dimension']}:"
+                    f"{entry['committed']}->{entry['regenerated']}:{why}"
+                )
         if policy_differences:
             policy_rows += 1
             policy_regressions += sum(
                 1 for entry in policy_differences if entry.get("regression")
             )
+        # T11.69.4: both assessments, side by side and keyed by policy.  The
+        # historical evidence list never mentions the construction record or a
+        # bound observation, so the strict evidence cannot rewrite it.
+        historical_evidence = [
+            {"kind": "official-eval", "verdict": historically},
+            {"kind": "dependency-replay", "verdict": dependency},
+            {"kind": "artifact-binding", "verdict": artifact},
+            {"kind": "expected-statement", "verdict": statement},
+            {
+                "kind": "lifecycle-replay",
+                "verdict": "revoked" if revoked_bool else "not-revoked",
+            },
+        ]
+        strict_evidence = list(historical_evidence)
+        if construction_entry is not None:
+            strict_evidence.append(
+                {
+                    "kind": "construction-record",
+                    "path": construction_entry["path"],
+                    "sha256": construction_entry["sha256"],
+                }
+            )
+        if task in bound_observations:
+            strict_evidence.append(
+                {
+                    "kind": "bound-observation",
+                    "path": bound_observations[task].get("path") or "",
+                    "sha256": bound_observations[task].get("sha256") or "",
+                }
+            )
+        assessments = {
+            "historical": evidence_assessment(
+                task, "historical", historical_admissible, historical_evidence
+            ),
+            "strict": evidence_assessment(
+                task, "strict", admissible, strict_evidence
+            ),
+        }
         out_rows.append(
             [task, proof_key, key_reason]
             + [values[name] for name in DIMENSIONS]
@@ -5412,6 +5997,7 @@ def main(argv: list[str]) -> int:
                     if policy_differences
                     else ""
                 ),
+                json.dumps(assessments, sort_keys=True, separators=(",", ":")),
             ]
         )
         key_counts["available" if is_hex64(proof_key) else "unavailable"] += 1
@@ -5427,6 +6013,15 @@ def main(argv: list[str]) -> int:
                 "observation_key_reason": observation_key_reason,
             }
         )
+
+    if promotion_problems:
+        print(
+            "refusing: a negative->positive promotion cites no valid evidence:",
+            file=sys.stderr,
+        )
+        for problem in promotion_problems[:20]:
+            print(f"  refuse {problem}", file=sys.stderr)
+        return 1
 
     ordered = sorted(key_records, key=lambda record: record["task"])
     collection_key, collection_reason = collection_identity(
@@ -5462,6 +6057,7 @@ def main(argv: list[str]) -> int:
             "admission_policy",
             "reproducibility_policy",
             "policy_differences",
+            "assessments",
         ]
     )
     with open(opts["out"], "w", encoding="utf-8", newline="") as handle:
@@ -5539,6 +6135,12 @@ def main(argv: list[str]) -> int:
     print(f"wrote {opts['out']}")
     print(f"wrote {opts['evidence_keys_out']}")
     print(f"rows {len(out_rows)}")
+    print(
+        "observation_denominator "
+        + denominator_line(
+            observation_denominator(os.path.join(ROOT, "research", "axis-a", "observations"))
+        )
+    )
     print(f"current_emission_rows {len(emitted_rows)}")
     print(
         f"policy_differences {policy_rows} rows "
