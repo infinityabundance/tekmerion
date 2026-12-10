@@ -1,0 +1,72 @@
+{
+  "schema": "tekmerion.evidence-bundle/1",
+  "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+  "created_utc": "2026-12-10T16:46:31Z",
+  "files": [
+    {
+      "name": "README.md",
+      "sha256": "12b2e3bce53422b34f929f632dd276998a7963a3293bfe7433514c23e19a2da4",
+      "bytes": 5462,
+      "source": "written for this bundle"
+    },
+    {
+      "name": "answer.answer",
+      "sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "bytes": 169177,
+      "source": ".bench/xcii438/x86.emitter.answer"
+    },
+    {
+      "name": "object.o",
+      "sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
+      "bytes": 1456,
+      "source": ".bench/s2n-bignum/x86/generic/bignum_madd.o"
+    },
+    {
+      "name": "sealed.transcript.xz",
+      "sha256": "84a625824a0ddefe234f492fd5304b9ad6174fe206c4ba05e1463e5d8b536d00",
+      "bytes": 30672,
+      "source": ".bench/xcii440/sealed.run.log (xz -9)"
+    },
+    {
+      "name": "statement.query.txt",
+      "sha256": "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18",
+      "bytes": 970,
+      "source": ".bench/xcii339/x86madd/query.txt"
+    },
+    {
+      "name": "verdict.txt",
+      "sha256": "5aa2932bc9883bf6f621dd1dc28ef3a47265bac8886098adb30600c7cc13bd44",
+      "bytes": 356,
+      "source": ".bench/xcii439/verdict.txt"
+    }
+  ],
+  "digests": {
+    "object_sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
+    "statement_file_sha256": "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18",
+    "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f",
+    "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927"
+  },
+  "verdict": {
+    "status": "checked",
+    "hyp": 0,
+    "frees": 0,
+    "axiom_mask": [
+      1,
+      2,
+      3
+    ],
+    "admitted": false,
+    "note": "The sealed transcript prints status=checked with an empty residual and ===CLOSED===. Strict admission has not run; the observation was refused (research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/refusal.json, no-audited-answer-identity)."
+  },
+  "transcript": {
+    "compression": "xz -9 (XZ Utils 5.8.5)",
+    "raw_bytes": 792705,
+    "raw_sha256": "29962e4513bf4b78547252bcfbc540555676c8f49665321cd98a445744d809f9",
+    "raw_lines": 22183,
+    "truncated": false
+  },
+  "notes": [
+    "MANIFEST.json cannot hash itself; every other file in this directory is listed.",
+    "The conclusion_sha256 is the term digest the adjudicator checks; statement_file_sha256 is the raw query.txt file digest. They are different objects."
+  ]
+}

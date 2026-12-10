@@ -1062,6 +1062,160 @@ fn a_construction_record_with_bad_evidence_is_refused() {
 }
 
 // ---------------------------------------------------------------------------
+// The tracked evidence bundle (T11.77.3 / XCII.441)
+// ---------------------------------------------------------------------------
+
+/// A record may carry a tracked `evidence_bundle`.  The generator attaches it
+/// only when every file re-hashes and re-sizes against the manifest and the
+/// manifest's object/statement/conclusion/answer anchors equal the record's
+/// own digests.  A tampered file is refused by name, and the record is left
+/// byte-identical.
+#[test]
+fn the_evidence_bundle_is_attached_and_a_tampered_file_is_refused() {
+    let dir = temp_dir("evidence-bundle");
+    let bundle = dir.join("bundle");
+    fs::create_dir_all(&bundle).unwrap_or_else(|e| panic!("{}: {e}", bundle.display()));
+    let record = dir.join("x86.bignum_madd.construction.json");
+    let committed = repo().join(concat!(
+        "research/axis-a/construction-records/",
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json"
+    ));
+    let body =
+        fs::read_to_string(&committed).unwrap_or_else(|e| panic!("{}: {e}", committed.display()));
+    fs::write(&record, body).unwrap_or_else(|e| panic!("{}: {e}", record.display()));
+
+    // Synthetic answer/verdict pair: the marker set the recompute test uses.
+    let answer = dir.join("answer.ml");
+    let markers = concat!(
+        "TOTAL_EQ PEQ1 PEQ2 PEQ3 MADD_PASS_CARRIES CONV_TAC NUM_REDUCE_CONV ",
+        "ENSURES_WHILE_PADOWN_TAC findshape C4_OVERFLOW_ZERO_X86 C4_PREFIX_INDEX ",
+        "ENSURES_WHILE_UP_TAC NESTED_PASS_TRANSPORT SPLIT_GENERIC ",
+        "STORE_FRAME_CARRY STORE_FRAME_SHIFT_CARRY MADD_EXIT_TOP_BOUND_X ",
+        "MADD_EXIT_SUM_BOUND MADD_SHIFT_NO_TOP STORE_FRAME_CONSERVATION ",
+        "CONSERV_STORE_FACTOR NESTED_CONSERVATION CONSERV_CARRY_EXPAND carry_nm\n"
+    );
+    fs::write(&answer, markers).unwrap_or_else(|e| panic!("{}: {e}", answer.display()));
+    let answer_sha = sha256_hex(&answer);
+    let conclusion = "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f";
+    let object = "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80";
+    let verdict = dir.join("verdict.txt");
+    fs::write(
+        &verdict,
+        format!(
+            "CheckedVerdict theorem=BIGNUM_MADD_CORRECT conclusion_sha256={conclusion} \
+             answer_sha256={answer_sha} object_sha256={object} hyp=0 frees=0 \
+             mask=[1, 2, 3] source=x86.bignum_madd.BIGNUM_MADD_CORRECT\n"
+        ),
+    )
+    .unwrap_or_else(|e| panic!("{}: {e}", verdict.display()));
+
+    let bundle_answer = bundle.join("answer.answer");
+    fs::copy(&answer, &bundle_answer)
+        .unwrap_or_else(|e| panic!("{}: {e}", bundle_answer.display()));
+    let bundle_verdict = bundle.join("verdict.txt");
+    fs::copy(&verdict, &bundle_verdict)
+        .unwrap_or_else(|e| panic!("{}: {e}", bundle_verdict.display()));
+    let bundle_transcript = bundle.join("transcript.xz");
+    fs::write(&bundle_transcript, b"sealed transcript placeholder\n")
+        .unwrap_or_else(|e| panic!("{}: {e}", bundle_transcript.display()));
+
+    let file_entry = |name: &str, path: &Path| {
+        format!(
+            "    {{\"name\": \"{name}\", \"sha256\": \"{}\", \"bytes\": {}}}",
+            sha256_hex(path),
+            fs::metadata(path).unwrap().len()
+        )
+    };
+    let manifest_body = format!(
+        concat!(
+            "{{\n",
+            "  \"schema\": \"tekmerion.evidence-bundle/1\",\n",
+            "  \"task\": \"x86.bignum_madd.BIGNUM_MADD_CORRECT\",\n",
+            "  \"created_utc\": \"2026-12-10T00:00:00Z\",\n",
+            "  \"files\": [\n{},\n{},\n{}\n  ],\n",
+            "  \"digests\": {{\"object_sha256\": \"{o}\", \"statement_file_sha256\": \"{}\", ",
+            "\"conclusion_sha256\": \"{c}\", \"answer_sha256\": \"{a}\"}}\n",
+            "}}\n"
+        ),
+        file_entry("answer.answer", &bundle_answer),
+        file_entry("transcript.xz", &bundle_transcript),
+        file_entry("verdict.txt", &bundle_verdict),
+        "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18",
+        o = object,
+        c = conclusion,
+        a = answer_sha,
+    );
+    let manifest = bundle.join("MANIFEST.json");
+    fs::write(&manifest, manifest_body).unwrap_or_else(|e| panic!("{}: {e}", manifest.display()));
+
+    let dimensions = dir.join("evidence-dimensions.csv");
+    fs::copy(
+        repo().join("research/axis-a/evidence-dimensions.csv"),
+        &dimensions,
+    )
+    .unwrap_or_else(|e| panic!("{}: {e}", dimensions.display()));
+    let ledger = dir.join("hand-choices.csv");
+
+    let record_arg = record.display().to_string();
+    let verdict_arg = verdict.display().to_string();
+    let answer_arg = answer.display().to_string();
+    let bundle_arg = bundle.display().to_string();
+    let manifest_arg = manifest.display().to_string();
+    let dimensions_arg = dimensions.display().to_string();
+    let ledger_arg = ledger.display().to_string();
+    let args = [
+        "--recompute-construction-record",
+        &record_arg,
+        "--verdict",
+        &verdict_arg,
+        "--answer",
+        &answer_arg,
+        "--attach-evidence",
+        &bundle_arg,
+        &manifest_arg,
+        "--evidence-dimensions-out",
+        &dimensions_arg,
+        "--hand-choices-out",
+        &ledger_arg,
+    ];
+
+    let ok = run(&args);
+    let report = text(&ok);
+    assert!(
+        ok.status.success(),
+        "the bundle must attach when every file re-hashes; output:\n{report}"
+    );
+    assert!(
+        report.contains("evidence_bundle ") && report.contains("files=3"),
+        "the attachment must be reported; output:\n{report}"
+    );
+    let written =
+        fs::read_to_string(&record).unwrap_or_else(|e| panic!("{}: {e}", record.display()));
+    assert!(written.contains("\"evidence_bundle\""), "{written}");
+    assert!(written.contains("\"manifest_sha256\""), "{written}");
+
+    // Tampering with one bundled file must refuse by name and touch nothing.
+    fs::write(&bundle_answer, b"tampered\n").unwrap();
+    let before = sha256_hex(&record);
+    let bad = run(&args);
+    let bad_report = text(&bad);
+    assert!(
+        !bad.status.success(),
+        "tampering must be refused; output:\n{bad_report}"
+    );
+    assert!(
+        bad_report.contains("evidence-bundle-file-sha256-mismatch:answer.answer"),
+        "the refusal must name the tampered file; output:\n{bad_report}"
+    );
+    assert_eq!(
+        before,
+        sha256_hex(&record),
+        "a refusal must not touch the record"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+// ---------------------------------------------------------------------------
 // Schema wording: CHECKED is not ADMITTED (T11.70.8)
 // ---------------------------------------------------------------------------
 
