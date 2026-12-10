@@ -39,9 +39,19 @@ open Hol_loader;;
 open X25_prelude_arm;;
 open X25_defs;;
 
+(* The executable object is read from the git-ignored `.bench` tree, which is
+ * never committed, so its location is resolved at run time instead of being
+ * pinned to this host: `TEKMERION_ROOT` names the repository root, and the
+ * default is the repository-relative path below (run from the repository
+ * root when the variable is unset). *)
+let tekmerion_root =
+  match Sys.getenv_opt "TEKMERION_ROOT" with
+  | Some root when root <> "" -> root
+  | _ -> ".";;
+let bignum_montredc_object =
+  Filename.concat tekmerion_root ".bench/s2n-bignum/arm/generic/bignum_montredc.o";;
 let bignum_montredc_mc =
-  define_from_elf "bignum_montredc_mc"
-    "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/generic/bignum_montredc.o";;
+  define_from_elf "bignum_montredc_mc" bignum_montredc_object;;
 let BIGNUM_MONTREDC_EXEC = ARM_MK_EXEC_RULE bignum_montredc_mc;;
 
 (* ------------------------------------------------------------------------- *)

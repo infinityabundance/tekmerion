@@ -18505,7 +18505,7 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   *Acceptance:* sealed `CheckedVerdict` from the emitted candidate, same conclusion, `hyp=0`,
   mask `[1;2;3]`; no madd-specific branch.
 
-- [ ] **T11.66.2c (P0)** Close the last two consistency failures: (a) the README ledger table still
+- [x] **T11.66.2c (P0)** Close the last two consistency failures: (a) the README ledger table still
   says 255 accepted where `coverage.csv` says 256 (`readme_ledger_counts_equal_coverage_csv`);
   (b) `tools/arm_montredc_pass.capture.ml` and `tools/x86_madd_exit.capture.ml` embed `/mnt/`
   absolute paths (`repository_executable_files_carry_no_absolute_paths`) — make them
@@ -18514,6 +18514,17 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   "a superseded task is also marked accepted". Re-run both binaries and `--bound-observations`.
   *Acceptance:* both binaries green; `--bound-observations` prints a denominator rather than a
   supersession refusal; no path outside the repository.
+  *Done (2026-12-09):* README tables are 256 accepted / x86 136 / total 898 (xcii403 cited); the
+  construction census stays explicitly the prior-255 measurement. Both harnesses resolve the object
+  from `TEKMERION_ROOT` with the repository-relative `.bench/...` default and re-run to identical
+  markers (madd `PNEZERO_REMAINING=0`, `rc=0`; montredc the same fail-closed residual, `rc=2`).
+  `supersession-events.json` is schema `/3` with a `reinstatement_events` record (the XCII.81 event kept in
+  `events`, lifted by XCII.403); the tool derives current status as `events` minus `reinstatement_events`
+  (5 lines; the refusal itself is unchanged). `--bound-observations` (historical mode)
+  completes: 222 admitted, 0 revoked. The plain production invocation still stops on two pre-existing
+  bindings (engine freeze drift; a 255-row identity audit with no 256th row) — recorded in §6.3.
+  All four test binaries green, plus the two other readers of the event file (`provenance_span`,
+  `xcii30_identity`). Receipt: `research/receipts/xcii407-consistency.md`.
 
 - [ ] **T11.66.4 (P1)** Measure check time against the human proof of the same theorem (as was done
   for `muladd10` at 0.997×). Report the ratio for this nested-loop routine with its method.
