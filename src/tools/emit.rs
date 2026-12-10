@@ -16523,8 +16523,42 @@ pub fn inner_padown_close_checked(
     // The test-facing form has no statement; fall back to the decoded extent.
     let code_bytes = steps.iter().map(|s| s.address).max().unwrap_or(0).max(0) as usize + 4;
     inner_padown_close_checked_with_code_bytes(
-        exec, kernel, body, inner, steps, roles, outer, summation, code_bytes,
+        exec, kernel, body, inner, steps, roles, outer, summation, code_bytes, &[],
     )
+}
+
+/// The declared order of the source-array spans in the statement's
+/// `ALL (nonoverlapping (result, ...)) [ ... ]` premise, as bare pointer tokens
+/// (`x`, `y`), excluding the code span.  The inner-exit store isolation must
+/// state its sub-block non-overlap over the *same list, in the same order* as
+/// the statement, or `SUBBLOCK_NONOVERLAPPING` cannot consume the statement's
+/// own hypothesis (the T11.29.6 operand-order false-obligation class).  Empty
+/// when the premise carries no explicit list; the caller then keeps the decoded
+/// role order.
+fn declared_source_span_order(query: &str) -> Vec<String> {
+    let Some(at) = query.find("nonoverlapping") else {
+        return Vec::new();
+    };
+    let rest = &query[at..];
+    let Some(open) = rest.find('[') else {
+        return Vec::new();
+    };
+    let Some(close) = rest[open..].find(']') else {
+        return Vec::new();
+    };
+    let list = &rest[open + 1..open + close];
+    let mut order = Vec::new();
+    for item in list.split(';') {
+        let item = item.trim().trim_start_matches('(').trim();
+        let head = item.split(',').next().unwrap_or("").trim();
+        let base = head.strip_prefix("word ").unwrap_or(head);
+        // The code span is always first and is not a source array.
+        if base.is_empty() || base.eq_ignore_ascii_case("pc") {
+            continue;
+        }
+        order.push(base.to_string());
+    }
+    order
 }
 
 /// T11.66.3: the emitter's form, taking the statement's declared code span (the
@@ -16540,6 +16574,7 @@ pub fn inner_padown_close_checked_with_code_bytes(
     outer: &arith_derive::OuterComposition,
     summation: &arith_derive::Summation,
     code_bytes: usize,
+    span_order: &[String],
 ) -> std::result::Result<String, EmitError> {
     let extent = kernel.diagonal_extent_in(&kernel.body_index);
     let diagnostic = prologue_unguarded_requested();
@@ -17058,7 +17093,9 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 &min_word,
                 &diff_word,
                 bi,
-                nn,
+                // The index/decrement bound is the decoded outer extent (`p`),
+                // not the `n` operand length: the outer loop runs `p` passes.
+                &kernel.outer_extent,
             )
             .map_err(EmitError::Other)?;
             let keep_pre = prologue_keep(pre);
@@ -17271,15 +17308,31 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // pointers (`word x`,`word y`) is the bug that made the sub-block lemma fail
     // to match (T11.29.6).
     let mut region_list: Vec<String> = vec![format!("(word pc):int64,{code_len}")];
-    for role in roles.arrays.values() {
-        if role.source_value.is_some() {
-            if let Some(count) = &role.count {
-                region_list.push(format!(
-                    "({}):int64,8 * {}",
-                    role.pointer,
-                    roles.renamed_token(count)
-                ));
-            }
+    let mut array_roles: Vec<_> = roles
+        .arrays
+        .values()
+        .filter(|role| role.source_value.is_some())
+        .collect();
+    // Follow the statement's declared span order when it carries one.  The
+    // non-overlap transfer (`SUBBLOCK_NONOVERLAPPING`) is list-order sensitive:
+    // it rewrites the *same* list the statement states, so re-emitting the
+    // members in a different order leaves an unmatchable residual.
+    if !span_order.is_empty() {
+        array_roles.sort_by_key(|role| {
+            let base = role.pointer.strip_prefix("word ").unwrap_or(&role.pointer);
+            span_order
+                .iter()
+                .position(|token| token == base)
+                .unwrap_or(usize::MAX)
+        });
+    }
+    for role in array_roles {
+        if let Some(count) = &role.count {
+            region_list.push(format!(
+                "({}):int64,8 * {}",
+                role.pointer,
+                roles.renamed_token(count)
+            ));
         }
     }
     let regions = format!("[{}]", region_list.join("; "));
@@ -18466,8 +18519,9 @@ fn assemble_madd_candidate(
     } else {
         decoded_code_bytes
     };
+    let span_order = declared_source_span_order(query);
     let padown = inner_padown_close_checked_with_code_bytes(
-        exec, kernel, decomposition, &inner, steps, roles, outer, summation, code_bytes)
+        exec, kernel, decomposition, &inner, steps, roles, outer, summation, code_bytes, &span_order)
         .map_err(|error| error.to_string())?;
     let body = if ghosts.is_empty() {
         format!("{body_intro} THEN {padown}")
