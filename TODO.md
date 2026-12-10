@@ -19909,13 +19909,25 @@ precise evidence record and the event establishing the transition.
   authorise a new theorem.
 - [ ] **T11.83.4 (P0)** Run the claim check in mandatory CI, not only in optional local hooks.
   *Acceptance:* a CI job fails on an unsupported subject/claim.
-- [ ] **T11.83.5 (P0)** Fix the missing `object.o` in the committed evidence bundle (git-ignore rule)
+- [x] **T11.83.5 (P0)** Fix the missing `object.o` in the committed evidence bundle (git-ignore rule)
   and add a fresh-checkout CI validation of the bundle. *Acceptance:* a clean clone validates every
   manifest file, including `object.o`.
-- [ ] **T11.83.6 (P0)** Enforce artifact-to-anchor digest binding by role (`answer.answer` →
+  **Done (2026-12-10, XCII.454).** The global `*.o` rule was the cause. `.gitignore` now carries
+  `!research/evidence/**/object.o`; `object.o` is tracked (1456 B,
+  `2cd7c6ce…`) and `git ls-files research/evidence/x86.bignum_madd` lists it. CI runs
+  `--check-bundle` on the checked-out bundle before any other test, so a clean checkout validates
+  all six files. Receipt: `xcii454-evidence-binding.md`.
+- [x] **T11.83.6 (P0)** Enforce artifact-to-anchor digest binding by role (`answer.answer` →
   `digests.answer_sha256`, object → object digest, statement → statement digest), reject symlink
   escapes, validate the decompressed transcript digest and independently re-adjudicate the verdict.
   *Acceptance:* a self-consistent manifest describing a different file is refused by role.
+  **Done (2026-12-10, XCII.454).** `--check-bundle DIR MANIFEST` binds required roles
+  (`answer.answer`, `object.o`, `statement.query.txt`, `verdict.txt`, `sealed.transcript.xz`) to
+  their anchors; the verdict line must name the manifest answer/conclusion/object digests; the
+  decompressed transcript must equal `transcript.raw_sha256`; symlink escapes are refused. Controls
+  produce distinct named refusals for a missing object, a changed answer, a self-consistent wrong
+  file, a symlink escape and a transcript mismatch. `evidence_lifecycle` 25/25, lib 869, bundle
+  and construction record both admit; proof artefacts unchanged.
 - [ ] **T11.83.7 (P1)** Typed `ResearchClaim`/`ClaimAssessment` (established, unresolved, refuted,
   stale) instead of regex policing; prose describes evidence, never establishes it.
   *Acceptance:* one claim is assessed from validated evidence and its residuals are listed.

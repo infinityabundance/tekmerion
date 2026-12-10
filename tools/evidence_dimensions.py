@@ -198,6 +198,7 @@ Usage:
     python3 tools/evidence_dimensions.py --check-dimensions PATH
                                             [--authoritative-dimensions PATH]
     python3 tools/evidence_dimensions.py --check-construction-record PATH
+    python3 tools/evidence_dimensions.py --check-bundle DIR MANIFEST
     python3 tools/evidence_dimensions.py --recompute-construction-record PATH
                                             --verdict FILE --answer FILE
                                             [--classification FILE]
@@ -305,6 +306,16 @@ recomputed bound observation for `currently_admissible`.  The flag
 `--check-construction-record PATH` validates one record and prints the two
 cells it selects.
 
+T11.83.5 / T11.83.6.  `--check-bundle DIR MANIFEST` validates a tracked evidence
+bundle from the filesystem alone, with no construction record.  Each required
+artifact role (`answer.answer`, `object.o`, `statement.query.txt`,
+`verdict.txt`, `sealed.transcript.xz`) must be present and bound to its
+semantic anchor: the answer/object/statement file digests equal the manifest's
+`digests` block, the `verdict.txt` `CheckedVerdict` line names those anchors, and
+the decompressed `sealed.transcript.xz` equals `transcript.raw_sha256`.  A
+missing role, a role whose digest differs from its anchor, a symlink resolving
+outside the bundle, or a transcript mismatch is refused by name.
+
 T11.72.7 / XCII.439.  `--recompute-construction-record PATH` rewrites a record
 from evidence, never by hand.  A supplied `--verdict FILE` must carry a
 `CheckedVerdict` whose `conclusion_sha256` equals the record's expected
@@ -341,6 +352,7 @@ import csv
 import gzip
 import hashlib
 import json
+import lzma
 import os
 import pathlib
 import re
@@ -1245,6 +1257,26 @@ EVIDENCE_BUNDLE_DIGESTS = (
     "answer_sha256",
 )
 
+# T11.83.5: each required artifact role is a fixed file name whose bytes must
+# hash to the manifest digest that names its semantic anchor.  Without this
+# binding a manifest could describe an arbitrary file in `files` while keeping
+# the expected anchors in `digests`, so the anchors would not bind the
+# artifacts.  The verdict and transcript roles are bound to their own anchors
+# (the parsed CheckedVerdict fields and `transcript.raw_sha256`).
+EVIDENCE_BUNDLE_ROLE_ANCHORS = {
+    "answer.answer": "answer_sha256",
+    "object.o": "object_sha256",
+    "statement.query.txt": "statement_file_sha256",
+}
+EVIDENCE_BUNDLE_REQUIRED_ROLES = (
+    "answer.answer",
+    "object.o",
+    "statement.query.txt",
+    "verdict.txt",
+    "sealed.transcript.xz",
+)
+TRANSCRIPT_ROLE = "sealed.transcript.xz"
+
 
 def _bundle_file_entry(name: str, sha256: str, size: int) -> dict:
     return {"name": name, "sha256": sha256, "bytes": size}
@@ -1258,6 +1290,152 @@ def _bundle_path_problem(name: str) -> str | None:
     if normalised != name or normalised.startswith(".."):
         return f"evidence-bundle-file-name:{name!r}"
     return None
+
+
+def _bundle_relative_escape(root: str, name: str) -> str | None:
+    """Refuse a bundle member that resolves, through symlinks, outside `root`."""
+    root_real = os.path.realpath(root)
+    candidate_real = os.path.realpath(os.path.join(root, name))
+    try:
+        inside = os.path.commonpath([root_real, candidate_real]) == root_real
+    except ValueError:
+        inside = False
+    if not inside:
+        return f"evidence-bundle-path-escape:{name}"
+    return None
+
+
+def _bundle_member_problems(root: str, files: list[dict]) -> list[str]:
+    """Re-hash every manifest file entry; refuse an escape or a mismatch."""
+    problems: list[str] = []
+    for item in files:
+        name = item["name"]
+        escape = _bundle_relative_escape(root, name)
+        if escape:
+            problems.append(escape)
+            continue
+        candidate = os.path.join(root, name)
+        if not os.path.isfile(candidate):
+            problems.append(f"evidence-bundle-file-missing:{name}")
+            continue
+        actual_sha = file_sha256(candidate)
+        if actual_sha != item["sha256"]:
+            problems.append(
+                "evidence-bundle-file-sha256-mismatch:"
+                f"{name}:manifest={item['sha256']}:actual={actual_sha}"
+            )
+        actual_size = os.path.getsize(candidate)
+        if actual_size != item["bytes"]:
+            problems.append(
+                "evidence-bundle-file-bytes-mismatch:"
+                f"{name}:manifest={item['bytes']}:actual={actual_size}"
+            )
+    return problems
+
+
+def _verdict_role_problems(
+    root: str, entry: dict, digests: dict, record: dict | None
+) -> list[str]:
+    """Bind `verdict.txt` to its parsed CheckedVerdict anchors.
+
+    The verdict file itself is the certificate identity: its `CheckedVerdict`
+    line must name the manifest's answer/conclusion/object anchors.  When a
+    construction record is supplied, the file digest must also equal the
+    record's `recomputation.verdict_sha256` (the verdict identity the record
+    already records) rather than inventing a new anchor.
+    """
+    path = os.path.join(root, "verdict.txt")
+    if not os.path.isfile(path):
+        # The member check reports the missing file; do not double-report.
+        return []
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            text = handle.read()
+    except OSError as exc:
+        return [f"evidence-bundle-verdict-unreadable:{exc}"]
+    parsed = parse_adjudication_event(text)
+    if parsed is None:
+        return ["evidence-bundle-verdict-unparseable:verdict.txt"]
+    problems: list[str] = []
+    for field in ("answer_sha256", "conclusion_sha256", "object_sha256"):
+        got = str(parsed.get(field) or "").strip().lower()
+        want = str(digests.get(field) or "").strip().lower()
+        if got != want:
+            problems.append(
+                f"evidence-bundle-verdict-anchor-mismatch:{field}:"
+                f"verdict={got}:manifest={want}"
+            )
+    if record is not None:
+        recomputation = (
+            record.get("recomputation")
+            if isinstance(record.get("recomputation"), dict)
+            else {}
+        )
+        record_verdict_sha = (
+            str(recomputation.get("verdict_sha256") or "").strip().lower()
+        )
+        if is_hex64(record_verdict_sha) and entry["sha256"] != record_verdict_sha:
+            problems.append(
+                "evidence-bundle-verdict-disagrees-with-record:"
+                f"file={entry['sha256']}:record={record_verdict_sha}"
+            )
+    return problems
+
+
+def _transcript_role_problems(root: str, manifest: dict) -> list[str]:
+    """Bind the decompressed `sealed.transcript.xz` to `transcript.raw_sha256`."""
+    transcript = (
+        manifest.get("transcript")
+        if isinstance(manifest.get("transcript"), dict)
+        else {}
+    )
+    raw_sha = str(transcript.get("raw_sha256") or "").strip().lower()
+    if not is_hex64(raw_sha):
+        return [f"evidence-bundle-transcript-raw-digest-absent:{TRANSCRIPT_ROLE}"]
+    path = os.path.join(root, TRANSCRIPT_ROLE)
+    if not os.path.isfile(path):
+        # The member check reports the missing file; do not double-report.
+        return []
+    try:
+        with lzma.open(path, "rb") as handle:
+            raw = handle.read()
+    except (lzma.LZMAError, EOFError, OSError) as exc:
+        return [f"evidence-bundle-transcript-not-xz:{TRANSCRIPT_ROLE}:{exc}"]
+    actual = hashlib.sha256(raw).hexdigest()
+    if actual != raw_sha:
+        return [
+            "evidence-bundle-transcript-digest-mismatch:"
+            f"{TRANSCRIPT_ROLE}:manifest={raw_sha}:actual={actual}"
+        ]
+    return []
+
+
+def _bundle_role_problems(
+    root: str, manifest: dict, shape: dict, record: dict | None = None
+) -> list[str]:
+    """Bind every required artifact role to its semantic anchor."""
+    problems: list[str] = []
+    files: dict[str, dict] = {item["name"]: item for item in shape["files"]}
+    digests = shape["digests"]
+    for role in EVIDENCE_BUNDLE_REQUIRED_ROLES:
+        if role not in files:
+            problems.append(f"evidence-bundle-required-role-missing:{role}")
+    for role, anchor in EVIDENCE_BUNDLE_ROLE_ANCHORS.items():
+        entry = files.get(role)
+        if entry is None:
+            continue  # already reported as a missing required role
+        if entry["sha256"] != digests.get(anchor):
+            problems.append(
+                f"evidence-bundle-role-digest-mismatch:{role}:"
+                f"file={entry['sha256']}:anchor={digests.get(anchor)}"
+            )
+    if "verdict.txt" in files:
+        problems.extend(
+            _verdict_role_problems(root, files["verdict.txt"], digests, record)
+        )
+    if TRANSCRIPT_ROLE in files:
+        problems.extend(_transcript_role_problems(root, manifest))
+    return problems
 
 
 def _check_evidence_bundle_shape(
@@ -1385,22 +1563,10 @@ def evidence_bundle_block(record: dict, bundle_dir: str, manifest_path: str) -> 
     digest_problem = _record_bundle_digest_problem(record, shape["digests"])
     if digest_problem:
         raise ValueError(digest_problem)
-    for item in shape["files"]:
-        candidate = os.path.join(root, item["name"])
-        if not os.path.isfile(candidate):
-            raise ValueError(f"evidence-bundle-file-missing:{item['name']}")
-        actual_sha = file_sha256(candidate)
-        if actual_sha != item["sha256"]:
-            raise ValueError(
-                "evidence-bundle-file-sha256-mismatch:"
-                f"{item['name']}:manifest={item['sha256']}:actual={actual_sha}"
-            )
-        actual_size = os.path.getsize(candidate)
-        if actual_size != item["bytes"]:
-            raise ValueError(
-                "evidence-bundle-file-bytes-mismatch:"
-                f"{item['name']}:manifest={item['bytes']}:actual={actual_size}"
-            )
+    bundle_problems = _bundle_role_problems(root, manifest, shape, record)
+    bundle_problems.extend(_bundle_member_problems(root, shape["files"]))
+    if bundle_problems:
+        raise ValueError(bundle_problems[0])
     return {
         "schema": EVIDENCE_BUNDLE_SCHEMA,
         "root": _repo_relative(root),
@@ -1480,23 +1646,67 @@ def _validate_evidence_bundle(record, record_path: str, problems: list[str]) -> 
     digest_problem = _record_bundle_digest_problem(record, manifest_shape["digests"])
     if digest_problem:
         problems.append(digest_problem)
-    for item in manifest_shape["files"]:
-        candidate = os.path.join(root, item["name"])
-        if not os.path.isfile(candidate):
-            problems.append(f"evidence-bundle-file-missing:{item['name']}")
-            continue
-        actual_sha = file_sha256(candidate)
-        if actual_sha != item["sha256"]:
-            problems.append(
-                "evidence-bundle-file-sha256-mismatch:"
-                f"{item['name']}:manifest={item['sha256']}:actual={actual_sha}"
-            )
-        actual_size = os.path.getsize(candidate)
-        if actual_size != item["bytes"]:
-            problems.append(
-                "evidence-bundle-file-bytes-mismatch:"
-                f"{item['name']}:manifest={item['bytes']}:actual={actual_size}"
-            )
+    problems.extend(_bundle_role_problems(root, manifest, manifest_shape, record))
+    problems.extend(_bundle_member_problems(root, manifest_shape["files"]))
+
+
+def check_bundle(bundle_dir: str, manifest_path: str) -> int:
+    """`--check-bundle DIR MANIFEST`: validate a bundle from the filesystem alone.
+
+    No construction record is consulted.  Every required artifact role must be
+    present and hash to its manifest anchor, each file entry must re-hash and
+    re-size, a symlink may not escape the bundle, and the decompressed transcript
+    must equal `transcript.raw_sha256`.  A missing role, a role whose file
+    digest differs from its anchor, a self-consistent description of a different
+    file, an escaping symlink, or a transcript mismatch is refused by name.
+    """
+    root = os.path.abspath(bundle_dir)
+    if not os.path.isdir(root):
+        print(f"evidence_bundle {_repo_relative(root)}")
+        print("refused 1")
+        print(f"  refuse evidence-bundle-missing-directory:{_repo_relative(root)}")
+        return 2
+    manifest_abs = os.path.abspath(manifest_path)
+    try:
+        inside = os.path.commonpath([root, manifest_abs]) == root
+    except ValueError:
+        inside = False
+    if not inside:
+        print(f"evidence_bundle {_repo_relative(root)}")
+        print("refused 1")
+        print("  refuse evidence-bundle-manifest-outside-bundle")
+        return 2
+    try:
+        _raw, manifest_sha, manifest = _read_evidence_manifest(manifest_abs)
+    except OSError as exc:
+        print(f"evidence_bundle {_repo_relative(root)}")
+        print("refused 1")
+        print(f"  refuse evidence-bundle-manifest-unreadable:{exc}")
+        return 2
+    except json.JSONDecodeError as exc:
+        print(f"evidence_bundle {_repo_relative(root)}")
+        print("refused 1")
+        print(f"  refuse evidence-bundle-manifest-invalid-json:{exc}")
+        return 2
+    shape_problems: list[str] = []
+    shape = _check_evidence_bundle_shape(
+        manifest, "evidence-bundle-manifest", shape_problems
+    )
+    problems = list(shape_problems)
+    if shape is not None:
+        problems.extend(_bundle_role_problems(root, manifest, shape))
+        problems.extend(_bundle_member_problems(root, shape["files"]))
+    print(f"evidence_bundle {_repo_relative(root)}")
+    print(f"  manifest {os.path.relpath(manifest_abs, root)} sha256 {manifest_sha}")
+    if shape is not None:
+        print(f"  files {len(shape['files'])}")
+    if problems:
+        print("refused 1")
+        for problem in problems:
+            print(f"  refuse {problem}")
+        return 1
+    print("admitted 1")
+    return 0
 
 
 def _hand_authored_text_counts(choices: dict):
@@ -4507,6 +4717,7 @@ def parse_args(argv: list[str]):
         "authoritative_dimensions": OUT,
         "construction_records": CONSTRUCTION_RECORDS,
         "check_construction_record": None,
+        "check_bundle": None,
         "recompute_construction_record": None,
         "attach_evidence": None,
         "verdict": None,
@@ -4575,6 +4786,11 @@ def parse_args(argv: list[str]):
         elif key == "--check-construction-record":
             opts["check_construction_record"] = argv[i + 1]
             i += 2
+        elif key == "--check-bundle":
+            if i + 2 >= len(argv):
+                raise SystemExit("--check-bundle requires DIR and MANIFEST")
+            opts["check_bundle"] = (argv[i + 1], argv[i + 2])
+            i += 3
         elif key == "--recompute-construction-record":
             opts["recompute_construction_record"] = argv[i + 1]
             i += 2
@@ -7036,6 +7252,9 @@ def main(argv: list[str]) -> int:
         )
     if opts["check_construction_record"] is not None:
         return check_construction_record(opts["check_construction_record"])
+    if opts["check_bundle"] is not None:
+        bundle_dir, manifest_path = opts["check_bundle"]
+        return check_bundle(bundle_dir, manifest_path)
     if opts["recompute_construction_record"] is not None:
         if not opts["verdict"]:
             print(

@@ -1231,6 +1231,93 @@ fn a_construction_record_with_bad_evidence_is_refused() {
 // The tracked evidence bundle (T11.77.3 / XCII.441)
 // ---------------------------------------------------------------------------
 
+const BUNDLE_OBJECT_SHA: &str = "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80";
+const BUNDLE_STATEMENT_SHA: &str =
+    "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18";
+const BUNDLE_CONCLUSION_SHA: &str =
+    "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f";
+const BUNDLE_ANSWER_SHA: &str = "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927";
+const BUNDLE_TRANSCRIPT_RAW_SHA: &str =
+    "29962e4513bf4b78547252bcfbc540555676c8f49665321cd98a445744d809f9";
+
+fn committed_bundle() -> PathBuf {
+    repo().join("research/evidence/x86.bignum_madd")
+}
+
+/// Copy the committed bundle's files into `dest` (a fresh directory).
+fn copy_committed_bundle(dest: &Path) {
+    fs::create_dir_all(dest).unwrap_or_else(|e| panic!("{}: {e}", dest.display()));
+    for entry in
+        fs::read_dir(committed_bundle()).unwrap_or_else(|e| panic!("reading committed bundle: {e}"))
+    {
+        let entry = entry.expect("bundle directory entry");
+        if entry.file_type().expect("bundle entry type").is_file() {
+            let target = dest.join(entry.file_name());
+            fs::copy(entry.path(), &target)
+                .unwrap_or_else(|e| panic!("copying {}: {e}", target.display()));
+        }
+    }
+}
+
+/// Write a `MANIFEST.json` whose `files` block re-hashes the bytes actually on
+/// disk, while the `digests` block keeps the archive anchors.  This is exactly
+/// the shape a self-consistent-but-wrong manifest has: every file entry matches
+/// its bytes, but a role's file is not the file its anchor names.
+fn write_bundle_manifest(bundle: &Path, answer_sha: &str) {
+    let names = [
+        "README.md",
+        "answer.answer",
+        "object.o",
+        "sealed.transcript.xz",
+        "statement.query.txt",
+        "verdict.txt",
+    ];
+    let mut entries: Vec<String> = Vec::new();
+    for name in names {
+        let path = bundle.join(name);
+        if !path.is_file() {
+            continue;
+        }
+        entries.push(format!(
+            "    {{\n      \"name\": \"{name}\",\n      \"sha256\": \"{}\",\n      \"bytes\": {}\n    }}",
+            sha256_hex(&path),
+            fs::metadata(&path).unwrap().len()
+        ));
+    }
+    let body = format!(
+        concat!(
+            "{{\n",
+            "  \"schema\": \"tekmerion.evidence-bundle/1\",\n",
+            "  \"task\": \"x86.bignum_madd.BIGNUM_MADD_CORRECT\",\n",
+            "  \"created_utc\": \"2026-12-10T00:00:00Z\",\n",
+            "  \"files\": [\n{}\n  ],\n",
+            "  \"digests\": {{\n",
+            "    \"object_sha256\": \"{}\",\n",
+            "    \"statement_file_sha256\": \"{}\",\n",
+            "    \"conclusion_sha256\": \"{}\",\n",
+            "    \"answer_sha256\": \"{}\"\n",
+            "  }},\n",
+            "  \"transcript\": {{\"raw_sha256\": \"{}\"}}\n",
+            "}}\n"
+        ),
+        entries.join(",\n"),
+        BUNDLE_OBJECT_SHA,
+        BUNDLE_STATEMENT_SHA,
+        BUNDLE_CONCLUSION_SHA,
+        answer_sha,
+        BUNDLE_TRANSCRIPT_RAW_SHA,
+    );
+    fs::write(bundle.join("MANIFEST.json"), body)
+        .unwrap_or_else(|e| panic!("writing bundle manifest: {e}"));
+}
+
+fn run_check_bundle(bundle: &Path) -> (bool, String) {
+    let bundle_arg = bundle.display().to_string();
+    let manifest_arg = bundle.join("MANIFEST.json").display().to_string();
+    let out = run(&["--check-bundle", &bundle_arg, &manifest_arg]);
+    (out.status.success(), text(&out))
+}
+
 /// A record may carry a tracked `evidence_bundle`.  The generator attaches it
 /// only when every file re-hashes and re-sizes against the manifest and the
 /// manifest's object/statement/conclusion/answer anchors equal the record's
@@ -1281,38 +1368,16 @@ fn the_evidence_bundle_is_attached_and_a_tampered_file_is_refused() {
     let bundle_verdict = bundle.join("verdict.txt");
     fs::copy(&verdict, &bundle_verdict)
         .unwrap_or_else(|e| panic!("{}: {e}", bundle_verdict.display()));
-    let bundle_transcript = bundle.join("transcript.xz");
-    fs::write(&bundle_transcript, b"sealed transcript placeholder\n")
-        .unwrap_or_else(|e| panic!("{}: {e}", bundle_transcript.display()));
+    // T11.83.5: the role binding requires the object, statement file and
+    // transcript to be present.  Copy them from the committed bundle; they are
+    // independent of the synthetic answer/verdict pair below.
+    for name in ["object.o", "statement.query.txt", "sealed.transcript.xz"] {
+        fs::copy(committed_bundle().join(name), bundle.join(name))
+            .unwrap_or_else(|e| panic!("copying {name}: {e}"));
+    }
 
-    let file_entry = |name: &str, path: &Path| {
-        format!(
-            "    {{\"name\": \"{name}\", \"sha256\": \"{}\", \"bytes\": {}}}",
-            sha256_hex(path),
-            fs::metadata(path).unwrap().len()
-        )
-    };
-    let manifest_body = format!(
-        concat!(
-            "{{\n",
-            "  \"schema\": \"tekmerion.evidence-bundle/1\",\n",
-            "  \"task\": \"x86.bignum_madd.BIGNUM_MADD_CORRECT\",\n",
-            "  \"created_utc\": \"2026-12-10T00:00:00Z\",\n",
-            "  \"files\": [\n{},\n{},\n{}\n  ],\n",
-            "  \"digests\": {{\"object_sha256\": \"{o}\", \"statement_file_sha256\": \"{}\", ",
-            "\"conclusion_sha256\": \"{c}\", \"answer_sha256\": \"{a}\"}}\n",
-            "}}\n"
-        ),
-        file_entry("answer.answer", &bundle_answer),
-        file_entry("transcript.xz", &bundle_transcript),
-        file_entry("verdict.txt", &bundle_verdict),
-        "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18",
-        o = object,
-        c = conclusion,
-        a = answer_sha,
-    );
     let manifest = bundle.join("MANIFEST.json");
-    fs::write(&manifest, manifest_body).unwrap_or_else(|e| panic!("{}: {e}", manifest.display()));
+    write_bundle_manifest(&bundle, &answer_sha);
 
     let dimensions = dir.join("evidence-dimensions.csv");
     fs::copy(
@@ -1352,7 +1417,7 @@ fn the_evidence_bundle_is_attached_and_a_tampered_file_is_refused() {
         "the bundle must attach when every file re-hashes; output:\n{report}"
     );
     assert!(
-        report.contains("evidence_bundle ") && report.contains("files=3"),
+        report.contains("evidence_bundle ") && report.contains("files=5"),
         "the attachment must be reported; output:\n{report}"
     );
     let written =
@@ -1497,4 +1562,139 @@ print("schema: accepted (declared conditional)")
         "ADMITTED with an admission record must pass the schema; output:\n{report}"
     );
     let _ = fs::remove_dir_all(&dir);
+}
+
+// ---------------------------------------------------------------------------
+// Role binding for the tracked evidence bundle (T11.83.5 / T11.83.6)
+// ---------------------------------------------------------------------------
+
+/// The committed bundle's object file is tracked, so a clean checkout carries
+/// it.  This is the defect that motivated T11.83.5: the global `*.o` rule in
+/// `.gitignore` silently dropped `object.o` from `git ls-files`.
+#[test]
+fn the_committed_bundle_tracks_its_object_file() {
+    let out = Command::new("git")
+        .args(["ls-files", "research/evidence/x86.bignum_madd"])
+        .current_dir(repo())
+        .output()
+        .unwrap_or_else(|e| panic!("running git ls-files: {e}"));
+    let listing = text(&out);
+    assert!(out.status.success(), "git ls-files failed:\n{listing}");
+    assert!(
+        listing
+            .lines()
+            .any(|line| line == "research/evidence/x86.bignum_madd/object.o"),
+        "object.o must be tracked; git ls-files gave:\n{listing}"
+    );
+}
+
+/// `--check-bundle` validates the committed bundle from the filesystem alone,
+/// with no construction record.
+#[test]
+fn the_committed_evidence_bundle_passes_check_bundle() {
+    let dir = temp_dir("check-bundle-valid");
+    let bundle = dir.join("bundle");
+    copy_committed_bundle(&bundle);
+    let (ok, report) = run_check_bundle(&bundle);
+    assert!(
+        ok,
+        "the committed bundle must pass --check-bundle; output:\n{report}"
+    );
+    assert!(report.contains("admitted 1"), "{report}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Each control is refused by a distinct named reason.  The shipped
+/// `tools/evidence_dimensions.py` is the code under test; this test only builds
+/// the failing bundle.
+#[test]
+fn the_check_bundle_refuses_each_role_binding_defect() {
+    // (a) object.o missing from disk (manifest unchanged).
+    {
+        let dir = temp_dir("check-bundle-a");
+        let bundle = dir.join("bundle");
+        copy_committed_bundle(&bundle);
+        fs::remove_file(bundle.join("object.o")).unwrap();
+        let (ok, report) = run_check_bundle(&bundle);
+        assert!(!ok, "(a) must be refused; output:\n{report}");
+        assert!(
+            report.contains("evidence-bundle-file-missing:object.o"),
+            "(a) must name the missing object; output:\n{report}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+    // (b) answer.answer replaced by different bytes, manifest unchanged.
+    {
+        let dir = temp_dir("check-bundle-b");
+        let bundle = dir.join("bundle");
+        copy_committed_bundle(&bundle);
+        fs::write(bundle.join("answer.answer"), b"different answer bytes\n").unwrap();
+        let (ok, report) = run_check_bundle(&bundle);
+        assert!(!ok, "(b) must be refused; output:\n{report}");
+        assert!(
+            report.contains("evidence-bundle-file-sha256-mismatch:answer.answer"),
+            "(b) must name the tampered answer; output:\n{report}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+    // (c) a manifest whose answer.answer entry is self-consistent for a
+    // different file while digests.answer_sha256 keeps the expected answer.
+    {
+        let dir = temp_dir("check-bundle-c");
+        let bundle = dir.join("bundle");
+        copy_committed_bundle(&bundle);
+        fs::write(bundle.join("answer.answer"), b"another answer entirely\n").unwrap();
+        write_bundle_manifest(&bundle, BUNDLE_ANSWER_SHA);
+        let (ok, report) = run_check_bundle(&bundle);
+        assert!(!ok, "(c) must be refused; output:\n{report}");
+        assert!(
+            report.contains("evidence-bundle-role-digest-mismatch:answer.answer"),
+            "(c) must refuse the unbound role; output:\n{report}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+    // (d) a symlink inside the bundle that resolves outside it.
+    #[cfg(unix)]
+    {
+        let dir = temp_dir("check-bundle-d");
+        let bundle = dir.join("bundle");
+        copy_committed_bundle(&bundle);
+        let outside = dir.join("object-elsewhere.o");
+        fs::rename(bundle.join("object.o"), &outside).unwrap();
+        std::os::unix::fs::symlink(&outside, bundle.join("object.o")).unwrap();
+        let (ok, report) = run_check_bundle(&bundle);
+        assert!(!ok, "(d) must be refused; output:\n{report}");
+        assert!(
+            report.contains("evidence-bundle-path-escape:object.o"),
+            "(d) must refuse the escaping symlink; output:\n{report}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+    // (e) a valid xz whose decompressed bytes are not the sealed transcript.
+    {
+        let dir = temp_dir("check-bundle-e");
+        let bundle = dir.join("bundle");
+        copy_committed_bundle(&bundle);
+        let script =
+            "import lzma,sys;open(sys.argv[1],'wb').write(lzma.compress(sys.argv[2].encode()))";
+        let status = Command::new("python3")
+            .arg("-c")
+            .arg(script)
+            .arg(bundle.join("sealed.transcript.xz"))
+            .arg("not the sealed transcript\n")
+            .status()
+            .unwrap_or_else(|e| panic!("compressing a fake transcript: {e}"));
+        assert!(
+            status.success(),
+            "python lzma must produce the fake transcript"
+        );
+        write_bundle_manifest(&bundle, BUNDLE_ANSWER_SHA);
+        let (ok, report) = run_check_bundle(&bundle);
+        assert!(!ok, "(e) must be refused; output:\n{report}");
+        assert!(
+            report.contains("evidence-bundle-transcript-digest-mismatch"),
+            "(e) must refuse the transcript digest; output:\n{report}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
