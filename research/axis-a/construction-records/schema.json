@@ -66,10 +66,17 @@
     },
     "sealed_verdict": {
       "type": "object",
-      "description": "The sealed CheckedVerdict fields, copied from the receipt named in evidence. Optional only because a record may describe a construction before adjudication; when present every digest is cross-checked.",
+      "description": "The sealed CheckedVerdict fields, copied from the receipt named in evidence. Optional only because a record may describe a construction before adjudication; when present every digest is cross-checked. `status` is the promotion-ladder name: `CHECKED` means the kernel checked the object and the adjudicator accepted the check, which is NOT admission. `ADMITTED` is a stronger claim and requires an `admission_record` (a record that admission was granted); the `allOf` below refuses `ADMITTED` without one.",
       "properties": {
         "theorem": {"type": "string"},
-        "status": {"type": "string"},
+        "status": {
+          "type": "string",
+          "description": "`CHECKED` for a sealed CheckedVerdict; `ADMITTED` only with an `admission_record`."
+        },
+        "admission_record": {
+          "type": "string",
+          "description": "Repository-relative path to the admission record that granted admission. Required when status is ADMITTED."
+        },
         "kernel_rc": {"type": "integer"},
         "adjudicator_rc": {"type": "integer"},
         "hyp": {"type": "integer"},
@@ -79,7 +86,16 @@
         "conclusion_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "object_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "source": {"type": "string"}
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"status": {"const": "ADMITTED"}},
+            "required": ["status"]
+          },
+          "then": {"required": ["admission_record"]}
+        }
+      ]
     },
     "answer_binding": {
       "type": "object",
@@ -111,9 +127,14 @@
     },
     "hand_choices": {
       "type": "object",
-      "required": ["summary", "premises", "terminal_stitch_facts", "chosen_by", "chosen_at"],
-      "description": "What was chosen by hand, and by whom, as far as the receipts record it.",
+      "required": ["count", "summary", "premises", "terminal_stitch_facts", "chosen_by", "chosen_at"],
+      "description": "What was chosen by hand, and by whom, as far as the receipts record it. `count` is the number of chosen premises plus terminal stitch facts; it measures chosen premises, not proof size, and is never inferred by a reader.",
       "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "len(premises) + len(terminal_stitch_facts). A zero count is the level-3 claim, not missing data."
+        },
         "summary": {"type": "string"},
         "premises": {"type": "array", "minItems": 1, "items": {"type": "string"}},
         "terminal_stitch_facts": {"type": "array", "minItems": 1, "items": {"type": "string"}},

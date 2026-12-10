@@ -426,3 +426,26 @@ proof construction**. The top-level structure gate refuses `r2` with the
 gates. Receipt: `research/receipts/xcii404-go-r3.md`.
 
 This correction changes no benchmark row, count, or sealed result.
+
+---
+
+## Hand-choice count (append-only, T11.70.7, 2026-12-10)
+
+`tools/hand_choices.py` totals the hand choices recorded in
+`research/axis-a/construction-records/*.json`: the chosen premises plus the
+terminal stitch facts, read from `hand_choices.count` and cross-checked against
+the two arrays. It refuses a record without a count; it never infers one.
+Current output (verbatim from the tool):
+
+| Row | Hand choices |
+|---|---|
+| `x86 madd` | **18** (12 premises + 6 terminal-stitch facts) |
+
+**Total: 18** across the one construction record.
+
+The count measures **chosen premises, not proof size**. It is not a count of
+kernel steps, lines, or obligations discharged. A row with **zero** hand
+choices is the **level-3 claim** ("from the decoder and the certificates
+alone"); it is reported as `0`, not treated as missing data. Because the tool
+refuses a record that lacks `hand_choices.count`, a genuine zero row and an
+unreported row cannot be confused. Receipt: `research/receipts/xcii416-assurance-tests.md`.

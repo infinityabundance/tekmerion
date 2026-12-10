@@ -35,9 +35,26 @@
 //!
 //! The fixtures are asserted to exist *before* the stamp check, so deleting
 //! either statement fails this test even on a host without the stamped image.
-//! When the stamped HOL directory (`.bench/hol-light-stamp3`, or `$HOL_LIGHT_DIR`)
-//! is absent the executable half is skipped with a printed reason rather than
-//! failing: the image is git-ignored and cannot be assumed in every checkout.
+//!
+//! The stamped HOL directory (`.bench/hol-light-stamp3`, or `$HOL_LIGHT_DIR`)
+//! decides whether the executable half can run.  There are two modes, selected
+//! by `TEKMERION_SPEC_GATE_STRICT`:
+//!
+//! * **lenient** (default, developer checkout, `0`/`false`/`lenient`): an
+//!   absent image prints an explicit `SKIP (lenient)` reason and the executable
+//!   half is skipped;
+//! * **strict** (assurance CI, release qualification, sealed experiments,
+//!   `1`/`true`/`strict`): an absent image is a hard failure.  A control that
+//!   can skip is not a control, so a CI runner that loses the image must fail.
+//!
+//! An unrecognised value is refused rather than guessed at.  `$HOL_LIGHT_DIR`,
+//! when set, is authoritative: a wrong explicit path is not silently replaced
+//! by `.bench`.  The sealed/release path must call:
+//!
+//! ```text
+//! TEKMERION_SPEC_GATE_STRICT=1 tools/cap.sh 12G -- \
+//!     cargo test --offline --test spec_gate_controls -- --test-threads=1
+//! ```
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -55,18 +72,73 @@ fn combined(out: &Output) -> String {
     )
 }
 
-/// The stamped HOL Light directory, if one is present.  `$HOL_LIGHT_DIR` wins;
-/// otherwise the repository's `.bench` stamp is used.  A usable stamp has the
-/// OCaml compiler the run script invokes.
+/// The mode switch.  Unset defaults to lenient; an unrecognised value is an
+/// error, so a typo cannot silently downgrade a strict run to a skip.
+const MODE_ENV: &str = "TEKMERION_SPEC_GATE_STRICT";
+
+fn parse_mode(raw: Option<&str>) -> Result<bool, String> {
+    match raw {
+        None => Ok(false),
+        Some(value) => match value.trim().to_ascii_lowercase().as_str() {
+            "" | "0" | "false" | "lenient" => Ok(false),
+            "1" | "true" | "strict" => Ok(true),
+            other => Err(format!(
+                "{MODE_ENV}={other:?} is not one of 1/true/strict or 0/false/lenient"
+            )),
+        },
+    }
+}
+
+fn strict_mode() -> bool {
+    match std::env::var(MODE_ENV) {
+        Ok(value) => parse_mode(Some(&value)).unwrap_or_else(|e| panic!("spec_gate_controls: {e}")),
+        Err(std::env::VarError::NotPresent) => parse_mode(None).unwrap_or(false),
+        Err(e) => panic!("spec_gate_controls: cannot read {MODE_ENV}: {e}"),
+    }
+}
+
+/// The stamped HOL Light directory, if one is present.  A usable stamp has the
+/// OCaml compiler the run script invokes.  `$HOL_LIGHT_DIR` is authoritative
+/// when set: a wrong explicit path is a missing image, never a reason to fall
+/// back to `.bench` behind the caller's back.
 fn hol_stamp() -> Option<PathBuf> {
-    let candidates = [
-        std::env::var_os("HOL_LIGHT_DIR").map(PathBuf::from),
-        Some(repo().join(".bench/hol-light-stamp3")),
-    ];
-    candidates
-        .into_iter()
-        .flatten()
-        .find(|p| Path::new(p).join("_opam/bin/ocamlc").is_file())
+    if let Some(explicit) = std::env::var_os("HOL_LIGHT_DIR").map(PathBuf::from) {
+        return explicit
+            .join("_opam/bin/ocamlc")
+            .is_file()
+            .then_some(explicit);
+    }
+    let fallback = repo().join(".bench/hol-light-stamp3");
+    fallback
+        .join("_opam/bin/ocamlc")
+        .is_file()
+        .then_some(fallback)
+}
+
+/// Pure form of the stamp decision, so both modes are testable without a real
+/// image (or a real absence).
+fn stamp_or_skip_decision(strict: bool, stamp: Option<PathBuf>) -> Option<PathBuf> {
+    match stamp {
+        Some(stamp) => Some(stamp),
+        None if strict => panic!(
+            "spec_gate_controls: FAIL (strict): no stamped HOL Light image found \
+             (HOL_LIGHT_DIR is unset or not a usable stamp; .bench/hol-light-stamp3 \
+             is absent). A control that can skip is not a control: set \
+             TEKMERION_SPEC_GATE_STRICT=0 only for a developer checkout."
+        ),
+        None => {
+            eprintln!(
+                "spec_gate_controls: SKIP (lenient): no stamped HOL Light image found \
+                 (set HOL_LIGHT_DIR or build .bench/hol-light-stamp3); fixtures were \
+                 still verified present. Strict runs set TEKMERION_SPEC_GATE_STRICT=1."
+            );
+            None
+        }
+    }
+}
+
+fn stamp_or_skip(strict: bool) -> Option<PathBuf> {
+    stamp_or_skip_decision(strict, hol_stamp())
 }
 
 fn assert_fixture(path: &Path) {
@@ -99,14 +171,7 @@ fn cap_mem() -> String {
 
 fn run_gate(work_name: &str, args: &[&Path]) -> Option<(Output, String)> {
     let root = repo();
-    let Some(stamp) = hol_stamp() else {
-        eprintln!(
-            "spec_gate_controls: no stamped HOL Light image found \
-             (set HOL_LIGHT_DIR); skipping the executable gate run. \
-             Fixtures were still verified present."
-        );
-        return None;
-    };
+    let stamp = stamp_or_skip(strict_mode())?;
     let script = root.join("tools/run_go_addmulvvw_concrete_gate.sh");
     assert!(
         script.is_file(),
@@ -297,9 +362,12 @@ fn spec_gate_closes_word_atom_and_path_escapes() {
     );
 }
 
-/// Cheap source-contract guard (no HOL image needed).  It fails if the
-/// exhaustive-domain walk, the kernel theorem, the M16/M17/M18 mutants, the
-/// dispatch fact, or the L4/L5 assurance discipline is removed.
+/// **TEMPORARY SOURCE GUARD — not a proof.**  It is a cheap string check (no
+/// HOL image needed) that fails if the exhaustive-domain walk, the kernel
+/// theorem, the M16/M17/M18 mutants, the dispatch fact, or the L4/L5 assurance
+/// discipline is removed from the source.  It detects the removal of a line;
+/// it does not establish that the gate behaves as that line suggests.  The
+/// behavioural tests above are the evidence whenever an image is available.
 #[test]
 fn spec_gate_source_keeps_the_full_domain_and_the_assurance_cap() {
     let gate = fs::read_to_string(repo().join("tools/go_addmulvvw_concrete_gate.ml"))
@@ -360,5 +428,91 @@ fn spec_gate_source_keeps_the_full_domain_and_the_assurance_cap() {
     assert!(
         !gate.contains("\"L5\""),
         "the gate must not be able to print L5"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// T11.70.5: the mode switch (strict vs lenient)
+// ---------------------------------------------------------------------------
+
+/// The parser is total over the documented spellings and refuses a typo rather
+/// than guessing; an empty value means lenient.
+#[test]
+fn the_strict_mode_switch_parses_only_documented_values() {
+    assert!(!parse_mode(None).unwrap());
+    for lenient in ["", "0", "false", "LENIENT", " lenient "] {
+        assert!(!parse_mode(Some(lenient)).unwrap(), "{lenient:?}");
+    }
+    for strict in ["1", "true", "STRICT", " strict "] {
+        assert!(parse_mode(Some(strict)).unwrap(), "{strict:?}");
+    }
+    assert!(parse_mode(Some("yes")).is_err());
+    assert!(parse_mode(Some("on")).is_err());
+}
+
+/// Strict with a deliberately absent image is a hard failure.
+#[test]
+#[should_panic(expected = "FAIL (strict)")]
+fn strict_mode_fails_when_the_image_is_absent() {
+    let _ = stamp_or_skip_decision(true, None);
+}
+
+/// Lenient with the same absence is an explicit skip, not a failure.
+#[test]
+fn lenient_mode_skips_when_the_image_is_absent() {
+    assert!(stamp_or_skip_decision(false, None).is_none());
+}
+
+/// Child of the environment-wiring test.  It checks only the stamp decision, so
+/// it never needs the image to be valid.
+#[test]
+fn mode_switch_probe() {
+    let _ = stamp_or_skip(strict_mode());
+}
+
+/// End-to-end wiring: a wrong `HOL_LIGHT_DIR` fails under strict and skips
+/// under lenient.  This runs the test binary again with a controlled
+/// environment, so it does not race the other tests over process-global vars.
+#[test]
+fn the_mode_switch_is_wired_to_the_environment() {
+    let exe = std::env::current_exe().expect("the test executable path");
+    let wrong = std::env::temp_dir().join("tekmerion-hol-image-that-does-not-exist");
+    let probe = |mode: Option<&str>| {
+        let mut cmd = Command::new(&exe);
+        cmd.args([
+            "--exact",
+            "mode_switch_probe",
+            "--test-threads=1",
+            "--nocapture",
+        ])
+        .env("HOL_LIGHT_DIR", &wrong)
+        .current_dir(repo());
+        if let Some(mode) = mode {
+            cmd.env(MODE_ENV, mode);
+        } else {
+            cmd.env_remove(MODE_ENV);
+        }
+        let out = cmd.output().expect("spawning the spec-gate test binary");
+        (out.status.success(), combined(&out))
+    };
+
+    let (ok, report) = probe(Some("strict"));
+    assert!(
+        !ok,
+        "strict mode with a wrong image path must fail, not pass silently:\n{report}"
+    );
+    assert!(
+        report.contains("FAIL (strict)"),
+        "strict mode must name the hard failure:\n{report}"
+    );
+
+    let (ok, report) = probe(None);
+    assert!(
+        ok,
+        "lenient mode with a wrong image path must skip, not fail:\n{report}"
+    );
+    assert!(
+        report.contains("SKIP (lenient)"),
+        "lenient mode must print the skip reason:\n{report}"
     );
 }
