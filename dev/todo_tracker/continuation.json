@@ -1,58 +1,58 @@
 {
   "audit_cursor": {
     "dependencies": [],
-    "document_order": 1,
-    "id": "A1",
-    "line_start": 26,
+    "document_order": 3,
+    "id": "A3",
+    "line_start": 38,
     "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
-    "original_id": "A1",
+    "original_id": "A3",
     "section_path": "TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim",
     "status": "historically_complete_unverified",
-    "title": "**A1. Fix the attribution of 10.26% and 0/864.**"
+    "title": "**A3. Narrow E4's novelty claim.**"
   },
   "current_document_position": {
-    "document_order": 1,
-    "line_start": 26,
+    "document_order": 3,
+    "line_start": 38,
     "section_path": "TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim"
   },
   "current_requirement": {
     "dependencies": [],
-    "document_order": 1,
-    "id": "A1",
-    "line_start": 26,
+    "document_order": 3,
+    "id": "A3",
+    "line_start": 38,
     "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
-    "original_id": "A1",
+    "original_id": "A3",
     "section_path": "TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim",
     "status": "historically_complete_unverified",
-    "title": "**A1. Fix the attribution of 10.26% and 0/864.**"
+    "title": "**A3. Narrow E4's novelty claim.**"
   },
   "deferrals": [],
   "earliest_outstanding": {
     "dependencies": [],
-    "document_order": 1,
-    "id": "A1",
-    "line_start": 26,
+    "document_order": 3,
+    "id": "A3",
+    "line_start": 38,
     "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
-    "original_id": "A1",
+    "original_id": "A3",
     "section_path": "TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim",
     "status": "historically_complete_unverified",
-    "title": "**A1. Fix the attribution of 10.26% and 0/864.**"
+    "title": "**A3. Narrow E4's novelty claim.**"
   },
   "execution_cursor": {
     "dependencies": [],
-    "document_order": 1,
-    "id": "A1",
-    "line_start": 26,
+    "document_order": 3,
+    "id": "A3",
+    "line_start": 38,
     "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
-    "original_id": "A1",
+    "original_id": "A3",
     "section_path": "TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim",
     "status": "historically_complete_unverified",
-    "title": "**A1. Fix the attribution of 10.26% and 0/864.**"
+    "title": "**A3. Narrow E4's novelty claim.**"
   },
-  "last_audited_revision": "a10030f7468856eafa5b3b633f816a8a90ceec7b",
+  "last_audited_revision": "8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b",
   "next_executable_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
   "open_attempts": [],
-  "revision": "d574ce952f68257f754dbd9f9eb71c8e1a2b6d9a",
+  "revision": "8aa19108b9e6096e2a9f2283dfc3e1ff6501b03b",
   "schema": 2,
-  "todo_digest": "e01a4bb9a8b5f12b424d567eef9175667470b87a0a8d1816fc99215b2170f2d6"
+  "todo_digest": "edb181468bebaf075a16f8fd51961e73a3b07dc424b5dd58fb74c94621039c71"
 }
