@@ -18541,6 +18541,22 @@ produced it exists**, and **never reconstruct a fact you already hold in checked
   `emitter_reproduces: false`, `hand_choices.count: 18`. T11.66.3b is therefore **not** complete.
   Receipt: `research/receipts/xcii419-diagonal-index.md`.
 
+- [~] **T11.66.3d (P0)** Close the emitted inner-loop obligations from decoded facts and general
+  lemmas, with no madd/ARM-specific branch. Derive the prologue/epilogue/outer `ensures` steps
+  from the computed decoded state indices, discharge the `ALL (nonoverlapping …)` list-order goal
+  from the statement's declared spans and the decoded code length, and drive the inner-body
+  preservation from the decoded counter/pointer/store facts.
+  **Progress (2026-12-10, XCII.420):** the `ALL (nonoverlapping …)` residual **closes** — the
+  store-isolation subgoal is now stated over the statement's own span list in the statement's
+  order (`declared_source_span_order`), so `SUBBLOCK_NONOVERLAPPING` consumes the hypothesis. The
+  inner-initial branch bound is fixed to the decoded outer extent `p` (was `len_n`). The sealed
+  residual drops 5 → 4; the ARM answer is byte-identical (`123568 B`, `3bee1769…`), 801 lib tests,
+  the emitter test and the kernel library pass. The four still open are the inner initial (needs
+  the decoded compare flag/operand frame facts — T11.66.7), the inner body, the inner exit, and
+  the x86 zero-trip (needs a decoded x86 taken-edge decision). No `CheckedVerdict`; the record
+  stays `emitter_reproduces: false`, `hand_choices.count: 18`. Receipt:
+  `research/receipts/xcii420-emitter-loop.md`.
+
 - [x] **T11.66.2c (P0)** Close the last two consistency failures: (a) the README ledger table still
   says 255 accepted where `coverage.csv` says 256 (`readme_ledger_counts_equal_coverage_csv`);
   (b) `tools/arm_montredc_pass.capture.ml` and `tools/x86_madd_exit.capture.ml` embed `/mnt/`
