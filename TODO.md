@@ -19610,3 +19610,121 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   routine-specific closing template)**, not *discovered*. The ladder is
   hand-guided < templated < decoder-derived < independently synthesised; the row moves up only when
   T11.77.1/T11.77.2 permit it.
+- [ ] **T11.77.11 (P0)** Fresh-name discipline: every term builder that constructs a term for a goal
+  must use `variant` against the goal's free variables (and the context's), never a fixed name such
+  as `w`. Add a regression control that reproduces the `w`-shadowing bug and fails under the old
+  builder; enforce the rule in `pass_close.rs` and every other builder. *Acceptance:* the control
+  fails on the shadowed version and passes on the fixed one; the rule is stated in the code.
+- [ ] **T11.77.12 (P0)** Observation record and strict admission for row 256: write the observation
+  record, run strict admission with the controls firing (M12 `REFUSED(vacuous)`, M16 refused at
+  `b=42`, M17 `EQUIVALENT`, Go r2/r3), and make the adjudicator print **`CHECKED`** for a kernel
+  check; reserve **`ADMITTED`** for strict admission. *Acceptance:* strict admission runs on the
+  emitter artifact and the output labels are correct.
+- [ ] **T11.77.13 (P0)** One-line residual-count history: every receipt whose residual count changes
+  states why it changed (4 → 2 → 5 → 1, and the final 0). Add a check that a receipt reporting a
+  residual count carries the line, so a reader in order does not have to reconstruct it.
+- [ ] **T11.77.14 (P1)** Certified summation-comprehension equivalence as a general mechanism, not a
+  one-off: prove `nsum` over differently bound comprehensions equal via extensionality/`NSUM_EQ`,
+  and apply it automatically wherever the emitter compares sums. *Acceptance:* the madd bridge uses
+  it and a second, differently shaped sum test passes.
+- [ ] **T11.77.15 (P1)** Cost ratio against the human proof: report evidence size per instruction and
+  check time for the x86 madd emitter answer against the hand-guided/human proof, with units.
+  *Acceptance:* a measured ratio, not an inference-count comparison alone.
+- [ ] **T11.77.16 (P0)** Claim discipline: never compare coverage with Anthropic or Theorem. Compare
+  only specification validity, trusted base, provenance and evidence size, with measured artefacts.
+  *Acceptance:* a `CLAIMS.md` rule and a review checklist that reject a coverage comparison.
+- [ ] **T11.77.17 (P1)** Typed closing rule, not a raw string: replace `PASS_CLOSE_TACTIC`'s raw
+  OCaml string with typed Rust/IR operations (shape selection, witness construction, sum split)
+  that render the tactic; no `.bench` file and no Python splice. *Acceptance:* the emitter output is
+  byte-identical or admitted, and the raw-string constant is gone.
+
+## T11.78 — Lean 4 and cross-backend construction
+
+From the Lean 4 brief. A theorem checked in HOL Light must not acquire Lean-checked status without
+its own Lean evidence. Nothing here displaces T11.76.1/T11.76.2.
+
+- [ ] **T11.78.1 (P1)** L1 export: generate valid Lean 4 statements and proofs for the arithmetic
+  fragment (carry laws, words, conservation, sums, witnesses). *Acceptance:* one exported theorem
+  checks in Lean 4.
+- [ ] **T11.78.2 (P1)** L2 replay: independently check a Tekmerion certificate inside Lean.
+  *Acceptance:* a certificate replay is accepted by the Lean kernel.
+- [ ] **T11.78.3 (P1)** L3 native tactics: a Lake package exposing `tekmerion` tactics
+  (`normalize`, `derive`, `carry`, `modular`, `witness`, `invariant`, `residual`, `compose`) that
+  invoke the Rust engine and reconstruct a kernel-checked proof. *Acceptance:* a Lean theorem is
+  closed by the tactic alone.
+- [ ] **T11.78.4 (P2)** L4 dual construction: one derivation produces corresponding HOL Light and
+  Lean theorems. *Acceptance:* the madd arithmetic fragment is checked in both from one derivation.
+- [ ] **T11.78.5 (P2)** L5 semantic interoperability: certify correspondence of definitions,
+  machine models and theorem families across backends. *Acceptance:* a bounded ARM/x86 semantic
+  fragment has a checked correspondence, and an out-of-fragment case is refused.
+- [ ] **T11.78.6 (P0)** Lean assurance policy: no `sorry`/`admit`/`sorryAx`, axiom allowlist,
+  pinned toolchain, sandboxed tactics, mandatory kernel replay, optional independent checker.
+  *Acceptance:* a control with `sorry` and one with an unapproved axiom are both refused.
+- [ ] **T11.78.7 (P1)** Lean as an internal tool: formalise Proof IR transformations, certificate
+  replay, witnesses, normalisation and the Rust-checker refinement in Lean. *Acceptance:* one IR
+  transformation has a Lean soundness theorem.
+- [ ] **T11.78.8 (P1)** Portable knowledge registry: a canonical relation with per-backend
+  certification status (`hol_light`, `lean4`, `native`); no backend inherits another's status.
+  *Acceptance:* a relation certified in HOL Light reads `lean4: UNVERIFIED` until Lean checks it.
+
+## T11.79 — Agent interface, failure traces and judgement layers
+
+From the DeepSeek/Qwen/Meta briefs. The interface is built on the existing evidence, not a new
+authority.
+
+- [ ] **T11.79.1 (P1)** MCP/agent interface with per-call cost accounting and a typed proof-state
+  payload: `current_goal`, filtered/relevance-ranked context, `failed_tactic_trace`, countermodel.
+  Expose `TacticTrace` rather than raw REPL text. *Acceptance:* one agent call returns the schema
+  and its measured cost.
+- [ ] **T11.79.2 (P1)** Countermodel interpretability: map a SAT/CNF countermodel back to the
+  arithmetic structure (which carry/limb/atom is violated). *Acceptance:* one solver failure returns
+  a semantic explanation and a minimal witness.
+- [ ] **T11.79.3 (P1)** Dense RLVR reward vector (structure recognised, valid tactic, kernel-checked,
+  forbidden cheat) with anti-hacking checks. *Acceptance:* a spec-weakening cheat scores negative;
+  an honest verified step scores positive.
+- [ ] **T11.79.4 (P1)** Public failure-trace schema (`goal_before`, `goals_after`, failure reason,
+  tactic, cost) for successes and failures. *Acceptance:* one schema and one published sample; a
+  consumer rebuilds the trace.
+- [ ] **T11.79.5 (P1)** Counterfactual dependency tracing / `tekmerion diff`: after a byte-level
+  change, return the minimal lemma/tactic set to regenerate. *Acceptance:* a one-byte change yields
+  a repair plan naming the affected subgoal, not a blanket invalid.
+- [ ] **T11.79.6 (P1)** Specification fidelity: back-translate the formal statement, compute a
+  divergence score, and require a human audit; natural language never acquires contractual
+  authority. *Acceptance:* a weakened-quantifier fixture is caught and cited.
+- [ ] **T11.79.7 (P1)** CI/CD epistemic gates: pre-commit/GitHub Action, graded verdict in 10–15
+  minutes, SARIF, PR comment with statement, axiom allowlist, DAG corroboration and cost.
+  *Acceptance:* a PR blocks on an unresolved obligation with the evidence attached.
+- [ ] **T11.79.8 (P1)** `FactIndex`: typed term indexing (relation/origin/state/symbol/dependencies),
+  structural hashes, cached free-variable sets, bounded iterative traversal and dependency-directed
+  retrieval. *Acceptance:* the madd closing selects its decisive facts through the index, with a
+  measured reduction in scanned hypotheses.
+- [ ] **T11.79.9 (P2)** Self-verifying agentic loop and inference-engine verification (attention/
+  matmul kernels) as a later frontier; exact-arithmetic kernels first, concurrency out of scope
+  until modelled. *Acceptance:* a bounded kernel theorem with a stated execution model.
+
+## T11.80 — Adoption gates from the Meta/Anthropic/DeepSeek reviews
+
+Measured artefacts only; no coverage comparison with Anthropic or Theorem.
+
+- [ ] **T11.80.1 (P1)** Sealed 20-task evaluation: new family, no public upstream proof,
+  preregistered pass criterion, frozen grader, public failure log. *Acceptance:* the score, failures
+  and cost per task are published.
+- [ ] **T11.80.2 (P1)** Cost/reuse Pareto at matched models: dollars and seconds per proof,
+  cache-hit rate, reuse factor, and a minimal-loop ablation. *Acceptance:* a measured Pareto curve.
+- [ ] **T11.80.3 (P1)** Repair loop: ten accepted proofs, one instruction/register/build change
+  each; report the repair rate, time to re-close and human time. *Acceptance:* a measured repair
+  rate, not a first-proof count.
+- [ ] **T11.80.4 (P1)** Specification audit: back-translation by a human who did not write the
+  formalisation, meaning-change catch rate, spec-bug rate. *Acceptance:* a measured catch rate.
+- [ ] **T11.80.5 (P1)** Small portable checker: under 2,000 lines, different language from the
+  producer, no shared code, ten certificates, measured check time. *Acceptance:* a clean-machine
+  check in under 10 minutes.
+- [ ] **T11.80.6 (P1)** Differential ISA semantics: test a released x86/ARM semantics against an
+  independent decoder and hardware traces; publish a divergence ledger. *Acceptance:* one ledger
+  with the tested instructions and the divergences.
+- [ ] **T11.80.7 (P1)** Graded certificate for the 10–15 minute loop: fast semi-formal certificate,
+  full kernel proof for justified cases, clear failure with the missing lemma. *Acceptance:* all
+  three verdict grades are produced for one change.
+- [ ] **T11.80.8 (P0)** Cost/evidence-size comparison: measure the emitter answer's bytes and check
+  time per instruction against the human proof; never compare coverage with Anthropic or Theorem.
+  *Acceptance:* a measured ratio with units and the comparison discipline recorded.
