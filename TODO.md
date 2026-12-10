@@ -18606,3 +18606,91 @@ These are queued as bounded first slices; they must not displace T11.66.
 - [ ] **T11.67.4 (P3)** Assurance-standard register (Kanon/TEAS): write the claim-discipline rules
   only after the next two demonstrators, so the standard is derived from evidence rather than
   speculation. Not before T11.66 is closed.
+
+## T11.68 — P0/P1: truth vs evidence vs applicability vs authorisation
+
+Provenance: reviews of `47b60cd` and `55bc43c` (2026-12-10). These items correct the *classification*
+of what the system already computes. A true proposition with impossible premises is vacuous, not
+refuted; a rejected proof does not refute its theorem; a hand-guided proof is valid but not
+autonomous.
+
+- [ ] **T11.68.1 (P0)** Gate taxonomy: `eval_prepared()` conflates a failed premise with a refuted
+  implication, so M12 (`pc < 0`, impossible for a natural) is reported as `concrete_refutes` when
+  the universal implication is **vacuously true**. Add a five-way classification — `witness_satisfies`,
+  `concrete_refutes` (premises hold and conclusion false), `input_inadmissible` (a premise fails for
+  this input), `vacuous_contract` (no input satisfies the premises), `proved` (kernel-checked) — and
+  report `VACUOUS_CONTRACT` for M12. Back vacuity with an unsatisfiability argument where possible.
+  *Acceptance:* M12 is `VACUOUS_CONTRACT`, not `refuted`; M8/M4 unchanged; the taxonomy distinguishes
+  a rejected proof from a false statement.
+
+- [ ] **T11.68.2 (P0)** Whole-statement concrete evaluation: evaluate the **entire closed statement**
+  (not only the postcondition) on instances covering boundary values `0`, `2^64 − 1`, `2^64`, and
+  aliasing `z = x`. This would have refuted r2 directly; the structure gate only catches its shape.
+  Classify each instance by T11.68.1's taxonomy.
+  *Acceptance:* r2 is `concrete_refutes` at `pc = 2^64` by whole-statement evaluation; r3 has at
+  least one `witness_satisfies` and no refutation.
+
+- [ ] **T11.68.3 (P0)** Path-partition controls: M13 (drop the generic execution clause), M14
+  (duplicate the ADX clause in place of the generic one), M15 (replace the generic branch predicate
+  with an impossible condition). The gate must establish the dispatch predicates are **exhaustive**
+  (`∀s. P_ADX(s) ∨ P_generic(s)`) and **mutually exclusive** (`∀s. ¬(P_ADX(s) ∧ P_generic(s))`), and
+  that each path admits a legitimate initial state preserving the shared postcondition.
+  *Acceptance:* M13–M15 each refused with a named reason; the mutator reports no survivors; a test
+  that a duplicated-clause statement is refused.
+
+- [ ] **T11.68.4 (P1)** Type-check the consequent, don't pattern-match it: the structure gate matches
+  `ensures` syntactically because the stripped kernel cannot type it (`MAYCHANGE cannot have type …`).
+  Provide the typing context (or a typed model of `ensures`) so the consequent is parsed and
+  type-checked. If a full model is out of scope, record exactly which constant blocks it and what a
+  minimal model needs.
+  *Acceptance:* a malformed `ensures` clause (wrong arity or a non-predicate frame) is refused by
+  type checking, with the error quoted.
+
+- [ ] **T11.68.5 (P0)** The holdout declaration must name r3, not r2: check
+  `research/specs/go-holdouts-declaration.md*` for a pinned digest; if it pins r2
+  (`bd9cb0b7…`), re-declare against r3 (`32ba3726…`), anchor the re-declaration fresh, and keep
+  r2's timestamp as history. A blind claim is only as good as the statement it was declared against.
+
+- [ ] **T11.68.6 (P0)** Evidence regeneration must not erase negative classifications: the regenerated
+  dimensions report `independently_constructed 0/44/212` and `currently_admissible 256 yes / 0 no`,
+  while the committed row says `no` / `no` / `no`. Make the policy explicit in the generated schema
+  and add a regression test comparing every regenerated dimension against its authoritative source,
+  with any permitted policy difference represented as data, not silence.
+  *Acceptance:* regeneration reproduces the committed row for the 256th (or the difference is named
+  in a policy field); the test fails if a known `no` becomes `unknown`/`yes`.
+
+- [ ] **T11.68.7 (P1)** Ordered evidence lifecycle instead of set subtraction: model supersession and
+  reinstatement as a validated event stream `S_{k+1} = Apply(S_k, E_k)` binding artifact, previous
+  state, evidence and policy. Add the repeated-lifecycle regression (accept → supersede → reinstate
+  → supersede) where subtraction gives the wrong answer.
+  *Acceptance:* the four-step case yields `superseded`; the event stream is validated (illegal
+  transition refused).
+
+- [ ] **T11.68.8 (P0)** A first-class construction record for hand-guided proofs: allow a proof whose
+  premises were chosen by hand to carry an authenticated `construction = hand-guided` record with the
+  evidence of who chose what and when, instead of requiring manufactured emitter provenance or
+  withholding the proof. `independently_constructed` stays `no`; the record is additive.
+  *Acceptance:* the 256th row can be fully recorded (validity + construction method), and the
+  observation path can bind it without claiming autonomy.
+
+- [ ] **T11.68.9 (P1)** Proof-producing normalisation for premise matching: AC+alpha normalisation
+  must return `|- t = normalise t` (a checked equation), not a hash; and abstraction already
+  expanded must be recoverable only through explicit defining evidence. Feeds T11.66.6.
+
+- [ ] **T11.68.10 (P1)** Budget-aware rendering: enforce the candidate byte limit *during*
+  construction, not by truncating the finished string; report the peak allocation. Matters before
+  the gate accepts untrusted requests.
+
+- [ ] **T11.68.11 (P0)** Clear the remaining pre-existing suite failures before the next sealed run,
+  so a green suite means what it says (the emitter run reported eight; the consistency pass closed
+  five binaries; list the rest by binary and assertion and close or justify each).
+
+- [ ] **T11.68.12 (P2)** Amend T11.67.1/67.2 with the reviewers' type split — `LogicalStatus`
+  {`Proved`,`Refuted`,`Unresolved`} separate from `AdmissionStatus` {`Accepted`,`InvalidCertificate`,
+  `PolicyRefused`,`ResourceExhausted`,`InternalError`} — and with **isolation** (controlled input
+  channels, restricted filesystem, no unauthorised network, frozen environment, externally selected
+  targets), because information-flow logs describe access but do not enforce it.
+
+- [ ] **T11.68.13 (P0)** Go r3 executable proof and the blind holdout run: after 68.3/68.5, run the
+  unfrozen pre-flight on amd64 1024, then freeze and run `math/big` `mulAddVWW`, with the
+  information-flow record showing nothing from a human proof was seen.
