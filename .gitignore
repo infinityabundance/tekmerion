@@ -5,6 +5,10 @@
 *.cma
 *.cmxa
 *.o
+# T11.83.5: evidence-bundle object files are tracked (the global *.o rule above
+# would otherwise drop them from a clean checkout and break the bundle
+# validator).  Every other *.o remains ignored.
+!research/evidence/**/object.o
 *.a
 .DS_Store
 

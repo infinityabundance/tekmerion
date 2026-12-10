@@ -52,6 +52,17 @@ jobs:
         with:
           python-version: "3.12"
 
+      # T11.83.5: the evidence bundle's `object.o` was silently dropped by the
+      # global `*.o` rule in `.gitignore`, so a clean checkout had no object file
+      # and the bundle validator failed with `evidence-bundle-file-missing`.
+      # This runs the role-binding validator on exactly what checkout produced,
+      # so the defect cannot recur.  Python 3 only; offline and fast.
+      - name: Evidence bundle role binding (fresh checkout, offline)
+        run: >-
+          python3 tools/evidence_dimensions.py --check-bundle
+          research/evidence/x86.bignum_madd
+          research/evidence/x86.bignum_madd/MANIFEST.json
+
       # The answer-elaboration gate below drives the real OCaml front end; it
       # needs ocamlc but does not load HOL Light or the bench.
       - name: Install OCaml (front end for the elaboration gate)
