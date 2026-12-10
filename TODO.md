@@ -19106,11 +19106,24 @@ remaining madd emitter goals is the same missing capability ARM's decoder has: f
   `¬C∨Z` (`b.ls`) are the same relation (`UnsignedLessEqual`). The x86 taken/not-taken constructors
   now work on the relation and refuse a pair that is not unsigned-below-or-equal.
 
-- [ ] **T11.71.3 (P1)** Certified phase composition: compose `I ∧ T₁ ⇒ J` and `J ∧ T₂ ⇒ K` into
+- [~] **T11.71.3 (P1)** Certified phase composition: compose `I ∧ T₁ ⇒ J` and `J ∧ T₂ ⇒ K` into
   `I ∧ (T₁;T₂) ⇒ K`, including memory frames, conservation laws and state identities, so the inner
   body and exit are one engine rather than two tactic tails. DSFB's role: compute the mismatch
   between one phase's postcondition and the next phase's precondition as a typed obligation.
   *Acceptance:* the two compositions are discharged by the engine with no per-routine facts.
+  **Progress (2026-12-10, XCII.429):** the non-zero pass composition is a general kernel lemma
+  pair. `arith_derive::derive_pass_transport` derives the register-only loop-carried facts from
+  the decoded chain (`accumulator=[R13,R14,R15]`, `store_value=R13`, `shift_words=[R14,R15]`,
+  `product=[RAX,RDX]`, `counter=RBX`), never a mnemonic list or register name. The emitted
+  `NESTED_PASS_TRANSPORT` (pre-store accumulator + RMW store carry + two `adc` shifts ⇒ pass
+  transport, the `NESTED_CONSERVATION`-class form with `P ≠ 0`) and `NESTED_PASS_STEP` (the
+  per-iteration recurrence) are proved in the kernel (`hyps=0`, mask `[1,2,3]`, `NUM_RING`) and
+  consumed by guarded exit/body attempts. The x86 body arm order is corrected (the ARM order
+  raised `THENL: wrong number of subgoals`); the progress bound closes and the body is now five
+  named residuals, not one opaque goal. The sealed candidate still leaves five residuals (exit plus
+  modulo, counter word step, `c4` channel, accumulator), so there is no `CheckedVerdict` and the
+  record stays `false`/`18`. ARM is byte-identical (`3bee1769…`); 851 library tests and the kernel
+  library check pass. Receipt: `research/receipts/xcii429-nested-conservation.md`.
 
 - [ ] **T11.71.4 (P1)** Every `TRY` that does not close reports which conjunct failed, in the
   residual output. The final two-conjunct `TRY` is sound (the adjudicator refuses), but it hides
