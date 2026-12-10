@@ -1,7 +1,7 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `c9e5b215a0cf963ed0f32dcba1def0ceaa71ee7c`  
+Revision: `a10030f7468856eafa5b3b633f816a8a90ceec7b`  
 TODO digest: `sha256:d5e12967e2c64af3f90d25003502426c223ecda17a616bc295b17e308e295186`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
@@ -17,8 +17,8 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 | Numbered requirements | 380 |
 | Actionable prose (uncertain) | 126 |
 | Removed (historical baseline) | 0 |
-| Audited | 0 |
-| Unaudited | 3415 |
+| Audited | 1 |
+| Unaudited | 3414 |
 | Completed with evidence | 289 |
 | Historically complete, unverified | 820 |
 | In progress | 195 |
@@ -29,7 +29,7 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 | Regressed | 0 |
 | Duplicate | 46 |
 | Superseded | 0 |
-| Standing | 0 |
+| Standing | 1 |
 
 No percentage is reported. Benchmark and assurance counts are separate and are
 not derived here. `Audited` counts explicit `audit` records only; parsing a
@@ -54,20 +54,19 @@ found in `research/receipts/**` or a commit subject. It is not a validity judgme
 
 ## Cursors
 
-- Audit cursor: `prose:workstreams-t11-0-1:c0091e5c6de6` at line 10 — unaudited — `TODO — Tekmerion > Workstreams (T11.0.1)`
+- Audit cursor: `A1` at line 26 — historically_complete_unverified — `TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim`
 - Execution cursor: `C1` at line 101 — in_progress — `TODO — Tekmerion > C. Instrument — lossless trajectories (C1)`
-- Earliest outstanding: `prose:workstreams-t11-0-1:c0091e5c6de6` at line 10 — unaudited — `TODO — Tekmerion > Workstreams (T11.0.1)`
+- Earliest outstanding: `C1` at line 101 — in_progress — `TODO — Tekmerion > C. Instrument — lossless trajectories (C1)`
 - Current requirement: `C1`
 - Current document position: line 101
 - Next executable action: resume in-progress requirement
-- Last audited revision: `none`
+- Last audited revision: `a10030f7468856eafa5b3b633f816a8a90ceec7b`
 - Consistency issues: 0
 
 ## Outstanding items (first 25, document order)
 
 | Order | ID | Status | Line | Title |
 |---:|---|---|---:|---|
-| 0 | `prose:workstreams-t11-0-1:c0091e5c6de6` | unaudited | 10 | Five executable workstreams with the stated effort split. Every objective in this file bel |
 | 13 | `C1` | in_progress | 101 | **C1. Persist successes and failures together, unsampled.** Write-through works: a termina |
 | 22 | `D1` | in_progress | 146 | **D1. Step-level harness on HOL Light's goalstack.** |
 | 23 | `D2` | blocked | 155 | **D2. ARM↔x86 sibling transfer.** |
@@ -92,7 +91,8 @@ found in `research/receipts/**` or a commit subject. It is not a validity judgme
 | 63 | `N3` | blocked | 351 | **N3.** Conformal abstention for doomed branches: preregistered coverage; fail closed if |
 | 64 | `N4` | blocked | 354 | **N4.** Dense residual reward `r_t = -ΔGoalComplexity - λ·KernelCalls + |
 | 65 | `N5` | blocked | 357 | **N5.** Proof repair as semantic transport along a SemantEq-admissible diff; zero-search |
-| … | … | … | … | 2235 more |
+| 66 | `N6` | blocked | 360 | **N6.** Dual-logic acceptance with a translation certificate; planted translation bugs |
+| … | … | … | … | 2234 more |
 
 ## Deferrals before the execution cursor
 
