@@ -1,28 +1,44 @@
-# XCII.464 — mechanical register-permutation generalisation test for `bignum_madd`
+# XCII.464 — mutation-operator suite for `bignum_madd` (emission only)
 
-This directory holds the **mechanical, non-cherry-picked** strengthening of the
-T11.77.20 / P0.1 sibling test. One deterministic set of 50 register-map variants
-is assembled, and the **unmodified** `emit_x86` is run over every object under
-**two clearly separate query arms**:
+This directory holds a mechanical, non-cherry-picked generalisation study of the
+x86 `bignum_madd` implementation under **three mutation operators**, each run
+through the **unmodified** `emit_x86` under **two query arms**.
+
+**Scope: emission only.** No HOL process was run and no kernel verdict is
+claimed for any variant. `pass_close.rs` is byte-identical to before. The frozen
+query, the sealed original object and the golden answer were not edited. No
+`cargo` command is run.
+
+## Operators
+
+1. **`register_permutation`** — the seeded register-role sweep from T11.77.20:
+   permute the eight internal roles `c h l x y i k m` over
+   `{rbx, rbp, r10…r15}`, rewrite only the eight `#define` lines, assemble.
+2. **`schedule_reordering`** — reorder instructions only when a conservative
+   checker proves them independent (no shared register read/write, no shared
+   flag read/write, no possible memory aliasing). Adjacent swaps and window
+   moves up to three positions, composed by a seeded random walk. Every
+   instruction, label and branch target is kept.
+3. **`instruction_substitution`** — replace `xor r,r` with `mov r,0`, and
+   `lea r,[base+index*scale]` with an equivalent `mov`/`add` sequence, only when
+   a forward scan proves the written flags are dead (no flag read before a full
+   flag writer, stopping at control flow). Sites that cannot be proved safe are
+   not generated.
+
+## Query arms
 
 - **`frozen_query`** — the frozen statement
-  `.bench/xcii339/x86madd/query.txt` is used unchanged. A register rename that
-  changes x86 instruction lengths shifts the trimmed span / exit label, so the
-  emitter refuses those variants at `short-exit-mismatch`. This is the
-  layout-coupled arm.
+  `.bench/xcii339/x86madd/query.txt` is used unchanged. This arm is
+  layout-coupled: a mutation that changes instruction lengths shifts the
+  trimmed span / exit label, and the emitter refuses at `short-exit-mismatch`.
 - **`generated_query`** — for each assembled object the decoded `ret` offset is
-  read from `objdump -d` (the same object the emitter consumes, minus the
-  4-byte `endbr64` strip), and a per-variant query is derived that changes
-  **only** the two layout numerals `(word pc,0x8f)` and `pc + 0x84`. The
-  theorem, ABI, memory and arithmetic postcondition are byte-identical. This is
-  a **specification-layout adaptation for a generality test, not an official
-  benchmark pass@1 result.**
+  read from `objdump -d` (minus the 4-byte `endbr64` strip), and a per-variant
+  query is derived that changes **only** the two layout numerals
+  `(word pc,0x8f)` and `pc + 0x84`. The theorem, ABI, memory and arithmetic
+  postcondition are byte-identical. This is a **specification-layout adaptation
+  for a generality test, not an official benchmark pass@1 result**.
 
-The two arms are reported separately below; their rates are never mixed.
-
-**Scope: emission only.** No HOL run was made, no kernel verdict is claimed for
-any variant, and the close was not edited. Kernel adjudication of these variants
-remains pending on available memory.
+The two arms are always reported separately.
 
 ## Provenance
 
@@ -34,271 +50,359 @@ remains pending on available memory.
 | unmodified close (not edited) | `src/tools/arith_derive/pass_close.rs` | `27ffd799febab34826874b6f5cfecb294f1dd37a62b46f785ad77ec28a651272` |
 | semantic harness | `research/experiments/xcii460/madd_harness.c` | reused unchanged |
 
-Baseline control, run by the generator on the sealed object with the frozen
-query: rc `0`, answer
+Baseline control on the sealed object with the frozen query: rc `0`, answer
 `ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, 169177 B —
-the published x86 `madd` golden.
+the published golden.
 
 ## Layout derivation (generated-query arm)
 
-The emitter strips the leading 4-byte `endbr64` and numbers the trimmed code
-from 0. On the sealed object `objdump -d` reports `endbr64` at `0x0` and `ret`
-at `0x92`; the trimmed `ret` is therefore `0x92 - 4 = 0x8e`.
+`objdump -d` reports `endbr64` at `0x0` and the sealed `ret` at `0x92`; the
+emitter numbers the trimmed code after the 4-byte strip, so `ret = 0x8e`. The
+six fixed `pop`s between `Lbignum_madd_end` and `ret` are 10 bytes, independent
+of mutation, so:
 
-- `span = ret_trimmed + 1` — the `ret` is the last byte, so the trimmed code
-  span is `0x8f`.
-- `exit = ret_trimmed - 10` — between `Lbignum_madd_end` and `ret` are the six
-  fixed `pop`s (2+2+2+2+1+1 = 10 bytes), independent of role renaming. The exit
-  label is `0x84`.
+- `span = ret_stripped + 1`;
+- `exit = ret_stripped - 10`.
 
-The generator **verifies these deltas on the original object before applying
-them** (`ret=0x8e`, `span=0x8f`, `exit=0x84`), and checks that the generated
-original query is byte-identical to the frozen query. Only then does it derive
-`span`/`exit` for a variant from that variant's own `ret`.
+The generator verifies these deltas on the original (`ret=0x8e`, `span=0x8f`,
+`exit=0x84`) and that the generated original query is byte-identical to the
+frozen query before applying them. For the reordering operator the instruction
+encodings are unchanged, so `ret` stays `0x8e` and the generated query is
+byte-identical to the frozen one for all 50 variants.
 
 ## Method
 
-1. **Roles and registers.** The eight internal roles are
-   `c h l x y i k m` (ABI `p=rdi`, `z=rsi`, `n=r8`, `a=rax`, `d=rdx`, and the
-   `mul` result `rax:rdx` stay fixed). The eight registers are
-   `{rbx, rbp, r10, r11, r12, r13, r14, r15}`.
-2. **Deterministic sequence.** Take all `8! = 40320` role→register bijections
-   (roles in file order), then `random.Random(464).shuffle` them. Walk that
-   shuffled sequence and take the **first 50 that assemble**. No permutation is
-   hand-picked or rejected for being "hard". The seed is `464`; every selected
-   map and its canonical permutation index are recorded in `manifest.json`.
-3. **Rewrite only the eight `#define` lines.** A copy of the source is rewritten
-   line-by-line; the licence header, comments and every instruction are kept
-   verbatim. The generator asserts that exactly eight lines changed and that no
-   other line moved.
-4. **Assemble** with the s2n-bignum rule:
-   `gcc -E -I.bench/s2n-bignum/include <variant.S> | as -o <variant.o> -`.
-   The assembled object is copied to a **new** filename under
-   `.bench/s2n-bignum/x86/generic/bignum_madd_xcii464_NNN.o` (the emitter's
-   input-root guard requires it there; `bignum_madd.o` is never touched).
-5. **Derive the per-variant query.** `objdump -d` the same object, take the
-   single `ret` address, subtract the 4-byte `endbr64` strip, then
-   `span = ret + 1`, `exit = ret - 10`. Replace only `(word pc,0x8f)` and
-   `pc + 0x84` in a copy of the frozen query; assert exactly two lines changed
-   (zero for the fixed-point original layout). Write it to
-   `.bench/xcii464/query/variant_NNN.query`.
-6. **Emit twice per variant** with the unmodified binary, once with the frozen
-   query and once with the generated query:
-   `./target/debug/emit_x86 --object <obj> --query <q> --theorem BIGNUM_MADD_CORRECT --op madd --mode answer --out <answer>`.
-7. Record per arm: rc, route lines, answer sha256/size, refusal text/class,
-   whether the answer carries the spliced closing body, and duplicate answers.
-8. **Semantics.** Verify five assembled variants per arm with the existing
-   128-bit schoolbook `a*b+c` harness
-   (`research/experiments/xcii460/madd_harness.c`). The generated arm's
-   selection includes a newly-emitted variant. Assembly success alone is not
-   treated as semantic evidence.
+### Common pipeline
 
-Everything produced by the run lives under the git-ignored `.bench/xcii464/`
-(`src/`, `obj/`, `query/`, `answer/`, `logs/`, `sem/`) and the copied objects
-under `.bench/s2n-bignum/x86/generic/`. Only the generator and `manifest.json`
-are tracked.
+Each operator yields a deterministic, seeded list of variant sources. For each:
 
-## Results — two arms, kept separate
+1. assemble with the s2n-bignum rule
+   `gcc -E -I.bench/s2n-bignum/include <v>.S | as -o <v>.o -`
+   (the new operators' sources are clean preprocessed Intel assembly; the
+   cleaned original assembles byte-identically to the sealed object);
+2. copy the object to a new `bignum_madd_xcii464_<operator>_NNN.o` under
+   `.bench/s2n-bignum` (never `bignum_madd.o`);
+3. decode `ret`, derive `span`/`exit`, and write the per-variant query;
+4. run the unmodified emitter with the frozen query and with the generated
+   query;
+5. record rc, route lines, answer sha256/size, close-body marker, refusal
+   text/class, and duplicate answers;
+6. run the 128-bit `a*b+c` harness on five variants per arm.
 
-Both arms consume the **same 50 assembled objects**; they differ only in the
-query file. The frozen query was never edited.
+Objects, answers, logs and queries live under the git-ignored `.bench/xcii464/`;
+only the generator, the helper module, the manifest and this README are tracked.
+No `.o`, answer or binary is committed.
 
-### Arm 1: `frozen_query` (frozen statement, unchanged)
+### `register_permutation`
 
-```
-assembled=50  emitted=23  refused=27  assemble_failures=0
-emitted/assembled = 23/50 = 46.0%
-refused/assembled = 27/50 = 54.0%
-refusal classes   = { exit-offset-mismatch: 27 }
-distinct answer hashes = 23 (no duplicate answers)
-```
+All `8!` role→register bijections are shuffled with `random.Random(464)`; the
+first 50 that assemble are used. Only the eight `#define` lines change (the
+generator asserts this). The role maps and canonical permutation indices are in
+the manifest.
 
-- 23 variants decode the return at `0x8d` (the sealed layout decodes `0x8e`);
-  4 decode it at `0x8f`. The frozen statement pins the exit label `pc+0x84`
-  and the trimmed span `(word pc,0x8f)`; the ±1-byte shift moves the
-  instruction boundaries, so `pc+0x84` is no longer an instruction boundary
-  and the gate refuses before the close is entered.
-- This is a byte-layout refusal, not an arithmetic failure.
+### `schedule_reordering`
 
-### Arm 2: `generated_query` (per-variant layout only)
+The cleaned preprocessed assembly is parsed into instructions with modeled
+register/flag/memory effects:
 
-```
-assembled=50  emitted=50  refused=0  assemble_failures=0
-emitted/assembled = 50/50 = 100.0%
-refused/assembled =  0/50 =   0.0%
-refusal classes   = {} (none)
-distinct answer hashes = 50 (no duplicate answers)
-```
+- implicit effects are included (`mul` reads `rax`, writes `rax`/`rdx`/flags;
+  `push`/`pop` touch `rsp` and memory);
+- `inc`/`dec` preserve `CF`; `adc`/`sbb`/`cmovcc`/`jcc` read flags;
+- `lea` reads base/index but does not access memory;
+- any two memory touches are treated as possibly aliasing (conservative).
 
-- All 27 variants that the frozen arm refused now emit; no variant that emitted
-  under the frozen query regresses. `newly_emitted_vs_frozen` has 27 indices.
-- Every generated-arm answer is 169177 B, byte-distinct, and carries the
-  spliced closing body (`MADD_PASS_CARRIES`). None equals the golden
-  `ac6c4c0e…`. The literal token `PASS_CLOSE_TACTIC` is the Rust constant name
-  and does not appear in the emitted text (0/50).
-- **The generated-query arm is a specification-layout adaptation for a
-  generality test, not an official benchmark pass@1 result.** It changes only
-  the two numerals that the frozen statement derived from the sealed byte
-  layout; the mathematics is untouched.
+Two instructions are independent only if neither writes a register the other
+reads or writes, neither writes a flag the other reads or writes, and no memory
+write meets any other memory access. Runs are bounded by labels, directives and
+control-flow instructions; blank lines and cpp line markers are removed because
+they do not affect the object. The generator enumerates sound single moves
+(adjacent or within a window of three) and then composes them with a seeded
+random walk (`random.Random(4641)`), re-checking independence on the current
+state before each move. The first 50 assembled, distinct objects are kept; no
+check is weakened to reach 50.
 
-### Consistency between the arms
+### `instruction_substitution`
 
-- 23 variants have `ret = 0x8e`, so their generated query is **byte-identical**
-  to the frozen query; their answers are identical across the two arms.
-- 27 variants have `ret = 0x8d` or `0x8f`; their queries differ in exactly the
-  two layout numerals, and their answers differ accordingly. This is the
-  layout-only set that the frozen arm rejected.
+Two guards use a forward scan from the site:
 
-## Semantics (128-bit schoolbook `a*b+c`)
+- `xor r,r` → `mov r,0`: the flags `xor` would write must not be read before a
+  full flag writer (`add/sub/adc/sbb/cmp/test/xor/and/or/neg`);
+- `mov r,0` → `xor r,r`: the introduced flag write must likewise be dead;
+- `lea r,[base+index*scale]` → `mov r,index; add r,r` (×log2(scale));
+  `add r,base`; `add r,disp`: the added flag writes must be dead.
 
-Five variants per arm, including two emitted and three refused in the frozen
-arm, and a newly-emitted variant in the generated arm. All print
+The scan treats labels as transparent (a path entering at a label skips the
+substitution) and stops at any control-flow instruction; seeing any flag read
+first rejects the site. All non-empty subsets of the seven base sites are
+enumerated, the final program is re-parsed, and each substituted site is
+re-checked in that final program. Only safe subsets are emitted. The seven base
+sites are five `xor r,r` and two `lea`; the reverse `mov r,0` form has no
+candidate in this source.
+
+## Results (per operator, arms separate)
+
+`gen == frozen` marks arms whose generated query is byte-identical to the frozen
+query (reordering: instruction lengths unchanged).
+
+| operator | assembled | frozen emitted | frozen refused | frozen classes | generated emitted | generated refused | generated classes | distinct answers (frozen / generated) |
+|---|---|---|---|---|---|---|---|---|
+| `register_permutation` | 50/50 | 23 | 27 | exit-offset-mismatch:27 | 50 | 0 | {} | 23 / 50 |
+| `schedule_reordering` | 50/50 | 41 | 9 | outer-composition-refused:9 | 41 | 9 | outer-composition-refused:9 | 2 / 2 |
+| `instruction_substitution` | 50/50 | 0 | 50 | exit-offset-mismatch:26, refused-by-structure:24 | 12 | 38 | outer-composition-refused:38 | 0 / 7 |
+
+### `register_permutation`
+
+- Frozen arm: 23/50 emitted (46.0%), 27/50 refused, all `exit-offset-mismatch`
+  (23 at trimmed `ret=0x8d`, 4 at `0x8f`).
+- Generated arm: 50/50 emitted, 0 refused; 50 distinct answers, each 169177 B.
+- The 23 fixed-point variants (`ret=0x8e`) have identical answers in both arms;
+  the 27 length-shifted variants newly emit under the generated query.
+
+| # | c | h | l | x | y | i | k | m | trimmed ret | frozen | generated | frozen answer (12) | generated answer (12) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 00 | r12 | rbx | rbp | r14 | r11 | r10 | r13 | r15 | 0x8d | exit-offset-mismatch | emitted | - | a9bce5889aa6 |
+| 01 | r12 | r11 | r15 | r13 | rbp | r10 | rbx | r14 | 0x8f | exit-offset-mismatch | emitted | - | bd919d65628b |
+| 02 | rbp | r14 | r11 | r15 | r13 | r12 | r10 | rbx | 0x8e | emitted | emitted | 36d1d834c693 | 36d1d834c693 |
+| 03 | rbp | r14 | r10 | r15 | r12 | r13 | r11 | rbx | 0x8d | exit-offset-mismatch | emitted | - | fab1ae3b6127 |
+| 04 | r11 | rbp | rbx | r13 | r15 | r14 | r12 | r10 | 0x8e | emitted | emitted | c306c4d03117 | c306c4d03117 |
+| 05 | r11 | r14 | rbp | r15 | r12 | r13 | rbx | r10 | 0x8d | exit-offset-mismatch | emitted | - | 8f056c6e24cd |
+| 06 | r14 | r11 | rbx | r12 | r10 | r13 | r15 | rbp | 0x8e | emitted | emitted | ad016d907569 | ad016d907569 |
+| 07 | r10 | r13 | rbp | r15 | r12 | r14 | r11 | rbx | 0x8d | exit-offset-mismatch | emitted | - | 2129a8ed7970 |
+| 08 | r10 | rbx | r11 | rbp | r15 | r12 | r14 | r13 | 0x8e | emitted | emitted | 9b288c790a7c | 9b288c790a7c |
+| 09 | rbp | r12 | r14 | r13 | rbx | r10 | r15 | r11 | 0x8e | emitted | emitted | edd38445a557 | edd38445a557 |
+| 10 | r10 | rbp | rbx | r14 | r12 | r11 | r15 | r13 | 0x8d | exit-offset-mismatch | emitted | - | 2f5e2aa9d744 |
+| 11 | r12 | r14 | rbp | rbx | r10 | r15 | r11 | r13 | 0x8d | exit-offset-mismatch | emitted | - | 647bf1ae727a |
+| 12 | r14 | r11 | r15 | rbp | r13 | r10 | r12 | rbx | 0x8f | exit-offset-mismatch | emitted | - | 8965b0bd2e1c |
+| 13 | rbp | r10 | r11 | r14 | r12 | r13 | r15 | rbx | 0x8d | exit-offset-mismatch | emitted | - | 91352f8aea56 |
+| 14 | rbx | rbp | r11 | r14 | r10 | r12 | r13 | r15 | 0x8d | exit-offset-mismatch | emitted | - | ce0549212325 |
+| 15 | r10 | rbp | r12 | r13 | r14 | r15 | r11 | rbx | 0x8e | emitted | emitted | ea51a0d729d6 | ea51a0d729d6 |
+| 16 | r11 | r14 | r15 | rbp | r13 | rbx | r10 | r12 | 0x8f | exit-offset-mismatch | emitted | - | 5cfd66a450b1 |
+| 17 | r14 | r10 | rbp | rbx | r13 | r15 | r11 | r12 | 0x8e | emitted | emitted | 50cc6ac1529c | 50cc6ac1529c |
+| 18 | r10 | rbx | r13 | r15 | r11 | rbp | r14 | r12 | 0x8d | exit-offset-mismatch | emitted | - | 2d56baae81e8 |
+| 19 | r14 | r11 | r12 | rbp | rbx | r15 | r13 | r10 | 0x8e | emitted | emitted | 036830bc6b30 | 036830bc6b30 |
+| 20 | rbx | r15 | r13 | r14 | r11 | r10 | rbp | r12 | 0x8d | exit-offset-mismatch | emitted | - | 4f96b44e1493 |
+| 21 | r12 | rbp | r14 | r10 | r13 | r11 | rbx | r15 | 0x8e | emitted | emitted | 0796053d607a | 0796053d607a |
+| 22 | r13 | r15 | r14 | rbp | r12 | r11 | r10 | rbx | 0x8e | emitted | emitted | ab0bfd761d1c | ab0bfd761d1c |
+| 23 | r15 | r10 | rbp | r12 | r14 | r13 | r11 | rbx | 0x8e | emitted | emitted | b69a9eae1e85 | b69a9eae1e85 |
+| 24 | r13 | r10 | rbp | r11 | r12 | r14 | r15 | rbx | 0x8d | exit-offset-mismatch | emitted | - | 2c0000ffc007 |
+| 25 | r14 | r12 | r11 | r15 | rbp | r10 | r13 | rbx | 0x8e | emitted | emitted | d2f7c5430f73 | d2f7c5430f73 |
+| 26 | rbx | r12 | r14 | r10 | r11 | rbp | r15 | r13 | 0x8d | exit-offset-mismatch | emitted | - | 3eb8f40d26e9 |
+| 27 | r14 | r12 | r10 | r15 | r11 | r13 | rbx | rbp | 0x8d | exit-offset-mismatch | emitted | - | c9ed64b2ce7e |
+| 28 | rbp | r12 | rbx | r14 | r13 | r15 | r11 | r10 | 0x8e | emitted | emitted | 4dbc6b3ddd86 | 4dbc6b3ddd86 |
+| 29 | r14 | r11 | rbx | r12 | r15 | rbp | r10 | r13 | 0x8e | emitted | emitted | 8e4c458090a8 | 8e4c458090a8 |
+| 30 | r14 | r13 | rbp | rbx | r10 | r11 | r15 | r12 | 0x8d | exit-offset-mismatch | emitted | - | 8f2223aeca12 |
+| 31 | r12 | r13 | rbx | rbp | r14 | r11 | r15 | r10 | 0x8e | emitted | emitted | 25536e783774 | 25536e783774 |
+| 32 | r10 | r12 | r15 | r14 | r13 | rbx | r11 | rbp | 0x8e | emitted | emitted | 4aa430c3eb30 | 4aa430c3eb30 |
+| 33 | r12 | rbp | r11 | r14 | r10 | rbx | r15 | r13 | 0x8d | exit-offset-mismatch | emitted | - | 94d8f28d3bee |
+| 34 | r13 | r14 | rbp | r10 | r12 | r15 | rbx | r11 | 0x8d | exit-offset-mismatch | emitted | - | c57a014e6efe |
+| 35 | r10 | r13 | rbp | r14 | rbx | r11 | r12 | r15 | 0x8d | exit-offset-mismatch | emitted | - | aa8fdbe72149 |
+| 36 | rbx | r11 | r15 | r13 | r12 | r10 | rbp | r14 | 0x8e | emitted | emitted | 4ba8f7f59de9 | 4ba8f7f59de9 |
+| 37 | r12 | rbp | r11 | r14 | rbx | r15 | r13 | r10 | 0x8d | exit-offset-mismatch | emitted | - | 4addac35c4e0 |
+| 38 | r10 | r12 | rbp | rbx | r14 | r13 | r15 | r11 | 0x8d | exit-offset-mismatch | emitted | - | 7957d4367b53 |
+| 39 | r13 | rbp | r14 | r11 | r15 | r10 | r12 | rbx | 0x8d | exit-offset-mismatch | emitted | - | 06e0aec018fa |
+| 40 | rbx | r11 | r13 | r12 | r10 | r14 | rbp | r15 | 0x8e | emitted | emitted | dae165901b65 | dae165901b65 |
+| 41 | rbx | r15 | r13 | r11 | r14 | r12 | rbp | r10 | 0x8d | exit-offset-mismatch | emitted | - | e0490b0f71eb |
+| 42 | rbp | r13 | r15 | r10 | r12 | r14 | rbx | r11 | 0x8d | exit-offset-mismatch | emitted | - | 233608f9f06c |
+| 43 | r15 | rbx | r10 | r13 | r14 | r12 | r11 | rbp | 0x8e | emitted | emitted | f7c519dfd199 | f7c519dfd199 |
+| 44 | rbx | r10 | r14 | r12 | r15 | r13 | rbp | r11 | 0x8e | emitted | emitted | 1d82ec7934a1 | 1d82ec7934a1 |
+| 45 | rbp | r10 | r15 | r12 | r11 | r14 | r13 | rbx | 0x8e | emitted | emitted | c070ca5d6bd9 | c070ca5d6bd9 |
+| 46 | rbx | r13 | rbp | r14 | r10 | r12 | r15 | r11 | 0x8d | exit-offset-mismatch | emitted | - | b92b9684be42 |
+| 47 | r13 | rbx | r14 | r10 | rbp | r15 | r11 | r12 | 0x8e | emitted | emitted | be4553fc2117 | be4553fc2117 |
+| 48 | r12 | r15 | rbx | rbp | r13 | r14 | r10 | r11 | 0x8f | exit-offset-mismatch | emitted | - | 90342ffabf24 |
+| 49 | r11 | r12 | r10 | rbx | r13 | r15 | rbp | r14 | 0x8e | emitted | emitted | 96c2ce4e77dd | 96c2ce4e77dd |
+
+### `schedule_reordering`
+
+- Assembled: 50/50; 0 assembly failures; `ret` stays `0x8e` for all, so the
+  generated query equals the frozen query and both arms are identical.
+- Frozen (and generated) arm: 41/50 emitted (82.0%), 9/50 refused (18.0%), all
+  `outer-composition-refused`. The emitter re-identifies the loop shape after
+  certain tail moves (a refused sample reports `direction=down counter=RBX`
+  instead of the outer loop), so this is an order-sensitivity of the route, not
+  a semantics failure.
+- Emitted answers: **2 distinct hashes** — the golden `ac6c4c0e…` (27 answers,
+  169177 B) and `2e636a1e…` (14 answers, 148434 B). There are no singleton
+  emitted answers: every emitted answer is byte-identical to at least one
+  other variant. All carry the closing body marker.
+- The 9 refusals are all walks that move the accumulator-rotation tail
+  (`mov r14,r15`, `mov r13,r14`, `cmp r10,rdi`) or cross it.
+
+| # | kind | moves | trimmed ret | frozen | generated | answer (12) |
+|---|---|---|---|---|---|---|
+| 00 | single | 1 | 0x8e | outer-composition-refused | outer-composition-refused | - |
+| 01 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 02 | single | 1 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 03 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 04 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 05 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 06 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 07 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 08 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 09 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 10 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 11 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 12 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 13 | single | 1 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 14 | walk | 2 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 15 | walk | 6 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 16 | walk | 7 | 0x8e | outer-composition-refused | outer-composition-refused | - |
+| 17 | walk | 9 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 18 | walk | 10 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 19 | walk | 11 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 20 | walk | 12 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 21 | walk | 14 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 22 | walk | 4 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 23 | walk | 5 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 24 | walk | 6 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 25 | walk | 7 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 26 | walk | 8 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 27 | walk | 9 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 28 | walk | 10 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 29 | walk | 12 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 30 | walk | 13 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 31 | walk | 14 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 32 | walk | 15 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 33 | walk | 16 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 34 | walk | 17 | 0x8e | emitted | emitted | 2e636a1e8eb4 |
+| 35 | walk | 19 | 0x8e | outer-composition-refused | outer-composition-refused | - |
+| 36 | walk | 20 | 0x8e | outer-composition-refused | outer-composition-refused | - |
+| 37 | walk | 21 | 0x8e | outer-composition-refused | outer-composition-refused | - |
+| 38 | walk | 22 | 0x8e | outer-composition-refused | outer-composition-refused | - |
+| 39 | walk | 23 | 0x8e | outer-composition-refused | outer-composition-refused | - |
+| 40 | walk | 24 | 0x8e | outer-composition-refused | outer-composition-refused | - |
+| 41 | walk | 25 | 0x8e | outer-composition-refused | outer-composition-refused | - |
+| 42 | walk | 26 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 43 | walk | 27 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 44 | walk | 28 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 45 | walk | 29 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 46 | walk | 30 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 47 | walk | 31 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 48 | walk | 32 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+| 49 | walk | 33 | 0x8e | emitted | emitted | ac6c4c0ed89f |
+
+### `instruction_substitution`
+
+- Assembled: 50/50; 0 assembly failures; all 50 changed layout (`text` and
+  `ret` grow).
+- Frozen arm: 0/50 emitted. 26 `exit-offset-mismatch` and 24
+  `refused-by-structure` (the latter report that the frozen exit `0x84` is not
+  the epilogue entry, e.g. `0xaa is "mov", not a pop`).
+- Generated arm: 12/50 emitted (24.0%), 38/50 refused, all
+  `outer-composition-refused`. **All 12 emitted variants are xor-only; all 38
+  lea-containing variants refuse at close** because the inserted `add`s change
+  the decoded outer/inner operand structure ("the two inner operand indices do
+  not have a constant sum: expected two inner operand loads, decoded 1").
+- Emitted answers: 12 answers, **7 distinct hashes** in three sizes
+  (169234/168962/168905 B); two duplicate groups (5 and 2) and five singletons.
+  All carry the closing body marker.
+- Interpretation: the `xor` → `mov` substitution is layout-only and recovers
+  under the generated query; the `lea` → `mov`/`add` substitution is
+  semantically valid (harness passes) but not composable by the current
+  outer-composition mechanism.
+
+| # | substitutions | text | trimmed ret | frozen | generated | generated answer (12) |
+|---|---|---|---|---|---|---|
+| 00 | xor+xor+xor+lea+lea | 0xbc | 0xb7 | refused-by-structure | outer-composition-refused | - |
+| 01 | xor+xor+xor+lea+lea | 0xbc | 0xb7 | refused-by-structure | outer-composition-refused | - |
+| 02 | xor+xor+lea+lea | 0xb8 | 0xb3 | exit-offset-mismatch | outer-composition-refused | - |
+| 03 | xor+lea | 0xa9 | 0xa4 | refused-by-structure | outer-composition-refused | - |
+| 04 | lea | 0x9e | 0x99 | exit-offset-mismatch | outer-composition-refused | - |
+| 05 | xor+xor+lea | 0xad | 0xa8 | refused-by-structure | outer-composition-refused | - |
+| 06 | xor+xor | 0x9b | 0x96 | refused-by-structure | emitted | d00e6156cac6 |
+| 07 | xor+xor+xor+xor | 0xa3 | 0x9e | exit-offset-mismatch | emitted | 5a89e25575e8 |
+| 08 | xor+xor | 0x9b | 0x96 | refused-by-structure | emitted | d00e6156cac6 |
+| 09 | xor+xor+lea+lea | 0xb8 | 0xb3 | exit-offset-mismatch | outer-composition-refused | - |
+| 10 | xor+xor+lea+lea | 0xb8 | 0xb3 | exit-offset-mismatch | outer-composition-refused | - |
+| 11 | xor+xor+lea+lea | 0xb8 | 0xb3 | exit-offset-mismatch | outer-composition-refused | - |
+| 12 | xor+xor+lea | 0xad | 0xa8 | refused-by-structure | outer-composition-refused | - |
+| 13 | xor+xor+xor | 0x9f | 0x9a | refused-by-structure | emitted | f6bf4331d78c |
+| 14 | xor+xor+xor+lea | 0xae | 0xa9 | exit-offset-mismatch | outer-composition-refused | - |
+| 15 | xor+xor | 0x9b | 0x96 | refused-by-structure | emitted | d00e6156cac6 |
+| 16 | xor+xor+xor+xor+lea | 0xb2 | 0xad | refused-by-structure | outer-composition-refused | - |
+| 17 | xor+xor+xor+lea | 0xb1 | 0xac | exit-offset-mismatch | outer-composition-refused | - |
+| 18 | xor+xor+lea | 0xad | 0xa8 | refused-by-structure | outer-composition-refused | - |
+| 19 | xor+xor+lea | 0xad | 0xa8 | refused-by-structure | outer-composition-refused | - |
+| 20 | lea | 0xa1 | 0x9c | exit-offset-mismatch | outer-composition-refused | - |
+| 21 | xor | 0x97 | 0x92 | exit-offset-mismatch | emitted | a3ce9cdebb12 |
+| 22 | xor+xor+lea | 0xad | 0xa8 | refused-by-structure | outer-composition-refused | - |
+| 23 | xor+xor+xor+lea | 0xb1 | 0xac | exit-offset-mismatch | outer-composition-refused | - |
+| 24 | xor+xor+xor+lea+lea | 0xbc | 0xb7 | refused-by-structure | outer-composition-refused | - |
+| 25 | xor+lea | 0xa5 | 0xa0 | refused-by-structure | outer-composition-refused | - |
+| 26 | xor+xor+lea | 0xa6 | 0xa1 | exit-offset-mismatch | outer-composition-refused | - |
+| 27 | xor+xor+lea+lea | 0xb8 | 0xb3 | exit-offset-mismatch | outer-composition-refused | - |
+| 28 | xor+xor+xor+xor+lea | 0xb5 | 0xb0 | refused-by-structure | outer-composition-refused | - |
+| 29 | xor+xor | 0x9b | 0x96 | refused-by-structure | emitted | d00e6156cac6 |
+| 30 | xor+xor+xor | 0x9f | 0x9a | refused-by-structure | emitted | 4d4f39df332a |
+| 31 | xor+xor | 0x9b | 0x96 | refused-by-structure | emitted | d00e6156cac6 |
+| 32 | xor+xor+lea | 0xa6 | 0xa1 | exit-offset-mismatch | outer-composition-refused | - |
+| 33 | xor+lea | 0xa9 | 0xa4 | refused-by-structure | outer-composition-refused | - |
+| 34 | xor+xor+xor | 0x9f | 0x9a | refused-by-structure | emitted | 6c96d0916664 |
+| 35 | xor+xor+xor+lea | 0xb1 | 0xac | exit-offset-mismatch | outer-composition-refused | - |
+| 36 | xor+xor+xor+xor | 0xa3 | 0x9e | exit-offset-mismatch | emitted | f0d3797054e9 |
+| 37 | xor+xor+xor+xor+lea | 0xb5 | 0xb0 | refused-by-structure | outer-composition-refused | - |
+| 38 | xor+xor+lea | 0xad | 0xa8 | refused-by-structure | outer-composition-refused | - |
+| 39 | xor+xor+lea | 0xaa | 0xa5 | exit-offset-mismatch | outer-composition-refused | - |
+| 40 | xor+lea+lea | 0xb4 | 0xaf | exit-offset-mismatch | outer-composition-refused | - |
+| 41 | xor+xor+lea | 0xaa | 0xa5 | exit-offset-mismatch | outer-composition-refused | - |
+| 42 | xor+xor+xor+xor+lea+lea | 0xc0 | 0xbb | exit-offset-mismatch | outer-composition-refused | - |
+| 43 | xor+xor+xor | 0x9f | 0x9a | refused-by-structure | emitted | 4d4f39df332a |
+| 44 | xor+xor+lea | 0xa6 | 0xa1 | exit-offset-mismatch | outer-composition-refused | - |
+| 45 | xor+xor+xor+lea | 0xae | 0xa9 | exit-offset-mismatch | outer-composition-refused | - |
+| 46 | xor+xor+lea | 0xa6 | 0xa1 | exit-offset-mismatch | outer-composition-refused | - |
+| 47 | xor+xor+lea | 0xaa | 0xa5 | exit-offset-mismatch | outer-composition-refused | - |
+| 48 | xor+xor+lea | 0xaa | 0xa5 | exit-offset-mismatch | outer-composition-refused | - |
+| 49 | xor+xor+lea+lea | 0xb8 | 0xb3 | exit-offset-mismatch | outer-composition-refused | - |
+
+## Semantics
+
+Five variants per arm per operator (the generated-arm selections are shown),
+using the unchanged 128-bit schoolbook `a*b+c` harness. Every run prints
 `cases=1455 failures=0` / `SEMANTICS_PASS`.
 
-| arm | selected indices | result |
+| operator | generated-arm selected indices | result |
 | --- | --- | --- |
-| `frozen_query` | 2, 0, 1, 3, 4 | all `SEMANTICS_PASS` |
-| `generated_query` | 0, 1, 2, 3, 4 | all `SEMANTICS_PASS` |
+| `register_permutation` | 0, 1, 2, 3, 4 | all pass |
+| `schedule_reordering` | 1, 0, 2, 3, 4 | all pass |
+| `instruction_substitution` | 6, 0, 1, 2, 3 | all pass |
 
-The three frozen-arm refusals in the selection (0, 1, 3) are semantically
-correct, and they are exactly the kind of layout-only refusal the generated
-query re-tests.
+The frozen-arm selections (`register_permutation` 2,0,1,3,4;
+`schedule_reordering` 1,0,2,3,4; `instruction_substitution` 0,1,2,3,4) also all
+pass. For substitution this includes refused variants, so the refusals are
+shape/route refusals, not arithmetic failures.
 
-## The 50 variants
+## Honest interpretation and limits
 
-### Frozen-query arm
-
-`splice` means the emitted answer contains the closing body marker
-`MADD_PASS_CARRIES`; `dup` lists any byte-identical emitted answer.
-
-| # | c | h | l | x | y | i | k | m | obj B | object sha256 (12) | rc | class | answer sha256 (12) | splice | dup |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 00 | r12 | rbx | rbp | r14 | r11 | r10 | r13 | r15 | 1456 | 7798f2d346fd | 1 | exit-offset-mismatch | - | - | - |
-| 01 | r12 | r11 | r15 | r13 | rbp | r10 | rbx | r14 | 1456 | 6ef2967a23e8 | 1 | exit-offset-mismatch | - | - | - |
-| 02 | rbp | r14 | r11 | r15 | r13 | r12 | r10 | rbx | 1456 | 720e02418df7 | 0 | emitted | 36d1d834c693 | yes | - |
-| 03 | rbp | r14 | r10 | r15 | r12 | r13 | r11 | rbx | 1456 | f71679961494 | 1 | exit-offset-mismatch | - | - | - |
-| 04 | r11 | rbp | rbx | r13 | r15 | r14 | r12 | r10 | 1456 | c607207916bb | 0 | emitted | c306c4d03117 | yes | - |
-| 05 | r11 | r14 | rbp | r15 | r12 | r13 | rbx | r10 | 1456 | 2c4d0d9e07be | 1 | exit-offset-mismatch | - | - | - |
-| 06 | r14 | r11 | rbx | r12 | r10 | r13 | r15 | rbp | 1456 | 216bfc162829 | 0 | emitted | ad016d907569 | yes | - |
-| 07 | r10 | r13 | rbp | r15 | r12 | r14 | r11 | rbx | 1456 | 1278462102c5 | 1 | exit-offset-mismatch | - | - | - |
-| 08 | r10 | rbx | r11 | rbp | r15 | r12 | r14 | r13 | 1456 | e36573ddbbbc | 0 | emitted | 9b288c790a7c | yes | - |
-| 09 | rbp | r12 | r14 | r13 | rbx | r10 | r15 | r11 | 1456 | 061ae19cab63 | 0 | emitted | edd38445a557 | yes | - |
-| 10 | r10 | rbp | rbx | r14 | r12 | r11 | r15 | r13 | 1456 | 25b3c59cdd24 | 1 | exit-offset-mismatch | - | - | - |
-| 11 | r12 | r14 | rbp | rbx | r10 | r15 | r11 | r13 | 1456 | 7bda879deec8 | 1 | exit-offset-mismatch | - | - | - |
-| 12 | r14 | r11 | r15 | rbp | r13 | r10 | r12 | rbx | 1456 | 02964af6e40b | 1 | exit-offset-mismatch | - | - | - |
-| 13 | rbp | r10 | r11 | r14 | r12 | r13 | r15 | rbx | 1456 | b950b8dc0385 | 1 | exit-offset-mismatch | - | - | - |
-| 14 | rbx | rbp | r11 | r14 | r10 | r12 | r13 | r15 | 1456 | e59d482700bb | 1 | exit-offset-mismatch | - | - | - |
-| 15 | r10 | rbp | r12 | r13 | r14 | r15 | r11 | rbx | 1456 | bfb82d8fba60 | 0 | emitted | ea51a0d729d6 | yes | - |
-| 16 | r11 | r14 | r15 | rbp | r13 | rbx | r10 | r12 | 1456 | 23a967d9d8c8 | 1 | exit-offset-mismatch | - | - | - |
-| 17 | r14 | r10 | rbp | rbx | r13 | r15 | r11 | r12 | 1456 | 8fc3d14f848d | 0 | emitted | 50cc6ac1529c | yes | - |
-| 18 | r10 | rbx | r13 | r15 | r11 | rbp | r14 | r12 | 1456 | 3f9be8dad151 | 1 | exit-offset-mismatch | - | - | - |
-| 19 | r14 | r11 | r12 | rbp | rbx | r15 | r13 | r10 | 1456 | 247aff6c4d0e | 0 | emitted | 036830bc6b30 | yes | - |
-| 20 | rbx | r15 | r13 | r14 | r11 | r10 | rbp | r12 | 1456 | 3c0cda0dc578 | 1 | exit-offset-mismatch | - | - | - |
-| 21 | r12 | rbp | r14 | r10 | r13 | r11 | rbx | r15 | 1456 | 77bd5473ff8d | 0 | emitted | 0796053d607a | yes | - |
-| 22 | r13 | r15 | r14 | rbp | r12 | r11 | r10 | rbx | 1456 | 2e023ae2d8f1 | 0 | emitted | ab0bfd761d1c | yes | - |
-| 23 | r15 | r10 | rbp | r12 | r14 | r13 | r11 | rbx | 1456 | ad35579ad5a6 | 0 | emitted | b69a9eae1e85 | yes | - |
-| 24 | r13 | r10 | rbp | r11 | r12 | r14 | r15 | rbx | 1456 | c84037269621 | 1 | exit-offset-mismatch | - | - | - |
-| 25 | r14 | r12 | r11 | r15 | rbp | r10 | r13 | rbx | 1456 | c8b8dd91283c | 0 | emitted | d2f7c5430f73 | yes | - |
-| 26 | rbx | r12 | r14 | r10 | r11 | rbp | r15 | r13 | 1456 | 204bf9062945 | 1 | exit-offset-mismatch | - | - | - |
-| 27 | r14 | r12 | r10 | r15 | r11 | r13 | rbx | rbp | 1456 | 80f723ab0501 | 1 | exit-offset-mismatch | - | - | - |
-| 28 | rbp | r12 | rbx | r14 | r13 | r15 | r11 | r10 | 1456 | 7f6029fccc74 | 0 | emitted | 4dbc6b3ddd86 | yes | - |
-| 29 | r14 | r11 | rbx | r12 | r15 | rbp | r10 | r13 | 1456 | 6f2a8b2d0cd1 | 0 | emitted | 8e4c458090a8 | yes | - |
-| 30 | r14 | r13 | rbp | rbx | r10 | r11 | r15 | r12 | 1456 | 77806a961bd6 | 1 | exit-offset-mismatch | - | - | - |
-| 31 | r12 | r13 | rbx | rbp | r14 | r11 | r15 | r10 | 1456 | 760b55b848d1 | 0 | emitted | 25536e783774 | yes | - |
-| 32 | r10 | r12 | r15 | r14 | r13 | rbx | r11 | rbp | 1456 | 9f67731ff701 | 0 | emitted | 4aa430c3eb30 | yes | - |
-| 33 | r12 | rbp | r11 | r14 | r10 | rbx | r15 | r13 | 1456 | d3d48d67a966 | 1 | exit-offset-mismatch | - | - | - |
-| 34 | r13 | r14 | rbp | r10 | r12 | r15 | rbx | r11 | 1456 | a1e2934266bf | 1 | exit-offset-mismatch | - | - | - |
-| 35 | r10 | r13 | rbp | r14 | rbx | r11 | r12 | r15 | 1456 | 546e9fa954df | 1 | exit-offset-mismatch | - | - | - |
-| 36 | rbx | r11 | r15 | r13 | r12 | r10 | rbp | r14 | 1456 | 89d3da0dc725 | 0 | emitted | 4ba8f7f59de9 | yes | - |
-| 37 | r12 | rbp | r11 | r14 | rbx | r15 | r13 | r10 | 1456 | b5734160f939 | 1 | exit-offset-mismatch | - | - | - |
-| 38 | r10 | r12 | rbp | rbx | r14 | r13 | r15 | r11 | 1456 | c6aeb4cb7280 | 1 | exit-offset-mismatch | - | - | - |
-| 39 | r13 | rbp | r14 | r11 | r15 | r10 | r12 | rbx | 1456 | 5c7e82ea9edf | 1 | exit-offset-mismatch | - | - | - |
-| 40 | rbx | r11 | r13 | r12 | r10 | r14 | rbp | r15 | 1456 | 889cb076213b | 0 | emitted | dae165901b65 | yes | - |
-| 41 | rbx | r15 | r13 | r11 | r14 | r12 | rbp | r10 | 1456 | 533594d2d023 | 1 | exit-offset-mismatch | - | - | - |
-| 42 | rbp | r13 | r15 | r10 | r12 | r14 | rbx | r11 | 1456 | 3f5fc63aa59c | 1 | exit-offset-mismatch | - | - | - |
-| 43 | r15 | rbx | r10 | r13 | r14 | r12 | r11 | rbp | 1456 | 90afdf01340f | 0 | emitted | f7c519dfd199 | yes | - |
-| 44 | rbx | r10 | r14 | r12 | r15 | r13 | rbp | r11 | 1456 | c99ee8969890 | 0 | emitted | 1d82ec7934a1 | yes | - |
-| 45 | rbp | r10 | r15 | r12 | r11 | r14 | r13 | rbx | 1456 | af586efe19ea | 0 | emitted | c070ca5d6bd9 | yes | - |
-| 46 | rbx | r13 | rbp | r14 | r10 | r12 | r15 | r11 | 1456 | 887b852f9c25 | 1 | exit-offset-mismatch | - | - | - |
-| 47 | r13 | rbx | r14 | r10 | rbp | r15 | r11 | r12 | 1456 | c5ee41083bdb | 0 | emitted | be4553fc2117 | yes | - |
-| 48 | r12 | r15 | rbx | rbp | r13 | r14 | r10 | r11 | 1456 | b765f2f460a9 | 1 | exit-offset-mismatch | - | - | - |
-| 49 | r11 | r12 | r10 | rbx | r13 | r15 | rbp | r14 | 1456 | 11f7664b8bef | 0 | emitted | 96c2ce4e77dd | yes | - |
-
-### Generated-query arm: the 27 variants that newly emit
-
-These are exactly the frozen-arm refusals. The other 23 variants have
-`ret = 0x8e`, so their generated query is byte-identical to the frozen query
-and their answer hash equals the frozen-arm hash listed above.
-
-| # | ret (trimmed) | span | exit | frozen arm | generated rc | generated answer sha256 (12) |
-|---|---|---|---|---|---|---|
-| 00 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | a9bce5889aa6 |
-| 01 | 0x8f | 0x90 | 0x85 | exit-offset-mismatch | 0 | bd919d65628b |
-| 03 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | fab1ae3b6127 |
-| 05 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 8f056c6e24cd |
-| 07 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 2129a8ed7970 |
-| 10 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 2f5e2aa9d744 |
-| 11 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 647bf1ae727a |
-| 12 | 0x8f | 0x90 | 0x85 | exit-offset-mismatch | 0 | 8965b0bd2e1c |
-| 13 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 91352f8aea56 |
-| 14 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | ce0549212325 |
-| 16 | 0x8f | 0x90 | 0x85 | exit-offset-mismatch | 0 | 5cfd66a450b1 |
-| 18 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 2d56baae81e8 |
-| 20 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 4f96b44e1493 |
-| 24 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 2c0000ffc007 |
-| 26 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 3eb8f40d26e9 |
-| 27 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | c9ed64b2ce7e |
-| 30 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 8f2223aeca12 |
-| 33 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 94d8f28d3bee |
-| 34 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | c57a014e6efe |
-| 35 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | aa8fdbe72149 |
-| 37 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 4addac35c4e0 |
-| 38 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 7957d4367b53 |
-| 39 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 06e0aec018fa |
-| 41 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | e0490b0f71eb |
-| 42 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | 233608f9f06c |
-| 46 | 0x8d | 0x8e | 0x83 | exit-offset-mismatch | 0 | b92b9684be42 |
-| 48 | 0x8f | 0x90 | 0x85 | exit-offset-mismatch | 0 | 90342ffabf24 |
-
-## Honest limits
-
-- **Emission-level only.** No HOL process ran; no variant has a kernel verdict.
-  The 50 generated-query answers are candidates, not checked theorems.
-  Adjudication is pending on memory.
-- **Keep the arms separate.** The frozen arm's 23/50 is a layout-coupled
-  emission rate. The generated arm's 50/50 is a **specification-layout
-  adaptation**, not an official benchmark pass@1 result: it re-derives two
-  numerals the frozen statement fixed from the sealed byte layout. It does not
-  change the theorem, ABI, memory or arithmetic postcondition, and it does not
-  itself prove anything.
-- **The generated arm does not hide a semantic result.** All 27 newly-emitted
-  variants were refused solely at `short-exit-mismatch` under the frozen query;
-  five harness runs (including newly-emitted variants) are all
-  `SEMANTICS_PASS`. The refusals were layout-only.
-- **No cherry-picking.** The sequence is `random.Random(464).shuffle` over all
-  8! bijections; the first 50 that assemble are used unchanged. All 50
-  assembled, so no permutation was skipped. The sealed role map itself is not
-  among the 50; the baseline original run is recorded separately.
-- Only the eight `#define` lines change in each source; the generator asserts
-  this. Assembled objects, answers, generated queries and logs are not
-  committed.
-- No network access is used. The generator refuses (exit 2) if any required
-  input or tool is absent; it never fetches anything.
+- **Emission-level only, no kernel verdict.** No HOL ran; every emitted answer
+  is a candidate, not a checked theorem. Adjudication remains pending on
+  memory.
+- **The generated-query arm is not an official pass@1.** It re-derives two
+  numerals the frozen statement fixed from the sealed byte layout; the theorem,
+  ABI, memory and arithmetic postcondition are unchanged. It does not itself
+  prove anything.
+- **The independence and equivalence checks were not weakened to reach 50.**
+  Reordering uses only proved-independent moves; substitution uses only
+  proved-dead-flag sites. All 50 assembled in each operator with zero assembly
+  failures and zero label/target changes.
+- **Order sensitivity is an emitter property, not a semantics result.** 9
+  reorderings and all 38 lea-containing substitutions are semantically correct
+  (harness passes) but refused at close because the emitter's decoded loop
+  shape changes.
+- **Answers are not unique.** Reordering collapses to two byte-identical groups;
+  substitution yields seven distinct answers among twelve emissions. This is
+  reported rather than treated as a defect.
+- No network access; no query/object/golden/proof edit; no `.bench/ml_files/**`
+  and no `math/big mulAddVWW` was touched.
 
 ## Files
 
-- `generate_variants.py` — the deterministic generator and runner. It refuses
-  if inputs/tools are absent, rewrites only the eight role defines, assembles,
-  derives the per-variant layout from `objdump`, runs the unmodified emitter
-  under both arms, checks five variants per arm with the 128-bit harness, and
-  writes `manifest.json`.
-- `manifest.json` — seed, role order, original map, layout derivation, and a
-  `variants` array with each variant's canonical permutation index, role map,
-  object sha256/size, decoded `ret`/span/exit, and generated-query path/hash.
-  The two arms live under `arms.frozen_query` and `arms.generated_query`, each
-  with its own counts, rates, refusal classes, per-variant results and
-  semantics. The frozen-arm numbers now live under `arms.frozen_query`; they
-  are unchanged from the first run.
+- `generate_variants.py` — deterministic three-operator generator/runner.
+- `asm_mutations.py` — conservative parser, independence checker, dead-flag
+  scan, and the seeded reordering/substitution generators.
+- `manifest.json` — `operators.{register_permutation,schedule_reordering,
+  instruction_substitution}`; each has its own generated metadata, `variants`
+  (role map / operation list / substitution site list, object and query
+  hashes, decoded layout) and `arms.{frozen_query,generated_query}` (counts,
+  rates, refusal classes, per-variant results, semantics).
 - `README.md` — this file.
 
 ## Reproduce
@@ -309,21 +413,24 @@ From the repository root:
 python3 research/experiments/xcii464/generate_variants.py
 ```
 
-This rebuilds everything under `.bench/xcii464/` and `.bench/s2n-bignum/x86/generic/`
-(new `bignum_madd_xcii464_*.o` names only) and rewrites `manifest.json`. It runs
-100 emitter invocations (50 per arm; ~140 MB RSS each, no `tools/cap.sh`
-needed) and ten small harness builds. It runs no HOL and no `cargo test`.
-Re-running reproduces the manifest byte-for-byte (verified).
+This rebuilds everything under `.bench/xcii464/` and
+`.bench/s2n-bignum/x86/generic/` (new `bignum_madd_xcii464_*` names only) and
+rewrites `manifest.json`. It runs 300 emitter invocations (3 operators × 50
+variants × 2 arms, ~140 MB RSS each, no `tools/cap.sh` needed) and 30 small
+harness builds. It runs no HOL and no `cargo`. Re-running reproduces the
+manifest byte-for-byte (verified).
 
-Inspect the two arms:
+Inspect the operators:
 
 ```sh
 python3 - <<'PY'
 import json
 m = json.load(open('research/experiments/xcii464/manifest.json'))
-for arm in ('frozen_query', 'generated_query'):
-    a = m['arms'][arm]
-    print(arm, a['emitted'], a['refused'], a['refusal_class_counts'])
+for name in m['operators_order']:
+    b = m['operators'][name]
+    for arm in ('frozen_query', 'generated_query'):
+        a = b['arms'][arm]
+        print(name, arm, a['emitted'], a['refused'], a['refusal_class_counts'])
 PY
 ```
 

@@ -136,9 +136,9 @@
   "counts": {
     "audited": 7,
     "by_checkbox": {
-      " ": 1523,
+      " ": 1522,
       "!": 100,
-      "x": 1162,
+      "x": 1163,
       "~": 213
     },
     "by_kind": {
@@ -150,9 +150,9 @@
       "blocked": 100,
       "completed_with_evidence": 6,
       "duplicate": 0,
-      "historically_complete_unverified": 1156,
+      "historically_complete_unverified": 1157,
       "in_progress": 213,
-      "open": 1523,
+      "open": 1522,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -165,16 +165,16 @@
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 6,
-    "HISTORICALLY_MARKED_COMPLETE": 1162,
+    "HISTORICALLY_MARKED_COMPLETE": 1163,
     "SUPPORTING_EVIDENCE_LOCATED": 313,
-    "current_x": 1162,
+    "current_x": 1163,
     "dispositions": {
       "completed_with_evidence": 6,
-      "historically_complete_unverified": 1156
+      "historically_complete_unverified": 1157
     },
     "removed_x": 0,
-    "total_x": 1162,
-    "unverified": 1156
+    "total_x": 1163,
+    "unverified": 1157
   },
   "items": [
     {
@@ -50030,14 +50030,14 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.87.2",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.87.2",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -50152,7 +50152,7 @@
       "status": "open"
     }
   ],
-  "revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+  "revision": "4febaa4055e8ca6704a16d9e9325a503d99af806",
   "schema": 2,
-  "todo_digest": "35b455499f305687c5818463ee78d58dab19f36baa3df9c6eb70eb70887f6475"
+  "todo_digest": "a4f1b7593bb8d13d79e42e24d14dbcd545e65b1c8644e65a01d2ea77ab3dab59"
 }
