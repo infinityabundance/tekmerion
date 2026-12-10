@@ -1,0 +1,36 @@
+{
+  "schema": "tekmerion.crate-evidence/1",
+  "crate": "tekmerion",
+  "version": "0.5.1",
+  "registry": "https://crates.io/crates/tekmerion/0.5.1",
+  "published_utc": "2026-12-10",
+  "release_commit": "96a85f3acbc2dc1fba099b3f2ed976f36906152b",
+  "release_tag": "v0.5.1",
+  "change": "README-only: 'Pass@1' replaced by 'accepted in development mode (unlimited checker iterations)' and the headline split 212 generated + 44 transplanted. No code or proof change.",
+  "package": {
+    "name": "tekmerion-0.5.1.crate",
+    "bytes": 5480289,
+    "sha256": "f6b5bb990a2ea2fc4a43ce707ff546b7d992b16d4e28e4c0fa15ecb7ac811410"
+  },
+  "source_of_bytes": "crates.io download endpoint, fetched 2026-12-10",
+  "verified": {
+    "readme_has_development_mode": true,
+    "readme_has_no_pass_at_1_label": true
+  },
+  "anchors": {
+    "ots": {
+      "status": "blocked",
+      "reason": "the `ots` binary is not installed on this host",
+      "command_to_run_when_available": "ots stamp research/evidence/crates/tekmerion-0.5.1.sha256"
+    },
+    "tag_signature": {
+      "status": "blocked",
+      "reason": "no GPG or SSH signing key is configured"
+    }
+  },
+  "notes": [
+    "The 0.5.0 crate remains in this directory; its README predates the label fix.",
+    "The 0.5.1 digest is the published bytes downloaded from crates.io and re-hashed locally.",
+    "A blocked anchor is recorded as blocked, never as a fake signature or timestamp."
+  ]
+}

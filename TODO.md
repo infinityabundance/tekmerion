@@ -20040,12 +20040,20 @@ depends on it, and deleting the directory leaves the build and API unchanged.
   (b) record the published crate's sha256 and size in an evidence manifest; (c) anchor the manifest
   with `ots stamp`. *Status (2026-12-10):* (a) **blocked** — no GPG/SSH signing key is configured;
   (c) **blocked** — `ots` is not installed. (b) **done**: `research/evidence/crates/` holds the
-  published `tekmerion-0.5.0.crate` (5,478,103 B, `30a16ba9…`) with `MANIFEST.json` and
-  `tekmerion-0.5.0.sha256`; the manifest records the blocked items explicitly, never a fake
-  signature or timestamp. Receipt: `xcii448-release-provenance.md`.
-- [ ] **T11.85.7 (P0)** Correct the **published crate** README: the 0.5.0 tarball still says
+  published `tekmerion-0.5.0.crate` (5,478,103 B, `30a16ba9…`) and `tekmerion-0.5.1.crate`
+  (5,480,289 B, `f6b5bb99…`) with `MANIFEST.json`, `MANIFEST-0.5.1.json` and both `.sha256` files;
+  the manifests record the blocked items explicitly, never a fake signature or timestamp. Receipt:
+  `xcii448-release-provenance.md`; the 0.5.1 release is `xcii452-release-0.5.1.md`.
+- [x] **T11.85.7 (P0)** Correct the **published crate** README: the 0.5.0 tarball still says
   `Pass@1` (verified from the downloaded crate), while the GitHub README is fixed. Crate versions
   are immutable, so the crates.io page can only be corrected by a README-only `0.5.1` patch release
   (with the same engine re-identification/re-adjudication cycle), or the discrepancy is explicitly
   accepted. *Acceptance:* `0.5.1` published with the corrected README and a recorded digest, or a
   dated decision accepting the stale 0.5.0 page.
+  **Done (2026-12-10, XCII.452).** `tekmerion v0.5.1` published from commit `96a85f3…`, tag
+  `v0.5.1`; package 5,480,289 B, sha256 `f6b5bb990a2ea2fc4a43ce707ff546b7d992b16d4e28e4c0fa15ecb7ac811410`.
+  The downloaded tarball's README contains "accepted in development mode" and **no `Pass@1`**.
+  The 0.5.0 freeze was archived as `frozen-superseded-080f34e.json`; the new lock is `ceea1699…`;
+  the fixture was re-adjudicated; 867 lib, 154 derive and 22 lifecycle tests pass; ARM
+  `3bee1769…` and x86 madd `ac6c4c0e…` are byte-identical. Tag signature and OTS remain blocked
+  (T11.85.6).
