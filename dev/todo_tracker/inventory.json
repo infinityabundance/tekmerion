@@ -5,10 +5,10 @@
       " ": 1487,
       "!": 100,
       "x": 1136,
-      "~": 199
+      "~": 200
     },
     "by_kind": {
-      "checkbox": 2922,
+      "checkbox": 2923,
       "numbered": 380,
       "prose": 126
     },
@@ -17,7 +17,7 @@
       "completed_with_evidence": 289,
       "duplicate": 46,
       "historically_complete_unverified": 832,
-      "in_progress": 197,
+      "in_progress": 198,
       "open": 1460,
       "partial": 0,
       "regressed": 0,
@@ -26,8 +26,8 @@
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3428,
-    "unaudited": 3427
+    "total": 3429,
+    "unaudited": 3428
   },
   "historical": {
     "dispositions": {
@@ -106911,11 +106911,11 @@
       "audited": false,
       "audited_at_revision": null,
       "blocker": "",
-      "checkbox": " ",
+      "checkbox": "~",
       "dependencies": [
         "T11.85.6"
       ],
-      "disposition": "open",
+      "disposition": "in_progress",
       "document_order": 3427,
       "duplicate_of": null,
       "evidence": [],
@@ -106923,18 +106923,50 @@
       "id": "T11.85.6",
       "indent": 0,
       "kind": "checkbox",
-      "line_end": 20014,
+      "line_end": 20016,
       "line_start": 20010,
       "next_action": "begin requirement",
       "original_id": "T11.85.6",
       "parent_id": null,
       "removed": false,
-      "requirement_digest": "bf786e0ccf4e4dd549ab7dffe0184cf56762c05da802ed312ec868762a697813",
+      "requirement_digest": "b88380befb31ff138585e68515f59225a8c3f641fad7a3cb2c7b5e138840c1cf",
+      "section_path": "T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.85 — Documentation, release and publication",
+      "section_slug": "t11-85-documentation-release-and-publication",
+      "status": "in_progress",
+      "text": "- [~] **T11.85.6 (P0)** Release provenance to the madd-bundle standard: (a) sign the `v0.5.0` tag;\n  (b) record the published crate's sha256 and size in an evidence manifest; (c) anchor the manifest\n  with `ots stamp`. *Status (2026-12-10):* (a) **blocked** — no GPG/SSH signing key is configured;\n  (c) **blocked** — `ots` is not installed. (b) **done**: `research/evidence/crates/` holds the\n  published `tekmerion-0.5.0.crate` (5,478,103 B, `30a16ba9…`) with `MANIFEST.json` and\n  `tekmerion-0.5.0.sha256`; the manifest records the blocked items explicitly, never a fake\n  signature or timestamp. Receipt: `xcii448-release-provenance.md`.",
+      "title": "**T11.85.6 (P0)** Release provenance to the madd-bundle standard: (a) sign the `v0.5.0` tag;",
+      "uncertain": false
+    },
+    {
+      "acceptance": "`0.5.1` published with the corrected README and a recorded digest, or a dated decision accepting the stale 0.5.0 page.",
+      "audit_note": "",
+      "audited": false,
+      "audited_at_revision": null,
+      "blocker": "",
+      "checkbox": " ",
+      "dependencies": [
+        "T11.85.7"
+      ],
+      "disposition": "open",
+      "document_order": 3428,
+      "duplicate_of": null,
+      "evidence": [],
+      "heading": "T11.85 — Documentation, release and publication",
+      "id": "T11.85.7",
+      "indent": 0,
+      "kind": "checkbox",
+      "line_end": 20022,
+      "line_start": 20017,
+      "next_action": "begin requirement",
+      "original_id": "T11.85.7",
+      "parent_id": null,
+      "removed": false,
+      "requirement_digest": "a7bae62cc21755cef8b8a22a84eefea2deb8d3dab71bd498aa7b261999371112",
       "section_path": "T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.85 — Documentation, release and publication",
       "section_slug": "t11-85-documentation-release-and-publication",
       "status": "open",
-      "text": "- [ ] **T11.85.6 (P0)** Release provenance to the madd-bundle standard: (a) sign the `v0.5.0` tag;\n  (b) record the published crate's sha256 and size in an evidence manifest; (c) anchor the manifest\n  with `ots stamp`. *Status (2026-12-10):* (a) **blocked** — no GPG/SSH signing key is configured;\n  (c) **blocked** — `ots` is not installed. (b) is done from the packaged crate; the manifest records\n  the blocked items explicitly, never a fake signature or timestamp.",
-      "title": "**T11.85.6 (P0)** Release provenance to the madd-bundle standard: (a) sign the `v0.5.0` tag;",
+      "text": "- [ ] **T11.85.7 (P0)** Correct the **published crate** README: the 0.5.0 tarball still says\n  `Pass@1` (verified from the downloaded crate), while the GitHub README is fixed. Crate versions\n  are immutable, so the crates.io page can only be corrected by a README-only `0.5.1` patch release\n  (with the same engine re-identification/re-adjudication cycle), or the discrepancy is explicitly\n  accepted. *Acceptance:* `0.5.1` published with the corrected README and a recorded digest, or a\n  dated decision accepting the stale 0.5.0 page.",
+      "title": "**T11.85.7 (P0)** Correct the **published crate** README: the 0.5.0 tarball still says",
       "uncertain": false
     }
   ],
@@ -106944,7 +106976,7 @@
     "unaccounted": 393
   },
   "removed": 0,
-  "revision": "838c07e0955bc898dce958de8f456db30e34351b",
+  "revision": "f02d3abf23174bf1e463cbb84ea39b0e42401e37",
   "schema": 1,
   "sections": [
     {
@@ -114420,6 +114452,6 @@
       "slug": "t11-85-documentation-release-and-publication"
     }
   ],
-  "todo_digest": "a82abd6cee3a1e8e414312942482998fc32657ab2574257a8eb62e60bb1d3f6d",
+  "todo_digest": "39b5c85954573f2ae1577b8af3c88319cf921c3c0f90115cd9a58426dfd282b8",
   "todo_path": "TODO.md"
 }
