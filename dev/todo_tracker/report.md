@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `d03380822181291ddcbb5b538f7e00458f5e96dd`  
-TODO digest: `sha256:1d21b030a69e437cff90806fdf9a8eb562496ba20c688826407f9d44f4a2d4d4`
+Revision: `75508904ac00b08a18199ffa61d05550046c38bd`  
+TODO digest: `sha256:d8e6301998ccb5f18bf3359a50c5c73abdc7cd0eb636f872a37c325c9724df36`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -21,9 +21,9 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 | Unaudited | 3435 |
 | Completed and acceptance-verified | 0 |
 | Historically complete, unverified | 1153 |
-| In progress | 202 |
+| In progress | 203 |
 | Partial | 0 |
-| Open | 1475 |
+| Open | 1474 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
