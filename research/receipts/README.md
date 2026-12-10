@@ -32,21 +32,30 @@ in place. A correction is a new record, linked to the record it corrects.
    edited for clarity, but any measured number in them follows the same rule:
    it is derived from a stored command output or a cited source.
 
-## Subject claims (T11.77.5)
+## Subject claims (T11.77.5, hardened by T11.83)
 
-`close`/`prove`/`admitted` in a subject require a staged receipt that quotes a `CheckedVerdict` or a kernel theorem; otherwise use `advance`, `narrow`, `record` or `prepare`.
+A claim-bearing subject requires a receipt block that names the exact evidence file and its SHA-256; a bare `sealed: ADMITTED`/`status=admitted` banner, a `prove (` block, or a `CheckedVerdict` in an unrelated receipt is not authority.
 
-The check is `tools/commit_subject_check.py`. It refuses by name
-`subject-claim-without-verdict`. Install the hooks with
-`tools/install_git_hooks.sh` (`core.hooksPath=.githooks`).
+A closure word (`prove`/`proves`/`proved`/`close`/`closes`/`closed`/`completes`/`completed`) requires a receipt block with `claim_evidence=<path>`, `claim_evidence_sha256=<64 hex>`, `transition=checked` and, when the subject names a theorem or candidate, `target=<theorem or candidate>`. The named evidence file must contain a `CheckedVerdict` record or a kernel-theorem line (`THEOREM hyps=0 ...`); a `let th = prove (...)` block is not closure evidence.
 
-Refinement (T11.77.5). For admissions, the stricter rule applies:
-`admit`/`admitted`/`admission` require a staged receipt quoting a strict-admission
-line (`sealed: ADMITTED` or `status=admitted`), not merely a `CheckedVerdict`;
-the refusal is `subject-admission-without-strict-admission`. When the subject
-names a theorem or candidate (for example `BIGNUM_MADD_CORRECT` or `madd`), the
-qualifying receipt line must name the same theorem/candidate; the refusal is
-`subject-verdict-theorem-mismatch`.
+An admission word (`admit`/`admits`/`admitted`/`admission`) requires a receipt block with `admission_record=<path>`, `record_sha256=<64 hex>`, `answer_sha256=<64 hex>`, `object_sha256=<64 hex>`, `transition=admitted` (or `status=admitted`) and `target=<theorem or candidate>`. The named JSON record (for example a `bound-observation/v1` record under `research/axis-a/observations/`) is validated against the block; a bare `sealed: ADMITTED` or `status=admitted` banner never suffices.
+
+When the subject names a theorem or candidate (for example `BIGNUM_MADD_CORRECT` or `madd`), the bound evidence and the block's `target=` must name the same theorem/candidate. A `CheckedVerdict` in a receipt other than the named `claim_evidence` file cannot authorise the claim; with no binding block the claim is refused rather than falling back to any staged verdict.
+
+Refusal names are `subject-claim-without-verdict`,
+`subject-claim-evidence-unreadable`, `subject-claim-evidence-digest-mismatch`,
+`subject-claim-evidence-without-verdict`, `subject-verdict-theorem-mismatch`,
+`subject-admission-without-strict-admission`,
+`subject-admission-record-unreadable`,
+`subject-admission-record-digest-mismatch`,
+`subject-admission-record-identity-mismatch`,
+`subject-admission-record-refused`, and
+`subject-admission-record-target-mismatch`.
+
+The check is `tools/commit_subject_check.py`. Install the hooks with
+`tools/install_git_hooks.sh` (`core.hooksPath=.githooks`). In `--staged` mode the
+named evidence is read from the index, and in `--commit` mode from the named
+commit, never from the working tree.
 
 ## Fields a new experiment receipt should carry
 

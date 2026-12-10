@@ -1,4 +1,4 @@
-# Repository git hooks (T11.77.5)
+# Repository git hooks (T11.77.5, hardened by T11.83)
 
 Install with:
 
@@ -11,17 +11,40 @@ global `core.hooksPath` exists, because the local setting supersedes it for this
 repository.
 
 `commit-msg` is the enforcing hook: git passes it the proposed message file, and
-it refuses a claim-bearing subject unless the index stages a receipt under
-`research/receipts/` that quotes a `CheckedVerdict` record or a kernel-theorem
-line. Modern git does not pass the pending message to `pre-commit`; verified on
-this host, stdin is empty and `.git/COMMIT_EDITMSG` is either empty (first
-commit) or the previous/aborted message. Reading that file in `pre-commit`
-refuses the wrong subject, so `pre-commit` checks stdin only when a wrapper
-supplies a message and otherwise defers to `commit-msg`.
+it refuses a claim-bearing subject unless the index stages a receipt that binds
+the exact evidence it names. Modern git does not pass the pending message to
+`pre-commit`; verified on this host, stdin is empty and `.git/COMMIT_EDITMSG` is
+either empty (first commit) or the previous/aborted message. Reading that file in
+`pre-commit` refuses the wrong subject, so `pre-commit` checks stdin only when a
+wrapper supplies a message and otherwise defers to `commit-msg`.
 
-Refusal is by name: `subject-claim-without-verdict` for a closure word with no
-`CheckedVerdict`/kernel-theorem line, `subject-admission-without-strict-admission`
-for an admission word with no `sealed: ADMITTED`/`status=admitted` line, and
-`subject-verdict-theorem-mismatch` when the qualifying line does not name the
-subject's theorem/candidate. The rule is stated verbatim in
-`research/receipts/README.md`.
+A claim-bearing subject requires a receipt block that names the exact evidence file and its SHA-256; a bare `sealed: ADMITTED`/`status=admitted` banner, a `prove (` block, or a `CheckedVerdict` in an unrelated receipt is not authority.
+
+* A closure claim (`prove`/`close`/`closes`/`closed`/`completes`/`completed`)
+  needs `claim_evidence=<path>`, `claim_evidence_sha256=<64 hex>`,
+  `transition=checked` and, when the subject names a target, `target=<theorem or
+  candidate>`. The named file must contain a `CheckedVerdict` record or a
+  kernel-theorem line (`THEOREM hyps=0 ...`). A `let th = prove (...)` block is a
+  proof attempt, not a closure record.
+* An admission claim (`admit`/`admits`/`admitted`/`admission`) needs
+  `admission_record=<path>`, `record_sha256=<64 hex>`,
+  `answer_sha256=<64 hex>`, `object_sha256=<64 hex>`,
+  `transition=admitted` (or `status=admitted`) and `target=`. The named JSON
+  record (for example a `bound-observation/v1` record under
+  `research/axis-a/observations/`) is validated against the block; a banner
+  alone never suffices.
+
+The named evidence is read from the index in `--staged` mode and from the named
+commit in `--commit` mode, never from the working tree, so a post-stage or
+post-commit edit cannot retroactively satisfy a commit.
+
+Refusal is by name: `subject-claim-without-verdict`,
+`subject-claim-evidence-digest-mismatch`,
+`subject-claim-evidence-without-verdict`,
+`subject-admission-without-strict-admission`,
+`subject-admission-record-digest-mismatch`,
+`subject-admission-record-identity-mismatch`,
+`subject-admission-record-target-mismatch`, and
+`subject-verdict-theorem-mismatch`. The full list and the rule are stated
+verbatim in `research/receipts/README.md` and in
+`tools/commit_subject_check.py`.
