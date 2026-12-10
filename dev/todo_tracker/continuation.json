@@ -1,0 +1,58 @@
+{
+  "audit_cursor": {
+    "dependencies": [],
+    "document_order": 0,
+    "id": "prose:workstreams-t11-0-1:c0091e5c6de6",
+    "line_start": 10,
+    "next_action": "audit requirement",
+    "original_id": null,
+    "section_path": "TODO — Tekmerion > Workstreams (T11.0.1)",
+    "status": "unaudited",
+    "title": "Five executable workstreams with the stated effort split. Every objective in this file belongs to"
+  },
+  "current_document_position": {
+    "document_order": 13,
+    "line_start": 101,
+    "section_path": "TODO — Tekmerion > C. Instrument — lossless trajectories (C1)"
+  },
+  "current_requirement": {
+    "dependencies": [],
+    "document_order": 13,
+    "id": "C1",
+    "line_start": 101,
+    "next_action": "resume in-progress requirement",
+    "original_id": "C1",
+    "section_path": "TODO — Tekmerion > C. Instrument — lossless trajectories (C1)",
+    "status": "in_progress",
+    "title": "**C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully — `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget. **P1 finding (2026-11-30):** on `word_clz`, `word_max` and `bignum_add_p25519` (≈4.2M events each) raising `TEKMERION_SUCCESS_CAP` to 100,000,000 did *not* make any stream lossless, because the first/last window and channel byte cap also drop; a lossless stream is estimated at 2–3 GB per routine, incompatible with the 128 MiB budget. Closing C1 needs a recorded decision: raise the budget for a lossless pilot, or re-scope the clause to \"no sampling of failures, successes retained with exact accounting\" (the C9 resolution). `research/receipts/p1-attempt-streams.md`."
+  },
+  "deferrals": [],
+  "earliest_outstanding": {
+    "dependencies": [],
+    "document_order": 0,
+    "id": "prose:workstreams-t11-0-1:c0091e5c6de6",
+    "line_start": 10,
+    "next_action": "audit requirement",
+    "original_id": null,
+    "section_path": "TODO — Tekmerion > Workstreams (T11.0.1)",
+    "status": "unaudited",
+    "title": "Five executable workstreams with the stated effort split. Every objective in this file belongs to"
+  },
+  "execution_cursor": {
+    "dependencies": [],
+    "document_order": 13,
+    "id": "C1",
+    "line_start": 101,
+    "next_action": "resume in-progress requirement",
+    "original_id": "C1",
+    "section_path": "TODO — Tekmerion > C. Instrument — lossless trajectories (C1)",
+    "status": "in_progress",
+    "title": "**C1. Persist successes and failures together, unsampled.** Write-through works: a terminal failure persisted 30 journals and a recovered failure persisted 1 line before any dump. Successes are still sampled by `TacticTrace`, and no runner exists that executes proof binaries. **Progress (2026-11-30):** the attempt stream now reports `stream_complete` truthfully — `true` exactly when no event was dropped or suppressed, `false` otherwise (it was hardcoded `false` even for a lossless run). `tests/write_through.rs::attempt_stream_is_complete_when_nothing_dropped` asserts the lossless case; the production default stays bounded for the C9 byte budget. **P1 finding (2026-11-30):** on `word_clz`, `word_max` and `bignum_add_p25519` (≈4.2M events each) raising `TEKMERION_SUCCESS_CAP` to 100,000,000 did *not* make any stream lossless, because the first/last window and channel byte cap also drop; a lossless stream is estimated at 2–3 GB per routine, incompatible with the 128 MiB budget. Closing C1 needs a recorded decision: raise the budget for a lossless pilot, or re-scope the clause to \"no sampling of failures, successes retained with exact accounting\" (the C9 resolution). `research/receipts/p1-attempt-streams.md`."
+  },
+  "last_audited_revision": "",
+  "next_executable_action": "resume in-progress requirement",
+  "open_attempts": [],
+  "revision": "c9e5b215a0cf963ed0f32dcba1def0ceaa71ee7c",
+  "schema": 1,
+  "todo_digest": "d5e12967e2c64af3f90d25003502426c223ecda17a616bc295b17e308e295186"
+}
