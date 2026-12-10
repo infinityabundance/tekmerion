@@ -18881,3 +18881,76 @@ negative may become positive only with cited evidence, not with a written column
   emitter (T11.66.3b), the checked premise resolver (T11.66.6), Montgomery machine correspondence
   (T11.66.5), and the Go r3 proof (T11.68.13). Assurance work above must not become a prerequisite
   for the next executable proof.
+
+## T11.70 — P0/P1: make the gate's evidence a theorem, and count the hand choices
+
+Provenance: reviews of `d2ee4e4` and `ff359c7` (2026-12-10). The gate now enumerates the finite
+domain, but the enumeration runs in OCaml over parsed guards: the parser and evaluator are trusted,
+so exhaustive sampling is a test, not a proof. Two rules: **when the domain is small and finite, an
+exhaustive check may be a proof by evaluation only if the evaluator is the semantics**; otherwise
+**prove the property in the kernel**. And **a control that can skip is not a control**.
+
+- [ ] **T11.70.1 (P0)** Kernel partition theorem, default for every dispatch statement:
+  `∀b. b < 256 ⇒ (P_ADX b ∨ P_generic b) ∧ ¬(P_ADX b ∧ P_generic b)` proved by case split (or a
+  256-way reduction for an arbitrary decidable guard), `hyps=0`, mask `[1;2;3]`. The OCaml check
+  becomes a fast pre-filter; **the theorem is the evidence**. This is the L3→L4 step the assurance
+  levels anticipate. Cite the theorem digest in the gate verdict.
+  *Acceptance:* the theorem exists and is checked; the gate refuses when it cannot be instantiated;
+  a dispatch statement without a partition theorem cannot reach L4.
+
+- [ ] **T11.70.2 (P0)** M17 word truncation control: `word_8(257) = word_8(1)`. `guard_num`
+  extracts the numeral from `word n` without visibly normalising to the word width. A permanent
+  mutant whose dispatch constant is `257` must be treated as `1` (and thus overlap/leave a gap
+  accordingly), not as a distinct value. Exhaustive enumeration does not help if constants are
+  misread.
+  *Acceptance:* M17 exists; a guard using `word 257` is refused for the right reason; the old
+  behaviour (if any) is demonstrated.
+
+- [ ] **T11.70.3 (P1)** Exact typed structural matching for the dispatch atom:
+  `is_read_sadr_atom` checks subterm presence and discards the state and memory operands. Require
+  the atom to be `read (memory :> bytes8 (word sadr)) <state>` with the exact state binder, and
+  refuse anything else by name.
+  *Acceptance:* a mutant with the same subterms but a different state operand is refused.
+
+- [ ] **T11.70.4 (P1)** Separate the two obligations the partition check currently conflates:
+  (i) the predicates are exhaustive and exclusive; (ii) each predicate corresponds to the decoded
+  machine-code execution path. Partition correctness does not establish path correspondence. Emit
+  them as two named obligations, with (ii) refused when the decoded branch/dispatch fact is absent.
+  *Acceptance:* a statement with a correct partition but a wrong path association is refused at (ii).
+
+- [ ] **T11.70.5 (P0)** CI strict mode for the gate controls: `spec_gate_controls` currently
+  returns success with a printed reason when the stamped HOL image is absent. Split into
+  **strict** (assurance CI, release qualification, sealed experiment: a missing image is a hard
+  failure) and **lenient** (developer checkout: explicit skip). Make the strict mode the one the
+  sealed and release paths call.
+  *Acceptance:* with the image absent, strict fails and lenient skips-with-reason; a CI job that
+  loses the image cannot pass silently.
+
+- [ ] **T11.70.6 (P0)** Finish the ledger half of T11.69.6 and pair it with the forgery control:
+  a fixture where a negative flips to positive and `--check-dimensions` must refuse it, plus the
+  fabricated-policy control. Verify whether the current `evidence_lifecycle` tests already cover
+  the first; if they do, name the test and add the missing half; if not, add it.
+  *Acceptance:* both controls fail when removed; the pair is documented as testing one hole from
+  two sides.
+
+- [ ] **T11.70.7 (P0)** `hand_choices` as a reported metric: madd x86 records 18 (12 premises + 6
+  terminal-stitch facts). Report per row and in total alongside coverage; a row with zero hand
+  choices is the level-3 claim ("from the decoder and the certificates alone"). Add a tool that
+  totals the counts from `research/axis-a/construction-records/` and a CLAIMS row.
+  *Acceptance:* a receipt/table prints `x86 madd: 18` and the total; the tool fails on a record
+  without a count.
+
+- [ ] **T11.70.8 (P1)** Correct the construction record wording: `sealed_verdict: ADMITTED` while
+  the row is `currently_admissible: no` and strict admission refused it. Use the promotion-ladder
+  name (`CHECKED`) or `CheckedVerdict`, and record the `session` that made the choices for future
+  rows instead of `not recorded` (the commit is already bound).
+  *Acceptance:* the record says `CHECKED`; a schema check refuses `ADMITTED` unless an admission
+  record exists; the session field is populated where known.
+
+- [ ] **T11.70.9 (P2)** Apply residual-guided thinking to the mutation infrastructure itself:
+  derive new controls from the difference between the intended semantics and the gate's actual
+  decision procedure, rather than hand-listing mutants. Feeds DSFB's own evaluation.
+
+- [ ] **T11.70.10 (P0)** Then return to the constructor as T11.69.10 says: the emitter's exit stitch
+  (T11.66.3b) — driving madd's 18 hand choices toward zero — the premise resolver (T11.66.6),
+  Montgomery's machine instantiation (T11.66.5), and the blind Go `mulAddVWW` run (T11.68.13).
