@@ -1035,7 +1035,7 @@ def main(argv):
         observation_path = os.path.join(args.out_dir, slug(task), "observation.json")
         if not args.force and os.path.isfile(observation_path):
             rc, out = admit(observation_path)
-            record = peek_observation(observation_path) or {}
+            existing = peek_observation(observation_path) or {}
             if rc == 0:
                 print(f"  admitted (existing record) {task}")
                 record(
@@ -1043,11 +1043,11 @@ def main(argv):
                         "task": task,
                         "status": "admitted",
                         "observation": rel(observation_path),
-                        "transcript_sha256": (record.get("transcript") or {}).get("sha256"),
-                        "transcript_bytes": (record.get("transcript") or {}).get("bytes"),
-                        "K_proof": (record.get("keys") or {}).get("K_proof"),
-                        "K_observation": (record.get("keys") or {}).get("K_observation"),
-                        "peak": (record.get("resource") or {}).get("peak"),
+                        "transcript_sha256": (existing.get("transcript") or {}).get("sha256"),
+                        "transcript_bytes": (existing.get("transcript") or {}).get("bytes"),
+                        "K_proof": (existing.get("keys") or {}).get("K_proof"),
+                        "K_observation": (existing.get("keys") or {}).get("K_observation"),
+                        "peak": (existing.get("resource") or {}).get("peak"),
                         "admission": out.strip(),
                     }
                 )
