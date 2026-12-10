@@ -25,9 +25,9 @@ include = [
     "research/receipts/ix66-bridge-split.json",
     "research/receipts/ix66-bridge-split.md",
     "research/evidence/historical.json",
-    "README.md",
-    "Cargo.toml",
-    "Cargo.lock",
+    "/README.md",
+    "/Cargo.toml",
+    "/Cargo.lock",
 ]
 
 [dependencies]
