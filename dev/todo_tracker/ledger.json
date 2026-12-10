@@ -5,11 +5,11 @@
     "by_checkbox": {
       " ": 1482,
       "!": 100,
-      "x": 1142,
+      "x": 1143,
       "~": 201
     },
     "by_kind": {
-      "checkbox": 2925,
+      "checkbox": 2926,
       "numbered": 380,
       "prose": 126
     },
@@ -17,7 +17,7 @@
       "blocked": 100,
       "completed_with_evidence": 0,
       "duplicate": 0,
-      "historically_complete_unverified": 1142,
+      "historically_complete_unverified": 1143,
       "in_progress": 201,
       "open": 1482,
       "partial": 0,
@@ -27,20 +27,20 @@
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3431,
-    "unaudited": 3430
+    "total": 3432,
+    "unaudited": 3431
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 0,
-    "HISTORICALLY_MARKED_COMPLETE": 1142,
-    "SUPPORTING_EVIDENCE_LOCATED": 302,
-    "current_x": 1142,
+    "HISTORICALLY_MARKED_COMPLETE": 1143,
+    "SUPPORTING_EVIDENCE_LOCATED": 303,
+    "current_x": 1143,
     "dispositions": {
-      "historically_complete_unverified": 1142
+      "historically_complete_unverified": 1143
     },
     "removed_x": 0,
-    "total_x": 1142,
-    "unverified": 1142
+    "total_x": 1143,
+    "unverified": 1143
   },
   "items": [
     {
@@ -47743,14 +47743,17 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:58f8a62:T11.77.19: recognise the modular madd postcondition as a named form",
+        "research/receipts/xcii453-modular-madd.md:8"
+      ],
       "id": "T11.77.19",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.77.19",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -47791,6 +47794,20 @@
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.77.22",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.77.23",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.77.23",
       "removed": false,
       "status": "open"
     },
@@ -48957,7 +48974,7 @@
       "status": "historically_complete_unverified"
     }
   ],
-  "revision": "06fa31229b14dcd126ea0f0b7da41cc3d396440c",
+  "revision": "58f8a62f8107eaf15ee62b5d15fffbec2fb08ccb",
   "schema": 2,
-  "todo_digest": "df9ba3e56329d084a0089b63d29b05e98b36328ae50e6755158af6b3678aa5e1"
+  "todo_digest": "55a0c1984d8932062dc7229c8485228fcb8956ceb038bd75846f7caefac1432f"
 }
