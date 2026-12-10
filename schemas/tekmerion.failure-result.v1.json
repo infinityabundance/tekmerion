@@ -1,0 +1,49 @@
+{
+  "$id": "tekmerion.api-failure/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "counts": {
+      "type": "object"
+    },
+    "diagnoses": {
+      "type": "array"
+    },
+    "edges": {
+      "type": "array"
+    },
+    "event": {
+      "type": "object"
+    },
+    "events": {
+      "type": "array"
+    },
+    "id": {
+      "type": "string"
+    },
+    "links": {
+      "type": "array"
+    },
+    "negative_knowledge": {
+      "type": "array"
+    },
+    "next_actions": {
+      "type": "array"
+    },
+    "view": {
+      "enum": [
+        "list",
+        "show",
+        "graph",
+        "negative"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "view",
+    "counts"
+  ],
+  "title": "Failure-store view result",
+  "type": "object"
+}

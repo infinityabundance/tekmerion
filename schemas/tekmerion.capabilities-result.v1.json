@@ -1,0 +1,59 @@
+{
+  "$id": "tekmerion.capabilities/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "api_version": {
+      "type": "string"
+    },
+    "authority": {
+      "type": "object"
+    },
+    "error_codes": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "exit_codes": {
+      "type": "object"
+    },
+    "operations": {
+      "items": {
+        "required": [
+          "name",
+          "arguments",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "schemas": {
+      "items": {
+        "required": [
+          "id",
+          "path",
+          "present",
+          "matches_canonical"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "trust_boundary": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "api_version",
+    "operations",
+    "error_codes",
+    "exit_codes",
+    "authority",
+    "schemas",
+    "trust_boundary"
+  ],
+  "title": "Capability discovery result",
+  "type": "object"
+}
