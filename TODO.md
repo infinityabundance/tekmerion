@@ -19669,10 +19669,16 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   and the two phases are sequential disjoint regions (`nested=[]`), so the madd candidate is not
   assembled. No `CheckedVerdict`; `pass_close.rs` untouched; ARM `3bee1769…` and x86 madd
   `ac6c4c0e…` byte-identical; 867 lib + 154 `tools_arith_derive` tests. Receipt: `xcii450-cmadd-phase.md`.
-- [ ] **T11.77.19 (P0)** Modular madd postcondition parser: `bignum_madd_n25519` and `_alt` refuse at
+- [x] **T11.77.19 (P0)** Modular madd postcondition parser: `bignum_madd_n25519` and `_alt` refuse at
   `unrecognised postcondition equality shape`. Recognise the modular equality form and route it;
   refuse by name otherwise. *Acceptance:* both decode to a named `VarArith` form and either close or
   leave a named residual.
+  **Done (2026-12-10, XCII.453).** Both decode as the new typed `Conclusion::NatMulAddMod`
+  (`form=nat_mul_add_mod`, `(a*b+c) MOD n_25519`, 4 limbs) and refuse by name: *"needs a modular
+  reduction of the product-plus-addend modulo the declared modulus"*. The parser accepts exactly
+  the `first * second + <ident>` tail and still refuses `- c`/extra factors. No answer or sealed
+  verdict (the close is T11.77.23). 869 lib (2 new tests), 154 derive, ARM `3bee1769…`, x86 madd
+  `ac6c4c0e…` byte-identical. Receipt: `xcii453-modular-madd.md`.
 - [ ] **T11.77.20 (P0)** Same-shape sibling without an exposed proof: build a `bignum_madd` variant
   with a different register allocation or instruction schedule (or another implementation with a
   generated query), then run the **unmodified** `PASS_CLOSE_TACTIC`. If it closes, the template is
@@ -19689,6 +19695,11 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   answer is built even when both phases compose. Allow sequential (non-nested) phases to be
   composed, with an explicit ordering and a checked interface between them. *Acceptance:* `cmadd`
   reaches the close (or a named post-composition residual), with `nested` no longer required.
+- [ ] **T11.77.23 (P0)** Modular reduction close for `(a*b+c) MOD n_25519`: both `madd_n25519`
+  siblings now decode as `nat_mul_add_mod` and refuse with the named missing capability. Derive the
+  modular reduction (conditional fold / modulus-specific residue) as a general close, or leave a
+  strictly smaller named residual. *Acceptance:* one sibling closes or the residual names the exact
+  missing reduction lemma; no routine-specific template.
 
 ## T11.78 — Lean 4 and cross-backend construction
 

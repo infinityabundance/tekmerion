@@ -381,6 +381,19 @@ pub enum Conclusion {
         right: String,
         modulus: String,
     },
+    /// `z = (x * y + c) MOD p`: a reduced multiply-accumulate. This is
+    /// genuinely different from [`VarArith::Madd`] (whose truncation is modulo
+    /// `2^(64k)`) and from [`Conclusion::NatProductMod`] (which has no addend):
+    /// the product-plus-addend is reduced modulo the declared field modulus, so
+    /// the close needs a modular reduction of a three-operand value, not a
+    /// per-limb carry fold. No structural close is registered; the form is
+    /// represented so the refusal names the real mathematical gap.
+    NatMulAddMod {
+        left: String,
+        right: String,
+        addend: String,
+        modulus: String,
+    },
     /// `z = (x EXP 2) MOD p`: a reduced square. The square-shaped sibling of
     /// [`Conclusion::NatProductMod`].
     NatSquareMod { operand: String, modulus: String },
@@ -842,6 +855,7 @@ impl Conclusion {
             | Conclusion::NatModInverse { modulus, .. }
             | Conclusion::NatRemainder { modulus, .. }
             | Conclusion::NatProductMod { modulus, .. }
+            | Conclusion::NatMulAddMod { modulus, .. }
             | Conclusion::NatSquareMod { modulus, .. }
             | Conclusion::NatMontMul { modulus, .. }
             | Conclusion::NatMontSqr { modulus, .. }
@@ -885,6 +899,7 @@ impl Conclusion {
             Conclusion::NatSquare { .. } => "nat_square",
             Conclusion::NatProduct { .. } => "nat_product",
             Conclusion::NatProductMod { .. } => "nat_product_mod",
+            Conclusion::NatMulAddMod { .. } => "nat_mul_add_mod",
             Conclusion::NatSquareMod { .. } => "nat_square_mod",
             Conclusion::NatMontMul { .. } => "nat_mont_mul",
             Conclusion::NatMontSqr { .. } => "nat_mont_sqr",
@@ -1132,6 +1147,7 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
                 Conclusion::NatSquare { .. }
                     | Conclusion::NatProduct { .. }
                     | Conclusion::NatProductMod { .. }
+                    | Conclusion::NatMulAddMod { .. }
                     | Conclusion::NatSquareMod { .. }
                     | Conclusion::NatMontMul { .. }
                     | Conclusion::NatMontSqr { .. }
@@ -2712,6 +2728,29 @@ fn classify_nat_inner(inner: &str, modulus: String) -> Option<Conclusion> {
     if c.eat(b'*').is_some() {
         c.skip_ws();
         let second = c.word()?;
+        // `a * b + c`: a modular multiply-accumulate over the declared modulus.
+        // The left factor must be symbolic (a small multiple `k * x` is handled
+        // below) and the addend must be a single identifier that closes the
+        // term; any other tail (`a * b - c`, a further factor, ...) is left
+        // unclassified so the parser refuses rather than guessing.
+        {
+            let mut p = Cursor::at(s, c.i);
+            p.skip_ws();
+            if p.eat(b'+').is_some() {
+                p.skip_ws();
+                if let Some(addend) = p.word() {
+                    if p.i == s.len() && first.parse::<u64>().is_err() {
+                        return Some(Conclusion::NatMulAddMod {
+                            left: first,
+                            right: second,
+                            addend,
+                            modulus,
+                        });
+                    }
+                }
+                return None;
+            }
+        }
         if c.i != s.len() {
             return None;
         }
@@ -33203,6 +33242,33 @@ pub fn build_x86_with_spec(
     }
 
     let spec = parse_spec(&query)?;
+    // A modular multiply-accumulate `z = (a * b + c) MOD p` is parsed into a
+    // named form, but no structural close is registered for it.  Unlike the
+    // truncated `lowdigits (a * b + c) k` madd (whose mask is `2^(64k)`), the
+    // reduction here is modulo the declared field modulus, so the close needs a
+    // modular reduction of a three-operand value rather than a per-limb carry
+    // fold.  Refuse by name, carrying the decoded form and the mathematical
+    // gap, before object/family resolution can fail with an unrelated message.
+    if let Conclusion::NatMulAddMod {
+        left,
+        right,
+        addend,
+        modulus,
+    } = &spec.conclusion
+    {
+        emit_route_selection("mod-mul-add");
+        println!(
+            "ROUTE_REASON reason=modular-arithmetic form=nat_mul_add_mod operands=[{left};{right};{addend}] modulus={modulus} limbs={}",
+            spec.digits
+        );
+        return Err(EmitError::Other(format!(
+            "REFUSED at close: {task:?} parses as modular multiply-add `(a * b + c) MOD p` \
+             (form=nat_mul_add_mod, operands=[{left};{right};{addend}], modulus={modulus}, \
+             limbs={}); no structural close is registered - needs a modular reduction of the \
+             product-plus-addend modulo the declared modulus",
+            spec.digits
+        )));
+    }
     // Only a doubled operand (k = 2) has a wired proof mechanism. Any other
     // small-multiple coefficient must refuse explicitly rather than fall into
     // the doubling classifier with a `MULT_2` rewrite it does not justify.
@@ -35529,6 +35595,62 @@ mod mul_slice_grammar_tests {
         assert_eq!(spec.digits, 4);
         let ptrs: Vec<&str> = spec.inputs.iter().map(|r| r.pointer.as_str()).collect();
         assert_eq!(ptrs, vec!["x", "y"]);
+    }
+
+    // The modular multiply-accumulate `z = (m * n + r) MOD n_25519`: a reduced
+    // product plus an addend.  It is genuinely different from the truncated
+    // `lowdigits (a * b + c) k` madd (modulus vs `2^(64k)`) and from the two-
+    // operand reduced product, so it has its own typed conclusion.
+    const MADD_N25519_QUERY: &str = r#"`!z x m y n c r pc.
+        nonoverlapping (word pc,0x407) (z,8 * 4)
+        ==> ensures x86
+             (\s. read RIP s = word(pc + 0xa) /\
+                  C_ARGUMENTS [z; x; y; c] s /\
+                  bignum_from_memory (x,4) s = m /\
+                  bignum_from_memory (y,4) s = n /\
+                  bignum_from_memory (c,4) s = r)
+             (\s. read RIP s = word (pc + 0x3fc) /\
+                  bignum_from_memory (z,4) s = (m * n + r) MOD n_25519)
+             (MAYCHANGE [RIP])"#;
+
+    #[test]
+    fn a_modular_multiply_add_postcondition_is_recognised() {
+        let spec = parse_spec(MADD_N25519_QUERY).expect("modular multiply-add spec");
+        assert_eq!(
+            spec.conclusion,
+            Conclusion::NatMulAddMod {
+                left: "m".to_string(),
+                right: "n".to_string(),
+                addend: "r".to_string(),
+                modulus: "n_25519".to_string(),
+            }
+        );
+        assert!(spec.guard.is_empty());
+        assert_eq!(spec.conclusion.modulus(), "n_25519");
+        assert_eq!(spec.conclusion.kind(), "nat_mul_add_mod");
+        assert_eq!(spec.digits, 4);
+        let ptrs: Vec<&str> = spec.inputs.iter().map(|r| r.pointer.as_str()).collect();
+        assert_eq!(ptrs, vec!["x", "y", "c"]);
+    }
+
+    #[test]
+    fn an_unsupported_modular_product_shape_is_refused() {
+        // A product with a further factor does not fit `a * b + c`; the parser
+        // must refuse it rather than misreading a prefix as a multiply-add.
+        let err = parse_spec(
+            "`!z x y m n r pc.
+                nonoverlapping (word pc,0x60) (z,8 * 4)
+                ==> ensures x86
+                     (\\s. read RIP s = word pc /\
+                          C_ARGUMENTS [z; x; y] s /\
+                          bignum_from_memory (x,4) s = m /\
+                          bignum_from_memory (y,4) s = n)
+                     (\\s. read RIP s = word (pc + 0x5c) /\
+                          bignum_from_memory (z,4) s = (m * n * r) MOD n_25519)
+                     (MAYCHANGE [RIP])`",
+        )
+        .expect_err("a three-factor product is not a recognised shape");
+        assert_eq!(err, "unrecognised postcondition equality shape");
     }
 
     #[test]
