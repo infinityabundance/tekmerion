@@ -240,4 +240,176 @@ Written (all under the git-ignored `.bench/xcii437/`): `closing.ml`, `x86.answer
 3. **Digit split** (`l0 + P MOD B = val sum_s4 + B*((l0 + P MOD B) DIV B)`). Follows from the total by `TOTAL_DIGIT` (modular reduction) and re-oriented `DIVISION`; `TOTAL_DIGIT`'s statement is formed but its final matching step needs tightening (`MOD_MULT_ADD`/`S4 MOD B`).
 4. **Product bridge at the last term.** The total step uses `P = Σ_{j<L-1} f j + M` with `M = mullo + B*mulhi`; the pointer facts 41/42/45/46 plus `BIGDIGIT_BYTES64_VAL` identify the two loads with `bigdigit a (MIN(i+1)m-(i'+1))` and `bigdigit b (i - (MIN(i+1)m-(i'+1)))`, which is the `j = L-1` term. This is why the task's step 3 applies only when the last term is a single product — here the prefix is multiplied out, so the division witnesses (not a single-product bridge for all of `P`) are correct.
 
-No claim of closure is made. A `CheckedVerdict` requires a sealed residual of 0; a fallback requires the sealed residual to be the named total-conservation/digit-split goals. Neither was measured; the sealed residual remains the original existential.
+No claim of closure is made. A `CheckedVerdict` requires a sealed residual of 0; a fallback requires the sealed residual to be the named total-conservation/digit-split goals. In the run recorded in §1–§9 the sealed residual remained the original existential; **§10 supersedes that status**: a diagnostic run named the failing step, a one-line local fix was applied, and the sealed residual became exactly the two named arithmetic goals (fallback reached).
+
+## 10. Resume: diagnostic, local fix, two-goal fallback
+
+This section supersedes the sealed status of §1/§6/§9. Budget granted for the resume: 5 HOL invocations; 3 were used (`diag3`, `fixed1`, `check_kernel_library`), the ARM control is non-HOL, 2 remain unused.
+
+### 10.1 Instrumentation (T11.71.4)
+
+The appended closing (`closing.ml`) was replaced by an instrumented copy (`closing_diag.ml`): `print_string` markers before `MATCH_MP_TAC`, after the split, before each of the nine premises and after the last; each premise wrapped as `tac ORELSE (fun g -> print FAILED_k; print goal; ALL_TAC g)`; and the outer bare `TRY` replaced by `closing ORELSE (fun g -> print_string "PASS_CARRIES_STEP_FAILED"; print goal; ALL_TAC g)`. The candidate is otherwise byte-identical. The assembled diagnostic answer is `.bench/xcii437/x86.diag3.answer` (`sha256=1572addb…`, 142841 B).
+
+### 10.2 Diagnostic sealed run (`.bench/xcii437/diag3/`)
+
+```
+$ tools/sealed_capture.sh --task x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 \
+    --statement .bench/xcii339/x86madd/query.txt --library-dir .bench/xcii34/gen \
+    --answer .bench/xcii437/x86.diag3.answer --exec-ctor X86_MK_CORE_EXEC_RULE \
+    --object .bench/s2n-bignum/x86/generic/bignum_madd.o --cap 12G --timeout 2400 \
+    --workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii437/diag3
+Rejection: MissingVerdict { detail: Diagnostic { text: "the process exited successfully but printed no explicit verdict" } }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=1748659 rc=0 sampled_group_peak_rss_kb=477220 max_process_vmhwm_kb=477220
+```
+
+The markers (verbatim, `.bench/xcii437/diag3/verdict.transcript` lines 22123–22156):
+
+```
+PASS_CARRIES_ENTER
+PASS_CARRIES_EXTRACTED_BT=18446744073709551616
+PASS_CARRIES_EXTRACTED_PT=nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+(\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j))
+PASS_CARRIES_EXTRACTED_TOTAL=(18446744073709551616 * h0 + l0) +
+nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+(\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) =
+((val sum_s4 + 18446744073709551616 * val sum_s5) +
+ 340282366920938463463374607431768211456 * val sum_s6) +
+6277101735386680763835789423207666416102355444464034512896 *
+nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'} (\j. c4 j)
+PASS_CARRIES_MATCH
+PASS_CARRIES_SPLIT
+PASS_CARRIES_PREMISE_1_numB
+PASS_CARRIES_PREMISE_2_numB2
+PASS_CARRIES_PREMISE_3_numB3
+PASS_CARRIES_PREMISE_4_div
+PASS_CARRIES_PREMISE_5_split
+PASS_CARRIES_PREMISE_6_bound4
+PASS_CARRIES_PREMISE_7_bound5
+PASS_CARRIES_PREMISE_8_bound6
+PASS_CARRIES_PREMISE_9_total
+PASS_CARRIES_PREMISE_FAILED_9_total
+PASS_CARRIES_FAILED_GOAL=18446744073709551616 * h0 +
+l0 +
+nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+(\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) =
+val sum_s4 +
+18446744073709551616 * val sum_s5 +
+340282366920938463463374607431768211456 * val sum_s6 +
+6277101735386680763835789423207666416102355444464034512896 *
+nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'} (\j. c4 j)
+PASS_CARRIES_DONE
+PASS_CARRIES_DONE
+```
+
+**Exact failing step: premise 9 (`total`).** Every other premise succeeded — in particular the re-oriented `DIVISION` (premise 4) and the three `val` bounds (6–8). The failure is a pure **associativity mismatch / term-identity** failure of `MATCH_ACCEPT_TAC th`: the hand-built `totaltm` was left-associated,
+
+```
+(18446744073709551616 * h0 + l0) + P      (* extracted TOTALtm *)
+```
+
+while the instantiated constructor's own premise is right-associated,
+
+```
+18446744073709551616 * h0 + l0 + P        (* FAILED_GOAL *)
+```
+
+(structurally `B*h0 + (l0 + P)`; likewise the right-hand side), so `aconv` failed. This is a `SUBGOAL_THEN` term-construction defect, not an arithmetic one.
+
+### 10.3 The local fix
+
+Build the named total goal **from the instantiated lemma itself** so it is alpha-identical to the premise `MATCH_MP_TAC` will demand:
+
+```
+let mth = ISPECL [bt;b2t;b3t;h0t;l0t;pt;s4t;s5t;s6t;ct;pmt;pht;k1t] MADD_PASS_CARRIES in
+let antecedent = fst (dest_imp (concl mth)) in
+let totaltm = el 8 (conjuncts antecedent) in
+... SUBGOAL_THEN totaltm (fun th -> MATCH_MP_TAC mth THEN REPEAT CONJ_TAC THENL [...; MATCH_ACCEPT_TAC th])
+```
+
+No other change was made; the candidate is otherwise byte-identical. The fixed answer is `.bench/xcii437/x86.fixed.answer` (`sha256=ba6a0d8d…`, 141776 B).
+
+### 10.4 Fixed sealed run (`.bench/xcii437/fixed1/`) — fallback reached
+
+```
+$ tools/sealed_capture.sh --task x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 \
+    --statement .bench/xcii339/x86madd/query.txt --library-dir .bench/xcii34/gen \
+    --answer .bench/xcii437/x86.fixed.answer --exec-ctor X86_MK_CORE_EXEC_RULE \
+    --object .bench/s2n-bignum/x86/generic/bignum_madd.o --cap 12G --timeout 2400 \
+    --workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii437/fixed1
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: MissingVerdict { detail: Diagnostic { text: "the process exited successfully but printed no explicit verdict" } }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=1751230 rc=0 sampled_group_peak_rss_kb=478812 max_process_vmhwm_kb=478812
+```
+
+The residual is now **`2 subgoals (2 total)`**, and the existential is discharged. The two named goals, verbatim (`.bench/xcii437/fixed1/verdict.transcript`):
+
+Digit-0 split (premise 5, the intentional `ALL_TAC`):
+
+```
+`l0 +
+ nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+ (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) MOD
+ 18446744073709551616 =
+ val sum_s4 +
+ 18446744073709551616 *
+ (l0 +
+  nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+  (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) MOD
+  18446744073709551616) DIV
+ 18446744073709551616`
+```
+
+Total conservation (the `SUBGOAL_THEN`):
+
+```
+`18446744073709551616 * h0 +
+ l0 +
+ nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'}
+ (\j. bigdigit b (i - ((i + 1) - n + j)) * bigdigit a ((i + 1) - n + j)) =
+ val sum_s4 +
+ 18446744073709551616 * val sum_s5 +
+ 340282366920938463463374607431768211456 * val sum_s6 +
+ 6277101735386680763835789423207666416102355444464034512896 *
+ nsum {j | j < MIN (i + 1) m - ((i + 1) - n) - i'} (\j. c4 j)`
+```
+
+**Acceptance rung: fallback.** No `CheckedVerdict` (residual is 2, not 0). The existential with seven witnesses is reduced to these two concrete arithmetic goals; the constructor `MADD_PASS_CARRIES` and the pointer facts are consumed, and `plo/hp/a13/a14/a15/k1/k2` are fixed by the sealed unit.
+
+### 10.5 Controls (resume)
+
+Kernel library (HOL invocation 3):
+
+```
+$ tools/cap.sh --timeout 1800 12G -- tools/check_kernel_library.sh
+  30 expected, 30 printed
+===KERNEL_LIBRARY_OK=== (no drift; canonical generation agrees)
+cap.sh: group=1753417 rc=0 sampled_group_peak_rss_kb=39972 max_process_vmhwm_kb=6228
+```
+
+ARM byte-identity (non-HOL):
+
+```
+$ tools/cap.sh 8G -- ./target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out .bench/xcii437/arm.resume.answer
+wrote .bench/xcii437/arm.resume.answer mode=answer task=arm.bignum_madd.BIGNUM_MADD_CORRECT accumulate=[] bytes=123568
+$ sha256sum .bench/xcii437/arm.resume.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f  .bench/xcii437/arm.resume.answer
+$ wc -c .bench/xcii437/arm.resume.answer
+123568 .bench/xcii437/arm.resume.answer
+```
+
+Library tests (non-HOL, from the preceding session): `test result: ok. 865 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`. No cap fired on any resume run.
+
+### 10.6 What remains (the two named goals)
+
+Only the two goals of §10.4 remain; both are the decoded inner-loop conservation the earlier analysis named:
+
+1. **Total conservation** — equivalent to the top carry `bitval carry_s6 = 0`. From hypotheses 36/162/198/232 and the product identity 92, with the last-term split `P = Σ_{j<L-1} f j + M`, the `c4`-bound (`c4 (L-1) = 0` via `C4_PREFIX_INDEX`, in scope) and the `ACC_BOUND_3WORD` window.
+2. **Digit-0 split** — the low-word carry/incoming-digit relation; follows from the total by the modular reduction (`TOTAL_DIGIT`, whose ring step passed but whose final `MOD_MULT_ADD` match was not completed) plus re-oriented `DIVISION`, or directly from `hyp 36/162` and `mullo ≡ f(L-1) (mod B)`.
+
+Closing these two would give `0` residuals and thus a `CheckedVerdict`; neither was attempted with the remaining budget, which the brief directs to `check_kernel_library.sh` and the ARM control.
+
+### 10.7 Repository state
+
+HEAD was `d12079e` (the orchestrator's commit of the §1–§9 record) at resume. The resume wrote only under the git-ignored `.bench/xcii437/` and appended this section; no `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, or exit/pointer code was edited. Nothing was committed or pushed by this agent.
