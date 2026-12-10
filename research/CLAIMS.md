@@ -197,8 +197,12 @@ here is the 255 answers that include the XCII.321 `muladd10` replay.)
 `README.md` states: "**255/255** are dependency-closed when replayed in the genuine
 pinned upstream session (axiom mask exactly `{ETA_AX, SELECT_AX, INFINITY_AX}` …)".
 The 256th (`x86.bignum_madd`) is a sealed `CheckedVerdict` with the same `[1,2,3]`
-mask and zero hypotheses, but it is **not** part of this 255-row replay and strict
-admission has not run, so it is **checked**, not admitted.
+mask and zero hypotheses. It is **not** part of this 255-row replay; a record-level
+strict admission from its historical capture now succeeds (`--admit-observation` →
+`admitted 1`), but table/`evidence_key` admission remains outstanding because the fold
+reports `certificate-no-recorded-emission-row` and is blocked by a stale `xcii329`
+engine binding (`xcii473-strict-admission-from-capture.md`). It is **checked**, not yet
+table-admitted.
 
 So the claim is established **conditionally on the 255 accepted answers**, and is
 **not** established at 898/898: 642 tasks have no answer to replay. It is a
