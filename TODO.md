@@ -19080,6 +19080,20 @@ remaining madd emitter goals is the same missing capability ARM's decoder has: f
   `l0 + B*h0 = B*h0 + l0 + val(read(mem, z+8i))`, i.e. it needs the destination-limb term the x86
   inner loop does not accumulate; that is the phase composition of T11.71.3. Receipt:
   `research/receipts/xcii423-branch-facts.md`.
+  **Progress (2026-12-10, XCII.424 / T11.71.1b):** the destination addend is now derived from
+  the decoded code shape, not an ISA name: `arith_derive::derive_inner_addend` (in
+  `inner_addend.rs`) classifies a load of the destination into an accumulator (`LoadsDestination`)
+  versus register-only accumulation with a store at the end (`StoresAtEnd`), with named refusals
+  (`NoAccumulator`, `UnknownSemantics`, `UnrecognizedShape`). The x86 route reports
+  `shape=StoresAtEnd` (the destination write at trimmed `0x67` is `add qword ptr [rsi], r13`), the
+  ARM route `shape=LoadsDestination` (`ldr x8, [x1, x9, lsl #3]`). The x86 inner invariant no
+  longer carries the ARM `val(read(mem,z+8i))` term; the zero-trip accumulator residue is now
+  `l0 + B*h0 + B²*val(word 0) = B*h0 + l0`. The emitted candidate is `108676 B`
+  (`cc65129b…`) and still fails closed with 4 residuals — the inner body/exit (phase composition
+  T11.71.3) and the two zero-trip parts (the invariant residue at `i+1` and the `CONSERV_ZERO`
+  through the store, whose close is still gated on the ARM `adds`/`adcs` carry chain). ARM is
+  byte-identical (`123568 B`, `3bee1769…`); record kept `false`/`18`. Receipt:
+  `research/receipts/xcii424-accumulator-shape.md`.
 
 - [x] **T11.71.2 (P1)** Typed, architecture-neutral branch predicate:
   `BranchPredicate { UnsignedLess, UnsignedLessEqual, UnsignedGreater, UnsignedGreaterEqual,

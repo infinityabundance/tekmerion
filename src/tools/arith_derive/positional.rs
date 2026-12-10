@@ -44,6 +44,7 @@ use super::eliminate::{LimbIndex, OuterComposition, OuterIndexRelation};
 use super::exact_int::ExactInt;
 use super::expr::{nsum_prefix, rename_ident};
 use super::expr::{Base, BasePoly, Expr, IndexVar, LinearEquation, Quantity, StateRead, ValueTerm};
+use super::inner_addend::InnerAccumulatorAddend;
 use super::sum::{BoundDirection, LoopBound};
 use crate::tools::derive::Step;
 
@@ -915,6 +916,21 @@ impl PositionalRelation {
         roles: &StateRoleMap,
         over: Option<&str>,
     ) -> Result<String, LoweringRefusal> {
+        self.inner_summary_lowered_with(plan, roles, over, InnerAccumulatorAddend::LoadsDestination)
+    }
+
+    /// [`Self::inner_summary_lowered`] with the destination-limb placement
+    /// supplied by the caller's decoded-shape derivation (T11.71.1b).  The
+    /// default keeps the historical ARM-shaped relation; a `StoresAtEnd` shape
+    /// drops the destination read from the entry accumulator, because the limb
+    /// is added at the store, not in the pass.
+    pub fn inner_summary_lowered_with(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+        over: Option<&str>,
+        addend: InnerAccumulatorAddend,
+    ) -> Result<String, LoweringRefusal> {
         let inner = self
             .inner_summary
             .as_ref()
@@ -956,7 +972,7 @@ impl PositionalRelation {
                     if name.ends_with("@0") {
                         // Replaced by the derived inner-entry accumulator.
                         if !entry_written {
-                            rhs.push(self.inner_entry_accumulator(plan, roles)?);
+                            rhs.push(self.inner_entry_accumulator_with(plan, roles, addend)?);
                             entry_written = true;
                         }
                         continue;
@@ -1047,6 +1063,19 @@ impl PositionalRelation {
         plan: &KernelPlan,
         roles: &StateRoleMap,
     ) -> Result<String, LoweringRefusal> {
+        self.inner_entry_accumulator_with(plan, roles, InnerAccumulatorAddend::LoadsDestination)
+    }
+
+    /// The accumulator value at the inner loop entry, with the destination limb
+    /// included only when the decoded shape loads it into the accumulator.  For
+    /// a store-at-end shape the limb is added at the store, so it is not part of
+    /// the pass accumulator (T11.71.1b).
+    pub fn inner_entry_accumulator_with(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+        addend: InnerAccumulatorAddend,
+    ) -> Result<String, LoweringRefusal> {
         let mut parts: Vec<(usize, String)> = Vec::new();
         if let Some(carried) = &self.carried {
             for (word, coefficient) in &carried.terms {
@@ -1064,15 +1093,19 @@ impl PositionalRelation {
         parts.sort_by_key(|part| std::cmp::Reverse(part.0));
         let mut terms: Vec<String> = parts.into_iter().map(|(_, text)| text).collect();
         // The dest limb the prologue adds.  The destination sum's first typed
-        // element names the array; read it at the body's pass index.
-        if let Some(sum) = self.destination.first() {
-            if let ValueTerm::MemoryElement { array, .. } = &sum.body {
-                let element = ValueTerm::MemoryElement {
-                    array: array.clone(),
-                    index: IndexVar::new(plan.body_index.clone()),
-                    fresh: true,
-                };
-                terms.push(roles.lower_value(&element, ProgramPoint::Current)?);
+        // element names the array; read it at the body's pass index.  A loop
+        // that stores the accumulator at the end does not add the limb to the
+        // pass accumulator, so the limb is omitted for that decoded shape.
+        if addend == InnerAccumulatorAddend::LoadsDestination {
+            if let Some(sum) = self.destination.first() {
+                if let ValueTerm::MemoryElement { array, .. } = &sum.body {
+                    let element = ValueTerm::MemoryElement {
+                        array: array.clone(),
+                        index: IndexVar::new(plan.body_index.clone()),
+                        fresh: true,
+                    };
+                    terms.push(roles.lower_value(&element, ProgramPoint::Current)?);
+                }
             }
         }
         Ok(terms.join(" + "))
@@ -1086,6 +1119,21 @@ impl PositionalRelation {
         &self,
         plan: &KernelPlan,
         roles: &StateRoleMap,
+    ) -> Result<String, LoweringRefusal> {
+        self.inner_recursion_lowered_with_addend(
+            plan,
+            roles,
+            InnerAccumulatorAddend::LoadsDestination,
+        )
+    }
+
+    /// [`Self::inner_recursion_lowered`] with the destination-limb placement
+    /// supplied by the decoded-shape derivation (T11.71.1b).
+    pub fn inner_recursion_lowered_with_addend(
+        &self,
+        plan: &KernelPlan,
+        roles: &StateRoleMap,
+        addend: InnerAccumulatorAddend,
     ) -> Result<String, LoweringRefusal> {
         let inner = self.inner.as_ref().ok_or(LoweringRefusal::NoInnerSummary)?;
         let index = &plan.body_index;
@@ -1123,7 +1171,7 @@ impl PositionalRelation {
         // `extent` to `0`; the accumulated partial sum therefore has extent
         // `extent - progress`.
         let partial = format!("({extent}) - ({progress})");
-        let summary = self.inner_summary_lowered(plan, roles, Some(&partial))?;
+        let summary = self.inner_summary_lowered_with(plan, roles, Some(&partial), addend)?;
         // T11.29.6: thread the outer additive relation (with the entry ghosts in
         // place of the overwritten live words) through the inner `P`.  The inner
         // loop does not write `z`, `x`, `y` or `X0..X5,X9`, so this conjunct is

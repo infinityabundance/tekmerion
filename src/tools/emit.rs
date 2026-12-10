@@ -17253,6 +17253,43 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     ]
   ]
 ])"#;
+    // T11.71.1b: shape the inner accumulator template from the decoded
+    // destination-limb placement.  A store-at-end shape (x86) does not add the
+    // destination limb in the pass, so the body congruence drops it from the
+    // pre-state equation and from the `final_arith` decomposition; the upper
+    // bound may still use it.  A load-the-destination shape (ARM) is
+    // byte-identical to the historical template.
+    let accumulator_words = vec![low_reg.clone(), mid_reg.clone(), high_reg.clone()];
+    let inner_addend = match arith_derive::derive_inner_addend(
+        steps,
+        body.prologue,
+        body.inner,
+        body.epilogue,
+        &accumulator_words,
+        arch,
+    ) {
+        Ok(addend) => {
+            println!("ROUTE_REASON reason=inner-addend shape={:?}", addend);
+            addend
+        }
+        Err(refusal) => {
+            println!("ROUTE_REASON reason=inner-addend-refused detail={refusal}");
+            arith_derive::InnerAccumulatorAddend::LoadsDestination
+        }
+    };
+    let accumulator_template = match inner_addend {
+        arith_derive::InnerAccumulatorAddend::LoadsDestination => accumulator_template.to_string(),
+        arith_derive::InnerAccumulatorAddend::StoresAtEnd => accumulator_template
+            .replace(
+                "s <= d ==> a + b + c + s <= a + b + c + d",
+                "s <= d ==> a + b + s <= a + b + c + d",
+            )
+            .replace(
+                " + &(val (read (memory :> bytes64 (word_add (word z) (word (8 * i)))) s1))",
+                "",
+            )
+            .replace(" + &ZI", ""),
+    };
     // XCII.229 (T11.43.4): the accumulator step is built from the decoded
     // certificate, not from a template.  The lemma names are looked up by the
     // certificate's component labels, the two base numerals are computed from
@@ -17268,7 +17305,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     let accumulator_core = accumulator_template
         .strip_prefix("TRY(")
         .and_then(|core| core.strip_suffix(')'))
-        .unwrap_or(accumulator_template);
+        .unwrap_or(&accumulator_template);
     let accumulator_core = accumulator_core
         .replace("NSUM_APPEND_ONE", driver.append_lemma)
         .replace("ACC_BOUND_3WORD", driver.carry_lemma)
@@ -18835,9 +18872,37 @@ fn assemble_madd_candidate(
     } else {
         relation.outer_initial_obligation(kernel, roles)
     };
-    let inner = relation
-        .inner_recursion_lowered(kernel, roles)
-        .map_err(|refusal| format!("the inner recursion lowering refuses: {refusal:?}"))?;
+    let inner = {
+        // T11.71.1b: the destination-limb addend is derived from the decoded
+        // loop code shape -- does the pass load the destination into an
+        // accumulator, or accumulate only into registers and store at the end?
+        // The derivation is over the decoded instruction effects, not the
+        // architecture name.  An unrecognised shape is reported by name and the
+        // historical ARM-shaped relation is kept so non-`madd` fixtures are
+        // unchanged.
+        let accumulator_words: Vec<String> =
+            loop_accumulator_registers(plan).into_iter().collect();
+        let addend = match arith_derive::derive_inner_addend(
+            steps,
+            decomposition.prologue,
+            decomposition.inner,
+            decomposition.epilogue,
+            &accumulator_words,
+            arch,
+        ) {
+            Ok(addend) => {
+                println!("ROUTE_REASON reason=inner-addend shape={:?}", addend);
+                addend
+            }
+            Err(refusal) => {
+                println!("ROUTE_REASON reason=inner-addend-refused detail={refusal}");
+                arith_derive::InnerAccumulatorAddend::LoadsDestination
+            }
+        };
+        relation
+            .inner_recursion_lowered_with_addend(kernel, roles, addend)
+            .map_err(|refusal| format!("the inner recursion lowering refuses: {refusal:?}"))?
+    };
     // The body branch introduces the loop rule's fresh pass variable and captures
     // the entry accumulator words (so the inner invariant can name the carried
     // value without mentioning the entry state), then applies the inner `P*` rule.
