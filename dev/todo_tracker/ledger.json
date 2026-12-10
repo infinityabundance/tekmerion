@@ -5,11 +5,11 @@
     "by_checkbox": {
       " ": 1475,
       "!": 100,
-      "x": 1152,
+      "x": 1153,
       "~": 201
     },
     "by_kind": {
-      "checkbox": 2928,
+      "checkbox": 2929,
       "numbered": 380,
       "prose": 126
     },
@@ -17,7 +17,7 @@
       "blocked": 100,
       "completed_with_evidence": 0,
       "duplicate": 0,
-      "historically_complete_unverified": 1152,
+      "historically_complete_unverified": 1153,
       "in_progress": 201,
       "open": 1475,
       "partial": 0,
@@ -27,20 +27,20 @@
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3434,
-    "unaudited": 3433
+    "total": 3435,
+    "unaudited": 3434
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 0,
-    "HISTORICALLY_MARKED_COMPLETE": 1152,
-    "SUPPORTING_EVIDENCE_LOCATED": 308,
-    "current_x": 1152,
+    "HISTORICALLY_MARKED_COMPLETE": 1153,
+    "SUPPORTING_EVIDENCE_LOCATED": 309,
+    "current_x": 1153,
     "dispositions": {
-      "historically_complete_unverified": 1152
+      "historically_complete_unverified": 1153
     },
     "removed_x": 0,
-    "total_x": 1152,
-    "unverified": 1152
+    "total_x": 1153,
+    "unverified": 1153
   },
   "items": [
     {
@@ -47760,12 +47760,29 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:c54731d:T11.77.20: test a register-renamed madd sibling",
+        "research/receipts/xcii460-sibling-transfer.md:6"
+      ],
       "id": "T11.77.20",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.77.20",
+      "removed": false,
+      "status": "historically_complete_unverified"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.77.26",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.77.26",
       "removed": false,
       "status": "open"
     },
@@ -49013,7 +49030,7 @@
       "status": "historically_complete_unverified"
     }
   ],
-  "revision": "bd0bbaa091ef2f07e7880cfa80ea4d49a9dd0805",
+  "revision": "c54731df07cd009c86b697e8d97cc2f10a310e20",
   "schema": 2,
-  "todo_digest": "eae39de0cc449bbb9981c1f0064b1123fe025566530e5d237428a176b81c939c"
+  "todo_digest": "f9f312de4ef360d06c18aea2366da93572fd2e8465880181f042e33089d0eb5c"
 }
