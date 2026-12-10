@@ -15,7 +15,7 @@
 
 use std::path::PathBuf;
 
-use tekmerion::tools::arith_derive::{derive_inner_addend, InnerAccumulatorAddend};
+use tekmerion::tools::arith_derive::{derive_inner_addend, InnerAccumulatorAddend, MemoryFrames};
 use tekmerion::tools::derive::Step;
 use tekmerion::tools::disasm;
 
@@ -28,12 +28,26 @@ fn s2n() -> PathBuf {
 }
 
 /// A whole-stream range: the classification depends on whether any step loads
-/// the destination into an accumulator, and whether any step stores the
-/// accumulator.  Scanning the whole decoded routine sees exactly those steps.
-fn scan(steps: &[Step], accumulator: &[&str], arch: &str) -> InnerAccumulatorAddend {
+/// the destination into an accumulator, and whether any step emits the
+/// accumulator into the destination limb.  Scanning the whole decoded routine
+/// sees exactly those steps.
+fn scan(
+    steps: &[Step],
+    accumulator: &[&str],
+    frames: &MemoryFrames,
+    arch: &str,
+) -> InnerAccumulatorAddend {
     let accumulator: Vec<String> = accumulator.iter().map(|r| r.to_string()).collect();
-    derive_inner_addend(steps, (1, steps.len()), (1, 1), (1, 1), &accumulator, arch)
-        .expect("the decoded shape is recognised")
+    derive_inner_addend(
+        steps,
+        (1, steps.len()),
+        (1, 1),
+        (1, 1),
+        &accumulator,
+        frames,
+        arch,
+    )
+    .expect("the decoded shape is recognised")
 }
 
 #[test]
@@ -44,8 +58,11 @@ fn the_committed_x86_body_accumulates_in_registers_and_stores_at_the_end() {
         return;
     }
     let steps = disasm::disassemble(&object, None, Some("x86")).expect("x86 madd disassembly");
+    let frames = MemoryFrames::with_destination("rsi")
+        .with_source("rcx")
+        .with_source("r9");
     assert_eq!(
-        scan(&steps, &["r13", "r14", "r15"], "x86"),
+        scan(&steps, &["r13", "r14", "r15"], &frames, "x86"),
         InnerAccumulatorAddend::StoresAtEnd
     );
     // The decoded evidence: no accumulator register is loaded from memory, and
@@ -79,8 +96,11 @@ fn the_committed_arm_body_loads_the_destination_into_the_accumulator() {
         return;
     }
     let steps = disasm::disassemble(&object, None, Some("arm")).expect("arm madd disassembly");
+    let frames = MemoryFrames::with_destination("x1")
+        .with_source("x3")
+        .with_source("x5");
     assert_eq!(
-        scan(&steps, &["x6", "x7", "x8"], "arm"),
+        scan(&steps, &["x6", "x7", "x8"], &frames, "arm"),
         InnerAccumulatorAddend::LoadsDestination
     );
     // The decoded evidence: the prologue loads the destination limb into `x8`.
