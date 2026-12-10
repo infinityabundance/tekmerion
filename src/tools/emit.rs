@@ -17353,12 +17353,14 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // bound may still use it.  A load-the-destination shape (ARM) is
     // byte-identical to the historical template.
     let accumulator_words = vec![low_reg.clone(), mid_reg.clone(), high_reg.clone()];
+    let frames = arith_derive::MemoryFrames::from_roles(roles);
     let inner_addend = match arith_derive::derive_inner_addend(
         steps,
         body.prologue,
         body.inner,
         body.epilogue,
         &accumulator_words,
+        &frames,
         arch,
     ) {
         Ok(addend) => {
@@ -19024,12 +19026,14 @@ fn assemble_madd_candidate(
         // unchanged.
         let accumulator_words: Vec<String> =
             loop_accumulator_registers(plan).into_iter().collect();
+        let frames = arith_derive::MemoryFrames::from_roles(roles);
         let addend = match arith_derive::derive_inner_addend(
             steps,
             decomposition.prologue,
             decomposition.inner,
             decomposition.epilogue,
             &accumulator_words,
+            &frames,
             arch,
         ) {
             Ok(addend) => {

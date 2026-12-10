@@ -19211,7 +19211,7 @@ but the remaining four residuals are arithmetic and structural, not branch-depen
   frame) are now derived, so the count must fall by construction and be justified item by item.
   A count that is edited rather than recomputed is not evidence.
 
-- [ ] **T11.72.8** Contribution provenance, not a binary shape classifier: `inner_addend.rs` currently
+- [x] **T11.72.8** Contribution provenance, not a binary shape classifier: `inner_addend.rs` currently
   treats "a memory read reaches an accumulator" as one case, but `add r13,[rsi]` (destination limb),
   `add r13,[rcx]` (source operand) and `mov r13,[rsi]` (replace) differ mathematically, and
   `add [rsi],r13` (read-modify-write) differs from `mov [rsi],r13` (overwrite). Represent
@@ -19220,6 +19220,14 @@ but the remaining four residuals are arithmetic and structural, not branch-depen
   skipping it.
   *Acceptance:* the three add/mov pairs above classify differently; an out-of-range index is a named
   refusal; the two current implementations still classify as before.
+  **Progress (2026-12-10, XCII.426):** `arith_derive::inner_addend` now classifies each decoded step
+  as a typed `Contribution` with a `ContributionEffect`. The origin is the memory operand's base
+  register against the destination/source frame pointers; the read-modify-write/overwrite split is
+  the decoded write value expression (`add [rsi],r13` = `Emit`, `mov [rsi],r13` = `Replace`). An
+  out-of-range index is `InstructionIndexOutOfRange`. The five example forms classify distinctly
+  (tests); ARM remains `LoadsDestination` and byte-identical (`3bee1769…`, 123568 B), the x86
+  candidate is unchanged (`8a628acc…`, 109078 B) and its sealed residual is still 4 subgoals
+  (`MissingVerdict`). 846 library tests, the madd integration suite and the kernel library check pass.
 
 ## T11.73 — Productisation and adoption (from the industrial-usability briefs)
 
