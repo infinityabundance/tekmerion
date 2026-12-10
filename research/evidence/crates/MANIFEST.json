@@ -14,9 +14,12 @@
   "source_of_bytes": "crates.io download endpoint, fetched 2026-12-10",
   "anchors": {
     "ots": {
-      "status": "blocked",
-      "reason": "the `ots` binary is not installed on this host",
-      "command_to_run_when_available": "ots stamp research/evidence/crates/tekmerion-0.5.0.sha256"
+      "status": "complete",
+      "tool": "opentimestamps-client 0.8.0 (isolated .bench/ots-venv)",
+      "proof": "tekmerion-0.5.0.sha256.ots",
+      "proof_sha256": "ea8370fe9811f539df1fd05990dcd2cedb311a40d8be0c9559b08e8ebe5ab14a",
+      "command": "ots stamp research/evidence/crates/tekmerion-0.5.0.sha256",
+      "attestation_state": "pending calendar attestations at stamp time; verify later with `ots verify`"
     },
     "tag_signature": {
       "status": "blocked",
