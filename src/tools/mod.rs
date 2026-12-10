@@ -21,6 +21,7 @@ pub mod disasm;
 pub mod dropin;
 pub mod emit;
 pub mod fail_open;
+pub mod failure;
 pub mod fcdist;
 pub mod forensics;
 pub mod freeze;
