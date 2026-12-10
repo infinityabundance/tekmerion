@@ -641,3 +641,48 @@ ARM is byte-identical (`123568 B`, `3bee1769…`). `tools/check_kernel_library.s
 ### 13.6 Repository state (fourth resume)
 
 All work is confined to git-ignored `.bench/xcii437/` (`dev_found.ml`, `dev2.ml`, `closing_v5.ml`, `x86.v7…v11.answer`, `arm.resume4.answer`, `fixed5…fixed9/`) plus this receipt. No `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, `proofs/bignum_madd.ml`, or exit/pointer code was read or edited; nothing was committed or pushed.
+
+## 14. Fifth resume: selector overflow eliminated; a separate `nr` anomaly remains; budget exhausted
+
+Budget: 4 HOL invocations, **all used** (four sealed kernel runs `fixed10`–`fixed13`; a bare-kernel development run cannot reproduce the real 272-hypothesis context, so the sealed unit was the only faithful check). **No `CheckedVerdict`; the sealed residual is still the unchanged total-conservation goal.** But the diagnosis advanced materially.
+
+### 14.1 The hypothesis selector was rewritten (instruction §1 done)
+
+The recursive `free_in`/`frees` scan over the whole hypothesis list was replaced by constant-depth, goal-directed shape matchers over the conclusion top levels — no traversal of the deep `write (write …)` state terms:
+
+* `carry_nm` — matches the real carry identities by `&2 pow 64 * &(bitval carry_sX) + …` and returns the register name (`carry_s4/s5/s6`).
+* `prodid` — matches hyp 92 by `&2 pow 64 * &(val mulhi_s2) + &(val mullo_s2)` and the variable names.
+* `cons_s1` — matches the s1 conservation by addend counts (4 on the left, 3 on the right), first addend `val (read <reg> s1)`, last right addend an `nsum`.
+* `c4pref` — matches `!t. t < … ==> c4 t = 0` by `dest_forall`/`dest_imp`/`dest_eq` + `c4` const name.
+* the three bounds by `aconv` against small templates.
+
+If a hypothesis is not found by shape the selector prints `HYP_NOT_FOUND: <name>` and fails closed (no fallback scan). This **eliminated the original `Stack overflow`**: `fixed12`/`fixed13` print `TT_START` and `TT_FOUND`, and a tail-recursive size probe shows the nine selected hypotheses are small:
+
+```
+TT_FOUND SZ162=65 SZ198=73 SZ232=65 SZ92=337 SZ47=355 SZ37=60
+NA
+TOTAL_TAC_EXN: Stack overflow
+```
+
+(An earlier run before the `prodid` fix reported `HYP_NOT_FOUND: prod_id`, which was corrected by matching `mulhi_s2`/`mullo_s2` by name rather than by `&`/`*` const names.)
+
+### 14.2 The remaining overflow is a distinct `nr` anomaly
+
+With the selector fixed, the overflow localises to the very first conversion: marker `NA` prints (immediately before `let nc162 = nr (MATCH_MP CARRY2 th162) in`) and `NB` does not — i.e. the overflow is inside `nr = CONV_RULE (DEPTH_CONV NUM_REDUCE_CONV)` applied to `MATCH_MP CARRY2 th162`, whose conclusion is a **65-node** `num` equation. This is anomalous because the very same `NUM_REDUCE_CONV` succeeds inside the proven lemmas (`PARTIAL_SUM_BOUND`, `P_TOTAL_BOUND`, …) that are built at tactic construction before `total_tac` runs. The concrete next fix is therefore to remove `nr` altogether: instantiate `TOTAL_EQ` with `B := 2 EXP 64`, `B2 := 2 EXP (2*64)`, `B3 := 2 EXP (3*64)`, so the raw `CARRY2/3/M` outputs and `th47` (already in `2 EXP` form) match with no conversion, and convert only the small constructed `eqtm` inside `final_close`. This change is mechanical and was not run (budget).
+
+### 14.3 Controls (fifth resume, non-HOL)
+
+```
+$ tools/cap.sh 8G -- ./target/debug/emit --task arm.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out .bench/xcii437/arm.resume5.answer
+bytes=123568
+$ sha256sum .bench/xcii437/arm.resume5.answer
+3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f  .bench/xcii437/arm.resume5.answer
+$ wc -c .bench/xcii437/arm.resume5.answer
+123568 .bench/xcii437/arm.resume5.answer
+```
+
+ARM is byte-identical (`123568 B`, `3bee1769…`). `tools/check_kernel_library.sh` was **not run** (fifth resume): the four granted HOL invocations were spent on the four sealed kernel runs, and the check is a fifth HOL invocation. The kernel library was not edited.
+
+### 14.4 Repository state (fifth resume)
+
+Work is confined to git-ignored `.bench/xcii437/` (`closing_v5.ml` with the shape selector + `TT`/`NX`/`NA`–`ND` markers, `x86.v12…v15.answer`, `arm.resume5.answer`, `fixed10…fixed13/`) plus this receipt. No `TODO.md`, `research/axis-a/**`, `CLAIMS.md`, kernel library, `positional.rs`, `proofs/bignum_madd.ml`, or exit/pointer code was read or edited; nothing was committed or pushed.
