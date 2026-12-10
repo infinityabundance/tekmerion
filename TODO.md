@@ -20403,7 +20403,9 @@ section; it is never a production dependency.
   **Still open:** the global fold refuses on a pre-existing stale engine binding in
   `xcii329-accepted-identity-audit.json` and on `certificate-no-recorded-emission-row`; the audit
   split is `1e78c583…` (historical replay) vs `ac6c4c0e…` (sealed capture), recorded in the
-  record’s `audit_identity_split`. The table/evidence-key is not yet folded to `yes`. Receipt:
+  record’s `audit_identity_split`. The table/evidence-key is not yet folded to `yes`. The 136 MB
+  binary is archived as a 14.8 MB `.xz` and restored by `tools/restore_historical_adjudicator.sh`
+  (sha256 checked); `--admit-observation` re-confirms `admitted 1` after restore. Receipt:
   `xcii473-strict-admission-from-capture.md`.
 - [ ] **T11.86.4.2** Preserve exact compiler, checker and dependency identities, and the historical
   executable bytes required for reproduction. *Acceptance:* a clean-machine replay from the recorded
