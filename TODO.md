@@ -19562,7 +19562,7 @@ Evidence: the reviewer read `pass_close.rs`, the construction record and the rec
 `0` hand-choice claim measures the old 18 items while ignoring the 712-line routine-specific
 closing template. Everything below is mandatory before the word "autonomous" is used for this row.
 
-- [~] **T11.77.1 (P0)** Correct the hand-choice metric: count every hand-authored text the emitter
+- [x] **T11.77.1 (P0)** Correct the hand-choice metric: count every hand-authored text the emitter
   uses for a row, per decision where possible, and label it routine-specific. `pass_close.rs` is at
   least one item (712 lines, keyed on `VarArith::Madd`), or one per decision inside it (shape
   selectors, `WORD_P64`, `lhand`/`rand`, `w`→`bw`, the `nsum` bridge). A row reaches zero only when
@@ -19571,6 +19571,11 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   routine-specific template. *Acceptance:* `tools/hand_choices.py` reports the x86 madd row as at
   least one routine-specific hand-authored item, with the 18 historical items retained underneath;
   a fabricated `0` is refused by name.
+  **Done (2026-12-10, XCII.442).** The record carries `hand_choices.hand_authored_texts`; the row
+  reports **1 routine-specific hand-authored text** (`PASS_CLOSE_TACTIC`, 712 lines, keyed on
+  `VarArith::Madd`) plus 0 still-hand-supplied historical items, with the 18 historical items
+  retained (13 derived, 5 no longer needed). A forged zero is refused by name. Receipt:
+  `research/receipts/xcii442-hand-authored-texts.md`.
 - [ ] **T11.77.2 (P0)** Sibling transfer **before** the blind holdout: run the emitter on a
   non-sealed multiply-accumulate sibling (a similar nested loop in s2n-bignum, not
   `mulAddVWW`). If it closes with no new hand-written text, the closing generalises and the corrected
@@ -19728,3 +19733,184 @@ Measured artefacts only; no coverage comparison with Anthropic or Theorem.
 - [ ] **T11.80.8 (P0)** Cost/evidence-size comparison: measure the emitter answer's bytes and check
   time per instruction against the human proof; never compare coverage with Anthropic or Theorem.
   *Acceptance:* a measured ratio with units and the comparison discipline recorded.
+
+## T11.81 — Failure-driven mathematical discovery
+
+A failure is a typed research object, not a log line. Operational events, mathematical residuals and
+epistemic defeaters stay distinct; the tracker is evidence, never authority.
+
+- [ ] **T11.81.1 (P0)** Failure taxonomy and first-class `FailureEvent` / `FailureOutcome` IR
+  (residual, missing premise, counterexample, representation mismatch, unsupported semantics,
+  resource exhaustion, backend exception, policy refusal), immutable observations with appended
+  diagnoses. *Acceptance:* one failure of each class round-trips through the IR and is classified.
+- [ ] **T11.81.2 (P0)** Persistent mathematical failure graph with typed edges (`depends_on`,
+  `caused_by`, `refines`, `contradicts`, `resolved_by`, `generalizes`, `recurs_in`, `supersedes`,
+  `invalidated_by`); an edge is a hypothesis until independently established. *Acceptance:* one
+  cluster of failures shares a checked mathematical origin.
+- [ ] **T11.81.3 (P1)** Negative-knowledge registry separating certified impossibility (may exclude
+  candidates in its domain) from empirical strategy failure (may only affect scheduling).
+  *Acceptance:* a refuted invariant is excluded; a thrice-failed tactic is not declared impossible.
+- [ ] **T11.81.4 (P1)** Controlled residual generation: remove one carry premise / invariant conjunct /
+  range bound / quotient witness, change a register allocation / schedule / radix, and measure
+  whether the machinery recovers it; deliberately perturbed fixtures stay separate from blind
+  targets. *Acceptance:* one removed lemma is recovered, and the fixture is labelled training.
+- [ ] **T11.81.5 (P1)** Failure minimisation and causal localisation (dependency slicing, delta
+  debugging, counterfactual premise removal, minimal correction sets) within a declared budget.
+  *Acceptance:* the 272-hypothesis residual yields a smaller explanatory subset, with minimality
+  qualified as subset-minimal.
+- [ ] **T11.81.6 (P1)** Failure identity: exact event identity, structural fingerprint, and certified
+  equivalence identity; a fingerprint nominates a match, only certified equivalence authorises reuse.
+  *Acceptance:* two differently spelled residuals are matched, and reuse is refused without the
+  correspondence proof.
+- [ ] **T11.81.7 (P1)** Cross-backend failure portability (HOL Light `nsum` vs Lean `Finset.sum`) under
+  a shared arithmetic interpretation; backend-specific defects (e.g. variable shadowing) do not
+  become shared residuals. *Acceptance:* one shared residual is translated and certified on both.
+- [ ] **T11.81.8 (P1)** Tiered capture (occurrence / structured failure / full diagnostic / replayable
+  artifact) with content-addressed term DAGs, sequence numbers, crash-recoverable append-only
+  storage, explicit incomplete attempts and deterministic ordering; do not remove the retention cap.
+  *Acceptance:* the `word_max` run's 3.67M records stay under budget and one residual keeps a full
+  replayable artifact.
+- [ ] **T11.81.9 (P1)** Failure-driven research scheduling, with an explicit deterministic exploration
+  budget so a rare high-capability obstruction is not starved. *Acceptance:* a prioritised list with
+  measured inputs, not hand-assigned order.
+- [ ] **T11.81.10 (P1)** AI-facing failure operations (`analyse_failure`, `retrieve_similar_failures`,
+  `minimize_residual`, `explain_missing_premises`, `propose_refinement`, `check_counterexample`,
+  `compare_attempts`, `repair_from_failure`, `generalize_failure_family`, `certify_discovery`) with
+  the structured response schema. *Acceptance:* one failed obligation returns classification,
+  established/required/missing, candidates and related failures.
+- [ ] **T11.81.11 (P2)** Failure-derived dataset for training/evaluation (initial state, failed tactic,
+  typed residual, corrected diagnosis, counterexample, discovery, repair, certified theorem, cost,
+  transfer), with failed trajectories retained and information exposure recorded.
+- [ ] **T11.81.12 (P0)** Matched-budget ablation A–D (structural baseline, local DSFB, persistent
+  failure memory, full failure-driven DSFB) with identical targets, information, policy and budgets;
+  measure repeated-failure rate and whether knowledge accumulation lowers marginal cost.
+  *Acceptance:* a preregistered protocol and one measured comparison.
+
+## T11.82 — Higher-order DSFB
+
+Discover the missing derivation mechanism, not only the missing term. Certified transformation
+contracts guarantee DSFB may change *how* a theorem is proved, never *what* must be proved.
+
+- [ ] **T11.82.1 (P0)** Generalise `ExactResidual` to arbitrary-order, weighted and mixed differences
+  with an explicit domain and basis alignment. *Acceptance:* first/second/weighted/mixed differences
+  on a symbolic sequence, with a refusal when the basis does not align.
+- [ ] **T11.82.2 (P0)** `HigherResidual` (mathematical, derivation, abstraction, generalisation,
+  capability) and `DiscoveryOutcome` (candidate, refined, refuted, unresolved, exhausted), with
+  depth capped at 3 initially. *Acceptance:* one second-order residual is produced from a failed
+  first-order derivation and resolved.
+- [ ] **T11.82.3 (P0)** Certified resolution contracts: a decomposition into `G1..Gn` must supply
+  `Γ ⊢ (G1 ∧ … ∧ Gn) ⇒ G` and each `Γ ⊢ Gi`; an invented premise cannot enter the specification.
+  *Acceptance:* a decomposition without the composition proof is refused.
+- [ ] **T11.82.4 (P0)** AND/OR residual dependency hypergraph with shared obligations, alternative
+  strategies, cycle detection and bounded exploration. *Acceptance:* one range-bound obligation
+  supports two strategies and a cycle is refused.
+- [ ] **T11.82.5 (P1)** Typed higher-order pattern generalisation (Miller-pattern restricted) to
+  extract parametric recurrences such as `F_{k+1}=B F_k+g(k)`; the family must be proved over its
+  domain, not inferred from instances. *Acceptance:* one recurrence family is certified and
+  instantiated twice.
+- [ ] **T11.82.6 (P1)** Residual-directed abstraction discovery (weighted accumulator, carry-flow
+  graph, digit sequence, execution phases, symbolic recurrence domain) with several domains
+  exchanging certified facts. *Acceptance:* one abstraction turns an unresolved residual into a
+  provable one.
+- [ ] **T11.82.7 (P1)** Mathematical Capability IR (`normalize`, `telescope`, `generalize`,
+  `derive_bound`, `instantiate`, `compose`) with applicability, output schema, certification plan
+  and provenance; no arbitrary executable-code generation. *Acceptance:* one new capability is
+  composed from primitives and its output is independently certified.
+- [ ] **T11.82.8 (P2)** Residual sensitivity analysis (single and pairwise premise removal) to find
+  coupled carry relationships; sensitivity is evidence for an ablation, not proof of necessity.
+  *Acceptance:* one coupled pair is identified and separately confirmed.
+- [ ] **T11.82.9 (P0)** Termination and cost controls: max discovery depth, canonical residual
+  identities, capability-cycle detection, per-operator budgets, restricted grammars, certified
+  negative caching, deterministic ordering and an explicit exhaustion outcome. *Acceptance:* a
+  synthetic cycle terminates with a typed exhaustion, not a timeout.
+- [ ] **T11.82.10 (P0)** Ablation A0–A4 (structural baseline, first-, second-, third-order, persistent
+  capability learning) on a frozen sequence of unseen arithmetic tasks; measure time per checked
+  theorem, discovery overhead, novel families, unseen reuse and causal value. *Acceptance:* a
+  preregistered protocol and one measured comparison.
+
+## T11.83 — Claim authority and evidence integrity
+
+From the review of `05ab9c8` and XCII.441. Textual markers are not authority; a claim names its
+precise evidence record and the event establishing the transition.
+
+- [ ] **T11.83.1 (P0)** Remove `prove (` as evidence in the subject check: a proof *attempt* is not a
+  proved theorem. Only a `CheckedVerdict`/kernel record or a validated admission record qualifies.
+  *Acceptance:* a receipt with `let th = prove (...)` does not authorise a closure claim.
+- [ ] **T11.83.2 (P0)** Strict-admission claims require a validated admission record with matching
+  artifact identities, not the historical `sealed: ADMITTED` banner. *Acceptance:* the banner alone
+  is refused; a validated record passes.
+- [ ] **T11.83.3 (P0)** Bind a claim to the precise evidence record and transition, so modifying an
+  old receipt cannot justify an unrelated new claim. *Acceptance:* a historical verdict cannot
+  authorise a new theorem.
+- [ ] **T11.83.4 (P0)** Run the claim check in mandatory CI, not only in optional local hooks.
+  *Acceptance:* a CI job fails on an unsupported subject/claim.
+- [ ] **T11.83.5 (P0)** Fix the missing `object.o` in the committed evidence bundle (git-ignore rule)
+  and add a fresh-checkout CI validation of the bundle. *Acceptance:* a clean clone validates every
+  manifest file, including `object.o`.
+- [ ] **T11.83.6 (P0)** Enforce artifact-to-anchor digest binding by role (`answer.answer` →
+  `digests.answer_sha256`, object → object digest, statement → statement digest), reject symlink
+  escapes, validate the decompressed transcript digest and independently re-adjudicate the verdict.
+  *Acceptance:* a self-consistent manifest describing a different file is refused by role.
+- [ ] **T11.83.7 (P1)** Typed `ResearchClaim`/`ClaimAssessment` (established, unresolved, refuted,
+  stale) instead of regex policing; prose describes evidence, never establishes it.
+  *Acceptance:* one claim is assessed from validated evidence and its residuals are listed.
+- [ ] **T11.83.8 (P1)** Evidence residual calculus `R = E_required \ E_validated` with higher-order
+  epistemic residuals (missing evidence → missing mechanism → missing capability). *Acceptance:* a
+  "constructor generalises" claim yields the actual missing sibling-transfer evidence.
+
+## T11.84 — Standalone exhaustive TODO tracker
+
+A development-only instrument in `dev/todo_tracker/`. It observes the repository; Tekmerion never
+depends on it, and deleting the directory leaves the build and API unchanged.
+
+- [ ] **T11.84.1 (P0)** Scaffold `dev/todo_tracker/` (Python 3 standard library + SQLite, no
+  production dependency, no Cargo change, no DSFB integration), with its own CLI, tests, README and
+  state. *Acceptance:* `cargo build` and the production tests are unchanged with the directory
+  deleted.
+- [ ] **T11.84.2 (P0)** Exhaustive sequential census of `TODO.md` from the first entry: every
+  actionable top-level requirement, numbered item, subordinate requirement, acceptance criterion,
+  partial/blocked/historical/superseded/standing item, with stable IDs and document order.
+  *Acceptance:* the inventory accounts for the whole document; uncertainties are recorded, not
+  dropped.
+- [ ] **T11.84.3 (P0)** SQLite schema and status model (unaudited, open, in progress, partial,
+  blocked, completed-with-evidence, historically-complete-unverified, stale, regressed, duplicate,
+  superseded, standing), with `requirement_digest`, dependencies, evidence refs, blocker,
+  next_action and audit revision. *Acceptance:* a transaction-safe write survives interruption.
+- [ ] **T11.84.4 (P0)** Two persistent cursors: `audit_cursor` (nothing missed) and
+  `execution_cursor` (current task); every deferral remains visible. *Acceptance:* a resumed session
+  continues at the exact next action without the previous conversation.
+- [ ] **T11.84.5 (P0)** Historical completion audit: implementation exists, acceptance met, evidence
+  relates to the right capability, still present, not invalidated; otherwise
+  `HISTORICALLY_COMPLETE_UNVERIFIED`. *Acceptance:* every `[x]` receives a disposition.
+- [ ] **T11.84.6 (P0)** Attempt records (requirement, attempt, revisions, action, result, tests,
+  evidence, remaining, blocker, next) including failures; lightweight links, no duplicated proof
+  artefacts. *Acceptance:* an interrupted attempt is resumable.
+- [ ] **T11.84.7 (P1)** Reconciliation on `TODO.md` changes: additions, removals, text/acceptance
+  changes, checkbox changes, duplicates, splits/merges, reorder; stable identities and a preserved
+  historical baseline. *Acceptance:* a synthetic edit is classified without losing history.
+- [ ] **T11.84.8 (P1)** CLI (`scan`, `audit`, `status`, `next`, `remaining`, `completed`, `blocked`,
+  `unverified`, `regressions`, `inspect`, `reconcile`, `resume`, `report`) with JSON and human
+  output. *Acceptance:* every command has a test.
+- [ ] **T11.84.9 (P1)** Dashboard with exact counts (never invented percentages), separate from
+  benchmark/assurance statistics; it may read coverage but never compute or certify it.
+  *Acceptance:* counts are reproducible from the database.
+- [ ] **T11.84.10 (P1)** Tests and deliverables: full-document read, missing/duplicate detection,
+  order and identity stability, nested requirements, changed acceptance, blocked retention,
+  historical states, new items, resume after interruption, and the initial inventory + ledger +
+  first outstanding-work report + continuation record. *Acceptance:* the tracker is useful before
+  it is clever, and stays under the design target (~1–1.5k lines excluding tests).
+
+## T11.85 — Documentation, release and publication
+
+- [ ] **T11.85.1 (P0)** Three-pass documentation audit: (1) factual staleness (version, counts,
+  paths, status); (2) claims versus evidence (no "admitted", no "zero hand choices" without the
+  template counted); (3) presentation (best parts, architecture, quickstart, verified result,
+  evidence bundle, honest limits). *Acceptance:* each pass is recorded with the files changed.
+- [ ] **T11.85.2 (P0)** Update `README.md` to show the best of Tekmerion: the emitter-only x86 madd
+  `CheckedVerdict`, the evidence bundle, the structure-before-search architecture, the failure/
+  provenance discipline, the honest templated ladder and the roadmap. *Acceptance:* every number
+  traces to a receipt or command, and the verified/unverified split is explicit.
+- [ ] **T11.85.3 (P0)** Merge `staging` to `main` (ff-only where possible), clean up stale branches
+  with a decision record, bump the version, tag, and publish to crates.io. *Acceptance:* the release
+  commit, tag and crate are recorded; if credentials are absent, the step is reported as blocked,
+  never faked.
