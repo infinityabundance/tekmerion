@@ -20233,6 +20233,12 @@ section; it is never a production dependency.
   and the withholding record; close the gap between `defined-no-runs` and an executed protocol.
   *Acceptance:* a sealed run refuses when a withheld proof is reachable or read, and the verifier
   records the refusal.
+  **Progress (2026-12-10, XCII.468).** The shipped harness was exercised on the three synthetic
+  fixtures with an absolute compiler path: valid→proved, invalid binary→refused, invalid spec→
+  refused, 3/3 correct, no crashes. `--check-withholding` reports `records 0 / accepted 0`. The
+  protocol is still `defined-no-runs`: no external supplier, no unseen population, no real
+  withheld proof and no frozen engine that consumes sealed inputs. The machinery is validated;
+  the execution gap is not closed.
 - [ ] **T11.86.1.2** Freeze compiler revision, dependency inventory, configuration, budgets and
   initial proof state before target exposure; record them in a manifest and refuse a run whose
   actual values differ. *Acceptance:* one byte-identical rerun from the frozen manifest.
