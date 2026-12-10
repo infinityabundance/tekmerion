@@ -36,9 +36,9 @@
   "counts": {
     "audited": 3,
     "by_checkbox": {
-      " ": 1524,
+      " ": 1523,
       "!": 100,
-      "x": 1157,
+      "x": 1158,
       "~": 207
     },
     "by_kind": {
@@ -50,9 +50,9 @@
       "blocked": 100,
       "completed_with_evidence": 2,
       "duplicate": 0,
-      "historically_complete_unverified": 1155,
+      "historically_complete_unverified": 1156,
       "in_progress": 207,
-      "open": 1524,
+      "open": 1523,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -65,16 +65,16 @@
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 2,
-    "HISTORICALLY_MARKED_COMPLETE": 1157,
+    "HISTORICALLY_MARKED_COMPLETE": 1158,
     "SUPPORTING_EVIDENCE_LOCATED": 313,
-    "current_x": 1157,
+    "current_x": 1158,
     "dispositions": {
       "completed_with_evidence": 2,
-      "historically_complete_unverified": 1155
+      "historically_complete_unverified": 1156
     },
     "removed_x": 0,
-    "total_x": 1157,
-    "unverified": 1155
+    "total_x": 1158,
+    "unverified": 1156
   },
   "items": [
     {
@@ -49287,14 +49287,14 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.86.2.6",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.86.2.6",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -49899,7 +49899,7 @@
       "status": "open"
     }
   ],
-  "revision": "07a84e9650de2585fcad289ad544141fd5b88b05",
+  "revision": "bd21c9757c206ff0b4d59d5848b3261515313887",
   "schema": 2,
-  "todo_digest": "9bad7f36b30aa6fa2e9ce2d551d5a12eef3434279e2ad14b3242ea959d607a99"
+  "todo_digest": "c528a874679df10e94675544e2ce19f93f46210ae9de8cdc5838ececa86fa69e"
 }
