@@ -6448,3 +6448,275 @@ fn the_range_engine_adopts_the_existing_range_fact_layer() {
         other => panic!("the adopted fact must close x < B: {other:?}"),
     }
 }
+
+// ---------------------------------------------------------------------------
+// T11.77.22 -- general sequential-phase assembly
+// ---------------------------------------------------------------------------
+
+use tekmerion::tools::arith_derive::{
+    assemble_sequential, check_interface, order_phases, BindingKind, EntryValue, PhaseBoundary,
+    PhaseEntry, SequentialPhase, SequentialRefusal, StoredLocation,
+};
+
+/// A decoded x86 two-loop shape: the carry-save multiply-accumulate principal
+/// loop and the stored-limb carry-propagation tail, with the handoff between
+/// them.  The branch operands are *raw* (objdump) offsets, four bytes above the
+/// trimmed step addresses, exactly as the disassembler emits them.
+fn sequential_x86_fixture() -> (Vec<Step>, Vec<SequentialPhase>) {
+    let steps = addressed(&[
+        (0x00, "adc", "r11 [rsi+r10*8]"),
+        (0x04, "sbb", "rbx rbx"),
+        (0x08, "mov", "rax [r8+r10*8]"),
+        (0x0c, "mul", "r9"),
+        (0x10, "sub", "rdx rbx"),
+        (0x14, "add", "rax r11"),
+        (0x18, "mov", "[rsi+r10*8] rax"),
+        (0x1c, "mov", "r11 rdx"),
+        (0x20, "inc", "r10"),
+        (0x24, "dec", "rcx"),
+        (0x28, "jne", "0x4"),
+        (0x2c, "adc", "r11 0x0"),
+        (0x30, "nop", ""),
+        (0x34, "adc", "[rsi+r10*8] r11"),
+        (0x38, "inc", "r10"),
+        (0x3c, "dec", "rdi"),
+        (0x40, "jne", "0x38"),
+        (0x44, "ret", ""),
+    ]);
+    let principal = SequentialPhase {
+        index: 0,
+        head_step: 0,
+        tail_step: 10,
+        test_step: 10,
+        counter: "rcx".to_string(),
+    };
+    let tail = SequentialPhase {
+        index: 1,
+        head_step: 13,
+        tail_step: 16,
+        test_step: 16,
+        counter: "rdi".to_string(),
+    };
+    (steps, vec![principal, tail])
+}
+
+fn stored(base: &str, index: &str) -> StoredLocation {
+    StoredLocation {
+        base: base.to_string(),
+        index: index.to_string(),
+        stride: 8,
+    }
+}
+
+/// The ordering is a function of the decoded control flow, not of the phase
+/// index: presenting the phases in the reverse order still derives
+/// principal -> tail.
+#[test]
+fn the_sequential_order_is_derived_from_the_control_flow_not_the_index() {
+    let (steps, phases) = sequential_x86_fixture();
+    assert_eq!(
+        order_phases(&steps, "x86", &phases),
+        Ok(vec![0, 1]),
+        "the principal loop exits into the tail"
+    );
+    let mut reversed = phases.clone();
+    reversed.reverse();
+    assert_eq!(
+        order_phases(&steps, "x86", &reversed),
+        Ok(vec![1, 0]),
+        "the same decoded order is recovered from the swapped input"
+    );
+}
+
+/// Two phases that the decoded control flow does not order (an unconditional
+/// self-loop and a later, unreachable loop) are refused by name.
+#[test]
+fn a_sequential_order_the_control_flow_does_not_establish_is_refused() {
+    let steps = addressed(&[
+        (0x00, "nop", ""),
+        (0x04, "jmp", "0x4"),
+        (0x08, "nop", ""),
+        (0x0c, "dec", "rdi"),
+        (0x10, "jne", "0x0c"),
+        (0x14, "ret", ""),
+    ]);
+    let phases = vec![
+        SequentialPhase {
+            index: 0,
+            head_step: 0,
+            tail_step: 1,
+            test_step: 1,
+            counter: "rcx".to_string(),
+        },
+        SequentialPhase {
+            index: 1,
+            head_step: 2,
+            tail_step: 4,
+            test_step: 4,
+            counter: "rdi".to_string(),
+        },
+    ];
+    assert_eq!(
+        order_phases(&steps, "x86", &phases),
+        Err(SequentialRefusal::OrderingNotEstablished {
+            first: 0,
+            second: 1,
+        }),
+        "a self-loop with no fall-through exit cannot precede the later loop"
+    );
+}
+
+/// The positive composition: the principal accumulates into `r11`, the tail
+/// consumes `r11@0`, the carry and the stored limb; the assembly orders,
+/// composes and binds all three across the handoff.
+#[test]
+fn a_sequential_two_phase_handoff_is_composed_and_bound() {
+    let (steps, phases) = sequential_x86_fixture();
+    let assembly = assemble_sequential(Arch::X86, &steps, &phases)
+        .expect("the disjoint phases compose with a checked interface");
+    assert_eq!(assembly.order, vec![0, 1]);
+    assert_eq!(assembly.handoffs.len(), 1);
+    let handoff = &assembly.handoffs[0];
+    assert_eq!((handoff.from, handoff.to), (0, 1));
+    let find = |kind: BindingKind| {
+        handoff
+            .bindings
+            .iter()
+            .find(|binding| binding.kind == kind)
+            .unwrap_or_else(|| panic!("a {kind:?} binding is present"))
+    };
+    let accumulator = find(BindingKind::Accumulator);
+    assert_eq!(accumulator.producer, "r11");
+    assert_eq!(accumulator.consumer, "r11@0");
+    let carry = find(BindingKind::Carry);
+    assert_eq!(carry.consumer, "c0");
+    assert_eq!(carry.producer, "c3");
+    assert_eq!(find(BindingKind::StoredLimb).width_bits, 64);
+    // The per-phase relations are unchanged: the principal carries the typed
+    // product channel; the tail is the stored-limb recurrence.
+    assert!(assembly.phases[0].relation.contains("rax@0*r9@0"));
+    assert_eq!(
+        assembly.phases[1].relation,
+        "mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0"
+    );
+}
+
+/// A value the later phase reads at entry but the earlier phase never writes is
+/// a named quantity-identity refusal.
+#[test]
+fn a_sequential_handoff_refuses_a_missing_accumulator() {
+    let producer = PhaseBoundary {
+        registers: vec!["rdx".to_string()],
+        carry: Some("c3".to_string()),
+        stored: Vec::new(),
+        width_bits: 64,
+    };
+    let entry = PhaseEntry {
+        values: vec![EntryValue {
+            name: "r11@0".to_string(),
+            register: "r11".to_string(),
+        }],
+        carry: None,
+        stored: Vec::new(),
+        width_bits: 64,
+    };
+    assert_eq!(
+        check_interface(0, 1, &producer, &entry),
+        Err(SequentialRefusal::MissingAccumulatorHandoff {
+            phase: 1,
+            consumer: "r11@0".to_string(),
+        })
+    );
+}
+
+/// A later phase that consumes a carry the earlier phase does not produce is an
+/// unconstrained-carry refusal, not a free variable.
+#[test]
+fn a_sequential_handoff_refuses_an_unconstrained_carry() {
+    let producer = PhaseBoundary {
+        registers: vec!["r11".to_string()],
+        carry: None,
+        stored: Vec::new(),
+        width_bits: 64,
+    };
+    let entry = PhaseEntry {
+        values: vec![EntryValue {
+            name: "r11@0".to_string(),
+            register: "r11".to_string(),
+        }],
+        carry: Some("c0".to_string()),
+        stored: Vec::new(),
+        width_bits: 64,
+    };
+    assert_eq!(
+        check_interface(0, 1, &producer, &entry),
+        Err(SequentialRefusal::UnconstrainedCarry {
+            phase: 1,
+            consumer: "c0".to_string(),
+        })
+    );
+}
+
+/// The interface is checked for width and arity, and a stored limb must be the
+/// same typed location on both sides.
+#[test]
+fn a_sequential_handoff_refuses_width_arity_and_stored_mismatches() {
+    let base_producer = PhaseBoundary {
+        registers: vec!["r11".to_string()],
+        carry: Some("c3".to_string()),
+        stored: vec![stored("rsi", "r10")],
+        width_bits: 64,
+    };
+    // Width.
+    let wide = PhaseBoundary {
+        width_bits: 32,
+        ..base_producer.clone()
+    };
+    let entry = PhaseEntry {
+        values: vec![EntryValue {
+            name: "r11@0".to_string(),
+            register: "r11".to_string(),
+        }],
+        carry: Some("c0".to_string()),
+        stored: vec![stored("rsi", "r10")],
+        width_bits: 64,
+    };
+    assert!(matches!(
+        check_interface(0, 1, &wide, &entry),
+        Err(SequentialRefusal::WidthMismatch { .. })
+    ));
+    // Arity: two independent entry registers, one exported.
+    let two_values = PhaseEntry {
+        values: vec![
+            EntryValue {
+                name: "r11@0".to_string(),
+                register: "r11".to_string(),
+            },
+            EntryValue {
+                name: "rdx@0".to_string(),
+                register: "rdx".to_string(),
+            },
+        ],
+        ..entry.clone()
+    };
+    assert!(matches!(
+        check_interface(0, 1, &base_producer, &two_values),
+        Err(SequentialRefusal::ArityMismatch { .. })
+    ));
+    // Stored limb: the tail touches a different base.
+    let other_stored = PhaseEntry {
+        stored: vec![stored("rdi", "r10")],
+        ..entry.clone()
+    };
+    assert_eq!(
+        check_interface(0, 1, &base_producer, &other_stored),
+        Err(SequentialRefusal::StoredLimbHandoff {
+            phase: 1,
+            address: "mem[rdi + r10*8]".to_string(),
+        })
+    );
+    // The matched interface is accepted and binds all three quantities.
+    let handoff =
+        check_interface(0, 1, &base_producer, &entry).expect("the matching interface is accepted");
+    assert_eq!(handoff.bindings.len(), 3);
+}
