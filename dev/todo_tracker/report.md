@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `4c9dab29ea887e6b895f20e01f338526d16a94bb`  
-TODO digest: `sha256:116b39cb86732ff260602d6543df5750a2ffbf392fbc8aa0edaff251f67aad5e`
+Revision: `9c8d125d8c6f58396af1ca178758828cc523a7b6`  
+TODO digest: `sha256:afd53ee80da1509c0933e14605e8940ab276f9ec53428eca30268cb7eb658870`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,18 +12,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3494 |
-| Checkbox items | 2988 |
+| Total actionable (current) | 3504 |
+| Checkbox items | 2998 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 3 |
-| Unaudited | 3491 |
+| Unaudited | 3501 |
 | Completed and acceptance-verified | 2 |
 | Historically complete, unverified | 1160 |
 | In progress | 213 |
 | Partial | 0 |
-| Open | 1513 |
+| Open | 1523 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 25 | `D4` | blocked | 168 | **D4. Put DSFB on the per-step simulation channel.** |
 | 26 | `D5` | historically_complete_unverified | 176 | **D5. Primary endpoint.** |
 | 27 | `E1` | historically_complete_unverified | 186 | **E1. No retrieval over s2n-bignum proof text.** Preregistered exclusion. **Done:** enforc |
-| … | … | … | … | 3466 more |
+| … | … | … | … | 3476 more |
 
 ## Deferrals before the execution cursor
 

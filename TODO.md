@@ -20543,3 +20543,47 @@ section; it is never a production dependency.
 - [ ] **T11.86.10.5** Final completion is the fifteen-point definition in the directive. No point is
   inferred from code presence; each needs its own evidence. *Acceptance:* a final audit table with
   every point independently verified or explicitly open.
+
+## T11.87 — Review intake, 2026-12-10 (post-`5698b62`)
+
+- [ ] **T11.87.1 (P0)** Calibrate the proof cap per task from a measured golden peak, not the
+  12G default, and record the decision. Use a margin (e.g. 4× the measured peak) and keep the
+  default for runs with no measured peak. Then run the variant-A sealed close and the 50-variant
+  kernel sweep **sequentially**; AGENTS.md forbids two proof builds at once even when the cap is
+  lower. *Acceptance:* a written calibration record, the peak/cap for each run, variant-A verdict,
+  and a verified/refused count for the 50 variants.
+- [ ] **T11.87.2 (P1)** Extend the mutation sweep beyond register permutation: reorder independent
+  instructions and substitute equivalent instructions (`xor r,r` ↔ `mov r,0`, `lea` ↔ `add`).
+  Report the pass rate per operator. *Acceptance:* a seeded set per operator, assembled and emitted
+  under the unmodified close, with refusals classified; no kernel claim unless the calibrated runs
+  are executed.
+- [ ] **T11.87.3 (P0)** Fix the failure-authority model in `src/tools/failure.rs`. Presence of an
+  evidence record must not establish an edge; introduce `ObservedEvidence`, `ValidatedEvidence`
+  and `CertifiedExclusion`, with only the certificate-validation authority able to construct a
+  certified exclusion. Bind exclusion to the exact proposition/candidate/class, not merely a domain.
+  *Acceptance:* an arbitrary evidence vector cannot `establish`; a same-domain but different
+  candidate is not excluded; the authority split is tested.
+- [ ] **T11.87.4 (P1)** Move the scheduler from operation clusters to capability clusters (e.g.
+  certified quotient-witness synthesis) that span operation families. *Acceptance:* a declared
+  capability map, measured blocked counts across families, and a ranked list whose top entries are
+  capabilities, not op names; uncalibrated priors stay labelled.
+- [ ] **T11.87.5 (P1)** Package the reference API correctly: include `schemas/**` in the crate (or a
+  separate package) and keep `dev/**` out of production. *Acceptance:* a crate build contains the
+  schemas the API needs; no development-only dependency enters the library.
+- [ ] **T11.87.6 (P0)** Complete cmadd (T11.77.25) and record whether the unmodified
+  `PASS_CLOSE_TACTIC` was used. *Acceptance:* a sealed `CheckedVerdict` for
+  `BIGNUM_CMADD_CORRECT` or a smaller named kernel residual, with the closing file unchanged.
+- [ ] **T11.87.7 (P0)** Advance the audit cursor from A3 through the completed claim-correction
+  items with acceptance evidence, not pointers. *Acceptance:* A3–A6 have explicit dispositions and
+  the cursor and counts move.
+- [ ] **T11.87.8 (P0)** Convert the 50-variant emission result into verified robustness: adjudicate
+  the variants under the calibrated cap and report the verified/refused rate. *Acceptance:* a
+  kernel-checked count, not an emission count, with variants that fail classified by the exact
+  kernel/structural reason.
+- [ ] **T11.87.9 (P0)** Real sealed external evaluation with at least one non-synthetic withheld
+  record, using the existing harness and an external supplier. *Acceptance:* a real
+  `withholding.json` record and a sealed result; synthetic self-tests do not count.
+- [ ] **T11.87.10 (P1)** Preserve the historical madd adjudicator and its admission record in the
+  release bundle/package where appropriate, and make the restore step part of the documented
+  reproduction. *Acceptance:* a clean checkout can restore and re-admit without the untracked 136 MB
+  binary, or the limitation is explicitly packaged and documented.
