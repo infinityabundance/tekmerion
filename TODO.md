@@ -18714,12 +18714,27 @@ autonomous.
   `superseded`, an illegal reinstatement is refused, and the real stream still leaves
   `x86.bignum_madd` accepted. Receipt: `research/receipts/xcii410-evidence-lifecycle.md`.
 
-- [ ] **T11.68.8 (P0)** A first-class construction record for hand-guided proofs: allow a proof whose
+- [x] **T11.68.8 (P0)** A first-class construction record for hand-guided proofs: allow a proof whose
   premises were chosen by hand to carry an authenticated `construction = hand-guided` record with the
   evidence of who chose what and when, instead of requiring manufactured emitter provenance or
   withholding the proof. `independently_constructed` stays `no`; the record is additive.
   *Acceptance:* the 256th row can be fully recorded (validity + construction method), and the
   observation path can bind it without claiming autonomy.
+  — **Done (XCII.411).** `research/axis-a/construction-records/schema.json` defines
+  `tekmerion.construction-record/1` and
+  `x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` records the hand-guided construction:
+  task, object `2cd7c6ce…`, frozen statement `2d220a28…`, expected conclusion `00dd0e49…`,
+  answer `28dadd58…` (sealed verdict and harness answer equal; the record binds the sealed
+  verdict's), the sealed `CheckedVerdict` fields, the twelve premises and six terminal stitch
+  facts, the receipted evidence (`xcii403`, the harness `ac012fe4…`, `xcii401`, `xcii405`, the
+  observation refusal), and an explicit not-independent / not-emitter-reproduced statement.
+  `tools/evidence_dimensions.py` validates the record (re-hashing every evidence byte) and derives
+  `independently_constructed=no`, `currently_reproducible=no` (the receipted emitter attempt is a
+  known negative, not an absence) and `currently_admissible=no` (no bound observation binds the
+  record). The 256th row's three dimensions now regenerate exactly as committed (`no/no/no`) with
+  zero policy differences; the promotion regression still refuses an unrecorded `no -> yes`.
+  `--admit-strict` remains 222/255; `evidence_lifecycle` 8/8 and `axis_a_ledger` 7/7 pass.
+  Receipt: `research/receipts/xcii411-hand-guided-record.md`.
 
 - [ ] **T11.68.9 (P1)** Proof-producing normalisation for premise matching: AC+alpha normalisation
   must return `|- t = normalise t` (a checked equation), not a hash; and abstraction already
