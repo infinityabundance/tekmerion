@@ -726,14 +726,16 @@ fn the_inlined_library_is_generated_from_the_canonical_scripts() {
     assert!(!generated.contains(".bench"), "the library names no artifact path");
 }
 
-/// XCII.339: the x86-state support library is the ARM library with exactly the
-/// five state-binding lemmas stated over `x86state`.  The ARM generation
-/// `madd_library_from_repo` returns is unchanged and stays the default.
+/// XCII.339/T11.66.9: the x86-state support library is the ARM library with
+/// exactly the five state-binding lemmas stated over `x86state`, followed by
+/// the general x86 overflow-channel and `bigdigit` bridge script.  The ARM
+/// generation `madd_library_from_repo` returns is unchanged and stays the
+/// default.
 #[test]
 fn the_x86_support_library_differs_only_in_the_state_binders() {
     use tekmerion::tools::arith_derive::{
-        madd_library_from_repo, madd_library_from_repo_for_state, MADD_CORE_SCRIPT,
-        MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT,
+        madd_library_from_repo, madd_library_from_repo_for_state, parse_blocks_with_definitions,
+        MADD_BRIDGE_X86_SCRIPT, MADD_CORE_SCRIPT, MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT,
     };
     let arm = madd_library_from_repo(&repo()).expect("the ARM library generates");
     assert_eq!(
@@ -747,13 +749,44 @@ fn the_x86_support_library_differs_only_in_the_state_binders() {
         !x86.contains(":armstate"),
         "no armstate annotation survives in the x86 library"
     );
-    assert_eq!(
-        arm.replace("(s:armstate)", "(s:x86state)")
-            .replace("(s':armstate)", "(s':x86state)"),
-        x86,
-        "the x86 library is the ARM library with only the state binders changed"
+    let arm_with_binders = arm
+        .replace("(s:armstate)", "(s:x86state)")
+        .replace("(s':armstate)", "(s':x86state)");
+    assert!(
+        x86.starts_with(&arm_with_binders),
+        "the x86 library begins with the ARM library with the state binders changed"
     );
-    for script in [MADD_CORE_SCRIPT, MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT] {
+    // T11.66.9: the x86 answer additionally carries the general `c4` channel
+    // and the `bigdigit` -> `val` bridge.  The ARM answer does not, so its bytes
+    // are unchanged.
+    let bridge_src = std::fs::read_to_string(repo().join(MADD_BRIDGE_X86_SCRIPT))
+        .expect("the x86 bridge script is tracked");
+    let mut bridge = String::new();
+    for block in parse_blocks_with_definitions(&bridge_src) {
+        bridge.push_str(&block.text);
+        bridge.push_str("\n\n");
+    }
+    assert_eq!(
+        x86,
+        format!("{}\n{}\n", arm_with_binders.trim_end(), bridge.trim_end()),
+        "the x86 library is the ARM library plus the bridge script"
+    );
+    for lemma in [
+        "let c4 = new_definition",
+        "let C4_PREFIX_INDEX = prove",
+        "let C4_OVERFLOW_ZERO_X86 = prove",
+        "let BIGDIGIT_BYTES64_VAL = prove",
+        "let MADD_BIGDIGIT_SUM_READ = prove",
+    ] {
+        assert!(x86.contains(lemma), "the x86 library carries {lemma}");
+        assert!(!arm.contains(lemma), "the ARM library does not carry {lemma}");
+    }
+    for script in [
+        MADD_CORE_SCRIPT,
+        MADD_PRELUDE_SCRIPT,
+        MADD_PRELUDE_X86_SCRIPT,
+        MADD_BRIDGE_X86_SCRIPT,
+    ] {
         assert!(repo().join(script).is_file(), "{script} is tracked");
     }
     assert_ne!(MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT);
@@ -885,6 +918,25 @@ fn the_x86_madd_invariant_is_lowered_and_the_arm_answer_is_unchanged() {
     assert!(
         answer.contains("c4 t = 0"),
         "the inner summary carries the zero-overflow conjunct"
+    );
+    // T11.66.9: the x86 answer carries the defined overflow channel and the
+    // general `bigdigit` -> `val` bridge, and cites both at the exit.
+    for lemma in [
+        "let c4 = new_definition",
+        "let C4_PREFIX_INDEX = prove",
+        "let C4_OVERFLOW_ZERO_X86 = prove",
+        "let BIGDIGIT_BYTES64_VAL = prove",
+        "let MADD_BIGDIGIT_SUM_READ = prove",
+    ] {
+        assert!(answer.contains(lemma), "the x86 answer inlines `{lemma}`");
+    }
+    assert!(
+        answer.matches("C4_OVERFLOW_ZERO_X86").count() >= 2,
+        "the exit cancels the c4 overflow sum with the proved lemma"
+    );
+    assert!(
+        answer.matches("MADD_BIGDIGIT_SUM_READ").count() >= 2,
+        "the exit bridges the bigdigit sum to the val reads"
     );
     // T11.66.3: the x86 candidate uses the statement's trimmed code span and the
     // decoded preamble length (the wrong-offset fixes).

@@ -108,8 +108,8 @@ pub use library_fact::{
 pub use lift::*;
 pub use madd_library::{
     madd_library_from_repo, madd_library_from_repo_for_state, madd_library_from_sources,
-    parse_blocks, LemmaBlock, MADD_CORE_SCRIPT, MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT,
-    MADD_ROOTS,
+    parse_blocks, parse_blocks_with_definitions, LemmaBlock, MADD_BRIDGE_X86_SCRIPT,
+    MADD_CORE_SCRIPT, MADD_PRELUDE_SCRIPT, MADD_PRELUDE_X86_SCRIPT, MADD_ROOTS,
 };
 pub use montgomery::{
     certify_machine_transition, check_symbolic_transport, falsify_small_radix,
