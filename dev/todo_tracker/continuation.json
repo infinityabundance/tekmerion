@@ -52,7 +52,7 @@
   "last_audited_revision": "a10030f7468856eafa5b3b633f816a8a90ceec7b",
   "next_executable_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
   "open_attempts": [],
-  "revision": "e9e04de5ac990f11effd21503b03d7e42357a59d",
+  "revision": "47f237ff43154d87da2ca5a316fab8f92f02e179",
   "schema": 2,
-  "todo_digest": "c12551bad4a86cecf9ead1e064c26cb5b66c4669a9c57d072576e100fc65ad5c"
+  "todo_digest": "baf96ed01553fe48601d8ecf8bec9a566c931549fcccc8369beae11f93a2bee0"
 }
