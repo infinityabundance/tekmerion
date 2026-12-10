@@ -10,7 +10,21 @@ homepage = "https://github.com/infinityabundance/tekmerion"
 readme = "README.md"
 keywords = ["formal-verification", "hol-light", "machine-code", "proof-checking", "arithmetic"]
 categories = ["development-tools", "science"]
-exclude = ["/target", "/.github"]
+exclude = [
+    "/target",
+    "/.github",
+    "/research",
+    "/verification",
+    "/.bench",
+    "/claude",
+    "/tekmerion-discovery-001",
+    "/tekmerion-mentorship-findings.md",
+    "/TODO.md",
+    "/AGENTS.md",
+    "/mutation-report.json",
+    "/lifecycle-report.json",
+    "/.pytest_cache",
+]
 
 [dependencies]
 sha2 = "0.10"
