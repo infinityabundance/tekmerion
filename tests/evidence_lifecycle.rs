@@ -877,8 +877,155 @@ fn the_hand_guided_construction_record_is_valid() {
         report.contains("currently_reproducible no construction-record:"),
         "the record must select reproducibility no; output:\n{report}"
     );
-    assert!(report.contains("emitter_reproduces no"), "{report}");
+    assert!(report.contains("emitter_reproduces yes"), "{report}");
+    assert!(report.contains("hand_choices_count 0"), "{report}");
+    assert!(
+        report
+            .contains("hand_choices_items 18 derived=13 no_longer_needed=5 still_hand_supplied=0"),
+        "the recomputed per-item states must be reported; output:\n{report}"
+    );
+    // The historical arrays are retained as input; the count is the number of
+    // still-hand-supplied items, not their length (T11.72.7 / XCII.439).
     assert!(report.contains("hand_premises 12"), "{report}");
+}
+
+#[test]
+fn the_recompute_refuses_a_mismatched_verdict_and_succeeds_on_the_real_pair() {
+    // T11.72.7 / XCII.439: the tool recomputes the record from a sealed
+    // CheckedVerdict and an emitter answer.  The record is copied to a temp
+    // directory; the ledgers are redirected there so the test never mutates
+    // the committed evidence table.
+    let dir = temp_dir("recompute-record");
+    let record = dir.join("x86.bignum_madd.construction.json");
+    let committed = repo().join(concat!(
+        "research/axis-a/construction-records/",
+        "x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json"
+    ));
+    let body = fs::read_to_string(&committed).unwrap_or_else(|e| panic!("{}", e));
+    fs::write(&record, body).unwrap_or_else(|e| panic!("{}", e));
+
+    let answer = dir.join("answer.ml");
+    let markers = concat!(
+        "TOTAL_EQ PEQ1 PEQ2 PEQ3 MADD_PASS_CARRIES CONV_TAC NUM_REDUCE_CONV ",
+        "ENSURES_WHILE_PADOWN_TAC findshape C4_OVERFLOW_ZERO_X86 C4_PREFIX_INDEX ",
+        "ENSURES_WHILE_UP_TAC NESTED_PASS_TRANSPORT SPLIT_GENERIC ",
+        "STORE_FRAME_CARRY STORE_FRAME_SHIFT_CARRY MADD_EXIT_TOP_BOUND_X ",
+        "MADD_EXIT_SUM_BOUND MADD_SHIFT_NO_TOP STORE_FRAME_CONSERVATION ",
+        "CONSERV_STORE_FACTOR NESTED_CONSERVATION CONSERV_CARRY_EXPAND carry_nm\n"
+    );
+    fs::write(&answer, markers).unwrap_or_else(|e| panic!("{}", e));
+    let answer_sha = sha256_hex(&answer);
+    let verdict = dir.join("verdict.txt");
+    let conclusion = "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f";
+    let object = "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80";
+    fs::write(
+        &verdict,
+        format!(
+            "CheckedVerdict theorem=BIGNUM_MADD_CORRECT conclusion_sha256={conclusion} \
+             answer_sha256={answer_sha} object_sha256={object} hyp=0 frees=0 \
+             mask=[1, 2, 3] source=x86.bignum_madd.BIGNUM_MADD_CORRECT\n"
+        ),
+    )
+    .unwrap_or_else(|e| panic!("{}", e));
+
+    let dimensions = dir.join("evidence-dimensions.csv");
+    fs::copy(
+        repo().join("research/axis-a/evidence-dimensions.csv"),
+        &dimensions,
+    )
+    .unwrap_or_else(|e| panic!("{}", e));
+    let ledger = dir.join("hand-choices.csv");
+    let receipt = repo().join("research/receipts/xcii438-emitter-closing.md");
+
+    let record_arg = record.display().to_string();
+    let verdict_arg = verdict.display().to_string();
+    let answer_arg = answer.display().to_string();
+    let receipt_arg = receipt.display().to_string();
+    let dimensions_arg = dimensions.display().to_string();
+    let ledger_arg = ledger.display().to_string();
+    let args = [
+        "--recompute-construction-record",
+        &record_arg,
+        "--verdict",
+        &verdict_arg,
+        "--answer",
+        &answer_arg,
+        "--classification",
+        &receipt_arg,
+        "--evidence-dimensions-out",
+        &dimensions_arg,
+        "--hand-choices-out",
+        &ledger_arg,
+    ];
+
+    let ok = run(&args);
+    let report = text(&ok);
+    assert!(
+        ok.status.success(),
+        "the recompute must succeed on the real pair; output:\n{report}"
+    );
+    let written = fs::read_to_string(&record).unwrap_or_else(|e| panic!("{}", e));
+    assert!(
+        written.contains("\"emitter_reproduces\": true"),
+        "{written}"
+    );
+    assert!(written.contains("\"count\": 0"), "{written}");
+    assert!(written.contains("\"derived\": 13"), "{written}");
+    assert!(
+        report.contains("hand_choices_count 0 of 18 items "),
+        "{report}"
+    );
+    let ledger_body = fs::read_to_string(&ledger).unwrap_or_else(|e| panic!("{}", e));
+    assert!(
+        ledger_body.contains(",true,0,12,6,13,5,0,18,"),
+        "{ledger_body}"
+    );
+
+    // The refusal control: a verdict that names a different answer must touch
+    // nothing.  The record's digest is the same before and after.
+    let before = sha256_hex(&record);
+    let bad_verdict = dir.join("verdict.mismatch.txt");
+    fs::write(
+        &bad_verdict,
+        format!(
+            "CheckedVerdict theorem=BIGNUM_MADD_CORRECT conclusion_sha256={conclusion} \
+             answer_sha256={} object_sha256={object} hyp=0 frees=0 \
+             mask=[1, 2, 3] source=x86.bignum_madd.BIGNUM_MADD_CORRECT\n",
+            "0".repeat(64)
+        ),
+    )
+    .unwrap_or_else(|e| panic!("{}", e));
+    let bad_verdict_arg = bad_verdict.display().to_string();
+    let bad_args = [
+        "--recompute-construction-record",
+        &record_arg,
+        "--verdict",
+        &bad_verdict_arg,
+        "--answer",
+        &answer_arg,
+        "--classification",
+        &receipt_arg,
+        "--evidence-dimensions-out",
+        &dimensions_arg,
+        "--hand-choices-out",
+        &ledger_arg,
+    ];
+    let bad = run(&bad_args);
+    let bad_report = text(&bad);
+    assert!(
+        !bad.status.success(),
+        "a mismatch must be refused; output:\n{bad_report}"
+    );
+    assert!(
+        bad_report.contains("verdict:answer-mismatch"),
+        "the refusal must name the mismatched answer; output:\n{bad_report}"
+    );
+    assert_eq!(
+        before,
+        sha256_hex(&record),
+        "a refusal must not touch the record"
+    );
+    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
