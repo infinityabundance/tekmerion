@@ -19155,3 +19155,49 @@ remaining madd emitter goals is the same missing capability ARM's decoder has: f
 - [ ] **T11.71.12 (P0)** Transfer experiments and the blind holdout: once the emitter closes madd
   with zero hand choices, run the same machinery on a structurally related routine, then freeze and
   run the blind `math/big` `mulAddVWW` holdout with the information-flow record.
+
+## T11.72 — P0/P1: normalisation, conservation flow and control-flow-sensitive facts
+
+Provenance: reviews of `b390b56`, `803454d` (2026-12-10). The branch-fact prediction was wrong: the
+decoded facts corrected the invariants (`NONSELFMODIFYING` passes, the counter conjunct is true),
+but the remaining four residuals are arithmetic and structural, not branch-dependent.
+
+- [ ] **T11.72.1 (P0)** Literal-word normalisation pass before any arithmetic closer:
+  `val (word k)` → `k MOD 2^64` for numerals, so `val (word 0)` becomes `0`. This closes the
+  zero-trip residue `l0 + B*h0 + B²*val(word 0) = B*h0 + l0` and every future goal where a decoded
+  `mov reg, 0` leaves a literal behind. A normalisation pass, not a per-goal tactic.
+
+- [ ] **T11.72.2 (P0)** Emit the pointer-successor identity with the fact that justifies it:
+  `derive_frame_facts` already sums affine writes, so have it also emit
+  `word_add (word_add z (word (8*i))) (word 8) = word_add z (word (8*(i+1)))`
+  proved from word-addition associativity and the numeral words, alongside each derived pointer
+  fact. The fact and its successor equation then come from the same derivation.
+
+- [ ] **T11.72.3 (P0)** Conservation-flow analysis: derive, from decoded instruction semantics, when
+  each mathematical contribution enters and leaves the accumulator — the destination limb is
+  incorporated at the prologue in ARM and at the store in x86, and that is a property of the code,
+  not of the ISA name. Model `C_i + z_i + Σ_{j+k=i} x_j y_k = r_i + B*C_{i+1}` and prove each
+  implementation realises it. Replaces the inherited ARM-shaped formulation with a derived one.
+  *Acceptance:* the x86 invariant's contribution timing is derived, the ARM path is unchanged, and
+  the mechanism is stated as a general relation for schoolbook/mul-acc/deferred-carry shapes.
+
+- [ ] **T11.72.4 (P1)** Control-flow-sensitive branch facts: replace the backward linear scan with
+  flag-specific reaching definitions over the decoded CFG (joins, back edges), and make the
+  predicate producer-sensitive — `cmp a,b` + `je` is equality of operands, `test a,b` + `je` is
+  `a ∧ b = 0`. Record operand widths and the state in which they are read.
+  *Acceptance:* a branch whose nearest writer does not dominate it is refused by name; `test` and
+  `cmp` yield different predicates for the same mnemonic.
+
+- [ ] **T11.72.5 (P1)** Path-sensitive certified recurrence for frame facts: summing affine updates
+  over an address interval is wrong under conditional execution and nested loops. Derive the
+  dynamic update count path-sensitively, or refuse when the path is not unique.
+
+- [ ] **T11.72.6 (P1)** Progress metrics that are not subgoal counts: a conjunct split that turns
+  four hard goals into five easier ones is progress and was reverted for the wrong reason. Track
+  independently certified facts, unresolved dependencies, residual complexity and the named missing
+  capability; keep the fail-closed exit, but record the decomposition artifact.
+
+- [ ] **T11.72.7 (P1)** When the verdict lands, recompute `hand_choices` from what the emitter
+  actually consumed, not by editing the old record: several of the 18 (pointer, counter, store
+  frame) are now derived, so the count must fall by construction and be justified item by item.
+  A count that is edited rather than recomputed is not evidence.
