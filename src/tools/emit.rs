@@ -15661,6 +15661,191 @@ MATCH_MP_TAC (ISPECL [`2 EXP 64 * val (read @MID@ @ENTRY@) + val (read @LOW@ @EN
 REPEAT CONJ_TAC THENL [ REWRITE_TAC[ADD_AC] ; REWRITE_TAC[ASSUME `val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @PRE@) = val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @ENTRY@)`] THEN ASM_REWRITE_TAC[ADD_AC] ; SUBGOAL_THEN `2 EXP (64 * @I@) * val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * @I@)))) @PRE@) + Rghost = read (memory :> bytes (@ZP@,8 * @P@)) @PRE@` (fun th -> REWRITE_TAC[GSYM EXP_MULT] THEN REWRITE_TAC[th]) THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] ] THEN ASM_REWRITE_TAC[]
 "#;
 
+/// T11.72.3b: the **register-only** store-frame conservation close.
+///
+/// The ARM zero-trip close ([`MADD_ZERO_TRIP_CLOSE_TEMPLATE`]) consumes the
+/// `sum_s2`/`sum_s3`/`carry_s2`/`carry_s3` ghosts its prologue leaves.  The x86
+/// `bignum_madd` has no such ghosts: its destination write is a read-modify-write
+/// `add qword ptr [base],value` (the written word references the previous memory
+/// value) followed by an `adc` carry chain, and the destination position is
+/// carried in a separate pointer induction.  This template instantiates a
+/// general conservation from that decoded store:
+///
+///  * the destination word before (`@PRE@`) and after (`@POST@`) the store;
+///  * the store carry `d1` and the shift carry `d2` the store's `adc` chain
+///    produces, both derived from `ACCUMULATE_ADD`/`ACCUMULATE_ADC_0` at the
+///    decoded word operations (no `sum_s*`/`carry_s*` ghost is assumed);
+///  * the two-step carry identity `Zi + l0 = znew + B*d1`, `h0 + d1 = a13b + B*d2`.
+///
+/// `STORE_FRAME_CONSERVATION` is the named, general lemma (hyps=0, mask [1,2,3])
+/// the admission applies; it mentions no routine, register or state.  It is
+/// reusable by Montgomery and the inner exit.  Every identifier is a `@...@`
+/// placeholder filled from the decoded plan, the decoded states and the register
+/// roles; nothing is keyed to a mnemonic list or a register name.
+const MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE: &str = r#"(* T11.72.3b: register-only store-frame conservation, derived from the decoded
+   read-modify-write store `add [base],value`; the destination word before/after
+   and the two adc carry words instantiate STORE_FRAME_CONSERVATION. *)
+let BITVAL_CONG = prove
+ (`!a b:bool. (a <=> b) ==> bitval a = bitval b`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[bitval] THEN
+  ASM_CASES_TAC `a:bool` THEN ASM_CASES_TAC `b:bool` THEN ASM_REWRITE_TAC[]) in
+let STORE_FRAME_CARRY = prove
+ (`!B (x:int64) (y:int64) z:num b:bool.
+     B = 2 EXP 64 /\ z = val(word_add x y) /\ (b <=> (B <= val x + val y))
+     ==> val x + val y = z + B * bitval b`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `(B:num) = 2 EXP 64`) THEN
+  SUBST_ALL_TAC (ASSUME `z = val (word_add (x:int64) (y:int64))`) THEN
+  SUBGOAL_THEN `bitval (b:bool) = bitval (2 EXP 64 <= val (x:int64) + val (y:int64))` SUBST1_TAC THENL
+   [ MATCH_MP_TAC BITVAL_CONG THEN
+     MATCH_ACCEPT_TAC (ASSUME `(b:bool) <=> (2 EXP 64 <= val (x:int64) + val (y:int64))`) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + val (y:int64)) + val (word_add (x:int64) (y:int64))` THEN
+  CONJ_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPECL [`x:int64`; `y:int64`] ACCUMULATE_ADD) ;
+     MATCH_ACCEPT_TAC (ISPECL [`2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + val (y:int64))`; `val (word_add (x:int64) (y:int64))`] ADD_SYM) ]) in
+let STORE_FRAME_SHIFT_CARRY = prove
+ (`!B (x:int64) h b c:bool z:num.
+     B = 2 EXP 64 /\ h = val x /\ z = val(word_add x (word(bitval b))) /\
+     (c <=> (B <= h + bitval b))
+     ==> h + bitval b = z + B * bitval c`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBST_ALL_TAC (ASSUME `(h:num) = val (x:int64)`) THEN
+  SUBST_ALL_TAC (ASSUME `(B:num) = 2 EXP 64`) THEN
+  SUBST_ALL_TAC (ASSUME `z = val (word_add (x:int64) (word (bitval b)))`) THEN
+  SUBGOAL_THEN `bitval (c:bool) = bitval (2 EXP 64 <= val (x:int64) + bitval b)` SUBST1_TAC THENL
+   [ MATCH_MP_TAC BITVAL_CONG THEN
+     MATCH_ACCEPT_TAC (ASSUME `(c:bool) <=> (2 EXP 64 <= val (x:int64) + bitval b)`) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + bitval b) +
+              val (word_add x (word (bitval b)))` THEN
+  CONJ_TAC THENL
+   [ MATCH_ACCEPT_TAC (REWRITE_RULE[VAL_WORD_BITVAL]
+       (ISPECL [`b:bool`; `x:int64`] ACCUMULATE_ADC_0)) ;
+     MATCH_ACCEPT_TAC (ISPECL
+       [`2 EXP 64 * bitval (2 EXP 64 <= val (x:int64) + bitval b)`;
+        `val (word_add x (word (bitval b)))`] ADD_SYM) ]) in
+let STORE_FRAME_CONSERVATION = prove
+ (`!B B2 B3 W h0 l0 Zi znew d1 d2 a13b Rghost mp ms Cc Si c:num.
+     B = 2 EXP 64 /\ B2 = B*B /\ B3 = B2*B /\
+     W*(B*h0 + l0) + mp + B3*Cc = c + Si /\
+     mp = W*Zi + Rghost /\
+     ms = W*znew + Rghost /\
+     Zi + l0 = znew + B*d1 /\
+     h0 + d1 = a13b + B*d2
+     ==> (W*B)*(B*d2 + a13b) + ms + B3*Cc = c + Si`,
+  REPEAT GEN_TAC THEN
+  MATCH_ACCEPT_TAC (NUM_RING
+   `(B:num) = 2 EXP 64 /\ B2 = B*B /\ B3 = B2*B /\
+     W*(B*h0 + l0) + mp + B3*Cc = c + Si /\
+     mp = W*Zi + Rghost /\
+     ms = W*znew + Rghost /\
+     Zi + l0 = znew + B*d1 /\
+     h0 + d1 = a13b + B*d2
+     ==> (W*B)*(B*d2 + a13b) + ms + B3*Cc = c + Si`)) in
+(* the pass-(i+1) sums reduce to pass-i: the pass is empty at extent 0 *)
+SUBGOAL_THEN `nsum {r101 | r101 < @I@ + 1}
+     (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < MIN (r101 + 1) @M@ - ((r101 + 1) - @N@)} (\k1. c4 k1)) =
+   nsum {r101 | r101 < @I@}
+     (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < MIN (r101 + 1) @M@ - ((r101 + 1) - @N@)} (\k1. c4 k1))`
+  (fun th -> REWRITE_TAC[th]) THENL
+ [ REWRITE_TAC[NSUM_APPEND_I] THEN
+   SUBGOAL_THEN `2 EXP (64 * @I@) * nsum {k1 | k1 < MIN (@I@ + 1) @M@ - ((@I@ + 1) - @N@)} (\k1. c4 k1) = 0`
+     (fun th -> REWRITE_TAC[th; ADD_CLAUSES]) THEN
+    REWRITE_TAC[ASSUME `MIN (@I@ + 1) @M@ - ((@I@ + 1) - @N@) = 0`; CONJUNCT1 LT; EMPTY_GSPEC; NSUM_CLAUSES; MULT_CLAUSES] ;
+   ALL_TAC ] THEN
+SUBGOAL_THEN `nsum {r101 | r101 < @I@ + 1}
+     (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < MIN (r101 + 1) @M@ - ((r101 + 1) - @N@)}
+       (\k1. bigdigit b (r101 - ((r101 + 1) - @N@ + k1)) * bigdigit a ((r101 + 1) - @N@ + k1))) =
+   nsum {r101 | r101 < @I@}
+     (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < MIN (r101 + 1) @M@ - ((r101 + 1) - @N@)}
+       (\k1. bigdigit b (r101 - ((r101 + 1) - @N@ + k1)) * bigdigit a ((r101 + 1) - @N@ + k1)))`
+  (fun th -> REWRITE_TAC[th]) THENL
+ [ REWRITE_TAC[NSUM_APPEND_I] THEN
+   SUBGOAL_THEN `2 EXP (64 * @I@) * nsum {k1 | k1 < MIN (@I@ + 1) @M@ - ((@I@ + 1) - @N@)}
+       (\k1. bigdigit b (@I@ - ((@I@ + 1) - @N@ + k1)) * bigdigit a ((@I@ + 1) - @N@ + k1)) = 0`
+     (fun th -> REWRITE_TAC[th; ADD_CLAUSES]) THEN
+    REWRITE_TAC[ASSUME `MIN (@I@ + 1) @M@ - ((@I@ + 1) - @N@) = 0`; CONJUNCT1 LT; EMPTY_GSPEC; NSUM_CLAUSES; MULT_CLAUSES] ;
+   ALL_TAC ] THEN
+(* the accumulator weight at i+1 is W*B *)
+SUBGOAL_THEN `2 EXP (64 * (@I@ + 1)) = 2 EXP (64 * @I@) * 2 EXP 64` (fun th -> REWRITE_TAC[th]) THENL
+ [ SUBGOAL_THEN `64 * (@I@ + 1) = 64 * @I@ + 64` SUBST1_TAC THENL
+    [ ARITH_TAC ; REWRITE_TAC[EXP_ADD; EXP_1] ] ;
+   ALL_TAC ] THEN
+(* the pre-store state is the entry state as far as the destination array goes *)
+SUBGOAL_THEN `read (memory :> bytes (@ZP@,8 * @P@)) @PRE@ = read (memory :> bytes (@ZP@,8 * @P@)) @ENTRY@` ASSUME_TAC THENL
+ [ REWRITE_TAC[READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC] THEN ASM_REWRITE_TAC[] ;
+   ALL_TAC ] THEN
+(* the complement ghost at the pre-store state *)
+ABBREV_TAC `Rghost = @GHOST@` THEN
+SUBGOAL_THEN `read (memory :> bytes (@ZP@,8 * @P@)) @PRE@ = 2 EXP (64 * @I@) * val (read (memory :> bytes64 (@ADDR@)) @PRE@) + Rghost` ASSUME_TAC THENL
+ [ MATCH_MP_TAC EQ_TRANS THEN
+   EXISTS_TAC `2 EXP (64 * @I@) * val (read (memory :> bytes64 (@ADDR@)) @PRE@) + nsum ({j:num | j < @P@} DELETE @I@) (\j. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * j)))) @PRE@))` THEN
+   CONJ_TAC THENL
+   [ REWRITE_TAC[GSYM BIGNUM_FROM_MEMORY_BYTES; BIGNUM_FROM_MEMORY] THEN
+     MATCH_MP_TAC EQ_TRANS THEN
+     EXISTS_TAC `(\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * j)))) @PRE@)) @I@ + nsum ({j:num | j < @P@} DELETE @I@) (\j:num. 2 EXP (64 * j) * val (read (memory :> bytes64 (word_add (@ZP@) (word (8 * j)))) @PRE@))` THEN
+     CONJ_TAC THENL
+     [ MATCH_MP_TAC (GSYM NSUM_DELETE) THEN REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; AND_CLAUSES] THEN ASM_REWRITE_TAC[] ;
+       BETA_TAC THEN REWRITE_TAC[] ] ;
+     EXPAND_TAC "Rghost" THEN REWRITE_TAC[] ] ;
+   ALL_TAC ] THEN
+(* the store frame at the post-state *)
+SUBGOAL_THEN `read (memory :> bytes (@ZP@,8 * @P@)) @POST@ = 2 EXP (64 * @I@) * val (read (memory :> bytes64 (@ADDR@)) @POST@) + Rghost` ASSUME_TAC THENL
+ [ MATCH_MP_TAC BIGNUM_FROM_MEMORY_POINTWISE_FRAME THEN
+   EXISTS_TAC `(@PRE@:x86state)` THEN REPEAT CONJ_TAC THENL
+   [ ASM_REWRITE_TAC[] ;
+     REWRITE_TAC[VAL_BOUND_64] ;
+     REWRITE_TAC[WORD_VAL] THEN ASM_REWRITE_TAC[] ;
+     TRY (X_GEN_TAC `j:num` THEN STRIP_TAC THEN SUBGOAL_THEN `8 * @P@ < 2 EXP 64` ASSUME_TAC THENL [ EVERY_ASSUM (fun th -> try let th1 = REWRITE_RULE[ALL; NONOVERLAPPING_CLAUSES] th in MAP_EVERY (fun q -> try MP_TAC (MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ] NONOVERLAPPING_IMP_SMALL_2) q) with _ -> ALL_TAC) (CONJUNCTS th1) with _ -> ALL_TAC) THEN UNDISCH_TAC `@I@ < @P@` THEN ARITH_TAC; ALL_TAC ] THEN SUBGOAL_THEN `!jj:num. jj < @P@ /\ ~(jj = @I@) ==> nonoverlapping ((word_add (@ZP@) (word (8 * @I@))):int64,8) ((word_add (@ZP@) (word (8 * jj))):int64,8)` ASSUME_TAC THENL [ MATCH_MP_TAC WITHIN_ARRAY_POINTWISE THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN SUBGOAL_THEN `nonoverlapping ((word_add (@ZP@) (word (8 * @I@))):int64,8) ((word_add (@ZP@) (word (8 * j))):int64,8)` ASSUME_TAC THENL [ FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN RULE_ASSUM_TAC (fun th -> try let l,r = dest_eq (concl th) in if is_var r && fst (dest_var r) <> "@PRE@" && is_const (fst (strip_comb l)) && fst (dest_const (fst (strip_comb l))) = "write" then SYM th else th with _ -> th) THEN ASM_REWRITE_TAC[] THEN READ_OVER_WRITE_ORTHOGONAL_TAC) ;
+     FIRST_X_ASSUM MATCH_ACCEPT_TAC ] ;
+   ALL_TAC ] THEN
+(* the store carry: Zi + l0 = znew + B*d1, from ACCUMULATE_ADD at the store *)
+SUBGOAL_THEN `val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0 = val (read (memory :> bytes64 (@ADDR@)) @POST@) + 2 EXP 64 * bitval (2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0)` ASSUME_TAC THENL
+ [ REWRITE_TAC[SYM (ASSUME `val (read @LOW@ @ENTRY@) = l0`)] THEN
+   MATCH_MP_TAC (ISPECL [`2 EXP 64`; `read (memory :> bytes64 (@ADDR@)) @PRE@`; `read @LOW@ @ENTRY@`; `val (read (memory :> bytes64 (@ADDR@)) @POST@)`; `(2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + val (read @LOW@ @ENTRY@))`] STORE_FRAME_CARRY) THEN
+   REPEAT CONJ_TAC THENL
+   [ REFL_TAC ;
+     SUBGOAL_THEN `read (memory :> bytes64 (@ADDR@)) @POST@ = word_add (read (memory :> bytes64 (@ADDR@)) @PRE@) (read @LOW@ @ENTRY@)` (fun th -> REWRITE_TAC[th]) THEN FIRST_X_ASSUM MATCH_ACCEPT_TAC ;
+     REFL_TAC ] ;
+   ALL_TAC ] THEN
+(* the shift carry: h0 + d1 = a13b + B*d2, from ACCUMULATE_ADC_0 at the adc *)
+SUBGOAL_THEN `h0 + bitval (2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0) = val (word_add (read @MID@ @ENTRY@) (word (bitval (2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0)))) + 2 EXP 64 * bitval (2 EXP 64 <= h0 + bitval (2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0))` ASSUME_TAC THENL
+ [ MATCH_MP_TAC (ISPECL [`2 EXP 64`; `read @MID@ @ENTRY@`; `h0:num`; `(2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0)`; `(2 EXP 64 <= h0 + bitval (2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0))`; `val (word_add (read @MID@ @ENTRY@) (word (bitval (2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0))))`] STORE_FRAME_SHIFT_CARRY) THEN
+   REPEAT CONJ_TAC THENL
+   [ REFL_TAC ;
+     MATCH_ACCEPT_TAC (SYM (ASSUME `val (read @MID@ @ENTRY@) = h0`)) ;
+     REFL_TAC ; REFL_TAC ] ;
+   ALL_TAC ] THEN
+REWRITE_TAC[VAL_WORD_BITVAL] THEN
+MATCH_MP_TAC (ISPECL
+ [`2 EXP 64`; `2 EXP (2 * 64)`; `2 EXP (3 * 64)`; `2 EXP (64 * @I@)`;
+  `h0:num`; `l0:num`;
+  `val (read (memory :> bytes64 (@ADDR@)) @PRE@)`;
+  `val (read (memory :> bytes64 (@ADDR@)) @POST@)`;
+  `bitval (2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0)`;
+  `bitval (2 EXP 64 <= h0 + bitval (2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0))`;
+  `val (word_add (read @MID@ @ENTRY@) (word (bitval (2 EXP 64 <= val (read (memory :> bytes64 (@ADDR@)) @PRE@) + l0))))`;
+  `Rghost:num`;
+  `read (memory :> bytes (@ZP@,8 * @P@)) @ENTRY@`;
+  `read (memory :> bytes (@ZP@,8 * @P@)) @POST@`;
+  `nsum {r101 | r101 < @I@} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < MIN (r101 + 1) @M@ - ((r101 + 1) - @N@)} (\k1. c4 k1))`;
+  `nsum {r101 | r101 < @I@} (\r101. 2 EXP (64 * r101) * nsum {k1 | k1 < MIN (r101 + 1) @M@ - ((r101 + 1) - @N@)} (\k1. bigdigit b (r101 - ((r101 + 1) - @N@ + k1)) * bigdigit a ((r101 + 1) - @N@ + k1)))`;
+  `@C@:num`] STORE_FRAME_CONSERVATION) THEN
+REPEAT CONJ_TAC THENL
+ [ REFL_TAC ;
+   SUBGOAL_THEN `2 * 64 = 64 + 64` SUBST1_TAC THENL [ ARITH_TAC ; REWRITE_TAC[EXP_ADD; EXP_1] ] ;
+   SUBGOAL_THEN `3 * 64 = 2 * 64 + 64` SUBST1_TAC THENL [ ARITH_TAC ; REWRITE_TAC[EXP_ADD; EXP_1] ] ;
+   FIRST_X_ASSUM MATCH_ACCEPT_TAC ;
+   REWRITE_TAC[SYM (ASSUME `read (memory :> bytes (@ZP@,8 * @P@)) @PRE@ = read (memory :> bytes (@ZP@,8 * @P@)) @ENTRY@`)] THEN FIRST_X_ASSUM MATCH_ACCEPT_TAC ;
+   FIRST_X_ASSUM MATCH_ACCEPT_TAC ;
+   FIRST_X_ASSUM MATCH_ACCEPT_TAC ;
+   FIRST_ASSUM MATCH_ACCEPT_TAC ]
+"#;
+
+
 
 /// The decoded destination write the zero-trip conservation carries across.
 ///
@@ -15857,6 +16042,59 @@ fn zero_trip_conservation_close(
     };
     store_conservation_close(kernel, roles, footprint, &conservation)
 }
+
+/// T11.72.3b: instantiate [`MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE`] for the decoded
+/// register-only read-modify-write store.
+///
+/// `rmw` is the decoded [`arith_derive::X86RmwFootprint`] (the unique base-only
+/// `add [base],value` whose written word references the previous memory value,
+/// its pointer induction and its counter increment).  `pre`/`post` are the states
+/// spanning the store, `entry` is the `ENSURES_INIT_TAC` state, and `low`/`mid`/
+/// `high` are the decoded accumulator word registers.  The destination pointer is
+/// the decoded result variable and the store address is the destination base plus
+/// the outer counter scaled by the decoded limb stride, so no state number,
+/// register letter, routine name or mnemonic list is written here: the store was
+/// selected by its value expression referencing the previous memory value.
+#[allow(clippy::too_many_arguments)]
+fn x86_zero_trip_store_frame_close(
+    kernel: &arith_derive::KernelPlan,
+    rmw: &arith_derive::X86RmwFootprint,
+    pre: &str,
+    post: &str,
+    entry: &str,
+    ghost: &str,
+    low: &str,
+    mid: &str,
+    high: &str,
+) -> String {
+    // The close consumes exactly the 64-bit limb the store writes; a different
+    // stride is a different write footprint and is not modelled here (the
+    // decoder only returns the base-only RMW, whose stride is the pointer
+    // induction).  Refuse rather than render a close over a guessed width.
+    debug_assert_eq!(
+        rmw.stride_bytes, 8,
+        "the store-frame close assumes a 64-bit limb"
+    );
+    debug_assert!(!rmw.base.is_empty() && !rmw.value_register.is_empty());
+    let zp = format!("word {}", kernel.result);
+    let addr = format!("(word_add ({zp}) (word (8 * {})))", kernel.body_index);
+    MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE
+        .replace("@ZP@", &zp)
+        .replace("@P@", &kernel.len_p)
+        .replace("@M@", &kernel.len_m)
+        .replace("@N@", &kernel.len_n)
+        .replace("@I@", &kernel.body_index)
+        .replace("@C@", &kernel.operand_c)
+        .replace("@LOW@", low)
+        .replace("@MID@", mid)
+        .replace("@HIGH@", high)
+        .replace("@PRE@", pre)
+        .replace("@POST@", post)
+        .replace("@ENTRY@", entry)
+        .replace("@GHOST@", ghost)
+        .replace("@ADDR@", &addr)
+}
+
 
 /// XCII.245 (T11.46.1): **negative control only**.  Replaces the zero-trip
 /// close's final `ASM_REWRITE_TAC[]` with `ALL_TAC`, leaving the last
@@ -18604,58 +18842,113 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         // footprint is the decoded single destination-limb store on the outer
         // back edge.  A plan without that write gets no close.
         let store_footprint = decode_store_footprint(kernel, steps, outer);
-        let zero_tail = match (prologue_shaped_for_accumulator_close, store_footprint) {
-            (true, Some(footprint)) => {
-            // T11.38.8: the complement is the discovery module's, not a literal.
-            // `from_discovered` records the derived split; `from_decoded` is the
-            // fallback only when the solver obstructs.  The module renders the
-            // state as `(s11:armstate)`; the template spells plain state names
-            // throughout, so the redundant annotation is dropped for the
-            // abbreviation only.
+        // T11.72.3b: the register-only read-modify-write destination write.  The
+        // written word references the previous memory value (`add [base],value`),
+        // so it is a different store frame from the ARM indexed `str`.  It is
+        // selected from the decoded steps (the unique base-only RMW, its pointer
+        // induction and its counter increment), never from a mnemonic list or a
+        // register name.  The close names the two carry words the store's `adc`
+        // chain produces and uses the general `STORE_FRAME_CONSERVATION`.
+        let x86_rmw = if decoded_arch(steps) == "x86" {
+            arith_derive::decode_x86_rmw_footprint(
+                steps,
+                &outer.certificate.contract.index.outer_counter,
+            )
+        } else {
+            None
+        };
+        let ghost_expr = |pre: &str| -> String {
             let ghost = match discovery.as_ref().and_then(|run| run.remainder_term()) {
                 Some(split) => arith_derive::RemainderGhost::from_discovered_in_state(
                     &split,
                     &kernel.result,
                     &kernel.body_index,
                     &kernel.len_p,
-                    &pre_state,
+                    pre,
                     state_type,
                 ),
                 None => arith_derive::RemainderGhost::from_decoded_in_state(
                     &kernel.result,
                     &kernel.body_index,
                     &kernel.len_p,
-                    &pre_state,
+                    pre,
                     state_type,
                 ),
             };
-            let ghost_expr =
-                ghost.expression().replace(&format!("({pre_state}:{state_type})"), &pre_state);
-            let mut zero_close = zero_trip_conservation_close(
-                kernel,
-                roles,
-                &footprint,
-                &pre_state,
-                &post_state,
-                "z0",
-                &ghost_expr,
-                &low_reg,
-                &mid_reg,
-            );
-            // XCII.245: negative control only.
-            if break_zt_requested() == BreakMode::Noop {
-                zero_close = break_zero_trip_close(&zero_close);
+            ghost.expression().replace(&format!("({pre}:{state_type})"), pre)
+        };
+        let zero_tail = match (&x86_rmw, prologue_shaped_for_accumulator_close, store_footprint) {
+            // T11.72.3b: the register-only store-frame conservation, derived from
+            // the decoded read-modify-write store, replaces the ARM ghosted close.
+            (Some(rmw), _, _) => {
+                let ghost = ghost_expr(&pre_state);
+                let mut zero_close = x86_zero_trip_store_frame_close(
+                    kernel,
+                    rmw,
+                    &pre_state,
+                    &post_state,
+                    "z0",
+                    &ghost,
+                    &low_reg,
+                    &mid_reg,
+                    &high_reg,
+                );
+                // XCII.245: negative control only.
+                if break_zt_requested() == BreakMode::Noop {
+                    zero_close = break_zero_trip_close(&zero_close);
+                }
+                // Default: guarded so a failure leaves the residual observable.
+                // Strict: the whole arm is unguarded and ends in `THEN NO_TAC`.
+                if strict_zt {
+                    format!("{zero_conserv} THEN ASM_REWRITE_TAC[] THEN ({zero_close}) THEN NO_TAC")
+                } else {
+                    format!("{zero_conserv} THEN ASM_REWRITE_TAC[] THEN TRY ({zero_close})")
+                }
             }
-            // Default: the close is guarded so a failure leaves the residual
-            // observable.  Strict: the whole arm is unguarded and the close ends
-            // in `THEN NO_TAC`, so a close that leaves a goal raises.
-            if strict_zt {
-                format!("{zero_conserv} THEN ASM_REWRITE_TAC[] THEN ({zero_close}) THEN NO_TAC")
-            } else {
-                format!("{zero_conserv} THEN ASM_REWRITE_TAC[] THEN TRY ({zero_close})")
+            (None, true, Some(footprint)) => {
+                // T11.38.8: the complement is the discovery module's, not a literal.
+                // `from_discovered` records the derived split; `from_decoded` is the
+                // fallback only when the solver obstructs.  The module renders the
+                // state as `(s11:armstate)`; the template spells plain state names
+                // throughout, so the redundant annotation is dropped for the
+                // abbreviation only.
+                let ghost_expr = ghost_expr(&pre_state);
+                let mut zero_close = zero_trip_conservation_close(
+                    kernel,
+                    roles,
+                    &footprint,
+                    &pre_state,
+                    &post_state,
+                    "z0",
+                    &ghost_expr,
+                    &low_reg,
+                    &mid_reg,
+                );
+                // XCII.245: negative control only.
+                if break_zt_requested() == BreakMode::Noop {
+                    zero_close = break_zero_trip_close(&zero_close);
+                }
+                // Default: the close is guarded so a failure leaves the residual
+                // observable.  Strict: the whole arm is unguarded and the close ends
+                // in `THEN NO_TAC`, so a close that leaves a goal raises.
+                if strict_zt {
+                    format!("{zero_conserv} THEN ASM_REWRITE_TAC[] THEN ({zero_close}) THEN NO_TAC")
+                } else {
+                    format!("{zero_conserv} THEN ASM_REWRITE_TAC[] THEN TRY ({zero_close})")
+                }
             }
+            _ => {
+                // T11.72.3b: a named refusal for an unmodelled shape.  On x86 a
+                // plan without a decoded read-modify-write destination write gets
+                // no store-frame close; the residual is left observable.  The note
+                // is x86-only so the ARM answer stays byte-identical.
+                let note = if decoded_arch(steps) == "x86" {
+                    "(* T11.72.3b: refused: the decoded steps carry no register-only read-modify-write destination write (store frame unmodelled); the conservation is left observable. *) "
+                } else {
+                    ""
+                };
+                normalise(format!("{note}{zero_conserv} THEN ASM_REWRITE_TAC[]"))
             }
-            _ => normalise(format!("{zero_conserv} THEN ASM_REWRITE_TAC[]")),
         };
         let helpers = if x86_taken {
             format!(
