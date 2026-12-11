@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `b025984b3b32cd6411c0310df1343f6ed4547460`  
-TODO digest: `sha256:9189759892285a92b420c82ad39d7a2fa0e568e200670181274ef6f6e54bce08`
+Revision: `24846c1817b6a0f8a01da963e6b6a3ee7cc0d790`  
+TODO digest: `sha256:ab655491a0f08e725385bf35c9e51c43c5f910bad17663bc1a9ecadc5de7527f`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,18 +12,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3536 |
-| Checkbox items | 3030 |
+| Total actionable (current) | 3540 |
+| Checkbox items | 3034 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 7 |
-| Unaudited | 3529 |
+| Unaudited | 3533 |
 | Completed and acceptance-verified | 6 |
-| Historically complete, unverified | 1168 |
-| In progress | 215 |
+| Historically complete, unverified | 1188 |
+| In progress | 217 |
 | Partial | 0 |
-| Open | 1541 |
+| Open | 1523 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -41,10 +41,10 @@ These are three separate states.  Only the third counts as verified.
 
 | State | Count |
 |---|---:|
-| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1174 |
-| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 319 |
+| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1194 |
+| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 334 |
 | ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 6 |
-| Unverified (marked but not acceptance-verified) | 1168 |
+| Unverified (marked but not acceptance-verified) | 1188 |
 
 A `[x]` tick is a historical marker.  A located item-ID pointer in
 `research/receipts/**` or a commit subject is supporting evidence that
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 29 | `E3` | blocked | 201 | **E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and |
 | 30 | `E4` | historically_complete_unverified | 204 | **E4. Freeze the lemma bank before held-out evaluation,** or classify the experiment as on |
 | 31 | `E5` | blocked | 209 | **E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.* |
-| … | … | … | … | 3504 more |
+| … | … | … | … | 3508 more |
 
 ## Deferrals before the execution cursor
 
