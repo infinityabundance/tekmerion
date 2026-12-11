@@ -21080,8 +21080,25 @@ Every explicit instruction in the review is captured here.
   substitution answers are byte-identical. The nine target variants still fail; the exact residual
   is that the emitter’s carried-window text reads `read R14 s2` instead of resolving the copy to
   `read R15` before the move. A follow-up item covers the emit-text threading.
-- [ ] **T11.90.11 (P0)** Thread the copy-propagated canonical `(register, state)` into the emitted
+- [~] **T11.90.11 (P0)** Thread the copy-propagated canonical `(register, state)` into the emitted
   carried-window/carrier text (`emit.rs` `mov_steps`/`stability`/`carrier`), so the class-A goal
   names distinct carried words and the remaining nine schedule variants close. *Acceptance:* the
   nine close with `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller exact residual; the 37 checked
   schedule answers stay checked and the standard madd stays byte-identical.
+  **Progress with a named residual (2026-12-11, XCII.511).** The carrier text now extends the exit
+  simulation through a trailing register copy and reads the canonical source `read R15 s0` before
+  the copy; the two carried words are **distinct**, and the standard/41/12 answers are unchanged.
+  The nine still fail, but now at the **loop-test point**: the body reaches `read RIP = pc+0x7f`
+  while `ENSURES_WHILE_UP_TAC` checks the invariant at `pc+0x79`, leaving
+  `word (pc+0x7f) = word (pc+0x79)` and a pointer/conservation conjunction. Moving the test point
+  to the back-edge closes the body conservation but the exit then cannot find the flag-setting
+  `cmp`. Tracked as T11.90.12.
+- [ ] **T11.90.12 (P0)** Refactor the loop rule for the reordered shape: place the test point at the
+  back-edge and add the compare's flag identity to the invariant (or carry the promotion in an
+  auxiliary ghost) so the nine schedule variants close. *Acceptance:* the nine close with
+  `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller exact loop-rule residual; the 37 checked answers
+  stay checked and the standard madd stays byte-identical.
+- [ ] **T11.90.13 (P0)** Close the `dest_eq` residual for schedule variants 026, 027, 029, 030
+  (byte-identical after the carrier threading): locate the generated closers applied to the wrong
+  conjunct shape and select by decoded identity. *Acceptance:* these close, or a smaller exact
+  residual.

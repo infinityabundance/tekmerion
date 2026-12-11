@@ -10689,6 +10689,18 @@ fn is_control_branch(mnemonic: &str) -> bool {
         || mnemonic == "loop"
 }
 
+/// A pure register-to-register `mov` (two general-register operands, no memory
+/// or immediate).  These are the accumulator copies a scheduler may place
+/// anywhere in the exit, including after the loop's flag test (XCII.511).
+fn is_register_copy_step(step: &derive::Step) -> bool {
+    step.mnemonic.eq_ignore_ascii_case("mov")
+        && step.operands.len() == 2
+        && step
+            .operands
+            .iter()
+            .all(|op| derive::is_general_register(op.trim().trim_start_matches('%')))
+}
+
 /// The `k = 0` path for a PADOWN loop: the earliest guard before the loop head,
 /// then from its target to the return.
 fn leading_guard_zero_steps(
@@ -19117,6 +19129,28 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // `carry_regs[j]` at the state before it runs, `s{mov_steps[j] - 1}`, which
     // is the state the postcondition exposes for that register.
     let exit_start0 = body.inner.1.saturating_sub(1);
+    // XCII.511 (T11.90.11): a schedule may place a pure register copy -- the
+    // accumulator promotion `mov high, top` -- between the loop's flag test and
+    // the back-edge branch.  The decoded exit range ends at the test producer,
+    // before those trailing copies, so simulating only that far leaves the
+    // promoted word in the source register and the carried window the
+    // postcondition reads aliases the low word twice.  Extend the simulation
+    // through any such trailing register-to-register copy (and the flag-only
+    // test it follows), stopping at the back-edge branch.  A schedule with no
+    // trailing copy keeps its exact range, so the reference and the
+    // already-closing reorderings stay byte-identical.  The rule is a
+    // decoded-shape property of the exit, not a register, routine or task name.
+    let exit_nominal_end = (exit_start0 + exit_len).min(steps.len());
+    let loop_back_edge = (exit_nominal_end..steps.len())
+        .find(|&i| is_control_branch(&steps[i].mnemonic))
+        .unwrap_or(exit_nominal_end);
+    let trailing_copy = (exit_nominal_end..loop_back_edge)
+        .any(|i| steps.get(i).map(is_register_copy_step).unwrap_or(false));
+    let exit_len = if trailing_copy {
+        loop_back_edge.saturating_sub(exit_start0)
+    } else {
+        exit_len
+    };
     let exit_end0 = (exit_start0 + exit_len).min(steps.len());
     let mov_steps: Vec<usize> = (exit_start0..exit_end0)
         .filter(|&i| {
