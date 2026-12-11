@@ -20841,9 +20841,11 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   indices) with lookup by decoded event identity (the store of limb `i`, the carry out of step `k`),
   or name the exact remaining residual. Overlaps T11.88.9/T11.88.10. *Acceptance:* the nine
   schedule variants close, or a precise residual.
-- [ ] **T11.89.14 (P1)** Record the allowlist exception from XCII.482 (`shape.rs` and `sum.rs` were
+- [x] **T11.89.14 (P1)** Record the allowlist exception from XCII.482 (`shape.rs` and `sum.rs` were
   changed outside the brief) in a receipt or errata, and widen future briefs before out-of-scope
   edits. *Acceptance:* the exception is documented with the reason each change was necessary.
+  **Done (2026-12-11).** `research/receipts/xcii482-errata.md` records the two out-of-scope files,
+  the conservative `preserves_flags` rule, the unchanged 41 answers, and the process change.
 - [ ] **T11.89.15 (P0)** Make the tracker refuse `[x]` on any item whose text says "Partial",
   "partial", or has no acceptance verdict, like the commit-subject check. *Acceptance:* a
   mechanical check plus a negative-control test that a Partial item cannot be marked `[x]`.
