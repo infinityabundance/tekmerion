@@ -40,7 +40,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use super::eliminate::{LimbIndex, OuterComposition, OuterIndexRelation};
+use super::eliminate::{x86_setup_pointers, LimbIndex, OuterComposition, OuterIndexRelation};
 use super::exact_int::ExactInt;
 use super::expr::{nsum_prefix, rename_ident};
 use super::expr::{Base, BasePoly, Expr, IndexVar, LinearEquation, Quantity, StateRead, ValueTerm};
@@ -1525,10 +1525,14 @@ pub fn entry_words_zeroed(steps: &[Step], words: &[String]) -> bool {
 /// On x86 the inner body loads one operand into a register (`mov rax, …`) and
 /// feeds the other to the multiply as a memory operand (`mul qword ptr [r12]`),
 /// so the typed relation records the product operands by those decoded
-/// spellings.  The array each addresses is read from the `lea` pointer setup
-/// between the outer head and the inner head and the load's own address base, so
-/// no routine, register set or task name is baked in.  `None` unless exactly two
-/// operand loads into two distinct recorded arrays decode.
+/// spellings.  The array each addresses is read from the pointer setup between
+/// the outer head and the inner head, using the *shared* address recogniser
+/// [`x86_setup_pointers`]: it accepts the `lea` form and the equivalent
+/// `mov`/`add` two-operand build the substitution operator emits, so a
+/// substituted pointer yields the same map as the `lea` it replaced.  A load's
+/// own address base selects the pointer, so no routine, register set or task
+/// name is baked in.  `None` unless exactly two operand loads into two distinct
+/// recorded arrays decode.
 pub fn x86_inner_operand_arrays(
     steps: &[Step],
     plan: &KernelPlan,
@@ -1538,24 +1542,16 @@ pub fn x86_inner_operand_arrays(
     let inner_head = pc_offset(&plan.inner_head)?;
     let inner_test = pc_offset(&plan.inner_test)?;
 
-    // Pointer register -> array token, from `lea reg, [array + …]`.
-    let mut pointer_array: BTreeMap<String, String> = BTreeMap::new();
-    for step in steps
-        .iter()
-        .filter(|step| step.address >= outer_head && step.address < inner_head)
-    {
-        if !step.mnemonic.eq_ignore_ascii_case("lea") || step.operands.len() < 2 {
-            continue;
-        }
-        let dest = step.operands[0].trim().to_ascii_lowercase();
-        let Some(inside) = x86_bracket_contents(&step.operands[1]) else {
-            continue;
-        };
-        let base = x86_address_base(&inside);
-        if roles.arrays.contains_key(&role_key(&base)) {
-            pointer_array.insert(dest, base);
-        }
-    }
+    // Pointer register -> array token, from the decoded setup.  The helper is
+    // the same `IndexTracker` the outer-index derivation uses, so both the
+    // `lea reg,[array + …]` and the substituted `mov`/`add` build resolve.
+    let array_bases: BTreeSet<String> = roles.arrays.keys().cloned().collect();
+    let pointer_array = x86_setup_pointers(
+        steps
+            .iter()
+            .filter(|step| step.address >= outer_head && step.address < inner_head),
+        &array_bases,
+    );
 
     let mut operands: Vec<(String, String)> = Vec::new();
     for step in steps

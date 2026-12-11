@@ -20779,11 +20779,25 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   `Failure("typechecking error … rax has type gpr, it cannot be used with type _->num")` because
   `positional.rs::x86_inner_operand_arrays` still builds its product-operand map only from `lea`.
   No checked verdict is claimed. Tracked as T11.89.24.
-- [ ] **T11.89.24 (P0)** Extend `positional.rs::x86_inner_operand_arrays` to use the same two-operand
+- [x] **T11.89.24 (P0)** Extend `positional.rs::x86_inner_operand_arrays` to use the same two-operand
   `AddressBuild`/product-operand map as the `lea` branch, so the 38 newly emitted substitution
   variants name `bigdigit a/b` instead of raw `rax`/memory words, then kernel-check them.
   *Acceptance:* the typechecking error is gone and the variants close, or a smaller exact residual.
   Overlaps T11.89.5/T11.89.13.
+  **Done with a named residual (2026-12-11, XCII.491).** A shared `x86_setup_pointers` helper now
+  feeds `positional.rs`; variant 000's map changes from `None` to
+  `[("rax","r9"),("qword ptr [r12]","rcx")]`, the raw-token occurrences drop 3→0 and
+  `bigdigit a/b` rise 12→16 each. Substitution stays **50/50 emitted**; the 12 previous answers are
+  byte-identical and the 38 changed answers no longer have the typechecking error. **Kernel:** still
+  0/38 close: 000/003/006 fail `Failure("X_GEN_TAC: invalid variable")`, 004 fails
+  `Failure("dest_eq")`. Control 006's answer is byte-identical to its pre-change text, so the
+  `X_GEN_TAC` residual is independent of the map change. Tracked as T11.89.25.
+- [ ] **T11.89.25 (P0)** Fix the substitution-variant proof-script residual:
+  `X_GEN_TAC: invalid variable` (000/003/006) and `dest_eq` (004), with control 006 showing the
+  failure pre-exists the operand-map change. Locate the generated tactic that generalises a variable
+  which is not a variable in the substituted shape, and select the fact/step by decoded identity.
+  *Acceptance:* the substitution variants close with `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller
+  exact residual. Overlaps T11.89.5/T11.89.13.
 - [ ] **T11.89.4 (P0)** Make outer composition identify the loop by data flow/CFG, not instruction
   position. (Partly landed in XCII.482; close the remaining positional dependence.) *Acceptance:*
   no positional step selection in loop/exit identification; a reordered variant emits and the

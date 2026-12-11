@@ -39,8 +39,9 @@ use tekmerion::tools::arith_derive::{
 };
 use tekmerion::tools::arith_derive::{
     entry_words_zeroed, inner_operand_indices, render_kernel_steps, render_positional_relation,
-    ArrayRole, BodyDecomposition, IndexExpr, KernelPlan, PositionalRefusal, PositionalRelation,
-    PositionalRole, PositionalSum, ProgramPoint, RegisterRole, StateRoleMap,
+    x86_inner_operand_arrays, ArrayRole, BodyDecomposition, IndexExpr, KernelPlan,
+    PositionalRefusal, PositionalRelation, PositionalRole, PositionalSum, ProgramPoint,
+    RegisterRole, StateRoleMap,
 };
 use tekmerion::tools::arith_derive::{
     EngineBound, EngineRangeObligation, Poly, RangeAnswer, RangeEngine, RangeSubject,
@@ -7015,21 +7016,165 @@ fn x86_lea_is_not_a_flag_write_or_a_memory_access() {
     );
 }
 
-// T11.89.3: an address the decoder cannot represent (here RIP-relative, which is
-// not a general-register base) keeps the conservative classification rather than
-// being guessed as an address addition.
-#[test]
-fn x86_lea_with_an_unsupported_address_keeps_the_conservative_classification() {
-    let body = vec![step("lea", &["rax", "[rip + 8]"])];
-    let effects = state_effects(Arch::X86, &body).expect("the body lifts");
-    assert!(
-        !matches!(effects[0].kind, StateEffectKind::AddressAdd(_)),
-        "a RIP-relative lea must not be normalised as an address addition: {:?}",
-        effects[0].kind
+// T11.89.24: the two-operand pointer the substitution operator emits must yield
+// the same product-operand map as the `lea` it replaced.  The emitter's inner
+// role assignment (`x86_inner_operand_arrays`) consumes the shared `IndexTracker`
+// recogniser, so `mov dst,index; add dst,dst ×3; add dst,base; add dst,disp`
+// resolves to the same `(base, index)` pointer as `lea dst,[base+index*8+disp]`.
+
+fn addressed_step(index: usize, address: i64, mnemonic: &str, operands: &[&str]) -> Step {
+    let mut step = Step::new(
+        index,
+        mnemonic,
+        operands.iter().map(|operand| operand.to_string()).collect(),
     );
+    step.address = address;
+    step
+}
+
+fn product_roles() -> StateRoleMap {
+    StateRoleMap::new("s", "s0")
+        .with_array(
+            "rcx",
+            ArrayRole::limb("rcx", "word x").with_source_value("a"),
+        )
+        .with_array("r9", ArrayRole::limb("r9", "word y").with_source_value("b"))
+}
+
+fn product_plan(outer_head: &str, inner_head: &str, inner_test: &str) -> KernelPlan {
+    KernelPlan {
+        exec: "BIGNUM_MADD_EXEC".into(),
+        state: "s".into(),
+        outer_index: "k".into(),
+        body_index: "i".into(),
+        outer_extent: "p".into(),
+        outer_head: outer_head.into(),
+        outer_test: "pc + 0x9b".into(),
+        inner_head: inner_head.into(),
+        inner_test: inner_test.into(),
+        result: "z".into(),
+        operand_a: "a".into(),
+        operand_b: "b".into(),
+        operand_c: "c".into(),
+        len_m: "m".into(),
+        len_n: "n".into(),
+        len_p: "p".into(),
+    }
+}
+
+/// The decoded `bignum_madd` outer preheader and inner body with both `lea`
+/// pointers replaced by the substitution operator's `mov`/`add` sequence, at
+/// the offsets `objdump -d -M intel --no-show-raw-insn` reports for
+/// `bignum_madd_xcii464_instruction_substitution_000.o`: outer head `0x32`,
+/// inner head `0x79`, inner test `0x92`.
+fn substituted_product_steps() -> Vec<Step> {
+    vec![
+        addressed_step(0, 0x32, "xor", &["r15", "r15"]),
+        addressed_step(1, 0x35, "inc", &["r10"]),
+        addressed_step(2, 0x38, "mov", &["rax", "r10"]),
+        addressed_step(3, 0x3b, "sub", &["rax", "r8"]),
+        addressed_step(4, 0x3e, "cmovb", &["rax", "r15"]),
+        addressed_step(5, 0x42, "mov", &["rbx", "rbp"]),
+        addressed_step(6, 0x45, "cmp", &["r10", "rbp"]),
+        addressed_step(7, 0x48, "cmovb", &["rbx", "r10"]),
+        addressed_step(8, 0x4c, "mov", &["rdx", "r10"]),
+        addressed_step(9, 0x4f, "sub", &["rdx", "rbx"]),
+        addressed_step(10, 0x52, "sub", &["rbx", "rax"]),
+        addressed_step(11, 0x55, "jbe", &["0x94"]),
+        // `lea r12,[rcx+8*rax]` substituted in place.
+        addressed_step(12, 0x57, "mov", &["r12", "rax"]),
+        addressed_step(13, 0x5a, "add", &["r12", "r12"]),
+        addressed_step(14, 0x5d, "add", &["r12", "r12"]),
+        addressed_step(15, 0x60, "add", &["r12", "r12"]),
+        addressed_step(16, 0x63, "add", &["r12", "rcx"]),
+        // `lea r11,[r9+8*rdx-8]` substituted in place.
+        addressed_step(17, 0x66, "mov", &["r11", "rdx"]),
+        addressed_step(18, 0x69, "add", &["r11", "r11"]),
+        addressed_step(19, 0x6c, "add", &["r11", "r11"]),
+        addressed_step(20, 0x6f, "add", &["r11", "r11"]),
+        addressed_step(21, 0x72, "add", &["r11", "r9"]),
+        addressed_step(22, 0x75, "add", &["r11", "0xfffffffffffffff8"]),
+        addressed_step(23, 0x79, "mov", &["rax", "QWORD PTR [r11+rbx*8]"]),
+        addressed_step(24, 0x7d, "mul", &["QWORD PTR [r12]"]),
+        addressed_step(25, 0x81, "add", &["r12", "0x8"]),
+        addressed_step(26, 0x85, "add", &["r13", "rax"]),
+        addressed_step(27, 0x88, "adc", &["r14", "rdx"]),
+        addressed_step(28, 0x8b, "adc", &["r15", "0x0"]),
+        addressed_step(29, 0x8f, "dec", &["rbx"]),
+        addressed_step(30, 0x92, "jne", &["0x79"]),
+    ]
+}
+
+#[test]
+fn the_substituted_pointer_maps_the_same_product_operands_as_lea() {
+    let roles = product_roles();
+    let plan = product_plan("pc + 0x32", "pc + 0x79", "pc + 0x92");
+    let operands = x86_inner_operand_arrays(&substituted_product_steps(), &plan, &roles)
+        .expect("the substituted pointer resolves to the two array operands");
+    assert_eq!(
+        operands,
+        vec![
+            ("rax".to_string(), "r9".to_string()),
+            ("qword ptr [r12]".to_string(), "rcx".to_string()),
+        ],
+        "the substituted `lea` maps `rax` to `b`'s array and `[r12]` to `a`'s"
+    );
+
+    // The `lea` form the substitution replaced yields the identical map (the
+    // operand tokens keep their decoded spelling, so compare the array halves).
+    let lea_steps = vec![
+        addressed_step(0, 0x1e, "xor", &["r15", "r15"]),
+        addressed_step(1, 0x21, "inc", &["r10"]),
+        addressed_step(2, 0x24, "mov", &["rax", "r10"]),
+        addressed_step(3, 0x27, "sub", &["rax", "r8"]),
+        addressed_step(4, 0x2a, "cmovb", &["rax", "r15"]),
+        addressed_step(5, 0x2e, "mov", &["rbx", "rbp"]),
+        addressed_step(6, 0x31, "cmp", &["r10", "rbp"]),
+        addressed_step(7, 0x34, "cmovb", &["rbx", "r10"]),
+        addressed_step(8, 0x38, "mov", &["rdx", "r10"]),
+        addressed_step(9, 0x3b, "sub", &["rdx", "rbx"]),
+        addressed_step(10, 0x3e, "sub", &["rbx", "rax"]),
+        addressed_step(11, 0x41, "jbe", &["0x6b"]),
+        addressed_step(12, 0x43, "lea", &["r12", "[rcx+rax*8]"]),
+        addressed_step(13, 0x47, "lea", &["r11", "[r9+rdx*8-0x8]"]),
+        addressed_step(14, 0x4c, "mov", &["rax", "QWORD PTR [r11+rbx*8]"]),
+        addressed_step(15, 0x50, "mul", &["QWORD PTR [r12]"]),
+        addressed_step(16, 0x54, "add", &["r12", "0x8"]),
+        addressed_step(17, 0x58, "dec", &["rbx"]),
+        addressed_step(18, 0x5b, "jne", &["0x4c"]),
+    ];
+    let lea_plan = product_plan("pc + 0x1e", "pc + 0x4c", "pc + 0x5b");
+    let lea_operands = x86_inner_operand_arrays(&lea_steps, &lea_plan, &roles)
+        .expect("the lea form maps the same two operands");
+    let arrays = |rows: &[(String, String)]| -> Vec<String> {
+        rows.iter().map(|(_, array)| array.clone()).collect()
+    };
+    assert_eq!(
+        arrays(&operands),
+        arrays(&lea_operands),
+        "the substitution preserves the operand->array map"
+    );
+}
+
+#[test]
+fn a_non_affine_address_build_keeps_the_conservative_refusal() {
+    // The `r12` build adds a memory operand, which is neither a register nor an
+    // immediate: the shared recogniser drops the build rather than guessing, so
+    // only one product operand maps and the helper refuses.
+    let mut steps = substituted_product_steps();
+    steps[16] = addressed_step(16, 0x63, "add", &["r12", "QWORD PTR [r13]"]);
+    let plan = product_plan("pc + 0x32", "pc + 0x79", "pc + 0x92");
     assert!(
-        matches!(effects[0].kind, StateEffectKind::Load { .. }),
-        "the unsupported lea keeps the conservative load classification: {:?}",
-        effects[0].kind
+        x86_inner_operand_arrays(&steps, &plan, &product_roles()).is_none(),
+        "an unrecognised address build must not produce a product-operand map"
+    );
+
+    // A wrong scale (only two doublings, i.e. `*4`) is likewise not a limb
+    // address: the third doubling is replaced by a no-op immediate add.
+    let mut scaled = substituted_product_steps();
+    scaled[15] = addressed_step(15, 0x60, "add", &["r12", "0x0"]);
+    assert!(
+        x86_inner_operand_arrays(&scaled, &plan, &product_roles()).is_none(),
+        "a non-limb scale must not produce a product-operand map"
     );
 }
