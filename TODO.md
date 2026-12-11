@@ -20983,3 +20983,54 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   not the cmadd weighted-digit-sum terminal, and it is not reached because the emitter refuses
   before constructing a goal. The remaining piece is wiring the summed recurrences into the cmadd
   answer path and a cmadd-shaped closer. No full answer and no verdict is claimed.
+
+## T11.90 — Review intake, 2026-12-11 (post-`76bdf1f`)
+
+Every explicit instruction in the review is captured here.
+
+- [ ] **T11.90.1 (P0)** Separate historical observation validity from current-engine freshness, then
+  migrate the evidence table to the generator's 26-column schema. Today `--check-emission` reports
+  `0 yes / 256 not` because the source identity moved after the census, and a full table fold
+  collapses 222 historical evidence keys because 221 bound observations record the 0.4.1 engine.
+  *Acceptance:* a historical observation validates against its own recorded engine descriptor
+  (`engine_current=no` is a freshness cell, not a refusal); a malformed/mismatched internal engine
+  identity still refuses; the 26-column table is written by the tool in one commit; `--check-dimensions`
+  and `--check-emission` are re-run and the numbers are recorded.
+- [ ] **T11.90.2 (P0)** Rebuild the release emitters (`cargo build --release --bin emit --bin
+  emit_x86`) and re-run `--check-emission` at the final source revision. If it is still 0 yes,
+  treat it as a regression and fix it before anything else; if it passes, record the passing run and
+  remove the stale RC=1 as the latest word. *Acceptance:* the command output with yes/no counts and
+  the source identity.
+- [ ] **T11.90.3 (P0)** Explain the 212 policy differences from the one-row update in one line:
+  how many are historical, how many are schema projection, how many are new. *Acceptance:* a
+  computed breakdown from the before/after tables, not an estimate.
+- [ ] **T11.90.4 (P0)** Fix the reordering failure classes at the right layer: convert the lifter
+  input to SSA with copy propagation before pattern derivation, so `mov r13,r14` makes the copied
+  registers the same symbol (class A: `a13b = a14b`) and patterns match data dependencies rather
+  than adjacency (class B: interleaved `mov` between the two `adc` shifts). Then change the
+  store-step derived value in the generated text into a lookup keyed on the decoded event.
+  *Acceptance:* the nine schedule variants close, or each remaining failure names the exact
+  post-SSA residual; the 41 existing answers stay byte-identical where the SSA normalisation is a
+  no-op.
+- [ ] **T11.90.5 (P0)** Close the remaining failure-authority gaps: `CheckedVerdictRecord` has
+  publicly constructible fields; `verify_checked_record` validates metadata rather than certificate
+  contents; candidate-ID-only exclusion scopes; class membership checked only for digest syntax;
+  registry exclusion does not bind the candidate's semantic context; `decision()` lacks the
+  domain-equality guard used by `may_exclude()`. *Acceptance:* the domain guard is centralised;
+  public construction cannot mint a checked resolution without the trusted validation boundary;
+  if no such boundary exists, negative knowledge is explicitly restricted to scheduling and cannot
+  eliminate candidates; tests.
+- [ ] **T11.90.6 (P0)** Implement or prototype residual-directed invariant **placement**:
+  given an invariant and an abstraction, evaluate candidate cut points by their symbolic residual
+  and select a cut that intercepts the required loop paths, with initialisation/preservation/exit/
+  termination obligations. *Acceptance:* a development-only tool and test on the class-A schedule
+  residual, with the honest boundary (prototype, not automated proof construction).
+- [ ] **T11.90.7 (P1)** Feed the 12 sealed refusals into the capability dependency graph so shared
+  capabilities (`cdiv`/`cmod` quotient-and-remainder, `modexp` recurrence) are visible as shared
+  leverage. *Acceptance:* a generated map, not hand-typed.
+- [ ] **T11.90.8 (P1)** Record the sealed-engine jail status (XCII.493): the jail exists, the
+  negative control denies the proof trees, and the pilot reproduces 0/12 under it. *Acceptance:* a
+  one-line status in the pilot/refusal record and the next-pilot checklist.
+- [ ] **T11.90.9 (P1)** Keep one lifecycle source of truth: the lifecycle prototype is development
+  only and must not be connected as a second admission authority; record the boundary.
+  *Acceptance:* a note in the lifecycle README and the assurance architecture.

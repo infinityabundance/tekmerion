@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `24846c1817b6a0f8a01da963e6b6a3ee7cc0d790`  
-TODO digest: `sha256:ab655491a0f08e725385bf35c9e51c43c5f910bad17663bc1a9ecadc5de7527f`
+Revision: `fd8f62f630f7da2dfb805c6138187160fbb95f2e`  
+TODO digest: `sha256:70186b102fd484dea76b3304eb8f187e2c62311764a045adfcd6f4fd51525886`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,18 +12,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3540 |
-| Checkbox items | 3034 |
+| Total actionable (current) | 3549 |
+| Checkbox items | 3043 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 7 |
-| Unaudited | 3533 |
+| Unaudited | 3542 |
 | Completed and acceptance-verified | 6 |
 | Historically complete, unverified | 1188 |
 | In progress | 217 |
 | Partial | 0 |
-| Open | 1523 |
+| Open | 1532 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -54,10 +54,10 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 
 ## Prose accounting
 
-- Non-item prose blocks read: 522
+- Non-item prose blocks read: 523
 - Cue-captured prose items: 126
-- Explicitly classified by the prose review: 522
-  (informational 447, actionable 14,
+- Explicitly classified by the prose review: 523
+  (informational 448, actionable 14,
   uncertain-actionable 61)
 - Unaccounted prose: 0
 
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 29 | `E3` | blocked | 201 | **E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and |
 | 30 | `E4` | historically_complete_unverified | 204 | **E4. Freeze the lemma bank before held-out evaluation,** or classify the experiment as on |
 | 31 | `E5` | blocked | 209 | **E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.* |
-| … | … | … | … | 3508 more |
+| … | … | … | … | 3517 more |
 
 ## Deferrals before the execution cursor
 
