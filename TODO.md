@@ -20843,10 +20843,18 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   `modexp` variable-base/exponent power; `cmod` a single-word remainder), **2 structure**
   (`kmul_16_32` family not derivable; `kmul` exit offset mismatch), **0 parse/unknown**. The ranked
   table carries a generated next action per group. Diagnostic only: the pilot remains 0/12.
-- [ ] **T11.89.10 (P0)** Isolate the sealed construction engine: run it in a jail holding only the
+- [x] **T11.89.10 (P0)** Isolate the sealed construction engine: run it in a jail holding only the
   task's object and query (separate copy, or Landlock/seccomp), enforced by the harness, so the
   benchmark tree with human proofs is unreachable. *Acceptance:* a negative control that an attempt
   to read the proof/benchmark path is denied, and the pilot re-run under the jail.
+  **Done (2026-12-11, XCII.493).** `tools/sealed_jail.sh` runs the emitter under
+  `bwrap --unshare-all --die-with-parent --new-session` with only the object, query, emitter and
+  runtime libraries (plus non-proof stubs needed by `repo_root` and the disassembler fixtures).
+  `tools/sealed_jail_selftest.sh` denies reads of the ARM/x86 proof files, `proofs/` and
+  `.bench/ml_files`, while the object is readable. `sealed_bench.py --jail` enforces the jail; the
+  12-target pilot under the jail is **0 proved / 12 refused**, identical to the non-jail run.
+  **Boundary:** filesystem isolation only; the same emitter binary; `proved` is still construction
+  success, not a kernel verdict.
 - [x] **T11.89.11 (P0)** Never append to a sealed receipt. Move the XCII.481 erratum into a separate
   file that cites the original receipt digest, and leave the sealed receipt byte-identical.
   *Acceptance:* the sealed receipt digest matches the withholding record again; the erratum is a

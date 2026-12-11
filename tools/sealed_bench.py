@@ -46,6 +46,8 @@ Usage
     python3 tools/sealed_bench.py --manifest <manifest.json> \
         --compiler '<command template>' [--out <csv>] [--workdir <dir>] \
         [--timeout <secs>] [--cap 12G] [--load-path <dir>]...
+    python3 tools/sealed_bench.py --manifest <manifest.json> --jail \
+        [--out <csv>] [--workdir <dir>] [--timeout <secs>] [--cap 12G]
 
 The ``--compiler`` template is split with shell-like quoting (no shell is
 invoked) and supports these placeholders: ``{task}``, ``{arch}``, ``{object}``,
@@ -53,6 +55,13 @@ invoked) and supports these placeholders: ``{task}``, ``{arch}``, ``{object}``,
 frozen engine that consumes the supplied object bytes and specification; the
 in-repo ``emit``/``emit_x86`` binaries read the benchmark tree instead, so
 this harness does not silently pretend they consume the sealed inputs.
+
+``--jail`` makes the harness itself run each engine invocation through
+``tools/sealed_jail.sh``, which exposes only the target's object, the query,
+the emitter and its runtime inside a bubblewrap jail (no repository tree).  It
+is enforced by the harness, not the caller: the ``--compiler`` template is
+ignored when ``--jail`` is set.  The default (``--jail`` off) keeps using
+``--compiler`` unchanged.
 
 Exit status: 0 when the harness ran (whatever the per-target outcomes), 2 on a
 manifest or digest error, 3 on a construction-path exclusion.
@@ -510,9 +519,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--manifest", required=True, help="sealed target manifest (JSON)")
     parser.add_argument(
         "--compiler",
-        required=True,
+        default=None,
         help="frozen construction engine command template (placeholders: "
-        "{task} {arch} {object} {statement} {out} {workdir})",
+        "{task} {arch} {object} {statement} {out} {workdir}); required unless "
+        "--jail is given",
+    )
+    parser.add_argument(
+        "--jail",
+        action="store_true",
+        help="run each engine invocation through tools/sealed_jail.sh, which "
+        "exposes only the object, query, emitter and runtime; enforced by the "
+        "harness (the --compiler template is ignored). Default: off",
     )
     parser.add_argument("--out", default=DEFAULT_OUT, help="results CSV path")
     parser.add_argument(
@@ -546,6 +563,22 @@ def main(argv: list[str]) -> int:
     base_dir = manifest_path.resolve().parent
     synthetic = manifest["synthetic"]
     tasks = manifest["tasks"]
+
+    # The jail is enforced by the harness: with --jail the harness builds the
+    # jail invocation itself and ignores any caller-supplied --compiler, so a
+    # caller cannot bypass the isolation by naming a bare engine command.
+    tool_dir = Path(__file__).resolve().parent
+    if args.jail:
+        jail_sh = tool_dir / "sealed_jail.sh"
+        if not jail_sh.is_file():
+            raise HarnessError(2, f"--jail: jail wrapper not found: {jail_sh}")
+        compiler_template = (
+            f"{jail_sh} {{task}} {{arch}} {{object}} {{statement}} {{out}} {{workdir}}"
+        )
+    elif args.compiler:
+        compiler_template = args.compiler
+    else:
+        raise HarnessError(2, "--compiler is required unless --jail is given")
 
     # Enforce the synthetic labelling rule in both directions.
     for task in tasks:
@@ -592,11 +625,11 @@ def main(argv: list[str]) -> int:
         }
         started = time.monotonic()
         exit_code, stderr = run_engine(
-            args.compiler, substitutions, run_dir, args.timeout, args.cap, cap_sh
+            compiler_template, substitutions, run_dir, args.timeout, args.cap, cap_sh
         )
         duration = time.monotonic() - started
 
-        has_out = "{out}" in args.compiler
+        has_out = "{out}" in compiler_template
         observed, note = classify(exit_code, has_out, out_path)
         if observed == "refused":
             reason = last_line(stderr)
