@@ -20512,14 +20512,27 @@ section; it is never a production dependency.
 
 ### T11.86.8 — P1.4 End-to-end autonomous verification demonstration
 
-- [ ] **T11.86.8.1** Implement the 16-step sequence: unseen routine; analysis; structural
+- [~] **T11.86.8.1** Implement the 16-step sequence: unseen routine; analysis; structural
   obligations; proof; independent check; admission/artefact binding; controlled defect; detection/
   invalidation; failed re-verification or counterexample; failure capture; higher-order diagnosis;
   agent repair; independent evaluation; reconstructed evidence; restoration; inspectable history.
-- [ ] **T11.86.8.2** Include both successful and deliberately unsuccessful repair scenarios; use real
+  **Progress (2026-12-11, XCII.514).** `dev/e2e_demo/` performs the real failure/repair half on a
+  copied accepted artifact: real `--check-bundle` and `--admit-observation` pass; a real byte flip
+  in `object.o` is refused by both tools (and by the real sealed adjudicator under `--with-kernel`,
+  `ObjectMismatch`); a typed `representation_mismatch` failure is recorded via `dev/failure_store`;
+  the original bytes are restored and re-admitted; the audit trail is written. **Remaining:** the
+  construction half (steps 1–5) uses the existing x86 `madd` artifact rather than generating a new
+  proof for a previously unseen routine. 10 tests (1 kernel-gated).
+- [~] **T11.86.8.2** Include both successful and deliberately unsuccessful repair scenarios; use real
   executable components, never mocked verification outcomes or scripted correctness claims.
-- [ ] **T11.86.8.3** Acceptance gate: a repeatable automated demonstration independently checkable
+  **Progress (2026-12-11).** Real components and real refusals; the successful repair (restore and
+  re-admit) is demonstrated. The deliberately unsuccessful repair (a proposed repair that still
+  fails) is not yet a separate scenario; the modified object's refusal is the current failure case.
+- [~] **T11.86.8.3** Acceptance gate: a repeatable automated demonstration independently checkable
   end to end.
+  **Progress (2026-12-11).** The demo is repeatable and exits non-zero on any invariant violation;
+  the default path is fast, the kernel path is gated. The full end-to-end gate awaits the
+  construction half (T11.86.8.1).
 
 ### T11.86.9 — P1.5 Technical publication and reproducible release
 
