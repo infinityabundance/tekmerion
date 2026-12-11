@@ -20608,8 +20608,9 @@ section; it is never a production dependency.
   `===CLOSED===` / `status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`; three were refused by
   `ConclusionMismatch` because their generated query names a different exit, two by
   `ObjectMismatch` only. Batch 5–19 then ran sequentially under the calibrated 3G cap: **15/15
-  closed**, no cap fired, peak 473–570 MB. **Cumulative 20/20 kernel-checked**, 0 close failures;
-  12 `ConclusionMismatch`, 8 `ObjectMismatch`, 0 strict admissions. Remaining indices 20–49.
+  closed**, no cap fired, peak 473–570 MB. Batch 20–39 also closed **20/20** under the same cap,
+  peak 475–570 MB. **Cumulative 40/40 kernel-checked**, 0 close failures; 23 `ConclusionMismatch`,
+  17 `ObjectMismatch`, 0 strict admissions. Remaining indices 40–49.
 - [ ] **T11.87.9 (P0)** Real sealed external evaluation with at least one non-synthetic withheld
   record, using the existing harness and an external supplier. *Acceptance:* a real
   `withholding.json` record and a sealed result; synthetic self-tests do not count.
