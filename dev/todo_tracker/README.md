@@ -31,6 +31,8 @@ build, API or trusted base.
 | `prose-review.md` | explicit classification of every non-item prose block (committed) |
 | `duplicates-review.md` | per-duplicate justification or distinct re-opening (committed) |
 | `duplicates_review.json` | the committed duplicate decisions used by `review.py` |
+| `lint.md` | the mechanical tick-lint rule and its rationale |
+| `test_tracker.py` | lint negative controls plus the full suite entry point |
 | `state.sqlite3` | local state, git-ignored |
 
 ## Quick start
@@ -39,6 +41,7 @@ From the repository root:
 
 ```sh
 python3 dev/todo_tracker/tracker.py scan
+python3 dev/todo_tracker/tracker.py lint
 python3 dev/todo_tracker/tracker.py status
 python3 dev/todo_tracker/tracker.py next
 python3 dev/todo_tracker/tracker.py remaining --limit 10
@@ -55,7 +58,8 @@ contains no timestamps.
 
 | Command | Meaning |
 |---|---|
-| `scan` | Parse all of `TODO.md`, synchronise state, migrate the schema, classify every prose block, review every duplicate, export inventory/ledger/continuation/report/reviews. Every item starts unaudited |
+| `scan` | Parse all of `TODO.md`, synchronise state, migrate the schema, classify every prose block, review every duplicate, export inventory/ledger/continuation/report/reviews, and run the tick lint (`--strict` makes lint violations fail the scan). Every item starts unaudited |
+| `lint` | Mechanically refuse `[x]` ticks that contradict the item text: `ticked-partial` (a note line begins with a Partial marker) and `ticked-without-verdict` (no `*Acceptance:*` clause and no Done/Verified/Completed marker). One `<id> <reason>` line per violation; non-zero exit on any. See `lint.md` |
 | `audit ID` | Record an explicit disposition and note; `audit` with no ID walks the audit cursor. `--limit N` audits the next N unaudited items. `completed_with_evidence` additionally requires `--acceptance-verified` |
 | `status` | Exact counts, the three historical evidence states, true audited/unaudited totals, cursors, prose accounting and consistency issues |
 | `next` | Execution cursor, next action and every visible deferral; historically-unverified `[x]` items stay in this frontier |
