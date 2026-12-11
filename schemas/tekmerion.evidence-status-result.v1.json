@@ -30,6 +30,15 @@
     "failures": {
       "type": "array"
     },
+    "supersessions": {
+      "type": "array"
+    },
+    "superseded": {
+      "type": "array"
+    },
+    "current_effective": {
+      "type": "array"
+    },
     "notes": {
       "items": {
         "type": "string"

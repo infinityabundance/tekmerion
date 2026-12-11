@@ -1,0 +1,40 @@
+{
+  "note": "Machine-readable evidence supersession. Each digest is recomputed from the named file by tools/supersession.py --validate. A supersession is a status record, not a proof, certificate or admission.",
+  "schema": "tekmerion.supersessions/1",
+  "supersessions": [
+    {
+      "claim": "E11.60.1-current-artifact",
+      "id": "x86-madd-refusal-to-current-observation",
+      "reason": "the observation path now admits",
+      "recorded_at": "2026-12-11",
+      "superseded": {
+        "kind": "refusal",
+        "path": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/refusal.json",
+        "sha256": "f1f883661862b99672e97b20ae0b9139f63368945ea23137c7641c6e58887063"
+      },
+      "superseding": {
+        "kind": "observation",
+        "path": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/observation.json",
+        "sha256": "3e88d35fbbccc936380a2d3e8a330c6aadcc62732c7b2a31238da50638431a71"
+      },
+      "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    },
+    {
+      "claim": "construction-record.x86.bignum_madd.BIGNUM_MADD_CORRECT",
+      "id": "x86-madd-refusal-to-bound-observation",
+      "reason": "construction-record evidence retirement: the construction record now cites the admitted bound observation instead of the historical refusal",
+      "recorded_at": "2026-12-11",
+      "superseded": {
+        "kind": "refusal",
+        "path": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/refusal.json",
+        "sha256": "f1f883661862b99672e97b20ae0b9139f63368945ea23137c7641c6e58887063"
+      },
+      "superseding": {
+        "kind": "bound-observation",
+        "path": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/bound-observation.json",
+        "sha256": "8738959da49a80d58c1fca08b12fd6f288e466d329f670e86a997763cf0b2284"
+      },
+      "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    }
+  ]
+}

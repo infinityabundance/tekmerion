@@ -6,6 +6,8 @@ This is a **development/reference interface** over existing assurance tools:
 * ``tools/claim_assessment.py`` — typed claims and evidence residuals;
 * ``tools/evidence_dimensions.py`` — the withholding validator;
 * ``dev/failure_store/store.py`` — content-addressed failure evidence;
+* ``research/axis-a/supersessions.json`` + ``tools/supersession.py`` —
+  machine-readable evidence supersession (a status record, not new evidence);
 * ``research/axis-a/coverage-summary.json`` — the read-only coverage census.
 
 It is **not** a production server, not a network service, and not a new
@@ -29,7 +31,7 @@ Every response is one canonical JSON document with the envelope::
 
     {
       "schema": "tekmerion.api-response/1",
-      "api_version": "1.0.0",
+      "api_version": "1.1.0",
       "operation": "...",
       "ok": true,
       "status": "ok" | "not-established" | "refused" | "error",
@@ -87,7 +89,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-API_VERSION = "1.0.0"
+API_VERSION = "1.1.0"
 RESPONSE_SCHEMA = "tekmerion.api-response/1"
 
 TOOLS_DIR = Path(__file__).resolve().parent
@@ -95,6 +97,7 @@ DEFAULT_REPO = TOOLS_DIR.parent
 CLAIM_TOOL = TOOLS_DIR / "claim_assessment.py"
 EVIDENCE_TOOL = TOOLS_DIR / "evidence_dimensions.py"
 FAILURE_STORE = Path("dev") / "failure_store" / "store.py"
+SUPERSESSION_TOOL = TOOLS_DIR / "supersession.py"
 
 EXIT_OK = 0
 EXIT_NOT_ESTABLISHED = 1
@@ -146,7 +149,10 @@ OPERATIONS = {
     },
     "evidence.status": {
         "arguments": ["--task TASK"],
-        "summary": "Aggregate coverage, claims, bundle presence and failures for one task.",
+        "summary": (
+            "Aggregate coverage, claims, bundle presence, failures and machine-readable "
+            "supersessions for one task."
+        ),
     },
     "failure.graph": {
         "arguments": [],
@@ -362,6 +368,9 @@ SCHEMAS: dict[str, dict] = {
             "unresolved_claims": {"type": "array", "items": {"type": "string"}},
             "evidence_bundle": {"type": ["object", "null"]},
             "failures": {"type": "array"},
+            "supersessions": {"type": "array"},
+            "superseded": {"type": "array"},
+            "current_effective": {"type": "array"},
             "notes": {"type": "array", "items": {"type": "string"}},
         },
         "additionalProperties": False,
@@ -771,6 +780,58 @@ def store_read(module, store, kind: str) -> dict[str, dict]:
 
 
 # ---------------------------------------------------------------------------
+# Machine-readable supersession (read-only status)
+# ---------------------------------------------------------------------------
+
+
+def load_supersession_status(repo: Path, task: str) -> dict | None:
+    """Return the validated supersession status for one task, or ``None``.
+
+    ``None`` means no supersession registry is present.  A registry that is
+    present but does not validate is an internal defect: the API fails closed
+    rather than silently reporting a superseded record as current.
+    """
+    registry_path = repo / "research" / "axis-a" / "supersessions.json"
+    if not registry_path.is_file():
+        return None
+    if not SUPERSESSION_TOOL.is_file():
+        raise ApiError(
+            "internal",
+            "tools/supersession.py is absent but a registry is present",
+        )
+    name = "tekmerion_supersession_api"
+    spec = importlib.util.spec_from_file_location(name, SUPERSESSION_TOOL)
+    if spec is None or spec.loader is None:
+        raise ApiError("internal", "cannot load the supersession tool")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception as exc:  # never leak a traceback
+        raise ApiError(
+            "internal",
+            "the supersession tool failed to load",
+            f"{type(exc).__name__}: {exc}",
+        ) from exc
+    try:
+        registry = module.load_registry(repo)
+    except module.RegistryError as exc:
+        raise ApiError(
+            "internal",
+            "the supersession registry cannot be read",
+            str(exc),
+        ) from exc
+    problems = module.validate_registry(registry, repo)
+    if problems:
+        raise ApiError(
+            "internal",
+            "the supersession registry does not validate",
+            problems,
+        )
+    return module.status_for_task(registry, repo, task)
+
+
+# ---------------------------------------------------------------------------
 # Suggestions (never evidence)
 # ---------------------------------------------------------------------------
 
@@ -1088,8 +1149,16 @@ def _claims_for_task(repo: Path, task: str) -> tuple[list[dict], list[dict]]:
     return rows, errors
 
 
-def _mentioning_events(module, store, task: str) -> list[dict]:
+def _mentioning_events(
+    module, store, task: str, superseded: list[dict] | None = None
+) -> list[dict]:
     events = store_read(module, store, "event")
+    superseded_index: dict[tuple[str, str], dict] = {}
+    for record in superseded or []:
+        key = (record.get("path"), record.get("sha256"))
+        if key[0] and key[1]:
+            superseded_index[key] = record
+
     rows: list[dict] = []
     for event_id in sorted(events):
         event = events[event_id]
@@ -1099,17 +1168,34 @@ def _mentioning_events(module, store, task: str) -> list[dict]:
         if task not in haystack:
             continue
         derived = module.classify(event["outcome"])
-        rows.append(
-            {
-                "id": event_id,
-                "outcome_type": event["outcome"]["type"],
-                "kind": derived["kind"],
-                "epistemic_category": derived["category"],
-                "logical_invalidity": derived["logical_invalidity"],
-                "obligation": event["obligation"],
-                "attempt": event["attempt"],
-            }
-        )
+
+        matched_ids: set[str] = set()
+        matched_paths: set[str] = set()
+        matched_reasons: set[str] = set()
+        for source in event.get("provenance") or []:
+            record = superseded_index.get(
+                (source.get("path"), source.get("sha256"))
+            )
+            if record is None:
+                continue
+            matched_ids.update(record.get("supersession_ids") or [])
+            matched_paths.add(record["path"])
+            matched_reasons.update(record.get("reasons") or [])
+
+        row = {
+            "id": event_id,
+            "outcome_type": event["outcome"]["type"],
+            "kind": derived["kind"],
+            "epistemic_category": derived["category"],
+            "logical_invalidity": derived["logical_invalidity"],
+            "obligation": event["obligation"],
+            "attempt": event["attempt"],
+            "effective_status": "superseded" if matched_ids else "current",
+            "superseded_by": sorted(matched_ids),
+            "superseded_paths": sorted(matched_paths),
+            "superseded_reasons": sorted(matched_reasons),
+        }
+        rows.append(row)
     return rows
 
 
@@ -1120,9 +1206,26 @@ def op_evidence_status(repo: Path, task: str) -> dict:
     bundle = _evidence_bundle(repo, task)
 
     notes: list[str] = []
+    supersession_status = load_supersession_status(repo, task)
+    if supersession_status is None:
+        supersessions: list[dict] = []
+        superseded: list[dict] = []
+        current_effective: list[dict] = []
+        notes.append("no supersession registry is present")
+    else:
+        supersessions = supersession_status["supersessions"]
+        superseded = supersession_status["superseded"]
+        current_effective = supersession_status["current_effective"]
+        for record in superseded:
+            notes.append(
+                f"{record['path']} is superseded and is not the current effective "
+                f"record; it is superseded by "
+                + ", ".join(item["path"] for item in record["superseded_by"])
+            )
+
     try:
         module, store = load_failure_store(repo)
-        failures = _mentioning_events(module, store, task)
+        failures = _mentioning_events(module, store, task, superseded)
     except ApiError as exc:
         if exc.code != "not-found":
             raise
@@ -1170,6 +1273,9 @@ def op_evidence_status(repo: Path, task: str) -> dict:
         "unresolved_claims": unresolved,
         "evidence_bundle": bundle,
         "failures": failures,
+        "supersessions": supersessions,
+        "superseded": superseded,
+        "current_effective": current_effective,
         "notes": notes,
     }
     return {
@@ -1229,6 +1335,8 @@ def op_failure_list(repo: Path) -> dict:
                 "retention_tier": event["retention"]["tier"],
                 "attempt": event["attempt"],
                 "obligation": event["obligation"],
+                "effective_status": event.get("effective_status", "current"),
+                "superseded_by": event.get("superseded_by") or [],
             }
         )
     return {

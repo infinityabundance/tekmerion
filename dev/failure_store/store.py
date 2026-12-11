@@ -184,6 +184,87 @@ def sha256_file(path: Path) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Machine-readable supersession annotation (derived; records stay immutable)
+# ---------------------------------------------------------------------------
+
+SUPERSESSIONS_RELATIVE = Path("research") / "axis-a" / "supersessions.json"
+
+
+def load_supersession_entries(repo_root: Path | None) -> list[dict]:
+    """Read the supersession registry, if present.
+
+    This is a *derived* annotation only.  The registry is authored and
+    validated by ``tools/supersession.py``; the store never edits a record and
+    never rewrites an address.  An absent or unreadable registry simply means
+    no annotation is available here.
+    """
+    if repo_root is None:
+        return []
+    path = Path(repo_root) / SUPERSESSIONS_RELATIVE
+    if not path.is_file():
+        return []
+    try:
+        body = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return []
+    entries = body.get("supersessions") if isinstance(body, dict) else body
+    if not isinstance(entries, list):
+        return []
+    return [entry for entry in entries if isinstance(entry, dict)]
+
+
+def annotate_event_supersession(body: dict, repo_root: Path | None) -> dict:
+    """Add derived supersession facts to a loaded event.
+
+    The file on disk is untouched; only the in-memory view carries
+    ``superseded_by`` and ``effective_status``.  Each matching provenance entry
+    is annotated with the supersession id, so the historical record stays
+    present while a consumer cannot mistake it for current.
+    """
+    entries = load_supersession_entries(repo_root)
+    if not entries:
+        return body
+    provenance = body.get("provenance")
+    if not isinstance(provenance, list):
+        return body
+
+    applied: set[str] = set()
+    per_source: dict[int, dict] = {}
+    for entry in entries:
+        superseded = entry.get("superseded")
+        if not isinstance(superseded, dict):
+            continue
+        path = superseded.get("path")
+        digest = superseded.get("sha256")
+        if not path or not digest:
+            continue
+        for source in provenance:
+            if not isinstance(source, dict):
+                continue
+            if source.get("path") == path and source.get("sha256") == digest:
+                bucket = per_source.setdefault(
+                    id(source), {"source": source, "ids": set(), "supersessions": []}
+                )
+                bucket["ids"].add(entry.get("id"))
+                bucket["supersessions"].append(
+                    {
+                        "id": entry.get("id"),
+                        "superseding": entry.get("superseding"),
+                        "reason": entry.get("reason"),
+                    }
+                )
+                applied.add(entry.get("id"))
+    for bucket in per_source.values():
+        source = bucket["source"]
+        source["superseded_by"] = sorted(bucket["ids"])
+        source["supersessions"] = bucket["supersessions"]
+    if applied:
+        body["superseded_by"] = sorted(applied)
+        body["effective_status"] = "superseded"
+    return body
+
+
+# ---------------------------------------------------------------------------
 # Typed outcome classification
 # ---------------------------------------------------------------------------
 
@@ -697,6 +778,8 @@ class FailureStore:
                 raise StoreError(f"record {path} is not in canonical form")
             body = dict(body)
             body["id"] = path.stem
+            if kind == "event":
+                annotate_event_supersession(body, self.repo_root)
             found[path.stem] = body
         return found
 
