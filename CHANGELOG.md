@@ -53,10 +53,13 @@ kernel work that landed after the tag, with each limit stated.
   of eight internal role registers emits a 169177-byte answer, and the sealed kernel returns
   `CheckedVerdict` with `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`, conclusion `00dd0e49…` and object
   `0d0f2e9d…`. Strict admission is refused only by `ObjectMismatch` against the pinned original
-  object `2cd7c6ce…`. The all-eight-role variant A now emits a deterministic 169177-byte answer
-  (`7bc1cf8f…`), but its sealed run was withheld by the resource gate, so it is **not**
-  kernel-checked. This is a generality test, not independent synthesis (`independently_constructed:
-  no`). Receipt `xcii460-sibling-transfer.md`.
+  object `2cd7c6ce…`. The all-eight-role variant A is now **kernel-checked** as well: it emits the
+  deterministic 169177-byte answer `7bc1cf8f…`, the sealed kernel returns
+  `===CLOSED===`/`status=checked` with `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`, conclusion
+  `00dd0e49…` and object `5270f8bd…`, and strict admission is refused only by `ObjectMismatch`
+  against the pinned original object `2cd7c6ce…`; `pass_close.rs` was not modified. This is a
+  generality test, not independent synthesis (`independently_constructed: no`). Receipts
+  `xcii460-sibling-transfer.md`, `xcii474-kernel-variant-checks.md`.
 
 ### Strict admission from the historical capture (record level)
 
@@ -80,14 +83,26 @@ kernel work that landed after the tag, with each limit stated.
   confirmation), and no signature is claimed. Tag signing remains blocked — no secret key exists
   (`git tag -v v0.5.1` reports `no signature found`). Receipt `xcii465-ots-anchors.md`.
 
-### Mechanical register-variant sweep (emission only)
+### Register-variant kernel checks and mutation sweep
 
-- **Layout refusal is separated from arithmetic (XCII.464).** A seeded 50-variant register rename of
-  x86 `madd` emits **23/50** under the frozen query (27 refused `exit-offset-mismatch`) and **50/50**
-  under a mechanically generated query that changes only the `(word pc,span)` and `pc+exit` numerals;
-  five generated-query variants pass a 1455-case semantic harness. **Limit:** emission only — no HOL
-  and no kernel verdict, so it is not a benchmark pass and does not change coverage. Receipt
-  `xcii464-register-mutations.md`.
+- **All 50 register-renaming variants are kernel-checked (XCII.474).** The seeded 50-variant register
+  rename of x86 `madd` emits **23/50** under the frozen query (27 refused `exit-offset-mismatch`) and
+  **50/50** under a mechanically generated query that changes only the `(word pc,span)` and `pc+exit`
+  numerals. All **50/50** generated-query variants return `===CLOSED===` and
+  `===VERDICT=== status=checked` with `hyp=0`, `frees=0`, `axiom_mask=1,2,3`, no residual and no
+  tactic exception. Strict admission admits **0**: 27 refused `ConclusionMismatch` (the generated
+  query names exit `pc+0x83`/`pc+0x85`, so the conclusion digest differs) and 23 `ObjectMismatch`
+  (frozen query, pinned original object). A calibrated 3 G cap (≈5× the measured 473–571 MB group
+  peak; 3 × 3 G = 9 GiB availability gate) ran all 50 sequentially with no cap fired and no OOM.
+  **Limit:** a generality/robustness test, not independent synthesis; no coverage change. Receipt
+  `xcii474-kernel-variant-checks.md`.
+- **The mutation operators separate layout from arithmetic (XCII.464, generated-query arm).**
+  Register permutation **50/50** emitted; independent-instruction schedule reordering **41/50**
+  emitted, 9 refused `outer-composition-refused` (loop-recognition order sensitivity); instruction
+  substitution (`xor r,r`↔`mov r,0`, `lea`→adds) **12/50** emitted (all xor-only), 38 lea-containing
+  variants refuse at close; the frozen-query substitution arm emits **0/50**. Five semantic controls
+  per operator pass. **Scheduling, not register renaming, is the step that separates a template from
+  a method.** Receipt `xcii464-register-mutations.md`.
 
 ### Development tooling
 

@@ -40,7 +40,7 @@ The best current **accepted** result is one **checked** machine-code theorem, th
 
 **Architecture in one line:** structure before search, evidence before authority, identity before admission.
 
-**Next experiments, in order:** a current-identity audit entry binding the emitted answer `ac6c4c0e…` to the current artifact (via `tools/current_evidence.py`) plus a refresh of the stale `xcii329` engine binding, which together would let the fold ingest the record and move `evidence_key`/table admission forward (XCII.473); sealed adjudication of the all-eight-role sibling variant A (answer emitted, run withheld by the resource gate); the n25519 `REDUCE_STEP_ARITH` residual; and kernel instantiation of the `cmadd` sequential assembly. The blind holdout follows these.
+**Next experiments, in order:** a current-identity audit entry binding the emitted answer `ac6c4c0e…` to the current artifact (via `tools/current_evidence.py`) plus a refresh of the stale `xcii329` engine binding, which together would let the fold ingest the record and move `evidence_key`/table admission forward (XCII.473); the n25519 `REDUCE_STEP_ARITH` residual; and kernel instantiation of the `cmadd` sequential assembly. The blind holdout follows these.
 
 ### Reproduce the x86 madd result
 
@@ -82,9 +82,12 @@ Between `v0.5.1` and this commit the following landed. Each item states its limi
   Strict admission is refused only by `ObjectMismatch` against the pinned original object
   `2cd7c6ce…` — an artifact-identity gate, not a close failure. **Limit:** this is a generality
   test, not independent synthesis; `independently_constructed` stays false. The all-eight-role
-  variant A now emits a deterministic 169177-byte answer (`7bc1cf8f…`), but its sealed run was
-  withheld by the resource gate, so **no kernel verdict is claimed for variant A**
-  ([`xcii460`](research/receipts/xcii460-sibling-transfer.md)).
+  variant A is now **kernel-checked** as well: it emits the deterministic 169177-byte answer
+  `7bc1cf8f…`, the sealed kernel returns `===CLOSED===`/`status=checked` with `hyp=0`, `frees=0`,
+  `axiom_mask=[1,2,3]`, conclusion `00dd0e49…` and object `5270f8bd…`, and strict admission is
+  refused only by `ObjectMismatch` against the pinned original object `2cd7c6ce…`; `pass_close.rs`
+  was not modified ([`xcii460`](research/receipts/xcii460-sibling-transfer.md),
+  [`xcii474`](research/receipts/xcii474-kernel-variant-checks.md)).
 - **The evidence bundle is tracked and role-bound.** `object.o` is in git, and `--check-bundle`
   now requires the answer, object, statement, verdict and decompressed transcript to be the files
   whose digests equal the manifest's anchor digests. The committed bundle passes (`files 6`), five
@@ -129,13 +132,27 @@ Between `v0.5.1` and this commit the following landed. Each item states its limi
   no signature is claimed; tag signing remains blocked because no secret key exists
   (`git tag -v v0.5.1` → `no signature found`)
   ([`xcii465`](research/receipts/xcii465-ots-anchors.md)).
-- **A 50-variant mechanical sweep separates layout from arithmetic (XCII.464).** A seeded set of
-  50 register-renaming variants of x86 `madd` was run under two queries: with the frozen statement,
-  **23/50** emit and **27/50** are refused (`exit-offset-mismatch`, because ±1-byte REX changes move
-  the pinned `pc+0x84` off an instruction boundary); with a mechanically generated query that
-  changes only the `(word pc,span)` and `pc+exit` numerals, **50/50** emit. Five generated-query
-  variants each pass a 1455-case semantic harness. **Limit:** emission only — no HOL and **no kernel
-  verdict** for any variant, so this is not a benchmark pass and does not move coverage
+- **The 50 register-renaming variants are kernel-checked, and a mutation sweep separates layout
+  from arithmetic (XCII.464, XCII.474).** A seeded set of 50 register-renaming variants of x86
+  `madd` was run under two queries: with the frozen statement, **23/50** emit and **27/50** are
+  refused (`exit-offset-mismatch`, because ±1-byte REX changes move the pinned `pc+0x84` off an
+  instruction boundary); with a mechanically generated query that changes only the `(word pc,span)`
+  and `pc+exit` numerals, **50/50** emit. All **50/50** generated-query variants now return
+  `===CLOSED===` and `===VERDICT=== status=checked` with `hyp=0`, `frees=0`, `axiom_mask=1,2,3`,
+  no residual and no tactic exception — so this is no longer emission-only. Strict admission admits
+  **0**: 27 are refused `ConclusionMismatch` (the generated query names exit `pc+0x83`/`pc+0x85`,
+  so the conclusion digest differs) and 23 `ObjectMismatch` (frozen query, pinned original object).
+  The runs used a calibrated **3 G** cap (≈5× the measured 473–571 MB group peak; the
+  3 × 3 G = 9 GiB availability gate held), sequentially, with **no cap fired and no OOM**
+  ([`xcii474`](research/receipts/xcii474-kernel-variant-checks.md)).
+  **Mutation operators (XCII.464, generated-query arm):** register permutation **50/50** emitted;
+  independent-instruction schedule reordering **41/50** emitted, **9/50** refused
+  `outer-composition-refused` (loop-recognition order sensitivity); instruction substitution
+  (`xor r,r`↔`mov r,0`, `lea`→adds) **12/50** emitted (all xor-only), so the **38/50** lea-containing
+  variants refuse at close; the frozen-query substitution arm emits **0/50**. Five semantic
+  controls per operator pass. **Scheduling, not register renaming, is the step that separates a
+  template from a method.** **Limit:** this is a generality/robustness test, not independent
+  synthesis; `independently_constructed` stays false, and coverage does not change
   ([`xcii464`](research/receipts/xcii464-register-mutations.md)).
 - **The Rust checker's trust base is audited (XCII.467).** An explicit TCB audit records that **no
   executable soundness theorem exists** for the native Rust checker: the Lean theorems
