@@ -296,6 +296,14 @@
       "text_digest": "8fa4f048d82b",
       "verdict": "distinct"
     },
+    "T11.89.26#2": {
+      "base_id": "T11.89.26",
+      "derived_id": "T11.89.26",
+      "duplicate_id": "T11.89.26#2",
+      "rationale": "Same requirement stated twice across two intakes (T11.89 intake line and T11.90 intake line); the T11.90 occurrence carries the verdict (XCII.521), so this occurrence is a pointer.",
+      "text_digest": "12642cbc1042",
+      "verdict": "duplicate"
+    },
     "TELOS.032#2": {
       "base_id": "TELOS.032",
       "derived_id": "TELOS.032@telos-v-research-integrity-coverage-proof-economy",

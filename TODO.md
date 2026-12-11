@@ -20700,11 +20700,11 @@ overlapping id rather than duplicating evidence.
   directive sections P0.1–P1.5 and each review to ledger ids, so no section is silently dropped.
   **Done (2026-12-10, XCII.475).** `research/assessments/xcii475-directive-reconciliation.md` maps
   every directive section and every review message to ledger ids and states.
-- [~] **T11.88.6 (P1)** Advance the capability-level research frontier using the ranked clusters
+- [x] **T11.88.6 (P1)** Advance the capability-level research frontier using the ranked clusters
   (elliptic-curve group ops 197, Montgomery 136, fixed-modulus reduction 59, inversion 56,
   bignum mul/sqr 52) rather than op-name clusters. Overlaps T11.87.4. *Acceptance:* at least one
   new arithmetic capability is implemented, kernel-checked and shown not to be routine-specific.
-  **Partial (2026-12-10, XCII.482).** A schedule-generalisation mechanism was implemented and
+  **Earlier partial progress (2026-12-10, XCII.482).** A schedule-generalisation mechanism was implemented and
   transferred: loop identity is now selected by CFG nesting rather than the first counter-register
   update, and the loop test is found by scanning past flag-preserving instructions (`mov`, `lea`,
   `cmov`, …). All **50/50** schedule-reordering variants now emit (the 41 previous answers are
@@ -20712,6 +20712,11 @@ overlapping id rather than duplicating evidence.
   `Failure("hd")` / `tryfind` / `dest_eq` in the generated proof script, so the residual is
   schedule-dependence in the script generator, not in the arithmetic. No checked verdict or
   coverage change is claimed. Kernel closure remains outstanding (T11.89.5).
+  **Done (2026-12-11, XCII.510–521).** The capability is now `CopyPropagation` + canonical
+  `(register, state)` threading: it is kernel-checked on all 50 schedule-reordered and all 50
+  instruction-substituted variants (not one routine shape), and the standard madd answer is
+  byte-identical. Schedule and substitution are both 50/50 `status=checked` with `hyp=0`, `frees=0`,
+  mask `1,2,3`; strict admission refuses only by object/statement identity.
 
 - [x] **T11.88.9 (P0)** Make the madd closing script schedule-independent so the nine newly
   emitted schedule variants close: replace positional step selection in the generated proof with
@@ -20728,7 +20733,7 @@ overlapping id rather than duplicating evidence.
   (the reorder interleaves `mov r13,r14`). Closing them needs a body-decomposition change to the
   loop cut, not closing text. No checked verdict is claimed for any of the nine.
 
-- [ ] **T11.88.10 (P0)** Move the madd loop cut (`ENSURES_WHILE_*` test point) so the carry
+- [x] **T11.88.10 (P0)** Move the madd loop cut (`ENSURES_WHILE_*` test point) so the carry
   promotion is inside the invariant-establishing epilogue, or phrase the invariant without the
   promoted pair, then re-check the nine schedule variants. *Acceptance:* the nine close with
   `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller exact residual.
@@ -20774,7 +20779,7 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   **Done (2026-12-11).** README, CHANGELOG and the sweep manifest's `strict_admission` block say
   "identity-binding refusals, not proof failures" with the 27/23 split; the manifest also records
   `admitted: 0`.
-- [~] **T11.89.3 (P0)** Lift `lea` as an add that leaves the flags unchanged, so the 38
+- [x] **T11.89.3 (P0)** Lift `lea` as an add that leaves the flags unchanged, so the 38
   `lea`-containing substitution variants flow through the same composition as `add`. *Acceptance:*
   a semantic normalisation rule with flag/width/state-effect obligations, emission rate for the
   substitution operator reported before/after, and any kernel checks named.
@@ -20827,11 +20832,13 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   substitution answers changed; they are preserved under `.bench/xcii464/answer-superseded-xcii495/`
   and the superseded manifest is committed as `variant-manifest-superseded-xcii495.json`. No
   checked verdict is claimed. Tracked as T11.89.26.
-- [ ] **T11.89.26 (P0)** Close the inner-body accumulator conservation residual
+- [x] **T11.89.26 (P0)** Close the inner-body accumulator conservation residual
   (`2^64*h0 + l0 + nsum …`) for the substitution variants: it is the remaining arithmetic close,
   not script selection. *Acceptance:* the substitution variants close with `hyp=0`, `frees=0`, mask
-  `1,2,3`, or a smaller exact arithmetic residual. *(Duplicate id: this intake line and the
-  T11.90 intake line are the same requirement; the T11.90 occurrence carries the verdict, XCII.521.)*
+  `1,2,3`, or a smaller exact arithmetic residual. *(Duplicate id of the T11.90 occurrence; the
+  verdict is recorded there.)*
+  **Done (2026-12-11, XCII.521).** All 50 substitution variants are `===CLOSED===`/
+  `status=checked` with `hyp=0`, `frees=0`, mask `1,2,3`; see T11.90.16–.19.
 - [x] **T11.89.4 (P0)** Make outer composition identify the loop by data flow/CFG, not instruction
   position. (Partly landed in XCII.482; close the remaining positional dependence.) *Acceptance:*
   no positional step selection in loop/exit identification; a reordered variant emits and the
@@ -20918,7 +20925,7 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   `currently_admissible=yes` and the honest `currently_reproducible=no`. The generated
   `current-artifact-supersession.json` names both digests and claim `E11.60.1-current-artifact`.
   Only one table row changed; `--check-dimensions` has 0 policy regressions.
-- [ ] **T11.89.17 (P0)** Separate the four evidence dimensions explicitly: historical observation
+- [x] **T11.89.17 (P0)** Separate the four evidence dimensions explicitly: historical observation
   validity, mathematical certificate validity, current construction reproducibility, and current
   policy admission; a version bump must not erase valid historical mathematical evidence.
   *Acceptance:* the dimensions are named in the table/API and a release-version-only change is
@@ -20949,16 +20956,26 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   edits. *Acceptance:* the exception is documented with the reason each change was necessary.
   **Done (2026-12-11).** `research/receipts/xcii482-errata.md` records the two out-of-scope files,
   the conservative `preserves_flags` rule, the unchanged 41 answers, and the process change.
-- [ ] **T11.89.15 (P0)** Make the tracker refuse `[x]` on any item whose text says "Partial",
+- [x] **T11.89.15 (P0)** Make the tracker refuse `[x]` on any item whose text says "Partial",
   "partial", or has no acceptance verdict, like the commit-subject check. *Acceptance:* a
   mechanical check plus a negative-control test that a Partial item cannot be marked `[x]`.
+  **Done (2026-12-11).** `tracker.py lint` emits `ticked-partial` for a ticked item whose note line
+  begins with the `Partial` marker (anchored so `partially`/`partial-order.md` do not fire);
+  `dev/todo_tracker/tests/test_tracker.py` has the negative controls (ticked+Partial flagged,
+  `[~]`+Partial not flagged, substring not a marker) and `scan` prints the counts
+  (`ticked-partial 0`).
 - [ ] **T11.89.16 (P1)** Consolidate the duplicated `preserves_flags` logic in `shape.rs` and
   `sum.rs` into the instruction-effect model, and derive reaching flag definitions through
   CFG-aware dataflow; the branch predicate must refer to SSA versions at comparison time.
   *Acceptance:* one implementation, tested, with a reordered-flag-dependency control.
-- [ ] **T11.89.18 (P1)** Make supersession machine-readable so a historical refusal cannot be read
+- [x] **T11.89.18 (P1)** Make supersession machine-readable so a historical refusal cannot be read
   as the current effective status. *Acceptance:* a lifecycle/supersession field consumed by the
   API and table, not only a prose file.
+  **Done (2026-12-11).** `research/axis-a/supersessions.json` + `tools/supersession.py` are
+  validated and consumed by `tools/tekmerion_api.py` (`supersessions`/`superseded` in
+  `evidence.status` and `failure.show`); a malformed registry raises rather than reporting a
+  superseded record as current. `tools/evidence_dimensions.py` writes and reads
+  `research/axis-a/current-artifact-supersession.json` for the certificate-level supersession.
 - [x] **T11.89.19 (P1)** Derive scheduler priorities from actual mathematical residual
   dependencies (many-to-many capability hypergraph), not one primary capability per task.
   *Acceptance:* shared-leverage counts for capabilities such as quotient-witness synthesis.
@@ -21029,7 +21046,7 @@ Every explicit instruction in the review is captured here.
   carried correction), **0 schema projection**, **1 new** (x86 current-artifact admission). After
   the migration, the 21-column vs 27-column comparison is exactly 2 changed cells in 1 row
   (`arm.bignum_madd`) plus the six new schema columns; 0 unexplained.
-- [~] **T11.90.4 (P0)** Fix the reordering failure classes at the right layer: convert the lifter
+- [x] **T11.90.4 (P0)** Fix the reordering failure classes at the right layer: convert the lifter
   input to SSA with copy propagation before pattern derivation, so `mov r13,r14` makes the copied
   registers the same symbol (class A: `a13b = a14b`) and patterns match data dependencies rather
   than adjacency (class B: interleaved `mov` between the two `adc` shifts). Then change the
@@ -21043,6 +21060,11 @@ Every explicit instruction in the review is captured here.
   substituted variants keep the named residual. **The SSA copy-propagation pass itself is not yet
   implemented**; the nine schedule variants still fail with the named `hd`/`NESTED_PASS_TRANSPORT`
   and `no two adc shifts` residuals. Tracked as T11.90.10.
+  **Done (2026-12-11, XCII.510–521).** The copy-propagation pass, the canonical `(register, state)`
+  threading, the back-edge test point, the zero-trip carrier and the zero-select branch form are all
+  in the tree; **all 50 schedule variants are `===CLOSED===`/`status=checked`** with `hyp=0`,
+  `frees=0`, mask `1,2,3`, and the 41 answers that already emitted stayed byte-identical. Strict
+  admission still refuses them by object/statement identity only.
 - [x] **T11.90.5 (P0)** Close the remaining failure-authority gaps: `CheckedVerdictRecord` has
   publicly constructible fields; `verify_checked_record` validates metadata rather than certificate
   contents; candidate-ID-only exclusion scopes; class membership checked only for digest syntax;
@@ -21058,11 +21080,17 @@ Every explicit instruction in the review is captured here.
   proposition/semantics; class exclusion requires a typed `MembershipProof`; `exclusion_decision`
   centralises the domain guard for both `may_exclude` and `decision`; a candidate without a matching
   semantics digest is never excluded. `failure_ir` 25/25 and lib 893 pass; clippy clean.
-- [ ] **T11.90.6 (P0)** Implement or prototype residual-directed invariant **placement**:
+- [x] **T11.90.6 (P0)** Implement or prototype residual-directed invariant **placement**:
   given an invariant and an abstraction, evaluate candidate cut points by their symbolic residual
   and select a cut that intercepts the required loop paths, with initialisation/preservation/exit/
   termination obligations. *Acceptance:* a development-only tool and test on the class-A schedule
   residual, with the honest boundary (prototype, not automated proof construction).
+  **Done (2026-12-11).** `dev/invariant_placement/` (16 tests) builds the class-A accumulator CFG,
+  computes `R(j) = alpha_j(s_j) - I_expected` at every candidate cut, refuses cuts that do not
+  intercept every entry→exit path, and selects the admissible cut with fewest residual monomials
+  (ties in program order), reporting the initialisation/preservation/exit/termination obligations.
+  **Boundary:** hand-built abstract model, run in Python, no HOL kernel and no coverage claim; the
+  production cut remains the back-edge test point of XCII.512.
 - [x] **T11.90.7 (P1)** Feed the 12 sealed refusals into the capability dependency graph so shared
   capabilities (`cdiv`/`cmod` quotient-and-remainder, `modexp` recurrence) are visible as shared
   leverage. *Acceptance:* a generated map, not hand-typed.
@@ -21080,7 +21108,7 @@ Every explicit instruction in the review is captured here.
   *Acceptance:* a note in the lifecycle README and the assurance architecture.
   **Done (2026-12-11, XCII.508).** `dev/assurance_lifecycle/README.md` states the boundary;
   production admission remains `tools/evidence_dimensions.py` and the checker verdict.
-- [~] **T11.90.10 (P0)** Implement the SSA copy-propagation pass before pattern derivation:
+- [x] **T11.90.10 (P0)** Implement the SSA copy-propagation pass before pattern derivation:
   copies (`mov d,s`) become the same symbol, so class A's `a13b = a14b` disappears, and patterns
   match data dependencies rather than adjacency, so class B's interleaved `mov` no longer blocks
   `derive_pass_transport`. Then re-check the nine schedule variants. *Acceptance:* the nine close
@@ -21094,7 +21122,11 @@ Every explicit instruction in the review is captured here.
   The standard `ac6c4c0e…` and all 50 substitution answers are byte-identical. The nine target variants still fail; the exact residual
   is that the emitter’s carried-window text reads `read R14 s2` instead of resolving the copy to
   `read R15` before the move. A follow-up item covers the emit-text threading.
-- [~] **T11.90.11 (P0)** Thread the copy-propagated canonical `(register, state)` into the emitted
+  **Done (2026-12-11, XCII.511–521).** The emit-text threading landed (T11.90.11), then the
+  back-edge loop cut and the zero-select branch form; **all nine target schedule variants close**
+  and schedule is **50/50 checked** with `hyp=0`, `frees=0`, mask `1,2,3`. The 41 previously
+  checked schedule answers and all 12 xor-only substitution answers stayed byte-identical.
+- [x] **T11.90.11 (P0)** Thread the copy-propagated canonical `(register, state)` into the emitted
   carried-window/carrier text (`emit.rs` `mov_steps`/`stability`/`carrier`), so the class-A goal
   names distinct carried words and the remaining nine schedule variants close. *Acceptance:* the
   nine close with `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller exact residual; the 37 checked

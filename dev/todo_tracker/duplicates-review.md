@@ -1,12 +1,12 @@
 # Duplicate review — every duplicate identifier
 
-Recorded duplicate identifiers: 49.  Reviewed: 47.  Unreviewed: 2.
+Recorded duplicate identifiers: 49.  Reviewed: 48.  Unreviewed: 1.
 
 | Verdict | Count |
 |---|---:|
 | distinct | 46 |
-| duplicate | 1 |
-| unreviewed | 2 |
+| duplicate | 2 |
+| unreviewed | 1 |
 
 A `duplicate` verdict is a justified collapse: the canonical id remains
 authoritative and this occurrence is only a pointer.  A `distinct` verdict
@@ -53,7 +53,7 @@ reordering does not change it.  No collapse happens without a rationale.
 | `P7#2` | `P7` | distinct | `P7@xxxiv-2-priorities-merged-executable` | Id re-used in a different section (line 6710 vs base line 2595); text differs (similarity 0.43), so this is a distinct requirement, not a copy. |
 | `RV.49#2` | `RV.49` | distinct | `RV.49@lxxxix-2026-12-01-finish-rv-49-then-measure-generalisation` | Id re-used in a different section (line 9410 vs base line 9271); text differs (similarity 0.06), so this is a distinct requirement, not a copy. |
 | `RV.50#2` | `RV.50` | distinct | `RV.50@lxxxix-2026-12-01-finish-rv-49-then-measure-generalisation` | Id re-used in a different section (line 9418 vs base line 9279); text differs (similarity 0.10), so this is a distinct requirement, not a copy. |
-| `T11.89.26#2` | `T11.89.26` | unreviewed | `T11.89.26#2` | no recorded decision; kept as duplicate pending review |
+| `T11.89.26#2` | `T11.89.26` | duplicate | `T11.89.26#2` | Same requirement stated twice across two intakes (T11.89 intake line and T11.90 intake line); the T11.90 occurrence carries the verdict (XCII.521), so this occurrence is a pointer. |
 | `T11.90.16#2` | `T11.90.16` | unreviewed | `T11.90.16#2` | no recorded decision; kept as duplicate pending review |
 | `T11.90.8#2` | `T11.90.8` | duplicate | `T11.90.8` | Identical duplicate inserted by an edit; removed, canonical T11.90.8 retained. |
 | `TELOS.032#2` | `TELOS.032` | distinct | `TELOS.032@telos-v-research-integrity-coverage-proof-economy` | Same section and re-used id; text differs (similarity 0.08) and records a different requirement/state, so collapsing would lose distinct work. |

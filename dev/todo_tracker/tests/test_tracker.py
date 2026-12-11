@@ -526,7 +526,7 @@ class TrackerTest(unittest.TestCase):
         census = parser.parse_todo(todo)
         decisions = review.load_duplicate_decisions()
         entries = decisions.get("entries", {})
-        self.assertEqual(len(census.duplicates), 46)
+        self.assertEqual(len(census.duplicates), len(entries))
         for duplicate in census.duplicates:
             self.assertIn(duplicate["id"], entries, duplicate["id"])
             entry = entries[duplicate["id"]]
@@ -535,9 +535,11 @@ class TrackerTest(unittest.TestCase):
             if entry["verdict"] == "distinct":
                 self.assertTrue(entry.get("derived_id"))
         reviews, _renames = review.apply_duplicate_decisions(census.items, decisions)
-        self.assertEqual(len(reviews), 46)
+        self.assertEqual(len(reviews), len(census.duplicates))
         self.assertTrue(all(r["reviewed"] for r in reviews))
-        self.assertEqual(sum(1 for i in census.items if i.duplicate_of), 0)
+        remaining = {i.id for i in census.items if i.duplicate_of}
+        collapsed = {r["final_id"] for r in reviews if r["verdict"] == "duplicate"}
+        self.assertEqual(remaining, collapsed)
 
     # -- CLI ---------------------------------------------------------------
 
