@@ -1490,25 +1490,26 @@ pub fn render_kernel_steps_lowered(
 /// Whether the decoded instructions zero every one of `words` before the loop
 /// head.  A register is zeroed by a `mov r, xzr`/`zr`/`#0`/`wzr`, or by the
 /// `eor r, xzr, xzr` idiom.  This is a decoded fact, not a routine name.
-pub fn entry_words_zeroed(steps: &[Step], words: &[String]) -> bool {
-    // A decoded zero immediate: `0`, `#0`, `$0`, `0x0`, and zero-padded
-    // spellings such as `0x0000000000000000`.  The decoder preserves the
-    // disassembler's numeral, so the literal spelling must be parsed, not
-    // matched against one canonical string.
-    fn zero_immediate(operand: &str) -> bool {
-        let token = operand.trim().trim_start_matches(['#', '$']).trim();
-        if matches!(token.to_ascii_lowercase().as_str(), "xzr" | "zr" | "wzr") {
-            return true;
-        }
-        if let Some(hex) = token
-            .strip_prefix("0x")
-            .or_else(|| token.strip_prefix("0X"))
-        {
-            !hex.is_empty() && hex.chars().all(|ch| ch == '0')
-        } else {
-            !token.is_empty() && token.chars().all(|ch| ch == '0')
-        }
+/// A decoded zero immediate: `0`, `#0`, `$0`, `0x0`, and zero-padded
+/// spellings such as `0x0000000000000000`.  The decoder preserves the
+/// disassembler's numeral, so the literal spelling must be parsed, not
+/// matched against one canonical string.
+fn decoded_zero_immediate(operand: &str) -> bool {
+    let token = operand.trim().trim_start_matches(['#', '$']).trim();
+    if matches!(token.to_ascii_lowercase().as_str(), "xzr" | "zr" | "wzr") {
+        return true;
     }
+    if let Some(hex) = token
+        .strip_prefix("0x")
+        .or_else(|| token.strip_prefix("0X"))
+    {
+        !hex.is_empty() && hex.chars().all(|ch| ch == '0')
+    } else {
+        !token.is_empty() && token.chars().all(|ch| ch == '0')
+    }
+}
+
+pub fn entry_words_zeroed(steps: &[Step], words: &[String]) -> bool {
     words.iter().all(|word| {
         let word = word.to_ascii_lowercase();
         steps.iter().any(|step| {
@@ -1521,7 +1522,7 @@ pub fn entry_words_zeroed(steps: &[Step], words: &[String]) -> bool {
                 .operands
                 .iter()
                 .skip(1)
-                .any(|operand| zero_immediate(operand));
+                .any(|operand| decoded_zero_immediate(operand));
             // `xor r, r` (x86) clears the register, the same decoded fact as the
             // ARM `mov r, xzr` / `eor r, xzr, xzr` idioms.
             let self_xor = mnemonic == "xor"
@@ -1533,6 +1534,104 @@ pub fn entry_words_zeroed(steps: &[Step], words: &[String]) -> bool {
             dest_is_word
                 && (self_xor || (matches!(mnemonic.as_str(), "mov" | "eor") && zeroed_source))
         })
+    })
+}
+
+/// Whether the decoded instructions zero every one of `words` before the loop
+/// head by the **substitution** idiom alone: a `mov`/`movq`/`movabs` of a
+/// decoded zero immediate into the destination register.
+///
+/// Unlike [`entry_words_zeroed`], the standard x86 self-xor (`xor r, r`) idiom
+/// explicitly does **not** satisfy this predicate.  It identifies the
+/// substitution's non-self-xor zeroing idiom; XCII.505 measured the actual
+/// `with_zero_entry` decision by the answer bytes (the standard self-xor prologue
+/// drops the entry term, a substituted `mov` zeroing retains it) and gates on
+/// [`entry_words_zeroed_by_self_xor`] plus the address shape instead.
+pub fn entry_words_zeroed_by_move_immediate(steps: &[Step], words: &[String]) -> bool {
+    words.iter().all(|word| {
+        let word = word.to_ascii_lowercase();
+        steps.iter().any(|step| {
+            let mnemonic = step.mnemonic.to_ascii_lowercase();
+            // The substitution operator's zeroing idiom is a plain move of a
+            // zero immediate.  `xor r, r` is deliberately excluded.
+            let is_move = mnemonic == "mov" || mnemonic == "movq" || mnemonic.starts_with("movabs");
+            if !is_move {
+                return false;
+            }
+            let destination = step
+                .operands
+                .first()
+                .map(|operand| operand.to_ascii_lowercase());
+            let zeroed_source = step
+                .operands
+                .iter()
+                .skip(1)
+                .any(|operand| decoded_zero_immediate(operand));
+            destination.as_deref() == Some(word.as_str()) && zeroed_source
+        })
+    })
+}
+
+/// Whether every one of `words` is zeroed by the **self-xor** idiom alone
+/// (`xor r, r`), the standard x86 prologue.  A `mov r, <zero>` substitution does
+/// not satisfy it.
+///
+/// XCII.505: this is the entry-boundary gate for the standard `madd` and the
+/// xor-only substitutions.  The accepted `766e53b` close drops the entry term
+/// when the preamble zeroes the words with `xor r, r`, and retains it when a
+/// substitution rewrote that zeroing into `mov r, <zero>` (a different decoded
+/// shape).  It is one half of
+/// `substituted_address || entry_words_zeroed_by_self_xor`; the other half covers
+/// the address-substituted variants, whose close drops the term in every case.
+pub fn entry_words_zeroed_by_self_xor(steps: &[Step], words: &[String]) -> bool {
+    words.iter().all(|word| {
+        let word = word.to_ascii_lowercase();
+        steps.iter().any(|step| {
+            step.mnemonic.eq_ignore_ascii_case("xor")
+                && step.operands.len() == 2
+                && step.operands[0]
+                    .trim()
+                    .eq_ignore_ascii_case(step.operands[1].trim())
+                && step.operands[0].trim().eq_ignore_ascii_case(&word)
+        })
+    })
+}
+
+/// Whether the decoded instruction stream rewrites an address computation into
+/// the **two-operand** form: a `mov d, s` immediately followed by an in-place
+/// doubling `add d, d`.  This is the substitution that replaces a single scaled
+/// `lea d, [base + s*8 ...]` with `mov d, s; add d, d; add d, d; add d, d; ...`.
+///
+/// The original `lea` form has no in-place doubling, so this is a decoded shape
+/// fact, not a routine or register name.  The two-operand address rewrite is
+/// what changes the inner postcondition's conjunct order (the progress step
+/// first, two entry-word bounds), so it is the shape that requires the
+/// T11.89.25 shape-matching body-conjunct selection; the standard loop and the
+/// xor-only substitutions keep the positional `THENL` path (XCII.504).
+pub fn decoded_two_operand_address(steps: &[Step]) -> bool {
+    let is_move =
+        |mnemonic: &str| mnemonic == "mov" || mnemonic == "movq" || mnemonic.starts_with("movabs");
+    steps.windows(2).any(|pair| {
+        let first = &pair[0];
+        let second = &pair[1];
+        if !is_move(&first.mnemonic.to_ascii_lowercase())
+            || !second.mnemonic.eq_ignore_ascii_case("add")
+        {
+            return false;
+        }
+        // `mov d, s` with both a destination and a register source.
+        let (Some(destination), Some(source)) = (first.operands.first(), first.operands.get(1))
+        else {
+            return false;
+        };
+        let destination = destination.trim().to_ascii_lowercase();
+        if register_token(source).is_none() || destination == source.trim().to_ascii_lowercase() {
+            return false;
+        }
+        // `add d, d`: the first in-place doubling of the same destination.
+        second.operands.len() == 2
+            && second.operands[0].trim().to_ascii_lowercase() == destination
+            && second.operands[1].trim().to_ascii_lowercase() == destination
     })
 }
 
@@ -4746,6 +4845,95 @@ mod xcii340_tests {
         assert!(!entry_words_zeroed(&steps, &["R13".into(), "R12".into()]));
     }
 
+    /// XCII.503: the substitution-idiom gate must fire only for a move of a zero
+    /// immediate.  A standard self-xor prologue (`xor r, r`) zeroes the words
+    /// just as strongly, but the close built for it requires the entry boundary
+    /// term to be retained, so `with_zero_entry` must not be applied.
+    #[test]
+    fn a_self_xor_does_not_satisfy_the_move_immediate_gate() {
+        let steps = vec![
+            step(0x19, "xor", &["r14", "r14"]),
+            step(0x1c, "xor", &["r13", "r13"]),
+        ];
+        assert!(entry_words_zeroed(&steps, &["r13".into(), "r14".into()]));
+        assert!(!entry_words_zeroed_by_move_immediate(
+            &steps,
+            &["r13".into(), "r14".into()]
+        ));
+    }
+
+    /// XCII.503: the substitution operator's `mov r, 0x0` does satisfy the gate,
+    /// so the entry boundary term is dropped for that shape.
+    #[test]
+    fn a_move_of_a_zero_immediate_satisfies_the_gate() {
+        let steps = vec![
+            step(0x19, "mov", &["r14", "0x0"]),
+            step(0x1c, "movq", &["r13", "0"]),
+        ];
+        assert!(entry_words_zeroed_by_move_immediate(
+            &steps,
+            &["r13".into(), "r14".into()]
+        ));
+        // Every word must be cleared by a move; a missing one is not zeroed.
+        assert!(!entry_words_zeroed_by_move_immediate(
+            &steps,
+            &["r13".into(), "r12".into()]
+        ));
+    }
+
+    /// XCII.503: a move of a non-zero immediate does not satisfy the gate.
+    #[test]
+    fn a_move_of_a_nonzero_immediate_does_not_satisfy_the_gate() {
+        let steps = vec![
+            step(0x19, "mov", &["r14", "0x1"]),
+            step(0x1c, "mov", &["r13", "0xff"]),
+        ];
+        assert!(!entry_words_zeroed_by_move_immediate(
+            &steps,
+            &["r13".into(), "r14".into()]
+        ));
+    }
+
+    /// XCII.505: the standard self-xor prologue satisfies the self-xor gate, but
+    /// a substituted `mov r, <zero>` zeroing does not.
+    #[test]
+    fn the_self_xor_gate_matches_only_the_self_xor_prologue() {
+        let self_xor = vec![
+            step(0x19, "xor", &["r14", "r14"]),
+            step(0x1c, "xor", &["r13", "r13"]),
+        ];
+        assert!(entry_words_zeroed_by_self_xor(
+            &self_xor,
+            &["r13".into(), "r14".into()]
+        ));
+        // Both mixed orders of one self-xor and one substituted `mov` retain the
+        // term: the gate needs *every* word zeroed by `xor r, r`.
+        for steps in [
+            vec![
+                step(0x19, "mov", &["r14", "0x0"]),
+                step(0x1c, "xor", &["r13", "r13"]),
+            ],
+            vec![
+                step(0x19, "xor", &["r14", "r14"]),
+                step(0x1c, "mov", &["r13", "0x0"]),
+            ],
+        ] {
+            assert!(!entry_words_zeroed_by_self_xor(
+                &steps,
+                &["r13".into(), "r14".into()]
+            ));
+        }
+        // A word zeroed by a `mov` alone is not a self-xor either.
+        let move_only = vec![
+            step(0x19, "mov", &["r14", "0x0"]),
+            step(0x1c, "mov", &["r13", "0x0"]),
+        ];
+        assert!(!entry_words_zeroed_by_self_xor(
+            &move_only,
+            &["r13".into(), "r14".into()]
+        ));
+    }
+
     /// The typed entry tokens resolve to the decoded register spellings through
     /// the role map, so the witness is checked against the same names the
     /// instruction operands carry.  A token with no register role refuses.
@@ -4769,6 +4957,40 @@ mod xcii340_tests {
             Some(vec!["R13".into(), "R14".into()])
         );
         assert_eq!(roles.entry_word_registers(&["x8@0".into()]), None);
+    }
+
+    /// XCII.504: the two-operand address rewrite (`mov d, s` then an in-place
+    /// doubling `add d, d`) is the decoded shape that replaced a scaled `lea`
+    /// and that changes the inner postcondition's conjunct order.
+    #[test]
+    fn the_two_operand_address_rewrite_is_decoded() {
+        let rewritten = vec![
+            step(0x10, "mov", &["r12", "rax"]),
+            step(0x13, "add", &["r12", "r12"]),
+            step(0x16, "add", &["r12", "r12"]),
+            step(0x19, "add", &["r12", "r12"]),
+            step(0x1c, "add", &["r12", "rcx"]),
+        ];
+        assert!(decoded_two_operand_address(&rewritten));
+    }
+
+    /// A `lea` address and a plain `mov` copy are not the two-operand rewrite,
+    /// so the standard `madd` and the xor-only substitutions keep the positional
+    /// `THENL` path.
+    #[test]
+    fn a_lea_and_a_plain_move_are_not_the_two_operand_rewrite() {
+        let lea = vec![
+            step(0x10, "lea", &["r12", "[rax+8*rcx]"]),
+            step(0x13, "add", &["r13", "rax"]),
+        ];
+        assert!(!decoded_two_operand_address(&lea));
+        // A `mov d, s` without the in-place doubling is a copy, not an address
+        // build (the substitution's `xor_to_mov` zeroing has this shape).
+        let copy = vec![
+            step(0x10, "mov", &["r12", "rax"]),
+            step(0x13, "add", &["r12", "rcx"]),
+        ];
+        assert!(!decoded_two_operand_address(&copy));
     }
 
     /// The diagonal guard accepts either orientation: which decoded operand

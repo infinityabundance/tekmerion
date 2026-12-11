@@ -5524,13 +5524,35 @@ def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
     components["target_manifest"] = manifest_sha
 
     engine_live: list[tuple[str, str, str]] = []
+    # T11.90.1: current-engine freshness is a *separate* cell from historical
+    # observation validity.  The observation records the engine that produced
+    # it; whether the current freeze still carries those bytes is reported as
+    # `engine_freeze_match` and never erases K_construction or K_observation.
+    engine_freeze_match: dict = {
+        "value": "unknown",
+        "recorded_cargo_lock_sha256": None,
+        "current_cargo_lock_sha256": None,
+        "recorded_dependency_closure": None,
+        "current_dependency_closure": None,
+        "cargo_lock_match": False,
+        "dependency_closure_match": False,
+        "reason": "current_evidence-unavailable",
+    }
     if current_evidence is None:
         problems.append("current_evidence-unavailable")
         components["engine"] = None
         components["kernel"] = None
     else:
         engine = record.get("engine") or {}
-        engine_doc = engine.get("doc") or {}
+        engine_doc = engine.get("doc")
+        engine_doc_readable = isinstance(engine_doc, dict) and bool(engine_doc)
+        if not engine_doc_readable:
+            # An engine descriptor that cannot be read is an internal defect:
+            # there is nothing to recompute the identity from.  This refuses;
+            # it is not a freshness question.
+            problems.append("engine:doc-unreadable")
+            engine_doc = {}
+            engine_freeze_match["reason"] = "engine-doc-unreadable"
         # The engine is construction provenance, not a proof component.  The
         # identity is recomputed from the recorded engine document (which binds
         # the binaries it names).  Whether those binaries are still the bytes on
@@ -5562,20 +5584,73 @@ def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
                 engine_live.append(
                     (label, "no", f"recorded={recorded}:actual={actual}")
                 )
-        cargo_lock_sha = _digest_of_recorded_bytes(
-            problems, "engine.cargo_lock", engine_doc.get("cargo_lock") or {}
-        )
-        if isinstance(frozen_doc, dict):
-            frozen_lock = (frozen_doc.get("cargo_lock") or {}).get("sha256", "")
-            if (cargo_lock_sha or "").strip().lower() != frozen_lock.strip().lower():
-                problems.append(
-                    "engine.cargo_lock-disagrees-with-freeze:"
-                    f"recorded={cargo_lock_sha}:frozen={frozen_lock}"
+        # The recorded Cargo.lock is capture-time provenance.  The file on disk
+        # today is *current* engine state, not the bytes the observation
+        # recorded, so we verify the record's internal shape (a present record
+        # with a well-formed digest) and never re-hash the live lock.  Whether
+        # the recorded engine still matches the current freeze is the separate,
+        # non-fatal `engine_freeze_match` cell below (T11.90.1).
+        cargo_lock_entry = engine_doc.get("cargo_lock")
+        recorded_lock = ""
+        if engine_doc_readable:
+            if not isinstance(cargo_lock_entry, dict):
+                problems.append("engine.cargo_lock:not-an-object")
+            else:
+                if not all(
+                    field in cargo_lock_entry
+                    for field in ("path", "bytes", "sha256", "present")
+                ):
+                    problems.append("engine.cargo_lock:incomplete-record")
+                if cargo_lock_entry.get("present") is not True:
+                    problems.append("engine.cargo_lock:recorded-absent")
+                recorded_lock = (
+                    (cargo_lock_entry.get("sha256") or "").strip().lower()
                 )
-            if engine_doc.get("dependency_closure") != frozen_doc.get(
-                "dependency_closure"
-            ):
-                problems.append("engine.dependency_closure-disagrees-with-freeze")
+                if not is_hex64(recorded_lock):
+                    problems.append(
+                        "engine.cargo_lock:digest-unrecorded:"
+                        f"{recorded_lock!r}"
+                    )
+                    recorded_lock = ""
+        closure = engine_doc.get("dependency_closure")
+        if engine_doc_readable:
+            if not isinstance(closure, list):
+                problems.append("engine.dependency_closure:malformed")
+                closure = None
+            engine_freeze_match["recorded_cargo_lock_sha256"] = (
+                recorded_lock or None
+            )
+            engine_freeze_match["recorded_dependency_closure"] = closure
+            if isinstance(frozen_doc, dict):
+                frozen_lock = (
+                    (frozen_doc.get("cargo_lock") or {}).get("sha256") or ""
+                ).strip().lower()
+                frozen_closure = frozen_doc.get("dependency_closure")
+                engine_freeze_match["current_cargo_lock_sha256"] = frozen_lock or None
+                engine_freeze_match["current_dependency_closure"] = frozen_closure
+                lock_match = bool(recorded_lock) and recorded_lock == frozen_lock
+                closure_match = (
+                    isinstance(closure, list) and closure == frozen_closure
+                )
+                engine_freeze_match["cargo_lock_match"] = lock_match
+                engine_freeze_match["dependency_closure_match"] = closure_match
+                if lock_match and closure_match:
+                    engine_freeze_match["value"] = "yes"
+                    engine_freeze_match["reason"] = ""
+                else:
+                    engine_freeze_match["value"] = "no"
+                    engine_freeze_match["reason"] = (
+                        "engine-freeze-mismatch:"
+                        f"cargo_lock recorded={recorded_lock or 'unavailable'}:"
+                        f"current={frozen_lock or 'unavailable'}"
+                        + (
+                            ""
+                            if closure_match
+                            else ";dependency_closure=differs"
+                        )
+                    )
+            else:
+                engine_freeze_match["reason"] = "frozen-descriptor-unreadable"
         try:
             engine_sha = current_evidence.engine_identity_from_doc(engine_doc)
         except Exception as exc:  # pragma: no cover - defensive
@@ -5584,6 +5659,8 @@ def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
         recorded_engine = (engine.get("identity_sha256") or "").strip().lower()
         if not is_hex64(engine_sha or ""):
             problems.append("engine:identity-unavailable")
+        elif not is_hex64(recorded_engine):
+            problems.append("engine:identity-sha256-missing")
         elif recorded_engine != engine_sha:
             problems.append(
                 f"engine:identity-mismatch:recorded={recorded_engine}:recomputed={engine_sha}"
@@ -5905,6 +5982,7 @@ def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
         "construction_reason": construction_reason,
         "observation_reason": observation_reason,
         "engine_live_bytes": engine_live,
+        "engine_freeze_match": engine_freeze_match,
     }
     return problems, recomputed
 
@@ -6137,6 +6215,14 @@ def check_bound_observation(path: str) -> int:
             "  engine_live_bytes "
             + ",".join(f"{name}={status}" for name, status, _r in live)
         )
+    freeze = recomputed.get("engine_freeze_match") or {}
+    if freeze:
+        print(
+            "  engine_freeze_match "
+            f"{freeze.get('value') or 'unknown'} "
+            f"cargo_lock={freeze.get('recorded_cargo_lock_sha256') or 'unavailable'}"
+            f"/{freeze.get('current_cargo_lock_sha256') or 'unavailable'}"
+        )
     print("admitted 1")
     return 0
 
@@ -6193,6 +6279,9 @@ def check_bound_observations_strict(path: str) -> int:
     refusals: list[tuple[str, str]] = []
     engine_live_no = 0
     engine_live_unknown = 0
+    engine_freeze_yes = 0
+    engine_freeze_no = 0
+    engine_freeze_unknown = 0
     for label, record_path in entries:
         try:
             with open(record_path, "r", encoding="utf-8") as handle:
@@ -6207,6 +6296,13 @@ def check_bound_observations_strict(path: str) -> int:
                 engine_live_no += 1
             elif status == "unknown":
                 engine_live_unknown += 1
+        freeze_value = (recomputed.get("engine_freeze_match") or {}).get("value")
+        if freeze_value == "yes":
+            engine_freeze_yes += 1
+        elif freeze_value == "no":
+            engine_freeze_no += 1
+        else:
+            engine_freeze_unknown += 1
         if problems:
             refusals.append((task, "; ".join(problems[:3])))
         else:
@@ -6238,6 +6334,12 @@ def check_bound_observations_strict(path: str) -> int:
         "engine_live_bytes "
         f"mismatch={engine_live_no} unknown={engine_live_unknown} "
         "(construction pin retained; not a K_proof input)"
+    )
+    print(
+        "engine_freeze_match "
+        f"yes={engine_freeze_yes} no={engine_freeze_no} "
+        f"unknown={engine_freeze_unknown} "
+        "(current freshness; historical validity unaffected)"
     )
     return 0 if not refusals else 1
 
@@ -7268,6 +7370,92 @@ def self_test() -> int:
                 problems == [],
             )
 
+            # T11.90.1: historical observation validity and current-engine
+            # freshness are separate.  The fixture records the 0.4.1 engine; a
+            # version-only freeze bump (0.5.1) must report engine_freeze_match=no
+            # yet leave K_proof/K_construction/K_observation available, while an
+            # internal identity mismatch, a missing identity digest or an
+            # unreadable engine document still refuses.
+            problems_current, rec_current = recompute_bound_observation(record)
+            check(
+                "a current-engine observation reports engine_freeze_match yes",
+                problems_current == []
+                and (rec_current.get("engine_freeze_match") or {}).get("value")
+                == "yes",
+            )
+            frozen_path = os.path.join(tmp, "frozen.json")
+            with open(frozen_path, "rb") as handle:
+                original_frozen_bytes = handle.read()
+            bumped = json.loads(original_frozen_bytes)
+            bumped["cargo_lock"]["sha256"] = "f" * 64
+            bumped["dependency_closure"] = [
+                {"name": "tekmerion", "version": "0.5.1"}
+            ]
+            with open(frozen_path, "w", encoding="utf-8") as handle:
+                json.dump(bumped, handle)
+            try:
+                problems_hist, rec_hist = recompute_bound_observation(record)
+                check(
+                    "a 0.4.1 observation stays historically valid under a 0.5.1 freeze",
+                    problems_hist == [],
+                )
+                check(
+                    "a historical observation reports engine_freeze_match no",
+                    (rec_hist.get("engine_freeze_match") or {}).get("value")
+                    == "no",
+                )
+                check(
+                    "a version-only freeze change keeps K_construction",
+                    is_hex64(rec_hist.get("K_construction") or "")
+                    and rec_hist.get("K_construction")
+                    == rec_current.get("K_construction"),
+                )
+                check(
+                    "a version-only freeze change keeps K_observation",
+                    is_hex64(rec_hist.get("K_observation") or "")
+                    and rec_hist.get("K_observation")
+                    == rec_current.get("K_observation"),
+                )
+                check(
+                    "a version-only freeze change keeps K_proof",
+                    rec_hist.get("K_proof") == rec_current.get("K_proof"),
+                )
+                mismatched_identity = copy.deepcopy(record)
+                mismatched_identity["engine"]["identity_sha256"] = "a" * 64
+                problems_bad_identity, _ = recompute_bound_observation(
+                    mismatched_identity
+                )
+                check(
+                    "a mismatched internal engine identity is refused despite the freeze split",
+                    any(
+                        problem.startswith("engine:identity-mismatch")
+                        for problem in problems_bad_identity
+                    ),
+                )
+                missing_doc = copy.deepcopy(record)
+                missing_doc["engine"].pop("doc", None)
+                problems_no_doc, _ = recompute_bound_observation(missing_doc)
+                check(
+                    "a missing engine document is refused",
+                    any(
+                        problem.startswith("engine:doc-unreadable")
+                        for problem in problems_no_doc
+                    ),
+                )
+                no_identity = copy.deepcopy(record)
+                no_identity["engine"].pop("identity_sha256", None)
+                problems_no_identity, _ = recompute_bound_observation(no_identity)
+                check(
+                    "a missing engine identity_sha256 is refused",
+                    any(
+                        problem.startswith("engine:identity-sha256-missing")
+                        for problem in problems_no_identity
+                    ),
+                )
+            finally:
+                with open(frozen_path, "wb") as handle:
+                    handle.write(original_frozen_bytes)
+
             # Certificate substitution: replace the answer bytes and recompute
             # every recorded hash, including the adjudication field, while the
             # old transcript/event bytes stay.  Only the event's own digest can
@@ -8256,6 +8444,16 @@ def main(argv: list[str]) -> int:
                 task, "strict", admissible, strict_evidence
             ),
         }
+        # T11.90.1: current-engine freshness is reported in its own cell.  It is
+        # derived from the task's admitted bound observation when one exists and
+        # is never an input to K_proof, K_construction or K_observation.  A
+        # historical `no` (the observation recorded an older engine) leaves the
+        # evidence key intact; only an internal inconsistency refuses the record.
+        engine_freeze_value = "unknown"
+        if bound is not None:
+            engine_freeze_value = (
+                (bound.get("engine_freeze_match") or {}).get("value") or "unknown"
+            )
         out_rows.append(
             [task, proof_key, key_reason]
             + [values[name] for name in DIMENSIONS]
@@ -8270,6 +8468,7 @@ def main(argv: list[str]) -> int:
                     else ""
                 ),
                 json.dumps(assessments, sort_keys=True, separators=(",", ":")),
+                engine_freeze_value,
             ]
         )
         key_counts["available" if is_hex64(proof_key) else "unavailable"] += 1
@@ -8338,6 +8537,7 @@ def main(argv: list[str]) -> int:
             "reproducibility_policy",
             "policy_differences",
             "assessments",
+            "engine_freeze_match",
         ]
     )
     if opts["update_task"] is not None:
