@@ -21157,9 +21157,12 @@ Every explicit instruction in the review is captured here.
   12 xor-only variants still crash `X_GEN_TAC` and need the XCII.495 fix re-applied.
 - [ ] **T11.90.16 (P0)**
 
-- [ ] **T11.90.16 (P0)** Substitution Piece A: fold the decoded `add d,d` doubling chain in the
+- [x] **T11.90.16 (P0)** Substitution Piece A: fold the decoded `add d,d` doubling chain in the
   substituted inner-initial pointer close to `word (2^n*index)` and discharge `MIN-(MIN-a)=a`.
   *Acceptance:* the initial pointer subgoals close, or a smaller exact residual.
+  **Done (2026-12-11, XCII.518).** The 38 address-build variants now close both initial pointer
+  subgoals; the only residual is the Piece B accumulator. Standard/schedule/12 xor-only answers
+  are byte-identical.
 - [ ] **T11.90.17 (P0)** Substitution Piece B: generalise the inner-body accumulator
   `EQUAL_FROM_CONGRUENT_REAL` close to fire for the substituted goal with the derived pointer facts.
   *Acceptance:* the accumulator subgoal closes, or a smaller exact residual.
