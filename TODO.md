@@ -20754,10 +20754,23 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   **Done (2026-12-11).** README, CHANGELOG and the sweep manifest's `strict_admission` block say
   "identity-binding refusals, not proof failures" with the 27/23 split; the manifest also records
   `admitted: 0`.
-- [ ] **T11.89.3 (P0)** Lift `lea` as an add that leaves the flags unchanged, so the 38
+- [~] **T11.89.3 (P0)** Lift `lea` as an add that leaves the flags unchanged, so the 38
   `lea`-containing substitution variants flow through the same composition as `add`. *Acceptance:*
   a semantic normalisation rule with flag/width/state-effect obligations, emission rate for the
   substitution operator reported before/after, and any kernel checks named.
+  **Progress (2026-12-11, XCII.489).** `lea` now lowers to a typed 64-bit modular `AddressAdd`
+  value definition with no carry, no flag read/write and no memory access; four forms are tested and
+  a regression control fails if `lea` is treated as flag-writing or a memory read. **Emission is
+  still 12/50** because the remaining blocker is one level up: the substitution replaces `lea` with
+  `mov dst,index; add dst,dst; add dst,base; add dst,disp`, and `IndexTracker::apply_setup`
+  (`eliminate.rs:3708`) only accepts the ARM three-operand `add`, so the outer index derivation
+  refuses with "expected two inner operand loads". Tracked as T11.89.23. The 12 existing answers
+  are byte-identical.
+- [ ] **T11.89.23 (P0)** Teach `IndexTracker::apply_setup` / `derive_pointer_components_x86` the
+  in-place Intel two-operand `mov dst,src; add dst,src` address sequence as the counterpart of the
+  existing `lea` branch, then re-run the substitution sweep and kernel-check the newly emitted
+  variants. *Acceptance:* the 38 `lea`-containing variants emit or have a precise residual; the
+  12 existing answers stay byte-identical; kernel verdicts are reported or named.
 - [ ] **T11.89.4 (P0)** Make outer composition identify the loop by data flow/CFG, not instruction
   position. (Partly landed in XCII.482; close the remaining positional dependence.) *Acceptance:*
   no positional step selection in loop/exit identification; a reordered variant emits and the

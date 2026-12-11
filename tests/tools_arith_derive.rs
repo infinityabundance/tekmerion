@@ -6925,3 +6925,111 @@ fn a_sequential_handoff_refuses_width_arity_and_stored_mismatches() {
         check_interface(0, 1, &base_producer, &entry).expect("the matching interface is accepted");
     assert_eq!(handoff.bindings.len(), 3);
 }
+
+// T11.89.3: an x86 `lea` is a 64-bit modular addition of its address
+// expression, not a load.  Every decoded form lowers to a typed `AddressAdd`
+// with a versioned destination and versioned base/index reads, and no carry.
+#[test]
+fn x86_lea_lowers_to_a_typed_address_add_for_every_decoded_form() {
+    fn address_add(operands: &[&str]) -> tekmerion::tools::arith_derive::AddressAdd {
+        let body = vec![step("lea", operands)];
+        let effects = state_effects(Arch::X86, &body).expect("the lea lifts");
+        match &effects[0].kind {
+            StateEffectKind::AddressAdd(add) => add.clone(),
+            other => panic!(
+                "lea {} did not lower to an AddressAdd: {other:?}",
+                operands[1]
+            ),
+        }
+    }
+
+    // [reg]
+    let address = address_add(&["rax", "[rbx]"]);
+    assert_eq!(address.base, "rbx@0");
+    assert_eq!(address.index, None);
+    assert_eq!(address.displacement, 0);
+    assert_eq!(
+        address.destination, "rax@1",
+        "the destination is a normal versioned write"
+    );
+
+    // [reg + reg]  (the existing decoder needs a `reg*scale` index, so this is
+    // the additive-term fallback)
+    let address = address_add(&["rax", "[rbx + rcx]"]);
+    assert_eq!(address.base, "rbx@0");
+    assert_eq!(address.index, Some(("rcx@0".to_string(), 1)));
+    assert_eq!(address.displacement, 0);
+
+    // [reg + reg*scale]
+    let address = address_add(&["rax", "[rbx + rcx*8]"]);
+    assert_eq!(address.base, "rbx@0");
+    assert_eq!(address.index, Some(("rcx@0".to_string(), 8)));
+    assert_eq!(address.displacement, 0);
+
+    // [reg + disp]  (signed displacement as the decoder provides it)
+    let address = address_add(&["rax", "[rbx - 8]"]);
+    assert_eq!(address.base, "rbx@0");
+    assert_eq!(address.index, None);
+    assert_eq!(address.displacement, -8);
+
+    // [reg + reg*scale + disp]
+    let address = address_add(&["rax", "[rbx + rcx*8 - 8]"]);
+    assert_eq!(address.base, "rbx@0");
+    assert_eq!(address.index, Some(("rcx@0".to_string(), 8)));
+    assert_eq!(address.displacement, -8);
+}
+
+// T11.89.3 regression control: `lea` writes no flag and reads/writes no memory.
+// If the lifter regressed to classifying `lea` as a load (a memory read) or as a
+// flag writer, the effect would no longer be an `AddressAdd`, or it would carry
+// a flag/memory invalidation.  The carry is live across the `lea` (the following
+// `adc` reads it), so the two `adc`s must still compose through the lea.
+#[test]
+fn x86_lea_is_not_a_flag_write_or_a_memory_access() {
+    let body = vec![
+        Step::new(1, "adc", vec!["rax".to_string(), "rbx".to_string()]),
+        Step::new(
+            2,
+            "lea",
+            vec!["rcx".to_string(), "[rdx + rsi*8 - 8]".to_string()],
+        ),
+        Step::new(3, "adc", vec!["r8".to_string(), "r9".to_string()]),
+    ];
+    let effects = state_effects(Arch::X86, &body).expect("the body lifts");
+    let lea = &effects[1];
+    assert!(
+        matches!(lea.kind, StateEffectKind::AddressAdd(_)),
+        "lea must be a typed address addition, not a load or flag write: {:?}",
+        lea.kind
+    );
+    assert!(
+        lea.invalidation.is_none(),
+        "lea must invalidate no register, flag or memory: {:?}",
+        lea.invalidation
+    );
+    let equations = lift_body(Arch::X86, &body).expect("the carry chain survives the lea");
+    assert_eq!(
+        equations.len(),
+        2,
+        "only the two adc steps are carry equations; the lea threads the carry through"
+    );
+}
+
+// T11.89.3: an address the decoder cannot represent (here RIP-relative, which is
+// not a general-register base) keeps the conservative classification rather than
+// being guessed as an address addition.
+#[test]
+fn x86_lea_with_an_unsupported_address_keeps_the_conservative_classification() {
+    let body = vec![step("lea", &["rax", "[rip + 8]"])];
+    let effects = state_effects(Arch::X86, &body).expect("the body lifts");
+    assert!(
+        !matches!(effects[0].kind, StateEffectKind::AddressAdd(_)),
+        "a RIP-relative lea must not be normalised as an address addition: {:?}",
+        effects[0].kind
+    );
+    assert!(
+        matches!(effects[0].kind, StateEffectKind::Load { .. }),
+        "the unsupported lea keeps the conservative load classification: {:?}",
+        effects[0].kind
+    );
+}
