@@ -195,6 +195,23 @@ def schedule_verdict(root: Path, index: int):
     return None
 
 
+def substitution_verdict(root: Path, index: int):
+    """Read a checked substitution verdict from XCII.519, if any."""
+    for path in (
+        root / ".bench" / "xcii519" / f"sealed_new_{index:03d}" / "verdict.transcript",
+        root / ".bench" / "xcii519" / f"sealed_{index:03d}" / "verdict.transcript",
+    ):
+        if not path.is_file():
+            continue
+        match = VERDICT_RE.search(path.read_text(encoding="utf-8", errors="replace"))
+        if match is None or match.group("status") != "checked":
+            continue
+        if match.group("mask") != "1,2,3" or match.group("hyp") != "0" or match.group("frees") != "0":
+            continue
+        return match.group("conclusion"), match.group("object")
+    return None
+
+
 def frozen_conclusion(manifest: dict, verdicts: dict[int, dict]) -> str:
     """The frozen statement's conclusion, from the register variants whose query equals it."""
     found = {
@@ -310,8 +327,16 @@ def build(manifest: dict, root: Path) -> tuple[dict, dict, list[dict]]:
                     kernel_status = "not-emitted"
                     admission = "not-checked"
                 else:
-                    kernel_status = "emitted-unchecked"
-                    admission = "not-checked"
+                    verdict = substitution_verdict(root, index)
+                    if verdict is not None and verdict[1] == object_sha:
+                        conclusion = verdict[0]
+                        kernel_status = "checked"
+                        admission = (
+                            "ObjectMismatch" if object_sha != baseline_object else "admitted"
+                        )
+                    else:
+                        kernel_status = "emitted-unchecked"
+                        admission = "not-checked"
 
             entry = {
                 "task": task,

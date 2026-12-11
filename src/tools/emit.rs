@@ -18970,12 +18970,25 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // changes the conjunct order.  Every other shape -- including the standard
     // `madd` and the xor-only substitutions -- keeps the exact pre-`540b5ac`
     // positional `THENL` path, so their answers stay byte-identical.
+    // XCII.519 (T11.90.17): the *accumulator* conjunct is always first (the
+    // `Preservation component=accumulator` clause opens the postcondition for
+    // every decoded shape), but the shape dispatch could not close it.  The
+    // accumulator close is the terminal `NESTED_PASS_STEP` recurrence: it leaves
+    // the pass-carries witness that the appended `PASS_CLOSE`/`TOTAL_EQ` then
+    // discharges.  Under the shape `ORELSE` chain that witness was reverted to
+    // the raw accumulator (the unguarded inner `EQUAL_FROM_CONGRUENT_REAL` bound
+    // failed and HOL rolled the arm back), so the terminal goal vanished.  Split
+    // the accumulator off positionally with the same guarded arm the standard
+    // `THENL` path uses, and leave the shape dispatch for the remaining
+    // conjuncts only.  The accumulator goal is identical across builds; only the
+    // pointer/address facts in scope differ, and the terminal close does not use
+    // them.
     let body_conjuncts = if x86
         && substituted_address
         && acc_mode != ConstructionMode::StrictCertificate
     {
         format!(
-            " THEN REPEAT CONJ_TAC THEN ({accumulator_conjunct} ORELSE {body_c4_raw} ORELSE {body_bound} ORELSE {body_ptr} ORELSE {body_word_sub} ORELSE {body_modulo} ORELSE ALL_TAC)"
+            " THEN CONJ_TAC THENL [ TRY({body_accumulator}); REPEAT CONJ_TAC THEN ({accumulator_conjunct} ORELSE {body_c4_raw} ORELSE {body_bound} ORELSE {body_ptr} ORELSE {body_word_sub} ORELSE {body_modulo} ORELSE ALL_TAC) ]"
         )
     } else if x86 {
         format!(
