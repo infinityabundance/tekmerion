@@ -6,7 +6,7 @@
 **Date:** 2026-12-11
 **Status:** Steps A and B **complete**. Step C (committed fold write) **not written**: the
 fold shows an evidence-identity collapse that is not one of the three permitted
-explanations, so the committed table was left in place (see §C.4). No commit or push.
+explanations, so the committed table was left in place (see §C.4). The subagent left the tree uncommitted; the orchestrator committed it afterwards in `b8a244f`.
 
 ---
 
@@ -469,3 +469,9 @@ pushed.
 4. `--check-emission` cannot return 0 while 46 rows honestly differ; the brief's
    acceptance line is reported here as rc=1 with the full reason set rather than
    coerced.
+
+## Commit evidence
+
+The census/construction-record changes and this receipt were committed in
+`b8a244f` (`T11.86.4: rebind the census and record current ARM adjudication`).
+The note above about the uncommitted tree describes the working state at the time of writing.

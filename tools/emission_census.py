@@ -13,7 +13,11 @@ typed by hand.
 `--audit`; a different emission is recorded `no` (the audit-identity split is
 kept explicit, never coerced).  `emitter_sha256` and `emitter_bytes_sha256` are
 the digest of the emitter binary the run actually executed; `compiler_revision`
-is the checked-out HEAD the emitter was built in (or an explicit override).
+is the checked-out HEAD the emitter was built in (or an explicit override);
+`emitter_source_sha256` is the SHA-256 of the measured emitter **source tree**
+(`Cargo.toml`, `Cargo.lock`, every `src/**/*.rs`).  The source identity is what
+code produced the bytes; it is not a claim that a compiler rebuild is
+byte-reproducible.
 
 Usage:
     python3 tools/emission_census.py --task T [--task T2 ...]
@@ -56,6 +60,7 @@ COLUMNS = [
     "compiler_revision",
     "emitter_sha256",
     "emitter_bytes_sha256",
+    "emitter_source_sha256",
 ]
 
 
@@ -105,7 +110,13 @@ def write_atomic(path: str, rows: list[dict[str, str]]):
     os.replace(temporary, path)
 
 
-def emit_one(task: str, audit_answer: str, revision: str, spent: set[str]) -> dict[str, str]:
+def emit_one(
+    task: str,
+    audit_answer: str,
+    revision: str,
+    spent: set[str],
+    source_identity: str,
+) -> dict[str, str]:
     arch = task.split(".", 1)[0]
     emitter_path = ed.EMITTER.get(arch)
     if emitter_path is None:
@@ -143,6 +154,7 @@ def emit_one(task: str, audit_answer: str, revision: str, spent: set[str]) -> di
         "compiler_revision": revision,
         "emitter_sha256": emitter,
         "emitter_bytes_sha256": emitter,
+        "emitter_source_sha256": source_identity,
     }
 
 
@@ -174,12 +186,17 @@ def main(argv: list[str]) -> int:
         with open(args.spent_manifest, "r", encoding="utf-8") as handle:
             spent = set(json.load(handle).get("spent") or [])
     revision = args.compiler_revision or git_head()
+    # The source identity is measured once from the tree that produced this
+    # census; it records *what code was built*, not a compiler rebuild claim.
+    source_identity = ed.emitter_source_identity()
 
     replaced = {}
     for task in tasks:
         if task not in audit_answers:
             raise SystemExit(f"audit has no row for {task}")
-        replaced[task] = emit_one(task, audit_answers[task], revision, spent)
+        replaced[task] = emit_one(
+            task, audit_answers[task], revision, spent, source_identity
+        )
 
     existing = load_existing(args.out)
     merged: dict[str, dict[str, str]] = {}
@@ -191,6 +208,7 @@ def main(argv: list[str]) -> int:
 
     print(f"wrote {args.out} rows={len(rows)}")
     print(f"compiler_revision {revision}")
+    print(f"emitter_source_sha256 {source_identity}")
     for task in tasks:
         row = replaced[task]
         print(

@@ -14,7 +14,10 @@ conjunction, not a label.  T11.16 corrects four schema defects:
 * admission is typed by an **evidence key** over
   `{artifact, statement, certificate, semantics, dependencies}`, not by a task
   name;
-* current reproducibility is **revision-bound** to the emitter binary digest;
+* current reproducibility is **source-bound**: the census records the SHA-256
+  of the emitter *source tree* (`Cargo.toml`, `Cargo.lock`, every `src/**/*.rs`),
+  so a rebuild with unchanged source does not erase recorded evidence and a
+  source edit is an explicit `stale-emitter-source`;
 * the two emission paths (`standard` vs `inlined_answer`) are recorded per row.
 
     historically_accepted    an official `OK` verdict exists in a frozen
@@ -22,19 +25,31 @@ conjunction, not a label.  T11.16 corrects four schema defects:
                              guard scans).
     currently_reproducible   the accepted answer identity was *emitted in the
                              current run* and the emitted SHA-256 equals the
-                             audit's `answer_sha256` **and** the row's recorded
-                             emitter digest equals the current emitter binary.
-                             The evidence is `research/axis-a/current-emission.csv`,
-                             written from `.bench/xcii39/nonregress.py` (standard
-                             path) plus the `tests/xcii30_identity.rs` live path
-                             (the four p25519 rows whose audited artefact is
-                             `inlined_answer`, XCII.87).  A stale emitter digest
-                             makes the cell `unknown`, never `yes`.  A missing
-                             row is `unknown` unless a validated construction
-                             record (`research/axis-a/construction-records/`)
-                             records `emitter_reproduces = false` against
-                             receipted evidence: that is a known negative, so
-                             the cell is `no`.
+                             audit's `answer_sha256` **and** the recorded
+                             emitter **source identity** equals the current
+                             source tree.  The evidence is
+                             `research/axis-a/current-emission.csv`, written
+                             from `.bench/xcii39/nonregress.py` (standard path)
+                             plus the `tests/xcii30_identity.rs` live path (the
+                             four p25519 rows whose audited artefact is
+                             `inlined_answer`, XCII.87).  The source identity is
+                             a SHA-256 over the canonical sorted
+                             `(path, sha256)` list for `Cargo.toml`, `Cargo.lock`
+                             and every `src/**/*.rs` file: it records *the code
+                             that produced the bytes*, not a compiler
+                             byte-reproducibility claim.  A rebuild with
+                             unchanged source keeps it, so a debug binary digest
+                             change cannot invalidate historical evidence; a
+                             source edit makes the cell `unknown` with
+                             `stale-emitter-source`, never `yes`.  Rows that
+                             predate the column keep the historical
+                             binary-digest binding (`stale-emitter-digest`) and
+                             are not silently reinterpreted.  A missing row is
+                             `unknown` unless a validated construction record
+                             (`research/axis-a/construction-records/`) records
+                             `emitter_reproduces = false` against receipted
+                             evidence: that is a known negative, so the cell is
+                             `no`.
     dependency_closed        `dependencies_valid`: the genuine XCII.25 replay
                              row is PASS with axiom mask `[1,2,3]`, `nhyps = 0`
                              and `nfrees = 0`.
@@ -270,7 +285,10 @@ component, is listed and left out; it never overrides the row.  Without this
 option the table is the historical fold and kernel/engine/configuration remain
 unrecorded.
 `--check-emission` reads a current-emission table and exits non-zero
-when any row is not currently reproducible against the built emitter.
+when any row is not currently reproducible against the recorded source
+identity.  The current debug emitter binary digest and the current source
+identity are printed as separate report lines; the binary digest is never
+conflated with source reproducibility.
 `--check-withholding` validates a withholding protocol document (the committed
 one, or a synthetic fixture): every record must satisfy the hardened schema and
 its receipt digest is recomputed from the receipt file.
@@ -540,11 +558,16 @@ POLICY_NOTES = {
     ),
     "emission-census-v1": (
         "currently_reproducible is yes only when the recorded emission row "
-        "matches the audited answer AND its recorded emitter digest equals the "
-        "emitter built right now; a missing row is unknown, not a known negative, "
-        "and a recorded mismatch is no.  A validated construction record that "
-        "records emitter_reproduces=false against receipted evidence is a "
-        "recorded mismatch: no, not unknown."
+        "matches the audited answer AND its recorded emitter source identity "
+        "equals the source tree measured right now; a missing row is unknown, "
+        "not a known negative, and a recorded mismatch is no.  The source "
+        "identity is what code was built, not a claim that a compiler rebuild "
+        "is byte-reproducible.  A legacy row with no source identity keeps the "
+        "historical binary-digest binding (stale-emitter-digest); a row with a "
+        "source identity never consults the debug binary digest for this "
+        "decision.  A validated construction record that records "
+        "emitter_reproduces=false against receipted evidence is a recorded "
+        "mismatch: no, not unknown."
     ),
     "dependency-closed-mask-1-2-3-v1": (
         "dependency_closed is yes only for a replay row that is PASS with "
@@ -943,26 +966,76 @@ def emitter_digest(task: str):
     return file_sha256(path)
 
 
+EMITTER_SOURCE_FILES = ("Cargo.toml", "Cargo.lock")
+EMITTER_SOURCE_PREFIX = "emitter-source-identity/v1\n"
+
+
+def emitter_source_files(root: str = ROOT) -> list[str]:
+    """Canonical, sorted repo-relative paths that define the emitter source."""
+    paths = [
+        name
+        for name in EMITTER_SOURCE_FILES
+        if os.path.isfile(os.path.join(root, name))
+    ]
+    source_root = os.path.join(root, "src")
+    if os.path.isdir(source_root):
+        for dirpath, dirnames, filenames in os.walk(source_root):
+            dirnames.sort()
+            for filename in sorted(filenames):
+                if filename.endswith(".rs"):
+                    full = os.path.join(dirpath, filename)
+                    paths.append(
+                        os.path.relpath(full, root).replace(os.sep, "/")
+                    )
+    return sorted(set(paths))
+
+
+def emitter_source_identity(root: str = ROOT) -> str:
+    """SHA-256 of the emitter **source tree** that produced the emitted bytes.
+
+    This is a *source identity*: a canonical, sorted list of `(path, sha256)`
+    for `Cargo.toml`, `Cargo.lock` and every `src/**/*.rs` file, hashed under an
+    explicit domain tag.  It answers "what code was built", not "can a compiler
+    rebuild the same binary bytes".  Two builds of the same source share this
+    identity even when their binary digests differ; a source edit changes it
+    even when no binary has been rebuilt yet.
+    """
+    entries = [
+        (rel, file_sha256(os.path.join(root, rel)))
+        for rel in emitter_source_files(root)
+    ]
+    material = EMITTER_SOURCE_PREFIX + json.dumps(
+        entries, sort_keys=True, separators=(",", ":")
+    )
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
 def current_emission_dimension(
     task: str,
     audit_row: dict | None,
     emission: dict[str, dict[str, str]],
     emitter_cache: dict[str, str | None],
     construction_entry: dict | None = None,
+    source_identity: str | None = None,
 ):
-    """Current emission evidence, revision-bound to the built emitter.
+    """Current emission evidence, bound to the emitter **source** identity.
 
     Reads `research/axis-a/current-emission.csv` with columns
     `task, emission_path, emitted_sha256, audit_sha256, matches, command,
-    compiler_revision, emitter_sha256, emitter_bytes_sha256`.
+    compiler_revision, emitter_sha256, emitter_bytes_sha256,
+    emitter_source_sha256`.
 
     The recorded observations must be self-consistent (`matches = yes`, the
     emitted hash well formed and equal to the audit's `answer_sha256`); a
     disagreement is `no`.  Even when they agree, the cell is `unknown` — not
-    `yes` — unless the row's recorded `emitter_sha256` equals the digest of the
-    currently built emitter binary.  A stale emitter digest means the table was
-    written by a different compiler revision and cannot support a *current*
-    reproducibility claim.
+    `yes` — unless the row's recorded source identity equals the current source
+    tree.  A source edit makes the cell `stale-emitter-source`; a rebuild with
+    unchanged source keeps the identity and so keeps the decision.  The debug
+    binary digest (`emitter_sha256` / `emitter_bytes_sha256`) stays recorded and
+    is reported separately, but is **not** consulted when a source identity is
+    present.  A legacy row with no `emitter_source_sha256` keeps the historical
+    binary-digest binding (`stale-emitter-digest`) so it is not silently
+    reinterpreted.
 
     A missing emission row is `unknown` (an absence of evidence) unless a
     validated construction record records `emitter_reproduces = false` against
@@ -1032,8 +1105,28 @@ def current_emission_dimension(
     if audit_sha and got != audit_sha:
         return "no", f"current-emission-row-disagrees-with-audit:row={got}:audit={audit_sha}"
 
-    # T11.16.4 revision binding: the recorded emitter identity must be the one
-    # that is built right now.
+    # T11.89.17 source binding: a row that records the source identity is
+    # decided by whether that source is the one measured now.  A rebuild with
+    # unchanged source leaves this identity fixed, so it no longer erases
+    # historical evidence; a source edit is an honest `unknown`.  The debug
+    # binary digest is not consulted here (it is reported separately).  Rows
+    # that predate the column keep the historical binary-digest binding below.
+    recorded_source = (row.get("emitter_source_sha256") or "").strip().lower()
+    if recorded_source:
+        if not is_hex64(recorded_source):
+            return "unknown", f"emitter-source-digest-malformed:{recorded_source!r}"
+        current_source = source_identity or emitter_source_identity()
+        if recorded_source != current_source:
+            return (
+                "unknown",
+                f"stale-emitter-source:recorded={recorded_source}:"
+                f"current={current_source}",
+            )
+        return "yes", ""
+
+    # T11.16.4 legacy revision binding: a row with no source identity must still
+    # name the emitter binary that is built right now.  This fallback is kept so
+    # historical rows are not silently reinterpreted under the new policy.
     recorded_emitter = (row.get("emitter_sha256") or "").strip().lower()
     if not is_hex64(recorded_emitter):
         return "unknown", f"emitter-digest-unrecorded:{recorded_emitter!r}"
@@ -6218,13 +6311,22 @@ def check_emission(path: str) -> int:
     rows = read_csv_rows(path)
     tasks = {row.get("task", "") for row in rows}
     cache = emitter_cache_for(tasks)
+    source_identity = emitter_source_identity()
     not_reproducible = 0
     for row in rows:
         task = row.get("task", "")
-        value, reason = current_emission_dimension(task, {}, {task: row}, cache)
+        value, reason = current_emission_dimension(
+            task, {}, {task: row}, cache, source_identity=source_identity
+        )
         if value != "yes":
             not_reproducible += 1
             print(f"  {task}: currently_reproducible={value} reason={reason}")
+    # The binary digest and the source identity are separate reports.  The
+    # decision above is source-bound; the debug binary digest is shown for
+    # information and never used to invalidate a source-matched row.
+    print(f"emitter_source_sha256 {source_identity}")
+    for arch in sorted(cache):
+        print(f"emitter_binary_sha256 {arch}={cache[arch] or 'missing'}")
     print(f"rows {len(rows)}")
     print(f"currently_reproducible_yes {len(rows) - not_reproducible}")
     print(f"currently_reproducible_not_yes {not_reproducible}")
@@ -7820,6 +7922,7 @@ def main(argv: list[str]) -> int:
 
     ok = official_ok_rows()
     emitters = emitter_cache_for(set(accepted_tasks))
+    source_identity = emitter_source_identity()
 
     bound_observations_dir = opts["bound_observations"]
     if bound_observations_dir is None and opts["update_task"] is not None:
@@ -7858,7 +7961,12 @@ def main(argv: list[str]) -> int:
                 construction_entry = None
 
         reproducible, repro_reason = current_emission_dimension(
-            task, audit.get(task), emission, emitters, construction_entry
+            task,
+            audit.get(task),
+            emission,
+            emitters,
+            construction_entry,
+            source_identity=source_identity,
         )
         certificate_sha, certificate_reason = certificate_evidence(
             task, audit.get(task), emission.get(task)
