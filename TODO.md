@@ -20587,19 +20587,31 @@ section; it is never a production dependency.
   certified exclusion. Bind exclusion to the exact proposition/candidate/class, not merely a domain.
   *Acceptance:* an arbitrary evidence vector cannot `establish`; a same-domain but different
   candidate is not excluded; the authority split is tested.
-- [ ] **T11.87.4 (P1)** Move the scheduler from operation clusters to capability clusters (e.g.
+- [x] **T11.87.4 (P1)** Move the scheduler from operation clusters to capability clusters (e.g.
   certified quotient-witness synthesis) that span operation families. *Acceptance:* a declared
   capability map, measured blocked counts across families, and a ranked list whose top entries are
   capabilities, not op names; uncalibrated priors stay labelled.
-- [ ] **T11.87.5 (P1)** Package the reference API correctly: include `schemas/**` in the crate (or a
+  **Done (2026-12-10).** `dev/research_scheduler/schedule.py` ranks capabilities first:
+  elliptic-curve-group-operations (197), montgomery-arithmetic (136), bignum-multiplication-and-
+  squaring (52), fixed-modulus-reduction (59), polynomial-and-lattice-arithmetic (44),
+  modular-inversion-and-exponentiation (56), … with `certified-quotient-witness-synthesis` listed
+  as a rare-quota capability. Operation clusters remain a secondary view. Priors stay labelled
+  uncalibrated.
+- [x] **T11.87.5 (P1)** Package the reference API correctly: include `schemas/**` in the crate (or a
   separate package) and keep `dev/**` out of production. *Acceptance:* a crate build contains the
   schemas the API needs; no development-only dependency enters the library.
+  **Done (2026-12-10).** `Cargo.toml` includes `schemas/**`; `cargo package --list --allow-dirty`
+  lists the 8 `schemas/tekmerion.*.v1.json` files; `dev/failure_store/**` remains listed only in the
+  repository-only note and is not a library dependency.
 - [ ] **T11.87.6 (P0)** Complete cmadd (T11.77.25) and record whether the unmodified
   `PASS_CLOSE_TACTIC` was used. *Acceptance:* a sealed `CheckedVerdict` for
   `BIGNUM_CMADD_CORRECT` or a smaller named kernel residual, with the closing file unchanged.
-- [ ] **T11.87.7 (P0)** Advance the audit cursor from A3 through the completed claim-correction
+- [x] **T11.87.7 (P0)** Advance the audit cursor from A3 through the completed claim-correction
   items with acceptance evidence, not pointers. *Acceptance:* A3–A6 have explicit dispositions and
   the cursor and counts move.
+  **Done (2026-12-10).** `python3 dev/todo_tracker/tracker.py status` reports audit cursor **A7**,
+  `audited: 7`, `completed and acceptance-verified: 6`, `consistency issues: 0`; A3–A6 are
+  dispositioned and the cursor moved past them.
 - [x] **T11.87.8 (P0)** Convert the 50-variant emission result into verified robustness: adjudicate
   the variants under the calibrated cap and report the verified/refused rate. *Acceptance:* a
   kernel-checked count, not an emission count, with variants that fail classified by the exact
@@ -20625,10 +20637,14 @@ section; it is never a production dependency.
   is a real negative result, not independent synthesis. The harness now resolves a repo-root-
   relative compiler executable (first run had an infrastructure path error, recorded as an
   erratum). Receipt `xcii481-sealed-pilot.md`.
-- [ ] **T11.87.10 (P1)** Preserve the historical madd adjudicator and its admission record in the
+- [x] **T11.87.10 (P1)** Preserve the historical madd adjudicator and its admission record in the
   release bundle/package where appropriate, and make the restore step part of the documented
   reproduction. *Acceptance:* a clean checkout can restore and re-admit without the untracked 136 MB
   binary, or the limitation is explicitly packaged and documented.
+  **Done (2026-12-10).** `research/evidence/x86.bignum_madd/historical/adjudicate-54a47815.xz`
+  (14,837,688 B) is tracked; `tools/restore_historical_adjudicator.sh` restores it and refuses
+  unless the bytes hash to `54a47815…`; the README 'Portable evidence' section documents the
+  restore. The uncompressed 136 MB binary remains git-ignored, as documented.
 
 ## T11.88 — Review intake, 2026-12-10 (post-`5698b62` “productive evening”)
 
