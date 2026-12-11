@@ -20830,7 +20830,8 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
 - [ ] **T11.89.26 (P0)** Close the inner-body accumulator conservation residual
   (`2^64*h0 + l0 + nsum …`) for the substitution variants: it is the remaining arithmetic close,
   not script selection. *Acceptance:* the substitution variants close with `hyp=0`, `frees=0`, mask
-  `1,2,3`, or a smaller exact arithmetic residual.
+  `1,2,3`, or a smaller exact arithmetic residual. *(Duplicate id: this intake line and the
+  T11.90 intake line are the same requirement; the T11.90 occurrence carries the verdict, XCII.521.)*
 - [x] **T11.89.4 (P0)** Make outer composition identify the loop by data flow/CFG, not instruction
   position. (Partly landed in XCII.482; close the remaining positional dependence.) *Acceptance:*
   no positional step selection in loop/exit identification; a reordered variant emits and the
@@ -21155,8 +21156,6 @@ Every explicit instruction in the review is captured here.
   `add d,d` doublings to `word (2^n*index)` and discharge `MIN-(MIN-a)=a`; (B) the inner-body
   accumulator `EQUAL_FROM_CONGRUENT_REAL` close does not fire for the substituted goal; (C) the
   12 xor-only variants still crash `X_GEN_TAC` and need the XCII.495 fix re-applied.
-- [ ] **T11.90.16 (P0)**
-
 - [x] **T11.90.16 (P0)** Substitution Piece A: fold the decoded `add d,d` doubling chain in the
   substituted inner-initial pointer close to `word (2^n*index)` and discharge `MIN-(MIN-a)=a`.
   *Acceptance:* the initial pointer subgoals close, or a smaller exact residual.

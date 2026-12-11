@@ -1,11 +1,12 @@
 # Duplicate review — every duplicate identifier
 
-Recorded duplicate identifiers: 47.  Reviewed: 47.  Unreviewed: 0.
+Recorded duplicate identifiers: 49.  Reviewed: 47.  Unreviewed: 2.
 
 | Verdict | Count |
 |---|---:|
 | distinct | 46 |
 | duplicate | 1 |
+| unreviewed | 2 |
 
 A `duplicate` verdict is a justified collapse: the canonical id remains
 authoritative and this occurrence is only a pointer.  A `distinct` verdict
@@ -52,6 +53,8 @@ reordering does not change it.  No collapse happens without a rationale.
 | `P7#2` | `P7` | distinct | `P7@xxxiv-2-priorities-merged-executable` | Id re-used in a different section (line 6710 vs base line 2595); text differs (similarity 0.43), so this is a distinct requirement, not a copy. |
 | `RV.49#2` | `RV.49` | distinct | `RV.49@lxxxix-2026-12-01-finish-rv-49-then-measure-generalisation` | Id re-used in a different section (line 9410 vs base line 9271); text differs (similarity 0.06), so this is a distinct requirement, not a copy. |
 | `RV.50#2` | `RV.50` | distinct | `RV.50@lxxxix-2026-12-01-finish-rv-49-then-measure-generalisation` | Id re-used in a different section (line 9418 vs base line 9279); text differs (similarity 0.10), so this is a distinct requirement, not a copy. |
+| `T11.89.26#2` | `T11.89.26` | unreviewed | `T11.89.26#2` | no recorded decision; kept as duplicate pending review |
+| `T11.90.16#2` | `T11.90.16` | unreviewed | `T11.90.16#2` | no recorded decision; kept as duplicate pending review |
 | `T11.90.8#2` | `T11.90.8` | duplicate | `T11.90.8` | Identical duplicate inserted by an edit; removed, canonical T11.90.8 retained. |
 | `TELOS.032#2` | `TELOS.032` | distinct | `TELOS.032@telos-v-research-integrity-coverage-proof-economy` | Same section and re-used id; text differs (similarity 0.08) and records a different requirement/state, so collapsing would lose distinct work. |
 | `V8.18#2` | `V8.18` | distinct | `V8.18@r4-reference-route-across-the-family-2026-11-23` | Id re-used in a different section (line 1193 vs base line 1118); text differs (similarity 0.10), so this is a distinct requirement, not a copy. |
