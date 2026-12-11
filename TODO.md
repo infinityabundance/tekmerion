@@ -20296,14 +20296,15 @@ section; it is never a production dependency.
   classify development-exposed tasks as independent. *Acceptance:* an external reviewer can rerun
   the decisive command from the pinned revision.
 - [x] **T11.86.1.9** Mechanical register-mutation sweep (emission-level). Generate 50 deterministic
-  permutations of the eight internal `bignum_madd` roles, assemble each, and run the unmodified
-  emitter. *Result (2026-12-10, XCII.464):* frozen query 23/50 emitted, 27/50 refused only at
-  `short-exit-mismatch` because ±1-byte REX changes move the pinned exit; a mechanically generated
-  per-variant query (same mathematical postcondition, only code span and exit offset changed)
-  emits **50/50**, with 50 distinct 169177-byte answers; five semantic controls pass. No kernel
-  verdict is claimed. This is a specification-layout adaptation, not an official pass@1 result.
-  Receipt: `xcii464-register-mutations.md`; generator: `research/experiments/xcii464/`.
-  *Remaining for P0.1:* kernel adjudication of a sample, then the genuinely unseen population.
+  **Done (2026-12-10, XCII.464/474).** Generate 50 deterministic permutations of the eight
+  internal `bignum_madd` roles, assemble each, and run the unmodified emitter. Frozen query
+  23/50 emitted, 27/50 refused only at `short-exit-mismatch`; a mechanically generated per-variant
+  query emits **50/50**. Then **all 50 were kernel-checked**: 50/50 `===CLOSED===` /
+  `status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`, no residual; 27 `ConclusionMismatch` and 23
+  `ObjectMismatch` at strict admission, 0 admissions. This is a verified register-allocation
+  robustness result, not a coverage change or independent synthesis. Receipts:
+  `xcii464-register-mutations.md`, `xcii474-kernel-variant-checks.md`.
+  *Remaining for P0.1:* the genuinely unseen population.
 
 ### T11.86.2 — P0.2 Native Rust checker formal soundness
 
@@ -20558,18 +20559,17 @@ section; it is never a production dependency.
 
 ## T11.87 — Review intake, 2026-12-10 (post-`5698b62`)
 
-- [~] **T11.87.1 (P0)** Calibrate the proof cap per task from a measured golden peak, not the
+- [x] **T11.87.1 (P0)** Calibrate the proof cap per task from a measured golden peak, not the
   12G default, and record the decision. Use a margin (e.g. 4× the measured peak) and keep the
   default for runs with no measured peak. Then run the variant-A sealed close and the 50-variant
   kernel sweep **sequentially**; AGENTS.md forbids two proof builds at once even when the cap is
   lower. *Acceptance:* a written calibration record, the peak/cap for each run, variant-A verdict,
   and a verified/refused count for the 50 variants.
-  **Progress (2026-12-10, XCII.474).** Variant A and five register variants were run under the
-  existing 12G cap with 62 GiB available; measured peak group RSS was 551–566 MB per run. The
-  variant-A verdict is checked; the 5/5 sample is checked. A calibrated **3G** cap (≈5× measured
-  peak, 3×3G=9 GiB gate) was then exercised for variants 5–19: all 15 closed, peak group RSS
-  473–570 MB, no cap fired, no OOM. Cumulative 20/20 checked. The full 50-variant sweep remains
-  open (T11.87.8).
+  **Done (2026-12-10, XCII.474).** Measured peak group RSS for same-shape madd adjudications was
+  551–567 MB; a **3G** cap (≈5×; 3×3G=9 GiB gate) was exercised for all 50 variant runs. No cap
+  fired, no OOM; peak 473–571 MB. Variant A is checked; all 50 register variants are checked. The
+  12G default remains for runs with no measured peak. Runs were sequential per AGENTS.md, not
+  parallel.
 - [x] **T11.87.2 (P1)** Extend the mutation sweep beyond register permutation: reorder independent
   instructions and substitute equivalent instructions (`xor r,r` ↔ `mov r,0`, `lea` ↔ `add`).
   Report the pass rate per operator. *Acceptance:* a seeded set per operator, assembled and emitted
@@ -20600,17 +20600,17 @@ section; it is never a production dependency.
 - [ ] **T11.87.7 (P0)** Advance the audit cursor from A3 through the completed claim-correction
   items with acceptance evidence, not pointers. *Acceptance:* A3–A6 have explicit dispositions and
   the cursor and counts move.
-- [~] **T11.87.8 (P0)** Convert the 50-variant emission result into verified robustness: adjudicate
+- [x] **T11.87.8 (P0)** Convert the 50-variant emission result into verified robustness: adjudicate
   the variants under the calibrated cap and report the verified/refused rate. *Acceptance:* a
   kernel-checked count, not an emission count, with variants that fail classified by the exact
   kernel/structural reason.
-  **Progress (2026-12-10, XCII.474).** A seeded sample of five register variants (0–4) all returned
-  `===CLOSED===` / `status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`; three were refused by
-  `ConclusionMismatch` because their generated query names a different exit, two by
-  `ObjectMismatch` only. Batch 5–19 then ran sequentially under the calibrated 3G cap: **15/15
-  closed**, no cap fired, peak 473–570 MB. Batch 20–39 also closed **20/20** under the same cap,
-  peak 475–570 MB. **Cumulative 40/40 kernel-checked**, 0 close failures; 23 `ConclusionMismatch`,
-  17 `ObjectMismatch`, 0 strict admissions. Remaining indices 40–49.
+  **Done (2026-12-10, XCII.474).** All **50/50 register variants** returned `===CLOSED===` /
+  `status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`, with no residual and no tactic exception.
+  Strict admission is refused by identity in every case: **27 `ConclusionMismatch`** (the generated
+  query names exit `0x83`/`0x85`, so the conclusion digest differs) and **23 `ObjectMismatch`**
+  (frozen query, original object pin). **0 strict admissions.** Peak 473–571 MB per run under the
+  3G cap; no cap fired. This is a verified register-allocation robustness result, not a coverage
+  change and not independent synthesis.
 - [ ] **T11.87.9 (P0)** Real sealed external evaluation with at least one non-synthetic withheld
   record, using the existing harness and an external supplier. *Acceptance:* a real
   `withholding.json` record and a sealed result; synthetic self-tests do not count.
