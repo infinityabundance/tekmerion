@@ -20933,9 +20933,15 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
 - [ ] **T11.89.18 (P1)** Make supersession machine-readable so a historical refusal cannot be read
   as the current effective status. *Acceptance:* a lifecycle/supersession field consumed by the
   API and table, not only a prose file.
-- [ ] **T11.89.19 (P1)** Derive scheduler priorities from actual mathematical residual
+- [x] **T11.89.19 (P1)** Derive scheduler priorities from actual mathematical residual
   dependencies (many-to-many capability hypergraph), not one primary capability per task.
   *Acceptance:* shared-leverage counts for capabilities such as quotient-witness synthesis.
+  **Done (2026-12-11, XCII.499).** `capabilities.json` declares prerequisite edges (labelled
+  **declared, not measured**); `schedule.py` computes the transitive closure and reports primary and
+  shared-leverage rankings. `certified-quotient-witness-synthesis` has 12 primary tasks but **504**
+  shared-leverage tasks across 6 transitive dependents; `fixed-modulus-reduction` has 492. The
+  existing primary score ranking is unchanged and labelled; a cycle is refused; 16 scheduler tests
+  pass.
 - [x] **T11.89.20 (P1)** Demonstrate a real failure-driven DSFB discovery: from one recorded
   refusal, derive a semantic normalisation rule, certify it, and apply it to variants withheld
   from that development experiment. *Acceptance:* a reproducible trace failure -> residual ->
