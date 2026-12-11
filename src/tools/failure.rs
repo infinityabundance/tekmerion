@@ -57,30 +57,35 @@
 //!   exact proposition. It is the only authority that can support an exclusion.
 //!   It cannot be built from a bare pair of hex strings: it requires a
 //!   [`CertifiedExclusion`] token, which only [`certify_refutation`] mints from a
-//!   checked record and an exact [`ExclusionScope`] in a [`SemanticContext`].
+//!   trusted checked verdict and an exact [`ExclusionScope`] in a
+//!   [`SemanticContext`].
 //!
-//! # The checked record is the only authority
+//! # The checked verdict is the only authority
 //!
-//! A [`CertifiedExclusion`] is reachable only through two steps:
+//! A [`CertifiedExclusion`] is reachable only through three steps:
 //!
-//! 1. [`CheckedRefutation::from_record`] consumes a [`CheckedVerdictRecord`] and
-//!    verifies that the record's status is exactly `checked`, that its axiom mask
-//!    is the foundational mask, that it has no undischarged hypotheses and no
-//!    free variables, and that its certificate, proposition, semantic-context and
-//!    artifact digests are all present 64-character lowercase hex.
-//! 2. [`certify_refutation`] binds that checked record to an [`ExclusionScope`]
-//!    and a [`SemanticContext`], refusing any digest that disagrees with the
-//!    record.
+//! 1. A [`CheckedVerdict`](crate::tools::verdict::CheckedVerdict) is produced by
+//!    the trusted verdict boundary
+//!    ([`adjudicate`](crate::tools::verdict::adjudicate)). Its fields are private:
+//!    ordinary calling code cannot fabricate one.
+//! 2. [`CheckedRefutation::from_verdict`] consumes that verdict and verifies its
+//!    axiom mask, hypothesis count and free-variable count, and binds the
+//!    verdict's conclusion digest plus caller-supplied semantic-context and
+//!    artifact digests.
+//! 3. [`certify_refutation`] binds the checked refutation to an
+//!    [`ExclusionScope`] and a [`SemanticContext`], refusing a candidate-only
+//!    scope and any digest that disagrees with the verdict.
 //!
-//! [`validate_refutation`] is retained only as an *observation* path: a bare
-//! pair of hex strings yields an [`ObservedRefutation`], never a checked
-//! refutation. [`Evidence::validated_by`] likewise requires a [`CheckedEvidence`]
-//! token, so there is no public string constructor that raises authority.
+//! A [`CheckedVerdictRecord`] is retained only as replay data. It has public
+//! fields and can be serialised, but it cannot mint [`CheckedEvidence`] or a
+//! [`CertifiedExclusion`]: [`CheckedEvidence::from_record`] always refuses.
+//! [`validate_refutation`] is likewise only an *observation* path.
 //!
 //! This is an in-process API discipline, **not** a cryptographic boundary. It
 //! stops accidental forgery and authority laundering by ordinary calling code;
 //! it does not stop a determined module that fabricates a fully consistent
-//! record, nor `unsafe` code. The only authority is the checked-verdict record.
+//! transcript, nor `unsafe` code. The only authority is the trusted checked
+//! verdict.
 //!
 //! # Edge authority
 //!
@@ -97,11 +102,15 @@
 //! [`NegativeKnowledge`] distinguishes [`Authority::CertifiedImpossibility`],
 //! which may exclude candidates its [`ExclusionScope`] covers, from
 //! [`Authority::EmpiricalStrategyFailure`], which may only affect scheduling.
-//! [`NegativeKnowledgeRegistry::may_exclude`] returns true only for a certified
-//! impossibility whose domain matches **and** whose scope covers this exact
-//! candidate: the proposition digest matches, the candidate id matches, or the
-//! candidate is a declared member of the named class **with membership
-//! evidence**. A same-domain candidate in a different class is never excluded. A
+//! [`NegativeKnowledgeRegistry::may_exclude`] and
+//! [`NegativeKnowledgeRegistry::decision`] share one `exclusion_decision` guard.
+//! It returns true only for a certified impossibility whose domain matches
+//! **and** whose scope identifies a proposition and covers this exact candidate:
+//! the proposition digest matches, or the candidate carries a typed
+//! [`MembershipProof`] for the named class. A candidate id may narrow a scope but
+//! never certify one on its own. The candidate's declared semantic-context
+//! digest must equal the certification's context; a candidate with no context is
+//! fail-closed. A same-domain candidate in a different class is never excluded. A
 //! certified impossibility of one proposition never refutes a different
 //! proposition in the same domain. An empirical failure always returns false and
 //! contributes a scheduling weight instead. Domain matching is exact: no
@@ -110,7 +119,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::tools::json::{encode, Json};
-use crate::tools::verdict::FOUNDATIONAL_AXIOM_MASK;
+use crate::tools::verdict::{CheckedVerdict, FOUNDATIONAL_AXIOM_MASK};
 
 macro_rules! id_type {
     ($(#[$meta:meta])* $name:ident) => {
@@ -377,6 +386,11 @@ pub enum Refusal {
         /// The proposition the checked record refuted.
         refuted: String,
     },
+    /// A metadata-only [`CheckedVerdictRecord`] cannot mint checked authority.
+    MetadataOnlyRecord,
+    /// The scope names only a candidate id, which does not identify a
+    /// proposition. Candidate ids may narrow a scope but never certify one.
+    CandidateOnlyScope,
 }
 
 impl std::fmt::Display for Refusal {
@@ -420,24 +434,26 @@ impl std::fmt::Display for Refusal {
                 "refutation refused: class key {class_key:?} does not bind refuted proposition \
                  {refuted:?}"
             ),
+            Refusal::MetadataOnlyRecord => write!(
+                f,
+                "refutation refused: a metadata-only verdict record cannot mint checked \
+                 evidence; use the trusted checked verdict"
+            ),
+            Refusal::CandidateOnlyScope => write!(
+                f,
+                "refutation refused: a candidate id alone does not identify a proposition"
+            ),
         }
     }
 }
 
 /// The terminal record of a checker run that adjudicated a refutation.
 ///
-/// This is the only authority the exclusion path recognises. A record is
-/// *checked* only when its status is [`RefutationStatus::Checked`], its axiom
-/// mask is exactly the foundational mask, it has no undischarged hypotheses and
-/// no free variables, and its certificate, proposition, semantic-context and
-/// artifact digests are all present 64-character lowercase hex.
-///
-/// The fields are public so a caller can serialise a record it received from a
-/// checker. Possessing a record is not authority; only a record that passes
-/// [`CheckedRefutation::from_record`] is. This is an in-process API discipline,
-/// not a cryptographic boundary: a caller that fabricates a fully consistent
-/// record is trusted, exactly as a caller that fabricates a checked transcript
-/// would be.
+/// This type is retained for JSON and replay only. Its fields are public so a
+/// caller can serialise a record it received from a checker, but possessing a
+/// record is **not** authority: it cannot mint [`CheckedEvidence`] or a
+/// [`CertifiedExclusion`]. The authority path starts at a trusted
+/// [`CheckedVerdict`], consumed by [`CheckedRefutation::from_verdict`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckedVerdictRecord {
     /// The checker's terminal status.
@@ -458,10 +474,10 @@ pub struct CheckedVerdictRecord {
     pub artifact_digest: String,
 }
 
-/// A token proving that a [`CheckedVerdictRecord`] passed the checked-verdict
+/// A token proving that a trusted [`CheckedVerdict`] passed the checked-verdict
 /// gate.
 ///
-/// It can only be minted by [`CheckedEvidence::from_record`]. It authorises a
+/// It can only be minted by [`CheckedEvidence::from_verdict`]. It authorises a
 /// [`EvidenceAuthority::Validated`] item, which may establish a graph edge but
 /// never excludes a candidate.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -473,15 +489,68 @@ pub struct CheckedEvidence {
 }
 
 impl CheckedEvidence {
-    /// Validate `record` and mint a checked-evidence token.
-    pub fn from_record(record: &CheckedVerdictRecord) -> Result<Self, Refusal> {
-        verify_checked_record(record)?;
+    /// Mint a checked-evidence token from a trusted checked verdict.
+    ///
+    /// The verdict must carry the foundational axiom mask and no undischarged
+    /// hypotheses or free variables. `statement_digest` must equal the verdict's
+    /// conclusion digest; `semantics_digest` and `artifact_digest` are additional
+    /// bindings supplied by the caller and must be 64-character lowercase hex.
+    pub fn from_verdict(
+        verdict: &CheckedVerdict,
+        semantics_digest: impl Into<String>,
+        artifact_digest: impl Into<String>,
+        statement_digest: impl Into<String>,
+    ) -> Result<Self, Refusal> {
+        let semantics_digest = semantics_digest.into();
+        let artifact_digest = artifact_digest.into();
+        let statement_digest = statement_digest.into();
+
+        if verdict.axiom_mask() != FOUNDATIONAL_AXIOM_MASK {
+            return Err(Refusal::NonFoundationalAxiomMask(
+                verdict.axiom_mask().to_vec(),
+            ));
+        }
+        if verdict.hypothesis_count() != 0 {
+            return Err(Refusal::UndischargedHypotheses(verdict.hypothesis_count()));
+        }
+        if verdict.free_variable_count() != 0 {
+            return Err(Refusal::FreeVariables(verdict.free_variable_count()));
+        }
+        for (field, value) in [
+            ("statement_digest", statement_digest.as_str()),
+            ("semantics_digest", semantics_digest.as_str()),
+            ("artifact_digest", artifact_digest.as_str()),
+            ("certificate_digest", verdict.answer_sha256()),
+            ("proposition_digest", verdict.conclusion_sha256()),
+        ] {
+            if !is_sha256_hex(value) {
+                return Err(Refusal::MalformedDigest {
+                    field,
+                    value: value.to_string(),
+                });
+            }
+        }
+        if statement_digest != verdict.conclusion_sha256() {
+            return Err(Refusal::DigestMismatch {
+                field: "statement_digest",
+                expected: verdict.conclusion_sha256().to_string(),
+                found: statement_digest,
+            });
+        }
         Ok(Self {
-            certificate_digest: record.certificate_digest.clone(),
-            proposition_digest: record.proposition_digest.clone(),
-            semantics_digest: record.semantics_digest.clone(),
-            artifact_digest: record.artifact_digest.clone(),
+            certificate_digest: verdict.answer_sha256().to_string(),
+            proposition_digest: verdict.conclusion_sha256().to_string(),
+            semantics_digest,
+            artifact_digest,
         })
+    }
+
+    /// Retained only to refuse the old metadata-only path.
+    ///
+    /// A [`CheckedVerdictRecord`] is replay data, not a checked verdict, so it
+    /// can never mint checked evidence.
+    pub fn from_record(_record: &CheckedVerdictRecord) -> Result<Self, Refusal> {
+        Err(Refusal::MetadataOnlyRecord)
     }
 
     /// The checked certificate digest.
@@ -505,22 +574,38 @@ impl CheckedEvidence {
     }
 }
 
-/// A checked refutation: a [`CheckedVerdictRecord`] that passed every gate.
+/// A checked refutation: a trusted [`CheckedVerdict`] that passed every gate.
 ///
-/// It can only be minted by [`CheckedRefutation::from_record`]. A bare pair of
-/// hex strings is not a checked record and cannot produce one. This is an
-/// in-process API discipline, not a cryptographic boundary.
+/// It can only be minted by [`CheckedRefutation::from_verdict`]. It always
+/// carries the verdict's conclusion digest, the checked answer digest, and the
+/// caller-supplied semantic-context and artifact digests. This is an in-process
+/// API discipline, not a cryptographic boundary.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckedRefutation {
     evidence: CheckedEvidence,
 }
 
 impl CheckedRefutation {
-    /// Validate `record` and mint a checked refutation.
-    pub fn from_record(record: &CheckedVerdictRecord) -> Result<Self, Refusal> {
+    /// Validate `verdict` and mint a checked refutation.
+    pub fn from_verdict(
+        verdict: &CheckedVerdict,
+        semantics_digest: impl Into<String>,
+        artifact_digest: impl Into<String>,
+        statement_digest: impl Into<String>,
+    ) -> Result<Self, Refusal> {
         Ok(Self {
-            evidence: CheckedEvidence::from_record(record)?,
+            evidence: CheckedEvidence::from_verdict(
+                verdict,
+                semantics_digest,
+                artifact_digest,
+                statement_digest,
+            )?,
         })
+    }
+
+    /// Retained only to refuse the old metadata-only path.
+    pub fn from_record(_record: &CheckedVerdictRecord) -> Result<Self, Refusal> {
+        Err(Refusal::MetadataOnlyRecord)
     }
 
     /// The checked certificate digest, which is the digest an exclusion names.
@@ -542,37 +627,6 @@ impl CheckedRefutation {
     pub fn artifact_digest(&self) -> &str {
         self.evidence.artifact_digest()
     }
-}
-
-fn verify_checked_record(record: &CheckedVerdictRecord) -> Result<(), Refusal> {
-    if record.status != RefutationStatus::Checked {
-        return Err(Refusal::StatusNotChecked(
-            record.status.as_str().to_string(),
-        ));
-    }
-    if record.axiom_mask.as_slice() != FOUNDATIONAL_AXIOM_MASK {
-        return Err(Refusal::NonFoundationalAxiomMask(record.axiom_mask.clone()));
-    }
-    if record.hyp != 0 {
-        return Err(Refusal::UndischargedHypotheses(record.hyp));
-    }
-    if record.frees != 0 {
-        return Err(Refusal::FreeVariables(record.frees));
-    }
-    for (field, value) in [
-        ("certificate_digest", record.certificate_digest.as_str()),
-        ("proposition_digest", record.proposition_digest.as_str()),
-        ("semantics_digest", record.semantics_digest.as_str()),
-        ("artifact_digest", record.artifact_digest.as_str()),
-    ] {
-        if !is_sha256_hex(value) {
-            return Err(Refusal::MalformedDigest {
-                field,
-                value: value.to_string(),
-            });
-        }
-    }
-    Ok(())
 }
 
 /// The canonical semantic context a refutation is certified in.
@@ -640,10 +694,11 @@ impl CertifiedExclusion {
 /// Bind a checked refutation to an exact scope and context.
 ///
 /// Every digest the scope or context supplies must agree with the checked
-/// record: the context digest is the record's semantic-context digest, a
-/// proposition selector is the record's proposition digest, and a class key is
-/// the refuted proposition. An empty scope is refused, so a checked record alone
-/// never excludes anything.
+/// verdict: the context digest is the refutation's semantic-context digest, a
+/// proposition selector is the verdict's conclusion digest, and a class key is
+/// the refuted proposition. A scope that names only a candidate id is refused:
+/// candidate ids narrow a scope but never identify a proposition. An empty scope
+/// is refused, so a checked verdict alone never excludes anything.
 pub fn certify_refutation(
     checked: &CheckedRefutation,
     scope: &ExclusionScope,
@@ -651,6 +706,9 @@ pub fn certify_refutation(
 ) -> Result<CertifiedExclusion, Refusal> {
     if scope.is_empty() {
         return Err(Refusal::EmptyScope);
+    }
+    if !scope.identifies_proposition() {
+        return Err(Refusal::CandidateOnlyScope);
     }
     if !is_sha256_hex(context.digest()) {
         return Err(Refusal::MalformedDigest {
@@ -725,7 +783,7 @@ impl ObservedRefutation {
 /// both strings are non-empty, even-length lowercase hex; that is **not**
 /// validation of a certificate or a proposition, and the result carries
 /// observation authority only. To certify a refutation use
-/// [`CheckedRefutation::from_record`] and [`certify_refutation`].
+/// [`CheckedRefutation::from_verdict`] and [`certify_refutation`].
 pub fn validate_refutation(
     certificate_digest: impl AsRef<str>,
     proposition_digest: impl AsRef<str>,
@@ -797,8 +855,8 @@ impl Evidence {
 
     /// Construct an independently validated evidence item from a checked token.
     ///
-    /// A checked token can only be produced by [`CheckedEvidence::from_record`],
-    /// which validates a [`CheckedVerdictRecord`]. There is no public string
+    /// A checked token can only be produced by [`CheckedEvidence::from_verdict`],
+    /// which consumes a trusted [`CheckedVerdict`]. There is no public string
     /// constructor that raises authority.
     pub fn validated_by(
         checked: &CheckedEvidence,
@@ -2574,37 +2632,91 @@ impl Domain {
     }
 }
 
+/// A typed proof that a candidate belongs to a named class.
+///
+/// It binds a class key to the digest of a checked membership theorem. A bare
+/// 64-hex string is not membership: the constructor requires both the class key
+/// and the theorem digest, and both must be 64-character lowercase hex. This is
+/// an in-process discipline, not verification of the theorem's contents.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MembershipProof {
+    class_key: String,
+    theorem_digest: String,
+}
+
+impl MembershipProof {
+    /// Construct a membership proof from the class key and the digest of the
+    /// checked membership theorem.
+    pub fn new(
+        class_key: impl Into<String>,
+        theorem_digest: impl Into<String>,
+    ) -> Result<Self, Refusal> {
+        let class_key = class_key.into();
+        let theorem_digest = theorem_digest.into();
+        for (field, value) in [
+            ("membership_class_key", class_key.as_str()),
+            ("membership_theorem_digest", theorem_digest.as_str()),
+        ] {
+            if !is_sha256_hex(value) {
+                return Err(Refusal::MalformedDigest {
+                    field,
+                    value: value.to_string(),
+                });
+            }
+        }
+        Ok(Self {
+            class_key,
+            theorem_digest,
+        })
+    }
+
+    /// The class key this proof is about.
+    pub fn class_key(&self) -> &str {
+        &self.class_key
+    }
+
+    /// The digest of the checked membership theorem.
+    pub fn theorem_digest(&self) -> &str {
+        &self.theorem_digest
+    }
+}
+
 /// A named candidate class and the canonical key shared by its declared members.
 ///
-/// A candidate declares a class together with `membership_evidence`: a digest
-/// proving that this candidate is a member of the class predicate. A class-wide
-/// exclusion is refused for a candidate that declares the class but carries no
-/// membership evidence, so a same-key claim alone is not enough.
+/// A candidate declares a class together with a typed [`MembershipProof`]. A
+/// class-wide exclusion is refused for a candidate that declares the class but
+/// carries no proof, so a same-key claim or a bare hex digest alone is never
+/// enough.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CandidateClass {
     /// The class name, e.g. `"additive-invariant"`.
     pub name: String,
     /// The canonical member key, e.g. the class predicate's digest.
     pub member_key: String,
-    /// Evidence that a specific candidate belongs to this class. Required on a
+    /// Proof that a specific candidate belongs to this class. Required on a
     /// candidate's declared membership; absent on a refuted class descriptor.
-    pub membership_evidence: Option<String>,
+    membership: Option<MembershipProof>,
 }
 
 impl CandidateClass {
-    /// Declare a candidate class with no membership evidence yet.
+    /// Declare a candidate class with no membership proof yet.
     pub fn new(name: impl Into<String>, member_key: impl Into<String>) -> Self {
         Self {
             name: name.into(),
             member_key: member_key.into(),
-            membership_evidence: None,
+            membership: None,
         }
     }
 
-    /// Attach the digest proving a candidate's membership in this class.
-    pub fn with_membership_evidence(mut self, digest: impl Into<String>) -> Self {
-        self.membership_evidence = Some(digest.into());
+    /// Attach the typed proof of this candidate's membership in the class.
+    pub fn with_membership_proof(mut self, proof: MembershipProof) -> Self {
+        self.membership = Some(proof);
         self
+    }
+
+    /// The membership proof, if this descriptor carries one.
+    pub fn membership_proof(&self) -> Option<&MembershipProof> {
+        self.membership.as_ref()
     }
 
     fn to_json(&self) -> Json {
@@ -2612,8 +2724,14 @@ impl CandidateClass {
             ("name", string(self.name.as_str())),
             ("member_key", string(self.member_key.as_str())),
             (
-                "membership_evidence",
-                optional_string(self.membership_evidence.as_deref()),
+                "membership_proof",
+                match &self.membership {
+                    Some(proof) => object(vec![
+                        ("class_key", string(proof.class_key())),
+                        ("theorem_digest", string(proof.theorem_digest())),
+                    ]),
+                    None => Json::Null,
+                },
             ),
         ])
     }
@@ -2667,6 +2785,14 @@ impl ExclusionScope {
             && self.candidate_class.is_none()
     }
 
+    /// Whether the scope identifies a proposition or class.
+    ///
+    /// A candidate id narrows a scope but does not identify a proposition, so a
+    /// candidate-id-only scope cannot certify an exclusion.
+    pub fn identifies_proposition(&self) -> bool {
+        self.proposition_digest.is_some() || self.candidate_class.is_some()
+    }
+
     /// Whether the scope covers this exact candidate.
     ///
     /// Every selector the scope carries must match. A candidate that does not
@@ -2693,18 +2819,19 @@ impl ExclusionScope {
             if membership.name != class.name || membership.member_key != class.member_key {
                 return false;
             }
-            // A class-wide exclusion needs positive evidence that the candidate
-            // is a member of the refuted class. A bare class key is not enough.
-            let Some(evidence) = membership.membership_evidence.as_deref() else {
+            // A class-wide exclusion needs a typed membership proof that binds
+            // this class key to a checked membership theorem. A bare class key
+            // or a syntactic hex string is not enough.
+            let Some(proof) = membership.membership_proof() else {
                 return false;
             };
-            if !is_sha256_hex(evidence) {
+            if proof.class_key() != class.member_key || !is_sha256_hex(proof.theorem_digest()) {
                 return false;
             }
-            // If the scope names membership evidence, the candidate must carry
-            // exactly that evidence too.
-            if let Some(expected) = class.membership_evidence.as_deref() {
-                if evidence != expected {
+            // If the scope's class descriptor carries a proof, the candidate
+            // must carry the same theorem digest.
+            if let Some(expected) = class.membership_proof() {
+                if proof.theorem_digest() != expected.theorem_digest() {
                     return false;
                 }
             }
@@ -2743,6 +2870,10 @@ pub struct Candidate {
     pub proposition_digest: Option<String>,
     /// This candidate's declared membership in a named class, if any.
     pub class: Option<CandidateClass>,
+    /// The semantic context this candidate is evaluated in, if known. A
+    /// certified exclusion binds this digest; a candidate with no context is
+    /// fail-closed and cannot be excluded.
+    pub semantics_digest: Option<String>,
 }
 
 impl Candidate {
@@ -2753,6 +2884,7 @@ impl Candidate {
             domain,
             proposition_digest: None,
             class: None,
+            semantics_digest: None,
         }
     }
 
@@ -2765,6 +2897,12 @@ impl Candidate {
     /// Declare this candidate a member of a named candidate class.
     pub fn with_class(mut self, class: CandidateClass) -> Self {
         self.class = Some(class);
+        self
+    }
+
+    /// Declare the semantic context this candidate is evaluated in.
+    pub fn with_semantics_digest(mut self, digest: impl Into<String>) -> Self {
+        self.semantics_digest = Some(digest.into());
         self
     }
 }
@@ -2969,6 +3107,13 @@ impl NegativeKnowledgeRegistry {
                         entry.id.as_str()
                     ));
                 }
+                if !entry.scope.identifies_proposition() {
+                    return Err(format!(
+                        "certified impossibility {:?} has a candidate-only scope; a candidate id \
+                         does not identify a proposition",
+                        entry.id.as_str()
+                    ));
+                }
                 let certification = entry
                     .evidence
                     .iter()
@@ -3011,16 +3156,12 @@ impl NegativeKnowledgeRegistry {
 
     /// Whether a candidate may be excluded in `domain`.
     ///
-    /// True only when the candidate lies in `domain`, an entry has
-    /// [`Authority::CertifiedImpossibility`], that entry's domain is exactly
-    /// `domain`, **and** the entry's [`ExclusionScope`] covers this exact
-    /// candidate. A certified impossibility of another proposition in the same
-    /// domain never excludes this one. Empirical failures never exclude.
+    /// True only when [`Self::exclusion_decision`] finds an entry that passes the
+    /// domain-equality guard, identifies a proposition, covers this exact
+    /// candidate, carries a certified exclusion, and binds the candidate's
+    /// semantic-context digest. Empirical failures never exclude.
     pub fn may_exclude(&self, candidate: &Candidate, domain: &Domain) -> bool {
-        if &candidate.domain != domain {
-            return false;
-        }
-        self.excluding_entry(candidate, domain).is_some()
+        self.exclusion_decision(candidate, domain).is_some()
     }
 
     /// The scheduling weight contributed by empirical failures in `domain`.
@@ -3039,11 +3180,19 @@ impl NegativeKnowledgeRegistry {
     }
 
     /// The full decision for a candidate: exclude, schedule, or permit.
+    ///
+    /// This shares [`Self::exclusion_decision`] with [`Self::may_exclude`], so the
+    /// domain-equality, scope, semantic-context and authority guards cannot
+    /// diverge. A candidate outside `domain` is never excluded or scheduled by
+    /// that domain's entries.
     pub fn decision(&self, candidate: &Candidate, domain: &Domain) -> KnowledgeDecision {
-        if let Some(entry) = self.excluding_entry(candidate, domain) {
+        if let Some(entry) = self.exclusion_decision(candidate, domain) {
             return KnowledgeDecision::Exclude {
                 knowledge: entry.id.clone(),
             };
+        }
+        if &candidate.domain != domain {
+            return KnowledgeDecision::Permit;
         }
         let weight = self.scheduling_weight(domain);
         if weight > 0 {
@@ -3075,17 +3224,67 @@ impl NegativeKnowledgeRegistry {
         encode(&self.to_json())
     }
 
-    fn excluding_entry(
+    /// The single exclusion guard shared by [`Self::may_exclude`] and
+    /// [`Self::decision`].
+    ///
+    /// It enforces, in order: the candidate lies in `domain`, the entry's domain
+    /// is exactly `domain`, the scope identifies a proposition and covers the
+    /// candidate, the entry carries a certified exclusion bound to its scope, and
+    /// the candidate's semantic-context digest equals the certification's. If no
+    /// binding can be established, no exclusion is returned; negative knowledge
+    /// is then scheduling-only.
+    fn exclusion_decision(
         &self,
         candidate: &Candidate,
         domain: &Domain,
     ) -> Option<&NegativeKnowledge> {
+        if &candidate.domain != domain {
+            return None;
+        }
+        let candidate_semantics = candidate.semantics_digest.as_deref()?;
+        if !is_sha256_hex(candidate_semantics) {
+            return None;
+        }
         self.entries.iter().find(|entry| {
             entry.authority == Authority::CertifiedImpossibility
                 && &entry.domain == domain
+                && entry.scope.identifies_proposition()
                 && entry.scope.covers(candidate)
+                && entry
+                    .evidence
+                    .iter()
+                    .filter_map(Evidence::certification)
+                    .any(|certified| certification_binds(entry, certified, candidate_semantics))
         })
     }
+}
+
+/// Whether a certification binds an entry's scope and the candidate's semantic
+/// context.
+fn certification_binds(
+    entry: &NegativeKnowledge,
+    certified: &CertifiedExclusion,
+    candidate_semantics: &str,
+) -> bool {
+    if certified.scope() != &entry.scope {
+        return false;
+    }
+    if !is_sha256_hex(certified.semantics_digest())
+        || certified.semantics_digest() != candidate_semantics
+    {
+        return false;
+    }
+    if let Some(proposition) = entry.scope.proposition_digest.as_deref() {
+        if certified.proposition_digest() != proposition {
+            return false;
+        }
+    }
+    if let Some(class) = entry.scope.candidate_class.as_ref() {
+        if certified.proposition_digest() != class.member_key {
+            return false;
+        }
+    }
+    true
 }
 
 // ---------------------------------------------------------------------------

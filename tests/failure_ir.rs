@@ -13,19 +13,49 @@ use tekmerion::tools::failure::{
     Diagnosis, DiagnosisRelation, Domain, EdgeStatus, EventId, Evidence, EvidenceAuthority,
     EvidenceSource, ExclusionScope, FailureEdge, FailureEdgeKind, FailureEvent, FailureGraph,
     FailureId, FailureKind, FailureLedger, FailureOutcome, KnowledgeDecision, KnowledgeId,
-    NegativeKnowledge, NegativeKnowledgeRegistry, ObligationId, Operation, ProofStateId,
-    Provenance, Refusal, RefutationStatus, ResidualId, ResourceKind, ResourceLimit, Retention,
-    RetentionTier, SemanticContext, SemanticContextId, WitnessValidation,
+    MembershipProof, NegativeKnowledge, NegativeKnowledgeRegistry, ObligationId, Operation,
+    ProofStateId, Provenance, Refusal, RefutationStatus, ResidualId, ResourceKind, ResourceLimit,
+    Retention, RetentionTier, SemanticContext, SemanticContextId, WitnessValidation,
 };
 use tekmerion::tools::json::{encode, parse};
+use tekmerion::tools::verdict::{adjudicate, CheckedVerdict, ExpectedTheorem, Rejection};
 
 /// A deterministic 64-character lowercase hex digest.
 fn digest(byte: u8) -> String {
     format!("{byte:02x}").repeat(32)
 }
 
-/// A fully checked verdict record. Only the token path - `CheckedEvidence` or
-/// `CheckedRefutation` - may raise authority; the raw record is data.
+const VERDICT_THEOREM: &str = "FAILURE_IR_SYNTHETIC";
+const VERDICT_ANSWER: &[u8] = b"failure-ir synthetic checked answer";
+
+fn verdict_transcript(
+    status: &str,
+    conclusion: &str,
+    hyp: usize,
+    frees: usize,
+    mask: &str,
+    object: &str,
+) -> String {
+    format!(
+        "===VERDICT=== status={status} theorem={VERDICT_THEOREM} \
+         conclusion_sha256={conclusion} hyp={hyp} frees={frees} axiom_mask={mask} \
+         object_sha256={object}\n"
+    )
+}
+
+/// Produce a real `CheckedVerdict` through the trusted verdict boundary. The
+/// transcript is synthetic, but the verdict is produced by the same gate the
+/// production path uses. No kernel runs.
+fn checked_verdict(conclusion: &str) -> CheckedVerdict {
+    let object = digest(0x09);
+    let expected = ExpectedTheorem::new(VERDICT_THEOREM, conclusion, object.clone());
+    let transcript = verdict_transcript("checked", conclusion, 0, 0, "[1,2,3]", &object);
+    adjudicate(Some(0), true, &transcript, &expected, VERDICT_ANSWER)
+        .expect("the trusted verdict boundary accepts the synthetic transcript")
+}
+
+/// A metadata-only record with fully consistent hex fields. It is replay data,
+/// not authority; no token can be minted from it.
 fn checked_record() -> CheckedVerdictRecord {
     CheckedVerdictRecord {
         status: RefutationStatus::Checked,
@@ -41,7 +71,49 @@ fn checked_record() -> CheckedVerdictRecord {
 
 /// The validated-authority token used by graph tests.
 fn checked_evidence() -> CheckedEvidence {
-    CheckedEvidence::from_record(&checked_record()).expect("a fully checked record mints evidence")
+    let conclusion = digest(0xbb);
+    let verdict = checked_verdict(&conclusion);
+    CheckedEvidence::from_verdict(&verdict, digest(0xcc), digest(0xdd), conclusion)
+        .expect("a checked verdict mints validated evidence")
+}
+
+/// A checked refutation for a conclusion, semantic context and artifact.
+fn checked_refutation(conclusion: &str, semantics: &str, artifact: &str) -> CheckedRefutation {
+    let verdict = checked_verdict(conclusion);
+    CheckedRefutation::from_verdict(&verdict, semantics, artifact, conclusion)
+        .expect("a checked verdict mints a checked refutation")
+}
+
+/// A registry with one proposition-scoped certified impossibility.
+fn proposition_registry(
+    id: &str,
+    domain: &Domain,
+    conclusion: &str,
+    semantics: &str,
+) -> NegativeKnowledgeRegistry {
+    let checked = checked_refutation(conclusion, semantics, &digest(0xdd));
+    let context = SemanticContext::new(semantics.to_string());
+    let scope = ExclusionScope::for_proposition(conclusion.to_string());
+    let certified =
+        certify_refutation(&checked, &scope, &context).expect("the proposition binds the verdict");
+    let mut registry = NegativeKnowledgeRegistry::new();
+    registry
+        .add(
+            NegativeKnowledge::certified(
+                id,
+                FailureKind::IncorrectInvariant,
+                "a certified impossibility",
+                domain.clone(),
+            )
+            .with_scope(scope)
+            .with_evidence(vec![Evidence::certified_exclusion(
+                EvidenceSource::Validation,
+                &certified,
+                "checked refutation",
+            )]),
+        )
+        .expect("a certified impossibility is accepted");
+    registry
 }
 
 fn event(id: &str, outcome: FailureOutcome) -> FailureEvent {
@@ -431,13 +503,13 @@ fn negative_knowledge_authority_split_is_enforced() {
     let tactic_domain = Domain::new("body@0x40:linear-arith");
     let mut registry = NegativeKnowledgeRegistry::new();
 
-    let record = checked_record();
-    let checked =
-        CheckedRefutation::from_record(&record).expect("a fully checked record is a refutation");
-    let context = SemanticContext::new(record.semantics_digest.clone());
-    let scope = ExclusionScope::for_candidate("invariant-I");
+    let proposition = digest(0xbb);
+    let semantics = digest(0xcc);
+    let checked = checked_refutation(&proposition, &semantics, &digest(0xdd));
+    let context = SemanticContext::new(semantics.clone());
+    let scope = ExclusionScope::for_proposition(proposition.clone());
     let certified =
-        certify_refutation(&checked, &scope, &context).expect("the token binds an exact scope");
+        certify_refutation(&checked, &scope, &context).expect("the proposition binds the verdict");
 
     registry
         .add(
@@ -472,7 +544,9 @@ fn negative_knowledge_authority_split_is_enforced() {
         ))
         .expect("an empirical strategy failure is accepted");
 
-    let invariant_candidate = Candidate::new("invariant-I", invariant_domain.clone());
+    let invariant_candidate = Candidate::new("invariant-I", invariant_domain.clone())
+        .with_proposition_digest(proposition.clone())
+        .with_semantics_digest(semantics.clone());
     assert!(registry.may_exclude(&invariant_candidate, &invariant_domain));
     assert_eq!(
         registry.decision(&invariant_candidate, &invariant_domain),
@@ -493,11 +567,11 @@ fn negative_knowledge_authority_split_is_enforced() {
     );
 
     let elsewhere = Domain::new("exit@0x90:invariant");
+    let elsewhere_candidate = Candidate::new("invariant-J", elsewhere.clone())
+        .with_proposition_digest(proposition)
+        .with_semantics_digest(semantics);
     assert!(
-        !registry.may_exclude(
-            &Candidate::new("invariant-J", elsewhere.clone()),
-            &elsewhere
-        ),
+        !registry.may_exclude(&elsewhere_candidate, &elsewhere),
         "a certified impossibility does not leak across domains"
     );
 
@@ -693,12 +767,13 @@ fn validated_evidence_establishes_an_edge() {
 #[test]
 fn same_domain_different_candidate_is_not_excluded() {
     let domain = Domain::new("exit@0x68:invariant");
-    let record = checked_record();
-    let checked = CheckedRefutation::from_record(&record).expect("a checked record");
-    let context = SemanticContext::new(record.semantics_digest.clone());
-    let scope = ExclusionScope::for_candidate("candidate-A");
+    let conclusion = digest(0xbb);
+    let semantics = digest(0xcc);
+    let checked = checked_refutation(&conclusion, &semantics, &digest(0xdd));
+    let context = SemanticContext::new(semantics.clone());
+    let scope = ExclusionScope::for_proposition(conclusion.clone());
     let certified =
-        certify_refutation(&checked, &scope, &context).expect("the token binds a candidate scope");
+        certify_refutation(&checked, &scope, &context).expect("the proposition binds the verdict");
     let mut registry = NegativeKnowledgeRegistry::new();
     registry
         .add(
@@ -717,12 +792,16 @@ fn same_domain_different_candidate_is_not_excluded() {
         )
         .expect("a certified impossibility with a certified token and a scope is accepted");
 
-    let candidate_a = Candidate::new("candidate-A", domain.clone());
-    let candidate_b = Candidate::new("candidate-B", domain.clone());
+    let candidate_a = Candidate::new("candidate-A", domain.clone())
+        .with_proposition_digest(conclusion.clone())
+        .with_semantics_digest(semantics.clone());
+    let candidate_b = Candidate::new("candidate-B", domain.clone())
+        .with_proposition_digest(digest(0xbc))
+        .with_semantics_digest(semantics.clone());
 
     assert!(
         registry.may_exclude(&candidate_a, &domain),
-        "the scoped candidate is excluded"
+        "the scoped proposition is excluded"
     );
     assert_eq!(
         registry.decision(&candidate_a, &domain),
@@ -744,13 +823,9 @@ fn same_domain_different_candidate_is_not_excluded() {
     // A proposition-scoped exclusion covers only the matching digest.
     let prop_domain = Domain::new("exit@0x90:invariant");
     let prop_digest = digest(0x41);
-    let prop_record = CheckedVerdictRecord {
-        proposition_digest: prop_digest.clone(),
-        certificate_digest: digest(0x42),
-        ..checked_record()
-    };
-    let prop_checked = CheckedRefutation::from_record(&prop_record).expect("a checked record");
-    let prop_context = SemanticContext::new(prop_record.semantics_digest.clone());
+    let prop_semantics = digest(0x42);
+    let prop_checked = checked_refutation(&prop_digest, &prop_semantics, &digest(0x43));
+    let prop_context = SemanticContext::new(prop_semantics.clone());
     let prop_scope = ExclusionScope::for_proposition(prop_digest.clone());
     let prop_certified = certify_refutation(&prop_checked, &prop_scope, &prop_context)
         .expect("the token binds a proposition scope");
@@ -771,27 +846,24 @@ fn same_domain_different_candidate_is_not_excluded() {
             )]),
         )
         .expect("a proposition-scoped certified impossibility is accepted");
-    let p = Candidate::new("candidate-P", prop_domain.clone()).with_proposition_digest(prop_digest);
+    let p = Candidate::new("candidate-P", prop_domain.clone())
+        .with_proposition_digest(prop_digest)
+        .with_semantics_digest(prop_semantics.clone());
     let other = Candidate::new("candidate-other", prop_domain.clone())
-        .with_proposition_digest(digest(0x43));
+        .with_proposition_digest(digest(0x44))
+        .with_semantics_digest(prop_semantics);
     assert!(prop_registry.may_exclude(&p, &prop_domain));
     assert!(
         !prop_registry.may_exclude(&other, &prop_domain),
         "a different proposition digest in the same domain is not excluded"
     );
 
-    // A class-scoped exclusion covers declared, evidenced members only.
+    // A class-scoped exclusion covers declared, proved members only.
     let class_domain = Domain::new("exit@0xa0:invariant");
     let class_a = CandidateClass::new("additive-invariant", digest(0x51));
-    let class_record = CheckedVerdictRecord {
-        proposition_digest: class_a.member_key.clone(),
-        certificate_digest: digest(0x52),
-        semantics_digest: digest(0x53),
-        artifact_digest: digest(0x54),
-        ..checked_record()
-    };
-    let class_checked = CheckedRefutation::from_record(&class_record).expect("a checked record");
-    let class_context = SemanticContext::new(class_record.semantics_digest.clone());
+    let class_semantics = digest(0x53);
+    let class_checked = checked_refutation(&class_a.member_key, &class_semantics, &digest(0x54));
+    let class_context = SemanticContext::new(class_semantics.clone());
     let class_scope = ExclusionScope::for_class(class_a.clone());
     let class_certified = certify_refutation(&class_checked, &class_scope, &class_context)
         .expect("the class key is the refuted proposition");
@@ -812,12 +884,19 @@ fn same_domain_different_candidate_is_not_excluded() {
             )]),
         )
         .expect("a class-scoped certified impossibility is accepted");
+    let member_proof = MembershipProof::new(class_a.member_key.clone(), digest(0x61))
+        .expect("a typed membership proof");
     let member = Candidate::new("member-1", class_domain.clone())
-        .with_class(class_a.with_membership_evidence(digest(0x61)));
+        .with_class(class_a.with_membership_proof(member_proof))
+        .with_semantics_digest(class_semantics.clone());
     let class_b = CandidateClass::new("multiplicative-invariant", digest(0x55));
+    let class_b_proof = MembershipProof::new(class_b.member_key.clone(), digest(0x62))
+        .expect("a typed membership proof");
     let other_class_member = Candidate::new("member-b", class_domain.clone())
-        .with_class(class_b.with_membership_evidence(digest(0x62)));
-    let outsider = Candidate::new("outsider", class_domain.clone());
+        .with_class(class_b.with_membership_proof(class_b_proof))
+        .with_semantics_digest(class_semantics.clone());
+    let outsider =
+        Candidate::new("outsider", class_domain.clone()).with_semantics_digest(class_semantics);
     assert!(class_registry.may_exclude(&member, &class_domain));
     assert!(
         !class_registry.may_exclude(&other_class_member, &class_domain),
@@ -833,15 +912,9 @@ fn same_domain_different_candidate_is_not_excluded() {
 fn same_domain_different_class_is_not_excluded() {
     let domain = Domain::new("exit@0xc0:invariant");
     let refuted_class = CandidateClass::new("additive-invariant", digest(0x81));
-    let record = CheckedVerdictRecord {
-        proposition_digest: refuted_class.member_key.clone(),
-        certificate_digest: digest(0x82),
-        semantics_digest: digest(0x83),
-        artifact_digest: digest(0x84),
-        ..checked_record()
-    };
-    let checked = CheckedRefutation::from_record(&record).expect("a checked record");
-    let context = SemanticContext::new(record.semantics_digest.clone());
+    let semantics = digest(0x83);
+    let checked = checked_refutation(&refuted_class.member_key, &semantics, &digest(0x84));
+    let context = SemanticContext::new(semantics.clone());
     let scope = ExclusionScope::for_class(refuted_class.clone());
     let certified =
         certify_refutation(&checked, &scope, &context).expect("the class key binds the refutation");
@@ -863,11 +936,17 @@ fn same_domain_different_class_is_not_excluded() {
         )
         .expect("a class-scoped certified impossibility is accepted");
 
+    let a_proof = MembershipProof::new(refuted_class.member_key.clone(), digest(0x85))
+        .expect("a typed membership proof");
     let class_a_member = Candidate::new("a-member", domain.clone())
-        .with_class(refuted_class.with_membership_evidence(digest(0x85)));
+        .with_class(refuted_class.with_membership_proof(a_proof))
+        .with_semantics_digest(semantics.clone());
     let class_b = CandidateClass::new("multiplicative-invariant", digest(0x86));
+    let b_proof = MembershipProof::new(class_b.member_key.clone(), digest(0x87))
+        .expect("a typed membership proof");
     let class_b_member = Candidate::new("b-member", domain.clone())
-        .with_class(class_b.with_membership_evidence(digest(0x87)));
+        .with_class(class_b.with_membership_proof(b_proof))
+        .with_semantics_digest(semantics);
 
     assert!(registry.may_exclude(&class_a_member, &domain));
     assert!(
@@ -889,91 +968,85 @@ fn forged_hex_pair_cannot_certify_a_refutation() {
     );
 
     // There is no conversion from an observed pair to a checked refutation. A
-    // record that merely echoes the forged pair is not a 64-hex checked record.
+    // metadata-only record that merely echoes the forged pair cannot mint either.
     let mut forged = checked_record();
     forged.certificate_digest = "aa".to_string();
     forged.proposition_digest = "bb".to_string();
-    assert!(
-        matches!(
-            CheckedRefutation::from_record(&forged),
-            Err(Refusal::MalformedDigest {
-                field: "certificate_digest",
-                ..
-            })
-        ),
-        "a bare pair cannot become a checked refutation"
+    assert_eq!(
+        CheckedRefutation::from_record(&forged),
+        Err(Refusal::MetadataOnlyRecord),
+        "a metadata-only record cannot become a checked refutation"
     );
 }
 
 #[test]
 fn a_refused_verdict_cannot_certify() {
-    for status in [
-        RefutationStatus::Refused,
-        RefutationStatus::Timeout,
-        RefutationStatus::Capped,
-    ] {
-        let mut record = checked_record();
-        record.status = status;
-        assert_eq!(
-            CheckedRefutation::from_record(&record).expect_err("a non-checked status is refused"),
-            Refusal::StatusNotChecked(status.as_str().to_string())
+    for status in ["refused", "timeout", "capped"] {
+        let conclusion = digest(0xbb);
+        let object = digest(0x09);
+        let expected = ExpectedTheorem::new(VERDICT_THEOREM, conclusion.as_str(), object.clone());
+        let transcript = verdict_transcript(status, &conclusion, 0, 0, "[1,2,3]", &object);
+        assert!(
+            adjudicate(Some(0), true, &transcript, &expected, VERDICT_ANSWER).is_err(),
+            "a {status} verdict cannot cross the trusted boundary"
         );
     }
 }
 
 #[test]
 fn a_checked_verdict_with_wrong_mask_is_refused() {
-    let mut wrong_mask = checked_record();
-    wrong_mask.axiom_mask = vec![1, 2];
-    assert_eq!(
-        CheckedRefutation::from_record(&wrong_mask)
-            .expect_err("a non-foundational mask is refused"),
-        Refusal::NonFoundationalAxiomMask(vec![1, 2])
-    );
+    let conclusion = digest(0xbb);
+    let object = digest(0x09);
+    let expected = ExpectedTheorem::new(VERDICT_THEOREM, conclusion.as_str(), object.clone());
 
-    let mut hypotheses = checked_record();
-    hypotheses.hyp = 1;
-    assert_eq!(
-        CheckedRefutation::from_record(&hypotheses)
-            .expect_err("an undischarged hypothesis is refused"),
-        Refusal::UndischargedHypotheses(1)
-    );
+    let wrong_mask = verdict_transcript("checked", &conclusion, 0, 0, "[1,2]", &object);
+    assert!(matches!(
+        adjudicate(Some(0), true, &wrong_mask, &expected, VERDICT_ANSWER),
+        Err(Rejection::NonFoundationalAxiomMask { .. })
+    ));
 
-    let mut free = checked_record();
-    free.frees = 2;
-    assert_eq!(
-        CheckedRefutation::from_record(&free).expect_err("a free variable is refused"),
-        Refusal::FreeVariables(2)
-    );
+    let hypotheses = verdict_transcript("checked", &conclusion, 1, 0, "[1,2,3]", &object);
+    assert!(matches!(
+        adjudicate(Some(0), true, &hypotheses, &expected, VERDICT_ANSWER),
+        Err(Rejection::UndischargedHypotheses { count: 1 })
+    ));
+
+    let free = verdict_transcript("checked", &conclusion, 0, 2, "[1,2,3]", &object);
+    assert!(matches!(
+        adjudicate(Some(0), true, &free, &expected, VERDICT_ANSWER),
+        Err(Rejection::FreeVariables { count: 2 })
+    ));
 }
 
 #[test]
 fn digest_mismatch_between_record_fields_is_refused() {
-    let record = checked_record();
-    let checked = CheckedRefutation::from_record(&record).expect("a checked record");
-    let context = SemanticContext::new(record.semantics_digest.clone());
+    let conclusion = digest(0xbb);
+    let semantics = digest(0xcc);
+    let artifact = digest(0xdd);
+    let checked = checked_refutation(&conclusion, &semantics, &artifact);
+    let context = SemanticContext::new(semantics.clone());
 
-    // The scope names a proposition the record did not refute.
+    // The scope names a proposition the verdict did not prove.
     let wrong_proposition = ExclusionScope::for_proposition(digest(0xee));
     assert_eq!(
         certify_refutation(&checked, &wrong_proposition, &context)
             .expect_err("a mismatched proposition is refused"),
         Refusal::DigestMismatch {
             field: "proposition_digest",
-            expected: record.proposition_digest.clone(),
+            expected: conclusion.clone(),
             found: digest(0xee),
         }
     );
 
-    // The context digest disagrees with the record's semantic-context digest.
+    // The context digest disagrees with the verdict's semantic-context digest.
     let wrong_context = SemanticContext::new(digest(0xef));
-    let proposition_scope = ExclusionScope::for_proposition(record.proposition_digest.clone());
+    let proposition_scope = ExclusionScope::for_proposition(conclusion.clone());
     assert_eq!(
         certify_refutation(&checked, &proposition_scope, &wrong_context)
             .expect_err("a mismatched context is refused"),
         Refusal::DigestMismatch {
             field: "semantics_digest",
-            expected: record.semantics_digest.clone(),
+            expected: semantics.clone(),
             found: digest(0xef),
         }
     );
@@ -987,21 +1060,26 @@ fn digest_mismatch_between_record_fields_is_refused() {
         ),
         "a class key must bind the refuted proposition"
     );
+
+    // The caller's statement digest must equal the verdict's conclusion.
+    let verdict = checked_verdict(&conclusion);
+    assert_eq!(
+        CheckedEvidence::from_verdict(&verdict, semantics, artifact, digest(0xee)),
+        Err(Refusal::DigestMismatch {
+            field: "statement_digest",
+            expected: conclusion,
+            found: digest(0xee),
+        })
+    );
 }
 
 #[test]
 fn class_membership_is_required() {
     let domain = Domain::new("exit@0xb0:invariant");
     let class = CandidateClass::new("additive-invariant", digest(0x71));
-    let record = CheckedVerdictRecord {
-        proposition_digest: class.member_key.clone(),
-        certificate_digest: digest(0x72),
-        semantics_digest: digest(0x73),
-        artifact_digest: digest(0x74),
-        ..checked_record()
-    };
-    let checked = CheckedRefutation::from_record(&record).expect("a checked record");
-    let context = SemanticContext::new(record.semantics_digest.clone());
+    let semantics = digest(0x73);
+    let checked = checked_refutation(&class.member_key, &semantics, &digest(0x74));
+    let context = SemanticContext::new(semantics.clone());
     let scope = ExclusionScope::for_class(class.clone());
     let certified =
         certify_refutation(&checked, &scope, &context).expect("the class key binds the refutation");
@@ -1023,17 +1101,22 @@ fn class_membership_is_required() {
         )
         .expect("a class-scoped certified impossibility is accepted");
 
-    let bare_claim = Candidate::new("member-bare", domain.clone()).with_class(class.clone());
+    let bare_claim = Candidate::new("member-bare", domain.clone())
+        .with_class(class.clone())
+        .with_semantics_digest(semantics.clone());
     assert!(
         !registry.may_exclude(&bare_claim, &domain),
-        "a class key without membership evidence never excludes"
+        "a class key without a membership proof never excludes"
     );
 
+    let proof = MembershipProof::new(class.member_key.clone(), digest(0x75))
+        .expect("a typed membership proof");
     let evidenced = Candidate::new("member-evidenced", domain.clone())
-        .with_class(class.with_membership_evidence(digest(0x75)));
+        .with_class(class.with_membership_proof(proof))
+        .with_semantics_digest(semantics);
     assert!(
         registry.may_exclude(&evidenced, &domain),
-        "a declared member with membership evidence is excluded"
+        "a declared member with a typed membership proof is excluded"
     );
 }
 
@@ -1068,14 +1151,23 @@ fn certified_exclusion_requires_the_validation_authority() {
         "the pair path never carries exclusion authority"
     );
 
-    // Only a checked record bound to an exact scope can certify.
-    let record = checked_record();
-    let checked = CheckedRefutation::from_record(&record).expect("a checked record");
-    let context = SemanticContext::new(record.semantics_digest.clone());
-    let scope = ExclusionScope::for_proposition(record.proposition_digest.clone());
+    // Only a trusted checked verdict bound to an exact scope can certify.
+    let conclusion = digest(0xbb);
+    let semantics = digest(0xcc);
+    let artifact = digest(0xdd);
+    let verdict = checked_verdict(&conclusion);
+    let checked = CheckedRefutation::from_verdict(
+        &verdict,
+        semantics.as_str(),
+        artifact.as_str(),
+        conclusion.as_str(),
+    )
+    .expect("the verdict mints a checked refutation");
+    let context = SemanticContext::new(semantics.clone());
+    let scope = ExclusionScope::for_proposition(conclusion.clone());
     let certified = certify_refutation(&checked, &scope, &context)
-        .expect("a checked record and an exact scope certify");
-    assert_eq!(certified.certificate_digest(), record.certificate_digest);
+        .expect("a checked verdict and an exact scope certify");
+    assert_eq!(certified.certificate_digest(), verdict.answer_sha256());
 
     let evidence = Evidence::certified_exclusion(
         EvidenceSource::Validation,
@@ -1116,7 +1208,7 @@ fn certified_exclusion_requires_the_validation_authority() {
                     "observed evidence cannot exclude",
                     Domain::new("d-observed"),
                 )
-                .with_scope(ExclusionScope::for_candidate("c-observed"))
+                .with_scope(ExclusionScope::for_proposition(conclusion.clone()))
                 .with_evidence(vec![Evidence::new(
                     EvidenceSource::SyntheticFixture,
                     "merely observed",
@@ -1136,7 +1228,7 @@ fn certified_exclusion_requires_the_validation_authority() {
                     "a token for another scope",
                     Domain::new("d-mismatched"),
                 )
-                .with_scope(ExclusionScope::for_candidate("c-different"))
+                .with_scope(ExclusionScope::for_proposition(digest(0xfe)))
                 .with_evidence(vec![evidence]),
             )
             .is_err(),
@@ -1168,4 +1260,234 @@ fn empirical_failures_never_exclude() {
         KnowledgeDecision::Schedule { weight: 4 },
         "empirical failure schedules, it never excludes"
     );
+}
+
+#[test]
+fn metadata_only_record_cannot_mint_checked_evidence() {
+    // A fully consistent metadata record is still only replay data.
+    let record = checked_record();
+    assert_eq!(
+        CheckedEvidence::from_record(&record),
+        Err(Refusal::MetadataOnlyRecord),
+        "the old four-hex record path cannot mint checked evidence"
+    );
+    assert_eq!(
+        CheckedRefutation::from_record(&record),
+        Err(Refusal::MetadataOnlyRecord),
+        "the old four-hex record path cannot mint a checked refutation"
+    );
+    assert_eq!(record.proposition_digest, digest(0xbb));
+}
+
+#[test]
+fn a_refused_or_mismatched_verdict_cannot_mint() {
+    let conclusion = digest(0xbb);
+    let object = digest(0x09);
+    let expected = ExpectedTheorem::new(VERDICT_THEOREM, conclusion.as_str(), object.clone());
+
+    let refused = verdict_transcript("refused", &conclusion, 0, 0, "[1,2,3]", &object);
+    assert!(
+        adjudicate(Some(0), true, &refused, &expected, VERDICT_ANSWER).is_err(),
+        "a refused verdict never reaches the authority path"
+    );
+
+    let other = digest(0xbc);
+    let mismatched = verdict_transcript("checked", &other, 0, 0, "[1,2,3]", &object);
+    assert!(matches!(
+        adjudicate(Some(0), true, &mismatched, &expected, VERDICT_ANSWER),
+        Err(Rejection::ConclusionMismatch { .. })
+    ));
+
+    // Even a real verdict cannot mint evidence for a different statement.
+    let verdict = checked_verdict(&conclusion);
+    assert_eq!(
+        CheckedEvidence::from_verdict(&verdict, digest(0xcc), digest(0xdd), digest(0xee)),
+        Err(Refusal::DigestMismatch {
+            field: "statement_digest",
+            expected: conclusion,
+            found: digest(0xee),
+        })
+    );
+}
+
+#[test]
+fn candidate_id_only_scope_cannot_certify() {
+    let conclusion = digest(0xbb);
+    let semantics = digest(0xcc);
+    let checked = checked_refutation(&conclusion, &semantics, &digest(0xdd));
+    let context = SemanticContext::new(semantics);
+
+    let candidate_only = ExclusionScope::for_candidate("candidate-A");
+    assert_eq!(
+        certify_refutation(&checked, &candidate_only, &context),
+        Err(Refusal::CandidateOnlyScope),
+        "a candidate id alone does not identify a proposition"
+    );
+
+    // A candidate id may narrow a proposition scope.
+    let mut narrowed = ExclusionScope::for_proposition(conclusion);
+    narrowed.candidate_id = Some("candidate-A".to_string());
+    assert!(
+        certify_refutation(&checked, &narrowed, &context).is_ok(),
+        "a candidate id is allowed alongside a proposition"
+    );
+}
+
+#[test]
+fn class_exclusion_requires_a_membership_proof() {
+    let domain = Domain::new("exit@0xd0:invariant");
+    let class = CandidateClass::new("additive-invariant", digest(0x71));
+    let semantics = digest(0x73);
+    let checked = checked_refutation(&class.member_key, &semantics, &digest(0x74));
+    let context = SemanticContext::new(semantics.clone());
+    let scope = ExclusionScope::for_class(class.clone());
+    let certified =
+        certify_refutation(&checked, &scope, &context).expect("the class key binds the refutation");
+    let mut registry = NegativeKnowledgeRegistry::new();
+    registry
+        .add(
+            NegativeKnowledge::certified(
+                "k-class",
+                FailureKind::IncorrectInvariant,
+                "the class is impossible",
+                domain.clone(),
+            )
+            .with_scope(scope)
+            .with_evidence(vec![Evidence::certified_exclusion(
+                EvidenceSource::Validation,
+                &certified,
+                "checked class refutation",
+            )]),
+        )
+        .expect("a class-scoped certified impossibility is accepted");
+
+    // Syntactic hex alone is not membership: the class key must bind a typed
+    // proof whose theorem digest is itself 64-hex.
+    assert!(matches!(
+        MembershipProof::new(class.member_key.clone(), "deadbeef"),
+        Err(Refusal::MalformedDigest {
+            field: "membership_theorem_digest",
+            ..
+        })
+    ));
+
+    // A class key with no proof is scheduling-only.
+    let bare = Candidate::new("member-bare", domain.clone())
+        .with_class(class.clone())
+        .with_semantics_digest(semantics.clone());
+    assert!(!registry.may_exclude(&bare, &domain));
+    assert_eq!(registry.decision(&bare, &domain), KnowledgeDecision::Permit);
+
+    // A proof for another class key does not bind this class.
+    let forged = MembershipProof::new(digest(0x99), digest(0x76)).expect("a well-formed proof");
+    let wrong_key = Candidate::new("member-wrong", domain.clone())
+        .with_class(class.clone().with_membership_proof(forged))
+        .with_semantics_digest(semantics.clone());
+    assert!(!registry.may_exclude(&wrong_key, &domain));
+
+    // A typed proof that binds the class key excludes.
+    let proof = MembershipProof::new(class.member_key.clone(), digest(0x77))
+        .expect("a typed membership proof");
+    let member = Candidate::new("member-ok", domain.clone())
+        .with_class(class.with_membership_proof(proof))
+        .with_semantics_digest(semantics);
+    assert!(registry.may_exclude(&member, &domain));
+}
+
+#[test]
+fn decision_and_may_exclude_share_the_domain_guard() {
+    let domain = Domain::new("exit@0xe0:invariant");
+    let elsewhere = Domain::new("exit@0xe8:invariant");
+    let conclusion = digest(0xbb);
+    let semantics = digest(0xcc);
+    let mut registry = proposition_registry("k-domain", &domain, &conclusion, &semantics);
+    registry
+        .add(NegativeKnowledge::empirical(
+            "k-emp",
+            FailureKind::TacticFailure,
+            "repeated failure",
+            domain.clone(),
+            5,
+        ))
+        .expect("an empirical entry is accepted");
+
+    // The candidate exists, but not in the queried domain.
+    let candidate = Candidate::new("candidate-A", elsewhere.clone())
+        .with_proposition_digest(conclusion.clone())
+        .with_semantics_digest(semantics.clone());
+    assert!(
+        !registry.may_exclude(&candidate, &domain),
+        "a foreign-domain candidate is not excluded"
+    );
+    assert_eq!(
+        registry.decision(&candidate, &domain),
+        KnowledgeDecision::Permit,
+        "decision applies the same domain guard: no foreign exclusion or scheduling"
+    );
+
+    // Even in its own domain, the entry's domain does not match.
+    assert!(!registry.may_exclude(&candidate, &elsewhere));
+    assert_eq!(
+        registry.decision(&candidate, &elsewhere),
+        KnowledgeDecision::Permit
+    );
+
+    let inside = Candidate::new("candidate-in", domain.clone())
+        .with_proposition_digest(conclusion)
+        .with_semantics_digest(semantics);
+    assert!(registry.may_exclude(&inside, &domain));
+    assert_eq!(
+        registry.decision(&inside, &domain),
+        KnowledgeDecision::Exclude {
+            knowledge: KnowledgeId::new("k-domain")
+        }
+    );
+}
+
+#[test]
+fn semantic_context_mismatch_is_refused() {
+    let domain = Domain::new("exit@0xf0:invariant");
+    let conclusion = digest(0xbb);
+    let certified_semantics = digest(0xcc);
+    let other_semantics = digest(0xcd);
+    let registry = proposition_registry("k-sem", &domain, &conclusion, &certified_semantics);
+
+    let wrong = Candidate::new("candidate-wrong", domain.clone())
+        .with_proposition_digest(conclusion.clone())
+        .with_semantics_digest(other_semantics.clone());
+    assert!(
+        !registry.may_exclude(&wrong, &domain),
+        "a different semantic context is refused"
+    );
+    assert_eq!(
+        registry.decision(&wrong, &domain),
+        KnowledgeDecision::Permit
+    );
+
+    let missing = Candidate::new("candidate-missing", domain.clone())
+        .with_proposition_digest(conclusion.clone());
+    assert!(
+        !registry.may_exclude(&missing, &domain),
+        "no semantic context is fail-closed"
+    );
+    assert_eq!(
+        registry.decision(&missing, &domain),
+        KnowledgeDecision::Permit
+    );
+
+    // certify_refutation also refuses the mismatch.
+    let checked = checked_refutation(&conclusion, &certified_semantics, &digest(0xdd));
+    let scope = ExclusionScope::for_proposition(conclusion.clone());
+    assert!(matches!(
+        certify_refutation(&checked, &scope, &SemanticContext::new(other_semantics)),
+        Err(Refusal::DigestMismatch {
+            field: "semantics_digest",
+            ..
+        })
+    ));
+
+    let right = Candidate::new("candidate-right", domain.clone())
+        .with_proposition_digest(conclusion)
+        .with_semantics_digest(certified_semantics);
+    assert!(registry.may_exclude(&right, &domain));
 }
