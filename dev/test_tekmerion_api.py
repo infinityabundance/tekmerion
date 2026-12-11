@@ -393,12 +393,25 @@ class FailureStoreTest(EnvelopeContract):
         self.assertEqual(result["view"], "list")
         ids = [row["id"] for row in result["events"]]
         self.assertEqual(ids, sorted(ids))
-        self.assertEqual(len(ids), 8)
-        self.assertEqual(result["counts"]["events"], 8)
-        self.assertEqual(result["counts"]["diagnoses"], 9)
-        self.assertEqual(result["counts"]["links"], 6)
-        self.assertEqual(result["counts"]["negative_knowledge"], 3)
-        self.assertEqual(result["counts"]["logical_refutations"], 0)
+        # The committed index is the authority for how many records exist, so
+        # the expected counts are derived from it, not hardcoded.
+        committed = json.loads(
+            (REPO_ROOT / "research" / "failures" / "index.json").read_text(
+                encoding="utf-8"
+            )
+        )["counts"]
+        self.assertEqual(len(ids), committed["events"])
+        self.assertEqual(result["counts"]["events"], committed["events"])
+        self.assertEqual(result["counts"]["diagnoses"], committed["diagnoses"])
+        self.assertEqual(result["counts"]["links"], committed["links"])
+        self.assertEqual(
+            result["counts"]["negative_knowledge"],
+            committed["negative_knowledge"],
+        )
+        self.assertEqual(
+            result["counts"]["logical_refutations"],
+            committed["logical_refutations"],
+        )
         variant = next(row for row in result["events"] if row["id"] == VARIANT_EVENT)
         self.assertEqual(variant["outcome_type"], "backend_exception")
         self.assertEqual(variant["epistemic_category"], "implementation-fault")
@@ -457,10 +470,15 @@ class FailureStoreTest(EnvelopeContract):
         self.assertEqual(result["view"], "graph")
         keys = [(edge["from"], edge["kind"], edge["to"]) for edge in result["edges"]]
         self.assertEqual(keys, sorted(keys))
+        committed = json.loads(
+            (REPO_ROOT / "research" / "failures" / "index.json").read_text(
+                encoding="utf-8"
+            )
+        )["counts"]
         self.assertEqual(result["counts"], {
-            "links": 6,
-            "links_established": 4,
-            "links_hypothesis": 2,
+            "links": committed["links"],
+            "links_established": committed["links_established"],
+            "links_hypothesis": committed["links_hypothesis"],
         })
         for edge in result["edges"]:
             self.assertIn(edge["status"], ("hypothesis", "established"))
@@ -483,18 +501,31 @@ class FailureStoreTest(EnvelopeContract):
 
 
 class WithholdingAndCoverageTest(EnvelopeContract):
-    def test_withholding_defined_no_runs(self) -> None:
+    def test_withholding_defined_with_pilot_records(self) -> None:
         proc = run_api("withholding.status")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         body = self.assert_envelope(proc)
         result = body["result"]
         self.assertEqual(result["protocol"], "target-proof-withholding")
-        self.assertEqual(result["declared_status"], "defined-no-runs")
-        self.assertEqual(result["record_count"], 0)
-        self.assertEqual(result["accepted"], 0)
+        # The committed protocol now carries pilot records; the state and its
+        # count are asserted explicitly so a silent change is visible.
+        expected_status = "defined-with-pilot-records"
+        self.assertEqual(
+            result["declared_status"],
+            expected_status,
+            f"expected withholding status {expected_status!r}, got "
+            f"{result['declared_status']!r}",
+        )
+        self.assertEqual(
+            result["record_count"],
+            12,
+            f"expected 12 withheld records for {expected_status!r}, got "
+            f"{result['record_count']}",
+        )
+        self.assertEqual(result["accepted"], 12)
         self.assertIs(result["validator"]["ok"], True)
         self.assertEqual(result["validator"]["exit"], 0)
-        self.assertIn("unknown", result["interpretation"])
+        self.assertIn("accepted", result["interpretation"])
 
     def test_coverage_summary(self) -> None:
         proc = run_api("coverage.summary")

@@ -958,7 +958,12 @@ class FailureStore:
                 except StoreError as error:
                     problems.append(f"{kind} {record_id}: {error}")
 
-        # Provenance digests are recomputed from the working tree.
+        # Provenance digests are recomputed from the working tree.  A *missing*
+        # source is a hard problem: the record can no longer be audited.  A
+        # source that is still present but hashes differently is *drift*: the
+        # event keeps its recorded digest and content address, and only the
+        # recorded-vs-current difference is reported by provenance_drift().
+        # Drift is never a hard problem and never rewrites a record.
         if self.repo_root is not None:
             for event_id, event in events.items():
                 for source in event.get("provenance", []):
@@ -966,13 +971,6 @@ class FailureStore:
                     if not path.is_file():
                         problems.append(
                             f"event {event_id}: provenance source missing: {source['path']}"
-                        )
-                        continue
-                    actual = sha256_file(path)
-                    if actual != source["sha256"]:
-                        problems.append(
-                            f"event {event_id}: provenance digest mismatch for "
-                            f"{source['path']}: recorded {source['sha256']}, actual {actual}"
                         )
 
         # Diagnosis targets.
@@ -1027,9 +1025,38 @@ class FailureStore:
                             "a validated counterexample"
                         )
 
-        # Every event's provenance must recompute; covered above.
+        # Provenance: missing sources are hard problems (above); a changed
+        # source is non-fatal drift reported by provenance_drift().
 
         return problems
+
+    def provenance_drift(self) -> list[dict]:
+        """Recorded-vs-current provenance digest differences (non-fatal).
+
+        A source that is *missing* is a hard problem reported by verify().  A
+        source that still exists but hashes differently is drift: the event is
+        preserved with its recorded digest and address, and the difference is
+        reported here with both digests.  This never edits or deletes a record.
+        """
+        drift: list[dict] = []
+        if self.repo_root is None:
+            return drift
+        for event_id, event in sorted(self.events().items()):
+            for source in event.get("provenance", []):
+                path = self.repo_root / source["path"]
+                if not path.is_file():
+                    continue
+                current = sha256_file(path)
+                if current != source["sha256"]:
+                    drift.append(
+                        {
+                            "event_id": event_id,
+                            "path": source["path"],
+                            "recorded": source["sha256"],
+                            "current": current,
+                        }
+                    )
+        return drift
 
 
 # ---------------------------------------------------------------------------
@@ -1044,7 +1071,20 @@ RECEIPT_455 = "research/receipts/xcii455-modular-close.md"
 RECEIPT_456 = "research/receipts/xcii456-cmadd-tail-channel.md"
 RECEIPT_457 = "research/receipts/xcii457-cmadd-sequential.md"
 RECEIPT_460 = "research/receipts/xcii460-sibling-transfer.md"
+RECEIPT_464 = "research/receipts/xcii464-register-mutations.md"
+RECEIPT_474 = "research/receipts/xcii474-kernel-variant-checks.md"
+RECEIPT_482 = "research/receipts/xcii482-loop-identity-transfer.md"
 REPLAY_455 = "tools/n25519_reduce_replay.py"
+
+# The ``src/tools/emit.rs`` digest recorded with event c39def44 when XCII.474
+# wrote that record.  The file changed afterwards, so the working-tree digest
+# differs.  The store keeps the *recorded* digest so the event address stays
+# reproducible, and reports the difference as non-fatal provenance drift on
+# read (XCII.496 / XCII.497).  It is a recorded value, not a claim that the
+# current file hashes to it.
+EMIT_RS_RECORDED_SHA256 = (
+    "9b61a4092bf2b24d479dd8582c1f39b1a2c20be964caf0dd775053e19dfe4468"
+)
 
 CAP_PEAK = re.compile(r"sampled_group_peak_rss_kb=(\d+)")
 TABLE_DIGEST = re.compile(
@@ -1125,12 +1165,13 @@ def _event(
     replay: dict,
     observation: dict,
     note: str,
+    recorded_at: str = "2026-12-10",
 ) -> dict:
     derived = classify(outcome)
     return {
         "schema": SCHEMA_EVENT,
         "record_class": "observation",
-        "recorded_at": "2026-12-10",
+        "recorded_at": recorded_at,
         "attempt": attempt,
         "parent": parent,
         "obligation": obligation,
@@ -1259,6 +1300,7 @@ def seed_real(store: FailureStore, repo_root: Path) -> dict:
     provenance_456 = [_source(repo_root, RECEIPT_456, "receipt")]
     provenance_457 = [_source(repo_root, RECEIPT_457, "receipt")]
     provenance_460 = [_source(repo_root, RECEIPT_460, "receipt")]
+    provenance_464 = [_source(repo_root, RECEIPT_464, "observation")]
 
     artifacts_455 = [
         {"path": path, "sha256": digest}
@@ -1932,6 +1974,197 @@ def seed_real(store: FailureStore, repo_root: Path) -> dict:
         ),
     )
 
+    # 9. schedule-reordering outer-composition residual: the outer contract
+    #    refused before emission (T11.88.6 / XCII.482).
+    event_sched_residual = put(
+        "event",
+        _event(
+            recorded_at="2026-12-11",
+            attempt=(
+                "x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/"
+                "outer-composition"
+            ),
+            parent=None,
+            obligation="compose the scheduled (reordered) bignum_madd outer loop",
+            context=(
+                "x86; variable-length madd; schedule_reordering variants 000, 016, "
+                "035-041 (9 of 50); outer/inner loop composition"
+            ),
+            backend="emit_x86 / arith_derive::OuterIndexRelation::derive",
+            before={
+                "state": (
+                    "emitter at staging 0066ee0; the outer contract refused before "
+                    "emission"
+                ),
+            },
+            outcome={
+                "type": "residual",
+                "residual": (
+                    "the outer contract refuses: the rbx loop is not contained in the "
+                    "rbx loop's CFG region"
+                ),
+            },
+            operation={
+                "name": "outer-composition",
+                "detail": "derive the outer index relation from the decoded step stream",
+            },
+            dependencies=[
+                {
+                    "obligation": "loop identity",
+                    "description": (
+                        "the outer and inner counters resolve to distinct nested CFG "
+                        "regions"
+                    ),
+                },
+            ],
+            cost={
+                "wall_millis": None,
+                "memory_bytes": None,
+                "steps": None,
+            },
+            provenance=provenance_464,
+            retention_tier="diagnostic",
+            retention_artifact=None,
+            replay={
+                "status": "command-recorded-not-run",
+                "command": (
+                    "./target/debug/emit_x86 --task "
+                    "x86.bignum_madd.BIGNUM_MADD_CORRECT --query "
+                    ".bench/xcii464/query/schedule_reordering_000.query --object "
+                    ".bench/s2n-bignum/x86/generic/"
+                    "bignum_madd_xcii464_schedule_reordering_000.o --mode answer "
+                    "--out /tmp/sched000.answer"
+                ),
+            },
+            observation={
+                "object_sha256": (
+                    "dd0d3ee3b7ca7d2a2512d083518098a2d71834f6bab2ce20bb8360b3126cde2f"
+                ),
+                "query_sha256": (
+                    "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18"
+                ),
+                "refusal": (
+                    "the outer contract refuses: the rbx loop is not contained in the "
+                    "rbx loop's CFG region"
+                ),
+                "status": "refused",
+                "variants": [
+                    "000",
+                    "016",
+                    "035",
+                    "036",
+                    "037",
+                    "038",
+                    "039",
+                    "040",
+                    "041",
+                ],
+            },
+            note=(
+                "a typed composition residual; it names a missing decoded fact, not a "
+                "false theorem"
+            ),
+        ),
+    )
+
+    # 10. schedule-reordering kernel tactic exception: the emitted proof script
+    #     still encodes the original instruction order (T11.88.6 / XCII.482).
+    event_sched_kernel = put(
+        "event",
+        _event(
+            recorded_at="2026-12-11",
+            attempt=(
+                "x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/kernel"
+            ),
+            parent=None,
+            obligation="kernel-check the emitted schedule-reordered madd candidate",
+            context="x86; schedule_reordering variant 000; sealed capture under HOL Light",
+            backend="tools/sealed_capture.sh (HOL Light x86 model)",
+            before={
+                "state": (
+                    "the candidate emits (168731 B, sha256 41effe8f...) after the "
+                    "loop/counter/bound generalisation"
+                ),
+            },
+            outcome={
+                "type": "backend_exception",
+                "diagnostic": 'Failure("hd")',
+            },
+            operation={
+                "name": "sealed-capture",
+                "detail": "replay the emitted answer against the object in the kernel",
+            },
+            dependencies=[
+                {
+                    "obligation": "schedule-independent proof script",
+                    "description": (
+                        "the generated tactic stepping must match the decoded "
+                        "instruction order"
+                    ),
+                },
+            ],
+            cost={
+                "wall_millis": None,
+                "memory_bytes": None,
+                "steps": None,
+            },
+            provenance=[
+                _source(repo_root, RECEIPT_474, "command-shape"),
+                {
+                    "role": "generator",
+                    "path": "src/tools/emit.rs",
+                    "sha256": EMIT_RS_RECORDED_SHA256,
+                },
+            ],
+            retention_tier="diagnostic",
+            retention_artifact=None,
+            replay={
+                "status": "command-recorded-not-run",
+                "command": (
+                    "tools/cap.sh --timeout 2400 3G -- tools/sealed_capture.sh --task "
+                    "x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 --statement "
+                    ".bench/xcii464/query/schedule_reordering_000.query --library-dir "
+                    ".bench/xcii34/gen --object "
+                    ".bench/s2n-bignum/x86/generic/"
+                    "bignum_madd_xcii464_schedule_reordering_000.o --answer "
+                    ".bench/xcii464/answer/schedule_reordering_000.generated.answer "
+                    "--exec-ctor X86_MK_CORE_EXEC_RULE --cap 3G --timeout 2400 "
+                    "--workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii482/sealed_000c"
+                ),
+            },
+            observation={
+                "answer_sha256": (
+                    "41effe8f610fb49ba00ddf78894b15a448cb019295fad03e98c7783cd2e816ae"
+                ),
+                "baseline": (
+                    "variant 001, same family, closes: status=checked hyp=0 frees=0 "
+                    "axiom_mask=1,2,3; strict admission refused by ObjectMismatch"
+                ),
+                "exception": 'Failure("hd")',
+                "newly_emitted_checked": {
+                    "000": 'Failure("hd")',
+                    "016": 'Failure("hd")',
+                    "035": 'Failure("hd")',
+                    "036": 'Failure("hd")',
+                    "037": 'Failure("tryfind")/Failure("dest_eq")',
+                    "038": 'Failure("tryfind")/Failure("dest_eq")',
+                    "039": 'Failure("tryfind")/Failure("dest_eq")',
+                    "040": 'Failure("tryfind")/Failure("dest_eq")',
+                    "041": 'Failure("tryfind")/Failure("dest_eq")',
+                },
+                "object_sha256": (
+                    "dd0d3ee3b7ca7d2a2512d083518098a2d71834f6bab2ce20bb8360b3126cde2f"
+                ),
+                "status": "tactic-exception",
+                "variant": "000",
+            },
+            note=(
+                "a tactic fault in the emitted proof script; it is not a refutation of "
+                "the theorem"
+            ),
+        ),
+    )
+
     # ------------------------------------------------------------------
     # Appended diagnoses (never edits to the observations above)
     # ------------------------------------------------------------------
@@ -2113,6 +2346,77 @@ def seed_real(store: FailureStore, repo_root: Path) -> dict:
         ),
     )
 
+    # Diagnoses for the schedule-reordering residual chain (T11.88.6 / XCII.482).
+    diag_sched_kernel = put(
+        "diagnosis",
+        _diagnosis(
+            event_sched_kernel,
+            kind="tactic_failure",
+            confidence="high",
+            relation="confirms",
+            rationale=(
+                "Emission transferred to all nine schedules, but the generated proof "
+                "script still encodes the original instruction order. The baseline "
+                "variant 001 closes, so the kernel is sound and the object is "
+                "checkable; the residual is in the candidate, not the kernel. A "
+                "schedule-independent proof-script generator (out of the allowed file "
+                "scope) is still required."
+            ),
+            evidence=[
+                {
+                    "source": "src/tools/emit.rs",
+                    "detail": (
+                        "the X86_VACCSTEP_KEEP_TAC / simulation stepping is generated "
+                        "from the step stream and is sensitive to the exact instruction "
+                        "order"
+                    ),
+                },
+                {
+                    "source": RECEIPT_464,
+                    "detail": (
+                        "the schedule operator was recorded as emission-level only; no "
+                        "kernel verdict was claimed for it"
+                    ),
+                },
+            ],
+        ),
+    )
+    diag_sched_residual = put(
+        "diagnosis",
+        _diagnosis(
+            event_sched_residual,
+            kind="abstraction_gap",
+            confidence="high",
+            relation="corrects",
+            rationale=(
+                "The refusal was not a genuine non-nesting. A register reused across "
+                "the two loops made the first-update lookup return the same innermost "
+                "loop for both counters, and the phase counter was mis-selected when a "
+                "flag-preserving instruction sat between the compare and its branch. "
+                "The mechanism is loop/test selection by adjacency rather than by CFG "
+                "structure."
+            ),
+            evidence=[
+                {
+                    "source": "src/tools/arith_derive/eliminate.rs",
+                    "detail": (
+                        "loop_of_counter took the first counter update and its innermost "
+                        "loop, so one register carrying two counters returned one region "
+                        "for both"
+                    ),
+                },
+                {
+                    "source": "src/tools/shape.rs",
+                    "detail": (
+                        "test_register inspected only the instruction immediately before "
+                        "the branch, so a scheduled flag-preserving mov hid the cmp and "
+                        "the outer phase fell back to the inner counter"
+                    ),
+                },
+            ],
+        ),
+    )
+
     # ------------------------------------------------------------------
     # Causal / structural links
     # ------------------------------------------------------------------
@@ -2209,6 +2513,28 @@ def seed_real(store: FailureStore, repo_root: Path) -> dict:
                 }
             ],
             note="task sequencing is documented; mechanistic causality is not proved",
+        ),
+    )
+    put(
+        "link",
+        _link(
+            event_sched_residual,
+            event_sched_kernel,
+            kind="refines",
+            status="established",
+            evidence=[
+                {
+                    "source": RECEIPT_482,
+                    "detail": (
+                        "the loop-identity refusal no longer occurs; the same schedules "
+                        "now emit and fail at the kernel tactic stage"
+                    ),
+                }
+            ],
+            note=(
+                "the original outer-composition residual is refined to the remaining "
+                "schedule-sensitive kernel tactic failure"
+            ),
         ),
     )
 
@@ -2383,6 +2709,7 @@ def _cmd_negative(store: FailureStore) -> int:
 
 def _cmd_verify(store: FailureStore) -> int:
     problems = store.verify()
+    drift = store.provenance_drift()
     index = store.index()
     counts = index["counts"]
     print(
@@ -2394,6 +2721,19 @@ def _cmd_verify(store: FailureStore) -> int:
     if problems:
         for problem in problems:
             print(f"PROBLEM {problem}")
+    # Drift is named and non-fatal: the event keeps its recorded digest, so a
+    # changed source is reported here but does not make the store invalid.
+    for item in drift:
+        print(
+            f"PROVENANCE_DRIFT event {item['event_id']} {item['path']} "
+            f"recorded {item['recorded']} current {item['current']}"
+        )
+    if drift:
+        print(
+            f"provenance_drift={len(drift)} (non-fatal: recorded source changed; "
+            "event preserved, not rewritten)"
+        )
+    if problems:
         return 1
     print("ok")
     return 0

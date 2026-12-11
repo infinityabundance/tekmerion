@@ -162,6 +162,52 @@ class SyntheticStoreTest(unittest.TestCase):
         self.assertTrue(any("mismatch" in problem for problem in problems))
         self.assertFalse(hasattr(self.store, "delete"))
 
+    # -- provenance: drift is not a hard problem --------------------------
+
+    def test_changed_source_is_drift_missing_source_is_hard(self) -> None:
+        repo = Path(self._tmp.name) / "repo"
+        repo.mkdir()
+        source = repo / "source.txt"
+        source.write_text("original\n", encoding="utf-8")
+        recorded = failure_store.sha256_file(source)
+        store = failure_store.FailureStore(
+            Path(self._tmp.name) / "drift-store", repo_root=repo
+        )
+        body = event_body(outcome("residual", residual="r"))
+        body["provenance"] = [
+            {"role": "test", "path": "source.txt", "sha256": recorded}
+        ]
+        event_id, _ = store.add_event(body)
+
+        # Unchanged source: no drift and a clean verify.
+        self.assertEqual(store.provenance_drift(), [])
+        self.assertEqual(store.verify(), [])
+
+        # Changed source: named drift, the record keeps its recorded digest, and
+        # verify() stays clean because the source still exists.
+        source.write_text("changed\n", encoding="utf-8")
+        drift = store.provenance_drift()
+        self.assertEqual(len(drift), 1)
+        self.assertEqual(drift[0]["event_id"], event_id)
+        self.assertEqual(drift[0]["recorded"], recorded)
+        self.assertEqual(
+            drift[0]["current"], failure_store.sha256_file(source)
+        )
+        self.assertEqual(
+            store.events()[event_id]["provenance"][0]["sha256"], recorded
+        )
+        self.assertEqual(store.verify(), [])
+
+        # Missing source: a hard problem, not drift.
+        source.unlink()
+        self.assertEqual(store.provenance_drift(), [])
+        problems = store.verify()
+        self.assertTrue(problems)
+        self.assertTrue(
+            any("provenance source missing" in problem for problem in problems),
+            problems,
+        )
+
     # -- typed outcomes / classification ---------------------------------
 
     def test_all_eight_outcomes_classify_conservatively(self) -> None:
@@ -472,35 +518,53 @@ class RealFailureStoreTest(unittest.TestCase):
         return matches[0]
 
     def test_real_records_are_reproducible_and_content_addressed(self) -> None:
-        self.assertEqual(self.counts["added"], 26)
+        committed_index = json.loads((COMMITTED / "index.json").read_text())
+        committed_counts = committed_index["counts"]
+        # seed_real rebuilds every committed record; the expected total is the
+        # committed index's own record count, not a hardcoded number.
+        expected_records = sum(
+            committed_counts[key]
+            for key in ("events", "diagnoses", "links", "negative_knowledge")
+        )
+        self.assertEqual(self.counts["added"], expected_records)
         committed_ids = {
             path.stem for path in (COMMITTED / "events").glob("*.json")
         }
         self.assertEqual(set(self.store.events()), committed_ids)
-        self.assertEqual(len(committed_ids), 8)
+        self.assertEqual(len(committed_ids), committed_counts["events"])
 
         for path in sorted(self.store.directory("event").glob("*.json")):
             raw = path.read_bytes()
             self.assertEqual(hashlib.sha256(raw).hexdigest(), path.stem)
             self.assertEqual(failure_store.canonical_bytes(json.loads(raw)), raw)
 
+        # A provenance source that still exists may have changed since the
+        # event was recorded.  That is non-fatal drift: it must be reported as
+        # drift, never silently accepted and never confused with a missing
+        # source (which verify() treats as a hard problem).
+        drift = {
+            (item["event_id"], item["path"]): item
+            for item in self.store.provenance_drift()
+        }
         for event_id, event in self.store.events().items():
             for source in event["provenance"]:
                 path = REPO_ROOT / source["path"]
                 self.assertTrue(path.is_file(), source["path"])
-                self.assertEqual(
-                    failure_store.sha256_file(path),
-                    source["sha256"],
-                    f"{event_id} source digest for {source['path']}",
-                )
+                actual = failure_store.sha256_file(path)
+                key = (event_id, source["path"])
+                if actual == source["sha256"]:
+                    self.assertNotIn(key, drift, f"unexpected drift for {key}")
+                else:
+                    self.assertIn(key, drift, f"unreported drift for {key}")
+                    self.assertEqual(drift[key]["recorded"], source["sha256"])
+                    self.assertEqual(drift[key]["current"], actual)
 
         index = self.store.index()
-        committed_index = json.loads((COMMITTED / "index.json").read_text())
         self.assertEqual(index, committed_index)
 
         again = failure_store.seed_real(self.store, REPO_ROOT)
         self.assertEqual(again["added"], 0)
-        self.assertEqual(again["duplicate"], 26)
+        self.assertEqual(again["duplicate"], expected_records)
 
     def test_real_epistemic_discipline(self) -> None:
         index = self.store.index()
@@ -575,6 +639,7 @@ class RealFailureStoreTest(unittest.TestCase):
 
         tactic = self._by(
             lambda e: e["outcome"]["type"] == "backend_exception"
+            and e["observation"].get("kernel_verdict") == "absent"
         )
         order_fix = self._by(
             lambda e: e["outcome"]["type"] == "resource_exhausted"
@@ -621,6 +686,37 @@ class RealFailureStoreTest(unittest.TestCase):
         )
 
     def test_verify_is_clean(self) -> None:
+        self.assertEqual(self.store.verify(), [])
+
+    def test_provenance_drift_is_named_and_non_fatal(self) -> None:
+        # XCII.496 recorded a pre-existing emit.rs digest change for the
+        # schedule-reordering kernel event.  The event keeps its recorded
+        # digest; the difference is reported as drift, and verify() stays clean
+        # because the source still exists.
+        key = (
+            "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068",
+            "src/tools/emit.rs",
+        )
+        drift = {
+            (item["event_id"], item["path"]): item
+            for item in self.store.provenance_drift()
+        }
+        self.assertIn(key, drift, "the recorded emit.rs drift must be reported")
+        self.assertEqual(
+            drift[key]["recorded"],
+            "9b61a4092bf2b24d479dd8582c1f39b1a2c20be964caf0dd775053e19dfe4468",
+        )
+        self.assertEqual(
+            drift[key]["current"],
+            failure_store.sha256_file(REPO_ROOT / "src/tools/emit.rs"),
+        )
+        event = self.store.events()[key[0]]
+        source = next(
+            item for item in event["provenance"] if item["path"] == key[1]
+        )
+        self.assertEqual(
+            source["sha256"], drift[key]["recorded"], "the record must be preserved"
+        )
         self.assertEqual(self.store.verify(), [])
 
 

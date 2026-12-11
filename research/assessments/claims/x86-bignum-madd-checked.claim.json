@@ -17,7 +17,7 @@
       "role": "construction_record",
       "kind": "construction_record",
       "path": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
-      "sha256": "dc6b2684f6f88e8199454eb84338062672d57752c7660fdb8c23101c785a1c25",
+      "sha256": "ea8c849a7ec78408ae9dcddfc494c029f1107a883369763a43f0d9dd170a531f",
       "target": "BIGNUM_MADD_CORRECT",
       "transition": "checked"
     },
