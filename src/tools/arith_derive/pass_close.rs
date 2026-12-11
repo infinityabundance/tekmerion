@@ -589,6 +589,7 @@ pub const PASS_CLOSE_TACTIC: &str = r####"(let MADD_PASS_CARRIES = prove
  let divc = mk_const ("DIV", []) in
  let mkbin c a b = mk_comb (mk_comb (c,a), b) in
  fun (asl,w) ->
+   try
    let _,body = strip_exists w in
    let conjs = conjuncts body in
    let bt  = lhs (el 0 conjs) in
@@ -648,7 +649,10 @@ pub const PASS_CLOSE_TACTIC: &str = r####"(let MADD_PASS_CARRIES = prove
           boundproof (rand s4t) ; boundproof (rand s5t) ; boundproof (rand s6t) ;
           MATCH_ACCEPT_TAC th ]) in
    ((one ORELSE fallback) THEN
-    (total_tac ORELSE (fun g -> print_string "TOTAL_TAC_FAILED\n"; ALL_TAC g))) (asl,w))
+    (total_tac ORELSE (fun g -> print_string "TOTAL_TAC_FAILED\n"; ALL_TAC g))) (asl,w)
+   with e ->
+     (print_string ("TOTAL_GOAL_NOT_TERMINAL: " ^ Printexc.to_string e ^ "\n");
+      ALL_TAC (asl,w)))
 "####;
 
 /// Splice [`PASS_CLOSE_TACTIC`] onto an assembled `--mode answer` payload.

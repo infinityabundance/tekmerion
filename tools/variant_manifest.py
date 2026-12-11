@@ -343,6 +343,8 @@ def recompute_optional(root: Path, relpath: str, record: dict | None, what: str)
         raise MissingInput(f"{what} missing: {relpath}")
     digest = sha256_file(path)
     size = path.stat().st_size
+    if REFRESH_ANSWERS and what == "answer":
+        record = None
     if record is not None and relpath == record["path"]:
         if record.get("sha256") is not None and digest != record["sha256"]:
             raise DigestMismatch(
@@ -440,7 +442,13 @@ def print_summary(header: dict) -> None:
     print("wrote research/experiments/xcii464/variant-manifest.md")
 
 
+REFRESH_ANSWERS = False
+
+
 def main(argv: list[str]) -> int:
+    global REFRESH_ANSWERS
+    if "--refresh-answers" in argv:
+        REFRESH_ANSWERS = True
     if not SOURCE_MANIFEST.is_file():
         print(f"variant_manifest: source manifest missing: {rel(ROOT, SOURCE_MANIFEST)}", file=sys.stderr)
         return 1
