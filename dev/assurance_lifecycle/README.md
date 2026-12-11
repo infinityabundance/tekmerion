@@ -15,6 +15,27 @@ This directory is **exploration-plane tooling**. It is not production code.
 The module is deliberately separate so that an experimental lifecycle engine
 cannot change production behaviour, dependencies, or a published claim.
 
+## Lifecycle boundary — not a second admission authority (T11.90.9)
+
+`dev/assurance_lifecycle` is a **development model** of the lifecycle the
+production path needs. It is **not** a second admission authority.
+
+- Production admission remains **`tools/evidence_dimensions.py` and the checker
+  verdict**. That is the only admission authority.
+- This model must **not** be connected as a competing source of assurance
+  truth: no production tool, checker, emitter, compiler, scheduler or release
+  process may read its state to decide whether a claim is admitted.
+- It records and enforces the *state* of evidence that other tools produce. It
+  never advances a claim to `admitted` on its own authority and never substitutes
+  for the production admission path.
+- A future integration may only **consume** the production verdict; it may not
+  become an alternative origin of one. If the two ever disagree, the production
+  admission path is authoritative and the model is wrong.
+
+This boundary is a design constraint, not a claim about the model's
+capabilities: even a fully working lifecycle model does not become an admission
+authority by being correct.
+
 ## What it does
 
 The lifecycle answers four questions, deterministically and offline:

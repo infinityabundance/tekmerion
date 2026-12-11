@@ -605,5 +605,181 @@ class SchedulerTests(unittest.TestCase):
         )
 
 
+class RefusalGraphTests(unittest.TestCase):
+    """T11.90.7: sealed refusals in the declared capability graph."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.schedule = build_schedule()
+        cls.rows = research_schedule.read_coverage(
+            REPO_ROOT / research_schedule.DEFAULT_COVERAGE
+        )
+        cls.graph = cls._build()
+        cls.sealed = json.loads(
+            (REPO_ROOT / research_schedule.DEFAULT_SEALED_REFUSALS).read_text(
+                encoding="utf-8"
+            )
+        )
+
+    @classmethod
+    def _build(cls, refusals_path=None, refusal_map_path=None) -> dict:
+        return research_schedule.build_refusal_graph(
+            refusals_path=refusals_path
+            or (REPO_ROOT / research_schedule.DEFAULT_SEALED_REFUSALS),
+            refusal_capabilities_path=refusal_map_path
+            or (REPO_ROOT / research_schedule.DEFAULT_REFUSAL_CAPABILITIES),
+            schedule=cls.schedule,
+            coverage_rows=cls.rows,
+            command="test",
+        )
+
+    def _build_with_sealed(self, tasks: list[dict]) -> dict:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sealed-refusals.json"
+            path.write_text(json.dumps({"tasks": tasks}), encoding="utf-8")
+            return self._build(refusals_path=path)
+
+    # 1. Determinism -----------------------------------------------------
+    def test_refusal_graph_is_deterministic(self) -> None:
+        first = self._build()
+        second = self._build()
+        self.assertEqual(
+            research_schedule.canonical_json(first),
+            research_schedule.canonical_json(second),
+        )
+        self.assertIs(first["declared_not_measured"], True)
+        self.assertIs(first["diagnostics_only"], True)
+
+    # 2. Unknown stage/reason is unmapped with a reason ------------------
+    def test_unknown_stage_or_reason_is_unmapped_with_reason(self) -> None:
+        unknown = self._build_with_sealed(
+            [
+                {
+                    "task": "arm.unknown.TASK_CORRECT",
+                    "stage": "parse",
+                    "reason": "an unclassified parse refusal",
+                }
+            ]
+        )
+        record = unknown["refusals"][0]
+        self.assertEqual(record["capability"], "unmapped")
+        self.assertIsNone(record["reason_pattern"])
+        self.assertEqual(unknown["counts"]["unmapped_refusals"], 1)
+        self.assertEqual(len(unknown["unmapped_refusals"]), 1)
+        self.assertTrue(unknown["unmapped_refusals"][0]["why"].strip())
+        self.assertEqual(
+            unknown["unmapped_refusals"][0]["task"], "arm.unknown.TASK_CORRECT"
+        )
+
+    # 3. A registry refusal of an undeclared operation is unmapped -------
+    def test_registry_undeclared_operation_is_unmapped(self) -> None:
+        task = "x86.bignum_copy_row_from_table.BIGNUM_COPY_ROW_FROM_TABLE_CORRECT"
+        graph = self._build_with_sealed(
+            [
+                {
+                    "task": task,
+                    "stage": "registry",
+                    "reason": "not a bignum add/sub task: \"%s\"" % task,
+                }
+            ]
+        )
+        self.assertEqual(graph["refusals"][0]["capability"], "unmapped")
+        why = graph["unmapped_refusals"][0]["why"]
+        self.assertIn("not declared", why)
+        self.assertIn("copy", why)
+
+    # 4. All 12 refusals are accounted for exactly once ------------------
+    def test_all_twelve_refusals_accounted_exactly_once(self) -> None:
+        sealed_tasks = [entry["task"] for entry in self.sealed["tasks"]]
+        graph_tasks = [record["task"] for record in self.graph["refusals"]]
+        self.assertEqual(len(sealed_tasks), 12)
+        self.assertEqual(len(graph_tasks), 12)
+        self.assertEqual(len(set(graph_tasks)), 12)
+        self.assertEqual(set(graph_tasks), set(sealed_tasks))
+        counts = self.graph["counts"]
+        self.assertEqual(counts["sealed_refusals"], 12)
+        self.assertEqual(counts["distinct_refusal_tasks"], 12)
+        self.assertEqual(
+            counts["mapped_refusals"] + counts["unmapped_refusals"], 12
+        )
+        self.assertIs(counts["refusals_accounted_exactly_once"], True)
+
+    # 5. Counts reconcile with the scheduler's unsupported total ---------
+    def test_counts_reconcile_with_scheduler(self) -> None:
+        counts = self.graph["counts"]
+        self.assertEqual(
+            counts["scheduler_unsupported"], self.schedule["counts"]["unsupported"]
+        )
+        self.assertEqual(counts["scheduler_unsupported"], 642)
+        self.assertEqual(counts["capability_mapped_tasks"], 641)
+        self.assertEqual(counts["capability_unmapped_tasks"], 1)
+        self.assertEqual(
+            counts["capability_mapped_tasks"] + counts["capability_unmapped_tasks"],
+            counts["scheduler_unsupported"],
+        )
+        self.assertIs(counts["reconciles_to_scheduler_unsupported"], True)
+
+        capability_clusters = {
+            item["capability"]: item for item in self.schedule["capability_clusters"]
+        }
+        leverage = self.schedule["capability_hypergraph"]["leverage"]
+        for gap in self.graph["capability_gaps"]:
+            name = gap["capability"]
+            self.assertEqual(
+                gap["declared_unsupported_tasks_unlocked"],
+                capability_clusters[name]["measured"]["R"],
+            )
+            self.assertEqual(
+                gap["declared_shared_leverage_tasks"],
+                leverage[name]["shared_leverage_tasks"],
+            )
+            self.assertEqual(
+                gap["sealed_refusal_count"], len(gap["sealed_refusals"])
+            )
+            self.assertEqual(gap["label"], "declared_not_measured")
+
+    # 6. The refusal map carries the required declared assignments -------
+    def test_expected_capability_assignments(self) -> None:
+        by_task = {record["task"]: record for record in self.graph["refusals"]}
+        expected = {
+            "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT":
+                "certified-quotient-witness-synthesis",
+            "x86.bignum_cmod.BIGNUM_CMOD_CORRECT":
+                "certified-quotient-witness-synthesis",
+            "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT":
+                "constant-time-conditional-arithmetic",
+            "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT":
+                "modular-inversion-and-exponentiation",
+            "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT":
+                "bignum-multiplication-and-squaring",
+            "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT":
+                "montgomery-arithmetic",
+            "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT":
+                "montgomery-arithmetic",
+            "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT":
+                "certified-quotient-witness-synthesis",
+            "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT":
+                "certified-quotient-witness-synthesis",
+            "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT":
+                "bignum-multiplication-and-squaring",
+            "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT":
+                "montgomery-arithmetic",
+            "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT":
+                "bignum-multiplication-and-squaring",
+        }
+        self.assertEqual(set(by_task), set(expected))
+        for task, capability in expected.items():
+            self.assertEqual(by_task[task]["capability"], capability)
+            self.assertIs(by_task[task]["declared_not_measured"], True)
+
+    # 7. The lifecycle boundary is recorded ------------------------------
+    def test_lifecycle_boundary_is_recorded(self) -> None:
+        boundary = self.graph["lifecycle_boundary"]
+        self.assertIs(boundary["not_a_second_admission_authority"], True)
+        self.assertIs(boundary["must_not_be_connected_as_a_competing_source"], True)
+        self.assertIn("tools/evidence_dimensions.py", boundary["production_admission"])
+        self.assertIn("development model", boundary["role"])
+
+
 if __name__ == "__main__":
     unittest.main()
