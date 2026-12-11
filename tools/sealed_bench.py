@@ -410,6 +410,17 @@ def run_engine(
     if not argv:
         raise HarnessError(2, "--compiler template is empty")
 
+    # The engine runs with its `cwd` set to the per-target work directory, so a
+    # repo-root-relative executable in the template (e.g. `tools/sealed_compiler.sh`)
+    # would otherwise be looked up under the work directory.  Resolve a path-shaped,
+    # non-absolute executable against the repository root; bare command names keep
+    # the normal PATH lookup.
+    if os.sep in argv[0] and not os.path.isabs(argv[0]):
+        repo_root = Path(__file__).resolve().parent.parent
+        candidate = repo_root / argv[0]
+        if candidate.is_file():
+            argv[0] = str(candidate)
+
     used_cap = False
     if cap:
         argv = [str(cap_sh), "--timeout", str(timeout), cap, "--"] + argv

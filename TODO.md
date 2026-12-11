@@ -20611,9 +20611,20 @@ section; it is never a production dependency.
   (frozen query, original object pin). **0 strict admissions.** Peak 473–571 MB per run under the
   3G cap; no cap fired. This is a verified register-allocation robustness result, not a coverage
   change and not independent synthesis.
-- [ ] **T11.87.9 (P0)** Real sealed external evaluation with at least one non-synthetic withheld
+- [x] **T11.87.9 (P0)** Real sealed external evaluation with at least one non-synthetic withheld
   record, using the existing harness and an external supplier. *Acceptance:* a real
   `withholding.json` record and a sealed result; synthetic self-tests do not count.
+  **Done (2026-12-10, XCII.481).** The preregistered 12-target pilot in
+  `research/sealed/targets.json` was run through `tools/sealed_bench.py` with a non-synthetic
+  harness manifest (`synthetic:false`, 12 real objects/queries) and the human target proofs
+  withheld. Result: **0 proved, 12 refused, 0 crashed** — every target returned the controlled
+  refusal exit 1; this matches the preregistered `expected_proved: 0`. Twelve withholding
+  records validate under protocol v2 (`--check-withholding` → `accepted 12`). **Boundary:**
+  `proved` in this harness means the construction engine returned success, not a kernel
+  verdict; no coverage row changes; the emitter is not a tree-isolated sealed engine, so this
+  is a real negative result, not independent synthesis. The harness now resolves a repo-root-
+  relative compiler executable (first run had an infrastructure path error, recorded as an
+  erratum). Receipt `xcii481-sealed-pilot.md`.
 - [ ] **T11.87.10 (P1)** Preserve the historical madd adjudicator and its admission record in the
   release bundle/package where appropriate, and make the restore step part of the documented
   reproduction. *Acceptance:* a clean checkout can restore and re-admit without the untracked 136 MB
