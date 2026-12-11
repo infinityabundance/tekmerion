@@ -195,6 +195,8 @@ Usage:
     python3 tools/evidence_dimensions.py --admit-observation PATH
     python3 tools/evidence_dimensions.py --recompute-records DIR
     python3 tools/evidence_dimensions.py --bound-observations DIR
+    python3 tools/evidence_dimensions.py --update-task TASK
+                                            [--bound-observations DIR]
     python3 tools/evidence_dimensions.py --check-dimensions PATH
                                             [--authoritative-dimensions PATH]
     python3 tools/evidence_dimensions.py --check-construction-record PATH
@@ -431,6 +433,15 @@ PASS_CLOSE_EMIT_CONDITION = (
 )
 OUT = os.path.join(ROOT, "research", "axis-a", "evidence-dimensions.csv")
 EVIDENCE_KEYS = os.path.join(ROOT, "research", "axis-a", "evidence-keys.csv")
+# T11.89.12: bound observations are the contemporaneous evidence that supplies
+# the current-artifact certificate.  A targeted update folds them into one row
+# without rewriting the historical table.
+OBSERVATIONS = os.path.join(ROOT, "research", "axis-a", "observations")
+# The admitted current-artifact answer and the superseded audited capture-time
+# identity, named together so no record leaves the split implicit.
+CURRENT_ARTIFACT_SUPERSESSION = os.path.join(
+    ROOT, "research", "axis-a", "current-artifact-supersession.json"
+)
 # The frozen engine descriptor pins the freeze identities a verdict is about:
 # target manifest, engine and kernel (kept separate, never borrowed).
 FROZEN = os.path.join(ROOT, "research", "sealed", "frozen.json")
@@ -4787,6 +4798,7 @@ def parse_args(argv: list[str]):
         "verify_authenticity": None,
         "admit_observation": None,
         "bound_observations": None,
+        "update_task": None,
         "check_dimensions": None,
         "authoritative_dimensions": OUT,
         "construction_records": CONSTRUCTION_RECORDS,
@@ -4853,6 +4865,9 @@ def parse_args(argv: list[str]):
             i += 2
         elif key == "--bound-observations":
             opts["bound_observations"] = argv[i + 1]
+            i += 2
+        elif key == "--update-task":
+            opts["update_task"] = argv[i + 1]
             i += 2
         elif key == "--check-dimensions":
             opts["check_dimensions"] = argv[i + 1]
@@ -5844,6 +5859,127 @@ def current_artifact_supersession(record, task, components, emission, audit):
     ).strip().lower() != census_audit:
         return False
     return True
+
+
+def _project_row(generated_header, row, committed_header):
+    """Project a generated row onto the committed table's column schema.
+
+    The committed `evidence-dimensions.csv` may predate the policy/assessment
+    columns the current generator emits.  A targeted update must not change the
+    header or any other row, so only the named task's row is rewritten and only
+    in the columns the committed table already carries.
+    """
+    record = dict(zip(generated_header, row))
+    return [record.get(name, "") for name in committed_header]
+
+
+def apply_update_task(opts, task, generated_header, out_row, key_record) -> int:
+    """`--update-task TASK`: write exactly one folded row into the table.
+
+    The caller has already folded the full evidence state (audit, emission
+    census and, when supplied, bound observations) for this task.  Only the
+    named task's line is replaced; the header, every other line and the file's
+    line endings are copied byte-for-byte, so the other historical rows are
+    never touched.  When the fold superseded an unreproduced audited
+    certificate, a `current-artifact-supersession.json` record is generated
+    from the bound observation and the census, naming both digests and the
+    claim explicitly.
+    """
+    import io
+
+    path = opts["out"]
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    terminator = "\r\n" if b"\r\n" in raw else "\n"
+    text = raw.decode("utf-8")
+    lines = text.split(terminator)
+    if not lines or not lines[0].strip():
+        print(f"refusing: {path} has no header", file=sys.stderr)
+        return 2
+    committed_header = next(csv.reader([lines[0]]))
+    if "task" not in committed_header:
+        print(f"refusing: {path} has no task column", file=sys.stderr)
+        return 2
+    task_index = committed_header.index("task")
+    target_index = None
+    for index, line in enumerate(lines):
+        if index == 0 or not line:
+            continue
+        fields = next(csv.reader([line]), [])
+        if len(fields) > task_index and fields[task_index] == task:
+            target_index = index
+            break
+    if target_index is None:
+        print(f"refusing: {task} is not a row in {path}", file=sys.stderr)
+        return 2
+
+    before = dict(
+        zip(committed_header, next(csv.reader([lines[target_index]]), []))
+    )
+    projected = _project_row(generated_header, out_row, committed_header)
+    buffer = io.StringIO()
+    csv.writer(buffer, lineterminator="").writerow(projected)
+    lines[target_index] = buffer.getvalue()
+    _atomic_write_text(path, terminator.join(lines))
+    after = dict(zip(committed_header, projected))
+
+    supersedes = key_record.get("supersedes") if key_record.get(
+        "certificate_superseded"
+    ) else None
+    if isinstance(supersedes, dict):
+        historical = (supersedes.get("historical_audit_answer_sha256") or "").strip().lower()
+        current = (supersedes.get("current_emission_sha256") or "").strip().lower()
+        certificate = (key_record.get("components") or {}).get("certificate")
+        if is_hex64(historical) and is_hex64(current):
+            document = {
+                "schema": "tekmerion.current-artifact-supersession/1",
+                "generated_by": "tools/evidence_dimensions.py --update-task",
+                "current_artifact_supersession": {
+                    "claim": supersedes.get("claim")
+                    or "E11.60.1-current-artifact",
+                    "task": task,
+                    "historical_audit_answer_sha256": historical,
+                    "current_emission_sha256": current,
+                    "emission_row_matches": supersedes.get("emission_row_matches")
+                    or "no",
+                    "observation": key_record.get("observation_path"),
+                    "observation_sha256": key_record.get("observation_sha256"),
+                    "admitted_certificate_sha256": certificate,
+                    "proof_key": key_record.get("proof_key"),
+                    "currently_reproducible": key_record.get("reproducible"),
+                    "currently_reproducible_reason": key_record.get(
+                        "reproducible_reason"
+                    ),
+                    "reason": supersedes.get("reason"),
+                },
+                "note": (
+                    "Current-artifact supersession only: the historical audited "
+                    "answer remains the audited capture-time identity, while the "
+                    "current emission was re-adjudicated against the same "
+                    "approved statement and object. Coverage is unchanged and no "
+                    "benchmark row is added."
+                ),
+            }
+            _atomic_write_json(CURRENT_ARTIFACT_SUPERSESSION, document)
+            print(f"wrote {_repo_relative(CURRENT_ARTIFACT_SUPERSESSION)}")
+
+    print(f"updated {_repo_relative(path)}")
+    print(f"  task {task}")
+    for name in (
+        "evidence_key",
+        "currently_reproducible",
+        "currently_admissible",
+        "independently_constructed",
+    ):
+        print(f"  {name}: {before.get(name)!r} -> {after.get(name)!r}")
+    components = key_record.get("components") or {}
+    print("  evidence-key components:")
+    for name in PROOF_KEY_COMPONENTS:
+        print(f"    {name}={components.get(name) or 'unavailable'}")
+    print(f"    proof_key={key_record.get('proof_key')}")
+    print(f"    construction_key={key_record.get('construction_key')}")
+    print(f"    observation_key={key_record.get('observation_key')}")
+    return 0
 
 
 def load_bound_observations(directory):
@@ -7511,6 +7647,22 @@ def main(argv: list[str]) -> int:
     if not accepted:
         print("refusing: no official_accepted rows", file=sys.stderr)
         return 2
+    if opts["update_task"] is not None:
+        target = opts["update_task"]
+        committed = load_csv_map(opts["out"])
+        if target not in committed:
+            print(
+                f"refusing: {target} is not a row in {opts['out']}",
+                file=sys.stderr,
+            )
+            return 2
+        accepted = [row for row in accepted if row["task"] == target]
+        if not accepted:
+            print(
+                f"refusing: {target} is not an official_accepted task",
+                file=sys.stderr,
+            )
+            return 2
 
     # Fail closed on the freeze identities before anything is read or written.
     # A verdict that cannot be tied to distinct target-manifest, engine and
@@ -7540,7 +7692,13 @@ def main(argv: list[str]) -> int:
     audit_doc = load_json(opts["audit"])
     audit = {entry["task"]: entry for entry in audit_doc["tasks"]}
     replay_base, replay_digest = load_json_with_digest(REPLAY)
-    if not opts["require_resolver"]:
+    if opts["update_task"] is not None:
+        # Targeted fold: the committed audit may be stale with respect to the
+        # current emitter — that is exactly the split this mode records — so
+        # the resolver freshness gate is deliberately not applied.  The audit
+        # answer identity and the replay rows still come from committed bytes.
+        replay = {row["task"]: row for row in replay_base["rows"]}
+    elif not opts["require_resolver"]:
         # Physical separation: historical analysis cannot overwrite the
         # production evidence files.
         if os.path.abspath(opts["out"]) == os.path.abspath(OUT) or os.path.abspath(
@@ -7663,8 +7821,11 @@ def main(argv: list[str]) -> int:
     ok = official_ok_rows()
     emitters = emitter_cache_for(set(accepted_tasks))
 
+    bound_observations_dir = opts["bound_observations"]
+    if bound_observations_dir is None and opts["update_task"] is not None:
+        bound_observations_dir = OBSERVATIONS
     bound_observations, bound_unavailable = load_bound_observations(
-        opts["bound_observations"]
+        bound_observations_dir
     )
     bound_used = 0
     bound_superseded = 0
@@ -8014,6 +8175,14 @@ def main(argv: list[str]) -> int:
                 "construction_key_reason": construction_key_reason,
                 "observation_key": observation_key,
                 "observation_key_reason": observation_key_reason,
+                "certificate_superseded": certificate_superseded,
+                "supersedes": (
+                    (bound or {}).get("record", {}).get("certificate_supersedes")
+                ),
+                "observation_path": (bound or {}).get("path"),
+                "observation_sha256": (bound or {}).get("sha256"),
+                "reproducible": reproducible,
+                "reproducible_reason": repro_reason,
             }
         )
 
@@ -8063,6 +8232,23 @@ def main(argv: list[str]) -> int:
             "assessments",
         ]
     )
+    if opts["update_task"] is not None:
+        if not out_rows or not key_records:
+            print(
+                f"refusing: the fold produced no row for {opts['update_task']}",
+                file=sys.stderr,
+            )
+            return 1
+        if len(out_rows) != 1:
+            print(
+                f"refusing: the fold produced {len(out_rows)} rows for "
+                f"{opts['update_task']}; a targeted update writes exactly one",
+                file=sys.stderr,
+            )
+            return 1
+        return apply_update_task(
+            opts, opts["update_task"], header, out_rows[0], key_records[0]
+        )
     with open(opts["out"], "w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(header)
