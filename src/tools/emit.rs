@@ -19124,6 +19124,62 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 ALL_TAC ] THEN \
              ASM_REWRITE_TAC[]"
         );
+        // XCII.518 (T11.90.16, Piece A): the two-operand address build
+        // (`mov d,index; add d,d ...; add d,base[; add d,disp]`) leaves the
+        // inner-initial pointer obligation as the decoded in-place doubling
+        // chain over the clamped index word, not the clean `lea` word form the
+        // `init_pointer_*` close above assumes.  Fold the chain: rewrite the
+        // index word to `word (<index num>)` (its decoded value), collapse the
+        // `add d,d` tree and the base/displacement additions with
+        // `WORD_ADD`/`WORD_ADD_ASSOC`, and discharge the index arithmetic.
+        // The number of doublings is read off the goal shape by the rewrite,
+        // and the final `ARITH_TAC` reduces the folded sum to `2^n * index`, so
+        // no task, routine, register or step count is named.  Only the
+        // substituted-address branch uses these; the `lea` shapes keep the
+        // byte-identical close above.
+        //
+        // The guard comparison is normalised first (`<i+1> < m` iff
+        // `val init_ta < m`), so the fold does not depend on whether an earlier
+        // rewrite already replaced `val init_ta` by `i+1` inside the clamp.
+        let init_pointer_fold = format!(
+            "{init_val_ta} THEN \
+             SUBGOAL_THEN `val {init_b} = MIN (val {init_ta}) {mm}` ASSUME_TAC THENL \
+              [ MATCH_MP_TAC (ISPECL [`{init_ta}`; `{mm}:num`] MADD_VAL_CSEL_MIN) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+             SUBGOAL_THEN `val {init_b} = MIN ({bi} + 1) {mm}` ASSUME_TAC THENL [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+             SUBGOAL_THEN `MIN ({bi} + 1) {mm} <= {bi} + 1` ASSUME_TAC THENL \
+              [ MATCH_ACCEPT_TAC (ISPECL [`{bi} + 1`; `{mm}:num`] MIN_LE_LEFT); ALL_TAC ] THEN \
+             SUBGOAL_THEN `val (word_sub {init_ta} {init_b}) = ({bi} + 1) - MIN ({bi} + 1) {mm}` ASSUME_TAC THENL \
+              [ REWRITE_TAC[VAL_WORD_SUB_CASES] THEN ASM_REWRITE_TAC[COND_CLAUSES]; ALL_TAC ] THEN \
+             SUBGOAL_THEN `val {init_c} = (val {init_ta}) - {nn}` ASSUME_TAC THENL \
+              [ MATCH_MP_TAC (ISPECL [`{init_ta}`; `{nn}:num`] MADD_VAL_CMOVB_SUB) THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+             SUBGOAL_THEN `val {init_c} = ({bi} + 1) - {nn}` ASSUME_TAC THENL \
+              [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+             SUBGOAL_THEN `2 EXP 64 - 8 = 18446744073709551608` (fun th -> REWRITE_TAC[th]) THENL \
+              [ MATCH_ACCEPT_TAC (ARITH_RULE `2 EXP 64 - 8 = 18446744073709551608`); ALL_TAC ] THEN \
+             SUBGOAL_THEN `({bi} + 1 < {mm}) = (val {init_ta} < {mm})` (fun th -> REWRITE_TAC[th]) THENL \
+              [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+             SUBGOAL_THEN `({bi} + 1 < {nn}) = (val {init_ta} < {nn})` (fun th -> REWRITE_TAC[th]) THENL \
+              [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
+             SUBGOAL_THEN `MIN ({bi} + 1) {mm} - (MIN ({bi} + 1) {mm} - (({bi} + 1) - {nn})) = ({bi} + 1) - {nn}` (fun th -> REWRITE_TAC[th]) THENL \
+              [ MATCH_MP_TAC(ARITH_RULE `K:num <= M ==> M - (M - K) = K`) THEN \
+                MATCH_MP_TAC(ARITH_RULE `0 < M - K ==> K <= M`) THEN \
+                REWRITE_TAC[LT_NZ] THEN \
+                MATCH_ACCEPT_TAC (ASSUME `~(MIN ({bi} + 1) {mm} - (({bi} + 1) - {nn}) = 0)`); \
+                ALL_TAC ] THEN \
+             (( SUBGOAL_THEN `word_sub {init_ta} {init_b} = word (({bi} + 1) - MIN ({bi} + 1) {mm})` (fun th -> REWRITE_TAC[th]) THENL \
+                 [ SUBGOAL_THEN `({bi} + 1) - MIN ({bi} + 1) {mm} < 2 EXP 64` ASSUME_TAC THENL \
+                    [ MATCH_MP_TAC(ARITH_RULE `((({bi} + 1) - MIN ({bi} + 1) {mm}):num) <= {bi} + 1 /\\ {bi} + 1 < 2 EXP 64 ==> (({bi} + 1) - MIN ({bi} + 1) {mm}) < 2 EXP 64`) THEN \
+                      CONJ_TAC THENL [ ARITH_TAC; ASM_REWRITE_TAC[] ]; ALL_TAC ] THEN \
+                    REWRITE_TAC[GSYM VAL_EQ] THEN ASM_SIMP_TAC[VAL_WORD; DIMINDEX_64; MOD_LT]; ALL_TAC ] THEN \
+               REWRITE_TAC[GSYM WORD_ADD; WORD_ADD_ASSOC] THEN AP_TERM_TAC THEN ARITH_TAC ) ORELSE \
+              ( SUBGOAL_THEN `{init_c} = word (({bi} + 1) - {nn})` (fun th -> REWRITE_TAC[th]) THENL \
+                 [ SUBGOAL_THEN `({bi} + 1) - {nn} < 2 EXP 64` ASSUME_TAC THENL \
+                    [ MATCH_MP_TAC(ARITH_RULE `(({bi} + 1) - {nn}:num) <= {bi} + 1 /\\ {bi} + 1 < 2 EXP 64 ==> ({bi} + 1) - {nn} < 2 EXP 64`) THEN \
+                      CONJ_TAC THENL [ ARITH_TAC; ASM_REWRITE_TAC[] ]; ALL_TAC ] THEN \
+                    REWRITE_TAC[GSYM VAL_EQ] THEN ASM_SIMP_TAC[VAL_WORD; DIMINDEX_64; MOD_LT]; ALL_TAC ] THEN \
+               REWRITE_TAC[GSYM WORD_ADD; WORD_ADD_ASSOC] THEN AP_TERM_TAC THEN ARITH_TAC ) ORELSE \
+              ASM_REWRITE_TAC[])"
+        );
         if substituted_address {
             format!(
                 " THEN TRY (REPEAT CONJ_TAC THEN ( \
@@ -19133,8 +19189,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                (REPEAT STRIP_TAC THEN UNDISCH_TAC `t < 0` THEN ARITH_TAC) ORELSE \
                ({mid_bound}) ORELSE \
                ({low_bound}) ORELSE \
-               ({bounds} THEN {init_pointer_y}) ORELSE \
-               ({bounds} THEN {init_pointer_x}) ORELSE ALL_TAC))",
+               ({bounds} THEN {init_pointer_fold}) ORELSE ALL_TAC))",
                 mid_bound = bound("h0", &mid_reg),
                 low_bound = bound("l0", &low_reg),
             )
