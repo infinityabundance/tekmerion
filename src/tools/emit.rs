@@ -10793,6 +10793,101 @@ fn interleaved_shift_copy(steps: &[derive::Step], arch: &str, value_register: &s
     false
 }
 
+/// XCII.516: whether the decoded inner-guard prologue schedules the zero-select
+/// `cmovb` strictly between the bound copy and the index copy.
+///
+/// The guard's zero operand is the register a self-`xor` clears at the loop
+/// head; the bound copy is the pure register `mov` from the compare's bound
+/// operand, and the index copy is the last pure register `mov` from the loop
+/// counter.  On this scheduling shape the kept step equations reach the guard
+/// with the zero still spelled `word_xor x x`, while the emitted numeric face
+/// uses the reduced `word 0`; the flag reduction therefore needs the
+/// `WORD_XOR_REFL`/`VAL_WORD_0` normalisation.  Every term is decoded from the
+/// step stream (a self-`xor`, an increment, the guard's compare and those
+/// copies); no routine, register or step count is named.
+fn branch_zero_order(steps: &[derive::Step], branch: usize) -> bool {
+    let prologue = &steps[..branch.min(steps.len())];
+    let register = |op: &str| op.trim().trim_start_matches('%').to_ascii_lowercase();
+    let self_xor = |step: &derive::Step| -> Option<String> {
+        if step.mnemonic.eq_ignore_ascii_case("xor") && step.operands.len() == 2 {
+            let left = register(&step.operands[0]);
+            let right = register(&step.operands[1]);
+            (left == right && derive::is_general_register(&left)).then_some(left)
+        } else {
+            None
+        }
+    };
+    // The guard's zero is the loop head's self-`xor` (the last one in the
+    // prologue); the preamble's earlier self-xors are overwritten before the
+    // guard and must not be mistaken for it.
+    let Some(zero) = prologue.iter().filter_map(self_xor).next_back() else {
+        return false;
+    };
+    let Some(zero_select) = prologue.iter().position(|step| {
+        step.mnemonic.eq_ignore_ascii_case("cmovb")
+            && step.operands.get(1).map(|op| register(op)) == Some(zero.clone())
+    }) else {
+        return false;
+    };
+    let counter = prologue.iter().find_map(|step| {
+        if step.mnemonic.eq_ignore_ascii_case("inc") {
+            step.operands
+                .first()
+                .map(|op| register(op))
+                .filter(|token| derive::is_general_register(token))
+        } else if step.mnemonic.eq_ignore_ascii_case("add") && step.operands.len() == 2 {
+            let immediate = step.operands[1].trim().trim_start_matches('$');
+            (immediate == "1" || immediate == "0x1").then(|| register(&step.operands[0]))
+        } else {
+            None
+        }
+    });
+    let Some(counter) = counter else {
+        return false;
+    };
+    // The guard's compare names the counter and its bound; the bound is the
+    // other general-register operand.
+    let bound = prologue.iter().rev().find_map(|step| {
+        if !step.mnemonic.eq_ignore_ascii_case("cmp") || step.operands.len() < 2 {
+            return None;
+        }
+        let operands: Vec<String> = step.operands.iter().map(|op| register(op)).collect();
+        operands
+            .contains(&counter)
+            .then(|| {
+                operands
+                    .into_iter()
+                    .find(|op| *op != counter && derive::is_general_register(op))
+            })
+            .flatten()
+    });
+    let Some(bound) = bound else {
+        return false;
+    };
+    let copies: Vec<(usize, String)> = prologue
+        .iter()
+        .enumerate()
+        .filter(|(_, step)| is_register_copy_step(step))
+        .filter_map(|(i, step)| step.operands.get(1).map(|src| (i, register(src))))
+        .collect();
+    let Some(bound_copy) = copies
+        .iter()
+        .find(|(_, src)| *src == bound)
+        .map(|(i, _)| *i)
+    else {
+        return false;
+    };
+    let Some(index_copy) = copies
+        .iter()
+        .rev()
+        .find(|(_, src)| *src == counter)
+        .map(|(i, _)| *i)
+    else {
+        return false;
+    };
+    bound_copy < zero_select && zero_select < index_copy
+}
+
 #[cfg(test)]
 mod xcii515_zero_trip_carrier_tests {
     use super::*;
@@ -10859,6 +10954,89 @@ mod xcii515_zero_trip_carrier_tests {
             step(3, "adc", &["r15", "0x0"]),
         ];
         assert!(!interleaved_shift_copy(&no_store, "x86", "r13"));
+    }
+}
+
+#[cfg(test)]
+mod xcii516_zero_branch_order_tests {
+    use super::*;
+
+    fn step(i: usize, mnemonic: &str, operands: &[&str]) -> derive::Step {
+        derive::Step::new(
+            i,
+            mnemonic,
+            operands.iter().map(|s| s.to_string()).collect(),
+        )
+    }
+
+    /// The schedule whose zero-select sits strictly between the bound and index
+    /// copies (026/027/029/030/037-041).  The operands are in decoded order
+    /// (destination, source).
+    fn interleaved_zero_select() -> Vec<derive::Step> {
+        vec![
+            step(0, "xor", &["r15", "r15"]),
+            step(1, "inc", &["r10"]),
+            step(2, "mov", &["rax", "r10"]),
+            step(3, "sub", &["rax", "r8"]),
+            step(4, "mov", &["rbx", "rbp"]),
+            step(5, "cmovb", &["rax", "r15"]),
+            step(6, "mov", &["rdx", "r10"]),
+            step(7, "cmp", &["r10", "rbp"]),
+            step(8, "cmovb", &["rbx", "r10"]),
+            step(9, "sub", &["rdx", "rbx"]),
+            step(10, "sub", &["rbx", "rax"]),
+            step(11, "jbe", &["0x6b"]),
+        ]
+    }
+
+    #[test]
+    fn an_interleaved_zero_select_is_detected() {
+        let steps = interleaved_zero_select();
+        assert!(branch_zero_order(&steps, 11));
+    }
+
+    /// The already-closing schedules schedule both copies before the zero-select
+    /// (031/032) or the zero-select before both (033-036); neither is the shape.
+    #[test]
+    fn both_copies_before_the_zero_select_are_excluded() {
+        let mut steps = interleaved_zero_select();
+        // Swap the bound copy left of the index copy, both before the select.
+        steps[4] = step(4, "mov", &["rdx", "r10"]);
+        steps[6] = step(6, "mov", &["rbx", "rbp"]);
+        assert!(!branch_zero_order(&steps, 11));
+    }
+
+    #[test]
+    fn the_zero_select_before_both_copies_is_excluded() {
+        let mut steps = interleaved_zero_select();
+        steps[4] = step(4, "cmovb", &["rax", "r15"]);
+        steps[5] = step(5, "mov", &["rbx", "rbp"]);
+        steps[6] = step(6, "mov", &["rdx", "r10"]);
+        assert!(!branch_zero_order(&steps, 11));
+    }
+
+    #[test]
+    fn a_schedule_without_a_self_xor_is_excluded() {
+        let steps = vec![
+            step(0, "mov", &["rax", "r10"]),
+            step(1, "cmp", &["r10", "rbp"]),
+            step(2, "jbe", &["0x6b"]),
+        ];
+        assert!(!branch_zero_order(&steps, 2));
+    }
+
+    #[test]
+    fn the_self_xor_normalisation_targets_both_branch_forms() {
+        let taken = "MATCH_MP_TAC INNER_JBE_TAKEN_TAIL THEN ASM_REWRITE_TAC[]";
+        let not_taken = "MATCH_MP_TAC(TAUT `~a /\\ ~b ==> ~(a \\/ b)`) THEN ASM_REWRITE_TAC[]";
+        let normalised = normalise_self_xor_zero(&format!("{taken} THEN {not_taken}"));
+        assert!(normalised.contains(
+            "MATCH_MP_TAC INNER_JBE_TAKEN_TAIL THEN ASM_REWRITE_TAC[WORD_XOR_REFL; VAL_WORD_0]"
+        ));
+        assert!(normalised.contains(
+            "MATCH_MP_TAC(TAUT `~a /\\ ~b ==> ~(a \\/ b)`) THEN ASM_REWRITE_TAC[WORD_XOR_REFL; VAL_WORD_0]"
+        ));
+        assert_eq!(normalise_self_xor_zero("NO MATCH"), "NO MATCH");
     }
 }
 
@@ -17501,6 +17679,26 @@ pub fn x86_padown_taken_decision(
     ))
 }
 
+/// XCII.516: add the self-`xor`/word-zero normalisation to the branch decision
+/// when the decoded guard schedules the zero-select between the two copies.
+///
+/// The branch decision reduces `read CF`/`read ZF` to the guard's numeric face
+/// and then closes it from the emitted `word 0` fact.  On the interleaved-copy
+/// schedule the retained step equations reduce the zero operand to
+/// `word_xor x x` instead, so the final rewrite needs `WORD_XOR_REFL` and
+/// `VAL_WORD_0` to reach the same term.  Both patterns are the ones the two
+/// renderers emit; a text without them is unchanged.
+fn normalise_self_xor_zero(text: &str) -> String {
+    text.replace(
+        "MATCH_MP_TAC INNER_JBE_TAKEN_TAIL THEN ASM_REWRITE_TAC[]",
+        "MATCH_MP_TAC INNER_JBE_TAKEN_TAIL THEN ASM_REWRITE_TAC[WORD_XOR_REFL; VAL_WORD_0]",
+    )
+    .replace(
+        "MATCH_MP_TAC(TAUT `~a /\\ ~b ==> ~(a \\/ b)`) THEN ASM_REWRITE_TAC[]",
+        "MATCH_MP_TAC(TAUT `~a /\\ ~b ==> ~(a \\/ b)`) THEN ASM_REWRITE_TAC[WORD_XOR_REFL; VAL_WORD_0]",
+    )
+}
+
 /// XCII.239 (T11.44.6): the prologue accumulator conjunct, closed from the
 /// retained carry chain.  `ACCUMULATE_ARITH_TAC` keeps the real equations
 /// `B*bitval carry_sK + val sum_sK = ...` but drops the boolean link to the
@@ -18409,6 +18607,29 @@ pub fn inner_padown_close_checked_with_code_bytes(
             .ok()
             .map(|frame| (branch, frame))
     });
+    // XCII.516: on the schedules whose zero-select `cmovb` sits strictly between
+    // the bound copy and the index copy, the retained step equations reach the
+    // guard with the self-`xor` zero still spelled `word_xor x x` while the
+    // emitted numeric face uses the reduced `word 0`.  The flag reduction then
+    // needs `WORD_XOR_REFL`/`VAL_WORD_0` to reach the same term.  The gate is a
+    // decoded scheduling shape (the copy order) combined with the epilogue
+    // shape that exposes the symbolic carrier; it names no routine, register or
+    // step count, and is false on the standard and the already-checked
+    // schedules, so their bytes are unchanged.
+    let x86_rmw = if decoded_arch(steps) == "x86" {
+        arith_derive::decode_x86_rmw_footprint(
+            steps,
+            &outer.certificate.contract.index.outer_counter,
+        )
+    } else {
+        None
+    };
+    let interleaved_epilogue = x86_rmw
+        .as_ref()
+        .is_some_and(|rmw| interleaved_shift_copy(steps, decoded_arch(steps), &rmw.value_register));
+    let zero_branch_normalisation = padown_frame.as_ref().is_some_and(|(branch, _)| {
+        branch_zero_order(steps, *branch) && (reordered_outer || interleaved_epilogue)
+    });
     let frame_regs: Vec<String> = match &padown_frame {
         Some(_) => {
             let lo = body.prologue.0.saturating_sub(1).min(steps.len());
@@ -18958,6 +19179,11 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 &kernel.outer_extent,
             )
             .map_err(EmitError::Other)?;
+            let resolution = if zero_branch_normalisation {
+                normalise_self_xor_zero(&resolution)
+            } else {
+                resolution
+            };
             let keep_pre = prologue_keep(pre);
             let keep_post = keep_range(pre + 1, prologue_len, &[], &prologue_regs);
             let helpers = format!("{MADD_X86_INIT_HELPERS}{X86_PADOWN_BRANCH_HELPERS}");
@@ -20047,6 +20273,11 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         } else {
             prologue_branch_decision(kernel, true)
         };
+        let branch_tactic = if zero_branch_normalisation {
+            normalise_self_xor_zero(&branch_tactic)
+        } else {
+            branch_tactic
+        };
         // XCII.238: the prologue and the branch-preserving step use the
         // non-discarding accumulate stepper so the entry-ghost bindings, the
         // carry chain and the pre-store outer conservation `I(i)` survive.  The
@@ -20086,14 +20317,8 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         // induction and its counter increment), never from a mnemonic list or a
         // register name.  The close names the two carry words the store's `adc`
         // chain produces and uses the general `STORE_FRAME_CONSERVATION`.
-        let x86_rmw = if decoded_arch(steps) == "x86" {
-            arith_derive::decode_x86_rmw_footprint(
-                steps,
-                &outer.certificate.contract.index.outer_counter,
-            )
-        } else {
-            None
-        };
+        // XCII.516: the same decoded footprint is computed once above for the
+        // zero-select gate; reuse it here.
         // XCII.515 (T11.90.14): when the outer test point is the back-edge and the
         // epilogue interleaves the low-word promotion copy between the two zero-`adc`
         // shifts, the simulated zero-trip reaches the final state with the high word
