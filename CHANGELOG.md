@@ -96,13 +96,17 @@ kernel work that landed after the tag, with each limit stated.
   peak; 3 × 3 G = 9 GiB availability gate) ran all 50 sequentially with no cap fired and no OOM.
   **Limit:** a generality/robustness test, not independent synthesis; no coverage change. Receipt
   `xcii474-kernel-variant-checks.md`.
-- **The mutation operators separate layout from arithmetic (XCII.464, generated-query arm).**
-  Register permutation **50/50** emitted; independent-instruction schedule reordering **41/50**
-  emitted, 9 refused `outer-composition-refused` (loop-recognition order sensitivity); instruction
-  substitution (`xor r,r`↔`mov r,0`, `lea`→adds) **12/50** emitted (all xor-only), 38 lea-containing
-  variants refuse at close; the frozen-query substitution arm emits **0/50**. Five semantic controls
-  per operator pass. **Scheduling, not register renaming, is the step that separates a template from
-  a method.** Receipt `xcii464-register-mutations.md`.
+- **The mutation operators separate layout from arithmetic (XCII.464, XCII.482, generated-query
+  arm).** Register permutation **50/50** emitted; independent-instruction schedule reordering is now
+  **50/50** emitted after the CFG-nesting loop fix (41 answers byte-identical, 9 new), but the 9 new
+  answers **do not close** (`Failure("hd")`/`tryfind`/`dest_eq` in the generated script — the
+  residual is schedule-dependent proof-script selection, not arithmetic); instruction substitution
+  (`xor r,r`↔`mov r,0`, `lea`→adds) **12/50** emitted (all xor-only), 38 lea-containing variants
+  refuse at close; the frozen-query substitution arm emits **0/50**. Five semantic controls per
+  operator pass. **Scheduling, not register renaming, is the step that separates a template from a
+  method.** The manifest pins `pass_close.rs` (`27ffd799…`) and the sweep-era emitter
+  (`1f7170b5…`). Receipts `xcii464-register-mutations.md`, `xcii482-loop-identity-transfer.md`,
+  `xcii483-schedule-independent-close.md`.
 
 ### Development tooling
 

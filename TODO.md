@@ -20738,14 +20738,22 @@ overlapping id rather than duplicating evidence.
 
 Every explicit instruction in both reviews is captured here. Overlaps name the earlier id.
 
-- [ ] **T11.89.1 (P0)** Pin the 50/50 sweep claim. Record the sha256 of `pass_close.rs` and of the
+- [x] **T11.89.1 (P0)** Pin the 50/50 sweep claim. Record the sha256 of `pass_close.rs` and of the
   emitter binary once for the whole sweep in the sweep manifest, so "50/50 with the closing
   unchanged" is checkable rather than inferred. *Acceptance:* the manifest carries both digests and
   a verifier can recompute them.
-- [ ] **T11.89.2 (P0)** Wherever the 50/50 appears, state in one line that strict admission refused
+  **Done (2026-12-11).** `research/experiments/xcii464/manifest.json` carries
+  `pass_close_sha256=27ffd799…` (recomputes today) and `emitter_sha256=1f7170b5…` with its source
+  (`current-emission.csv`, x86 rows at `1f2f9ef`). The later rebuilt debug binary has a different
+  digest; the manifest names the sweep-era identity rather than implying the current build is the
+  one that ran.
+- [x] **T11.89.2 (P0)** Wherever the 50/50 appears, state in one line that strict admission refused
   all 50 for identity reasons (27 `ConclusionMismatch` because the generated query re-derives the
   layout numerals; 23 `ObjectMismatch` because the variants are different objects) — not proof
   failures. *Acceptance:* README/CHANGELOG/receipt agree.
+  **Done (2026-12-11).** README, CHANGELOG and the sweep manifest's `strict_admission` block say
+  "identity-binding refusals, not proof failures" with the 27/23 split; the manifest also records
+  `admitted: 0`.
 - [ ] **T11.89.3 (P0)** Lift `lea` as an add that leaves the flags unchanged, so the 38
   `lea`-containing substitution variants flow through the same composition as `add`. *Acceptance:*
   a semantic normalisation rule with flag/width/state-effect obligations, emission rate for the

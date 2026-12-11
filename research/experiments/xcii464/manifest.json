@@ -59,6 +59,9 @@
     "frozen_query_sha256": "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18",
     "pass_close": "src/tools/arith_derive/pass_close.rs",
     "pass_close_sha256": "27ffd799febab34826874b6f5cfecb294f1dd37a62b46f785ad77ec28a651272",
+    "emitter": "target/debug/emit_x86",
+    "emitter_sha256": "1f7170b5f742eb0a655f63d87d4b3a59e0618c0fea5f58c91954b2825e738271",
+    "emitter_sha256_source": "research/axis-a/current-emission.csv, x86 rows at 1f2f9ef; the debug binary rebuilt later has a different digest, so this is the sweep-era identity",
     "harness": "research/experiments/xcii460/madd_harness.c",
     "preprocessed_plain": ".bench/xcii464/pre/original.clean.S",
     "preprocessed_sha256": "c35422613aaba99ea706642def8e94daee4c545a0c10c407ab7254694671020f"
@@ -23047,5 +23050,11 @@
       }
     }
   },
-  "kernel_verdict": "NOT RUN \u2014 no HOL; emission-level test only"
+  "strict_admission": {
+    "admitted": 0,
+    "conclusion_mismatch": 27,
+    "object_mismatch": 23,
+    "note": "All 50 register-permutation variants are refused for identity reasons, not proof failures: 27 ConclusionMismatch because the generated query re-derives the code-span/exit numerals, and 23 ObjectMismatch because each variant is a different executable object from the pinned original. No variant was admitted."
+  },
+  "kernel_verdict": "register_permutation 50/50 checked (XCII.474); schedule_reordering 50/50 emitted, 9 unclosed with named tactic residuals (XCII.482/483), the other 41 not yet re-checked (T11.89.5); instruction_substitution 12/50 emitted, kernel not run (T11.89.5). Emission is not checking."
 }
