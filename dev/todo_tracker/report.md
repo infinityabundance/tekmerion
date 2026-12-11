@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `fd8f62f630f7da2dfb805c6138187160fbb95f2e`  
-TODO digest: `sha256:70186b102fd484dea76b3304eb8f187e2c62311764a045adfcd6f4fd51525886`
+Revision: `03af7ff0bd6eedaf172a659692795a6358a86758`  
+TODO digest: `sha256:27b791c2aed084de1e9f88317d0b07fcaee9a19ddea4e977ffeb8a910315009c`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,22 +12,22 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3549 |
-| Checkbox items | 3043 |
+| Total actionable (current) | 3551 |
+| Checkbox items | 3045 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 7 |
-| Unaudited | 3542 |
+| Unaudited | 3544 |
 | Completed and acceptance-verified | 6 |
-| Historically complete, unverified | 1188 |
-| In progress | 217 |
+| Historically complete, unverified | 1192 |
+| In progress | 218 |
 | Partial | 0 |
-| Open | 1532 |
+| Open | 1528 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
-| Duplicate | 0 |
+| Duplicate | 1 |
 | Superseded | 0 |
 | Standing | 1 |
 
@@ -41,10 +41,10 @@ These are three separate states.  Only the third counts as verified.
 
 | State | Count |
 |---|---:|
-| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1194 |
+| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1198 |
 | SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 334 |
 | ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 6 |
-| Unverified (marked but not acceptance-verified) | 1188 |
+| Unverified (marked but not acceptance-verified) | 1192 |
 
 A `[x]` tick is a historical marker.  A located item-ID pointer in
 `research/receipts/**` or a commit subject is supporting evidence that
@@ -70,7 +70,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 - Current document position: line 70
 - Next executable action: verify the acceptance criteria and record the verification; a pointer is not verification
 - Last audited revision: `9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975`
-- Consistency issues: 0
+- Consistency issues: 1
 
 ## Outstanding items (first 25, document order)
 
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 29 | `E3` | blocked | 201 | **E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and |
 | 30 | `E4` | historically_complete_unverified | 204 | **E4. Freeze the lemma bank before held-out evaluation,** or classify the experiment as on |
 | 31 | `E5` | blocked | 209 | **E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.* |
-| … | … | … | … | 3517 more |
+| … | … | … | … | 3518 more |
 
 ## Deferrals before the execution cursor
 
