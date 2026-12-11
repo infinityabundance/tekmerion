@@ -36,7 +36,7 @@ use super::check::SideCondition;
 use super::eliminate::{compose, ComposeSpec, Composition, CompositionRefusal};
 use super::expr::Quantity;
 use super::flags::{instruction_width, x86_flag_model, FlagEffect, FlagId, MemoryState};
-use super::lift::{CarryTerm, StepEquation};
+use super::lift::{CarryOrigin, CarryTerm, StepEquation};
 
 /// One lifted add/sub-with-flag step.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -269,6 +269,9 @@ fn carry(flag: FlagId, version: u32) -> CarryTerm {
     CarryTerm {
         register: format!("{}@{version}", flag.symbol()),
         encoding: CarryEncoding::BooleanFlag,
+        origin: CarryOrigin::MachineFlag {
+            flag: flag.symbol().to_string(),
+        },
     }
 }
 

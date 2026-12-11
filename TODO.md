@@ -20668,8 +20668,13 @@ overlapping id rather than duplicating evidence.
   `CARRY_MASK_64`, all `axioms=1,2,3`, no hypotheses; `tools/carry_mask_replay.py` checks 200270
   cases with 0 mismatches (not the kernel proof). **Lean 4 is blocked:** `which lean` → not found,
   no toolchain and no network; no Lean certification is claimed.
-- [ ] **T11.88.8 (P1)** Make the reconstructed mathematical carry a distinct typed quantity in
+- [x] **T11.88.8 (P1)** Make the reconstructed mathematical carry a distinct typed quantity in
   `src/tools/arith_derive/lift.rs` rather than reusing the machine carry's identity/encoding, and
   refuse when the machine carry is live (already conservative) with a typed residual naming the
   distinction. *Acceptance:* a type-level distinction, a regression test, and no change to the
   checked answers.
+  **Done (2026-12-10).** `CarryOrigin::{MachineFlag, MaterialisedMask, Synthetic}` and
+  `CarryTerm::is_materialised()`; the `SBB r,r` path is `MaterialisedMask`, direct flag reads are
+  `MachineFlag`, ghost labels are `Synthetic`. Test `a_materialised_carry_is_typed_distinctly_from_the_machine_flag`
+  passes; the madd answer digest stays `ac6c4c0e…`; lib 869 and `tools_arith_derive` 167 pass.
+  Also cleared five pre-existing clippy `-D warnings` failures in `arith_derive` so CI is clean.

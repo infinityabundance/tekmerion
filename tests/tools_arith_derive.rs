@@ -23,8 +23,8 @@ use tekmerion::tools::arith_derive::{
     derive_return_transition, discover_primitive_correction, lift_body, lift_step, reduce_residual,
     solve_correction_channels, state_effects, sum_over_bound, sum_over_bound_with_region,
     telescope_iterations, transition_difference, widening_products, AccumulatorWindow, Arch,
-    Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryTerm,
-    CarryValue, CertificateEquation, CertificateError, CertifiedFact, CertifiedFactSet,
+    Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryOrigin,
+    CarryTerm, CarryValue, CertificateEquation, CertificateError, CertifiedFact, CertifiedFactSet,
     CompositionRefusal, CorrectionChannel, CorrectionOutcome, CounterInitial, Discharge,
     DischargedObligation, ExactInt, ExitBound, Expr, FactOrigin, IndexVar, IndexedExpr,
     InitialCarry, InitialisationObligation, InvarianceFact, InvariantTerm, KernelLemma,
@@ -581,6 +581,7 @@ fn two_write_chain() -> (StepEquation, StepEquation) {
     let carry = |name: &str| CarryTerm {
         register: name.to_string(),
         encoding: CarryEncoding::BooleanFlag,
+        origin: CarryOrigin::Synthetic,
     };
     let first = StepEquation {
         arch: Arch::Arm,
@@ -1475,6 +1476,46 @@ fn the_x86_carry_materialisation_does_not_conflict_and_the_body_composes() {
         .certificate
         .check()
         .expect("the composed certificate replays over its own equations");
+}
+
+// T11.88.8: the carry reconstructed by `sbb r,r` is a materialised quantity, not
+// the live machine flag.  The body's `sub d,r` folds the mask carry in, and that
+// carry must be typed `MaterialisedMask` (and `is_materialised()`), while a plain
+// `adc` carry read is a `MachineFlag`.
+#[test]
+fn a_materialised_carry_is_typed_distinctly_from_the_machine_flag() {
+    let body = vec![
+        step("adc", &["r11", "r10"]),
+        step("sbb", &["rbx", "rbx"]),
+        step("sub", &["rdx", "rbx"]),
+    ];
+    let equations = lift_body(Arch::X86, &body).expect("the materialisation body lifts");
+    let materialised = equations
+        .iter()
+        .filter_map(|equation| equation.carry_in.as_ref())
+        .find(|carry| carry.is_materialised())
+        .expect("`sub rdx,rbx` folds the `sbb rbx,rbx` mask carry in");
+    assert!(
+        matches!(materialised.origin, CarryOrigin::MaterialisedMask { .. }),
+        "the reconstructed carry is materialised, not the live flag: {:?}",
+        materialised.origin
+    );
+    assert!(
+        !matches!(materialised.origin, CarryOrigin::MachineFlag { .. }),
+        "a materialised carry must not claim the machine flag"
+    );
+
+    let plain = lift_step(Arch::X86, &[step("adc", &["r11", "r10"])]).expect("adc lifts");
+    let carry = plain.carry_in.as_ref().expect("adc reads a carry");
+    assert!(
+        matches!(carry.origin, CarryOrigin::MachineFlag { .. }),
+        "a direct flag carry is the machine flag: {:?}",
+        carry.origin
+    );
+    assert!(
+        !carry.is_materialised(),
+        "a plain adc carry is not materialised"
+    );
 }
 
 // T11.77.21: the second `bignum_cmadd` phase is the carry-propagation tail

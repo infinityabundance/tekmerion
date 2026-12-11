@@ -1,4 +1,13 @@
 //! The machine-state lifter: carry recurrences, SSA versions, and state effects.
+//!
+//! A [`CarryTerm`] carries a typed [`CarryOrigin`].  A mathematical carry read
+//! directly from a machine flag register ([`CarryOrigin::MachineFlag`]) is a
+//! *different quantity* from a carry reconstructed from an `SBB r,r` mask word
+//! ([`CarryOrigin::MaterialisedMask`]): for `SBB r,r` the machine borrow `beta`
+//! and the reconstructed addition carry `q` satisfy `q = c - beta`.  The
+//! materialisation is therefore typed as materialised, never as the live flag
+//! ([`CarryTerm::is_materialised`]), and a carry label with no machine-flag
+//! backing is [`CarryOrigin::Synthetic`].
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -486,11 +495,50 @@ pub enum InitialCarry {
     Unestablished,
 }
 
+/// Where a [`CarryTerm`]'s mathematical carry comes from.
+///
+/// The machine borrow flag and the carry reconstructed from an `SBB r,r` mask
+/// word are distinct quantities: for `SBB r,r` the machine borrow `beta` and the
+/// reconstructed addition carry `q` satisfy `q = c - beta`.  Recording the
+/// origin keeps a materialised carry from being confused with a live flag.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CarryOrigin {
+    /// The carry is read directly from the machine flag register named `flag`.
+    MachineFlag { flag: String },
+    /// The carry is reconstructed from an `SBB r,r` mask word.  `flag` names the
+    /// machine flag the mask was materialised from and `encoding` is the
+    /// reconstructed encoding; this is a distinct quantity from the live flag.
+    MaterialisedMask {
+        flag: String,
+        encoding: CarryEncoding,
+    },
+    /// A carry label with no machine-flag backing (a test or ghost label).
+    Synthetic,
+}
+
 /// The register (and its decoded encoding) that holds the mathematical carry.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CarryTerm {
+    /// The register or carry label that holds the mathematical carry.
     pub register: String,
+    /// The encoding used in the relations.  For a materialised carry this is the
+    /// *reconstructed* encoding (also recorded on
+    /// [`CarryOrigin::MaterialisedMask`]); the field is kept for compatibility
+    /// with consumers that read it directly.
     pub encoding: CarryEncoding,
+    /// Where the carry comes from.  A materialised carry is not a live machine
+    /// flag and must not be treated as one.
+    pub origin: CarryOrigin,
+}
+
+impl CarryTerm {
+    /// `true` when the carry is a reconstructed quantity materialised from an
+    /// `SBB r,r` mask word, not a live machine flag.  A caller that requires a
+    /// live machine flag must reject a materialised carry rather than letting it
+    /// silently satisfy the check.
+    pub fn is_materialised(&self) -> bool {
+        matches!(self.origin, CarryOrigin::MaterialisedMask { .. })
+    }
 }
 
 /// The typed per-iteration step equation.
@@ -796,10 +844,12 @@ pub fn lift_step(arch: Arch, body: &[Step]) -> Result<StepEquation, LiftRefusal>
         carry_in: Some(CarryTerm {
             register: flag.clone(),
             encoding,
+            origin: CarryOrigin::MachineFlag { flag: flag.clone() },
         }),
         carry_out: Some(CarryTerm {
-            register: flag,
+            register: flag.clone(),
             encoding,
+            origin: CarryOrigin::MachineFlag { flag },
         }),
         word,
     })
@@ -1985,16 +2035,21 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
                 // The mask holds `-c` where `c` is the carry reaching this step.
                 // Carry labels are `c0` (entry), then `c1`, ... after each
                 // modelled carry write, so the reaching label is `c{carry_writes}`.
+                // This is the reconstructed mathematical carry, not the live flag:
+                // `SBB r,r` materialises it from CF and the addition carry `q`
+                // relates to the machine borrow by `q = c - beta`.  Type it as
+                // materialised so no consumer mistakes it for the machine flag.
+                let mask_flag = flag.as_deref().unwrap_or("CF").to_string();
+                let mask_encoding = derive::carry_encoding(arch.as_str(), false, &mask_flag, None);
                 materialised.insert(
                     written,
                     CarryTerm {
                         register: format!("c{carry_writes}"),
-                        encoding: derive::carry_encoding(
-                            arch.as_str(),
-                            false,
-                            flag.as_deref().unwrap_or("CF"),
-                            None,
-                        ),
+                        encoding: mask_encoding,
+                        origin: CarryOrigin::MaterialisedMask {
+                            flag: mask_flag,
+                            encoding: mask_encoding,
+                        },
                     },
                 );
                 mention(&mut mentioned, &versioned_register(dest));
@@ -2150,10 +2205,20 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             flag.as_deref().unwrap_or("CF"),
             Some(&info),
         );
+        // A carry label names the mathematical value of the machine flag: it is
+        // a direct flag read when the body threads a carried flag register, and
+        // plain synthetic when no flag backs the label.
+        let carry_origin = match flag.as_deref() {
+            Some(flag) => CarryOrigin::MachineFlag {
+                flag: flag.to_string(),
+            },
+            None => CarryOrigin::Synthetic,
+        };
         let carry_in = if reads_carry {
             Some(CarryTerm {
                 register: format!("c{carry_in_index}"),
                 encoding,
+                origin: carry_origin.clone(),
             })
         } else {
             None
@@ -2162,6 +2227,7 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
             Some(CarryTerm {
                 register: format!("c{carry_out_index}"),
                 encoding,
+                origin: carry_origin,
             })
         } else {
             None
@@ -2172,7 +2238,10 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
         // rather than guess.
         let (form, left, right, carry_in, carry_out) = match mask {
             Some(mask_carry) => {
-                if reads_carry || carry_live[instruction] {
+                // The fold only applies to a term that really is the reconstructed
+                // mask carry.  A live machine flag must not silently satisfy this
+                // materialisation path; it must carry the materialised origin.
+                if !mask_carry.is_materialised() || reads_carry || carry_live[instruction] {
                     return Err(LiftRefusal::UnsupportedShape);
                 }
                 let other = if mask_left.is_some() { right } else { left };
@@ -2191,6 +2260,7 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
                     Some(CarryTerm {
                         register: mask_carry.register,
                         encoding: mask_carry.encoding,
+                        origin: mask_carry.origin,
                     }),
                     carry_out,
                 )
@@ -2439,21 +2509,40 @@ fn mask_materialisation(
     if redefined {
         return None;
     }
+    // The mask word holds `-c`; the mathematical borrow it reconstructs is a
+    // distinct quantity from the live machine flag, so type it as materialised.
+    let encoding = derive::carry_encoding(arch.as_str(), true, &register, Some(&info));
+    let flag =
+        derive::carried_flag_register(arch.as_str(), body).unwrap_or_else(|| "CF".to_string());
     Some((
         index,
         CarryTerm {
             register: register.clone(),
-            encoding: derive::carry_encoding(arch.as_str(), true, &register, Some(&info)),
+            encoding,
+            origin: CarryOrigin::MaterialisedMask { flag, encoding },
         },
     ))
 }
 
 impl CarryValue {
     /// The mathematical carry of a decoded flag register.
+    ///
+    /// A materialised carry (`SBB r,r` mask) is reconstructed, not read from a
+    /// live flag, so its encoding is taken from the typed origin.  Both encodings
+    /// coincide today, so the rendered relation is unchanged; the distinction is
+    /// carried by [`CarryOrigin`] for a caller that must require a live flag.
     pub fn from_term(term: &CarryTerm) -> CarryValue {
+        let encoding = if term.is_materialised() {
+            match &term.origin {
+                CarryOrigin::MaterialisedMask { encoding, .. } => *encoding,
+                _ => term.encoding,
+            }
+        } else {
+            term.encoding
+        };
         CarryValue::Encoded {
             register: term.register.clone(),
-            encoding: term.encoding,
+            encoding,
         }
     }
 }

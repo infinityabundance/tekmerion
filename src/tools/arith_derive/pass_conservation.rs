@@ -161,7 +161,7 @@ pub fn derive_pass_transport(
         (Some(a), Some(b)) => [a, b],
         _ => return Err(PassRefusal::NoShiftCarries),
     };
-    if shift_words[0] == shift_words[1] || shift_words.iter().any(|w| *w == store_value) {
+    if shift_words[0] == shift_words[1] || shift_words.contains(&store_value) {
         return Err(PassRefusal::NoShiftCarries);
     }
     // The three decoded word roles, ordered low/mid/high by the carry chain they

@@ -54,7 +54,7 @@ fn round_trip_event(event: &FailureEvent) -> FailureEvent {
 
 #[test]
 fn each_outcome_round_trips_and_classifies() {
-    let cases = vec![
+    let cases = [
         (
             FailureOutcome::Residual(ResidualId::new("res-1")),
             FailureKind::MathematicalResidual,
