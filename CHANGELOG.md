@@ -102,9 +102,9 @@ kernel work that landed after the tag, with each limit stated.
   and **50/50** are kernel-checked (27 baseline + 23 recovered by copy propagation, the loop-test
   refactor, the zero-trip carrier and the branch normalisation); no schedule variant remains
   unclosed; instruction substitution (`xor r,r`↔`mov r,0`, `lea`→adds) is **50/50** emitted after the
-  `lea` normalisation and the two-operand address build, and **22/50 are kernel-checked**; the 16
-  address-build shapes without derived pointer facts leave the product-identity residual, and the
-  12 xor-only variants still crash `X_GEN_TAC`. Five semantic controls per operator pass. **Scheduling, not register renaming, is the step that separates a template from a
+  `lea` normalisation, the two-operand address build and the xor-only entry fix, and **34/50 are
+  kernel-checked**; the 16 remaining address-build shapes lack the derived pointer facts and stop
+  at the product identity. Five semantic controls per operator pass. **Scheduling, not register renaming, is the step that separates a template from a
   method.** The manifest pins `pass_close.rs` (`27ffd799…`) and the sweep-era emitter
   (`1f7170b5…`). Receipts `xcii464-register-mutations.md`, `xcii482-loop-identity-transfer.md`,
   `xcii483-schedule-independent-close.md`, `xcii510-copy-propagation.md`.

@@ -21174,6 +21174,9 @@ Every explicit instruction in the review is captured here.
 - [ ] **T11.90.19 (P0)** Extend `derive_pointer_components_x86` to the 16 address-build shapes that
   still stop at the product identity (`ISPECL`), then re-check them. *Acceptance:* they close, or a
   smaller exact residual.
-- [ ] **T11.90.18 (P0)** Substitution Piece C: re-apply the XCII.495 fix to the 12 xor-only variants
+- [x] **T11.90.18 (P0)** Substitution Piece C: re-apply the XCII.495 fix to the 12 xor-only variants
   (byte-locked only for the standard and 50 schedule answers) so `X_GEN_TAC: invalid variable` is
   gone. *Acceptance:* the 12 emit without the crash and share the named residual.
+  **Done (2026-12-11, XCII.520).** Three decoded-fact gates (entry boundary, close shape, pointer
+  scan) close all 12 with `status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`. Substitution is
+  **34/50 checked**; only the 16 address-build shapes stop at the product identity (T11.90.19).

@@ -198,6 +198,8 @@ def schedule_verdict(root: Path, index: int):
 def substitution_verdict(root: Path, index: int):
     """Read a checked substitution verdict from XCII.519, if any."""
     for path in (
+        root / ".bench" / "xcii520" / "sealed" / f"final_{index:03d}" / "verdict.transcript",
+        root / ".bench" / "xcii520" / "sealed" / f"{index:03d}" / "verdict.transcript",
         root / ".bench" / "xcii519" / f"sealed_new_{index:03d}" / "verdict.transcript",
         root / ".bench" / "xcii519" / f"sealed_{index:03d}" / "verdict.transcript",
     ):

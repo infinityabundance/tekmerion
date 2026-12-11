@@ -21089,6 +21089,15 @@ fn assemble_madd_candidate(
     };
     let span_order = declared_source_span_order(query);
     let substituted_address = arith_derive::decoded_two_operand_address(steps);
+    // XCII.520: the xor-only substitution rewrites the standard `xor r,r`
+    // zeroing into `mov r, <zero>`; that changes the decoded postcondition /
+    // terminal goal shape the same way the address rewrite does.  Select the
+    // shape dispatch for it too, as a decoded fact (`has_zeroing_move`, no
+    // register/routine/index).  The standard and schedule streams carry no
+    // such move, so they keep the positional path; the address builds are
+    // already selected.  Only the xor-only substitution bytes change.
+    let xor_only_substitution = !substituted_address && arith_derive::has_zeroing_move(steps);
+    let substituted_shape = substituted_address || xor_only_substitution;
     let padown = inner_padown_close_checked_with_code_bytes(
         exec,
         kernel,
@@ -21100,7 +21109,7 @@ fn assemble_madd_candidate(
         summation,
         code_bytes,
         &span_order,
-        substituted_address,
+        substituted_shape,
         reordered_outer,
     )
     .map_err(|error| error.to_string())?;
@@ -24879,13 +24888,20 @@ fn build_short(
                                                             // term -- the substituted-address rewrite (whose variants
                                                             // keep the XCII.495 answers) and the standard self-xor
                                                             // prologue, whose entry words are zeroed by `xor r,r`.
-                                                            // A non-substituted shape that zeroes an entry word some
-                                                            // other way (the xor-only substitutions' `mov r, <zero>`)
-                                                            // retains the term, matching `766e53b`.  Gated to x86 so
-                                                            // the ARM `madd` answer stays byte-identical.  The
-                                                            // relation names its words by typed `@0` tokens (`x6@0`),
-                                                            // so resolve them to the decoded register spellings
-                                                            // (`r13`) before the decoded zeroing test.
+                                                            // XCII.520: the xor-only substitution rewrites that
+                                                            // zeroing into `mov r, <zero>`, so the standard
+                                                            // self-xor test alone no longer drops the term and the
+                                                            // entry ghost `h0`/`l0` collides (`X_GEN_TAC`).
+                                                            // Re-apply the XCII.495 fix for that decoded shape:
+                                                            // drop the term whenever the preamble zeroes the entry
+                                                            // words by the substitution's `mov` idiom too.  Gated
+                                                            // to x86 so the ARM `madd` answer stays byte-identical;
+                                                            // the standard, schedule and address-build answers
+                                                            // already dropped the term, so only the xor-only
+                                                            // substitution bytes change.  The relation names its
+                                                            // words by typed `@0` tokens (`x6@0`), so resolve them
+                                                            // to the decoded register spellings (`r13`) before the
+                                                            // decoded zeroing test.
                                                             let entry_words = outer_rel.entry_words();
                                                             if arch == "x86" && !entry_words.is_empty() {
                                                                 let entry_registers =
@@ -24899,8 +24915,17 @@ fn build_short(
                                                                             &steps, registers,
                                                                         )
                                                                     });
+                                                                let xor_only_substitution = entry_registers
+                                                                    .as_ref()
+                                                                    .is_some_and(|registers| {
+                                                                        arith_derive::entry_words_zeroed_by_substitution(
+                                                                            &steps, registers,
+                                                                        )
+                                                                    });
                                                                 outer_rel = outer_rel.with_zero_entry(
-                                                                    substituted_address || self_xor,
+                                                                    substituted_address
+                                                                        || self_xor
+                                                                        || xor_only_substitution,
                                                                 );
                                                             }
                                                             outer_rel.inner_extent =
@@ -35519,6 +35544,11 @@ pub fn run_x86(argv: &[String]) -> i32 {
 /// address shape selects the fail-closed diagnostic closing; every other shape
 /// (the standard `madd`, the xor-only substitutions, the schedule variants) uses
 /// the original closing so its answer bytes are unchanged.
+///
+/// XCII.520: the xor-only substitution (a decoded `mov r, <zero>` zeroing) also
+/// takes the substituted close, so it selects the fail-closed diagnostic closing
+/// too; the standard and schedule streams carry no such move and keep their
+/// original closing byte-for-byte.
 fn answer_substituted_address(info: &X86Info, object: Option<&Path>, repo: &Path) -> Result<bool> {
     let path = match object {
         Some(path) => path.to_path_buf(),
@@ -35532,7 +35562,7 @@ fn answer_substituted_address(info: &X86Info, object: Option<&Path>, repo: &Path
         }
     };
     let steps = disasm::disassemble(&path, None, Some("x86")).map_err(EmitError::Other)?;
-    Ok(arith_derive::decoded_two_operand_address(&steps))
+    Ok(arith_derive::decoded_two_operand_address(&steps) || arith_derive::has_zeroing_move(&steps))
 }
 
 fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
