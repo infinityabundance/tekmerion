@@ -23,10 +23,10 @@
 //! (`...raise e)\nTHEN\n(closing)\n)`), so the emitted answer is
 //! byte-identical to the admitted one when the candidate is unchanged.
 
-/// The rendered pass-carries closing tactic (a HOL Light tactic expression).
-///
-/// Compiled in from the programme's verified closing; never read from disk.
-pub const PASS_CLOSE_TACTIC: &str = r####"(let MADD_PASS_CARRIES = prove
+macro_rules! pass_close_tactic {
+    ($lead:literal, $tail:literal) => {
+        concat!(
+            r####"(let MADD_PASS_CARRIES = prove
  (`!qB:num qB2:num qB3:num qh0:num ql0:num qP:num qS4:num qS5:num qS6:num
      qC:num qPM:num qPH:num qK1:num.
      qB = 2 EXP 64 /\ qB2 = qB*qB /\ qB3 = qB2*qB /\
@@ -589,8 +589,9 @@ pub const PASS_CLOSE_TACTIC: &str = r####"(let MADD_PASS_CARRIES = prove
  let divc = mk_const ("DIV", []) in
  let mkbin c a b = mk_comb (mk_comb (c,a), b) in
  fun (asl,w) ->
-   try
-   let _,body = strip_exists w in
+"####,
+            $lead,
+            r####"   let _,body = strip_exists w in
    let conjs = conjuncts body in
    let bt  = lhs (el 0 conjs) in
    let b2t = lhs (el 1 conjs) in
@@ -649,11 +650,35 @@ pub const PASS_CLOSE_TACTIC: &str = r####"(let MADD_PASS_CARRIES = prove
           boundproof (rand s4t) ; boundproof (rand s5t) ; boundproof (rand s6t) ;
           MATCH_ACCEPT_TAC th ]) in
    ((one ORELSE fallback) THEN
-    (total_tac ORELSE (fun g -> print_string "TOTAL_TAC_FAILED\n"; ALL_TAC g))) (asl,w)
-   with e ->
-     (print_string ("TOTAL_GOAL_NOT_TERMINAL: " ^ Printexc.to_string e ^ "\n");
-      ALL_TAC (asl,w)))
-"####;
+    (total_tac ORELSE (fun g -> print_string "TOTAL_TAC_FAILED\n"; ALL_TAC g))) (asl,w)"####,
+            $tail,
+        )
+    };
+}
+
+/// The rendered pass-carries closing tactic (a HOL Light tactic expression).
+///
+/// Compiled in from the programme's verified closing; never read from disk.
+///
+/// XCII.505: this is the original closing, byte-identical to the pre-`540b5ac`
+/// text.  The fail-closed `try ... with` diagnostic wrapper lives in
+/// [`PASS_CLOSE_TACTIC_DIAGNOSTIC`] and is selected only for the substituted-
+/// address shape, so the standard `madd`, the xor-only substitutions and every
+/// schedule variant keep these exact bytes.
+pub const PASS_CLOSE_TACTIC: &str = pass_close_tactic!("", ")\n");
+
+/// The fail-closed **diagnostic** form of the closing (XCII.505).
+///
+/// It is [`PASS_CLOSE_TACTIC`] with the terminal extraction wrapped in
+/// `try ... with e -> print_string "TOTAL_GOAL_NOT_TERMINAL: ..."; ALL_TAC`,
+/// which reports a non-terminal goal instead of crashing.  It is emitted only
+/// when the decoded two-operand address rewrite is present (the substituted-
+/// address shape); every other shape uses the original constant so its answer
+/// bytes are unchanged.
+pub const PASS_CLOSE_TACTIC_DIAGNOSTIC: &str = pass_close_tactic!(
+    "   try\n",
+    "\n   with e ->\n     (print_string (\"TOTAL_GOAL_NOT_TERMINAL: \" ^ Printexc.to_string e ^ \"\\n\");\n      ALL_TAC (asl,w)))\n"
+);
 
 /// Splice [`PASS_CLOSE_TACTIC`] onto an assembled `--mode answer` payload.
 ///
@@ -662,9 +687,17 @@ pub const PASS_CLOSE_TACTIC: &str = r####"(let MADD_PASS_CARRIES = prove
 /// not carry that closing form the input is returned unchanged, so a caller
 /// that reaches this on an unexpected shape leaves the residual observable
 /// rather than emitting a malformed answer.
-pub fn append_to_assembled_answer(answer: String) -> String {
+pub fn append_to_assembled_answer(answer: String, diagnostic: bool) -> String {
+    // XCII.505: the diagnostic (`try ... with`) closing is emitted only for the
+    // substituted-address shape; every other shape uses the original closing so
+    // the accepted answer bytes are preserved.
+    let tactic = if diagnostic {
+        PASS_CLOSE_TACTIC_DIAGNOSTIC
+    } else {
+        PASS_CLOSE_TACTIC
+    };
     match answer.strip_suffix(")\n") {
-        Some(prefix) => format!("{prefix}\nTHEN\n{PASS_CLOSE_TACTIC}\n)\n"),
+        Some(prefix) => format!("{prefix}\nTHEN\n{tactic}\n)\n"),
         None => answer,
     }
 }
@@ -697,10 +730,44 @@ mod tests {
         );
     }
 
+    /// XCII.505: the original closing (used for the standard `madd`, the
+    /// xor-only substitutions and every schedule variant) carries no fail-closed
+    /// wrapper; the diagnostic form is the same tactic with the wrapper added.
+    #[test]
+    fn the_diagnostic_closing_is_the_wrapped_original() {
+        assert!(
+            !PASS_CLOSE_TACTIC.contains("TOTAL_GOAL_NOT_TERMINAL"),
+            "the original closing must not carry the diagnostic wrapper"
+        );
+        assert!(
+            PASS_CLOSE_TACTIC_DIAGNOSTIC.contains("TOTAL_GOAL_NOT_TERMINAL"),
+            "the diagnostic closing must carry the fail-closed wrapper"
+        );
+        // The two forms differ only by the wrapper, so the diagnostic is the
+        // original with `try` inserted after the goal destructuring and the
+        // `with e -> ...` handler appended.  The tail anchor includes the unique
+        // `TOTAL_TAC_FAILED` context because `(asl,w))` occurs earlier in the
+        // tactic as well.
+        assert_eq!(
+            PASS_CLOSE_TACTIC_DIAGNOSTIC,
+            PASS_CLOSE_TACTIC
+                .replacen(
+                    "fun (asl,w) ->\n   let _,body = strip_exists w in",
+                    "fun (asl,w) ->\n   try\n   let _,body = strip_exists w in",
+                    1,
+                )
+                .replacen(
+                    "(fun g -> print_string \"TOTAL_TAC_FAILED\\n\"; ALL_TAC g))) (asl,w))\n",
+                    "(fun g -> print_string \"TOTAL_TAC_FAILED\\n\"; ALL_TAC g))) (asl,w)\n   with e ->\n     (print_string (\"TOTAL_GOAL_NOT_TERMINAL: \" ^ Printexc.to_string e ^ \"\\n\");\n      ALL_TAC (asl,w)))\n",
+                    1,
+                )
+        );
+    }
+
     #[test]
     fn the_splice_replaces_the_final_close_paren() {
         let assembled = "(\nsupport\n(fun g -> g)\n)\n";
-        let spliced = append_to_assembled_answer(assembled.to_string());
+        let spliced = append_to_assembled_answer(assembled.to_string(), false);
         assert!(
             spliced.contains("(fun g -> g)\n\nTHEN\n"),
             "the splice inserts THEN between the wrapper and the closing"
@@ -709,8 +776,16 @@ mod tests {
             spliced.ends_with(&format!("{PASS_CLOSE_TACTIC}\n)\n")),
             "the splice closes the outer parenthesis after the tactic"
         );
+        // XCII.505: the diagnostic form is selected only when requested.
+        let diagnostic = append_to_assembled_answer(assembled.to_string(), true);
+        assert!(
+            diagnostic.ends_with(&format!("{PASS_CLOSE_TACTIC_DIAGNOSTIC}\n)\n")),
+            "the diagnostic splice closes with the wrapped tactic"
+        );
+        assert!(!diagnostic.contains(&format!("{PASS_CLOSE_TACTIC}\n)\n")));
         // A payload that does not carry the assembled closing form is returned
         // unchanged, so an unexpected shape stays observable rather than broken.
-        assert_eq!(append_to_assembled_answer("x".to_string()), "x");
+        assert_eq!(append_to_assembled_answer("x".to_string(), false), "x");
+        assert_eq!(append_to_assembled_answer("x".to_string(), true), "x");
     }
 }
