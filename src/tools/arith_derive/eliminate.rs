@@ -1557,11 +1557,13 @@ fn parse_x86_lea_operand(text: &str) -> Option<X86Memory> {
     parse_x86_memory_core(inner)
 }
 
+pub(crate) type X86MemoryParts = (String, Option<(String, usize)>, i64);
+
 /// Parse a decoded `qword ptr [...]` load operand into its base, optional
 /// `(index, scale)` and byte displacement.  Shared with the operand-pointer
 /// derivation in `positional.rs`, which needs the displacement the pointer
 /// index relation ignores.
-pub(crate) fn parse_x86_memory_full(text: &str) -> Option<(String, Option<(String, usize)>, i64)> {
+pub(crate) fn parse_x86_memory_full(text: &str) -> Option<X86MemoryParts> {
     let lower = text.trim().to_ascii_lowercase();
     let body = lower.strip_prefix("qword ptr")?.trim();
     let inner = body.strip_prefix('[')?.strip_suffix(']')?;
@@ -1571,7 +1573,7 @@ pub(crate) fn parse_x86_memory_full(text: &str) -> Option<(String, Option<(Strin
 
 /// Parse a decoded `lea` address expression into its base, optional
 /// `(index, scale)` and byte displacement.
-pub(crate) fn parse_x86_lea_full(text: &str) -> Option<(String, Option<(String, usize)>, i64)> {
+pub(crate) fn parse_x86_lea_full(text: &str) -> Option<X86MemoryParts> {
     let lower = text.trim().to_ascii_lowercase();
     let body = lower.strip_prefix("qword ptr").unwrap_or(&lower).trim();
     let inner = body.strip_prefix('[')?.strip_suffix(']')?;

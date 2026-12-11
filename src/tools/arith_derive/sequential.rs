@@ -616,7 +616,7 @@ fn boundary_of(lift: &BodyLift) -> PhaseBoundary {
         .equations
         .iter()
         .filter_map(|equation| equation.carry_out.as_ref())
-        .last()
+        .next_back()
         .map(|carry| carry.register.clone());
     let mut stored: BTreeSet<StoredLocation> = BTreeSet::new();
     for equation in &lift.equations {

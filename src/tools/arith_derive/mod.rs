@@ -226,6 +226,7 @@ mod tests {
         let carry = |name: &str| CarryTerm {
             register: name.to_string(),
             encoding: CarryEncoding::BooleanFlag,
+            origin: CarryOrigin::Synthetic,
         };
         let first = StepEquation {
             arch: Arch::Arm,

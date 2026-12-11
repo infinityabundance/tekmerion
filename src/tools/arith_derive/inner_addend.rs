@@ -309,12 +309,10 @@ fn is_memory_operand(operand: &str) -> bool {
 /// register (a bare immediate address) yields `None`.
 fn memory_base(operand: &str) -> Option<String> {
     let lowered = operand.trim().to_ascii_lowercase();
-    let (open, close) = if let Some(open) = lowered.find('[') {
-        (open, ']')
-    } else if let Some(open) = lowered.find('(') {
-        (open, ')')
-    } else {
-        return None;
+    let (open, close) = match (lowered.find('['), lowered.find('(')) {
+        (Some(open), _) => (open, ']'),
+        (None, Some(open)) => (open, ')'),
+        (None, None) => return None,
     };
     let rest = &lowered[open + 1..];
     let end = rest.find(close)?;
