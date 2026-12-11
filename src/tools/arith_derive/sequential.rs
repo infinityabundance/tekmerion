@@ -609,6 +609,9 @@ fn boundary_of(lift: &BodyLift) -> PhaseBoundary {
             super::lift::StateEffectKind::Move { destination, .. } => {
                 registers.insert(base_register(destination).to_string());
             }
+            super::lift::StateEffectKind::AddressAdd(add) => {
+                registers.insert(base_register(&add.destination).to_string());
+            }
             _ => {}
         }
     }

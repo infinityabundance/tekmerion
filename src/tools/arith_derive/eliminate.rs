@@ -1455,7 +1455,7 @@ struct X86Memory {
 /// The expression is a sequence of terms joined by `+`/`-`; a leading sign is
 /// allowed.  An empty term between two operators (or a trailing operator) is
 /// rejected, so the parser never silently repairs a malformed operand.
-fn split_x86_terms(inner: &str) -> Option<Vec<(i32, String)>> {
+pub(crate) fn split_x86_terms(inner: &str) -> Option<Vec<(i32, String)>> {
     let mut terms: Vec<(i32, String)> = Vec::new();
     let mut sign: i32 = 1;
     let mut current = String::new();
@@ -3256,7 +3256,7 @@ fn base_only_x86_memory(text: &str) -> Option<String> {
 }
 
 /// Parse an x86 immediate (`0x8`, `8`) into its value.
-fn x86_immediate(text: &str) -> Option<usize> {
+pub(crate) fn x86_immediate(text: &str) -> Option<usize> {
     let body = text.trim().strip_prefix('#').unwrap_or(text.trim());
     match body.strip_prefix("0x") {
         Some(hex) => usize::from_str_radix(hex, 16).ok(),

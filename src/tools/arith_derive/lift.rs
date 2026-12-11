@@ -939,9 +939,32 @@ pub struct StateEffect {
     pub invalidation: Option<Invalidation>,
 }
 
+/// A typed x86 `lea` address computation, normalised to a 64-bit modular
+/// addition: `destination = base + index*scale + displacement (mod 2^64)`
+/// (T11.89.3).
+///
+/// `lea` reads its address registers and writes the destination register; it
+/// reads no carry, writes no flag, and touches no memory.  The operands are the
+/// SSA versions reaching the instruction, so the write is an ordinary versioned
+/// definition and the reads are the same quantities any other instruction sees.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AddressAdd {
+    /// The SSA version of the written destination register.
+    pub destination: String,
+    /// The SSA version of the base register.
+    pub base: String,
+    /// The SSA version of the scaled index register and its scale.
+    pub index: Option<(String, usize)>,
+    /// The signed displacement the decoder provides.
+    pub displacement: i64,
+}
+
 /// The modelled part of one instruction's state change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StateEffectKind {
+    /// An x86 `lea` address addition.  A typed value definition, not a load: it
+    /// carries no carry, flag or memory effect (T11.89.3).
+    AddressAdd(AddressAdd),
     /// An add/sub equation.  `None` when the form is loop-control arithmetic
     /// that is deliberately kept out of the chain.
     Arithmetic { equation: Option<usize> },
@@ -1200,6 +1223,92 @@ fn stored_limb_address(operand: &str) -> Result<StoredLimbAddress, LiftRefusal> 
         base: versioned_register(&base),
         index: versioned_register(&index),
         stride,
+    })
+}
+
+/// A decoded x86 `lea` address expression, normalised to a 64-bit modular
+/// addition.  The fields are the decoder's `base + index*scale + displacement`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct LeaAddress {
+    base: String,
+    index: Option<(String, usize)>,
+    displacement: i64,
+}
+
+/// Parse a `lea` address operand into `base + index*scale + displacement`
+/// (T11.89.3).
+///
+/// The common forms — one bare base register, an optional `register*scale` and a
+/// numeric displacement — are exactly what [`super::eliminate::parse_x86_lea_full`]
+/// returns.  That decoder requires the index to be written `register*scale`, so
+/// the one remaining substitution form, two bare registers written `[base+index]`,
+/// is recovered here from the same additive term grammar.  Anything else (a
+/// RIP-relative or segment-qualified operand, a comma, an ARM `lsl`, a third
+/// register, or a scale outside the decoded `{1,2,4,8}`) is refused so the
+/// caller keeps the conservative classification rather than guessing.
+fn lea_address_operand(operand: &str) -> Option<LeaAddress> {
+    let lower = operand.trim().to_ascii_lowercase();
+    if let Some((base, index, displacement)) = super::eliminate::parse_x86_lea_full(&lower) {
+        let index = match index {
+            Some((index, scale)) if matches!(scale, 1 | 2 | 4 | 8) => Some((index, scale)),
+            Some(_) => return None,
+            None => None,
+        };
+        return Some(LeaAddress {
+            base,
+            index,
+            displacement,
+        });
+    }
+    let body = lower.strip_prefix("qword ptr").unwrap_or(&lower).trim();
+    let inner = body.strip_prefix('[')?.strip_suffix(']')?;
+    if inner.contains(',') || inner.contains("lsl") {
+        return None;
+    }
+    let mut base: Option<String> = None;
+    let mut index: Option<(String, usize)> = None;
+    let mut displacement: i64 = 0;
+    for (sign, term) in super::eliminate::split_x86_terms(inner)? {
+        if let Some((left, right)) = term.split_once('*') {
+            if left.contains('*') || right.contains('*') || sign < 0 || index.is_some() {
+                return None;
+            }
+            let (register, scale_text) = if derive::is_general_register(left)
+                && super::eliminate::x86_immediate(right).is_some()
+            {
+                (left, right)
+            } else if derive::is_general_register(right)
+                && super::eliminate::x86_immediate(left).is_some()
+            {
+                (right, left)
+            } else {
+                return None;
+            };
+            let scale = super::eliminate::x86_immediate(scale_text)?;
+            if !matches!(scale, 1 | 2 | 4 | 8) {
+                return None;
+            }
+            index = Some((register.to_string(), scale));
+        } else if derive::is_general_register(&term) {
+            if sign < 0 {
+                return None;
+            }
+            if base.is_none() {
+                base = Some(term);
+            } else if index.is_none() {
+                index = Some((term, 1));
+            } else {
+                return None;
+            }
+        } else {
+            let value = super::eliminate::x86_immediate(&term)? as i64;
+            displacement += sign as i64 * value;
+        }
+    }
+    Some(LeaAddress {
+        base: base?,
+        index,
+        displacement,
     })
 }
 
@@ -1981,6 +2090,45 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
                 continue;
             }
             WideningShape::NotWidening => {}
+        }
+
+        // T11.89.3: an x86 `lea` is a 64-bit modular addition of its address
+        // expression, not a load.  It reads the base/index registers, writes the
+        // destination (versioned like any other write), and touches neither the
+        // carry nor any flag or memory.  A shape the address decoder cannot
+        // represent falls through to the conservative classification below.
+        if arch == Arch::X86 && step.mnemonic == "lea" {
+            if let Some(address) = step.operands.get(1).and_then(|op| lea_address_operand(op)) {
+                let destination_is_register = step
+                    .operands
+                    .first()
+                    .is_some_and(|dest| derive::is_general_register(dest.trim()));
+                if destination_is_register {
+                    let dest_operand = step.operands.first().expect("checked above");
+                    let base_read = versioned_read(&register_version, &address.base);
+                    let index_read = address
+                        .index
+                        .as_ref()
+                        .map(|(index, scale)| (versioned_read(&register_version, index), *scale));
+                    mention(&mut mentioned, &base_read);
+                    if let Some((index, _)) = &index_read {
+                        mention(&mut mentioned, index);
+                    }
+                    let written = versioned_write(&mut register_version, dest_operand);
+                    mention(&mut mentioned, &written);
+                    effects.push(StateEffect {
+                        instruction,
+                        kind: StateEffectKind::AddressAdd(AddressAdd {
+                            destination: written,
+                            base: base_read,
+                            index: index_read,
+                            displacement: address.displacement,
+                        }),
+                        invalidation: None,
+                    });
+                    continue;
+                }
+            }
         }
 
         let info = semantic(step);
