@@ -20936,10 +20936,17 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
 - [ ] **T11.89.19 (P1)** Derive scheduler priorities from actual mathematical residual
   dependencies (many-to-many capability hypergraph), not one primary capability per task.
   *Acceptance:* shared-leverage counts for capabilities such as quotient-witness synthesis.
-- [ ] **T11.89.20 (P1)** Demonstrate a real failure-driven DSFB discovery: from one recorded
+- [x] **T11.89.20 (P1)** Demonstrate a real failure-driven DSFB discovery: from one recorded
   refusal, derive a semantic normalisation rule, certify it, and apply it to variants withheld
   from that development experiment. *Acceptance:* a reproducible trace failure -> residual ->
   mechanism -> certified mechanism -> transfer.
+  **Done with an explicit boundary (2026-12-11, XCII.498).** `dev/dsfb_discovery/` (24 tests) reads
+  the failure store and variant manifest, classifies the 10 events as R0=1/R1=2/R2=3/R3=2/R4=2,
+  and traces the receipted lea/two-operand R2 residual to `two_operand_address_build` (prerequisite
+  `lea_as_address_add`, certificates `ADD_ASSOC`/`WORD_ADD_ASSOC`). Split: 20/20 development and
+  18/18 held-out substitution variants covered at the **specification** level; an uncertified rule
+  is refused and a held-out outcome is not an input to selection. **Boundary:** the mechanisms were
+  guided engineering, the variants do not kernel-close, and no proof or coverage claim is made.
 - [ ] **T11.89.21 (P1)** Lean certification of the carry-mask theorem family; currently blocked
   because no Lean toolchain and no network. *Acceptance:* a Lean 4 proof checked by a pinned
   toolchain, or the blocker recorded with the exact failing command.
