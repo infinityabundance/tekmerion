@@ -55,10 +55,32 @@
 //!   excludes a candidate.
 //! * [`EvidenceAuthority::CertifiedExclusion`] is a certified refutation of an
 //!   exact proposition. It is the only authority that can support an exclusion.
-//!   It cannot be built field-wise: it requires a [`CertifiedRefutation`] token,
-//!   which only [`validate_refutation`] mints. That is an in-process API
-//!   discipline, not a cryptographic boundary: it stops accidental forgery by
-//!   ordinary calling code, not a determined module or unsafe code.
+//!   It cannot be built from a bare pair of hex strings: it requires a
+//!   [`CertifiedExclusion`] token, which only [`certify_refutation`] mints from a
+//!   checked record and an exact [`ExclusionScope`] in a [`SemanticContext`].
+//!
+//! # The checked record is the only authority
+//!
+//! A [`CertifiedExclusion`] is reachable only through two steps:
+//!
+//! 1. [`CheckedRefutation::from_record`] consumes a [`CheckedVerdictRecord`] and
+//!    verifies that the record's status is exactly `checked`, that its axiom mask
+//!    is the foundational mask, that it has no undischarged hypotheses and no
+//!    free variables, and that its certificate, proposition, semantic-context and
+//!    artifact digests are all present 64-character lowercase hex.
+//! 2. [`certify_refutation`] binds that checked record to an [`ExclusionScope`]
+//!    and a [`SemanticContext`], refusing any digest that disagrees with the
+//!    record.
+//!
+//! [`validate_refutation`] is retained only as an *observation* path: a bare
+//! pair of hex strings yields an [`ObservedRefutation`], never a checked
+//! refutation. [`Evidence::validated_by`] likewise requires a [`CheckedEvidence`]
+//! token, so there is no public string constructor that raises authority.
+//!
+//! This is an in-process API discipline, **not** a cryptographic boundary. It
+//! stops accidental forgery and authority laundering by ordinary calling code;
+//! it does not stop a determined module that fabricates a fully consistent
+//! record, nor `unsafe` code. The only authority is the checked-verdict record.
 //!
 //! # Edge authority
 //!
@@ -78,15 +100,17 @@
 //! [`NegativeKnowledgeRegistry::may_exclude`] returns true only for a certified
 //! impossibility whose domain matches **and** whose scope covers this exact
 //! candidate: the proposition digest matches, the candidate id matches, or the
-//! candidate is a declared member of the named class. A certified impossibility
-//! of one proposition never refutes a different proposition in the same domain.
-//! An empirical failure always returns false and contributes a scheduling weight
-//! instead. Domain matching is exact: no domain-subsumption is inferred without
-//! a proved inclusion certificate.
+//! candidate is a declared member of the named class **with membership
+//! evidence**. A same-domain candidate in a different class is never excluded. A
+//! certified impossibility of one proposition never refutes a different
+//! proposition in the same domain. An empirical failure always returns false and
+//! contributes a scheduling weight instead. Domain matching is exact: no
+//! domain-subsumption is inferred without a proved inclusion certificate.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::tools::json::{encode, Json};
+use crate::tools::verdict::FOUNDATIONAL_AXIOM_MASK;
 
 macro_rules! id_type {
     ($(#[$meta:meta])* $name:ident) => {
@@ -277,63 +301,456 @@ impl EvidenceAuthority {
     }
 }
 
-/// A validated refutation certificate.
-///
-/// This value has no public field-wise constructor. It can only be produced by
-/// [`validate_refutation`], which checks the supplied certificate and
-/// proposition digests. That function is an in-process API discipline, not a
-/// cryptographic boundary: it prevents ordinary calling code from minting
-/// [`EvidenceAuthority::CertifiedExclusion`] evidence by hand, not a determined
-/// module or unsafe code.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CertifiedRefutation {
-    certificate_digest: String,
-    proposition_digest: String,
+// ---------------------------------------------------------------------------
+// Checked refutations and the exclusion authority
+// ---------------------------------------------------------------------------
+
+/// The terminal status of a checker run that adjudicated a refutation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RefutationStatus {
+    /// The checker finished and accepted the certificate.
+    Checked,
+    /// The checker refused the certificate.
+    Refused,
+    /// The checker ran out of time.
+    Timeout,
+    /// The checker hit its resource cap.
+    Capped,
 }
 
-impl CertifiedRefutation {
-    /// The validated certificate digest.
+impl RefutationStatus {
+    /// A stable lowercase tag for records.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            RefutationStatus::Checked => "checked",
+            RefutationStatus::Refused => "refused",
+            RefutationStatus::Timeout => "timeout",
+            RefutationStatus::Capped => "capped",
+        }
+    }
+
+    /// Parse a tag produced by [`RefutationStatus::as_str`].
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "checked" => Some(RefutationStatus::Checked),
+            "refused" => Some(RefutationStatus::Refused),
+            "timeout" => Some(RefutationStatus::Timeout),
+            "capped" => Some(RefutationStatus::Capped),
+            _ => None,
+        }
+    }
+}
+
+/// Why a record, scope, or context was refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refusal {
+    /// The record's terminal status was not exactly `checked`.
+    StatusNotChecked(String),
+    /// The axiom mask was not the foundational mask.
+    NonFoundationalAxiomMask(Vec<u32>),
+    /// The checked conclusion retained undischarged hypotheses.
+    UndischargedHypotheses(usize),
+    /// The checked conclusion retained free variables.
+    FreeVariables(usize),
+    /// A required digest is missing or is not 64 lowercase hex characters.
+    MalformedDigest {
+        /// The record field that failed.
+        field: &'static str,
+        /// The offending value.
+        value: String,
+    },
+    /// Two digest-bearing fields disagree.
+    DigestMismatch {
+        /// The field that disagreed.
+        field: &'static str,
+        /// The digest the checked record carried.
+        expected: String,
+        /// The digest supplied by the scope or context.
+        found: String,
+    },
+    /// The exclusion scope names no proposition, candidate, or class.
+    EmptyScope,
+    /// A class-scoped exclusion does not bind the class key to the refutation.
+    ClassKeyMismatch {
+        /// The class key declared by the scope.
+        class_key: String,
+        /// The proposition the checked record refuted.
+        refuted: String,
+    },
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Refusal::StatusNotChecked(status) => {
+                write!(
+                    f,
+                    "refutation refused: verdict status {status:?} is not \"checked\""
+                )
+            }
+            Refusal::NonFoundationalAxiomMask(mask) => write!(
+                f,
+                "refutation refused: axiom mask {mask:?} is not the foundational mask"
+            ),
+            Refusal::UndischargedHypotheses(count) => {
+                write!(f, "refutation refused: {count} undischarged hypotheses")
+            }
+            Refusal::FreeVariables(count) => {
+                write!(f, "refutation refused: {count} free variables")
+            }
+            Refusal::MalformedDigest { field, value } => {
+                write!(
+                    f,
+                    "refutation refused: {field} {value:?} is not 64 lowercase hex"
+                )
+            }
+            Refusal::DigestMismatch {
+                field,
+                expected,
+                found,
+            } => write!(
+                f,
+                "refutation refused: {field} {found:?} does not match {expected:?}"
+            ),
+            Refusal::EmptyScope => {
+                write!(f, "refutation refused: the exclusion scope is empty")
+            }
+            Refusal::ClassKeyMismatch { class_key, refuted } => write!(
+                f,
+                "refutation refused: class key {class_key:?} does not bind refuted proposition \
+                 {refuted:?}"
+            ),
+        }
+    }
+}
+
+/// The terminal record of a checker run that adjudicated a refutation.
+///
+/// This is the only authority the exclusion path recognises. A record is
+/// *checked* only when its status is [`RefutationStatus::Checked`], its axiom
+/// mask is exactly the foundational mask, it has no undischarged hypotheses and
+/// no free variables, and its certificate, proposition, semantic-context and
+/// artifact digests are all present 64-character lowercase hex.
+///
+/// The fields are public so a caller can serialise a record it received from a
+/// checker. Possessing a record is not authority; only a record that passes
+/// [`CheckedRefutation::from_record`] is. This is an in-process API discipline,
+/// not a cryptographic boundary: a caller that fabricates a fully consistent
+/// record is trusted, exactly as a caller that fabricates a checked transcript
+/// would be.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckedVerdictRecord {
+    /// The checker's terminal status.
+    pub status: RefutationStatus,
+    /// The theorem's own axiom stamp.
+    pub axiom_mask: Vec<u32>,
+    /// The number of undischarged hypotheses on the checked conclusion.
+    pub hyp: usize,
+    /// The number of free variables in the checked conclusion.
+    pub frees: usize,
+    /// SHA-256 of the checked certificate.
+    pub certificate_digest: String,
+    /// SHA-256 of the canonical proposition the certificate refutes.
+    pub proposition_digest: String,
+    /// SHA-256 of the semantic context the certificate was checked in.
+    pub semantics_digest: String,
+    /// SHA-256 of the object or artifact the certificate is about.
+    pub artifact_digest: String,
+}
+
+/// A token proving that a [`CheckedVerdictRecord`] passed the checked-verdict
+/// gate.
+///
+/// It can only be minted by [`CheckedEvidence::from_record`]. It authorises a
+/// [`EvidenceAuthority::Validated`] item, which may establish a graph edge but
+/// never excludes a candidate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckedEvidence {
+    certificate_digest: String,
+    proposition_digest: String,
+    semantics_digest: String,
+    artifact_digest: String,
+}
+
+impl CheckedEvidence {
+    /// Validate `record` and mint a checked-evidence token.
+    pub fn from_record(record: &CheckedVerdictRecord) -> Result<Self, Refusal> {
+        verify_checked_record(record)?;
+        Ok(Self {
+            certificate_digest: record.certificate_digest.clone(),
+            proposition_digest: record.proposition_digest.clone(),
+            semantics_digest: record.semantics_digest.clone(),
+            artifact_digest: record.artifact_digest.clone(),
+        })
+    }
+
+    /// The checked certificate digest.
     pub fn certificate_digest(&self) -> &str {
         &self.certificate_digest
     }
 
-    /// The exact proposition digest this refutation covers.
+    /// The checked proposition digest.
     pub fn proposition_digest(&self) -> &str {
         &self.proposition_digest
     }
+
+    /// The checked semantic-context digest.
+    pub fn semantics_digest(&self) -> &str {
+        &self.semantics_digest
+    }
+
+    /// The checked artifact digest.
+    pub fn artifact_digest(&self) -> &str {
+        &self.artifact_digest
+    }
 }
 
-/// Validate a refutation certificate and mint a [`CertifiedRefutation`] token.
+/// A checked refutation: a [`CheckedVerdictRecord`] that passed every gate.
 ///
-/// Both digests must be non-empty, even-length, lowercase hex strings. This is
-/// the only documented construction path for a [`CertifiedRefutation`], and so
-/// the only path to [`EvidenceAuthority::CertifiedExclusion`] evidence. It is an
+/// It can only be minted by [`CheckedRefutation::from_record`]. A bare pair of
+/// hex strings is not a checked record and cannot produce one. This is an
 /// in-process API discipline, not a cryptographic boundary.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckedRefutation {
+    evidence: CheckedEvidence,
+}
+
+impl CheckedRefutation {
+    /// Validate `record` and mint a checked refutation.
+    pub fn from_record(record: &CheckedVerdictRecord) -> Result<Self, Refusal> {
+        Ok(Self {
+            evidence: CheckedEvidence::from_record(record)?,
+        })
+    }
+
+    /// The checked certificate digest, which is the digest an exclusion names.
+    pub fn certificate_digest(&self) -> &str {
+        self.evidence.certificate_digest()
+    }
+
+    /// The exact proposition digest the record refuted.
+    pub fn proposition_digest(&self) -> &str {
+        self.evidence.proposition_digest()
+    }
+
+    /// The semantic-context digest the record was checked in.
+    pub fn semantics_digest(&self) -> &str {
+        self.evidence.semantics_digest()
+    }
+
+    /// The artifact digest the record is about.
+    pub fn artifact_digest(&self) -> &str {
+        self.evidence.artifact_digest()
+    }
+}
+
+fn verify_checked_record(record: &CheckedVerdictRecord) -> Result<(), Refusal> {
+    if record.status != RefutationStatus::Checked {
+        return Err(Refusal::StatusNotChecked(
+            record.status.as_str().to_string(),
+        ));
+    }
+    if record.axiom_mask.as_slice() != FOUNDATIONAL_AXIOM_MASK {
+        return Err(Refusal::NonFoundationalAxiomMask(record.axiom_mask.clone()));
+    }
+    if record.hyp != 0 {
+        return Err(Refusal::UndischargedHypotheses(record.hyp));
+    }
+    if record.frees != 0 {
+        return Err(Refusal::FreeVariables(record.frees));
+    }
+    for (field, value) in [
+        ("certificate_digest", record.certificate_digest.as_str()),
+        ("proposition_digest", record.proposition_digest.as_str()),
+        ("semantics_digest", record.semantics_digest.as_str()),
+        ("artifact_digest", record.artifact_digest.as_str()),
+    ] {
+        if !is_sha256_hex(value) {
+            return Err(Refusal::MalformedDigest {
+                field,
+                value: value.to_string(),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// The canonical semantic context a refutation is certified in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SemanticContext {
+    digest: String,
+}
+
+impl SemanticContext {
+    /// Wrap a semantic-context digest. The digest is validated by
+    /// [`certify_refutation`], not here.
+    pub fn new(digest: impl Into<String>) -> Self {
+        Self {
+            digest: digest.into(),
+        }
+    }
+
+    /// The semantic-context digest.
+    pub fn digest(&self) -> &str {
+        &self.digest
+    }
+}
+
+/// A checked refutation bound to an exact [`ExclusionScope`] and semantic
+/// context.
+///
+/// Only [`certify_refutation`] mints one, and only this token can produce
+/// [`EvidenceAuthority::CertifiedExclusion`] evidence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CertifiedExclusion {
+    certificate_digest: String,
+    proposition_digest: String,
+    semantics_digest: String,
+    artifact_digest: String,
+    scope: ExclusionScope,
+}
+
+impl CertifiedExclusion {
+    /// The certificate digest the exclusion is bound to.
+    pub fn certificate_digest(&self) -> &str {
+        &self.certificate_digest
+    }
+
+    /// The exact proposition the exclusion refutes.
+    pub fn proposition_digest(&self) -> &str {
+        &self.proposition_digest
+    }
+
+    /// The semantic context the refutation was checked in.
+    pub fn semantics_digest(&self) -> &str {
+        &self.semantics_digest
+    }
+
+    /// The artifact the refutation is about.
+    pub fn artifact_digest(&self) -> &str {
+        &self.artifact_digest
+    }
+
+    /// The exact scope the exclusion covers.
+    pub fn scope(&self) -> &ExclusionScope {
+        &self.scope
+    }
+}
+
+/// Bind a checked refutation to an exact scope and context.
+///
+/// Every digest the scope or context supplies must agree with the checked
+/// record: the context digest is the record's semantic-context digest, a
+/// proposition selector is the record's proposition digest, and a class key is
+/// the refuted proposition. An empty scope is refused, so a checked record alone
+/// never excludes anything.
+pub fn certify_refutation(
+    checked: &CheckedRefutation,
+    scope: &ExclusionScope,
+    context: &SemanticContext,
+) -> Result<CertifiedExclusion, Refusal> {
+    if scope.is_empty() {
+        return Err(Refusal::EmptyScope);
+    }
+    if !is_sha256_hex(context.digest()) {
+        return Err(Refusal::MalformedDigest {
+            field: "semantics_digest",
+            value: context.digest().to_string(),
+        });
+    }
+    if context.digest() != checked.semantics_digest() {
+        return Err(Refusal::DigestMismatch {
+            field: "semantics_digest",
+            expected: checked.semantics_digest().to_string(),
+            found: context.digest().to_string(),
+        });
+    }
+    if let Some(digest) = &scope.proposition_digest {
+        if digest != checked.proposition_digest() {
+            return Err(Refusal::DigestMismatch {
+                field: "proposition_digest",
+                expected: checked.proposition_digest().to_string(),
+                found: digest.clone(),
+            });
+        }
+    }
+    if let Some(class) = &scope.candidate_class {
+        if class.member_key != checked.proposition_digest() {
+            return Err(Refusal::ClassKeyMismatch {
+                class_key: class.member_key.clone(),
+                refuted: checked.proposition_digest().to_string(),
+            });
+        }
+    }
+    Ok(CertifiedExclusion {
+        certificate_digest: checked.certificate_digest().to_string(),
+        proposition_digest: checked.proposition_digest().to_string(),
+        semantics_digest: checked.semantics_digest().to_string(),
+        artifact_digest: checked.artifact_digest().to_string(),
+        scope: scope.clone(),
+    })
+}
+
+/// A bare, observed pair of digests.
+///
+/// It is **not** a certificate and carries only observation authority: it can
+/// never produce a [`CertifiedExclusion`] or
+/// [`EvidenceAuthority::CertifiedExclusion`] evidence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObservedRefutation {
+    certificate_digest: String,
+    proposition_digest: String,
+}
+
+impl ObservedRefutation {
+    /// The observed certificate digest.
+    pub fn certificate_digest(&self) -> &str {
+        &self.certificate_digest
+    }
+
+    /// The observed proposition digest.
+    pub fn proposition_digest(&self) -> &str {
+        &self.proposition_digest
+    }
+
+    /// Observation authority; this claim never excludes.
+    pub fn authority(&self) -> EvidenceAuthority {
+        EvidenceAuthority::Observed
+    }
+}
+
+/// Record an observed pair of digests.
+///
+/// Kept for compatibility with the old refutation path. It checks only that
+/// both strings are non-empty, even-length lowercase hex; that is **not**
+/// validation of a certificate or a proposition, and the result carries
+/// observation authority only. To certify a refutation use
+/// [`CheckedRefutation::from_record`] and [`certify_refutation`].
 pub fn validate_refutation(
     certificate_digest: impl AsRef<str>,
     proposition_digest: impl AsRef<str>,
-) -> Result<CertifiedRefutation, String> {
+) -> Result<ObservedRefutation, String> {
     let certificate_digest = certificate_digest.as_ref().trim();
     let proposition_digest = proposition_digest.as_ref().trim();
     if certificate_digest.is_empty() {
-        return Err("refutation refused: certificate digest is empty".to_string());
+        return Err("observed refutation refused: certificate digest is empty".to_string());
     }
     if !is_lower_hex(certificate_digest) {
         return Err(format!(
-            "refutation refused: certificate digest {certificate_digest:?} is not even-length \
-             lowercase hex"
+            "observed refutation refused: certificate digest {certificate_digest:?} is not \
+             even-length lowercase hex"
         ));
     }
     if proposition_digest.is_empty() {
-        return Err("refutation refused: proposition digest is empty".to_string());
+        return Err("observed refutation refused: proposition digest is empty".to_string());
     }
     if !is_lower_hex(proposition_digest) {
         return Err(format!(
-            "refutation refused: proposition digest {proposition_digest:?} is not even-length \
-             lowercase hex"
+            "observed refutation refused: proposition digest {proposition_digest:?} is not \
+             even-length lowercase hex"
         ));
     }
-    Ok(CertifiedRefutation {
+    Ok(ObservedRefutation {
         certificate_digest: certificate_digest.to_string(),
         proposition_digest: proposition_digest.to_string(),
     })
@@ -347,6 +764,13 @@ fn is_lower_hex(value: &str) -> bool {
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
+fn is_sha256_hex(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
 /// One typed evidence item: where it came from, what it says, and how much
 /// authority it carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -354,6 +778,7 @@ pub struct Evidence {
     pub source: EvidenceSource,
     pub detail: String,
     authority: EvidenceAuthority,
+    certification: Option<CertifiedExclusion>,
 }
 
 impl Evidence {
@@ -366,46 +791,60 @@ impl Evidence {
             source,
             detail: detail.into(),
             authority: EvidenceAuthority::Observed,
+            certification: None,
         }
     }
 
-    /// Construct an independently validated evidence item.
-    pub fn validated(source: EvidenceSource, detail: impl Into<String>) -> Self {
+    /// Construct an independently validated evidence item from a checked token.
+    ///
+    /// A checked token can only be produced by [`CheckedEvidence::from_record`],
+    /// which validates a [`CheckedVerdictRecord`]. There is no public string
+    /// constructor that raises authority.
+    pub fn validated_by(
+        checked: &CheckedEvidence,
+        source: EvidenceSource,
+        detail: impl Into<String>,
+    ) -> Self {
+        debug_assert!(
+            !checked.certificate_digest().is_empty(),
+            "a CheckedEvidence always names a certificate"
+        );
         Self {
             source,
             detail: detail.into(),
             authority: EvidenceAuthority::Validated,
+            certification: None,
         }
     }
 
-    /// Mark an existing item as independently validated.
-    pub fn with_validated_authority(mut self) -> Self {
-        self.authority = EvidenceAuthority::Validated;
-        self
-    }
-
-    /// Construct a certified-exclusion item from a validated refutation token.
+    /// Construct a certified-exclusion item from a certified exclusion token.
     ///
-    /// The token can only be produced by [`validate_refutation`].
+    /// The token can only be produced by [`certify_refutation`].
     pub fn certified_exclusion(
         source: EvidenceSource,
-        refutation: &CertifiedRefutation,
+        exclusion: &CertifiedExclusion,
         detail: impl Into<String>,
     ) -> Self {
         debug_assert!(
-            !refutation.proposition_digest().is_empty(),
-            "a CertifiedRefutation always names a proposition"
+            !exclusion.proposition_digest().is_empty(),
+            "a CertifiedExclusion always names a proposition"
         );
         Self {
             source,
             detail: detail.into(),
             authority: EvidenceAuthority::CertifiedExclusion,
+            certification: Some(exclusion.clone()),
         }
     }
 
     /// The authority this item carries.
     pub fn authority(&self) -> EvidenceAuthority {
         self.authority
+    }
+
+    /// The certified exclusion this item carries, if any.
+    pub fn certification(&self) -> Option<&CertifiedExclusion> {
+        self.certification.as_ref()
     }
 
     /// Whether this item is strong enough to establish a graph edge.
@@ -415,11 +854,19 @@ impl Evidence {
 
     /// A deterministic JSON object for receipts.
     pub fn to_json(&self) -> Json {
-        object(vec![
+        let mut entries = vec![
             ("source", string(self.source.as_str())),
             ("detail", string(self.detail.as_str())),
             ("authority", string(self.authority.as_str())),
-        ])
+        ];
+        if let Some(certified) = &self.certification {
+            entries.push(("certificate_digest", string(certified.certificate_digest())));
+            entries.push(("proposition_digest", string(certified.proposition_digest())));
+            entries.push(("semantics_digest", string(certified.semantics_digest())));
+            entries.push(("artifact_digest", string(certified.artifact_digest())));
+            entries.push(("scope", certified.scope().to_json()));
+        }
+        object(entries)
     }
 }
 
@@ -2128,27 +2575,46 @@ impl Domain {
 }
 
 /// A named candidate class and the canonical key shared by its declared members.
+///
+/// A candidate declares a class together with `membership_evidence`: a digest
+/// proving that this candidate is a member of the class predicate. A class-wide
+/// exclusion is refused for a candidate that declares the class but carries no
+/// membership evidence, so a same-key claim alone is not enough.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CandidateClass {
     /// The class name, e.g. `"additive-invariant"`.
     pub name: String,
     /// The canonical member key, e.g. the class predicate's digest.
     pub member_key: String,
+    /// Evidence that a specific candidate belongs to this class. Required on a
+    /// candidate's declared membership; absent on a refuted class descriptor.
+    pub membership_evidence: Option<String>,
 }
 
 impl CandidateClass {
-    /// Declare a candidate class.
+    /// Declare a candidate class with no membership evidence yet.
     pub fn new(name: impl Into<String>, member_key: impl Into<String>) -> Self {
         Self {
             name: name.into(),
             member_key: member_key.into(),
+            membership_evidence: None,
         }
+    }
+
+    /// Attach the digest proving a candidate's membership in this class.
+    pub fn with_membership_evidence(mut self, digest: impl Into<String>) -> Self {
+        self.membership_evidence = Some(digest.into());
+        self
     }
 
     fn to_json(&self) -> Json {
         object(vec![
             ("name", string(self.name.as_str())),
             ("member_key", string(self.member_key.as_str())),
+            (
+                "membership_evidence",
+                optional_string(self.membership_evidence.as_deref()),
+            ),
         ])
     }
 }
@@ -2221,8 +2687,26 @@ impl ExclusionScope {
             }
         }
         if let Some(class) = &self.candidate_class {
-            if candidate.class.as_ref() != Some(class) {
+            let Some(membership) = &candidate.class else {
                 return false;
+            };
+            if membership.name != class.name || membership.member_key != class.member_key {
+                return false;
+            }
+            // A class-wide exclusion needs positive evidence that the candidate
+            // is a member of the refuted class. A bare class key is not enough.
+            let Some(evidence) = membership.membership_evidence.as_deref() else {
+                return false;
+            };
+            if !is_sha256_hex(evidence) {
+                return false;
+            }
+            // If the scope names membership evidence, the candidate must carry
+            // exactly that evidence too.
+            if let Some(expected) = class.membership_evidence.as_deref() {
+                if evidence != expected {
+                    return false;
+                }
             }
         }
         true
@@ -2448,9 +2932,12 @@ impl NegativeKnowledgeRegistry {
 
     /// Add an entry.
     ///
-    /// A certified impossibility must carry evidence and a non-empty
-    /// [`ExclusionScope`]. An empirical strategy failure must record at least one
-    /// attempt. Ids are unique.
+    /// A certified impossibility must carry at least one
+    /// [`EvidenceAuthority::CertifiedExclusion`] item, and that item's
+    /// [`CertifiedExclusion`] token must bind exactly the entry's
+    /// [`ExclusionScope`]. A non-empty scope and observed evidence alone are not
+    /// enough. An empirical strategy failure must record at least one attempt.
+    /// Ids are unique.
     pub fn add(&mut self, entry: NegativeKnowledge) -> Result<(), String> {
         if entry.id.is_empty() {
             return Err("negative-knowledge id is empty".to_string());
@@ -2479,6 +2966,18 @@ impl NegativeKnowledgeRegistry {
                     return Err(format!(
                         "certified impossibility {:?} has no exclusion scope; a domain alone \
                          does not identify what is impossible",
+                        entry.id.as_str()
+                    ));
+                }
+                let certification = entry
+                    .evidence
+                    .iter()
+                    .filter_map(Evidence::certification)
+                    .find(|certified| *certified.scope() == entry.scope);
+                if certification.is_none() {
+                    return Err(format!(
+                        "certified impossibility {:?} has no certified exclusion bound to its \
+                         scope; observed or validated evidence cannot exclude",
                         entry.id.as_str()
                     ));
                 }
