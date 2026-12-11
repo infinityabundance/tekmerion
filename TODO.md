@@ -20603,9 +20603,13 @@ section; it is never a production dependency.
   **Done (2026-12-10).** `Cargo.toml` includes `schemas/**`; `cargo package --list --allow-dirty`
   lists the 8 `schemas/tekmerion.*.v1.json` files; `dev/failure_store/**` remains listed only in the
   repository-only note and is not a library dependency.
-- [ ] **T11.87.6 (P0)** Complete cmadd (T11.77.25) and record whether the unmodified
+- [x] **T11.87.6 (P0)** Complete cmadd (T11.77.25) and record whether the unmodified
   `PASS_CLOSE_TACTIC` was used. *Acceptance:* a sealed `CheckedVerdict` for
   `BIGNUM_CMADD_CORRECT` or a smaller named kernel residual, with the closing file unchanged.
+  **Done with a named residual (2026-12-11, XCII.501).** Nine cmadd lemmas (principal/tail sums,
+  total fold, terminal bridge) are kernel-checked with `hyps=0`, mask `[1;2;3]`;
+  `pass_close.rs` is unmodified. The emitter still refuses; the residual is the answer-path wiring
+  and a cmadd-shaped closer, not the recurrence arithmetic.
 - [x] **T11.87.7 (P0)** Advance the audit cursor from A3 through the completed claim-correction
   items with acceptance evidence, not pointers. *Acceptance:* A3–A6 have explicit dispositions and
   the cursor and counts move.
@@ -20666,10 +20670,13 @@ overlapping id rather than duplicating evidence.
   explicitly that scheduling (not register renaming) is the step that separates a template from a
   method. *Acceptance:* the pass rate for each operator appears with its refusal classification and
   the five semantic controls; overlaps the evidence of T11.87.2.
-- [ ] **T11.88.3 (P0)** Complete cmadd and record whether the **unmodified** `PASS_CLOSE_TACTIC`
+- [x] **T11.88.3 (P0)** Complete cmadd and record whether the **unmodified** `PASS_CLOSE_TACTIC`
   was used, naming any smaller residual instead. Overlaps T11.87.6 and T11.77.25. *Acceptance:* a
   sealed `CheckedVerdict` for `BIGNUM_CMADD_CORRECT`, or a precise named kernel residual, with
   `pass_close.rs` unchanged.
+  **Done with a named residual (2026-12-11, XCII.501).** `pass_close.rs` unmodified; nine cmadd
+  lemmas kernel-checked (`hyps=0`, mask `[1;2;3]`); the residual is the emitter answer-path wiring
+  and a cmadd-shaped closer.
 - [ ] **T11.88.4 (P1)** Release hygiene: confirm the `v0.5.1` tag signing status and record the
   crates.io artefact digest in an evidence manifest anchored by `ots stamp`. *Acceptance:* signing
   is either present/verified or recorded as a blocker with the exact failing command; the crate
@@ -20956,5 +20963,14 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
 - [ ] **T11.89.21 (P1)** Lean certification of the carry-mask theorem family; currently blocked
   because no Lean toolchain and no network. *Acceptance:* a Lean 4 proof checked by a pinned
   toolchain, or the blocker recorded with the exact failing command.
-- [ ] **T11.89.22 (P1)** Complete the `cmadd` kernel proof and conditional modular reduction.
+- [x] **T11.89.22 (P1)** Complete the `cmadd` kernel proof and conditional modular reduction.
   Overlaps T11.87.6/T11.77.25. *Acceptance:* a sealed verdict or a smaller named residual.
+  **Done with a named residual (2026-12-11, XCII.501).** `tools/cmadd_principal_check.ml`
+  kernel-checks nine lemmas with `hyps=0` and mask `[1;2;3]`: `CMADD_DIVMOD`, `CMADD_STEP_ALG`,
+  `CMADD_FOLD_GENERAL`, `CMADD_PRINCIPAL` (principal recurrence summed over its decoded bound),
+  `CMADD_TAIL`, `CMADD_MASKED_SUM`, `CMADD_RHS_SPLIT`, `CMADD_TOTAL_FOLD` and `CMADD_TERMINAL`
+  (the stored-limb/accumulator low/high-digit bridge). `pass_close.rs` is **unmodified**. The
+  emitter still refuses: `PASS_CLOSE_TACTIC` is a shape selector for the madd pass-carries goal,
+  not the cmadd weighted-digit-sum terminal, and it is not reached because the emitter refuses
+  before constructing a goal. The remaining piece is wiring the summed recurrences into the cmadd
+  answer path and a cmadd-shaped closer. No full answer and no verdict is claimed.
