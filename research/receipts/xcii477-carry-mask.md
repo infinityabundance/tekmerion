@@ -226,4 +226,9 @@ Only the HOL Light kernel results in §3 are asserted.
 ?? tools/carry_mask_replay.py
 ```
 
-Only those three files are added; nothing else is changed. No commit or push was made.
+Only those three files are added; nothing else is changed. The subagent left the tree uncommitted; the orchestrator committed it afterwards in `6e81d3c`.
+
+## Commit evidence
+
+The files described above and this receipt were committed in `6e81d3c`
+(`T11.88: kernel-certify the carry-mask algebra`). The note above about the uncommitted tree describes the working state at the time of writing.

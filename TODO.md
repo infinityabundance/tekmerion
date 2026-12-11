@@ -20830,6 +20830,13 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   emissions are unchanged. Reproducibility must be keyed on an emitter **source** identity
   (emitter source tree + compiler revision), not the debug binary bytes; the binary digest stays
   informational. Do not re-run 221 proofs per release.
+  **Done (2026-12-11, XCII.488).** Added `emitter_source_identity` (SHA-256 over `Cargo.toml`,
+  `Cargo.lock` and every `src/**/*.rs`), a census `emitter_source_sha256` column, and a
+  source-first `current_emission_dimension` with a legacy binary fallback. Regenerated the census
+  once: all 256 rows carry the source identity `45dda735…`; `currently_reproducible` is **210 yes /
+  46 no** (the 46 are genuine emission mismatches: 44 transplanted + 2 madd), not 0. A rebuild with
+  unchanged source does not move the source identity; the binary digest is reported separately.
+  7 source-identity tests pass; `--check-dimensions` has 0 regressions.
 - [ ] **T11.89.13 (P0)** Replace positional fact selection in the generated proof (`hd`, list
   indices) with lookup by decoded event identity (the store of limb `i`, the carry out of step `k`),
   or name the exact remaining residual. Overlaps T11.88.9/T11.88.10. *Acceptance:* the nine
