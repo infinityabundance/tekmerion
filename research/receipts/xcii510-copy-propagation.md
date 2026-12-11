@@ -292,8 +292,8 @@ reverts the exit block, so the logged residual is the top-level `ensures` goal.
   (an interleaved copy), which is the qualified gate of T11.90.4.
 * **No claim without a checked verdict.** Only the 10 `status=checked` rows above carry a
   checked claim; `hyp=0`, `frees=0`, `axiom_mask=1,2,3` are quoted from their transcripts.
-* **No commit or push.** Working tree changes are limited to the allowed files (section
-  6).
+* **Working tree.** The subagent left the tree uncommitted; the orchestrator committed the allowed
+  files afterwards.
 
 ---
 
