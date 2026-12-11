@@ -3970,6 +3970,41 @@ impl IndexTracker {
     }
 }
 
+/// The pointer registers the decoded straight-line `setup` establishes, each
+/// mapped to the **base register** of the limb address it holds.
+///
+/// This is the shared address recogniser: it runs the same [`IndexTracker`] the
+/// outer-index derivation uses, so a `lea dst,[base+index*8+disp]` and the
+/// equivalent two-operand substitution sequence
+/// `mov dst,index; add dst,dst ×3; add dst,base; add dst,disp` publish the
+/// identical `(base, offset)` pointer.  Only pointers whose base is one of
+/// `array_bases` (the decoded array tokens) are returned; an address build the
+/// tracker does not model contributes no entry, so every caller keeps its own
+/// conservative refusal when the map is incomplete.
+///
+/// The emitter's inner-operand role assignment is the other caller: it needs
+/// the same map the derivation computed, without re-implementing the address
+/// grammar or special-casing any routine, register or task.
+pub(crate) fn x86_setup_pointers<'a, I>(
+    setup: I,
+    array_bases: &BTreeSet<String>,
+) -> BTreeMap<String, String>
+where
+    I: IntoIterator<Item = &'a Step>,
+{
+    let mut tracker = IndexTracker::default();
+    for step in setup {
+        tracker.apply_setup(step);
+    }
+    tracker
+        .pointers
+        .into_iter()
+        .filter_map(|(pointer, (base, _offset))| {
+            array_bases.contains(&base).then_some((pointer, base))
+        })
+        .collect()
+}
+
 /// The decoded outer-loop contract: bounds, index relationship and the state
 /// carried across the outer back edge.
 #[derive(Debug, Clone, PartialEq, Eq)]
