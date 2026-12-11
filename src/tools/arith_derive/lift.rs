@@ -1151,6 +1151,182 @@ fn source_symbol(versions: &BTreeMap<String, usize>, operand: &str) -> String {
     }
 }
 
+/// A deterministic copy-propagation canonicalisation over the decoded register
+/// stream (T11.90.10).
+///
+/// A pure register move (`mov d,s`) makes the destination hold the same value as
+/// the source.  While that equivalence lives, a read of `d` resolves to the
+/// source's SSA symbol; a write to `d` ends it.  The alias target is always a
+/// *fully resolved* symbol, so a chain of copies (`mov a,b; mov c,a`) resolves
+/// in one step and there are no cycles; every map is ordered, so the result is
+/// deterministic.
+///
+/// This is the canonicalisation the pattern derivations consult before matching
+/// a decoded shape: a copy is transparent to a data dependency (it writes no
+/// flag and its value is the source's), so a schedule that interleaves a copy
+/// must not be mistaken for a different data flow.  It never changes the
+/// decoded instructions themselves; it only names the value a read denotes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CopyPropagation {
+    versions: BTreeMap<String, usize>,
+    aliases: BTreeMap<String, CopiedValue>,
+}
+
+/// The value a copied register currently holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CopiedValue {
+    /// The canonical base register whose value the destination equals.
+    register: String,
+    /// The canonical SSA symbol of that value.
+    symbol: String,
+}
+
+impl CopyPropagation {
+    /// A fresh pass: every register is at SSA version `0` and no alias exists.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The canonical SSA symbol a read of `operand` denotes now.
+    ///
+    /// An aliased register returns the symbol of the value it was copied from;
+    /// an ordinary register returns its current version (`r14@3`, `r14@0`).
+    pub fn read(&self, operand: &str) -> String {
+        let register = versioned_register(operand);
+        match self.aliases.get(&register) {
+            Some(copied) => copied.symbol.clone(),
+            None => format!(
+                "{register}@{}",
+                self.versions.get(&register).copied().unwrap_or(0)
+            ),
+        }
+    }
+
+    /// The canonical base register a read of `operand` denotes now.
+    pub fn read_register(&self, operand: &str) -> String {
+        let register = versioned_register(operand);
+        self.aliases
+            .get(&register)
+            .map(|copied| copied.register.clone())
+            .unwrap_or(register)
+    }
+
+    /// Record a write to `dest`: a new SSA version, and the alias (if any) is
+    /// broken because the destination no longer holds the copied value.
+    pub fn write(&mut self, dest: &str) -> String {
+        let register = versioned_register(dest);
+        let next = self.versions.get(&register).copied().unwrap_or(0) + 1;
+        self.versions.insert(register.clone(), next);
+        self.aliases.remove(&register);
+        format!("{register}@{next}")
+    }
+
+    /// Record the pure copy `dest <- source`.
+    ///
+    /// Returns `true` when both operands are distinct general registers and the
+    /// equivalence was recorded.  A move that is not a pure register copy (a
+    /// memory operand, a self-move, or an operand that is not a general
+    /// register) is refused as an alias: the destination is still treated as a
+    /// write, so a later read does not silently resolve through it.
+    pub fn copy(&mut self, dest: &str, source: &str) -> bool {
+        let dest_register = versioned_register(dest);
+        let source_register = versioned_register(source);
+        let pure = derive::is_general_register(&dest_register)
+            && derive::is_general_register(&source_register)
+            && dest_register != source_register;
+        if !pure {
+            self.write(dest);
+            return false;
+        }
+        // Resolve the source *before* defining the destination, so the alias
+        // names the value that was actually read.
+        let symbol = self.read(&source_register);
+        let register = self.read_register(&source_register);
+        let _ = self.write(dest);
+        self.aliases
+            .insert(dest_register, CopiedValue { register, symbol });
+        true
+    }
+
+    /// The base register a copy destination currently aliases, if any.
+    pub fn aliased_register(&self, dest: &str) -> Option<&str> {
+        let register = versioned_register(dest);
+        self.aliases
+            .get(&register)
+            .map(|copied| copied.register.as_str())
+    }
+}
+
+/// Canonicalise the reads of a decoded body through [`CopyPropagation`].
+///
+/// The returned stream has the same length and instruction order as `body`; a
+/// pure copy is still present (the caller may skip it when matching a data
+/// dependency), but every plain-register *read* operand is replaced by the
+/// canonical register it aliases at that point.  The explicit destination of a
+/// write is left verbatim: rewriting it would move the write to a different
+/// physical register, and a write is exactly what ends an alias.  Memory
+/// operands and immediates are untouched, so the pass only rewrites the
+/// register data flow it can prove.
+pub fn copy_propagate_steps(arch: Arch, body: &[Step]) -> Vec<Step> {
+    let mut state = CopyPropagation::new();
+    let mut out = Vec::with_capacity(body.len());
+    for step in body {
+        let effects = derive::instruction_effects(step, arch.as_str()).ok();
+        let written: BTreeSet<String> = effects
+            .as_ref()
+            .map(|effects| {
+                effects
+                    .registers
+                    .iter()
+                    .map(|register| versioned_register(register))
+                    .collect()
+            })
+            .unwrap_or_default();
+        // Intel operands are destination-first; AT&T is destination-last.
+        let att = step.operands.iter().any(|operand| {
+            let operand = operand.trim_start();
+            operand.starts_with('%') || operand.starts_with('$') || operand.starts_with('(')
+        });
+        let destination_index = if att {
+            step.operands.len().checked_sub(1)
+        } else {
+            Some(0)
+        };
+        let mut rewritten = step.clone();
+        for (index, operand) in step.operands.iter().enumerate() {
+            let register = versioned_register(operand);
+            if !derive::is_general_register(&register) {
+                continue;
+            }
+            let is_explicit_destination =
+                Some(index) == destination_index && written.contains(&register);
+            if is_explicit_destination {
+                continue;
+            }
+            rewritten.operands[index] = state.read_register(operand);
+        }
+        // A pure two-operand register move records the copy equivalence.  Every
+        // other write ends the destination's alias.
+        let pure_move = step.mnemonic.eq_ignore_ascii_case("mov")
+            && step.operands.len() == 2
+            && destination_index.is_some();
+        if pure_move {
+            let dest_index = destination_index.expect("checked above");
+            let source_index = 1 - dest_index;
+            state.copy(
+                &rewritten.operands[dest_index],
+                &rewritten.operands[source_index],
+            );
+        } else {
+            for register in &written {
+                let _ = state.write(register);
+            }
+        }
+        out.push(rewritten);
+    }
+    out
+}
+
 /// A decoded indexed limb address: a general base plus a general index scaled by
 /// a byte stride.  This is the typed key of the stored-limb channel; it is
 /// derived from the operand structure, never from a routine name or a fixed
@@ -2757,5 +2933,89 @@ impl RegionWrites {
             known: true,
             written,
         }
+    }
+}
+
+#[cfg(test)]
+mod copy_propagation_tests {
+    use super::*;
+
+    fn step(index: usize, mnemonic: &str, operands: &[&str]) -> Step {
+        Step::new(
+            index,
+            mnemonic,
+            operands.iter().map(|operand| operand.to_string()).collect(),
+        )
+    }
+
+    #[test]
+    fn a_copy_resolves_later_reads_through_its_source() {
+        let mut pass = CopyPropagation::new();
+        assert_eq!(pass.read("r14"), "r14@0");
+        assert!(pass.copy("r14", "r15"));
+        assert_eq!(pass.aliased_register("r14"), Some("r15"));
+        // The value `r14` now holds is the value `r15` held at the copy.
+        assert_eq!(pass.read("r14"), "r15@0");
+        assert_eq!(pass.read_register("r14"), "r15");
+        // The source is unchanged by the copy.
+        assert_eq!(pass.read("r15"), "r15@0");
+    }
+
+    #[test]
+    fn a_write_to_the_copy_destination_breaks_the_alias() {
+        let mut pass = CopyPropagation::new();
+        assert!(pass.copy("r14", "r15"));
+        // The copy itself defines `r14@1`; the explicit write is `r14@2`.
+        let written = pass.write("r14");
+        assert_eq!(written, "r14@2");
+        assert_eq!(pass.aliased_register("r14"), None);
+        assert_eq!(pass.read("r14"), "r14@2");
+    }
+
+    #[test]
+    fn a_copy_chain_resolves_to_the_original_source() {
+        let mut pass = CopyPropagation::new();
+        assert!(pass.copy("r13", "r14"));
+        assert!(pass.copy("r15", "r13"));
+        // `r15` aliases the value `r13` held, which was `r14@0`.
+        assert_eq!(pass.read("r15"), "r14@0");
+        assert_eq!(pass.read_register("r15"), "r14");
+    }
+
+    #[test]
+    fn a_self_move_or_memory_move_is_not_an_alias() {
+        let mut pass = CopyPropagation::new();
+        assert!(!pass.copy("r13", "r13"));
+        assert_eq!(pass.aliased_register("r13"), None);
+        assert!(!pass.copy("r13", "[r11]"));
+        assert_eq!(pass.aliased_register("r13"), None);
+        // A genuine register-to-register copy is accepted.
+        assert!(pass.copy("r13", "rax"));
+        assert_eq!(pass.aliased_register("r13"), Some("rax"));
+    }
+
+    #[test]
+    fn copy_propagate_steps_rewrites_a_read_after_a_move() {
+        let body = vec![
+            step(1, "mov", &["r14", "r15"]),
+            step(2, "add", &["r13", "r14"]),
+        ];
+        let out = copy_propagate_steps(Arch::X86, &body);
+        // The move keeps its operands; the add's source resolves through it.
+        assert_eq!(out[0].operands, ["r14", "r15"]);
+        assert_eq!(out[1].operands, ["r13", "r15"]);
+    }
+
+    #[test]
+    fn copy_propagate_steps_leaves_an_overwritten_destination_alone() {
+        let body = vec![
+            step(1, "mov", &["r14", "r15"]),
+            step(2, "add", &["r14", "rbx"]),
+            step(3, "add", &["r13", "r14"]),
+        ];
+        let out = copy_propagate_steps(Arch::X86, &body);
+        // The `add` overwrites r14, breaking the copy alias, so the final add
+        // still reads r14 rather than resolving to r15.
+        assert_eq!(out[2].operands, ["r13", "r14"]);
     }
 }

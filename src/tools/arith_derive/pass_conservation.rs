@@ -37,6 +37,7 @@
 //! Both mention no routine, register or state; the instantiation is the caller's
 //! decoded reads.
 
+use super::lift::{copy_propagate_steps, Arch as LiftArch};
 use super::positional::RegisterRole;
 use super::BodyDecomposition;
 use crate::tools::derive;
@@ -128,6 +129,43 @@ fn is_zero_adc(step: &derive::Step) -> Option<String> {
     Some(dest)
 }
 
+/// The two zero-`adc` shifts that carry the window up after the store.
+///
+/// The chain is a **data dependency on the carry flag**, not an adjacency:
+/// `adc reg,$0` reads and writes CF, and the store that precedes it is the
+/// producer.  An instruction that does not write the carry flag (a register
+/// copy, a pointer advance that is reclaimed by the caller) is transparent and
+/// may sit between the store and the shifts; only another flag-writing
+/// instruction breaks the chain.  This is what makes an interleaved `mov`
+/// (T11.90.10 class B) not block the derivation: the copy is canonicalised as
+/// a value transfer by [`copy_propagate_steps`] and writes no flag, so the two
+/// `adc` steps remain the same dependency pair.
+fn shift_chain(
+    steps: &[derive::Step],
+    store_index: usize,
+    arch: &str,
+) -> Result<[String; 2], PassRefusal> {
+    let mut words: Vec<String> = Vec::new();
+    for step in steps.iter().skip(store_index + 1) {
+        if let Some(destination) = is_zero_adc(step) {
+            words.push(destination);
+            if words.len() == 2 {
+                return Ok([words[0].clone(), words[1].clone()]);
+            }
+            continue;
+        }
+        // A step that writes the carry flag ends the chain; anything else (a
+        // copy, a non-flag pointer add) is transparent to the dependency.
+        let writes_carry = derive::instruction_effects(step, arch)
+            .map(|effects| effects.writes_flags)
+            .unwrap_or(true);
+        if writes_carry {
+            return Err(PassRefusal::NoShiftCarries);
+        }
+    }
+    Err(PassRefusal::NoShiftCarries)
+}
+
 /// Derive the typed pass-transport facts from the decoded step stream.
 ///
 /// The routine is selected structurally: a unique read-modify-write destination
@@ -147,20 +185,22 @@ pub fn derive_pass_transport(
     if arch != "x86" {
         return Err(PassRefusal::NoStore);
     }
+    // T11.90.10: canonicalise copies before pattern derivation.  A `mov d,s`
+    // makes `d` an alias of `s`; the derivation then sees the data dependency
+    // the schedule realises, not the physical register spelling.  The stream
+    // has the same length, so every decoded index is preserved.
+    let canonical = copy_propagate_steps(LiftArch::X86, steps);
+    let steps = canonical.as_slice();
     // The store lives in the epilogue (after the inner body).
     let start = body.epilogue.0.saturating_sub(1);
     let store_index = (start..steps.len())
         .find(|&i| is_rmw_store(&steps[i]).is_some())
         .ok_or(PassRefusal::NoStore)?;
     let store_value = is_rmw_store(&steps[store_index]).ok_or(PassRefusal::NoStore)?;
-    // The two zero-`adc` shifts immediately follow the store.
-    let shift_words = match (
-        steps.get(store_index + 1).and_then(is_zero_adc),
-        steps.get(store_index + 2).and_then(is_zero_adc),
-    ) {
-        (Some(a), Some(b)) => [a, b],
-        _ => return Err(PassRefusal::NoShiftCarries),
-    };
+    // The two zero-`adc` shifts that carry the window up after the store.  The
+    // chain is matched by its carry dependency (see [`shift_chain`]), so an
+    // interleaved copy does not break adjacency.
+    let shift_words = shift_chain(steps, store_index, arch)?;
     if shift_words[0] == shift_words[1] || shift_words.contains(&store_value) {
         return Err(PassRefusal::NoShiftCarries);
     }
@@ -414,5 +454,82 @@ mod tests {
             assert!(!text.contains("R13"));
             assert!(text.contains("NUM_RING"));
         }
+    }
+
+    fn word_registers() -> std::collections::BTreeMap<String, RegisterRole> {
+        let mut registers = std::collections::BTreeMap::new();
+        for token in ["r13", "r14", "r15"] {
+            registers.insert(
+                token.to_string(),
+                RegisterRole::Word {
+                    register: token.to_ascii_uppercase(),
+                },
+            );
+        }
+        registers.insert(
+            "rbx".to_string(),
+            RegisterRole::Counter {
+                register: "RBX".to_string(),
+            },
+        );
+        registers
+    }
+
+    #[test]
+    fn an_interleaved_copy_does_not_hide_the_two_adc_shifts() {
+        // T11.90.10 class B: `mov r13,r14` sits between the two zero `adc`
+        // shifts.  The copy writes no flag, so the carry dependency is intact
+        // and the transport must derive from the decoded shape.
+        let steps = vec![
+            step(1, "mov", &["rax", "[r11+rbx*8]"]),
+            step(2, "mul", &["[r12]"]),
+            step(3, "add", &["r13", "rax"]),
+            step(4, "adc", &["r14", "rdx"]),
+            step(5, "adc", &["r15", "0x0"]),
+            step(6, "dec", &["rbx"]),
+            step(7, "add", &["[rsi]", "r13"]),
+            step(8, "adc", &["r14", "0x0"]),
+            step(9, "mov", &["r13", "r14"]),
+            step(10, "adc", &["r15", "0x0"]),
+        ];
+        let body = BodyDecomposition {
+            prologue: (1, 1),
+            inner: (1, 7),
+            epilogue: (7, 11),
+            accumulate: vec![],
+        };
+        let derived = derive_pass_transport(&steps, &body, "x86", &word_registers())
+            .expect("the interleaved copy is transparent to the carry chain");
+        assert_eq!(derived.store_value, "R13");
+        assert_eq!(derived.shift_words, ["R14".to_string(), "R15".to_string()]);
+        assert_eq!(derived.store_index, 6);
+    }
+
+    #[test]
+    fn a_flag_writing_step_still_breaks_the_shift_chain() {
+        // A pointer add between the two shifts writes the carry flag, so it is
+        // a genuine break of the carry dependency, not a transparent copy.
+        let steps = vec![
+            step(1, "mov", &["rax", "[r11+rbx*8]"]),
+            step(2, "mul", &["[r12]"]),
+            step(3, "add", &["r13", "rax"]),
+            step(4, "adc", &["r14", "rdx"]),
+            step(5, "adc", &["r15", "0x0"]),
+            step(6, "dec", &["rbx"]),
+            step(7, "add", &["[rsi]", "r13"]),
+            step(8, "adc", &["r14", "0x0"]),
+            step(9, "add", &["rsi", "8"]),
+            step(10, "adc", &["r15", "0x0"]),
+        ];
+        let body = BodyDecomposition {
+            prologue: (1, 1),
+            inner: (1, 7),
+            epilogue: (7, 11),
+            accumulate: vec![],
+        };
+        assert_eq!(
+            derive_pass_transport(&steps, &body, "x86", &word_registers()),
+            Err(PassRefusal::NoShiftCarries)
+        );
     }
 }

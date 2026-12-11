@@ -21072,9 +21072,22 @@ Every explicit instruction in the review is captured here.
   *Acceptance:* a note in the lifecycle README and the assurance architecture.
   **Done (2026-12-11, XCII.508).** `dev/assurance_lifecycle/README.md` states the boundary;
   production admission remains `tools/evidence_dimensions.py` and the checker verdict.
-- [ ] **T11.90.10 (P0)** Implement the SSA copy-propagation pass before pattern derivation:
+- [~] **T11.90.10 (P0)** Implement the SSA copy-propagation pass before pattern derivation:
   copies (`mov d,s`) become the same symbol, so class A's `a13b = a14b` disappears, and patterns
   match data dependencies rather than adjacency, so class B's interleaved `mov` no longer blocks
   `derive_pass_transport`. Then re-check the nine schedule variants. *Acceptance:* the nine close
   with `hyp=0`, `frees=0`, mask `1,2,3`, or each remaining failure names the exact post-SSA residual;
   the 41 schedule and 12 xor-only answers stay byte-identical.
+  **Progress (2026-12-11, XCII.510).** `CopyPropagation`/`copy_propagate_steps` canonicalises
+  `mov d,s` aliases before derivation; `derive_pass_transport` matches the two `adc $0` shifts by
+  the carry-flag data dependency, not adjacency. **10 of the 20 changed schedule variants now
+  close** (`===CLOSED===`, `hyp=0`, `frees=0`, mask `1,2,3`; strict admission refused only by
+  `ObjectMismatch`), so schedule is **37/50 checked**. The standard `ac6c4c0e…` and all 50
+  substitution answers are byte-identical. The nine target variants still fail; the exact residual
+  is that the emitter’s carried-window text reads `read R14 s2` instead of resolving the copy to
+  `read R15` before the move. Tracked as T11.90.11.
+- [ ] **T11.90.11 (P0)** Thread the copy-propagated canonical `(register, state)` into the emitted
+  carried-window/carrier text (`emit.rs` `mov_steps`/`stability`/`carrier`), so the class-A goal
+  names distinct carried words and the remaining nine schedule variants close. *Acceptance:* the
+  nine close with `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller exact residual; the 37 checked
+  schedule answers stay checked and the standard madd stays byte-identical.
