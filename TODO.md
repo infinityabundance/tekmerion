@@ -21163,9 +21163,17 @@ Every explicit instruction in the review is captured here.
   **Done (2026-12-11, XCII.518).** The 38 address-build variants now close both initial pointer
   subgoals; the only residual is the Piece B accumulator. Standard/schedule/12 xor-only answers
   are byte-identical.
-- [ ] **T11.90.17 (P0)** Substitution Piece B: generalise the inner-body accumulator
+- [x] **T11.90.17 (P0)** Substitution Piece B: generalise the inner-body accumulator
   `EQUAL_FROM_CONGRUENT_REAL` close to fire for the substituted goal with the derived pointer facts.
   *Acceptance:* the accumulator subgoal closes, or a smaller exact residual.
+  **Done (2026-12-11, XCII.519).** The substituted body now splits the accumulator conjunct with
+  the same guarded `TRY(NESTED_PASS_STEP)` arm as the standard path; the accumulator subgoal is
+  gone for all 38, and **22/38 fully close** (`hyp=0`, `frees=0`, mask `1,2,3`). The 16 residual
+  variants stop at the product identity `ISPECL` because they lack the derived pointer facts.
+  Standard/schedule/12 xor-only answers are byte-identical.
+- [ ] **T11.90.19 (P0)** Extend `derive_pointer_components_x86` to the 16 address-build shapes that
+  still stop at the product identity (`ISPECL`), then re-check them. *Acceptance:* they close, or a
+  smaller exact residual.
 - [ ] **T11.90.18 (P0)** Substitution Piece C: re-apply the XCII.495 fix to the 12 xor-only variants
   (byte-locked only for the standard and 50 schedule answers) so `X_GEN_TAC: invalid variable` is
   gone. *Acceptance:* the 12 emit without the crash and share the named residual.
