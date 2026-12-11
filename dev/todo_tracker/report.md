@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `2ca3a4dfa7ce51dda8ade40d384efcc144815840`  
-TODO digest: `sha256:0c33112551b5229689c2796d28d4bdd1873d46aed948d89a4b4249278d41cc13`
+Revision: `e6042d103d06fd19aae181e6717f6e86a82321ba`  
+TODO digest: `sha256:4b21cabc98f053fd91ab2da7bafb80c64f7651e8851b0e63a2f149c013503279`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,18 +12,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3504 |
-| Checkbox items | 2998 |
+| Total actionable (current) | 3536 |
+| Checkbox items | 3030 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 0 |
 | Audited | 7 |
-| Unaudited | 3497 |
+| Unaudited | 3529 |
 | Completed and acceptance-verified | 6 |
-| Historically complete, unverified | 1159 |
+| Historically complete, unverified | 1169 |
 | In progress | 213 |
 | Partial | 0 |
-| Open | 1520 |
+| Open | 1542 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -41,10 +41,10 @@ These are three separate states.  Only the third counts as verified.
 
 | State | Count |
 |---|---:|
-| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1165 |
-| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 315 |
+| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1175 |
+| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 319 |
 | ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 6 |
-| Unverified (marked but not acceptance-verified) | 1159 |
+| Unverified (marked but not acceptance-verified) | 1169 |
 
 A `[x]` tick is a historical marker.  A located item-ID pointer in
 `research/receipts/**` or a commit subject is supporting evidence that
@@ -54,10 +54,10 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 
 ## Prose accounting
 
-- Non-item prose blocks read: 520
+- Non-item prose blocks read: 522
 - Cue-captured prose items: 126
-- Explicitly classified by the prose review: 520
-  (informational 445, actionable 14,
+- Explicitly classified by the prose review: 522
+  (informational 447, actionable 14,
   uncertain-actionable 61)
 - Unaccounted prose: 0
 
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 29 | `E3` | blocked | 201 | **E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and |
 | 30 | `E4` | historically_complete_unverified | 204 | **E4. Freeze the lemma bank before held-out evaluation,** or classify the experiment as on |
 | 31 | `E5` | blocked | 209 | **E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.* |
-| … | … | … | … | 3472 more |
+| … | … | … | … | 3504 more |
 
 ## Deferrals before the execution cursor
 

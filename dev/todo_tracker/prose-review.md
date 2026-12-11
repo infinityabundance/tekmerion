@@ -1,10 +1,10 @@
 # Prose review — every non-item prose block
 
-Blocks read: 520.  Blocks recorded here: 520.  Unaccounted: 0.
+Blocks read: 522.  Blocks recorded here: 522.  Unaccounted: 0.
 
 | Classification | Count |
 |---|---:|
-| informational | 445 |
+| informational | 447 |
 | actionable | 14 |
 | uncertain-actionable | 61 |
 
@@ -536,3 +536,5 @@ alongside the 393 blocks that were previously unaccounted; none is dropped.
 | 20006 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.83 — Claim authority and evidence integrity | `prose:t11-83-claim-authority-and-evidence-integrity:9435a9b777ff` | informational | records context, provenance or a measured result; states no new obligation | From the review of `05ab9c8` and XCII.441. Textual markers are not authority; a claim names its precise evidence record and the event establ |
 | 20081 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.84 — Standalone exhaustive TODO tracker | `prose:t11-84-standalone-exhaustive-todo-tracker:7b07bd8f2721` | informational | records context, provenance or a measured result; states no new obligation | A development-only instrument in `dev/todo_tracker/`. It observes the repository; Tekmerion never depends on it, and deleting the directory  |
 | 20240 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.86 — Priority Implementation Directive (2026-12-10, binding) | `prose:t11-86-priority-implementation-directive-2026-12-10-binding:bafc026dd0cd` | informational | records context, provenance or a measured result; states no new obligation | This section is the complete intake of the P0/P1 directive. It does not replace T11.76–T11.85; those remain the detailed workstreams. Status |
+| 20651 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.88 — Review intake, 2026-12-10 (post-`5698b62` “productive evening”) | `prose:t11-88-review-intake-2026-12-10-post-5698b62-productive-even:63508f27ff25` | informational | records context, provenance or a measured result; states no new obligation | Every explicit instruction in the review is captured here. Overlaps with T11.86/T11.87 name the overlapping id rather than duplicating evide |
+| 20739 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.89 — Review intake, 2026-12-11 (post-`a4650a5` and post-`1f2f9ef`) | `prose:t11-89-review-intake-2026-12-11-post-a4650a5-and-post-1f2f9e:f14046e0549f` | informational | records context, provenance or a measured result; states no new obligation | Every explicit instruction in both reviews is captured here. Overlaps name the earlier id. |
