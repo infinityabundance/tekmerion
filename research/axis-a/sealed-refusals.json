@@ -1,0 +1,217 @@
+{
+  "protocol": "tekmerion-sealed-refusal-census",
+  "version": 1,
+  "generated_by": "tools/sealed_refusal_census.py",
+  "manifest": "research/sealed/harness-manifest.json",
+  "cap": "8G",
+  "compiler": "tools/sealed_compiler.sh",
+  "stage_order": [
+    "emit",
+    "close",
+    "structure",
+    "parse",
+    "registry",
+    "unknown"
+  ],
+  "tasks": [
+    {
+      "task": "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "registry",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT\"",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "registry",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT\"",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "registry",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT\"",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "registry",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT\"",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "registry",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT\"",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "registry",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT\"",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "close",
+      "reason": "REFUSED at close: \"x86.bignum_cdiv.BIGNUM_CDIV_CORRECT\" parses as variable-length div_exact (phases=2 direction=up counter=RBX head=0x204 test=0x23d ret=0x24e); no structural close is registered [exit0@0x24e phase=1 source_loads=1 pad=false] - needs long division of a k-limb value by a variable divisor, truncated to low digits",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_cdiv.BIGNUM_CDIV_CORRECT",
+        "ROUTE_REASON reason=variable-arith form=div_exact phases=2 direction=up counter=RBX head=0x204 test=0x23d ret=0x24e",
+        "ROUTE_REASON reason=principal-loop principal=1 head=0x204 tail=0x240 test=0x23d counter=RBX direction=up carry=R13:sbb([\"R14\", \"R13\"]) nested=[]",
+        "ROUTE_REASON reason=phase-detail idx=0 head=0xfb tail=0x11c test=0x11c counter=RBX dir=down loads=1 base=None",
+        "ROUTE_REASON reason=phase-detail idx=1 head=0x204 tail=0x240 test=0x23d counter=RBX dir=up loads=1 base=None",
+        "ROUTE_REASON reason=multitail-exits form=div_exact stated=0x245 decoded=0x24e",
+        "ROUTE_REASON reason=x86-exit-epilogue exit=0x245 ret=0x24e len=0x9 steps=6"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "close",
+      "reason": "REFUSED at close: \"x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT\" parses as variable-length linear_minus (phases=2 direction=down counter=RCX head=0x37 test=0x5b ret=0x8e); no structural close is registered [exit0@0x8e phase=1 source_loads=0 pad=false] - needs a signed linear residual `d - c*a` reduced mod 2^(64p) with a high-word carry return",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT",
+        "ROUTE_REASON reason=variable-arith form=linear_minus phases=2 direction=down counter=RCX head=0x37 test=0x5b ret=0x8e",
+        "ROUTE_REASON reason=principal-loop principal=0 head=0x37 tail=0x5b test=0x5b counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+        "ROUTE_REASON reason=phase-detail idx=0 head=0x37 tail=0x5b test=0x5b counter=RCX dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=1 head=0x7a tail=0x84 test=0x84 counter=RDI dir=down loads=0 base=Some(1)",
+        "ROUTE_REASON reason=multitail-exits form=linear_minus stated=0x8d decoded=0x8e"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_cmod.BIGNUM_CMOD_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "close",
+      "reason": "REFUSED at close: \"x86.bignum_cmod.BIGNUM_CMOD_CORRECT\" parses as variable-length word_mod (phases=1 direction=down counter=RDI head=0xec test=0x10d ret=0x16d); no structural close is registered [exit0@0x16d phase=0 source_loads=1 pad=false] - needs a single-word modular remainder return from a k-limb dividend",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_cmod.BIGNUM_CMOD_CORRECT",
+        "ROUTE_REASON reason=variable-arith form=word_mod phases=1 direction=down counter=RDI head=0xec test=0x10d ret=0x16d",
+        "ROUTE_REASON reason=principal-loop principal=0 head=0xec tail=0x10d test=0x10d counter=RDI direction=down carry=RDX:adc([\"RDX\", \"R11\"]) nested=[]",
+        "ROUTE_REASON reason=phase-detail idx=0 head=0xec tail=0x10d test=0x10d counter=RDI dir=down loads=1 base=None",
+        "ROUTE_REASON reason=multitail-exits form=word_mod stated=0x16d decoded=0x16d"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "cannot derive an x86 family from object /mnt/1tb_kingston/Tekmerion/research/sealed/../../.bench/s2n-bignum/x86/fastmul/bignum_kmul_16_32.o (op=\"\")",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "close",
+      "reason": "REFUSED at close: \"x86.bignum_modexp.BIGNUM_MODEXP_CORRECT\" parses as variable-length pow_mod (phases=27 direction=up counter=R13 head=0x507 test=0x59a ret=0x710); no structural close is registered [exit0@0x151 phase=- source_loads=0 pad=false; exit1@0x478 phase=15 source_loads=2 pad=false; exit2@0x5d6 phase=20 source_loads=1 pad=false; exit3@0x6ec phase=25 source_loads=1 pad=false; exit4@0x710 phase=26 source_loads=2 pad=false] - needs a variable-base, variable-exponent power modulo an odd modulus",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_modexp.BIGNUM_MODEXP_CORRECT",
+        "ROUTE_REASON reason=variable-arith form=pow_mod phases=27 direction=up counter=R13 head=0x507 test=0x59a ret=0x710",
+        "ROUTE_REASON reason=principal-loop principal=19 head=0x507 tail=0x59d test=0x59a counter=R13 direction=up carry=R14:adc([\"R10\", \"R15\", \"R11\", \"RDX\", \"R14\"]) nested=[2:RAX:mov;13:RDX:sub;13:RCX:neg;19:RDX:sub;19:RDX:sub;23:RDX:sub]",
+        "ROUTE_REASON reason=phase-detail idx=0 head=0x16a tail=0x179 test=0x176 counter=RBX dir=up loads=1 base=None",
+        "ROUTE_REASON reason=phase-detail idx=1 head=0x191 tail=0x1a8 test=0x1a8 counter=R11 dir=down loads=1 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=2 head=0x183 tail=0x1ad test=0x1ad counter=RBX dir=down loads=1 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=3 head=0x1bd tail=0x1d7 test=0x1d4 counter=RBX dir=up loads=1 base=None",
+        "ROUTE_REASON reason=phase-detail idx=4 head=0x1ef tail=0x210 test=0x210 counter=RBX dir=down loads=0 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=5 head=0x222 tail=0x23e test=0x23b counter=RBX dir=up loads=1 base=None",
+        "ROUTE_REASON reason=phase-detail idx=6 head=0x259 tail=0x275 test=0x272 counter=RBX dir=up loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=7 head=0x280 tail=0x2a1 test=0x29e counter=RBP dir=up loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=8 head=0x2b0 tail=0x2cc test=0x2c9 counter=RBP dir=up loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=9 head=0x2d7 tail=0x2f8 test=0x2f5 counter=RBP dir=up loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=10 head=0x307 tail=0x328 test=0x325 counter=RBP dir=up loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=11 head=0x33c tail=0x362 test=0x362 counter=R8 dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=12 head=0x373 tail=0x393 test=0x390 counter=RBP dir=up loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=13 head=0x330 tail=0x39b test=0x39b counter=RBX dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=14 head=0x41b tail=0x43e test=0x43e counter=R8 dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=15 head=0x451 tail=0x470 test=0x46d counter=RBP dir=up loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=16 head=0x4f8 tail=0x502 test=0x4ff counter=RBX dir=up loads=0 base=None",
+        "ROUTE_REASON reason=phase-detail idx=17 head=0x517 tail=0x538 test=0x538 counter=R12 dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=18 head=0x564 tail=0x586 test=0x586 counter=R12 dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=19 head=0x507 tail=0x59d test=0x59a counter=R13 dir=up loads=5 base=None",
+        "ROUTE_REASON reason=phase-detail idx=20 head=0x5af tail=0x5c6 test=0x5c3 counter=RBX dir=up loads=1 base=None",
+        "ROUTE_REASON reason=phase-detail idx=21 head=0x642 tail=0x650 test=0x64d counter=RBX dir=up loads=1 base=None",
+        "ROUTE_REASON reason=phase-detail idx=22 head=0x678 tail=0x69a test=0x69a counter=R12 dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=23 head=0x655 tail=0x6ab test=0x6a8 counter=R9 dir=up loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=24 head=0x6b3 tail=0x6c1 test=0x6c1 counter=R12 dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=25 head=0x6cf tail=0x6e6 test=0x6e3 counter=RBX dir=up loads=1 base=None",
+        "ROUTE_REASON reason=phase-detail idx=26 head=0x6f8 tail=0x70e test=0x70e counter=RSI dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=multitail-exits form=pow_mod stated=0x14d decoded=0x151,0x478,0x5d6,0x6ec,0x710"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT\" returns at offset 0x17c but the postcondition names pc + 0x16e (stated exit 0x16e is not the epilogue entry: 0x16e is \"add\", not a pop)",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT",
+        "ROUTE_REASON reason=variable-arith form=modifier phases=6 direction=up counter=R14 head=0xba test=0x12a ret=0x17c",
+        "ROUTE_REASON reason=principal-loop principal=3 head=0xba tail=0x12d test=0x12a counter=R14 direction=up carry=R15:adc([\"RDX\", \"R15\"]) nested=[3:RDX:sub]",
+        "ROUTE_REASON reason=phase-detail idx=0 head=0x8b tail=0x99 test=0x96 counter=R14 dir=up loads=1 base=None",
+        "ROUTE_REASON reason=phase-detail idx=1 head=0xa3 tail=0xad test=0xaa counter=R14 dir=up loads=0 base=None",
+        "ROUTE_REASON reason=phase-detail idx=2 head=0xde tail=0x100 test=0x100 counter=R13 dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=3 head=0xba tail=0x12d test=0x12a counter=R14 dir=up loads=4 base=None",
+        "ROUTE_REASON reason=phase-detail idx=4 head=0x135 tail=0x143 test=0x143 counter=R10 dir=down loads=2 base=Some(1)",
+        "ROUTE_REASON reason=phase-detail idx=5 head=0x155 tail=0x16c test=0x169 counter=RBX dir=up loads=1 base=None",
+        "ROUTE_REASON reason=multitail-exits form=modifier stated=0x16e decoded=0x17c",
+        "ROUTE_REASON reason=short-exit-mismatch decoded=0x17c stated=0x16e detail=stated exit 0x16e is not the epilogue entry: 0x16e is \"add\", not a pop"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    }
+  ]
+}
