@@ -20618,3 +20618,42 @@ section; it is never a production dependency.
   release bundle/package where appropriate, and make the restore step part of the documented
   reproduction. *Acceptance:* a clean checkout can restore and re-admit without the untracked 136 MB
   binary, or the limitation is explicitly packaged and documented.
+
+## T11.88 — Review intake, 2026-12-10 (post-`5698b62` “productive evening”)
+
+Every explicit instruction in the review is captured here. Overlaps with T11.86/T11.87 name the
+overlapping id rather than duplicating evidence.
+
+- [ ] **T11.88.1 (P0)** Correct all public docs to the measured state, with no over- or
+  understatement: (a) the 50 register variants are **kernel-checked 50/50**, not emission-only,
+  with 0 strict admissions and the 27 `ConclusionMismatch` / 23 `ObjectMismatch` split; (b) variant A
+  is **kernel-checked** (`hyp=0`, `frees=0`, mask `1,2,3`, frozen conclusion `00dd0e49…`), strict
+  admission refused only by `ObjectMismatch`; (c) the mutation-operator pass rates per operator
+  (schedule 41/50, substitution 12/50) are stated; (d) coverage stays **256/898 = 212 generated +
+  44 transplanted**, with the split in the headline line itself; (e) “generality test, not
+  independent synthesis”. Files: `README.md`, `CHANGELOG.md`, `research/CLAIMS.md` and any other
+  doc that still says “emission only”, “no kernel verdict”, or “variant A withheld”. *Acceptance:*
+  `grep` finds no stale claim; a reviewer reading only the headline gets the generated/transplanted
+  split; `receipt_lint` stays 0 offenders.
+- [ ] **T11.88.2 (P1)** Report the per-operator mutation pass rate in the public record and state
+  explicitly that scheduling (not register renaming) is the step that separates a template from a
+  method. *Acceptance:* the pass rate for each operator appears with its refusal classification and
+  the five semantic controls; overlaps the evidence of T11.87.2.
+- [ ] **T11.88.3 (P0)** Complete cmadd and record whether the **unmodified** `PASS_CLOSE_TACTIC`
+  was used, naming any smaller residual instead. Overlaps T11.87.6 and T11.77.25. *Acceptance:* a
+  sealed `CheckedVerdict` for `BIGNUM_CMADD_CORRECT`, or a precise named kernel residual, with
+  `pass_close.rs` unchanged.
+- [ ] **T11.88.4 (P1)** Release hygiene: confirm the `v0.5.1` tag signing status and record the
+  crates.io artefact digest in an evidence manifest anchored by `ots stamp`. *Acceptance:* signing
+  is either present/verified or recorded as a blocker with the exact failing command; the crate
+  digest manifest and `.ots` are committed and `ots verify` status is stated (currently signed-tag
+  blocked: no secret key; OTS pending confirmation — XCII.465).
+- [x] **T11.88.5 (P0)** Meta-audit: every requirement of the directive and of each review message
+  is individually present in this ledger with a state. *Acceptance:* a reconciliation table that maps
+  directive sections P0.1–P1.5 and each review to ledger ids, so no section is silently dropped.
+  **Done (2026-12-10, XCII.475).** `research/assessments/xcii475-directive-reconciliation.md` maps
+  every directive section and every review message to ledger ids and states.
+- [ ] **T11.88.6 (P1)** Advance the capability-level research frontier using the ranked clusters
+  (elliptic-curve group ops 197, Montgomery 136, fixed-modulus reduction 59, inversion 56,
+  bignum mul/sqr 52) rather than op-name clusters. Overlaps T11.87.4. *Acceptance:* at least one
+  new arithmetic capability is implemented, kernel-checked and shown not to be routine-specific.
