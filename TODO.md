@@ -21106,10 +21106,10 @@ Every explicit instruction in the review is captured here.
   `word (pc+0x7f) = word (pc+0x79)` and a pointer/conservation conjunction. Moving the test point
   to the back-edge closes the body conservation but the exit then cannot find the flag-setting
   `cmp`. Tracked as T11.90.12.
-  **Progress (XCII.512):** the back-edge test point plus the compare flag identity now closes
-  **000 and 016** (`status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`), so schedule is **39/50
-  checked**. 035/036 fail with the zero-trip carrier reading the promoted window at the entry
-  state; 026/027/029/030/037–041 fail with the `dest_eq` closer shape.
+  **Progress (XCII.512/515):** the back-edge test point plus the compare flag identity closes
+  **000 and 016**, and the zero-trip carrier re-derivation closes **035 and 036**; schedule is
+  **41/50 checked**. 026/027/029/030/037–041 fail with the `dest_eq`/conditional-step class
+  (T11.90.15).
 - [ ] **T11.90.12 (P0)** Refactor the loop rule for the reordered shape: place the test point at the
   back-edge and add the compare's flag identity to the invariant (or carry the promotion in an
   auxiliary ghost) so the nine schedule variants close. *Acceptance:* the nine close with
@@ -21131,7 +21131,11 @@ Every explicit instruction in the review is captured here.
   reordered schedules (the `val (MIN …) <= val (clamped)` branch form), so the pass-carries closer
   receives the existential goal rather than the top-level `ensures`, then re-check 026/027/029/030
   and 037–041. *Acceptance:* they close, or a smaller exact stepper/decode residual.
-- [ ] **T11.90.14 (P0)** Re-derive the zero-trip inner-pass carrier from the compare/back-edge state
+- [x] **T11.90.14 (P0)** Re-derive the zero-trip inner-pass carrier from the compare/back-edge state
   for schedule variants 035 and 036, which currently read the promoted window at the entry state
   and fail `Failure("hd")`. *Acceptance:* both close with `hyp=0`, `frees=0`, mask `1,2,3`, or a
   smaller exact residual.
+  **Done (2026-12-11, XCII.515).** `interleaved_shift_copy` re-derives the carrier with
+  `WORD_XOR_REFL; VAL_WORD_0; WORD_ADD_0; VAL_WORD_BITVAL` and the `2 EXP 64` numeral identity;
+  035 and 036 are `===CLOSED===`/`status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`. Schedule is
+  **41/50 checked**; the standard and the other checked answers are byte-identical.
