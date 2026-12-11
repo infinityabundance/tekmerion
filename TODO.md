@@ -20921,10 +20921,15 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   46 no** (the 46 are genuine emission mismatches: 44 transplanted + 2 madd), not 0. A rebuild with
   unchanged source does not move the source identity; the binary digest is reported separately.
   7 source-identity tests pass; `--check-dimensions` has 0 regressions.
-- [ ] **T11.89.13 (P0)** Replace positional fact selection in the generated proof (`hd`, list
+- [x] **T11.89.13 (P0)** Replace positional fact selection in the generated proof (`hd`, list
   indices) with lookup by decoded event identity (the store of limb `i`, the carry out of step `k`),
   or name the exact remaining residual. Overlaps T11.88.9/T11.88.10. *Acceptance:* the nine
   schedule variants close, or a precise residual.
+  **Done with named residuals (2026-12-11, XCII.483/492/495).** The exit split is derived from the
+  decoded store index; the schedule residual is `NESTED_PASS_TRANSPORT` (equal carried words) for
+  000/016/041 and `no two adc shifts after the store` for 035–040; the substitution residual is the
+  inner-body accumulator conservation (`2^64*h0 + l0 + nsum …`). The `X_GEN_TAC`/`dest_eq` crashes
+  are gone. No variant closes; no checked verdict is claimed.
 - [x] **T11.89.14 (P1)** Record the allowlist exception from XCII.482 (`shape.rs` and `sum.rs` were
   changed outside the brief) in a receipt or errata, and widen future briefs before out-of-scope
   edits. *Acceptance:* the exception is documented with the reason each change was necessary.
@@ -20960,9 +20965,13 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   18/18 held-out substitution variants covered at the **specification** level; an uncertified rule
   is refused and a held-out outcome is not an input to selection. **Boundary:** the mechanisms were
   guided engineering, the variants do not kernel-close, and no proof or coverage claim is made.
-- [ ] **T11.89.21 (P1)** Lean certification of the carry-mask theorem family; currently blocked
+- [~] **T11.89.21 (P1)** Lean certification of the carry-mask theorem family; currently blocked
   because no Lean toolchain and no network. *Acceptance:* a Lean 4 proof checked by a pinned
   toolchain, or the blocker recorded with the exact failing command.
+  **Blocked (2026-12-11).** `which lean` → `lean: not found`; no Lean toolchain is installed and
+  there is no network to fetch one. The HOL Light theorems (`CARRY_MASK_VALUE`,
+  `CARRY_MASK_BORROW`, `CARRY_MASK_WORD`, `CARRY_MASK_64`, all `hyp=0`, mask `1,2,3`) are the
+  certified result; the Lean cross-backend check remains open. No Lean certification is claimed.
 - [x] **T11.89.22 (P1)** Complete the `cmadd` kernel proof and conditional modular reduction.
   Overlaps T11.87.6/T11.77.25. *Acceptance:* a sealed verdict or a smaller named residual.
   **Done with a named residual (2026-12-11, XCII.501).** `tools/cmadd_principal_check.ml`

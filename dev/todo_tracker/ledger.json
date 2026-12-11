@@ -136,13 +136,13 @@
   "counts": {
     "audited": 7,
     "by_checkbox": {
-      " ": 1541,
+      " ": 1523,
       "!": 100,
-      "x": 1174,
-      "~": 215
+      "x": 1194,
+      "~": 217
     },
     "by_kind": {
-      "checkbox": 3030,
+      "checkbox": 3034,
       "numbered": 380,
       "prose": 126
     },
@@ -150,9 +150,9 @@
       "blocked": 100,
       "completed_with_evidence": 6,
       "duplicate": 0,
-      "historically_complete_unverified": 1168,
-      "in_progress": 215,
-      "open": 1541,
+      "historically_complete_unverified": 1188,
+      "in_progress": 217,
+      "open": 1523,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -160,21 +160,21 @@
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3536,
-    "unaudited": 3529
+    "total": 3540,
+    "unaudited": 3533
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 6,
-    "HISTORICALLY_MARKED_COMPLETE": 1174,
-    "SUPPORTING_EVIDENCE_LOCATED": 319,
-    "current_x": 1174,
+    "HISTORICALLY_MARKED_COMPLETE": 1194,
+    "SUPPORTING_EVIDENCE_LOCATED": 334,
+    "current_x": 1194,
     "dispositions": {
       "completed_with_evidence": 6,
-      "historically_complete_unverified": 1168
+      "historically_complete_unverified": 1188
     },
     "removed_x": 0,
-    "total_x": 1174,
-    "unverified": 1168
+    "total_x": 1194,
+    "unverified": 1188
   },
   "items": [
     {
@@ -50088,14 +50088,17 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "research/receipts/xcii477-carry-mask.md:7",
+        "research/receipts/xcii501-cmadd-kernel.md:3"
+      ],
       "id": "T11.87.6",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.87.6",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -50193,14 +50196,14 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.88.3",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.88.3",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -50309,42 +50312,94 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:d073828:T11.89.1: pin the sweep identities and state the identity refusals"
+      ],
       "id": "T11.89.1",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.1",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.89.2",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.2",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.89.3",
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.89.3",
       "removed": false,
-      "status": "open"
+      "status": "in_progress"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:677acf3:T11.89.23: recognise the two-operand address build",
+        "research/receipts/xcii490-two-operand-address.md:6"
+      ],
+      "id": "T11.89.23",
+      "kind": "checkbox",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "original_id": "T11.89.23",
+      "removed": false,
+      "status": "historically_complete_unverified"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:766e53b:T11.89.24: map the substituted pointer to its arrays"
+      ],
+      "id": "T11.89.24",
+      "kind": "checkbox",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "original_id": "T11.89.24",
+      "removed": false,
+      "status": "historically_complete_unverified"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:540b5ac:T11.89.25: remove the substitution script crashes and record the residual",
+        "research/receipts/xcii495-substitution-script.md:6"
+      ],
+      "id": "T11.89.25",
+      "kind": "checkbox",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "original_id": "T11.89.25",
+      "removed": false,
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -50352,41 +50407,58 @@
       "audited": false,
       "blocker": "",
       "disposition": "open",
+      "evidence": [],
+      "id": "T11.89.26",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.89.26",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.89.4",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.4",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:a21860f:T11.89.5: census the schedule kernel verdicts",
+        "research/receipts/xcii489-lea-normalisation.md:247"
+      ],
       "id": "T11.89.5",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.5",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.89.6",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.6",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -50409,56 +50481,80 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:0422773:T11.89.8: freeze the variant population identities"
+      ],
       "id": "T11.89.8",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.8",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:54974be:T11.89.9: record the sealed refusals by stage and reason"
+      ],
       "id": "T11.89.9",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.9",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:6fed0ff:T11.89.10: jail the sealed construction engine"
+      ],
       "id": "T11.89.10",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.10",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:4111015:T11.89.11: restore the sealed receipt and move the erratum"
+      ],
       "id": "T11.89.11",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.11",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:76bdf1f:T11.89.12: reconcile the x86 evidence identity"
+      ],
+      "id": "T11.89.12",
+      "kind": "checkbox",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "original_id": "T11.89.12",
+      "removed": false,
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -50467,10 +50563,10 @@
       "blocker": "",
       "disposition": "open",
       "evidence": [],
-      "id": "T11.89.12",
+      "id": "T11.89.17",
       "kind": "checkbox",
       "next_action": "begin requirement",
-      "original_id": "T11.89.12",
+      "original_id": "T11.89.17",
       "removed": false,
       "status": "open"
     },
@@ -50479,28 +50575,30 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.89.13",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.13",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:c13aa71:T11.89.14: record the XCII.482 allowlist exception"
+      ],
       "id": "T11.89.14",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.14",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -50537,20 +50635,6 @@
       "blocker": "",
       "disposition": "open",
       "evidence": [],
-      "id": "T11.89.17",
-      "kind": "checkbox",
-      "next_action": "begin requirement",
-      "original_id": "T11.89.17",
-      "removed": false,
-      "status": "open"
-    },
-    {
-      "audit_note": "",
-      "audit_revision": null,
-      "audited": false,
-      "blocker": "",
-      "disposition": "open",
-      "evidence": [],
       "id": "T11.89.18",
       "kind": "checkbox",
       "next_action": "begin requirement",
@@ -50563,59 +50647,67 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:95a1201:T11.89.19: record the hypergraph disposition",
+        "commit:dd8588e:T11.89.19: add the declared capability hypergraph"
+      ],
       "id": "T11.89.19",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.19",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:96df240:T11.89.20: add the failure-driven discovery prototype"
+      ],
       "id": "T11.89.20",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.20",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.89.21",
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.89.21",
       "removed": false,
-      "status": "open"
+      "status": "in_progress"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:24846c1:T11.89.22: kernel-check the cmadd phase recurrences and bridge",
+        "research/receipts/xcii501-cmadd-kernel.md:3"
+      ],
       "id": "T11.89.22",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.22",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     }
   ],
-  "revision": "b025984b3b32cd6411c0310df1343f6ed4547460",
+  "revision": "24846c1817b6a0f8a01da963e6b6a3ee7cc0d790",
   "schema": 2,
-  "todo_digest": "9189759892285a92b420c82ad39d7a2fa0e568e200670181274ef6f6e54bce08"
+  "todo_digest": "ab655491a0f08e725385bf35c9e51c43c5f910bad17663bc1a9ecadc5de7527f"
 }
