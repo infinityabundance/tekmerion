@@ -20657,3 +20657,19 @@ overlapping id rather than duplicating evidence.
   (elliptic-curve group ops 197, Montgomery 136, fixed-modulus reduction 59, inversion 56,
   bignum mul/sqr 52) rather than op-name clusters. Overlaps T11.87.4. *Acceptance:* at least one
   new arithmetic capability is implemented, kernel-checked and shown not to be routine-specific.
+- [x] **T11.88.7 (P0)** Certify the carry-mask algebra (`SBB r,r` ⇒ `m = (B-1)c`,
+  `(d - m) mod B = (d + c) mod B`, and the correct relationship `q = c - beta` between the
+  reconstructed addition carry and the machine borrow) in a cross-backend theorem. *Acceptance:*
+  kernel-checked HOL Light lemmas with axiom mask `1,2,3`, a replay control, and Lean status stated.
+  **Done (2026-12-10, XCII.477).** `tools/carry_mask_check.ml` proves `CARRY_MASK_VALUE`
+  (wrapped form `(d + B - (B-1)*c) MOD B = (d+c) MOD B`; the literal truncated form is false in
+  `:num` and the counterexample is recorded), `CARRY_MASK_BORROW` (`q = c - beta`),
+  `CARRY_MASK_WORD` (`word_sub d (word_sub (word 0) (word c)) = word_add d (word c)`) and
+  `CARRY_MASK_64`, all `axioms=1,2,3`, no hypotheses; `tools/carry_mask_replay.py` checks 200270
+  cases with 0 mismatches (not the kernel proof). **Lean 4 is blocked:** `which lean` → not found,
+  no toolchain and no network; no Lean certification is claimed.
+- [ ] **T11.88.8 (P1)** Make the reconstructed mathematical carry a distinct typed quantity in
+  `src/tools/arith_derive/lift.rs` rather than reusing the machine carry's identity/encoding, and
+  refuse when the machine carry is live (already conservative) with a typed residual naming the
+  distinction. *Acceptance:* a type-level distinction, a regression test, and no change to the
+  checked answers.
