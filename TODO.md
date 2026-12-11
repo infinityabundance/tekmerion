@@ -20785,10 +20785,15 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   task's object and query (separate copy, or Landlock/seccomp), enforced by the harness, so the
   benchmark tree with human proofs is unreachable. *Acceptance:* a negative control that an attempt
   to read the proof/benchmark path is denied, and the pilot re-run under the jail.
-- [ ] **T11.89.11 (P0)** Never append to a sealed receipt. Move the XCII.481 erratum into a separate
+- [x] **T11.89.11 (P0)** Never append to a sealed receipt. Move the XCII.481 erratum into a separate
   file that cites the original receipt digest, and leave the sealed receipt byte-identical.
   *Acceptance:* the sealed receipt digest matches the withholding record again; the erratum is a
   separate file.
+  **Done (2026-12-11).** `xcii481-sealed-pilot.md` is restored byte-for-byte to
+  `d556d54504ae193c195cebe4dc6cd2733ef07d27119d3a11afcdd0da29a75d79` (12,854 B); the correction is
+  in `research/receipts/xcii481-errata.md`, which cites the sealed digest and establishes the rule
+  that sealed receipts are immutable. All 12 withholding records bind the restored digest;
+  `--check-withholding` → `accepted 12`.
 - [ ] **T11.89.12 (P0)** Reconcile the x86 madd admission identity: the index counts the row as
   admitted while `evidence-dimensions.csv` says `unknown` and both observations say
   `emission_row_matches: "no"`. Decide which answer (`ac6c4c0e…` current emission vs `1e78c583…`
