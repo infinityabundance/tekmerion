@@ -1,0 +1,30 @@
+$ target/debug/emit_x86 --task x86.bignum_madd.BIGNUM_MADD_CORRECT --mode answer --out research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/emitted.answer
+ROUTE_REASON reason=variable-arith form=madd phases=2 direction=up counter=R10 head=0x1e test=0x7c ret=0x8e
+ROUTE_REASON reason=principal-loop principal=1 head=0x1e tail=0x7f test=0x7c counter=R10 direction=up carry=R14:adc(["R15", "R13", "R14"]) nested=[1:R15:adc]
+ROUTE_REASON reason=phase-detail idx=0 head=0x4c tail=0x65 test=0x65 counter=RBX dir=down loads=1 base=None
+ROUTE_REASON reason=phase-detail idx=1 head=0x1e tail=0x7f test=0x7c counter=R10 dir=up loads=3 base=None
+ROUTE_REASON reason=multitail-exits form=madd stated=0x84 decoded=0x8e
+ROUTE_REASON reason=x86-exit-epilogue exit=0x84 ret=0x8e len=0xa steps=7
+ROUTE_REASON reason=x86-rmw-footprint base=rsi value=r13 stride=8 counter=r10 induction=41 counter_step=15
+ROUTE_REASON reason=compare-bound-copy token=rbp register=RBP value=word m
+ROUTE_REASON reason=frame-advance register=R10 per_pass=1 prologue=1
+ROUTE_REASON reason=frame-advance register=R8 per_pass=0 prologue=0
+ROUTE_REASON reason=frame-advance register=R9 per_pass=0 prologue=0
+ROUTE_REASON reason=frame-advance register=RBP per_pass=0 prologue=0
+ROUTE_REASON reason=frame-advance register=RCX per_pass=0 prologue=0
+ROUTE_REASON reason=frame-advance register=RDI per_pass=0 prologue=0
+ROUTE_REASON reason=frame-advance register=RSI per_pass=8 prologue=0
+ROUTE_REASON reason=frame-clobbered register=RDX
+ROUTE_REASON reason=frame-store address=word_add (word z) (word (8 * i)) region=(word z):int64,8 * p
+ROUTE_REASON reason=branch-fact position=9 branch_address=0x13 condition=Zero flags=[Zf] producer_address=0x10 operands=["rdi", "rdi"] predicate=Some(Equal)
+ROUTE_REASON reason=branch-fact position=24 branch_address=0x41 condition=BelowOrEqual flags=[Cf, Zf] producer_address=0x3e operands=["rbx", "rax"] predicate=Some(UnsignedLessEqual)
+ROUTE_REASON reason=branch-fact position=34 branch_address=0x65 condition=NotZero flags=[Zf] producer_address=0x62 operands=["rbx"] predicate=Some(NotEqual)
+ROUTE_REASON reason=branch-fact position=42 branch_address=0x7f condition=Below flags=[Cf] producer_address=0x7c operands=["r10", "rdi"] predicate=Some(UnsignedLess)
+ROUTE_REASON reason=inner-addend shape=StoresAtEnd
+ROUTE_REASON reason=pass-transport accumulator=["R13", "R14", "R15"] store_value=R13 shift_words=["R14", "R15"] product=["RAX", "RDX"] counter=RBX
+ROUTE_REASON reason=exit-frame written=["r13", "r14", "r15", "rsi"] stable=[] store=Some(35) shifts=[36, 37]
+ROUTE_REASON reason=product-bridge low=RAX high=RDX operand=qword ptr [r12]
+ROUTE_REASON reason=inner-addend shape=StoresAtEnd
+ROUTE_REASON reason=madd-answer bytes=98139 count=p outer_head=pc + 0x1e outer_test=pc + 0x7c inner_head=pc + 0x4c inner_test=pc + 0x65 ret=0x8e
+ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=98139 outer_composed=true summed=["RBX"]
+wrote research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/emitted.answer mode=answer task=x86.bignum_madd.BIGNUM_MADD_CORRECT entry=0 last=50 neg=false accumulate=[] bytes=169177

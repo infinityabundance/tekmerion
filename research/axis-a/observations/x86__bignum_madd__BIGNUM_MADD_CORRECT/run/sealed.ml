@@ -5,7 +5,7 @@ open X25_defs;;
 
 let bignum_madd_mc = define_from_elf "bignum_madd_mc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/generic/bignum_madd.o";;
 let bignum_madd_tmc = define_trimmed "bignum_madd_tmc" bignum_madd_mc;;
-let BIGNUM_MADD_EXEC = X86_MK_CORE_EXEC_RULE bignum_madd_tmc;;
+let BIGNUM_MADD_EXEC = X86_MK_EXEC_RULE bignum_madd_tmc;;
 
 let out = stdout;;
 let canon s =

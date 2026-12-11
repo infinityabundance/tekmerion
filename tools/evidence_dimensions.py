@@ -203,6 +203,8 @@ Usage:
                                             --verdict FILE --answer FILE
                                             [--classification FILE]
                                             [--attach-evidence DIR MANIFEST]
+                                            [--retire-evidence PATH
+                                             --replacement PATH --reason TEXT]
                                             [--evidence-dimensions-out PATH]
                                             [--hand-choices-out PATH]
     python3 tools/evidence_dimensions.py --replay-events PATH
@@ -2817,6 +2819,7 @@ def recompute_construction_record(
     evidence_dimensions_out: str | None = None,
     hand_choices_out: str | None = None,
     attach_evidence: tuple[str, str] | None = None,
+    retire_evidence: tuple[str, str, str] | None = None,
 ) -> int:
     """`--recompute-construction-record PATH`: rewrite a record from evidence.
 
@@ -2842,6 +2845,16 @@ def recompute_construction_record(
     record's own digests; any mismatch refuses by name.  An existing block is
     dropped when no bundle is attached, so a recompute can never leave a stale
     bundle behind.
+
+    `--retire-evidence PATH --replacement PATH --reason TEXT` (XCII.479)
+    retires one evidence entry whose recorded `path` equals PATH and replaces it
+    in place with an `observation` entry pointing at REPLACEMENT, carrying
+    REPLACEMENT's recomputed sha256 and TEXT as the entry's `role`.  It refuses
+    (rc=2, record byte-identical) when PATH is not an evidence entry of the
+    record, when REPLACEMENT is missing or unreadable, or when TEXT is empty.
+    This is the general way to supersede stale evidence: the replacement bytes
+    are hashed here, never typed, and the rest of the evidence list is
+    preserved.
     """
     try:
         with open(path, "rb") as handle:
@@ -3092,6 +3105,42 @@ def recompute_construction_record(
                 "historical: before XCII.438 the live emitter's candidate returned no "
                 "CheckedVerdict; superseded by XCII.438 for the reproduction claim"
             )
+    if retire_evidence is not None:
+        retire_path, replacement_path, retire_reason = retire_evidence
+        if not str(retire_reason or "").strip():
+            print("recompute: refused retire-evidence:reason-missing")
+            return 2
+        target = os.path.normpath(str(retire_path))
+        replacement_rel = _repo_relative(replacement_path)
+        index = next(
+            (
+                position
+                for position, item in enumerate(evidence)
+                if isinstance(item, dict)
+                and os.path.normpath(str(item.get("path") or "")) == target
+            ),
+            None,
+        )
+        if index is None:
+            print(f"recompute: refused retire-evidence:path-not-in-record:{retire_path}")
+            return 2
+        replacement_abs = (
+            replacement_path
+            if os.path.isabs(replacement_path)
+            else os.path.join(ROOT, replacement_path)
+        )
+        if not os.path.isfile(replacement_abs):
+            print(
+                "recompute: refused retire-evidence:replacement-missing:"
+                f"{replacement_path}"
+            )
+            return 2
+        evidence[index] = {
+            "kind": "observation",
+            "path": replacement_rel,
+            "sha256": file_sha256(replacement_abs),
+            "role": str(retire_reason).strip(),
+        }
     new["evidence"] = evidence
 
     new_choices = dict(choices)
@@ -4720,6 +4769,9 @@ def parse_args(argv: list[str]):
         "check_bundle": None,
         "recompute_construction_record": None,
         "attach_evidence": None,
+        "retire_evidence": None,
+        "replacement": None,
+        "reason": None,
         "verdict": None,
         "answer": None,
         "classification": None,
@@ -4799,6 +4851,15 @@ def parse_args(argv: list[str]):
                 raise SystemExit("--attach-evidence requires DIR and MANIFEST")
             opts["attach_evidence"] = (argv[i + 1], argv[i + 2])
             i += 3
+        elif key == "--retire-evidence":
+            opts["retire_evidence"] = argv[i + 1]
+            i += 2
+        elif key == "--replacement":
+            opts["replacement"] = argv[i + 1]
+            i += 2
+        elif key == "--reason":
+            opts["reason"] = argv[i + 1]
+            i += 2
         elif key == "--verdict":
             opts["verdict"] = argv[i + 1]
             i += 2
@@ -7268,6 +7329,20 @@ def main(argv: list[str]) -> int:
                 file=sys.stderr,
             )
             return 2
+        retire_evidence = None
+        if opts["retire_evidence"] is not None:
+            if not opts["replacement"] or not opts["reason"]:
+                print(
+                    "refusing: --retire-evidence requires --replacement PATH "
+                    "and --reason TEXT",
+                    file=sys.stderr,
+                )
+                return 2
+            retire_evidence = (
+                opts["retire_evidence"],
+                opts["replacement"],
+                opts["reason"],
+            )
         return recompute_construction_record(
             opts["recompute_construction_record"],
             opts["verdict"],
@@ -7276,6 +7351,7 @@ def main(argv: list[str]) -> int:
             evidence_dimensions_out=opts["evidence_dimensions_out"],
             hand_choices_out=opts["hand_choices_out"],
             attach_evidence=opts["attach_evidence"],
+            retire_evidence=retire_evidence,
         )
     if opts["replay_events"] is not None:
         return check_lifecycle(opts["replay_events"], opts["artifacts"])

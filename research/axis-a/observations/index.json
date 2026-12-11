@@ -1,15 +1,15 @@
 {
- "admitted": 222,
+ "admitted": 223,
  "cap": "12G",
  "complete": true,
  "free_g_before": [
   "total        used        free      shared  buff/cache   available",
-  "Mem:             125          58          31           0          33          66",
-  "Swap:            125          15         110"
+  "Mem:             125          75          47           0           3          49",
+  "Swap:            125          86          38"
  ],
- "generated_at_utc": "2026-12-10T18:28:41+00:00",
+ "generated_at_utc": "2026-12-11T02:13:39+00:00",
  "processed": 256,
- "refused": 34,
+ "refused": 33,
  "run_tasks": 1,
  "schema": "bound-observation-index/v1",
  "tasks": [
@@ -594,18 +594,19 @@
    "transcript_sha256": "8eb56200dbd153022db49faa411022300de7c9466725279b63b98a70ee6b2db0"
   },
   {
-   "K_observation": "b7623c433dc0255c33fb1510176ad5ca3b78ecc6ccaf6a3ad707d2b3dabb89c5",
-   "K_proof": "13277e4c89f812817bd7810e0fa949afa15ff1d2002aa05d22d6b342e877616f",
-   "admission": "bound_observation arm.bignum_madd.BIGNUM_MADD_CORRECT\n  K_proof 13277e4c89f812817bd7810e0fa949afa15ff1d2002aa05d22d6b342e877616f\n  K_observation b7623c433dc0255c33fb1510176ad5ca3b78ecc6ccaf6a3ad707d2b3dabb89c5\nadmitted 1",
+   "K_observation": "2bb915d42f2ece0ee18618e5eee9a1592af55198201819dbfccefb9a7e193b2c",
+   "K_proof": "068dc94df8a173123880d40f959711dbf0531b7bf2cf883f5467b2ad08216856",
+   "admission": "bound_observation arm.bignum_madd.BIGNUM_MADD_CORRECT\n  K_proof 068dc94df8a173123880d40f959711dbf0531b7bf2cf883f5467b2ad08216856\n  K_construction 8f16abe2d752fc9145fd002dfe14a5a6e3e83e84c5a1d8a1c6c44d8eb0aee873\n  K_observation 2bb915d42f2ece0ee18618e5eee9a1592af55198201819dbfccefb9a7e193b2c\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
    "observation": "research/axis-a/observations/arm__bignum_madd__BIGNUM_MADD_CORRECT/observation.json",
    "peak": {
-    "max_process_vmhwm_kb": 206932,
-    "sampled_group_peak_rss_kb": 206932
+    "max_process_vmhwm_kb": 206644,
+    "sampled_group_peak_rss_kb": 206644
    },
    "status": "admitted",
    "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT",
-   "transcript_bytes": 786167,
-   "transcript_sha256": "2c71bd3afa8514c56a0e4996d2ace9f8b96959e20b78694d2439a8c2eb7a1ca5"
+   "transcript_bytes": 786208,
+   "transcript_sha256": "579493b2dbb326180b4f133452462ba1040c4d9f8e3a1e9dfb3979ba23b49a39"
   },
   {
    "K_observation": "2a065be8bb2b31c70c0e0cf622985dadc1240fc778bdb15ced94aac8ced484db",
@@ -2211,10 +2212,19 @@
    "transcript_sha256": "1e346b59e42a5060b9b7121286c5a0626c64366664b775d5fd327a5f2fa53e3e"
   },
   {
-   "observation": null,
-   "reason": "no-audited-answer-identity",
-   "status": "refused",
-   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+   "K_observation": "b372f69359393ba7c6753f1e161510c0749606662a4f00699651a3a547a98131",
+   "K_proof": "2c381774e1a04c1fd6c9bc938f65ddf58e9362b28801db2068b8d3a121740e65",
+   "admission": "bound_observation x86.bignum_madd.BIGNUM_MADD_CORRECT\n  K_proof 2c381774e1a04c1fd6c9bc938f65ddf58e9362b28801db2068b8d3a121740e65\n  K_construction 7d848e3e29d873a2bc1c1d226cfba1b2877ef2abcebe6d3d3727702d5fa92059\n  K_observation b372f69359393ba7c6753f1e161510c0749606662a4f00699651a3a547a98131\n  engine_live_bytes engine.binaries[0]=yes,engine.binaries[1]=yes,engine.binaries[2]=yes,engine.binaries[3]=yes,engine.binaries[4]=yes,engine.binaries[5]=yes\nadmitted 1",
+   "certificate_origin": "current-emission",
+   "observation": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/observation.json",
+   "peak": {
+    "max_process_vmhwm_kb": 565268,
+    "sampled_group_peak_rss_kb": 565236
+   },
+   "status": "admitted",
+   "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+   "transcript_bytes": 790332,
+   "transcript_sha256": "e759972cdbe251523ad1d485d2e6f09e00a279afff3fb4b9236f635198027c33"
   },
   {
    "K_observation": "9793f021fe21f6eb692ac055aac81407ae213b1c7aa56374298fe47338c8dccc",
@@ -3365,6 +3375,6 @@
    "transcript_sha256": "a868c5587952b030791b8f16e4fe3d8c317c530ca3d2e193214600909f4ee0f8"
   }
  ],
- "timeout_s": 1800,
+ "timeout_s": 2400,
  "total_requested": 256
 }
