@@ -13,7 +13,7 @@ python3 dev/research_scheduler/schedule.py
 Content hash of `research/assessments/xcii472-schedule.json`:
 
 ```
-sha256(research/assessments/xcii472-schedule.json) = cc8d7cbf6ba9501fa9f6fd513cb588b334722aab5519b45e194f9cc805678f5e
+sha256(research/assessments/xcii472-schedule.json) = bd522268f26e231e23c6863438d532942b32b7f51fce1788bfdf61642b8823df
 ```
 
 ## 1. Formula and labels
@@ -251,13 +251,13 @@ Every row's `P`, `C`, `V` and `eps` carry the **uncalibrated_prior** label; `R` 
 
 ## 5. Failure awareness
 
-Failure-store counts: 8 event(s), 9 diagnoses, 6 link(s) (4 established), 3 negative-knowledge entr(ies). Certified impossibilities: **0**. Impossibilities inferred by the scheduler: **0**.
+Failure-store counts: 10 event(s), 11 diagnoses, 7 link(s) (5 established), 3 negative-knowledge entr(ies). Certified impossibilities: **0**. Impossibilities inferred by the scheduler: **0**.
 
 Empirical negative knowledge with `may_exclude_in_its_domain=false` is preserved as empirical only; it never excludes a cluster and is never phrased as impossibility. Events are matched by the task id before the first `/` in the attempt, so an event about an accepted sibling task is still reported under its op; the event's task status is shown beside it and is never hidden.
 
 | Cluster | R | events | negative | established resolved_by | verdict |
 |---|---:|---:|---:|---:|---|
-| `madd` | 4 | 5 | 1 | 0 | empirical_negative_knowledge_only |
+| `madd` | 4 | 7 | 1 | 0 | empirical_negative_knowledge_only |
 | `cmadd` | 2 | 3 | 2 | 2 | established_resolution_available |
 
 ### `madd`
@@ -265,8 +265,10 @@ Empirical negative knowledge with `may_exclude_in_its_domain=false` is preserved
 Recorded failures are empirical negative knowledge only. may_exclude_in_its_domain is false: this is not an impossibility.
 - event `05e23172d22c97c7` (assurance_refusal, task status `official_accepted`, logical status `not-refuted`) via `x86.bignum_madd.BIGNUM_MADD_CORRECT/strict-admission`
 - event `317fe20b63c46783` (implementation_defect, task status `official_accepted`, logical status `not-refuted`) via `x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-11G`
+- event `5020694644ce42d2` (mathematical_residual, task status `official_accepted`, logical status `not-refuted`) via `x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/outer-composition`
 - event `90ad1a7542b59456` (mathematical_residual, task status `unsupported`, logical status `not-refuted`) via `x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close`
 - event `b893cbf384ffe15e` (resource_exhaustion, task status `official_accepted`, logical status `not-refuted`) via `x86.bignum_madd.BIGNUM_MADD_CORRECT/variantA-sealed-after-order-fix`
+- event `c39def44e61a0dd2` (implementation_defect, task status `official_accepted`, logical status `not-refuted`) via `x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/kernel`
 - event `fec8911586718224` (mathematical_residual, task status `unsupported`, logical status `not-refuted`) via `x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close-refined`
 - negative knowledge `9e95b3d62d764244`: register-token order is not significance order for a renamed accumulator window (authority `empirical_strategy_failure`, may_exclude=False)
 
@@ -289,8 +291,8 @@ An established resolved_by edge connects recorded events in this cluster. That i
 | `coverage_by_family` | `242ae2696c54cc1dc4e54dcc6e21f6a915335bb9780936a427d2afdb9276ea7b` | 2612 |
 | `coverage_by_op` | `97b73b5c10d38d81830a245abefbf1d25174a4843f4078cebbe5dcf0ba6080f4` | 1419 |
 | `coverage_summary` | `bd8501756760e675c47cf4b6a07c6a750eb08856d9d96633ec90f2066d280201` | 2863 |
-| `failure_index` | `30d9be3250b926e595f2faae308e2e403c62787607466539ba04129459294ba1` | 13045 |
-| `failure_store` (records) | `046471b1e6cad55fdd768e66dd4dcfa59efa75f32c0b763f664022812454424d` | 26 records |
+| `failure_index` | `e0e47d5144efcbc6be01c7c58f3cdf0c736652c21657cb45e1ee0a5e1e4e6907` | 15481 |
+| `failure_store` (records) | `f347f77322437754b956e5f5d103ad2988eb242a0ad18c2935328b757d569850` | 31 records |
 | `priors` | `1ae4fe4f73baf044ec5e6f0e3da3bcd11c16cc0aae9c604f705e436575ad7561` | 2151 |
 
 The failure index is additionally checked against every content-addressed record (file name must equal SHA-256 of its bytes). The `xcii464` 50-variant manifest is not read: it is a generality experiment, not coverage.
