@@ -2667,12 +2667,6 @@ fn derive_pointer_components_x86(
         updates: u32,
     }
     let mut builds: BTreeMap<String, Build> = BTreeMap::new();
-    // XCII.520: recognizing the substitution's `mov r, <zero>` zeroing in the
-    // scan is only needed for the xor-only substitution shape.  The two-operand
-    // address rewrite already has its own pointer grammar (the `mov`/`add`
-    // build) and its bytes are pinned, so leave it exactly as before.
-    let address_rewrite = super::decoded_two_operand_address(steps);
-
     for step in steps
         .iter()
         .filter(|step| step.address >= outer_head && step.address < inner_head)
@@ -2728,13 +2722,17 @@ fn derive_pointer_components_x86(
                     } else {
                         builds.remove(dest);
                     }
-                } else if !address_rewrite && decoded_zero_immediate(&ops[1]) {
-                    // XCII.520: `mov r, <zero>` is the substitution's zeroing
-                    // idiom -- the same decoded fact as the standard `xor r, r`
-                    // (handled above by the `xor` arm).  Recording it as zero
-                    // lets the clamp `cmovb` below still recognise its source as
-                    // the zero it means, so the pointer setup is derived for the
-                    // xor-only substitution shapes too.
+                } else if decoded_zero_immediate(&ops[1]) {
+                    // `mov r, <zero>` zeroes `r` -- the same decoded fact as
+                    // `xor r, r` (handled above by the `xor` arm), regardless of
+                    // which address spelling the setup uses.  Recording it as
+                    // zero lets the `cmovb` clamp below recognise its source as
+                    // the zero it means, so the pointer setup is derived for
+                    // both the xor-only and the two-operand address-build
+                    // substitutions.  Before XCII.521 this was gated on the
+                    // *absence* of a two-operand address rewrite, which lost the
+                    // start candidate (and so both pointers) whenever the same
+                    // rewrite zeroed its clamp source with `mov r, 0`.
                     tracked.insert(dest.clone(), Tracked::Affine(LimbIndex::zero()));
                     builds.remove(dest);
                 } else {
@@ -5547,6 +5545,54 @@ mod xcii436_tests {
         assert_eq!(build[1].base, "rcx");
         assert_eq!(build[1].offset, PointerOffset::StopMinusProgress);
         assert_eq!(build[1].adjust, 0);
+    }
+
+    /// XCII.521: the two-operand address build and the `mov r, <zero>` loop-head
+    /// zeroing occur in the same object.  The zeroing `mov` must still be read as
+    /// the zero it is, so the clamp keeps `rax` at the decoded diagonal `Start`
+    /// and both address builds publish their pointers.  (Before XCII.521 the
+    /// zeroing `mov` recognition was gated on the *absence* of a two-operand
+    /// address rewrite, so this combined shape lost both pointers.)
+    #[test]
+    fn a_two_operand_address_build_with_a_move_zeroed_loop_head_derives_the_components() {
+        let combined = vec![
+            step(0x32, "mov", &["r15", "0x0"]),
+            step(0x35, "inc", &["r10"]),
+            step(0x38, "mov", &["rax", "r10"]),
+            step(0x3b, "sub", &["rax", "r8"]),
+            step(0x3e, "cmovb", &["rax", "r15"]),
+            step(0x42, "mov", &["rbx", "rbp"]),
+            step(0x45, "cmp", &["r10", "rbp"]),
+            step(0x48, "cmovb", &["rbx", "r10"]),
+            step(0x4c, "mov", &["rdx", "r10"]),
+            step(0x4f, "sub", &["rdx", "rbx"]),
+            step(0x52, "sub", &["rbx", "rax"]),
+            step(0x55, "jbe", &["0x94"]),
+            step(0x57, "mov", &["r12", "rax"]),
+            step(0x5a, "add", &["r12", "r12"]),
+            step(0x5d, "add", &["r12", "r12"]),
+            step(0x60, "add", &["r12", "r12"]),
+            step(0x63, "add", &["r12", "rcx"]),
+            step(0x66, "mov", &["r11", "rdx"]),
+            step(0x69, "add", &["r11", "r11"]),
+            step(0x6c, "add", &["r11", "r11"]),
+            step(0x6f, "add", &["r11", "r11"]),
+            step(0x72, "add", &["r11", "r9"]),
+            step(0x75, "add", &["r11", "0xfffffffffffffff8"]),
+            step(0x79, "mov", &["rax", "qword ptr [r11+rbx*8]"]),
+            step(0x7d, "mul", &["qword ptr [r12]"]),
+            step(0x81, "add", &["r12", "0x8"]),
+        ];
+        let mut combined_plan = plan();
+        combined_plan.outer_head = "pc + 0x32".into();
+        combined_plan.outer_test = "pc + 0xa5".into();
+        combined_plan.inner_head = "pc + 0x79".into();
+        combined_plan.inner_test = "pc + 0x92".into();
+        let lea = derive_pointer_components(&x86_slice(), &plan(), &roles(), "rbx")
+            .expect("the lea form derives its components");
+        let build = derive_pointer_components(&combined, &combined_plan, &roles(), "rbx")
+            .expect("the build with a move-zeroed loop head derives the same components");
+        assert_eq!(build, lea, "the combined shape equals the lea form");
     }
 
     /// XCII.520: the xor-only substitution rewrites the loop-head zeroing

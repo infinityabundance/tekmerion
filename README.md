@@ -154,10 +154,10 @@ Between `v0.5.1` and this commit the following landed. Each item states its limi
   and the branch normalisation); no schedule variant remains unclosed. The answers changed only
   where the normalisation is not a no-op; the standard `ac6c4c0e…` answer is unchanged.
   Instruction substitution (`xor r,r`↔`mov r,0`, `lea`→adds) is **50/50** emitted after the `lea`
-  normalisation, the two-operand address build and the xor-only entry fix, and **34/50 are
-  kernel-checked** (`status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`); the 16 remaining
-  address-build shapes lack the derived pointer facts and stop at the product identity. The
-  frozen-query substitution arm emits **0/50**. Five semantic controls per operator pass. **Scheduling, not register renaming, is the step that
+  normalisation, the two-operand address build, the xor-only entry fix and the pointer-fact
+  derivation, and **50/50 are kernel-checked** (`status=checked`, `hyp=0`, `frees=0`, mask
+  `1,2,3`). **All 150 variants (50 register + 50 schedule + 50 substitution) are kernel-checked.**
+  The frozen-query substitution arm emits **0/50**. Five semantic controls per operator pass. **Scheduling, not register renaming, is the step that
   separates a template from a method.** The sweep manifest pins `pass_close.rs` (`27ffd799…`) and the
   sweep-era emitter (`1f7170b5…`). **Limit:** this is a generality/robustness test, not independent
   synthesis; `independently_constructed` stays false, and coverage does not change

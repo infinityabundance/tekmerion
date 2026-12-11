@@ -21145,9 +21145,9 @@ Every explicit instruction in the review is captured here.
   035 and 036 are `===CLOSED===`/`status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`. Schedule is
   **41/50 checked**; the standard and the other checked answers are byte-identical.
 
-- [~] **T11.89.26 (P0)** Close the substitution accumulator residual: the 50 substitution variants
+- [x] **T11.89.26 (P0)** Close the substitution accumulator residual: the 50 substitution variants
   emit but 0 close. *Acceptance:* they close with `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller
-  exact residual.
+  exact residual. **Done (XCII.517–521): 50/50 substitution variants checked.**
   **Progress (2026-12-11, XCII.517).** `derive_pointer_components_x86` now recognises the
   two-operand `mov/add` pointer build, so the inner-body pointer facts are emitted; the standard
   and all 50 schedule answers are byte-identical. The 22 address-build answers changed; **0/50
@@ -21171,9 +21171,13 @@ Every explicit instruction in the review is captured here.
   gone for all 38, and **22/38 fully close** (`hyp=0`, `frees=0`, mask `1,2,3`). The 16 residual
   variants stop at the product identity `ISPECL` because they lack the derived pointer facts.
   Standard/schedule/12 xor-only answers are byte-identical.
-- [ ] **T11.90.19 (P0)** Extend `derive_pointer_components_x86` to the 16 address-build shapes that
+- [x] **T11.90.19 (P0)** Extend `derive_pointer_components_x86` to the 16 address-build shapes that
   still stop at the product identity (`ISPECL`), then re-check them. *Acceptance:* they close, or a
   smaller exact residual.
+  **Done (2026-12-11, XCII.521).** Removing the `!address_rewrite` gate on the zeroing-`mov` arm
+  restores the `read R11`/`read R12` facts; all 16 close with `status=checked`, `hyp=0`, `frees=0`,
+  mask `1,2,3`. **All 150 variants are now kernel-checked**; strict admission still refuses them
+  by object/statement identity (123 `ObjectMismatch`, 27 `ConclusionMismatch`, 0 admitted).
 - [x] **T11.90.18 (P0)** Substitution Piece C: re-apply the XCII.495 fix to the 12 xor-only variants
   (byte-locked only for the standard and 50 schedule answers) so `X_GEN_TAC: invalid variable` is
   gone. *Acceptance:* the 12 emit without the crash and share the named residual.
