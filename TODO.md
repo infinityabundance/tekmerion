@@ -20808,11 +20808,28 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   in `research/receipts/xcii481-errata.md`, which cites the sealed digest and establishes the rule
   that sealed receipts are immutable. All 12 withholding records bind the restored digest;
   `--check-withholding` → `accepted 12`.
-- [ ] **T11.89.12 (P0)** Reconcile the x86 madd admission identity: the index counts the row as
+- [x] **T11.89.12 (P0)** Reconcile the x86 madd admission identity: the index counts the row as
   admitted while `evidence-dimensions.csv` says `unknown` and both observations say
   `emission_row_matches: "no"`. Decide which answer (`ac6c4c0e…` current emission vs `1e78c583…`
   audited) is admitted, and make every record name that one by digest. *Acceptance:* index,
   observation, census, audit and table agree or each explicitly records the supersession.
+  **Done (2026-12-11, XCII.487).** The admitted current-artifact answer is `ac6c4c0e…` (same
+  statement/object, `K_proof 2c381774…`); `1e78c583…` remains the audited capture-time identity and
+  is superseded only for the current-artifact claim. `--update-task` folds the full state and
+  rewrites only the named row; the table row now names `ac6c4c0e…` with
+  `currently_admissible=yes` and the honest `currently_reproducible=no`. The generated
+  `current-artifact-supersession.json` names both digests and claim `E11.60.1-current-artifact`.
+  Only one table row changed; `--check-dimensions` has 0 policy regressions.
+- [ ] **T11.89.17 (P0)** Separate the four evidence dimensions explicitly: historical observation
+  validity, mathematical certificate validity, current construction reproducibility, and current
+  policy admission; a version bump must not erase valid historical mathematical evidence.
+  *Acceptance:* the dimensions are named in the table/API and a release-version-only change is
+  accepted for historical observations while current reproducibility is reported separately.
+  **Urgent (2026-12-11):** rebuilding the debug emitter changes its binary digest, so
+  `--check-emission` now reports `currently_reproducible_yes 0` for all 256 rows even though the
+  emissions are unchanged. Reproducibility must be keyed on an emitter **source** identity
+  (emitter source tree + compiler revision), not the debug binary bytes; the binary digest stays
+  informational. Do not re-run 221 proofs per release.
 - [ ] **T11.89.13 (P0)** Replace positional fact selection in the generated proof (`hd`, list
   indices) with lookup by decoded event identity (the store of limb `i`, the carry out of step `k`),
   or name the exact remaining residual. Overlaps T11.88.9/T11.88.10. *Acceptance:* the nine
@@ -20827,11 +20844,6 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   `sum.rs` into the instruction-effect model, and derive reaching flag definitions through
   CFG-aware dataflow; the branch predicate must refer to SSA versions at comparison time.
   *Acceptance:* one implementation, tested, with a reordered-flag-dependency control.
-- [ ] **T11.89.17 (P1)** Separate the four evidence dimensions explicitly: historical observation
-  validity, mathematical certificate validity, current construction reproducibility, and current
-  policy admission; a version bump must not erase valid historical mathematical evidence.
-  *Acceptance:* the dimensions are named in the table/API and a release-version-only change is
-  accepted for historical observations while current reproducibility is reported separately.
 - [ ] **T11.89.18 (P1)** Make supersession machine-readable so a historical refusal cannot be read
   as the current effective status. *Acceptance:* a lifecycle/supersession field consumed by the
   API and table, not only a prose file.

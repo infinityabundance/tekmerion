@@ -1,0 +1,19 @@
+{
+  "schema": "tekmerion.current-artifact-supersession/1",
+  "generated_by": "tools/evidence_dimensions.py --update-task",
+  "current_artifact_supersession": {
+    "claim": "E11.60.1-current-artifact",
+    "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+    "historical_audit_answer_sha256": "1e78c583a82e5ee2e746dd240c34dcad8da16a20ae59f3d4a8b974ddcf141278",
+    "current_emission_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+    "emission_row_matches": "no",
+    "observation": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/observation.json",
+    "observation_sha256": "3e88d35fbbccc936380a2d3e8a330c6aadcc62732c7b2a31238da50638431a71",
+    "admitted_certificate_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+    "proof_key": "2c381774e1a04c1fd6c9bc938f65ddf58e9362b28801db2068b8d3a121740e65",
+    "currently_reproducible": "no",
+    "currently_reproducible_reason": "current-emission-sha256-mismatch:emitted=ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927:audit=1e78c583a82e5ee2e746dd240c34dcad8da16a20ae59f3d4a8b974ddcf141278",
+    "reason": "the audited certificate is not reproduced by the current emitter; the current emission was re-adjudicated against the same approved statement and object, and supersedes only for the current-artifact claim"
+  },
+  "note": "Current-artifact supersession only: the historical audited answer remains the audited capture-time identity, while the current emission was re-adjudicated against the same approved statement and object. Coverage is unchanged and no benchmark row is added."
+}
