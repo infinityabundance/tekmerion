@@ -21108,6 +21108,16 @@ Every explicit instruction in the review is captured here.
   (byte-identical after the carrier threading): locate the generated closers applied to the wrong
   conjunct shape and select by decoded identity. *Acceptance:* these close, or a smaller exact
   residual. **Scope:** 026, 027, 029, 030, 037, 038, 039, 040, 041 (nine variants).
+  **Reclassified (2026-12-11, XCII.513).** The `dest_eq` is downstream, not a closer-shape
+  defect: 026 and 031 emit byte-identical answers, but 031 closes and 026 does not, so the
+  residual is object-step-shape dependent. For 026/037 the pass-carries closer receives the
+  top-level `ensures` goal (1 conjunct) because the branch→epilogue step stays conditional
+  (`val (MIN …) <= val (clamped)`), and `X86_CONV` raises `mk_comb` at s12. Tracked as T11.90.15;
+  no code change was made.
+- [ ] **T11.90.15 (P0)** Resolve the displaced-`lea` branch→epilogue step unconditionally for the
+  reordered schedules (the `val (MIN …) <= val (clamped)` branch form), so the pass-carries closer
+  receives the existential goal rather than the top-level `ensures`, then re-check 026/027/029/030
+  and 037–041. *Acceptance:* they close, or a smaller exact stepper/decode residual.
 - [ ] **T11.90.14 (P0)** Re-derive the zero-trip inner-pass carrier from the compare/back-edge state
   for schedule variants 035 and 036, which currently read the promoted window at the entry state
   and fail `Failure("hd")`. *Acceptance:* both close with `hyp=0`, `frees=0`, mask `1,2,3`, or a
