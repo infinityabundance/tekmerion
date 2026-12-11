@@ -138,8 +138,8 @@
     "by_checkbox": {
       " ": 1520,
       "!": 100,
-      "x": 1163,
-      "~": 215
+      "x": 1165,
+      "~": 213
     },
     "by_kind": {
       "checkbox": 2998,
@@ -150,8 +150,8 @@
       "blocked": 100,
       "completed_with_evidence": 6,
       "duplicate": 0,
-      "historically_complete_unverified": 1157,
-      "in_progress": 215,
+      "historically_complete_unverified": 1159,
+      "in_progress": 213,
       "open": 1520,
       "partial": 0,
       "regressed": 0,
@@ -165,16 +165,16 @@
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 6,
-    "HISTORICALLY_MARKED_COMPLETE": 1163,
-    "SUPPORTING_EVIDENCE_LOCATED": 313,
-    "current_x": 1163,
+    "HISTORICALLY_MARKED_COMPLETE": 1165,
+    "SUPPORTING_EVIDENCE_LOCATED": 315,
+    "current_x": 1165,
     "dispositions": {
       "completed_with_evidence": 6,
-      "historically_complete_unverified": 1157
+      "historically_complete_unverified": 1159
     },
     "removed_x": 0,
-    "total_x": 1163,
-    "unverified": 1157
+    "total_x": 1165,
+    "unverified": 1159
   },
   "items": [
     {
@@ -50016,14 +50016,16 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "in_progress",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "research/receipts/xcii474-kernel-variant-checks.md:6"
+      ],
       "id": "T11.87.1",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.87.1",
       "removed": false,
-      "status": "in_progress"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -50114,14 +50116,19 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "in_progress",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:1bd666b:T11.87.8: kernel-check variants 5-19",
+        "commit:2ca3a4d:T11.87.8: record kernel variants 40-49",
+        "commit:75c6fe6:T11.87.8: kernel-check variants 20-39",
+        "research/receipts/xcii474-kernel-variant-checks.md:6"
+      ],
       "id": "T11.87.8",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.87.8",
       "removed": false,
-      "status": "in_progress"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -50152,7 +50159,7 @@
       "status": "open"
     }
   ],
-  "revision": "1bd666b45e8b5e70d7a04b1cfb30c4dae8a46606",
+  "revision": "2ca3a4dfa7ce51dda8ade40d384efcc144815840",
   "schema": 2,
-  "todo_digest": "c0bf54fce6920779264f152b6b5690a2f6067ddedb6b71085be2b15e581ee8b0"
+  "todo_digest": "0c33112551b5229689c2796d28d4bdd1873d46aed948d89a4b4249278d41cc13"
 }
