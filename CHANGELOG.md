@@ -99,7 +99,7 @@ kernel work that landed after the tag, with each limit stated.
 - **The mutation operators separate layout from arithmetic (XCII.464, XCII.482, XCII.510,
   generated-query arm).** Register permutation **50/50** emitted; independent-instruction schedule
   reordering is now **50/50** emitted after the CFG-nesting loop fix and the copy-propagation pass,
-  and **39/50** are kernel-checked (27 baseline + 12 recovered by copy propagation and the loop-test refactor); **11/50**
+  and **41/50** are kernel-checked (27 baseline + 14 recovered by copy propagation, the loop-test refactor and the zero-trip carrier); **9/50**
   remain unclosed with named residuals (`NESTED_PASS_TRANSPORT` equal carried words, `dest_eq`,
   `hd`); instruction substitution (`xor r,r`↔`mov r,0`, `lea`→adds) is **50/50** emitted after the
   `lea` normalisation and the two-operand address build, but **0/50 close**: the checked variants

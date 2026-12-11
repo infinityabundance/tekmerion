@@ -10733,6 +10733,135 @@ fn reordered_outer_test(
             .unwrap_or(false)
 }
 
+/// Whether the epilogue interleaves a pure register copy between the two
+/// zero-`adc` accumulator shifts that follow the destination store.
+///
+/// This is the class-B promotion schedule (XCII.510): the low-word promotion
+/// copy (`mov low, mid`) executes between the store's `adc mid` and its
+/// `adc high`.  In that schedule the zero-trip's trailing high-word copy reaches
+/// the final state with an unreduced self-`xor` (`word_xor x x`) in the high
+/// word and a reduced `2 EXP 64` numeral in the low word, so the store-frame
+/// close cannot match its conclusion syntactically.  The predicate is a decoded
+/// shape only: the store is the unique base-only read-modify-write write and the
+/// shifts are the two `adc reg,0` steps, so no routine, register or step count is
+/// named.
+fn interleaved_shift_copy(steps: &[derive::Step], arch: &str, value_register: &str) -> bool {
+    if arch != "x86" {
+        return false;
+    }
+    let value = value_register.trim().trim_start_matches('%');
+    let Some(store) = steps.iter().position(|step| {
+        step.mnemonic.eq_ignore_ascii_case("add")
+            && step
+                .operands
+                .first()
+                .is_some_and(|op| op.contains('[') || op.contains('('))
+            && step.operands.get(1).is_some_and(|op| {
+                op.trim()
+                    .trim_start_matches('%')
+                    .eq_ignore_ascii_case(value)
+            })
+    }) else {
+        return false;
+    };
+    let is_zero_adc = |step: &derive::Step| -> bool {
+        step.mnemonic.eq_ignore_ascii_case("adc") && step.operands.len() == 2 && {
+            let src = step.operands[1].trim().trim_start_matches('$');
+            src == "0" || src == "0x0"
+        }
+    };
+    let mut seen_first = false;
+    for step in steps.iter().skip(store + 1) {
+        if is_zero_adc(step) {
+            if seen_first {
+                return false;
+            }
+            seen_first = true;
+            continue;
+        }
+        if seen_first && is_register_copy_step(step) {
+            return true;
+        }
+        // A flag-writing step ends the carry chain the two shifts share.
+        let writes_carry = derive::instruction_effects(step, arch)
+            .map(|effects| effects.writes_flags)
+            .unwrap_or(true);
+        if writes_carry {
+            return false;
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod xcii515_zero_trip_carrier_tests {
+    use super::*;
+
+    fn step(i: usize, mnemonic: &str, operands: &[&str]) -> derive::Step {
+        derive::Step::new(
+            i,
+            mnemonic,
+            operands.iter().map(|s| s.to_string()).collect(),
+        )
+    }
+
+    fn store_and(epilogue: &[derive::Step]) -> Vec<derive::Step> {
+        let mut steps = vec![step(0, "add", &["[rsi]", "r13"])];
+        steps.extend(epilogue.iter().cloned());
+        steps
+    }
+
+    /// XCII.515: the interleaved low-word copy (`adc; mov; adc`) is the shape
+    /// whose zero-trip carrier needs re-deriving.
+    #[test]
+    fn an_interleaved_low_copy_is_detected() {
+        let steps = store_and(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "mov", &["r14", "r13"]),
+            step(3, "adc", &["r15", "0x0"]),
+        ]);
+        assert!(interleaved_shift_copy(&steps, "x86", "r13"));
+    }
+
+    /// The already-closing `000`/`016` schedule (`adc; adc; mov`) is excluded,
+    /// so its answer bytes are unchanged.
+    #[test]
+    fn a_copy_after_both_shifts_is_not_interleaved() {
+        let steps = store_and(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "adc", &["r15", "0x0"]),
+            step(3, "mov", &["r14", "r13"]),
+        ]);
+        assert!(!interleaved_shift_copy(&steps, "x86", "r13"));
+    }
+
+    #[test]
+    fn a_copy_before_the_first_shift_is_not_interleaved() {
+        let steps = store_and(&[
+            step(1, "mov", &["r14", "r13"]),
+            step(2, "adc", &["r14", "0x0"]),
+            step(3, "adc", &["r15", "0x0"]),
+        ]);
+        assert!(!interleaved_shift_copy(&steps, "x86", "r13"));
+    }
+
+    #[test]
+    fn the_predicate_is_x86_only_and_needs_a_store() {
+        let steps = store_and(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "mov", &["r14", "r13"]),
+            step(3, "adc", &["r15", "0x0"]),
+        ]);
+        assert!(!interleaved_shift_copy(&steps, "arm", "r13"));
+        let no_store = vec![
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "mov", &["r14", "r13"]),
+            step(3, "adc", &["r15", "0x0"]),
+        ];
+        assert!(!interleaved_shift_copy(&no_store, "x86", "r13"));
+    }
+}
+
 /// The `k = 0` path for a PADOWN loop: the earliest guard before the loop head,
 /// then from its target to the return.
 fn leading_guard_zero_steps(
@@ -19965,6 +20094,30 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         } else {
             None
         };
+        // XCII.515 (T11.90.14): when the outer test point is the back-edge and the
+        // epilogue interleaves the low-word promotion copy between the two zero-`adc`
+        // shifts, the simulated zero-trip reaches the final state with the high word
+        // as an unreduced self-`xor` (`word_xor x x`) and the low word's `2 EXP 64`
+        // reduced to its numeral.  The store-frame close states the same window in the
+        // canonical `bitval`/`2 EXP 64` symbols the non-empty inner pass uses, so the
+        // goal is re-derived into those symbols before the close.  The gate is the
+        // decoded shape only (the trailing promotion copy and an interleaved shift
+        // copy); the reference and the already-closing schedules keep their exact
+        // bytes.
+        let zero_carrier_rewrite = if reordered_outer
+            && x86_rmw.as_ref().is_some_and(|rmw| {
+                interleaved_shift_copy(steps, decoded_arch(steps), &rmw.value_register)
+            })
+        {
+            let limb: u128 = 1 << 64;
+            format!(
+                "SUBGOAL_THEN `{limb} = 2 EXP 64` (fun th -> REWRITE_TAC[th]) THENL \
+                 [ CONV_TAC NUM_REDUCE_CONV; ALL_TAC ] THEN \
+                 REWRITE_TAC[ADD_CLAUSES; SUB_REFL; WORD_XOR_REFL; VAL_WORD_0; WORD_ADD_0; VAL_WORD_BITVAL]"
+            )
+        } else {
+            "REWRITE_TAC[ADD_CLAUSES; SUB_REFL]".to_string()
+        };
         let ghost_expr = |pre: &str| -> String {
             let ghost = match discovery.as_ref().and_then(|run| run.remainder_term()) {
                 Some(split) => arith_derive::RemainderGhost::from_discovered_in_state(
@@ -20087,12 +20240,13 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                   {keep_pre}{branch_tactic} THEN \
                   {keep_branch}{keep_post}\
                   {outer_flag_guard}ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
-                  REWRITE_TAC[ADD_CLAUSES; SUB_REFL] THEN \
+                  {zero_carrier_rewrite} THEN \
                   {zero_tail}",
             nonoverlap = nonoverlap,
             branch_tactic = branch_tactic,
             zero_note = zero_note,
             zero_tail = zero_tail,
+            zero_carrier_rewrite = zero_carrier_rewrite,
             keep_pre = keep_pre,
             keep_branch = keep_branch,
             keep_post = keep_post,
