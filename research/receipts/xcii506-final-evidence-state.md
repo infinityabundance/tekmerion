@@ -83,3 +83,17 @@ bound_observations: used=223 unavailable=0
 The source identity moved with the code; the table and census are now consistent with the current
 revision. This regeneration is the last word for the review's T11.90.2, replacing the earlier
 stale-source RC=1.
+
+## 7. Post-XCII.516 regeneration
+
+After the schedule closure (`b636a4a`), the census and table were regenerated at the final source:
+
+```
+currently_reproducible_yes 210
+currently_reproducible_not_yes 46
+bound_observations: used=223 unavailable=0
+--check-dimensions: policy_regressions 0
+```
+
+The census/table are consistent with the source that closes 50/50 schedule variants. The x86
+`madd` accepted answer remains `ac6c4c0e…` and admitted.
