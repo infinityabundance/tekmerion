@@ -8,12 +8,13 @@
 use std::collections::BTreeSet;
 
 use tekmerion::tools::failure::{
-    Authority, BackendId, Candidate, Confidence, Cost, Dependency, Diagnosis, DiagnosisRelation,
-    Domain, EdgeStatus, EventId, Evidence, EvidenceSource, FailureEdge, FailureEdgeKind,
-    FailureEvent, FailureGraph, FailureId, FailureKind, FailureLedger, FailureOutcome,
-    KnowledgeDecision, KnowledgeId, NegativeKnowledge, NegativeKnowledgeRegistry, ObligationId,
-    Operation, ProofStateId, Provenance, ResidualId, ResourceKind, ResourceLimit, Retention,
-    RetentionTier, SemanticContextId, WitnessValidation,
+    validate_refutation, Authority, BackendId, Candidate, CandidateClass, Confidence, Cost,
+    Dependency, Diagnosis, DiagnosisRelation, Domain, EdgeStatus, EventId, Evidence,
+    EvidenceAuthority, EvidenceSource, ExclusionScope, FailureEdge, FailureEdgeKind, FailureEvent,
+    FailureGraph, FailureId, FailureKind, FailureLedger, FailureOutcome, KnowledgeDecision,
+    KnowledgeId, NegativeKnowledge, NegativeKnowledgeRegistry, ObligationId, Operation,
+    ProofStateId, Provenance, ResidualId, ResourceKind, ResourceLimit, Retention, RetentionTier,
+    SemanticContextId, WitnessValidation,
 };
 use tekmerion::tools::json::{encode, parse};
 
@@ -284,12 +285,12 @@ fn edges_are_hypotheses_until_independently_established() {
             &a,
             &origin,
             FailureEdgeKind::CausedBy,
-            vec![Evidence::new(
+            vec![Evidence::validated(
                 EvidenceSource::SyntheticFixture,
                 "checked synthetic arithmetic origin",
             )],
         )
-        .expect("explicit establishment with evidence succeeds");
+        .expect("explicit establishment with validated evidence succeeds");
     assert_eq!(graph.causes(&a), vec![origin]);
 }
 
@@ -315,7 +316,7 @@ fn build_cluster(reverse: bool) -> FailureGraph {
                 &from,
                 &to,
                 kind,
-                vec![Evidence::new(
+                vec![Evidence::validated(
                     EvidenceSource::SyntheticFixture,
                     "synthetic checked arithmetic origin",
                 )],
@@ -376,7 +377,7 @@ fn a_directed_cycle_is_reported_and_topological_order_refused() {
                 &from,
                 &to,
                 FailureEdgeKind::DependsOn,
-                vec![Evidence::new(
+                vec![Evidence::validated(
                     EvidenceSource::SyntheticFixture,
                     "synthetic dependency",
                 )],
@@ -409,12 +410,13 @@ fn negative_knowledge_authority_split_is_enforced() {
                 "invariant I is refuted by a checked countermodel",
                 invariant_domain.clone(),
             )
+            .with_scope(ExclusionScope::for_candidate("invariant-I"))
             .with_evidence(vec![Evidence::new(
                 EvidenceSource::SyntheticFixture,
                 "synthetic checked countermodel for I",
             )]),
         )
-        .expect("a certified impossibility with evidence is accepted");
+        .expect("a certified impossibility with evidence and a scope is accepted");
 
     registry
         .add(NegativeKnowledge::empirical(
@@ -543,5 +545,285 @@ fn resource_exhaustion_and_invalid_certificates_are_not_false_theorems() {
         labelled_without_checker.classify().kind,
         FailureKind::MissingWitness,
         "a 'checked' label without a checker and domain is not validation"
+    );
+}
+
+#[test]
+fn observed_evidence_cannot_establish_an_edge() {
+    let from = FailureId::new("f-obs-from");
+    let to = FailureId::new("f-obs-to");
+    let mut graph = FailureGraph::new();
+    graph
+        .add_hypothesis(
+            from.clone(),
+            to.clone(),
+            FailureEdgeKind::CausedBy,
+            Vec::new(),
+        )
+        .expect("a hypothesis is accepted");
+
+    let observed = Evidence::new(EvidenceSource::SyntheticFixture, "merely observed");
+    assert_eq!(
+        observed.authority(),
+        EvidenceAuthority::Observed,
+        "Evidence::new defaults to observation"
+    );
+
+    let error = graph
+        .establish(&from, &to, FailureEdgeKind::CausedBy, vec![observed])
+        .expect_err("observed-only evidence must not establish an edge");
+    assert!(
+        error.contains("Validated or CertifiedExclusion"),
+        "the refusal names the required authority: {error}"
+    );
+    assert_eq!(
+        graph.status(&from, &to, FailureEdgeKind::CausedBy),
+        Some(EdgeStatus::Hypothesis),
+        "a refused establishment leaves the edge a hypothesis"
+    );
+    assert!(
+        graph.causes(&from).is_empty(),
+        "a hypothesis is not read as a cause"
+    );
+
+    let error = graph
+        .establish(&from, &to, FailureEdgeKind::CausedBy, Vec::new())
+        .expect_err("empty evidence must not establish an edge");
+    assert!(
+        error.contains("requires evidence"),
+        "the refusal names the missing evidence: {error}"
+    );
+    assert_eq!(
+        graph.status(&from, &to, FailureEdgeKind::CausedBy),
+        Some(EdgeStatus::Hypothesis),
+        "the edge stays a hypothesis after an empty-evidence refusal"
+    );
+}
+
+#[test]
+fn validated_evidence_establishes_an_edge() {
+    let from = FailureId::new("f-val-from");
+    let to = FailureId::new("f-val-to");
+    let mut graph = FailureGraph::new();
+    graph
+        .add_hypothesis(
+            from.clone(),
+            to.clone(),
+            FailureEdgeKind::CausedBy,
+            Vec::new(),
+        )
+        .expect("a hypothesis is accepted");
+
+    let from_with_method =
+        Evidence::new(EvidenceSource::Validation, "observed once").with_validated_authority();
+    assert_eq!(
+        from_with_method.authority(),
+        EvidenceAuthority::Validated,
+        "with_validated_authority promotes an item to validated"
+    );
+
+    graph
+        .establish(
+            &from,
+            &to,
+            FailureEdgeKind::CausedBy,
+            vec![
+                Evidence::validated(EvidenceSource::Validation, "independently checked cause"),
+                from_with_method,
+            ],
+        )
+        .expect("validated evidence establishes the edge");
+
+    assert_eq!(
+        graph.status(&from, &to, FailureEdgeKind::CausedBy),
+        Some(EdgeStatus::Established)
+    );
+    assert_eq!(graph.causes(&from), vec![to]);
+}
+
+#[test]
+fn same_domain_different_candidate_is_not_excluded() {
+    let domain = Domain::new("exit@0x68:invariant");
+    let refutation = validate_refutation("aabbccdd", "00112233").expect("valid refutation");
+    let mut registry = NegativeKnowledgeRegistry::new();
+    registry
+        .add(
+            NegativeKnowledge::certified(
+                "k-A",
+                FailureKind::IncorrectInvariant,
+                "proposition A is impossible",
+                domain.clone(),
+            )
+            .with_scope(ExclusionScope::for_candidate("candidate-A"))
+            .with_evidence(vec![Evidence::certified_exclusion(
+                EvidenceSource::Validation,
+                &refutation,
+                "checked countermodel for A",
+            )]),
+        )
+        .expect("a certified impossibility with evidence and a scope is accepted");
+
+    let candidate_a = Candidate::new("candidate-A", domain.clone());
+    let candidate_b = Candidate::new("candidate-B", domain.clone());
+
+    assert!(
+        registry.may_exclude(&candidate_a, &domain),
+        "the scoped candidate is excluded"
+    );
+    assert_eq!(
+        registry.decision(&candidate_a, &domain),
+        KnowledgeDecision::Exclude {
+            knowledge: KnowledgeId::new("k-A")
+        }
+    );
+
+    assert!(
+        !registry.may_exclude(&candidate_b, &domain),
+        "a different candidate in the same domain is not excluded"
+    );
+    assert_eq!(
+        registry.decision(&candidate_b, &domain),
+        KnowledgeDecision::Permit,
+        "another proposition in the same domain is permitted, not excluded"
+    );
+
+    // A proposition-scoped exclusion covers only the matching digest.
+    let prop_domain = Domain::new("exit@0x90:invariant");
+    let prop_refutation = validate_refutation("ffee", "ddcc").expect("valid refutation");
+    let mut prop_registry = NegativeKnowledgeRegistry::new();
+    prop_registry
+        .add(
+            NegativeKnowledge::certified(
+                "k-P",
+                FailureKind::IncorrectInvariant,
+                "proposition P is impossible",
+                prop_domain.clone(),
+            )
+            .with_scope(ExclusionScope::for_proposition("ddcc"))
+            .with_evidence(vec![Evidence::certified_exclusion(
+                EvidenceSource::Validation,
+                &prop_refutation,
+                "checked countermodel for P",
+            )]),
+        )
+        .expect("a proposition-scoped certified impossibility is accepted");
+    let p = Candidate::new("candidate-P", prop_domain.clone()).with_proposition_digest("ddcc");
+    let other =
+        Candidate::new("candidate-other", prop_domain.clone()).with_proposition_digest("9999");
+    assert!(prop_registry.may_exclude(&p, &prop_domain));
+    assert!(
+        !prop_registry.may_exclude(&other, &prop_domain),
+        "a different proposition digest in the same domain is not excluded"
+    );
+
+    // A class-scoped exclusion covers declared members only.
+    let class_domain = Domain::new("exit@0xa0:invariant");
+    let class = CandidateClass::new("additive-invariant", "class-key-7");
+    let class_refutation = validate_refutation("1234", "5678").expect("valid refutation");
+    let mut class_registry = NegativeKnowledgeRegistry::new();
+    class_registry
+        .add(
+            NegativeKnowledge::certified(
+                "k-C",
+                FailureKind::IncorrectInvariant,
+                "the class is impossible",
+                class_domain.clone(),
+            )
+            .with_scope(ExclusionScope::for_class(class.clone()))
+            .with_evidence(vec![Evidence::certified_exclusion(
+                EvidenceSource::Validation,
+                &class_refutation,
+                "checked class refutation",
+            )]),
+        )
+        .expect("a class-scoped certified impossibility is accepted");
+    let member = Candidate::new("member-1", class_domain.clone()).with_class(class.clone());
+    let outsider = Candidate::new("outsider", class_domain.clone());
+    assert!(class_registry.may_exclude(&member, &class_domain));
+    assert!(
+        !class_registry.may_exclude(&outsider, &class_domain),
+        "a candidate outside the named class is not excluded"
+    );
+}
+
+#[test]
+fn certified_exclusion_requires_the_validation_authority() {
+    // `validate_refutation` is the only documented path to a CertifiedRefutation
+    // (and therefore to CertifiedExclusion evidence); it refuses malformed input.
+    assert!(
+        validate_refutation("", "ab").is_err(),
+        "an empty certificate digest is refused"
+    );
+    assert!(
+        validate_refutation("ab", "").is_err(),
+        "an empty proposition digest is refused"
+    );
+    assert!(
+        validate_refutation("not-hex", "ab").is_err(),
+        "a non-hex certificate digest is refused"
+    );
+    assert!(
+        validate_refutation("abc", "ab").is_err(),
+        "an odd-length certificate digest is refused"
+    );
+
+    let token = validate_refutation("deadbeef", "cafef00d")
+        .expect("a well-formed certificate and proposition are accepted");
+    assert_eq!(token.certificate_digest(), "deadbeef");
+    assert_eq!(token.proposition_digest(), "cafef00d");
+
+    let evidence = Evidence::certified_exclusion(
+        EvidenceSource::Validation,
+        &token,
+        "the checker refuted the proposition",
+    );
+    assert_eq!(
+        evidence.authority(),
+        EvidenceAuthority::CertifiedExclusion,
+        "only the validated-refutation path yields certified exclusion"
+    );
+    assert!(evidence.establishes_edge());
+
+    // A certified impossibility still needs an exact scope, even with evidence.
+    let mut registry = NegativeKnowledgeRegistry::new();
+    assert!(
+        registry
+            .add(
+                NegativeKnowledge::certified(
+                    "k-unscoped",
+                    FailureKind::IncorrectInvariant,
+                    "a claim with no exact scope",
+                    Domain::new("d-unscoped"),
+                )
+                .with_evidence(vec![evidence]),
+            )
+            .is_err(),
+        "a certified impossibility without an exact scope is refused"
+    );
+}
+
+#[test]
+fn empirical_failures_never_exclude() {
+    let domain = Domain::new("body@0x40:linear-arith");
+    let mut registry = NegativeKnowledgeRegistry::new();
+    registry
+        .add(NegativeKnowledge::empirical(
+            "k-emp",
+            FailureKind::TacticFailure,
+            "tactic T failed repeatedly",
+            domain.clone(),
+            4,
+        ))
+        .expect("an empirical strategy failure is accepted");
+
+    let candidate = Candidate::new("tactic-T", domain.clone());
+    assert!(
+        !registry.may_exclude(&candidate, &domain),
+        "repeated empirical failure is not a certified impossibility"
+    );
+    assert_eq!(
+        registry.decision(&candidate, &domain),
+        KnowledgeDecision::Schedule { weight: 4 },
+        "empirical failure schedules, it never excludes"
     );
 }
