@@ -21144,3 +21144,25 @@ Every explicit instruction in the review is captured here.
   `WORD_XOR_REFL; VAL_WORD_0; WORD_ADD_0; VAL_WORD_BITVAL` and the `2 EXP 64` numeral identity;
   035 and 036 are `===CLOSED===`/`status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`. Schedule is
   **41/50 checked**; the standard and the other checked answers are byte-identical.
+
+- [~] **T11.89.26 (P0)** Close the substitution accumulator residual: the 50 substitution variants
+  emit but 0 close. *Acceptance:* they close with `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller
+  exact residual.
+  **Progress (2026-12-11, XCII.517).** `derive_pointer_components_x86` now recognises the
+  two-operand `mov/add` pointer build, so the inner-body pointer facts are emitted; the standard
+  and all 50 schedule answers are byte-identical. The 22 address-build answers changed; **0/50
+  still close**. Three exact pieces: (A) the substituted inner-*initial* close must fold the
+  `add d,d` doublings to `word (2^n*index)` and discharge `MIN-(MIN-a)=a`; (B) the inner-body
+  accumulator `EQUAL_FROM_CONGRUENT_REAL` close does not fire for the substituted goal; (C) the
+  12 xor-only variants still crash `X_GEN_TAC` and need the XCII.495 fix re-applied.
+- [ ] **T11.90.16 (P0)**
+
+- [ ] **T11.90.16 (P0)** Substitution Piece A: fold the decoded `add d,d` doubling chain in the
+  substituted inner-initial pointer close to `word (2^n*index)` and discharge `MIN-(MIN-a)=a`.
+  *Acceptance:* the initial pointer subgoals close, or a smaller exact residual.
+- [ ] **T11.90.17 (P0)** Substitution Piece B: generalise the inner-body accumulator
+  `EQUAL_FROM_CONGRUENT_REAL` close to fire for the substituted goal with the derived pointer facts.
+  *Acceptance:* the accumulator subgoal closes, or a smaller exact residual.
+- [ ] **T11.90.18 (P0)** Substitution Piece C: re-apply the XCII.495 fix to the 12 xor-only variants
+  (byte-locked only for the standard and 50 schedule answers) so `X_GEN_TAC: invalid variable` is
+  gone. *Acceptance:* the 12 emit without the crash and share the named residual.

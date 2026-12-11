@@ -2604,6 +2604,28 @@ fn derive_pointer_components_x86(
     }
     let mut pointers: BTreeMap<String, (String, Tracked, i64)> = BTreeMap::new();
     let mut compare_counter_m: Option<String> = None;
+    // XCII.517: the two-operand address build (`mov dst,index; add dst,dst ×3;
+    // add dst,base[; add dst,disp]`) is the substitution's counterpart of the
+    // `lea` branch.  It is tracked with the same affine grammar as
+    // [`super::eliminate::IndexTracker`] and publishes the identical
+    // `(base, offset, adjust)` pointer, so the derived inner-invariant pointer
+    // fact does not depend on the address *spelling* (a `lea` or its `mov`/`add`
+    // rewrite).  A build whose shape the rule does not model is dropped, never
+    // guessed.
+    #[derive(Clone)]
+    struct Build {
+        /// The register the `mov` read and its limb value frozen at that point.
+        source: Option<(String, Tracked)>,
+        /// Accumulated immediate (bytes once the value is an address).
+        constant: i64,
+        /// In-place `add dst,dst` doublings; the raw multiplier is `2^doublings`.
+        doublings: u32,
+        /// The base register added after the scaling.
+        base: Option<String>,
+        /// In-place updates folded in; a bare `mov` is not yet an address.
+        updates: u32,
+    }
+    let mut builds: BTreeMap<String, Build> = BTreeMap::new();
 
     for step in steps
         .iter()
@@ -2625,6 +2647,7 @@ fn derive_pointer_components_x86(
                 .add(&LimbIndex::constant(1));
                 tracked.insert(dest.clone(), Tracked::Affine(value));
                 pointers.remove(dest);
+                builds.remove(dest);
             }
             "xor" if ops.len() == 2 => {
                 let dest = &ops[0];
@@ -2634,6 +2657,7 @@ fn derive_pointer_components_x86(
                     tracked.remove(dest);
                 }
                 pointers.remove(dest);
+                builds.remove(dest);
             }
             "mov" if ops.len() == 2 => {
                 let dest = &ops[0];
@@ -2642,10 +2666,26 @@ fn derive_pointer_components_x86(
                         .get(&source)
                         .cloned()
                         .unwrap_or_else(|| Tracked::Affine(LimbIndex::symbol(&source)));
-                    tracked.insert(dest.clone(), value);
+                    tracked.insert(dest.clone(), value.clone());
+                    // A register copy can begin a two-operand address build.
+                    if &source != dest {
+                        builds.insert(
+                            dest.clone(),
+                            Build {
+                                source: Some((source.clone(), value)),
+                                constant: 0,
+                                doublings: 0,
+                                base: None,
+                                updates: 0,
+                            },
+                        );
+                    } else {
+                        builds.remove(dest);
+                    }
                 } else {
                     // A memory/immediate source is not part of the pointer setup.
                     tracked.remove(dest);
+                    builds.remove(dest);
                 }
                 pointers.remove(dest);
             }
@@ -2695,6 +2735,7 @@ fn derive_pointer_components_x86(
                     }
                 }
                 pointers.remove(dest);
+                builds.remove(dest);
             }
             "cmp" if ops.len() == 2 => {
                 let (left, right) = (&ops[0], &ops[1]);
@@ -2743,6 +2784,7 @@ fn derive_pointer_components_x86(
                     }
                 }
                 pointers.remove(dest);
+                builds.remove(dest);
             }
             "lea" if ops.len() == 2 => {
                 let dest = &ops[0];
@@ -2776,20 +2818,92 @@ fn derive_pointer_components_x86(
                     Some((base, value, adjust)) => {
                         pointers.insert(dest.clone(), (base, value, adjust));
                         tracked.insert(dest.clone(), Tracked::Affine(LimbIndex::zero()));
+                        builds.remove(dest);
                     }
                     None => {
                         tracked.remove(dest);
                         pointers.remove(dest);
+                        builds.remove(dest);
                     }
                 }
             }
             other
                 if other.starts_with('j')
                     || matches!(other, "cmp" | "cmn" | "tst" | "nop" | "ret" | "test") => {}
+            "add" if ops.len() == 2 => {
+                // XCII.517: fold the two-operand in-place `add` into an active
+                // `mov`/`add` address build.  `add dst,dst` doubles, `add dst,base`
+                // names the array base, and `add dst,imm` accumulates the
+                // displacement.  A completed build (three doublings, a base and
+                // a whole-limb displacement) publishes the same pointer the
+                // `lea` branch would; any other shape drops the build and keeps
+                // the plain read-modify-write handling.
+                let dest = &ops[0];
+                let register = register_token(&ops[1]);
+                let immediate = super::eliminate::x86_immediate(&ops[1]);
+                let mut folded = false;
+                if let Some(mut build) = builds.get(dest).cloned() {
+                    match (&register, immediate) {
+                        (Some(_), _) if build.base.is_some() => {
+                            // A second base register is not one of the modelled
+                            // address forms; the build is dropped.
+                            builds.remove(dest);
+                        }
+                        (Some(reg), _) if reg == dest => {
+                            build.doublings = build.doublings.saturating_add(1);
+                            build.constant = build.constant.wrapping_mul(2);
+                            build.updates = build.updates.saturating_add(1);
+                            builds.insert(dest.clone(), build);
+                            folded = true;
+                        }
+                        (Some(reg), _) => {
+                            build.base = Some(reg.clone());
+                            build.updates = build.updates.saturating_add(1);
+                            builds.insert(dest.clone(), build);
+                            folded = true;
+                        }
+                        (None, Some(imm)) => {
+                            build.constant = build.constant.wrapping_add(imm as i64);
+                            build.updates = build.updates.saturating_add(1);
+                            builds.insert(dest.clone(), build);
+                            folded = true;
+                        }
+                        (None, None) => {
+                            builds.remove(dest);
+                        }
+                    }
+                    if folded {
+                        if let Some(build) = builds.get(dest).cloned() {
+                            let complete = build.source.is_some()
+                                && build.base.is_some()
+                                && build.doublings == 3
+                                && build.constant % 8 == 0;
+                            if complete {
+                                let base = build.base.clone().expect("checked above");
+                                let value = build.source.as_ref().expect("checked above").1.clone();
+                                pointers.insert(dest.clone(), (base, value, build.constant / 8));
+                                tracked.insert(dest.clone(), Tracked::Affine(LimbIndex::zero()));
+                            } else {
+                                // The computation has begun, so any earlier
+                                // value is gone; the build is not a limb address.
+                                tracked.remove(dest);
+                                pointers.remove(dest);
+                            }
+                        }
+                    } else {
+                        tracked.remove(dest);
+                        pointers.remove(dest);
+                    }
+                } else if let Some(dest) = register_token(dest) {
+                    tracked.remove(&dest);
+                    pointers.remove(&dest);
+                }
+            }
             _ => {
                 if let Some(dest) = ops.first().and_then(|operand| register_token(operand)) {
                     tracked.remove(&dest);
                     pointers.remove(&dest);
+                    builds.remove(&dest);
                 }
             }
         }
@@ -5278,6 +5392,64 @@ mod xcii436_tests {
         assert_eq!(components[1].offset, PointerOffset::StopMinusProgress);
         assert_eq!(components[1].adjust, 0);
         assert_eq!(components[1].load_index, None);
+    }
+
+    /// XCII.517: the instruction substitution rewrites the two `lea` address
+    /// forms as `mov dst,index; add dst,dst ×3; add dst,base[; add dst,disp]`.
+    /// The pointer derivation must recognise the two-operand build and publish
+    /// the same `(base, offset, adjust)` components, so the inner invariant
+    /// names the loaded product operands independently of the address spelling.
+    #[test]
+    fn the_substituted_two_operand_address_build_derives_the_lea_components() {
+        // The decoded substituted setup and inner body (object
+        // `bignum_madd_xcii464_instruction_substitution_000.o`); the two `lea`s
+        // at 0x47/0x4b are replaced by the mov/add chains at 0x57..0x75.
+        let substituted = vec![
+            step(0x32, "xor", &["r15", "r15"]),
+            step(0x35, "inc", &["r10"]),
+            step(0x38, "mov", &["rax", "r10"]),
+            step(0x3b, "sub", &["rax", "r8"]),
+            step(0x3e, "cmovb", &["rax", "r15"]),
+            step(0x42, "mov", &["rbx", "rbp"]),
+            step(0x45, "cmp", &["r10", "rbp"]),
+            step(0x48, "cmovb", &["rbx", "r10"]),
+            step(0x4c, "mov", &["rdx", "r10"]),
+            step(0x4f, "sub", &["rdx", "rbx"]),
+            step(0x52, "sub", &["rbx", "rax"]),
+            step(0x55, "jbe", &["0x94"]),
+            step(0x57, "mov", &["r12", "rax"]),
+            step(0x5a, "add", &["r12", "r12"]),
+            step(0x5d, "add", &["r12", "r12"]),
+            step(0x60, "add", &["r12", "r12"]),
+            step(0x63, "add", &["r12", "rcx"]),
+            step(0x66, "mov", &["r11", "rdx"]),
+            step(0x69, "add", &["r11", "r11"]),
+            step(0x6c, "add", &["r11", "r11"]),
+            step(0x6f, "add", &["r11", "r11"]),
+            step(0x72, "add", &["r11", "r9"]),
+            step(0x75, "add", &["r11", "0xfffffffffffffff8"]),
+            step(0x79, "mov", &["rax", "qword ptr [r11+rbx*8]"]),
+            step(0x7d, "mul", &["qword ptr [r12]"]),
+            step(0x81, "add", &["r12", "0x8"]),
+        ];
+        let mut substituted_plan = plan();
+        substituted_plan.outer_head = "pc + 0x32".into();
+        substituted_plan.outer_test = "pc + 0xa5".into();
+        substituted_plan.inner_head = "pc + 0x79".into();
+        substituted_plan.inner_test = "pc + 0x92".into();
+        let lea = derive_pointer_components(&x86_slice(), &plan(), &roles(), "rbx")
+            .expect("the lea form derives its components");
+        let build = derive_pointer_components(&substituted, &substituted_plan, &roles(), "rbx")
+            .expect("the two-operand address build derives the same components");
+        assert_eq!(build, lea, "the substituted build equals the lea form");
+        assert_eq!(build[0].register, "R11");
+        assert_eq!(build[0].base, "r9");
+        assert_eq!(build[0].offset, PointerOffset::SuccessorMinusStop);
+        assert_eq!(build[0].adjust, -1);
+        assert_eq!(build[1].register, "R12");
+        assert_eq!(build[1].base, "rcx");
+        assert_eq!(build[1].offset, PointerOffset::StopMinusProgress);
+        assert_eq!(build[1].adjust, 0);
     }
 
     /// The derivation follows the decoded registers: renaming the address
