@@ -97,3 +97,20 @@ bound_observations: used=223 unavailable=0
 
 The census/table are consistent with the source that closes 50/50 schedule variants. The x86
 `madd` accepted answer remains `ac6c4c0e…` and admitted.
+
+## 8. Post-XCII.521 regeneration (all 150 variants checked)
+
+After the substitution closure (`9a857a8`) the census and table were regenerated at the final
+source. The numbers are unchanged and consistent:
+
+```
+currently_reproducible_yes 210
+currently_reproducible_not_yes 46
+bound_observations: used=223 unavailable=0
+--check-dimensions: policy_regressions 0
+```
+
+The variant population is now **150/150 kernel-checked** (50 register, 50 schedule, 50
+substitution), all with `hyp=0`, `frees=0`, mask `1,2,3`. Strict admission still refuses the
+variants by object/statement identity: 123 `ObjectMismatch` and 27 `ConclusionMismatch`, 0
+admitted. This is a generality result within the madd family, not coverage: 256/898 is unchanged.
