@@ -1597,6 +1597,47 @@ pub fn entry_words_zeroed_by_self_xor(steps: &[Step], words: &[String]) -> bool 
     })
 }
 
+/// Whether the decoded instructions zero every `word` and do so with the
+/// substitution's `mov r, <zero>` idiom for at least one of them -- the
+/// **xor-only substitution shape**.
+///
+/// XCII.520: the instruction-substitution arm rewrites the standard `xor r, r`
+/// entry-zeroing into `mov r, <zero>`.  The standard and schedule prologues
+/// zero every entry word with `xor r, r` alone, so they do not satisfy this
+/// predicate; the address-substituted shapes are selected separately by
+/// [`super::decoded_two_operand_address`].  This is a decoded fact (which
+/// instruction zeroes which register), not an index, register list or task.
+/// It is exactly [`entry_words_zeroed`] minus the pure self-xor case, so the
+/// caller can gate the entry-boundary drop on the xor-only substitution without
+/// touching the standard/schedule self-xor prologue.
+pub fn entry_words_zeroed_by_substitution(steps: &[Step], words: &[String]) -> bool {
+    entry_words_zeroed(steps, words) && !entry_words_zeroed_by_self_xor(steps, words)
+}
+
+/// Whether the decoded stream contains a `mov`/`movq`/`movabs` of a decoded
+/// zero immediate into any register -- the instruction-substitution zeroing
+/// idiom.
+///
+/// XCII.520: this is the xor-only substitution **shape** as a decoded fact.  The
+/// standard and schedule prologues zero their registers with `xor r, r` alone
+/// and carry no such move, so they do not satisfy it; the address-substituted
+/// variants do, but are already selected by
+/// [`decoded_two_operand_address`].  No register, routine, index or task is
+/// named: only the decoded mnemonic and the parsed zero literal are inspected.
+pub fn has_zeroing_move(steps: &[Step]) -> bool {
+    steps.iter().any(|step| {
+        let mnemonic = step.mnemonic.to_ascii_lowercase();
+        let is_move = mnemonic == "mov" || mnemonic == "movq" || mnemonic.starts_with("movabs");
+        is_move
+            && step.operands.len() >= 2
+            && step
+                .operands
+                .iter()
+                .skip(1)
+                .any(|operand| decoded_zero_immediate(operand))
+    })
+}
+
 /// Whether the decoded instruction stream rewrites an address computation into
 /// the **two-operand** form: a `mov d, s` immediately followed by an in-place
 /// doubling `add d, d`.  This is the substitution that replaces a single scaled
@@ -2626,6 +2667,11 @@ fn derive_pointer_components_x86(
         updates: u32,
     }
     let mut builds: BTreeMap<String, Build> = BTreeMap::new();
+    // XCII.520: recognizing the substitution's `mov r, <zero>` zeroing in the
+    // scan is only needed for the xor-only substitution shape.  The two-operand
+    // address rewrite already has its own pointer grammar (the `mov`/`add`
+    // build) and its bytes are pinned, so leave it exactly as before.
+    let address_rewrite = super::decoded_two_operand_address(steps);
 
     for step in steps
         .iter()
@@ -2682,8 +2728,18 @@ fn derive_pointer_components_x86(
                     } else {
                         builds.remove(dest);
                     }
+                } else if !address_rewrite && decoded_zero_immediate(&ops[1]) {
+                    // XCII.520: `mov r, <zero>` is the substitution's zeroing
+                    // idiom -- the same decoded fact as the standard `xor r, r`
+                    // (handled above by the `xor` arm).  Recording it as zero
+                    // lets the clamp `cmovb` below still recognise its source as
+                    // the zero it means, so the pointer setup is derived for the
+                    // xor-only substitution shapes too.
+                    tracked.insert(dest.clone(), Tracked::Affine(LimbIndex::zero()));
+                    builds.remove(dest);
                 } else {
-                    // A memory/immediate source is not part of the pointer setup.
+                    // A memory/non-zero immediate source is not part of the
+                    // pointer setup.
                     tracked.remove(dest);
                     builds.remove(dest);
                 }
@@ -5048,6 +5104,47 @@ mod xcii340_tests {
         ));
     }
 
+    /// XCII.520: the xor-only substitution shape is one entry word zeroed by
+    /// `mov r, <zero>` and/or one by `xor r, r`; the standard/schedule prologue
+    /// (all self-xor) does not satisfy it, and a non-zeroing `mov` does not.
+    #[test]
+    fn only_the_substituted_zeroing_is_the_xor_only_shape() {
+        let xor_only = vec![
+            step(0x19, "mov", &["r14", "0x0"]),
+            step(0x1c, "xor", &["r13", "r13"]),
+        ];
+        assert!(entry_words_zeroed_by_substitution(
+            &xor_only,
+            &["r13".into(), "r14".into()]
+        ));
+        let both_moves = vec![
+            step(0x19, "mov", &["r14", "0x0"]),
+            step(0x1c, "mov", &["r13", "0"]),
+        ];
+        assert!(entry_words_zeroed_by_substitution(
+            &both_moves,
+            &["r13".into(), "r14".into()]
+        ));
+        // The standard/schedule prologue zeroes both words by self-xor alone.
+        let self_xor = vec![
+            step(0x19, "xor", &["r14", "r14"]),
+            step(0x1c, "xor", &["r13", "r13"]),
+        ];
+        assert!(!entry_words_zeroed_by_substitution(
+            &self_xor,
+            &["r13".into(), "r14".into()]
+        ));
+        // A move of a non-zero immediate leaves the word un-zeroed.
+        let nonzero = vec![
+            step(0x19, "mov", &["r14", "0x1"]),
+            step(0x1c, "xor", &["r13", "r13"]),
+        ];
+        assert!(!entry_words_zeroed_by_substitution(
+            &nonzero,
+            &["r13".into(), "r14".into()]
+        ));
+    }
+
     /// The typed entry tokens resolve to the decoded register spellings through
     /// the role map, so the witness is checked against the same names the
     /// instruction operands carry.  A token with no register role refuses.
@@ -5450,6 +5547,35 @@ mod xcii436_tests {
         assert_eq!(build[1].base, "rcx");
         assert_eq!(build[1].offset, PointerOffset::StopMinusProgress);
         assert_eq!(build[1].adjust, 0);
+    }
+
+    /// XCII.520: the xor-only substitution rewrites the loop-head zeroing
+    /// `xor r15, r15` into `mov r15, 0`.  The clamp `cmovb rax, r15` must still
+    /// see its source as zero, so the `lea [rcx+rax*8]` index is the decoded
+    /// `Start` and the two operand pointers are derived exactly as for the
+    /// `xor` prologue.  This is a decoded fact (`mov r, <zero>` zeroes), not a
+    /// register or routine name.
+    #[test]
+    fn a_move_zeroed_loop_head_still_derives_the_pointer_components() {
+        let mut move_zeroed = x86_slice();
+        for step in &mut move_zeroed {
+            if step.mnemonic == "xor"
+                && step.operands.len() == 2
+                && step.operands[0] == step.operands[1]
+                && step.operands[0] == "r15"
+            {
+                step.mnemonic = "mov".to_string();
+                step.operands = vec!["r15".to_string(), "0x0".to_string()];
+            }
+        }
+        let lea = derive_pointer_components(&x86_slice(), &plan(), &roles(), "rbx")
+            .expect("the xor prologue derives its components");
+        let move_zero = derive_pointer_components(&move_zeroed, &plan(), &roles(), "rbx")
+            .expect("a `mov r, 0` loop-head zeroing derives the same components");
+        assert_eq!(
+            move_zero, lea,
+            "the zeroing idiom does not change the pointer"
+        );
     }
 
     /// The derivation follows the decoded registers: renaming the address

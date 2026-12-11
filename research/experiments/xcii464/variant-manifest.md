@@ -14,8 +14,8 @@ unchanged.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | register_permutation | 50 | 50 | 50 | 0 | 23 | 27 | 0 | 0 |
 | schedule_reordering | 50 | 50 | 50 | 0 | 50 | 0 | 0 | 0 |
-| instruction_substitution | 50 | 50 | 22 | 0 | 22 | 0 | 28 | 0 |
-| **all** | 150 | 150 | 122 | 0 | 95 | 27 | 28 | 0 |
+| instruction_substitution | 50 | 50 | 34 | 0 | 34 | 0 | 16 | 0 |
+| **all** | 150 | 150 | 134 | 0 | 107 | 27 | 16 | 0 |
 
 `checked` counts variants whose kernel verdict exists; `not-checked` counts
 emitted variants with no checked verdict (`emitted-unchecked`). For the schedule

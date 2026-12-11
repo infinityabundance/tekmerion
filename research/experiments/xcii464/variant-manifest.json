@@ -3,7 +3,7 @@
   "deliverable": "T11.89.8",
   "source_experiment": "XCII.464",
   "source_manifest": "research/experiments/xcii464/manifest.json",
-  "source_manifest_sha256": "cc5218a1ef3c9adc10ab7a7bf0b5cf7fb232640ae1f6798c11cda30fe4fa65ce",
+  "source_manifest_sha256": "0dbc935264da32be7cfda1d17f900b530776fdde158c9ea674209bba2f700a23",
   "generator_task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
   "baseline_original": {
     "object_sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
@@ -53,11 +53,11 @@
       "total": 50,
       "emitted": 50,
       "not_emitted": 0,
-      "checked": 22,
+      "checked": 34,
       "admitted": 0,
-      "object_mismatch": 22,
+      "object_mismatch": 34,
       "conclusion_mismatch": 0,
-      "not_checked": 28
+      "not_checked": 16
     }
   },
   "variants": [
@@ -160,11 +160,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_006.query",
       "query_sha256": "28e2917e3d1ef6fa237c7e193f1f75a080bd09c7bf8409f50586f54687185f2b",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_006.generated.answer",
-      "answer_sha256": "312770f966e89a7985087a833ff749f9eec3f14090a6940d2d77512922d486ac",
-      "answer_bytes": 169404,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "1e7f92857f27e20fd498367346f49f3b1e2f13828f75ed7862a04a1d648c8cdb",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "11d7c66c1cfff6508a33a40cc0ab17603e5bf88b4cb2997e32334a63fc4372a3",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -175,11 +175,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_007.query",
       "query_sha256": "b448be34d4f5bcb7d541c7c15455cc801e965dc1c3f4e16399dd5c5886ae12a8",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_007.generated.answer",
-      "answer_sha256": "f7eab083b25fb0e37b76550f92961be4f61e4ad7c2d211bda5d4df8dac1ce345",
-      "answer_bytes": 169132,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "8888620e19877ba091195c0cf1a22ce1ddf8f5b51714f42a14d45b84c3c30b85",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "5f35f3822d7df742e04d2cb5c8375bfcc86182e53f2b4496e1b9954ed26b2759",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -190,11 +190,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_008.query",
       "query_sha256": "28e2917e3d1ef6fa237c7e193f1f75a080bd09c7bf8409f50586f54687185f2b",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_008.generated.answer",
-      "answer_sha256": "312770f966e89a7985087a833ff749f9eec3f14090a6940d2d77512922d486ac",
-      "answer_bytes": 169404,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "1e7f92857f27e20fd498367346f49f3b1e2f13828f75ed7862a04a1d648c8cdb",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "11d7c66c1cfff6508a33a40cc0ab17603e5bf88b4cb2997e32334a63fc4372a3",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -265,11 +265,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_013.query",
       "query_sha256": "85abef827400327c5cb181c5489e4964255650abe2a97bf5b72bb5ee92c1d3f1",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_013.generated.answer",
-      "answer_sha256": "d8830d03c27ae5cfb3e02afa2de1322a68ddf5099ef94364425ce2234049174d",
-      "answer_bytes": 169404,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "912f6d167050e0dccd06d5eaeadd773267672af57379bd75d30cbd2b73d0c99a",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "9c87754c5c42b89136f6ef8526dff5a6db8e4242916e319c16e2673a67a52f6b",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -295,11 +295,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_015.query",
       "query_sha256": "28e2917e3d1ef6fa237c7e193f1f75a080bd09c7bf8409f50586f54687185f2b",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_015.generated.answer",
-      "answer_sha256": "312770f966e89a7985087a833ff749f9eec3f14090a6940d2d77512922d486ac",
-      "answer_bytes": 169404,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "1e7f92857f27e20fd498367346f49f3b1e2f13828f75ed7862a04a1d648c8cdb",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "11d7c66c1cfff6508a33a40cc0ab17603e5bf88b4cb2997e32334a63fc4372a3",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -385,11 +385,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_021.query",
       "query_sha256": "ebfff46958e701eb9d159596c12f2d7e18751d275b33c2987143edb2a4c37a06",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_021.generated.answer",
-      "answer_sha256": "962ea8e6d553ea82672d04e3b03c0cf9cd1eed88757b39a4d013141d83b193c0",
-      "answer_bytes": 169132,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "57a4ad55ca22352fcc7c6140b9c5f7e744f99985e501b1cecfdb955cce89eb69",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "b3c213621e2be7f5b39bae76cfe6b4b091e25700f0c12d4e840a79b8f153eea7",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -505,11 +505,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_029.query",
       "query_sha256": "28e2917e3d1ef6fa237c7e193f1f75a080bd09c7bf8409f50586f54687185f2b",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_029.generated.answer",
-      "answer_sha256": "312770f966e89a7985087a833ff749f9eec3f14090a6940d2d77512922d486ac",
-      "answer_bytes": 169404,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "1e7f92857f27e20fd498367346f49f3b1e2f13828f75ed7862a04a1d648c8cdb",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "11d7c66c1cfff6508a33a40cc0ab17603e5bf88b4cb2997e32334a63fc4372a3",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -520,11 +520,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_030.query",
       "query_sha256": "85abef827400327c5cb181c5489e4964255650abe2a97bf5b72bb5ee92c1d3f1",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_030.generated.answer",
-      "answer_sha256": "00e33ca0f619767cf614f8924b79a16d1c5d320391e35cbacbaa114cc3ac93c6",
-      "answer_bytes": 169132,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "a54bbaac7000b9c9d89db51ef8210a43afb20add8981741c896905f14f70b992",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "9c87754c5c42b89136f6ef8526dff5a6db8e4242916e319c16e2673a67a52f6b",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -535,11 +535,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_031.query",
       "query_sha256": "28e2917e3d1ef6fa237c7e193f1f75a080bd09c7bf8409f50586f54687185f2b",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_031.generated.answer",
-      "answer_sha256": "312770f966e89a7985087a833ff749f9eec3f14090a6940d2d77512922d486ac",
-      "answer_bytes": 169404,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "1e7f92857f27e20fd498367346f49f3b1e2f13828f75ed7862a04a1d648c8cdb",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "11d7c66c1cfff6508a33a40cc0ab17603e5bf88b4cb2997e32334a63fc4372a3",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -580,11 +580,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_034.query",
       "query_sha256": "85abef827400327c5cb181c5489e4964255650abe2a97bf5b72bb5ee92c1d3f1",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_034.generated.answer",
-      "answer_sha256": "00e33ca0f619767cf614f8924b79a16d1c5d320391e35cbacbaa114cc3ac93c6",
-      "answer_bytes": 169132,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "a54bbaac7000b9c9d89db51ef8210a43afb20add8981741c896905f14f70b992",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "9c87754c5c42b89136f6ef8526dff5a6db8e4242916e319c16e2673a67a52f6b",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -610,11 +610,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_036.query",
       "query_sha256": "b448be34d4f5bcb7d541c7c15455cc801e965dc1c3f4e16399dd5c5886ae12a8",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_036.generated.answer",
-      "answer_sha256": "70eb5c1277c5ba0490988553ef1da63b45d35d5405a45b8a174b6e7ffd4b1da2",
-      "answer_bytes": 169404,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "694db5fe9977ce9b1ee330f3512a37982ba25336ba3d8063808a63907e392a09",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "5f35f3822d7df742e04d2cb5c8375bfcc86182e53f2b4496e1b9954ed26b2759",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
@@ -715,11 +715,11 @@
       "query_path": ".bench/xcii464/query/instruction_substitution_043.query",
       "query_sha256": "85abef827400327c5cb181c5489e4964255650abe2a97bf5b72bb5ee92c1d3f1",
       "answer_path": ".bench/xcii464/answer/instruction_substitution_043.generated.answer",
-      "answer_sha256": "00e33ca0f619767cf614f8924b79a16d1c5d320391e35cbacbaa114cc3ac93c6",
-      "answer_bytes": 169132,
-      "conclusion_sha256": null,
-      "kernel_status": "emitted-unchecked",
-      "admission_class": "not-checked"
+      "answer_sha256": "a54bbaac7000b9c9d89db51ef8210a43afb20add8981741c896905f14f70b992",
+      "answer_bytes": 179473,
+      "conclusion_sha256": "9c87754c5c42b89136f6ef8526dff5a6db8e4242916e319c16e2673a67a52f6b",
+      "kernel_status": "checked",
+      "admission_class": "ObjectMismatch"
     },
     {
       "task": "T11.77.20 mutation operators: register permutation, schedule reordering, instruction substitution (emission only)",
