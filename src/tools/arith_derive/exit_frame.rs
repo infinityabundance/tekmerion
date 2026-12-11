@@ -111,6 +111,21 @@ impl ExitFrame {
         out.dedup();
         out
     }
+
+    /// The 1-based simulation step of the destination store, given the 0-based
+    /// decoded index at which the exit simulation begins (`sim_start`) and the
+    /// number of steps simulated (`exit_len`).
+    ///
+    /// The exit simulation is not fixed at a particular store position: the
+    /// reference `madd` store happens to be step 2 because step 1 is the untaken
+    /// loop test, but a differently scheduled exit may store elsewhere.  This
+    /// returns the step decoded from [`Self::store_index`], or `None` when the
+    /// store is outside the simulated range (in which case the caller keeps its
+    /// documented fallback).  No register, routine or task name is involved.
+    pub fn store_step(&self, sim_start: usize, exit_len: usize) -> Option<usize> {
+        let step = self.store_index?.checked_sub(sim_start)?.checked_add(1)?;
+        (step >= 1 && step <= exit_len).then_some(step)
+    }
 }
 
 /// The numeric index of a simulation state name (`s4` -> 4).  A name that does
@@ -439,6 +454,32 @@ mod tests {
         assert_eq!(frame.store.as_ref().unwrap().value, "r13".to_string());
         assert!(frame.writes_memory);
         assert_eq!(frame.shift_indices, vec![1, 2]);
+    }
+
+    #[test]
+    fn the_store_step_is_derived_from_its_decoded_index() {
+        // The reference exit's store is the first frame step (index 0).  A
+        // simulation that begins at the store sees it as step 1; one that begins
+        // one instruction earlier (the untaken loop test) sees it as step 2.
+        let steps = x86_exit();
+        let frame = derive_exit_frame(&steps, (1, steps.len() + 1), "x86").unwrap();
+        assert_eq!(frame.store_step(0, 7), Some(1));
+        // A store at decoded index 2, with the simulation starting at index 0.
+        let shifted = vec![
+            step(1, "adc", &["r14", "0"]),
+            step(2, "add", &["rsi", "8"]),
+            step(3, "add", &["qword ptr [rsi]", "r13"]),
+            step(4, "adc", &["r15", "0"]),
+        ];
+        let frame = derive_exit_frame(&shifted, (1, shifted.len() + 1), "x86").unwrap();
+        assert_eq!(frame.store_index, Some(2));
+        assert_eq!(frame.store_step(0, 4), Some(3));
+        assert_eq!(frame.store_step(2, 2), Some(1));
+        // Outside the simulated range, or no store at all: no derived step.
+        assert_eq!(frame.store_step(5, 4), None);
+        let no_store = vec![step(1, "adc", &["r14", "0"])];
+        let frame = derive_exit_frame(&no_store, (1, 2), "x86").unwrap();
+        assert_eq!(frame.store_step(0, 1), None);
     }
 
     #[test]

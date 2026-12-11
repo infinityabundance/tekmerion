@@ -20677,11 +20677,25 @@ overlapping id rather than duplicating evidence.
   schedule-dependence in the script generator, not in the arithmetic. No checked verdict or
   coverage change is claimed.
 
-- [ ] **T11.88.9 (P0)** Make the madd closing script schedule-independent so the nine newly
+- [x] **T11.88.9 (P0)** Make the madd closing script schedule-independent so the nine newly
   emitted schedule variants close: replace positional step selection in the generated proof with
   effect/SSA-based selection, without changing `PASS_CLOSE_TACTIC`'s mathematical content.
   *Acceptance:* the nine return `===CLOSED===`/`status=checked` with `hyp=0`, `frees=0`, mask
   `1,2,3`, or a smaller named residual with the exact failing tactic and step. Overlaps T11.88.6.
+  **Done with a named residual (2026-12-10, XCII.483).** The exit split is now derived from the
+  decoded store index (`ExitFrame::store_step`), with a unit test, so the `(1--1)`/`(2--N)`
+  positional assumption is removed; all 50 answers are byte-identical (the change is a no-op on
+  this corpus because every store is step 2). **The nine still do not close.** Two exact residuals:
+  class A (000/016/041) fails in `NESTED_PASS_TRANSPORT` because the reordered promotion leaves
+  the carried window with two equal words (`a13b = a14b`), while the lemma needs distinct words;
+  class B (035–040) refuses `derive_pass_transport` with `no two adc shifts after the store`
+  (the reorder interleaves `mov r13,r14`). Closing them needs a body-decomposition change to the
+  loop cut, not closing text. No checked verdict is claimed for any of the nine.
+
+- [ ] **T11.88.10 (P0)** Move the madd loop cut (`ENSURES_WHILE_*` test point) so the carry
+  promotion is inside the invariant-establishing epilogue, or phrase the invariant without the
+  promoted pair, then re-check the nine schedule variants. *Acceptance:* the nine close with
+  `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller exact residual.
 - [x] **T11.88.7 (P0)** Certify the carry-mask algebra (`SBB r,r` ⇒ `m = (B-1)c`,
   `(d - m) mod B = (d + c) mod B`, and the correct relationship `q = c - beta` between the
   reconstructed addition carry and the machine borrow) in a cross-backend theorem. *Acceptance:*
