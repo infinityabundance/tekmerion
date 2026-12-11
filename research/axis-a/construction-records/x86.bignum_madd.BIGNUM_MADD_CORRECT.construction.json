@@ -69,10 +69,10 @@
       "role": "historical: before XCII.438 the live emitter's candidate returned no CheckedVerdict; superseded by XCII.438 for the reproduction claim"
     },
     {
-      "kind": "observation-refusal",
-      "path": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/refusal.json",
-      "sha256": "f1f883661862b99672e97b20ae0b9139f63368945ea23137c7641c6e58887063",
-      "role": "the observation path refuses with no-audited-answer-identity, so no bound observation exists"
+      "kind": "observation",
+      "path": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/bound-observation.json",
+      "sha256": "8738959da49a80d58c1fca08b12fd6f288e466d329f670e86a997763cf0b2284",
+      "role": "the observation path now admits; the historical refusal is superseded (XCII.478)"
     },
     {
       "kind": "receipt",
@@ -567,7 +567,7 @@
     "still_hand_supplied": 0,
     "hand_authored_texts": 1,
     "count": 1,
-    "recomputed_at": "2026-12-10",
+    "recomputed_at": "2026-12-11",
     "recomputed_by": "T11.72.7 / XCII.439 + T11.77.1 / XCII.442 recompute agent session"
   },
   "evidence_bundle": {
