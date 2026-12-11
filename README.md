@@ -142,18 +142,23 @@ Between `v0.5.1` and this commit the following landed. Each item states its limi
   no residual and no tactic exception — so this is no longer emission-only. Strict admission admits
   **0**: 27 are refused `ConclusionMismatch` (the generated query names exit `pc+0x83`/`pc+0x85`,
   so the conclusion digest differs) and 23 `ObjectMismatch` (frozen query, pinned original object).
+  These are **identity-binding refusals, not proof failures**: the variants are different executable
+  objects and the generated query re-derives the layout numerals.
   The runs used a calibrated **3 G** cap (≈5× the measured 473–571 MB group peak; the
   3 × 3 G = 9 GiB availability gate held), sequentially, with **no cap fired and no OOM**
   ([`xcii474`](research/receipts/xcii474-kernel-variant-checks.md)).
-  **Mutation operators (XCII.464, generated-query arm):** register permutation **50/50** emitted;
-  independent-instruction schedule reordering **41/50** emitted, **9/50** refused
-  `outer-composition-refused` (loop-recognition order sensitivity); instruction substitution
-  (`xor r,r`↔`mov r,0`, `lea`→adds) **12/50** emitted (all xor-only), so the **38/50** lea-containing
-  variants refuse at close; the frozen-query substitution arm emits **0/50**. Five semantic
-  controls per operator pass. **Scheduling, not register renaming, is the step that separates a
-  template from a method.** **Limit:** this is a generality/robustness test, not independent
+  **Mutation operators (XCII.464, XCII.482, generated-query arm):** register permutation **50/50**
+  emitted; independent-instruction schedule reordering is now **50/50** emitted after the CFG-nesting
+  loop fix (the 41 previous answers are byte-identical; the 9 new answers emit, and **0/9 close**
+  yet — `Failure("hd")`/`tryfind`/`dest_eq` in the generated script, XCII.483); instruction
+  substitution (`xor r,r`↔`mov r,0`, `lea`→adds) **12/50** emitted (all xor-only), so the **38/50**
+  lea-containing variants refuse at close; the frozen-query substitution arm emits **0/50**. Five
+  semantic controls per operator pass. **Scheduling, not register renaming, is the step that
+  separates a template from a method.** The sweep manifest pins `pass_close.rs` (`27ffd799…`) and the
+  sweep-era emitter (`1f7170b5…`). **Limit:** this is a generality/robustness test, not independent
   synthesis; `independently_constructed` stays false, and coverage does not change
-  ([`xcii464`](research/receipts/xcii464-register-mutations.md)).
+  ([`xcii464`](research/receipts/xcii464-register-mutations.md),
+  [`xcii482`](research/receipts/xcii482-loop-identity-transfer.md)).
 - **The Rust checker's trust base is audited (XCII.467).** An explicit TCB audit records that **no
   executable soundness theorem exists** for the native Rust checker: the Lean theorems
   (`Cert.checked_sound`, `Cert.theorem1`, `G1`, `Ale04.checkStr_sound`, …) are about Lean definitions
