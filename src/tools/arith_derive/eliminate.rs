@@ -3617,12 +3617,41 @@ struct InnerIndexLoad {
     post_increment: bool,
 }
 
+/// A register value being accumulated as an x86 address expression
+/// `dst = source + Σ adds`.  This is the two-operand counterpart of the `lea`
+/// branch: the substitution replaces `lea dst,[base+index*scale+disp]` with
+/// `mov dst,index` followed by `log2(scale)` doublings `add dst,dst`, then
+/// `add dst,base`, then `add dst,disp`.  The fields are the same affine address
+/// the `lea` decoder produces, so a fully accumulated build yields the identical
+/// `(base, offset)` pointer entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct AddressBuild {
+    /// The register the `mov` read, with its limb expression frozen at that
+    /// instruction (so a later redefinition of the source cannot change the
+    /// value the sequence actually read), and the register name itself, used as
+    /// the base when no separate base register is added.
+    source: Option<(String, LimbIndex)>,
+    /// The raw constant accumulated by immediate `add`s (bytes once the value is
+    /// an address; `add dst,dst` doubles it along with the scaled source).
+    constant: i64,
+    /// The number of in-place doublings (`add dst,dst`); the raw multiplier is
+    /// `2^doublings`.
+    doublings: u32,
+    /// The base register added by a register `add` after the scaling.
+    base: Option<String>,
+    /// How many in-place updates have been folded in; a bare `mov` is a copy,
+    /// not yet an address computation.
+    updates: u32,
+}
+
 /// A minimal affine tracker over the straight-line setup and the inner body.
 #[derive(Debug, Clone, Default)]
 struct IndexTracker {
     indices: BTreeMap<String, LimbIndex>,
     scaled: BTreeMap<String, LimbIndex>,
     pointers: BTreeMap<String, (String, LimbIndex)>,
+    /// In-progress two-operand address computations, by destination register.
+    builds: BTreeMap<String, AddressBuild>,
 }
 
 impl IndexTracker {
@@ -3634,6 +3663,145 @@ impl IndexTracker {
             .unwrap_or_else(|| LimbIndex::symbol(register))
     }
 
+    /// Start an address build from `mov dst, src`; the source limb expression is
+    /// frozen here, exactly where the equivalent `lea` would have read it.
+    fn start_build_register(&mut self, dest: &str, source: &str) {
+        let index = self.index_of(source);
+        self.builds.insert(
+            dest.to_string(),
+            AddressBuild {
+                source: Some((source.to_string(), index)),
+                constant: 0,
+                doublings: 0,
+                base: None,
+                updates: 0,
+            },
+        );
+    }
+
+    /// Start an address build from `mov dst, imm`.
+    fn start_build_immediate(&mut self, dest: &str, immediate: i64) {
+        self.builds.insert(
+            dest.to_string(),
+            AddressBuild {
+                source: None,
+                constant: immediate,
+                doublings: 0,
+                base: None,
+                updates: 0,
+            },
+        );
+    }
+
+    /// Fold one in-place `add dst, x` into an active build.  Returns `true` when
+    /// a build for `dst` existed and consumed the operand (including the case
+    /// where the update is not modelled and the build is dropped); `false` when
+    /// there is no active build and the caller should keep the old handling.
+    fn apply_build_add(&mut self, dest: &str, operand: &str) -> bool {
+        let Some(build) = self.builds.get(dest).cloned() else {
+            return false;
+        };
+        let register = register_token(operand);
+        let immediate = x86_immediate(operand);
+        // A second base register, a doubling after the base, or an operand that
+        // is neither a register nor an immediate is not one of the address forms
+        // this rule models; refuse rather than guess.
+        let unsupported = match &register {
+            Some(_) => build.base.is_some(),
+            None => immediate.is_none(),
+        };
+        if unsupported {
+            self.builds.remove(dest);
+            self.clear_derived(dest);
+            return true;
+        }
+        if let Some(build) = self.builds.get_mut(dest) {
+            match register {
+                Some(reg) if reg == dest => {
+                    // `add dst, dst`: the raw value doubles.
+                    build.doublings = build.doublings.saturating_add(1);
+                    build.constant = build.constant.wrapping_mul(2);
+                }
+                Some(reg) => build.base = Some(reg),
+                None => {
+                    build.constant = build
+                        .constant
+                        .wrapping_add(immediate.expect("checked above") as i64);
+                }
+            }
+            build.updates = build.updates.saturating_add(1);
+        }
+        true
+    }
+
+    /// Publish a build as a pointer when it has reached the affine form the
+    /// `lea` branch produces; otherwise drop any stale pointer for `dest`.
+    fn resolve_build_pointer(&mut self, dest: &str) {
+        let Some(build) = self.builds.get(dest).cloned() else {
+            return;
+        };
+        if build.updates == 0 {
+            return;
+        }
+        match self.pointer_of(&build) {
+            Some((base, offset)) => {
+                self.scaled.remove(dest);
+                self.indices.insert(dest.to_string(), LimbIndex::zero());
+                self.pointers.insert(dest.to_string(), (base, offset));
+            }
+            None => {
+                // The computation has begun, so any earlier value is gone.
+                self.pointers.remove(dest);
+                self.indices.remove(dest);
+            }
+        }
+    }
+
+    /// The `(base, offset)` pointer a completed build denotes, or `None` when
+    /// the accumulated expression is not a limb address.  Only the same shapes
+    /// the `lea` branch accepts (scale 8, whole-limb displacement) become
+    /// pointers; the rest keep the conservative classification.
+    fn pointer_of(&self, build: &AddressBuild) -> Option<(String, LimbIndex)> {
+        let displacement = if build.constant % 8 == 0 {
+            LimbIndex::constant(build.constant / 8)
+        } else {
+            return None;
+        };
+        match (&build.base, &build.source) {
+            (Some(base), Some((source_register, index))) => {
+                // `mov dst,index; add dst,dst ×3; add dst,base`: the
+                // two-operand counterpart of `lea [base+index*8]`.
+                if build.doublings != 3 || self.pointers.contains_key(source_register) {
+                    return None;
+                }
+                Some((base.clone(), index.add(&displacement)))
+            }
+            (Some(base), None) => {
+                // `mov dst,imm; add dst,base`: the constant is the displacement.
+                Some((base.clone(), displacement))
+            }
+            (None, Some((source_register, _index))) => {
+                // `mov dst,base; add dst,imm`: the source register is the base.
+                if build.doublings != 0 {
+                    return None;
+                }
+                match self.pointers.get(source_register) {
+                    Some((base, offset)) => Some((base.clone(), offset.add(&displacement))),
+                    None if self.indices.contains_key(source_register) => None,
+                    None => Some((source_register.clone(), displacement)),
+                }
+            }
+            (None, None) => None,
+        }
+    }
+
+    /// Drop every derived fact about `dest` (but not its in-progress build).
+    fn clear_derived(&mut self, dest: &str) {
+        self.scaled.remove(dest);
+        self.pointers.remove(dest);
+        self.indices.remove(dest);
+    }
+
     fn apply_setup(&mut self, step: &Step) {
         let mnemonic = step.mnemonic.as_str();
         let operands = &step.operands;
@@ -3641,6 +3809,7 @@ impl IndexTracker {
             "lsl" => {
                 if operands.len() >= 3 {
                     let dest = operands[0].to_ascii_lowercase();
+                    self.builds.remove(&dest);
                     self.scaled.insert(dest, self.index_of(&operands[1]));
                 }
             }
@@ -3648,6 +3817,9 @@ impl IndexTracker {
                 if operands.len() == 2 {
                     // x86 in-place form: `d = d - s`.
                     let dest = operands[0].to_ascii_lowercase();
+                    // A subtraction ends any in-progress address build; the
+                    // existing in-place index handling takes over.
+                    self.builds.remove(&dest);
                     let rhs = match x86_immediate(&operands[1]) {
                         Some(immediate) => LimbIndex::constant(immediate as i64),
                         None => self.index_of(&operands[1]),
@@ -3663,6 +3835,7 @@ impl IndexTracker {
                     return;
                 }
                 let dest = operands[0].to_ascii_lowercase();
+                self.builds.remove(&dest);
                 let value = match parse_immediate(&operands[2]) {
                     Some(immediate) => self
                         .index_of(&operands[1])
@@ -3701,16 +3874,31 @@ impl IndexTracker {
                 }
                 let offset = index.add(&LimbIndex::constant(memory.displacement / 8));
                 let dest = destination.to_ascii_lowercase();
+                self.builds.remove(&dest);
                 self.scaled.remove(&dest);
                 self.indices.insert(dest.clone(), LimbIndex::zero());
                 self.pointers.insert(dest, (memory.base, offset));
             }
             "add" | "adds" => {
+                if operands.len() == 2 {
+                    // The two-operand in-place `add`: the counterpart of the
+                    // `lea` address form when it is the tail of a `mov`/`add`
+                    // chain.  Fold it into the active build; otherwise it is an
+                    // ordinary read-modify-write the tracker does not model.
+                    let dest = operands[0].to_ascii_lowercase();
+                    if self.apply_build_add(&dest, &operands[1]) {
+                        self.resolve_build_pointer(&dest);
+                    } else {
+                        self.clobber(operands.first());
+                    }
+                    return;
+                }
                 if operands.len() != 3 {
                     self.clobber(operands.first());
                     return;
                 }
                 let dest = operands[0].to_ascii_lowercase();
+                self.builds.remove(&dest);
                 match parse_immediate(&operands[2]) {
                     Some(immediate) => {
                         self.scaled.remove(&dest);
@@ -3739,12 +3927,21 @@ impl IndexTracker {
             "mov" => {
                 if operands.len() >= 2 {
                     let dest = operands[0].to_ascii_lowercase();
+                    self.builds.remove(&dest);
                     if let Some(source) = register_token(&operands[1]) {
                         self.scaled.remove(&dest);
                         self.pointers.remove(&dest);
-                        self.indices.insert(dest, self.index_of(&source));
+                        self.indices.insert(dest.clone(), self.index_of(&source));
+                        if source != dest {
+                            // A register copy can begin an x86 address
+                            // computation (`mov dst,index; add dst,...`).
+                            self.start_build_register(&dest, &source);
+                        }
                     } else if operands[1].trim().eq_ignore_ascii_case("xzr") {
                         self.indices.insert(dest, LimbIndex::zero());
+                    } else if let Some(immediate) = x86_immediate(&operands[1]) {
+                        // A constant can be the start of `mov dst,imm; add ...`.
+                        self.start_build_immediate(&dest, immediate as i64);
                     }
                 }
             }
@@ -3768,6 +3965,7 @@ impl IndexTracker {
             self.scaled.remove(&register);
             self.pointers.remove(&register);
             self.indices.remove(&register);
+            self.builds.remove(&register);
         }
     }
 }
@@ -5415,10 +5613,10 @@ mod tests {
             astep(1, 0x0, "mov", &["rbx", "rdi"]),
             astep(2, 0x3, "xor", &["rax", "rax"]),
             astep(3, 0x6, "xor", &["rdx", "rdx"]), // outer header
-            astep(4, 0x9, "dec", &["rbx"]),         // outer unit update
+            astep(4, 0x9, "dec", &["rbx"]),        // outer unit update
             astep(5, 0xc, "mov", &["rcx", "rbx"]),
             astep(6, 0xf, "add", &["rax", "rcx"]), // inner header
-            astep(7, 0x12, "dec", &["rbx"]),        // inner unit update
+            astep(7, 0x12, "dec", &["rbx"]),       // inner unit update
             astep(8, 0x15, "jne", &["0x13 <inner>"]),
             astep(9, 0x17, "cmp", &["rbx", "rsi"]),
             astep(10, 0x1a, "jb", &["0xa <outer>"]),
@@ -5490,7 +5688,7 @@ mod tests {
             astep(4, 0x9, "xor", &["rdx", "rdx"]),
             astep(5, 0xc, "mov", &["rcx", "r10"]),
             astep(6, 0xf, "add", &["rax", "rcx"]), // inner header
-            astep(7, 0x12, "dec", &["rbx"]),        // inner unit update
+            astep(7, 0x12, "dec", &["rbx"]),       // inner unit update
             astep(8, 0x15, "jne", &["0x13 <inner>"]),
             astep(9, 0x17, "cmp", &["r10", "rsi"]),
             astep(10, 0x1a, "jb", &["0xa <outer>"]),
@@ -5628,6 +5826,163 @@ mod tests {
                 Err(OuterCompositionRefusal::IndexSumNotConstant { .. })
             ),
             "the two inner operand loads must be decoded, got {result:?}"
+        );
+    }
+
+    // --- T11.89.23 two-operand address sequence ------------------------------
+
+    /// The exact `mov`/`add` sequence the substitution operator emits in place
+    /// of `lea x,[rcx+8*a]` and `lea y,[r9+8*d-8]` (`log2(8) = 3` doublings).
+    fn substitution_address_sequence() -> Vec<Step> {
+        vec![
+            dstep(1, "mov", &["rax", "r10"]),
+            dstep(2, "sub", &["rax", "r8"]),
+            dstep(3, "cmovc", &["rax", "r15"]),
+            dstep(4, "mov", &["rbx", "rbp"]),
+            dstep(5, "cmp", &["r10", "rbp"]),
+            dstep(6, "cmovc", &["rbx", "r10"]),
+            dstep(7, "mov", &["rdx", "r10"]),
+            dstep(8, "sub", &["rdx", "rbx"]),
+            dstep(9, "sub", &["rbx", "rax"]),
+            // `lea x,[rcx+8*a]` -> mov x,a; add x,x ×3; add x,rcx
+            dstep(10, "mov", &["r12", "rax"]),
+            dstep(11, "add", &["r12", "r12"]),
+            dstep(12, "add", &["r12", "r12"]),
+            dstep(13, "add", &["r12", "r12"]),
+            dstep(14, "add", &["r12", "rcx"]),
+            // `lea y,[r9+8*d-8]` -> mov y,d; add y,y ×3; add y,r9; add y,-8
+            dstep(15, "mov", &["r11", "rdx"]),
+            dstep(16, "add", &["r11", "r11"]),
+            dstep(17, "add", &["r11", "r11"]),
+            dstep(18, "add", &["r11", "r11"]),
+            dstep(19, "add", &["r11", "r9"]),
+            dstep(20, "add", &["r11", "0xfffffffffffffff8"]),
+        ]
+    }
+
+    fn tracker_over(setup: &[Step]) -> IndexTracker {
+        let mut tracker = IndexTracker::default();
+        tracker
+            .indices
+            .insert("r10".to_string(), LimbIndex::symbol("r10"));
+        for step in setup {
+            tracker.apply_setup(step);
+        }
+        tracker
+    }
+
+    #[test]
+    fn the_two_operand_address_sequence_builds_the_same_lea_pointer() {
+        let tracker = tracker_over(&substitution_address_sequence());
+        // x = rcx + 8*a.  `a` (`rax`) is opaque after the `cmovc`, so the offset
+        // is the frozen symbol, exactly what `lea x,[rcx+8*rax]` records.
+        assert_eq!(
+            tracker.pointers.get("r12"),
+            Some(&("rcx".to_string(), LimbIndex::symbol("rax"))),
+            "mov/add builds the `lea [rcx+8*a]` pointer"
+        );
+        // y = r9 + 8*d - 8, with d frozen at the `mov` as `r10 - rbx`.
+        let expected_y = LimbIndex::symbol("r10")
+            .sub(&LimbIndex::symbol("rbx"))
+            .add(&LimbIndex::constant(-1));
+        assert_eq!(
+            tracker.pointers.get("r11"),
+            Some(&("r9".to_string(), expected_y)),
+            "mov/add builds the `lea [r9+8*d-8]` pointer"
+        );
+        assert_eq!(tracker.indices.get("r12"), Some(&LimbIndex::zero()));
+        assert_eq!(tracker.indices.get("r11"), Some(&LimbIndex::zero()));
+    }
+
+    #[test]
+    fn a_mov_prefix_and_an_immediate_add_are_recognised() {
+        // `mov dst,src; add dst,imm`: src is the base, the immediate the byte
+        // displacement (two limbs).
+        let mut tracker = IndexTracker::default();
+        for step in [
+            dstep(1, "mov", &["r12", "rax"]),
+            dstep(2, "add", &["r12", "0x10"]),
+        ] {
+            tracker.apply_setup(&step);
+        }
+        assert_eq!(
+            tracker.pointers.get("r12"),
+            Some(&("rax".to_string(), LimbIndex::constant(2))),
+            "the immediate is the displacement in limbs"
+        );
+        // A non-limb displacement is not a representable pointer.
+        let mut odd = IndexTracker::default();
+        for step in [
+            dstep(1, "mov", &["r12", "rax"]),
+            dstep(2, "add", &["r12", "0x4"]),
+        ] {
+            odd.apply_setup(&step);
+        }
+        assert!(
+            !odd.pointers.contains_key("r12"),
+            "a sub-limb displacement keeps the conservative refusal"
+        );
+    }
+
+    #[test]
+    fn an_intervening_write_breaks_the_two_operand_chain() {
+        // Three doublings then a partial base would form `lea`; but an
+        // intervening write to the destination is not modelled, so no pointer
+        // may be published.
+        let mut tracker = IndexTracker::default();
+        for step in [
+            dstep(1, "mov", &["r12", "rax"]),
+            dstep(2, "add", &["r12", "r12"]),
+            dstep(3, "add", &["r12", "r12"]),
+            dstep(4, "add", &["r12", "r12"]),
+            dstep(5, "cmovc", &["r12", "r15"]),
+            dstep(6, "add", &["r12", "rcx"]),
+        ] {
+            tracker.apply_setup(&step);
+        }
+        assert!(
+            !tracker.pointers.contains_key("r12"),
+            "an intervening write to the destination must break the chain"
+        );
+        // A second base register after the scaling is likewise refused.
+        let mut two_base = IndexTracker::default();
+        for step in [
+            dstep(1, "mov", &["r12", "rax"]),
+            dstep(2, "add", &["r12", "r12"]),
+            dstep(3, "add", &["r12", "r12"]),
+            dstep(4, "add", &["r12", "r12"]),
+            dstep(5, "add", &["r12", "rcx"]),
+            dstep(6, "add", &["r12", "r9"]),
+        ] {
+            two_base.apply_setup(&step);
+        }
+        assert!(
+            !two_base.pointers.contains_key("r12"),
+            "a second base register is not modelled"
+        );
+    }
+
+    #[test]
+    fn the_two_operand_substitution_object_derives_the_diagonal_if_the_bench_is_present() {
+        // The end-to-end counterpart: the real substituted object (both `lea`s
+        // replaced by `mov`/`add`) must let the outer relation see the two inner
+        // operand loads and derive the same diagonal as the `lea` form. Skips
+        // cleanly when `.bench` is absent.
+        let path = crate::tools::guard::repo_root()
+            .join(".bench/xcii464/obj/instruction_substitution_000.o");
+        if !path.is_file() {
+            return;
+        }
+        let steps = match disassemble(&path, None, Some("x86")) {
+            Ok(steps) => steps,
+            Err(_) => return,
+        };
+        let relation = OuterIndexRelation::derive(&steps, "x86", "r10", "rbx")
+            .expect("the two-operand address sequence must yield the same inner operand loads");
+        assert_eq!(
+            relation.sum,
+            LimbIndex::symbol("r10").add(&LimbIndex::constant(-1)),
+            "the diagonal is the destination index `r10 - 1`"
         );
     }
 

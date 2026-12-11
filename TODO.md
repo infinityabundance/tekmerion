@@ -20766,11 +20766,24 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   (`eliminate.rs:3708`) only accepts the ARM three-operand `add`, so the outer index derivation
   refuses with "expected two inner operand loads". Tracked as T11.89.23. The 12 existing answers
   are byte-identical.
-- [ ] **T11.89.23 (P0)** Teach `IndexTracker::apply_setup` / `derive_pointer_components_x86` the
+- [x] **T11.89.23 (P0)** Teach `IndexTracker::apply_setup` / `derive_pointer_components_x86` the
   in-place Intel two-operand `mov dst,src; add dst,src` address sequence as the counterpart of the
   existing `lea` branch, then re-run the substitution sweep and kernel-check the newly emitted
   variants. *Acceptance:* the 38 `lea`-containing variants emit or have a precise residual; the
   12 existing answers stay byte-identical; kernel verdicts are reported or named.
+  **Done with a named residual (2026-12-11, XCII.490).** `AddressBuild` recognises
+  `mov dst,src; add dst,dst; add dst,reg; add dst,imm` and produces the same `(base, offset)` entry
+  as `lea`; 4 tests include the real `instruction_substitution_000.o`. **Substitution emission is
+  now 50/50** (was 12/50); the 12 previous answers are byte-identical. Three newly emitted variants
+  were kernel-checked: all fail
+  `Failure("typechecking error … rax has type gpr, it cannot be used with type _->num")` because
+  `positional.rs::x86_inner_operand_arrays` still builds its product-operand map only from `lea`.
+  No checked verdict is claimed. Tracked as T11.89.24.
+- [ ] **T11.89.24 (P0)** Extend `positional.rs::x86_inner_operand_arrays` to use the same two-operand
+  `AddressBuild`/product-operand map as the `lea` branch, so the 38 newly emitted substitution
+  variants name `bigdigit a/b` instead of raw `rax`/memory words, then kernel-check them.
+  *Acceptance:* the typechecking error is gone and the variants close, or a smaller exact residual.
+  Overlaps T11.89.5/T11.89.13.
 - [ ] **T11.89.4 (P0)** Make outer composition identify the loop by data flow/CFG, not instruction
   position. (Partly landed in XCII.482; close the remaining positional dependence.) *Acceptance:*
   no positional step selection in loop/exit identification; a reordered variant emits and the
