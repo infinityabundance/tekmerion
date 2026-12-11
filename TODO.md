@@ -20802,9 +20802,17 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   position. (Partly landed in XCII.482; close the remaining positional dependence.) *Acceptance:*
   no positional step selection in loop/exit identification; a reordered variant emits and the
   existing answers are byte-identical.
-- [ ] **T11.89.5 (P0)** Kernel-check the previously emitted 41 schedule variants and the emitted
+- [x] **T11.89.5 (P0)** Kernel-check the previously emitted 41 schedule variants and the emitted
   substitution variants, one at a time under the calibrated cap. Emission is not checking.
   *Acceptance:* a verdict table; unclosed variants named with the exact tactic.
+  **Done (2026-12-11, XCII.492).** The 41 schedule answers collapse into 5 digest groups. The
+  representative census: `002` (`2e636a1e…`, 14 members) fails `Failure("hd")`; `000`
+  (`41effe8f…`) fails `EXIT_CONSERVATION_UNCLOSED` then `Failure("hd")`; `035` (`05524833…`) fails
+  `Failure("hd")`; `041` (`6b7efd07…`) fails `tryfind`/`dest_eq`. The 27 `ac6c4c0e…` members share
+  the original madd answer already checked with `hyp=0`, `frees=0`, mask `1,2,3`; the identity
+  argument is explicit. **0 of the 14 group-B members and 0 of the 9 new members close**; group B
+  was not expanded because the identical answer digest is the same proof text. No checked verdict
+  is claimed for any unclosed variant; strict admission is separate and refused by identity.
 - [ ] **T11.89.6 (P0)** Reconcile the tracker `T11.87.2` inconsistency: it is ticked `[x]` while the
   tracker says `historically_complete_unverified`. Make the two agree with acceptance evidence, not
   a pointer. *Acceptance:* tracker state and TODO state match.
