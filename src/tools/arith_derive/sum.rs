@@ -6,6 +6,7 @@ use sha2::{Digest, Sha256};
 
 use crate::tools::cfg;
 use crate::tools::derive::Step;
+use crate::tools::emit::shape::instruction_effect::reaching_flag_definition;
 use crate::tools::proof_ir::ProofObligation;
 use crate::tools::verdict::CheckedVerdict;
 
@@ -853,38 +854,6 @@ fn is_bound_compare(mnemonic: &str) -> bool {
     matches!(mnemonic, "cmp" | "cmpq")
 }
 
-/// Whether `step` is known **not** to write the condition flags, so a
-/// conditional branch after it still tests the last flag-setting instruction.
-///
-/// The list is deliberately conservative: only instructions that never write
-/// the flags are named, so an unknown mnemonic stops the backward scan and the
-/// caller keeps its existing refusal.  This is what makes bound certification
-/// independent of a scheduler that moves a flag-preserving instruction into the
-/// gap between a `cmp` and its branch (the reordered `cmp r10,rdi; mov
-/// r14,r15; jb`).  It is structural, never keyed on a register or routine.
-fn preserves_flags(step: &Step, arch: &str) -> bool {
-    if arch != "x86" {
-        return false;
-    }
-    let mnemonic = step.mnemonic.as_str();
-    mnemonic.starts_with("cmov")
-        || matches!(
-            mnemonic,
-            "mov"
-                | "movabs"
-                | "movzx"
-                | "movsx"
-                | "movsxd"
-                | "lea"
-                | "nop"
-                | "endbr64"
-                | "push"
-                | "pop"
-                | "pushq"
-                | "popq"
-        )
-}
-
 /// The canonical register spelling: no `%` prefix, upper case.
 fn register_upper(name: &str) -> String {
     name.trim().trim_start_matches('%').to_ascii_uppercase()
@@ -1043,25 +1012,26 @@ fn exit_predicate(
 
     // A magnitude test: the last flag-setting step before the branch names the
     // tested value and its bound.  A scheduler may move a flag-preserving
-    // instruction (e.g. `mov`) between that step and the branch, so scan back
-    // over instructions known not to write the flags.
+    // instruction (e.g. `mov`) between that step and the branch, so the shared
+    // instruction-effect model scans back over instructions known not to write
+    // the flags.  The operands below are the tokens at the comparison point, not
+    // at the branch: a flag-preserving instruction in the gap may have redefined
+    // a register to a later SSA version.
     let mut found: Option<(String, ExitBound, ExitTest)> = None;
     if term_index > block.start {
-        let flag_writer = (block.start..term_index)
-            .rev()
-            .map(|index| &steps[index])
-            .find(|step| !preserves_flags(step, arch));
-        if let Some(previous) = flag_writer {
-            if is_bound_compare(&previous.mnemonic) {
+        let definition = reaching_flag_definition(steps, block.start, term_index, arch);
+        if let Some(definition) = definition {
+            let previous = &steps[definition.index];
+            if is_bound_compare(&definition.mnemonic) {
                 let tested =
-                    previous
-                        .operands
+                    definition
+                        .operands_at_comparison
                         .first()
                         .ok_or_else(|| LoopDomainRefusal::NoConditionalExit {
                             counter: counter.to_string(),
                             detail: "the compare names no tested register".to_string(),
                         })?;
-                let Some(bound_operand) = previous.operands.get(1) else {
+                let Some(bound_operand) = definition.operands_at_comparison.get(1) else {
                     return Err(LoopDomainRefusal::NoConditionalExit {
                         counter: counter.to_string(),
                         detail: "the compare names no bound".to_string(),
