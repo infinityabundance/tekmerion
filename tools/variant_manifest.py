@@ -175,6 +175,8 @@ def schedule_verdict(root: Path, index: int):
     non-foundational or malformed verdict is not a checked result.
     """
     candidates = [
+        root / ".bench" / "xcii516" / f"run_{index:03d}.log",
+        root / ".bench" / "xcii516" / f"sealed_{index:03d}" / "verdict.transcript",
         root / ".bench" / "xcii515" / f"run_{index:03d}.log",
         root / ".bench" / "xcii515" / f"sealed_{index:03d}" / "verdict.transcript",
         root / ".bench" / "xcii512" / f"run_{index:03d}.log",

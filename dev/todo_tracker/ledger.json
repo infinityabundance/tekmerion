@@ -136,13 +136,13 @@
   "counts": {
     "audited": 7,
     "by_checkbox": {
-      " ": 1525,
+      " ": 1521,
       "!": 100,
-      "x": 1201,
-      "~": 219
+      "x": 1205,
+      "~": 223
     },
     "by_kind": {
-      "checkbox": 3045,
+      "checkbox": 3049,
       "numbered": 380,
       "prose": 126
     },
@@ -150,9 +150,9 @@
       "blocked": 100,
       "completed_with_evidence": 6,
       "duplicate": 0,
-      "historically_complete_unverified": 1195,
-      "in_progress": 219,
-      "open": 1525,
+      "historically_complete_unverified": 1199,
+      "in_progress": 223,
+      "open": 1521,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -160,21 +160,21 @@
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3551,
-    "unaudited": 3544
+    "total": 3555,
+    "unaudited": 3548
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 6,
-    "HISTORICALLY_MARKED_COMPLETE": 1201,
-    "SUPPORTING_EVIDENCE_LOCATED": 336,
-    "current_x": 1201,
+    "HISTORICALLY_MARKED_COMPLETE": 1205,
+    "SUPPORTING_EVIDENCE_LOCATED": 340,
+    "current_x": 1205,
     "dispositions": {
       "completed_with_evidence": 6,
-      "historically_complete_unverified": 1195
+      "historically_complete_unverified": 1199
     },
     "removed_x": 0,
-    "total_x": 1201,
-    "unverified": 1195
+    "total_x": 1205,
+    "unverified": 1199
   },
   "items": [
     {
@@ -49848,42 +49848,42 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.86.8.1",
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.86.8.1",
       "removed": false,
-      "status": "open"
+      "status": "in_progress"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.86.8.2",
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.86.8.2",
       "removed": false,
-      "status": "open"
+      "status": "in_progress"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.86.8.3",
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.86.8.3",
       "removed": false,
-      "status": "open"
+      "status": "in_progress"
     },
     {
       "audit_note": "",
@@ -50869,17 +50869,85 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.90.11",
       "kind": "checkbox",
       "next_action": "begin requirement",
       "original_id": "T11.90.11",
       "removed": false,
-      "status": "open"
+      "status": "in_progress"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:45ad73a:T11.90.12: move the test point and record two more checked schedules",
+        "research/receipts/xcii512-loop-test-point.md:3"
+      ],
+      "id": "T11.90.12",
+      "kind": "checkbox",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "original_id": "T11.90.12",
+      "removed": false,
+      "status": "historically_complete_unverified"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:01310b7:T11.90.13: reclassify the dest_eq residual as a conditional step",
+        "research/receipts/xcii513-dest-eq-class.md:3",
+        "research/receipts/xcii513-dest-eq-class.md:348"
+      ],
+      "id": "T11.90.13",
+      "kind": "checkbox",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "original_id": "T11.90.13",
+      "removed": false,
+      "status": "historically_complete_unverified"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "research/receipts/xcii516-conditional-epilogue.md:3"
+      ],
+      "id": "T11.90.15",
+      "kind": "checkbox",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "original_id": "T11.90.15",
+      "removed": false,
+      "status": "historically_complete_unverified"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:8db8e55:T11.90.14: re-derive the zero-trip carrier and check 035/036",
+        "research/receipts/xcii515-zero-trip-carrier.md:3"
+      ],
+      "id": "T11.90.14",
+      "kind": "checkbox",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "original_id": "T11.90.14",
+      "removed": false,
+      "status": "historically_complete_unverified"
     }
   ],
-  "revision": "005353118722f72053b9b4f8f7b7a88a253d0739",
+  "revision": "8db8e555e009ab83636a7f00ca55151f3187acf3",
   "schema": 2,
-  "todo_digest": "1caa69df8d782bc1a3071ded32831131cb2c8b339b1cc49318d74ab9e97d38a2"
+  "todo_digest": "f3c72fc1b90c63f94ea70d354c8433fa521b1511c442272b056099f047b2e50f"
 }

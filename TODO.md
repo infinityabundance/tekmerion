@@ -21106,18 +21106,19 @@ Every explicit instruction in the review is captured here.
   `word (pc+0x7f) = word (pc+0x79)` and a pointer/conservation conjunction. Moving the test point
   to the back-edge closes the body conservation but the exit then cannot find the flag-setting
   `cmp`. Tracked as T11.90.12.
-  **Progress (XCII.512/515):** the back-edge test point plus the compare flag identity closes
-  **000 and 016**, and the zero-trip carrier re-derivation closes **035 and 036**; schedule is
-  **41/50 checked**. 026/027/029/030/037–041 fail with the `dest_eq`/conditional-step class
-  (T11.90.15).
-- [ ] **T11.90.12 (P0)** Refactor the loop rule for the reordered shape: place the test point at the
+  **Done (XCII.512/515/516).** The back-edge test point, the zero-trip carrier and the branch
+  normalisation close the last nine; schedule is **50/50 checked**. The residual was a spelling
+  mismatch (`word_xor x x` vs `word 0`), resolved by `WORD_XOR_REFL; VAL_WORD_0` on the zero-select
+  branch form.
+- [x] **T11.90.12 (P0)** Refactor the loop rule for the reordered shape: place the test point at the
   back-edge and add the compare's flag identity to the invariant (or carry the promotion in an
   auxiliary ghost) so the nine schedule variants close. *Acceptance:* the nine close with
   `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller exact loop-rule residual; the 37 checked answers
   stay checked and the standard madd stays byte-identical.
-  **Progress (XCII.512):** 000 and 016 close; 035/036 need the zero-trip carrier re-derived from
-  the compare/back-edge state; 037–041 are the `dest_eq` class.
-- [ ] **T11.90.13 (P0)** Close the `dest_eq` residual for schedule variants 026, 027, 029, 030
+  **Done (XCII.512/516).** All nine close: 000/016 by the back-edge test point, 035/036 by the
+  zero-trip carrier, and 026/027/029/030/037–041 by the branch normalisation. Schedule is **50/50
+  checked** with `hyp=0`, `frees=0`, mask `1,2,3`.
+- [x] **T11.90.13 (P0)** Close the `dest_eq` residual for schedule variants 026, 027, 029, 030
   (byte-identical after the carrier threading): locate the generated closers applied to the wrong
   conjunct shape and select by decoded identity. *Acceptance:* these close, or a smaller exact
   residual. **Scope:** 026, 027, 029, 030, 037, 038, 039, 040, 041 (nine variants).
@@ -21127,10 +21128,14 @@ Every explicit instruction in the review is captured here.
   top-level `ensures` goal (1 conjunct) because the branch→epilogue step stays conditional
   (`val (MIN …) <= val (clamped)`), and `X86_CONV` raises `mk_comb` at s12. Tracked as T11.90.15;
   no code change was made.
-- [ ] **T11.90.15 (P0)** Resolve the displaced-`lea` branch→epilogue step unconditionally for the
+- [x] **T11.90.15 (P0)** Resolve the displaced-`lea` branch→epilogue step unconditionally for the
   reordered schedules (the `val (MIN …) <= val (clamped)` branch form), so the pass-carries closer
   receives the existential goal rather than the top-level `ensures`, then re-check 026/027/029/030
   and 037–041. *Acceptance:* they close, or a smaller exact stepper/decode residual.
+  **Done (2026-12-11, XCII.516).** The residual was a symbolic spelling mismatch: the zero-select
+  branch produces `word_xor x x` while the emitted fact uses `word 0`. Adding
+  `WORD_XOR_REFL; VAL_WORD_0` under the decoded `branch_zero_order` gate closes all nine
+  (`status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`). Schedule is **50/50 checked**.
 - [x] **T11.90.14 (P0)** Re-derive the zero-trip inner-pass carrier from the compare/back-edge state
   for schedule variants 035 and 036, which currently read the promoted window at the entry state
   and fail `Failure("hd")`. *Acceptance:* both close with `hyp=0`, `frees=0`, mask `1,2,3`, or a
