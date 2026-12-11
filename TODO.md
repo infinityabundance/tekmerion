@@ -21076,8 +21076,8 @@ Every explicit instruction in the review is captured here.
   `mov d,s` aliases before derivation; `derive_pass_transport` matches the two `adc $0` shifts by
   the carry-flag data dependency, not adjacency. **10 of the 20 changed schedule variants now
   close** (`===CLOSED===`, `hyp=0`, `frees=0`, mask `1,2,3`; strict admission refused only by
-  `ObjectMismatch`), so schedule is **37/50 checked**. The standard `ac6c4c0e…` and all 50
-  substitution answers are byte-identical. The nine target variants still fail; the exact residual
+  `ObjectMismatch`), so schedule is **37/50 checked** at that step (later **39/50** after XCII.512).
+  The standard `ac6c4c0e…` and all 50 substitution answers are byte-identical. The nine target variants still fail; the exact residual
   is that the emitter’s carried-window text reads `read R14 s2` instead of resolving the copy to
   `read R15` before the move. A follow-up item covers the emit-text threading.
 - [~] **T11.90.11 (P0)** Thread the copy-propagated canonical `(register, state)` into the emitted
@@ -21093,12 +21093,22 @@ Every explicit instruction in the review is captured here.
   `word (pc+0x7f) = word (pc+0x79)` and a pointer/conservation conjunction. Moving the test point
   to the back-edge closes the body conservation but the exit then cannot find the flag-setting
   `cmp`. Tracked as T11.90.12.
+  **Progress (XCII.512):** the back-edge test point plus the compare flag identity now closes
+  **000 and 016** (`status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`), so schedule is **39/50
+  checked**. 035/036 fail with the zero-trip carrier reading the promoted window at the entry
+  state; 026/027/029/030/037–041 fail with the `dest_eq` closer shape.
 - [ ] **T11.90.12 (P0)** Refactor the loop rule for the reordered shape: place the test point at the
   back-edge and add the compare's flag identity to the invariant (or carry the promotion in an
   auxiliary ghost) so the nine schedule variants close. *Acceptance:* the nine close with
   `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller exact loop-rule residual; the 37 checked answers
   stay checked and the standard madd stays byte-identical.
+  **Progress (XCII.512):** 000 and 016 close; 035/036 need the zero-trip carrier re-derived from
+  the compare/back-edge state; 037–041 are the `dest_eq` class.
 - [ ] **T11.90.13 (P0)** Close the `dest_eq` residual for schedule variants 026, 027, 029, 030
   (byte-identical after the carrier threading): locate the generated closers applied to the wrong
   conjunct shape and select by decoded identity. *Acceptance:* these close, or a smaller exact
-  residual.
+  residual. **Scope:** 026, 027, 029, 030, 037, 038, 039, 040, 041 (nine variants).
+- [ ] **T11.90.14 (P0)** Re-derive the zero-trip inner-pass carrier from the compare/back-edge state
+  for schedule variants 035 and 036, which currently read the promoted window at the entry state
+  and fail `Failure("hd")`. *Acceptance:* both close with `hyp=0`, `frees=0`, mask `1,2,3`, or a
+  smaller exact residual.
