@@ -1628,6 +1628,121 @@ fn loop_of_counter<'a>(
         .min_by_key(|lp| lp.body.len())
 }
 
+/// The decoded loops whose region contains an update of `counter`, ordered by
+/// body size (smallest first).
+///
+/// Unlike [`loop_of_counter`], which commits to the first update it finds, this
+/// keeps every enclosing loop: an update can sit on several nested cycles, and
+/// one register can carry two counters with disjoint live ranges (a schedule
+/// that selects the outer trip count into the inner counter's register).
+fn loops_containing_counter_update<'a>(
+    graph: &'a cfg::Cfg,
+    steps: &[Step],
+    arch: &str,
+    counter: &str,
+) -> Vec<&'a cfg::Loop> {
+    let mut update_blocks: BTreeSet<usize> = BTreeSet::new();
+    for (index, step) in steps.iter().enumerate() {
+        if classify_counter_update(step, arch)
+            .map(|(register, _, _)| register.eq_ignore_ascii_case(counter))
+            .unwrap_or(false)
+        {
+            update_blocks.insert(graph.block_of_step(index));
+        }
+    }
+    let mut loops: Vec<&cfg::Loop> = graph
+        .loops
+        .iter()
+        .filter(|lp| update_blocks.iter().any(|block| lp.body.contains(block)))
+        .collect();
+    loops.sort_by_key(|lp| lp.body.len());
+    loops
+}
+
+/// The best nested `(outer, inner)` loop pair carrying updates of the two
+/// counters.
+///
+/// A counter update can lie on several nested cycles, and the two counters may
+/// even name the same register (see [`loops_containing_counter_update`]).  The
+/// pair must have a strictly smaller inner region inside the outer region and
+/// distinct headers; a pair that merely shares a header is never accepted.  The
+/// smallest containing outer loop is preferred, and within it the largest
+/// strictly nested inner loop.  When no such pair exists, the same named
+/// refusals as before are returned.
+fn nested_loops_for_counters<'a>(
+    graph: &'a cfg::Cfg,
+    steps: &[Step],
+    arch: &str,
+    outer_counter: &str,
+    inner_counter: &str,
+) -> Result<(&'a cfg::Loop, &'a cfg::Loop), OuterCompositionRefusal> {
+    let outer_loops = loops_containing_counter_update(graph, steps, arch, outer_counter);
+    if outer_loops.is_empty() {
+        return Err(OuterCompositionRefusal::NoOuterLoop {
+            counter: outer_counter.to_ascii_lowercase(),
+        });
+    }
+    let inner_loops = loops_containing_counter_update(graph, steps, arch, inner_counter);
+    if inner_loops.is_empty() {
+        return Err(OuterCompositionRefusal::NoInnerLoop {
+            counter: inner_counter.to_ascii_lowercase(),
+        });
+    }
+    for outer in &outer_loops {
+        // `loops_containing_counter_update` sorts ascending; walk it backwards so
+        // the largest strictly nested inner loop is selected first.
+        for inner in inner_loops.iter().rev() {
+            if inner.header != outer.header
+                && inner.body != outer.body
+                && inner.body.is_subset(&outer.body)
+            {
+                return Ok((outer, inner));
+            }
+        }
+    }
+    Err(OuterCompositionRefusal::InnerNotNested {
+        outer: outer_counter.to_ascii_lowercase(),
+        inner: inner_counter.to_ascii_lowercase(),
+    })
+}
+
+/// The outer loop's own induction register: the unit-stride counter update whose
+/// block lies in the outer region but not in the inner region.
+///
+/// The caller's `outer_counter` label can be a register a schedule reused for
+/// both loops (it then appears in the inner region too).  The outer loop's own
+/// induction is the unit update that only the outer region advances.  When that
+/// is unique it is the outer counter; when it is absent or ambiguous (`None`)
+/// the caller's label is kept.
+fn outer_induction_counter(
+    graph: &cfg::Cfg,
+    steps: &[Step],
+    arch: &str,
+    outer: &cfg::Loop,
+    inner: &cfg::Loop,
+) -> Option<String> {
+    let mut found: Option<String> = None;
+    for (index, step) in steps.iter().enumerate() {
+        let Some((register, _, unit_stride)) = classify_counter_update(step, arch) else {
+            continue;
+        };
+        if !unit_stride {
+            continue;
+        }
+        let block = graph.block_of_step(index);
+        // The outer region minus the inner region: the outer loop's own body.
+        if !outer.body.contains(&block) || inner.body.contains(&block) {
+            continue;
+        }
+        if found.is_some() {
+            // More than one unit update in the outer-only region: ambiguous.
+            return None;
+        }
+        found = Some(register.to_ascii_lowercase());
+    }
+    found
+}
+
 /// The x86 base-only read-modify-write destination write (role X, XCII.253).
 ///
 /// The ARM close selects a `str` whose memory operand is `[base, counter,
@@ -3214,22 +3329,18 @@ impl OuterIndexRelation {
         let outer_counter = outer_counter.to_ascii_lowercase();
         let inner_counter = inner_counter.to_ascii_lowercase();
         let graph = cfg::build(steps, arch);
-        let outer_loop = loop_of_counter(&graph, steps, arch, &outer_counter).ok_or(
-            OuterCompositionRefusal::NoOuterLoop {
-                counter: outer_counter.clone(),
-            },
-        )?;
-        let inner_loop = loop_of_counter(&graph, steps, arch, &inner_counter).ok_or(
-            OuterCompositionRefusal::NoInnerLoop {
-                counter: inner_counter.clone(),
-            },
-        )?;
-        if outer_loop.header == inner_loop.header || !inner_loop.body.is_subset(&outer_loop.body) {
-            return Err(OuterCompositionRefusal::InnerNotNested {
-                outer: outer_counter,
-                inner: inner_counter,
-            });
-        }
+        // A counter update can lie on several nested cycles, and the schedule
+        // may reuse one register for both counters.  Select the nested
+        // (outer, inner) loop pair by CFG containment rather than the first
+        // update the linear scan meets.
+        let (outer_loop, inner_loop) =
+            nested_loops_for_counters(&graph, steps, arch, &outer_counter, &inner_counter)?;
+        // The caller's outer label may be a register a schedule reused for the
+        // inner counter.  The outer loop's own unit-stride induction governs the
+        // destination index and the positional weight; keep the caller's label
+        // only when no unique outer-only induction update is decoded.
+        let outer_counter = outer_induction_counter(&graph, steps, arch, outer_loop, inner_loop)
+            .unwrap_or(outer_counter);
         // The outer store: `str data, [base, <outer>, lsl #3]` outside the inner
         // region.  The positional weight comes from the store's index, never from
         // an assumed schoolbook order.
@@ -3692,12 +3803,13 @@ impl OuterLoopContract {
     ) -> Result<OuterLoopContract, OuterCompositionRefusal> {
         let outer_counter = outer_counter.to_ascii_lowercase();
         let inner_counter = inner_counter.to_ascii_lowercase();
-        let outer = LoopBound::from_decoded(steps, arch, &outer_counter, outer_extent).map_err(
-            |reason| OuterCompositionRefusal::UncertifiedBound {
+        let outer_extent = outer_extent.into();
+        let inner_extent = inner_extent.into();
+        let outer = LoopBound::from_decoded(steps, arch, &outer_counter, outer_extent.clone())
+            .map_err(|reason| OuterCompositionRefusal::UncertifiedBound {
                 counter: outer_counter.clone(),
                 reason: reason.to_string(),
-            },
-        )?;
+            })?;
         let inner = LoopBound::from_decoded(steps, arch, &inner_counter, inner_extent).map_err(
             |reason| OuterCompositionRefusal::UncertifiedBound {
                 counter: inner_counter.clone(),
@@ -3705,7 +3817,24 @@ impl OuterLoopContract {
             },
         )?;
         let index = OuterIndexRelation::derive(steps, arch, &outer_counter, &inner_counter)?;
-        let (accumulator, carried) = carried_state(steps, arch, &outer_counter, &inner_counter)?;
+        // The caller's outer label may be a register a schedule reused for the
+        // inner counter; `derive` recovers the outer loop's own induction.  When
+        // the two differ, rebuild the outer bound under the decoded register so
+        // the bound, the positional weight and the carried-state scan name one
+        // counter.  (The first bound above already certified termination; this
+        // re-decode only re-labels it for the recovered loop.)
+        let outer = if index.outer_counter.eq_ignore_ascii_case(&outer_counter) {
+            outer
+        } else {
+            LoopBound::from_decoded(steps, arch, &index.outer_counter, outer_extent).map_err(
+                |reason| OuterCompositionRefusal::UncertifiedBound {
+                    counter: index.outer_counter.clone(),
+                    reason: reason.to_string(),
+                },
+            )?
+        };
+        let (accumulator, carried) =
+            carried_state(steps, arch, &index.outer_counter, &inner_counter)?;
         Ok(OuterLoopContract {
             outer,
             inner,
@@ -5271,6 +5400,109 @@ mod tests {
   8c: mov x0, x6\n\
   90: ret\n";
         parse_disassembly(text)
+    }
+
+    // --- XCII.482 loop identity when a register carries two counters ------
+
+    /// A nested x86 loop where the same register (`rbx`) is updated by a
+    /// unit step in both the enclosing outer loop and the contained inner loop.
+    /// This is the schedule shape that made `loop_of_counter` return the same
+    /// (innermost) loop for both counters.
+    fn reused_register_nested_steps() -> Vec<Step> {
+        // x86 branch operands name the pre-trim address, so each target is the
+        // decoded address plus `X86_TRIM_BYTES` (4).
+        vec![
+            astep(1, 0x0, "mov", &["rbx", "rdi"]),
+            astep(2, 0x3, "xor", &["rax", "rax"]),
+            astep(3, 0x6, "xor", &["rdx", "rdx"]), // outer header
+            astep(4, 0x9, "dec", &["rbx"]),         // outer unit update
+            astep(5, 0xc, "mov", &["rcx", "rbx"]),
+            astep(6, 0xf, "add", &["rax", "rcx"]), // inner header
+            astep(7, 0x12, "dec", &["rbx"]),        // inner unit update
+            astep(8, 0x15, "jne", &["0x13 <inner>"]),
+            astep(9, 0x17, "cmp", &["rbx", "rsi"]),
+            astep(10, 0x1a, "jb", &["0xa <outer>"]),
+            astep(11, 0x1d, "ret", &[]),
+        ]
+    }
+
+    #[test]
+    fn a_reused_counter_register_selects_the_nested_loop_pair() {
+        // `rbx` advances both loops.  The pair must be chosen by CFG region
+        // containment: a strictly smaller inner body inside the outer body, with
+        // distinct headers -- never the same innermost loop for both.
+        let steps = reused_register_nested_steps();
+        let graph = crate::tools::cfg::build(&steps, "x86");
+        let (outer, inner) = nested_loops_for_counters(&graph, &steps, "x86", "rbx", "rbx")
+            .expect("the nested pair is present");
+        assert_ne!(outer.header, inner.header, "the headers must differ");
+        assert_ne!(inner.body, outer.body, "the inner body must be strict");
+        assert!(
+            inner.body.is_subset(&outer.body),
+            "the inner body must lie inside the outer body"
+        );
+        assert!(
+            outer.body.len() > inner.body.len(),
+            "the outer region must be the larger one"
+        );
+        // The selected regions are the decoded outer header (step 3) and inner
+        // header (step 6), not the same loop twice.
+        assert_eq!(graph.blocks[outer.header].start, 2);
+        assert_eq!(graph.blocks[inner.header].start, 5);
+    }
+
+    /// Two disjoint self-loops, each updating `rbx`; neither contains the other.
+    fn disjoint_reused_counter_steps() -> Vec<Step> {
+        vec![
+            astep(1, 0x0, "dec", &["rbx"]),
+            astep(2, 0x3, "jne", &["0x4 <a>"]),
+            astep(3, 0x6, "dec", &["rbx"]),
+            astep(4, 0x9, "jne", &["0xa <b>"]),
+            astep(5, 0xc, "ret", &[]),
+        ]
+    }
+
+    #[test]
+    fn a_reused_counter_register_without_nesting_is_refused() {
+        // Both loops update the same register but neither region contains the
+        // other, so there is no (outer, inner) pair and no shared header may be
+        // accepted in its place.
+        let steps = disjoint_reused_counter_steps();
+        match OuterIndexRelation::derive(&steps, "x86", "rbx", "rbx") {
+            Err(OuterCompositionRefusal::InnerNotNested { outer, inner }) => {
+                assert_eq!(outer, "rbx");
+                assert_eq!(inner, "rbx");
+            }
+            other => panic!("disjoint loops must refuse with InnerNotNested, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_reused_counter_label_is_recovered_from_the_outer_loop_induction() {
+        // The caller labels both counters `rbx`, but only the inner loop advances
+        // `rbx`; the outer loop's own unit-stride induction is `inc r10`.  The
+        // recovery must return the outer loop's actual induction, not the reused
+        // label.
+        let steps = vec![
+            astep(1, 0x0, "mov", &["rbx", "rdi"]),
+            astep(2, 0x3, "xor", &["rax", "rax"]),
+            astep(3, 0x6, "inc", &["r10"]), // outer header + unit update
+            astep(4, 0x9, "xor", &["rdx", "rdx"]),
+            astep(5, 0xc, "mov", &["rcx", "r10"]),
+            astep(6, 0xf, "add", &["rax", "rcx"]), // inner header
+            astep(7, 0x12, "dec", &["rbx"]),        // inner unit update
+            astep(8, 0x15, "jne", &["0x13 <inner>"]),
+            astep(9, 0x17, "cmp", &["r10", "rsi"]),
+            astep(10, 0x1a, "jb", &["0xa <outer>"]),
+            astep(11, 0x1d, "ret", &[]),
+        ];
+        let graph = crate::tools::cfg::build(&steps, "x86");
+        let (outer, inner) = nested_loops_for_counters(&graph, &steps, "x86", "rbx", "rbx")
+            .expect("the nested pair is present");
+        assert_eq!(
+            outer_induction_counter(&graph, &steps, "x86", outer, inner),
+            Some("r10".to_string())
+        );
     }
 
     #[test]

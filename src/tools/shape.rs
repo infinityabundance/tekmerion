@@ -6777,23 +6777,62 @@ fn step_regs(step: &Step, arch: &str) -> (Vec<String>, Vec<String>) {
     (write, read)
 }
 
+/// Whether `step` is known **not** to write the condition flags, so a
+/// conditional branch after it still tests the last flag-setting instruction.
+///
+/// The list is deliberately conservative (only instructions that never write
+/// the flags), so an unknown mnemonic stops the backward scan.  A scheduler may
+/// move such an instruction between a `cmp` and its branch; the loop-back test
+/// still belongs to the `cmp`.
+fn preserves_flags(step: &Step, arch: &str) -> bool {
+    if arch != "x86" {
+        return false;
+    }
+    let mnemonic = step.mnemonic.as_str();
+    mnemonic.starts_with("cmov")
+        || matches!(
+            mnemonic,
+            "mov"
+                | "movabs"
+                | "movzx"
+                | "movsx"
+                | "movsxd"
+                | "lea"
+                | "nop"
+                | "endbr64"
+                | "push"
+                | "pop"
+                | "pushq"
+                | "popq"
+        )
+}
+
 /// The register a loop-back branch tests, when it tests one directly or the
-/// dedicated compare immediately before it names one.
+/// dedicated compare (or counter update) that sets the flags the branch reads.
+/// Flag-preserving instructions between that step and the branch do not change
+/// the test: a scheduler that moves a `mov` into the gap must not hide the
+/// bound compare.
 fn test_register(steps: &[Step], arch: &str, head: usize, tail: usize) -> Option<String> {
     let b = &steps[tail];
     if arch == "arm" && matches!(b.mnemonic.as_str(), "cbz" | "cbnz" | "tbz" | "tbnz") {
         return b.operands.first().and_then(|o| reg_token(o, arch));
     }
-    if tail > head && is_dedicated_compare(&steps[tail - 1].mnemonic) {
-        for operand in &steps[tail - 1].operands {
-            if let Some(r) = reg_token(operand, arch) {
+    if tail > head {
+        let flag_writer = (head..tail)
+            .rev()
+            .map(|index| &steps[index])
+            .find(|step| !preserves_flags(step, arch));
+        if let Some(previous) = flag_writer {
+            if is_dedicated_compare(&previous.mnemonic) {
+                for operand in &previous.operands {
+                    if let Some(r) = reg_token(operand, arch) {
+                        return Some(r);
+                    }
+                }
+            }
+            if let Some((r, _)) = counter_update(previous, arch) {
                 return Some(r);
             }
-        }
-    }
-    if tail > head {
-        if let Some((r, _)) = counter_update(&steps[tail - 1], arch) {
-            return Some(r);
         }
     }
     None
@@ -7090,10 +7129,24 @@ fn derive_phase(
         && matches!(steps[tail_step].mnemonic.as_str(), "cbz" | "cbnz" | "tbz" | "tbnz")
     {
         tail_step
-    } else if tail_step > head_step && is_dedicated_compare(&steps[tail_step - 1].mnemonic) {
-        tail_step - 1
     } else {
-        tail_step
+        // The loop test is the last flag-setting step before the branch.  When
+        // that is a dedicated compare, it is the test point even if a
+        // flag-preserving instruction was scheduled between it and the branch;
+        // otherwise the branch itself is the test (`dec`/`jne`).
+        let mut test_step = tail_step;
+        let mut index = tail_step;
+        while index > head_step {
+            index -= 1;
+            if preserves_flags(&steps[index], arch) {
+                continue;
+            }
+            if is_dedicated_compare(&steps[index].mnemonic) {
+                test_step = index;
+            }
+            break;
+        }
+        test_step
     };
     let preamble = preamble_memory(steps, head_step, arch);
     let base_index = detect_base_index(steps, arch, head_step, tail_step, direction, &preamble);

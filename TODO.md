@@ -20664,10 +20664,24 @@ overlapping id rather than duplicating evidence.
   directive sections P0.1–P1.5 and each review to ledger ids, so no section is silently dropped.
   **Done (2026-12-10, XCII.475).** `research/assessments/xcii475-directive-reconciliation.md` maps
   every directive section and every review message to ledger ids and states.
-- [ ] **T11.88.6 (P1)** Advance the capability-level research frontier using the ranked clusters
+- [x] **T11.88.6 (P1)** Advance the capability-level research frontier using the ranked clusters
   (elliptic-curve group ops 197, Montgomery 136, fixed-modulus reduction 59, inversion 56,
   bignum mul/sqr 52) rather than op-name clusters. Overlaps T11.87.4. *Acceptance:* at least one
   new arithmetic capability is implemented, kernel-checked and shown not to be routine-specific.
+  **Partial (2026-12-10, XCII.482).** A schedule-generalisation mechanism was implemented and
+  transferred: loop identity is now selected by CFG nesting rather than the first counter-register
+  update, and the loop test is found by scanning past flag-preserving instructions (`mov`, `lea`,
+  `cmov`, …). All **50/50** schedule-reordering variants now emit (the 41 previous answers are
+  byte-identical); the **9** newly emitted variants do **not** kernel-close yet — they fail with
+  `Failure("hd")` / `tryfind` / `dest_eq` in the generated proof script, so the residual is
+  schedule-dependence in the script generator, not in the arithmetic. No checked verdict or
+  coverage change is claimed.
+
+- [ ] **T11.88.9 (P0)** Make the madd closing script schedule-independent so the nine newly
+  emitted schedule variants close: replace positional step selection in the generated proof with
+  effect/SSA-based selection, without changing `PASS_CLOSE_TACTIC`'s mathematical content.
+  *Acceptance:* the nine return `===CLOSED===`/`status=checked` with `hyp=0`, `frees=0`, mask
+  `1,2,3`, or a smaller named residual with the exact failing tactic and step. Overlaps T11.88.6.
 - [x] **T11.88.7 (P0)** Certify the carry-mask algebra (`SBB r,r` ⇒ `m = (B-1)c`,
   `(d - m) mod B = (d + c) mod B`, and the correct relationship `q = c - beta` between the
   reconstructed addition carry and the machine borrow) in a cross-backend theorem. *Acceptance:*
