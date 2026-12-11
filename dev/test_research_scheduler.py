@@ -43,6 +43,9 @@ class SchedulerTests(unittest.TestCase):
             (REPO_ROOT / research_schedule.DEFAULT_SUMMARY).read_text(encoding="utf-8")
         )
         cls.clusters = {item["cluster"]: item for item in cls.schedule["clusters"]}
+        cls.capability_clusters = {
+            item["cluster"]: item for item in cls.schedule["capability_clusters"]
+        }
 
     # 1. Measured counts -------------------------------------------------
     def test_counts_sum_to_642_and_match_summary(self) -> None:
@@ -394,6 +397,212 @@ class SchedulerTests(unittest.TestCase):
                 cluster["failure_awareness"]["certified_impossibilities"], 0
             )
         self.assertEqual(self.schedule["capability_counts"]["total_task_sum"], 642)
+
+
+    # 13. Declared prerequisite hypergraph: edges and transitive closure --
+    def test_hypergraph_declared_edges_and_transitive_closure(self) -> None:
+        hypergraph = self.schedule["capability_hypergraph"]
+        self.assertEqual(
+            hypergraph["schema"], "tekmerion-research-capability-hypergraph/v1"
+        )
+        self.assertEqual(hypergraph["label"], "declared_prerequisite_hypergraph")
+        self.assertIs(hypergraph["declared_not_measured"], True)
+
+        requires = hypergraph["requires"]
+        self.assertEqual(
+            requires["montgomery-arithmetic"],
+            sorted(
+                [
+                    "fixed-modulus-reduction",
+                    "certified-quotient-witness-synthesis",
+                ]
+            ),
+        )
+        self.assertEqual(
+            requires["modular-inversion-and-exponentiation"],
+            sorted(
+                [
+                    "certified-quotient-witness-synthesis",
+                    "fixed-modulus-reduction",
+                ]
+            ),
+        )
+        self.assertEqual(
+            requires["elliptic-curve-group-operations"],
+            sorted(
+                [
+                    "prime-field-scalar-multiplication",
+                    "fixed-modulus-reduction",
+                ]
+            ),
+        )
+        self.assertEqual(requires["bignum-multiplication-and-squaring"], [])
+        self.assertEqual(
+            requires["polynomial-and-lattice-arithmetic"],
+            ["bignum-multiplication-and-squaring"],
+        )
+
+        closure = hypergraph["transitive_requires"]
+        self.assertIn("fixed-modulus-reduction", closure["montgomery-arithmetic"])
+        self.assertIn(
+            "certified-quotient-witness-synthesis", closure["montgomery-arithmetic"]
+        )
+        self.assertIn(
+            "fixed-modulus-reduction", closure["elliptic-curve-group-operations"]
+        )
+        self.assertIn(
+            "certified-quotient-witness-synthesis",
+            closure["elliptic-curve-group-operations"],
+        )
+        # A capability never transitively requires itself.
+        for name, requested in closure.items():
+            self.assertNotIn(name, requested)
+
+        edges = {
+            (edge["prerequisite"], edge["dependent"])
+            for edge in hypergraph["edges"]
+        }
+        self.assertIn(("fixed-modulus-reduction", "montgomery-arithmetic"), edges)
+        self.assertIn(
+            ("certified-quotient-witness-synthesis", "montgomery-arithmetic"), edges
+        )
+        self.assertIn(
+            ("prime-field-scalar-multiplication", "elliptic-curve-group-operations"),
+            edges,
+        )
+        self.assertIn(
+            ("bignum-multiplication-and-squaring", "polynomial-and-lattice-arithmetic"),
+            edges,
+        )
+        self.assertEqual(len(edges), len(hypergraph["edges"]))
+        self.assertEqual(hypergraph["counts"]["declared_edges"], len(edges))
+
+        for name, row in hypergraph["leverage"].items():
+            self.assertIn(name, row["requiring_capabilities"])
+            expected = sum(
+                self.capability_clusters[member]["measured"]["R"]
+                for member in row["requiring_capabilities"]
+            )
+            self.assertEqual(row["shared_leverage_tasks"], expected)
+            self.assertGreaterEqual(
+                row["shared_leverage_distinct_operation_families"],
+                self.capability_clusters[name]["measured"]["family_spread"],
+            )
+            self.assertGreaterEqual(
+                row["shared_leverage_distinct_architectures"],
+                self.capability_clusters[name]["measured"]["architecture_spread"],
+            )
+
+    # 14. A cycle in the declared prerequisite map is refused --------------
+    def test_hypergraph_cycle_is_refused(self) -> None:
+        cyclic = {
+            "a": {"prerequisites": ["b"]},
+            "b": {"prerequisites": ["a"]},
+        }
+        with self.assertRaises(research_schedule.Refusal):
+            research_schedule.prerequisite_closure(cyclic)
+
+        self_loop = {"a": {"prerequisites": ["a"]}}
+        with self.assertRaises(research_schedule.Refusal):
+            research_schedule.prerequisite_closure(self_loop)
+
+        payload = {
+            "schema": research_schedule.CAPABILITY_SCHEMA,
+            "label": research_schedule.CAPABILITY_LABEL,
+            "unmapped": [],
+            "capabilities": {
+                "a": {
+                    "ops": ["opa"],
+                    "prerequisites": ["b"],
+                    "source": "test",
+                    "rationale": "test",
+                },
+                "b": {
+                    "ops": ["opb"],
+                    "prerequisites": ["a"],
+                    "source": "test",
+                    "rationale": "test",
+                },
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "capabilities.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaises(research_schedule.Refusal):
+                research_schedule.load_capabilities(path)
+
+    # 15. A capability with no declared prerequisites -----------------------
+    def test_hypergraph_capability_with_no_prerequisites(self) -> None:
+        hypergraph = self.schedule["capability_hypergraph"]
+        self.assertEqual(
+            hypergraph["requires"]["bignum-multiplication-and-squaring"], []
+        )
+        self.assertIn(
+            "bignum-multiplication-and-squaring",
+            hypergraph["counts"]["capabilities_without_prerequisites"],
+        )
+        bignum = hypergraph["leverage"]["bignum-multiplication-and-squaring"]
+        self.assertEqual(
+            bignum["transitive_dependents"],
+            ["polynomial-and-lattice-arithmetic"],
+        )
+        self.assertEqual(
+            bignum["shared_leverage_tasks"],
+            self.capability_clusters["bignum-multiplication-and-squaring"][
+                "measured"
+            ]["R"]
+            + self.capability_clusters["polynomial-and-lattice-arithmetic"][
+                "measured"
+            ]["R"],
+        )
+
+        # Every capability either has a non-empty prerequisite list or is
+        # explicitly declared prerequisite-free; nothing is silently absent.
+        for name in self.capability_clusters:
+            self.assertIn(name, hypergraph["requires"])
+
+    # 16. The existing primary ranking is preserved, not replaced -----------
+    def test_primary_ranking_is_preserved_and_labelled(self) -> None:
+        hypergraph = self.schedule["capability_hypergraph"]
+        existing = [
+            cluster["cluster"]
+            for cluster in sorted(
+                self.schedule["capability_clusters"], key=lambda item: item["rank"]
+            )
+        ]
+        primary = hypergraph["rankings"]["primary"]
+        self.assertEqual(
+            primary["label"], "existing primary ranking (score S), unchanged"
+        )
+        self.assertEqual(
+            [entry["capability"] for entry in primary["entries"]], existing
+        )
+        self.assertEqual(
+            [entry["rank"] for entry in primary["entries"]],
+            list(range(1, len(existing) + 1)),
+        )
+
+        leverage_order = [
+            entry["capability"]
+            for entry in hypergraph["rankings"]["shared_leverage"]["entries"]
+        ]
+        self.assertNotEqual(leverage_order, existing)
+        self.assertEqual(sorted(leverage_order), sorted(existing))
+
+        # The primary capability_clusters ranking is still non-increasing by score.
+        scores = [cluster["score"] for cluster in self.schedule["capability_clusters"]]
+        self.assertEqual(scores, sorted(scores, reverse=True))
+
+        # The declared map makes a prerequisite the top shared-leverage item,
+        # not the capability with the largest primary blocked count.
+        self.assertEqual(
+            hypergraph["top_shared_leverage"],
+            "certified-quotient-witness-synthesis",
+        )
+        self.assertEqual(
+            hypergraph["rankings"]["primary_count"]["entries"][0]["capability"],
+            "elliptic-curve-group-operations",
+        )
 
 
 if __name__ == "__main__":
