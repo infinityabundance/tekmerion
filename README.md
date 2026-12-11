@@ -149,8 +149,8 @@ Between `v0.5.1` and this commit the following landed. Each item states its limi
   ([`xcii474`](research/receipts/xcii474-kernel-variant-checks.md)).
   **Mutation operators (XCII.464, XCII.482, XCII.510, generated-query arm):** register permutation **50/50**
   emitted; independent-instruction schedule reordering is now **50/50** emitted after the CFG-nesting
-  loop fix and the copy-propagation pass, and **37/50** are kernel-checked (the 27 `ac6c4c0e…`
-  baseline plus **10** recovered by copy propagation); **13/50** remain unclosed with named residuals
+  loop fix and the copy-propagation pass, and **39/50** are kernel-checked (the 27 `ac6c4c0e…`
+  baseline plus **12** recovered by copy propagation and the loop-test refactor); **11/50** remain unclosed with named residuals
   (`NESTED_PASS_TRANSPORT` equal carried words, `dest_eq`, `hd`). The 41 previous answers are
   superseded only where the pass is not a no-op; the standard `ac6c4c0e…` answer is unchanged.
   Instruction substitution (`xor r,r`↔`mov r,0`, `lea`→adds) is **50/50** emitted after the `lea`

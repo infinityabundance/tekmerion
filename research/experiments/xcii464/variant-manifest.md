@@ -13,9 +13,9 @@ unchanged.
 | operator | total | emitted | checked | admitted | ObjectMismatch | ConclusionMismatch | not-checked | not-emitted |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | register_permutation | 50 | 50 | 50 | 0 | 23 | 27 | 0 | 0 |
-| schedule_reordering | 50 | 50 | 37 | 0 | 37 | 0 | 13 | 0 |
+| schedule_reordering | 50 | 50 | 39 | 0 | 39 | 0 | 11 | 0 |
 | instruction_substitution | 50 | 50 | 0 | 0 | 0 | 0 | 50 | 0 |
-| **all** | 150 | 150 | 87 | 0 | 60 | 27 | 63 | 0 |
+| **all** | 150 | 150 | 89 | 0 | 62 | 27 | 61 | 0 |
 
 `checked` counts variants whose kernel verdict exists; `not-checked` counts
 emitted variants with no checked verdict (`emitted-unchecked`). For the schedule

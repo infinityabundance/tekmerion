@@ -10701,6 +10701,38 @@ fn is_register_copy_step(step: &derive::Step) -> bool {
             .all(|op| derive::is_general_register(op.trim().trim_start_matches('%')))
 }
 
+/// Whether the decoded outer loop's flag test is followed by a pure register
+/// copy before the back-edge branch.
+///
+/// In that schedule the accumulator promotion (`mov high, top`) executes
+/// *after* the compare, so the loop-rule test point must be the back-edge
+/// branch (where the promotion has run) rather than the compare: at the
+/// compare the promoted word still lives in its source register, and no single
+/// register read states the same carried window at both the loop head and the
+/// compare.  This is a decoded-shape property of the phase (a `mov reg,reg`
+/// strictly between the test and its branch); it names no routine, register or
+/// step count.  A schedule whose promotion already precedes the test keeps its
+/// exact test point, so the reference and the already-closing reorderings are
+/// byte-identical (XCII.512).
+fn reordered_outer_test(
+    steps: &[derive::Step],
+    arch: &str,
+    test_step: usize,
+    tail_step: usize,
+) -> bool {
+    arch == "x86"
+        && test_step < tail_step
+        && (test_step..tail_step).any(|i| steps.get(i).map(is_register_copy_step).unwrap_or(false))
+        && steps
+            .get(test_step)
+            .zip(steps.get(tail_step))
+            .and_then(|(compare, branch)| arith_derive::compare_frame(compare, branch).ok())
+            .map(|frame| {
+                frame.condition == arith_derive::ConditionCode::Below && frame.operands.len() >= 2
+            })
+            .unwrap_or(false)
+}
+
 /// The `k = 0` path for a PADOWN loop: the earliest guard before the loop head,
 /// then from its target to the return.
 fn leading_guard_zero_steps(
@@ -17804,6 +17836,7 @@ pub fn inner_padown_close_checked(
         code_bytes,
         &[],
         arith_derive::decoded_two_operand_address(steps),
+        false,
     )
 }
 
@@ -17882,8 +17915,24 @@ pub fn inner_padown_close_checked_with_code_bytes(
     code_bytes: usize,
     span_order: &[String],
     substituted_address: bool,
+    reordered_outer: bool,
 ) -> std::result::Result<String, EmitError> {
     let extent = kernel.diagonal_extent_in(&kernel.body_index);
+    // XCII.512: when the outer test point is the back-edge branch, the outer
+    // invariant carries the compare's flag identity guarded by `0 < k`.  Both
+    // paths that establish the outer invariant here (the zero-trip inner pass
+    // and the non-empty inner exit) land at the outer test with `k = i + 1`, so
+    // the guard is the trivial arithmetic fact `0 < i + 1`.  This is a decoded
+    // shape, not a routine or register name; the other schedules emit the empty
+    // string and keep their exact bytes.
+    let outer_flag_guard = if reordered_outer {
+        format!(
+            "SUBGOAL_THEN `0 < {} + 1` ASSUME_TAC THENL [ ARITH_TAC; ALL_TAC ] THEN ",
+            kernel.body_index
+        )
+    } else {
+        String::new()
+    };
     let diagnostic = prologue_unguarded_requested();
     // T11.72.1: the literal-word normalisation, run once before any arithmetic
     // closer in this close.  The width comes from the decoded frame; an
@@ -19279,7 +19328,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
              {vsteps_keep_tac} {exec} {keep_regs} (1--{pre_store_step}) THEN {ghost} \
              {vsteps_keep_tac} {exec} {keep_regs} ({store_step}--{exit_len}) THEN {stability}\
-             ENSURES_FINAL_STATE_TAC THEN \
+             {outer_flag_guard}ENSURES_FINAL_STATE_TAC THEN \
              ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
         )
     } else {
@@ -19291,7 +19340,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              rewrite is the same one `ARM_SIM_TAC` performs, so the `bignum` register \
              reads and byte regions are in the shape the lemmas match. *) \
              REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
-             {vsteps_tac} {exec} (1--{exit_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
+             {vsteps_tac} {exec} (1--{exit_len}) THEN {outer_flag_guard}ENSURES_FINAL_STATE_TAC THEN \
              ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
         )
     };
@@ -20037,7 +20086,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                   ENSURES_INIT_TAC \"z0\" THEN \
                   {keep_pre}{branch_tactic} THEN \
                   {keep_branch}{keep_post}\
-                  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
+                  {outer_flag_guard}ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
                   REWRITE_TAC[ADD_CLAUSES; SUB_REFL] THEN \
                   {zero_tail}",
             nonoverlap = nonoverlap,
@@ -20470,9 +20519,37 @@ fn assemble_madd_candidate(
     let state_type = if x86 { "x86state" } else { "armstate" };
     let sim_tac = if x86 { "X86_SIM_TAC" } else { "ARM_SIM_TAC" };
     let intro = generalise_short(spec, &word_vars);
-    let invariant = relation
+    // XCII.512: the reordered shape moves the loop-rule test point to the
+    // back-edge branch and folds the compare's flag identity into the invariant.
+    // The gate is a decoded shape (a `mov reg,reg` between the test and its
+    // branch) plus the decoded branch condition (`CF` only, i.e. `jb`).  A phase
+    // whose promotion already precedes the test keeps its compare point and its
+    // exact invariant, so the reference and the already-closing reorderings are
+    // byte-identical.
+    let reordered_outer = reordered_outer_test(steps, arch, plan.test_step, plan.tail_step);
+    let mut invariant = relation
         .outer_invariant(roles, &kernel.outer_index)
         .map_err(|refusal| format!("the outer invariant lowering refuses: {refusal:?}"))?;
+    if reordered_outer {
+        // The branch tests `CF`; the compare `cmp dest, src` sets
+        // `CF <=> val dest < val src`.  The identity holds at the head and at
+        // the back-edge (where the promotion has run) but not at the initial
+        // head, whose flags come from the prologue, so it is guarded by the loop
+        // index: at `k = 0` the guard is false and the identity is vacuous.  All
+        // terms are decoded (`compare_frame` verified the pair); nothing is keyed
+        // to a register, routine or step count.
+        let operands = &steps[plan.test_step].operands;
+        let dest = hol_reg(operands[0].trim().trim_start_matches('%'));
+        let src = hol_reg(operands[1].trim().trim_start_matches('%'));
+        let flag = format!(
+            "(read CF {s} <=> ((0 < {k}) /\\ val (read {dest} {s}) < val (read {src} {s})))",
+            s = kernel.state,
+            k = kernel.outer_index,
+            dest = dest,
+            src = src,
+        );
+        invariant = format!("{invariant} /\\ {flag}");
+    }
     let initial = if arch == "x86" {
         // XCII.338: the x86 preamble runs from the statement entry (`pc + 0xa`)
         // to the decoded outer head; the number of decoded steps in that
@@ -20577,6 +20654,7 @@ fn assemble_madd_candidate(
         code_bytes,
         &span_order,
         substituted_address,
+        reordered_outer,
     )
     .map_err(|error| error.to_string())?;
     let body = if ghosts.is_empty() {
@@ -20584,14 +20662,46 @@ fn assemble_madd_candidate(
     } else {
         format!("{body_intro} THEN {} THEN {padown}", ghosts.join(" THEN "))
     };
+    // XCII.512: for the reordered shape the loop-rule test point is the
+    // back-edge branch, where the promotion has run.  The flag identity is in the
+    // invariant, so the back and exit obligations derive the branch edge from it
+    // before simulating: the branch is the first step at the test point, so the
+    // conditional resolver needs the `CF` fact in the hypothesis list, and the
+    // compare that set it is not simulated here.  A schedule whose promotion
+    // precedes the test keeps its compare point and exact text.
+    let test_step = if reordered_outer {
+        plan.tail_step
+    } else {
+        plan.test_step
+    };
     // The outer back edge runs the decoded test's compare and the taken branch.
-    let back_len = plan.tail_step.saturating_sub(plan.test_step) + 1;
-    let back = format!("{body_intro} THEN {sim_tac} {exec} (1--{back_len}) THEN ASM_REWRITE_TAC[]");
+    let back_len = plan.tail_step.saturating_sub(test_step) + 1;
+    let back_preprocess = format!(
+        "(SUBGOAL_THEN `read CF s0` ASSUME_TAC THENL \
+         [ ASM_REWRITE_TAC[] THEN \
+           SUBGOAL_THEN `val ((word {i}):int64) = {i}` ASSUME_TAC THENL \
+            [ REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN MATCH_MP_TAC MOD_LT THEN \
+              MATCH_MP_TAC(ARITH_RULE `{i} < {p} /\\ {p} < 2 EXP 64 ==> {i} < 2 EXP 64`) THEN ASM_REWRITE_TAC[] ; \
+              ALL_TAC ] THEN \
+           ASM_REWRITE_TAC[] ; \
+           ALL_TAC ])",
+        i = kernel.body_index,
+        p = kernel.outer_extent,
+    );
+    let back = if reordered_outer {
+        format!(
+            "{body_intro} THEN {sim_tac} ~preprocess_tac:{back_preprocess} {exec} (1--{back_len}) THEN ASM_REWRITE_TAC[]"
+        )
+    } else {
+        format!("{body_intro} THEN {sim_tac} {exec} (1--{back_len}) THEN ASM_REWRITE_TAC[]")
+    };
     // The exit runs the decoded test compare, the untaken branch and the
     // returned-carry move; the `mov` value is ghost-captured first so the
     // linkage survives the simulation (XCII.156). The arithmetic that closes the
     // exit is the residual, not emitted here.
-    let exit_len = decoded_exit_length(steps, plan.test_step, plan.ret_step, query, arch);
+    let exit_len = decoded_exit_length(steps, test_step, plan.ret_step, query, arch);
+    let exit_preprocess = "(SUBGOAL_THEN `~read CF s0` ASSUME_TAC THENL \
+         [ ASM_REWRITE_TAC[] THEN ARITH_TAC ; ALL_TAC ])";
     // T11.30.4: derive the returned register from the carried endpoint and the
     // decoded return transition instead of embedding `read X6`.  The terminal
     // register move's source is the carried low word and its destination is the
@@ -20634,11 +20744,19 @@ fn assemble_madd_candidate(
             )
         })
         .unwrap_or(stitch);
-    let exit = format!(
-        "(* TEKMERION_MADD_STITCH *)\nGHOST_INTRO_TAC `cout:int64` `read {endpoint}` THEN {sim_tac} {exec} (1--{exit_len}) THEN {stitch}",
-        endpoint = transition.endpoint,
-        stitch = stitch,
-    );
+    let exit = if reordered_outer {
+        format!(
+            "(* TEKMERION_MADD_STITCH *)\nGHOST_INTRO_TAC `cout:int64` `read {endpoint}` THEN {sim_tac} ~preprocess_tac:{exit_preprocess} {exec} (1--{exit_len}) THEN {stitch}",
+            endpoint = transition.endpoint,
+            stitch = stitch,
+        )
+    } else {
+        format!(
+            "(* TEKMERION_MADD_STITCH *)\nGHOST_INTRO_TAC `cout:int64` `read {endpoint}` THEN {sim_tac} {exec} (1--{exit_len}) THEN {stitch}",
+            endpoint = transition.endpoint,
+            stitch = stitch,
+        )
+    };
     // The zero-trip branch: the decoded early return. Under `m + n <= p` with
     // `p = 0` both operand lengths collapse and the two sums are empty.
     let count = &kernel.outer_extent;
@@ -23796,6 +23914,24 @@ fn build_short(
                                                             let a_name = operand(0, "a");
                                                             let b_name = operand(1, "b");
                                                             let c_name = operand(2, "c");
+                                                            // XCII.512: when the outer phase promotes the
+                                                            // accumulator after its flag test, the loop-rule
+                                                            // test point is the back-edge branch, where the
+                                                            // promotion has run.  A phase whose promotion is
+                                                            // already before the test keeps its compare point,
+                                                            // so the reference and the already-closing
+                                                            // reorderings are unchanged.
+                                                            let outer_test_offset =
+                                                                if reordered_outer_test(
+                                                                    &steps,
+                                                                    arch,
+                                                                    outer_phase.test_step,
+                                                                    outer_phase.tail_step,
+                                                                ) {
+                                                                    outer_phase.tail_offset
+                                                                } else {
+                                                                    outer_phase.test_offset
+                                                                };
                                                             let kernel = arith_derive::KernelPlan {
                                                                 exec: exec.clone(),
                                                                 state: "s".to_string(),
@@ -23810,7 +23946,7 @@ fn build_short(
                                                                 ),
                                                                 outer_test: format!(
                                                                     "pc + 0x{:x}",
-                                                                    outer_phase.test_offset
+                                                                    outer_test_offset
                                                                 ),
                                                                 inner_head: format!(
                                                                     "pc + 0x{:x}",

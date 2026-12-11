@@ -168,20 +168,27 @@ def parse_register_verdicts(root: Path, operator: dict) -> dict[int, dict]:
 
 
 def schedule_verdict(root: Path, index: int):
-    """Read the XCII.510 checked verdict for a reordered schedule variant, if any.
+    """Read the latest checked verdict for a reordered schedule variant, if any.
 
-    Returns ``(conclusion_sha256, object_sha256)`` or ``None``.  A non-checked,
+    Candidates: XCII.512 run/transcript logs, then XCII.510.  Returns
+    ``(conclusion_sha256, object_sha256)`` or ``None``.  A non-checked,
     non-foundational or malformed verdict is not a checked result.
     """
-    path = root / ".bench" / "xcii510" / "sealed" / f"{index:03d}.log"
-    if not path.is_file():
-        return None
-    match = VERDICT_RE.search(path.read_text(encoding="utf-8", errors="replace"))
-    if match is None or match.group("status") != "checked":
-        return None
-    if match.group("mask") != "1,2,3" or match.group("hyp") != "0" or match.group("frees") != "0":
-        return None
-    return match.group("conclusion"), match.group("object")
+    candidates = [
+        root / ".bench" / "xcii512" / f"run_{index:03d}.log",
+        root / ".bench" / "xcii512" / f"sealed_{index:03d}" / "verdict.transcript",
+        root / ".bench" / "xcii510" / "sealed" / f"{index:03d}.log",
+    ]
+    for path in candidates:
+        if not path.is_file():
+            continue
+        match = VERDICT_RE.search(path.read_text(encoding="utf-8", errors="replace"))
+        if match is None or match.group("status") != "checked":
+            continue
+        if match.group("mask") != "1,2,3" or match.group("hyp") != "0" or match.group("frees") != "0":
+            continue
+        return match.group("conclusion"), match.group("object")
+    return None
 
 
 def frozen_conclusion(manifest: dict, verdicts: dict[int, dict]) -> str:
