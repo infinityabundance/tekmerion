@@ -44,23 +44,45 @@
 //! [`FailureEdgeKind::Supersedes`] / [`FailureEdgeKind::InvalidatedBy`], not as a
 //! fourteenth cause.
 //!
+//! # Evidence authority
+//!
+//! Evidence is typed by [`EvidenceAuthority`] at three levels:
+//!
+//! * [`EvidenceAuthority::Observed`] records that something was seen. It is the
+//!   default for [`Evidence::new`] and establishes nothing on its own.
+//! * [`EvidenceAuthority::Validated`] records that an independent validation
+//!   produced or confirmed the item. It may establish a graph edge, but it never
+//!   excludes a candidate.
+//! * [`EvidenceAuthority::CertifiedExclusion`] is a certified refutation of an
+//!   exact proposition. It is the only authority that can support an exclusion.
+//!   It cannot be built field-wise: it requires a [`CertifiedRefutation`] token,
+//!   which only [`validate_refutation`] mints. That is an in-process API
+//!   discipline, not a cryptographic boundary: it stops accidental forgery by
+//!   ordinary calling code, not a determined module or unsafe code.
+//!
 //! # Edge authority
 //!
 //! A [`FailureEdge`] is a [`EdgeStatus::Hypothesis`] until independently
 //! established. [`FailureGraph::add_edge`] stores an edge exactly as given; it
 //! never promotes a hypothesis. Promotion is the separate, explicit
-//! [`FailureGraph::establish`], which requires evidence and an existing
+//! [`FailureGraph::establish`], which requires at least one `Validated` or
+//! `CertifiedExclusion` evidence item and an existing hypothesis. An
+//! observation-only or empty evidence vector is refused and the edge stays a
 //! hypothesis. [`FailureGraph::causes`] reads established `CausedBy` edges only.
 //!
-//! # Negative knowledge authority split
+//! # Negative knowledge authority split and exact scope
 //!
 //! [`NegativeKnowledge`] distinguishes [`Authority::CertifiedImpossibility`],
-//! which may exclude candidates within its proved domain, from
+//! which may exclude candidates its [`ExclusionScope`] covers, from
 //! [`Authority::EmpiricalStrategyFailure`], which may only affect scheduling.
 //! [`NegativeKnowledgeRegistry::may_exclude`] returns true only for a certified
-//! impossibility whose domain matches; an empirical failure always returns false
-//! and contributes a scheduling weight instead. Domain matching is exact: no
-//! domain-subsumption is inferred without a proved inclusion certificate.
+//! impossibility whose domain matches **and** whose scope covers this exact
+//! candidate: the proposition digest matches, the candidate id matches, or the
+//! candidate is a declared member of the named class. A certified impossibility
+//! of one proposition never refutes a different proposition in the same domain.
+//! An empirical failure always returns false and contributes a scheduling weight
+//! instead. Domain matching is exact: no domain-subsumption is inferred without
+//! a proved inclusion certificate.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -217,20 +239,178 @@ impl EvidenceSource {
     }
 }
 
-/// One typed evidence item: where it came from and what it says.
+/// How much authority one piece of evidence carries.
+///
+/// The levels are ordered from weakest to strongest. Only [`Validated`] and
+/// [`CertifiedExclusion`] may establish a graph edge; only
+/// [`CertifiedExclusion`] may support a candidate exclusion.
+///
+/// [`Validated`]: EvidenceAuthority::Validated
+/// [`CertifiedExclusion`]: EvidenceAuthority::CertifiedExclusion
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+pub enum EvidenceAuthority {
+    /// The item was merely observed; it establishes nothing.
+    #[default]
+    Observed,
+    /// An independent validation produced or confirmed the item.
+    Validated,
+    /// A certified refutation of an exact proposition.
+    CertifiedExclusion,
+}
+
+impl EvidenceAuthority {
+    /// A stable lowercase tag for records.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            EvidenceAuthority::Observed => "observed",
+            EvidenceAuthority::Validated => "validated",
+            EvidenceAuthority::CertifiedExclusion => "certified_exclusion",
+        }
+    }
+
+    /// Whether this authority is strong enough to establish a graph edge.
+    pub fn establishes_edge(self) -> bool {
+        matches!(
+            self,
+            EvidenceAuthority::Validated | EvidenceAuthority::CertifiedExclusion
+        )
+    }
+}
+
+/// A validated refutation certificate.
+///
+/// This value has no public field-wise constructor. It can only be produced by
+/// [`validate_refutation`], which checks the supplied certificate and
+/// proposition digests. That function is an in-process API discipline, not a
+/// cryptographic boundary: it prevents ordinary calling code from minting
+/// [`EvidenceAuthority::CertifiedExclusion`] evidence by hand, not a determined
+/// module or unsafe code.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CertifiedRefutation {
+    certificate_digest: String,
+    proposition_digest: String,
+}
+
+impl CertifiedRefutation {
+    /// The validated certificate digest.
+    pub fn certificate_digest(&self) -> &str {
+        &self.certificate_digest
+    }
+
+    /// The exact proposition digest this refutation covers.
+    pub fn proposition_digest(&self) -> &str {
+        &self.proposition_digest
+    }
+}
+
+/// Validate a refutation certificate and mint a [`CertifiedRefutation`] token.
+///
+/// Both digests must be non-empty, even-length, lowercase hex strings. This is
+/// the only documented construction path for a [`CertifiedRefutation`], and so
+/// the only path to [`EvidenceAuthority::CertifiedExclusion`] evidence. It is an
+/// in-process API discipline, not a cryptographic boundary.
+pub fn validate_refutation(
+    certificate_digest: impl AsRef<str>,
+    proposition_digest: impl AsRef<str>,
+) -> Result<CertifiedRefutation, String> {
+    let certificate_digest = certificate_digest.as_ref().trim();
+    let proposition_digest = proposition_digest.as_ref().trim();
+    if certificate_digest.is_empty() {
+        return Err("refutation refused: certificate digest is empty".to_string());
+    }
+    if !is_lower_hex(certificate_digest) {
+        return Err(format!(
+            "refutation refused: certificate digest {certificate_digest:?} is not even-length \
+             lowercase hex"
+        ));
+    }
+    if proposition_digest.is_empty() {
+        return Err("refutation refused: proposition digest is empty".to_string());
+    }
+    if !is_lower_hex(proposition_digest) {
+        return Err(format!(
+            "refutation refused: proposition digest {proposition_digest:?} is not even-length \
+             lowercase hex"
+        ));
+    }
+    Ok(CertifiedRefutation {
+        certificate_digest: certificate_digest.to_string(),
+        proposition_digest: proposition_digest.to_string(),
+    })
+}
+
+fn is_lower_hex(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() % 2 == 0
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+/// One typed evidence item: where it came from, what it says, and how much
+/// authority it carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Evidence {
     pub source: EvidenceSource,
     pub detail: String,
+    authority: EvidenceAuthority,
 }
 
 impl Evidence {
-    /// Construct an evidence item.
+    /// Construct an observed evidence item.
+    ///
+    /// Observation alone never establishes a graph edge and never excludes a
+    /// candidate.
     pub fn new(source: EvidenceSource, detail: impl Into<String>) -> Self {
         Self {
             source,
             detail: detail.into(),
+            authority: EvidenceAuthority::Observed,
         }
+    }
+
+    /// Construct an independently validated evidence item.
+    pub fn validated(source: EvidenceSource, detail: impl Into<String>) -> Self {
+        Self {
+            source,
+            detail: detail.into(),
+            authority: EvidenceAuthority::Validated,
+        }
+    }
+
+    /// Mark an existing item as independently validated.
+    pub fn with_validated_authority(mut self) -> Self {
+        self.authority = EvidenceAuthority::Validated;
+        self
+    }
+
+    /// Construct a certified-exclusion item from a validated refutation token.
+    ///
+    /// The token can only be produced by [`validate_refutation`].
+    pub fn certified_exclusion(
+        source: EvidenceSource,
+        refutation: &CertifiedRefutation,
+        detail: impl Into<String>,
+    ) -> Self {
+        debug_assert!(
+            !refutation.proposition_digest().is_empty(),
+            "a CertifiedRefutation always names a proposition"
+        );
+        Self {
+            source,
+            detail: detail.into(),
+            authority: EvidenceAuthority::CertifiedExclusion,
+        }
+    }
+
+    /// The authority this item carries.
+    pub fn authority(&self) -> EvidenceAuthority {
+        self.authority
+    }
+
+    /// Whether this item is strong enough to establish a graph edge.
+    pub fn establishes_edge(&self) -> bool {
+        self.authority.establishes_edge()
     }
 
     /// A deterministic JSON object for receipts.
@@ -238,6 +418,7 @@ impl Evidence {
         object(vec![
             ("source", string(self.source.as_str())),
             ("detail", string(self.detail.as_str())),
+            ("authority", string(self.authority.as_str())),
         ])
     }
 }
@@ -1614,8 +1795,9 @@ impl FailureGraph {
     /// Add an edge exactly as given.
     ///
     /// A self-edge and a duplicate `(from, to, kind)` are refused. An
-    /// `Established` edge without evidence is refused. This method never
-    /// promotes an existing hypothesis; use [`FailureGraph::establish`].
+    /// `Established` edge without evidence, or with only observation-level
+    /// evidence, is refused. This method never promotes an existing hypothesis;
+    /// use [`FailureGraph::establish`].
     pub fn add_edge(&mut self, edge: FailureEdge) -> Result<(), String> {
         if edge.from == edge.to {
             return Err(format!(
@@ -1631,10 +1813,19 @@ impl FailureGraph {
                 edge.to
             ));
         }
-        if edge.status == EdgeStatus::Established && edge.evidence.is_empty() {
-            return Err(
-                "an established edge requires evidence; add it as a hypothesis first".to_string(),
-            );
+        if edge.status == EdgeStatus::Established {
+            if edge.evidence.is_empty() {
+                return Err(
+                    "an established edge requires evidence; add it as a hypothesis first"
+                        .to_string(),
+                );
+            }
+            if !edge.evidence.iter().any(Evidence::establishes_edge) {
+                return Err("an established edge requires at least one Validated or \
+                     CertifiedExclusion evidence item; observation-only evidence cannot \
+                     establish an edge"
+                    .to_string());
+            }
         }
         self.edges.push(edge);
         Ok(())
@@ -1656,8 +1847,10 @@ impl FailureGraph {
 
     /// Promote an existing hypothesis to established.
     ///
-    /// Promotion is explicit and requires evidence. An edge that is not already
-    /// a hypothesis is refused, so establishment always has a recorded proposal.
+    /// Promotion is explicit and requires at least one `Validated` or
+    /// `CertifiedExclusion` evidence item. An empty or observation-only vector is
+    /// refused and the edge stays a hypothesis. An edge that is not already a
+    /// hypothesis is refused, so establishment always has a recorded proposal.
     pub fn establish(
         &mut self,
         from: &FailureId,
@@ -1666,7 +1859,20 @@ impl FailureGraph {
         evidence: Vec<Evidence>,
     ) -> Result<(), String> {
         if evidence.is_empty() {
-            return Err("establishing an edge requires evidence".to_string());
+            return Err(
+                "establishing an edge requires evidence; empty or observation-only evidence \
+                 cannot establish an edge"
+                    .to_string(),
+            );
+        }
+        if !evidence.iter().any(Evidence::establishes_edge) {
+            return Err(format!(
+                "establishing the {} edge {} -> {} requires at least one Validated or \
+                 CertifiedExclusion evidence item; observed evidence cannot establish an edge",
+                kind.as_str(),
+                from,
+                to
+            ));
         }
         let index = self.find_index(from, to, kind).ok_or_else(|| {
             format!(
@@ -1921,20 +2127,161 @@ impl Domain {
     }
 }
 
+/// A named candidate class and the canonical key shared by its declared members.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CandidateClass {
+    /// The class name, e.g. `"additive-invariant"`.
+    pub name: String,
+    /// The canonical member key, e.g. the class predicate's digest.
+    pub member_key: String,
+}
+
+impl CandidateClass {
+    /// Declare a candidate class.
+    pub fn new(name: impl Into<String>, member_key: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            member_key: member_key.into(),
+        }
+    }
+
+    fn to_json(&self) -> Json {
+        object(vec![
+            ("name", string(self.name.as_str())),
+            ("member_key", string(self.member_key.as_str())),
+        ])
+    }
+}
+
+/// The exact proposition or candidate class a certified exclusion covers.
+///
+/// A scope carries at least one selector. When it carries more than one, every
+/// selector must match: a scope never widens to a whole domain. An empty scope
+/// covers nothing, so a certified impossibility without a scope can never
+/// exclude.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ExclusionScope {
+    /// The exact proposition digest the exclusion covers.
+    pub proposition_digest: Option<String>,
+    /// The exact candidate id the exclusion covers.
+    pub candidate_id: Option<String>,
+    /// The declared candidate class the exclusion covers.
+    pub candidate_class: Option<CandidateClass>,
+}
+
+impl ExclusionScope {
+    /// A scope covering exactly one proposition digest.
+    pub fn for_proposition(digest: impl Into<String>) -> Self {
+        Self {
+            proposition_digest: Some(digest.into()),
+            ..Self::default()
+        }
+    }
+
+    /// A scope covering exactly one candidate id.
+    pub fn for_candidate(id: impl Into<String>) -> Self {
+        Self {
+            candidate_id: Some(id.into()),
+            ..Self::default()
+        }
+    }
+
+    /// A scope covering the declared members of one candidate class.
+    pub fn for_class(class: CandidateClass) -> Self {
+        Self {
+            candidate_class: Some(class),
+            ..Self::default()
+        }
+    }
+
+    /// Whether the scope carries no selector at all.
+    pub fn is_empty(&self) -> bool {
+        self.proposition_digest.is_none()
+            && self.candidate_id.is_none()
+            && self.candidate_class.is_none()
+    }
+
+    /// Whether the scope covers this exact candidate.
+    ///
+    /// Every selector the scope carries must match. A candidate that does not
+    /// expose a selector (no proposition digest, no class membership) is never
+    /// covered by a scope that names that selector.
+    pub fn covers(&self, candidate: &Candidate) -> bool {
+        if self.is_empty() {
+            return false;
+        }
+        if let Some(digest) = &self.proposition_digest {
+            if candidate.proposition_digest.as_deref() != Some(digest.as_str()) {
+                return false;
+            }
+        }
+        if let Some(id) = &self.candidate_id {
+            if candidate.id != *id {
+                return false;
+            }
+        }
+        if let Some(class) = &self.candidate_class {
+            if candidate.class.as_ref() != Some(class) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Deterministic JSON for receipts.
+    pub fn to_json(&self) -> Json {
+        object(vec![
+            (
+                "proposition_digest",
+                optional_string(self.proposition_digest.as_deref()),
+            ),
+            (
+                "candidate_id",
+                optional_string(self.candidate_id.as_deref()),
+            ),
+            (
+                "candidate_class",
+                match &self.candidate_class {
+                    Some(class) => class.to_json(),
+                    None => Json::Null,
+                },
+            ),
+        ])
+    }
+}
+
 /// A candidate that negative knowledge might exclude or deprioritise.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Candidate {
     pub id: String,
     pub domain: Domain,
+    /// The exact proposition this candidate proposes, if known.
+    pub proposition_digest: Option<String>,
+    /// This candidate's declared membership in a named class, if any.
+    pub class: Option<CandidateClass>,
 }
 
 impl Candidate {
-    /// Construct a candidate in a domain.
+    /// Construct a candidate in a domain with no proposition digest or class.
     pub fn new(id: impl Into<String>, domain: Domain) -> Self {
         Self {
             id: id.into(),
             domain,
+            proposition_digest: None,
+            class: None,
         }
+    }
+
+    /// Attach the exact proposition digest this candidate proposes.
+    pub fn with_proposition_digest(mut self, digest: impl Into<String>) -> Self {
+        self.proposition_digest = Some(digest.into());
+        self
+    }
+
+    /// Declare this candidate a member of a named candidate class.
+    pub fn with_class(mut self, class: CandidateClass) -> Self {
+        self.class = Some(class);
+        self
     }
 }
 
@@ -1970,7 +2317,8 @@ impl Authority {
 ///
 /// `attempts` and `scheduling_weight` are meaningful for
 /// [`Authority::EmpiricalStrategyFailure`]. A certified impossibility carries
-/// evidence for the impossibility; it is not a scheduling hint.
+/// evidence for the impossibility and an [`ExclusionScope`]; it is not a
+/// scheduling hint.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NegativeKnowledge {
     pub id: KnowledgeId,
@@ -1978,6 +2326,9 @@ pub struct NegativeKnowledge {
     pub statement: String,
     pub domain: Domain,
     pub authority: Authority,
+    /// The exact scope a certified impossibility covers. Empty for empirical
+    /// entries and never widened to the whole domain.
+    pub scope: ExclusionScope,
     pub evidence: Vec<Evidence>,
     pub attempts: u32,
     pub scheduling_weight: u32,
@@ -1985,6 +2336,11 @@ pub struct NegativeKnowledge {
 
 impl NegativeKnowledge {
     /// A certified impossibility in `domain`.
+    ///
+    /// The returned entry has an empty scope; call
+    /// [`NegativeKnowledge::with_scope`] to bind it to the exact proposition,
+    /// candidate, or class it covers. A certified entry without a scope is
+    /// refused by [`NegativeKnowledgeRegistry::add`].
     pub fn certified(
         id: impl Into<KnowledgeId>,
         kind: FailureKind,
@@ -1997,6 +2353,7 @@ impl NegativeKnowledge {
             statement: statement.into(),
             domain,
             authority: Authority::CertifiedImpossibility,
+            scope: ExclusionScope::default(),
             evidence: Vec::new(),
             attempts: 0,
             scheduling_weight: 0,
@@ -2020,10 +2377,17 @@ impl NegativeKnowledge {
             statement: statement.into(),
             domain,
             authority: Authority::EmpiricalStrategyFailure,
+            scope: ExclusionScope::default(),
             evidence: Vec::new(),
             attempts,
             scheduling_weight: attempts,
         }
+    }
+
+    /// Bind this entry to the exact scope it covers.
+    pub fn with_scope(mut self, scope: ExclusionScope) -> Self {
+        self.scope = scope;
+        self
     }
 
     pub fn with_evidence(mut self, evidence: Vec<Evidence>) -> Self {
@@ -2044,6 +2408,7 @@ impl NegativeKnowledge {
             ("statement", string(self.statement.as_str())),
             ("domain", string(self.domain.as_str())),
             ("authority", string(self.authority.as_str())),
+            ("scope", self.scope.to_json()),
             (
                 "evidence",
                 Json::Arr(self.evidence.iter().map(Evidence::to_json).collect()),
@@ -2060,7 +2425,8 @@ impl NegativeKnowledge {
 /// What the registry permits for one candidate.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KnowledgeDecision {
-    /// A certified impossibility covers the domain; the candidate may be excluded.
+    /// A certified impossibility whose scope covers this exact candidate; the
+    /// candidate may be excluded.
     Exclude { knowledge: KnowledgeId },
     /// An empirical failure suggests deprioritising; the candidate is not excluded.
     Schedule { weight: u32 },
@@ -2082,8 +2448,9 @@ impl NegativeKnowledgeRegistry {
 
     /// Add an entry.
     ///
-    /// A certified impossibility must carry evidence. An empirical strategy
-    /// failure must record at least one attempt. Ids are unique.
+    /// A certified impossibility must carry evidence and a non-empty
+    /// [`ExclusionScope`]. An empirical strategy failure must record at least one
+    /// attempt. Ids are unique.
     pub fn add(&mut self, entry: NegativeKnowledge) -> Result<(), String> {
         if entry.id.is_empty() {
             return Err("negative-knowledge id is empty".to_string());
@@ -2101,11 +2468,20 @@ impl NegativeKnowledgeRegistry {
             ));
         }
         match entry.authority {
-            Authority::CertifiedImpossibility if entry.evidence.is_empty() => {
-                return Err(format!(
-                    "certified impossibility {:?} has no evidence",
-                    entry.id.as_str()
-                ));
+            Authority::CertifiedImpossibility => {
+                if entry.evidence.is_empty() {
+                    return Err(format!(
+                        "certified impossibility {:?} has no evidence",
+                        entry.id.as_str()
+                    ));
+                }
+                if entry.scope.is_empty() {
+                    return Err(format!(
+                        "certified impossibility {:?} has no exclusion scope; a domain alone \
+                         does not identify what is impossible",
+                        entry.id.as_str()
+                    ));
+                }
             }
             Authority::EmpiricalStrategyFailure if entry.attempts == 0 => {
                 return Err(format!(
@@ -2137,13 +2513,15 @@ impl NegativeKnowledgeRegistry {
     /// Whether a candidate may be excluded in `domain`.
     ///
     /// True only when the candidate lies in `domain`, an entry has
-    /// [`Authority::CertifiedImpossibility`], and that entry's domain is exactly
-    /// `domain`. Empirical failures never exclude.
+    /// [`Authority::CertifiedImpossibility`], that entry's domain is exactly
+    /// `domain`, **and** the entry's [`ExclusionScope`] covers this exact
+    /// candidate. A certified impossibility of another proposition in the same
+    /// domain never excludes this one. Empirical failures never exclude.
     pub fn may_exclude(&self, candidate: &Candidate, domain: &Domain) -> bool {
         if &candidate.domain != domain {
             return false;
         }
-        self.excluding_entry(domain).is_some()
+        self.excluding_entry(candidate, domain).is_some()
     }
 
     /// The scheduling weight contributed by empirical failures in `domain`.
@@ -2163,12 +2541,10 @@ impl NegativeKnowledgeRegistry {
 
     /// The full decision for a candidate: exclude, schedule, or permit.
     pub fn decision(&self, candidate: &Candidate, domain: &Domain) -> KnowledgeDecision {
-        if self.may_exclude(candidate, domain) {
-            if let Some(entry) = self.excluding_entry(domain) {
-                return KnowledgeDecision::Exclude {
-                    knowledge: entry.id.clone(),
-                };
-            }
+        if let Some(entry) = self.excluding_entry(candidate, domain) {
+            return KnowledgeDecision::Exclude {
+                knowledge: entry.id.clone(),
+            };
         }
         let weight = self.scheduling_weight(domain);
         if weight > 0 {
@@ -2200,9 +2576,15 @@ impl NegativeKnowledgeRegistry {
         encode(&self.to_json())
     }
 
-    fn excluding_entry(&self, domain: &Domain) -> Option<&NegativeKnowledge> {
+    fn excluding_entry(
+        &self,
+        candidate: &Candidate,
+        domain: &Domain,
+    ) -> Option<&NegativeKnowledge> {
         self.entries.iter().find(|entry| {
-            entry.authority == Authority::CertifiedImpossibility && &entry.domain == domain
+            entry.authority == Authority::CertifiedImpossibility
+                && &entry.domain == domain
+                && entry.scope.covers(candidate)
         })
     }
 }
@@ -2221,6 +2603,13 @@ fn object(entries: Vec<(&str, Json)>) -> Json {
 
 fn string(value: &str) -> Json {
     Json::Str(value.to_string())
+}
+
+fn optional_string(value: Option<&str>) -> Json {
+    match value {
+        Some(text) => string(text),
+        None => Json::Null,
+    }
 }
 
 fn field<'a>(value: &'a Json, key: &str) -> Result<&'a Json, String> {
