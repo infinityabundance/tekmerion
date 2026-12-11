@@ -14809,6 +14809,7 @@ fn x86_exit_conservation_close(
     frame: &arith_derive::ExitFrame,
     epilogue_start: usize,
     exit_len: usize,
+    pre_store_state: &str,
 ) -> Option<String> {
     // Only the decoded three-word store + two zero-`adc` shift chain is
     // modelled; any other write set is refused by name.
@@ -14845,7 +14846,7 @@ fn x86_exit_conservation_close(
             .replace("@LOW@", low)
             .replace("@MID@", mid)
             .replace("@HIGH@", high)
-            .replace("@PRE@", "s1")
+            .replace("@PRE@", pre_store_state)
             .replace("@ENTRY@", "s0")
             .replace("@FINAL@", &final_state)
             .replace("@STORE@", &store_state)
@@ -18784,6 +18785,20 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         })
         .map(|i| i - exit_start0 + 1)
         .collect();
+    // T11.88.9: derive the store's simulation step from the decoded frame rather
+    // than assuming it is step 2.  The stepper is split at the pre-store state;
+    // the remainder ghost is introduced there and stepping resumes at the store.
+    // For the reference routine the store is step 2 (step 1 is the untaken loop
+    // test), so every previously emitted answer keeps its exact text; a schedule
+    // that stores at another step gets its own split and ghost state.  When the
+    // frame is absent (ARM) or the store is outside the simulated range, the
+    // historical step-2 split is kept.
+    let store_step = exit_frame
+        .as_ref()
+        .and_then(|frame| frame.store_step(exit_start0, exit_len))
+        .unwrap_or(2);
+    let pre_store_step = store_step.saturating_sub(1);
+    let pre_store_state = format!("s{pre_store_step}");
     let stability_regs: Vec<&String> = if carry_regs.len() == 3 && mov_steps.len() >= 2 {
         vec![&carry_regs[1], &carry_regs[2]]
     } else {
@@ -18810,7 +18825,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         match (&exit_frame, stability_regs.len()) {
             (Some(frame), 2) => {
                 let registers = vec![stability_regs[0].clone(), stability_regs[1].clone()];
-                let facts = frame.stability_facts(&registers, "s1", &format!("s{exit_len}"));
+                let facts = frame.stability_facts(&registers, &pre_store_state, &format!("s{exit_len}"));
                 format!(
                     "(* premise identity: region=inner-exit rule=Exit component=stability transition=store *) {}",
                     facts
@@ -18830,9 +18845,9 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         let high_state = mov_steps[1].saturating_sub(1);
         format!(
             "(* premise identity: region=inner-exit rule=Exit component=stability transition=store *) \
-             SUBGOAL_THEN `read {mid} s{mid_state} = read {mid} s1` ASSUME_TAC THENL \
+             SUBGOAL_THEN `read {mid} s{mid_state} = read {mid} {pre_store_state}` ASSUME_TAC THENL \
              [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN \
-             SUBGOAL_THEN `read {high} s{high_state} = read {high} s1` ASSUME_TAC THENL \
+             SUBGOAL_THEN `read {high} s{high_state} = read {high} {pre_store_state}` ASSUME_TAC THENL \
              [ ASM_REWRITE_TAC[]; ALL_TAC ] THEN "
         )
     } else {
@@ -18861,7 +18876,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                     &kernel.result,
                     &kernel.body_index,
                     &kernel.len_p,
-                    "s1",
+                    &pre_store_state,
                     state_type,
                 ),
             ),
@@ -18870,7 +18885,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                     &kernel.result,
                     &kernel.body_index,
                     &kernel.len_p,
-                    "s1",
+                    &pre_store_state,
                     state_type,
                 ),
             ),
@@ -18885,8 +18900,8 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              `ARM_SIM_TAC` performs, so the `bignum` register reads and byte regions \
              are in the shape the lemmas match. *) \
              REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
-             {vsteps_keep_tac} {exec} {keep_regs} (1--1) THEN {ghost} \
-             {vsteps_keep_tac} {exec} {keep_regs} (2--{exit_len}) THEN {stability}\
+             {vsteps_keep_tac} {exec} {keep_regs} (1--{pre_store_step}) THEN {ghost} \
+             {vsteps_keep_tac} {exec} {keep_regs} ({store_step}--{exit_len}) THEN {stability}\
              ENSURES_FINAL_STATE_TAC THEN \
              ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
         )
@@ -18901,6 +18916,19 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
              {vsteps_tac} {exec} (1--{exit_len}) THEN ENSURES_FINAL_STATE_TAC THEN \
              ASM_REWRITE_TAC[] THEN REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[]"
+        )
+    };
+    // T11.88.9: the template comment names the historical step-2 store.  Keep
+    // it byte-identical when the decoded store is step 2; otherwise name the
+    // decoded step so the generated comment does not contradict the tactic.
+    let exit_sim = if store_step == 2 {
+        exit_sim
+    } else {
+        exit_sim.replace(
+            "The store is step 2, so the stepper is split after step 1 and the pre-store remainder `R` is ghosted there.",
+            &format!(
+                "The store is the decoded simulation step {store_step}, so the stepper is split after step {pre_store_step} and the pre-store remainder `R` is ghosted there."
+            ),
         )
     };
     // T11.37.3 (XCII.173): the exit arithmetic must *use* the destination frame
@@ -18933,11 +18961,11 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         match (ghost_for(low), ghost_for(mid)) {
             (Some(l0), Some(h0)) => {
                 let a = format!(
-                    "2 EXP 64 * (2 EXP 64 * val (read {high} s{high_state}) + val (read {mid} s{mid_state})) + val (read {low} s1)"
+                    "2 EXP 64 * (2 EXP 64 * val (read {high} s{high_state}) + val (read {mid} s{mid_state})) + val (read {low} {pre_store_state})"
                 );
                 let c = format!("2 EXP 64 * {h0} + {l0}");
                 let zi = format!(
-                    "val (read (memory :> bytes64 (word_add (word {}) (word (8 * {})))) s1)",
+                    "val (read (memory :> bytes64 (word_add (word {}) (word (8 * {})))) {pre_store_state})",
                     kernel.result, kernel.body_index
                 );
                 // XCII.207: close the two `NESTED_CONSERVATION` premises.  P1 is
@@ -18950,16 +18978,16 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                     &kernel.result,
                     &kernel.body_index,
                     &kernel.len_p,
-                    "s1",
+                    &pre_store_state,
                 );
                 let post = format!("s{exit_len}");
-                let pre = "s1";
+                let pre = pre_store_state.as_str();
                 let cv = kernel.operand_c.clone();
                 let mm = kernel.len_m.clone();
                 let nn = kernel.len_n.clone();
                 let bi = format!("2 EXP (64 * {})", kernel.body_index);
                 let zreg = format!(
-                    "read (memory :> bytes (word {},8 * {})) s1",
+                    "read (memory :> bytes (word {},8 * {})) {pre_store_state}",
                     kernel.result, kernel.len_p
                 );
                 let source_ptr = |value: &str| -> String {
@@ -19059,7 +19087,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 // Prove the bignum form, then bridge it to the `read` form
                 // with `GSYM BIGNUM_FROM_MEMORY_BYTES`.
                 let decomp_bnf = format!(
-                    "bignum_from_memory (word {},{}) s1 = {bi} * {zi} + Rghost",
+                    "bignum_from_memory (word {},{}) {pre_store_state} = {bi} * {zi} + Rghost",
                     kernel.result, kernel.len_p
                 );
                 // XCII.208: normalise the premise goal and the carrier
@@ -19125,13 +19153,13 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                 };
                 let p3_marker = p3_construction.marker(ledger.as_ref().err().map(String::as_str));
                 let a_form = format!(
-                    "2 EXP 64 * (2 EXP 64 * val (read {high} s0) + val (read {mid} s0)) + val (read {low} s1)"
+                    "2 EXP 64 * (2 EXP 64 * val (read {high} s0) + val (read {mid} s0)) + val (read {low} {pre_store_state})"
                 );
                 let h43lhs = format!(
-                    "val (read {low} s1) + 2 EXP 64 * val (read {mid} s1) + 2 EXP (2 * 64) * val (read {high} s1)"
+                    "val (read {low} {pre_store_state}) + 2 EXP 64 * val (read {mid} {pre_store_state}) + 2 EXP (2 * 64) * val (read {high} {pre_store_state})"
                 );
-                let mid_fact = format!("read {mid} s0 = read {mid} s1");
-                let high_fact = format!("read {high} s0 = read {high} s1");
+                let mid_fact = format!("read {mid} s0 = read {mid} {pre_store_state}");
+                let high_fact = format!("read {high} s0 = read {high} {pre_store_state}");
                 let p5sum = per_pass(&post, &kernel.body_index);
                 let p1sum = per_pass(pre, &kernel.body_index);
                 let p1 = format!(
@@ -19220,6 +19248,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                     frame,
                     body.epilogue.0,
                     exit_len,
+                    &pre_store_state,
                 ),
                 _ => None,
             }
@@ -19241,7 +19270,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                     &kernel.result,
                     &kernel.body_index,
                     &kernel.len_p,
-                    "s1",
+                    &pre_store_state,
                     &format!("s{exit_len}"),
                     low,
                     &carrier,
