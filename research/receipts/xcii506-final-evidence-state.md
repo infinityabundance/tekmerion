@@ -66,3 +66,20 @@ Historical observation validity is now separate from current-engine freshness
 (`engine_freeze_match`); a 0.4.1 observation remains historically valid under the 0.5.1 freeze.
 This is evidence bookkeeping: it changes no proof, no coverage row and no kernel verdict. The
 targeted single-row update used in XCII.487 is superseded by this full tool-generated fold.
+
+## 6. Post-XCII.510 regeneration
+
+After the copy-propagation commit (`4c2b3a4`) the census was regenerated again at the new source
+identity and the full fold re-run. The numbers are unchanged:
+
+```
+currently_reproducible_yes 210
+currently_reproducible_not_yes 46
+evidence_key: available=223 unavailable=33
+bound_observations: used=223 unavailable=0
+--check-dimensions: policy_regressions 0
+```
+
+The source identity moved with the code; the table and census are now consistent with the current
+revision. This regeneration is the last word for the review's T11.90.2, replacing the earlier
+stale-source RC=1.
