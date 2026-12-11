@@ -1491,6 +1491,24 @@ pub fn render_kernel_steps_lowered(
 /// head.  A register is zeroed by a `mov r, xzr`/`zr`/`#0`/`wzr`, or by the
 /// `eor r, xzr, xzr` idiom.  This is a decoded fact, not a routine name.
 pub fn entry_words_zeroed(steps: &[Step], words: &[String]) -> bool {
+    // A decoded zero immediate: `0`, `#0`, `$0`, `0x0`, and zero-padded
+    // spellings such as `0x0000000000000000`.  The decoder preserves the
+    // disassembler's numeral, so the literal spelling must be parsed, not
+    // matched against one canonical string.
+    fn zero_immediate(operand: &str) -> bool {
+        let token = operand.trim().trim_start_matches(['#', '$']).trim();
+        if matches!(token.to_ascii_lowercase().as_str(), "xzr" | "zr" | "wzr") {
+            return true;
+        }
+        if let Some(hex) = token
+            .strip_prefix("0x")
+            .or_else(|| token.strip_prefix("0X"))
+        {
+            !hex.is_empty() && hex.chars().all(|ch| ch == '0')
+        } else {
+            !token.is_empty() && token.chars().all(|ch| ch == '0')
+        }
+    }
     words.iter().all(|word| {
         let word = word.to_ascii_lowercase();
         steps.iter().any(|step| {
@@ -1499,12 +1517,11 @@ pub fn entry_words_zeroed(steps: &[Step], words: &[String]) -> bool {
                 .operands
                 .first()
                 .map(|operand| operand.to_ascii_lowercase());
-            let zeroed_source = step.operands.iter().skip(1).any(|operand| {
-                matches!(
-                    operand.to_ascii_lowercase().as_str(),
-                    "xzr" | "zr" | "wzr" | "#0" | "0" | "$0"
-                )
-            });
+            let zeroed_source = step
+                .operands
+                .iter()
+                .skip(1)
+                .any(|operand| zero_immediate(operand));
             // `xor r, r` (x86) clears the register, the same decoded fact as the
             // ARM `mov r, xzr` / `eor r, xzr, xzr` idioms.
             let self_xor = mnemonic == "xor"
@@ -3068,6 +3085,29 @@ impl StateRoleMap {
     /// The ghost `num` variable that captured `register`'s entry value, if any.
     pub fn entry_ghost(&self, register: &str) -> Option<String> {
         self.entry_ghosts.get(&role_key(register)).cloned()
+    }
+
+    /// The decoded register spellings of the given typed entry-word tokens
+    /// (`x6@0` -> the register role for `x6`, e.g. `r13`), in order.
+    ///
+    /// The zeroing witness is decoded over the instruction operands, so the
+    /// typed `@0` tokens must be resolved to the same register spelling before
+    /// they are compared.  `None` when any token has no register role, so the
+    /// caller keeps the entry-boundary term rather than guessing a spelling.
+    pub fn entry_word_registers(&self, words: &[String]) -> Option<Vec<String>> {
+        words
+            .iter()
+            .map(|word| {
+                let key = role_key(word.trim_end_matches("@0"));
+                match self.registers.get(&key) {
+                    Some(RegisterRole::Word { register })
+                    | Some(RegisterRole::Counter { register })
+                    | Some(RegisterRole::Bound { register, .. })
+                    | Some(RegisterRole::Limb { register, .. }) => Some(register.clone()),
+                    _ => None,
+                }
+            })
+            .collect()
     }
 
     /// The (ghost, register) pairs to introduce with `GHOST_INTRO_TAC`.
@@ -4690,6 +4730,45 @@ mod xcii340_tests {
         assert!(!entry_words_zeroed(&steps, &["r13".into(), "r12".into()]));
         // A self-xor of a different register does not zero the word.
         assert!(!entry_words_zeroed(&steps, &["rax".into()]));
+    }
+
+    /// XCII.495: the substitution operator replaces `xor r, r` with
+    /// `mov r, 0x0`.  The decoded immediate is `0x0`, not the canonical `0`,
+    /// and the entry words arrive as typed `@0` tokens; both spellings must be
+    /// resolved before the decoded zeroing witness is checked.
+    #[test]
+    fn a_mov_zero_immediate_zeroes_the_entry_words() {
+        let steps = vec![
+            step(0x19, "mov", &["r14", "0x0"]),
+            step(0x1c, "xor", &["r13", "r13"]),
+        ];
+        assert!(entry_words_zeroed(&steps, &["R13".into(), "R14".into()]));
+        assert!(!entry_words_zeroed(&steps, &["R13".into(), "R12".into()]));
+    }
+
+    /// The typed entry tokens resolve to the decoded register spellings through
+    /// the role map, so the witness is checked against the same names the
+    /// instruction operands carry.  A token with no register role refuses.
+    #[test]
+    fn the_entry_word_registers_resolve_through_the_role_map() {
+        let roles = StateRoleMap::new("s", "s0")
+            .with_register(
+                "x6",
+                RegisterRole::Word {
+                    register: "R13".into(),
+                },
+            )
+            .with_register(
+                "x7",
+                RegisterRole::Word {
+                    register: "R14".into(),
+                },
+            );
+        assert_eq!(
+            roles.entry_word_registers(&["x6@0".into(), "x7@0".into()]),
+            Some(vec!["R13".into(), "R14".into()])
+        );
+        assert_eq!(roles.entry_word_registers(&["x8@0".into()]), None);
     }
 
     /// The diagonal guard accepts either orientation: which decoded operand

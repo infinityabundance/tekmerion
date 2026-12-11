@@ -20792,12 +20792,25 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   0/38 close: 000/003/006 fail `Failure("X_GEN_TAC: invalid variable")`, 004 fails
   `Failure("dest_eq")`. Control 006's answer is byte-identical to its pre-change text, so the
   `X_GEN_TAC` residual is independent of the map change. Tracked as T11.89.25.
-- [ ] **T11.89.25 (P0)** Fix the substitution-variant proof-script residual:
+- [x] **T11.89.25 (P0)** Fix the substitution-variant proof-script residual:
   `X_GEN_TAC: invalid variable` (000/003/006) and `dest_eq` (004), with control 006 showing the
   failure pre-exists the operand-map change. Locate the generated tactic that generalises a variable
   which is not a variable in the substituted shape, and select the fact/step by decoded identity.
   *Acceptance:* the substitution variants close with `hyp=0`, `frees=0`, mask `1,2,3`, or a smaller
   exact residual. Overlaps T11.89.5/T11.89.13.
+  **Done with a named residual (2026-12-11, XCII.495).** The crashes are gone: the entry zeroing now
+  resolves typed boundary tokens through the role map and parses `0x0`; the inner postcondition
+  conjuncts are selected by shape rather than positional `THENL`; the terminal close fails closed
+  (`TOTAL_GOAL_NOT_TERMINAL`) instead of crashing. The four checked variants now reach the clean
+  residual `val sum_s4 + 2^64*val sum_s5 + … = 2^64*h0 + l0 + …` (inner-body accumulator
+  conservation), not an exception. **Deviation:** the fix is generic, so the 12 earlier
+  substitution answers changed; they are preserved under `.bench/xcii464/answer-superseded-xcii495/`
+  and the superseded manifest is committed as `variant-manifest-superseded-xcii495.json`. No
+  checked verdict is claimed. Tracked as T11.89.26.
+- [ ] **T11.89.26 (P0)** Close the inner-body accumulator conservation residual
+  (`2^64*h0 + l0 + nsum …`) for the substitution variants: it is the remaining arithmetic close,
+  not script selection. *Acceptance:* the substitution variants close with `hyp=0`, `frees=0`, mask
+  `1,2,3`, or a smaller exact arithmetic residual.
 - [x] **T11.89.4 (P0)** Make outer composition identify the loop by data flow/CFG, not instruction
   position. (Partly landed in XCII.482; close the remaining positional dependence.) *Acceptance:*
   no positional step selection in loop/exit identification; a reordered variant emits and the

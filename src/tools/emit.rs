@@ -18231,6 +18231,19 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     } else {
         body_accumulator
     };
+    // XCII.495: the unguarded accumulator closer, for the order-independent
+    // selector below.  A guarded form (`TRY`) always succeeds, so it cannot be
+    // the first arm of an `ORELSE` chain; this form fails when the conjunct is
+    // not the accumulator recurrence, letting the next shape arm try it.
+    let accumulator_conjunct = format!("{marker}{accumulator_core}")
+        .replace("X6", &low_reg)
+        .replace("X7", &mid_reg)
+        .replace("X8", &high_reg);
+    let accumulator_conjunct = if x86 && pass_transport.is_some() {
+        format!("TRY (MATCH_MP_TAC NESTED_PASS_STEP) THEN ({accumulator_conjunct})")
+    } else {
+        accumulator_conjunct
+    };
     // T11.71.3b: the inner-body conjunct order, measured from the decoded
     // postcondition (a diagnostic run printed the goal stack at the split), is
     // `[accumulator; c4; bound; word_sub; modulo]`.  The previous arm list was
@@ -18240,18 +18253,24 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
     // consequence of the derived `C4_PREFIX_INDEX` bound, not a routine fact:
     // the prefix carries no overflow up to `MIN (i+1) m - ((i+1) - n)`, a bound
     // that dominates the goal's `... - i'`.
-    let body_c4 = "TRY(REPEAT STRIP_TAC THEN \
+    let body_c4_raw = "REPEAT STRIP_TAC THEN \
         MATCH_MP_TAC (ISPECL [`m:num`; `n:num`; `i:num`] C4_PREFIX_INDEX) THEN \
         CONJ_TAC THENL [ ASM_REWRITE_TAC[]; \
-          MATCH_MP_TAC(ARITH_RULE `t:num < D - i' ==> t < D`) THEN ASM_REWRITE_TAC[] ])";
-    let body_conjuncts = if x86 {
-        // T11.73: the decoded pointers add one preserved conjunct -- the
-        // post-incremented `x` pointer advances one limb as the progress drops
-        // by one (the same successor identity the ARM arm proves).  The
-        // counter-indexed `y` fact is progress-independent and is simplified
-        // away by the frame, exactly as on ARM.
+          MATCH_MP_TAC(ARITH_RULE `t:num < D - i' ==> t < D`) THEN ASM_REWRITE_TAC[] ]";
+    let body_c4 = format!("TRY({body_c4_raw})");
+    // XCII.495: the decoded postcondition's conjunct order is not stable across
+    // address builds (a substituted prologue leaves the progress step first and
+    // two entry-word bounds instead of one).  A positional `THENL` therefore
+    // applies each closer to the wrong conjunct.  Match each conjunct by its
+    // shape: try every closer in turn and leave a non-matching conjunct as an
+    // observable residual (`ALL_TAC`), never a wrong-branch proof.
+    let body_conjuncts = if x86 && acc_mode != ConstructionMode::StrictCertificate {
         format!(
-            " THEN REPEAT CONJ_TAC THENL [ TRY({body_accumulator}); {body_c4}; TRY({body_bound}); TRY({body_ptr}); TRY({body_word_sub}); TRY({body_modulo}) ]"
+            " THEN REPEAT CONJ_TAC THEN ({accumulator_conjunct} ORELSE {body_c4_raw} ORELSE {body_bound} ORELSE {body_ptr} ORELSE {body_word_sub} ORELSE {body_modulo} ORELSE ALL_TAC)"
+        )
+    } else if x86 {
+        format!(
+            " THEN REPEAT CONJ_TAC THENL [ {body_accumulator}; {body_c4}; TRY({body_bound}); TRY({body_ptr}); TRY({body_word_sub}); TRY({body_modulo}) ]"
         )
     } else {
         format!(
@@ -18403,15 +18422,15 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
              ASM_REWRITE_TAC[]"
         );
         format!(
-            " THEN TRY (REPEAT CONJ_TAC THENL [ \
-               ({bounds} THEN MATCH_MP_TAC INNER_INIT_WORD_ADD THEN ASM_REWRITE_TAC[]); \
-               (REWRITE_TAC[MOD_0; VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES; NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; NSUM_CLAUSES] THEN ARITH_TAC); \
-               (REPEAT STRIP_TAC THEN UNDISCH_TAC `t < 0` THEN ARITH_TAC); \
-               ({mid_bound}); \
-               ({low_bound}); \
-               ({bounds} THEN {init_pointer_y}); \
-               ({bounds} THEN {init_pointer_x}); \
-               ({bounds} THEN MATCH_MP_TAC INNER_INIT_RBX THEN ASM_REWRITE_TAC[]) ])",
+            " THEN TRY (REPEAT CONJ_TAC THEN ( \
+               ({bounds} THEN MATCH_MP_TAC INNER_INIT_WORD_ADD THEN ASM_REWRITE_TAC[]) ORELSE \
+               ({bounds} THEN MATCH_MP_TAC INNER_INIT_RBX THEN ASM_REWRITE_TAC[]) ORELSE \
+               (REWRITE_TAC[WORD_XOR_REFL; MOD_0; VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES; NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; NSUM_CLAUSES] THEN ARITH_TAC) ORELSE \
+               (REPEAT STRIP_TAC THEN UNDISCH_TAC `t < 0` THEN ARITH_TAC) ORELSE \
+               ({mid_bound}) ORELSE \
+               ({low_bound}) ORELSE \
+               ({bounds} THEN {init_pointer_y}) ORELSE \
+               ({bounds} THEN {init_pointer_x}) ORELSE ALL_TAC))",
             mid_bound = bound("h0", &mid_reg),
             low_bound = bound("l0", &low_reg),
         )
@@ -18603,6 +18622,15 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
            [ GEN_TAC THEN REWRITE_TAC[bytes64; READ_COMPONENT_COMPOSE; COMPONENT_COMPOSE_ASSOC] THEN ASM_REWRITE_TAC[]; ALL_TAC ]) THEN ",
         last = body_len
     );
+    // XCII.495: a self-xor (`xor r,r`, the substituted zeroing idiom) reaches
+    // the body post-state as `word_xor x x`; `WORD_XOR_REFL`/`VAL_WORD_0`
+    // reduce it to the zero the same instruction means.  Generic, x86-only so
+    // the ARM answer stays byte-identical.
+    let body_xor_rw = if x86 {
+        "; WORD_XOR_REFL; VAL_WORD_0"
+    } else {
+        ""
+    };
     let body_step = format!(
         "(* premise identity: {label_body} *) \
          (* (3.2) inner body: decoded load/mul/umulh/adds/adcs/adc/subs, accumulate [{inner_acc}]; \
@@ -18619,7 +18647,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
          {keep_steps}{memory_facts}ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
          REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[] THEN \
          ASM_REWRITE_TAC[GSYM ACCUMULATE_ADC; GSYM ACCUMULATE_MUL; {rw_empty}] THEN \
-         ASM_SIMP_TAC[WORD_SUB; VAL_WORD; VAL_WORD_1; ARITH]{body_conjuncts}",
+         ASM_SIMP_TAC[WORD_SUB; VAL_WORD; VAL_WORD_1; ARITH{body_xor_rw}]{body_conjuncts}",
         keep_steps = keep_steps,
         memory_facts = memory_facts,
     );
@@ -23874,6 +23902,26 @@ fn build_short(
                                                             // sum.  The template places `#` at the outer
                                                             // binder.
                                                             let mut outer_rel = rel.clone();
+                                                            // The entry-boundary term is omitted only when the
+                                                            // decoded preamble zeroes its words.  The relation
+                                                            // names those words by their typed `@0` tokens
+                                                            // (`x6@0`), so resolve them to the decoded register
+                                                            // spellings (`r13`) before the decoded zeroing test;
+                                                            // comparing a typed token to a raw operand never
+                                                            // matched and kept the term, whose free ghosts then
+                                                            // collided with the body's `GHOST_INTRO_TAC`.
+                                                            let entry_words = outer_rel.entry_words();
+                                                            let entry_registers =
+                                                                roles.entry_word_registers(&entry_words);
+                                                            let entry_zeroed = !entry_words.is_empty()
+                                                                && entry_registers
+                                                                    .as_ref()
+                                                                    .is_some_and(|registers| {
+                                                                        arith_derive::entry_words_zeroed(
+                                                                            &steps, registers,
+                                                                        )
+                                                                    });
+                                                            outer_rel = outer_rel.with_zero_entry(entry_zeroed);
                                                             outer_rel.inner_extent =
                                                                 Some(kernel.diagonal_extent_template());
                                                             match outer_rel.outer_body(&kernel, &roles, &body) {
