@@ -695,6 +695,20 @@
           },
           {
             "confidence": "high",
+            "id": "7bdcb964bc066e88241a709ed7cb9d6fd1df765498c3bb5f3db91637a7ec7744",
+            "kind": "tactic_failure",
+            "of": "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068",
+            "relation": "confirms"
+          },
+          {
+            "confidence": "high",
+            "id": "7d6372c1a974763095dd7e20f15ee157d0d32faaba10c044c06442f4aa27638d",
+            "kind": "abstraction_gap",
+            "of": "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+            "relation": "corrects"
+          },
+          {
+            "confidence": "high",
             "id": "9b3831c2e223cdc36bb50bfedcb9f0e980260173ad17bb807c21d3454ac27f15",
             "kind": "representation_mismatch",
             "of": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
@@ -747,6 +761,20 @@
           {
             "evidence": [
               {
+                "detail": "the loop-identity refusal no longer occurs; the same schedules now emit and fail at the kernel tactic stage",
+                "source": "research/receipts/xcii482-loop-identity-transfer.md"
+              }
+            ],
+            "from": "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+            "id": "636528e977f70b679f3a51c31653e2b0f989485766e69449e3acb14f7a673f96",
+            "kind": "refines",
+            "meaning": "from is refined to to (to is the smaller residual or record)",
+            "status": "established",
+            "to": "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068"
+          },
+          {
+            "evidence": [
+              {
                 "detail": "§14.1 root-cause fix and passing regression test",
                 "source": "research/receipts/xcii460-sibling-transfer.md"
               }
@@ -782,6 +810,16 @@
             "task_status": "official_accepted"
           },
           {
+            "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/outer-composition",
+            "epistemic_category": "typed-residual",
+            "event_op": "madd",
+            "id": "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+            "kind": "mathematical_residual",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+            "task_status": "official_accepted"
+          },
+          {
             "attempt": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close",
             "epistemic_category": "typed-residual",
             "event_op": "madd",
@@ -797,6 +835,16 @@
             "event_op": "madd",
             "id": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a",
             "kind": "resource_exhaustion",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+            "task_status": "official_accepted"
+          },
+          {
+            "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/kernel",
+            "epistemic_category": "implementation-fault",
+            "event_op": "madd",
+            "id": "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068",
+            "kind": "implementation_defect",
             "logical_status": "not-refuted",
             "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
             "task_status": "official_accepted"
@@ -6625,6 +6673,20 @@
           },
           {
             "confidence": "high",
+            "id": "7bdcb964bc066e88241a709ed7cb9d6fd1df765498c3bb5f3db91637a7ec7744",
+            "kind": "tactic_failure",
+            "of": "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068",
+            "relation": "confirms"
+          },
+          {
+            "confidence": "high",
+            "id": "7d6372c1a974763095dd7e20f15ee157d0d32faaba10c044c06442f4aa27638d",
+            "kind": "abstraction_gap",
+            "of": "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+            "relation": "corrects"
+          },
+          {
+            "confidence": "high",
             "id": "9b3831c2e223cdc36bb50bfedcb9f0e980260173ad17bb807c21d3454ac27f15",
             "kind": "representation_mismatch",
             "of": "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6",
@@ -6677,6 +6739,20 @@
           {
             "evidence": [
               {
+                "detail": "the loop-identity refusal no longer occurs; the same schedules now emit and fail at the kernel tactic stage",
+                "source": "research/receipts/xcii482-loop-identity-transfer.md"
+              }
+            ],
+            "from": "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+            "id": "636528e977f70b679f3a51c31653e2b0f989485766e69449e3acb14f7a673f96",
+            "kind": "refines",
+            "meaning": "from is refined to to (to is the smaller residual or record)",
+            "status": "established",
+            "to": "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068"
+          },
+          {
+            "evidence": [
+              {
                 "detail": "§14.1 root-cause fix and passing regression test",
                 "source": "research/receipts/xcii460-sibling-transfer.md"
               }
@@ -6712,6 +6788,16 @@
             "task_status": "official_accepted"
           },
           {
+            "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/outer-composition",
+            "epistemic_category": "typed-residual",
+            "event_op": "madd",
+            "id": "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+            "kind": "mathematical_residual",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+            "task_status": "official_accepted"
+          },
+          {
             "attempt": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close",
             "epistemic_category": "typed-residual",
             "event_op": "madd",
@@ -6727,6 +6813,16 @@
             "event_op": "madd",
             "id": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a",
             "kind": "resource_exhaustion",
+            "logical_status": "not-refuted",
+            "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+            "task_status": "official_accepted"
+          },
+          {
+            "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/kernel",
+            "epistemic_category": "implementation-fault",
+            "event_op": "madd",
+            "id": "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068",
+            "kind": "implementation_defect",
             "logical_status": "not-refuted",
             "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT",
             "task_status": "official_accepted"
@@ -9186,11 +9282,11 @@
       "madd",
       "cmadd"
     ],
-    "diagnoses": 9,
+    "diagnoses": 11,
     "established_resolved_by": 2,
-    "events": 8,
-    "links": 6,
-    "links_established": 4,
+    "events": 10,
+    "links": 7,
+    "links_established": 5,
     "negative_knowledge": 3,
     "scheduler_inferred_impossibilities": 0,
     "statement": "Counts are copied from the failure store index and rechecked against its content-addressed records. Empirical failures are not impossibilities: negative knowledge with may_exclude_in_its_domain=false never excludes a cluster. The scheduler infers zero impossibilities.",
@@ -12546,14 +12642,14 @@
       "sha256": "bd8501756760e675c47cf4b6a07c6a750eb08856d9d96633ec90f2066d280201"
     },
     "failure_index": {
-      "bytes": 13045,
+      "bytes": 15481,
       "path": "research/failures/index.json",
-      "sha256": "30d9be3250b926e595f2faae308e2e403c62787607466539ba04129459294ba1"
+      "sha256": "e0e47d5144efcbc6be01c7c58f3cdf0c736652c21657cb45e1ee0a5e1e4e6907"
     },
     "failure_store": {
       "path": "research/failures",
-      "records": 26,
-      "records_digest": "046471b1e6cad55fdd768e66dd4dcfa59efa75f32c0b763f664022812454424d"
+      "records": 31,
+      "records_digest": "f347f77322437754b956e5f5d103ad2988eb242a0ad18c2935328b757d569850"
     },
     "priors": {
       "bytes": 2151,
