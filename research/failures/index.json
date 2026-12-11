@@ -1,11 +1,11 @@
 {
   "counts": {
     "certified_impossibilities": 0,
-    "diagnoses": 9,
+    "diagnoses": 11,
     "empirical_strategy_failures": 3,
-    "events": 8,
-    "links": 6,
-    "links_established": 4,
+    "events": 10,
+    "links": 7,
+    "links_established": 5,
     "links_hypothesis": 2,
     "logical_refutations": 0,
     "negative_knowledge": 3
@@ -41,6 +41,22 @@
       "kind": "mathematical_residual",
       "of": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e",
       "relation": "confirms",
+      "supersedes": null
+    },
+    {
+      "confidence": "high",
+      "id": "7bdcb964bc066e88241a709ed7cb9d6fd1df765498c3bb5f3db91637a7ec7744",
+      "kind": "tactic_failure",
+      "of": "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068",
+      "relation": "confirms",
+      "supersedes": null
+    },
+    {
+      "confidence": "high",
+      "id": "7d6372c1a974763095dd7e20f15ee157d0d32faaba10c044c06442f4aa27638d",
+      "kind": "abstraction_gap",
+      "of": "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+      "relation": "corrects",
       "supersedes": null
     },
     {
@@ -126,6 +142,20 @@
       "meaning": "from is resolved by to",
       "status": "hypothesis",
       "to": "b893cbf384ffe15e1f81d65a283864b9102e9bbcc61e3330c4044377fc15dd9a"
+    },
+    {
+      "evidence": [
+        {
+          "detail": "the loop-identity refusal no longer occurs; the same schedules now emit and fail at the kernel tactic stage",
+          "source": "research/receipts/xcii482-loop-identity-transfer.md"
+        }
+      ],
+      "from": "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+      "id": "636528e977f70b679f3a51c31653e2b0f989485766e69449e3acb14f7a673f96",
+      "kind": "refines",
+      "meaning": "from is refined to to (to is the smaller residual or record)",
+      "status": "established",
+      "to": "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068"
     },
     {
       "evidence": [
@@ -228,6 +258,20 @@
       ]
     },
     {
+      "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/outer-composition",
+      "epistemic_category": "typed-residual",
+      "id": "5020694644ce42d2d1dcaee143993dd88ef4531f2d1e5c5687aad56ba3a89973",
+      "kind": "mathematical_residual",
+      "logical_status": "not-refuted",
+      "obligation": "compose the scheduled (reordered) bignum_madd outer loop",
+      "outcome_type": "residual",
+      "recorded_at": "2026-12-11",
+      "retention_tier": "diagnostic",
+      "sources": [
+        "research/receipts/xcii464-register-mutations.md"
+      ]
+    },
+    {
       "attempt": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii457",
       "epistemic_category": "typed-residual",
       "id": "742c3fc71843f9854dbc4860064cf31565e4f127a512c6ce5ffe02f490b9246e",
@@ -267,6 +311,21 @@
       "retention_tier": "structured",
       "sources": [
         "research/receipts/xcii460-sibling-transfer.md"
+      ]
+    },
+    {
+      "attempt": "x86.bignum_madd.BIGNUM_MADD_CORRECT/schedule_reordering_000/kernel",
+      "epistemic_category": "implementation-fault",
+      "id": "c39def44e61a0dd28bd82bf1d344f1556de44627e6f35022ebb18e61f6fbb068",
+      "kind": "implementation_defect",
+      "logical_status": "not-refuted",
+      "obligation": "kernel-check the emitted schedule-reordered madd candidate",
+      "outcome_type": "backend_exception",
+      "recorded_at": "2026-12-11",
+      "retention_tier": "diagnostic",
+      "sources": [
+        "research/receipts/xcii474-kernel-variant-checks.md",
+        "src/tools/emit.rs"
       ]
     },
     {
