@@ -20988,7 +20988,7 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
 
 Every explicit instruction in the review is captured here.
 
-- [ ] **T11.90.1 (P0)** Separate historical observation validity from current-engine freshness, then
+- [x] **T11.90.1 (P0)** Separate historical observation validity from current-engine freshness, then
   migrate the evidence table to the generator's 26-column schema. Today `--check-emission` reports
   `0 yes / 256 not` because the source identity moved after the census, and a full table fold
   collapses 222 historical evidence keys because 221 bound observations record the 0.4.1 engine.
@@ -20996,15 +20996,26 @@ Every explicit instruction in the review is captured here.
   (`engine_current=no` is a freshness cell, not a refusal); a malformed/mismatched internal engine
   identity still refuses; the 26-column table is written by the tool in one commit; `--check-dimensions`
   and `--check-emission` are re-run and the numbers are recorded.
-- [ ] **T11.90.2 (P0)** Rebuild the release emitters (`cargo build --release --bin emit --bin
+  **Done (2026-12-11, XCII.502/506).** `engine_freeze_match` is a non-fatal freshness cell; a 0.4.1
+  observation remains historically valid under the 0.5.1 freeze (9 self-tests). The full fold
+  writes the 27-column table with **223** evidence keys available, 0 bound observations unavailable,
+  and `--check-dimensions` with 0 regressions.
+- [x] **T11.90.2 (P0)** Rebuild the release emitters (`cargo build --release --bin emit --bin
   emit_x86`) and re-run `--check-emission` at the final source revision. If it is still 0 yes,
   treat it as a regression and fix it before anything else; if it passes, record the passing run and
   remove the stale RC=1 as the latest word. *Acceptance:* the command output with yes/no counts and
   the source identity.
-- [ ] **T11.90.3 (P0)** Explain the 212 policy differences from the one-row update in one line:
+  **Done (2026-12-11, XCII.506).** Release and debug emitters rebuilt at the restored source
+  (`03af7ff`); `--check-emission` gives **210 yes / 46 no** (the 46 are genuine emission mismatches),
+  not 0. The stale-source RC=1 is no longer the latest word.
+- [x] **T11.90.3 (P0)** Explain the 212 policy differences from the one-row update in one line:
   how many are historical, how many are schema projection, how many are new. *Acceptance:* a
   computed breakdown from the before/after tables, not an estimate.
-- [ ] **T11.90.4 (P0)** Fix the reordering failure classes at the right layer: convert the lifter
+  **Done (2026-12-11, XCII.502/506).** Computed: **211 historical** (210 stale census source + 1
+  carried correction), **0 schema projection**, **1 new** (x86 current-artifact admission). After
+  the migration, the 21-column vs 27-column comparison is exactly 2 changed cells in 1 row
+  (`arm.bignum_madd`) plus the six new schema columns; 0 unexplained.
+- [~] **T11.90.4 (P0)** Fix the reordering failure classes at the right layer: convert the lifter
   input to SSA with copy propagation before pattern derivation, so `mov r13,r14` makes the copied
   registers the same symbol (class A: `a13b = a14b`) and patterns match data dependencies rather
   than adjacency (class B: interleaved `mov` between the two `adc` shifts). Then change the
@@ -21012,6 +21023,18 @@ Every explicit instruction in the review is captured here.
   *Acceptance:* the nine schedule variants close, or each remaining failure names the exact
   post-SSA residual; the 41 existing answers stay byte-identical where the SSA normalisation is a
   no-op.
+  **Progress (2026-12-11, XCII.503/504/505).** The x86 `madd` regression from T11.89.25 was found
+  by bisect and fixed: the accepted answer `ac6c4c0e…` is byte-identical again and kernel-admitted;
+  the 41 schedule and 12 xor-only answers are byte-identical to `766e53b`; the 38 address-
+  substituted variants keep the named residual. **The SSA copy-propagation pass itself is not yet
+  implemented**; the nine schedule variants still fail with the named `hd`/`NESTED_PASS_TRANSPORT`
+  and `no two adc shifts` residuals. Tracked as T11.90.10.
+- [x] **T11.90.8 (P1)** Record the sealed-engine jail status (XCII.493): the jail exists, the
+  negative control denies the proof trees, and the pilot reproduces 0/12 under it. *Acceptance:* a
+  one-line status in the pilot/refusal record and the next-pilot checklist.
+  **Done (2026-12-11).** `tools/sealed_jail.sh` + `tools/sealed_jail_selftest.sh`: the negative
+  control denies the ARM/x86 proof files, `proofs/` and `.bench/ml_files`; the 12-target pilot under
+  `sealed_bench.py --jail` is 0 proved / 12 refused, identical to the non-jail run.
 - [ ] **T11.90.5 (P0)** Close the remaining failure-authority gaps: `CheckedVerdictRecord` has
   publicly constructible fields; `verify_checked_record` validates metadata rather than certificate
   contents; candidate-ID-only exclusion scopes; class membership checked only for digest syntax;
@@ -21034,3 +21057,9 @@ Every explicit instruction in the review is captured here.
 - [ ] **T11.90.9 (P1)** Keep one lifecycle source of truth: the lifecycle prototype is development
   only and must not be connected as a second admission authority; record the boundary.
   *Acceptance:* a note in the lifecycle README and the assurance architecture.
+- [ ] **T11.90.10 (P0)** Implement the SSA copy-propagation pass before pattern derivation:
+  copies (`mov d,s`) become the same symbol, so class A's `a13b = a14b` disappears, and patterns
+  match data dependencies rather than adjacency, so class B's interleaved `mov` no longer blocks
+  `derive_pass_transport`. Then re-check the nine schedule variants. *Acceptance:* the nine close
+  with `hyp=0`, `frees=0`, mask `1,2,3`, or each remaining failure names the exact post-SSA residual;
+  the 41 schedule and 12 xor-only answers stay byte-identical.
