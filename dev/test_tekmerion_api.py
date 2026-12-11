@@ -31,6 +31,8 @@ X86_CLAIM = CLAIMS / "x86-bignum-madd-checked.claim.json"
 VARIANT_CLAIM = CLAIMS / "variant-a-generalises.claim.json"
 
 VARIANT_EVENT = "317fe20b63c467839e3ca8013d21d1434dcc20007fc45c9d770c58c7b06ac5b6"
+REFUSAL_EVENT = "05e23172d22c97c7dd80b77ca32215b71aea42b096b0d861392385db9a87edbc"
+SUPERSEDED_BASE = "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT"
 
 
 def load_tool():
@@ -345,6 +347,41 @@ class EvidenceStatusTest(EnvelopeContract):
         second = run_api("evidence.status", "--task", "x86.bignum_madd.BIGNUM_MADD_CORRECT")
         self.assertEqual(first.stdout, second.stdout)
         self.assertEqual(first.returncode, second.returncode)
+
+    def test_superseded_refusal_is_not_current(self) -> None:
+        proc = run_api(
+            "evidence.status",
+            "--task",
+            "x86.bignum_madd.BIGNUM_MADD_CORRECT",
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        body = self.assert_envelope(proc)
+        result = body["result"]
+
+        refusal = f"{SUPERSEDED_BASE}/refusal.json"
+        observation = f"{SUPERSEDED_BASE}/observation.json"
+        bound = f"{SUPERSEDED_BASE}/bound-observation.json"
+
+        # The historical refusal is present but explicitly superseded.
+        superseded = {row["path"]: row for row in result["superseded"]}
+        self.assertIn(refusal, superseded)
+        self.assertIn(
+            "the observation path now admits",
+            " ".join(superseded[refusal]["reasons"]),
+        )
+
+        # The current effective record names the superseding observations, never
+        # the refusal.
+        current = {row["path"] for row in result["current_effective"]}
+        self.assertIn(observation, current)
+        self.assertIn(bound, current)
+        self.assertNotIn(refusal, current)
+
+        # The failure listing keeps the event but marks it superseded.
+        failures = {row["id"]: row for row in result["failures"]}
+        self.assertIn(REFUSAL_EVENT, failures)
+        self.assertEqual(failures[REFUSAL_EVENT]["effective_status"], "superseded")
+        self.assertTrue(failures[REFUSAL_EVENT]["superseded_by"])
 
 
 class FailureStoreTest(EnvelopeContract):
