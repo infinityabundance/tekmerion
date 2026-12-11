@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `03af7ff0bd6eedaf172a659692795a6358a86758`  
-TODO digest: `sha256:27b791c2aed084de1e9f88317d0b07fcaee9a19ddea4e977ffeb8a910315009c`
+Revision: `005353118722f72053b9b4f8f7b7a88a253d0739`  
+TODO digest: `sha256:1caa69df8d782bc1a3071ded32831131cb2c8b339b1cc49318d74ab9e97d38a2`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -16,18 +16,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 | Checkbox items | 3045 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
-| Removed (historical baseline) | 0 |
+| Removed (historical baseline) | 1 |
 | Audited | 7 |
 | Unaudited | 3544 |
 | Completed and acceptance-verified | 6 |
-| Historically complete, unverified | 1192 |
-| In progress | 218 |
+| Historically complete, unverified | 1195 |
+| In progress | 219 |
 | Partial | 0 |
-| Open | 1528 |
+| Open | 1525 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
-| Duplicate | 1 |
+| Duplicate | 0 |
 | Superseded | 0 |
 | Standing | 1 |
 
@@ -41,10 +41,10 @@ These are three separate states.  Only the third counts as verified.
 
 | State | Count |
 |---|---:|
-| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1198 |
-| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 334 |
+| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1201 |
+| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 336 |
 | ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 6 |
-| Unverified (marked but not acceptance-verified) | 1192 |
+| Unverified (marked but not acceptance-verified) | 1195 |
 
 A `[x]` tick is a historical marker.  A located item-ID pointer in
 `research/receipts/**` or a commit subject is supporting evidence that
@@ -70,7 +70,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 - Current document position: line 70
 - Next executable action: verify the acceptance criteria and record the verification; a pointer is not verification
 - Last audited revision: `9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975`
-- Consistency issues: 1
+- Consistency issues: 0
 
 ## Outstanding items (first 25, document order)
 
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 29 | `E3` | blocked | 201 | **E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and |
 | 30 | `E4` | historically_complete_unverified | 204 | **E4. Freeze the lemma bank before held-out evaluation,** or classify the experiment as on |
 | 31 | `E5` | blocked | 209 | **E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.* |
-| … | … | … | … | 3518 more |
+| … | … | … | … | 3519 more |
 
 ## Deferrals before the execution cursor
 

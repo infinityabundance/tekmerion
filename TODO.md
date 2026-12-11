@@ -21029,12 +21029,6 @@ Every explicit instruction in the review is captured here.
   substituted variants keep the named residual. **The SSA copy-propagation pass itself is not yet
   implemented**; the nine schedule variants still fail with the named `hd`/`NESTED_PASS_TRANSPORT`
   and `no two adc shifts` residuals. Tracked as T11.90.10.
-- [x] **T11.90.8 (P1)** Record the sealed-engine jail status (XCII.493): the jail exists, the
-  negative control denies the proof trees, and the pilot reproduces 0/12 under it. *Acceptance:* a
-  one-line status in the pilot/refusal record and the next-pilot checklist.
-  **Done (2026-12-11).** `tools/sealed_jail.sh` + `tools/sealed_jail_selftest.sh`: the negative
-  control denies the ARM/x86 proof files, `proofs/` and `.bench/ml_files`; the 12-target pilot under
-  `sealed_bench.py --jail` is 0 proved / 12 refused, identical to the non-jail run.
 - [x] **T11.90.5 (P0)** Close the remaining failure-authority gaps: `CheckedVerdictRecord` has
   publicly constructible fields; `verify_checked_record` validates metadata rather than certificate
   contents; candidate-ID-only exclusion scopes; class membership checked only for digest syntax;
@@ -21085,7 +21079,7 @@ Every explicit instruction in the review is captured here.
   `ObjectMismatch`), so schedule is **37/50 checked**. The standard `ac6c4c0e…` and all 50
   substitution answers are byte-identical. The nine target variants still fail; the exact residual
   is that the emitter’s carried-window text reads `read R14 s2` instead of resolving the copy to
-  `read R15` before the move. Tracked as T11.90.11.
+  `read R15` before the move. A follow-up item covers the emit-text threading.
 - [ ] **T11.90.11 (P0)** Thread the copy-propagated canonical `(register, state)` into the emitted
   carried-window/carrier text (`emit.rs` `mov_steps`/`stability`/`carrier`), so the class-A goal
   names distinct carried words and the remaining nine schedule variants close. *Acceptance:* the

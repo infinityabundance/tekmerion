@@ -167,6 +167,23 @@ def parse_register_verdicts(root: Path, operator: dict) -> dict[int, dict]:
     return verdicts
 
 
+def schedule_verdict(root: Path, index: int):
+    """Read the XCII.510 checked verdict for a reordered schedule variant, if any.
+
+    Returns ``(conclusion_sha256, object_sha256)`` or ``None``.  A non-checked,
+    non-foundational or malformed verdict is not a checked result.
+    """
+    path = root / ".bench" / "xcii510" / "sealed" / f"{index:03d}.log"
+    if not path.is_file():
+        return None
+    match = VERDICT_RE.search(path.read_text(encoding="utf-8", errors="replace"))
+    if match is None or match.group("status") != "checked":
+        return None
+    if match.group("mask") != "1,2,3" or match.group("hyp") != "0" or match.group("frees") != "0":
+        return None
+    return match.group("conclusion"), match.group("object")
+
+
 def frozen_conclusion(manifest: dict, verdicts: dict[int, dict]) -> str:
     """The frozen statement's conclusion, from the register variants whose query equals it."""
     found = {
@@ -265,9 +282,17 @@ def build(manifest: dict, root: Path) -> tuple[dict, dict, list[dict]]:
                     kernel_status = "checked"
                     admission = "ObjectMismatch" if object_sha != baseline_object else "admitted"
                 else:
-                    conclusion = None
-                    kernel_status = "emitted-unchecked"
-                    admission = "not-checked"
+                    verdict = schedule_verdict(root, index)
+                    if verdict is not None and verdict[1] == object_sha:
+                        conclusion = verdict[0]
+                        kernel_status = "checked"
+                        admission = (
+                            "ObjectMismatch" if object_sha != baseline_object else "admitted"
+                        )
+                    else:
+                        conclusion = None
+                        kernel_status = "emitted-unchecked"
+                        admission = "not-checked"
             else:  # instruction_substitution
                 conclusion = None
                 if answer_sha is None:
