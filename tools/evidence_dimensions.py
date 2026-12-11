@@ -1142,6 +1142,13 @@ def _resolve_receipt(protocol_path: str, receipt: str) -> str:
     return os.path.join(ROOT, receipt)
 
 
+#: Artifacts that are never honestly absent in a withholding record. The human
+#: target proof exists and is withheld from the construction engine -- its
+#: digest is bound in the record. Recording it as ``absent`` would mean there is
+#: no proof to withhold, which is not a withholding record, so it is refused.
+REQUIRED_PRESENT_ARTIFACTS = frozenset({"human_target_proof"})
+
+
 def validate_withholding_record(
     record, protocol: dict, protocol_path: str = WITHHOLDING_PROTOCOL
 ):
@@ -1151,9 +1158,11 @@ def validate_withholding_record(
 
     * names the protocol id and version recorded in the protocol document;
     * names the task, verifier, run id and sealed-at time;
-    * carries a non-empty `withheld` list whose items each bind an artifact
-      name to a 64-hex SHA-256, and which covers every artifact the protocol
-      declares (`withheld_artifacts`);
+    * carries a non-empty `withheld` list that covers every artifact the
+      protocol declares (`withheld_artifacts`); each item either binds an
+      artifact name to a 64-hex SHA-256, or (protocol v2) marks an honestly
+      absent artifact with `absent: true`, a non-empty `reason`, and no digest.
+      The human target proof may never be recorded as absent;
     * is marked `verified = true`; and
     * names a receipt file whose SHA-256, recomputed here, equals
       `receipt_sha256`.
@@ -1200,11 +1209,27 @@ def validate_withholding_record(
         if not isinstance(item, dict):
             return False, "withheld-item-not-an-object"
         artifact = item.get("artifact")
-        digest = item.get("sha256")
         if not isinstance(artifact, str) or not artifact:
             return False, "withheld-item-missing-artifact"
-        if not is_hex64(digest or ""):
-            return False, f"withheld-item-bad-digest:{artifact}"
+        absent = item.get("absent")
+        if absent is True:
+            # Protocol v2: an honestly absent artifact (none was supplied). It
+            # is accepted only when the artifact may be absent, a non-empty
+            # reason is recorded, and no digest is claimed. A digest and
+            # `absent` together are contradictory and refused.
+            if artifact in REQUIRED_PRESENT_ARTIFACTS:
+                return False, f"withheld-item-absent-not-permitted:{artifact}"
+            if "sha256" in item:
+                return False, f"withheld-item-absent-with-digest:{artifact}"
+            reason = item.get("reason")
+            if not isinstance(reason, str) or not reason.strip():
+                return False, f"withheld-item-absent-without-reason:{artifact}"
+        elif absent is not None and absent is not False:
+            return False, f"withheld-item-bad-absent:{artifact}"
+        else:
+            digest = item.get("sha256")
+            if not is_hex64(digest or ""):
+                return False, f"withheld-item-bad-digest:{artifact}"
         named.add(artifact)
     missing = required - named
     if missing:
@@ -7273,6 +7298,107 @@ def self_test() -> int:
         not inventory_policy_declared(None)
         and not inventory_policy_declared("exhaustive-closure"),
     )
+
+    # Protocol v2: an honestly absent pre-proved theorem is recorded, while an
+    # absent human proof, a digest+absent contradiction, a malformed proof
+    # digest and a forged receipt digest all remain refused.
+    with tempfile.TemporaryDirectory() as tmp:
+        receipt_path = os.path.join(tmp, "receipt.md")
+        with open(receipt_path, "wb") as handle:
+            handle.write(b"sealed pilot receipt")
+        good_receipt_sha = file_sha256(receipt_path)
+        proto_v2 = {
+            "protocol": "target-proof-withholding",
+            "version": 2,
+            "withheld_artifacts": [
+                "human_target_proof",
+                "preproved_equivalent_theorem",
+            ],
+        }
+
+        def w_record(withheld, receipt_sha=good_receipt_sha):
+            return {
+                "task": "arm.test.T_CORRECT",
+                "protocol": proto_v2["protocol"],
+                "protocol_version": proto_v2["version"],
+                "withheld": withheld,
+                "verifier": "self-test",
+                "run_id": "self-test-run",
+                "receipt": receipt_path,
+                "receipt_sha256": receipt_sha,
+                "sealed_at": "2025-01-01T00:00:00Z",
+                "verified": True,
+            }
+
+        human = {"artifact": "human_target_proof", "sha256": "a" * 64}
+        absent_equiv = {
+            "artifact": "preproved_equivalent_theorem",
+            "absent": True,
+            "reason": "no pre-proved equivalent theorem was supplied",
+        }
+        fixture_protocol = os.path.join(tmp, "protocol.json")
+
+        ok, _ = validate_withholding_record(
+            w_record([human, absent_equiv]), proto_v2, fixture_protocol
+        )
+        check("an absent pre-proved theorem with a reason is accepted", ok)
+
+        ok, reason = validate_withholding_record(
+            w_record(
+                [
+                    {"artifact": "human_target_proof", "absent": True, "reason": "none"},
+                    absent_equiv,
+                ]
+            ),
+            proto_v2,
+            fixture_protocol,
+        )
+        check(
+            "an absent human proof is refused (it must be present)",
+            not ok and "absent-not-permitted" in reason,
+        )
+
+        ok, reason = validate_withholding_record(
+            w_record(
+                [
+                    human,
+                    {
+                        "artifact": "preproved_equivalent_theorem",
+                        "sha256": "a" * 64,
+                        "absent": True,
+                        "reason": "contradiction",
+                    },
+                ]
+            ),
+            proto_v2,
+            fixture_protocol,
+        )
+        check(
+            "a digest plus absent is refused",
+            not ok and "absent-with-digest" in reason,
+        )
+
+        ok, reason = validate_withholding_record(
+            w_record(
+                [{"artifact": "human_target_proof", "sha256": "deadbeef"}, absent_equiv]
+            ),
+            proto_v2,
+            fixture_protocol,
+        )
+        check(
+            "a forged (malformed) proof digest is still refused",
+            not ok and "bad-digest" in reason,
+        )
+
+        ok, reason = validate_withholding_record(
+            w_record([human, absent_equiv], receipt_sha="b" * 64),
+            proto_v2,
+            fixture_protocol,
+        )
+        check(
+            "a forged receipt digest is still refused",
+            not ok and "receipt-sha256-mismatch" in reason,
+        )
 
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:

@@ -1,9 +1,9 @@
 {
   "protocol": "target-proof-withholding",
-  "version": 1,
-  "status": "defined-no-runs",
+  "version": 2,
+  "status": "defined-with-pilot-records",
   "purpose": "Define independent construction as a verified withholding protocol. An identical answer SHA-256 is deterministic reproducibility, not independence; `construction = generated` records who ran the emitter, not what the constructor was allowed to see.",
-  "criterion": "independent_construction(e) = yes iff a preregistered run in `records` (1) names this protocol id and version, (2) lists every withheld artifact with its 64-hex SHA-256, including the human target proof and any pre-proved equivalent theorem, (3) names the verifier and the run id, (4) names a receipt whose SHA-256 is recomputed from the receipt file and matches the recorded `receipt_sha256`, (5) is marked verified = true, and (6) passes `tools/evidence_dimensions.py --check-withholding`. With no such record the value is `unknown`; an invalid record is `no`. A coverage row whose construction is `transplanted:<receipt>` is `no` by definition: the human target proof body was used, not withheld. A Boolean `verified = true` alone is never accepted.",
+  "criterion": "independent_construction(e) = yes iff a preregistered run in `records` (1) names this protocol id and version, (2) lists every withheld artifact, each bound to its 64-hex SHA-256 including the human target proof and any pre-proved equivalent theorem, except that protocol v2 may record a genuinely absent pre-proved equivalent theorem as {artifact, absent: true, reason} with no digest, (3) names the verifier and the run id, (4) names a receipt whose SHA-256 is recomputed from the receipt file and matches the recorded `receipt_sha256`, (5) is marked verified = true, and (6) passes `tools/evidence_dimensions.py --check-withholding`. The human target proof may never be absent: withholding means the proof exists and its digest is bound, not that it is missing. With no such record the value is `unknown`; an invalid record is `no`. A coverage row whose construction is `transplanted:<receipt>` is `no` by definition: the human target proof body was used, not withheld. A Boolean `verified = true` alone is never accepted.",
   "withheld_artifacts": [
     "human_target_proof",
     "preproved_equivalent_theorem"
@@ -24,7 +24,7 @@
     "task": "non-empty string; must equal the key under `records`",
     "protocol": "must equal this file's `protocol`",
     "protocol_version": "must equal this file's `version`",
-    "withheld": "non-empty list of {artifact, sha256}; the set of artifact names must cover `withheld_artifacts`; sha256 is 64 lowercase hex",
+    "withheld": "non-empty list covering every artifact in `withheld_artifacts`. Each item is either {artifact, sha256} with a 64 lowercase hex digest, or (protocol v2) {artifact, absent: true, reason} where `reason` is a non-empty string and there is NO `sha256`. The human target proof (`human_target_proof`) may never be absent. An item that carries both `sha256` and `absent: true` is refused.",
     "verifier": "non-empty string identifying who verified the withholding",
     "run_id": "non-empty string identifying the preregistered run",
     "receipt": "path to the verifying receipt; a relative path resolves against this file's directory, then the repository root",
@@ -33,5 +33,270 @@
     "verified": "must be true; the validator still recomputes the receipt digest"
   },
   "validator": "tools/evidence_dimensions.py --check-withholding <protocol.json>",
-  "records": {}
+  "records": {
+    "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT": {
+      "task": "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "b913e46b596a6fe324705a1d86570f8fecc0be192abffe0764b8d99229bc3578"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT": {
+      "task": "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "e88425e4019a7b61fc7ece8d889e4000d751a4a226d1adc154acd7043759c38c"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT": {
+      "task": "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "dab238426000884cd2f279b962af734b9b0f685de56a8e3a16d4597e8bb62cfc"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT": {
+      "task": "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "f5e5f587769439ac34a17424f5b473d28fe2b232ed5e305068af25ce73ce87c7"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT": {
+      "task": "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "bb693bdf16f9c382a4feca89a5ab971ab9088a8d362ee80389da0e3b96c8eba6"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT": {
+      "task": "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "b3642668fa46f29dc59148ca461a1ec6c5c9498cd19be09dfd0c6dfeb6a86ed0"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT": {
+      "task": "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "d8157e1079f1f1b32937cb34124e910e73a5564c95a9883df5fe10c3ca286d0e"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT": {
+      "task": "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "86ea654371b6472f1228e37521255108966f9aaef3a688462a3029d052514bb6"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "x86.bignum_cmod.BIGNUM_CMOD_CORRECT": {
+      "task": "x86.bignum_cmod.BIGNUM_CMOD_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "f761423f440fd87c33ae08fbb9460bc8e443a442042a8fc134ce1748dcae28de"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT": {
+      "task": "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "266ed1a02f1679f2b094d10c5dc09dcd47453691b0727a773fa95c5b3cf49f82"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT": {
+      "task": "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "af9151d5efd3fb8bef098681603d05528f3d1866b5780c853df5a4ee61a5a132"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    },
+    "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT": {
+      "task": "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT",
+      "protocol": "target-proof-withholding",
+      "protocol_version": 2,
+      "withheld": [
+        {
+          "artifact": "human_target_proof",
+          "sha256": "aeff2d545e7cd4411a439bc6e56405758985129152f8b3e94f6de302eacfd682"
+        },
+        {
+          "artifact": "preproved_equivalent_theorem",
+          "absent": true,
+          "reason": "no pre-proved equivalent theorem was supplied for this target; absence is recorded rather than guessed"
+        }
+      ],
+      "verifier": "T11.87.9 sealed pilot harness (tools/sealed_bench.py)",
+      "run_id": "xcii481-sealed-pilot-2026-12-11",
+      "receipt": "research/receipts/xcii481-sealed-pilot.md",
+      "receipt_sha256": "cbfe51f5371dc802c4d97b7dd24efdf4011db3af9db6d807d392bd9bbc0615ac",
+      "sealed_at": "2026-12-11T02:22:08Z",
+      "verified": true
+    }
+  }
 }
