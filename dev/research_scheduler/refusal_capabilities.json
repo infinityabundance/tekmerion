@@ -1,0 +1,65 @@
+{
+  "schema": "tekmerion-refusal-capabilities/v1",
+  "version": 1,
+  "label": "declared_refusal_capability_map",
+  "declared_not_measured": true,
+  "note": "Declared, reviewable mapping from a sealed-refusal stage+reason pattern to the mathematical capability that would have to exist for the refusal to close. This map is DECLARED, NOT MEASURED: no experiment establishes that implementing the capability would close the refusal. Rules are matched on the refusal's reported stage plus a fixed set of substrings of its verbatim reason, never on a guess from the task name alone. A rule either names a fixed capability or resolves the operation of the refused task through dev/research_scheduler/capabilities.json; a registry refusal whose operation is not declared there is left `unmapped` with a reason. Adding, moving or removing a rule is a research decision recorded here, not a scheduler inference.",
+  "sources": [
+    "research/axis-a/sealed-refusals.json: the verbatim stage and reason of the 12 sealed pilot refusals",
+    "research/axis-a/sealed-refusals.md: the generated diagnostic census that classifies the same refusals",
+    "dev/research_scheduler/capabilities.json: the declared operation -> capability map used to resolve registry refusals",
+    "research/axis-a/coverage.csv: the task -> operation column used to resolve a registry refusal's operation",
+    "the verbatim `needs ...` clause of each close refusal, which names the missing structural close (long division, single-word remainder, signed linear residual, variable-base/exponent power) and the parsed form token of each close (div_exact, word_mod, linear_minus, pow_mod)"
+  ],
+  "rules": [
+    {
+      "id": "close-div-exact",
+      "stage": "close",
+      "reason_contains": ["div_exact"],
+      "capability": "certified-quotient-witness-synthesis",
+      "rationale": "The close refusal parses the routine as variable-length div_exact and its `needs ...` clause asks for long division of a k-limb value by a variable divisor. That is a quotient/remainder witness, the capability the declared map calls certified-quotient-witness-synthesis. Declared, not measured."
+    },
+    {
+      "id": "close-word-mod",
+      "stage": "close",
+      "reason_contains": ["word_mod"],
+      "capability": "certified-quotient-witness-synthesis",
+      "rationale": "The close refusal parses the routine as word_mod and its `needs ...` clause asks for a single-word modular remainder returned from a k-limb dividend. That is a division/remainder witness, mapped to certified-quotient-witness-synthesis per the refusal's reason rather than to a fixed-modulus reduction. Declared, not measured."
+    },
+    {
+      "id": "close-linear-minus",
+      "stage": "close",
+      "reason_contains": ["linear_minus"],
+      "capability": "constant-time-conditional-arithmetic",
+      "rationale": "The close refusal parses the routine as linear_minus and its `needs ...` clause asks for a signed linear residual `d - c*a` reduced mod 2^(64p) with a high-word carry return. That is the conditional/constant-time linear residual capability, declared as constant-time-conditional-arithmetic. Declared, not measured."
+    },
+    {
+      "id": "close-pow-mod",
+      "stage": "close",
+      "reason_contains": ["pow_mod"],
+      "capability": "modular-inversion-and-exponentiation",
+      "rationale": "The close refusal parses the routine as pow_mod and its `needs ...` clause asks for a variable-base, variable-exponent power modulo an odd modulus. That is the exponentiation capability, declared as modular-inversion-and-exponentiation. Declared, not measured."
+    },
+    {
+      "id": "structure-kmul",
+      "stage": "structure",
+      "reason_contains": ["kmul"],
+      "capability": "bignum-multiplication-and-squaring",
+      "rationale": "The structure refusal cannot derive an operation family from a bignum_kmul_16_32 object. The named routine is a Karatsuba-family product, which the declared map calls bignum-multiplication-and-squaring. Declared, not measured."
+    },
+    {
+      "id": "structure-montredc",
+      "stage": "structure",
+      "reason_contains": ["montredc"],
+      "capability": "montgomery-arithmetic",
+      "rationale": "The structure refusal names bignum_montredc, whose epilogue recognition failed. The named routine is a Montgomery reduction, which the declared map calls montgomery-arithmetic. Declared, not measured."
+    },
+    {
+      "id": "registry-operation",
+      "stage": "registry",
+      "reason_contains": ["not a bignum"],
+      "resolve": "operation",
+      "rationale": "A registry refusal means the operation is absent from the emitter's registry/route table. Its capability is taken from the operation of the refused task as declared in capabilities.json; if the operation is not declared there, the refusal is left `unmapped` with a reason rather than guessed. Declared, not measured."
+    }
+  ]
+}

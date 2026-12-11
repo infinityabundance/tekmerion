@@ -1,0 +1,332 @@
+{
+  "capability_gaps": [
+    {
+      "capability": "bignum-multiplication-and-squaring",
+      "declared_prerequisites": [],
+      "declared_shared_leverage_tasks": 96,
+      "declared_unsupported_tasks_unlocked": 52,
+      "label": "declared_not_measured",
+      "sealed_refusal_count": 3,
+      "sealed_refusals": [
+        "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT",
+        "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+        "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT"
+      ]
+    },
+    {
+      "capability": "certified-quotient-witness-synthesis",
+      "declared_prerequisites": [],
+      "declared_shared_leverage_tasks": 504,
+      "declared_unsupported_tasks_unlocked": 12,
+      "label": "declared_not_measured",
+      "sealed_refusal_count": 4,
+      "sealed_refusals": [
+        "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT",
+        "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT",
+        "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT",
+        "x86.bignum_cmod.BIGNUM_CMOD_CORRECT"
+      ]
+    },
+    {
+      "capability": "constant-time-conditional-arithmetic",
+      "declared_prerequisites": [],
+      "declared_shared_leverage_tasks": 12,
+      "declared_unsupported_tasks_unlocked": 12,
+      "label": "declared_not_measured",
+      "sealed_refusal_count": 1,
+      "sealed_refusals": [
+        "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT"
+      ]
+    },
+    {
+      "capability": "modular-inversion-and-exponentiation",
+      "declared_prerequisites": [
+        "certified-quotient-witness-synthesis",
+        "fixed-modulus-reduction"
+      ],
+      "declared_shared_leverage_tasks": 80,
+      "declared_unsupported_tasks_unlocked": 56,
+      "label": "declared_not_measured",
+      "sealed_refusal_count": 1,
+      "sealed_refusals": [
+        "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT"
+      ]
+    },
+    {
+      "capability": "montgomery-arithmetic",
+      "declared_prerequisites": [
+        "certified-quotient-witness-synthesis",
+        "fixed-modulus-reduction"
+      ],
+      "declared_shared_leverage_tasks": 136,
+      "declared_unsupported_tasks_unlocked": 136,
+      "label": "declared_not_measured",
+      "sealed_refusal_count": 3,
+      "sealed_refusals": [
+        "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT",
+        "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT",
+        "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT"
+      ]
+    }
+  ],
+  "command": "python3 dev/research_scheduler/schedule.py --refusal-graph --refusal-only",
+  "counts": {
+    "capabilities_touched": 5,
+    "capability_mapped_plus_unmapped": 642,
+    "capability_mapped_tasks": 641,
+    "capability_unmapped_tasks": 1,
+    "declared_unlocked_task_total": 268,
+    "distinct_refusal_tasks": 12,
+    "mapped_refusals": 12,
+    "reconciles_to_scheduler_unsupported": true,
+    "refusals_accounted_exactly_once": true,
+    "scheduler_unsupported": 642,
+    "sealed_refusals": 12,
+    "unmapped_refusals": 0
+  },
+  "declared_not_measured": true,
+  "diagnostics_only": true,
+  "inputs": {
+    "capability_map": {
+      "bytes": 10427,
+      "path": "dev/research_scheduler/capabilities.json",
+      "sha256": "38cee91ef80d8e7aee2ee605decc939df33187725adbd11f02eba163ebb140fb"
+    },
+    "coverage": {
+      "bytes": 108426,
+      "path": "research/axis-a/coverage.csv",
+      "sha256": "91a805275a532235b97120e397c9f6da28df0f2301dc871bba95dac7c144be10"
+    },
+    "refusal_capabilities": {
+      "bytes": 4908,
+      "path": "dev/research_scheduler/refusal_capabilities.json",
+      "sha256": "b02b89836c43d0f02d4ee6278fc8531d992c7ef2d4bf93363ab34a1282d4c1d7"
+    },
+    "sealed_refusals": {
+      "bytes": 13741,
+      "path": "research/axis-a/sealed-refusals.json",
+      "sha256": "cba58d2024c647b64217c48e82dd9c34a27cb8ebab37a439b1d8cc052929ac48"
+    }
+  },
+  "label": "declared_refusal_capability_graph",
+  "lifecycle_boundary": {
+    "must_not_be_connected_as_a_competing_source": true,
+    "not_a_second_admission_authority": true,
+    "production_admission": "tools/evidence_dimensions.py and the checker verdict",
+    "role": "development model",
+    "source": "dev/assurance_lifecycle/README.md",
+    "statement": "dev/assurance_lifecycle is a development model of the lifecycle, not a second admission authority. Production admission remains tools/evidence_dimensions.py and the checker verdict. It must not be connected as a competing source of assurance truth."
+  },
+  "note": "The refusal-to-capability map is DECLARED, NOT MEASURED. It is a reviewable hypothesis about which declared capability would cover a sealed refusal; it is not evidence that implementing that capability closes the refusal. Counts of unsupported tasks are the scheduler's declared primary R, not a prediction of proofs. Diagnostics only; the pilot remains 0/12.",
+  "pilot_outcome": "0/12 (unchanged)",
+  "refusal_map": {
+    "declared_not_measured": true,
+    "label": "declared_refusal_capability_map",
+    "note": "Declared, reviewable mapping from a sealed-refusal stage+reason pattern to the mathematical capability that would have to exist for the refusal to close. This map is DECLARED, NOT MEASURED: no experiment establishes that implementing the capability would close the refusal. Rules are matched on the refusal's reported stage plus a fixed set of substrings of its verbatim reason, never on a guess from the task name alone. A rule either names a fixed capability or resolves the operation of the refused task through dev/research_scheduler/capabilities.json; a registry refusal whose operation is not declared there is left `unmapped` with a reason. Adding, moving or removing a rule is a research decision recorded here, not a scheduler inference.",
+    "path": "dev/research_scheduler/refusal_capabilities.json",
+    "rules": [
+      {
+        "capability": "certified-quotient-witness-synthesis",
+        "id": "close-div-exact",
+        "rationale": "The close refusal parses the routine as variable-length div_exact and its `needs ...` clause asks for long division of a k-limb value by a variable divisor. That is a quotient/remainder witness, the capability the declared map calls certified-quotient-witness-synthesis. Declared, not measured.",
+        "reason_contains": [
+          "div_exact"
+        ],
+        "resolve": null,
+        "stage": "close"
+      },
+      {
+        "capability": "certified-quotient-witness-synthesis",
+        "id": "close-word-mod",
+        "rationale": "The close refusal parses the routine as word_mod and its `needs ...` clause asks for a single-word modular remainder returned from a k-limb dividend. That is a division/remainder witness, mapped to certified-quotient-witness-synthesis per the refusal's reason rather than to a fixed-modulus reduction. Declared, not measured.",
+        "reason_contains": [
+          "word_mod"
+        ],
+        "resolve": null,
+        "stage": "close"
+      },
+      {
+        "capability": "constant-time-conditional-arithmetic",
+        "id": "close-linear-minus",
+        "rationale": "The close refusal parses the routine as linear_minus and its `needs ...` clause asks for a signed linear residual `d - c*a` reduced mod 2^(64p) with a high-word carry return. That is the conditional/constant-time linear residual capability, declared as constant-time-conditional-arithmetic. Declared, not measured.",
+        "reason_contains": [
+          "linear_minus"
+        ],
+        "resolve": null,
+        "stage": "close"
+      },
+      {
+        "capability": "modular-inversion-and-exponentiation",
+        "id": "close-pow-mod",
+        "rationale": "The close refusal parses the routine as pow_mod and its `needs ...` clause asks for a variable-base, variable-exponent power modulo an odd modulus. That is the exponentiation capability, declared as modular-inversion-and-exponentiation. Declared, not measured.",
+        "reason_contains": [
+          "pow_mod"
+        ],
+        "resolve": null,
+        "stage": "close"
+      },
+      {
+        "capability": "bignum-multiplication-and-squaring",
+        "id": "structure-kmul",
+        "rationale": "The structure refusal cannot derive an operation family from a bignum_kmul_16_32 object. The named routine is a Karatsuba-family product, which the declared map calls bignum-multiplication-and-squaring. Declared, not measured.",
+        "reason_contains": [
+          "kmul"
+        ],
+        "resolve": null,
+        "stage": "structure"
+      },
+      {
+        "capability": "montgomery-arithmetic",
+        "id": "structure-montredc",
+        "rationale": "The structure refusal names bignum_montredc, whose epilogue recognition failed. The named routine is a Montgomery reduction, which the declared map calls montgomery-arithmetic. Declared, not measured.",
+        "reason_contains": [
+          "montredc"
+        ],
+        "resolve": null,
+        "stage": "structure"
+      },
+      {
+        "capability": null,
+        "id": "registry-operation",
+        "rationale": "A registry refusal means the operation is absent from the emitter's registry/route table. Its capability is taken from the operation of the refused task as declared in capabilities.json; if the operation is not declared there, the refusal is left `unmapped` with a reason rather than guessed. Declared, not measured.",
+        "reason_contains": [
+          "not a bignum"
+        ],
+        "resolve": "operation",
+        "stage": "registry"
+      }
+    ],
+    "schema": "tekmerion-refusal-capabilities/v1",
+    "sources": [
+      "research/axis-a/sealed-refusals.json: the verbatim stage and reason of the 12 sealed pilot refusals",
+      "research/axis-a/sealed-refusals.md: the generated diagnostic census that classifies the same refusals",
+      "dev/research_scheduler/capabilities.json: the declared operation -> capability map used to resolve registry refusals",
+      "research/axis-a/coverage.csv: the task -> operation column used to resolve a registry refusal's operation",
+      "the verbatim `needs ...` clause of each close refusal, which names the missing structural close (long division, single-word remainder, signed linear residual, variable-base/exponent power) and the parsed form token of each close (div_exact, word_mod, linear_minus, pow_mod)"
+    ]
+  },
+  "refusals": [
+    {
+      "capability": "montgomery-arithmetic",
+      "declared_not_measured": true,
+      "mapping_basis": "registry rule 'registry-operation' resolved operation 'amontredc', declared as 'montgomery-arithmetic' in capabilities.json",
+      "operation": "amontredc",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT\"",
+      "reason_pattern": "registry-operation",
+      "stage": "registry",
+      "task": "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT"
+    },
+    {
+      "capability": "certified-quotient-witness-synthesis",
+      "declared_not_measured": true,
+      "mapping_basis": "registry rule 'registry-operation' resolved operation 'cdiv', declared as 'certified-quotient-witness-synthesis' in capabilities.json",
+      "operation": "cdiv",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT\"",
+      "reason_pattern": "registry-operation",
+      "stage": "registry",
+      "task": "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT"
+    },
+    {
+      "capability": "certified-quotient-witness-synthesis",
+      "declared_not_measured": true,
+      "mapping_basis": "registry rule 'registry-operation' resolved operation 'divmod10', declared as 'certified-quotient-witness-synthesis' in capabilities.json",
+      "operation": "divmod10",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT\"",
+      "reason_pattern": "registry-operation",
+      "stage": "registry",
+      "task": "arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT"
+    },
+    {
+      "capability": "bignum-multiplication-and-squaring",
+      "declared_not_measured": true,
+      "mapping_basis": "registry rule 'registry-operation' resolved operation 'ksqr', declared as 'bignum-multiplication-and-squaring' in capabilities.json",
+      "operation": "ksqr",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT\"",
+      "reason_pattern": "registry-operation",
+      "stage": "registry",
+      "task": "arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT"
+    },
+    {
+      "capability": "montgomery-arithmetic",
+      "declared_not_measured": true,
+      "mapping_basis": "registry rule 'registry-operation' resolved operation 'montifier', declared as 'montgomery-arithmetic' in capabilities.json",
+      "operation": "montifier",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT\"",
+      "reason_pattern": "registry-operation",
+      "stage": "registry",
+      "task": "arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT"
+    },
+    {
+      "capability": "bignum-multiplication-and-squaring",
+      "declared_not_measured": true,
+      "mapping_basis": "registry rule 'registry-operation' resolved operation 'muladd10', declared as 'bignum-multiplication-and-squaring' in capabilities.json",
+      "operation": "muladd10",
+      "reason": "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: \"arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT\"",
+      "reason_pattern": "registry-operation",
+      "stage": "registry",
+      "task": "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT"
+    },
+    {
+      "capability": "certified-quotient-witness-synthesis",
+      "declared_not_measured": true,
+      "mapping_basis": "stage+reason rule 'close-div-exact' declares 'certified-quotient-witness-synthesis' for stage 'close'",
+      "operation": "cdiv",
+      "reason": "REFUSED at close: \"x86.bignum_cdiv.BIGNUM_CDIV_CORRECT\" parses as variable-length div_exact (phases=2 direction=up counter=RBX head=0x204 test=0x23d ret=0x24e); no structural close is registered [exit0@0x24e phase=1 source_loads=1 pad=false] - needs long division of a k-limb value by a variable divisor, truncated to low digits",
+      "reason_pattern": "close-div-exact",
+      "stage": "close",
+      "task": "x86.bignum_cdiv.BIGNUM_CDIV_CORRECT"
+    },
+    {
+      "capability": "constant-time-conditional-arithmetic",
+      "declared_not_measured": true,
+      "mapping_basis": "stage+reason rule 'close-linear-minus' declares 'constant-time-conditional-arithmetic' for stage 'close'",
+      "operation": "cmnegadd",
+      "reason": "REFUSED at close: \"x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT\" parses as variable-length linear_minus (phases=2 direction=down counter=RCX head=0x37 test=0x5b ret=0x8e); no structural close is registered [exit0@0x8e phase=1 source_loads=0 pad=false] - needs a signed linear residual `d - c*a` reduced mod 2^(64p) with a high-word carry return",
+      "reason_pattern": "close-linear-minus",
+      "stage": "close",
+      "task": "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT"
+    },
+    {
+      "capability": "certified-quotient-witness-synthesis",
+      "declared_not_measured": true,
+      "mapping_basis": "stage+reason rule 'close-word-mod' declares 'certified-quotient-witness-synthesis' for stage 'close'",
+      "operation": "cmod",
+      "reason": "REFUSED at close: \"x86.bignum_cmod.BIGNUM_CMOD_CORRECT\" parses as variable-length word_mod (phases=1 direction=down counter=RDI head=0xec test=0x10d ret=0x16d); no structural close is registered [exit0@0x16d phase=0 source_loads=1 pad=false] - needs a single-word modular remainder return from a k-limb dividend",
+      "reason_pattern": "close-word-mod",
+      "stage": "close",
+      "task": "x86.bignum_cmod.BIGNUM_CMOD_CORRECT"
+    },
+    {
+      "capability": "bignum-multiplication-and-squaring",
+      "declared_not_measured": true,
+      "mapping_basis": "stage+reason rule 'structure-kmul' declares 'bignum-multiplication-and-squaring' for stage 'structure'",
+      "operation": "kmul",
+      "reason": "cannot derive an x86 family from object /mnt/1tb_kingston/Tekmerion/research/sealed/../../.bench/s2n-bignum/x86/fastmul/bignum_kmul_16_32.o (op=\"\")",
+      "reason_pattern": "structure-kmul",
+      "stage": "structure",
+      "task": "x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT"
+    },
+    {
+      "capability": "modular-inversion-and-exponentiation",
+      "declared_not_measured": true,
+      "mapping_basis": "stage+reason rule 'close-pow-mod' declares 'modular-inversion-and-exponentiation' for stage 'close'",
+      "operation": "modexp",
+      "reason": "REFUSED at close: \"x86.bignum_modexp.BIGNUM_MODEXP_CORRECT\" parses as variable-length pow_mod (phases=27 direction=up counter=R13 head=0x507 test=0x59a ret=0x710); no structural close is registered [exit0@0x151 phase=- source_loads=0 pad=false; exit1@0x478 phase=15 source_loads=2 pad=false; exit2@0x5d6 phase=20 source_loads=1 pad=false; exit3@0x6ec phase=25 source_loads=1 pad=false; exit4@0x710 phase=26 source_loads=2 pad=false] - needs a variable-base, variable-exponent power modulo an odd modulus",
+      "reason_pattern": "close-pow-mod",
+      "stage": "close",
+      "task": "x86.bignum_modexp.BIGNUM_MODEXP_CORRECT"
+    },
+    {
+      "capability": "montgomery-arithmetic",
+      "declared_not_measured": true,
+      "mapping_basis": "stage+reason rule 'structure-montredc' declares 'montgomery-arithmetic' for stage 'structure'",
+      "operation": "montredc",
+      "reason": "REFUSED by structure: \"x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT\" returns at offset 0x17c but the postcondition names pc + 0x16e (stated exit 0x16e is not the epilogue entry: 0x16e is \"add\", not a pop)",
+      "reason_pattern": "structure-montredc",
+      "stage": "structure",
+      "task": "x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT"
+    }
+  ],
+  "schema": "tekmerion-sealed-refusal-capability-graph/v1",
+  "unmapped_refusals": []
+}

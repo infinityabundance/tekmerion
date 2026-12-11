@@ -58,6 +58,17 @@ DEFAULT_MARKDOWN = "research/assessments/xcii472-research-scheduler.md"
 DEFAULT_HYPERGRAPH_OUT = "research/assessments/xcii472-capability-hypergraph.json"
 DEFAULT_HYPERGRAPH_MARKDOWN = "research/assessments/xcii472-capability-hypergraph.md"
 
+REFUSAL_SCHEMA = "tekmerion-refusal-capabilities/v1"
+REFUSAL_LABEL = "declared_refusal_capability_map"
+REFUSAL_GRAPH_SCHEMA = "tekmerion-sealed-refusal-capability-graph/v1"
+REFUSAL_GRAPH_LABEL = "declared_refusal_capability_graph"
+UNMAPPED_CAPABILITY = "unmapped"
+REFUSAL_STAGES = ("emit", "close", "structure", "parse", "registry", "unknown")
+DEFAULT_REFUSAL_CAPABILITIES = "dev/research_scheduler/refusal_capabilities.json"
+DEFAULT_SEALED_REFUSALS = "research/axis-a/sealed-refusals.json"
+DEFAULT_REFUSAL_GRAPH_OUT = "research/assessments/xcii472-sealed-refusal-graph.json"
+DEFAULT_REFUSAL_GRAPH_MARKDOWN = "research/assessments/xcii472-sealed-refusal-graph.md"
+
 
 class Refusal(Exception):
     """A clean, expected refusal to schedule."""
@@ -710,6 +721,378 @@ def build_capability_hypergraph(
             ),
             "top_shared_leverage_tasks": (
                 leverage[top]["shared_leverage_tasks"] if top else 0
+            ),
+        },
+    }
+
+
+def load_refusal_capabilities(path: Path) -> dict:
+    """Load and validate the declared refusal-to-capability map.
+
+    The map is a research declaration, not an inference.  Each rule names a
+    stage and a fixed set of reason substrings, and either a fixed capability or
+    the instruction to resolve the refused task's operation through the declared
+    capability map.  A malformed rule is a refusal, never a silent skip.
+    """
+    data = read_json(path)
+    if data.get("schema") != REFUSAL_SCHEMA:
+        raise Refusal(
+            "%s has schema %r, expected %r"
+            % (path, data.get("schema"), REFUSAL_SCHEMA)
+        )
+    if data.get("label") != REFUSAL_LABEL:
+        raise Refusal("%s must be labelled %r" % (path, REFUSAL_LABEL))
+    if data.get("declared_not_measured") is not True:
+        raise Refusal("%s must set declared_not_measured=true" % path)
+    rules = data.get("rules")
+    if not isinstance(rules, list) or not rules:
+        raise Refusal("%s has no rules" % path)
+
+    cleaned = []
+    seen_ids: set[str] = set()
+    for item in rules:
+        if not isinstance(item, dict):
+            raise Refusal("%s rules must be objects" % path)
+        rule_id = item.get("id")
+        if not isinstance(rule_id, str) or not rule_id.strip():
+            raise Refusal("%s has a rule with no id" % path)
+        if rule_id in seen_ids:
+            raise Refusal("%s lists rule %r twice" % (path, rule_id))
+        seen_ids.add(rule_id)
+        stage = item.get("stage")
+        if stage not in REFUSAL_STAGES:
+            raise Refusal(
+                "%s rule %r has unknown stage %r" % (path, rule_id, stage)
+            )
+        contains = item.get("reason_contains")
+        if not isinstance(contains, list) or not contains:
+            raise Refusal(
+                "%s rule %r has no reason_contains list" % (path, rule_id)
+            )
+        for token in contains:
+            if not isinstance(token, str) or not token.strip():
+                raise Refusal(
+                    "%s rule %r has a non-string reason token" % (path, rule_id)
+                )
+        capability = item.get("capability")
+        resolve = item.get("resolve")
+        if (capability is None) == (resolve is None):
+            raise Refusal(
+                "%s rule %r must set exactly one of capability or resolve"
+                % (path, rule_id)
+            )
+        if resolve is not None and resolve != "operation":
+            raise Refusal(
+                "%s rule %r has unknown resolve %r" % (path, rule_id, resolve)
+            )
+        if capability is not None and (
+            not isinstance(capability, str) or not capability.strip()
+        ):
+            raise Refusal(
+                "%s rule %r has a non-string capability" % (path, rule_id)
+            )
+        rationale = item.get("rationale")
+        if not isinstance(rationale, str) or not rationale.strip():
+            raise Refusal(
+                "%s rule %r is missing rationale" % (path, rule_id)
+            )
+        cleaned.append(
+            {
+                "id": rule_id,
+                "stage": stage,
+                "reason_contains": list(contains),
+                "capability": capability,
+                "resolve": resolve,
+                "rationale": rationale,
+            }
+        )
+
+    return {
+        "schema": data["schema"],
+        "label": data["label"],
+        "declared_not_measured": True,
+        "note": data.get("note", ""),
+        "sources": list(data.get("sources", [])),
+        "rules": cleaned,
+    }
+
+
+def match_refusal_rule(stage: str, reason: str, rules: list[dict]) -> dict | None:
+    """Return the first declared rule that matches a refusal's stage and reason.
+
+    A rule matches only when the stage is equal and every declared substring
+    occurs verbatim in the reason.  No rule means the refusal is left unmapped.
+    """
+    for rule in rules:
+        if rule["stage"] != stage:
+            continue
+        if all(token in reason for token in rule["reason_contains"]):
+            return rule
+    return None
+
+
+def build_refusal_graph(
+    refusals_path: Path,
+    refusal_capabilities_path: Path,
+    schedule: dict,
+    coverage_rows: list[dict[str, str]],
+    command: str = "",
+    coverage_path: Path | None = None,
+    capabilities_path: Path | None = None,
+) -> dict:
+    """Map the sealed refusals onto the declared capability dependency graph.
+
+    Every refusal is accounted for exactly once: it is either assigned to a
+    declared capability through a stage+reason rule (fixed capability, or the
+    operation resolved through ``capabilities.json``) or recorded as
+    ``unmapped`` with the reason it was not guessed.  Per capability this
+    reports the sealed refusals it explains, the declared count of unsupported
+    benchmark tasks it covers (the scheduler's own primary ``R``), and the
+    shared leverage from the existing declared prerequisite hypergraph.
+
+    This is DECLARED, NOT MEASURED: implementing a capability is not shown to
+    close any refusal.  It is a diagnostic, and the pilot remains 0/12.
+    """
+    refusals_doc = read_json(refusals_path)
+    refusal_map = load_refusal_capabilities(refusal_capabilities_path)
+    capabilities = schedule["capability_map"]["capabilities"]
+    hypergraph = schedule["capability_hypergraph"]
+
+    op_to_capability: dict[str, str] = {}
+    for name in sorted(capabilities):
+        for op in capabilities[name]["ops"]:
+            op_to_capability[op] = name
+    task_to_op = {row["task"]: row["op"] for row in coverage_rows}
+    primary = {
+        cluster["capability"]: cluster["measured"]["R"]
+        for cluster in schedule["capability_clusters"]
+    }
+    prerequisites = {
+        name: sorted(capabilities[name]["prerequisites"]) for name in capabilities
+    }
+    leverage = hypergraph["leverage"]
+
+    tasks = refusals_doc.get("tasks")
+    if not isinstance(tasks, list) or not tasks:
+        raise Refusal("%s has no tasks" % refusals_path)
+
+    records: list[dict] = []
+    unmapped: list[dict] = []
+    seen_tasks: set[str] = set()
+    for entry in tasks:
+        if not isinstance(entry, dict):
+            raise Refusal("%s tasks must be objects" % refusals_path)
+        task = entry.get("task")
+        stage = entry.get("stage")
+        reason = entry.get("reason")
+        if not isinstance(task, str) or not task.strip():
+            raise Refusal("%s has a task with no id" % refusals_path)
+        if not isinstance(stage, str) or not stage.strip():
+            raise Refusal("sealed refusal %r has no stage" % task)
+        if not isinstance(reason, str):
+            raise Refusal("sealed refusal %r has no reason" % task)
+        if task in seen_tasks:
+            raise Refusal("sealed refusal %r appears more than once" % task)
+        seen_tasks.add(task)
+        operation = task_to_op.get(task)
+
+        rule = match_refusal_rule(stage, reason, refusal_map["rules"])
+        if rule is None:
+            capability = UNMAPPED_CAPABILITY
+            basis = "no declared stage+reason rule matches this refusal"
+            why = (
+                "No declared refusal-to-capability rule matches stage %r and this "
+                "reason pattern; left unmapped rather than guessed." % stage
+            )
+            unmapped.append(
+                {"task": task, "stage": stage, "reason": reason, "why": why}
+            )
+        elif rule.get("resolve") == "operation":
+            if operation is None:
+                capability = UNMAPPED_CAPABILITY
+                basis = "registry rule %r could not resolve an operation" % rule["id"]
+                why = (
+                    "The refused task is not present in coverage.csv, so its "
+                    "operation cannot be resolved; left unmapped rather than guessed."
+                )
+                unmapped.append(
+                    {"task": task, "stage": stage, "reason": reason, "why": why}
+                )
+            elif operation not in op_to_capability:
+                capability = UNMAPPED_CAPABILITY
+                basis = (
+                    "registry rule %r resolved operation %r, which is not declared "
+                    "in capabilities.json" % (rule["id"], operation)
+                )
+                why = (
+                    "Operation %r is not declared in the capability map; left "
+                    "unmapped rather than guessed." % operation
+                )
+                unmapped.append(
+                    {"task": task, "stage": stage, "reason": reason, "why": why}
+                )
+            else:
+                capability = op_to_capability[operation]
+                basis = (
+                    "registry rule %r resolved operation %r, declared as %r in "
+                    "capabilities.json" % (rule["id"], operation, capability)
+                )
+        else:
+            capability = rule["capability"]
+            if capability not in capabilities:
+                raise Refusal(
+                    "refusal map rule %r names undeclared capability %r"
+                    % (rule["id"], capability)
+                )
+            basis = (
+                "stage+reason rule %r declares %r for stage %r"
+                % (rule["id"], capability, stage)
+            )
+
+        records.append(
+            {
+                "task": task,
+                "stage": stage,
+                "operation": operation,
+                "capability": capability,
+                "reason_pattern": None if rule is None else rule["id"],
+                "mapping_basis": basis,
+                "reason": reason,
+                "declared_not_measured": True,
+            }
+        )
+
+    grouped: dict[str, list[str]] = collections.defaultdict(list)
+    for record in records:
+        if record["capability"] != UNMAPPED_CAPABILITY:
+            grouped[record["capability"]].append(record["task"])
+
+    gaps = []
+    for name in sorted(grouped):
+        if name not in primary:
+            raise Refusal("refusal graph names capability %r with no cluster" % name)
+        if name not in leverage:
+            raise Refusal("refusal graph names capability %r with no leverage" % name)
+        members = sorted(grouped[name])
+        gaps.append(
+            {
+                "capability": name,
+                "sealed_refusal_count": len(members),
+                "sealed_refusals": members,
+                "declared_unsupported_tasks_unlocked": primary[name],
+                "declared_shared_leverage_tasks": leverage[name][
+                    "shared_leverage_tasks"
+                ],
+                "declared_prerequisites": prerequisites[name],
+                "label": "declared_not_measured",
+            }
+        )
+
+    mapped_count = sum(
+        1 for record in records if record["capability"] != UNMAPPED_CAPABILITY
+    )
+    unmapped_count = len(unmapped)
+    accounted_exactly_once = (
+        mapped_count + unmapped_count == len(tasks) == len(seen_tasks)
+    )
+    if not accounted_exactly_once:
+        raise Refusal("sealed refusals are not accounted for exactly once")
+
+    capability_map = schedule["capability_map"]
+    scheduler_unsupported = schedule["counts"]["unsupported"]
+    capability_mapped_tasks = capability_map["mapped_tasks"]
+    capability_unmapped_tasks = capability_map["unmapped_tasks"]
+    reconciles_to_scheduler = (
+        capability_mapped_tasks + capability_unmapped_tasks
+        == scheduler_unsupported
+    )
+    if not reconciles_to_scheduler:
+        raise Refusal(
+            "capability map (%d + %d) does not reconcile with the scheduler's "
+            "unsupported total %d"
+            % (
+                capability_mapped_tasks,
+                capability_unmapped_tasks,
+                scheduler_unsupported,
+            )
+        )
+    declared_unlocked_total = sum(
+        gap["declared_unsupported_tasks_unlocked"] for gap in gaps
+    )
+
+    inputs = {}
+    for name, path in (
+        ("refusal_capabilities", refusal_capabilities_path),
+        ("sealed_refusals", refusals_path),
+        ("coverage", Path(DEFAULT_COVERAGE) if coverage_path is None else coverage_path),
+        (
+            "capability_map",
+            Path(DEFAULT_CAPABILITIES) if capabilities_path is None else capabilities_path,
+        ),
+    ):
+        inputs[name] = {
+            "path": str(path),
+            "sha256": sha256_file(path),
+            "bytes": path.stat().st_size,
+        }
+
+    return {
+        "schema": REFUSAL_GRAPH_SCHEMA,
+        "label": REFUSAL_GRAPH_LABEL,
+        "declared_not_measured": True,
+        "diagnostics_only": True,
+        "pilot_outcome": "0/12 (unchanged)",
+        "note": (
+            "The refusal-to-capability map is DECLARED, NOT MEASURED. It is a "
+            "reviewable hypothesis about which declared capability would cover a "
+            "sealed refusal; it is not evidence that implementing that capability "
+            "closes the refusal. Counts of unsupported tasks are the scheduler's "
+            "declared primary R, not a prediction of proofs. Diagnostics only; the "
+            "pilot remains 0/12."
+        ),
+        "command": command,
+        "inputs": inputs,
+        "refusal_map": {
+            "path": str(refusal_capabilities_path),
+            "schema": refusal_map["schema"],
+            "label": refusal_map["label"],
+            "declared_not_measured": True,
+            "note": refusal_map["note"],
+            "sources": refusal_map["sources"],
+            "rules": refusal_map["rules"],
+        },
+        "refusals": sorted(records, key=lambda item: item["task"]),
+        "capability_gaps": gaps,
+        "unmapped_refusals": sorted(unmapped, key=lambda item: item["task"]),
+        "counts": {
+            "sealed_refusals": len(tasks),
+            "mapped_refusals": mapped_count,
+            "unmapped_refusals": unmapped_count,
+            "distinct_refusal_tasks": len(seen_tasks),
+            "refusals_accounted_exactly_once": accounted_exactly_once,
+            "capabilities_touched": len(gaps),
+            "declared_unlocked_task_total": declared_unlocked_total,
+            "scheduler_unsupported": scheduler_unsupported,
+            "capability_mapped_tasks": capability_mapped_tasks,
+            "capability_unmapped_tasks": capability_unmapped_tasks,
+            "capability_mapped_plus_unmapped": (
+                capability_mapped_tasks + capability_unmapped_tasks
+            ),
+            "reconciles_to_scheduler_unsupported": reconciles_to_scheduler,
+        },
+        "lifecycle_boundary": {
+            "source": "dev/assurance_lifecycle/README.md",
+            "role": "development model",
+            "not_a_second_admission_authority": True,
+            "production_admission": (
+                "tools/evidence_dimensions.py and the checker verdict"
+            ),
+            "must_not_be_connected_as_a_competing_source": True,
+            "statement": (
+                "dev/assurance_lifecycle is a development model of the lifecycle, "
+                "not a second admission authority. Production admission remains "
+                "tools/evidence_dimensions.py and the checker verdict. It must not "
+                "be connected as a competing source of assurance truth."
             ),
         },
     }
@@ -1856,6 +2239,233 @@ def render_hypergraph_markdown(
     return "\n".join(lines)
 
 
+def _md_cell(text: str) -> str:
+    """Escape a cell for a Markdown table deterministically."""
+    return " ".join(str(text).split()).replace("|", "\\|")
+
+
+def render_refusal_graph_markdown(
+    graph: dict, json_path: Path, json_sha: str
+) -> str:
+    """Render the declared refusal-to-capability graph deterministically."""
+    counts = graph["counts"]
+    rules = graph["refusal_map"]["rules"]
+    lines = []
+    lines.append("# XCII.508 — sealed refusals in the declared capability dependency graph")
+    lines.append("")
+    lines.append(
+        "- **Generated file.** `%s` and this document are emitted by the "
+        "scheduler; neither is hand-edited." % json_path
+    )
+    lines.append(
+        "- **Label.** `%s`. The refusal-to-capability map is **declared, not "
+        "measured**: it is a reviewable hypothesis, not evidence that a capability "
+        "closes a refusal." % graph["refusal_map"]["label"]
+    )
+    lines.append(
+        "- **Status.** Diagnostics only. It changes no coverage, admits no proof "
+        "and infers zero impossibilities. The pilot remains **%s**."
+        % graph["pilot_outcome"]
+    )
+    lines.append("")
+    lines.append("## Reproduce")
+    lines.append("")
+    lines.append("```")
+    lines.append(
+        graph["command"]
+        or "python3 dev/research_scheduler/schedule.py --refusal-graph"
+    )
+    lines.append("```")
+    lines.append("")
+    lines.append("Content hash of `%s`:" % json_path)
+    lines.append("")
+    lines.append("```")
+    lines.append("sha256(%s) = %s" % (json_path, json_sha))
+    lines.append("```")
+    lines.append("")
+
+    lines.append("## 1. Declared refusal-to-capability rules")
+    lines.append("")
+    lines.append(
+        "Each rule matches on the refusal's reported `stage` and a fixed set of "
+        "substrings of its verbatim reason. A registry rule resolves the refused "
+        "task's operation through `capabilities.json`; an operation not declared "
+        "there is left `unmapped`, never guessed."
+    )
+    lines.append("")
+    lines.append("| rule | stage | reason contains | mapping | rationale |")
+    lines.append("|---|---|---|---|---|")
+    for rule in rules:
+        if rule.get("resolve") == "operation":
+            mapping = "operation -> `capabilities.json`"
+        else:
+            mapping = "`%s`" % rule["capability"]
+        lines.append(
+            "| `%s` | `%s` | %s | %s | %s |"
+            % (
+                rule["id"],
+                rule["stage"],
+                ", ".join("`%s`" % token for token in rule["reason_contains"]),
+                mapping,
+                _md_cell(rule["rationale"]),
+            )
+        )
+    lines.append("")
+
+    lines.append("## 2. The %d sealed refusals, mapped exactly once" % counts["sealed_refusals"])
+    lines.append("")
+    lines.append("| task | stage | capability | mapping basis | reason (verbatim) |")
+    lines.append("|---|---|---|---|---|")
+    for record in graph["refusals"]:
+        capability = record["capability"]
+        if capability == UNMAPPED_CAPABILITY:
+            capability_cell = "`unmapped`"
+        else:
+            capability_cell = "`%s`" % capability
+        lines.append(
+            "| `%s` | `%s` | %s | %s | %s |"
+            % (
+                record["task"],
+                record["stage"],
+                capability_cell,
+                _md_cell(record["mapping_basis"]),
+                _md_cell(record["reason"]),
+            )
+        )
+    lines.append("")
+
+    lines.append("## 3. Per-capability gaps (declared, not measured)")
+    lines.append("")
+    lines.append(
+        "*Declared unsupported tasks unlocked* is the scheduler's primary `R` for "
+        "the capability (its own declared blocked tasks). *Shared leverage* is the "
+        "count from the declared prerequisite hypergraph and overlaps between "
+        "capabilities, so leverage sets do not sum to a total."
+    )
+    lines.append("")
+    lines.append(
+        "| capability | sealed refusals | declared unsupported tasks unlocked | shared leverage tasks | declared prerequisites |"
+    )
+    lines.append("|---|---:|---:|---:|---|")
+    for gap in graph["capability_gaps"]:
+        prereqs = gap["declared_prerequisites"]
+        prereq_cell = ", ".join("`%s`" % item for item in prereqs) if prereqs else "—"
+        lines.append(
+            "| `%s` | %d | %d | %d | %s |"
+            % (
+                gap["capability"],
+                gap["sealed_refusal_count"],
+                gap["declared_unsupported_tasks_unlocked"],
+                gap["declared_shared_leverage_tasks"],
+                prereq_cell,
+            )
+        )
+    lines.append("")
+
+    lines.append("## 4. Unmapped refusals")
+    lines.append("")
+    if graph["unmapped_refusals"]:
+        lines.append("| task | stage | why unmapped |")
+        lines.append("|---|---|---|")
+        for item in graph["unmapped_refusals"]:
+            lines.append(
+                "| `%s` | `%s` | %s |"
+                % (item["task"], item["stage"], _md_cell(item["why"]))
+            )
+    else:
+        lines.append(
+            "None. Every sealed refusal resolves to a declared capability; no "
+            "refusal is guessed and none is left unresolved."
+        )
+    lines.append("")
+
+    lines.append("## 5. Counts and reconciliation")
+    lines.append("")
+    lines.append("| Quantity | Value |")
+    lines.append("|---|---:|")
+    lines.append("| Sealed refusals | %d |" % counts["sealed_refusals"])
+    lines.append("| Mapped refusals | %d |" % counts["mapped_refusals"])
+    lines.append("| Unmapped refusals | %d |" % counts["unmapped_refusals"])
+    lines.append(
+        "| Distinct refusal tasks | %d |" % counts["distinct_refusal_tasks"]
+    )
+    lines.append(
+        "| Accounted exactly once | %s |"
+        % ("yes" if counts["refusals_accounted_exactly_once"] else "no")
+    )
+    lines.append("| Capabilities touched | %d |" % counts["capabilities_touched"])
+    lines.append(
+        "| Declared unlocked task total (disjoint subset) | %d |"
+        % counts["declared_unlocked_task_total"]
+    )
+    lines.append(
+        "| Scheduler unsupported total | %d |" % counts["scheduler_unsupported"]
+    )
+    lines.append(
+        "| Capability-mapped tasks | %d |" % counts["capability_mapped_tasks"]
+    )
+    lines.append(
+        "| Capability-unmapped tasks | %d |" % counts["capability_unmapped_tasks"]
+    )
+    lines.append(
+        "| Mapped + unmapped | %d |" % counts["capability_mapped_plus_unmapped"]
+    )
+    lines.append(
+        "| Reconciles to scheduler unsupported | %s |"
+        % ("yes" if counts["reconciles_to_scheduler_unsupported"] else "no")
+    )
+    lines.append("")
+    lines.append(
+        "The reconciliation is the scheduler's own declared mapping: "
+        "%d capability-mapped tasks plus %d unmapped task(s) equal the %d "
+        "unsupported benchmark tasks. The %d unlocked tasks above are the subset "
+        "covered by the capabilities the sealed refusals touch; they are not "
+        "claims that those tasks would be proved."
+        % (
+            counts["capability_mapped_tasks"],
+            counts["capability_unmapped_tasks"],
+            counts["scheduler_unsupported"],
+            counts["declared_unlocked_task_total"],
+        )
+    )
+    lines.append("")
+
+    boundary = graph["lifecycle_boundary"]
+    lines.append("## 6. Lifecycle boundary (T11.90.9)")
+    lines.append("")
+    lines.append(boundary["statement"])
+    lines.append("")
+    lines.append("| boundary | state |")
+    lines.append("|---|---|")
+    lines.append("| `dev/assurance_lifecycle` role | development model |")
+    lines.append(
+        "| second admission authority | no (`not_a_second_admission_authority=%s`) |"
+        % str(boundary["not_a_second_admission_authority"]).lower()
+    )
+    lines.append(
+        "| production admission | %s |" % boundary["production_admission"]
+    )
+    lines.append(
+        "| competing source of assurance truth | forbidden "
+        "(`must_not_be_connected_as_a_competing_source=%s`) |"
+        % str(boundary["must_not_be_connected_as_a_competing_source"]).lower()
+    )
+    lines.append("")
+
+    lines.append("## 7. Honest label")
+    lines.append("")
+    lines.append(
+        "The refusal-to-capability map and every per-capability count here are "
+        "**declared, not measured**. No experiment establishes that implementing "
+        "a capability closes a refusal, and no proof is claimed. This is "
+        "diagnostics only; the sealed pilot remains 0/12. No `src/**`, "
+        "`Cargo.toml`, `TODO.md`, top-level `README.md`, `CLAIMS.md`, evidence or "
+        "frozen file is changed. No network, cargo or HOL run is involved."
+    )
+    lines.append("")
+    return "\n".join(lines)
+
+
 def render_markdown(schedule: dict, json_path: Path, json_sha: str) -> str:
     counts = schedule["counts"]
     failure = schedule["failure_summary"]
@@ -2271,6 +2881,30 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--hypergraph-markdown", default=DEFAULT_HYPERGRAPH_MARKDOWN
     )
+    parser.add_argument(
+        "--refusal-graph",
+        action="store_true",
+        help=(
+            "also emit the declared sealed-refusal-to-capability graph "
+            "(JSON and Markdown) and print the per-capability counts"
+        ),
+    )
+    parser.add_argument(
+        "--refusal-only",
+        action="store_true",
+        help=(
+            "with --refusal-graph, do not rewrite the schedule or hypergraph "
+            "artifacts; emit only the refusal graph (and print only its summary)"
+        ),
+    )
+    parser.add_argument(
+        "--refusal-capabilities", default=DEFAULT_REFUSAL_CAPABILITIES
+    )
+    parser.add_argument("--sealed-refusals", default=DEFAULT_SEALED_REFUSALS)
+    parser.add_argument("--refusal-graph-out", default=DEFAULT_REFUSAL_GRAPH_OUT)
+    parser.add_argument(
+        "--refusal-graph-markdown", default=DEFAULT_REFUSAL_GRAPH_MARKDOWN
+    )
     return parser.parse_args(argv)
 
 
@@ -2282,7 +2916,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(raw)
     hypergraph_out_path = Path(args.hypergraph_out)
     hypergraph_markdown_path = Path(args.hypergraph_markdown)
+    refusal_graph_out_path = Path(args.refusal_graph_out)
+    refusal_graph_markdown_path = Path(args.refusal_graph_markdown)
     hypergraph_json_sha = None
+    refusal_graph_json_sha = None
     try:
         schedule = build_schedule(
             coverage_path=Path(args.coverage),
@@ -2298,24 +2935,49 @@ def main(argv: list[str] | None = None) -> int:
         )
         out_path = Path(args.out)
         markdown_path = Path(args.markdown)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        markdown_path.parent.mkdir(parents=True, exist_ok=True)
-        payload = canonical_json(schedule)
-        out_path.write_bytes(payload)
-        json_sha = sha256_bytes(payload)
-        markdown_path.write_text(
-            render_markdown(schedule, out_path, json_sha), encoding="utf-8"
-        )
-        if args.hypergraph:
-            hypergraph = schedule["capability_hypergraph"]
-            hypergraph_out_path.parent.mkdir(parents=True, exist_ok=True)
-            hypergraph_markdown_path.parent.mkdir(parents=True, exist_ok=True)
-            hypergraph_payload = canonical_json(hypergraph)
-            hypergraph_out_path.write_bytes(hypergraph_payload)
-            hypergraph_json_sha = sha256_bytes(hypergraph_payload)
-            hypergraph_markdown_path.write_text(
-                render_hypergraph_markdown(
-                    hypergraph, hypergraph_out_path, hypergraph_json_sha
+        if not args.refusal_only:
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            markdown_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = canonical_json(schedule)
+            out_path.write_bytes(payload)
+            json_sha = sha256_bytes(payload)
+            markdown_path.write_text(
+                render_markdown(schedule, out_path, json_sha), encoding="utf-8"
+            )
+            if args.hypergraph:
+                hypergraph = schedule["capability_hypergraph"]
+                hypergraph_out_path.parent.mkdir(parents=True, exist_ok=True)
+                hypergraph_markdown_path.parent.mkdir(parents=True, exist_ok=True)
+                hypergraph_payload = canonical_json(hypergraph)
+                hypergraph_out_path.write_bytes(hypergraph_payload)
+                hypergraph_json_sha = sha256_bytes(hypergraph_payload)
+                hypergraph_markdown_path.write_text(
+                    render_hypergraph_markdown(
+                        hypergraph, hypergraph_out_path, hypergraph_json_sha
+                    ),
+                    encoding="utf-8",
+                )
+        if args.refusal_graph:
+            refusal_rows = read_coverage(Path(args.coverage))
+            refusal_graph = build_refusal_graph(
+                refusals_path=Path(args.sealed_refusals),
+                refusal_capabilities_path=Path(args.refusal_capabilities),
+                schedule=schedule,
+                coverage_rows=refusal_rows,
+                command=command + " --refusal-graph"
+                if "--refusal-graph" not in command
+                else command,
+                coverage_path=Path(args.coverage),
+                capabilities_path=Path(args.capabilities),
+            )
+            refusal_graph_out_path.parent.mkdir(parents=True, exist_ok=True)
+            refusal_graph_markdown_path.parent.mkdir(parents=True, exist_ok=True)
+            refusal_payload = canonical_json(refusal_graph)
+            refusal_graph_out_path.write_bytes(refusal_payload)
+            refusal_graph_json_sha = sha256_bytes(refusal_payload)
+            refusal_graph_markdown_path.write_text(
+                render_refusal_graph_markdown(
+                    refusal_graph, refusal_graph_out_path, refusal_graph_json_sha
                 ),
                 encoding="utf-8",
             )
@@ -2323,70 +2985,107 @@ def main(argv: list[str] | None = None) -> int:
         print("schedule: refused: %s" % exc, file=sys.stderr)
         return 2
 
-    print("capability ranking (top 10):")
-    print(capability_top10_text(schedule))
-    print("")
-    print("operation ranking (top 15):")
-    print(top15_text(schedule))
-    print("")
-    counts = schedule["counts"]
-    print(
-        "totals: rows=%d unsupported=%d arm=%d x86=%d op_clusters=%d (op,family)_subclusters=%d"
-        % (
-            counts["coverage_rows"],
-            counts["unsupported"],
-            counts["by_arch"]["arm"]["unsupported"],
-            counts["by_arch"]["x86"]["unsupported"],
-            counts["unsupported_by_op_clusters"],
-            counts["unsupported_by_op_family_subclusters"],
-        )
-    )
-    capcounts = schedule["capability_counts"]
-    capmap = schedule["capability_map"]
-    print(
-        "capability totals: capabilities=%d mapped_ops=%d unmapped_ops=%d "
-        "mapped_tasks=%d unmapped_tasks=%d total=%d unsupported=%d"
-        % (
-            capcounts["capabilities"],
-            capmap["mapped_operations"],
-            capmap["unmapped_operations"],
-            capmap["mapped_tasks"],
-            capmap["unmapped_tasks"],
-            capcounts["total_task_sum"],
-            capcounts["unsupported"],
-        )
-    )
-    print(
-        "selection: shortlist=%d quota_slots=%d reserved_rare=%d rare_in_shortlist=%d satisfied=%s"
-        % (
-            schedule["selection"]["shortlist_size"],
-            schedule["selection"]["quota_slots"],
-            schedule["selection"]["reserved_rare_slots"],
-            schedule["selection"]["rare_in_shortlist"],
-            schedule["selection"]["quota_satisfied"],
-        )
-    )
-    print(
-        "failure store: events=%d links_established=%d negative=%d certified_impossibilities=%d inferred=%d"
-        % (
-            schedule["failure_summary"]["events"],
-            schedule["failure_summary"]["links_established"],
-            schedule["failure_summary"]["negative_knowledge"],
-            schedule["failure_summary"]["certified_impossibilities"],
-            schedule["failure_summary"]["scheduler_inferred_impossibilities"],
-        )
-    )
-    print("wrote %s" % out_path)
-    print("sha256(%s) = %s" % (out_path, json_sha))
-    print("wrote %s" % markdown_path)
-    if args.hypergraph:
+    if not args.refusal_only:
+        print("capability ranking (top 10):")
+        print(capability_top10_text(schedule))
         print("")
-        print(hypergraph_text(schedule["capability_hypergraph"]))
-        print("wrote %s" % hypergraph_out_path)
+        print("operation ranking (top 15):")
+        print(top15_text(schedule))
+        print("")
+        counts = schedule["counts"]
         print(
-            "sha256(%s) = %s" % (hypergraph_out_path, hypergraph_json_sha)
+            "totals: rows=%d unsupported=%d arm=%d x86=%d op_clusters=%d (op,family)_subclusters=%d"
+            % (
+                counts["coverage_rows"],
+                counts["unsupported"],
+                counts["by_arch"]["arm"]["unsupported"],
+                counts["by_arch"]["x86"]["unsupported"],
+                counts["unsupported_by_op_clusters"],
+                counts["unsupported_by_op_family_subclusters"],
+            )
         )
-        print("wrote %s" % hypergraph_markdown_path)
+        capcounts = schedule["capability_counts"]
+        capmap = schedule["capability_map"]
+        print(
+            "capability totals: capabilities=%d mapped_ops=%d unmapped_ops=%d "
+            "mapped_tasks=%d unmapped_tasks=%d total=%d unsupported=%d"
+            % (
+                capcounts["capabilities"],
+                capmap["mapped_operations"],
+                capmap["unmapped_operations"],
+                capmap["mapped_tasks"],
+                capmap["unmapped_tasks"],
+                capcounts["total_task_sum"],
+                capcounts["unsupported"],
+            )
+        )
+        print(
+            "selection: shortlist=%d quota_slots=%d reserved_rare=%d rare_in_shortlist=%d satisfied=%s"
+            % (
+                schedule["selection"]["shortlist_size"],
+                schedule["selection"]["quota_slots"],
+                schedule["selection"]["reserved_rare_slots"],
+                schedule["selection"]["rare_in_shortlist"],
+                schedule["selection"]["quota_satisfied"],
+            )
+        )
+        print(
+            "failure store: events=%d links_established=%d negative=%d certified_impossibilities=%d inferred=%d"
+            % (
+                schedule["failure_summary"]["events"],
+                schedule["failure_summary"]["links_established"],
+                schedule["failure_summary"]["negative_knowledge"],
+                schedule["failure_summary"]["certified_impossibilities"],
+                schedule["failure_summary"]["scheduler_inferred_impossibilities"],
+            )
+        )
+        print("wrote %s" % out_path)
+        print("sha256(%s) = %s" % (out_path, json_sha))
+        print("wrote %s" % markdown_path)
+        if args.hypergraph:
+            print("")
+            print(hypergraph_text(schedule["capability_hypergraph"]))
+            print("wrote %s" % hypergraph_out_path)
+            print(
+                "sha256(%s) = %s" % (hypergraph_out_path, hypergraph_json_sha)
+            )
+            print("wrote %s" % hypergraph_markdown_path)
+    if args.refusal_graph:
+        print("")
+        print(
+            "sealed refusal graph: refusals=%d mapped=%d unmapped=%d capabilities_touched=%d"
+            % (
+                refusal_graph["counts"]["sealed_refusals"],
+                refusal_graph["counts"]["mapped_refusals"],
+                refusal_graph["counts"]["unmapped_refusals"],
+                refusal_graph["counts"]["capabilities_touched"],
+            )
+        )
+        print(
+            "reconcile: unsupported=%d mapped=%d unmapped=%d accounted_exactly_once=%s reconciles=%s"
+            % (
+                refusal_graph["counts"]["scheduler_unsupported"],
+                refusal_graph["counts"]["capability_mapped_tasks"],
+                refusal_graph["counts"]["capability_unmapped_tasks"],
+                refusal_graph["counts"]["refusals_accounted_exactly_once"],
+                refusal_graph["counts"]["reconciles_to_scheduler_unsupported"],
+            )
+        )
+        for gap in refusal_graph["capability_gaps"]:
+            print(
+                "  %-42s refusals=%d declared_unlocked=%d shared_leverage=%d"
+                % (
+                    gap["capability"],
+                    gap["sealed_refusal_count"],
+                    gap["declared_unsupported_tasks_unlocked"],
+                    gap["declared_shared_leverage_tasks"],
+                )
+            )
+        print("wrote %s" % refusal_graph_out_path)
+        print(
+            "sha256(%s) = %s" % (refusal_graph_out_path, refusal_graph_json_sha)
+        )
+        print("wrote %s" % refusal_graph_markdown_path)
     return 0
 
 

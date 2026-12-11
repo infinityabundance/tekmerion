@@ -21035,7 +21035,7 @@ Every explicit instruction in the review is captured here.
   **Done (2026-12-11).** `tools/sealed_jail.sh` + `tools/sealed_jail_selftest.sh`: the negative
   control denies the ARM/x86 proof files, `proofs/` and `.bench/ml_files`; the 12-target pilot under
   `sealed_bench.py --jail` is 0 proved / 12 refused, identical to the non-jail run.
-- [ ] **T11.90.5 (P0)** Close the remaining failure-authority gaps: `CheckedVerdictRecord` has
+- [x] **T11.90.5 (P0)** Close the remaining failure-authority gaps: `CheckedVerdictRecord` has
   publicly constructible fields; `verify_checked_record` validates metadata rather than certificate
   contents; candidate-ID-only exclusion scopes; class membership checked only for digest syntax;
   registry exclusion does not bind the candidate's semantic context; `decision()` lacks the
@@ -21043,20 +21043,35 @@ Every explicit instruction in the review is captured here.
   public construction cannot mint a checked resolution without the trusted validation boundary;
   if no such boundary exists, negative knowledge is explicitly restricted to scheduling and cannot
   eliminate candidates; tests.
+  **Done (2026-12-11, XCII.507).** Authority now mints only from a checker-produced
+  `verdict::CheckedVerdict` (`CheckedEvidence::from_verdict`), verifying mask `[1,2,3]`,
+  `hyp=0`, `frees=0` and `statement == verdict.conclusion_sha256()`. The metadata-only
+  `from_record` path is removed; `certify_refutation` refuses candidate-only scopes and mismatched
+  proposition/semantics; class exclusion requires a typed `MembershipProof`; `exclusion_decision`
+  centralises the domain guard for both `may_exclude` and `decision`; a candidate without a matching
+  semantics digest is never excluded. `failure_ir` 25/25 and lib 893 pass; clippy clean.
 - [ ] **T11.90.6 (P0)** Implement or prototype residual-directed invariant **placement**:
   given an invariant and an abstraction, evaluate candidate cut points by their symbolic residual
   and select a cut that intercepts the required loop paths, with initialisation/preservation/exit/
   termination obligations. *Acceptance:* a development-only tool and test on the class-A schedule
   residual, with the honest boundary (prototype, not automated proof construction).
-- [ ] **T11.90.7 (P1)** Feed the 12 sealed refusals into the capability dependency graph so shared
+- [x] **T11.90.7 (P1)** Feed the 12 sealed refusals into the capability dependency graph so shared
   capabilities (`cdiv`/`cmod` quotient-and-remainder, `modexp` recurrence) are visible as shared
   leverage. *Acceptance:* a generated map, not hand-typed.
-- [ ] **T11.90.8 (P1)** Record the sealed-engine jail status (XCII.493): the jail exists, the
+  **Done (2026-12-11, XCII.508).** All 12 map exactly once: 4 certified-quotient (504 shared
+  leverage), 3 Montgomery (136), 3 bignum-mult (96), 1 constant-time (12), 1 inversion (80);
+  0 unmapped; 641+1=642 reconciles. The map is **declared, not measured**.
+- [x] **T11.90.8 (P1)** Record the sealed-engine jail status (XCII.493): the jail exists, the
   negative control denies the proof trees, and the pilot reproduces 0/12 under it. *Acceptance:* a
   one-line status in the pilot/refusal record and the next-pilot checklist.
-- [ ] **T11.90.9 (P1)** Keep one lifecycle source of truth: the lifecycle prototype is development
+  **Done (2026-12-11).** `tools/sealed_jail.sh` + `sealed_jail_selftest.sh`: the negative control
+  denies the ARM/x86 proofs, `proofs/` and `.bench/ml_files`; the pilot under `--jail` is 0/12,
+  identical to non-jail.
+- [x] **T11.90.9 (P1)** Keep one lifecycle source of truth: the lifecycle prototype is development
   only and must not be connected as a second admission authority; record the boundary.
   *Acceptance:* a note in the lifecycle README and the assurance architecture.
+  **Done (2026-12-11, XCII.508).** `dev/assurance_lifecycle/README.md` states the boundary;
+  production admission remains `tools/evidence_dimensions.py` and the checker verdict.
 - [ ] **T11.90.10 (P0)** Implement the SSA copy-propagation pass before pattern derivation:
   copies (`mov d,s`) become the same symbol, so class A's `a13b = a14b` disappears, and patterns
   match data dependencies rather than adjacency, so class B's interleaved `mov` no longer blocks
