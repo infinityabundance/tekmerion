@@ -1,0 +1,461 @@
+#!/usr/bin/env python3
+"""tools/variant_manifest.py — frozen identity manifest for the XCII.464 variants (T11.89.8).
+
+The register/schedule/substitution mutation population from
+``research/experiments/xcii464/manifest.json`` is currently adjudicated against the
+pinned original ``bignum_madd`` object and its admission record, so every variant is
+refused with ``ObjectMismatch`` or ``ConclusionMismatch``.  That refusal is a
+statement about identity binding, not about the proof.  This tool freezes the
+population with its own per-variant identities so a per-variant admission can be
+attempted against this manifest instead of the original object alone.
+
+For each of the 3 operators x 50 variants (enumerated from the committed generator
+manifest, never from a hard-coded list) it records:
+
+  task, operator, index,
+  object_path, object_sha256,          (recomputed from the object bytes)
+  query_path,  query_sha256,           (recomputed from the query bytes)
+  answer_path, answer_sha256, answer_bytes,   (recomputed, or null when absent)
+  conclusion_sha256,                   (from the checked kernel verdict, else null)
+  kernel_status,                       checked | emitted-unchecked | not-emitted
+  admission_class                      admitted | ObjectMismatch | ConclusionMismatch | not-checked
+
+The tool refuses (non-zero exit, no output written) if an expected object or query is
+missing, or if any digest recorded in the committed manifest disagrees with the bytes.
+A missing answer is reported as ``not-emitted``; no digest is ever invented.
+
+Answer provenance (per operator, first existing candidate wins):
+  register_permutation    : .bench/xcii464/answer/register_permutation_<NNN>.generated.answer
+  schedule_reordering     : .bench/xcii464/answer/schedule_reordering_<NNN>.generated.answer
+                            .bench/xcii483/answer/schedule_reordering_<NNN>.generated.answer
+  instruction_substitution: .bench/xcii464/answer/instruction_substitution_<NNN>.generated.answer
+                            .bench/xcii490/answer/<NNN>.answer
+The committed manifest's own emitted answer is preferred; only answers the XCII.464
+corpus did not emit are filled from the receipted re-emission that binds the same
+frozen object+query (XCII.483 for schedule, XCII.490/XII.491 for substitution).
+
+Kernel verdicts (`.bench/xcii474/sealed_<NNN>/verdict.transcript`, XCII.474):
+  register: all 50 are kernel-checked; ``conclusion_sha256`` and the verdict's
+            ``object_sha256`` are read from the transcript and the object identity is
+            cross-checked against the recomputed bytes.
+  schedule: a variant is the checked baseline when its emitted answer is byte-identical
+            to the manifest's ``baseline_original`` answer (the ``ac6c4c0e...`` group,
+            XCII.492 sec. 6); the transferred conclusion is the frozen conclusion. Every
+            other emitting variant is ``emitted-unchecked``.
+  instruction_substitution: no checked verdict exists; every emitting variant is
+            ``emitted-unchecked`` (XCII.489/490/491).
+
+Deterministic: entries are sorted by (operator, index), JSON is fixed-order with
+indent 2, and a second run is byte-identical.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE_MANIFEST = ROOT / "research/experiments/xcii464/manifest.json"
+OUT_JSON = ROOT / "research/experiments/xcii464/variant-manifest.json"
+OUT_MD = ROOT / "research/experiments/xcii464/variant-manifest.md"
+
+# Ordered answer candidates per operator, as repo-relative POSIX templates.
+ANSWER_CANDIDATES = {
+    "register_permutation": [
+        ".bench/xcii464/answer/register_permutation_{:03d}.generated.answer",
+    ],
+    "schedule_reordering": [
+        ".bench/xcii464/answer/schedule_reordering_{:03d}.generated.answer",
+        ".bench/xcii483/answer/schedule_reordering_{:03d}.generated.answer",
+    ],
+    "instruction_substitution": [
+        ".bench/xcii464/answer/instruction_substitution_{:03d}.generated.answer",
+        ".bench/xcii490/answer/{:03d}.answer",
+    ],
+}
+
+VERDICT_RE = re.compile(
+    r"===VERDICT===\s+status=(?P<status>\S+)\s+theorem=(?P<theorem>\S+)\s+"
+    r"conclusion_sha256=(?P<conclusion>[0-9a-f]{64})\s+"
+    r"hyp=(?P<hyp>\d+)\s+frees=(?P<frees>\d+)\s+axiom_mask=(?P<mask>[\d,]+)\s+"
+    r"object_sha256=(?P<object>[0-9a-f]{64})"
+)
+
+
+class MissingInput(Exception):
+    """An expected object/query/verdict input is absent."""
+
+
+class DigestMismatch(Exception):
+    """A recorded digest disagrees with the bytes on disk."""
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def rel(root: Path, path: Path) -> str:
+    """Repo-relative POSIX path (deterministic across hosts)."""
+    return path.resolve().relative_to(root.resolve()).as_posix()
+
+
+def recompute(root: Path, record: str, recorded_sha: str | None, what: str) -> tuple[str, int]:
+    """Recompute a file's sha256/size and refuse if the recorded digest disagrees."""
+    path = root / record
+    if not path.is_file():
+        raise MissingInput(f"{what} missing: {record}")
+    digest = sha256_file(path)
+    size = path.stat().st_size
+    if recorded_sha is not None and digest != recorded_sha:
+        raise DigestMismatch(
+            f"{what} digest disagrees with the committed manifest: {record} "
+            f"recorded={recorded_sha} recomputed={digest}"
+        )
+    return digest, size
+
+
+def record_answers(operator: dict) -> dict[int, dict]:
+    """Map index -> recorded generated-query answer record (path, sha, bytes)."""
+    arm = operator.get("arms", {}).get("generated_query", {})
+    out: dict[int, dict] = {}
+    for result in arm.get("results", []):
+        if result.get("wrote") and result.get("answer"):
+            out[result["index"]] = {
+                "path": result["answer"],
+                "sha256": result.get("answer_sha256"),
+                "bytes": result.get("answer_bytes"),
+            }
+    return out
+
+
+def resolve_answer(root: Path, operator: str, index: int) -> str | None:
+    """First existing answer path for this variant, as a repo-relative POSIX path."""
+    for template in ANSWER_CANDIDATES[operator]:
+        candidate = template.format(index)
+        if (root / candidate).is_file():
+            return candidate
+    return None
+
+
+def parse_register_verdicts(root: Path, operator: dict) -> dict[int, dict]:
+    """Read the XCII.474 checked verdict per register variant."""
+    verdicts: dict[int, dict] = {}
+    for variant in operator["variants"]:
+        index = variant["index"]
+        path = root / ".bench/xcii474" / f"sealed_{index:03d}" / "verdict.transcript"
+        if not path.is_file():
+            raise MissingInput(f"register verdict transcript missing: {rel(root, path)}")
+        match = VERDICT_RE.search(path.read_text(encoding="utf-8", errors="replace"))
+        if match is None:
+            raise MissingInput(f"no ===VERDICT=== line in {rel(root, path)}")
+        if match.group("status") != "checked":
+            raise DigestMismatch(
+                f"register variant {index:03d} verdict status is "
+                f"{match.group('status')!r}, expected 'checked'"
+            )
+        verdicts[index] = {
+            "conclusion_sha256": match.group("conclusion"),
+            "object_sha256": match.group("object"),
+        }
+    return verdicts
+
+
+def frozen_conclusion(manifest: dict, verdicts: dict[int, dict]) -> str:
+    """The frozen statement's conclusion, from the register variants whose query equals it."""
+    found = {
+        verdicts[v["index"]]["conclusion_sha256"]
+        for v in manifest["operators"]["register_permutation"]["variants"]
+        if v.get("generated_query_equals_frozen")
+    }
+    if not found:
+        raise MissingInput(
+            "no register variant carries generated_query_equals_frozen; cannot fix the "
+            "frozen conclusion"
+        )
+    if len(found) != 1:
+        raise DigestMismatch(
+            f"frozen-query register variants disagree on the conclusion: {sorted(found)}"
+        )
+    return next(iter(found))
+
+
+def build(manifest: dict, root: Path) -> tuple[dict, dict, list[dict]]:
+    """Return (header, per-operator counts, sorted variant entries)."""
+    operators_order = manifest["operators_order"]
+    baseline = manifest["baseline_original"]
+    baseline_answer = baseline["answer_sha256"]
+    baseline_object = baseline["object_sha256"]
+    task = manifest["task"]
+
+    register_verdicts = parse_register_verdicts(
+        root, manifest["operators"]["register_permutation"]
+    )
+    frozen = frozen_conclusion(manifest, register_verdicts)
+
+    entries: list[dict] = []
+    counts: dict[str, dict] = {}
+
+    for operator_name in operators_order:
+        operator = manifest["operators"][operator_name]
+        recorded = record_answers(operator)
+        tally = {
+            "total": 0,
+            "emitted": 0,
+            "not_emitted": 0,
+            "checked": 0,
+            "admitted": 0,
+            "object_mismatch": 0,
+            "conclusion_mismatch": 0,
+            "not_checked": 0,
+        }
+
+        for variant in sorted(operator["variants"], key=lambda v: v["index"]):
+            index = variant["index"]
+
+            object_path = variant["object"]
+            object_sha, _ = recompute(
+                root, object_path, variant["object_sha256"], "object"
+            )
+
+            query_path = variant["generated_query"]
+            query_sha, _ = recompute(
+                root, query_path, variant["generated_query_sha256"], "query"
+            )
+
+            answer_path = resolve_answer(root, operator_name, index)
+            answer_sha = None
+            answer_bytes = None
+            if answer_path is not None:
+                answer_sha, answer_bytes = recompute_optional(
+                    root, answer_path, recorded.get(index), "answer"
+                )
+
+            verdict = register_verdicts.get(index)
+            if operator_name == "register_permutation":
+                assert verdict is not None  # parse_register_verdicts guarantees it
+                if verdict["object_sha256"] != object_sha:
+                    raise DigestMismatch(
+                        f"register variant {index:03d} verdict object {verdict['object_sha256']} "
+                        f"!= recomputed {object_sha}"
+                    )
+                conclusion = verdict["conclusion_sha256"]
+                kernel_status = "checked"
+                if conclusion != frozen:
+                    admission = "ConclusionMismatch"
+                elif object_sha != baseline_object:
+                    admission = "ObjectMismatch"
+                else:
+                    admission = "admitted"
+            elif operator_name == "schedule_reordering":
+                if answer_sha is None:
+                    conclusion = None
+                    kernel_status = "not-emitted"
+                    admission = "not-checked"
+                elif answer_sha == baseline_answer:
+                    # Byte-identical to the checked original answer (XCII.492 sec. 6):
+                    # the verdict transfers at the answer-digest level.
+                    conclusion = frozen
+                    kernel_status = "checked"
+                    admission = "ObjectMismatch" if object_sha != baseline_object else "admitted"
+                else:
+                    conclusion = None
+                    kernel_status = "emitted-unchecked"
+                    admission = "not-checked"
+            else:  # instruction_substitution
+                conclusion = None
+                if answer_sha is None:
+                    kernel_status = "not-emitted"
+                    admission = "not-checked"
+                else:
+                    kernel_status = "emitted-unchecked"
+                    admission = "not-checked"
+
+            entry = {
+                "task": task,
+                "operator": operator_name,
+                "index": index,
+                "object_path": object_path,
+                "object_sha256": object_sha,
+                "query_path": query_path,
+                "query_sha256": query_sha,
+                "answer_path": answer_path,
+                "answer_sha256": answer_sha,
+                "answer_bytes": answer_bytes,
+                "conclusion_sha256": conclusion,
+                "kernel_status": kernel_status,
+                "admission_class": admission,
+            }
+            entries.append(entry)
+
+            tally["total"] += 1
+            if answer_sha is not None:
+                tally["emitted"] += 1
+            else:
+                tally["not_emitted"] += 1
+            if kernel_status == "checked":
+                tally["checked"] += 1
+            elif kernel_status == "emitted-unchecked":
+                tally["not_checked"] += 1
+            if admission == "admitted":
+                tally["admitted"] += 1
+            elif admission == "ObjectMismatch":
+                tally["object_mismatch"] += 1
+            elif admission == "ConclusionMismatch":
+                tally["conclusion_mismatch"] += 1
+
+        counts[operator_name] = tally
+
+    entries.sort(key=lambda e: (e["operator"], e["index"]))
+    header = {
+        "manifest": rel(root, OUT_JSON),
+        "deliverable": "T11.89.8",
+        "source_experiment": manifest.get("experiment"),
+        "source_manifest": rel(root, SOURCE_MANIFEST),
+        "source_manifest_sha256": sha256_file(SOURCE_MANIFEST),
+        "generator_task": task,
+        "baseline_original": {
+            "object_sha256": baseline_object,
+            "answer_sha256": baseline_answer,
+            "conclusion_sha256": frozen,
+        },
+        "operators_order": operators_order,
+        "answer_sources": {
+            operator_name: list(ANSWER_CANDIDATES[operator_name])
+            for operator_name in operators_order
+        },
+        "counts": counts,
+        "variants": entries,
+    }
+    return header, counts, entries
+
+
+def recompute_optional(root: Path, relpath: str, record: dict | None, what: str) -> tuple[str, int]:
+    """Recompute an optional file's digest, checking the committed record when bound."""
+    path = root / relpath
+    if not path.is_file():
+        raise MissingInput(f"{what} missing: {relpath}")
+    digest = sha256_file(path)
+    size = path.stat().st_size
+    if record is not None and relpath == record["path"]:
+        if record.get("sha256") is not None and digest != record["sha256"]:
+            raise DigestMismatch(
+                f"{what} digest disagrees with the committed manifest: {relpath} "
+                f"recorded={record['sha256']} recomputed={digest}"
+            )
+        if record.get("bytes") is not None and size != record["bytes"]:
+            raise DigestMismatch(
+                f"{what} size disagrees with the committed manifest: {relpath} "
+                f"recorded={record['bytes']} recomputed={size}"
+            )
+    return digest, size
+
+
+def write_json(header: dict) -> None:
+    text = json.dumps(header, indent=2, ensure_ascii=True) + "\n"
+    OUT_JSON.write_text(text, encoding="utf-8")
+
+
+def write_markdown(header: dict) -> None:
+    order = header["operators_order"]
+    counts = header["counts"]
+    lines = [
+        "# XCII.464 variant manifest (T11.89.8)",
+        "",
+        "Frozen population identity for the register/schedule/substitution variants,",
+        "generated by `tools/variant_manifest.py` from the committed generator manifest",
+        "`research/experiments/xcii464/manifest.json`. Object and query digests are",
+        "recomputed from the bytes; an absent answer is `not-emitted`, never invented.",
+        "",
+        "This manifest is a population identity record, not a new benchmark row.",
+        "Admission stays separate: the strict-admission gate still binds the pinned",
+        "original object, so these variants remain refused on identity. Coverage is",
+        "unchanged.",
+        "",
+        "| operator | total | emitted | checked | admitted | ObjectMismatch | ConclusionMismatch | not-checked | not-emitted |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for operator_name in order:
+        c = counts[operator_name]
+        lines.append(
+            "| {op} | {total} | {emitted} | {checked} | {admitted} | {object_mismatch} | "
+            "{conclusion_mismatch} | {not_checked} | {not_emitted} |".format(
+                op=operator_name, **c
+            )
+        )
+    totals = {
+        key: sum(counts[operator_name][key] for operator_name in order)
+        for key in counts[order[0]]
+    }
+    lines.append(
+        "| **all** | {total} | {emitted} | {checked} | {admitted} | {object_mismatch} | "
+        "{conclusion_mismatch} | {not_checked} | {not_emitted} |".format(**totals)
+    )
+    lines += [
+        "",
+        "`checked` counts variants whose kernel verdict exists; `not-checked` counts",
+        "emitted variants with no checked verdict (`emitted-unchecked`). For the schedule",
+        "operator the 27 `ac6c4c0e...` answers are the checked baseline transferred from",
+        "the original answer (XCII.492 sec. 6); admission still refuses them by",
+        "`ObjectMismatch` because each object differs from the pinned original.",
+        "",
+        "Baseline original: object `{obj}`, answer `{ans}`, frozen conclusion `{concl}`.".format(
+            obj=header["baseline_original"]["object_sha256"],
+            ans=header["baseline_original"]["answer_sha256"],
+            concl=header["baseline_original"]["conclusion_sha256"],
+        ),
+        "",
+    ]
+    OUT_MD.write_text("\n".join(lines), encoding="utf-8")
+
+
+def print_summary(header: dict) -> None:
+    order = header["operators_order"]
+    counts = header["counts"]
+    print(f"variant_manifest: {len(header['variants'])} entries from {header['source_manifest']}")
+    print("operator                  total emitted checked admitted ObjectMismatch ConclusionMismatch not-checked not-emitted")
+    for operator_name in order:
+        c = counts[operator_name]
+        print(
+            f"{operator_name:<25} {c['total']:>5} {c['emitted']:>7} {c['checked']:>7} "
+            f"{c['admitted']:>8} {c['object_mismatch']:>14} {c['conclusion_mismatch']:>17} "
+            f"{c['not_checked']:>11} {c['not_emitted']:>10}"
+        )
+    totals = {
+        key: sum(counts[operator_name][key] for operator_name in order)
+        for key in counts[order[0]]
+    }
+    print(
+        f"{'all':<25} {totals['total']:>5} {totals['emitted']:>7} {totals['checked']:>7} "
+        f"{totals['admitted']:>8} {totals['object_mismatch']:>14} {totals['conclusion_mismatch']:>17} "
+        f"{totals['not_checked']:>11} {totals['not_emitted']:>10}"
+    )
+    print(f"wrote {header['manifest']}")
+    print("wrote research/experiments/xcii464/variant-manifest.md")
+
+
+def main(argv: list[str]) -> int:
+    if not SOURCE_MANIFEST.is_file():
+        print(f"variant_manifest: source manifest missing: {rel(ROOT, SOURCE_MANIFEST)}", file=sys.stderr)
+        return 1
+    try:
+        manifest = json.loads(SOURCE_MANIFEST.read_text(encoding="utf-8"))
+        header, _counts, _entries = build(manifest, ROOT)
+    except (MissingInput, DigestMismatch) as exc:
+        print(f"variant_manifest: REFUSED: {exc}", file=sys.stderr)
+        return 1
+
+    write_json(header)
+    write_markdown(header)
+    print_summary(header)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
