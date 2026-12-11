@@ -7,13 +7,13 @@
 ## Reproduce
 
 ```
-python3 dev/research_scheduler/schedule.py
+python3 dev/research_scheduler/schedule.py --hypergraph
 ```
 
 Content hash of `research/assessments/xcii472-schedule.json`:
 
 ```
-sha256(research/assessments/xcii472-schedule.json) = bd522268f26e231e23c6863438d532942b32b7f51fce1788bfdf61642b8823df
+sha256(research/assessments/xcii472-schedule.json) = bc1caa05d2561c013bde475bb70401321c9920b9723239626a19368d07fee6df
 ```
 
 ## 1. Formula and labels
@@ -286,7 +286,7 @@ An established resolved_by edge connects recorded events in this cluster. That i
 
 | Input | sha256 | bytes |
 |---|---|---:|
-| `capability_map` | `a14e96717ec6766b95689274deb1fd3c2742cf911283e2f1a58c1c64cef90623` | 9217 |
+| `capability_map` | `38cee91ef80d8e7aee2ee605decc939df33187725adbd11f02eba163ebb140fb` | 10427 |
 | `coverage` | `91a805275a532235b97120e397c9f6da28df0f2301dc871bba95dac7c144be10` | 108426 |
 | `coverage_by_family` | `242ae2696c54cc1dc4e54dcc6e21f6a915335bb9780936a427d2afdb9276ea7b` | 2612 |
 | `coverage_by_op` | `97b73b5c10d38d81830a245abefbf1d25174a4843f4078cebbe5dcf0ba6080f4` | 1419 |

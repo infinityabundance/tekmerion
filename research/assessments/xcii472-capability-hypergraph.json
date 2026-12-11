@@ -1,0 +1,1056 @@
+{
+  "counts": {
+    "capabilities": 12,
+    "capabilities_without_prerequisites": [
+      "bignum-multiplication-and-squaring",
+      "bitfield-scan-and-selection",
+      "certified-quotient-witness-synthesis",
+      "constant-time-conditional-arithmetic",
+      "symmetric-cryptographic-permutations"
+    ],
+    "declared_edges": 11,
+    "primary_task_total": 641,
+    "top_shared_leverage_tasks": 504
+  },
+  "declared_not_measured": true,
+  "edges": [
+    {
+      "dependent": "polynomial-and-lattice-arithmetic",
+      "kind": "declared_prerequisite",
+      "prerequisite": "bignum-multiplication-and-squaring"
+    },
+    {
+      "dependent": "fixed-modulus-reduction",
+      "kind": "declared_prerequisite",
+      "prerequisite": "certified-quotient-witness-synthesis"
+    },
+    {
+      "dependent": "modular-inversion-and-exponentiation",
+      "kind": "declared_prerequisite",
+      "prerequisite": "certified-quotient-witness-synthesis"
+    },
+    {
+      "dependent": "montgomery-arithmetic",
+      "kind": "declared_prerequisite",
+      "prerequisite": "certified-quotient-witness-synthesis"
+    },
+    {
+      "dependent": "elliptic-curve-group-operations",
+      "kind": "declared_prerequisite",
+      "prerequisite": "fixed-modulus-reduction"
+    },
+    {
+      "dependent": "modular-inversion-and-exponentiation",
+      "kind": "declared_prerequisite",
+      "prerequisite": "fixed-modulus-reduction"
+    },
+    {
+      "dependent": "montgomery-arithmetic",
+      "kind": "declared_prerequisite",
+      "prerequisite": "fixed-modulus-reduction"
+    },
+    {
+      "dependent": "prime-field-scalar-multiplication",
+      "kind": "declared_prerequisite",
+      "prerequisite": "fixed-modulus-reduction"
+    },
+    {
+      "dependent": "square-root-and-quadratic-residue",
+      "kind": "declared_prerequisite",
+      "prerequisite": "fixed-modulus-reduction"
+    },
+    {
+      "dependent": "square-root-and-quadratic-residue",
+      "kind": "declared_prerequisite",
+      "prerequisite": "modular-inversion-and-exponentiation"
+    },
+    {
+      "dependent": "elliptic-curve-group-operations",
+      "kind": "declared_prerequisite",
+      "prerequisite": "prime-field-scalar-multiplication"
+    }
+  ],
+  "label": "declared_prerequisite_hypergraph",
+  "leverage": {
+    "bignum-multiplication-and-squaring": {
+      "capability": "bignum-multiplication-and-squaring",
+      "declared_prerequisites": [],
+      "direct_dependents": [
+        "polynomial-and-lattice-arithmetic"
+      ],
+      "primary_blocked_tasks": 52,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 12,
+      "requiring_capabilities": [
+        "bignum-multiplication-and-squaring",
+        "polynomial-and-lattice-arithmetic"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 34,
+      "shared_leverage_operation_families": [
+        "(unassigned)",
+        "16_32",
+        "32_64",
+        "8_16",
+        "basemul_k2",
+        "basemul_k3",
+        "basemul_k4",
+        "caddq",
+        "frombytes",
+        "intt",
+        "mulcache_compute",
+        "n25519",
+        "n25519_alt",
+        "ntt",
+        "nttunpack",
+        "p25519",
+        "p25519_alt",
+        "p256k1",
+        "p256k1_alt",
+        "p521",
+        "p521_alt",
+        "pointwise",
+        "pointwise_acc_l4",
+        "pointwise_acc_l5",
+        "pointwise_acc_l7",
+        "poly_use_hint_32",
+        "poly_use_hint_88",
+        "reduce",
+        "rej_uniform_VARIABLE_TIME",
+        "rej_uniform_eta2_VARIABLE_TIME",
+        "rej_uniform_eta4_VARIABLE_TIME",
+        "tobytes",
+        "tomont",
+        "unpack"
+      ],
+      "shared_leverage_tasks": 96,
+      "transitive_dependents": [
+        "polynomial-and-lattice-arithmetic"
+      ]
+    },
+    "bitfield-scan-and-selection": {
+      "capability": "bitfield-scan-and-selection",
+      "declared_prerequisites": [],
+      "direct_dependents": [],
+      "primary_blocked_tasks": 6,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 1,
+      "requiring_capabilities": [
+        "bitfield-scan-and-selection"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 1,
+      "shared_leverage_operation_families": [
+        "(unassigned)"
+      ],
+      "shared_leverage_tasks": 6,
+      "transitive_dependents": []
+    },
+    "certified-quotient-witness-synthesis": {
+      "capability": "certified-quotient-witness-synthesis",
+      "declared_prerequisites": [],
+      "direct_dependents": [
+        "fixed-modulus-reduction",
+        "modular-inversion-and-exponentiation",
+        "montgomery-arithmetic"
+      ],
+      "primary_blocked_tasks": 12,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 4,
+      "requiring_capabilities": [
+        "certified-quotient-witness-synthesis",
+        "elliptic-curve-group-operations",
+        "fixed-modulus-reduction",
+        "modular-inversion-and-exponentiation",
+        "montgomery-arithmetic",
+        "prime-field-scalar-multiplication",
+        "square-root-and-quadratic-residue"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 82,
+      "shared_leverage_operation_families": [
+        "(unassigned)",
+        "8n",
+        "8n_cdiff",
+        "decode",
+        "decode_alt",
+        "divstep59",
+        "encode",
+        "epadd",
+        "epadd_alt",
+        "epdouble",
+        "epdouble_alt",
+        "exact",
+        "jadd",
+        "jadd_alt",
+        "jdouble",
+        "jdouble_alt",
+        "jmixadd",
+        "jmixadd_alt",
+        "jscalarmul",
+        "jscalarmul_alt",
+        "ladderstep",
+        "ladderstep_alt",
+        "m25519",
+        "m25519_4",
+        "montjadd",
+        "montjadd_alt",
+        "montjdouble",
+        "montjdouble_alt",
+        "montjmixadd",
+        "montjmixadd_alt",
+        "montjscalarmul",
+        "montjscalarmul_alt",
+        "n25519",
+        "n25519_4",
+        "n256",
+        "n256_alt",
+        "n256k1",
+        "n256k1_4",
+        "n384",
+        "n384_alt",
+        "n521_9",
+        "n521_9_alt",
+        "nsm2",
+        "nsm2_4",
+        "nsm2_alt",
+        "p25519",
+        "p25519_4",
+        "p25519_alt",
+        "p256",
+        "p256_alt",
+        "p256k1",
+        "p256k1_4",
+        "p256k1_alt",
+        "p384",
+        "p384_alt",
+        "p521",
+        "p521_9",
+        "p521_alt",
+        "pdouble",
+        "pdouble_alt",
+        "pepadd",
+        "pepadd_alt",
+        "pxscalarmul",
+        "pxscalarmul_alt",
+        "recip",
+        "scalarmul",
+        "scalarmul_alt",
+        "scalarmulbase",
+        "scalarmulbase_alt",
+        "scalarmuldouble",
+        "scalarmuldouble_alt",
+        "sm2",
+        "sm2_4",
+        "sm2_alt",
+        "x25519",
+        "x25519_alt",
+        "x25519_byte",
+        "x25519_byte_alt",
+        "x25519base",
+        "x25519base_alt",
+        "x25519base_byte",
+        "x25519base_byte_alt"
+      ],
+      "shared_leverage_tasks": 504,
+      "transitive_dependents": [
+        "elliptic-curve-group-operations",
+        "fixed-modulus-reduction",
+        "modular-inversion-and-exponentiation",
+        "montgomery-arithmetic",
+        "prime-field-scalar-multiplication",
+        "square-root-and-quadratic-residue"
+      ]
+    },
+    "constant-time-conditional-arithmetic": {
+      "capability": "constant-time-conditional-arithmetic",
+      "declared_prerequisites": [],
+      "direct_dependents": [],
+      "primary_blocked_tasks": 12,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 4,
+      "requiring_capabilities": [
+        "constant-time-conditional-arithmetic"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 4,
+      "shared_leverage_operation_families": [
+        "(unassigned)",
+        "p25519",
+        "p256k1",
+        "sm2"
+      ],
+      "shared_leverage_tasks": 12,
+      "transitive_dependents": []
+    },
+    "elliptic-curve-group-operations": {
+      "capability": "elliptic-curve-group-operations",
+      "declared_prerequisites": [
+        "fixed-modulus-reduction",
+        "prime-field-scalar-multiplication"
+      ],
+      "direct_dependents": [],
+      "primary_blocked_tasks": 197,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 45,
+      "requiring_capabilities": [
+        "elliptic-curve-group-operations"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 45,
+      "shared_leverage_operation_families": [
+        "decode",
+        "decode_alt",
+        "encode",
+        "epadd",
+        "epadd_alt",
+        "epdouble",
+        "epdouble_alt",
+        "jadd",
+        "jadd_alt",
+        "jdouble",
+        "jdouble_alt",
+        "jmixadd",
+        "jmixadd_alt",
+        "jscalarmul",
+        "jscalarmul_alt",
+        "ladderstep",
+        "ladderstep_alt",
+        "montjadd",
+        "montjadd_alt",
+        "montjdouble",
+        "montjdouble_alt",
+        "montjmixadd",
+        "montjmixadd_alt",
+        "montjscalarmul",
+        "montjscalarmul_alt",
+        "pdouble",
+        "pdouble_alt",
+        "pepadd",
+        "pepadd_alt",
+        "pxscalarmul",
+        "pxscalarmul_alt",
+        "scalarmul",
+        "scalarmul_alt",
+        "scalarmulbase",
+        "scalarmulbase_alt",
+        "scalarmuldouble",
+        "scalarmuldouble_alt",
+        "x25519",
+        "x25519_alt",
+        "x25519_byte",
+        "x25519_byte_alt",
+        "x25519base",
+        "x25519base_alt",
+        "x25519base_byte",
+        "x25519base_byte_alt"
+      ],
+      "shared_leverage_tasks": 197,
+      "transitive_dependents": []
+    },
+    "fixed-modulus-reduction": {
+      "capability": "fixed-modulus-reduction",
+      "declared_prerequisites": [
+        "certified-quotient-witness-synthesis"
+      ],
+      "direct_dependents": [
+        "elliptic-curve-group-operations",
+        "modular-inversion-and-exponentiation",
+        "montgomery-arithmetic",
+        "prime-field-scalar-multiplication",
+        "square-root-and-quadratic-residue"
+      ],
+      "primary_blocked_tasks": 59,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 26,
+      "requiring_capabilities": [
+        "elliptic-curve-group-operations",
+        "fixed-modulus-reduction",
+        "modular-inversion-and-exponentiation",
+        "montgomery-arithmetic",
+        "prime-field-scalar-multiplication",
+        "square-root-and-quadratic-residue"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 79,
+      "shared_leverage_operation_families": [
+        "(unassigned)",
+        "8n",
+        "8n_cdiff",
+        "decode",
+        "decode_alt",
+        "encode",
+        "epadd",
+        "epadd_alt",
+        "epdouble",
+        "epdouble_alt",
+        "jadd",
+        "jadd_alt",
+        "jdouble",
+        "jdouble_alt",
+        "jmixadd",
+        "jmixadd_alt",
+        "jscalarmul",
+        "jscalarmul_alt",
+        "ladderstep",
+        "ladderstep_alt",
+        "m25519",
+        "m25519_4",
+        "montjadd",
+        "montjadd_alt",
+        "montjdouble",
+        "montjdouble_alt",
+        "montjmixadd",
+        "montjmixadd_alt",
+        "montjscalarmul",
+        "montjscalarmul_alt",
+        "n25519",
+        "n25519_4",
+        "n256",
+        "n256_alt",
+        "n256k1",
+        "n256k1_4",
+        "n384",
+        "n384_alt",
+        "n521_9",
+        "n521_9_alt",
+        "nsm2",
+        "nsm2_4",
+        "nsm2_alt",
+        "p25519",
+        "p25519_4",
+        "p25519_alt",
+        "p256",
+        "p256_alt",
+        "p256k1",
+        "p256k1_4",
+        "p256k1_alt",
+        "p384",
+        "p384_alt",
+        "p521",
+        "p521_9",
+        "p521_alt",
+        "pdouble",
+        "pdouble_alt",
+        "pepadd",
+        "pepadd_alt",
+        "pxscalarmul",
+        "pxscalarmul_alt",
+        "scalarmul",
+        "scalarmul_alt",
+        "scalarmulbase",
+        "scalarmulbase_alt",
+        "scalarmuldouble",
+        "scalarmuldouble_alt",
+        "sm2",
+        "sm2_4",
+        "sm2_alt",
+        "x25519",
+        "x25519_alt",
+        "x25519_byte",
+        "x25519_byte_alt",
+        "x25519base",
+        "x25519base_alt",
+        "x25519base_byte",
+        "x25519base_byte_alt"
+      ],
+      "shared_leverage_tasks": 492,
+      "transitive_dependents": [
+        "elliptic-curve-group-operations",
+        "modular-inversion-and-exponentiation",
+        "montgomery-arithmetic",
+        "prime-field-scalar-multiplication",
+        "square-root-and-quadratic-residue"
+      ]
+    },
+    "modular-inversion-and-exponentiation": {
+      "capability": "modular-inversion-and-exponentiation",
+      "declared_prerequisites": [
+        "certified-quotient-witness-synthesis",
+        "fixed-modulus-reduction"
+      ],
+      "direct_dependents": [
+        "square-root-and-quadratic-residue"
+      ],
+      "primary_blocked_tasks": 56,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 6,
+      "requiring_capabilities": [
+        "modular-inversion-and-exponentiation",
+        "square-root-and-quadratic-residue"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 7,
+      "shared_leverage_operation_families": [
+        "(unassigned)",
+        "p25519",
+        "p25519_alt",
+        "p256",
+        "p384",
+        "p521",
+        "sm2"
+      ],
+      "shared_leverage_tasks": 80,
+      "transitive_dependents": [
+        "square-root-and-quadratic-residue"
+      ]
+    },
+    "montgomery-arithmetic": {
+      "capability": "montgomery-arithmetic",
+      "declared_prerequisites": [
+        "certified-quotient-witness-synthesis",
+        "fixed-modulus-reduction"
+      ],
+      "direct_dependents": [],
+      "primary_blocked_tasks": 136,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 12,
+      "requiring_capabilities": [
+        "montgomery-arithmetic"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 12,
+      "shared_leverage_operation_families": [
+        "(unassigned)",
+        "8n",
+        "8n_cdiff",
+        "p256",
+        "p256_alt",
+        "p256k1",
+        "p256k1_alt",
+        "p384",
+        "p384_alt",
+        "p521",
+        "sm2",
+        "sm2_alt"
+      ],
+      "shared_leverage_tasks": 136,
+      "transitive_dependents": []
+    },
+    "polynomial-and-lattice-arithmetic": {
+      "capability": "polynomial-and-lattice-arithmetic",
+      "declared_prerequisites": [
+        "bignum-multiplication-and-squaring"
+      ],
+      "direct_dependents": [],
+      "primary_blocked_tasks": 44,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 22,
+      "requiring_capabilities": [
+        "polynomial-and-lattice-arithmetic"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 22,
+      "shared_leverage_operation_families": [
+        "basemul_k2",
+        "basemul_k3",
+        "basemul_k4",
+        "caddq",
+        "frombytes",
+        "intt",
+        "mulcache_compute",
+        "ntt",
+        "nttunpack",
+        "pointwise",
+        "pointwise_acc_l4",
+        "pointwise_acc_l5",
+        "pointwise_acc_l7",
+        "poly_use_hint_32",
+        "poly_use_hint_88",
+        "reduce",
+        "rej_uniform_VARIABLE_TIME",
+        "rej_uniform_eta2_VARIABLE_TIME",
+        "rej_uniform_eta4_VARIABLE_TIME",
+        "tobytes",
+        "tomont",
+        "unpack"
+      ],
+      "shared_leverage_tasks": 44,
+      "transitive_dependents": []
+    },
+    "prime-field-scalar-multiplication": {
+      "capability": "prime-field-scalar-multiplication",
+      "declared_prerequisites": [
+        "fixed-modulus-reduction"
+      ],
+      "direct_dependents": [
+        "elliptic-curve-group-operations"
+      ],
+      "primary_blocked_tasks": 20,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 13,
+      "requiring_capabilities": [
+        "elliptic-curve-group-operations",
+        "prime-field-scalar-multiplication"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 58,
+      "shared_leverage_operation_families": [
+        "(unassigned)",
+        "decode",
+        "decode_alt",
+        "encode",
+        "epadd",
+        "epadd_alt",
+        "epdouble",
+        "epdouble_alt",
+        "jadd",
+        "jadd_alt",
+        "jdouble",
+        "jdouble_alt",
+        "jmixadd",
+        "jmixadd_alt",
+        "jscalarmul",
+        "jscalarmul_alt",
+        "ladderstep",
+        "ladderstep_alt",
+        "montjadd",
+        "montjadd_alt",
+        "montjdouble",
+        "montjdouble_alt",
+        "montjmixadd",
+        "montjmixadd_alt",
+        "montjscalarmul",
+        "montjscalarmul_alt",
+        "p25519",
+        "p25519_alt",
+        "p256",
+        "p256_alt",
+        "p256k1",
+        "p256k1_alt",
+        "p384",
+        "p384_alt",
+        "p521",
+        "p521_alt",
+        "pdouble",
+        "pdouble_alt",
+        "pepadd",
+        "pepadd_alt",
+        "pxscalarmul",
+        "pxscalarmul_alt",
+        "scalarmul",
+        "scalarmul_alt",
+        "scalarmulbase",
+        "scalarmulbase_alt",
+        "scalarmuldouble",
+        "scalarmuldouble_alt",
+        "sm2",
+        "sm2_alt",
+        "x25519",
+        "x25519_alt",
+        "x25519_byte",
+        "x25519_byte_alt",
+        "x25519base",
+        "x25519base_alt",
+        "x25519base_byte",
+        "x25519base_byte_alt"
+      ],
+      "shared_leverage_tasks": 217,
+      "transitive_dependents": [
+        "elliptic-curve-group-operations"
+      ]
+    },
+    "square-root-and-quadratic-residue": {
+      "capability": "square-root-and-quadratic-residue",
+      "declared_prerequisites": [
+        "fixed-modulus-reduction",
+        "modular-inversion-and-exponentiation"
+      ],
+      "direct_dependents": [],
+      "primary_blocked_tasks": 24,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 2,
+      "requiring_capabilities": [
+        "square-root-and-quadratic-residue"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 2,
+      "shared_leverage_operation_families": [
+        "p25519",
+        "p25519_alt"
+      ],
+      "shared_leverage_tasks": 24,
+      "transitive_dependents": []
+    },
+    "symmetric-cryptographic-permutations": {
+      "capability": "symmetric-cryptographic-permutations",
+      "declared_prerequisites": [],
+      "direct_dependents": [],
+      "primary_blocked_tasks": 23,
+      "primary_distinct_architectures": 2,
+      "primary_distinct_operation_families": 9,
+      "requiring_capabilities": [
+        "symmetric-cryptographic-permutations"
+      ],
+      "shared_leverage_architectures": [
+        "arm",
+        "x86"
+      ],
+      "shared_leverage_distinct_architectures": 2,
+      "shared_leverage_distinct_operation_families": 9,
+      "shared_leverage_operation_families": [
+        "keccak2_f1600",
+        "keccak2_f1600_alt",
+        "keccak4_f1600",
+        "keccak4_f1600_alt",
+        "keccak4_f1600_alt2",
+        "keccak_f1600",
+        "keccak_f1600_alt",
+        "xts_decrypt",
+        "xts_encrypt"
+      ],
+      "shared_leverage_tasks": 23,
+      "transitive_dependents": []
+    }
+  },
+  "note": "Edges are DECLARED in capabilities.json: they are a hypothesis about what each capability requires, not a measured causal dependency. Shared leverage is the count of tasks in a capability and in every capability that requires it directly or transitively through those declared edges; leverage sets overlap and do not sum to a total.",
+  "rankings": {
+    "primary": {
+      "basis": "capability_clusters score order",
+      "entries": [
+        {
+          "capability": "elliptic-curve-group-operations",
+          "primary_blocked_tasks": 197,
+          "rank": 1,
+          "score": 62054.999937944995
+        },
+        {
+          "capability": "montgomery-arithmetic",
+          "primary_blocked_tasks": 136,
+          "rank": 2,
+          "score": 21215.999978784
+        },
+        {
+          "capability": "bignum-multiplication-and-squaring",
+          "primary_blocked_tasks": 52,
+          "rank": 3,
+          "score": 3743.999996256
+        },
+        {
+          "capability": "fixed-modulus-reduction",
+          "primary_blocked_tasks": 59,
+          "rank": 4,
+          "score": 3067.999996932
+        },
+        {
+          "capability": "polynomial-and-lattice-arithmetic",
+          "primary_blocked_tasks": 44,
+          "rank": 5,
+          "score": 1935.999998064
+        },
+        {
+          "capability": "modular-inversion-and-exponentiation",
+          "primary_blocked_tasks": 56,
+          "rank": 6,
+          "score": 1679.99999832
+        },
+        {
+          "capability": "symmetric-cryptographic-permutations",
+          "primary_blocked_tasks": 23,
+          "rank": 7,
+          "score": 413.999999586
+        },
+        {
+          "capability": "prime-field-scalar-multiplication",
+          "primary_blocked_tasks": 20,
+          "rank": 8,
+          "score": 259.99999974
+        },
+        {
+          "capability": "certified-quotient-witness-synthesis",
+          "primary_blocked_tasks": 12,
+          "rank": 9,
+          "score": 191.999999808
+        },
+        {
+          "capability": "constant-time-conditional-arithmetic",
+          "primary_blocked_tasks": 12,
+          "rank": 10,
+          "score": 191.999999808
+        },
+        {
+          "capability": "square-root-and-quadratic-residue",
+          "primary_blocked_tasks": 24,
+          "rank": 11,
+          "score": 95.999999904
+        },
+        {
+          "capability": "bitfield-scan-and-selection",
+          "primary_blocked_tasks": 6,
+          "rank": 12,
+          "score": 17.999999982
+        }
+      ],
+      "label": "existing primary ranking (score S), unchanged"
+    },
+    "primary_count": {
+      "basis": "primary_blocked_tasks descending, then capability name",
+      "entries": [
+        {
+          "capability": "elliptic-curve-group-operations",
+          "primary_blocked_tasks": 197,
+          "rank": 1
+        },
+        {
+          "capability": "montgomery-arithmetic",
+          "primary_blocked_tasks": 136,
+          "rank": 2
+        },
+        {
+          "capability": "fixed-modulus-reduction",
+          "primary_blocked_tasks": 59,
+          "rank": 3
+        },
+        {
+          "capability": "modular-inversion-and-exponentiation",
+          "primary_blocked_tasks": 56,
+          "rank": 4
+        },
+        {
+          "capability": "bignum-multiplication-and-squaring",
+          "primary_blocked_tasks": 52,
+          "rank": 5
+        },
+        {
+          "capability": "polynomial-and-lattice-arithmetic",
+          "primary_blocked_tasks": 44,
+          "rank": 6
+        },
+        {
+          "capability": "square-root-and-quadratic-residue",
+          "primary_blocked_tasks": 24,
+          "rank": 7
+        },
+        {
+          "capability": "symmetric-cryptographic-permutations",
+          "primary_blocked_tasks": 23,
+          "rank": 8
+        },
+        {
+          "capability": "prime-field-scalar-multiplication",
+          "primary_blocked_tasks": 20,
+          "rank": 9
+        },
+        {
+          "capability": "certified-quotient-witness-synthesis",
+          "primary_blocked_tasks": 12,
+          "rank": 10
+        },
+        {
+          "capability": "constant-time-conditional-arithmetic",
+          "primary_blocked_tasks": 12,
+          "rank": 11
+        },
+        {
+          "capability": "bitfield-scan-and-selection",
+          "primary_blocked_tasks": 6,
+          "rank": 12
+        }
+      ],
+      "label": "primary blocked task count"
+    },
+    "shared_leverage": {
+      "basis": "shared_leverage_tasks descending, then transitive dependents descending, then capability name",
+      "entries": [
+        {
+          "capability": "certified-quotient-witness-synthesis",
+          "primary_blocked_tasks": 12,
+          "rank": 1,
+          "shared_leverage_tasks": 504,
+          "transitive_dependents": 6
+        },
+        {
+          "capability": "fixed-modulus-reduction",
+          "primary_blocked_tasks": 59,
+          "rank": 2,
+          "shared_leverage_tasks": 492,
+          "transitive_dependents": 5
+        },
+        {
+          "capability": "prime-field-scalar-multiplication",
+          "primary_blocked_tasks": 20,
+          "rank": 3,
+          "shared_leverage_tasks": 217,
+          "transitive_dependents": 1
+        },
+        {
+          "capability": "elliptic-curve-group-operations",
+          "primary_blocked_tasks": 197,
+          "rank": 4,
+          "shared_leverage_tasks": 197,
+          "transitive_dependents": 0
+        },
+        {
+          "capability": "montgomery-arithmetic",
+          "primary_blocked_tasks": 136,
+          "rank": 5,
+          "shared_leverage_tasks": 136,
+          "transitive_dependents": 0
+        },
+        {
+          "capability": "bignum-multiplication-and-squaring",
+          "primary_blocked_tasks": 52,
+          "rank": 6,
+          "shared_leverage_tasks": 96,
+          "transitive_dependents": 1
+        },
+        {
+          "capability": "modular-inversion-and-exponentiation",
+          "primary_blocked_tasks": 56,
+          "rank": 7,
+          "shared_leverage_tasks": 80,
+          "transitive_dependents": 1
+        },
+        {
+          "capability": "polynomial-and-lattice-arithmetic",
+          "primary_blocked_tasks": 44,
+          "rank": 8,
+          "shared_leverage_tasks": 44,
+          "transitive_dependents": 0
+        },
+        {
+          "capability": "square-root-and-quadratic-residue",
+          "primary_blocked_tasks": 24,
+          "rank": 9,
+          "shared_leverage_tasks": 24,
+          "transitive_dependents": 0
+        },
+        {
+          "capability": "symmetric-cryptographic-permutations",
+          "primary_blocked_tasks": 23,
+          "rank": 10,
+          "shared_leverage_tasks": 23,
+          "transitive_dependents": 0
+        },
+        {
+          "capability": "constant-time-conditional-arithmetic",
+          "primary_blocked_tasks": 12,
+          "rank": 11,
+          "shared_leverage_tasks": 12,
+          "transitive_dependents": 0
+        },
+        {
+          "capability": "bitfield-scan-and-selection",
+          "primary_blocked_tasks": 6,
+          "rank": 12,
+          "shared_leverage_tasks": 6,
+          "transitive_dependents": 0
+        }
+      ],
+      "label": "shared leverage (declared prerequisites, transitive)"
+    }
+  },
+  "requires": {
+    "bignum-multiplication-and-squaring": [],
+    "bitfield-scan-and-selection": [],
+    "certified-quotient-witness-synthesis": [],
+    "constant-time-conditional-arithmetic": [],
+    "elliptic-curve-group-operations": [
+      "fixed-modulus-reduction",
+      "prime-field-scalar-multiplication"
+    ],
+    "fixed-modulus-reduction": [
+      "certified-quotient-witness-synthesis"
+    ],
+    "modular-inversion-and-exponentiation": [
+      "certified-quotient-witness-synthesis",
+      "fixed-modulus-reduction"
+    ],
+    "montgomery-arithmetic": [
+      "certified-quotient-witness-synthesis",
+      "fixed-modulus-reduction"
+    ],
+    "polynomial-and-lattice-arithmetic": [
+      "bignum-multiplication-and-squaring"
+    ],
+    "prime-field-scalar-multiplication": [
+      "fixed-modulus-reduction"
+    ],
+    "square-root-and-quadratic-residue": [
+      "fixed-modulus-reduction",
+      "modular-inversion-and-exponentiation"
+    ],
+    "symmetric-cryptographic-permutations": []
+  },
+  "schema": "tekmerion-research-capability-hypergraph/v1",
+  "top_shared_leverage": "certified-quotient-witness-synthesis",
+  "transitive_requires": {
+    "bignum-multiplication-and-squaring": [],
+    "bitfield-scan-and-selection": [],
+    "certified-quotient-witness-synthesis": [],
+    "constant-time-conditional-arithmetic": [],
+    "elliptic-curve-group-operations": [
+      "certified-quotient-witness-synthesis",
+      "fixed-modulus-reduction",
+      "prime-field-scalar-multiplication"
+    ],
+    "fixed-modulus-reduction": [
+      "certified-quotient-witness-synthesis"
+    ],
+    "modular-inversion-and-exponentiation": [
+      "certified-quotient-witness-synthesis",
+      "fixed-modulus-reduction"
+    ],
+    "montgomery-arithmetic": [
+      "certified-quotient-witness-synthesis",
+      "fixed-modulus-reduction"
+    ],
+    "polynomial-and-lattice-arithmetic": [
+      "bignum-multiplication-and-squaring"
+    ],
+    "prime-field-scalar-multiplication": [
+      "certified-quotient-witness-synthesis",
+      "fixed-modulus-reduction"
+    ],
+    "square-root-and-quadratic-residue": [
+      "certified-quotient-witness-synthesis",
+      "fixed-modulus-reduction",
+      "modular-inversion-and-exponentiation"
+    ],
+    "symmetric-cryptographic-permutations": []
+  }
+}

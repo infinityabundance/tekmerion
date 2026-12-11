@@ -36,6 +36,8 @@ SCHEMA = "tekmerion-research-schedule/v1"
 PRIOR_SCHEMA = "tekmerion-research-scheduler-priors/v1"
 CAPABILITY_SCHEMA = "tekmerion-research-capabilities/v1"
 CAPABILITY_LABEL = "declared_capability_map"
+HYPERGRAPH_SCHEMA = "tekmerion-research-capability-hypergraph/v1"
+HYPERGRAPH_LABEL = "declared_prerequisite_hypergraph"
 UNSUPPORTED = "unsupported"
 FORMULA = "S = P * G * R * V / (C + eps)"
 UNASSIGNED_FAMILY = "(unassigned)"
@@ -53,6 +55,8 @@ DEFAULT_PRIORS = "dev/research_scheduler/priors.json"
 DEFAULT_CAPABILITIES = "dev/research_scheduler/capabilities.json"
 DEFAULT_OUT = "research/assessments/xcii472-schedule.json"
 DEFAULT_MARKDOWN = "research/assessments/xcii472-research-scheduler.md"
+DEFAULT_HYPERGRAPH_OUT = "research/assessments/xcii472-capability-hypergraph.json"
+DEFAULT_HYPERGRAPH_MARKDOWN = "research/assessments/xcii472-capability-hypergraph.md"
 
 
 class Refusal(Exception):
@@ -164,6 +168,68 @@ def load_priors(path: Path) -> dict:
     return priors
 
 
+def prerequisite_closure(capabilities: dict) -> dict[str, set[str]]:
+    """Transitive prerequisite closure; refuse an unknown reference or a cycle.
+
+    ``capabilities`` maps each capability name to a dict with a ``prerequisites``
+    list.  The return value maps each capability to the set of capabilities it
+    requires directly or transitively.  A cycle is a refusal: this is a declared
+    prerequisite hypergraph, and a cyclic declaration has no well-defined
+    shared-leverage reading.
+    """
+    names = set(capabilities)
+    requires: dict[str, list[str]] = {}
+    for name in sorted(capabilities):
+        entry = capabilities[name]
+        prereqs = entry.get("prerequisites")
+        if not isinstance(prereqs, list):
+            raise Refusal("capability %r has no prerequisites list" % name)
+        seen: set[str] = set()
+        for prereq in prereqs:
+            if not isinstance(prereq, str) or not prereq.strip():
+                raise Refusal("capability %r has a non-string prerequisite" % name)
+            if prereq == name:
+                raise Refusal("capability %r declares itself as a prerequisite" % name)
+            if prereq not in names:
+                raise Refusal(
+                    "capability %r declares unknown prerequisite %r" % (name, prereq)
+                )
+            if prereq in seen:
+                raise Refusal(
+                    "capability %r lists prerequisite %r twice" % (name, prereq)
+                )
+            seen.add(prereq)
+        requires[name] = sorted(seen)
+
+    closure: dict[str, set[str]] = {}
+    state: dict[str, int] = {}
+
+    def visit(node: str, stack: list[str]) -> set[str]:
+        mark = state.get(node, 0)
+        if mark == 2:
+            return closure[node]
+        if mark == 1:
+            start = stack.index(node)
+            cycle = stack[start:] + [node]
+            raise Refusal(
+                "declared prerequisite map has a cycle: %s" % " -> ".join(cycle)
+            )
+        state[node] = 1
+        stack.append(node)
+        accumulated: set[str] = set()
+        for prereq in requires[node]:
+            accumulated.add(prereq)
+            accumulated |= visit(prereq, stack)
+        stack.pop()
+        state[node] = 2
+        closure[node] = accumulated
+        return accumulated
+
+    for name in sorted(requires):
+        visit(name, [])
+    return closure
+
+
 def load_capabilities(path: Path) -> dict:
     """Load and validate the declared operation-to-capability map.
 
@@ -214,8 +280,25 @@ def load_capabilities(path: Path) -> dict:
                 raise Refusal(
                     "%s capability %r is missing %s" % (path, name, field)
                 )
+        prereqs = entry.get("prerequisites")
+        if not isinstance(prereqs, list):
+            raise Refusal(
+                "%s capability %r is missing a prerequisites list" % (path, name)
+            )
+        cleaned_prereqs = []
+        for prereq in prereqs:
+            if not isinstance(prereq, str) or not prereq.strip():
+                raise Refusal(
+                    "%s capability %r has a non-string prerequisite" % (path, name)
+                )
+            cleaned_prereqs.append(prereq)
+        if len(set(cleaned_prereqs)) != len(cleaned_prereqs):
+            raise Refusal(
+                "%s capability %r lists a prerequisite twice" % (path, name)
+            )
         cleaned[name] = {
             "ops": sorted(cleaned_ops),
+            "prerequisites": sorted(cleaned_prereqs),
             "source": entry["source"],
             "rationale": entry["rationale"],
         }
@@ -236,10 +319,15 @@ def load_capabilities(path: Path) -> dict:
             raise Refusal("%s lists unmapped op %r twice" % (path, op))
         cleaned_unmapped[op] = reason
 
+    # Refuse an unknown prerequisite reference or a cycle in the declared map.
+    prerequisite_closure(cleaned)
+
     return {
         "schema": data["schema"],
         "label": data["label"],
         "note": data.get("note", ""),
+        "prerequisite_label": data.get("prerequisite_label", HYPERGRAPH_LABEL),
+        "prerequisite_note": data.get("prerequisite_note", ""),
         "sources": list(data.get("sources", [])),
         "capabilities": cleaned,
         "unmapped": cleaned_unmapped,
@@ -393,6 +481,7 @@ def build_capability_clusters(
                 "op": name,
                 "capability": name,
                 "ops": ops,
+                "prerequisites": list(entry.get("prerequisites", [])),
                 "blocked_tasks": len(members),
                 "tasks": [row["task"] for row in members],
                 "measured": {
@@ -434,6 +523,196 @@ def build_capability_clusters(
             % ", ".join(sorted(leftover))
         )
     return clusters, unmapped
+
+
+def build_capability_hypergraph(
+    capability_map: dict, capability_clusters: list[dict]
+) -> dict:
+    """Declared many-to-many capability hypergraph and its shared leverage.
+
+    The prerequisite edges are DECLARED in ``capabilities.json``: they are a
+    hypothesis about what each capability requires, not a measured causal
+    dependency.  For every capability this reports:
+
+    * the primary blocked task count (tasks of the capability itself);
+    * the tasks that require it directly or transitively (shared leverage),
+      i.e. every task in the capability and in every capability that requires
+      it through the declared edges;
+    * the distinct operation families and architectures that leverage set spans.
+
+    The existing score ranking is preserved and labelled as the primary ranking;
+    a separate shared-leverage ranking is derived and never replaces it.
+    """
+    capabilities = capability_map["capabilities"]
+    names = sorted(capabilities)
+    requires = {
+        name: sorted(capabilities[name]["prerequisites"]) for name in names
+    }
+    closure = prerequisite_closure(capabilities)
+    by_name = {cluster["cluster"]: cluster for cluster in capability_clusters}
+    missing = [name for name in names if name not in by_name]
+    if missing:
+        raise Refusal(
+            "capability hypergraph has no cluster for: %s" % ", ".join(missing)
+        )
+
+    direct_dependents = {
+        name: sorted(other for other in names if name in requires[other])
+        for name in names
+    }
+    transitive_dependents = {
+        name: sorted(other for other in names if name in closure[other])
+        for name in names
+    }
+
+    leverage: dict[str, dict] = {}
+    for name in names:
+        cluster = by_name[name]
+        measured = cluster["measured"]
+        requiring = sorted({name} | set(transitive_dependents[name]))
+        families: set[str] = set()
+        architectures: set[str] = set()
+        tasks: set[str] = set()
+        for member in requiring:
+            member_cluster = by_name[member]
+            families.update(member_cluster["measured"]["distinct_families"])
+            architectures.update(
+                member_cluster["measured"]["distinct_architectures"]
+            )
+            tasks.update(member_cluster["tasks"])
+        task_sum = sum(by_name[member]["measured"]["R"] for member in requiring)
+        if task_sum != len(tasks):
+            raise Refusal(
+                "capability hypergraph leverage for %r double counts tasks" % name
+            )
+        leverage[name] = {
+            "capability": name,
+            "declared_prerequisites": requires[name],
+            "primary_blocked_tasks": measured["R"],
+            "primary_distinct_operation_families": measured["family_spread"],
+            "primary_distinct_architectures": measured["architecture_spread"],
+            "direct_dependents": direct_dependents[name],
+            "transitive_dependents": transitive_dependents[name],
+            "requiring_capabilities": requiring,
+            "shared_leverage_tasks": len(tasks),
+            "shared_leverage_distinct_operation_families": len(families),
+            "shared_leverage_distinct_architectures": len(architectures),
+            "shared_leverage_operation_families": sorted(families),
+            "shared_leverage_architectures": sorted(architectures),
+        }
+
+    edges = [
+        {
+            "prerequisite": prereq,
+            "dependent": name,
+            "kind": "declared_prerequisite",
+        }
+        for name in names
+        for prereq in requires[name]
+    ]
+    edges.sort(key=lambda edge: (edge["prerequisite"], edge["dependent"]))
+
+    primary_entries = [
+        {
+            "rank": cluster["rank"],
+            "capability": cluster["cluster"],
+            "primary_blocked_tasks": cluster["measured"]["R"],
+            "score": cluster["score"],
+        }
+        for cluster in sorted(capability_clusters, key=lambda item: item["rank"])
+    ]
+    count_entries = [
+        {
+            "rank": index,
+            "capability": name,
+            "primary_blocked_tasks": leverage[name]["primary_blocked_tasks"],
+        }
+        for index, name in enumerate(
+            sorted(
+                names,
+                key=lambda n: (-leverage[n]["primary_blocked_tasks"], n),
+            ),
+            start=1,
+        )
+    ]
+    leverage_order = sorted(
+        names,
+        key=lambda n: (
+            -leverage[n]["shared_leverage_tasks"],
+            -len(leverage[n]["transitive_dependents"]),
+            n,
+        ),
+    )
+    leverage_entries = [
+        {
+            "rank": index,
+            "capability": name,
+            "shared_leverage_tasks": leverage[name]["shared_leverage_tasks"],
+            "primary_blocked_tasks": leverage[name]["primary_blocked_tasks"],
+            "transitive_dependents": len(
+                leverage[name]["transitive_dependents"]
+            ),
+        }
+        for index, name in enumerate(leverage_order, start=1)
+    ]
+    top = leverage_order[0] if leverage_order else None
+
+    return {
+        "schema": HYPERGRAPH_SCHEMA,
+        "label": HYPERGRAPH_LABEL,
+        "declared_not_measured": True,
+        "note": (
+            "Edges are DECLARED in capabilities.json: they are a hypothesis about "
+            "what each capability requires, not a measured causal dependency. "
+            "Shared leverage is the count of tasks in a capability and in every "
+            "capability that requires it directly or transitively through those "
+            "declared edges; leverage sets overlap and do not sum to a total."
+        ),
+        "requires": requires,
+        "transitive_requires": {
+            name: sorted(closure[name]) for name in names
+        },
+        "edges": edges,
+        "leverage": leverage,
+        "rankings": {
+            "primary": {
+                "label": "existing primary ranking (score S), unchanged",
+                "basis": "capability_clusters score order",
+                "entries": primary_entries,
+            },
+            "primary_count": {
+                "label": "primary blocked task count",
+                "basis": (
+                    "primary_blocked_tasks descending, then capability name"
+                ),
+                "entries": count_entries,
+            },
+            "shared_leverage": {
+                "label": (
+                    "shared leverage (declared prerequisites, transitive)"
+                ),
+                "basis": (
+                    "shared_leverage_tasks descending, then transitive "
+                    "dependents descending, then capability name"
+                ),
+                "entries": leverage_entries,
+            },
+        },
+        "top_shared_leverage": top,
+        "counts": {
+            "capabilities": len(names),
+            "declared_edges": len(edges),
+            "capabilities_without_prerequisites": sorted(
+                name for name in names if not requires[name]
+            ),
+            "primary_task_total": sum(
+                leverage[name]["primary_blocked_tasks"] for name in names
+            ),
+            "top_shared_leverage_tasks": (
+                leverage[top]["shared_leverage_tasks"] if top else 0
+            ),
+        },
+    }
 
 
 def aggregate_capability_failures(
@@ -977,6 +1256,9 @@ def build_schedule(
     )
     capability_selection = select_shortlist(capability_ranking, budget, quota)
     aggregate_capability_failures(capability_ranking, ranking)
+    capability_hypergraph = build_capability_hypergraph(
+        capability_map, capability_ranking
+    )
 
     capability_by_name = {
         cluster["cluster"]: cluster for cluster in capability_ranking
@@ -1185,6 +1467,7 @@ def build_schedule(
         },
         "capability_selection": capability_selection,
         "capability_clusters": capability_ranking,
+        "capability_hypergraph": capability_hypergraph,
     }
     return schedule
 
@@ -1374,6 +1657,203 @@ def render_capability_section(schedule: dict, json_path: Path) -> list[str]:
     )
     lines.append("")
     return lines
+
+
+def render_hypergraph_markdown(
+    hypergraph: dict, json_path: Path, json_sha: str
+) -> str:
+    """Render the declared prerequisite hypergraph and both leverage rankings."""
+    counts = hypergraph["counts"]
+    leverage = hypergraph["leverage"]
+    rankings = hypergraph["rankings"]
+    lines = []
+    lines.append("# XCII.499 — declared capability prerequisite hypergraph")
+    lines.append("")
+    lines.append(
+        "- **Generated file.** `%s` and this document are emitted by the scheduler; "
+        "neither is hand-edited." % json_path
+    )
+    lines.append(
+        "- **Label.** `%s`. The prerequisite edges are **declared**, not measured; "
+        "this is a hypothesis about what each capability requires, not a causal graph."
+        % hypergraph["label"]
+    )
+    lines.append(
+        "- **Status.** Advisory only. It changes no coverage, admits no proof, and "
+        "infers zero impossibilities. The priors in the score ranking remain "
+        "**uncalibrated**."
+    )
+    lines.append("")
+    lines.append("## Reproduce")
+    lines.append("")
+    lines.append("```")
+    lines.append("python3 dev/research_scheduler/schedule.py --hypergraph")
+    lines.append("```")
+    lines.append("")
+    lines.append("Content hash of `%s`:" % json_path)
+    lines.append("")
+    lines.append("```")
+    lines.append("sha256(%s) = %s" % (json_path, json_sha))
+    lines.append("```")
+    lines.append("")
+    lines.append("## 1. Declared prerequisite edges")
+    lines.append("")
+    lines.append(
+        "Each edge is a directed declaration: the *dependent* capability requires "
+        "the *prerequisite* capability. %d edge(s) across %d capabilities; %d "
+        "capabilit(ies) declare no prerequisite."
+        % (
+            counts["declared_edges"],
+            counts["capabilities"],
+            len(counts["capabilities_without_prerequisites"]),
+        )
+    )
+    lines.append("")
+    lines.append("| prerequisite | dependent | kind |")
+    lines.append("|---|---|---|")
+    for edge in hypergraph["edges"]:
+        lines.append(
+            "| `%s` | `%s` | %s |"
+            % (edge["prerequisite"], edge["dependent"], edge["kind"])
+        )
+    lines.append("")
+    lines.append(
+        "Capabilities with no declared prerequisite: %s."
+        % (
+            ", ".join(
+                "`%s`" % name
+                for name in counts["capabilities_without_prerequisites"]
+            )
+            or "—"
+        )
+    )
+    lines.append("")
+    lines.append("## 2. Shared leverage per capability")
+    lines.append("")
+    lines.append(
+        "Primary `R` is the capability's own blocked task count. *Shared leverage* "
+        "is every task in the capability and in every capability that requires it "
+        "directly or transitively through the declared edges. Leverage sets overlap, "
+        "so they do not sum to a total; the primary task total across capabilities is "
+        "**%d** (all of them, disjoint)." % counts["primary_task_total"]
+    )
+    lines.append("")
+    lines.append(
+        "| capability | primary R | declared prerequisites | direct dependents | "
+        "transitive dependents | shared leverage tasks | leverage families | leverage archs |"
+    )
+    lines.append("|---|---:|---|---:|---:|---:|---:|---:|")
+    ordered = sorted(
+        leverage.values(),
+        key=lambda row: (-row["shared_leverage_tasks"], row["capability"]),
+    )
+    for row in ordered:
+        lines.append(
+            "| `%s` | %d | %s | %d | %d | %d | %d | %d |"
+            % (
+                row["capability"],
+                row["primary_blocked_tasks"],
+                ", ".join("`%s`" % p for p in row["declared_prerequisites"]) or "—",
+                len(row["direct_dependents"]),
+                len(row["transitive_dependents"]),
+                row["shared_leverage_tasks"],
+                row["shared_leverage_distinct_operation_families"],
+                row["shared_leverage_distinct_architectures"],
+            )
+        )
+    lines.append("")
+    lines.append("## 3. Primary ranking (existing, unchanged)")
+    lines.append("")
+    lines.append(
+        "This is the existing capability ranking by score `S`; the hypergraph does "
+        "not replace it. It is reproduced here only for comparison."
+    )
+    lines.append("")
+    lines.append("| rank | capability | primary R | score |")
+    lines.append("|---:|---|---:|---:|")
+    for entry in rankings["primary"]["entries"]:
+        lines.append(
+            "| %d | `%s` | %d | %.6f |"
+            % (
+                entry["rank"],
+                entry["capability"],
+                entry["primary_blocked_tasks"],
+                entry["score"],
+            )
+        )
+    lines.append("")
+    lines.append("## 4. Primary count ranking")
+    lines.append("")
+    lines.append("Ordered by the capability's own blocked task count (primary `R`).")
+    lines.append("")
+    lines.append("| rank | capability | primary R |")
+    lines.append("|---:|---|---:|")
+    for entry in rankings["primary_count"]["entries"]:
+        lines.append(
+            "| %d | `%s` | %d |"
+            % (
+                entry["rank"],
+                entry["capability"],
+                entry["primary_blocked_tasks"],
+            )
+        )
+    lines.append("")
+    lines.append("## 5. Shared-leverage ranking (transitive)")
+    lines.append("")
+    lines.append(
+        "Ordered by shared-leverage tasks through the declared prerequisite edges. "
+        "This ranking is labelled separately from the primary ranking."
+    )
+    lines.append("")
+    lines.append(
+        "| rank | capability | shared leverage tasks | primary R | transitive dependents |"
+    )
+    lines.append("|---:|---|---:|---:|---:|")
+    for entry in rankings["shared_leverage"]["entries"]:
+        lines.append(
+            "| %d | `%s` | %d | %d | %d |"
+            % (
+                entry["rank"],
+                entry["capability"],
+                entry["shared_leverage_tasks"],
+                entry["primary_blocked_tasks"],
+                entry["transitive_dependents"],
+            )
+        )
+    lines.append("")
+    lines.append(
+        "Top shared leverage: `%s` with **%d** tasks (declared, not measured)."
+        % (hypergraph["top_shared_leverage"], counts["top_shared_leverage_tasks"])
+    )
+    lines.append("")
+    lines.append("## 6. Counts")
+    lines.append("")
+    lines.append("| Quantity | Value |")
+    lines.append("|---|---:|")
+    lines.append("| Capabilities | %d |" % counts["capabilities"])
+    lines.append("| Declared prerequisite edges | %d |" % counts["declared_edges"])
+    lines.append(
+        "| Capabilities without prerequisites | %d |"
+        % len(counts["capabilities_without_prerequisites"])
+    )
+    lines.append("| Primary task total | %d |" % counts["primary_task_total"])
+    lines.append(
+        "| Top shared-leverage tasks | %d |" % counts["top_shared_leverage_tasks"]
+    )
+    lines.append("")
+    lines.append("## 7. Boundary")
+    lines.append("")
+    lines.append(
+        "The prerequisite map is **declared**, not measured: it is a reviewable "
+        "hypothesis, not a causal graph, and no experiment establishes an edge. "
+        "Shared leverage is a property of the declaration, not of the code. The "
+        "score ranking's `P`, `C`, `V` and `eps` remain **uncalibrated priors**. "
+        "No `src/**`, `Cargo.toml`, `TODO.md`, top-level `README.md`, `CLAIMS.md`, "
+        "evidence or frozen file is read for writes or changed. No network, cargo "
+        "or HOL run is involved."
+    )
+    lines.append("")
+    return "\n".join(lines)
 
 
 def render_markdown(schedule: dict, json_path: Path, json_sha: str) -> str:
@@ -1726,6 +2206,44 @@ def capability_top10_text(schedule: dict) -> str:
     return "\n".join(lines)
 
 
+def hypergraph_text(hypergraph: dict) -> str:
+    lines = [
+        "shared-leverage ranking (declared prerequisites, transitive):",
+        "rank  capability                          primary  leverage  deps  fam  arch",
+    ]
+    leverage = hypergraph["leverage"]
+    for entry in hypergraph["rankings"]["shared_leverage"]["entries"]:
+        row = leverage[entry["capability"]]
+        lines.append(
+            "%-4d  %-32s %-7d  %-8d  %-4d  %-3d  %-4d"
+            % (
+                entry["rank"],
+                entry["capability"],
+                row["primary_blocked_tasks"],
+                row["shared_leverage_tasks"],
+                len(row["transitive_dependents"]),
+                row["shared_leverage_distinct_operation_families"],
+                row["shared_leverage_distinct_architectures"],
+            )
+        )
+    top = hypergraph["top_shared_leverage"]
+    lines.append("")
+    lines.append(
+        "top shared leverage: %s (%d tasks, %d transitive dependents); "
+        "declared prerequisite map, not measured"
+        % (
+            top,
+            hypergraph["counts"]["top_shared_leverage_tasks"],
+            len(leverage[top]["transitive_dependents"]),
+        )
+    )
+    lines.append(
+        "primary ranking (score S) is unchanged and labelled separately; "
+        "declared edges=%d" % hypergraph["counts"]["declared_edges"]
+    )
+    return "\n".join(lines)
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Deterministic, provenance-carrying research scheduler (advisory only)."
@@ -1741,6 +2259,18 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--markdown", default=DEFAULT_MARKDOWN)
     parser.add_argument("--shortlist", type=int, default=None)
     parser.add_argument("--quota", type=float, default=None)
+    parser.add_argument(
+        "--hypergraph",
+        action="store_true",
+        help=(
+            "also emit the declared capability prerequisite hypergraph "
+            "(JSON and Markdown) and print shared-leverage counts"
+        ),
+    )
+    parser.add_argument("--hypergraph-out", default=DEFAULT_HYPERGRAPH_OUT)
+    parser.add_argument(
+        "--hypergraph-markdown", default=DEFAULT_HYPERGRAPH_MARKDOWN
+    )
     return parser.parse_args(argv)
 
 
@@ -1750,6 +2280,9 @@ def main(argv: list[str] | None = None) -> int:
         shlex.quote(part) for part in ["dev/research_scheduler/schedule.py", *raw]
     )
     args = parse_args(raw)
+    hypergraph_out_path = Path(args.hypergraph_out)
+    hypergraph_markdown_path = Path(args.hypergraph_markdown)
+    hypergraph_json_sha = None
     try:
         schedule = build_schedule(
             coverage_path=Path(args.coverage),
@@ -1773,6 +2306,19 @@ def main(argv: list[str] | None = None) -> int:
         markdown_path.write_text(
             render_markdown(schedule, out_path, json_sha), encoding="utf-8"
         )
+        if args.hypergraph:
+            hypergraph = schedule["capability_hypergraph"]
+            hypergraph_out_path.parent.mkdir(parents=True, exist_ok=True)
+            hypergraph_markdown_path.parent.mkdir(parents=True, exist_ok=True)
+            hypergraph_payload = canonical_json(hypergraph)
+            hypergraph_out_path.write_bytes(hypergraph_payload)
+            hypergraph_json_sha = sha256_bytes(hypergraph_payload)
+            hypergraph_markdown_path.write_text(
+                render_hypergraph_markdown(
+                    hypergraph, hypergraph_out_path, hypergraph_json_sha
+                ),
+                encoding="utf-8",
+            )
     except Refusal as exc:
         print("schedule: refused: %s" % exc, file=sys.stderr)
         return 2
@@ -1833,6 +2379,14 @@ def main(argv: list[str] | None = None) -> int:
     print("wrote %s" % out_path)
     print("sha256(%s) = %s" % (out_path, json_sha))
     print("wrote %s" % markdown_path)
+    if args.hypergraph:
+        print("")
+        print(hypergraph_text(schedule["capability_hypergraph"]))
+        print("wrote %s" % hypergraph_out_path)
+        print(
+            "sha256(%s) = %s" % (hypergraph_out_path, hypergraph_json_sha)
+        )
+        print("wrote %s" % hypergraph_markdown_path)
     return 0
 
 
