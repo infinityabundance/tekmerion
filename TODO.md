@@ -20570,17 +20570,17 @@ section; it is never a production dependency.
   fired, no OOM; peak 473–571 MB. Variant A is checked; all 50 register variants are checked. The
   12G default remains for runs with no measured peak. Runs were sequential per AGENTS.md, not
   parallel.
-- [x] **T11.87.2 (P1)** Extend the mutation sweep beyond register permutation: reorder independent
+- [~] **T11.87.2 (P1)** Extend the mutation sweep beyond register permutation: reorder independent
   instructions and substitute equivalent instructions (`xor r,r` ↔ `mov r,0`, `lea` ↔ `add`).
   Report the pass rate per operator. *Acceptance:* a seeded set per operator, assembled and emitted
   under the unmodified close, with refusals classified; no kernel claim unless the calibrated runs
   are executed.
-  **Done (2026-12-10, XCII.464 follow-up).** Added conservative operand/flag/memory independence
+  **Progress (2026-12-10, XCII.464 follow-up).** Added conservative operand/flag/memory independence
   checks. Schedule reordering: 50/50 assembled, 41/50 emitted in both query arms, 9 refused
   `outer-composition-refused` (loop-recognition order sensitivity, not arithmetic). Instruction
   substitution: 50/50 assembled; frozen 0/50 (24 structural, 26 exit-offset), generated 12/50
   (all xor-only; 38 lea variants refuse at close). Five semantic controls per operator pass; no
-  kernel verdict is claimed. Manifest reproduces byte-for-byte. Receipt: `xcii464` follow-up.
+  kernel verdict is claimed. Manifest reproduces byte-for-byte. Receipt: `xcii464` follow-up. Kernel-checking the emitted variants is still pending T11.89.5; this is progress, not completion.
 - [ ] **T11.87.3 (P0)** Fix the failure-authority model in `src/tools/failure.rs`. Presence of an
   evidence record must not establish an edge; introduce `ObservedEvidence`, `ValidatedEvidence`
   and `CertifiedExclusion`, with only the certificate-validation authority able to construct a
@@ -20680,7 +20680,7 @@ overlapping id rather than duplicating evidence.
   directive sections P0.1–P1.5 and each review to ledger ids, so no section is silently dropped.
   **Done (2026-12-10, XCII.475).** `research/assessments/xcii475-directive-reconciliation.md` maps
   every directive section and every review message to ledger ids and states.
-- [x] **T11.88.6 (P1)** Advance the capability-level research frontier using the ranked clusters
+- [~] **T11.88.6 (P1)** Advance the capability-level research frontier using the ranked clusters
   (elliptic-curve group ops 197, Montgomery 136, fixed-modulus reduction 59, inversion 56,
   bignum mul/sqr 52) rather than op-name clusters. Overlaps T11.87.4. *Acceptance:* at least one
   new arithmetic capability is implemented, kernel-checked and shown not to be routine-specific.
@@ -20691,7 +20691,7 @@ overlapping id rather than duplicating evidence.
   byte-identical); the **9** newly emitted variants do **not** kernel-close yet — they fail with
   `Failure("hd")` / `tryfind` / `dest_eq` in the generated proof script, so the residual is
   schedule-dependence in the script generator, not in the arithmetic. No checked verdict or
-  coverage change is claimed.
+  coverage change is claimed. Kernel closure remains outstanding (T11.89.5).
 
 - [x] **T11.88.9 (P0)** Make the madd closing script schedule-independent so the nine newly
   emitted schedule variants close: replace positional step selection in the generated proof with
@@ -20760,13 +20760,19 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
 - [ ] **T11.89.6 (P0)** Reconcile the tracker `T11.87.2` inconsistency: it is ticked `[x]` while the
   tracker says `historically_complete_unverified`. Make the two agree with acceptance evidence, not
   a pointer. *Acceptance:* tracker state and TODO state match.
-- [ ] **T11.89.7 (P0)** Harden certificate-backed exclusion authority in `src/tools/failure.rs`.
+- [x] **T11.89.7 (P0)** Harden certificate-backed exclusion authority in `src/tools/failure.rs`.
   `validate_refutation("aa","bb")` currently mints a `CertifiedRefutation`; `Evidence::validated`
   is publicly callable. Introduce a `CheckedRefutation` that can only be constructed from a real
   checked certificate/verdict record bound to proposition, certificate and semantic context;
   `certify_refutation(&CheckedRefutation, &ExclusionScope, &SemanticContext)`; class-wide
   exclusions require evidence that the candidate is in the refuted class. *Acceptance:* the forged
   `"aa"/"bb"` path is refused; a same-domain different-class candidate is not excluded; tests.
+  **Done (2026-12-11, XCII.485).** `CheckedVerdictRecord` → `CheckedEvidence` → `CheckedRefutation`
+  requires `status=checked`, foundational mask `[1,2,3]`, `hyp=0`, `frees=0` and four consistent
+  64-hex digests; `certify_refutation` binds scope and context; `validate_refutation` is reduced to
+  an observation path and `Evidence::validated`/`with_validated_authority` are removed in favour of
+  `Evidence::validated_by(&CheckedEvidence, …)`; class exclusion requires valid class-membership
+  evidence. `failure_ir` 19/19 and lib 873 pass; clippy clean.
 - [ ] **T11.89.8 (P0)** Give the register/schedule/substitution variant population its own frozen
   manifest with individually bound executable and statement identities, rather than adjudicating
   them against the original object's admission record. *Acceptance:* a per-variant frozen manifest

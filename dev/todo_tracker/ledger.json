@@ -136,10 +136,10 @@
   "counts": {
     "audited": 7,
     "by_checkbox": {
-      " ": 1542,
+      " ": 1541,
       "!": 100,
-      "x": 1175,
-      "~": 213
+      "x": 1174,
+      "~": 215
     },
     "by_kind": {
       "checkbox": 3030,
@@ -150,9 +150,9 @@
       "blocked": 100,
       "completed_with_evidence": 6,
       "duplicate": 0,
-      "historically_complete_unverified": 1169,
-      "in_progress": 213,
-      "open": 1542,
+      "historically_complete_unverified": 1168,
+      "in_progress": 215,
+      "open": 1541,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -165,16 +165,16 @@
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 6,
-    "HISTORICALLY_MARKED_COMPLETE": 1175,
+    "HISTORICALLY_MARKED_COMPLETE": 1174,
     "SUPPORTING_EVIDENCE_LOCATED": 319,
-    "current_x": 1175,
+    "current_x": 1174,
     "dispositions": {
       "completed_with_evidence": 6,
-      "historically_complete_unverified": 1169
+      "historically_complete_unverified": 1168
     },
     "removed_x": 0,
-    "total_x": 1175,
-    "unverified": 1169
+    "total_x": 1174,
+    "unverified": 1168
   },
   "items": [
     {
@@ -50032,14 +50032,14 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "historically_complete_unverified",
+      "disposition": "in_progress",
       "evidence": [],
       "id": "T11.87.2",
       "kind": "checkbox",
       "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.87.2",
       "removed": false,
-      "status": "historically_complete_unverified"
+      "status": "in_progress"
     },
     {
       "audit_note": "",
@@ -50235,16 +50235,14 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "historically_complete_unverified",
-      "evidence": [
-        "commit:1796795:T11.88.6: select nested loops by CFG and record the schedule residual"
-      ],
+      "disposition": "in_progress",
+      "evidence": [],
       "id": "T11.88.6",
       "kind": "checkbox",
       "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.88.6",
       "removed": false,
-      "status": "historically_complete_unverified"
+      "status": "in_progress"
     },
     {
       "audit_note": "",
@@ -50395,14 +50393,16 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:b025984:T11.89.7: bind exclusion authority to checked verdict records"
+      ],
       "id": "T11.89.7",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.7",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -50615,7 +50615,7 @@
       "status": "open"
     }
   ],
-  "revision": "e6042d103d06fd19aae181e6717f6e86a82321ba",
+  "revision": "b025984b3b32cd6411c0310df1343f6ed4547460",
   "schema": 2,
-  "todo_digest": "4b21cabc98f053fd91ab2da7bafb80c64f7651e8851b0e63a2f149c013503279"
+  "todo_digest": "9189759892285a92b420c82ad39d7a2fa0e568e200670181274ef6f6e54bce08"
 }

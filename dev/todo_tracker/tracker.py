@@ -54,6 +54,71 @@ AUDIT_DISPOSITIONS = ("open", "in_progress", "partial", "blocked",
                       "stale", "regressed", "superseded", "standing")
 
 
+# -- mechanical tick lint ----------------------------------------------------
+#
+# A `[x]` tick must not contradict the item's own text.
+#
+# * `ticked-partial` — a note line begins with the status marker `Partial`
+#   (`Partial`, `**Partial`, `partial —`, `partial:`).  The marker is anchored
+#   to the start of a line so that a cited filename containing "partial" or
+#   an incidental phrase ("partial progress") does not fire.  It must be the
+#   first word of the line and must be followed by end-of-line or a separator
+#   (`:`, whitespace, `—`, `–`, `,`, `.`).  `partially` and `partial-order`
+#   therefore do not match.
+# * `ticked-without-verdict` — the item has neither an `*Acceptance:*` clause
+#   nor an explicit verdict marker: a line-start or emphasized Done/Verified/
+#   Completed token, a labelled `Done:` form, or a year-stamped `Done YYYY`.
+PARTIAL_MARKER_RE = re.compile(
+    r"(?i)^[ \t]*(?:\*\*|\*|__|_)?partial(?:\*\*|\*|__|_)?"
+    r"(?=$|[ \t:\u2014\u2013,.])")
+VERDICT_EVIDENCE_RE = re.compile(
+    r"(?im)(?:^[ \t]*(?:\*\*|\*|__|_)?(?:done|verified|completed)\b"
+    r"|(?:\*\*|\*|__|_)(?:done|verified|completed)(?:\*\*|\*|__|_)?"
+    r"(?=$|[ \t:\u2014\u2013,.;(])"
+    r"|(?:done|verified|completed):"
+    r"|(?:done|verified|completed)\s+\d{4})")
+
+
+def _has_partial_marker(text: str) -> bool:
+    return any(PARTIAL_MARKER_RE.match(line) for line in text.splitlines())
+
+
+def _has_verdict_evidence(text: str) -> bool:
+    return any(VERDICT_EVIDENCE_RE.search(line) for line in text.splitlines())
+
+
+def lint_census(census) -> list[dict]:
+    """Return mechanical tick inconsistencies in a parsed census."""
+    violations: list[dict] = []
+    for item in census.items:
+        if item.kind != "checkbox" or item.checkbox != "x":
+            continue
+        if _has_partial_marker(item.text):
+            violations.append({
+                "id": item.id, "reason": "ticked-partial", "line": item.line_start,
+                "title": item.title,
+                "detail": "checkbox is [x] but a note line begins with a Partial marker",
+            })
+        if (not census_parser.ACCEPTANCE_RE.search(item.text)
+                and not _has_verdict_evidence(item.text)):
+            violations.append({
+                "id": item.id, "reason": "ticked-without-verdict",
+                "line": item.line_start, "title": item.title,
+                "detail": "checkbox is [x] with no *Acceptance:* clause and no "
+                          "Done/Verified/Completed line",
+            })
+    return violations
+
+
+def lint_payload(census) -> dict:
+    violations = lint_census(census)
+    by_reason: dict[str, int] = {}
+    for violation in violations:
+        reason = violation["reason"]
+        by_reason[reason] = by_reason.get(reason, 0) + 1
+    return {"count": len(violations), "by_reason": by_reason, "violations": violations}
+
+
 # -- deterministic helpers ---------------------------------------------------
 
 
@@ -742,14 +807,35 @@ def _print_items(items: list[dict], limit: int) -> None:
         print(f"  … {len(items) - limit} more")
 
 
+def cmd_lint(args) -> int:
+    repo = Path(args.repo).resolve()
+    todo = Path(args.todo).resolve() if args.todo else repo / "TODO.md"
+    census = census_parser.parse_todo(todo)
+    census.todo_path = _rel(repo, todo)
+    # Use the same duplicate decisions as `scan` so the reported ids are the
+    # ids the tracker uses.
+    review.apply_duplicate_decisions(census.items, review.load_duplicate_decisions())
+    payload = lint_payload(census)
+    if args.json:
+        print(dump_json(payload))
+    else:
+        for violation in payload["violations"]:
+            print(f"{violation['id']} {violation['reason']}")
+        if not payload["violations"]:
+            print("no lint violations")
+    return 1 if payload["violations"] else 0
+
+
 def cmd_scan(args) -> int:
     repo, todo, _db, out, conn = _open(args)
     census, result, cursors = _do_scan(conn, todo, repo, out, export=not args.no_export)
+    lint = lint_payload(census)
     if args.json:
         print(dump_json({"census": census.counts(), "reconcile": result,
                          "audit_cursor": cursor_position(cursors["audit_cursor"]),
                          "execution_cursor": cursor_position(cursors["execution_cursor"]),
-                         "prose_unaccounted": census.prose_unaccounted}))
+                         "prose_unaccounted": census.prose_unaccounted,
+                         "lint": lint}))
     else:
         print(f"scanned {census.todo_path}: {census.counts()['total']} items "
               f"({census.checkbox_markers} checkbox markers, "
@@ -759,7 +845,14 @@ def cmd_scan(args) -> int:
               f"acceptance changed {len(result['acceptance_changed'])}, "
               f"duplicates {len(result['duplicates'])}")
         print(f"execution cursor: {cursors['execution_cursor']['id'] if cursors['execution_cursor'] else 'none'}")
-    return 0
+        summary = f"lint: {lint['count']} violation(s)"
+        if lint["count"]:
+            summary += (f"; ticked-partial "
+                        f"{lint['by_reason'].get('ticked-partial', 0)}, "
+                        f"ticked-without-verdict "
+                        f"{lint['by_reason'].get('ticked-without-verdict', 0)}")
+        print(summary)
+    return 1 if (args.strict and lint["count"]) else 0
 
 
 def cmd_status(args) -> int:
@@ -1165,7 +1258,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
         return p
 
     add("scan", cmd_scan, (("--json",), {"action": "store_true"}),
-        (("--no-export",), {"action": "store_true"}))
+        (("--no-export",), {"action": "store_true"}),
+        (("--strict",), {"action": "store_true"}))
+    add("lint", cmd_lint, (("--json",), {"action": "store_true"}))
     add("audit", cmd_audit, (("id",), {"nargs": "?"}),
         (("--status",), {"choices": AUDIT_DISPOSITIONS}), (("--note",), {"default": ""}),
         (("--limit",), {"type": int, "default": None}),

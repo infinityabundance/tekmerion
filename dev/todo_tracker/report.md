@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `e6042d103d06fd19aae181e6717f6e86a82321ba`  
-TODO digest: `sha256:4b21cabc98f053fd91ab2da7bafb80c64f7651e8851b0e63a2f149c013503279`
+Revision: `b025984b3b32cd6411c0310df1343f6ed4547460`  
+TODO digest: `sha256:9189759892285a92b420c82ad39d7a2fa0e568e200670181274ef6f6e54bce08`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -20,10 +20,10 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 | Audited | 7 |
 | Unaudited | 3529 |
 | Completed and acceptance-verified | 6 |
-| Historically complete, unverified | 1169 |
-| In progress | 213 |
+| Historically complete, unverified | 1168 |
+| In progress | 215 |
 | Partial | 0 |
-| Open | 1542 |
+| Open | 1541 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -41,10 +41,10 @@ These are three separate states.  Only the third counts as verified.
 
 | State | Count |
 |---|---:|
-| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1175 |
+| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1174 |
 | SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 319 |
 | ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 6 |
-| Unverified (marked but not acceptance-verified) | 1169 |
+| Unverified (marked but not acceptance-verified) | 1168 |
 
 A `[x]` tick is a historical marker.  A located item-ID pointer in
 `research/receipts/**` or a commit subject is supporting evidence that
