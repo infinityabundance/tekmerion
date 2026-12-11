@@ -633,3 +633,340 @@ Artifacts: `.bench/xcii474/sealed_00{5..9}/` and `.bench/xcii474/sealed_01{0..9}
 ```
 
 (Only this receipt is modified; `.bench/` is git-ignored. Nothing committed, pushed, or tagged.)
+---
+
+## 8. Part 4 — register-permutation indices 20–39 (T11.87.8, continuation)
+
+- **Repository / branch:** `/mnt/1tb_kingston/Tekmerion`, `staging` at `1bd666b`. No branch created
+  or switched; nothing committed, pushed, or tagged. This section is append-only.
+- **Scope:** kernel checks of `operators.register_permutation.variants[20..39]`, 20 variants,
+  **sequentially**, one sealed process at a time, under the same calibrated **3 G** cap. Stopped
+  after index 39 as instructed; indices 40–49 were not started.
+- **Result in one line:** all 20 variants **close in the kernel** — `===RESIDUAL===` immediately
+  followed by `===CLOSED===`, `===VERDICT=== status=checked`, `hyp=0`, `frees=0`,
+  `axiom_mask=1,2,3` — and each is refused at strict admission, 11 by `ConclusionMismatch` and 9 by
+  `ObjectMismatch`. **No strict admission is claimed.**
+
+### 8.1 Calibration
+
+Same decision as Part 3: **3 G** cap (≈5× the 551 036–567 032 KB measured same-shape peak), gate
+`3 × 3 G = 9 GiB`. `free -g` before every run reported ≥ 54 GiB available. No cap fired; no run was
+retried uncapped.
+
+### 8.2 Inputs (recomputed)
+
+Objects, generated queries, and answers for 20–39 were re-hashed against `manifest.json`:
+**20/20** objects, **20/20** queries, and **20/20** answers match, each answer **169 177 B**, none
+duplicated. No answer was absent, so nothing was re-emitted.
+Each run's `manifest.txt` re-records the digests it consumed; the table below is read from those
+files and the transcripts.
+
+### 8.3 `free -g` immediately before each run
+
+| variant | total | used | free | buff/cache | available | swap used |
+| --- | --- | --- | --- | --- | --- | --- |
+| 020 | 125 | 67 | 56 | 2 | 57 | 72 |
+| 021 | 125 | 67 | 55 | 3 | 57 | 72 |
+| 022 | 125 | 67 | 54 | 4 | 57 | 72 |
+| 023 | 125 | 68 | 54 | 4 | 57 | 72 |
+| 024 | 125 | 68 | 54 | 4 | 57 | 72 |
+| 025 | 125 | 67 | 54 | 4 | 57 | 70 |
+| 026 | 125 | 67 | 54 | 4 | 57 | 70 |
+| 027 | 125 | 67 | 54 | 4 | 57 | 70 |
+| 028 | 125 | 67 | 54 | 4 | 57 | 70 |
+| 029 | 125 | 67 | 54 | 4 | 57 | 70 |
+| 030 | 125 | 67 | 55 | 4 | 58 | 70 |
+| 031 | 125 | 67 | 55 | 4 | 58 | 71 |
+| 032 | 125 | 67 | 55 | 4 | 58 | 71 |
+| 033 | 125 | 67 | 54 | 4 | 57 | 70 |
+| 034 | 125 | 68 | 54 | 4 | 57 | 71 |
+| 035 | 125 | 71 | 52 | 3 | 54 | 71 |
+| 036 | 125 | 68 | 54 | 3 | 56 | 77 |
+| 037 | 125 | 69 | 54 | 2 | 56 | 79 |
+| 038 | 125 | 68 | 54 | 3 | 56 | 78 |
+| 039 | 125 | 70 | 53 | 2 | 55 | 78 |
+
+`free -g` after the batch (00:42Z, before writing this section):
+
+```
+               total        used        free      shared  buff/cache   available
+Mem:             125          60          63           0           2          65
+Swap:            125          83          42
+```
+
+Disk unchanged: `/dev/nvme1n1p1 1.3T 1.2T 84G 94% /mnt/1tb_kingston`.
+
+### 8.4 Exact command shape
+
+Each run used a fresh workdir and differed only in `NNN`:
+
+```
+tools/cap.sh --timeout 2400 3G -- tools/sealed_capture.sh \
+    --task x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 \
+    --statement .bench/xcii464/query/register_permutation_NNN.query \
+    --library-dir .bench/xcii34/gen \
+    --object .bench/s2n-bignum/x86/generic/bignum_madd_xcii464_register_permutation_NNN.o \
+    --answer .bench/xcii464/answer/register_permutation_NNN.generated.answer \
+    --exec-ctor X86_MK_CORE_EXEC_RULE --cap 3G --timeout 2400 \
+    --workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii474/sealed_NNN
+```
+
+Full stdout+stderr for every variant is retained at `.bench/xcii474/logs/rpNNN.log` (020–039).
+No run printed an out-of-memory or `Cannot allocate` line; all kernel `cap.sh` lines read `rc=0`,
+and the outer wrapper read `rc=5` (expected adjudicator refusal).
+
+### 8.5 Per-variant table
+
+Digests are those each run consumed (from `manifest.txt`); conclusion and peak are from
+`verdict.transcript`; wall time is the difference of the printed UTC start/end stamps.
+
+| # | object sha256 | query sha256 | answer sha256 | q=frozen | exit | conclusion | kernel peak (KB) | rejection | wall (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 20 | `3c0cda0dc578de71948b34da1d642b7653cf1aba1d07e6f2f2dac9b5b9d7236c` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `4f96b44e1493eaaae36b5889cb49db5e462a419c6c3956212b4b87ba009108cc` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 567172 | ConclusionMismatch | 128 |
+| 21 | `77bd5473ff8d253d0a94fa84d11c2024a2dae056ef3fcaded8ac808e47213f00` | `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` | `0796053d607a9feef0382ce258fc0150eefa5f2bc07df7b70513476f956fed27` | yes | `0x84` | `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` | 522848 | ObjectMismatch | 127 |
+| 22 | `2e023ae2d8f12cb27bc8e3af18cfcbb4a3eefc6f8f3a6c9a98fdc1068afdf56a` | `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` | `ab0bfd761d1ce64c43a2dcfe9654229e1a7cd2317749541f23153d5cff661914` | yes | `0x84` | `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` | 544068 | ObjectMismatch | 128 |
+| 23 | `ad35579ad5a624ed8d577dc7e5ad1ec75245ba3c2f42cf67e2477c44c1cd064e` | `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` | `b69a9eae1e8547f418d976d8c55b8f1b660164821601600bf5cf4b0ba634e8a3` | yes | `0x84` | `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` | 569664 | ObjectMismatch | 128 |
+| 24 | `c84037269621369a54dfefc536290187f11c2326805138bba71edf53fcb665be` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `2c0000ffc0073fdb1e3a104e7720259e0866b3ca2a051675d65160f690711654` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 566712 | ConclusionMismatch | 127 |
+| 25 | `c8b8dd91283cc22452970b708cc6021d54d0594fd6fb824a61f77b00770085eb` | `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` | `d2f7c5430f737200afd3a93ac11392509cdfe50a03a9afccaa0b2c42faca4548` | yes | `0x84` | `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` | 534724 | ObjectMismatch | 127 |
+| 26 | `204bf9062945874b7c4f4ee9d3bc72a7abe3604fd8b1c2919fa5be6930f4fc8a` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `3eb8f40d26e90087d427f57b1a930f76040cd3b20d346a2d6a48ea440e1cf19d` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 476416 | ConclusionMismatch | 127 |
+| 27 | `80f723ab05015452dc104556f666684774c0a2112b1a40380930be4e8b7a858c` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `c9ed64b2ce7e10221292b3a62491b8e1232ba7c2775725f9e00e22880fe25f62` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 475312 | ConclusionMismatch | 128 |
+| 28 | `7f6029fccc74de7edbd891562be924a25e80e7121060478468420c5d2d0e0374` | `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` | `4dbc6b3ddd86daf1fa87697432cdea4256321e77660409e7694db7854fd6da85` | yes | `0x84` | `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` | 516432 | ObjectMismatch | 128 |
+| 29 | `6f2a8b2d0cd1d58a2f1454c077c9e52d0b5a06cd5228ae9995c97599203778a6` | `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` | `8e4c458090a8515787f2055e22e7e4dc17914256940645c83bdd1b0f3d6de886` | yes | `0x84` | `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` | 569256 | ObjectMismatch | 134 |
+| 30 | `77806a961bd67c3da9e9c1aa7d1cb2018a25cc27d6565cfd34aad7ac1659cedc` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `8f2223aeca12f65517ca52c17ebacf2303bb12a1ce8cb1d5834094a1b9890bf7` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 481652 | ConclusionMismatch | 128 |
+| 31 | `760b55b848d1bb422749ee6a519b9d929fb77eb22e9e17a02b4708dd8f8b0def` | `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` | `25536e7837740641ad94ee4f8ec9b6114a243df3f2c2d643636aa67464405ba4` | yes | `0x84` | `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` | 568504 | ObjectMismatch | 127 |
+| 32 | `9f67731ff701166ff177d7b911f7a38b1ee3da240ab38e48288bda0dbec4b2d8` | `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` | `4aa430c3eb30e78b3426b4602c8f1640d4d919961720c326cd567a66295db4dd` | yes | `0x84` | `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` | 566328 | ObjectMismatch | 128 |
+| 33 | `d3d48d67a966172bf479251d91ad426202c5bd1da9e9d14134989c9d0358195d` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `94d8f28d3bee077f9ec2567a01549e2e35f8896066249128927b37a2d16b3c13` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 566096 | ConclusionMismatch | 129 |
+| 34 | `a1e2934266bf0666a95cf63150bccfe24e4615f129d32e0977dac9e01ac29da2` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `c57a014e6efedd4d9b8b1ec67e5f16762b74c52c2fb2e297420a0bb3d825f4b2` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 494172 | ConclusionMismatch | 132 |
+| 35 | `546e9fa954df3562e61390b260ba949d18e87688ca5ed7c1f1d28cb0b3bfe84b` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `aa8fdbe72149c8a9fa1c7626022cad3b956b00fd7c5330ab7fb27079826b5c71` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 564284 | ConclusionMismatch | 132 |
+| 36 | `89d3da0dc72511222a761b088e9a8dffaff24e27cce93802e3724920c3e2cb92` | `2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18` | `4ba8f7f59de92991d0fe2d267aa9811830866fc1ac84b1f175f79f607090c6fc` | yes | `0x84` | `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` | 567380 | ObjectMismatch | 131 |
+| 37 | `b5734160f939d8bdcdcaa8e789303f3da8fabf753ac4112f5a37ff66b3379d83` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `4addac35c4e045a3e8ac71468abd3e93b61ad4c52f24c03a57d7458b5ae87c59` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 483348 | ConclusionMismatch | 130 |
+| 38 | `c6aeb4cb728038cdb75082f6afdef552c7a880656822fd637e9ffc978dfafc45` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `7957d4367b5352d60683cd936ac70c6e6924915a1c85b1c73f63e805963b332f` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 505584 | ConclusionMismatch | 130 |
+| 39 | `5c7e82ea9edf2c327f2640537aa15e1f737598b4a7419974f19b2fa470c53169` | `3179cb01b5d8cefa79da628fb904dc28f7f62e80a82b182de9b4a296e8814016` | `06e0aec018fa49e323d1919da674518a359b42709b7d364aae99411ce90839a8` | no | `0x83` | `f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee` | 483076 | ConclusionMismatch | 131 |
+
+### 8.6 Verbatim key lines per variant
+
+Each block is from `sealed_NNN/verdict.transcript` plus the `Rejection:` line from
+`logs/rpNNN.log`; the final `cap.sh` line is the kernel run (`rc=0`).
+
+```
+--- 020 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=3c0cda0dc578de71948b34da1d642b7653cf1aba1d07e6f2f2dac9b5b9d7236c
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=2938200 rc=0 sampled_group_peak_rss_kb=567172 max_process_vmhwm_kb=567204
+--- 021 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=77bd5473ff8d253d0a94fa84d11c2024a2dae056ef3fcaded8ac808e47213f00
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ObjectMismatch { expected: "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80", found: "77bd5473ff8d253d0a94fa84d11c2024a2dae056ef3fcaded8ac808e47213f00" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=2945630 rc=0 sampled_group_peak_rss_kb=522848 max_process_vmhwm_kb=522848
+--- 022 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=2e023ae2d8f12cb27bc8e3af18cfcbb4a3eefc6f8f3a6c9a98fdc1068afdf56a
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ObjectMismatch { expected: "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80", found: "2e023ae2d8f12cb27bc8e3af18cfcbb4a3eefc6f8f3a6c9a98fdc1068afdf56a" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=2952824 rc=0 sampled_group_peak_rss_kb=544068 max_process_vmhwm_kb=544068
+--- 023 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=ad35579ad5a624ed8d577dc7e5ad1ec75245ba3c2f42cf67e2477c44c1cd064e
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ObjectMismatch { expected: "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80", found: "ad35579ad5a624ed8d577dc7e5ad1ec75245ba3c2f42cf67e2477c44c1cd064e" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=2960233 rc=0 sampled_group_peak_rss_kb=569664 max_process_vmhwm_kb=569728
+--- 024 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c84037269621369a54dfefc536290187f11c2326805138bba71edf53fcb665be
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=2967474 rc=0 sampled_group_peak_rss_kb=566712 max_process_vmhwm_kb=566712
+--- 025 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c8b8dd91283cc22452970b708cc6021d54d0594fd6fb824a61f77b00770085eb
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ObjectMismatch { expected: "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80", found: "c8b8dd91283cc22452970b708cc6021d54d0594fd6fb824a61f77b00770085eb" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=2974939 rc=0 sampled_group_peak_rss_kb=534724 max_process_vmhwm_kb=534724
+--- 026 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=204bf9062945874b7c4f4ee9d3bc72a7abe3604fd8b1c2919fa5be6930f4fc8a
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=2982299 rc=0 sampled_group_peak_rss_kb=476416 max_process_vmhwm_kb=476416
+--- 027 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=80f723ab05015452dc104556f666684774c0a2112b1a40380930be4e8b7a858c
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=2989464 rc=0 sampled_group_peak_rss_kb=475312 max_process_vmhwm_kb=475312
+--- 028 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=7f6029fccc74de7edbd891562be924a25e80e7121060478468420c5d2d0e0374
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ObjectMismatch { expected: "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80", found: "7f6029fccc74de7edbd891562be924a25e80e7121060478468420c5d2d0e0374" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=2996870 rc=0 sampled_group_peak_rss_kb=516432 max_process_vmhwm_kb=516432
+--- 029 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=6f2a8b2d0cd1d58a2f1454c077c9e52d0b5a06cd5228ae9995c97599203778a6
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ObjectMismatch { expected: "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80", found: "6f2a8b2d0cd1d58a2f1454c077c9e52d0b5a06cd5228ae9995c97599203778a6" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3004120 rc=0 sampled_group_peak_rss_kb=569256 max_process_vmhwm_kb=569320
+--- 030 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=77806a961bd67c3da9e9c1aa7d1cb2018a25cc27d6565cfd34aad7ac1659cedc
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3011988 rc=0 sampled_group_peak_rss_kb=481652 max_process_vmhwm_kb=481652
+--- 031 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=760b55b848d1bb422749ee6a519b9d929fb77eb22e9e17a02b4708dd8f8b0def
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ObjectMismatch { expected: "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80", found: "760b55b848d1bb422749ee6a519b9d929fb77eb22e9e17a02b4708dd8f8b0def" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3019219 rc=0 sampled_group_peak_rss_kb=568504 max_process_vmhwm_kb=568600
+--- 032 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=9f67731ff701166ff177d7b911f7a38b1ee3da240ab38e48288bda0dbec4b2d8
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ObjectMismatch { expected: "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80", found: "9f67731ff701166ff177d7b911f7a38b1ee3da240ab38e48288bda0dbec4b2d8" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3026624 rc=0 sampled_group_peak_rss_kb=566328 max_process_vmhwm_kb=566424
+--- 033 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=d3d48d67a966172bf479251d91ad426202c5bd1da9e9d14134989c9d0358195d
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3034051 rc=0 sampled_group_peak_rss_kb=566096 max_process_vmhwm_kb=566160
+--- 034 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=a1e2934266bf0666a95cf63150bccfe24e4615f129d32e0977dac9e01ac29da2
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3041749 rc=0 sampled_group_peak_rss_kb=494172 max_process_vmhwm_kb=494172
+--- 035 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=546e9fa954df3562e61390b260ba949d18e87688ca5ed7c1f1d28cb0b3bfe84b
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3049938 rc=0 sampled_group_peak_rss_kb=564284 max_process_vmhwm_kb=564284
+--- 036 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=89d3da0dc72511222a761b088e9a8dffaff24e27cce93802e3724920c3e2cb92
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ObjectMismatch { expected: "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80", found: "89d3da0dc72511222a761b088e9a8dffaff24e27cce93802e3724920c3e2cb92" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3058124 rc=0 sampled_group_peak_rss_kb=567380 max_process_vmhwm_kb=567476
+--- 037 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b5734160f939d8bdcdcaa8e789303f3da8fabf753ac4112f5a37ff66b3379d83
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3066106 rc=0 sampled_group_peak_rss_kb=483348 max_process_vmhwm_kb=483348
+--- 038 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c6aeb4cb728038cdb75082f6afdef552c7a880656822fd637e9ffc978dfafc45
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3073501 rc=0 sampled_group_peak_rss_kb=505584 max_process_vmhwm_kb=505584
+--- 039 ---
+===RESIDUAL===
+===CLOSED===
+===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT conclusion_sha256=f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5c7e82ea9edf2c327f2640537aa15e1f737598b4a7419974f19b2fa470c53169
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: ConclusionMismatch { expected: "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f", found: "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee" }
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+cap.sh: group=3081559 rc=0 sampled_group_peak_rss_kb=483076 max_process_vmhwm_kb=483076
+```
+
+### 8.7 Batch summary and cumulative count
+
+| # | kernel | verdict | hyp/frees/mask | residual | refusal |
+| --- | --- | --- | --- | --- | --- |
+| 20 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+| 21 | CLOSED | checked | 0/0/1,2,3 | none | ObjectMismatch |
+| 22 | CLOSED | checked | 0/0/1,2,3 | none | ObjectMismatch |
+| 23 | CLOSED | checked | 0/0/1,2,3 | none | ObjectMismatch |
+| 24 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+| 25 | CLOSED | checked | 0/0/1,2,3 | none | ObjectMismatch |
+| 26 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+| 27 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+| 28 | CLOSED | checked | 0/0/1,2,3 | none | ObjectMismatch |
+| 29 | CLOSED | checked | 0/0/1,2,3 | none | ObjectMismatch |
+| 30 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+| 31 | CLOSED | checked | 0/0/1,2,3 | none | ObjectMismatch |
+| 32 | CLOSED | checked | 0/0/1,2,3 | none | ObjectMismatch |
+| 33 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+| 34 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+| 35 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+| 36 | CLOSED | checked | 0/0/1,2,3 | none | ObjectMismatch |
+| 37 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+| 38 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+| 39 | CLOSED | checked | 0/0/1,2,3 | none | ConclusionMismatch |
+
+**This batch:** 20/20 kernel-checked (`===CLOSED===`, `status=checked`, `hyp=0`, `frees=0`,
+`axiom_mask=1,2,3`; 0 close failures, 0 residuals, 0 tactic exceptions); 20/20 refused at strict
+admission — **11** `ConclusionMismatch` and **9** `ObjectMismatch`.
+
+**Cumulative for `register_permutation` (indices 0–39: sample 0–4 + batches 5–19 and 20–39):**
+
+- Kernel-checked: **40/40**.
+- Refused at strict admission: **40/40** — **23** `ConclusionMismatch` (0, 1, 3, 5, 7, 10, 11, 12,
+  13, 14, 16, 18, 20, 24, 26, 27, 30, 33, 34, 35, 37, 38, 39) and **17** `ObjectMismatch`
+  (2, 4, 6, 8, 9, 15, 17, 19, 21, 22, 23, 25, 28, 29, 31, 32, 36).
+- Strict admissions: **0**. No `ADMITTED` line was produced.
+- Remaining indices not yet run: **40–49** (10 variants). The sweep stopped after 39 as instructed.
+
+### 8.8 Resource and safety notes
+
+- 20 sealed processes, one at a time, no parallel proof.
+- Peak group RSS across the batch: `475 312–569 664 KB` (≈0.45–0.54 GiB); the 3 G cap was never
+  approached. No cap fired, no OOM line, no retry.
+- Wall time per variant 127–134 s (from printed UTC stamps).
+- Untouched: query, objects, golden answers, `src/tools/arith_derive/pass_close.rs`, `TODO.md`, and
+  all tracked source. `.bench/` outputs are git-ignored.
+
+Artifacts: `.bench/xcii474/sealed_02{0..9}/` and `.bench/xcii474/sealed_03{0..9}/` (each with
+`verdict.transcript`, `manifest.txt`, `answer.fed`), plus `.bench/xcii474/logs/rpNNN.log`.
+
+---
+
+## 9. `git status --short` (after appending this section)
+
+```
+ M research/receipts/xcii474-kernel-variant-checks.md
+```
+
+(Only this receipt is modified; `.bench/` is git-ignored. Nothing committed, pushed, or tagged.)
