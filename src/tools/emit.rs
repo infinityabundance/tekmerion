@@ -415,6 +415,11 @@ pub enum Conclusion {
         right: String,
         modulus: String,
     },
+    /// A postcondition whose *shape* the parser can type, but for which no
+    /// constructor is registered.  Refusing names the shape, its operands and
+    /// the exact missing constructor; the emitter never turns this into a
+    /// placeholder candidate or a `sorry`-like tactic.
+    Constructive(ConstructiveShape),
     /// A byte-order conversion between a limb array and a byte list.  The
     /// statement fixes the limb count, the byte-list width, the direction of
     /// the byte permutation, and which side carries which representation; the
@@ -866,6 +871,7 @@ impl Conclusion {
             // modulus.
             Conclusion::NatSquare { .. }
             | Conclusion::NatProduct { .. }
+            | Conclusion::Constructive(..)
             | Conclusion::ByteOrder { .. }
             | Conclusion::WordFunction(..)
             | Conclusion::WordBitSlice(..)
@@ -904,6 +910,7 @@ impl Conclusion {
             Conclusion::NatMontMul { .. } => "nat_mont_mul",
             Conclusion::NatMontSqr { .. } => "nat_mont_sqr",
             Conclusion::NatAMontMul { .. } => "nat_amont_mul",
+            Conclusion::Constructive(shape) => shape.name(),
             Conclusion::ByteOrder { .. } => "byte_order",
             Conclusion::WordFunction(..) => "word_function",
             Conclusion::WordBitSlice(..) => "word_bit_slice",
@@ -932,6 +939,171 @@ impl Conclusion {
         match self {
             Conclusion::ByteOrder { limbs, .. } => Some(*limbs),
             _ => None,
+        }
+    }
+}
+
+/// A postcondition shape the parser can *type* but for which no tactical
+/// constructor is registered.
+///
+/// The parser names the shape and its operands; the builder refuses with the
+/// exact missing constructor.  Nothing here is a candidate: no tactic is
+/// serialised and no `sorry`-like step is emitted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConstructiveShape {
+    /// `z = if M divides n then 0 else inverse_mod M n` (a modular inverse).
+    ModInverseConditional { modulus: String, operand: String },
+    /// `z = if M divides n then 0 else (R * inverse_mod M n) MOD M`.
+    MontgomeryInverse {
+        modulus: String,
+        operand: String,
+        factor: String,
+    },
+    /// `z = (inverse_mod M R * n) MOD M` with `R = 2 EXP b` (de-Montgomery).
+    MontgomeryReduction {
+        modulus: String,
+        operand: String,
+        factor: String,
+    },
+    /// `ODD n ==> (n * z + 1 == 0) (mod 2 EXP (64 * k))`.
+    NegatedModInverse {
+        operand: String,
+        result: String,
+        count: String,
+    },
+    /// `z == inverse_mod n (2 EXP (64k)) * a EXP 2 (mod n)`.
+    AlmostMontgomerySquare { modulus: String, operand: String },
+    /// `jacobi(n,M) parity \/ z < M \/ EVEN z \/ (jacobi >= 0 ==> z^2 == n mod M)`.
+    ModularSquareRoot {
+        modulus: String,
+        operand: String,
+        result: String,
+        limbs: usize,
+    },
+    /// `C_RETURN = bitval(~validencode n) /\ (validencode n ==> pair(z) = encode(decode n))`.
+    EdwardsDecode {
+        input: String,
+        result: String,
+        limbs: usize,
+    },
+    /// `(x < p /\ y < p ==> bytelist(z,W) = bytelist_of_num W (ed25519_encode (&x,&y)))`.
+    EdwardsEncode { result: String, width: usize },
+    /// `P IN group ==> repr(edwards_add ...) = memory(result)`.
+    EdwardsPoint {
+        representation: String,
+        doubling: bool,
+        result: String,
+        limbs: usize,
+    },
+    /// `memory(result) = paired (modular_encode ...) (group_pow|group_mul ...)`.
+    EdwardsScalarmul {
+        form: String,
+        result: String,
+        limbs: usize,
+    },
+}
+
+impl ConstructiveShape {
+    /// The typed shape name (used as `Conclusion::kind`).
+    pub fn name(&self) -> &'static str {
+        match self {
+            ConstructiveShape::ModInverseConditional { .. } => "modular_conditional_inverse",
+            ConstructiveShape::MontgomeryInverse { .. } => "montgomery_conditional_inverse",
+            ConstructiveShape::MontgomeryReduction { .. } => "montgomery_reduction",
+            ConstructiveShape::NegatedModInverse { .. } => "negated_modular_inverse",
+            ConstructiveShape::AlmostMontgomerySquare { .. } => "almost_montgomery_square",
+            ConstructiveShape::ModularSquareRoot { .. } => "modular_square_root",
+            ConstructiveShape::EdwardsDecode { .. } => "edwards_decode",
+            ConstructiveShape::EdwardsEncode { .. } => "edwards_encode",
+            ConstructiveShape::EdwardsPoint { .. } => "edwards_point",
+            ConstructiveShape::EdwardsScalarmul { .. } => "edwards_scalarmul",
+        }
+    }
+
+    /// A stable rendering of the operands the shape binds.
+    pub fn operands(&self) -> String {
+        match self {
+            ConstructiveShape::ModInverseConditional { modulus, operand } => {
+                format!("{operand} modulo {modulus}")
+            }
+            ConstructiveShape::MontgomeryInverse {
+                modulus,
+                operand,
+                factor,
+            }
+            | ConstructiveShape::MontgomeryReduction {
+                modulus,
+                operand,
+                factor,
+            } => format!("{operand} modulo {modulus} (factor {factor})"),
+            ConstructiveShape::NegatedModInverse {
+                operand,
+                result,
+                count,
+            } => format!("{operand} -> {result} ({count} limbs)"),
+            ConstructiveShape::AlmostMontgomerySquare { modulus, operand } => {
+                format!("{operand} modulo {modulus}")
+            }
+            ConstructiveShape::ModularSquareRoot {
+                modulus,
+                operand,
+                result,
+                limbs,
+            } => format!("{operand} modulo {modulus} -> {result} ({limbs} limbs)"),
+            ConstructiveShape::EdwardsDecode {
+                input,
+                result,
+                limbs,
+            } => format!("{input} -> {result} ({limbs} limbs)"),
+            ConstructiveShape::EdwardsEncode { result, width } => {
+                format!("{result} ({width} bytes)")
+            }
+            ConstructiveShape::EdwardsPoint {
+                representation,
+                doubling,
+                result,
+                limbs,
+            } => format!(
+                "{representation} {}{result} ({limbs} limbs)",
+                if *doubling { "double " } else { "add " }
+            ),
+            ConstructiveShape::EdwardsScalarmul {
+                form,
+                result,
+                limbs,
+            } => format!("{form} {result} ({limbs} limbs)"),
+        }
+    }
+
+    /// The exact constructor the shape needs; named in every refusal.
+    pub fn missing_constructor(&self) -> &'static str {
+        match self {
+            ConstructiveShape::ModInverseConditional { .. } => {
+                "modular inverse witness (z * n == 1 (mod M), with the M | n zero case)"
+            }
+            ConstructiveShape::MontgomeryInverse { .. } => {
+                "Montgomery inverse recurrence (R * z == n^-1 (mod M))"
+            }
+            ConstructiveShape::MontgomeryReduction { .. } => {
+                "Montgomery reduction recurrence (z == R^-1 * n (mod M))"
+            }
+            ConstructiveShape::NegatedModInverse { .. } => {
+                "negated modular inverse congruence (n * z + 1 == 0 (mod 2^(64k)))"
+            }
+            ConstructiveShape::AlmostMontgomerySquare { .. } => {
+                "almost-Montgomery square congruence"
+            }
+            ConstructiveShape::ModularSquareRoot { .. } => {
+                "modular square-root witness with Jacobi parity"
+            }
+            ConstructiveShape::EdwardsDecode { .. } => "Edwards decode range/limb relation",
+            ConstructiveShape::EdwardsEncode { .. } => "Edwards encode byte-list relation",
+            ConstructiveShape::EdwardsPoint { .. } => {
+                "Edwards group-law/projective representation relation"
+            }
+            ConstructiveShape::EdwardsScalarmul { .. } => {
+                "Edwards scalar-multiplication group-power relation"
+            }
         }
     }
 }
@@ -1156,6 +1328,7 @@ pub fn parse_spec(query: &str) -> std::result::Result<Spec, String> {
                     | Conclusion::ByteOrder { .. }
                     | Conclusion::FixedWidthSelect { .. }
                     | Conclusion::BignumNonZero { .. }
+                    | Conclusion::Constructive(..)
             ) =>
         {
             String::new()
@@ -1234,35 +1407,75 @@ struct NonOverlapping {
     digits: usize,
 }
 
+/// The pointer the postcondition writes: the last `bignum_*_from_memory(ptr,…)`
+/// or `bytelist(ptr,…)` anchor in the query.  The post-state anchor comes after
+/// the precondition reads, so the last anchor is the written result.  This is
+/// used to pick the right span when a query states several `nonoverlapping`
+/// list premises (one for the stack, one for the result).
+fn preferred_result_pointer(q: &str) -> Option<String> {
+    const NEEDLES: &[&str] = &[
+        "bignum_quadruple_from_memory",
+        "bignum_triple_from_memory",
+        "bignum_pair_from_memory",
+        "bignum_from_memory",
+        "bytelist",
+    ];
+    let s = q.as_bytes();
+    let mut best: Option<(usize, String)> = None;
+    for needle in NEEDLES {
+        let mut search = 0;
+        while let Some(at) = find_from(s, needle.as_bytes(), search) {
+            let mut c = Cursor::at(s, at + needle.len());
+            c.skip_ws();
+            if c.eat(b'(').is_some() {
+                c.skip_ws();
+                if let Some(ptr) = c.word_alpha() {
+                    let mut d = Cursor::at(s, c.i);
+                    d.skip_ws();
+                    // An anchor is `(ptr, …)`; this rejects `bytelist_of_num`.
+                    if d.peek() == Some(b',') && best.as_ref().map_or(true, |(pos, _)| at > *pos) {
+                        best = Some((at, ptr));
+                    }
+                }
+            }
+            search = at + needle.len();
+        }
+    }
+    best.map(|(_, ptr)| ptr)
+}
+
 fn parse_nonoverlapping(q: &str) -> Option<NonOverlapping> {
     let s = q.as_bytes();
+    let preferred = preferred_result_pointer(q);
+    let mut fallback: Option<NonOverlapping> = None;
     let mut search = 0;
     while let Some(at) = find_from(s, b"nonoverlapping", search) {
-        let mut c = Cursor::at(s, at + "nonoverlapping".len());
-        if let Some(parsed) = parse_nonoverlapping_at(&mut c) {
-            return Some(parsed);
-        }
-        // The fastmul 16_32 squaring premise is `ALLPAIRS nonoverlapping
-        // [ ... ] [ ... ]`; its span lists begin with `[` rather than `(`.
-        let mut c = Cursor::at(s, at + "nonoverlapping".len());
-        if let Some(parsed) = parse_nonoverlapping_allpairs_at(&mut c) {
-            return Some(parsed);
-        }
-        // The x86 fastmul points state the same information in the `ALL ...`
-        // list form: `ALL (nonoverlapping (z,8 * 8)) [(word pc,0x13c); (x,8 * 4)]`.
-        let mut c = Cursor::at(s, at + "nonoverlapping".len());
-        if let Some(parsed) = parse_nonoverlapping_list_at(&mut c) {
-            return Some(parsed);
-        }
-        // Some stack-consuming ARM objects state the result span first and the
-        // code span second: `nonoverlapping (z,8 * 9) (word pc,0x600)`.
-        let mut c = Cursor::at(s, at + "nonoverlapping".len());
-        if let Some(parsed) = parse_nonoverlapping_result_first_at(&mut c) {
-            return Some(parsed);
+        let start = at + "nonoverlapping".len();
+        let parsers: [fn(&mut Cursor<'_>) -> Option<NonOverlapping>; 4] = [
+            parse_nonoverlapping_at,
+            parse_nonoverlapping_allpairs_at,
+            parse_nonoverlapping_list_at,
+            parse_nonoverlapping_result_first_at,
+        ];
+        for parse in parsers {
+            let mut c = Cursor::at(s, start);
+            if let Some(parsed) = parse(&mut c) {
+                if let Some(preferred) = &preferred {
+                    if &parsed.result_ptr == preferred {
+                        return Some(parsed);
+                    }
+                    if fallback.is_none() {
+                        fallback = Some(parsed);
+                    }
+                } else {
+                    return Some(parsed);
+                }
+                break;
+            }
         }
         search = at + 1;
     }
-    None
+    fallback
 }
 
 fn eat_pc_register(c: &mut Cursor<'_>) -> Option<()> {
@@ -1376,11 +1589,19 @@ fn parse_nonoverlapping_result_first_at(c: &mut Cursor<'_>) -> Option<NonOverlap
     c.skip_ws();
     c.eat(b',')?;
     c.skip_ws();
-    let limb_factor = c.digits()?;
+    let first = c.digits()?;
     c.skip_ws();
-    c.eat(b'*')?;
-    c.skip_ws();
-    let digits = span_extent(c)?;
+    // A result span is either `L * D` (a limb count times an extent) or a bare
+    // byte count `(p3,128)` (the Edwards quadruple/triple and scalarmul
+    // premises).  The bare form is what the real queries state; accept it here
+    // rather than only the multiplied spelling.
+    let (limb_factor, digits) = if c.eat(b'*').is_some() {
+        c.skip_ws();
+        (first.parse().ok()?, span_extent(c)?)
+    } else {
+        let bytes: usize = first.parse().ok()?;
+        (8, (bytes + 7) / 8)
+    };
     c.skip_ws();
     c.eat(b')')?;
     c.skip_ws();
@@ -1413,7 +1634,7 @@ fn parse_nonoverlapping_result_first_at(c: &mut Cursor<'_>) -> Option<NonOverlap
     Some(NonOverlapping {
         code_bytes,
         result_ptr,
-        limb_factor: limb_factor.parse().ok()?,
+        limb_factor,
         digits,
     })
 }
@@ -1441,11 +1662,17 @@ fn parse_nonoverlapping_list_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     c.skip_ws();
     c.eat(b',')?;
     c.skip_ws();
-    let limb_factor = c.digits()?;
+    let first = c.digits()?;
     c.skip_ws();
-    c.eat(b'*')?;
-    c.skip_ws();
-    let digits = span_extent(c)?;
+    // The head span is `L * D`, or a bare byte count in the Edwards and
+    // scalarmul list premises (`ALL (nonoverlapping (res,64)) [...]`).
+    let (limb_factor, digits) = if c.eat(b'*').is_some() {
+        c.skip_ws();
+        (first.parse().ok()?, span_extent(c)?)
+    } else {
+        let bytes: usize = first.parse().ok()?;
+        (8, (bytes + 7) / 8)
+    };
     c.skip_ws();
     c.eat(b')')?;
     c.skip_ws();
@@ -1481,7 +1708,7 @@ fn parse_nonoverlapping_list_at(c: &mut Cursor<'_>) -> Option<NonOverlapping> {
     Some(NonOverlapping {
         code_bytes,
         result_ptr,
-        limb_factor: limb_factor.parse().ok()?,
+        limb_factor,
         digits,
     })
 }
@@ -1928,11 +2155,523 @@ fn find_byte_order(q: &str, result_ptr: &str, input_digits: Option<usize>) -> Op
     None
 }
 
+/// Parse `2 EXP <digits>` or `2 EXP (<product>)` starting at the cursor.
+fn parse_pow_of_two(c: &mut Cursor<'_>) -> Option<String> {
+    let base = c.word()?;
+    if base != "2" || c.ws_span() == 0 {
+        return None;
+    }
+    c.eat_lit("EXP")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    if c.peek() == Some(b'(') {
+        // A variable exponent such as `(64 * val k)`: capture the balanced
+        // group verbatim so the operand rendering names the real factor.
+        let start = c.i;
+        let mut depth = 0i32;
+        loop {
+            match c.peek() {
+                Some(b'(') => {
+                    depth += 1;
+                    c.bump();
+                }
+                Some(b')') => {
+                    depth -= 1;
+                    c.bump();
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                Some(_) => c.bump(),
+                None => return None,
+            }
+        }
+        let text = std::str::from_utf8(&c.s[start..c.i]).ok()?;
+        return Some(format!("2 EXP {text}"));
+    }
+    Some(format!("2 EXP {}", c.digits()?))
+}
+
+/// Parse a span head `(<ptr>,<digits>)` or `(<ptr>,val <count>)`.
+fn parse_span_head(c: &mut Cursor<'_>) -> Option<(String, String)> {
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    let ptr = c.word()?;
+    c.skip_ws();
+    c.eat(b',')?;
+    c.skip_ws();
+    let count = if c.eat_lit("val").is_some() {
+        if c.ws_span() == 0 {
+            return None;
+        }
+        c.skip_ws();
+        format!("val {}", c.word()?)
+    } else {
+        c.digits()?
+    };
+    c.skip_ws();
+    c.eat(b')')?;
+    Some((ptr, count))
+}
+
+/// The first `(<ptr>,<count>)` span after `needle`.
+fn first_span_after(q: &str, needle: &str) -> Option<(String, usize)> {
+    let at = q.find(needle)? + needle.len();
+    let mut c = Cursor::at(q.as_bytes(), at);
+    let (ptr, count) = parse_span_head(&mut c)?;
+    Some((ptr, count.parse().ok()?))
+}
+
+/// The last `(<ptr>,<count>)` span after `needle` (the post-state anchor).
+fn last_span_after(q: &str, needle: &str) -> Option<(String, usize)> {
+    let at = q.rfind(needle)? + needle.len();
+    let mut c = Cursor::at(q.as_bytes(), at);
+    let (ptr, count) = parse_span_head(&mut c)?;
+    Some((ptr, count.parse().ok()?))
+}
+
+/// The identifier that starts `text`.
+fn ident_start(text: &str) -> Option<String> {
+    leading_ident(text)
+}
+
+/// `z = if M divides n then 0 else inverse_mod M n` (inv) or
+/// `z = if M divides n then 0 else (R * inverse_mod M n) MOD M` (montinv).
+fn parse_conditional_inverse_at(s: &[u8], at: usize) -> Option<ConstructiveShape> {
+    let mut c = Cursor::at(s, at + 2); // skip `if`
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    let modulus = c.word_alpha()?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.eat_lit("divides")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    let operand = c.word_alpha()?;
+    c.skip_ws();
+    c.eat_lit("then")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    c.eat(b'0')?;
+    c.skip_ws();
+    c.eat_lit("else")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    if c.peek() == Some(b'(') {
+        c.bump();
+        c.skip_ws();
+        let factor = parse_pow_of_two(&mut c)?;
+        c.skip_ws();
+        c.eat(b'*')?;
+        c.skip_ws();
+        c.eat_lit("inverse_mod")?;
+        if c.ws_span() == 0 {
+            return None;
+        }
+        c.skip_ws();
+        let m2 = c.word()?;
+        c.skip_ws();
+        let op2 = c.word_alpha()?;
+        c.skip_ws();
+        c.eat(b')')?;
+        c.skip_ws();
+        if !c.s[c.i..].starts_with(b"MOD") {
+            return None;
+        }
+        c.eat_lit("MOD")?;
+        c.skip_ws();
+        let m3 = c.word()?;
+        if m2 != modulus || m3 != modulus || op2 != operand {
+            return None;
+        }
+        return Some(ConstructiveShape::MontgomeryInverse {
+            modulus,
+            operand,
+            factor,
+        });
+    }
+    c.eat_lit("inverse_mod")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    let m2 = c.word()?;
+    c.skip_ws();
+    let op2 = c.word_alpha()?;
+    if m2 != modulus || op2 != operand {
+        return None;
+    }
+    Some(ConstructiveShape::ModInverseConditional { modulus, operand })
+}
+
+fn detect_conditional_inverse(q: &str) -> Option<ConstructiveShape> {
+    let s = q.as_bytes();
+    let mut search = 0;
+    while let Some(at) = find_from(s, b"if ", search) {
+        if let Some(shape) = parse_conditional_inverse_at(s, at) {
+            return Some(shape);
+        }
+        search = at + 3;
+    }
+    None
+}
+
+/// `ODD n ==> (n * bignum_from_memory (z,val k) s + 1 == 0) (mod (2 EXP (64 * val k)))`.
+fn parse_negated_inverse_at(s: &[u8], at: usize) -> Option<ConstructiveShape> {
+    let mut c = Cursor::at(s, at + 3); // skip `ODD`
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    let operand = c.word_alpha()?;
+    c.skip_ws();
+    if !c.s[c.i..].starts_with(b"==>") {
+        return None;
+    }
+    c.eat_lit("==>")?;
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    if c.word_alpha()? != operand {
+        return None;
+    }
+    c.skip_ws();
+    c.eat(b'*')?;
+    c.skip_ws();
+    c.eat_lit("bignum_from_memory")?;
+    let (result, count) = parse_span_head(&mut c)?;
+    let bound = count.strip_prefix("val ")?.to_string();
+    c.skip_ws();
+    c.eat(b's')?;
+    c.skip_ws();
+    c.eat(b'+')?;
+    c.skip_ws();
+    c.eat(b'1')?;
+    c.skip_ws();
+    if !c.s[c.i..].starts_with(b"==") {
+        return None;
+    }
+    c.eat_lit("==")?;
+    c.skip_ws();
+    c.eat(b'0')?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    c.eat_lit("mod")?;
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    if c.word()? != "2" {
+        return None;
+    }
+    c.skip_ws();
+    c.eat_lit("EXP")?;
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    if c.word()? != "64" {
+        return None;
+    }
+    c.skip_ws();
+    c.eat(b'*')?;
+    c.skip_ws();
+    c.eat_lit("val")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    if c.word()? != bound {
+        return None;
+    }
+    Some(ConstructiveShape::NegatedModInverse {
+        operand,
+        result,
+        count,
+    })
+}
+
+fn detect_negated_inverse(q: &str) -> Option<ConstructiveShape> {
+    let s = q.as_bytes();
+    let mut search = 0;
+    while let Some(at) = find_from(s, b"ODD ", search) {
+        if let Some(shape) = parse_negated_inverse_at(s, at) {
+            return Some(shape);
+        }
+        search = at + 4;
+    }
+    None
+}
+
+/// `ival(C_RETURN s) = jacobi(n,M) /\ ... /\ (jacobi(n,M) >= 0 ==> z^2 == n mod M)`.
+fn parse_sqrt_relation_at(s: &[u8], at: usize) -> Option<(String, String, String, usize)> {
+    let mut c = Cursor::at(s, at);
+    let (result, count) = parse_span_head(&mut c)?;
+    let limbs: usize = count.parse().ok()?;
+    c.skip_ws();
+    c.eat(b's')?;
+    c.skip_ws();
+    c.eat_lit("EXP")?;
+    c.skip_ws();
+    c.eat(b'2')?;
+    c.skip_ws();
+    if !c.s[c.i..].starts_with(b"==") {
+        return None;
+    }
+    c.eat_lit("==")?;
+    c.skip_ws();
+    let operand = c.word_alpha()?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    c.eat_lit("mod")?;
+    c.skip_ws();
+    let modulus = c.word()?;
+    Some((operand, modulus, result, limbs))
+}
+
+fn detect_modular_sqrt(q: &str) -> Option<ConstructiveShape> {
+    let at = q.find("ival(C_RETURN s) = jacobi(")? + "ival(C_RETURN s) = jacobi(".len();
+    let mut c = Cursor::at(q.as_bytes(), at);
+    let operand = c.word_alpha()?;
+    c.skip_ws();
+    c.eat(b',')?;
+    c.skip_ws();
+    let modulus = c.word()?;
+    c.skip_ws();
+    c.eat(b')')?;
+    if !q.contains("EVEN(bignum_from_memory") || !q.contains(">= &0") {
+        return None;
+    }
+    let s = q.as_bytes();
+    let mut search = 0;
+    while let Some(bat) = find_from(s, b"bignum_from_memory", search) {
+        let start = bat + "bignum_from_memory".len();
+        if let Some((op2, m2, result, limbs)) = parse_sqrt_relation_at(s, start) {
+            if op2 == operand && m2 == modulus {
+                return Some(ConstructiveShape::ModularSquareRoot {
+                    modulus,
+                    operand,
+                    result,
+                    limbs,
+                });
+            }
+        }
+        search = bat + 1;
+    }
+    None
+}
+
+/// `= (inverse_mod M (2 EXP b) * n) MOD M` with a single-operand tail (demont).
+fn parse_mont_reduction_at(s: &[u8], at: usize) -> Option<ConstructiveShape> {
+    let mut c = Cursor::at(s, at + "inverse_mod".len());
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    let modulus = c.word()?;
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    let factor = parse_pow_of_two(&mut c)?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    c.eat(b'*')?;
+    c.skip_ws();
+    let operand = c.word_alpha()?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    if !c.s[c.i..].starts_with(b"MOD") {
+        return None;
+    }
+    c.eat_lit("MOD")?;
+    c.skip_ws();
+    if c.word()? != modulus {
+        return None;
+    }
+    Some(ConstructiveShape::MontgomeryReduction {
+        modulus,
+        operand,
+        factor,
+    })
+}
+
+fn detect_montgomery_reduction(q: &str) -> Option<ConstructiveShape> {
+    let s = q.as_bytes();
+    let mut search = 0;
+    while let Some(at) = find_from(s, b"inverse_mod", search) {
+        if let Some(shape) = parse_mont_reduction_at(s, at) {
+            return Some(shape);
+        }
+        search = at + 1;
+    }
+    None
+}
+
+/// `== inverse_mod n (2 EXP (64 * val k)) * a EXP 2) (mod n)` (amontsqr).
+/// `at` points at `inverse_mod`; the caller has already checked the preceding
+/// non-space token is `==` (it may be split across a line break).
+fn parse_amont_sqr_at(s: &[u8], at: usize) -> Option<ConstructiveShape> {
+    let mut c = Cursor::at(s, at);
+    c.eat_lit("inverse_mod")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    let modulus = c.word()?;
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    if c.word()? != "2" {
+        return None;
+    }
+    c.skip_ws();
+    c.eat_lit("EXP")?;
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    if c.word()? != "64" {
+        return None;
+    }
+    c.skip_ws();
+    c.eat(b'*')?;
+    c.skip_ws();
+    c.eat_lit("val")?;
+    if c.ws_span() == 0 {
+        return None;
+    }
+    c.skip_ws();
+    c.word()?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    c.eat(b'*')?;
+    c.skip_ws();
+    let operand = c.word_alpha()?;
+    c.skip_ws();
+    c.eat_lit("EXP")?;
+    c.skip_ws();
+    c.eat(b'2')?;
+    c.skip_ws();
+    c.eat(b')')?;
+    c.skip_ws();
+    c.eat(b'(')?;
+    c.skip_ws();
+    c.eat_lit("mod")?;
+    c.skip_ws();
+    if c.word()? != modulus {
+        return None;
+    }
+    Some(ConstructiveShape::AlmostMontgomerySquare { modulus, operand })
+}
+
+fn detect_almost_montgomery_square(q: &str) -> Option<ConstructiveShape> {
+    let s = q.as_bytes();
+    let mut search = 0;
+    while let Some(at) = find_from(s, b"inverse_mod", search) {
+        // The congruence marker may be separated by a line break: skip
+        // whitespace backwards and require `==` immediately before it.
+        let mut back = at;
+        while back > 0 && s[back - 1].is_ascii_whitespace() {
+            back -= 1;
+        }
+        if back >= 2 && &s[back - 2..back] == b"==" {
+            if let Some(shape) = parse_amont_sqr_at(s, at) {
+                return Some(shape);
+            }
+        }
+        search = at + 1;
+    }
+    None
+}
+
+/// The Edwards decode/encode/point/scalarmul postconditions.
+fn detect_edwards(q: &str) -> Option<ConstructiveShape> {
+    if q.contains("ed25519_decode") {
+        let input =
+            ident_start(&q[q.find("ed25519_validencode ")? + "ed25519_validencode ".len()..])?;
+        let (result, limbs) = first_span_after(q, "bignum_pair_from_memory")?;
+        return Some(ConstructiveShape::EdwardsDecode {
+            input,
+            result,
+            limbs,
+        });
+    }
+    if q.contains("ed25519_encode") {
+        let (result, width) = first_span_after(q, "bytelist")?;
+        return Some(ConstructiveShape::EdwardsEncode { result, width });
+    }
+    if q.contains("edwards_add edwards25519") {
+        let at = q.find("==> edwards25519")? + "==> ".len();
+        let representation = ident_start(&q[at..])?;
+        let doubling = q.contains("edwards_add edwards25519 P1 P1");
+        let (result, limbs) = last_span_after(q, "bignum_quadruple_from_memory")
+            .or_else(|| last_span_after(q, "bignum_triple_from_memory"))?;
+        return Some(ConstructiveShape::EdwardsPoint {
+            representation,
+            doubling,
+            result,
+            limbs,
+        });
+    }
+    if q.contains("group_pow edwards25519_group") || q.contains("group_mul edwards25519_group") {
+        let form = if q.contains("group_mul edwards25519_group") {
+            "group_mul"
+        } else {
+            "group_pow"
+        };
+        let (result, limbs) = last_span_after(q, "bignum_pair_from_memory")?;
+        return Some(ConstructiveShape::EdwardsScalarmul {
+            form: form.to_string(),
+            result,
+            limbs,
+        });
+    }
+    None
+}
+
+/// Type a postcondition whose shape is recognised but whose constructor is
+/// missing.  Order is specific-first so a Montgomery product/square is never
+/// mistaken for a de-Montgomery reduction or an inverse.
+fn detect_constructive_shape(q: &str) -> Option<ConstructiveShape> {
+    detect_conditional_inverse(q)
+        .or_else(|| detect_negated_inverse(q))
+        .or_else(|| detect_modular_sqrt(q))
+        .or_else(|| detect_montgomery_reduction(q))
+        .or_else(|| detect_almost_montgomery_square(q))
+        .or_else(|| detect_edwards(q))
+}
+
 fn parse_conclusion(
     q: &str,
     result_ptr: &str,
     input_digits: Option<usize>,
 ) -> std::result::Result<Conclusion, String> {
+    // A shape the parser can type but for which no constructor is registered.
+    // Typing it here (instead of returning `unrecognised ...`) moves the
+    // refusal from `unknown` to a named close-stage gap; no tactic is built.
+    if let Some(shape) = detect_constructive_shape(q) {
+        return Ok(Conclusion::Constructive(shape));
+    }
     // The single-word families share no anchor with the bignum shapes: they
     // mention `C_RETURN s` directly. Tried first so a word postcondition is
     // never mistaken for a truncated bignum equality.
@@ -3006,6 +3745,25 @@ fn ensure_no_unknown_operation(tactic: &str) -> Result<()> {
         )));
     }
     Ok(())
+}
+
+/// Refuse a typed constructive shape by naming the exact missing constructor.
+///
+/// This is a close-stage refusal, not a placeholder: no tactic text is built,
+/// and the message never contains `unknown operation`.
+fn constructive_refusal(task: &str, shape: &ConstructiveShape) -> EmitError {
+    println!(
+        "ROUTE_REASON reason=constructive-gap shape={} operands={}",
+        shape.name(),
+        shape.operands()
+    );
+    EmitError::Other(format!(
+        "REFUSED at close: {task:?} parses as {} (operands: {}); no constructor is \
+         registered - needs {}",
+        shape.name(),
+        shape.operands(),
+        shape.missing_constructor()
+    ))
 }
 
 /// `post_text` with an explicit bridge entry point.  The residue route names
@@ -32826,6 +33584,14 @@ pub fn build_arm_with_spec(
     };
     let task: &str = &label;
     let exec_name = exec_name(&theorem);
+    // A postcondition whose shape the parser can type but whose constructor is
+    // missing refuses by name here, before any route (including the
+    // variable-length short path) can build a placeholder tactic.  This is the
+    // ARM `demont` fix: it is a typed close-stage refusal, never
+    // `unknown operation` in an emitted tactic.
+    if let Some(shape) = detect_constructive_shape(&query) {
+        return Err(constructive_refusal(task, &shape));
+    }
     // A length-parametric predicate/select statement is its own family: it has
     // a variable limb count and a loop, neither of which the straight-line
     // `parse_spec` understands.  The parsed postcondition decides.
@@ -33553,6 +34319,16 @@ pub fn build_arm_with_spec(
                 let post = if op == "triple" && !spec.guard.is_empty() {
                     post_text_guarded_triple(&state, &modulus)
                 } else {
+                    // Fail closed before the reference route can write its
+                    // `unknown operation` placeholder: an operation with no ARM
+                    // close constructor is a typed refusal, never a tactic.
+                    if !matches!(op, "add" | "sub" | "neg" | "triple" | "half") {
+                        return other(format!(
+                            "REFUSED by structure: {task:?} ({op}) has no ARM close \
+                             constructor registered; the postcondition parsed but no tactic \
+                             is constructed"
+                        ));
+                    }
                     post_text_for(Some(task), gated, op, &state, &modulus)
                 };
                 [
@@ -34787,6 +35563,14 @@ pub fn build_x86_with_spec(
     };
     let task: &str = &label;
     let exec_name = exec_name(&theorem);
+    // A postcondition whose shape the parser can type but whose constructor is
+    // missing refuses by name before any route can run.  This covers the x86
+    // demont/inv/montinv/negmodinv/sqrt/decode and Edwards shapes; it emits no
+    // tactic.  The check is before `parse_short_spec`, so the variable-length
+    // demont object cannot be claimed as a generic modifier.
+    if let Some(shape) = detect_constructive_shape(&query) {
+        return Err(constructive_refusal(task, &shape));
+    }
     // T11.64.5b: the whole-body specification dialect (typed binders, quantified
     // `PRE`/`POST` definitions and one or more `ensures` clauses).  It is parsed
     // as a general form; no route consumes its postcondition, so it is refused
@@ -38280,6 +39064,210 @@ mod accumulator_word_order_tests {
         assert_eq!(
             accumulator_word_order(None, "arm", &first_write),
             vec!["X19".to_string(), "X7".to_string(), "X3".to_string()]
+        );
+    }
+}
+
+#[cfg(test)]
+mod constructive_shape_tests {
+    use super::*;
+
+    const X86_INV_P256: &str = include_str!(
+        "../../research/sealed/population2/queries/x86.bignum_inv_p256.BIGNUM_INV_P256_CORRECT.txt"
+    );
+    const X86_MONTINV_P256: &str = include_str!(
+        "../../research/sealed/population2/queries/x86.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT.txt"
+    );
+    const X86_DEMONT_P256_ALT: &str = include_str!(
+        "../../research/sealed/population2/queries/x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT.txt"
+    );
+    const X86_DEMONT_VARIABLE: &str = include_str!(
+        "../../research/sealed/population2/queries/x86.bignum_demont.BIGNUM_DEMONT_CORRECT.txt"
+    );
+    const X86_NEGMODINV: &str = include_str!(
+        "../../research/sealed/population2/queries/x86.bignum_negmodinv.BIGNUM_NEGMODINV_CORRECT.txt"
+    );
+    const X86_SQRT_P25519_ALT: &str = include_str!(
+        "../../research/sealed/population2/queries/x86.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT.txt"
+    );
+    const X86_DECODE_ALT: &str = include_str!(
+        "../../research/sealed/population2/queries/x86.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT.txt"
+    );
+    const X86_EPADD: &str = include_str!(
+        "../../research/sealed/population2/queries/x86.edwards25519_epadd.EDWARDS25519_EPADD_CORRECT.txt"
+    );
+    const X86_SCALARMULBASE: &str = include_str!(
+        "../../research/sealed/population2/queries/x86.edwards25519_scalarmulbase.EDWARDS25519_SCALARMULBASE_CORRECT.txt"
+    );
+    const ARM_ENCODE: &str = include_str!(
+        "../../research/sealed/population2/queries/arm.edwards25519_encode.EDWARDS25519_ENCODE_CORRECT.txt"
+    );
+    const ARM_DEMONT: &str = include_str!(
+        "../../research/sealed/population2/queries/arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT.txt"
+    );
+    const ARM_AMONTSQR: &str = include_str!(
+        "../../research/sealed/population2/queries/arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT.txt"
+    );
+
+    fn constructive(query: &str) -> ConstructiveShape {
+        let spec = parse_spec(query).expect("the shape must parse");
+        match spec.conclusion {
+            Conclusion::Constructive(shape) => shape,
+            other => panic!("expected a typed constructive shape, got {other:?}"),
+        }
+    }
+
+    // Every new shape is a *positive* parse: a typed conclusion naming the
+    // shape and the operands, never the old `unrecognised ...` string.
+    #[test]
+    fn conditional_inverse_is_typed() {
+        let shape = constructive(X86_INV_P256);
+        assert_eq!(shape.name(), "modular_conditional_inverse");
+        assert_eq!(shape.operands(), "n modulo p_256");
+        assert!(shape
+            .missing_constructor()
+            .contains("modular inverse witness"));
+    }
+
+    #[test]
+    fn montgomery_inverse_is_typed() {
+        let shape = constructive(X86_MONTINV_P256);
+        assert_eq!(shape.name(), "montgomery_conditional_inverse");
+        assert!(shape.operands().contains("2 EXP 512"));
+        assert!(shape
+            .missing_constructor()
+            .contains("Montgomery inverse recurrence"));
+    }
+
+    #[test]
+    fn montgomery_reduction_is_typed() {
+        let shape = constructive(X86_DEMONT_P256_ALT);
+        assert_eq!(shape.name(), "montgomery_reduction");
+        assert!(shape.operands().contains("a modulo p_256"));
+        assert!(shape
+            .missing_constructor()
+            .contains("Montgomery reduction recurrence"));
+    }
+
+    #[test]
+    fn variable_length_montgomery_reduction_is_typed() {
+        let shape = constructive(X86_DEMONT_VARIABLE);
+        assert_eq!(shape.name(), "montgomery_reduction");
+        assert!(shape.operands().contains("2 EXP (64 * val k)"));
+        assert!(shape
+            .missing_constructor()
+            .contains("Montgomery reduction recurrence"));
+    }
+
+    #[test]
+    fn almost_montgomery_square_is_typed() {
+        let shape = constructive(ARM_AMONTSQR);
+        assert_eq!(shape.name(), "almost_montgomery_square");
+        assert!(shape.operands().contains("a modulo n"));
+        assert_eq!(
+            shape.missing_constructor(),
+            "almost-Montgomery square congruence"
+        );
+    }
+
+    #[test]
+    fn negated_mod_inverse_is_typed() {
+        let shape = constructive(X86_NEGMODINV);
+        assert_eq!(shape.name(), "negated_modular_inverse");
+        assert!(shape.operands().contains("m -> z"));
+        assert!(shape
+            .missing_constructor()
+            .contains("negated modular inverse"));
+    }
+
+    #[test]
+    fn modular_square_root_is_typed() {
+        let shape = constructive(X86_SQRT_P25519_ALT);
+        assert_eq!(shape.name(), "modular_square_root");
+        assert!(shape.operands().contains("n modulo p_25519"));
+        assert!(shape.missing_constructor().contains("square-root witness"));
+    }
+
+    #[test]
+    fn edwards_decode_is_typed() {
+        let shape = constructive(X86_DECODE_ALT);
+        assert_eq!(shape.name(), "edwards_decode");
+        assert!(shape.operands().contains("n -> z"));
+        assert_eq!(
+            shape.missing_constructor(),
+            "Edwards decode range/limb relation"
+        );
+    }
+
+    #[test]
+    fn edwards_encode_is_typed() {
+        let shape = constructive(ARM_ENCODE);
+        assert_eq!(shape.name(), "edwards_encode");
+        assert!(shape.operands().contains("z (32 bytes)"));
+        assert_eq!(
+            shape.missing_constructor(),
+            "Edwards encode byte-list relation"
+        );
+    }
+
+    #[test]
+    fn edwards_point_is_typed() {
+        let shape = constructive(X86_EPADD);
+        assert_eq!(shape.name(), "edwards_point");
+        assert!(shape.operands().contains("add p3"));
+        assert!(shape.missing_constructor().contains("Edwards group-law"));
+    }
+
+    #[test]
+    fn edwards_scalarmul_is_typed() {
+        let shape = constructive(X86_SCALARMULBASE);
+        assert_eq!(shape.name(), "edwards_scalarmul");
+        assert!(shape.operands().contains("group_pow res"));
+        assert!(shape
+            .missing_constructor()
+            .contains("scalar-multiplication"));
+    }
+
+    // Negative control: a genuinely malformed equality is still refused, so the
+    // constructive detector does not turn every failure into a typed shape.
+    #[test]
+    fn a_malformed_equality_is_still_refused() {
+        let q = "`!z x a pc. nonoverlapping (word pc,0x10) (z,8 * 4) ==> ensures arm \
+                 (\\s. read PC s = word pc) \
+                 (\\s. bignum_from_memory (z,4) s = (a + )) (MAYCHANGE [PC])`";
+        assert_eq!(
+            parse_spec(q).expect_err("a malformed equality must be refused"),
+            "unrecognised postcondition equality shape"
+        );
+    }
+
+    // The non-overlapping premise is read from the real query text: the result
+    // span is the bare-byte result-first form `nonoverlapping (p3,128) (...)`, not
+    // a hard-coded `L * D` spelling.
+    #[test]
+    fn nonoverlap_is_extracted_from_the_real_premise() {
+        let no = parse_nonoverlapping(unquote(X86_EPADD)).expect("nonoverlapping premise");
+        assert_eq!(no.result_ptr, "p3");
+        assert_eq!(no.limb_factor, 8);
+        assert_eq!(no.digits, 16);
+    }
+
+    // The ARM `demont` placeholder bug: a typed close refusal that names the
+    // missing constructor and never writes `unknown operation` into a tactic.
+    #[test]
+    fn arm_demont_is_a_typed_refusal_without_a_placeholder() {
+        let shape = constructive(ARM_DEMONT);
+        assert_eq!(shape.name(), "montgomery_reduction");
+        let err = constructive_refusal("arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT", &shape);
+        let message = err.to_string();
+        assert!(message.starts_with("REFUSED at close:"), "{message}");
+        assert!(
+            message.contains("Montgomery reduction recurrence"),
+            "{message}"
+        );
+        assert!(
+            !message.contains(UNKNOWN_OPERATION_MARKER),
+            "a demont refusal carried the placeholder: {message}"
         );
     }
 }

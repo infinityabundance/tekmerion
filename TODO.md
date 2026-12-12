@@ -21604,3 +21604,82 @@ the outstanding checks. Ledger edits are committed with the work they record.
   paragraph, and the errata appended to `xcii506`/`xcii516`. README now states **123 per-variant
   verdicts + 27 transferred**, not 150/150, and the held-out figures are register **50/50**,
   schedule **25/50**, substitution **50/50**, total **125/150** with a recorded pre-run freeze.
+
+## T11.93 — Review intake, 2026-12-12 (post-`5a996c7`, held-out and sealed architecture)
+
+Every explicit instruction in the review and the accompanying note is captured here. Ledger edits
+are committed with the work they record.
+
+- [ ] **T11.93.1 (P0)** Re-measure the held-out population **under one freeze covering the whole
+  run**: fresh seeds 5334 (register), 5335 (schedule), 5336 (substitution), all three operators,
+  one experiment identity, no source changes between the first and last check. Report this as *the*
+  held-out number; keep the blended 125/150 only as a historical, explicitly-labelled figure.
+  *Acceptance:* one freeze over 150 checks, per-variant verdicts, and the single-engine rates.
+- [ ] **T11.93.2 (P0)** Complete **experiment identity binding**: `K_experiment = H(E, G, P, K, C, B)`
+  — constructor binary, generator implementation, immutable target population, kernel/dependencies,
+  configuration/evaluation policy, resource budgets. The freeze must validate seeds, the population
+  manifest digest, the kernel environment, configuration and budgets, not only three fields; each
+  result must bind object, statement, answer and transcript to `K_experiment`.
+  *Acceptance:* a freeze with a changed seed/population/kernel/config/budget refuses to run; the
+  per-variant manifest carries `experiment_id`.
+- [ ] **T11.93.3 (P0)** Jail attestation: hash the **frozen commit's `tools/` tree**, not the
+  working tree. *Acceptance:* `tools_digest` equals `git rev-parse <freeze_commit>:tools`-derived
+  tree hash, and a dirty working tree does not change it.
+- [ ] **T11.93.4 (P0)** Push the local freeze tag(s) to `origin`.
+  *Acceptance:* the tag resolves on the remote and the guard verifies it from a fresh clone.
+- [ ] **T11.93.5 (P1)** Sign the freeze commit (`git commit -S` or a signed tag); if no signing key
+  exists on this host, record the exact blocker and leave the commit unsigned rather than faking it.
+  *Acceptance:* a verified signature, or the blocker with the failing command.
+- [ ] **T11.93.6 (P0)** Parse the sealed **postcondition shapes**: 12 `unrecognised postcondition
+  equality shape` (8 ARM-equivalent + 4 x86), 6 `cannot find nonoverlapping shape in query`, and the
+  8 `demont` cases (4 ARM `unknown operation` placeholder, 4 x86 family-derivation). Build a typed
+  conclusion for each shape; where a real constructor exists, attempt construction. Do **not** emit a
+  placeholder candidate to move the emission rate — emission counts only with a real tactic.
+  *Acceptance:* each shape is parsed and either constructed or refused with the exact missing
+  constructor; the sealed census stage distribution is re-run and reported.
+  **Done for parsing, no construction available (2026-12-12, XCII.546).** `Conclusion::Constructive`
+  recognises ten shapes (`modular_conditional_inverse`, `montgomery_conditional_inverse`,
+  `montgomery_reduction`, `negated_modular_inverse`, `almost_montgomery_square`,
+  `modular_square_root`, `edwards_decode/encode/point/scalarmul`) with operands and a named
+  `missing_constructor()`. Non-overlap extraction now takes the real premise form and anchors on the
+  post-state result pointer. The ARM `demont` placeholder path is gone: **0** `unknown operation`
+  occurrences. Census: **all 35 at a typed `close` refusal** (was 18 registry / 21 structure /
+  13 unknown), `proved=0`, no answer emitted; no placeholder was fabricated to move the rate.
+  Lib 961, arith 176, clippy clean, madd and 100 sweep answers unchanged.
+- [ ] **T11.93.7 (P0)** Take ARM from recognition to construction: **0 checked** after registry
+  recognition. *Acceptance:* at least one ARM census family emits a real candidate or each names the
+  exact missing constructor (no coverage claim without a kernel verdict).
+  **Progress (2026-12-12, XCII.546).** All 18 census families now reach a typed `close` refusal with
+  a named missing constructor; none emits. Recognition is complete, construction is not: the next
+  lever is one of the named constructors (Montgomery reduction first, since `demont` is 8 of the
+  35).
+- [ ] **T11.93.8 (P0)** Scheduling-independent proof lowering: resolve the 25 recorded failures
+  through **reusable mechanisms**, not new schedule-specific conditions (the Exit close is the common
+  failure; see `xcii543`/`xcii544`). *Acceptance:* a mechanism that closes held-out schedule
+  variants from a fresh seed, or a smaller named residual.
+- [ ] **T11.93.9 (P0)** Complete the `cmadd` executable theorem. *Acceptance:* checked verdict, or a
+  smaller named residual per obligation.
+- [ ] **T11.93.10 (P0)** Certified quotient-witness synthesis, transferable across at least two
+  arithmetic families. *Acceptance:* a certified constructor, or a named residual.
+- [ ] **T11.93.11 (P0)** Higher-order DSFB integration: mechanically derive and certify a useful
+  refinement in the production path. *Acceptance:* a reproducible trace with no hand-authored
+  intermediate.
+- [ ] **T11.93.12 (P1)** Select and run a **fresh independent population** (population 3) inside the
+  jail with the frozen constructor, after the postcondition-shape work. *Acceptance:* a preregistered
+  population, jail run, kernel checks, and no development exposure.
+- [ ] **T11.93.13 (P1)** Lean 4 backend with shared mathematical derivations; currently blocked (no
+  toolchain/network). *Acceptance:* a pinned Lean check, or the blocker.
+- [ ] **T11.93.14 (P1)** Value-definition limitations: represent an entry path with **no** flag
+  definition so one-defined/one-undefined is not `Unique`; introduce explicit loop-header value
+  identities and require the induction invariant to establish their recurrence.
+  *Acceptance:* controls for both, with the loop recurrence stated.
+- [ ] **T11.93.15 (P1)** Induction routing: move from a positional `THENL` contract to **dynamic
+  classification of the live kernel obligations** before applying a transformation, so the router is
+  backend-independent. *Acceptance:* a live-goal classifier and a control where the obligation list
+  is permuted.
+- [ ] **T11.93.16 (P1)** Continue the sequential audit beyond B1 with real acceptance checks.
+  *Acceptance:* `audited`/`acceptance-verified` advance and the cursor moves.
+- [ ] **T11.93.17 (Honesty)** Keep the numbers distinct everywhere: 123/150 individual verdicts in
+  XCII.464 (27 transferred), blended 125/150 in XCII.533, and the single-engine rate from
+  T11.93.1. Coverage stays 256/898. *Acceptance:* the same figures in README, receipts and the
+  sealed report; no unlabeled aggregate.
