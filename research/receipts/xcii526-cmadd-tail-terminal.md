@@ -296,3 +296,105 @@ Two corrections to §6/§7, recorded here rather than by editing them:
 zero-trip arithmetic is discharged; the tail/terminal join is not. Non-regression:
 standard `madd` `ac6c4c0e…` (169177 B) and all 100 sweep answers (50 schedule +
 50 substitution) byte-identical to `.bench/xcii521/sweep.json`.
+
+---
+
+## 9. Append — single 6G/600 s attempt at the exit obligation (post-OOM)
+
+Safety gate checked before the one run:
+
+* `free -g` available = **89 GiB** (≥ 40 GiB required);
+* the candidate text contains `MESON` **0** times;
+* source candidate `/tmp/cmadd.v5.answer` sha256
+  `b7e2ea48c671acdcf59466be44fa29a515ad072c07af7a5e0779fdbcb58e8bcd` (2923 B);
+* exactly **one** attempt, `tools/cap.sh --timeout 600 6G`, no retry.
+
+The attempt replaced the first post-`ASM_ARITH_TAC` `ALL_TAC` of the principal
+`PADOWN` with a guarded tail-regime split and a preamble simulation:
+
+```
+(fun g -> try
+  (REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC "s0" THEN
+   ASM_CASES_TAC `p - MIN p n = 0` THENL
+     [ ALL_TAC
+     ; ASM_CASES_TAC `p - MIN p n = 1` THENL
+         [ ALL_TAC
+         ; (fun h -> try
+               (X86_STEPS_TAC BIGNUM_CMADD_EXEC (1--9) THEN PRINT_GOAL_TAC) h
+             with e -> (print_string ("CMADD_EXIT_STEP_FAIL: " ^ Printexc.to_string e ^ "\n"); ALL_TAC h)) ] ]) g
+  with e -> (print_string ("CMADD_EXIT_FAIL: " ^ Printexc.to_string e ^ "\n"); ALL_TAC g))
+```
+
+Verbatim decisive output (`.bench/xcii530/residual_exit.txt`):
+
+```
+CMADD_EXIT_STEP_FAIL: Failure("tryfind")
+===RESIDUAL===
+7 subgoals (7 total)
+...
+Rejection: MissingVerdict { detail: Diagnostic { text: "the process exited successfully but printed no explicit verdict" } }
+cap.sh: group=3166446 rc=0 sampled_group_peak_rss_kb=307584 max_process_vmhwm_kb=307584
+cap.sh: group=3166236 rc=5 sampled_group_peak_rss_kb=39624 max_process_vmhwm_kb=6232
+```
+
+Kernel rc = 0; no timeout; peak ≈ 0.30 GiB (limit 6G). The attempt did **not**
+reach the exit: the first post-`ASM_ARITH_TAC` `ALL_TAC` is the **initial**
+principal premise (`read RIP s0 = word (pc + 1)` → `pc + 45`), not the exit. The
+`X86_STEPS_TAC (1--9)` preamble simulation failed with `Failure("tryfind")`
+because the guard on `p - MIN p n` is symbolic, so each of the three tail
+regimes remains as an `eventually` goal from `pc + 1`, e.g. (hyps
+`~(p - MIN p n = 0)`, `~(p - MIN p n = 1)`):
+
+```
+`eventually x86
+ (\s'.
+      (bytes_loaded s' (word pc) (BUTLAST bignum_cmadd_tmc) /\
+       read RIP s' = word (pc + 45) /\
+       read RCX s' = word (MIN p n - 1) /\
+       read RDI s' = word (p - MIN p n) /\
+       read RSI s' = word z /\ read R8 s' = word x /\
+       read RDX s' = word c /\ read R9 s' = word c /\
+       read R10 s' = word (MIN p n - (MIN p n - 1)) /\
+       bignum_from_memory (word z,p) s' +
+       2 EXP (64 * (MIN p n - (MIN p n - 1))) * val (read R11 s') =
+       d + c * nsum {j | j < MIN p n - (MIN p n - 1)}
+             (\j. 2 EXP (64 * j) * bigdigit a j)) /\
+      (MAYCHANGE [RIP; RAX; RDI; RCX; RDX; R9; R10; R11; RBX] ,,
+       MAYCHANGE [CF; PF; AF; ZF; SF; OF] ,,
+       MAYCHANGE [events] ,,
+       MAYCHANGE [memory :> bytes (word z,8 * p)])
+      s0
+      s')
+ s0`
+```
+
+The exit obligation itself is unchanged (residual #1, `pc + 78` → `pc + 126`):
+
+```
+`ensures x86
+ (\s. bytes_loaded s (word pc) (BUTLAST bignum_cmadd_tmc) /\
+      read RIP s = word (pc + 78) /\
+      (read RCX s = word 0 /\ read RDI s = word (p - MIN p n) /\
+       read RSI s = word z /\ read R8 s = word x /\
+       read RDX s = word c /\ read R9 s = word c /\
+       read R10 s = word (MIN p n - 0) /\
+       bignum_from_memory (word z,p) s +
+       2 EXP (64 * (MIN p n - 0)) * val (read R11 s) =
+       d + c * nsum {j | j < MIN p n - 0} (\j. 2 EXP (64 * j) * bigdigit a j)) /\
+      read R10 s = word (MIN p n - 0))
+ (\s. read RIP s = word (pc + 126) /\
+      bignum_from_memory (word z,p) s = lowdigits (d + c * a) p /\
+      (n <= p ==> read RAX s = word (highdigits (d + c * a) p)))
+ (MAYCHANGE [RIP; RAX; RDI; RCX; RDX; R9; R10; R11; RBX] ,,
+  MAYCHANGE [CF; PF; AF; ZF; SF; OF] ,,
+  MAYCHANGE [events] ,,
+  MAYCHANGE [memory :> bignum (word z,p)])`
+```
+
+**Boundary (negative result):** no `===CLOSED===`, no `status=checked`, no
+verdict. The single attempt split the **initial** premise into the three tail
+regimes (5 → 7 subgoals) and left the exit untouched; it is therefore not a
+reduction. The next attempt must replace the branch that actually carries the
+exit (not the first `ALL_TAC`) and resolve the `p - MIN p n` guard with an
+explicit `read RIP sN = word (pc + 0x..)` before stepping, exactly as the
+zero-trip close did. No second attempt was run.
