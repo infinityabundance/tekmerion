@@ -20270,9 +20270,22 @@ section; it is never a production dependency.
   protocol is still `defined-no-runs`: no external supplier, no unseen population, no real
   withheld proof and no frozen engine that consumes sealed inputs. The machinery is validated;
   the execution gap is not closed.
+  **Progress (2026-12-12, XCII.481/486/493/527/528/529).** A real 12-target pilot and a fresh
+  35-target population have now run: 0 proved / 47 refused / 0 crashed, every refusal typed, the
+  jail self-test denies the proof trees, and the emitter's `sealed-eval` guard refuses a sealed
+  task's `.ml` while allowing its object. **Open:** the sealed run does not yet execute inside
+  `tools/sealed_jail.sh` with the sealed guard in one command (the jail's frozen argv cannot carry
+  the guard flags), and the freeze has no `freeze_closure`, so the tag binds committed `tools/`
+  and the commit but not the Rust producer or the rebuilt release binaries.
 - [ ] **T11.86.1.2** Freeze compiler revision, dependency inventory, configuration, budgets and
   initial proof state before target exposure; record them in a manifest and refuse a run whose
   actual values differ. *Acceptance:* one byte-identical rerun from the frozen manifest.
+  **Known drift (2026-12-12).** `research/sealed/frozen.json` pins the 0.5.1 release engine
+  binaries (`1c6bb2ec…`, `d5377018…`). Development on `staging` has since changed `src/tools/**`,
+  so `tests/xcii228_sealed_freeze.rs` now fails its regeneration comparison (2 failures: the
+  engine bytes, plus a missing stored artifact). This is the expected staging-vs-release drift,
+  not a reproducibility result: the freeze must be renewed by the next release (version bump,
+  re-freeze, new tag). It was not silently rewritten.
 - [ ] **T11.86.1.3** Construct a genuinely unseen population of at least 30–50 machine-code
   problems, spanning ARM and x86, multiple arithmetic families and real implementation variation
   (not renamed or superficially transformed existing targets). *Acceptance:* a population manifest
@@ -20670,6 +20683,13 @@ section; it is never a production dependency.
   cases and the four PADOWN premises; the first is the **exit** obligation, which is exactly the
   `CMADD_TOTAL_FOLD` join + `CMADD_TERMINAL` step. No verdict is claimed; the adjudicator rejects
   the capture (`MissingVerdict`). Standard madd `ac6c4c0e…` and all 150 variants byte-identical.
+  **Progress (2026-12-12, XCII.526).** The zero-trip branch is now derived from the decoded
+  guard/target/exit structure and discharged with `MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND`
+  instead of `ASM_MESON_TAC` (no `MESON` in the emitted text). Candidate `b7e2ea48…` (2923 B) leaves
+  **5 subgoals**, checked at a **6G / 600 s** cap with peak RSS 39.7 MB, so the zero-trip obligation
+  is discharged and no runaway occurs. The remaining five are the exit obligation (tail `PADOWN` +
+  `CMADD_TERMINAL`), three principal-induction premises and the `MIN p n = 1` case. Still no answer
+  verdict, and standard madd plus all 100 sweep answers are byte-identical.
 - [x] **T11.87.7 (P0)** Advance the audit cursor from A3 through the completed claim-correction
   items with acceptance evidence, not pointers. *Acceptance:* A3–A6 have explicit dispositions and
   the cursor and counts move.
