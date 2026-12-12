@@ -21703,8 +21703,17 @@ committed with the work they record.
   produced since it landed; the exit generalisation (T11.94.2) is its first intended use.
 - [ ] **T11.94.2 (P0)** Re-apply the exit generalisation under the versioning rule and resolve the two
   residual classes: displaced high-word promotion (`hd`) and conditional branch normalisation
-  (`dest_eq`). *Acceptance:* the six sampled failures close, or each names a smaller residual; the
+  *Acceptance:* the six sampled failures close, or each names a smaller residual; the
   new standard answer is versioned and checked.
+  **Progress, change preserved as a patch (2026-12-12, XCII.553).** The goal-content Exit guard
+  removes both crashes on six sampled 5332 failures, but the **gated route is impossible under
+  byte-identity**: the standard and schedule queries are the same file, the answer digest classes mix
+  successes and failures (`ac6c4c0e…`: 21 failed / 8 checked), and an object-decoded gate broad
+  enough to catch the failures changes 30 of the 50 development answers. The change therefore needs
+  the versioning path, whose gate requires re-checking the 123 individually-checked variants (~4.3 h).
+  The diff is preserved at `research/experiments/xcii553/exit-close.patch`; the working tree is
+  restored to the admitted constructor (`ac6c4c0e…`, 169177 B). The `dest_eq` residual is upstream
+  (conditional branch→epilogue), not the Exit close.
 - [ ] **T11.94.3 (P0)** **Montgomery reduction constructor** (8 census targets, 4 ARM + 4 x86), using
   the existing kernel work (`MONT_BODY_STEP`, prologue fold, entry cancellation, outer factor) as a
   general constructor rather than a one-routine proof. *Acceptance:* a candidate that closes on the
@@ -21734,16 +21743,26 @@ committed with the work they record.
   development-exposed. *Acceptance:* a single-engine run on 5335 with frozen identity.
 - [ ] **T11.94.9 (P1)** HOL Light and Lean 4 backend independence; Lean currently blocked.
   *Acceptance:* a shared derivation checked by both, or the blocker.
-- [ ] **T11.94.10 (P1)** Mark retroactively reconstructed identity components as **reconstructed**
+- [x] **T11.94.10 (P1)** Mark retroactively reconstructed identity components as **reconstructed**
   (not contemporaneously captured) in the freeze and receipts.
   *Acceptance:* a `reconstructed: true` field per such component.
-- [ ] **T11.94.11 (P1)** Exercise the strengthened attestation's **positive path on the real
+  **Done (2026-12-12, XCII.550).** `research/experiments/xcii533/phases.json` marks the phase-1
+  components that were not contemporaneously captured as `reconstructed`, with the reason recorded.
+- [x] **T11.94.11 (P1)** Exercise the strengthened attestation's **positive path on the real
   repository**, not only in a temporary clean repo. *Acceptance:* a real-repo attest/verify run.
-- [ ] **T11.94.12 (P1)** Reproducible builds: freeze the **git tree hash of `src/`** (closing the
+  **Done (2026-12-12, XCII.550).** A real `git worktree` at the freeze commit: `guard --attest`
+  wrote and `--verify-attestation` verified (`ATTEST_RC=0`, `VERIFY_RC=0`), with the main tree
+  correctly refusing a dirty `tools/`.
+- [x] **T11.94.12 (P1)** Reproducible builds: freeze the **git tree hash of `src/`** (closing the
   `emit.rs` binding gap) and build with `CARGO_INCREMENTAL=0`, `codegen-units=1`, `--locked`, and
   path remapping, so "source-identical, binary-different" cannot recur.
   *Acceptance:* two clean builds of the same tree are byte-identical and the freeze records the src
   tree hash.
+  **Done (2026-12-12, XCII.550).** `tools/repro_build.sh` builds twice with
+  `CARGO_INCREMENTAL=0`, `--remap-path-prefix`, `--locked`, `codegen-units=1`; the two emitters are
+  byte-identical (`emit 4ff980f4…`, `emit_x86 a35d301a…`). The freeze now carries
+  `src_tree_sha256` (`git rev-parse <rev>:src`) and `src_clean`, validated by `--check`; a dirty
+  `src/` refuses.
 - [ ] **T11.94.13 (Protocol)** Audit the earlier held-out sets for duplicate objects (5331/5333)
   against development, and restate the 100% figures over unique objects only.
   *Acceptance:* a digest-level table; numbers shrink if overlap exists.

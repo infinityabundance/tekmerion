@@ -1,0 +1,243 @@
+diff --git a/src/tools/arith_derive/induction.rs b/src/tools/arith_derive/induction.rs
+index c2ab27d..8cdfd78 100644
+--- a/src/tools/arith_derive/induction.rs
++++ b/src/tools/arith_derive/induction.rs
+@@ -286,10 +286,102 @@ pub fn identify_obligation(
+     }
+ }
+ 
++/// The decoded shape of a residual subgoal handed to the pass-carries Exit
++/// close.
++///
++/// XCII.553: `THEN` applies the close to **every** subgoal the candidate leaves.
++/// The Exit obligation is the pass-carries existential; the two sibling shapes a
++/// schedule reordering can leave are the single inner-conservation equation and
++/// the top-level `ensures`.  This mirrors the proof-time guard compiled into
++/// [`super::pass_close`] so the same content predicate is unit-tested in Rust.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub struct ResidualGoalShape {
++    /// Number of leading `?x.` witnesses (`strip_exists`).
++    pub bound_variables: usize,
++    /// Number of top-level conjuncts (`conjuncts`).
++    pub conjuncts: usize,
++    /// Whether one conjunct is the radix identity `B = 2 EXP 64`.
++    pub has_base_identity: bool,
++}
++
++/// The number of top-level conjuncts in the Exit pass-carries existential.
++pub const EXIT_PASS_CARRIES_CONJUNCTS: usize = 8;
++
++/// Route a residual subgoal to [`InductionObligation::Exit`] by content.
++///
++/// Exit iff it has at least one leading witness, at least
++/// [`EXIT_PASS_CARRIES_CONJUNCTS`] top-level conjuncts, and carries the radix
++/// identity `B = 2 EXP 64`.  The inner-conservation equation (one conjunct, no
++/// witnesses) and the top-level `ensures` (one conjunct, no witnesses) are
++/// refused with a typed [`ObligationRouteError::Unsupported`], never silently
++/// treated as the Exit.  The predicate is a decoded goal fact: it names no
++/// schedule, variant index, seed or routine.
++pub fn classify_exit_residual(
++    shape: &ResidualGoalShape,
++) -> Result<InductionObligation, ObligationRouteError> {
++    if shape.bound_variables > 0
++        && shape.conjuncts >= EXIT_PASS_CARRIES_CONJUNCTS
++        && shape.has_base_identity
++    {
++        Ok(InductionObligation::Exit)
++    } else {
++        Err(ObligationRouteError::Unsupported {
++            detail: format!(
++                "residual goal is not the Exit pass-carries shape: bound={} conjuncts={} base_identity={}",
++                shape.bound_variables, shape.conjuncts, shape.has_base_identity
++            ),
++        })
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn the_exit_pass_carries_shape_routes_to_exit() {
++        let exit = ResidualGoalShape {
++            bound_variables: 7,
++            conjuncts: EXIT_PASS_CARRIES_CONJUNCTS,
++            has_base_identity: true,
++        };
++        assert_eq!(classify_exit_residual(&exit), Ok(InductionObligation::Exit));
++    }
++
++    #[test]
++    fn the_sibling_residual_shapes_are_refused() {
++        // `hd` class: the single inner-conservation equation.
++        let inner_equation = ResidualGoalShape {
++            bound_variables: 0,
++            conjuncts: 1,
++            has_base_identity: false,
++        };
++        // `dest_eq` class: the top-level `ensures` handed to the closer.
++        let ensures = ResidualGoalShape {
++            bound_variables: 0,
++            conjuncts: 1,
++            has_base_identity: false,
++        };
++        // A short existential without the radix identity is not the Exit either.
++        let short_without_radix = ResidualGoalShape {
++            bound_variables: 7,
++            conjuncts: 4,
++            has_base_identity: false,
++        };
++        // Eight conjuncts but no radix identity is not the Exit.
++        let no_radix = ResidualGoalShape {
++            bound_variables: 7,
++            conjuncts: EXIT_PASS_CARRIES_CONJUNCTS,
++            has_base_identity: false,
++        };
++        for shape in [inner_equation, ensures, short_without_radix, no_radix] {
++            assert!(matches!(
++                classify_exit_residual(&shape),
++                Err(ObligationRouteError::Unsupported { .. })
++            ));
++        }
++    }
++
+     #[test]
+     fn the_padown_contract_names_the_exit_last() {
+         let obligations = padown_obligations("MIN p n - 1");
+diff --git a/src/tools/arith_derive/pass_close.rs b/src/tools/arith_derive/pass_close.rs
+index d22d6f1..e3132ff 100644
+--- a/src/tools/arith_derive/pass_close.rs
++++ b/src/tools/arith_derive/pass_close.rs
+@@ -20,8 +20,21 @@
+ //! [`append_to_assembled_answer`] splices the tactic onto an already-assembled
+ //! answer by replacing the answer's final closing parenthesis with
+ //! `THEN (<tactic>)`.  That is exactly the structure XCII.437 sealed
+-//! (`...raise e)\nTHEN\n(closing)\n)`), so the emitted answer is
+-//! byte-identical to the admitted one when the candidate is unchanged.
++//! (`...raise e)\nTHEN\n(closing)\n)`).
++//!
++//! XCII.553: the tactic now opens with a **goal-content guard**.  `THEN` applies
++//! the closing to every subgoal the candidate left, and a schedule reordering
++//! can leave a second subgoal (the inner-conservation equation) beside the Exit
++//! existential, or leave the top-level `ensures` in place of it.  The previous
++//! body destructured the goal positionally (`el 0`,`el 1`, …) and raised
++//! `Failure("hd")`/`Failure("dest_eq")` on those shapes.  The guard classifies
++//! the live goal by content — a non-empty leading existential, at least eight
++//! conjuncts, and the radix identity `B = 2 EXP 64` — and applies the arithmetic
++//! only to that shape, leaving every other subgoal untouched (`ALL_TAC`) with a
++//! named `EXIT_CLOSE_NOT_TARGET` refusal.  The predicate is a decoded goal fact,
++//! never a schedule index, seed or routine name.  Because the guard's bytes are
++//! part of the answer, this is a **certificate-version event**, not a byte-free
++//! change (see `research/receipts/xcii553-exit-gated.md`).
+ 
+ macro_rules! pass_close_tactic {
+     ($lead:literal, $tail:literal) => {
+@@ -591,7 +604,23 @@ macro_rules! pass_close_tactic {
+  fun (asl,w) ->
+ "####,
+             $lead,
+-            r####"   let _,body = strip_exists w in
++            r####"   let isexit =
++     (try
++        let (vars,bdy) = strip_exists w in
++        let cs = conjuncts bdy in
++        vars <> [] && List.length cs >= 8 &&
++        List.exists
++          (fun c -> (try aconv (snd (dest_eq c)) (`2 EXP 64`) with _ -> false)) cs
++      with _ -> false) in
++   if not isexit then
++     (print_string ("EXIT_CLOSE_NOT_TARGET: obligation!=Exit bound=" ^
++        (try string_of_int (List.length (fst (strip_exists w))) with _ -> "?") ^
++        " conjuncts=" ^
++        (try string_of_int (List.length (conjuncts (snd (strip_exists w)))) with _ -> "?") ^
++        "\n");
++      ALL_TAC (asl,w))
++   else
++   let _,body = strip_exists w in
+    let conjs = conjuncts body in
+    let bt  = lhs (el 0 conjs) in
+    let b2t = lhs (el 1 conjs) in
+@@ -660,11 +689,16 @@ macro_rules! pass_close_tactic {
+ ///
+ /// Compiled in from the programme's verified closing; never read from disk.
+ ///
+-/// XCII.505: this is the original closing, byte-identical to the pre-`540b5ac`
+-/// text.  The fail-closed `try ... with` diagnostic wrapper lives in
+-/// [`PASS_CLOSE_TACTIC_DIAGNOSTIC`] and is selected only for the substituted-
+-/// address shape, so the standard `madd`, the xor-only substitutions and every
+-/// schedule variant keep these exact bytes.
++/// XCII.553: this is the goal-content-guarded closing.  Its first expression
++/// classifies the live goal (`EXIT_CLOSE_NOT_TARGET` on a non-Exit shape) so a
++/// reordered schedule cannot raise `Failure("hd")`/`Failure("dest_eq")` in the
++/// positional destructuring that follows.  The guard changes the admitted
++/// standard answer's bytes, so the standard is re-adjudicated through the
++/// certificate-version path rather than admitted in place.
++///
++/// The fail-closed `try ... with` diagnostic wrapper lives in
++/// [`PASS_CLOSE_TACTIC_DIAGNOSTIC`] and is selected for the substituted-address
++/// shape; it is this same guarded body with the wrapper added.
+ pub const PASS_CLOSE_TACTIC: &str = pass_close_tactic!("", ")\n");
+ 
+ /// The fail-closed **diagnostic** form of the closing (XCII.505).
+@@ -730,9 +764,37 @@ mod tests {
+         );
+     }
+ 
+-    /// XCII.505: the original closing (used for the standard `madd`, the
+-    /// xor-only substitutions and every schedule variant) carries no fail-closed
+-    /// wrapper; the diagnostic form is the same tactic with the wrapper added.
++    /// XCII.553: the goal-content gate is part of the compiled-in closing and
++    /// names its refusal, so a non-Exit sibling subgoal is left observable
++    /// instead of raising in the positional destructuring.
++    #[test]
++    fn the_closing_carries_the_goal_content_exit_gate() {
++        for marker in [
++            "EXIT_CLOSE_NOT_TARGET",
++            "let isexit =",
++            "strip_exists w",
++            "aconv (snd (dest_eq c)) (`2 EXP 64`)",
++            "List.length cs >= 8",
++            "ALL_TAC (asl,w))",
++        ] {
++            assert!(
++                PASS_CLOSE_TACTIC.contains(marker),
++                "the goal-content gate lacks {marker}"
++            );
++        }
++        // The gate precedes the positional destructuring it protects.
++        let gate = PASS_CLOSE_TACTIC.find("EXIT_CLOSE_NOT_TARGET").unwrap();
++        let destructure = PASS_CLOSE_TACTIC
++            .find("let _,body = strip_exists w")
++            .unwrap();
++        assert!(
++            gate < destructure,
++            "the gate must precede the destructuring"
++        );
++    }
++
++    /// XCII.505: the diagnostic form is the same tactic with the fail-closed
++    /// wrapper added; it carries no separate gate.
+     #[test]
+     fn the_diagnostic_closing_is_the_wrapped_original() {
+         assert!(
+@@ -744,7 +806,7 @@ mod tests {
+             "the diagnostic closing must carry the fail-closed wrapper"
+         );
+         // The two forms differ only by the wrapper, so the diagnostic is the
+-        // original with `try` inserted after the goal destructuring and the
++        // original with `try` inserted after `fun (asl,w) ->` and the
+         // `with e -> ...` handler appended.  The tail anchor includes the unique
+         // `TOTAL_TAC_FAILED` context because `(asl,w))` occurs earlier in the
+         // tactic as well.
+@@ -752,8 +814,8 @@ mod tests {
+             PASS_CLOSE_TACTIC_DIAGNOSTIC,
+             PASS_CLOSE_TACTIC
+                 .replacen(
+-                    "fun (asl,w) ->\n   let _,body = strip_exists w in",
+-                    "fun (asl,w) ->\n   try\n   let _,body = strip_exists w in",
++                    "fun (asl,w) ->\n   let isexit =",
++                    "fun (asl,w) ->\n   try\n   let isexit =",
+                     1,
+                 )
+                 .replacen(
