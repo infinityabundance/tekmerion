@@ -231,3 +231,23 @@ Only the new, untracked `research/experiments/xcii548/` directory appears;
 `.bench/xcii548/` is git-ignored. No `src/`, `tools/`, `TODO.md`, `Cargo.*`, or
 prior xcii464/533/534 file was modified. Nothing was committed or pushed; the
 branch remains `staging`.
+
+---
+
+## Drift notice (orchestrator, 2026-12-12) — the continuation ran across commits
+
+The first phase (schedule 000–049, substitution 000–017) completed under the frozen revision
+`1ce08bc4…`. The continuation process then kept running after the task was cancelled, while two
+commits landed (`d49d9a4` reproducible build, `c7b0d0d` answer versioning). It was stopped by the
+orchestrator at substitution 048 / register 026.
+
+Therefore:
+
+* **Pre-drift and usable:** schedule_reordering **29/50 checked, 21 tactic failures**;
+  substitution 000–017 **18/18 checked**. These are the single-engine rows cited as XCII.548.
+* **Post-drift and not usable as a frozen measurement:** substitution 018–047 (30 checked) and
+  register 000–026 (21 checked, 29 not run). They are retained as diagnostic evidence only; they are
+  not counted in any rate.
+
+The freeze was never re-written during the run. The drift is recorded here rather than repaired by
+back-dating a freeze.

@@ -98,9 +98,44 @@ _MIRROR_KEYS = (
     "emitter_sha256",
     "pass_close_sha256",
     "git_revision",
+    "src_tree_sha256",
+    "src_clean",
     "seeds",
     "population_manifest_sha256",
 )
+
+
+def migrate(legacy_path, path=None, repo=REPO):
+    """Rewrite a legacy (digest-only) freeze with the full identity.
+
+    An emitter binary is not in git, so the historical emitter / pass_close /
+    revision / seeds are preserved from the legacy file; everything else is
+    re-derived from the live tree at that revision.  This is idempotent and is
+    how the committed historical freeze file was migrated.
+    """
+    legacy = json.loads(Path(legacy_path).read_text())
+    revision = legacy.get("git_revision") or identity_lib.git_revision(repo)
+    seeds = legacy.get("seeds") or dict(SEEDS)
+    recorded_population = legacy.get("population_manifest_sha256")
+    identity = identity_lib.build_identity(
+        SPEC,
+        repo,
+        revision=revision,
+        emitter_sha256=legacy.get("emitter_sha256"),
+        pass_close_sha256=legacy.get("pass_close_sha256"),
+        seeds=seeds,
+    )
+    if recorded_population is not None:
+        if recorded_population != identity["population_manifest_sha256"]:
+            raise FreezeError(
+                "legacy population_manifest_sha256 does not match the live file "
+                f"(legacy={recorded_population} live="
+                f"{identity['population_manifest_sha256']})")
+    data = identity_lib.freeze_record(SPEC, identity)
+    path = Path(path) if path is not None else Path(repo) / FREEZE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n")
+    return data
 
 
 def check_freeze(path=None, repo=REPO, live=None):
@@ -110,7 +145,12 @@ def check_freeze(path=None, repo=REPO, live=None):
     own identity, when a scalar mirror drifts from the identity, or when any
     leaf of the recorded identity differs from the live tuple.  The message
     names every changed key.
+
+    A dirty ``src/`` refuses before anything is compared: the identity binds the
+    committed ``src/`` tree, so an uncommitted edit means the tree no longer
+    corresponds to the freeze.
     """
+    identity_lib.require_clean_src(repo)
     path = Path(path) if path is not None else Path(repo) / FREEZE
     if not path.is_file():
         raise FreezeError(
@@ -151,6 +191,9 @@ def main(argv=None):
     group.add_argument("--write", action="store_true", help="(re)write the freeze file")
     group.add_argument("--check", action="store_true", help="verify the freeze file")
     group.add_argument(
+        "--migrate", metavar="OLD",
+        help="rewrite a legacy freeze, preserving its emitter/revision/seeds")
+    group.add_argument(
         "--stamp-manifest", metavar="MANIFEST",
         help="write experiment_id into a per-variant manifest and every row")
     parser.add_argument("--file", default=None, help="freeze path (default: repo default)")
@@ -162,6 +205,12 @@ def main(argv=None):
         print("stamped manifest:", args.stamp_manifest,
               "experiment_id=", data["experiment_id"], "rows=",
               len(data.get("variants", [])))
+        return 0
+
+    if args.migrate:
+        data = migrate(args.migrate, args.file)
+        print("migrated freeze:", json.dumps(
+            {"experiment_id": data["experiment_id"]}, sort_keys=True))
         return 0
 
     if args.write:
