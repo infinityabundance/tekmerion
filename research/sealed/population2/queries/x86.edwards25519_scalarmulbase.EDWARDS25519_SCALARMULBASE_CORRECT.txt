@@ -1,0 +1,22 @@
+`!tables res scalar n pc stackpointer.
+    riprel32_within_bounds tables (pc + 174) /\
+    ALL (nonoverlapping (stackpointer,488))
+        [(word pc,0x3076); (word tables,48576); (res,64); (scalar,32)] /\
+    ALL (nonoverlapping (res,64)) [(word pc,0x3076); (word tables,48576)]
+    ==> ensures x86
+         (\s. bytes_loaded s (word pc) (edwards25519_scalarmulbase_tmc pc tables) /\
+              read RIP s = word(pc + 0x11) /\
+              bytes_loaded s (word tables)
+                edwards25519_scalarmulbase_constant_data /\
+              read RSP s = stackpointer /\
+              C_ARGUMENTS [res; scalar] s /\
+              bignum_from_memory (scalar,4) s = n)
+         (\s. read RIP s = word (pc + 0x3064) /\
+              bignum_pair_from_memory(res,4) s =
+              paired (modular_encode (256,p_25519))
+                     (group_pow edwards25519_group E_25519 n))
+         (MAYCHANGE [RIP; RDI; RSI; RAX; RBX; RCX; RDX; RBP;
+                     R8; R9; R10; R11; R12; R13; R14; R15] ,,
+          MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+          MAYCHANGE [memory :> bytes(res,64);
+                     memory :> bytes(stackpointer,488)])`

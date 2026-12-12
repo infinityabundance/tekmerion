@@ -14,8 +14,11 @@ on disk:
 * the extracted query's SHA-256 must equal ``queries.json``'s ``sha256``;
 * the human target proof's SHA-256 must equal the target's ``spec_sha256``.
 
-Any disagreement in a count, path or digest is refused (exit 2) and nothing is
-written.  The proof file is only hashed, never opened for its content.
+The query's ``source`` must be one of exactly two recorded forms: a retrieved
+``.bench/*/<task>/query.txt`` artefact, or the opt-in benchmark-dataset field
+``problems.json#query`` (``tools/extract_sealed_queries.py --query-from-problems``).
+A ``.ml`` source is refused.  The proof file is only hashed, never opened for its
+content.
 
 Paths in the manifest are written relative to the manifest's own directory,
 because ``tools/sealed_bench.py`` resolves them there (``base_dir`` is the
@@ -43,6 +46,7 @@ PROTOCOL = "tekmerion-sealed"
 VERSION = 1
 EXPECTED_STATUS = "extracted"
 MANIFEST_STATUS = "valid"
+QUERY_SOURCE_PROBLEMS = "problems.json#query"
 
 
 def refuse(message: str) -> "None":
@@ -137,6 +141,16 @@ def main() -> int:
             refuse(
                 f"target {task!r} query status is {query.get('status')!r}, "
                 f"expected {EXPECTED_STATUS!r}"
+            )
+        source = query.get("source")
+        if not isinstance(source, str) or not source:
+            refuse(f"target {task!r} query has no recorded source")
+        if source.lower().endswith(".ml"):
+            refuse(f"target {task!r} query source points at a .ml proof: {source!r}")
+        if source != QUERY_SOURCE_PROBLEMS and "query.txt" not in source:
+            refuse(
+                f"target {task!r} query source {source!r} is neither a retrieved "
+                f"query.txt nor {QUERY_SOURCE_PROBLEMS!r}"
             )
 
         object_path = REPO / target["object"]

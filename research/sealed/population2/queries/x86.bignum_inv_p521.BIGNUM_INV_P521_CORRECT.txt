@@ -1,0 +1,18 @@
+`!z x n pc stackpointer.
+        ALL (nonoverlapping (stackpointer,360))
+            [(word pc,0x1be6); (z,8 * 9); (x,8 * 9)] /\
+        nonoverlapping (word pc,0x1be6) (z,8 * 9)
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_inv_p521_tmc) /\
+                  read RIP s = word(pc + 0x11) /\
+                  read RSP s = stackpointer /\
+                  C_ARGUMENTS [z; x] s /\
+                  bignum_from_memory (x,9) s = n)
+             (\s. read RIP s = word (pc + 0x1bd4) /\
+                  bignum_from_memory(z,9) s =
+                  (if p_521 divides n then 0 else inverse_mod p_521 n))
+          (MAYCHANGE [RIP; RDI; RSI; RAX; RBX; RCX; RDX; RBP;
+                      R8; R9; R10; R11; R12; R13; R14; R15] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bytes(z,8 * 9);
+                      memory :> bytes(stackpointer,360)])`

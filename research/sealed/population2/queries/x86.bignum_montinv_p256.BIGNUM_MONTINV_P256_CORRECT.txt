@@ -1,0 +1,19 @@
+`!z x n pc stackpointer.
+        ALL (nonoverlapping (stackpointer,240))
+            [(word pc,0x158d); (z,8 * 4); (x,8 * 4)] /\
+        nonoverlapping (word pc,0x158d) (z,8 * 4)
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_montinv_p256_tmc) /\
+                  read RIP s = word(pc + 0x11) /\
+                  read RSP s = stackpointer /\
+                  C_ARGUMENTS [z; x] s /\
+                  bignum_from_memory (x,4) s = n)
+             (\s. read RIP s = word (pc + 0x157b) /\
+                  bignum_from_memory(z,4) s =
+                  (if p_256 divides n then 0
+                   else (2 EXP 512 * inverse_mod p_256 n) MOD p_256))
+          (MAYCHANGE [RIP; RDI; RSI; RAX; RBX; RCX; RDX; RBP;
+                      R8; R9; R10; R11; R12; R13; R14; R15] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bytes(z,8 * 4);
+                      memory :> bytes(stackpointer,240)])`

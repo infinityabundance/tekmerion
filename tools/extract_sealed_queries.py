@@ -16,6 +16,16 @@ For each of the 12 frozen tasks this tool looks for such an artefact.
   upstream .ml``.  The proof is **not** opened, parsed, or reconstructed from;
   absence stays absence.
 
+``--query-from-problems`` (opt-in; the default is unchanged) adds one explicit,
+recorded fallback source for a fresh population that has no retrieved
+``query.txt``.  When no retrieved artefact exists, the query is taken verbatim
+from the benchmark dataset ``.bench/problems.json`` field ``query`` (a benchmark
+artefact, not the human proof script) and recorded as
+``source: "problems.json#query"`` with the SHA-256 and byte length of the exact
+bytes taken.  The upstream ``.ml`` proof is still never opened; it is only
+hashed by the selector.  Without the flag the output is byte-for-byte what this
+tool produced before (the frozen pilot's default behaviour).
+
 The output ``research/sealed/queries.json`` therefore separates the query from
 the proof: the query is committed under ``research/sealed/queries/`` and the
 proof is never consulted.
@@ -37,10 +47,17 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "research/sealed/targets.json"
 QUERIES_DIR = ROOT / "research/sealed/queries"
 BENCH = ROOT / ".bench"
+PROBLEMS = BENCH / "problems.json"
+PROBLEMS_SOURCE = "problems.json#query"
 
 ABSENT_REASON = (
     "not retrieved locally; requires the benchmark retrieval step, not the "
     "upstream .ml"
+)
+
+PROBLEMS_ABSENT_REASON = (
+    "no retrieved .bench/*/<task>/query.txt and no 'query' field in "
+    ".bench/problems.json; the upstream .ml proof is not used"
 )
 
 RULE = (
@@ -48,6 +65,18 @@ RULE = (
     "already-retrieved benchmark artefact under .bench/*/<task>/query.txt; the "
     "upstream .ml proof is not opened, parsed, or reconstructed from. When no "
     "retrieved query exists the status is 'absent'."
+)
+
+PROBLEMS_RULE = (
+    "The query is never taken from the proof. A query is recorded from an "
+    "already-retrieved benchmark artefact under .bench/*/<task>/query.txt when "
+    "one exists. With --query-from-problems, and only when no retrieved "
+    "artefact exists, it is taken verbatim from the 'query' field of the "
+    "benchmark dataset .bench/problems.json (a benchmark artefact, not the "
+    "human proof script) and recorded as source 'problems.json#query' with the "
+    "SHA-256 of the exact bytes taken. The upstream .ml proof is only hashed, "
+    "never opened, parsed, or reconstructed from. When neither source exists "
+    "the status is 'absent'."
 )
 
 
@@ -82,6 +111,34 @@ def retrieved_queries() -> dict[str, list[str]]:
     return found
 
 
+def load_problems() -> dict[str, object]:
+    """The benchmark problem set: task id -> entry with a ``query`` field."""
+    with PROBLEMS.open(encoding="utf-8") as handle:
+        document = json.load(handle)
+    if not isinstance(document, dict):
+        raise SystemExit(f"extract_sealed_queries: {PROBLEMS} is not a JSON object")
+    return document
+
+
+def display_query_path(destination: Path) -> str:
+    """Repository-relative when possible, absolute otherwise (unchanged default)."""
+    resolved = destination.resolve()
+    try:
+        return resolved.relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        return resolved.as_posix()
+
+
+def problems_query(problems: dict[str, object], task: str) -> str | None:
+    entry = problems.get(task)
+    if not isinstance(entry, dict):
+        return None
+    text = entry.get("query")
+    if not isinstance(text, str) or not text.strip():
+        return None
+    return text
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -94,11 +151,24 @@ def main(argv: list[str]) -> int:
         default=str(QUERIES_DIR),
         help="directory for extracted query copies",
     )
+    parser.add_argument(
+        "--query-from-problems",
+        action="store_true",
+        help="when no retrieved query.txt exists, take the task's verbatim "
+        "'query' field from .bench/problems.json and record source "
+        "'problems.json#query' (benchmark dataset, not the proof)",
+    )
     args = parser.parse_args(argv)
 
     queries_dir = Path(args.queries_dir)
     digest, prefix = manifest_digest()
     available = retrieved_queries()
+    problems = load_problems() if args.query_from_problems else None
+    problems_digest = (
+        hashlib.sha256(PROBLEMS.read_bytes()).hexdigest()
+        if args.query_from_problems
+        else None
+    )
 
     entries = []
     extracted = 0
@@ -118,7 +188,30 @@ def main(argv: list[str]) -> int:
                     "arch": target["arch"],
                     "status": "extracted",
                     "source": source,
-                    "query": destination.relative_to(ROOT).as_posix(),
+                    "query": display_query_path(destination),
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                    "bytes": len(data),
+                    "reason": None,
+                }
+            )
+            extracted += 1
+            continue
+
+        problem_text = (
+            problems_query(problems, task) if problems is not None else None
+        )
+        if problem_text is not None:
+            data = problem_text.encode("utf-8")
+            queries_dir.mkdir(parents=True, exist_ok=True)
+            destination = queries_dir / f"{task}.txt"
+            destination.write_bytes(data)
+            entries.append(
+                {
+                    "task": task,
+                    "arch": target["arch"],
+                    "status": "extracted",
+                    "source": PROBLEMS_SOURCE,
+                    "query": display_query_path(destination),
                     "sha256": hashlib.sha256(data).hexdigest(),
                     "bytes": len(data),
                     "reason": None,
@@ -135,7 +228,11 @@ def main(argv: list[str]) -> int:
                     "query": None,
                     "sha256": None,
                     "bytes": None,
-                    "reason": ABSENT_REASON,
+                    "reason": (
+                        PROBLEMS_ABSENT_REASON
+                        if args.query_from_problems
+                        else ABSENT_REASON
+                    ),
                 }
             )
             absent += 1
@@ -145,7 +242,7 @@ def main(argv: list[str]) -> int:
         "generated_by": "tools/extract_sealed_queries.py",
         "manifest_sha256": digest,
         "manifest_sha256_prefix": prefix,
-        "rule": RULE,
+        "rule": PROBLEMS_RULE if args.query_from_problems else RULE,
         "counts": {
             "targets": len(entries),
             "extracted": extracted,
@@ -153,6 +250,8 @@ def main(argv: list[str]) -> int:
         },
         "targets": entries,
     }
+    if problems_digest is not None:
+        document["problems_sha256"] = problems_digest
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

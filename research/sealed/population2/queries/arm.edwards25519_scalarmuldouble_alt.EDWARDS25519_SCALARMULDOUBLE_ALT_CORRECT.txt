@@ -1,0 +1,33 @@
+`!tables res scalar point bscalar n xy m pc stackpointer.
+    aligned 16 stackpointer /\
+    adrp_within_bounds (word tables) (word(pc + 0x310)) /\
+    adrp_within_bounds (word tables) (word(pc + 0x9c4)) /\
+    ALL (nonoverlapping (stackpointer,1632))
+        [(word pc,0x56a8); (word tables,768);
+         (res,64); (scalar,32); (point,64); (bscalar,32)] /\
+    nonoverlapping (res,64) (word pc,0x56a8)
+    ==> ensures arm
+         (\s. aligned_bytes_loaded s (word pc)
+                (edwards25519_scalarmuldouble_alt_mc pc tables) /\
+              read PC s = word(pc + 0x14) /\
+              bytes_loaded s (word tables)
+                edwards25519_scalarmuldouble_alt_constant_data /\
+              read SP s = word_add stackpointer (word 192)/\
+              C_ARGUMENTS [res; scalar; point; bscalar] s /\
+              bignum_from_memory (scalar,4) s = n /\
+              bignum_pair_from_memory (point,4) s = xy /\
+              bignum_from_memory (bscalar,4) s = m)
+         (\s. read PC s = word (pc + 0x2470) /\
+              !P. P IN group_carrier edwards25519_group /\
+                  paired (modular_decode (256,p_25519)) xy = P
+                  ==> bignum_pair_from_memory(res,4) s =
+                      paired (modular_encode (256,p_25519))
+                             (group_mul edwards25519_group
+                                 (group_pow edwards25519_group P n)
+                                 (group_pow edwards25519_group E_25519 m)))
+          (MAYCHANGE [PC; X0; X1; X2; X3; X4; X5; X6; X7; X8; X9; X10;
+                      X11; X12; X13; X14; X15; X16; X17; X19; X20;
+                      X21; X22; X23; X24; X25; X30] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bytes(res,64);
+                      memory :> bytes(stackpointer,1632)])`

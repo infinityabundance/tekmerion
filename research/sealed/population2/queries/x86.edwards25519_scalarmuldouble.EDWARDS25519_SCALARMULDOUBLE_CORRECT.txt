@@ -1,0 +1,30 @@
+`!tables res scalar point bscalar n xy m pc stackpointer.
+    riprel32_within_bounds tables (pc + 1177) /\
+    riprel32_within_bounds tables (pc + 3758) /\
+    ALL (nonoverlapping (stackpointer,1672))
+        [(word pc,0x6de1); (word tables,768);
+         (res,64); (scalar,32); (point,64); (bscalar,32)] /\
+    ALL (nonoverlapping (res,64)) [(word pc,0x6de1); (word tables,768)]
+    ==> ensures x86
+         (\s. bytes_loaded s (word pc) (edwards25519_scalarmuldouble_tmc pc tables) /\
+              read RIP s = word(pc + 0x11) /\
+              bytes_loaded s (word tables)
+                edwards25519_scalarmuldouble_constant_data /\
+              read RSP s = word_add stackpointer (word 200) /\
+              C_ARGUMENTS [res; scalar; point; bscalar] s /\
+              bignum_from_memory (scalar,4) s = n /\
+              bignum_pair_from_memory (point,4) s = xy /\
+              bignum_from_memory (bscalar,4) s = m)
+         (\s. read RIP s = word (pc + 0x30b1) /\
+              !P. P IN group_carrier edwards25519_group /\
+                  paired (modular_decode (256,p_25519)) xy = P
+                  ==> bignum_pair_from_memory(res,4) s =
+                      paired (modular_encode (256,p_25519))
+                             (group_mul edwards25519_group
+                                 (group_pow edwards25519_group P n)
+                                 (group_pow edwards25519_group E_25519 m)))
+         (MAYCHANGE [RIP; RDI; RSI; RAX; RBX; RCX; RDX; RBP;
+                     R8; R9; R10; R11; R12; R13; R14; R15] ,,
+          MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+          MAYCHANGE [memory :> bytes(res,64);
+                     memory :> bytes(stackpointer,1672)])`

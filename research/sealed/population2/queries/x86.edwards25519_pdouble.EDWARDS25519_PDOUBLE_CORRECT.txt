@@ -1,0 +1,21 @@
+`!p3 p1 T1 pc stackpointer.
+    ALL (nonoverlapping (stackpointer,160))
+        [(word pc,0xd17); (p3,96); (p1,96)] /\
+    nonoverlapping (p3,96) (word pc,0xd17)
+    ==> ensures x86
+         (\s. bytes_loaded s (word pc) (BUTLAST edwards25519_pdouble_tmc) /\
+              read RIP s = word(pc + 0x10) /\
+              read RSP s = stackpointer /\
+              C_ARGUMENTS [p3; p1] s /\
+              bignum_triple_from_memory(p1,4) s = T1)
+         (\s. read RIP s = word (pc + 0xd06) /\
+              !P1. P1 IN group_carrier edwards25519_group /\
+                   edwards25519_projective P1 T1
+                      ==> edwards25519_projective
+                           (edwards_add edwards25519 P1 P1)
+                           (bignum_triple_from_memory(p3,4) s))
+          (MAYCHANGE [RIP; RSI; RAX; RBX; RCX; RDX;
+                     R8; R9; R10; R11; R12; R13; R14; R15] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bytes(p3,96);
+                      memory :> bytes(stackpointer,160)])`

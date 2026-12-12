@@ -1,0 +1,20 @@
+`!z x n pc stackpointer.
+        aligned 16 stackpointer /\
+        ALL (nonoverlapping (stackpointer,256))
+            [(word pc,0x13d0); (z,8 * 6); (x,8 * 6)] /\
+        nonoverlapping (word pc,0x13d0) (z,8 * 6)
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_inv_p384_mc /\
+                  read PC s = word(pc + 0x10) /\
+                  read SP s = stackpointer /\
+                  C_ARGUMENTS [z; x] s /\
+                  bignum_from_memory (x,6) s = n)
+             (\s. read PC s = word (pc + 0x13bc) /\
+                  bignum_from_memory(z,6) s =
+                  (if p_384 divides n then 0 else inverse_mod p_384 n))
+          (MAYCHANGE [PC; X0; X1; X2; X3; X4; X5; X6; X7; X8; X9;
+                      X10; X11; X12; X13; X14; X15; X16; X17;
+                      X19; X20; X21; X22; X23; X24] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bytes(z,8 * 6);
+                      memory :> bytes(stackpointer,256)])`
