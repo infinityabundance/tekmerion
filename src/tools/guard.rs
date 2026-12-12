@@ -158,6 +158,10 @@ fn is_symlink(path: &Path) -> bool {
 // ---------------------------------------------------------------------------
 
 /// A task id in the declared sealed-set format.
+///
+/// `op` is the first token of the middle component after an optional
+/// `bignum_` prefix; `family` is whatever follows the first `_`. A middle
+/// component with no family (e.g. `bignum_amontsqr`) yields an empty family.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskId {
     pub arch: String,
@@ -177,48 +181,59 @@ pub fn marker_in(text: &str, held_out: &[String]) -> Option<String> {
 }
 
 pub fn canonical_task_id(arch: &str, op: &str, family: &str) -> String {
-    format!(
-        "{arch}.bignum_{op}_{family}.BIGNUM_{}_{}_CORRECT",
-        op.to_uppercase(),
-        family.to_uppercase()
-    )
+    let base = if family.is_empty() {
+        format!("bignum_{op}")
+    } else {
+        format!("bignum_{op}_{family}")
+    };
+    canonical_task_id_for_base(arch, &base)
+}
+
+/// The canonical id for an already-split middle component (`arch.base.THEOREM`).
+fn canonical_task_id_for_base(arch: &str, base: &str) -> String {
+    format!("{arch}.{base}.{}_CORRECT", base.to_uppercase())
+}
+
+/// A non-empty operation/base token: `[a-z0-9_]+`.
+///
+/// This is a lexical check only. It refuses missing parts (empty tokens),
+/// uppercase, path separators and `..` without granting any authority.
+fn is_task_token(token: &str) -> bool {
+    !token.is_empty()
+        && token
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
 }
 
 /// Match a declared sealed-set id, or return `None`.
 ///
-/// A match implies the theorem name is consistent with the operation and
-/// family; this is the structural half of the manifest validation.
+/// The accepted shape is `arm|x86.<token>.<TOKEN>_CORRECT`, where `<token>` is
+/// a non-empty `[a-z0-9_]+` operation/base name (`bignum_demont_p256`,
+/// `edwards25519_decode`, ...). Requiring the theorem to be the uppercased
+/// base keeps the structural half of validation: the theorem is still tied to
+/// the middle component. The grammar is a shape check, not an authority; an
+/// id is allowed only when the sealed/spent manifest also lists it.
 pub fn parse_task_id(task: &str) -> Option<TaskId> {
     let (arch, rest) = task.split_once('.')?;
     if arch != "arm" && arch != "x86" {
         return None;
     }
-    if rest.matches('.').count() != 1 {
-        return None;
-    }
     let (base, theorem) = rest.split_once('.')?;
-    let body = base.strip_prefix("bignum_")?;
-    let (op, family) = body.split_once('_')?;
-    if !matches!(
-        op,
-        "add" | "sub" | "neg" | "double" | "triple" | "half" | "sqr" | "mul"
-    ) {
+    if theorem.contains('.') || !is_task_token(base) {
         return None;
     }
-    if family.is_empty()
-        || family.len() > 32
-        || !family
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-    {
+    if theorem != format!("{}_CORRECT", base.to_uppercase()) {
         return None;
     }
-    let expected = format!(
-        "BIGNUM_{}_{}_CORRECT",
-        op.to_uppercase(),
-        family.to_uppercase()
-    );
-    if theorem != expected {
+    let body = base.strip_prefix("bignum_").unwrap_or(base);
+    if body.is_empty() {
+        return None;
+    }
+    let (op, family) = match body.split_once('_') {
+        Some((op, family)) => (op, family),
+        None => (body, ""),
+    };
+    if op.is_empty() {
         return None;
     }
     Some(TaskId {
@@ -228,24 +243,22 @@ pub fn parse_task_id(task: &str) -> Option<TaskId> {
     })
 }
 
-fn parse_bignum_file(name: &str, ext: &str) -> Option<(String, String)> {
+/// The middle component of a proof/object file name, or `None`.
+///
+/// The returned base is the stem itself (`bignum_amontsqr`,
+/// `edwards25519_decode`, ...). Canonicalising the stem rather than a
+/// `bignum_<op>_<family>` reconstruction is what lets population-2 ids map
+/// back to the sealed manifest.
+fn parse_bignum_file(name: &str, ext: &str) -> Option<String> {
     let stem = name.strip_suffix(ext)?;
-    let body = stem.strip_prefix("bignum_")?;
-    let (op, family) = body.split_once('_')?;
-    if !matches!(
-        op,
-        "add" | "sub" | "neg" | "double" | "triple" | "half" | "sqr" | "mul"
-    ) {
+    if !is_task_token(stem) {
         return None;
     }
-    if family.is_empty()
-        || !family
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-    {
+    let body = stem.strip_prefix("bignum_").unwrap_or(stem);
+    if body.is_empty() || body.starts_with('_') {
         return None;
     }
-    Some((op.to_string(), family.to_string()))
+    Some(stem.to_string())
 }
 
 /// The sealed id an ELF object path would answer, or `None`.
@@ -257,23 +270,23 @@ pub fn task_id_for_object(path: &Path) -> Option<String> {
     if has_component(&real, "proofs") {
         return None;
     }
-    let (op, family) = parse_bignum_file(file_name(&real)?, ".o")?;
+    let base = parse_bignum_file(file_name(&real)?, ".o")?;
     let arch = grandparent_name(&real)?;
     if arch != "arm" && arch != "x86" {
         return None;
     }
-    Some(canonical_task_id(arch, &op, &family))
+    Some(canonical_task_id_for_base(arch, &base))
 }
 
 /// The sealed id a proof-file path would belong to, or `None`.
 pub fn task_id_for_proof(path: &Path) -> Option<String> {
     let real = realpath(path);
-    let (op, family) = parse_bignum_file(file_name(&real)?, ".ml")?;
+    let base = parse_bignum_file(file_name(&real)?, ".ml")?;
     let arch = grandparent_name(&real)?;
     if arch != "arm" && arch != "x86" {
         return None;
     }
-    Some(canonical_task_id(arch, &op, &family))
+    Some(canonical_task_id_for_base(arch, &base))
 }
 
 fn looks_like_proof(path: &Path) -> bool {
@@ -1282,4 +1295,137 @@ pub fn run(argv: &[String]) -> i32 {
         }
     }
     status
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::json;
+
+    const POPULATION2_MANIFEST: &str =
+        include_str!("../../research/sealed/population2/guard-manifest.json");
+
+    fn population_ids() -> Vec<String> {
+        let doc = json::parse(POPULATION2_MANIFEST.as_bytes()).expect("population manifest parses");
+        let obj = doc.as_obj().expect("population manifest is an object");
+        let ids = obj
+            .get("sealed_ids")
+            .expect("sealed_ids is present")
+            .as_array()
+            .expect("sealed_ids is a list");
+        ids.iter()
+            .map(|v| v.as_str().expect("sealed id is a string").to_string())
+            .collect()
+    }
+
+    fn population_policy() -> GuardPolicy {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("research/sealed/population2/guard-manifest.json");
+        let manifest = load_sealed_manifest(&path).expect("population manifest loads");
+        GuardPolicy::new(
+            Mode::SealedEval,
+            Some(Manifest::Sealed(manifest)),
+            Path::new("."),
+            &default_held_out(),
+        )
+        .expect("sealed policy constructs")
+    }
+
+    #[test]
+    fn the_population_ids_parse_under_the_extended_grammar() {
+        let ids = population_ids();
+        assert_eq!(ids.len(), 35, "the preregistered population has 35 ids");
+        for id in &ids {
+            let parsed =
+                parse_task_id(id).unwrap_or_else(|| panic!("population id refused: {id:?}"));
+            assert_eq!(parsed.arch, id.split('.').next().unwrap());
+        }
+    }
+
+    #[test]
+    fn the_old_grammar_remains_a_subset() {
+        let parsed = parse_task_id("x86.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT")
+            .expect("the old format still parses");
+        assert_eq!(parsed.arch, "x86");
+        assert_eq!(parsed.op, "add");
+        assert_eq!(parsed.family, "p25519");
+
+        let parsed = parse_task_id("arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT")
+            .expect("a family-less population id parses");
+        assert_eq!(parsed.op, "amontsqr");
+        assert_eq!(parsed.family, "");
+    }
+
+    #[test]
+    fn malformed_ids_are_refused() {
+        for bad in [
+            "arm.bignum_add_p25519",                                 // missing theorem
+            "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT.extra", // extra part
+            "ARM.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",       // uppercase arch
+            "arm.Bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",       // uppercase base
+            "arm/bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",       // path separator
+            "arm..BIGNUM__CORRECT",                                  // empty part / `..`
+            "arm.foo..BAR",                                          // empty theorem
+            "arm.bignum_add_p25519.bignum_add_p25519_correct",       // lowercase theorem
+            "mips.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT",      // unknown arch
+            "arm.bignum_add_p25519.BIGNUM_SUB_P25519_CORRECT",       // theorem mismatch
+        ] {
+            assert!(
+                parse_task_id(bad).is_none(),
+                "malformed id was accepted: {bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_valid_shape_is_still_not_authority() {
+        let policy = population_policy();
+        // Same shape as a listed id, but absent from this manifest.
+        let err = policy
+            .check_task("arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT")
+            .expect_err("an unlisted valid-shape id is refused");
+        assert!(
+            err.to_string().contains("not in the sealed manifest"),
+            "unexpected refusal: {err}"
+        );
+        // A listed id of the same shape is admitted.
+        assert!(policy
+            .check_task("arm.bignum_sqrt_p25519.BIGNUM_SQRT_P25519_CORRECT")
+            .is_ok());
+    }
+
+    #[test]
+    fn a_listed_proof_path_is_never_readable() {
+        let policy = population_policy();
+        for proof in [
+            "arm/proofs/bignum_amontsqr.ml",
+            "x86/proofs/bignum_demont.ml",
+            "arm/proofs/edwards25519_encode.ml",
+        ] {
+            let err = policy
+                .check_proof(Path::new(proof), None)
+                .expect_err("a listed proof is refused before it is read");
+            assert!(
+                err.to_string().contains("proof file is never readable"),
+                "unexpected refusal for {proof}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn develop_mode_still_refuses_held_out_markers() {
+        let policy = develop_policy();
+        let err = policy
+            .check_task("arm.bignum_sqrt_p25519.BIGNUM_SQRT_P25519_CORRECT")
+            .expect_err("develop mode refuses a held-out marker");
+        assert!(
+            err.to_string().contains("held-out marker"),
+            "unexpected refusal: {err}"
+        );
+        // No marker means develop mode never consulted the grammar before and
+        // still does not; this is unchanged behaviour, not an admission.
+        assert!(policy
+            .check_task("arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT")
+            .is_ok());
+    }
 }

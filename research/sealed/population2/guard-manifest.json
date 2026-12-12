@@ -1,6 +1,6 @@
 {
-  "freeze_commit": "f7b0df282069c6c188238211d8b39a1ff54074ad",
-  "freeze_tag": "freeze-sealed-population2-v1",
+  "freeze_commit": "f59117ff5447360afb4364d095640008713ad641",
+  "freeze_tag": "freeze-sealed-population2-v2",
   "sealed_ids": [
     "arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT",
     "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",

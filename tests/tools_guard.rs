@@ -1021,9 +1021,11 @@ fn task_object_and_proof_refusals() {
         guard::develop_policy().check_object(Path::new("arm/p25519/bignum_add_p25519.o"), None),
         "held-out marker",
     );
+    // The file stem is now any `[a-z0-9_]+` token, so this maps to a
+    // well-formed id and the manifest remains the authority: still refused.
     refused_contains(
         sealed.check_object(Path::new("arm/p25519/notbignum_p25519.o"), None),
-        "not a declared bignum object",
+        "is not in the sealed manifest",
     );
     refused_contains(
         sealed.check_object(Path::new("x86/sm2/bignum_add_sm2.o"), Some(tmp.path())),
