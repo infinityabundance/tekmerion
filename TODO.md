@@ -20319,6 +20319,11 @@ section; it is never a production dependency.
   35-row table (0 proved / 35 refused / 0 crashed) with object, statement and proof digests; the
   typed refusal census is `close 1 | structure 3 | registry 18 | unknown 13`. No kernel verdict is
   claimed because no answer was emitted.
+  **Done (2026-12-12, XCII.530).** `tools/sealed_report.py` + `tests/test_sealed_report.py` generate
+  `research/axis-a/sealed-report.json`/`.md` from the recorded CSVs, censuses, manifests and
+  coverage table (11 inputs, each with a SHA-256). Totals: **2 populations, 47 targets, 0 proved,
+  47 refused, 0 crashed, 0 expectation-correct, 0 answer bytes**; stages `parse 0, registry 24,
+  structure 5, close 5, unknown 13`. No kernel verdict is claimed because none exists.
 - [ ] **T11.86.1.6** Prevent contamination between development, validation and sealed populations.
   After an unsuccessful sealed experiment, preserve the full result and use a fresh, uncontaminated
   population for the next evaluation. *Acceptance:* a population-reuse control is refused.
@@ -20329,6 +20334,13 @@ section; it is never a production dependency.
   count, construction independence, route-selection independence, cost, certificate size, refusal
   classes and cross-family generalisation. *Acceptance:* a machine-readable report generated from
   the sealed records, not hand-typed.
+  **Done (2026-12-12, XCII.530).** `tools/sealed_report.py` emits every required measure from the
+  sealed records: single-attempt success (0/47), `budget_constrained_success` as *not recorded*,
+  dependency-closed count (0), construction and route-selection independence (`false`, with
+  reasons), per-target cost (duration), certificate/answer size (0 B emitted), refusal classes by
+  stage, and cross-family shared refusal classes. Nothing is hand-typed; the generator refuses a
+  `proved` row with no answer digest, and `generated_from` makes it byte-identical on unchanged
+  inputs.
 - [ ] **T11.86.1.8** Acceptance gate: a reproducible, independently checkable construction result on
   previously unseen implementations under a verified withholding protocol. Do not retroactively
   classify development-exposed tasks as independent. *Acceptance:* an external reviewer can rerun
@@ -20949,6 +20961,10 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   **Done (2026-12-11, XCII.494).** `tools/variant_manifest.py` generates 150 entries with
   recomputed digests: 77 checked, 73 emitted-unchecked, 0 admitted; 50 `ObjectMismatch` and 27
   `ConclusionMismatch`. It is a frozen population identity, not a new benchmark row.
+  **Updated (2026-12-11/12, XCII.521/526).** After the substitution and cmadd work the same
+  manifest records **150 checked** (`kernel_status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`),
+  0 emitted-unchecked, 0 admitted; strict admission refuses 123 by object identity and 27 by
+  statement identity. The 77/73 split above is the XCII.494 snapshot, not the current state.
 - [x] **T11.89.9 (P0)** Record the typed refusal reason and stage (parse, registry, structure,
   close) for every sealed-pilot refusal, not only the harness summary line. Produce a ranked to-do
   list from the 12 refusals. *Acceptance:* a structured `sealed-refusals.json`/CSV with stage and
@@ -21031,10 +21047,17 @@ Every explicit instruction in both reviews is captured here. Overlaps name the e
   `dev/todo_tracker/tests/test_tracker.py` has the negative controls (ticked+Partial flagged,
   `[~]`+Partial not flagged, substring not a marker) and `scan` prints the counts
   (`ticked-partial 0`).
-- [ ] **T11.89.16 (P1)** Consolidate the duplicated `preserves_flags` logic in `shape.rs` and
+- [x] **T11.89.16 (P1)** Consolidate the duplicated `preserves_flags` logic in `shape.rs` and
   `sum.rs` into the instruction-effect model, and derive reaching flag definitions through
   CFG-aware dataflow; the branch predicate must refer to SSA versions at comparison time.
   *Acceptance:* one implementation, tested, with a reordered-flag-dependency control.
+  **Done (2026-12-12, XCII.531).** `src/tools/instruction_effect.rs` is the single predicate
+  (`preserves_flags`, conservative: an unmodelled instruction writes every flag).
+  `reaching_flag_definitions`/`reaching_flag_definition_in_cfg` walk the CFG backwards from the
+  branch block through every predecessor (loop-safe) and return the per-flag defining index; an
+  intervening `mov` is skipped, an intervening `add` stops the scan, and `operand_versions` names
+  the SSA version at comparison time. Five tests cover the four controls; lib 925, arith 173,
+  clippy clean, standard madd `ac6c4c0e…` and the 100-variant sweep byte-identical.
 - [x] **T11.89.18 (P1)** Make supersession machine-readable so a historical refusal cannot be read
   as the current effective status. *Acceptance:* a lifecycle/supersession field consumed by the
   API and table, not only a prose file.
