@@ -20330,6 +20330,11 @@ section; it is never a production dependency.
   **Progress (2026-12-12, XCII.526/527).** Population 2 excludes the 12 exposed pilot targets and
   every op named by any live receipt; the earlier 50-target variant that would have admitted `aes`,
   `cmadd`, `mldsa`, `sha3` was rejected by that rule. Population 1's files are preserved unchanged.
+  **Consequence recorded (2026-12-12, XCII.527–532).** Publishing the population-2 work names its
+  ops in receipts, so the live-receipt rule now excludes those ops from any further fresh selection:
+  a new pilot needs a population selected **before** its receipts are written (preregister first,
+  publish after). The fresh-selection tests now use a fixed receipt fixture, so this coupling cannot
+  silently change what they assert.
 - [ ] **T11.86.1.7** Report single-attempt success, budget-constrained success, dependency-closed
   count, construction independence, route-selection independence, cost, certificate size, refusal
   classes and cross-family generalisation. *Acceptance:* a machine-readable report generated from
