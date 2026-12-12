@@ -21417,14 +21417,25 @@ ledger edits for this section are committed with the work they record, not as se
   explicit `Merge`; a loop back-edge is `LoopCarried` and excluded from merge equality. Six controls
   (merge-equal, divergent + call-site refusal, loop-safe, flag-preserving gap, flag-clobber stop,
   comparison-time version); lib 947, arith 176, clippy clean, madd and 100 sweep answers identical.
-- [ ] **T11.91.8 (P1)** Rename the dependency-closure metric to **evidence-record completeness**,
+- [x] **T11.91.8 (P1)** Rename the dependency-closure metric to **evidence-record completeness**,
   state explicitly that it does not replay every theorem or verify every referenced artifact, and
   resolve or explicitly schedule the 33 evidence-record gaps.
   *Acceptance:* tool and report use the new name and boundary; the 15 admissible rows with a
   certificate gap are either explained per row or removed from the admissible set.
-- [ ] **T11.91.9 (P1)** Retain the certificate-substitution control as a **permanent negative
+  **Done (2026-12-12, XCII.539).** `evidence_record_complete 223/256`; 246 gaps across 33 rows are
+  classified **0 recoverable / 231 permanently-unrecorded / 15 policy-superseded**. The 231 are
+  refused captures whose `observation.json`, transcript and run dir are absent; the 15 are
+  certificate-superseded (the stored answer equals the current-emission digest, so the
+  current-artifact observation supersedes the historical certificate). Per-row action plan and two
+  schedule batches (15 then 18) are emitted. The report states it checks presence/consistency and
+  does not replay theorems, verify referenced artifacts or establish logical closure.
+- [x] **T11.91.9 (P1)** Retain the certificate-substitution control as a **permanent negative
   control** in the test suite. *Acceptance:* a test that substitutes a certificate, recomputes
   record-local hashes, and requires refusal by the adjudication-event binding.
+  **Done (2026-12-12, XCII.539).** `--substitution-control` now exits non-zero if the tampered copy
+  is accepted; `tests/test_dependency_closure.py` requires `accepted=false` and the
+  `adjudication:answer_sha256-mismatch` reason (not a checksum), and skips only with a loud message
+  when the observation store is absent. 10 tests pass.
 - [ ] **T11.91.10 (P1)** Treat the 47 sealed targets as **development fixtures** and preserve a
   separate, independently selected population for future blind testing.
   *Acceptance:* the fixture status is recorded in the sealed report, and a fresh independent

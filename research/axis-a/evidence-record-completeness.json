@@ -1,0 +1,1886 @@
+{
+ "boundary": {
+  "does_not_establish": [
+   "replay of every theorem",
+   "verification of every referenced artifact",
+   "logical dependency closure"
+  ],
+  "establishes": [
+   "that every recorded component is present as a 64-hex digest, or is a named gap with the reason the authoritative table records",
+   "that each row's own recorded cells are internally consistent (the admission conjunction, the canonical dependency digest, and the recomputed K_proof/K_construction/K_observation)"
+  ]
+ },
+ "branch": "staging",
+ "gap_plan": [
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission cedd63fb3727 supersedes audit 5e87da8fc145; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:cedd63fb37276dc2f3cdb9e31d3d02527a141077a399a6447270eeeefdc71233"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 1,
+   "task": "arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission a0c35c3bebba supersedes audit 8e8c3f890e53; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:a0c35c3bebba7eb2a26d32fb6406fa90580608bce47282c71aa37ea2960426cb"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 2,
+   "task": "arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission 231473353059 supersedes audit 1eca6e34f84c; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:23147335305949822740444ea08fb63db01539aeca8ff22892a8236034257680"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 3,
+   "task": "arm.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission 43b39f76d745 supersedes audit 4249ce54bb79; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:43b39f76d745a531daf11ef3fcc622003e331870f33c83f0b5512e17826a3929"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 4,
+   "task": "arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission 97ee1f816864 supersedes audit fe6e03c835f0; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:97ee1f8168644f704c13316878d9604d2c5252d73468918ae128f0e294aa67e3"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 5,
+   "task": "arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission b2bb697b8e19 supersedes audit 2e51ad89861d; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:b2bb697b8e19668fde7dab84f4339fba8e5756a0ba3652df137ee470523c3f5f"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 6,
+   "task": "arm.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission 58c19973a923 supersedes audit 49a845a42d6f; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:58c19973a923b4ac14ccca3f1f74ef191ba184431e5551aa0fc146051c5a478c"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 7,
+   "task": "arm.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission ce2a1c9bfc63 supersedes audit 9d99b6e80491; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:ce2a1c9bfc6337d8510302d6990981331e6d34485c031aa3297e8d33c660ae56"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 8,
+   "task": "arm.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission d8687d0596af supersedes audit 42efa518bd9c; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:d8687d0596af489c1e40d4bd8757ace1c8317a4bd39f8d397d3d01a3d7d600db"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 9,
+   "task": "arm.word_negmodinv.WORD_NEGMODINV_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission e5a84c0efe71 supersedes audit 8c4bd8a5cae1; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:e5a84c0efe713c99cd051f6e74626105d1c8648743571187bd61998043fdeb4f"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 10,
+   "task": "x86.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission 0fa3f131d7b6 supersedes audit 0bbeb0dd1236; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:0fa3f131d7b63ccf0af27206822477b047f9fe0ec085773134941d41b3223258"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 11,
+   "task": "x86.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission 2dc1536f0004 supersedes audit 69feb8d42459; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:2dc1536f00049a206d8c0cc726f3f03761a6f9531d7251774faec97588b52578"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 12,
+   "task": "x86.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission 29715a4c6d24 supersedes audit 4afffb8762c2; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:29715a4c6d24d40390134a959242460191295dc4412109b115050b26e09ee48d"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 13,
+   "task": "x86.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission 2a73cf014cd7 supersedes audit 970467fe25e9; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:2a73cf014cd7a2c647a11977f53e21045ccee72a3af3c52f60800e0e8d73324e"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 14,
+   "task": "x86.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "accept-current-emission-certificate",
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "accept-current-emission: current emission 8ffa31bbfe65 supersedes audit 93ceaf49d4a0; the historical certificate is not recovered",
+     "classification": "policy-superseded",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/current-emission.csv:8ffa31bbfe65089a29bc38183275dbf91d5c0774ee904f0e4040ed28340827cd"
+    },
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 1,
+   "schedule_order": 15,
+   "task": "x86.word_negmodinv.WORD_NEGMODINV_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 16,
+   "task": "arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 17,
+   "task": "arm.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 18,
+   "task": "arm.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 19,
+   "task": "arm.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 20,
+   "task": "arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 21,
+   "task": "arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 22,
+   "task": "arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 23,
+   "task": "arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 24,
+   "task": "arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 25,
+   "task": "arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 26,
+   "task": "x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 27,
+   "task": "x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 28,
+   "task": "x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 29,
+   "task": "x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 30,
+   "task": "x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 31,
+   "task": "x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 32,
+   "task": "x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 33,
+   "task": "x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT"
+  }
+ ],
+ "inputs": {
+  "current_emission": "research/axis-a/current-emission.csv",
+  "dimensions": "research/axis-a/evidence-dimensions.csv",
+  "keys": "research/axis-a/evidence-keys.csv",
+  "observations": "research/axis-a/observations"
+ },
+ "metric": "evidence-record completeness",
+ "schema": "tekmerion.evidence-record-completeness/1",
+ "substitution_control": {
+  "expected_refusal": "adjudication:answer_sha256-mismatch",
+  "mode": "--substitution-control TASK",
+  "requirement": "required negative control: an admitted row with a substituted certificate must be refused by the adjudication-event binding",
+  "skip_contract": "skipped only when research/axis-a/observations is absent; the skip is loud"
+ },
+ "summary": {
+  "class_counts": {
+   "permanently-unrecorded": 231,
+   "policy-superseded": 15,
+   "recoverable-from-stored-bytes": 0
+  },
+  "components": 17,
+  "fully_complete_rows": 223,
+  "gap_counts_by_component": {
+   "artifact": 0,
+   "certificate": 15,
+   "configuration": 33,
+   "construction_key": 33,
+   "dependencies": 0,
+   "engine": 33,
+   "kernel": 33,
+   "ledger": 0,
+   "observation": 0,
+   "observation_key": 33,
+   "proof_key": 33,
+   "semantics": 0,
+   "statement": 0,
+   "target_manifest": 0,
+   "task": 0,
+   "transcript": 33,
+   "verdict": 0
+  },
+  "gap_rows": 33,
+  "gap_rows_by_schedule_batch": {
+   "1": 15,
+   "2": 18
+  },
+  "gaps": 246,
+  "rows": 256
+ }
+}
