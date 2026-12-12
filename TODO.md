@@ -21886,20 +21886,35 @@ with the work they record.
   `exit-unchanged`**, and the direction holds in every seed, so the assembly exit tag does **not**
   explain the failures — 24 of the 25 seed-5332 failures have a byte-identical exit region yet fail
   at the proof's Exit obligation. The proof-level obligation is not the decoded assembly exit block.
-- [ ] **T11.95.10 (P1)** Finish or relabel the 5335 arms: substitution 18/48 and register 0/50.
+- [x] **T11.95.10 (P1)** Finish or relabel the 5335 arms: substitution 18/48 and register 0/50.
   *Acceptance:* either the remaining checks run under a fresh freeze, or the run is recorded as
   reordering-only.
+  **Relabelled (2026-12-12, XCII.556).** The XCII.548 manifest now marks every row
+  `pre-drift`/`post-drift`; the frozen measurement is reordering 29/50 plus pre-drift substitution
+  18/18, and the post-drift substitution/register rows are diagnostic only. The unrun rows are not
+  counted either way.
 - [ ] **T11.95.11 (P1)** Harden the Montgomery constructor's fixed assumptions (variable names,
   input-bound shape, `x` fallback, whole-range simulation) into typed bindings and certified
   relationships. *Acceptance:* no modulus-specific tactic template added; the fixed assumptions are
   named and progressively removed.
+  **Status (2026-12-12).** Not started. The assumptions are named in `xcii552` §4; the sm2 transfer
+  (XCII.558) shows they hold across two moduli, but they remain textual bindings, not typed ones.
 - [ ] **T11.95.12 (P1)** Derive the Montgomery recurrences mechanically through DSFB.
   *Acceptance:* a reproducible derivation trace, or a named residual.
+  **Status (2026-12-12).** Not started; the constructor remains a parameterised version of the hand
+  approach, not a discovered recurrence.
 - [ ] **T11.95.13 (P1)** Transfer quotient-witness reasoning to inversion and division.
   *Acceptance:* a certified constructor on a second family, or a named residual.
+  **Status (2026-12-12).** Not started.
 - [ ] **T11.95.14 (P0)** Complete `cmadd`. *Acceptance:* checked verdict, or a smaller residual.
+  **Status (2026-12-12).** Unchanged at 9 subgoals; the terminal fails closed at `mk_comb`.
 - [ ] **T11.95.15 (P1)** Cross-machine reproducibility of the emitters (same-host is established).
   *Acceptance:* two builds on distinct machines, or the blocker.
+  **Status (2026-12-12).** No second machine available; same-host reproducibility is established
+  (XCII.550).
 - [ ] **T11.95.16 (Honesty)** Coverage stays 256/898; `demont_p256` is not counted as a benchmark
   admission unless strict admission succeeds; the substitution 127/127 claim is scoped to the defined
   space and reconciled identities. *Acceptance:* every document agrees.
+  **Done (2026-12-12).** README and receipts keep coverage at **256/898**; the `demont` theorems are
+  labelled **development-exposed** and not counted; the pooled reordering rate is stated with its CI
+  and engine mix; the substitution claim is scoped to the 127-combination space.
