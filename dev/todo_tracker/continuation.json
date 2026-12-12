@@ -1,55 +1,55 @@
 {
   "audit_cursor": {
     "dependencies": [],
-    "document_order": 7,
-    "id": "A7",
-    "line_start": 70,
+    "document_order": 9,
+    "id": "B1",
+    "line_start": 86,
     "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
-    "original_id": "A7",
-    "section_path": "TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim",
+    "original_id": "B1",
+    "section_path": "TODO — Tekmerion > B. Revocation-engine lifecycle hardening (external code review)",
     "status": "historically_complete_unverified",
-    "title": "**A7. Rewrite the negative-results section.**"
+    "title": "**B1. Round-trip after update.**"
   },
   "current_document_position": {
-    "document_order": 7,
-    "line_start": 70,
-    "section_path": "TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim"
+    "document_order": 9,
+    "line_start": 86,
+    "section_path": "TODO — Tekmerion > B. Revocation-engine lifecycle hardening (external code review)"
   },
   "current_requirement": {
     "dependencies": [],
-    "document_order": 7,
-    "id": "A7",
-    "line_start": 70,
+    "document_order": 9,
+    "id": "B1",
+    "line_start": 86,
     "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
-    "original_id": "A7",
-    "section_path": "TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim",
+    "original_id": "B1",
+    "section_path": "TODO — Tekmerion > B. Revocation-engine lifecycle hardening (external code review)",
     "status": "historically_complete_unverified",
-    "title": "**A7. Rewrite the negative-results section.**"
+    "title": "**B1. Round-trip after update.**"
   },
   "deferrals": [],
   "earliest_outstanding": {
     "dependencies": [],
-    "document_order": 7,
-    "id": "A7",
-    "line_start": 70,
+    "document_order": 9,
+    "id": "B1",
+    "line_start": 86,
     "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
-    "original_id": "A7",
-    "section_path": "TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim",
+    "original_id": "B1",
+    "section_path": "TODO — Tekmerion > B. Revocation-engine lifecycle hardening (external code review)",
     "status": "historically_complete_unverified",
-    "title": "**A7. Rewrite the negative-results section.**"
+    "title": "**B1. Round-trip after update.**"
   },
   "execution_cursor": {
     "dependencies": [],
-    "document_order": 7,
-    "id": "A7",
-    "line_start": 70,
+    "document_order": 9,
+    "id": "B1",
+    "line_start": 86,
     "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
-    "original_id": "A7",
-    "section_path": "TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim",
+    "original_id": "B1",
+    "section_path": "TODO — Tekmerion > B. Revocation-engine lifecycle hardening (external code review)",
     "status": "historically_complete_unverified",
-    "title": "**A7. Rewrite the negative-results section.**"
+    "title": "**B1. Round-trip after update.**"
   },
-  "last_audited_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
+  "last_audited_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
   "next_executable_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
   "open_attempts": [
     {
@@ -67,7 +67,7 @@
       "result": ""
     }
   ],
-  "revision": "d3e268e1fe872c11258274262114a875b3a6de2f",
+  "revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
   "schema": 2,
-  "todo_digest": "bce55f06bf03946f3159a2f1bacf50a80642035b998b2722ff8c1a6e8087f5df"
+  "todo_digest": "ba394625e7ceb0130fa403af372d73ed49bb2ab97d43b4b7abc9435ae337e2ce"
 }

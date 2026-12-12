@@ -23,6 +23,7 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -37,6 +38,21 @@ REFUSAL_STAGES = ("parse", "registry", "structure", "close", "unknown")
 
 DEFAULT_JSON = "research/axis-a/sealed-report.json"
 DEFAULT_MD = "research/axis-a/sealed-report.md"
+
+# Preregistration of the next blind population.  The plan is data, not a run:
+# the report only names it in the fixture statement and the tests validate it.
+POPULATION3_PLAN = "research/sealed/population3-plan.json"
+POPULATION3_SCHEMA = "tekmerion-sealed-population3-preregistration"
+POPULATION3_LEDGER = "research/sealed/coverage-at-freeze.csv"
+POPULATION3_QUERY_SOURCE = "problems.json#query"
+
+SYNTHESIS_STATEMENT = (
+    "No result on these populations counts as independent synthesis: every target, "
+    "answer and refusal is already published, so each population is a development "
+    "fixture. An independent-synthesis claim requires a fresh population selected "
+    "and frozen before any receipt naming its ops is written "
+    "(research/sealed/population3-plan.md)."
+)
 
 # Primary record + census per population, in fixed order.
 POPULATIONS = (
@@ -102,6 +118,10 @@ def normalize_reason(reason: str, task: str) -> str:
 
 class ReportInputError(Exception):
     """Raised only if the output could not be written."""
+
+
+class PlanValidationError(ValueError):
+    """Raised when the population-3 preregistration is not executable as written."""
 
 
 def sha256_file(path: Path) -> str:
@@ -665,6 +685,111 @@ def total_report(populations: dict[str, dict]) -> dict:
     }
 
 
+def population_status(populations: dict[str, dict]) -> dict:
+    """Classify every evaluated population as a development fixture.
+
+    The block is a pure function of the aggregated populations: the status is
+    fixed, ``targets`` is copied from the population total, and the reason names
+    the published record.  No timestamp and no unordered container is used, so
+    a rerun on unchanged inputs is byte-identical.
+    """
+    entries: dict[str, dict] = {}
+    for name, pop in populations.items():
+        entries[name] = {
+            "status": "development-fixture",
+            "blind": False,
+            "counts_as_independent_synthesis": False,
+            "targets": pop["targets"],
+            "reason": (
+                f"its {pop['targets']} result rows and typed refusals are published in "
+                f"{pop['results']} and {pop['census']}, so it can no longer be blind"
+            ),
+        }
+    return {
+        "schema": "tekmerion-sealed-population-status",
+        "version": 1,
+        "populations": entries,
+        "population_count": len(entries),
+        "target_count": sum(pop["targets"] for pop in populations.values()),
+        "statement": SYNTHESIS_STATEMENT,
+    }
+
+
+def load_population3_plan(root: Path) -> dict:
+    """Read the population-3 preregistration, refusing an unreadable file."""
+    path = root / POPULATION3_PLAN
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise PlanValidationError(f"cannot read {POPULATION3_PLAN}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise PlanValidationError(f"{POPULATION3_PLAN} is not valid JSON: {exc}") from exc
+
+
+def validate_population3_plan(plan: dict, selected_tasks: Iterable[str] = ()) -> None:
+    """Refuse a preregistration that is malformed or overlaps the exclusion set.
+
+    The plan is the contract for a future blind population.  The selection
+    inputs must be the frozen ledger and the freeze-epoch touched set, the query
+    source must be ``problems.json#query``, receipts must be written only after
+    the run, and no selected task may appear in the exclusion set.  A selected
+    task that is also excluded is the negative control: the plan refuses rather
+    than silently selecting an already exposed target.
+    """
+    if plan.get("schema") != POPULATION3_SCHEMA:
+        raise PlanValidationError(f"unexpected plan schema: {plan.get('schema')!r}")
+
+    selection = plan.get("selection")
+    if not isinstance(selection, dict):
+        raise PlanValidationError("plan has no selection object")
+    if selection.get("ledger") != POPULATION3_LEDGER:
+        raise PlanValidationError(
+            f"selection ledger must be {POPULATION3_LEDGER!r}, "
+            f"got {selection.get('ledger')!r}"
+        )
+    if selection.get("touched_source") != "freeze-epoch":
+        raise PlanValidationError("selection must use the freeze-epoch touched set")
+    if selection.get("query_source") != POPULATION3_QUERY_SOURCE:
+        raise PlanValidationError(
+            f"selection query source must be {POPULATION3_QUERY_SOURCE!r}, "
+            f"got {selection.get('query_source')!r}"
+        )
+    if selection.get("frozen_before_receipts") is not True:
+        raise PlanValidationError(
+            "selection must be frozen before any receipt naming its ops is written"
+        )
+
+    receipt_rule = plan.get("receipt_rule")
+    if not isinstance(receipt_rule, dict) or receipt_rule.get("written_after_run") is not True:
+        raise PlanValidationError("plan must require receipts only after the run")
+
+    exclusions = plan.get("exclusions")
+    if not isinstance(exclusions, dict):
+        raise PlanValidationError("plan has no exclusions object")
+    pilot = exclusions.get("population1_pilot")
+    pop2 = exclusions.get("population2")
+    if not isinstance(pilot, list) or not isinstance(pop2, list):
+        raise PlanValidationError("exclusions must list population1_pilot and population2")
+    combined = [str(task) for task in pilot] + [str(task) for task in pop2]
+    if not combined:
+        raise PlanValidationError("exclusion lists are empty")
+    if len(set(combined)) != len(combined):
+        raise PlanValidationError("exclusion lists contain duplicate task ids")
+    for name, tasks in (("population1_pilot", pilot), ("population2", pop2)):
+        ids = [str(task) for task in tasks]
+        if ids != sorted(ids):
+            raise PlanValidationError(f"{name} exclusion list is not sorted")
+    all_ids = exclusions.get("all_task_ids")
+    if all_ids is not None and [str(task) for task in all_ids] != sorted(set(combined)):
+        raise PlanValidationError("exclusions.all_task_ids is not the sorted union")
+
+    overlap = sorted(set(combined) & {str(task) for task in selected_tasks})
+    if overlap:
+        raise PlanValidationError(
+            f"selected task(s) overlap an excluded task: {', '.join(overlap)}"
+        )
+
+
 def build_report(root: Path) -> tuple[dict, list[str]]:
     errors: list[str] = []
     sources = read_sources(root, errors)
@@ -693,6 +818,7 @@ def build_report(root: Path) -> tuple[dict, list[str]]:
         "generated_by": TOOL,
         "generated_from": generated_from(sources),
         "populations": populations,
+        "population_status": population_status(populations),
         "total": total,
         "cross_checks": {"population2_runs": cross},
         "sources": sources,
@@ -726,6 +852,21 @@ def render_markdown(report: dict) -> str:
     lines.append("| --- | ---: | --- |")
     for src in report["sources"]:
         lines.append(f"| `{src['path']}` | {src['bytes']} | `{src['sha256']}` |")
+    lines.append("")
+
+    lines.append("## Population status")
+    lines.append("")
+    lines.append(report["population_status"]["statement"])
+    lines.append("")
+    lines.append("| population | status | targets | blind | counts as independent synthesis | reason |")
+    lines.append("| --- | --- | ---: | --- | --- | --- |")
+    for name, entry in report["population_status"]["populations"].items():
+        lines.append(
+            f"| `{name}` | `{entry['status']}` | {entry['targets']} | "
+            f"`{str(entry['blind']).lower()}` | "
+            f"`{str(entry['counts_as_independent_synthesis']).lower()}` | "
+            f"{entry['reason']} |"
+        )
     lines.append("")
 
     lines.append("## Totals")

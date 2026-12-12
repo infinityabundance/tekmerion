@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -22,6 +23,11 @@ REPO = Path(__file__).resolve().parents[1]
 TOOL = REPO / "tools" / "sealed_report.py"
 REPORT_JSON = REPO / "research/axis-a/sealed-report.json"
 REPORT_MD = REPO / "research/axis-a/sealed-report.md"
+PLAN_JSON = REPO / "research/sealed/population3-plan.json"
+
+_SPEC = importlib.util.spec_from_file_location("sealed_report_under_test", TOOL)
+sealed_report = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(sealed_report)
 
 INPUTS = (
     "research/axis-a/sealed-results.csv",
@@ -204,6 +210,88 @@ class SealedReportTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(REPORT_JSON.read_bytes(), out_json.read_bytes())
             self.assertEqual(REPORT_MD.read_bytes(), out_md.read_bytes())
+
+
+def read_tasks(rel: str) -> list[str]:
+    with (REPO / rel).open("r", encoding="utf-8", newline="") as fh:
+        return [row["task"] for row in csv.DictReader(fh)]
+
+
+class PopulationStatusTests(unittest.TestCase):
+    def test_population_status_is_present_and_deterministic(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            first_json, first_md = tmp / "first.json", tmp / "first.md"
+            second_json, second_md = tmp / "second.json", tmp / "second.md"
+            r1 = run_report(REPO, first_json, first_md)
+            r2 = run_report(REPO, second_json, second_md)
+            self.assertEqual(r1.returncode, 0, r1.stderr)
+            self.assertEqual(r2.returncode, 0, r2.stderr)
+            first = json.loads(first_json.read_text(encoding="utf-8"))
+            second = json.loads(second_json.read_text(encoding="utf-8"))
+
+            self.assertIn("population_status", first)
+            self.assertEqual(first["population_status"], second["population_status"])
+            status = first["population_status"]
+            expected_targets = sum(len(read_tasks(rel)) for rel in POPULATION_RESULTS.values())
+            self.assertEqual(status["target_count"], expected_targets)
+            self.assertEqual(status["population_count"], len(POPULATION_RESULTS))
+            for name, rel in POPULATION_RESULTS.items():
+                entry = status["populations"][name]
+                self.assertEqual(entry["status"], "development-fixture")
+                self.assertFalse(entry["blind"])
+                self.assertFalse(entry["counts_as_independent_synthesis"])
+                self.assertEqual(entry["targets"], len(read_tasks(rel)))
+                self.assertEqual(entry["targets"], first["populations"][name]["targets"])
+                self.assertIn("no longer be blind", entry["reason"])
+                self.assertIn(rel, entry["reason"])
+            self.assertIn("independent synthesis", status["statement"])
+            self.assertIn("## Population status", first_md.read_text(encoding="utf-8"))
+
+
+class Population3PreregistrationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.plan = json.loads(PLAN_JSON.read_text(encoding="utf-8"))
+        self.pilot = read_tasks(POPULATION_RESULTS["pilot"])
+        self.pop2 = read_tasks(POPULATION_RESULTS["population2"])
+
+    def test_exclusions_cover_all_population_one_and_two_tasks(self) -> None:
+        self.assertEqual(len(self.pilot), 12)
+        self.assertEqual(len(self.pop2), 35)
+        exclusions = self.plan["exclusions"]
+        self.assertEqual(exclusions["population1_pilot"], self.pilot)
+        self.assertEqual(exclusions["population2"], self.pop2)
+        union = sorted(set(self.pilot) | set(self.pop2))
+        self.assertEqual(exclusions["all_task_ids"], union)
+        self.assertEqual(len(exclusions["all_task_ids"]), 47)
+        self.assertEqual(exclusions["task_count"], 47)
+        # The plan is valid when nothing is selected yet.
+        sealed_report.validate_population3_plan(self.plan)
+
+    def test_plan_declares_the_required_selection_rules(self) -> None:
+        selection = self.plan["selection"]
+        self.assertEqual(selection["ledger"], "research/sealed/coverage-at-freeze.csv")
+        self.assertEqual(selection["touched_source"], "freeze-epoch")
+        self.assertEqual(selection["query_source"], "problems.json#query")
+        self.assertTrue(selection["frozen_before_receipts"])
+        self.assertTrue(self.plan["receipt_rule"]["written_after_run"])
+
+    def test_validator_refuses_a_selected_task_that_is_excluded(self) -> None:
+        exposed = self.pilot[0]
+        with self.assertRaises(sealed_report.PlanValidationError):
+            sealed_report.validate_population3_plan(self.plan, selected_tasks=[exposed])
+
+    def test_validator_refuses_a_duplicate_exclusion(self) -> None:
+        broken = json.loads(json.dumps(self.plan))
+        broken["exclusions"]["population2"].append(self.pop2[0])
+        with self.assertRaises(sealed_report.PlanValidationError):
+            sealed_report.validate_population3_plan(broken)
+
+    def test_validator_refuses_a_wrong_query_source(self) -> None:
+        broken = json.loads(json.dumps(self.plan))
+        broken["selection"]["query_source"] = ".ml proof"
+        with self.assertRaises(sealed_report.PlanValidationError):
+            sealed_report.validate_population3_plan(broken)
 
 
 if __name__ == "__main__":
