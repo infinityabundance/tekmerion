@@ -21683,3 +21683,62 @@ are committed with the work they record.
   XCII.464 (27 transferred), blended 125/150 in XCII.533, and the single-engine rate from
   T11.93.1. Coverage stays 256/898. *Acceptance:* the same figures in README, receipts and the
   sealed report; no unlabeled aggregate.
+
+## T11.94 — Review intake, 2026-12-12 (post-`1ce08bc`, constructor census and answer versioning)
+
+Every explicit instruction in the review and the accompanying note is captured here. Ledger edits are
+committed with the work they record.
+
+- [ ] **T11.94.1 (P0)** Version rather than veto improved proof constructors: preserve statement and
+  executable identity strictly, but allow a **new generated certificate identity** when the new
+  standard answer kernel-checks, all development variants still check, and the old answer is recorded
+  as superseded with both digests. Re-adjudicate the new output and test the population.
+  *Acceptance:* a supersession record with both digests and the new verdict; no silent overwrite.
+- [ ] **T11.94.2 (P0)** Re-apply the exit generalisation under the versioning rule and resolve the two
+  residual classes: displaced high-word promotion (`hd`) and conditional branch normalisation
+  (`dest_eq`). *Acceptance:* the six sampled failures close, or each names a smaller residual; the
+  new standard answer is versioned and checked.
+- [ ] **T11.94.3 (P0)** **Montgomery reduction constructor** (8 census targets, 4 ARM + 4 x86), using
+  the existing kernel work (`MONT_BODY_STEP`, prologue fold, entry cancellation, outer factor) as a
+  general constructor rather than a one-routine proof. *Acceptance:* a candidate that closes on the
+  census shapes, or a smaller named residual per shape.
+- [ ] **T11.94.4 (P0)** Complete `cmadd`. *Acceptance:* checked verdict, or a smaller named residual.
+- [ ] **T11.94.5 (P0)** Certified **quotient-witness synthesis** as the central mathematical priority
+  (covers modular reduction `a = qN + r`, inversion `ax - 1 = qN`, Montgomery `Rz - a = qN`, square
+  roots `x^2 - a = qN`). *Acceptance:* a shared certified witness mechanism, or a named residual.
+- [ ] **T11.94.6 (P0)** Live higher-order DSFB refinement: mechanically derive and certify a useful
+  refinement (the exit-close residuals are the input). *Acceptance:* a reproducible trace with no
+  hand-authored intermediate.
+- [ ] **T11.94.7 (P1)** General **typed specification IR** instead of an expanding set of textual
+  recognisers in `detect_constructive_shape`. *Acceptance:* a typed representation of quantified
+  propositions covering the 35 shapes, with recognition derived from it.
+- [ ] **T11.94.8 (P1)** Fresh seed 5335 evaluation of any improved constructor; mark 5334
+  development-exposed. *Acceptance:* a single-engine run on 5335 with frozen identity.
+- [ ] **T11.94.9 (P1)** HOL Light and Lean 4 backend independence; Lean currently blocked.
+  *Acceptance:* a shared derivation checked by both, or the blocker.
+- [ ] **T11.94.10 (P1)** Mark retroactively reconstructed identity components as **reconstructed**
+  (not contemporaneously captured) in the freeze and receipts.
+  *Acceptance:* a `reconstructed: true` field per such component.
+- [ ] **T11.94.11 (P1)** Exercise the strengthened attestation's **positive path on the real
+  repository**, not only in a temporary clean repo. *Acceptance:* a real-repo attest/verify run.
+- [ ] **T11.94.12 (P1)** Reproducible builds: freeze the **git tree hash of `src/`** (closing the
+  `emit.rs` binding gap) and build with `CARGO_INCREMENTAL=0`, `codegen-units=1`, `--locked`, and
+  path remapping, so "source-identical, binary-different" cannot recur.
+  *Acceptance:* two clean builds of the same tree are byte-identical and the freeze records the src
+  tree hash.
+- [ ] **T11.94.13 (Protocol)** Audit the earlier held-out sets for duplicate objects (5331/5333)
+  against development, and restate the 100% figures over unique objects only.
+  *Acceptance:* a digest-level table; numbers shrink if overlap exists.
+  **Done (2026-12-12, XCII.549).** Register **50/50 new objects, 50/50 checked**; substitution **29
+  new objects, 29/29 checked** (21 repeats, also checked but not independent); schedule **34 new,
+  15/34 checked**. So the 100% register/substitution figures stand over unique objects, and only the
+  schedule figure shrinks under dedup.
+- [ ] **T11.94.14 (Protocol)** Report held-out reordering as a **range** (28%–50%) across seeds, with
+  5334 marked development-exposed and 5335 as the next held-out seed.
+  *Acceptance:* the range and the seed statuses appear wherever the rate is cited.
+  **Progress (2026-12-12, XCII.548).** Seed 5335 is measured under the single-engine identity
+  `03ce66dc…` at **29/50 checked (58%)**; seeds 5332/5334 are development-exposed. The range across
+  deduplicated single-engine runs is **14/50 (28%) to 29/50 (58%)**. The substitution and register
+  arms of 548 are partial (18/18 checked, 0/50 run) and are not used as rates.
+- [ ] **T11.94.15 (Honesty)** Coverage stays 256/898; no new admitted theorem until a checked verdict
+  exists. *Acceptance:* every document agrees.
