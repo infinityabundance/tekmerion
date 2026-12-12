@@ -3766,6 +3766,308 @@ fn constructive_refusal(task: &str, shape: &ConstructiveShape) -> EmitError {
     ))
 }
 
+// ---------------------------------------------------------------------------
+// The plain Montgomery reduction (`demont`) constructor
+// ---------------------------------------------------------------------------
+//
+// A `demont` postcondition is `z = (inverse_mod M (2 EXP (64*n)) * a) MOD M`:
+// it maps *out of* the Montgomery representation, so the routine computes
+// `a * R^-1 mod M` with `R = 2 EXP (64*n)` over `n` 64-bit limbs.  The census
+// objects are straight-line per-limb folds: a limb's shift/multiply/subtract
+// step is one carry-producing step of a single accumulator chain, and the
+// final result satisfies `R * t == a (mod M)` with `R * t` bounded by
+// `(R - 1) * M + a`.  `MOD_UNIQUE` then identifies `t` with the stated residue.
+//
+// The constructor below is keyed on the *decoded* structure (arch, limb count,
+// factor, straight-line fold with a `ret` at the exit) and the parsed shape;
+// it never reads the task id.  It reuses only the kernel-checked simulation
+// core (`ARM_ACCSTEPS_TAC` / `X86_ACCSTEPS_TAC` with `DECARRY_RULE`) and the
+// stamped `MOD_UNIQUE`/`INVERSE_MOD_RMUL_EQ` arithmetic.  The `MESON` wrapper
+// the hand proof uses to bundle the bound and the congruence is replaced by the
+// propositional `TAUT` of the same implication, so no answer this route emits
+// contains `MESON`.
+
+/// A decoded plain de-Montgomery fold.  Everything here is read from the object
+/// and the parsed postcondition; the task id and object path do not participate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MontReductionPlan {
+    arch: &'static str,
+    modulus: String,
+    operand: String,
+    /// The `R = 2 EXP bits` exponent divided by 64; equals the decoded limb count.
+    factor_bits: usize,
+    limbs: usize,
+    /// Number of instructions before the return point (the performed fold).
+    executed: usize,
+    input_pointer: String,
+    input_digits: usize,
+}
+
+impl MontReductionPlan {
+    /// The radix-`B` factor exponent, or `None` for the variable-length
+    /// (`2 EXP (64 * val k)`) statements this constructor does not decode.
+    fn factor_bits(factor: &str) -> Option<usize> {
+        let rest = factor.trim().strip_prefix("2 EXP")?.trim();
+        if rest.starts_with('(') {
+            return None;
+        }
+        rest.parse::<usize>().ok()
+    }
+}
+
+/// Is `mnemonic` a control-flow transfer *inside* the slice?  A straight-line
+/// de-Montgomery fold has none before its terminal `ret`; a loop has a
+/// back-edge and is refused as a different structure.
+fn mont_reduction_branch(mnemonic: &str) -> bool {
+    mnemonic == "b"
+        || mnemonic.starts_with("b.")
+        || matches!(
+            mnemonic,
+            "bl" | "br" | "bx" | "cbz" | "cbnz" | "tbz" | "tbnz"
+        )
+        || (mnemonic.starts_with('j') && mnemonic != "jmp")
+        || mnemonic == "jmp"
+        || mnemonic == "call"
+        || mnemonic == "loop"
+}
+
+/// Decode the straight-line de-Montgomery fold from the object and the shape.
+fn plan_mont_reduction(
+    arch: &'static str,
+    shape: &ConstructiveShape,
+    query: &str,
+    object: &Path,
+    entry: i64,
+    end: i64,
+) -> std::result::Result<MontReductionPlan, String> {
+    let ConstructiveShape::MontgomeryReduction {
+        modulus,
+        operand,
+        factor,
+    } = shape
+    else {
+        return Err("not a montgomery_reduction shape".to_string());
+    };
+    let factor_bits = MontReductionPlan::factor_bits(factor)
+        .ok_or_else(|| format!("variable or unrecognised Montgomery factor {factor:?}"))?;
+    let no = parse_nonoverlapping(query)
+        .ok_or_else(|| "no fixed result span in the query".to_string())?;
+    let limbs = no.digits;
+    if limbs == 0 {
+        return Err("the result span has no fixed limb count".to_string());
+    }
+    if factor_bits != 64 * limbs {
+        return Err(format!(
+            "factor 2 EXP {factor_bits} is not 2 EXP (64 * {limbs})"
+        ));
+    }
+    let full =
+        disasm::disassemble(object, None, Some(arch)).map_err(|e| format!("disassemble: {e}"))?;
+    let steps = disasm::enter_at(full, entry).map_err(|e| format!("enter_at: {e}"))?;
+    // The performed fold is every instruction before the return point.  On ARM
+    // the exit offset is an instruction boundary; on x86 it is a byte offset.
+    let executed = if arch == "arm" {
+        if (end - entry) % 4 != 0 {
+            return Err(format!("ARM exit offset {end} is not a multiple of 4"));
+        }
+        ((end - entry) / 4) as usize
+    } else {
+        steps.iter().take_while(|s| s.address < end).count()
+    };
+    if executed == 0 {
+        return Err("empty executed span before the return point".to_string());
+    }
+    for step in steps.iter().take(executed) {
+        if mont_reduction_branch(&step.mnemonic) {
+            return Err(format!(
+                "branch {:?} inside the decoded fold (a loop, not a straight-line reduction)",
+                step.mnemonic
+            ));
+        }
+    }
+    match steps.get(executed) {
+        Some(s) if s.mnemonic == "ret" => {}
+        other => {
+            return Err(format!(
+                "exit offset {end} is not the return: {:?}",
+                other.map(|s| s.mnemonic.clone())
+            ))
+        }
+    }
+    let input = parse_spec(query)
+        .ok()
+        .and_then(|spec| spec.inputs.into_iter().next());
+    let (input_pointer, input_digits) = input
+        .map(|i| (i.pointer, i.digits))
+        .unwrap_or_else(|| ("x".to_string(), limbs));
+    Ok(MontReductionPlan {
+        arch,
+        modulus: modulus.clone(),
+        operand: operand.clone(),
+        factor_bits,
+        limbs,
+        executed,
+        input_pointer,
+        input_digits,
+    })
+}
+
+/// The simulation core: one accumulator chain over the whole performed fold.
+/// Marking a non-arithmetic step as an accumulator is inert (`ACCUMULATE_ARITH_TAC`
+/// is `TRY`-guarded), so the whole range is a sound general choice and is what
+/// the hand p256/sm2 proofs use.
+fn mont_reduction_simulation(plan: &MontReductionPlan, exec: &str) -> String {
+    let n = plan.executed;
+    match plan.arch {
+        "arm" => format!("ARM_ACCSTEPS_TAC {exec} (1--{n}) (1--{n})"),
+        _ => format!("X86_ACCSTEPS_TAC {exec} (1--{n}) (1--{n})"),
+    }
+}
+
+/// The arithmetic close: from the accumulator congruence and the size bound,
+/// `MOD_UNIQUE` and `INVERSE_MOD_RMUL_EQ` identify the stored value with the
+/// stated residue.  The bound and congruence are exactly the antecedent of the
+/// hand proof; only the `MESON` wrapper is replaced by `TAUT`.
+fn mont_reduction_close(plan: &MontReductionPlan) -> String {
+    let m = &plan.modulus;
+    let a = &plan.operand;
+    let f = plan.factor_bits;
+    format!(
+        "MATCH_MP_TAC(TAUT `((2 EXP {f} * t <= (2 EXP {f} - 1) * {m} + {a} /\\\n\
+   (2 EXP {f} * t == {a}) (mod {m}) ==> t = (inverse_mod {m} (2 EXP {f}) * {a}) MOD {m}) /\\\n\
+   2 EXP {f} * t <= (2 EXP {f} - 1) * {m} + {a} /\\\n\
+   (2 EXP {f} * t == {a}) (mod {m}) ==> t = (inverse_mod {m} (2 EXP {f}) * {a}) MOD {m})`) THEN\n\
+CONJ_TAC THENL\n\
+ [STRIP_TAC THEN CONV_TAC SYM_CONV THEN REWRITE_TAC[MOD_UNIQUE] THEN\n\
+  CONJ_TAC THENL\n\
+   [FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [GSYM NOT_LT]) THEN\n\
+    UNDISCH_TAC `{a} < {m}` THEN REWRITE_TAC[{m}] THEN ARITH_TAC;\n\
+    FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP(NUMBER_RULE\n\
+     `(e * t == a) (mod p)\n\
+      ==> (e * i == 1) (mod p) ==> (i * a == t) (mod p)`)) THEN\n\
+    REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN\n\
+    REWRITE_TAC[{m}] THEN CONV_TAC NUM_REDUCE_CONV];\n\
+  ALL_TAC] THEN\n\
+EXPAND_TAC \"{a}\" THEN\n\
+REWRITE_TAC[REAL_CONGRUENCE; GSYM REAL_OF_NUM_CLAUSES; {m}] THEN\n\
+CONV_TAC(ONCE_DEPTH_CONV REAL_RAT_EQ_CONV) THEN REWRITE_TAC[] THEN\n\
+ONCE_REWRITE_TAC[REAL_ARITH `a:real <= b + c <=> a - c <= b`] THEN\n\
+CONV_TAC NUM_REDUCE_CONV THEN\n\
+ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
+DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN\n\
+CONJ_TAC THENL [BOUNDER_TAC[]; REAL_INTEGER_TAC]"
+    )
+}
+
+/// The full emitted tactic for a decoded straight-line de-Montgomery fold.
+fn mont_reduction_tactic(plan: &MontReductionPlan, exec: &str) -> String {
+    let a = &plan.operand;
+    let ptr = &plan.input_pointer;
+    let digits = plan.input_digits;
+    format!(
+        "MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `{a}:num`; `pc:num`] THEN\n\
+REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN\n\
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
+ENSURES_INIT_TAC \"s0\" THEN\n\
+BIGNUM_DIGITIZE_TAC \"x_\" `bignum_from_memory ({ptr},{digits}) s0` THEN\n\
+{sim} THEN\n\
+ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN DISCH_TAC THEN\n\
+CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
+{close}",
+        sim = mont_reduction_simulation(plan, exec),
+        close = mont_reduction_close(plan),
+    )
+}
+
+/// Build the ARM answer for a decoded `montgomery_reduction` shape.
+fn build_mont_reduction_arm(
+    shape: &ConstructiveShape,
+    query: &str,
+    theorem: &str,
+    policy: &GuardPolicy,
+    repo: &Path,
+    spec_override: &SpecOverride,
+    op: &str,
+) -> std::result::Result<ArmInfo, String> {
+    let object = spec_override
+        .object
+        .clone()
+        .ok_or_else(|| "no decoded object supplied".to_string())?;
+    let obj = policy
+        .check_object(&object, Some(&s2n(repo)))
+        .map_err(|e| e.to_string())?;
+    let (entry, end) = arm_entry_and_end(query).map_err(|e| format!("entry/exit: {e}"))?;
+    let plan = plan_mont_reduction("arm", shape, query, &obj, entry, end)?;
+    let spec = parse_spec(query).map_err(|e| format!("spec: {e}"))?;
+    let exec = exec_name(theorem);
+    let tactic = mont_reduction_tactic(&plan, &exec);
+    let family = obj
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("demont")
+        .to_string();
+    Ok(ArmInfo {
+        task: theorem.to_string(),
+        op: op.to_string(),
+        query: query.to_string(),
+        spec,
+        accumulate: (1..=plan.executed).collect(),
+        exec_name: exec,
+        objrel: relative_to(&s2n(repo), &obj),
+        family,
+        modulus: plan.modulus.clone(),
+        tactic,
+        last: plan.executed,
+        strict_applied: false,
+    })
+}
+
+/// Build the x86 answer for a decoded `montgomery_reduction` shape.
+fn build_mont_reduction_x86(
+    shape: &ConstructiveShape,
+    query: &str,
+    theorem: &str,
+    policy: &GuardPolicy,
+    repo: &Path,
+    spec_override: &SpecOverride,
+    op: &str,
+) -> std::result::Result<X86Info, String> {
+    let object = spec_override
+        .object
+        .clone()
+        .ok_or_else(|| "no decoded object supplied".to_string())?;
+    let obj = policy
+        .check_object(&object, Some(&s2n(repo)))
+        .map_err(|e| e.to_string())?;
+    let (entry, end) = entry_and_end(query).map_err(|e| format!("entry/exit: {e}"))?;
+    let plan = plan_mont_reduction("x86", shape, query, &obj, entry, end)?;
+    let spec = parse_spec(query).map_err(|e| format!("spec: {e}"))?;
+    let exec = exec_name(theorem);
+    let tactic = mont_reduction_tactic(&plan, &exec);
+    let family = obj
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("demont")
+        .to_string();
+    Ok(X86Info {
+        task: theorem.to_string(),
+        op: op.to_string(),
+        query: query.to_string(),
+        spec,
+        accumulate: (1..=plan.executed).collect(),
+        exec_name: exec,
+        objrel: relative_to(&s2n(repo), &obj),
+        family,
+        modulus: plan.modulus.clone(),
+        tactic,
+        last: plan.executed,
+        entry,
+        end,
+        uses_neg: false,
+        strict_applied: false,
+    })
+}
+
 /// `post_text` with an explicit bridge entry point.  The residue route names
 /// its own tactic; every other caller goes through [`post_text_for`].
 fn post_text_entry(entry: &str, op: &str, state: &str, modulus: &str) -> String {
@@ -33590,6 +33892,25 @@ pub fn build_arm_with_spec(
     // ARM `demont` fix: it is a typed close-stage refusal, never
     // `unknown operation` in an emitted tactic.
     if let Some(shape) = detect_constructive_shape(&query) {
+        // The plain de-Montgomery reduction is constructed from the decoded
+        // straight-line fold.  Any other structural mismatch falls through to
+        // the typed refusal naming the missing constructor.
+        if matches!(shape, ConstructiveShape::MontgomeryReduction { .. }) {
+            match build_mont_reduction_arm(
+                &shape,
+                &query,
+                &theorem,
+                policy,
+                repo,
+                spec_override,
+                op,
+            ) {
+                Ok(info) => return Ok(info),
+                Err(reason) => println!(
+                    "ROUTE_REASON reason=montgomery-reduction-decode arch=arm detail={reason}"
+                ),
+            }
+        }
         return Err(constructive_refusal(task, &shape));
     }
     // A length-parametric predicate/select statement is its own family: it has
@@ -35569,6 +35890,25 @@ pub fn build_x86_with_spec(
     // tactic.  The check is before `parse_short_spec`, so the variable-length
     // demont object cannot be claimed as a generic modifier.
     if let Some(shape) = detect_constructive_shape(&query) {
+        // The plain de-Montgomery reduction is constructed from the decoded
+        // straight-line fold.  Any other structural mismatch falls through to
+        // the typed refusal naming the missing constructor.
+        if matches!(shape, ConstructiveShape::MontgomeryReduction { .. }) {
+            match build_mont_reduction_x86(
+                &shape,
+                &query,
+                &theorem,
+                policy,
+                repo,
+                spec_override,
+                op,
+            ) {
+                Ok(info) => return Ok(info),
+                Err(reason) => println!(
+                    "ROUTE_REASON reason=montgomery-reduction-decode arch=x86 detail={reason}"
+                ),
+            }
+        }
         return Err(constructive_refusal(task, &shape));
     }
     // T11.64.5b: the whole-body specification dialect (typed binders, quantified
@@ -39269,6 +39609,41 @@ mod constructive_shape_tests {
             !message.contains(UNKNOWN_OPERATION_MARKER),
             "a demont refusal carried the placeholder: {message}"
         );
+    }
+
+    // The Montgomery-reduction constructor is keyed on the decoded structure
+    // (arch, limb count, factor) and emits the kernel-checked accumulator fold
+    // plus the `MOD_UNIQUE` close.  It never emits `MESON`, and the factor is
+    // read from the parsed shape rather than the task id.
+    #[test]
+    fn mont_reduction_tactic_is_structural_and_meson_free() {
+        assert_eq!(MontReductionPlan::factor_bits("2 EXP 256"), Some(256));
+        assert_eq!(MontReductionPlan::factor_bits("2 EXP 576"), Some(576));
+        assert_eq!(MontReductionPlan::factor_bits("2 EXP (64 * val k)"), None);
+        assert!(mont_reduction_branch("cbnz"));
+        assert!(mont_reduction_branch("b.ne"));
+        assert!(!mont_reduction_branch("adcs"));
+        assert!(!mont_reduction_branch("ret"));
+        let plan = MontReductionPlan {
+            arch: "arm",
+            modulus: "p_256".to_string(),
+            operand: "a".to_string(),
+            factor_bits: 256,
+            limbs: 4,
+            executed: 36,
+            input_pointer: "x".to_string(),
+            input_digits: 4,
+        };
+        let tactic = mont_reduction_tactic(&plan, "BIGNUM_DEMONT_P256_EXEC");
+        assert!(
+            tactic.contains("ARM_ACCSTEPS_TAC BIGNUM_DEMONT_P256_EXEC (1--36) (1--36)"),
+            "{tactic}"
+        );
+        assert!(
+            tactic.contains("(inverse_mod p_256 (2 EXP 256) * a) MOD p_256"),
+            "{tactic}"
+        );
+        assert!(!tactic.contains("MESON"), "{tactic}");
     }
 }
 

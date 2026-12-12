@@ -21709,6 +21709,17 @@ committed with the work they record.
   the existing kernel work (`MONT_BODY_STEP`, prologue fold, entry cancellation, outer factor) as a
   general constructor rather than a one-routine proof. *Acceptance:* a candidate that closes on the
   census shapes, or a smaller named residual per shape.
+  **Progress (2026-12-12, XCII.552).** A general `MontgomeryReduction` route decodes the straight-line
+  per-limb fold (limbs from the result span, factor bits, exit `ret`, no branch) and emits an
+  `ARM_ACCSTEPS_TAC` close with a propositional `TAUT` instead of `MESON` (0 occurrences).
+  **`arm.bignum_demont_p256` closes: `===CLOSED===`, `status=checked`, `hyp=0`, `frees=0`, mask
+  `1,2,3`**, independently re-run by the orchestrator at a 3G/600 s cap (empty goal stack). x86 is
+  emitted but not yet kernel-checked; `p256k1`/`p521`/`sm2` are routed with named residuals; the
+  variable-length `x86.bignum_demont` loop is refused as a different decoded structure.
+  **Boundary:** `MONT_BODY_STEP` is the `montredc` inner-loop recurrence and does **not** instantiate
+  for the straight-line `demont` objects; the reused core is the prelude accumulator fold plus
+  `MOD_UNIQUE`/`INVERSE_MOD_RMUL_EQ`. This is a sealed-population result, not a 256/898 coverage
+  change.
 - [ ] **T11.94.4 (P0)** Complete `cmadd`. *Acceptance:* checked verdict, or a smaller named residual.
 - [ ] **T11.94.5 (P0)** Certified **quotient-witness synthesis** as the central mathematical priority
   (covers modular reduction `a = qN + r`, inversion `ax - 1 = qN`, Montgomery `Rz - a = qN`, square
