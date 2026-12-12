@@ -21861,6 +21861,15 @@ with the work they record.
 - [ ] **T11.95.7 (P0)** Close the remaining ARM Montgomery targets, starting with `sm2`, then
   `p256k1` and `p521` (multiplier rewrite and digitisation/bounds), and generalise to the
   variable-length x86 induction. *Acceptance:* checked verdicts, or a named residual per target.
+  **Progress (2026-12-12, XCII.558).** `arm.bignum_demont_sm2` **closes with no source change** — the
+  p256-shaped fold transfers across moduli: `===VERDICT=== status=checked …
+  conclusion_sha256=ed04e9e9… hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=eb49bce1…`, and the
+  standard path's adjudicator returned rc=0. `p256k1` and `p521` simulate every step then raise
+  `Failure("NO_TAC")` at the arithmetic close: p256k1 needs the `2^64·h+l` multiplier-congruence fold,
+  p521 needs the shift/`extr` digitisation close. No modulus-specific template was added.
+  **Coverage:** both are unsupported benchmark rows, but they are **development-exposed** and were
+  admitted under `--spent` with a scratch allow-list, so the 256/898 ledger is unchanged pending an
+  official admission decision.
 - [ ] **T11.95.8 (P1)** Pool the reordering seeds and report **one rate with a confidence interval**
   over unique objects only, naming the engine identity used for each seed.
   *Acceptance:* a computed pooled rate with CI and per-seed engine provenance.
