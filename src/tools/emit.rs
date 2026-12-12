@@ -25100,6 +25100,40 @@ fn build_short(
                             sequential_composed = true;
                             let rendered = composed.render_with(arith_derive::Base::Exp64);
                             let extent = format!("N{index}");
+                            // T11.89.22 follow-up: a plain store `mov [addr], r`
+                            // and an earlier memory-source add read and write the
+                            // same decoded cell.  Relabel the loaded word and the
+                            // stored value to `mem@0`/`mem@1` (after verifying the
+                            // address correspondence) so the summation has a
+                            // consecutive-version front to telescope.
+                            let mut recurrence = composed.relation.clone();
+                            match arith_derive::expose_stored_limb_front(
+                                slice,
+                                arch_kind,
+                                &composed.relation,
+                            ) {
+                                Ok(front) => {
+                                    println!(
+                                        "ROUTE_REASON reason=stored-limb-front location={} loaded={} stored={}",
+                                        front.location, front.loaded, front.stored
+                                    );
+                                    recurrence = front.relation;
+                                }
+                                Err(refusal) => {
+                                    // A read-modify-write store already has its
+                                    // typed front; only a body that might have a
+                                    // plain store but fails the correspondence is
+                                    // reported by name.
+                                    if !matches!(
+                                        refusal,
+                                        arith_derive::StoredLimbFrontRefusal::NoStore
+                                    ) {
+                                        println!(
+                                            "ROUTE_REASON reason=stored-limb-front-refused detail={refusal:?}"
+                                        );
+                                    }
+                                }
+                            }
                             match arith_derive::LoopBound::from_decoded_in_region(
                                 &steps,
                                 arch,
@@ -25108,7 +25142,7 @@ fn build_short(
                                 extent,
                             ) {
                                 Ok(bound) => match arith_derive::sum_over_bound(
-                                    &composed.relation,
+                                    &recurrence,
                                     &bound,
                                 ) {
                                     Ok(summation) => {
@@ -25225,12 +25259,29 @@ fn build_short(
                 };
                 let remaining = if summed.is_empty() {
                     if let Some(assembly) = &sequential_assembled {
+                        let summed = if summed_names.is_empty() {
+                            "none".to_string()
+                        } else {
+                            summed_names.join(", ")
+                        };
+                        let unsummed = if unsummed.is_empty() {
+                            "none".to_string()
+                        } else {
+                            unsummed.join(", ")
+                        };
+                        let tail = if unsummed == "none" {
+                            format!(
+                                "Every phase recurrence [{summed}] is summed over its own decoded bound (the Rust-level `CMADD_PRINCIPAL`/`CMADD_TAIL` summary; the principal one through the verified stored-limb front `mem[...]@0/@1`, so `mov [z+i],rax` and `adc r,[z+i]` are the same decoded cell). What remains is to compose the two summed recurrences into the joined `CMADD_TOTAL_FOLD` relation (chaining the principal's terminal stored limb and accumulator/carry into the tail entry) and to instantiate the terminal stored-limb/accumulator bridge `CMADD_TERMINAL` (`nsum_{{k<p}} B^k*s_k = lowdigits (d + c*a) p` together with `C_p = highdigits (d + c*a) p`). The 64x64->128 product is not the blocker."
+                            )
+                        } else {
+                            format!(
+                                "The phase recurrence(s) [{summed}] are summed over their own decoded bounds (the Rust-level `CMADD_PRINCIPAL`/`CMADD_TAIL` summary); the phase recurrence(s) [{unsummed}] still refuse the summation by name (the exact reason is above), which is the `CMADD_PRINCIPAL`/`CMADD_TOTAL_FOLD` instantiation gap for those phases, and the terminal stored-limb/accumulator bridge `CMADD_TERMINAL` (`nsum_{{k<p}} B^k*s_k = lowdigits (d + c*a) p` together with `C_p = highdigits (d + c*a) p`) remains to be instantiated. The 64x64->128 product is not the blocker."
+                            )
+                        };
                         format!(
-                            "the disjoint phases are ordered by the decoded control flow (`{}`), and every crossing quantity is checked and bound by name (`{}`); the sequential assembly path is therefore established and no longer requires the nested-loop gate. The phase recurrence(s) [{summed}] are summed over their own decoded bounds (the Rust-level `CMADD_PRINCIPAL`/`CMADD_TAIL` summary); the phase recurrence(s) [{unsummed}] still refuse the summation by name (the exact reason is above), which is the `CMADD_PRINCIPAL`/`CMADD_TOTAL_FOLD` instantiation gap for those phases, and the terminal stored-limb/accumulator bridge `CMADD_TERMINAL` (`nsum_{{k<p}} B^k*s_k = lowdigits (d + c*a) p` together with `C_p = highdigits (d + c*a) p`) remains to be instantiated. The 64x64->128 product is not the blocker.",
+                            "the disjoint phases are ordered by the decoded control flow (`{}`), and every crossing quantity is checked and bound by name (`{}`); the sequential assembly path is therefore established and no longer requires the nested-loop gate. {tail}",
                             assembly.render_order(),
                             assembly.render_handoffs(),
-                            summed = if summed_names.is_empty() { "none".to_string() } else { summed_names.join(", ") },
-                            unsummed = if unsummed.is_empty() { "none".to_string() } else { unsummed.join(", ") }
                         )
                     } else if sequential_composed {
                         "The stored-limb tail composes as its own typed recurrence; what remains is the sequential assembly of the principal transition with that tail (channelling the principal's terminal accumulator and carry into the tail entry, and linking the stored-limb phases across the two loops), which the nested-loop composition path does not express (T11.77.22). The 64x64->128 product is not the blocker.".to_string()
