@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 
 use crate::tools::cfg;
 use crate::tools::derive::Step;
-use crate::tools::emit::shape::instruction_effect::reaching_flag_definition;
+use crate::tools::emit::shape::instruction_effect::reaching_flag_definition_in_cfg;
 use crate::tools::proof_ir::ProofObligation;
 use crate::tools::verdict::CheckedVerdict;
 
@@ -1012,14 +1012,16 @@ fn exit_predicate(
 
     // A magnitude test: the last flag-setting step before the branch names the
     // tested value and its bound.  A scheduler may move a flag-preserving
-    // instruction (e.g. `mov`) between that step and the branch, so the shared
-    // instruction-effect model scans back over instructions known not to write
-    // the flags.  The operands below are the tokens at the comparison point, not
-    // at the branch: a flag-preserving instruction in the gap may have redefined
-    // a register to a later SSA version.
+    // instruction (e.g. `mov`) between that step and the branch, and the block
+    // containing the definition may not be the latch block, so the shared
+    // instruction-effect model walks the CFG backwards over instructions known
+    // not to write the flags.  The operands below are the tokens at the
+    // comparison point, not at the branch: a flag-preserving instruction in the
+    // gap may have redefined a register to a later SSA version.
     let mut found: Option<(String, ExitBound, ExitTest)> = None;
     if term_index > block.start {
-        let definition = reaching_flag_definition(steps, block.start, term_index, arch);
+        let definition =
+            reaching_flag_definition_in_cfg(steps, graph, term_index, block.start, arch);
         if let Some(definition) = definition {
             let previous = &steps[definition.index];
             if is_bound_compare(&definition.mnemonic) {
