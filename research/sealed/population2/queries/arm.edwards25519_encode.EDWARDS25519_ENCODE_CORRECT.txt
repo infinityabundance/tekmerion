@@ -1,0 +1,13 @@
+`!z p x y pc.
+      nonoverlapping (word pc,0x108) (z,32)
+      ==> ensures arm
+           (\s. aligned_bytes_loaded s (word pc) edwards25519_encode_mc /\
+                read PC s = word pc /\
+                C_ARGUMENTS [z; p] s /\
+                bignum_pair_from_memory(p,4) s = (x,y))
+           (\s. read PC s = word (pc + 0x104) /\
+                (x < p_25519 /\ y < p_25519
+                ==> read (memory :> bytelist(z,32)) s =
+                    bytelist_of_num 32 (ed25519_encode (&x,&y))))
+          (MAYCHANGE [PC; X2; X3; X4; X5; X6] ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bytes(z,32)])`

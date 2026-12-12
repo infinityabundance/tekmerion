@@ -40,7 +40,17 @@ def extract(here: Path) -> int:
     tool.MANIFEST = here / "targets.json"
     tool.QUERIES_DIR = here / "queries"
     return tool.main(
-        ["--out", str(here / "queries.json"), "--queries-dir", str(here / "queries")]
+        [
+            "--out",
+            str(here / "queries.json"),
+            "--queries-dir",
+            str(here / "queries"),
+            # XCII.527: the fresh population has no pre-retrieved query.txt, so
+            # take the verbatim `query` field from the benchmark dataset.  The
+            # extractor records source "problems.json#query" and the exact
+            # byte digest; it never opens the .ml proof.
+            "--query-from-problems",
+        ]
     )
 
 

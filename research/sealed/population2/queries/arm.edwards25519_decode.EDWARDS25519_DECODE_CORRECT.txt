@@ -1,0 +1,22 @@
+`!z c n pc stackpointer.
+        aligned 16 stackpointer /\
+        ALL (nonoverlapping (stackpointer,192))
+            [(word pc,0x9d4); (z,8 * 8); (c,8 * 4)] /\
+        nonoverlapping (word pc,0x9d4) (z,8 * 8)
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) edwards25519_decode_mc /\
+                  read PC s = word(pc + 0xc) /\
+                  read SP s = stackpointer /\
+                  C_ARGUMENTS [z; c] s /\
+                  read (memory :> bytes(c,32)) s = n)
+             (\s. read PC s = word (pc + 0x4b8) /\
+                  C_RETURN s = word(bitval(~ed25519_validencode n)) /\
+                  (ed25519_validencode n
+                   ==> bignum_pair_from_memory(z,4) s =
+                       paired (modular_encode (256,p_25519))
+                              (ed25519_decode n)))
+             (MAYCHANGE [PC; X0; X1; X2; X3; X4; X5; X6; X7; X8; X9; X10; X11;
+                         X12; X13; X14; X15; X16; X17; X19; X20; X21; X30] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+              MAYCHANGE [memory :> bytes(z,8 * 8);
+                         memory :> bytes(stackpointer,192)])`

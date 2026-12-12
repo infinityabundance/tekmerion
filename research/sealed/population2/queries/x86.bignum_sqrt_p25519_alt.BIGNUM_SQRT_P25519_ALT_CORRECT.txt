@@ -1,0 +1,21 @@
+`!z x n pc stackpointer.
+        ALL (nonoverlapping (stackpointer,184))
+            [(word pc,0x7d0); (z,8 * 4); (x,8 * 4)] /\
+        nonoverlapping (word pc,0x7d0) (z,8 * 4)
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) bignum_sqrt_p25519_alt_tmc /\
+                  read RIP s = word(pc + 0x11) /\
+                  read RSP s = word_add stackpointer (word 8) /\
+                  C_ARGUMENTS [z; x] s /\
+                  bignum_from_memory (x,4) s = n)
+             (\s. read RIP s = word (pc + 0x3d0) /\
+                  ival(C_RETURN s) = jacobi(n,p_25519) /\
+                  bignum_from_memory (z,4) s < p_25519 /\
+                  EVEN(bignum_from_memory (z,4) s) /\
+                  (jacobi(n,p_25519) >= &0
+                   ==> (bignum_from_memory (z,4) s EXP 2 == n) (mod p_25519)))
+             (MAYCHANGE [RIP; RDI; RSI; RAX; RBX; RCX; RDX; RBP;
+                         R8; R9; R10; R11; R12; R13; R14; R15] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+              MAYCHANGE [memory :> bytes(z,8 * 4);
+                         memory :> bytes(stackpointer,184)])`

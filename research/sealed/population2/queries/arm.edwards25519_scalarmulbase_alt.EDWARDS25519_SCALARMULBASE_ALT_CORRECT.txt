@@ -1,0 +1,25 @@
+`!tables res scalar n pc stackpointer.
+    aligned 16 stackpointer /\
+    adrp_within_bounds (word tables) (word(pc + 0xac)) /\
+    ALL (nonoverlapping (stackpointer,448))
+        [(word pc,0x2420); (word tables,48576); (res,64); (scalar,32)] /\
+    nonoverlapping (res,64) (word pc,0x2420)
+    ==> ensures arm
+         (\s. aligned_bytes_loaded s (word pc)
+                (edwards25519_scalarmulbase_alt_mc pc tables) /\
+              read PC s = word(pc + 0x10) /\
+              bytes_loaded s (word tables)
+                edwards25519_scalarmulbase_alt_constant_data /\
+              read SP s = stackpointer /\
+              C_ARGUMENTS [res; scalar] s /\
+              bignum_from_memory (scalar,4) s = n)
+         (\s. read PC s = word (pc + 0x240c) /\
+              bignum_pair_from_memory(res,4) s =
+              paired (modular_encode (256,p_25519))
+                     (group_pow edwards25519_group E_25519 n))
+          (MAYCHANGE [PC; X0; X1; X2; X3; X4; X5; X6; X7; X8; X9; X10;
+                      X11; X12; X13; X14; X15; X16; X17; X19; X20;
+                      X21; X22; X23] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bytes(res,64);
+                      memory :> bytes(stackpointer,448)])`

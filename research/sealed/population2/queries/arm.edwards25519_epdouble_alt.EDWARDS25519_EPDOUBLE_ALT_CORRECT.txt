@@ -1,0 +1,22 @@
+`!p3 p1 T1 pc stackpointer.
+    aligned 16 stackpointer /\
+    ALL (nonoverlapping (stackpointer,160))
+        [(word pc,0xc3c); (p3,128); (p1,96)] /\
+    nonoverlapping (p3,128) (word pc,0xc3c)
+    ==> ensures arm
+         (\s. aligned_bytes_loaded s (word pc) edwards25519_epdouble_alt_mc /\
+              read PC s = word(pc + 0x8) /\
+              read SP s = stackpointer /\
+              C_ARGUMENTS [p3; p1] s /\
+              bignum_triple_from_memory(p1,4) s = T1)
+         (\s. read PC s = word (pc + 0xc30) /\
+              !P1. P1 IN group_carrier edwards25519_group /\
+                   edwards25519_projective P1 T1
+                      ==> edwards25519_exprojective
+                           (edwards_add edwards25519 P1 P1)
+                           (bignum_quadruple_from_memory(p3,4) s))
+          (MAYCHANGE [PC; X0; X1; X2; X3; X4; X5; X6; X7; X8; X9; X10;
+                      X11; X12; X13; X14; X15; X16; X17; X19] ,,
+           MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+           MAYCHANGE [memory :> bytes(p3,128);
+                      memory :> bytes(stackpointer,160)])`

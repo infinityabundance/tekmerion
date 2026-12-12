@@ -1,0 +1,22 @@
+`!z x n pc stackpointer.
+        aligned 16 stackpointer /\
+        ALL (nonoverlapping (stackpointer,128))
+            [(word pc,0x828); (z,8 * 4); (x,8 * 4)] /\
+        nonoverlapping (word pc,0x828) (z,8 * 4)
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_sqrt_p25519_mc /\
+                  read PC s = word(pc + 0x8) /\
+                  read SP s = stackpointer /\
+                  C_ARGUMENTS [z; x] s /\
+                  bignum_from_memory (x,4) s = n)
+             (\s. read PC s = word (pc + 0x310) /\
+                  ival(C_RETURN s) = jacobi(n,p_25519) /\
+                  bignum_from_memory (z,4) s < p_25519 /\
+                  EVEN(bignum_from_memory (z,4) s) /\
+                  (jacobi(n,p_25519) >= &0
+                   ==> (bignum_from_memory (z,4) s EXP 2 == n) (mod p_25519)))
+             (MAYCHANGE [PC; X0; X1; X2; X3; X4; X5; X6; X7; X8; X9; X10;
+                         X11; X12; X13; X14; X15; X16; X17; X19; X30] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+              MAYCHANGE [memory :> bytes(z,8 * 4);
+                         memory :> bytes(stackpointer,128)])`
