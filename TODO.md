@@ -20715,6 +20715,11 @@ section; it is never a production dependency.
   is discharged and no runaway occurs. The remaining five are the exit obligation (tail `PADOWN` +
   `CMADD_TERMINAL`), three principal-induction premises and the `MIN p n = 1` case. Still no answer
   verdict, and standard madd plus all 100 sweep answers are byte-identical.
+  **Probe (2026-12-12, XCII.526 §9).** One capped attempt at the exit obligation (`cap.sh --timeout
+  600 6G`, peak 0.30 GiB, no timeout, no `MESON`) applied the tactic to the initial premise instead
+  of the exit branch and raised the probe to 7 subgoals; the emitted candidate is unchanged at 5.
+  The exit obligation is still residual #1 (`pc+0x78 → pc+0x7e`), and the next attempt must select
+  the branch that carries the exit and resolve the symbolic `p - MIN p n` guard before stepping.
 - [x] **T11.87.7 (P0)** Advance the audit cursor from A3 through the completed claim-correction
   items with acceptance evidence, not pointers. *Acceptance:* A3–A6 have explicit dispositions and
   the cursor and counts move.

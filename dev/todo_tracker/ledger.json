@@ -136,9 +136,9 @@
   "counts": {
     "audited": 7,
     "by_checkbox": {
-      " ": 1515,
+      " ": 1514,
       "!": 100,
-      "x": 1221,
+      "x": 1222,
       "~": 218
     },
     "by_kind": {
@@ -150,9 +150,9 @@
       "blocked": 100,
       "completed_with_evidence": 6,
       "duplicate": 1,
-      "historically_complete_unverified": 1214,
+      "historically_complete_unverified": 1215,
       "in_progress": 218,
-      "open": 1515,
+      "open": 1514,
       "partial": 0,
       "regressed": 0,
       "stale": 0,
@@ -165,17 +165,17 @@
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 6,
-    "HISTORICALLY_MARKED_COMPLETE": 1221,
-    "SUPPORTING_EVIDENCE_LOCATED": 353,
-    "current_x": 1221,
+    "HISTORICALLY_MARKED_COMPLETE": 1222,
+    "SUPPORTING_EVIDENCE_LOCATED": 354,
+    "current_x": 1222,
     "dispositions": {
       "completed_with_evidence": 6,
       "duplicate": 2,
-      "historically_complete_unverified": 1214
+      "historically_complete_unverified": 1215
     },
     "removed_x": 1,
-    "total_x": 1222,
-    "unverified": 1215
+    "total_x": 1223,
+    "unverified": 1216
   },
   "items": [
     {
@@ -50631,14 +50631,17 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:af0fd74:T11.89.16: consolidate the flag-effect model",
+        "commit:d25eafe:T11.89.16: unify the flag-effect predicate and derive reaching definitions on the CFG"
+      ],
       "id": "T11.89.16",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.89.16",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -51067,7 +51070,7 @@
       "status": "historically_complete_unverified"
     }
   ],
-  "revision": "f4ca34143ce20d6d4c161c4bbdebc54d3e7a19fe",
+  "revision": "d3e268e1fe872c11258274262114a875b3a6de2f",
   "schema": 2,
-  "todo_digest": "56a01e5bda685c25462b052f962391d6e3d6b17cf664dba5f3905560da0ddca8"
+  "todo_digest": "bce55f06bf03946f3159a2f1bacf50a80642035b998b2722ff8c1a6e8087f5df"
 }
