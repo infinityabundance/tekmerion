@@ -21370,10 +21370,20 @@ ledger edits for this section are committed with the work they record, not as se
   **registry 18 → 0**, `structure 3 → 21`, and each moved refusal now names the exact missing ARM
   constructor. Still 0 emitted / 0 crashed: recognised is not constructed. Standard madd and all
   100 sweep answers byte-identical; lib 931, arith 173, clippy clean.
-- [ ] **T11.91.3 (P0)** Make the sealed jail carry the sealed guard flags, so the engine runs
+- [x] **T11.91.3 (P0)** Make the sealed jail carry the sealed guard flags, so the engine runs
   tree-isolated *and* in `sealed-eval` mode in one command. *Acceptance:* a jail self-test and a
   run that passes `--sealed-eval --sealed-manifest … --freeze-tag …` inside the jail; a sealed
   success under a guard alone does not count as independent.
+  **Done (2026-12-12, XCII.535).** A freeze **attestation** is produced outside the jail
+  (`guard --attest`, verifying tag→commit and the tools tree) and verified inside it
+  (`--verify-attestation`); `tools/sealed_jail.sh` stages the manifest and attestation read-only at
+  `/repo/sealed/` and appends `--sealed-eval --sealed-manifest … --freeze-attestation …`.
+  Selftest: `denied=all object=readable sealed_guard=list+unlisted+manifest+emitter rc=0`, with
+  tampered manifest and tampered emitter both refused. The 35-target population ran through the
+  jailed sealed path: **0 proved / 35 refused / 0 crashed**, stages `close 1 / structure 21 /
+  unknown 13`. The default no-attestation path still refuses a dirty tree and a tag mismatch.
+  Caveat: the attestation's `tools_digest` covers the working tree at run time (content-based), not
+  a commit object; the receipt states this.
 - [ ] **T11.91.4 (P0)** Typed **induction-obligation routing**: target `Initialisation`,
   `Preservation`, `BackEdge`, `Exit`, `Termination`, `BoundaryCase` by semantic identity rather than
   the next `ALL_TAC` position. *Acceptance:* an enum and a selector used by the generated cmadd

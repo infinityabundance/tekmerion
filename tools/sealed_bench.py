@@ -56,12 +56,27 @@ frozen engine that consumes the supplied object bytes and specification; the
 in-repo ``emit``/``emit_x86`` binaries read the benchmark tree instead, so
 this harness does not silently pretend they consume the sealed inputs.
 
-``--jail`` makes the harness itself run each engine invocation through
+The ``--jail`` makes the harness itself run each engine invocation through
 ``tools/sealed_jail.sh``, which exposes only the target's object, the query,
 the emitter and its runtime inside a bubblewrap jail (no repository tree).  It
 is enforced by the harness, not the caller: the ``--compiler`` template is
 ignored when ``--jail`` is set.  The default (``--jail`` off) keeps using
 ``--compiler`` unchanged.
+
+A manifest may declare a sealed guard with an optional top-level block::
+
+    "sealed_guard": {
+      "manifest": "guard-manifest.json",
+      "freeze_tag": "freeze-tag-name",
+      "freeze_attestation": "freeze-attestation.json"
+    }
+
+With ``--jail`` those two paths are resolved relative to the manifest and
+passed to ``tools/sealed_jail.sh`` as ``TEKMERION_JAIL_SEALED_MANIFEST`` and
+``TEKMERION_JAIL_FREEZE_ATTESTATION``; the wrapper stages them read-only and
+runs the emitter with ``--sealed-eval --sealed-manifest ...
+--freeze-attestation ...``.  Without ``--jail`` the block is validated but
+unused (the caller-supplied compiler path is unchanged).
 
 Exit status: 0 when the harness ran (whatever the per-target outcomes), 2 on a
 manifest or digest error, 3 on a construction-path exclusion.
@@ -186,6 +201,27 @@ def safe_slug(text: str, limit: int = 80) -> str:
     return slug[:limit]
 
 
+SEALED_GUARD_KEYS = ("manifest", "freeze_tag", "freeze_attestation")
+
+
+def validate_sealed_guard(guard) -> dict:
+    """Validate the optional ``sealed_guard`` manifest block."""
+    if not isinstance(guard, dict):
+        raise HarnessError(2, "sealed_guard must be a JSON object")
+    unknown = set(guard) - set(SEALED_GUARD_KEYS)
+    if unknown:
+        raise HarnessError(
+            2, f"sealed_guard has unknown keys: {sorted(unknown)}"
+        )
+    for key in ("manifest", "freeze_attestation"):
+        if not isinstance(guard.get(key), str) or not guard[key]:
+            raise HarnessError(2, f"sealed_guard.{key} must be a non-empty string")
+    tag = guard.get("freeze_tag")
+    if tag is not None and (not isinstance(tag, str) or not tag):
+        raise HarnessError(2, "sealed_guard.freeze_tag must be a non-empty string")
+    return guard
+
+
 # ---------------------------------------------------------------------------
 # Manifest
 # ---------------------------------------------------------------------------
@@ -247,6 +283,8 @@ def load_manifest(path: Path) -> dict:
             raise HarnessError(
                 2, f"{where} status 'valid' requires a validation_proof_path"
             )
+    if "sealed_guard" in data:
+        validate_sealed_guard(data["sealed_guard"])
     return data
 
 
@@ -410,6 +448,7 @@ def run_engine(
     timeout: int,
     cap: str | None,
     cap_sh: Path,
+    env_extra: dict[str, str] | None = None,
 ) -> tuple[int | None, str]:
     """Run one engine invocation; return (exit code or None on timeout, stderr tail)."""
     try:
@@ -436,12 +475,17 @@ def run_engine(
         used_cap = True
 
     try:
+        env = None
+        if env_extra:
+            env = dict(os.environ)
+            env.update(env_extra)
         completed = subprocess.run(
             argv,
             cwd=str(cwd),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             timeout=None if used_cap else timeout,
+            env=env,
         )
     except subprocess.TimeoutExpired:
         return None, "timeout"
@@ -580,6 +624,30 @@ def main(argv: list[str]) -> int:
     else:
         raise HarnessError(2, "--compiler is required unless --jail is given")
 
+    guard = manifest.get("sealed_guard")
+    guard_env: dict[str, str] | None = None
+    if guard is not None:
+        guard_manifest = resolve(base_dir, guard["manifest"])
+        guard_attestation = resolve(base_dir, guard["freeze_attestation"])
+        for name, path in (
+            ("manifest", guard_manifest),
+            ("freeze_attestation", guard_attestation),
+        ):
+            if not path.is_file():
+                raise HarnessError(
+                    2, f"sealed_guard.{name} not found: {path}"
+                )
+        if args.jail:
+            guard_env = {
+                "TEKMERION_JAIL_SEALED_MANIFEST": str(guard_manifest),
+                "TEKMERION_JAIL_FREEZE_ATTESTATION": str(guard_attestation),
+            }
+            print(
+                "SEALED_GUARD manifest={} attestation={}".format(
+                    guard_manifest, guard_attestation
+                )
+            )
+
     # Enforce the synthetic labelling rule in both directions.
     for task in tasks:
         starts = task["task"].startswith("synthetic.")
@@ -625,7 +693,13 @@ def main(argv: list[str]) -> int:
         }
         started = time.monotonic()
         exit_code, stderr = run_engine(
-            compiler_template, substitutions, run_dir, args.timeout, args.cap, cap_sh
+            compiler_template,
+            substitutions,
+            run_dir,
+            args.timeout,
+            args.cap,
+            cap_sh,
+            guard_env,
         )
         duration = time.monotonic() - started
 

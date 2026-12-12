@@ -411,6 +411,52 @@ pub struct SpentManifest {
     pub note: String,
 }
 
+/// A per-arch emitter binary and its digest.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EmitterDigest {
+    pub path: String,
+    pub sha256: String,
+}
+
+/// The freeze attestation produced *outside* the jail (T11.91.3).
+///
+/// It records everything `verify_freeze` needs from a repository with `.git`
+/// and a working tree: the manifest bytes, the freeze tag/commit, the `tools/`
+/// tree, the population manifest, and each emitter binary. Inside the jail the
+/// emitter checks only what it can see: the manifest digest, its own binary
+/// digest, and the manifest's task membership. The git checks are skipped
+/// because the outside attestation already performed them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FreezeAttestation {
+    /// Location this attestation was read from.
+    pub path: PathBuf,
+    pub manifest_path: String,
+    pub manifest_sha256: String,
+    pub freeze_tag: String,
+    pub freeze_commit: String,
+    pub tools_digest: String,
+    pub population_manifest_path: String,
+    pub population_manifest_sha256: String,
+    pub emitters: BTreeMap<String, EmitterDigest>,
+    pub note: String,
+}
+
+const ATTESTATION_PROTOCOL: &str = "tekmerion-freeze-attestation";
+const ATTESTATION_KEYS: &[&str] = &[
+    "protocol",
+    "version",
+    "manifest_path",
+    "manifest_sha256",
+    "freeze_tag",
+    "freeze_commit",
+    "tools_digest",
+    "population_manifest_path",
+    "population_manifest_sha256",
+    "emitters",
+    "note",
+];
+const EMITTER_KEYS: &[&str] = &["path", "sha256"];
+
 fn read_manifest_json(path: &Path, noun: &str) -> Result<Json> {
     let bytes = fs::read(path).map_err(|e| {
         Refused::new(format!(
@@ -471,6 +517,12 @@ fn unknown_keys(payload: &BTreeMap<String, Json>, allowed: &[&str]) -> Vec<Strin
 
 pub(crate) fn is_hex40(s: &str) -> bool {
     s.len() == 40
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn is_hex64(s: &str) -> bool {
+    s.len() == 64
         && s.bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
@@ -789,6 +841,549 @@ pub fn verify_freeze(manifest: &SealedManifest, freeze_tag: &str, repo: &Path) -
             Ok(())
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Freeze attestation (T11.91.3)
+// ---------------------------------------------------------------------------
+
+fn required_string<'a>(obj: &'a BTreeMap<String, Json>, key: &str, noun: &str) -> Result<&'a str> {
+    match obj.get(key) {
+        Some(Json::Str(s)) if !s.is_empty() => Ok(s),
+        _ => Err(Refused::new(format!(
+            "{noun} {key} must be a non-empty string"
+        ))),
+    }
+}
+
+fn required_hex<'a>(
+    obj: &'a BTreeMap<String, Json>,
+    key: &str,
+    len: usize,
+    noun: &str,
+) -> Result<&'a str> {
+    let value = required_string(obj, key, noun)?;
+    let ok = match len {
+        40 => is_hex40(value),
+        64 => is_hex64(value),
+        _ => false,
+    };
+    if !ok {
+        return Err(Refused::new(format!(
+            "{noun} {key} must be a {len}-character lowercase hex digest"
+        )));
+    }
+    Ok(value)
+}
+
+/// Parse a freeze attestation from bytes. Strict: unknown keys and any
+/// malformed field are refused.
+pub(crate) fn parse_freeze_attestation(bytes: &[u8], path: &Path) -> Result<FreezeAttestation> {
+    let payload = match json::parse(bytes) {
+        Ok(j) => j,
+        Err(e) if e.starts_with("duplicate object key") => {
+            return Err(Refused::new("duplicate key in freeze attestation"))
+        }
+        Err(e) => {
+            return Err(Refused::new(format!(
+                "cannot parse freeze attestation {}: {e}",
+                path.display()
+            )))
+        }
+    };
+    let obj = payload
+        .as_obj()
+        .ok_or_else(|| Refused::new("freeze attestation must be a JSON object"))?;
+
+    let unknown = unknown_keys(obj, ATTESTATION_KEYS);
+    if !unknown.is_empty() {
+        return Err(Refused::new(format!(
+            "freeze attestation has unknown keys: {unknown:?}"
+        )));
+    }
+
+    match obj.get("protocol") {
+        Some(Json::Str(s)) if s == ATTESTATION_PROTOCOL => {}
+        _ => {
+            return Err(Refused::new(format!(
+                "freeze attestation protocol must be {ATTESTATION_PROTOCOL:?}"
+            )))
+        }
+    }
+    match obj.get("version") {
+        Some(Json::Num(n)) if *n == 1.0 => {}
+        _ => return Err(Refused::new("freeze attestation version must be 1")),
+    }
+
+    let manifest_path = required_string(obj, "manifest_path", "freeze attestation")?.to_string();
+    let manifest_sha256 =
+        required_hex(obj, "manifest_sha256", 64, "freeze attestation")?.to_string();
+    let freeze_tag = required_string(obj, "freeze_tag", "freeze attestation")?.to_string();
+    if !valid_tag(&freeze_tag) {
+        return Err(Refused::new(format!(
+            "freeze attestation freeze_tag is not a valid tag name: {freeze_tag:?}"
+        )));
+    }
+    let freeze_commit = required_hex(obj, "freeze_commit", 40, "freeze attestation")?.to_string();
+    let tools_digest = required_hex(obj, "tools_digest", 64, "freeze attestation")?.to_string();
+    let population_manifest_path =
+        required_string(obj, "population_manifest_path", "freeze attestation")?.to_string();
+    let population_manifest_sha256 =
+        required_hex(obj, "population_manifest_sha256", 64, "freeze attestation")?.to_string();
+
+    let raw_emitters = match obj.get("emitters") {
+        Some(Json::Obj(m)) if !m.is_empty() => m,
+        _ => {
+            return Err(Refused::new(
+                "freeze attestation emitters must be a non-empty JSON object",
+            ))
+        }
+    };
+    let mut emitters = BTreeMap::new();
+    for (arch, value) in raw_emitters {
+        if arch != "arm" && arch != "x86" {
+            return Err(Refused::new(format!(
+                "freeze attestation names an unsupported emitter arch {arch:?}"
+            )));
+        }
+        let entry = value.as_obj().ok_or_else(|| {
+            Refused::new(format!(
+                "freeze attestation emitter {arch:?} must be a JSON object"
+            ))
+        })?;
+        let unknown = unknown_keys(entry, EMITTER_KEYS);
+        if !unknown.is_empty() {
+            return Err(Refused::new(format!(
+                "freeze attestation emitter {arch:?} has unknown keys: {unknown:?}"
+            )));
+        }
+        let emitter_path = required_string(entry, "path", "emitter")?.to_string();
+        let emitter_sha256 = required_hex(entry, "sha256", 64, "emitter")?.to_string();
+        emitters.insert(
+            arch.clone(),
+            EmitterDigest {
+                path: emitter_path,
+                sha256: emitter_sha256,
+            },
+        );
+    }
+
+    let note = match obj.get("note") {
+        None => String::new(),
+        Some(Json::Str(s)) => s.clone(),
+        Some(_) => return Err(Refused::new("freeze attestation note must be a string")),
+    };
+
+    Ok(FreezeAttestation {
+        path: realpath(path),
+        manifest_path,
+        manifest_sha256,
+        freeze_tag,
+        freeze_commit,
+        tools_digest,
+        population_manifest_path,
+        population_manifest_sha256,
+        emitters,
+        note,
+    })
+}
+
+/// Load and strictly validate a freeze attestation.
+pub fn load_freeze_attestation(path: &Path) -> Result<FreezeAttestation> {
+    manifest_header(path, "freeze attestation")?;
+    let bytes = fs::read(path).map_err(|e| {
+        Refused::new(format!(
+            "cannot read freeze attestation {}: {e}",
+            path.display()
+        ))
+    })?;
+    parse_freeze_attestation(&bytes, path)
+}
+
+fn file_sha256(path: &Path) -> Result<String> {
+    let bytes =
+        fs::read(path).map_err(|e| Refused::new(format!("cannot read {}: {e}", path.display())))?;
+    let mut digest = Sha256::new();
+    digest.update(&bytes);
+    Ok(hex(&digest.finalize()))
+}
+
+fn rel_slash(path: &Path) -> String {
+    let mut out = String::new();
+    for component in path.components() {
+        if let Component::Normal(part) = component {
+            if !out.is_empty() {
+                out.push('/');
+            }
+            out.push_str(&part.to_string_lossy());
+        }
+    }
+    out
+}
+
+fn repo_relative(repo: &Path, path: &Path) -> String {
+    let root = realpath(repo);
+    let abs = realpath(path);
+    match abs.strip_prefix(&root) {
+        Ok(rel) => rel_slash(rel),
+        Err(_) => abs.display().to_string(),
+    }
+}
+
+fn resolve_repo_path(repo: &Path, stored: &str) -> PathBuf {
+    let path = Path::new(stored);
+    if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        repo.join(path)
+    }
+}
+
+fn collect_tools(repo: &Path, dir: &Path, hasher: &mut Sha256) -> Result<()> {
+    let mut entries = fs::read_dir(dir)
+        .map_err(|e| Refused::new(format!("cannot read {}: {e}", dir.display())))?
+        .collect::<std::result::Result<Vec<_>, _>>()
+        .map_err(|e| Refused::new(format!("cannot read {}: {e}", dir.display())))?;
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let path = entry.path();
+        let meta = fs::symlink_metadata(&path)
+            .map_err(|e| Refused::new(format!("cannot stat {}: {e}", path.display())))?;
+        let rel_path = path.strip_prefix(repo).map_err(|_| {
+            Refused::new(format!(
+                "{} is outside the repository root {}",
+                path.display(),
+                repo.display()
+            ))
+        })?;
+        let rel = rel_slash(rel_path);
+        if meta.file_type().is_dir() {
+            collect_tools(repo, &path, hasher)?;
+        } else if meta.file_type().is_symlink() {
+            let target = fs::read_link(&path)
+                .map_err(|e| Refused::new(format!("cannot read link {}: {e}", path.display())))?;
+            hasher.update(rel.as_bytes());
+            hasher.update(b"\0link\0");
+            hasher.update(target.to_string_lossy().as_bytes());
+            hasher.update(b"\n");
+        } else if meta.is_file() {
+            let digest = file_sha256(&path)?;
+            hasher.update(rel.as_bytes());
+            hasher.update(b"\0");
+            hasher.update(digest.as_bytes());
+            hasher.update(b"\n");
+        } else {
+            return Err(Refused::new(format!(
+                "tools entry is not a file, directory or symlink: {}",
+                path.display()
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// A deterministic digest of the `tools/` tree.
+///
+/// Every regular file contributes `relpath NUL sha256 NL`; a symlink contributes
+/// `relpath NUL "link" NUL target NL`. Entries are sorted by name at every level.
+pub fn tools_tree_digest(repo: &Path) -> Result<String> {
+    let tools = repo.join("tools");
+    if !tools.is_dir() {
+        return Err(Refused::new(format!(
+            "tools/ is not a directory: {}",
+            tools.display()
+        )));
+    }
+    let mut hasher = Sha256::new();
+    collect_tools(repo, &tools, &mut hasher)?;
+    Ok(hex(&hasher.finalize()))
+}
+
+/// Verify that the tag resolves to the manifest's freeze commit. This is the
+/// repository half of `verify_freeze`; it needs git and is therefore only run
+/// outside the jail.
+fn verify_freeze_identity(manifest: &SealedManifest, freeze_tag: &str, repo: &Path) -> Result<()> {
+    if !valid_tag(freeze_tag) {
+        return Err(Refused::new(format!(
+            "--freeze-tag is not a valid tag name: {freeze_tag:?}"
+        )));
+    }
+    if let Some(manifest_tag) = &manifest.freeze_tag {
+        if manifest_tag != freeze_tag {
+            return Err(Refused::new(format!(
+                "manifest freeze_tag {manifest_tag:?} does not match --freeze-tag {freeze_tag:?}"
+            )));
+        }
+    }
+    let spec = format!("{freeze_tag}^{{commit}}");
+    let got = git(repo, &["rev-parse", "--verify", &spec])?
+        .trim()
+        .to_lowercase();
+    if got != manifest.freeze_commit {
+        return Err(Refused::new(format!(
+            "tag {freeze_tag:?} resolves to {got:?}, but the manifest records {:?}",
+            manifest.freeze_commit
+        )));
+    }
+    Ok(())
+}
+
+/// Build a freeze attestation from the real repository (git available).
+pub fn attestation_from_repo(
+    manifest: &SealedManifest,
+    freeze_tag: &str,
+    repo: &Path,
+    population_manifest: &Path,
+    emitters: &BTreeMap<String, PathBuf>,
+    note: &str,
+) -> Result<FreezeAttestation> {
+    verify_freeze_identity(manifest, freeze_tag, repo)?;
+    if emitters.is_empty() {
+        return Err(Refused::new("no emitter binary given for the attestation"));
+    }
+    let mut emitter_digests = BTreeMap::new();
+    for (arch, path) in emitters {
+        if arch != "arm" && arch != "x86" {
+            return Err(Refused::new(format!("unsupported emitter arch {arch:?}")));
+        }
+        if !path.is_file() {
+            return Err(Refused::new(format!(
+                "emitter not found: {}",
+                path.display()
+            )));
+        }
+        emitter_digests.insert(
+            arch.clone(),
+            EmitterDigest {
+                path: repo_relative(repo, path),
+                sha256: file_sha256(path)?,
+            },
+        );
+    }
+    Ok(FreezeAttestation {
+        path: PathBuf::new(),
+        manifest_path: repo_relative(repo, &manifest.path),
+        manifest_sha256: file_sha256(&manifest.path)?,
+        freeze_tag: freeze_tag.to_string(),
+        freeze_commit: manifest.freeze_commit.clone(),
+        tools_digest: tools_tree_digest(repo)?,
+        population_manifest_path: repo_relative(repo, population_manifest),
+        population_manifest_sha256: file_sha256(population_manifest)?,
+        emitters: emitter_digests,
+        note: note.to_string(),
+    })
+}
+
+/// Serialise an attestation canonically (compact JSON, sorted keys, newline).
+fn encode_freeze_attestation(att: &FreezeAttestation) -> String {
+    let mut emitters = BTreeMap::new();
+    for (arch, emitter) in &att.emitters {
+        let mut entry = BTreeMap::new();
+        entry.insert("path".to_string(), Json::Str(emitter.path.clone()));
+        entry.insert("sha256".to_string(), Json::Str(emitter.sha256.clone()));
+        emitters.insert(arch.clone(), Json::Obj(entry));
+    }
+    let mut obj = BTreeMap::new();
+    obj.insert(
+        "protocol".to_string(),
+        Json::Str(ATTESTATION_PROTOCOL.to_string()),
+    );
+    obj.insert("version".to_string(), Json::Num(1.0));
+    obj.insert(
+        "manifest_path".to_string(),
+        Json::Str(att.manifest_path.clone()),
+    );
+    obj.insert(
+        "manifest_sha256".to_string(),
+        Json::Str(att.manifest_sha256.clone()),
+    );
+    obj.insert("freeze_tag".to_string(), Json::Str(att.freeze_tag.clone()));
+    obj.insert(
+        "freeze_commit".to_string(),
+        Json::Str(att.freeze_commit.clone()),
+    );
+    obj.insert(
+        "tools_digest".to_string(),
+        Json::Str(att.tools_digest.clone()),
+    );
+    obj.insert(
+        "population_manifest_path".to_string(),
+        Json::Str(att.population_manifest_path.clone()),
+    );
+    obj.insert(
+        "population_manifest_sha256".to_string(),
+        Json::Str(att.population_manifest_sha256.clone()),
+    );
+    obj.insert("emitters".to_string(), Json::Obj(emitters));
+    obj.insert("note".to_string(), Json::Str(att.note.clone()));
+    format!("{}\n", json::encode(&Json::Obj(obj)))
+}
+
+/// Write an attestation to disk.
+pub fn write_freeze_attestation(att: &FreezeAttestation, out: &Path) -> Result<()> {
+    if out.as_os_str().is_empty() {
+        return Err(Refused::new("no attestation output path given"));
+    }
+    let text = encode_freeze_attestation(att);
+    if let Some(parent) = out.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)
+                .map_err(|e| Refused::new(format!("{}: {e}", parent.display())))?;
+        }
+    }
+    fs::write(out, text).map_err(|e| Refused::new(format!("{}: {e}", out.display())))
+}
+
+/// Verify an attestation against the real repository. Refuses on any mismatch.
+pub fn verify_freeze_attestation(
+    att: &FreezeAttestation,
+    repo: &Path,
+    manifest_override: Option<&Path>,
+    population_override: Option<&Path>,
+) -> Result<()> {
+    let manifest_path = match manifest_override {
+        Some(path) => path.to_path_buf(),
+        None => resolve_repo_path(repo, &att.manifest_path),
+    };
+    let manifest = load_sealed_manifest(&manifest_path)?;
+    let manifest_sha256 = file_sha256(&manifest.path)?;
+    if manifest_sha256 != att.manifest_sha256 {
+        return Err(Refused::new(format!(
+            "sealed manifest digest {manifest_sha256} does not match the freeze attestation ({})",
+            att.manifest_sha256
+        )));
+    }
+    verify_freeze_identity(&manifest, &att.freeze_tag, repo)?;
+    if manifest.freeze_commit != att.freeze_commit {
+        return Err(Refused::new(format!(
+            "manifest freeze commit {} does not match the freeze attestation ({})",
+            manifest.freeze_commit, att.freeze_commit
+        )));
+    }
+    let tools_digest = tools_tree_digest(repo)?;
+    if tools_digest != att.tools_digest {
+        return Err(Refused::new(format!(
+            "tools/ digest {tools_digest} does not match the freeze attestation ({})",
+            att.tools_digest
+        )));
+    }
+    let population_path = match population_override {
+        Some(path) => path.to_path_buf(),
+        None => resolve_repo_path(repo, &att.population_manifest_path),
+    };
+    let population_sha256 = file_sha256(&population_path)?;
+    if population_sha256 != att.population_manifest_sha256 {
+        return Err(Refused::new(format!(
+            "population manifest digest {population_sha256} does not match the freeze attestation ({})",
+            att.population_manifest_sha256
+        )));
+    }
+    if att.emitters.is_empty() {
+        return Err(Refused::new("freeze attestation has no emitters"));
+    }
+    for (arch, emitter) in &att.emitters {
+        let path = resolve_repo_path(repo, &emitter.path);
+        if !path.is_file() {
+            return Err(Refused::new(format!(
+                "{arch} emitter not found: {}",
+                path.display()
+            )));
+        }
+        let actual = file_sha256(&path)?;
+        if actual != emitter.sha256 {
+            return Err(Refused::new(format!(
+                "{arch} emitter digest {actual} does not match the freeze attestation ({})",
+                emitter.sha256
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// The in-jail checks that replace the git half of `verify_freeze`.
+///
+/// The manifest digest and the emitter digest are compared directly; the tag
+/// and commit are checked for internal consistency with the manifest. No git is
+/// invoked, and no path outside the jail is read.
+pub(crate) fn check_attestation_pins(
+    att: &FreezeAttestation,
+    manifest_sha256: &str,
+    manifest_freeze_commit: &str,
+    manifest_freeze_tag: Option<&str>,
+    arch: &str,
+    emitter_sha256: &str,
+) -> Result<()> {
+    if manifest_sha256 != att.manifest_sha256 {
+        return Err(Refused::new(format!(
+            "sealed manifest digest {manifest_sha256} does not match the freeze attestation ({})",
+            att.manifest_sha256
+        )));
+    }
+    if manifest_freeze_commit != att.freeze_commit {
+        return Err(Refused::new(format!(
+            "manifest freeze commit {manifest_freeze_commit} does not match the freeze attestation ({})",
+            att.freeze_commit
+        )));
+    }
+    if let Some(tag) = manifest_freeze_tag {
+        if tag != att.freeze_tag {
+            return Err(Refused::new(format!(
+                "manifest freeze tag {tag:?} does not match the freeze attestation ({:?})",
+                att.freeze_tag
+            )));
+        }
+    }
+    let emitter = att.emitters.get(arch).ok_or_else(|| {
+        Refused::new(format!(
+            "the freeze attestation has no emitter digest for arch {arch:?}"
+        ))
+    })?;
+    if emitter_sha256 != emitter.sha256 {
+        return Err(Refused::new(format!(
+            "emitter digest {emitter_sha256} does not match the freeze attestation ({})",
+            emitter.sha256
+        )));
+    }
+    Ok(())
+}
+
+/// Load, verify and return a sealed policy from an attestation, without git.
+pub fn sealed_policy_attested(
+    manifest_path: &Path,
+    attestation_path: &Path,
+    arch: &str,
+    expected_tag: Option<&str>,
+    repo: &Path,
+    held_out: &[String],
+) -> Result<GuardPolicy> {
+    let manifest = load_sealed_manifest(manifest_path)?;
+    let att = load_freeze_attestation(attestation_path)?;
+    if let Some(tag) = expected_tag {
+        if tag != att.freeze_tag {
+            return Err(Refused::new(format!(
+                "--freeze-tag {tag:?} does not match the freeze attestation ({:?})",
+                att.freeze_tag
+            )));
+        }
+    }
+    let manifest_sha256 = file_sha256(&manifest.path)?;
+    let exe = std::env::current_exe()
+        .map_err(|e| Refused::new(format!("cannot resolve the emitter binary: {e}")))?;
+    let emitter_sha256 = file_sha256(&exe)?;
+    check_attestation_pins(
+        &att,
+        &manifest_sha256,
+        &manifest.freeze_commit,
+        manifest.freeze_tag.as_deref(),
+        arch,
+        &emitter_sha256,
+    )?;
+    GuardPolicy::new(
+        Mode::SealedEval,
+        Some(Manifest::Sealed(manifest)),
+        repo,
+        held_out,
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -1115,6 +1710,9 @@ pub struct ModeArgs {
     pub sealed_eval: bool,
     pub sealed_manifest: Option<String>,
     pub freeze_tag: Option<String>,
+    /// T11.91.3: when set, `sealed-eval` verifies the staged attestation and
+    /// skips the git checks that cannot run inside the jail.
+    pub freeze_attestation: Option<String>,
     pub spent: bool,
     pub spent_manifest: Option<String>,
     pub held_out: Vec<String>,
@@ -1122,6 +1720,16 @@ pub struct ModeArgs {
 
 /// Build the policy named by parsed CLI arguments. Fail closed.
 pub fn policy_from_args(args: &ModeArgs, repo: &Path) -> Result<GuardPolicy> {
+    policy_from_args_for_arch(args, repo, None)
+}
+
+/// As [`policy_from_args`], with the emitter's architecture available so an
+/// attestation can select the matching emitter digest.
+pub fn policy_from_args_for_arch(
+    args: &ModeArgs,
+    repo: &Path,
+    arch: Option<&str>,
+) -> Result<GuardPolicy> {
     let mut held_out = default_held_out();
     held_out.extend(args.held_out.iter().cloned());
 
@@ -1154,13 +1762,21 @@ pub fn policy_from_args(args: &ModeArgs, repo: &Path) -> Result<GuardPolicy> {
         if args.freeze_tag.is_some() {
             return Err(Refused::new("--freeze-tag requires --sealed-eval"));
         }
+        if args.freeze_attestation.is_some() {
+            return Err(Refused::new(
+                "--freeze-attestation requires --sealed-eval, not --spent",
+            ));
+        }
         return spent_policy(Path::new(path), repo, &held_out);
     }
 
     if !args.sealed_eval {
-        if args.sealed_manifest.is_some() || args.freeze_tag.is_some() {
+        if args.sealed_manifest.is_some()
+            || args.freeze_tag.is_some()
+            || args.freeze_attestation.is_some()
+        {
             return Err(Refused::new(
-                "--sealed-manifest and --freeze-tag require --sealed-eval",
+                "--sealed-manifest, --freeze-tag and --freeze-attestation require --sealed-eval",
             ));
         }
         if args.spent_manifest.is_some() {
@@ -1177,6 +1793,20 @@ pub fn policy_from_args(args: &ModeArgs, repo: &Path) -> Result<GuardPolicy> {
         .sealed_manifest
         .as_deref()
         .ok_or_else(|| Refused::new("--sealed-eval requires --sealed-manifest PATH"))?;
+
+    if let Some(attestation) = args.freeze_attestation.as_deref() {
+        let arch = arch
+            .ok_or_else(|| Refused::new("--freeze-attestation requires an emitter architecture"))?;
+        return sealed_policy_attested(
+            Path::new(manifest),
+            Path::new(attestation),
+            arch,
+            args.freeze_tag.as_deref(),
+            repo,
+            &held_out,
+        );
+    }
+
     let tag = args
         .freeze_tag
         .as_deref()
@@ -1223,12 +1853,147 @@ pub fn take_value(args: &[String], i: &mut usize, flag: &str) -> Option<String> 
     None
 }
 
+fn parse_emitter_specs(specs: &[String], repo: &Path) -> Result<BTreeMap<String, PathBuf>> {
+    let mut emitters = BTreeMap::new();
+    for (arch, path) in [
+        ("arm", repo.join("target/release/emit")),
+        ("x86", repo.join("target/release/emit_x86")),
+    ] {
+        if path.is_file() {
+            emitters.insert(arch.to_string(), path);
+        }
+    }
+    for spec in specs {
+        let (arch, path) = spec
+            .split_once('=')
+            .ok_or_else(|| Refused::new(format!("--emitter must be ARCH=PATH, got {spec:?}")))?;
+        if arch != "arm" && arch != "x86" {
+            return Err(Refused::new(format!(
+                "--emitter names an unsupported arch {arch:?}"
+            )));
+        }
+        let path = PathBuf::from(path);
+        let path = if path.is_absolute() {
+            path
+        } else {
+            repo.join(path)
+        };
+        emitters.insert(arch.to_string(), path);
+    }
+    if emitters.is_empty() {
+        return Err(Refused::new(
+            "no emitter binary given and none found under target/release",
+        ));
+    }
+    Ok(emitters)
+}
+
+/// `--attest` / `--verify-attestation`: the repository-side guard mode.
+fn attestation_command(
+    attest: bool,
+    verify: Option<&str>,
+    mode: &ModeArgs,
+    attestation_out: Option<&str>,
+    population_manifest: Option<&str>,
+    emitter_specs: &[String],
+    repo: &Path,
+) -> i32 {
+    let result: Result<String> = (|| {
+        if attest && verify.is_some() {
+            return Err(Refused::new(
+                "--attest and --verify-attestation are mutually exclusive",
+            ));
+        }
+        if mode.develop || mode.sealed_eval || mode.spent {
+            return Err(Refused::new(
+                "--attest/--verify-attestation may not be combined with a guard mode flag",
+            ));
+        }
+        if attest {
+            if mode.freeze_attestation.is_some() {
+                return Err(Refused::new(
+                    "--attest writes an attestation; do not also pass --freeze-attestation",
+                ));
+            }
+            let manifest_path = mode
+                .sealed_manifest
+                .as_deref()
+                .ok_or_else(|| Refused::new("--attest requires --sealed-manifest PATH"))?;
+            let tag = mode
+                .freeze_tag
+                .as_deref()
+                .ok_or_else(|| Refused::new("--attest requires --freeze-tag TAG"))?;
+            let population = population_manifest
+                .ok_or_else(|| Refused::new("--attest requires --population-manifest PATH"))?;
+            let out = attestation_out
+                .ok_or_else(|| Refused::new("--attest requires --attestation-out PATH"))?;
+            let manifest = load_sealed_manifest(Path::new(manifest_path))?;
+            let emitters = parse_emitter_specs(emitter_specs, repo)?;
+            let att = attestation_from_repo(
+                &manifest,
+                tag,
+                repo,
+                Path::new(population),
+                &emitters,
+                "T11.91.3 sealed jail freeze attestation",
+            )?;
+            write_freeze_attestation(&att, Path::new(out))?;
+            Ok(format!(
+                "ATTESTATION_WROTE path={out} manifest_sha256={} freeze_tag={} freeze_commit={} tools_digest={} emitters={}",
+                att.manifest_sha256,
+                att.freeze_tag,
+                att.freeze_commit,
+                att.tools_digest,
+                att.emitters.keys().cloned().collect::<Vec<_>>().join(",")
+            ))
+        } else {
+            let path = verify.expect("--verify-attestation has a path");
+            let att = load_freeze_attestation(Path::new(path))?;
+            if let Some(tag) = mode.freeze_tag.as_deref() {
+                if tag != att.freeze_tag {
+                    return Err(Refused::new(format!(
+                        "--freeze-tag {tag:?} does not match the freeze attestation ({:?})",
+                        att.freeze_tag
+                    )));
+                }
+            }
+            verify_freeze_attestation(
+                &att,
+                repo,
+                mode.sealed_manifest.as_deref().map(Path::new),
+                population_manifest.map(Path::new),
+            )?;
+            Ok(format!(
+                "ATTESTATION_VERIFIED path={path} freeze_tag={} tools_digest={} emitters={}",
+                att.freeze_tag,
+                att.tools_digest,
+                att.emitters.keys().cloned().collect::<Vec<_>>().join(",")
+            ))
+        }
+    })();
+    match result {
+        Ok(line) => {
+            println!("{line}");
+            EXIT_ALLOWED
+        }
+        Err(e) => {
+            eprintln!("REFUSED: {e}");
+            EXIT_REFUSED
+        }
+    }
+}
+
 pub fn run(argv: &[String]) -> i32 {
     let mut paths: Vec<String> = Vec::new();
     let mut root: Option<PathBuf> = None;
     let mut list = false;
     let mut mode = ModeArgs::default();
     let mut extra_markers: Vec<String> = Vec::new();
+    let mut attest = false;
+    let mut verify_attestation: Option<String> = None;
+    let mut attestation_out: Option<String> = None;
+    let mut population_manifest: Option<String> = None;
+    let mut emitter_specs: Vec<String> = Vec::new();
 
     let mut i = 0;
     while i < argv.len() {
@@ -1241,6 +2006,16 @@ pub fn run(argv: &[String]) -> i32 {
             mode.sealed_manifest = Some(v);
         } else if let Some(v) = take_value(argv, &mut i, "--freeze-tag") {
             mode.freeze_tag = Some(v);
+        } else if let Some(v) = take_value(argv, &mut i, "--freeze-attestation") {
+            mode.freeze_attestation = Some(v);
+        } else if let Some(v) = take_value(argv, &mut i, "--verify-attestation") {
+            verify_attestation = Some(v);
+        } else if let Some(v) = take_value(argv, &mut i, "--attestation-out") {
+            attestation_out = Some(v);
+        } else if let Some(v) = take_value(argv, &mut i, "--population-manifest") {
+            population_manifest = Some(v);
+        } else if let Some(v) = take_value(argv, &mut i, "--emitter") {
+            emitter_specs.push(v);
         } else if let Some(v) = take_value(argv, &mut i, "--spent-manifest") {
             mode.spent_manifest = Some(v);
         } else {
@@ -1248,6 +2023,7 @@ pub fn run(argv: &[String]) -> i32 {
                 "--develop" => mode.develop = true,
                 "--sealed-eval" => mode.sealed_eval = true,
                 "--spent" => mode.spent = true,
+                "--attest" => attest = true,
                 "--list" => list = true,
                 other if other.starts_with("--") => {
                     eprintln!("REFUSED: unknown option {other}");
@@ -1257,6 +2033,19 @@ pub fn run(argv: &[String]) -> i32 {
             }
         }
         i += 1;
+    }
+
+    let repo = repo_root();
+    if attest || verify_attestation.is_some() {
+        return attestation_command(
+            attest,
+            verify_attestation.as_deref(),
+            &mode,
+            attestation_out.as_deref(),
+            population_manifest.as_deref(),
+            &emitter_specs,
+            &repo,
+        );
     }
 
     let mut markers = default_held_out();
@@ -1270,7 +2059,6 @@ pub fn run(argv: &[String]) -> i32 {
     }
 
     mode.held_out = extra_markers;
-    let repo = repo_root();
     let policy = match policy_from_args(&mode, &repo) {
         Ok(p) => p,
         Err(e) => {
@@ -1427,5 +2215,138 @@ mod tests {
         assert!(policy
             .check_task("arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT")
             .is_ok());
+    }
+
+    fn sample_attestation() -> FreezeAttestation {
+        let mut emitters = BTreeMap::new();
+        emitters.insert(
+            "arm".to_string(),
+            EmitterDigest {
+                path: "target/release/emit".to_string(),
+                sha256: "d".repeat(64),
+            },
+        );
+        emitters.insert(
+            "x86".to_string(),
+            EmitterDigest {
+                path: "target/release/emit_x86".to_string(),
+                sha256: "e".repeat(64),
+            },
+        );
+        FreezeAttestation {
+            path: PathBuf::from("attestation.json"),
+            manifest_path: "research/sealed/population2/guard-manifest-xcii534.json".to_string(),
+            manifest_sha256: "a".repeat(64),
+            freeze_tag: "freeze-sealed-population2-xcii534".to_string(),
+            freeze_commit: "88f4d745d63bf3d21ea28889c29237c160b8cdc1".to_string(),
+            tools_digest: "b".repeat(64),
+            population_manifest_path: "research/sealed/population2/harness-manifest-jail2.json"
+                .to_string(),
+            population_manifest_sha256: "c".repeat(64),
+            emitters,
+            note: "unit test".to_string(),
+        }
+    }
+
+    #[test]
+    fn an_attestation_round_trips_through_the_parser() {
+        let att = sample_attestation();
+        let encoded = encode_freeze_attestation(&att);
+        let parsed = parse_freeze_attestation(encoded.as_bytes(), Path::new("attestation.json"))
+            .expect("a well-formed attestation parses");
+        assert_eq!(parsed.manifest_path, att.manifest_path);
+        assert_eq!(parsed.manifest_sha256, att.manifest_sha256);
+        assert_eq!(parsed.freeze_tag, att.freeze_tag);
+        assert_eq!(parsed.freeze_commit, att.freeze_commit);
+        assert_eq!(parsed.tools_digest, att.tools_digest);
+        assert_eq!(
+            parsed.population_manifest_sha256,
+            att.population_manifest_sha256
+        );
+        assert_eq!(parsed.emitters, att.emitters);
+    }
+
+    #[test]
+    fn an_attestation_with_unknown_keys_is_refused() {
+        let text = "{\"protocol\":\"tekmerion-freeze-attestation\",\"version\":1,\"extra\":true}";
+        let err = parse_freeze_attestation(text.as_bytes(), Path::new("attestation.json"))
+            .expect_err("an unknown key is refused");
+        assert!(
+            err.to_string().contains("unknown keys"),
+            "unexpected refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn a_mismatched_manifest_digest_is_refused() {
+        let att = sample_attestation();
+        let err = check_attestation_pins(
+            &att,
+            &"f".repeat(64),
+            &att.freeze_commit,
+            Some(&att.freeze_tag),
+            "arm",
+            &att.emitters["arm"].sha256,
+        )
+        .expect_err("a manifest digest mismatch is refused");
+        assert!(
+            err.to_string().contains("manifest digest"),
+            "unexpected refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn a_mismatched_emitter_digest_is_refused() {
+        let att = sample_attestation();
+        let err = check_attestation_pins(
+            &att,
+            &att.manifest_sha256,
+            &att.freeze_commit,
+            Some(&att.freeze_tag),
+            "arm",
+            &"0".repeat(64),
+        )
+        .expect_err("an emitter digest mismatch is refused");
+        assert!(
+            err.to_string().contains("emitter digest"),
+            "unexpected refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn an_emitter_arch_absent_from_the_attestation_is_refused() {
+        let mut att = sample_attestation();
+        att.emitters.remove("x86");
+        let err = check_attestation_pins(
+            &att,
+            &att.manifest_sha256,
+            &att.freeze_commit,
+            Some(&att.freeze_tag),
+            "x86",
+            &"e".repeat(64),
+        )
+        .expect_err("an absent emitter arch is refused");
+        assert!(
+            err.to_string().contains("no emitter digest for arch"),
+            "unexpected refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn a_manifest_tag_that_disagrees_with_the_attestation_is_refused() {
+        let att = sample_attestation();
+        let err = check_attestation_pins(
+            &att,
+            &att.manifest_sha256,
+            &att.freeze_commit,
+            Some("freeze-some-other-tag"),
+            "arm",
+            &att.emitters["arm"].sha256,
+        )
+        .expect_err("a tag mismatch is refused");
+        assert!(
+            err.to_string().contains("freeze tag"),
+            "unexpected refusal: {err}"
+        );
     }
 }

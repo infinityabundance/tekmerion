@@ -1,0 +1,446 @@
+{
+  "protocol": "tekmerion-sealed-refusal-census",
+  "version": 1,
+  "generated_by": "tools/sealed_refusal_census.py",
+  "manifest": "research/sealed/population2/harness-manifest-jail2.json",
+  "cap": "8G",
+  "compiler": "tools/sealed_jail.sh",
+  "stage_order": [
+    "emit",
+    "close",
+    "structure",
+    "parse",
+    "registry",
+    "unknown"
+  ],
+  "tasks": [
+    {
+      "task": "arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT\" (amontsqr) is admitted by the operation registry but its postcondition has no ARM constructor: unrecognised postcondition equality shape",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED: the emitted tactic contains an unknown-operation placeholder (unknown operation)",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED: the emitted tactic contains an unknown-operation placeholder (unknown operation)",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED: the emitted tactic contains an unknown-operation placeholder (unknown operation)",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED: the emitted tactic contains an unknown-operation placeholder (unknown operation)",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_inv_p25519.BIGNUM_INV_P25519_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.bignum_inv_p25519.BIGNUM_INV_P25519_CORRECT\" (inv) is admitted by the operation registry but its postcondition has no ARM constructor: unrecognised postcondition equality shape",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_inv_p384.BIGNUM_INV_P384_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.bignum_inv_p384.BIGNUM_INV_P384_CORRECT\" (inv) is admitted by the operation registry but its postcondition has no ARM constructor: unrecognised postcondition equality shape",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_inv_sm2.BIGNUM_INV_SM2_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.bignum_inv_sm2.BIGNUM_INV_SM2_CORRECT\" (inv) is admitted by the operation registry but its postcondition has no ARM constructor: unrecognised postcondition equality shape",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT\" (montinv) is admitted by the operation registry but its postcondition has no ARM constructor: unrecognised postcondition equality shape",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.bignum_sqrt_p25519.BIGNUM_SQRT_P25519_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.bignum_sqrt_p25519.BIGNUM_SQRT_P25519_CORRECT\" (sqrt) is admitted by the operation registry but its postcondition has no ARM constructor: unrecognised postcondition equality shape",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.edwards25519_decode.EDWARDS25519_DECODE_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.edwards25519_decode.EDWARDS25519_DECODE_CORRECT\" (edwards25519_decode) is admitted by the operation registry but its postcondition has no ARM constructor: unrecognised postcondition equality shape",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.edwards25519_encode.EDWARDS25519_ENCODE_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.edwards25519_encode.EDWARDS25519_ENCODE_CORRECT\" (edwards25519_encode) is admitted by the operation registry but its postcondition has no ARM constructor: unrecognised postcondition equality shape",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.edwards25519_epadd_alt.EDWARDS25519_EPADD_ALT_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.edwards25519_epadd_alt.EDWARDS25519_EPADD_ALT_CORRECT\" (edwards25519_epadd) is admitted by the operation registry but its postcondition has no ARM constructor: cannot find nonoverlapping shape in query",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.edwards25519_epdouble_alt.EDWARDS25519_EPDOUBLE_ALT_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.edwards25519_epdouble_alt.EDWARDS25519_EPDOUBLE_ALT_CORRECT\" (edwards25519_epdouble) is admitted by the operation registry but its postcondition has no ARM constructor: cannot find nonoverlapping shape in query",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.edwards25519_pdouble_alt.EDWARDS25519_PDOUBLE_ALT_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.edwards25519_pdouble_alt.EDWARDS25519_PDOUBLE_ALT_CORRECT\" (edwards25519_pdouble) is admitted by the operation registry but its postcondition has no ARM constructor: cannot find nonoverlapping shape in query",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.edwards25519_pepadd_alt.EDWARDS25519_PEPADD_ALT_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.edwards25519_pepadd_alt.EDWARDS25519_PEPADD_ALT_CORRECT\" (edwards25519_pepadd) is admitted by the operation registry but its postcondition has no ARM constructor: cannot find nonoverlapping shape in query",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.edwards25519_scalarmulbase_alt.EDWARDS25519_SCALARMULBASE_ALT_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.edwards25519_scalarmulbase_alt.EDWARDS25519_SCALARMULBASE_ALT_CORRECT\" (edwards25519_scalarmulbase) is admitted by the operation registry but its postcondition has no ARM constructor: cannot find nonoverlapping shape in query",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "arm.edwards25519_scalarmuldouble_alt.EDWARDS25519_SCALARMULDOUBLE_ALT_CORRECT",
+      "arch": "arm",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "REFUSED by structure: \"arm.edwards25519_scalarmuldouble_alt.EDWARDS25519_SCALARMULDOUBLE_ALT_CORRECT\" (edwards25519_scalarmuldouble) is admitted by the operation registry but its postcondition has no ARM constructor: cannot find nonoverlapping shape in query",
+      "route_reasons": [],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_demont.BIGNUM_DEMONT_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "close",
+      "reason": "REFUSED at close: \"x86.bignum_demont.BIGNUM_DEMONT_CORRECT\" parses as variable-length modifier (phases=5 direction=up counter=R9 head=0x7e test=0xd1 ret=0x115); no structural close is registered [exit0@0x115 phase=4 source_loads=1 pad=false] - needs full long division of a k-limb value mod an odd n",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_demont.BIGNUM_DEMONT_CORRECT",
+        "ROUTE_REASON reason=variable-arith form=modifier phases=5 direction=up counter=R9 head=0x7e test=0xd1 ret=0x115",
+        "ROUTE_REASON reason=principal-loop principal=2 head=0x7e tail=0xd4 test=0xd1 counter=R9 direction=up carry=RDX:sub([\"RDX\"]) nested=[2:RDX:sub]",
+        "ROUTE_REASON reason=phase-detail idx=0 head=0x6b tail=0x79 test=0x76 counter=RBX dir=up loads=1 base=None",
+        "ROUTE_REASON reason=phase-detail idx=1 head=0xa1 tail=0xc3 test=0xc3 counter=R12 dir=down loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=2 head=0x7e tail=0xd4 test=0xd1 counter=R9 dir=up loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=3 head=0xdc tail=0xea test=0xea counter=R12 dir=down loads=2 base=None",
+        "ROUTE_REASON reason=phase-detail idx=4 head=0xf8 tail=0x10f test=0x10c counter=RBX dir=up loads=1 base=None",
+        "ROUTE_REASON reason=multitail-exits form=modifier stated=0x111 decoded=0x115",
+        "ROUTE_REASON reason=x86-exit-epilogue exit=0x111 ret=0x115 len=0x4 steps=4"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "cannot derive an x86 family from object /repo/.bench/s2n-bignum/x86/p256/bignum_demont_p256_alt.o (op=\"\")",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "cannot derive an x86 family from object /repo/.bench/s2n-bignum/x86/p384/bignum_demont_p384.o (op=\"\")",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "structure",
+      "reason": "cannot derive an x86 family from object /repo/.bench/s2n-bignum/x86/p384/bignum_demont_p384_alt.o (op=\"\")",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_inv_p256.BIGNUM_INV_P256_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "unrecognised postcondition equality shape",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_inv_p256.BIGNUM_INV_P256_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_inv_p521.BIGNUM_INV_P521_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "unrecognised postcondition equality shape",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_inv_p521.BIGNUM_INV_P521_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "unrecognised postcondition equality shape",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_montinv_sm2.BIGNUM_MONTINV_SM2_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "unrecognised postcondition equality shape",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_montinv_sm2.BIGNUM_MONTINV_SM2_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_negmodinv.BIGNUM_NEGMODINV_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "unrecognised postcondition equality shape",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_negmodinv.BIGNUM_NEGMODINV_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "unrecognised postcondition equality shape",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "unrecognised postcondition equality shape",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.edwards25519_epadd.EDWARDS25519_EPADD_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "cannot find nonoverlapping shape in query",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.edwards25519_epadd.EDWARDS25519_EPADD_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.edwards25519_epdouble.EDWARDS25519_EPDOUBLE_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "cannot find nonoverlapping shape in query",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.edwards25519_epdouble.EDWARDS25519_EPDOUBLE_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.edwards25519_pdouble.EDWARDS25519_PDOUBLE_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "cannot find nonoverlapping shape in query",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.edwards25519_pdouble.EDWARDS25519_PDOUBLE_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.edwards25519_pepadd.EDWARDS25519_PEPADD_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "cannot find nonoverlapping shape in query",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.edwards25519_pepadd.EDWARDS25519_PEPADD_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.edwards25519_scalarmulbase.EDWARDS25519_SCALARMULBASE_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "cannot find nonoverlapping shape in query",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.edwards25519_scalarmulbase.EDWARDS25519_SCALARMULBASE_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    },
+    {
+      "task": "x86.edwards25519_scalarmuldouble.EDWARDS25519_SCALARMULDOUBLE_CORRECT",
+      "arch": "x86",
+      "exit_code": 1,
+      "stage": "unknown",
+      "reason": "cannot find nonoverlapping shape in query",
+      "route_reasons": [
+        "ROUTE_REASON reason=deferred-op task=x86.edwards25519_scalarmuldouble.EDWARDS25519_SCALARMULDOUBLE_CORRECT"
+      ],
+      "answer_bytes": 0,
+      "answer_sha256": "",
+      "diagnostic_source": "stderr"
+    }
+  ]
+}

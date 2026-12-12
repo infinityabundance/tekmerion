@@ -108,16 +108,36 @@ cd "$repo" || {
 
 # Only task/query/object are passed. No proof/specification path is referenced.
 #
-# Optional sealed-eval guard (XCII.528).  Opt-in: when BOTH
-# TEKMERION_SEALED_GUARD_MANIFEST and TEKMERION_SEALED_FREEZE_TAG are set, the
-# emitter runs in its `sealed-eval` guard with that manifest and freeze tag.
-# Setting only one is a usage error (fail closed).  With neither set the
-# invocation below is byte-identical to the default develop-mode call: the
-# extra argument vector is empty and contributes no words.
+# Optional sealed-eval guard (XCII.528; T11.91.3).
+#
+# Two opt-ins share the same emitter flags:
+#
+#   * TEKMERION_SEALED_GUARD_MANIFEST + TEKMERION_SEALED_FREEZE_TAG: the
+#     historical git-required sealed-eval path.
+#   * TEKMERION_SEALED_FREEZE_ATTESTATION (with the manifest): the jail path.
+#     The outside attestation replaces the git/tag/cleanliness checks; the
+#     emitter still checks the manifest digest, its own binary digest and the
+#     task membership. A freeze tag is optional and, when present, must agree
+#     with the attestation.
+#
+# Setting only one of the first pair, or an attestation without a manifest, is
+# a usage error (fail closed). With none set the invocation below is
+# byte-identical to the default develop-mode call: the extra argument vector is
+# empty and contributes no words.
 guard_manifest="${TEKMERION_SEALED_GUARD_MANIFEST:-}"
 guard_freeze_tag="${TEKMERION_SEALED_FREEZE_TAG:-}"
+guard_attestation="${TEKMERION_SEALED_FREEZE_ATTESTATION:-}"
 guard_args=()
-if [ -n "$guard_manifest" ] || [ -n "$guard_freeze_tag" ]; then
+if [ -n "$guard_attestation" ]; then
+  if [ -z "$guard_manifest" ]; then
+    echo "sealed_compiler: TEKMERION_SEALED_FREEZE_ATTESTATION requires TEKMERION_SEALED_GUARD_MANIFEST" >&2
+    exit 2
+  fi
+  guard_args=(--sealed-eval --sealed-manifest "$guard_manifest" --freeze-attestation "$guard_attestation")
+  if [ -n "$guard_freeze_tag" ]; then
+    guard_args+=(--freeze-tag "$guard_freeze_tag")
+  fi
+elif [ -n "$guard_manifest" ] || [ -n "$guard_freeze_tag" ]; then
   if [ -z "$guard_manifest" ] || [ -z "$guard_freeze_tag" ]; then
     echo "sealed_compiler: TEKMERION_SEALED_GUARD_MANIFEST and TEKMERION_SEALED_FREEZE_TAG must both be set" >&2
     exit 2
