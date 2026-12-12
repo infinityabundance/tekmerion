@@ -16,9 +16,11 @@ use crate::tools::proof_ir::{CarryEncoding, Phase, ProofObligation, ValueRef, We
 use crate::tools::verdict::CheckedVerdict;
 
 use super::eliminate::CompositionRefusal;
+use super::expr::split_version;
 use super::expr::{
-    Arrays, Atom, CarryValue, Expr, InvariantTerm, ProductChannels, ProductSemantics, ProductTerm,
-    RegionWrites, WideningWrite, WordSlot, LIMB_BITS,
+    Arrays, Atom, CarryValue, Expr, InvariantTerm, LinearEquation, Monomial, ProductChannels,
+    ProductSemantics, ProductTerm, Quantity, RegionWrites, ValueTerm, WideningWrite, WordSlot,
+    LIMB_BITS,
 };
 use super::sum::{Evidence, InitialisationObligation, ObligationRefusal, SemanticContextId};
 
@@ -1399,6 +1401,253 @@ fn stored_limb_address(operand: &str) -> Result<StoredLimbAddress, LiftRefusal> 
         base: versioned_register(&base),
         index: versioned_register(&index),
         stride,
+    })
+}
+
+/// A verified stored-limb store/load correspondence in a straight-line body.
+///
+/// A plain store `mov [addr], r` writes the cell that a memory-source carry add
+/// `adc r', [addr]` read earlier in the same body.  Neither access is a
+/// read-modify-write, so the typed lift keeps the read as the raw operand
+/// quantity and the store as the register's final SSA value; the cell therefore
+/// has no versioned `mem@0`/`mem@1` pair and the summation's `split_front`
+/// cannot telescope it.  This function *verifies* that the two operands name the
+/// same decoded cell — same base, index and stride, and no write to either
+/// address register between the read and the write — and relabels exactly those
+/// two quantities to `mem[...]@0` (the loaded word) and `mem[...]@1` (the stored
+/// word).  The returned relation then has the consecutive-version front that
+/// [`crate::tools::arith_derive::sum_over_bound`] requires.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredLimbFront {
+    /// The canonical cell, `mem[base+index*stride]`.
+    pub location: String,
+    /// The relation quantity naming the loaded (old) word.
+    pub loaded: String,
+    /// The relation quantity naming the stored (new) word.
+    pub stored: String,
+    /// The relation with `loaded -> location@0` and `stored -> location@1`.
+    pub relation: LinearEquation,
+}
+
+/// Why a body does not expose a verified stored-limb front.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StoredLimbFrontRefusal {
+    /// No `mov [addr], r` store with a typed indexed address.
+    NoStore,
+    /// No memory-source add/sub whose address matches the store.
+    NoMatchingLoad { store: String },
+    /// A register named by the address is written between the read and the
+    /// store, so the two operand spellings are not the same cell.
+    AddressMoved { register: String },
+    /// The store's source is one of the address registers (aliasing).
+    StoreSourceNotRegister { operand: String },
+    /// The composed relation does not carry the loaded operand as a quantity.
+    LoadAbsent { operand: String },
+    /// The composed relation does not carry the stored value as a quantity.
+    StoredAbsent { register: String },
+    /// The relabelled pair does not carry opposite, non-zero coefficients, so no
+    /// front telescopes.
+    NotOpposite { location: String },
+}
+
+/// A mnemonic that writes its first operand (Intel operand order).
+fn writes_first_operand(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "mov"
+            | "movq"
+            | "movl"
+            | "movb"
+            | "movw"
+            | "movabs"
+            | "lea"
+            | "add"
+            | "addq"
+            | "sub"
+            | "subq"
+            | "adc"
+            | "adcq"
+            | "sbb"
+            | "sbbq"
+            | "and"
+            | "andq"
+            | "or"
+            | "orq"
+            | "xor"
+            | "xorq"
+            | "inc"
+            | "incq"
+            | "dec"
+            | "decq"
+            | "shl"
+            | "shr"
+            | "sar"
+            | "sal"
+            | "rol"
+            | "ror"
+            | "neg"
+            | "not"
+            | "imul"
+            | "movzx"
+            | "movsx"
+            | "movsxd"
+    )
+}
+
+/// Verify and expose a stored-limb store/load correspondence (T11.89.22
+/// follow-up).  The body must contain a plain `mov [addr], r` store and an
+/// earlier `adc/adcx/add/sbb/sbc/sub r', [addr]` that reads the same decoded
+/// cell.  Nothing is keyed to a register, routine or step index.
+pub fn expose_stored_limb_front(
+    body: &[Step],
+    arch: Arch,
+    relation: &LinearEquation,
+) -> Result<StoredLimbFront, StoredLimbFrontRefusal> {
+    // Only the x86 decoder emits the `qword ptr [base+index*stride]` operand
+    // grammar this correspondence needs.
+    if arch != Arch::X86 {
+        return Err(StoredLimbFrontRefusal::NoStore);
+    }
+    let mut store: Option<(usize, StoredLimbAddress, String)> = None;
+    for (index, step) in body.iter().enumerate() {
+        let mnemonic = step.mnemonic.to_ascii_lowercase();
+        if !matches!(mnemonic.as_str(), "mov" | "movq") || step.operands.len() != 2 {
+            continue;
+        }
+        let Ok(address) = stored_limb_address(&step.operands[0]) else {
+            continue;
+        };
+        let source = step.operands[1].trim();
+        if !derive::is_general_register(source) {
+            // An immediate or memory-source store does not define a limb from a
+            // carried register; skip it and keep looking.
+            continue;
+        }
+        let source_token = versioned_register(source);
+        if source_token == address.base || source_token == address.index {
+            return Err(StoredLimbFrontRefusal::StoreSourceNotRegister {
+                operand: step.operands[0].trim().to_string(),
+            });
+        }
+        store = Some((index, address, source_token));
+        break;
+    }
+    let Some((store_index, address, stored_register)) = store else {
+        return Err(StoredLimbFrontRefusal::NoStore);
+    };
+    let location = format!("mem[{}+{}*{}]", address.base, address.index, address.stride);
+    let mut load: Option<(usize, String)> = None;
+    for (index, step) in body.iter().enumerate() {
+        if index >= store_index {
+            break;
+        }
+        let mnemonic = step.mnemonic.to_ascii_lowercase();
+        if !matches!(
+            mnemonic.as_str(),
+            "adc" | "adcq" | "adcx" | "adox" | "add" | "addq" | "sbb" | "sbc" | "sub" | "subq"
+        ) || step.operands.len() != 2
+        {
+            continue;
+        }
+        // Intel operand order: the memory source is the second operand.
+        let Ok(source_address) = stored_limb_address(&step.operands[1]) else {
+            continue;
+        };
+        if source_address != address {
+            continue;
+        }
+        // A memory destination is the existing read-modify-write channel, not
+        // this plain-store correspondence.
+        if !derive::is_general_register(&step.operands[0]) {
+            continue;
+        }
+        load = Some((
+            index,
+            step.operands[1]
+                .trim()
+                .trim_start_matches('%')
+                .to_ascii_lowercase(),
+        ));
+        break;
+    }
+    let Some((load_index, loaded)) = load else {
+        return Err(StoredLimbFrontRefusal::NoMatchingLoad { store: location });
+    };
+    // The two operand spellings name the same cell only if neither address
+    // register is written between the read and the write.
+    for step in &body[load_index + 1..store_index] {
+        let Some(destination) = step.operands.first() else {
+            continue;
+        };
+        let token = versioned_register(destination);
+        if (token == address.base || token == address.index)
+            && writes_first_operand(&step.mnemonic.to_ascii_lowercase())
+        {
+            return Err(StoredLimbFrontRefusal::AddressMoved { register: token });
+        }
+    }
+    // The loaded word and the stored value must both occur in the relation.
+    let loaded_quantity = Quantity::value(loaded.clone());
+    if !relation
+        .quantity_terms()
+        .any(|(quantity, _)| *quantity == loaded_quantity)
+    {
+        return Err(StoredLimbFrontRefusal::LoadAbsent { operand: loaded });
+    }
+    let mut stored: Option<(usize, String)> = None;
+    for (quantity, _) in relation.quantity_terms() {
+        if let Quantity::Value(ValueTerm::Name(name)) = quantity {
+            if let Some((base, version)) = split_version(name) {
+                if base.eq_ignore_ascii_case(&stored_register)
+                    && stored
+                        .as_ref()
+                        .map(|(seen, _)| version > *seen)
+                        .unwrap_or(true)
+                {
+                    stored = Some((version, name.clone()));
+                }
+            }
+        }
+    }
+    let Some((_, stored)) = stored else {
+        return Err(StoredLimbFrontRefusal::StoredAbsent {
+            register: stored_register,
+        });
+    };
+    let before_name = format!("{location}@0");
+    let after_name = format!("{location}@1");
+    let stored_quantity = Quantity::value(stored.clone());
+    let before_quantity = Quantity::value(before_name);
+    let after_quantity = Quantity::value(after_name);
+    let mut rewritten = LinearEquation::zero();
+    for (monomial, coefficient) in relation.terms() {
+        let factors: Vec<Quantity> = monomial
+            .factors()
+            .iter()
+            .map(|factor| {
+                if *factor == loaded_quantity {
+                    before_quantity.clone()
+                } else if *factor == stored_quantity {
+                    after_quantity.clone()
+                } else {
+                    factor.clone()
+                }
+            })
+            .collect();
+        rewritten.add_monomial(Monomial::from_factors(factors), coefficient.clone());
+    }
+    let before = rewritten.coefficient(&before_quantity);
+    let after = rewritten.coefficient(&after_quantity);
+    match (before, after) {
+        (Some(before), Some(after))
+            if !before.is_zero() && !after.is_zero() && before.add(after).is_zero() => {}
+        _ => return Err(StoredLimbFrontRefusal::NotOpposite { location }),
+    }
+    Ok(StoredLimbFront {
+        location,
+        loaded,
+        stored,
+        relation: rewritten,
     })
 }
 

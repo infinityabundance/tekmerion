@@ -20,22 +20,23 @@ use tekmerion::tools::arith_derive::{
 };
 use tekmerion::tools::arith_derive::{
     compose_body, compose_body_general, compose_outer, compose_steps, derive_overflow_correction,
-    derive_return_transition, discover_primitive_correction, lift_body, lift_step, reduce_residual,
-    solve_correction_channels, state_effects, sum_over_bound, sum_over_bound_with_region,
-    telescope_iterations, transition_difference, widening_products, AccumulatorWindow, Arch,
-    Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection, BoundRefusal, CarryOrigin,
-    CarryTerm, CarryValue, CertificateEquation, CertificateError, CertifiedFact, CertifiedFactSet,
-    CompositionRefusal, CorrectionChannel, CorrectionOutcome, CounterInitial, Discharge,
-    DischargedObligation, ExactInt, ExitBound, Expr, FactOrigin, IndexVar, IndexedExpr,
-    InitialCarry, InitialisationObligation, InvarianceFact, InvariantTerm, KernelLemma,
-    LiftRefusal, LimbIndex, LinearEquation, LoopBound, LoopDomainCertificate, LoopDomainRefusal,
-    MultiChannelInvariant, ObligationId, ObligationRefusal, OuterCompositionRefusal,
-    OuterIndexRelation, OuterLoopContract, OuterPremise, OverflowElimination, ProductChannels,
-    ProductReconstruction, ProductSemantics, ProductTerm, ProgramIdentity, ProgramPointId,
-    PropositionSource, Quantity, RangeCondition, RangeEvidence, RegionWrites, SemanticContextId,
-    SemanticTransition, SideCondition, SignedProductSign, StateEffectKind, StateExpression,
-    StateVersionId, StepEquation, SumDomain, Summation, SummationObligation, SummationRefusal,
-    ValueTerm, ZeroCarryRefusal, ZeroCarryWitness,
+    derive_return_transition, discover_primitive_correction, expose_stored_limb_front, lift_body,
+    lift_step, reduce_residual, solve_correction_channels, state_effects, sum_over_bound,
+    sum_over_bound_with_region, telescope_iterations, transition_difference, widening_products,
+    AccumulatorWindow, Arch, Arrays, Atom, Base, BasePoly, BodyComposition, BoundDirection,
+    BoundRefusal, CarryOrigin, CarryTerm, CarryValue, CertificateEquation, CertificateError,
+    CertifiedFact, CertifiedFactSet, CompositionRefusal, CorrectionChannel, CorrectionOutcome,
+    CounterInitial, Discharge, DischargedObligation, ExactInt, ExitBound, Expr, FactOrigin,
+    IndexVar, IndexedExpr, InitialCarry, InitialisationObligation, InvarianceFact, InvariantTerm,
+    KernelLemma, LiftRefusal, LimbIndex, LinearEquation, LoopBound, LoopDomainCertificate,
+    LoopDomainRefusal, MultiChannelInvariant, ObligationId, ObligationRefusal,
+    OuterCompositionRefusal, OuterIndexRelation, OuterLoopContract, OuterPremise,
+    OverflowElimination, ProductChannels, ProductReconstruction, ProductSemantics, ProductTerm,
+    ProgramIdentity, ProgramPointId, PropositionSource, Quantity, RangeCondition, RangeEvidence,
+    RegionWrites, SemanticContextId, SemanticTransition, SideCondition, SignedProductSign,
+    StateEffectKind, StateExpression, StateVersionId, StepEquation, StoredLimbFrontRefusal,
+    SumDomain, Summation, SummationObligation, SummationRefusal, ValueTerm, ZeroCarryRefusal,
+    ZeroCarryWitness,
 };
 use tekmerion::tools::arith_derive::{
     entry_words_zeroed, inner_operand_indices, render_kernel_steps, render_positional_relation,
@@ -6927,14 +6928,58 @@ fn a_sequential_handoff_refuses_width_arity_and_stored_mismatches() {
     assert_eq!(handoff.bindings.len(), 3);
 }
 
-// T11.89.22: the sequential two-phase `cmadd` route sums the tail phase's
-// recurrence over its own decoded bound and names the exact principal-phase
-// summation refusal, instead of the old opaque "the symbolic summation
-// refuses".  The answer path still refuses (no candidate is emitted), so the
-// obstruction is strictly smaller and named.  Skips without the git-ignored
+// T11.89.22 follow-up: a plain `mov [addr], r` store and an earlier
+// memory-source `adc r', [addr]` are verified as the same decoded cell, and the
+// loaded word plus the stored value are relabelled to `mem@0`/`mem@1`, giving
+// the summation a consecutive-version front.  A store to a different index is
+// refused by name.
+#[test]
+fn the_stored_limb_store_and_load_expose_a_verified_front() {
+    let (steps, _phases) = sequential_x86_fixture();
+    let body = &steps[..10];
+    let BodyComposition::Composed(composed) = compose_body(Arch::X86, body) else {
+        panic!("the principal fixture body composes");
+    };
+    let front = expose_stored_limb_front(body, Arch::X86, &composed.relation)
+        .expect("the store and the load name the same cell");
+    assert_eq!(front.location, "mem[rsi+r10*8]");
+    assert_eq!(front.loaded, "[rsi+r10*8]");
+    assert!(front.stored.starts_with("rax@"), "{}", front.stored);
+    // The relabelled pair carries opposite, non-zero coefficients: a front.
+    let before = front
+        .relation
+        .coefficient(&Quantity::value("mem[rsi+r10*8]@0"))
+        .expect("the loaded word is relabelled to @0");
+    let after = front
+        .relation
+        .coefficient(&Quantity::value("mem[rsi+r10*8]@1"))
+        .expect("the stored value is relabelled to @1");
+    assert!(!before.is_zero() && !after.is_zero());
+    assert!(before.add(after).is_zero(), "the versions cancel");
+
+    // A store whose index differs from the load is not the same cell.
+    let mut mismatched = steps.clone();
+    mismatched[6].operands[0] = "[rsi+r11*8]".to_string();
+    let mismatched_body = &mismatched[..10];
+    let BodyComposition::Composed(mismatched_composed) = compose_body(Arch::X86, mismatched_body)
+    else {
+        panic!("the mismatched fixture body composes");
+    };
+    assert!(matches!(
+        expose_stored_limb_front(mismatched_body, Arch::X86, &mismatched_composed.relation),
+        Err(StoredLimbFrontRefusal::NoMatchingLoad { .. })
+    ));
+}
+
+// T11.89.22 follow-up: the sequential two-phase `cmadd` route recognises the
+// principal stored-limb correspondence (`mov [z+i],rax` and `adc r,[z+i]` name
+// the same cell), relabels the load/store to `mem@0`/`mem@1`, and now sums
+// *both* phase recurrences over their own decoded bounds.  The answer path still
+// refuses (the loop induction and the joined total fold are the remaining
+// machine steps), so no candidate is emitted.  Skips without the git-ignored
 // `.bench` object/query.
 #[test]
-fn the_live_cmadd_route_sums_the_tail_and_names_the_principal_refusal() {
+fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let object = root.join(".bench/s2n-bignum/x86/generic/bignum_cmadd.o");
     let query = root.join(".bench/xcii449/cmadd.query");
@@ -6942,7 +6987,7 @@ fn the_live_cmadd_route_sums_the_tail_and_names_the_principal_refusal() {
         return;
     }
     let out = std::env::temp_dir().join(format!(
-        "tekmerion-xcii522-cmadd-{}.answer",
+        "tekmerion-xcii523-cmadd-{}.answer",
         std::process::id()
     ));
     let _ = std::fs::remove_file(&out);
@@ -6974,33 +7019,34 @@ fn the_live_cmadd_route_sums_the_tail_and_names_the_principal_refusal() {
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
-    // The tail phase (counter RDI) sums over its own decoded bound.
+    // The store and the load are verified as the same decoded cell.
     assert!(
-        combined.contains("reason=sequential-summary index=1 counter=RDI"),
+        combined.contains(
+            "reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2"
+        ),
+        "{combined}"
+    );
+    // Both phases sum over their own decoded bounds.
+    assert!(
+        combined.contains("reason=sequential-summary index=0 counter=RCX")
+            && combined.contains("reason=sequential-summary index=1 counter=RDI"),
         "{combined}"
     );
     assert!(
-        combined.contains("reason=sequential-summed count=1 phases=[1:RDI:N1]"),
+        combined.contains("reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]"),
         "{combined}"
     );
+    // The principal summary has the stored-limb front and the summed product.
     assert!(
-        combined.contains("sums over its decoded bound to `mem[rsi@0+r10@0*8]@N1"),
+        combined.contains("2 EXP 64*mem[rsi+r10*8]@N0")
+            && combined.contains("nsum {k | k < N0} (\\k. (rax k * r9 k))"),
         "{combined}"
     );
-    // The principal phase (counter RCX) names the exact summation-shape gap.
+    // The joined total fold and the terminal bridge are named as the next step.
     assert!(
-        combined.contains("the sequential phase (counter RCX)")
-            && combined.contains(
-                "no accumulator front with two consecutive versions of opposite coefficient"
-            ),
+        combined.contains("CMADD_TOTAL_FOLD") && combined.contains("CMADD_TERMINAL"),
         "{combined}"
     );
-    assert!(
-        combined.contains("phase recurrence(s) [0:RCX] still refuse"),
-        "{combined}"
-    );
-    // The terminal stored-limb/accumulator bridge is named as the next step.
-    assert!(combined.contains("CMADD_TERMINAL"), "{combined}");
 }
 
 // T11.89.3: an x86 `lea` is a 64-bit modular addition of its address
