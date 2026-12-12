@@ -512,3 +512,102 @@ answer-emission identity checks, not kernel-status claims. The instruction-
 substitution "50/50 checked" lines (`xcii521-pointer-facts.md:7,239,317`) are
 backed by per-variant verdict transcripts and are not implicated in this
 schedule answer-digest transfer.
+
+---
+
+## 9. Pre-run freeze and completion (T11.92.1 + T11.92.3, 2026-12-12)
+
+The remainder of the held-out sweep ran only after a **pre-run freeze**.
+`research/experiments/xcii533/freeze_run.py --write` recorded
+`research/experiments/xcii533/sweep-freeze.json`; `run_sweep.py` verifies
+it before the first variant and re-verifies it after the last, and
+**refuses to start** when the file is missing or any recorded digest or
+git revision differs from the live tree. The refusal is covered by
+`research/experiments/xcii533/test_freeze_refusal.py` (six cases: missing
+file, emitter digest, `pass_close.rs` digest, git revision, a matching
+freeze, and an end-to-end `run_sweep.py` refusal that exits 2). No source
+was changed before or during the run and the emitter was not rebuilt.
+
+Freeze file: `research/experiments/xcii533/sweep-freeze.json`
+
+| field | frozen value |
+| --- | --- |
+| `target/debug/emit_x86` sha256 | `a81d2bd182abd917c851c2bebcc41247481359a42b6c2cc783979cc10c790812` |
+| `src/tools/arith_derive/pass_close.rs` sha256 | `627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a` |
+| git revision | `12db16a8a9d46ac81c4b783871befe2e67310c11` |
+| seeds | register 5331, schedule 5332, substitution 5333 |
+| manifest path | `research/experiments/xcii533/variant-manifest.json` |
+
+Freeze digests re-checked against the live tree after the run:
+
+| key | frozen | live | match |
+| --- | --- | --- | --- |
+| `emitter_sha256` | `a81d2bd182abd917c851c2bebcc41247481359a42b6c2cc783979cc10c790812` | `a81d2bd182abd917c851c2bebcc41247481359a42b6c2cc783979cc10c790812` | yes |
+| `pass_close_sha256` | `627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a` | `627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a` | yes |
+| `git_revision` | `12db16a8a9d46ac81c4b783871befe2e67310c11` | `12db16a8a9d46ac81c4b783871befe2e67310c11` | yes |
+
+The freeze is unchanged before and after: the remaining rows were run
+against exactly one emitter and one source revision.
+
+Completed counts by operator (from `variant-manifest.json`):
+
+| operator | total | attempted | checked | refused | crashed | not run |
+| --- | --- | --- | --- | --- | --- | --- |
+| register_permutation | 50 | 50 | 50 | 0 | 0 | 0 |
+| schedule_reordering | 50 | 50 | 25 | 25 | 0 | 0 |
+| instruction_substitution | 50 | 50 | 50 | 0 | 0 | 0 |
+| **all** | **150** | **150** | **125** | **25** | **0** | **0** |
+
+**Remaining not-run: 0** (asserted; 0 as required).
+
+Remaining not-run indices:
+
+| operator | remaining not-run indices | count |
+| --- | --- | --- |
+| register_permutation | none | 0 |
+| schedule_reordering | none | 0 |
+| instruction_substitution | none | 0 |
+
+Exact rates (checked / attempted; attempted = checked + refused + crashed):
+
+| operator | attempted | checked | rate |
+| --- | --- | --- | --- |
+| register_permutation | 50 | 50 | **50/50 (100.0%)** |
+| schedule_reordering | 50 | 25 | **25/50 (50.0%)** |
+| instruction_substitution | 50 | 50 | **50/50 (100.0%)** |
+| **all attempted** | **150** | **125** | **125/150 (83.3%)** |
+
+Kernel tactic failures (recorded as rows, not retried): sched_000, sched_002, sched_006, sched_009, sched_010, sched_021, sched_022, sched_023, sched_024, sched_025, sched_026, sched_027, sched_028, sched_029, sched_030, sched_031, sched_032, sched_033, sched_037, sched_038, sched_039, sched_042, sched_043, sched_044, sched_045.
+
+Stopping point: **completed all 150 variants**.
+
+Resource record before this continuation:
+
+```
+$ date -u +%s; date -u; free -g; df -h /mnt/1tb_kingston/Tekmerion; git rev-parse HEAD   # before T11.92.1 continuation
+1797068621
+Sat 12 Dec 09:43:41 UTC 2026
+               total        used        free      shared  buff/cache   available
+Mem:             125          23          90           0          11         101
+Swap:            125          22         102
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1p1  1.3T  1.2T   68G  95% /mnt/1tb_kingston
+12db16a8a9d46ac81c4b783871befe2e67310c11
+```
+
+`git --no-optional-locks status --short` after the run:
+
+```
+M research/experiments/xcii533/finalize_sweep.py
+ M research/experiments/xcii533/run_sweep.py
+ M research/experiments/xcii533/variant-manifest.json
+?? research/experiments/xcii533/append_receipt_s9.py
+?? research/experiments/xcii533/freeze_run.py
+?? research/experiments/xcii533/sweep-freeze.json
+?? research/experiments/xcii533/test_freeze_refusal.py
+```
+
+Nothing was committed or pushed. The schedule tactic failures remain a
+held-out robustness gap recorded as `refused`; the substitution rows are
+no longer provisional and the schedule rows are no longer partially run.
+
