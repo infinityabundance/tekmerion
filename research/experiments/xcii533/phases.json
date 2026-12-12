@@ -1,5 +1,5 @@
 {
-  "note": "XCII.533 was not a single frozen run. Phase 1 predates the freeze file and used the old emitter; phase 2 is the frozen run. The 125/150 checked total is a blend and must not be reported as a single-engine number.",
+  "note": "XCII.533 was not a single frozen run. Phase 1 predates the freeze file and used the old emitter; phase 2 is the frozen run. The 125/150 checked total is a blend and must not be reported as a single-engine number. Phase 1 was reconstructed: its emitter and pass_close digests were captured contemporaneously, but every other identity component was inherited from phase 2 and is marked reconstructed below.",
   "boundary_commits": [
     {
       "task": "XCII.537",
@@ -24,6 +24,17 @@
       "overrides": {
         "emitter_sha256": "1f7170b5f742eb0a655f63d87d4b3a59e0618c0fea5f58c91954b2825e738271",
         "pass_close_sha256": "27ffd799febab34826874b6f5cfecb294f1dd37a62b46f785ad77ec28a651272"
+      },
+      "reconstructed": {
+        "git_revision": true,
+        "src_tree_sha256": true,
+        "src_clean": true,
+        "generator_sha256": true,
+        "population_manifest_sha256": true,
+        "seeds": true,
+        "kernel": true,
+        "configuration": true,
+        "budgets": true
       },
       "ranges": {
         "register_permutation": [0, 49],

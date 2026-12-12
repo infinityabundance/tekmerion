@@ -12,11 +12,18 @@ where ``identity`` is::
 
     {
       "emitter_sha256", "pass_close_sha256", "git_revision",
+      "src_tree_sha256", "src_clean",
       "generator_sha256", "population_manifest_sha256", "seeds",
       "kernel": {"hol_entry": {path: sha256}, "library_digests": {path: sha256}},
       "configuration": {NAME: value-or-null},      # declared TEKMERION_* vars
       "budgets": {"cap": ..., "timeout": ...}
     }
+
+``src_tree_sha256`` is the git tree object id of ``src/`` at ``git_revision``
+(``git rev-parse <revision>:src``), so the whole source tree -- not just one
+file such as ``emit.rs`` -- is bound.  ``src_clean`` records whether the
+working tree's ``src/`` matched the committed tree when the identity was built;
+a dirty ``src/`` is refused outright by :func:`require_clean_src`.
 
 Each experiment supplies a *spec* describing where its paths live; the
 per-experiment ``freeze_run.py`` owns the spec and calls :func:`build_identity`
@@ -108,6 +115,57 @@ def _git(repo, args, binary=False):
 
 def git_revision(repo):
     return _git(repo, ["rev-parse", "HEAD"])
+
+
+def git_tree_oid(repo, revision, relpath):
+    """The git tree object id of ``relpath`` at ``revision``.
+
+    ``git rev-parse <revision>:src`` names the tree, not a working-tree copy, so
+    an uncommitted edit under ``src/`` cannot move it.  The result must be a
+    40-character lowercase hex object id.
+    """
+    oid = _git(repo, ["rev-parse", f"{revision}:{relpath}"])
+    if len(oid) != 40 or any(c not in "0123456789abcdef" for c in oid):
+        raise IdentityError(
+            f"git rev-parse {revision}:{relpath} returned a non-40-hex id: {oid!r}")
+    return oid
+
+
+def src_worktree_clean(repo):
+    """True when the working tree has no changes or untracked files under src/."""
+    dirty = _git(
+        repo,
+        ["status", "--porcelain", "--untracked-files=all", "--", "src"],
+    )
+    return dirty == ""
+
+
+def require_clean_src(repo):
+    """Refuse when ``src/`` is dirty, naming the first offending path."""
+    dirty = _git(
+        repo,
+        ["status", "--porcelain", "--untracked-files=all", "--", "src"],
+    )
+    if dirty:
+        first = dirty.splitlines()[0]
+        raise IdentityError(
+            f"working tree is dirty under src/: {first} (a frozen identity needs a "
+            f"clean src/)")
+    return True
+
+
+def bind_src(identity, repo):
+    """Return ``identity`` with the ``src/`` tree binding filled in.
+
+    Used to upgrade a historical identity (which predates the binding) without
+    recomputing the components that were recorded at the time: the tree id is
+    derived from the identity's own ``git_revision`` and ``src_clean`` from the
+    live working tree.
+    """
+    bound = dict(identity)
+    bound["src_tree_sha256"] = git_tree_oid(repo, identity["git_revision"], "src")
+    bound["src_clean"] = src_worktree_clean(repo)
+    return bound
 
 
 def git_blob_sha256(repo, revision, relpath):
@@ -223,6 +281,8 @@ def build_identity(
             else sha256_file(repo / spec["pass_close_path"])
         ),
         "git_revision": revision,
+        "src_tree_sha256": git_tree_oid(repo, revision, "src"),
+        "src_clean": src_worktree_clean(repo),
         "generator_sha256": generator,
         "population_manifest_sha256": sha256_file(population),
         "seeds": dict(seeds) if seeds is not None else _seeds(spec, repo),
@@ -252,6 +312,8 @@ def freeze_record(spec, identity):
         "emitter_sha256": identity["emitter_sha256"],
         "pass_close_sha256": identity["pass_close_sha256"],
         "git_revision": identity["git_revision"],
+        "src_tree_sha256": identity["src_tree_sha256"],
+        "src_clean": identity["src_clean"],
         "seeds": dict(identity["seeds"]),
         "population_manifest_sha256": identity["population_manifest_sha256"],
         "identity": identity,

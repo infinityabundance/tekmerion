@@ -12,6 +12,7 @@ really does differ, and the message must name the changed key.
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -29,6 +30,8 @@ MIRRORS = (
     "emitter_sha256",
     "pass_close_sha256",
     "git_revision",
+    "src_tree_sha256",
+    "src_clean",
     "seeds",
     "population_manifest_sha256",
 )
@@ -108,6 +111,16 @@ class _IdentityRefusalMixin:
             written["experiment_id"])
 
     # -- each refusal dimension --------------------------------------------
+    def test_a_changed_src_tree_is_refused(self):
+        identity = deepcopy(self.live_identity)
+        identity["src_tree_sha256"] = "0" * 40
+        self._refusal(identity, "src_tree_sha256")
+
+    def test_a_changed_src_clean_flag_is_refused(self):
+        identity = deepcopy(self.live_identity)
+        identity["src_clean"] = not identity["src_clean"]
+        self._refusal(identity, "src_clean")
+
     def test_a_changed_seed_is_refused(self):
         identity = deepcopy(self.live_identity)
         name = next(iter(identity["seeds"]))
@@ -177,6 +190,56 @@ class DeclaredConfiguration(unittest.TestCase):
         block = block.split("];", 1)[0]
         names = re.findall(r'"([A-Z0-9_]+)"', block)
         self.assertEqual(names, list(experiment_identity.DECLARED_ENV))
+
+
+class SrcBinding(unittest.TestCase):
+    """The identity binds the whole src/ tree, and a dirty src/ refuses."""
+
+    def test_live_identity_binds_the_head_src_tree(self):
+        identity = experiment_identity.build_identity(
+            _minimal_spec(), REPO)
+        expected = subprocess.run(
+            ["git", "--no-optional-locks", "rev-parse", "HEAD:src"],
+            cwd=str(REPO), capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        self.assertEqual(identity["src_tree_sha256"], expected)
+        self.assertIs(identity["src_clean"], True)
+
+    def test_a_dirty_src_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            src = repo / "src"
+            src.mkdir()
+            (src / "clean.rs").write_text("// committed\n")
+            subprocess.run(
+                ["git", "-c", "user.email=t@example.test",
+                 "-c", "user.name=t", "add", "src/clean.rs"],
+                cwd=str(repo), check=True)
+            subprocess.run(
+                ["git", "-c", "user.email=t@example.test",
+                 "-c", "user.name=t", "commit", "--no-verify", "-q", "-m", "init"],
+                cwd=str(repo), check=True)
+            self.assertTrue(experiment_identity.src_worktree_clean(repo))
+            (src / "dirty.rs").write_text("// uncommitted\n")
+            self.assertFalse(experiment_identity.src_worktree_clean(repo))
+            with self.assertRaises(experiment_identity.IdentityError) as ctx:
+                experiment_identity.require_clean_src(repo)
+            self.assertIn("dirty under src/", str(ctx.exception))
+
+
+def _minimal_spec():
+    """A spec with only the fields the src binding needs."""
+    return {
+        "emitter_path": "target/debug/emit_x86",
+        "pass_close_path": "src/tools/arith_derive/pass_close.rs",
+        "generator_path": "research/experiments/xcii464/generate_variants.py",
+        "population_path": "research/experiments/xcii534/generator-manifest.json",
+        "hol_entry_files": [],
+        "library_files": [],
+        "seeds": {},
+        "budgets": {"cap": "3G", "timeout": "900"},
+    }
 
 
 if __name__ == "__main__":

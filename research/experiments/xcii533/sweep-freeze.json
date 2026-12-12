@@ -82,9 +82,11 @@
         "budgets": {
           "cap": "3G",
           "timeout": "900"
-        }
+        },
+        "src_tree_sha256": "dde1b307334e5f814a1bf763c1f3402d19824b3e",
+        "src_clean": true
       },
-      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54",
+      "experiment_id": "554fd911a12cadcb2e4e9aa5ae26d2e6ed0cdec9377d885d0572fe6706841c62",
       "ranges": {
         "register_permutation": [
           0,
@@ -103,6 +105,17 @@
         "attempted": 87,
         "checked": 77,
         "failed": 10
+      },
+      "reconstructed": {
+        "git_revision": true,
+        "src_tree_sha256": true,
+        "src_clean": true,
+        "generator_sha256": true,
+        "population_manifest_sha256": true,
+        "seeds": true,
+        "kernel": true,
+        "configuration": true,
+        "budgets": true
       }
     },
     {
@@ -161,9 +174,11 @@
         "budgets": {
           "cap": "3G",
           "timeout": "900"
-        }
+        },
+        "src_tree_sha256": "dde1b307334e5f814a1bf763c1f3402d19824b3e",
+        "src_clean": true
       },
-      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b",
+      "experiment_id": "b9b4fb15f7e375bcd13882e7cdb76679bbafdb1d474c7d2153291dadcc3fc20f",
       "ranges": {
         "schedule_reordering": [
           26,
@@ -182,7 +197,7 @@
     }
   ],
   "experiment_ids": {
-    "phase1": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54",
-    "phase2": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
+    "phase1": "554fd911a12cadcb2e4e9aa5ae26d2e6ed0cdec9377d885d0572fe6706841c62",
+    "phase2": "b9b4fb15f7e375bcd13882e7cdb76679bbafdb1d474c7d2153291dadcc3fc20f"
   }
 }

@@ -90,6 +90,8 @@ _MIRROR_KEYS = (
     "emitter_sha256",
     "pass_close_sha256",
     "git_revision",
+    "src_tree_sha256",
+    "src_clean",
     "seeds",
     "population_manifest_sha256",
 )
@@ -102,7 +104,12 @@ def check_freeze(path=None, repo=REPO, live=None):
     own identity, when a scalar mirror drifts from the identity, or when any
     leaf of the recorded identity differs from the live tuple.  The message
     names every changed key.
+
+    A dirty ``src/`` refuses before anything is compared: the identity binds the
+    committed ``src/`` tree, so an uncommitted edit means the tree no longer
+    corresponds to the freeze.
     """
+    identity_lib.require_clean_src(repo)
     path = Path(path) if path is not None else Path(repo) / FREEZE
     if not path.is_file():
         raise FreezeError(

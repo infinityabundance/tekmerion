@@ -57,5 +57,14 @@ sha2 = "0.10"
 default = []
 fault-injection = []
 
+# Reproducible-build settings (T11.94.12).  A single codegen unit removes the
+# order-dependent partitioning that made two builds of the same source differ
+# byte-for-byte; `tools/repro_build.sh` builds twice and asserts equality.
+[profile.dev]
+codegen-units = 1
+
+[profile.release]
+codegen-units = 1
+
 [profile.test]
 opt-level = 1

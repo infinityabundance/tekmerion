@@ -10,6 +10,8 @@
   "emitter_sha256": "143b2799197ffd784868dee8f00546384db7180cb30be18616773c55bbd1d478",
   "pass_close_sha256": "627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a",
   "git_revision": "4d8de54a8ddd7436f72d3cce2c1682aee0695adc",
+  "src_tree_sha256": "dde1b307334e5f814a1bf763c1f3402d19824b3e",
+  "src_clean": true,
   "seeds": {
     "schedule_reordering": 5334
   },
@@ -18,6 +20,8 @@
     "emitter_sha256": "143b2799197ffd784868dee8f00546384db7180cb30be18616773c55bbd1d478",
     "pass_close_sha256": "627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a",
     "git_revision": "4d8de54a8ddd7436f72d3cce2c1682aee0695adc",
+    "src_tree_sha256": "dde1b307334e5f814a1bf763c1f3402d19824b3e",
+    "src_clean": true,
     "generator_sha256": "2cee02a36b07cd53fad030fb9a6ff4cf803831b7ac4d5d09d47b53aab472fad2",
     "population_manifest_sha256": "b151fc898ab44f48e71ce3b5228517ba5ca319610e754b36b6b408ce0762c595",
     "seeds": {
@@ -67,5 +71,5 @@
       "timeout": "900"
     }
   },
-  "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
+  "experiment_id": "2bfa20607716d876d24f6e2c0031d3c63b130dcfb4b2ced268a039957cf11a84"
 }

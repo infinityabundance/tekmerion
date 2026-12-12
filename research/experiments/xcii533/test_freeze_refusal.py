@@ -35,10 +35,12 @@ from test_experiment_identity import (  # noqa: E402,F401
 sys.path.insert(0, str(ENGINE_DIR))
 import freeze_run as x533_freeze  # noqa: E402
 
-PHASE1 = "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
-PHASE2 = "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
+PHASE1 = "554fd911a12cadcb2e4e9aa5ae26d2e6ed0cdec9377d885d0572fe6706841c62"
+PHASE2 = "b9b4fb15f7e375bcd13882e7cdb76679bbafdb1d474c7d2153291dadcc3fc20f"
 FREEZE = REPO / "research/experiments/xcii533/sweep-freeze.json"
 MANIFEST = REPO / "research/experiments/xcii533/variant-manifest.json"
+_PHASE_SPEC = json.loads(
+    (REPO / "research/experiments/xcii533/phases.json").read_text())["phases"]
 
 
 class BlendedPhases(unittest.TestCase):
@@ -125,6 +127,25 @@ class BlendedPhases(unittest.TestCase):
         with self.assertRaises(x533_freeze.FreezeError) as ctx:
             x533_freeze.check_manifest(freeze, self.manifest)
         self.assertIn("does not hash its identity", str(ctx.exception))
+
+    def test_phase1_marks_reconstructed_components(self):
+        """Phase 1 inherits every non-overridden component from phase 2."""
+        phase1 = self.freeze["phases"][0]
+        overrides = set(_PHASE_SPEC[0]["overrides"])
+        reconstructed = set(phase1["reconstructed"])
+        self.assertTrue(reconstructed)
+        self.assertEqual(reconstructed, set(phase1["identity"]) - overrides)
+        self.assertTrue(all(phase1["reconstructed"].values()))
+        # The two contemporaneously captured values are not marked.
+        self.assertNotIn("emitter_sha256", reconstructed)
+        self.assertNotIn("pass_close_sha256", reconstructed)
+
+    def test_an_unknown_reconstructed_component_is_refused(self):
+        freeze = deepcopy(self.freeze)
+        freeze["phases"][0]["reconstructed"]["not_a_component"] = True
+        with self.assertRaises(x533_freeze.FreezeError) as ctx:
+            x533_freeze.check_manifest(freeze, self.manifest)
+        self.assertIn("unknown components reconstructed", str(ctx.exception))
 
 
 class SweepRefusals(unittest.TestCase):

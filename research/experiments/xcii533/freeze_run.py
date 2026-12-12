@@ -107,6 +107,8 @@ _MIRROR_KEYS = (
     "emitter_sha256",
     "pass_close_sha256",
     "git_revision",
+    "src_tree_sha256",
+    "src_clean",
     "seeds",
     "population_manifest_sha256",
 )
@@ -166,6 +168,18 @@ def _validate_phases(freeze):
             raise FreezeError(
                 f"phase {number} counts do not add up: "
                 f"{counts['checked']}+{counts['failed']} != {counts['attempted']}")
+        reconstructed = phase.get("reconstructed")
+        if reconstructed is not None:
+            if not isinstance(reconstructed, dict):
+                raise FreezeError(f"phase {number} reconstructed is not an object")
+            unknown = set(reconstructed) - set(identity)
+            if unknown:
+                raise FreezeError(
+                    f"phase {number} marks unknown components reconstructed: "
+                    f"{sorted(unknown)}")
+            if any(value is not True for value in reconstructed.values()):
+                raise FreezeError(
+                    f"phase {number} reconstructed markers must all be true")
 
     # No operator/index may belong to two phases.
     for i, a in enumerate(phases):
@@ -208,6 +222,9 @@ def write_blended(path=None, repo=REPO, phases_file=None):
                     f"current freeze {key} does not match its identity; rewrite it")
 
     spec = json.loads(Path(phases_file or (Path(repo) / PHASES)).read_text())
+    # Bind the whole src/ tree to the base identity.  A historical identity may
+    # predate the binding; ``bind_src`` derives it from the recorded revision.
+    base = identity_lib.bind_src(base, repo)
     phases = []
     for phase in spec["phases"]:
         identity = deepcopy(base)
@@ -216,14 +233,17 @@ def write_blended(path=None, repo=REPO, phases_file=None):
         if unknown:
             raise FreezeError(f"phase {phase['phase']} overrides unknown keys: {sorted(unknown)}")
         identity.update(overrides)
-        phases.append({
+        record = {
             "phase": phase["phase"],
             "label": phase.get("label", ""),
             "identity": identity,
             "experiment_id": identity_lib.experiment_id(identity),
             "ranges": phase["ranges"],
             "counts": phase["counts"],
-        })
+        }
+        if phase.get("reconstructed"):
+            record["reconstructed"] = dict(phase["reconstructed"])
+        phases.append(record)
 
     record = {
         "schema": "tekmerion-sweep-freeze/2",
@@ -264,7 +284,12 @@ def check_freeze(path=None, repo=REPO, live=None):
     blended record cannot be compared to one live tuple; instead its two phase
     identities are checked for internal integrity (and the manifest is checked
     by :func:`check_manifest`).  A blended record is not a runnable freeze.
+
+    A dirty ``src/`` refuses in every case: the identity binds the committed
+    ``src/`` tree, and an uncommitted edit means the tree no longer corresponds
+    to the freeze.
     """
+    identity_lib.require_clean_src(repo)
     frozen = load_freeze(path, repo)
 
     if frozen.get("blended"):
