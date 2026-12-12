@@ -19,7 +19,10 @@ Inputs
   target) describe the frozen selection rather than prior reading.  Files under
   ``research/sealed/`` (``targets.json``, ``strata.json``, ``frozen.json``,
   ``queries.json``, ``STRATA.md``, ``SELECTION.md``) are never evidence and are
-  excluded too.  Receipts without an XCII number are historical and kept.
+  excluded too.  A ``xcii*-sealed-population*.md`` record is excluded as well:
+  it names the population it selected, so re-reading it as prior reading would
+  make ``--live-touched`` self-referential and the fresh manifest
+  irreproducible.  Receipts without an XCII number are historical and kept.
 * ``.bench/s2n-bignum/`` -- the local upstream tree.  A target is admissible only
   if its object (``<arch>/**/<basename>.o``) exists locally.  The upstream
   ``<arch>/proofs/<basename>.ml`` is hashed if present; its content is never
@@ -47,10 +50,18 @@ A row is a *candidate* when
 
     status != "official_accepted"
       and op not in touched_ops
+      and task not in excluded_tasks
+      and op not in excluded_ops
       and a local object exists.
 
-Then choose 6 ARM + 6 x86 with at least 6 distinct ops and no two rows sharing
-an (op, family) pair.  Groups are ordered by
+Then choose ``per_arch`` ARM + ``per_arch`` x86 (default 6 + 6) with at least
+``min_distinct_ops`` distinct ops (default 6) and no two rows sharing an
+(op, family) pair.  ``--per-arch``, ``--min-distinct-ops``, ``--exclude-task``
+and ``--exclude-op`` extend the rule for a *fresh* population; the defaults are
+the frozen pilot and reproduce ``4437f90f…`` byte for byte.  A task named with
+``--exclude-task`` is dropped, and its op is added to the excluded set, so an
+exposed ``(op, family)`` family cannot re-enter through another task.  Groups
+are ordered by
 
     (group has no canonical task, receipt_mentions(op), op, family)
 
@@ -101,6 +112,13 @@ FREEZE_EVIDENCE = SEALED_DIR / "freeze-epoch-evidence.json"
 # selection receipt is kept as an explicit guard in case the numbering changes.
 FREEZE_NUMBER = 218
 SELECTION_RECEIPT = "research/receipts/xcii218-sealed-targets.md"
+# A population record names the selected tasks, so reading it back as prior
+# reading would make the touched set self-referential and the manifest
+# irreproducible.  It is a record of the selection, not evidence of a human
+# proof read, exactly like the selection receipt above.  This matters for the
+# ``--live-touched`` derivation, which otherwise sees the very receipt that
+# records the population.
+POPULATION_RECEIPT = re.compile(r"^xcii\d+-sealed-population.*\.md$")
 XCII_NUMBER = re.compile(r"^xcii(\d+)-")
 
 N_PER_ARCH = 6
@@ -166,6 +184,8 @@ def receipt_is_excluded(path: Path, apply_cutoff: bool) -> bool:
     except ValueError:
         rel = None
     if rel == SELECTION_RECEIPT:
+        return True
+    if POPULATION_RECEIPT.match(path.name):
         return True
     if apply_cutoff:
         match = XCII_NUMBER.match(path.name)
@@ -296,10 +316,15 @@ def select(
     touched: set[str],
     receipts: list[dict[str, object]],
     op_mentions: dict[str, int] | None = None,
+    per_arch: int = N_PER_ARCH,
+    excluded_tasks: frozenset[str] = frozenset(),
+    excluded_ops: frozenset[str] = frozenset(),
 ) -> tuple[list[dict[str, object]], list[dict[str, object]], int, int, int]:
     candidates: list[dict[str, object]] = []
     for row in rows:
         if row["status"] == "official_accepted":
+            continue
+        if row["task"] in excluded_tasks or row["op"] in excluded_ops:
             continue
         if row["op"] in touched:
             continue
@@ -352,10 +377,10 @@ def select(
     selected_arm: list[dict[str, object]] = []
     selected_x86: list[dict[str, object]] = []
     for key in order:
-        if len(selected_arm) == N_PER_ARCH and len(selected_x86) == N_PER_ARCH:
+        if len(selected_arm) == per_arch and len(selected_x86) == per_arch:
             break
-        can_arm = len(selected_arm) < N_PER_ARCH and bool(groups[key]["arm"])
-        can_x86 = len(selected_x86) < N_PER_ARCH and bool(groups[key]["x86"])
+        can_arm = len(selected_arm) < per_arch and bool(groups[key]["arm"])
+        can_x86 = len(selected_x86) < per_arch and bool(groups[key]["x86"])
         if not can_arm and not can_x86:
             continue
         if can_arm and can_x86:
@@ -382,6 +407,12 @@ def build_manifest(
     candidate_x86: int,
     receipts: list[dict[str, object]],
     op_mentions: dict[str, int] | None = None,
+    per_arch: int = N_PER_ARCH,
+    min_distinct_ops: int = MIN_DISTINCT_OPS,
+    excluded_tasks: frozenset[str] = frozenset(),
+    excluded_ops: frozenset[str] = frozenset(),
+    touched_source: str | None = None,
+    partial: bool = False,
 ) -> dict[str, object]:
     selected_tasks = {str(c["task"]) for c in selected}
     selected_keys = {(str(c["op"]), str(c["family"])) for c in selected}
@@ -429,14 +460,14 @@ def build_manifest(
             }
         )
 
-    return {
+    manifest: dict[str, object] = {
         "generated_by": "tools/select_sealed_targets.py",
         "selection_rule": {
             "source": "research/axis-a/coverage.csv",
             "object_root": ".bench/s2n-bignum",
             "candidate": "status != 'official_accepted' AND op not in touched_ops AND local object exists",
-            "per_arch": {"arm": N_PER_ARCH, "x86": N_PER_ARCH},
-            "min_distinct_ops": MIN_DISTINCT_OPS,
+            "per_arch": {"arm": per_arch, "x86": per_arch},
+            "min_distinct_ops": min_distinct_ops,
             "unique_op_family": True,
             "preference": "group has a canonical task; then fewer receipt_mentions(op); then op; then family",
             "within_group": "first by (not canonical, task id)",
@@ -458,6 +489,17 @@ def build_manifest(
         "targets": targets,
         "exclusions": exclusions,
     }
+    # Only a non-default run records the extra exclusion inputs; the frozen
+    # pilot (no exclusions) stays byte-identical to 4437f90f….
+    if excluded_tasks:
+        manifest["excluded_tasks"] = sorted(excluded_tasks)
+    if excluded_ops:
+        manifest["excluded_ops"] = sorted(excluded_ops)
+    if touched_source is not None:
+        manifest["touched_source"] = touched_source
+    if partial:
+        manifest["partial"] = True
+    return manifest
 
 
 def recheck(args: argparse.Namespace) -> int:
@@ -483,20 +525,46 @@ def recheck(args: argparse.Namespace) -> int:
         return 2
     recorded_tasks = [str(target["task"]) for target in recorded_targets]
 
+    rule = manifest.get("selection_rule")
+    rule = rule if isinstance(rule, dict) else {}
+    per_arch_doc = rule.get("per_arch")
+    per_arch = (
+        int(per_arch_doc.get("arm", N_PER_ARCH))
+        if isinstance(per_arch_doc, dict)
+        else N_PER_ARCH
+    )
+    min_distinct_ops = int(rule.get("min_distinct_ops", MIN_DISTINCT_OPS))
+    excluded_tasks = frozenset(str(task) for task in manifest.get("excluded_tasks", []))
+    excluded_ops = frozenset(str(op) for op in manifest.get("excluded_ops", []))
+    live = manifest.get("touched_source") == "live-receipts"
+    partial = bool(manifest.get("partial"))
+
     frozen_rows = load_frozen_rows()
     rows = frozen_rows if frozen_rows is not None else load_rows()
     frozen_evidence = load_frozen_evidence()
     frozen_mentions = (
-        {str(op): int(count) for op, count in dict(frozen_evidence.get("op_mentions", {})).items()}
-        if frozen_evidence is not None
-        else None
+        None
+        if live
+        else (
+            {str(op): int(count) for op, count in dict(frozen_evidence.get("op_mentions", {})).items()}
+            if frozen_evidence is not None
+            else None
+        )
     )
-    # Stable ordering evidence: the repository's freeze-epoch receipts.  The
-    # caller's --receipts root is deliberately not used here, so a later record
-    # cannot reorder the selection.
-    evidence_receipts = load_receipts(RECEIPTS, apply_cutoff=True)
+    # Stable ordering evidence: the repository's receipts.  A live-touched
+    # population uses every receipt on disk (the freeze cutoff is a Pilot-A
+    # device); the frozen pilot uses the freeze-epoch set so a later record
+    # cannot reorder it.  The caller's --receipts root is deliberately not used
+    # here, so a later record cannot reorder the selection.
+    evidence_receipts = load_receipts(RECEIPTS, apply_cutoff=not live)
     selected, _candidates, _cc, _ca, _cx = select(
-        rows, recorded_touched, evidence_receipts, frozen_mentions
+        rows,
+        recorded_touched,
+        evidence_receipts,
+        frozen_mentions,
+        per_arch=per_arch,
+        excluded_tasks=excluded_tasks,
+        excluded_ops=excluded_ops,
     )
     recomputed_tasks = [str(candidate["task"]) for candidate in selected]
 
@@ -534,8 +602,14 @@ def recheck(args: argparse.Namespace) -> int:
     x86 = len(selected) - arm
     ops = {str(candidate["op"]) for candidate in selected}
     families = {(str(candidate["op"]), str(candidate["family"])) for candidate in selected}
-    if arm != N_PER_ARCH or x86 != N_PER_ARCH or len(ops) < MIN_DISTINCT_OPS:
-        print("select_sealed_targets: recheck FAILED: quota or op-diversity", file=sys.stderr)
+    if arm > per_arch or x86 > per_arch:
+        print("select_sealed_targets: recheck FAILED: exceeds the recorded cap", file=sys.stderr)
+        return 1
+    if not partial and (arm != per_arch or x86 != per_arch):
+        print("select_sealed_targets: recheck FAILED: quota", file=sys.stderr)
+        return 1
+    if len(ops) < min_distinct_ops:
+        print("select_sealed_targets: recheck FAILED: op-diversity", file=sys.stderr)
         return 1
     if len(families) != len(selected):
         print("select_sealed_targets: recheck FAILED: duplicate (op, family)", file=sys.stderr)
@@ -573,27 +647,96 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="verify the recorded selection against the recorded touched set; write nothing",
     )
+    parser.add_argument(
+        "--per-arch",
+        type=int,
+        default=N_PER_ARCH,
+        help=f"targets per architecture (default: {N_PER_ARCH})",
+    )
+    parser.add_argument(
+        "--min-distinct-ops",
+        type=int,
+        default=MIN_DISTINCT_OPS,
+        help=f"minimum distinct ops in the selection (default: {MIN_DISTINCT_OPS})",
+    )
+    parser.add_argument(
+        "--exclude-task",
+        action="append",
+        default=[],
+        metavar="TASK",
+        help="exclude an exposed task id (repeatable); its op is excluded too",
+    )
+    parser.add_argument(
+        "--exclude-op",
+        action="append",
+        default=[],
+        metavar="OP",
+        help="exclude an exposed op entirely (repeatable)",
+    )
+    parser.add_argument(
+        "--live-touched",
+        action="store_true",
+        help="derive the touched set from every receipt on disk (no freeze-epoch "
+        "cutoff); required for a fresh population",
+    )
+    parser.add_argument(
+        "--allow-partial",
+        action="store_true",
+        help="treat --per-arch as a cap and accept a smaller selection when the "
+        "unique (op, family) pool is exhausted",
+    )
     args = parser.parse_args(argv)
 
     if args.recheck:
         return recheck(args)
 
+    if args.per_arch < 1:
+        print("select_sealed_targets: --per-arch must be >= 1", file=sys.stderr)
+        return 2
+
     frozen_rows = load_frozen_rows()
     frozen_evidence = load_frozen_evidence()
     rows = frozen_rows if frozen_rows is not None else load_rows()
-    receipts = load_receipts(args.receipts, apply_cutoff=True)
-    if frozen_evidence is not None:
-        touched = {str(op) for op in frozen_evidence.get("touched_ops", [])}
-        op_mentions = {
-            str(op): int(count)
-            for op, count in dict(frozen_evidence.get("op_mentions", {})).items()
-        }
-    else:
+    if args.live_touched:
+        receipts = load_receipts(args.receipts, apply_cutoff=False)
         touched = derive_touched(rows, receipts)
         op_mentions = None
+        touched_source = "live-receipts"
+    else:
+        receipts = load_receipts(args.receipts, apply_cutoff=True)
+        if frozen_evidence is not None:
+            touched = {str(op) for op in frozen_evidence.get("touched_ops", [])}
+            op_mentions = {
+                str(op): int(count)
+                for op, count in dict(frozen_evidence.get("op_mentions", {})).items()
+            }
+        else:
+            touched = derive_touched(rows, receipts)
+            op_mentions = None
+        touched_source = None
+
+    # The explicit exclusion list.  A named task is dropped by id, and its op is
+    # added to the excluded set so another task of the same exposed family
+    # cannot re-enter.  --exclude-op drops an op with no task named.  The
+    # merged set is recorded as the manifest's touched_ops, so a reader can see
+    # every op the run refused to touch.
+    excluded_tasks = frozenset(args.exclude_task)
+    excluded_ops = set(args.exclude_op)
+    rows_by_task = {row["task"]: row for row in rows}
+    for task in excluded_tasks:
+        row = rows_by_task.get(task)
+        if row is not None:
+            excluded_ops.add(row["op"])
+    effective_touched = set(touched) | excluded_ops
 
     selected, candidates, candidate_count, candidate_arm, candidate_x86 = select(
-        rows, touched, receipts, op_mentions
+        rows,
+        effective_touched,
+        receipts,
+        op_mentions,
+        per_arch=args.per_arch,
+        excluded_tasks=excluded_tasks,
+        excluded_ops=frozenset(excluded_ops),
     )
 
     arm = sum(1 for c in selected if c["arch"] == "arm")
@@ -601,17 +744,30 @@ def main(argv: list[str] | None = None) -> int:
     ops = {str(c["op"]) for c in selected}
     families = {(str(c["op"]), str(c["family"])) for c in selected}
 
-    if len(selected) != 2 * N_PER_ARCH or arm != N_PER_ARCH or x86 != N_PER_ARCH:
-        print(
-            f"select_sealed_targets: only {len(selected)} targets "
-            f"(arm={arm}, x86={x86}); need {N_PER_ARCH}+{N_PER_ARCH}",
-            file=sys.stderr,
-        )
-        return 2
-    if len(ops) < MIN_DISTINCT_OPS:
+    if (
+        len(selected) != 2 * args.per_arch
+        or arm != args.per_arch
+        or x86 != args.per_arch
+    ):
+        if not args.allow_partial:
+            print(
+                f"select_sealed_targets: only {len(selected)} targets "
+                f"(arm={arm}, x86={x86}); need {args.per_arch}+{args.per_arch}",
+                file=sys.stderr,
+            )
+            return 2
+        if arm > args.per_arch or x86 > args.per_arch:
+            print(
+                f"select_sealed_targets: selection exceeds --per-arch cap "
+                f"(arm={arm}, x86={x86}, cap={args.per_arch})",
+                file=sys.stderr,
+            )
+            return 2
+    partial = len(selected) != 2 * args.per_arch or arm != args.per_arch or x86 != args.per_arch
+    if len(ops) < args.min_distinct_ops:
         print(
             f"select_sealed_targets: only {len(ops)} distinct ops; "
-            f"need at least {MIN_DISTINCT_OPS}",
+            f"need at least {args.min_distinct_ops}",
             file=sys.stderr,
         )
         return 2
@@ -620,8 +776,20 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     manifest = build_manifest(
-        selected, candidates, touched, candidate_count, candidate_arm, candidate_x86, receipts,
+        selected,
+        candidates,
+        effective_touched,
+        candidate_count,
+        candidate_arm,
+        candidate_x86,
+        receipts,
         op_mentions,
+        per_arch=args.per_arch,
+        min_distinct_ops=args.min_distinct_ops,
+        excluded_tasks=excluded_tasks,
+        excluded_ops=frozenset(excluded_ops),
+        touched_source=touched_source,
+        partial=partial,
     )
     text = json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=True) + "\n"
 
@@ -635,7 +803,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(
         f"candidates {candidate_count} (arm {candidate_arm}, x86 {candidate_x86}); "
-        f"touched ops {len(touched)}"
+        f"touched ops {len(effective_touched)}"
     )
     print(f"manifest {out}")
     return 0
