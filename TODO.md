@@ -20277,16 +20277,41 @@ section; it is never a production dependency.
   problems, spanning ARM and x86, multiple arithmetic families and real implementation variation
   (not renamed or superficially transformed existing targets). *Acceptance:* a population manifest
   with provenance and no development exposure.
+  **Progress (2026-12-11/12, XCII.526/527).** The selector is parameterised (defaults reproduce the
+  frozen `4437f90f…` manifest byte-for-byte) and a **fresh 35-target population** (18 ARM + 17
+  x86, 35 distinct `(op, family)` pairs) is preregistered under `research/sealed/population2/`
+  with manifest `6d345fab…` reproduced twice. Queries come from the benchmark dataset field
+  `.bench/problems.json#query` (opt-in `--query-from-problems`, recorded with digests; the `.ml`
+  proof is only hashed). **Boundary:** 35 is the cap set by the unique-`(op,family)` rule, and
+  XCII.337 labels the ops family-transfer/accepted-family, so this is not a strict-blind population.
 - [ ] **T11.86.1.4** Eliminate dependence on benchmark identifiers, routine names, specification
   spelling and reference-proof text; progress from operation-token independence to specification-
   spelling independence and implementation independence. *Acceptance:* matched controls rename the
   task id, routine and spec spelling without changing the proof or the refusal.
+  **Evidence (2026-12-12, XCII.527).** 9 of the 35 fresh refusals are identifier-level: the emitter's
+  held-out-marker guard refuses `"25519"` (8 targets) and `"sm2"` (1) before any structural
+  evaluation. That is direct evidence that the task/routine identifier still gates construction.
+  **Done for the grammar, structural outcomes now measured (2026-12-12, XCII.528/529).**
+  `guard.rs::parse_task_id` accepts any `arm|x86.<base>.<BASE>_CORRECT` shape whose only authority
+  is explicit manifest membership; malformed ids and unlisted ids are still refused, and a sealed
+  task's `.ml` is still never readable. With `--sealed-eval`, the 9 identifier refusals become
+  **9/9 structural outcomes** (3 `unrecognised postcondition equality shape`, 6 `cannot find
+  nonoverlapping shape in query`). Population 2 is 0 emitted / 35 refused / 0 crashed, with no
+  held-out-marker refusal left. The remaining identifier dependence is the spec-spelling shape
+  (the postcondition equality forms), which is a construction capability, not a task-id guard.
 - [ ] **T11.86.1.5** Independently adjudicate every generated proof through the authoritative kernel;
   record every attempt, refusal, timeout, failure and success with cost, certificate size and route.
   *Acceptance:* a complete sealed result table, including negatives.
+  **Evidence (2026-12-12, XCII.527).** `research/axis-a/sealed-results-population2.csv` is a complete
+  35-row table (0 proved / 35 refused / 0 crashed) with object, statement and proof digests; the
+  typed refusal census is `close 1 | structure 3 | registry 18 | unknown 13`. No kernel verdict is
+  claimed because no answer was emitted.
 - [ ] **T11.86.1.6** Prevent contamination between development, validation and sealed populations.
   After an unsuccessful sealed experiment, preserve the full result and use a fresh, uncontaminated
   population for the next evaluation. *Acceptance:* a population-reuse control is refused.
+  **Progress (2026-12-12, XCII.526/527).** Population 2 excludes the 12 exposed pilot targets and
+  every op named by any live receipt; the earlier 50-target variant that would have admitted `aes`,
+  `cmadd`, `mldsa`, `sha3` was rejected by that rule. Population 1's files are preserved unchanged.
 - [ ] **T11.86.1.7** Report single-attempt success, budget-constrained success, dependency-closed
   count, construction independence, route-selection independence, cost, certificate size, refusal
   classes and cross-family generalisation. *Acceptance:* a machine-readable report generated from
@@ -20631,6 +20656,20 @@ section; it is never a production dependency.
   `mov [z+i],rax` ⇔ `adc [z+i],r11` on base `rsi`, index `r10`, stride 8, which renames
   `rax@2 → mem@1` and `[z+i] → mem@0` and exposes the `CMADD_PRINCIPAL` hypotheses. Still no answer
   and no verdict; standard madd `ac6c4c0e…` and all 150 variants byte-identical.
+  **Progress (2026-12-11, XCII.524).** `lift.rs::expose_stored_limb_front` verifies that the store
+  and the earlier memory-source read-modify-write are the same decoded cell (same base+index*8, no
+  address-register write in between) and relabels `rax@2 → mem@N`/`mem@0`; **both** phases now sum
+  (`sequential-summed count=2 phases=[0:RCX:N0, 1:RDI:N1]`). The remaining step is the join of the
+  two sums into `CMADD_TOTAL_FOLD` plus the terminal `CMADD_TERMINAL`, driven by a decoded
+  `ENSURES_WHILE_PDOWN_TAC` on the principal phase; the emitted skeleton still stops at 2 subgoals
+  and the adjudicator rejects it (`MissingVerdict`).
+  **Progress (2026-12-11, XCII.525).** The principal `ENSURES_WHILE_PADOWN_TAC` is now emitted over
+  the decoded window (`pc+0x2d`/`pc+0x4e`, count `MIN p n - 1`) with the summed `CMADD_PRINCIPAL`
+  relation as invariant, and `--mode answer` writes a real candidate (1237 B,
+  `8d4fbd9d…`). The kernel compiles the answer and leaves **6 subgoals**: the two zero/one-trip
+  cases and the four PADOWN premises; the first is the **exit** obligation, which is exactly the
+  `CMADD_TOTAL_FOLD` join + `CMADD_TERMINAL` step. No verdict is claimed; the adjudicator rejects
+  the capture (`MissingVerdict`). Standard madd `ac6c4c0e…` and all 150 variants byte-identical.
 - [x] **T11.87.7 (P0)** Advance the audit cursor from A3 through the completed claim-correction
   items with acceptance evidence, not pointers. *Acceptance:* A3–A6 have explicit dispositions and
   the cursor and counts move.
@@ -21039,6 +21078,14 @@ Every explicit instruction in the review is captured here.
   observation remains historically valid under the 0.5.1 freeze (9 self-tests). The full fold
   writes the 27-column table with **223** evidence keys available, 0 bound observations unavailable,
   and `--check-dimensions` with 0 regressions.
+  **Refreshed (2026-12-11, XCII.523).** After the `emit.rs` change the census and fold were
+  regenerated at source identity `f384396c…` (compiler revision `e6d8c9d`): 256/256 rows carry that
+  one identity, `--check-emission` is **210 yes / 46 not-yes** (all 46
+  `current-emission-sha256-mismatch`), `--check-dimensions` is 0 regressions, and the folded
+  `evidence-dimensions.csv` is byte-identical to the committed table. The fold prints
+  `freeze_authenticity: no`: the current staging source is not the frozen 0.5.1 release source, so
+  the recorded release-binary digests cannot match; the census binds `compiler_revision` and
+  `emitter_source_sha256` instead. This is an informational cell, not a failed check (`rc=0`).
 - [x] **T11.90.2 (P0)** Rebuild the release emitters (`cargo build --release --bin emit --bin
   emit_x86`) and re-run `--check-emission` at the final source revision. If it is still 0 yes,
   treat it as a regression and fix it before anything else; if it passes, record the passing run and
