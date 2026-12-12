@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Tests for tools/sealed_report.py.
+
+Run from the repository root:
+
+    python3 -m unittest tests.test_sealed_report
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+TOOL = REPO / "tools" / "sealed_report.py"
+REPORT_JSON = REPO / "research/axis-a/sealed-report.json"
+REPORT_MD = REPO / "research/axis-a/sealed-report.md"
+
+INPUTS = (
+    "research/axis-a/sealed-results.csv",
+    "research/axis-a/sealed-results-population2.csv",
+    "research/axis-a/sealed-results-population2-sealedguard2.csv",
+    "research/axis-a/sealed-refusals.json",
+    "research/sealed/population2/sealed-refusals-sealedguard2.json",
+    "research/receipts/xcii481-sealed-pilot.md",
+    "research/receipts/xcii486-sealed-refusals.md",
+    "research/receipts/xcii527-sealed-population2-run.md",
+    "research/receipts/xcii529-guard-grammar.md",
+    "research/sealed/population2/harness-manifest.json",
+    "research/axis-a/coverage.csv",
+)
+
+POPULATION_RESULTS = {
+    "pilot": "research/axis-a/sealed-results.csv",
+    "population2": "research/axis-a/sealed-results-population2-sealedguard2.csv",
+}
+
+STAGES = ("parse", "registry", "structure", "close", "unknown")
+
+
+def run_report(root: Path, json_out: Path, md_out: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [
+            sys.executable,
+            str(TOOL),
+            "--root",
+            str(root),
+            "--json-out",
+            str(json_out),
+            "--md-out",
+            str(md_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+
+class SealedReportTests(unittest.TestCase):
+    def test_determinism(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            first_json, first_md = tmp / "first.json", tmp / "first.md"
+            second_json, second_md = tmp / "second.json", tmp / "second.md"
+            r1 = run_report(REPO, first_json, first_md)
+            r2 = run_report(REPO, second_json, second_md)
+            self.assertEqual(r1.returncode, 0, r1.stderr)
+            self.assertEqual(r2.returncode, 0, r2.stderr)
+            self.assertEqual(first_json.read_bytes(), second_json.read_bytes())
+            self.assertEqual(first_md.read_bytes(), second_md.read_bytes())
+            data = json.loads(first_json.read_text(encoding="utf-8"))
+            self.assertEqual(data["data_errors"], [])
+
+    def test_proved_without_answer_is_a_data_error(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "repo"
+            for rel in INPUTS:
+                dest = root / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(REPO / rel, dest)
+
+            pilot = root / "research/axis-a/sealed-results.csv"
+            with pilot.open("r", encoding="utf-8", newline="") as fh:
+                rows = list(csv.DictReader(fh))
+                fieldnames = list(rows[0].keys())
+            target = "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT"
+            mutated = next(row for row in rows if row["task"] == target)
+            mutated["observed_outcome"] = "proved"
+            mutated["correct"] = "true"
+            mutated["answer_sha256"] = ""
+            with pilot.open("w", encoding="utf-8", newline="") as fh:
+                writer = csv.DictWriter(fh, fieldnames=fieldnames)
+                writer.writeheader()
+                writer.writerows(rows)
+
+            out_json, out_md = root / "report.json", root / "report.md"
+            result = run_report(root, out_json, out_md)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("DATA_ERROR", result.stderr)
+            self.assertIn(target, result.stderr)
+            self.assertIn("answer_sha256 is empty", result.stderr)
+            self.assertFalse(out_json.exists(), "a refused report must not be written")
+            self.assertFalse(out_md.exists(), "a refused report must not be written")
+
+    def test_totals_reconcile_with_input_csvs(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            out_json, out_md = tmp / "report.json", tmp / "report.md"
+            result = run_report(REPO, out_json, out_md)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = json.loads(out_json.read_text(encoding="utf-8"))
+
+            for name, rel in POPULATION_RESULTS.items():
+                pop = data["populations"][name]
+                with (REPO / rel).open("r", encoding="utf-8", newline="") as fh:
+                    rows = list(csv.DictReader(fh))
+
+                self.assertEqual(pop["targets"], len(rows), name)
+                self.assertEqual(pop["proved"] + pop["refused"] + pop["crashed"], len(rows), name)
+                self.assertEqual(
+                    pop["expectation_correct"],
+                    sum(row["correct"] == "true" for row in rows),
+                    name,
+                )
+                self.assertEqual(
+                    sum(pop["refusal_classes_by_stage"].values()),
+                    pop["refused"],
+                    f"{name}: stage classes must sum to the refused row count",
+                )
+                self.assertEqual(
+                    sum(item["count"] for item in pop["refusal_reasons"]),
+                    pop["refused"],
+                    f"{name}: verbatim reason counts must sum to the refused row count",
+                )
+                self.assertEqual(
+                    sum(item["count"] for item in pop["refusal_reason_classes"]),
+                    pop["refused"],
+                    f"{name}: normalised reason classes must sum to the refused row count",
+                )
+                self.assertEqual(pop["answer_bearing_targets"], 0, name)
+                self.assertEqual(pop["answer_bytes_total"], 0, name)
+
+            total = data["total"]
+            names = list(POPULATION_RESULTS)
+            for key in (
+                "targets",
+                "proved",
+                "refused",
+                "crashed",
+                "expectation_correct",
+                "single_attempt_success",
+                "answer_bearing_targets",
+                "answer_bytes_total",
+            ):
+                self.assertEqual(
+                    total[key],
+                    sum(data["populations"][name][key] for name in names),
+                    f"total {key}",
+                )
+            for stage in STAGES:
+                self.assertEqual(
+                    total["refusal_classes_by_stage"][stage],
+                    sum(data["populations"][name]["refusal_classes_by_stage"][stage] for name in names),
+                    f"total stage {stage}",
+                )
+            self.assertEqual(sum(total["refusal_classes_by_stage"].values()), total["refused"])
+            self.assertEqual(
+                sum(item["count"] for item in total["refusal_reason_classes"]),
+                total["refused"],
+            )
+
+            # The digest is a function of the source hashes only.
+            for src in data["sources"]:
+                actual = hashlib.sha256((REPO / src["path"]).read_bytes()).hexdigest()
+                self.assertEqual(src["sha256"], actual, src["path"])
+            payload = "".join(f"{s['path']}:{s['sha256']}\n" for s in data["sources"])
+            self.assertEqual(
+                data["generated_from"],
+                hashlib.sha256(payload.encode("utf-8")).hexdigest(),
+            )
+
+            for name in names:
+                for field in (
+                    "independent_synthesis",
+                    "strict_blind_population",
+                    "checked_theorem",
+                    "route_selection_independence",
+                ):
+                    self.assertFalse(data["populations"][name]["independence"][field])
+
+    def test_published_report_is_current(self) -> None:
+        self.assertTrue(REPORT_JSON.is_file(), "run tools/sealed_report.py first")
+        self.assertTrue(REPORT_MD.is_file(), "run tools/sealed_report.py first")
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            out_json, out_md = tmp / "report.json", tmp / "report.md"
+            result = run_report(REPO, out_json, out_md)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(REPORT_JSON.read_bytes(), out_json.read_bytes())
+            self.assertEqual(REPORT_MD.read_bytes(), out_md.read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

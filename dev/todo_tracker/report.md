@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `c3e8a3da7f169568adcfc30b01665423243e3704`  
-TODO digest: `sha256:5751ad422a05d504664ab8eb54a4e9a3674c386af0c1e765bf877b0fdc791b17`
+Revision: `f4ca34143ce20d6d4c161c4bbdebc54d3e7a19fe`  
+TODO digest: `sha256:56a01e5bda685c25462b052f962391d6e3d6b17cf664dba5f3905560da0ddca8`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
