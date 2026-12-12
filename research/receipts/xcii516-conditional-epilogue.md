@@ -316,3 +316,14 @@ Nothing is committed or pushed.
 * **No kernel lemma, arithmetic term, evidence/frozen table or coefficient is
   touched.** The change is a tactic-text normalisation of the branch decision,
   emitted only on the decoded scheduling shape.
+
+---
+
+## Erratum (2026-12-12, XCII.542) — nine verdicts vs. the schedule population
+
+The nine verdicts in this receipt are genuine per-variant kernel verdicts (`status=checked`,
+`hyp=0`, `frees=0`, mask `1,2,3`) and stand. What does **not** stand is the later aggregate
+"scheduling 50/50 checked": 27 of the 50 schedule rows carried the standard answer digest and a
+**transferred** status. The held-out seed re-ran five of those objects and they fail. The honest
+development count is **23 schedule rows with a per-variant verdict**, and the held-out schedule rate
+is **16/26 attempted (61.5%)**. See `xcii542-verdict-transfer.md`.
