@@ -235,3 +235,16 @@ new `research/experiments/xcii534/**` tree.
 
 The `.bench/xcii534/**` artefacts and the namespaced variant objects under
 `.bench/s2n-bignum/x86/generic/bignum_madd_xcii534_*.o` are git-ignored.
+
+---
+
+## Addendum — emitter binary digest vs the 5332 sweep (orchestrator, 2026-12-12)
+
+The 5332 sweep froze `target/debug/emit_x86` at `a81d2bd1…`; this run froze the rebuilt binary at
+`143b2799…`. The **source is identical**: `git diff 12db16a..HEAD -- src/` is empty, so no
+construction change separates the two runs. The binary digest differs because the binary was
+rebuilt after the reverted Exit-guard experiment and Cargo's output is not byte-reproducible across
+incremental builds here. Each sweep's freeze records the binary that actually ran; the honest
+comparison between 5332 (25/50) and 5334 (14/50) is therefore source-identical but not
+binary-identical, and both numbers stand on their own frozen runs. This is a reproducibility
+limitation to address at release time, not evidence of a construction difference.

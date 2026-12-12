@@ -21555,6 +21555,15 @@ the outstanding checks. Ledger edits are committed with the work they record.
 - [ ] **T11.92.8 (P1)** Demonstrate **DSFB-driven scheduling generalisation**: derive a mechanism
   from the ten failures, certify it, and transfer it to variants withheld from that development
   experiment. *Acceptance:* a reproducible failure→mechanism→certified→transfer trace.
+  **Attempted, reverted; diagnosis retained (2026-12-12, XCII.544).** A proof-time Exit guard
+  classified the goal by content (existential, ≥8 conjuncts, one `B = 2 EXP 64`) and routed it
+  through `InductionObligation::Exit`; it removed the `dest_eq`/`hd` crashes on six sampled 5332
+  failures. It was **reverted before commit** because it moved the admitted standard answer
+  (`ac6c4c0e…` 169177 B → `a7c9dbde…` 169791 B) and all 100 development answers. Diagnosis kept:
+  `hd` = the closer applied to a leftover inner-conservation equation; `dest_eq` = a conditional
+  branch→epilogue step handing the closer the top-level `ensures`. Next design: (a) a new closer
+  gated by a decoded predicate false for the standard object, or (b) a new certificate version with
+  release-path re-adjudication. No generalisation claim.
 - [ ] **T11.92.9 (P1)** Evaluate a **deduplicated** combined-mutation population; make object-digest
   deduplication mandatory in the generator. *Acceptance:* the generator reports and removes
   previously encountered object digests; the population manifest states new vs repeated counts.
@@ -21565,6 +21574,9 @@ the outstanding checks. Ledger edits are committed with the work they record.
   re-checked unchanged after the run; every checked row's verdict binds its own object digest.
 - [ ] **T11.92.10 (P1)** Transfer the mathematical mechanisms across algorithm families. *Acceptance:*
   one mechanism implemented and checked on a second family, or a named refusal.
+  **Status (2026-12-12).** Not started in this pass. The nearest candidates are the sequential-phase
+  summary (`CMADD_TAIL`) and the stored-limb front, both of which are family-independent in shape;
+  the ARM Montgomery families registered in XCII.534 are the natural second target.
 - [x] **T11.92.11 (P1)** Investigate throughput: bounded parallel execution or reuse of immutable
   kernel initialisation, subject to measured resources and isolation. *Note:* AGENTS §7a forbids
   two HOL processes at once on this host, so parallel proof runs are out of scope until that rule
