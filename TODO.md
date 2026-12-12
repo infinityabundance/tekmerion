@@ -21401,13 +21401,22 @@ ledger edits for this section are committed with the work they record, not as se
   case, principal initialisation/preservation/back-edge, exit and tail composition).
   *Acceptance:* sealed `status=checked`/`hyp=0`/`frees=0`/mask `1,2,3`, or a smaller named residual
   per obligation.
-- [ ] **T11.91.6 (P1)** Replace the silent straight-line fallback in reaching flag definitions with
+- [x] **T11.91.6 (P1)** Replace the silent straight-line fallback in reaching flag definitions with
   explicit outcomes: `Unique(FlagDefinition)`, `PathDependent(Vec<GuardedDefinition>)`,
   `Undefined`, `Unsupported`. *Acceptance:* path-dependence is refused or recorded as a DSFB
   obligation, never resolved by a linear scan.
-- [ ] **T11.91.7 (P1)** Complete CFG-aware SSA: reaching **value** definitions with merge nodes,
+  **Done (2026-12-12, XCII.538).** The CFG analysis returns the four-variant enum; `PathDependent`
+  names the incoming paths/guards and is refused at `sum.rs::exit_predicate`
+  (`LoopDomainRefusal::NoConditionalExit`) and at `shape.rs` (no compare named). `Unsupported` is the
+  only route to the straight-line scan and is visible in the result, preserving the ARM `b.ne` path.
+- [x] **T11.91.7 (P1)** Complete CFG-aware SSA: reaching **value** definitions with merge nodes,
   instead of counting preceding writes in instruction order. *Acceptance:* operand versions come
   from reaching definitions at the merge, tested on a diamond and a loop.
+  **Done (2026-12-12, XCII.538).** `ValueDefinition::{Written, Entry, Merge, LoopCarried,
+  Unsupported}`; `operand_versions` now come from resolution, not write counts. A join is an
+  explicit `Merge`; a loop back-edge is `LoopCarried` and excluded from merge equality. Six controls
+  (merge-equal, divergent + call-site refusal, loop-safe, flag-preserving gap, flag-clobber stop,
+  comparison-time version); lib 947, arith 176, clippy clean, madd and 100 sweep answers identical.
 - [ ] **T11.91.8 (P1)** Rename the dependency-closure metric to **evidence-record completeness**,
   state explicitly that it does not replay every theorem or verify every referenced artifact, and
   resolve or explicitly schedule the 33 evidence-record gaps.
