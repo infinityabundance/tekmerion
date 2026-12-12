@@ -36,6 +36,23 @@
 #     The emitter runs with cwd=/repo, so ``repo_root()`` resolves to the stub.
 #   * the caller's work directory, bound writable at its own absolute path.
 #
+# Sealed mode (T11.91.3)
+# ----------------------
+# When both ``TEKMERION_JAIL_SEALED_MANIFEST`` and
+# ``TEKMERION_JAIL_FREEZE_ATTESTATION`` name files, the wrapper stages them at
+# ``/repo/sealed/guard-manifest.json`` and
+# ``/repo/sealed/freeze-attestation.json`` (the whole /repo stub is read-only)
+# and appends
+#
+#   --sealed-eval --sealed-manifest /repo/sealed/guard-manifest.json \
+#   --freeze-attestation /repo/sealed/freeze-attestation.json
+#
+# to the emitter's argument vector. The emitter then checks the manifest digest
+# and its own binary digest against the attestation and skips the git/tag checks
+# that cannot run inside the jail. Setting exactly one variable is a usage error
+# (fail closed). With neither set the invocation is byte-identical to the
+# historical develop-mode call.
+#
 # Deny set (never bound): the repository root, ``.bench/s2n-bignum/*/proofs``,
 # any ``proofs/`` tree, ``research/`` and ``.bench/ml_files``.  ``--unshare-all``
 # also removes the network.
@@ -136,6 +153,21 @@ stage_query() {
   mkdir -p "$stub/.bench/sealed-query" || die "cannot stage query dir"
   cp -f "$qreal" "$stub/.bench/sealed-query/$base" || die "cannot stage query"
   STAGED_QUERY="/repo/.bench/sealed-query/$base"
+}
+
+# Stage the sealed guard manifest and its freeze attestation. Both are
+# read-only inside the jail (the /repo mount is ro-bind).
+STAGED_SEALED_MANIFEST="/repo/sealed/guard-manifest.json"
+STAGED_FREEZE_ATTESTATION="/repo/sealed/freeze-attestation.json"
+stage_sealed() {
+  local manifest attestation
+  manifest="$(real "$1")" || die "sealed manifest not found: $1"
+  attestation="$(real "$2")" || die "freeze attestation not found: $2"
+  mkdir -p "$stub/sealed" || die "cannot stage sealed dir"
+  cp -f "$manifest" "$stub/sealed/guard-manifest.json" \
+    || die "cannot stage the sealed manifest"
+  cp -f "$attestation" "$stub/sealed/freeze-attestation.json" \
+    || die "cannot stage the freeze attestation"
 }
 
 # ---------------------------------------------------------------------------
@@ -258,6 +290,22 @@ emit_mode() {
   build_stub
   stage_object "$object"
   stage_query "$statement"
+
+  local sealed_manifest="${TEKMERION_JAIL_SEALED_MANIFEST:-}"
+  local sealed_attestation="${TEKMERION_JAIL_FREEZE_ATTESTATION:-}"
+  local -a sealed_args=()
+  if [ -n "$sealed_manifest" ] || [ -n "$sealed_attestation" ]; then
+    if [ -z "$sealed_manifest" ] || [ -z "$sealed_attestation" ]; then
+      die "TEKMERION_JAIL_SEALED_MANIFEST and TEKMERION_JAIL_FREEZE_ATTESTATION must both be set"
+    fi
+    stage_sealed "$sealed_manifest" "$sealed_attestation"
+    sealed_args=(
+      --sealed-eval
+      --sealed-manifest "$STAGED_SEALED_MANIFEST"
+      --freeze-attestation "$STAGED_FREEZE_ATTESTATION"
+    )
+  fi
+
   build_common_mounts
   local -a wbinds=(--bind "$workdir_real" "$workdir_real")
   if [ "$out_dir_real" != "$workdir_real" ]; then
@@ -272,7 +320,8 @@ emit_mode() {
       --object "$STAGED_OBJECT" \
       --theorem "$theorem" \
       --mode answer \
-      --out "$out_real"
+      --out "$out_real" \
+      ${sealed_args[@]+"${sealed_args[@]}"}
 }
 
 if [ "${1:-}" = "--run" ]; then

@@ -35519,6 +35519,8 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
             guard_args.sealed_manifest = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--freeze-tag") {
             guard_args.freeze_tag = Some(v);
+        } else if let Some(v) = guard::take_value(argv, &mut i, "--freeze-attestation") {
+            guard_args.freeze_attestation = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--spent-manifest") {
             guard_args.spent_manifest = Some(v);
         } else if let Some(v) = guard::take_value(argv, &mut i, "--held-out") {
@@ -35818,7 +35820,7 @@ fn spec_override_from_args(args: &EmitArgs) -> Result<SpecOverride> {
 }
 
 fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
-    let policy = guard::policy_from_args(&args.guard, repo)?;
+    let policy = guard::policy_from_args_for_arch(&args.guard, repo, Some("arm"))?;
     let op = match (&args.op, &args.task) {
         (Some(op), _) => op.clone(),
         (None, Some(task)) => op_of(task).map_err(EmitError::Other)?,
@@ -35984,7 +35986,7 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     if args.mode == "answer" {
         std::env::set_var("TEKMERION_MULADD_ANSWER", "1");
     }
-    let policy = guard::policy_from_args(&args.guard, repo)?;
+    let policy = guard::policy_from_args_for_arch(&args.guard, repo, Some("x86"))?;
     // Object-driven construction mirrors `emit_arm` (XCII.272/XCII.274): with
     // `--object`, `--query` and `--theorem` all supplied, `--task` is optional
     // and the operation comes from `--op` (or the object stem) rather than a
