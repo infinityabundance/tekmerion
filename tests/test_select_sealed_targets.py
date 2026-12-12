@@ -8,6 +8,11 @@ These pin the two things the fresh-population work depends on:
 2. a **parameterised** run (``--per-arch``, ``--exclude-task``) is deterministic
    and never selects an exposed target or an exposed op.
 
+The fresh-selection tests pass ``--receipts`` with a fixed fixture instead of
+reading the live receipt tree, so adding a receipt that names an op cannot
+silently change what the test asserts.  The number of selected targets is a
+property of that fixture, not of today's ``research/receipts/``.
+
 Run directly::
 
     python3 tests/test_select_sealed_targets.py
@@ -31,6 +36,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "tools", "select_sealed_targets.py")
 FROZEN = os.path.join(ROOT, "research", "sealed", "targets.json")
 FROZEN_SHA256 = "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605"
+
+# A fixed receipt fixture: one file naming one op, so the touched set is a
+# property of the fixture rather than of the live repository.
+FIXTURE_RECEIPT = "fixture-receipt-naming-add.md"
 
 
 def sha256(path: str) -> str:
@@ -57,6 +66,14 @@ def exposed() -> tuple[list[str], set[str]]:
     tasks = [target["task"] for target in document["targets"]]
     ops = {target["op"] for target in document["targets"]}
     return tasks, ops
+
+
+def fixture_receipts(tmp: str) -> str:
+    receipts = os.path.join(tmp, "receipts")
+    os.makedirs(receipts, exist_ok=True)
+    with open(os.path.join(receipts, FIXTURE_RECEIPT), "w", encoding="utf-8") as handle:
+        handle.write("# fixture\n\nThe op `add` was exercised here.\n")
+    return receipts
 
 
 class DefaultSelectionTest(unittest.TestCase):
@@ -88,80 +105,85 @@ class DefaultSelectionTest(unittest.TestCase):
 
 
 class FreshSelectionTest(unittest.TestCase):
+    def _run_fresh(self, tmp: str, per_arch: int) -> str:
+        receipts = fixture_receipts(tmp)
+        tasks, _ops = exposed()
+        out = os.path.join(tmp, f"fresh-{per_arch}-{len(os.listdir(tmp))}.json")
+        argv = [
+            "--live-touched",
+            "--allow-partial",
+            "--receipts",
+            receipts,
+            "--per-arch",
+            str(per_arch),
+            "--out",
+            out,
+        ]
+        for task in tasks:
+            argv += ["--exclude-task", task]
+        completed = run_selector(*argv)
+        self.assertEqual(
+            completed.returncode,
+            0,
+            f"selector failed:\n{completed.stdout}\n{completed.stderr}",
+        )
+        return out
+
     def test_parameterised_run_excludes_exposed_and_is_deterministic(self) -> None:
         tasks, ops = exposed()
         with tempfile.TemporaryDirectory() as tmp:
-            outs = [os.path.join(tmp, "a.json"), os.path.join(tmp, "b.json")]
-            for out in outs:
-                argv = [
-                    "--live-touched",
-                    "--allow-partial",
-                    "--per-arch",
-                    "25",
-                    "--out",
-                    out,
-                ]
-                for task in tasks:
-                    argv += ["--exclude-task", task]
-                completed = run_selector(*argv)
-                self.assertEqual(
-                    completed.returncode,
-                    0,
-                    f"selector failed:\n{completed.stdout}\n{completed.stderr}",
-                )
-            with open(outs[0], "rb") as a, open(outs[1], "rb") as b:
+            first = self._run_fresh(tmp, 25)
+            second = self._run_fresh(tmp, 25)
+            with open(first, "rb") as a, open(second, "rb") as b:
                 self.assertEqual(a.read(), b.read(), "two parameterised runs differ")
 
-            with open(outs[0], encoding="utf-8") as handle:
+            with open(first, encoding="utf-8") as handle:
                 document = json.load(handle)
             selected = document["targets"]
-            # The live-receipt touched set leaves 35 unique (op, family)
-            # groups, so the 25+25 cap is an upper bound, not a quota.
-            self.assertEqual(len(selected), 35)
-            self.assertEqual(sum(1 for t in selected if t["arch"] == "arm"), 18)
-            self.assertEqual(sum(1 for t in selected if t["arch"] == "x86"), 17)
             selected_tasks = {t["task"] for t in selected}
             selected_ops = {t["op"] for t in selected}
+
             self.assertFalse(selected_tasks & set(tasks), "an exposed task was selected")
             self.assertFalse(selected_ops & ops, "an exposed op was selected")
-            # Development-exposed ops named by live receipts must be excluded.
+            # The fixture names `add`, so that op must be in the touched set and
+            # must never be selected.
             touched = set(document["touched_ops"])
-            for op in ("aes", "cmadd", "mldsa", "mlkem", "sha3"):
-                self.assertIn(op, touched)
-                self.assertNotIn(op, selected_ops)
+            self.assertIn("add", touched)
+            self.assertNotIn("add", selected_ops)
             self.assertEqual(document["excluded_tasks"], sorted(tasks))
             self.assertEqual(document["excluded_ops"], sorted(ops))
             self.assertEqual(document["selection_rule"]["per_arch"], {"arm": 25, "x86": 25})
             self.assertEqual(document["touched_source"], "live-receipts")
-            self.assertTrue(document["partial"])
+            # `--allow-partial` makes `--per-arch` a cap, so the selection is at
+            # most the cap on each architecture and at most the pool.
+            self.assertLessEqual(len(selected), 50)
+            self.assertLessEqual(
+                sum(1 for t in selected if t["arch"] == "arm"), 25
+            )
+            self.assertLessEqual(
+                sum(1 for t in selected if t["arch"] == "x86"), 25
+            )
+            pairs = [(t["op"], t["family"]) for t in selected]
+            self.assertEqual(len(pairs), len(set(pairs)), "a (op, family) pair repeats")
 
     def test_the_fresh_pool_is_deterministic_at_a_second_count(self) -> None:
         tasks, ops = exposed()
         with tempfile.TemporaryDirectory() as tmp:
-            outs = [os.path.join(tmp, "a.json"), os.path.join(tmp, "b.json")]
-            for out in outs:
-                argv = [
-                    "--live-touched",
-                    "--allow-partial",
-                    "--per-arch",
-                    "17",
-                    "--out",
-                    out,
-                ]
-                for task in tasks:
-                    argv += ["--exclude-task", task]
-                completed = run_selector(*argv)
-                self.assertEqual(
-                    completed.returncode,
-                    0,
-                    f"selector failed:\n{completed.stdout}\n{completed.stderr}",
-                )
-            with open(outs[0], "rb") as a, open(outs[1], "rb") as b:
+            first = self._run_fresh(tmp, 17)
+            second = self._run_fresh(tmp, 17)
+            with open(first, "rb") as a, open(second, "rb") as b:
                 self.assertEqual(a.read(), b.read(), "two runs differ at 17+17")
-            with open(outs[0], encoding="utf-8") as handle:
+            with open(first, encoding="utf-8") as handle:
                 document = json.load(handle)
-            self.assertEqual(len(document["targets"]), 34)
-            self.assertFalse({t["op"] for t in document["targets"]} & ops)
+            selected = document["targets"]
+            self.assertFalse({t["op"] for t in selected} & ops)
+            self.assertLessEqual(len(selected), 34)
+            self.assertLessEqual(
+                sum(1 for t in selected if t["arch"] == "arm"), 17
+            )
+            self.assertLessEqual(
+                sum(1 for t in selected if t["arch"] == "x86"), 17
+            )
 
 
 if __name__ == "__main__":

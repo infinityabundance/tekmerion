@@ -4,8 +4,8 @@ Date: 2026-12-12
 Repository: `/mnt/1tb_kingston/Tekmerion`  
 Branch: `staging` (not switched)  
 HEAD: `e6d8c9d` = `e6d8c9d9d46de713a954f2a1039c89f8e2698583`  
-Scope: T11.90.1/T11.90.2 residual — evidence source-identity refresh.  
-No commit or push was performed; the orchestrator commits.
+Scope: T11.90.1/T11.90.2 residual — evidence source-identity refresh.
+The orchestrator owns the commit and the push; this record was produced before either.
 
 ## Preconditions / resource record
 
