@@ -66,6 +66,7 @@ mod fold;
 mod frame;
 mod ghost;
 mod history;
+mod induction;
 mod inner_addend;
 mod inverse;
 mod library_fact;
@@ -109,6 +110,7 @@ pub use fold::*;
 pub use frame::*;
 pub use ghost::*;
 pub use history::*;
+pub use induction::*;
 pub use inner_addend::*;
 pub use inverse::*;
 pub use library_fact::{

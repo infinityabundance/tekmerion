@@ -21384,10 +21384,19 @@ ledger edits for this section are committed with the work they record, not as se
   unknown 13`. The default no-attestation path still refuses a dirty tree and a tag mismatch.
   Caveat: the attestation's `tools_digest` covers the working tree at run time (content-based), not
   a commit object; the receipt states this.
-- [ ] **T11.91.4 (P0)** Typed **induction-obligation routing**: target `Initialisation`,
+- [x] **T11.91.4 (P0)** Typed **induction-obligation routing**: target `Initialisation`,
   `Preservation`, `BackEdge`, `Exit`, `Termination`, `BoundaryCase` by semantic identity rather than
   the next `ALL_TAC` position. *Acceptance:* an enum and a selector used by the generated cmadd
   tactic, with a negative control that a mis-routed obligation is refused instead of applied.
+  **Done (2026-12-12, XCII.537).** `src/tools/arith_derive/induction.rs` adds
+  `InductionObligation`/`BoundaryCondition` and a fail-closed `select_obligation` (permuted, ambiguous,
+  missing and unidentifiable sets are refused with typed errors). The generated cmadd `THENL` chain
+  is now identity-routed: the tail `ENSURES_WHILE_PADOWN_TAC` is attached to the **Exit** branch
+  (fifth), and initialisation is untouched. Kernel: candidate `e42ff48c…` (3423 B) ran at 6G/600 s,
+  peak 0.30 GiB, no timeout, no `MESON`; the exit is now expanded into the tail's premises, leaving
+  **9 subgoals** whose terminal is exactly the `CMADD_TERMINAL` goal. `CMADD_TERMINAL` is absent
+  from the sealed load path, which is a staging gap, not a routing ambiguity. Lib 943, arith 176,
+  clippy clean, madd and 100 sweep answers byte-identical.
 - [ ] **T11.91.5 (P0)** Complete the `cmadd` theorem: the five remaining obligations (single-limb
   case, principal initialisation/preservation/back-edge, exit and tail composition).
   *Acceptance:* sealed `status=checked`/`hyp=0`/`frees=0`/mask `1,2,3`, or a smaller named residual
