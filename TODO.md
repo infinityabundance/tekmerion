@@ -21468,13 +21468,26 @@ ledger edits for this section are committed with the work they record, not as se
   acceptance-verified 6 → 15. No new administrative tool was added.
 - [ ] **T11.91.12 (P0)** Certified **quotient-witness synthesis** (Montgomery, division and modular
   arithmetic leverage). *Acceptance:* a reusable certified constructor, or a named residual.
+  **Status (2026-12-12).** Open and not started: there is no quotient-witness module in `src/`
+  (`grep -rn 'quotient_witness\|QuotientWitness' src/` is empty). The shared-leverage count (504)
+  from the capability hypergraph is the case for doing it next; the first concrete step is the
+  conditional reduction-round value lemma already named in XCII.455.
 - [ ] **T11.91.13 (P0)** Live **higher-order DSFB integration**: one stored failure → residual →
   mechanism → certified mechanism → transfer, in the production path.
   *Acceptance:* a reproducible trace with no hand-authored intermediate.
+  **Status (2026-12-12).** Development-only today: `dev/dsfb_discovery/` (24 tests) reads the failure
+  store and classifies R0–R4, and `dev/e2e_demo/` exercises failure→invalidation→restore; neither is
+  called from the production emitter. The integration point is the residual that the emitter already
+  prints for a refused shape.
 - [ ] **T11.91.14 (P1)** Lean 4 construction compatibility; currently blocked (no toolchain, no
   network). *Acceptance:* a pinned Lean check, or the blocker recorded with the failing command.
+  **Blocked (2026-12-12).** `which lean` finds nothing and there is no network; no Lean
+  certification is claimed. The HOL Light carry-mask family remains the cross-backend content.
 - [ ] **T11.91.15 (P1)** Executable Rust checker soundness. *Acceptance:* a refinement theorem for
   a defined fragment, or the exact open obligation.
+  **Status (2026-12-12).** Open: the TCB audit exists, but there is no refinement theorem between
+  the Rust checker and its HOL model. The substitution control (XCII.532/539) covers admission
+  binding, not checker soundness.
 - [ ] **T11.91.16 (Process)** Ledger updates go in the same commit as the work they record; no new
   infrastructure subsystems until the mathematical items above move.
   *Acceptance:* the commit log for this section shows work+ledger pairs, not standalone "record" commits.

@@ -152,9 +152,9 @@
   "counts": {
     "audited": 17,
     "by_checkbox": {
-      " ": 1522,
+      " ": 1520,
       "!": 100,
-      "x": 1229,
+      "x": 1231,
       "~": 219
     },
     "by_kind": {
@@ -166,9 +166,9 @@
       "blocked": 100,
       "completed_with_evidence": 15,
       "duplicate": 1,
-      "historically_complete_unverified": 1213,
+      "historically_complete_unverified": 1215,
       "in_progress": 218,
-      "open": 1522,
+      "open": 1520,
       "partial": 1,
       "regressed": 0,
       "stale": 0,
@@ -181,17 +181,17 @@
   },
   "historical": {
     "ACCEPTANCE_CRITERIA_VERIFIED": 15,
-    "HISTORICALLY_MARKED_COMPLETE": 1229,
-    "SUPPORTING_EVIDENCE_LOCATED": 362,
-    "current_x": 1229,
+    "HISTORICALLY_MARKED_COMPLETE": 1231,
+    "SUPPORTING_EVIDENCE_LOCATED": 363,
+    "current_x": 1231,
     "dispositions": {
       "completed_with_evidence": 15,
       "duplicate": 2,
-      "historically_complete_unverified": 1213
+      "historically_complete_unverified": 1215
     },
     "removed_x": 1,
-    "total_x": 1230,
-    "unverified": 1214
+    "total_x": 1232,
+    "unverified": 1216
   },
   "items": [
     {
@@ -51242,28 +51242,31 @@
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
-      "evidence": [],
+      "disposition": "historically_complete_unverified",
+      "evidence": [
+        "commit:dc3f8aa:T11.91.10: mark the sealed populations as fixtures and preregister the blind plan",
+        "research/receipts/xcii540-sealed-fixtures.md:3"
+      ],
       "id": "T11.91.10",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.91.10",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
       "audit_revision": null,
       "audited": false,
       "blocker": "",
-      "disposition": "open",
+      "disposition": "historically_complete_unverified",
       "evidence": [],
       "id": "T11.91.11",
       "kind": "checkbox",
-      "next_action": "begin requirement",
+      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
       "original_id": "T11.91.11",
       "removed": false,
-      "status": "open"
+      "status": "historically_complete_unverified"
     },
     {
       "audit_note": "",
@@ -51336,7 +51339,7 @@
       "status": "open"
     }
   ],
-  "revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+  "revision": "391993375894ddf6695a2729e0ed10310e2b38c7",
   "schema": 2,
-  "todo_digest": "ba394625e7ceb0130fa403af372d73ed49bb2ab97d43b4b7abc9435ae337e2ce"
+  "todo_digest": "9dd6226022eb9e26382464b34cfaf328c805868b2a254990bb8111f70f94dd6d"
 }

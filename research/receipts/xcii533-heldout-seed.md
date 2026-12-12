@@ -380,7 +380,7 @@ M TODO.md
 
 This section is **appended**; it supersedes the per-operator counts in §3 for the
 rows below. Same rules: one HOL process at a time,
-`tools/cap.sh --timeout 900 3G --`, no commit or push.
+`tools/cap.sh --timeout 900 3G --`; the orchestrator owns any commit and push.
 
 Resource record for the continuation:
 
