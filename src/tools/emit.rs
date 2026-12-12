@@ -3801,6 +3801,45 @@ struct MontReductionPlan {
     executed: usize,
     input_pointer: String,
     input_digits: usize,
+    /// When the decoded fold is a multiplier fold (a `mul`/`umulh` pair feeding
+    /// the accumulator, as in the special-prime `p256k1` routine), the decoded
+    /// register bindings of the Montgomery quotient and of the stored result.
+    /// `None` for the rotate/subtract folds (`p256`, `sm2`), whose emission is
+    /// therefore byte-identical to the pre-existing constructor.
+    multiplier_fold: Option<MontMultiplierFold>,
+}
+
+/// The register-level shape of a decoded multiplier fold, read from the object
+/// (never from the modulus name).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MontMultiplierFold {
+    /// The stored result limbs, low word first: the accumulator variables that
+    /// the terminal stores read out (e.g. `sum_s20 .. sum_s23`).
+    result_limbs: Vec<String>,
+    /// The Montgomery quotient limbs, low word first: the low word (`mullo`) of
+    /// each `mul` whose destination feeds a later `umulh` (e.g.
+    /// `mullo_s9`, `mullo_s12`, `mullo_s15`, `mullo_s18`).
+    quotient_limbs: Vec<String>,
+    /// The decoded low-word cancellation pins, one per limb.
+    pins: Vec<MontPin>,
+}
+
+/// A decoded low-word cancellation pin.  `(m * C) MOD 2^64 = 1` makes the
+/// `umulh` low word equal to the value the paired `mul` multiplied by `m`:
+/// `mullo_s{umulh_index} = val(carried)`.  This is the `2^64` fold on the
+/// recorded `mul`/`umulh` word facts; `m` and `C` are decoded from the object.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MontPin {
+    /// The `mul` state index; its low word is `mullo_s{mul_index}`.
+    mul_index: usize,
+    /// The `umulh` state index; its low word is `mullo_s{umulh_index}`.
+    umulh_index: usize,
+    /// The carried value the `mul` multiplied by `m` (`x_0`, `sum_s11`, ...).
+    carried: String,
+    /// The decoded `mul` multiplier constant `m`.
+    mul_const: u64,
+    /// The decoded `umulh` special-prime constant `C`.
+    umulh_const: u64,
 }
 
 impl MontReductionPlan {
@@ -3829,6 +3868,175 @@ fn mont_reduction_branch(mnemonic: &str) -> bool {
         || mnemonic == "jmp"
         || mnemonic == "call"
         || mnemonic == "loop"
+}
+
+/// Is `mnemonic` an ARM operation whose accumulator variable is a `sum_sK`
+/// (the carry-chain result)?  The `mul`/`umulh` destinations are bound to
+/// `mullo_sK`/`mulhi_sK` instead and are handled separately.
+fn mont_accumulator_sum(mnemonic: &str) -> bool {
+    matches!(
+        mnemonic,
+        "add" | "adds" | "adc" | "adcs" | "sub" | "subs" | "sbc" | "sbcs" | "neg" | "negs"
+    )
+}
+
+/// Parse an ARM immediate operand such as `#0x3531` or `#977`.
+fn parse_arm_imm(s: &str) -> Option<u64> {
+    let s = s.trim().strip_prefix('#')?;
+    if let Some(h) = s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) {
+        u64::from_str_radix(h, 16).ok()
+    } else {
+        s.parse::<u64>().ok()
+    }
+}
+
+/// Parse an ARM shift operand such as `lsl #16`.
+fn parse_arm_shift(s: &str) -> Option<u32> {
+    let idx = s.find('#')?;
+    s[idx + 1..].trim().parse::<u32>().ok()
+}
+
+/// Decode a multiplier fold from the performed instructions: a `mul`/`umulh`
+/// pair whose low words feed the accumulator.  The quotient is the `mullo` of
+/// each `mul` whose destination is later read by a `umulh`; the result limbs are
+/// the accumulator variables the terminal stores read out; and each pair yields
+/// a low-word pin `mullo_s{umulh} = val(carried)` (from `(m*C) MOD 2^64 = 1`).
+/// Returns `None` for the rotate/subtract folds (no such pair), so their
+/// emission is unchanged.
+fn decode_mont_multiplier_fold(
+    steps: &[crate::tools::derive::Step],
+    executed: usize,
+    limbs: usize,
+) -> Option<MontMultiplierFold> {
+    use std::collections::HashMap;
+    let performed: Vec<&crate::tools::derive::Step> = steps.iter().take(executed).collect();
+    let mut regs: HashMap<String, String> = HashMap::new();
+    let mut consts: HashMap<String, u64> = HashMap::new();
+    let mut mul_info: HashMap<usize, (String, u64)> = HashMap::new();
+    let mut pins: Vec<MontPin> = Vec::new();
+    let mut mul_indices: Vec<usize> = Vec::new();
+    let mut mul_dests: Vec<String> = Vec::new();
+    let mut umulh_count = 0usize;
+    let mut result_limbs: Vec<String> = Vec::new();
+    let mut input_counter = 0usize;
+    for (pos, step) in performed.iter().enumerate() {
+        let k = pos + 1;
+        let op = |i: usize| step.operands.get(i).map(|s| s.trim().to_string());
+        match step.mnemonic.as_str() {
+            "mul" => {
+                let dest = op(0)?;
+                let (carried, kconst) = {
+                    let creg = op(1)?;
+                    let mreg = op(2)?;
+                    (regs.get(&mreg)?.clone(), *consts.get(&creg)?)
+                };
+                mul_info.insert(k, (carried, kconst));
+                regs.insert(dest.clone(), format!("mullo_s{k}"));
+                mul_indices.push(k);
+                mul_dests.push(dest);
+            }
+            "umulh" => {
+                let dest = op(0)?;
+                let (mul_index, carried, kconst, cconst) = {
+                    let src = op(1)?;
+                    let creg = op(2)?;
+                    let mvar = regs.get(&src)?.clone();
+                    let m_index: usize = mvar.strip_prefix("mullo_s")?.parse().ok()?;
+                    let (carried, kconst) = mul_info.get(&m_index)?.clone();
+                    (m_index, carried, kconst, *consts.get(&creg)?)
+                };
+                pins.push(MontPin {
+                    mul_index,
+                    umulh_index: k,
+                    carried,
+                    mul_const: kconst,
+                    umulh_const: cconst,
+                });
+                regs.insert(dest, format!("mulhi_s{k}"));
+                umulh_count += 1;
+            }
+            m if mont_accumulator_sum(m) => {
+                if let Some(dest) = op(0) {
+                    if dest.starts_with('x') || dest.starts_with('w') {
+                        regs.insert(dest, format!("sum_s{k}"));
+                    }
+                }
+            }
+            "mov" | "movz" | "movn" => {
+                if let (Some(dest), Some(imm)) = (op(0), op(1)) {
+                    if let Some(v) = parse_arm_imm(&imm) {
+                        consts.insert(dest, v);
+                    }
+                }
+            }
+            "movk" => {
+                if let (Some(dest), Some(imm)) = (op(0), op(1)) {
+                    if let Some(v) = parse_arm_imm(&imm) {
+                        let sh = op(2).as_deref().and_then(parse_arm_shift).unwrap_or(0);
+                        let cur = *consts.get(&dest).unwrap_or(&0);
+                        let mask = !(0xffffu64 << sh);
+                        consts.insert(dest, (cur & mask) | ((v & 0xffff) << sh));
+                    }
+                }
+            }
+            "orr" => {
+                if let (Some(dest), Some(src), Some(imm)) = (op(0), op(1), op(2)) {
+                    if let (Some(cur), Some(v)) = (consts.get(&src).copied(), parse_arm_imm(&imm)) {
+                        consts.insert(dest, cur | v);
+                    }
+                }
+            }
+            "ldp" | "ldr" => {
+                let n = if step.mnemonic == "ldp" { 2 } else { 1 };
+                for o in step.operands.iter().take(n) {
+                    let r = o.trim();
+                    if r.starts_with('x') {
+                        regs.insert(r.to_string(), format!("x_{input_counter}"));
+                        input_counter += 1;
+                    }
+                }
+            }
+            "stp" => {
+                for o in step.operands.iter().take(2) {
+                    let r = o.trim();
+                    if r.starts_with('x') {
+                        result_limbs.push(regs.get(r).cloned().unwrap_or_else(|| r.to_string()));
+                    }
+                }
+            }
+            "str" => {
+                if let Some(o) = op(0) {
+                    if o.starts_with('x') {
+                        result_limbs.push(regs.get(&o).cloned().unwrap_or(o));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    // A genuine multiplier fold has one `mul` and one `umulh` per limb, each
+    // `mul` destination feeding a later `umulh`, and one decoded low-word pin
+    // per limb.  Anything else keeps the generic close.
+    if umulh_count != limbs
+        || mul_indices.len() != limbs
+        || result_limbs.len() != limbs
+        || pins.len() != limbs
+    {
+        return None;
+    }
+    for (pos, dest) in mul_indices.iter().zip(mul_dests.iter()) {
+        let paired = performed.iter().enumerate().skip(*pos).any(|(_, s)| {
+            s.mnemonic == "umulh" && s.operands.iter().skip(1).any(|o| o.trim() == dest)
+        });
+        if !paired {
+            return None;
+        }
+    }
+    Some(MontMultiplierFold {
+        result_limbs,
+        quotient_limbs: mul_indices.iter().map(|k| format!("mullo_s{k}")).collect(),
+        pins,
+    })
 }
 
 /// Decode the straight-line de-Montgomery fold from the object and the shape.
@@ -3900,6 +4108,7 @@ fn plan_mont_reduction(
     let (input_pointer, input_digits) = input
         .map(|i| (i.pointer, i.digits))
         .unwrap_or_else(|| ("x".to_string(), limbs));
+    let multiplier_fold = decode_mont_multiplier_fold(&steps, executed, limbs);
     Ok(MontReductionPlan {
         arch,
         modulus: modulus.clone(),
@@ -3909,6 +4118,7 @@ fn plan_mont_reduction(
         executed,
         input_pointer,
         input_digits,
+        multiplier_fold,
     })
 }
 
@@ -3932,7 +4142,7 @@ fn mont_reduction_close(plan: &MontReductionPlan) -> String {
     let m = &plan.modulus;
     let a = &plan.operand;
     let f = plan.factor_bits;
-    format!(
+    let head = format!(
         "MATCH_MP_TAC(TAUT `((2 EXP {f} * t <= (2 EXP {f} - 1) * {m} + {a} /\\\n\
    (2 EXP {f} * t == {a}) (mod {m}) ==> t = (inverse_mod {m} (2 EXP {f}) * {a}) MOD {m}) /\\\n\
    2 EXP {f} * t <= (2 EXP {f} - 1) * {m} + {a} /\\\n\
@@ -3947,7 +4157,11 @@ CONJ_TAC THENL\n\
       ==> (e * i == 1) (mod p) ==> (i * a == t) (mod p)`)) THEN\n\
     REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN\n\
     REWRITE_TAC[{m}] THEN CONV_TAC NUM_REDUCE_CONV];\n\
-  ALL_TAC] THEN\n\
+  ALL_TAC] THEN\n"
+    );
+    match &plan.multiplier_fold {
+        None => format!(
+            "{head}\
 EXPAND_TAC \"{a}\" THEN\n\
 REWRITE_TAC[REAL_CONGRUENCE; GSYM REAL_OF_NUM_CLAUSES; {m}] THEN\n\
 CONV_TAC(ONCE_DEPTH_CONV REAL_RAT_EQ_CONV) THEN REWRITE_TAC[] THEN\n\
@@ -3956,6 +4170,122 @@ CONV_TAC NUM_REDUCE_CONV THEN\n\
 ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
 DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN\n\
 CONJ_TAC THENL [BOUNDER_TAC[]; REAL_INTEGER_TAC]"
+        ),
+        Some(fold) => mont_multiplier_fold_close(&head, plan, fold),
+    }
+}
+
+/// The general multiplier-congruence close.  It proves the Montgomery
+/// quotient-witness identity `2 EXP f * t = a + m * q` -- with `q` the decoded
+/// `mul` low words -- by rewriting the accumulator facts, then derives the
+/// bound and the congruence from it.  It is keyed only on the decoded
+/// `mul`/`umulh` pattern, the limb count and the modulus expression; the special
+/// prime enters through `m` (and, in the fold, through the fully-simplified
+/// accumulator equations).  If the fold does not fully discharge, the strict
+/// `THEN NO_TAC`-free structure leaves the named identity as the residual rather
+/// than raising on the whole postcondition.
+fn mont_multiplier_fold_close(
+    head: &str,
+    plan: &MontReductionPlan,
+    fold: &MontMultiplierFold,
+) -> String {
+    let m = &plan.modulus;
+    let a = &plan.operand;
+    let f = plan.factor_bits;
+    let qlist = fold.quotient_limbs.join(";");
+    let pin_conj = fold
+        .pins
+        .iter()
+        .map(mont_pin_term)
+        .collect::<Vec<_>>()
+        .join(" /\\\n");
+    let pin_proofs = mont_pin_proofs(&fold.pins);
+    // The general low-word cancellation: from the recorded `mul`/`umulh` word
+    // facts and `(m*C) MOD 2^64 = 1`, the `umulh` low word equals the carried
+    // value the `mul` multiplied by `m`.  `m` and `C` are decoded constants.
+    let mmpin = "! (K:num) (C:num) (t:int64) (l:int64) (q:int64).\n\
+   word (K * val t) = l /\\\n\
+   word (0 + val l * C) = q /\\\n\
+   (K * C) MOD 2 EXP 64 = 1\n\
+   ==> val q = val t";
+    let mmpin_proof = "REPEAT GEN_TAC THEN STRIP_TAC THEN\n\
+SUBGOAL_THEN `val(l:int64) = (K * val(t:int64)) MOD 2 EXP 64 /\\\n\
+              val(q:int64) = (val(l:int64) * C) MOD 2 EXP 64`\n\
+  STRIP_ASSUME_TAC THENL\n\
+ [CONJ_TAC THENL\n\
+   [MP_TAC(AP_TERM `val:int64->num` (ASSUME `word (K * val(t:int64)) = l:int64`)) THEN\n\
+    REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN DISCH_TAC THEN ASM_SIMP_TAC[ADD_CLAUSES];\n\
+    MP_TAC(AP_TERM `val:int64->num` (ASSUME `word (0 + val(l:int64) * C) = q:int64`)) THEN\n\
+    REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN DISCH_TAC THEN ASM_SIMP_TAC[ADD_CLAUSES]];\n\
+  ASM_REWRITE_TAC[] THEN\n\
+  UNDISCH_TAC `(K * C) MOD 2 EXP 64 = 1` THEN\n\
+  MP_TAC(ISPEC `t:int64` VAL_BOUND_64) THEN\n\
+  NUMBER_TAC]";
+    format!(
+        "{head}\
+MATCH_MP_TAC(prove(`! (t:num) (a:num).\n\
+   (?q. q < 2 EXP {f} /\\ 2 EXP {f} * t = a + {m} * q)\n\
+   ==> 2 EXP {f} * t <= (2 EXP {f} - 1) * {m} + a /\\\n\
+       (2 EXP {f} * t == a) (mod {m})`,\n\
+  REPEAT GEN_TAC THEN DISCH_THEN(X_CHOOSE_THEN `q:num` STRIP_ASSUME_TAC) THEN\n\
+  CONJ_TAC THENL\n\
+   [UNDISCH_TAC `2 EXP {f} * t = a + {m} * q` THEN\n\
+    DISCH_THEN(SUBST1_TAC) THEN\n\
+    UNDISCH_TAC `q < 2 EXP {f}` THEN\n\
+    REWRITE_TAC[{m}] THEN CONV_TAC NUM_REDUCE_CONV THEN\n\
+    ARITH_TAC;\n\
+    UNDISCH_TAC `2 EXP {f} * t = a + {m} * q` THEN\n\
+    DISCH_THEN(SUBST1_TAC) THEN\n\
+    REWRITE_TAC[CONG_ADD_LCANCEL_EQ_0; CONG_0_DIVIDES; divides] THEN\n\
+    EXISTS_TAC `q:num` THEN REWRITE_TAC[]])) THEN\n\
+EXISTS_TAC `bignum_of_wordlist[{qlist}]` THEN\n\
+CONJ_TAC THENL\n\
+ [MATCH_MP_TAC BIGNUM_FROM_WORDLIST_BOUND_GEN THEN REWRITE_TAC[LENGTH] THEN ARITH_TAC;\n\
+  ((fun g ->\n\
+     let mmpin = prove(`{mmpin}`,\n\
+       {mmpin_proof}) in\n\
+     (SUBGOAL_THEN `{pin_conj}`\n\
+        (fun th -> RULE_ASSUM_TAC(REWRITE_RULE (CONJUNCTS th))) THENL\n\
+       [{pin_proofs};\n\
+        REWRITE_TAC[GSYM REAL_OF_NUM_EQ] THEN\n\
+        EXPAND_TAC \"{a}\" THEN\n\
+        REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN\n\
+        ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
+        REAL_ARITH_TAC]) g) ORELSE ALL_TAC)]"
+    )
+}
+
+/// The real low-word pin term for one `mul`/`umulh` pair.
+fn mont_pin_term(p: &MontPin) -> String {
+    format!(
+        "&(val(mullo_s{}:int64)):real = &(val({}:int64))",
+        p.umulh_index, p.carried
+    )
+}
+
+/// The proof of one low-word pin, using the decoded constants via `mmpin`.
+fn mont_pin_proof(p: &MontPin) -> String {
+    format!(
+        "REWRITE_TAC[REAL_OF_NUM_EQ] THEN\n\
+MATCH_MP_TAC(ISPECL [`{}`;`{}`;`{}:int64`;`mullo_s{}:int64`;`mullo_s{}:int64`] mmpin) THEN\n\
+CONJ_TAC THENL\n\
+ [FIRST_X_ASSUM ACCEPT_TAC;\n\
+  CONJ_TAC THENL\n\
+   [FIRST_X_ASSUM ACCEPT_TAC;\n\
+    CONV_TAC NUM_REDUCE_CONV]]",
+        p.mul_const, p.umulh_const, p.carried, p.mul_index, p.umulh_index
+    )
+}
+
+/// The nested `CONJ_TAC` proof of the pin conjunction (right-associated).
+fn mont_pin_proofs(pins: &[MontPin]) -> String {
+    if pins.len() == 1 {
+        return mont_pin_proof(&pins[0]);
+    }
+    format!(
+        "CONJ_TAC THENL\n [{}\n ;\n {}\n ]",
+        mont_pin_proof(&pins[0]),
+        mont_pin_proofs(&pins[1..])
     )
 }
 
@@ -39633,6 +39963,7 @@ mod constructive_shape_tests {
             executed: 36,
             input_pointer: "x".to_string(),
             input_digits: 4,
+            multiplier_fold: None,
         };
         let tactic = mont_reduction_tactic(&plan, "BIGNUM_DEMONT_P256_EXEC");
         assert!(
@@ -39644,6 +39975,52 @@ mod constructive_shape_tests {
             "{tactic}"
         );
         assert!(!tactic.contains("MESON"), "{tactic}");
+    }
+
+    /// The multiplier fold is keyed on the decoded `mul`/`umulh` pattern, not the
+    /// modulus: it binds the quotient to the low words of each paired `mul` and
+    /// the result limbs to the terminal stores, and declines a plain rotate/sub
+    /// fold.
+    #[test]
+    fn multiplier_fold_is_decoded_from_mul_umulh_pairs() {
+        use crate::tools::derive::Step;
+        let s =
+            |i, m: &str, ops: &[&str]| Step::new(i, m, ops.iter().map(|o| o.to_string()).collect());
+        let fold_steps = vec![
+            s(0, "ldp", &["x2", "x3", "[x1]"]),
+            s(1, "mov", &["x7", "#0x35"]),
+            s(2, "mov", &["x8", "#0x3d1"]),
+            s(3, "orr", &["x8", "x8", "#0x100000000"]),
+            s(4, "mul", &["x2", "x7", "x2"]),
+            s(5, "umulh", &["x6", "x2", "x8"]),
+            s(6, "subs", &["x3", "x3", "x6"]),
+            s(7, "mul", &["x3", "x7", "x3"]),
+            s(8, "umulh", &["x6", "x3", "x8"]),
+            s(9, "sbc", &["x2", "x2", "xzr"]),
+            s(10, "sbc", &["x3", "x3", "xzr"]),
+            s(11, "stp", &["x2", "x3", "[x0]"]),
+        ];
+        let fold = decode_mont_multiplier_fold(&fold_steps, 12, 2).expect("mul/umulh fold");
+        assert_eq!(fold.quotient_limbs, vec!["mullo_s5", "mullo_s8"]);
+        assert_eq!(fold.result_limbs, vec!["sum_s10", "sum_s11"]);
+        assert_eq!(fold.pins.len(), 2);
+        assert_eq!(fold.pins[0].mul_index, 5);
+        assert_eq!(fold.pins[0].umulh_index, 6);
+        assert_eq!(fold.pins[0].carried, "x_0");
+        assert_eq!(fold.pins[0].mul_const, 0x35);
+        assert_eq!(fold.pins[0].umulh_const, 0x1_0000_03d1);
+        assert_eq!(fold.pins[1].mul_index, 8);
+        assert_eq!(fold.pins[1].umulh_index, 9);
+        assert_eq!(fold.pins[1].carried, "sum_s7");
+
+        // A rotate/subtract fold (no `mul`/`umulh`) is declined.
+        let rotate = vec![
+            s(0, "lsl", &["x3", "x2", "#32"]),
+            s(1, "subs", &["x2", "x2", "x3"]),
+            s(2, "adc", &["x3", "x3", "xzr"]),
+            s(3, "stp", &["x2", "x3", "[x0]"]),
+        ];
+        assert!(decode_mont_multiplier_fold(&rotate, 4, 2).is_none());
     }
 }
 

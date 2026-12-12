@@ -21878,6 +21878,11 @@ with the work they record.
   **Coverage:** both are unsupported benchmark rows, but they are **development-exposed** and were
   admitted under `--spent` with a scratch allow-list, so the 256/898 ledger is unchanged pending an
   official admission decision.
+  **p256k1 (2026-12-12, XCII.560).** A general multiplier-congruence fold (`decode_mont_multiplier_fold`,
+  keyed on the decoded `mul`/`umulh` pair) reduces the whole goal to the exact quotient-witness
+  identity `2^256·t = a + p·q`; the four `(m·C) MOD 2^64 = 1` word pins are decoded and emitted but
+  their numeric core fails (`NUMBER_TAC` does not consume the nonlinear `(K·v·C) MOD 2^64` goal).
+  Non-regression holds (madd, sm2, 100 sweep, tests, clippy).
 - [ ] **T11.95.8 (P1)** Pool the reordering seeds and report **one rate with a confidence interval**
   over unique objects only, naming the engine identity used for each seed.
   *Acceptance:* a computed pooled rate with CI and per-seed engine provenance.
