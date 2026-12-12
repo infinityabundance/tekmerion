@@ -20,7 +20,9 @@ use std::collections::{BTreeMap, BTreeSet};
 #[path = "instruction_effect.rs"]
 pub(crate) mod instruction_effect;
 
-use instruction_effect::reaching_flag_definition_in_cfg;
+use instruction_effect::{
+    reaching_flag_definition, reaching_flag_definition_in_cfg, ReachingDefinition,
+};
 
 /// The structural class of a straight-line arithmetic slice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -6807,7 +6809,20 @@ fn test_register(
         return b.operands.first().and_then(|o| reg_token(o, arch));
     }
     if tail > head {
-        let definition = reaching_flag_definition_in_cfg(steps, cfg, tail, head, arch);
+        let definition = match reaching_flag_definition_in_cfg(steps, cfg, tail, arch) {
+            ReachingDefinition::Unique(definition) => Some(definition),
+            // The test is defined differently on different entering paths.  Do
+            // not pick one with a linear scan; report no single test register.
+            ReachingDefinition::PathDependent(_) => None,
+            // A flag the branch reads has no reaching definition.
+            ReachingDefinition::Undefined => None,
+            // The CFG flag model does not decode this branch condition (an ARM
+            // `b.ne`).  Opt explicitly into the labelled non-CFG scan; the
+            // `Unsupported` outcome makes the choice visible, it is not silent.
+            ReachingDefinition::Unsupported => {
+                reaching_flag_definition(steps, head, tail, arch)
+            }
+        };
         if let Some(definition) = definition {
             if is_dedicated_compare(&definition.mnemonic) {
                 for operand in &definition.operands_at_comparison {
@@ -7121,7 +7136,17 @@ fn derive_phase(
         // reached through the CFG.  When that is a dedicated compare, it is the
         // test point even if intervening blocks were scheduled between it and
         // the branch; otherwise the branch itself is the test (`dec`/`jne`).
-        match reaching_flag_definition_in_cfg(steps, cfg, tail_step, head_step, arch) {
+        let definition = match reaching_flag_definition_in_cfg(steps, cfg, tail_step, arch) {
+            ReachingDefinition::Unique(definition) => Some(definition),
+            // A divergent or absent definition is not resolved by a linear scan.
+            ReachingDefinition::PathDependent(_) | ReachingDefinition::Undefined => None,
+            // The CFG flag model does not decode this branch condition (an ARM
+            // `b.ne`).  Opt explicitly into the labelled non-CFG scan.
+            ReachingDefinition::Unsupported => {
+                reaching_flag_definition(steps, head_step, tail_step, arch)
+            }
+        };
+        match definition {
             Some(definition) if is_dedicated_compare(&definition.mnemonic) => definition.index,
             _ => tail_step,
         }
@@ -7360,6 +7385,57 @@ mod tests {
         classify_word_arm(&s)
             .or_else(|_| classify_word_x86(&s))
             .expect("recognised idiom")
+    }
+
+    fn addressed_step(index: usize, address: i64, mnemonic: &str, operands: &[&str]) -> Step {
+        let mut step = Step::new(
+            index,
+            mnemonic,
+            operands.iter().map(|operand| operand.to_string()).collect(),
+        );
+        step.address = address;
+        step
+    }
+
+    #[test]
+    fn a_path_dependent_loop_test_is_refused_by_the_call_site() {
+        // The compared register is defined differently on the two arms of a
+        // diamond, so `test_register` must refuse to name one (no linear scan).
+        let divergent = vec![
+            addressed_step(0, 0, "test", &["rdi", "rdi"]),
+            addressed_step(1, 4, "je", &["0x14"]),
+            addressed_step(2, 8, "mov", &["r10", "rbx"]),
+            addressed_step(3, 12, "jmp", &["0x18"]),
+            addressed_step(4, 16, "mov", &["r10", "rcx"]),
+            addressed_step(5, 20, "cmp", &["r10", "rdi"]),
+            addressed_step(6, 24, "jb", &["0x20"]),
+            addressed_step(7, 28, "ret", &[]),
+        ];
+        let cfg = cfg::build(&divergent, "x86");
+        assert_eq!(
+            test_register(&divergent, &cfg, "x86", 0, 6),
+            None,
+            "a path-dependent test register is refused, not guessed"
+        );
+
+        // The same diamond carries one reaching value on both arms; the compare
+        // is named.
+        let equal = vec![
+            addressed_step(0, 0, "mov", &["r10", "rbx"]),
+            addressed_step(1, 4, "test", &["rdi", "rdi"]),
+            addressed_step(2, 8, "je", &["0x18"]),
+            addressed_step(3, 12, "nop", &[]),
+            addressed_step(4, 16, "jmp", &["0x1c"]),
+            addressed_step(5, 20, "nop", &[]),
+            addressed_step(6, 24, "cmp", &["r10", "rdi"]),
+            addressed_step(7, 28, "jb", &["0x24"]),
+            addressed_step(8, 32, "ret", &[]),
+        ];
+        let cfg = cfg::build(&equal, "x86");
+        assert_eq!(
+            test_register(&equal, &cfg, "x86", 0, 7).as_deref(),
+            Some("R10")
+        );
     }
 
     #[test]

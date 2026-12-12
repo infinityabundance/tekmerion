@@ -6,7 +6,9 @@ use sha2::{Digest, Sha256};
 
 use crate::tools::cfg;
 use crate::tools::derive::Step;
-use crate::tools::emit::shape::instruction_effect::reaching_flag_definition_in_cfg;
+use crate::tools::emit::shape::instruction_effect::{
+    describe_paths, reaching_flag_definition, reaching_flag_definition_in_cfg, ReachingDefinition,
+};
 use crate::tools::proof_ir::ProofObligation;
 use crate::tools::verdict::CheckedVerdict;
 
@@ -1020,19 +1022,38 @@ fn exit_predicate(
     // gap may have redefined a register to a later SSA version.
     let mut found: Option<(String, ExitBound, ExitTest)> = None;
     if term_index > block.start {
-        let definition =
-            reaching_flag_definition_in_cfg(steps, graph, term_index, block.start, arch);
+        let definition = match reaching_flag_definition_in_cfg(steps, graph, term_index, arch) {
+            ReachingDefinition::Unique(definition) => Some(definition),
+            ReachingDefinition::PathDependent(paths) => {
+                // Do not resolve a divergent definition by picking a path (or by
+                // falling back to a linear scan).  Refuse with the named paths.
+                return Err(LoopDomainRefusal::NoConditionalExit {
+                    counter: counter.to_string(),
+                    detail: format!(
+                        "the flag definition on the exit path is path-dependent: {}",
+                        describe_paths(&paths)
+                    ),
+                });
+            }
+            // The CFG flag model does not decode this branch condition (an ARM
+            // `b.ne`, say).  Opt explicitly into the labelled non-CFG scan; the
+            // `Unsupported` outcome makes that choice visible, it is not silent.
+            ReachingDefinition::Unsupported => {
+                reaching_flag_definition(steps, block.start, term_index, arch)
+            }
+            // A flag the branch reads has no reaching definition: the existing
+            // "does not compare the counter" refusal below applies.
+            ReachingDefinition::Undefined => None,
+        };
         if let Some(definition) = definition {
             let previous = &steps[definition.index];
             if is_bound_compare(&definition.mnemonic) {
-                let tested =
-                    definition
-                        .operands_at_comparison
-                        .first()
-                        .ok_or_else(|| LoopDomainRefusal::NoConditionalExit {
-                            counter: counter.to_string(),
-                            detail: "the compare names no tested register".to_string(),
-                        })?;
+                let tested = definition.operands_at_comparison.first().ok_or_else(|| {
+                    LoopDomainRefusal::NoConditionalExit {
+                        counter: counter.to_string(),
+                        detail: "the compare names no tested register".to_string(),
+                    }
+                })?;
                 let Some(bound_operand) = definition.operands_at_comparison.get(1) else {
                     return Err(LoopDomainRefusal::NoConditionalExit {
                         counter: counter.to_string(),
