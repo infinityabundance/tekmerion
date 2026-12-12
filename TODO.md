@@ -21823,6 +21823,14 @@ with the work they record.
   `expected-statements.csv`/`artifact-bindings.csv` row, so `bound_observation_from_capture.py`
   still refuses it. It is recorded as a development-exposed FC theorem, **not** an admitted
   benchmark row; coverage stays 256/898.
+  **Resolved (2026-12-12, XCII.559).** Both ARM theorems (p256, sm2) are now strictly admitted as
+  `bound-observation/v1` records: `--admit-strict` reports **225 admitted / 33 refused of 258**, with
+  fresh standard-path transcripts (`status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`) and derived
+  expected-statement/artifact-binding rows. **Coverage does not move**: an `official_accepted` row
+  also requires an `OK` line in a frozen official-eval receipt and a dependency-closed replay `PASS`
+  row, neither of which exists for these tasks. The records are a different evidence class, so the
+  ledger stays **256/898** rather than being forced. The decision record lists the required set and
+  the exposure disclosure.
 - [ ] **T11.95.4 (P0)** Run the frozen constructor **in the jail** on the Montgomery census targets
   whose human proofs were not consulted (`p256k1`, `p521`, `sm2`, x86 variants), excluding every
   exposed target, and record the outcome. *Acceptance:* a jailed run with the freeze attestation and
