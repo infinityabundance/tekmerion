@@ -6927,6 +6927,82 @@ fn a_sequential_handoff_refuses_width_arity_and_stored_mismatches() {
     assert_eq!(handoff.bindings.len(), 3);
 }
 
+// T11.89.22: the sequential two-phase `cmadd` route sums the tail phase's
+// recurrence over its own decoded bound and names the exact principal-phase
+// summation refusal, instead of the old opaque "the symbolic summation
+// refuses".  The answer path still refuses (no candidate is emitted), so the
+// obstruction is strictly smaller and named.  Skips without the git-ignored
+// `.bench` object/query.
+#[test]
+fn the_live_cmadd_route_sums_the_tail_and_names_the_principal_refusal() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let object = root.join(".bench/s2n-bignum/x86/generic/bignum_cmadd.o");
+    let query = root.join(".bench/xcii449/cmadd.query");
+    if !object.is_file() || !query.is_file() {
+        return;
+    }
+    let out = std::env::temp_dir().join(format!(
+        "tekmerion-xcii522-cmadd-{}.answer",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_file(&out);
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_emit_x86"))
+        .arg("--object")
+        .arg(&object)
+        .arg("--query")
+        .arg(&query)
+        .args([
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--mode",
+            "answer",
+            "--out",
+        ])
+        .arg(&out)
+        .output()
+        .expect("the emit_x86 binary runs");
+    assert!(
+        !output.status.success(),
+        "the cmadd answer path still refuses while the residual stands"
+    );
+    assert!(
+        !out.exists(),
+        "no answer file is emitted while the residual stands"
+    );
+    let combined = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // The tail phase (counter RDI) sums over its own decoded bound.
+    assert!(
+        combined.contains("reason=sequential-summary index=1 counter=RDI"),
+        "{combined}"
+    );
+    assert!(
+        combined.contains("reason=sequential-summed count=1 phases=[1:RDI:N1]"),
+        "{combined}"
+    );
+    assert!(
+        combined.contains("sums over its decoded bound to `mem[rsi@0+r10@0*8]@N1"),
+        "{combined}"
+    );
+    // The principal phase (counter RCX) names the exact summation-shape gap.
+    assert!(
+        combined.contains("the sequential phase (counter RCX)")
+            && combined.contains(
+                "no accumulator front with two consecutive versions of opposite coefficient"
+            ),
+        "{combined}"
+    );
+    assert!(
+        combined.contains("phase recurrence(s) [0:RCX] still refuse"),
+        "{combined}"
+    );
+    // The terminal stored-limb/accumulator bridge is named as the next step.
+    assert!(combined.contains("CMADD_TERMINAL"), "{combined}");
+}
+
 // T11.89.3: an x86 `lea` is a 64-bit modular addition of its address
 // expression, not a load.  Every decoded form lowers to a typed `AddressAdd`
 // with a versioned destination and versioned base/index reads, and no carry.
