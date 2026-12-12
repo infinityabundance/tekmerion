@@ -20623,6 +20623,14 @@ section; it is never a production dependency.
   total fold, terminal bridge) are kernel-checked with `hyps=0`, mask `[1;2;3]`;
   `pass_close.rs` is unmodified. The emitter still refuses; the residual is the answer-path wiring
   and a cmadd-shaped closer, not the recurrence arithmetic.
+  **Progress (2026-12-11, XCII.522).** The answer path now sums the **tail** phase over its decoded
+  bound (`ROUTE_REASON reason=sequential-summed count=1 phases=[1:RDI:N1]`) and names the principal
+  obstruction as `SummationRefusal::NoTelescopingFront`: the principal composed relation stores via
+  a plain `mov [z+i],rax`, so `split_front` sees `qword ptr [rsi+r10*8]` plus `rax@2` instead of a
+  carried `mem@0`/`mem@1` pair. The next obligation is the verified address correspondence
+  `mov [z+i],rax` ⇔ `adc [z+i],r11` on base `rsi`, index `r10`, stride 8, which renames
+  `rax@2 → mem@1` and `[z+i] → mem@0` and exposes the `CMADD_PRINCIPAL` hypotheses. Still no answer
+  and no verdict; standard madd `ac6c4c0e…` and all 150 variants byte-identical.
 - [x] **T11.87.7 (P0)** Advance the audit cursor from A3 through the completed claim-correction
   items with acceptance evidence, not pointers. *Acceptance:* A3–A6 have explicit dispositions and
   the cursor and counts move.
