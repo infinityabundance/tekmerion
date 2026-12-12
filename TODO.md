@@ -21358,11 +21358,18 @@ ledger edits for this section are committed with the work they record, not as se
   run. Every checked row is `status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`; 0 crashes; standard
   madd `ac6c4c0e…` unchanged. The 10 held-out schedule tactic failures are a genuine robustness gap
   and are recorded as rows. Remaining: continue the sweep from schedule 026 and substitution 011.
-- [ ] **T11.91.2 (P0)** Report **ARM registry coverage** as its own metric and port the ARM
+- [x] **T11.91.2 (P0)** Report **ARM registry coverage** as its own metric and port the ARM
   registry for the families named in the sealed refusal census (18 of 35 refusals were ARM registry
   misses, the largest single class). *Acceptance:* the coverage table by arch/op is reported, and
   at least the census families are recognised by the registry (or each refusal names the exact
   missing entry).
+  **Done (2026-12-12, XCII.534).** `tools/arm_registry_coverage.py` reads the registry from the Rust
+  source and reports **295/463 ARM rows recognised** (was 231/463) and **18/18 census families**
+  (was 0/18). `src/tools/emit.rs` gains ARM-scoped tokens (`amontsqr`, `demont`, `inv`, `montinv`,
+  `sqrt`, the eight `edwards25519_*` stems); x86 routing is unchanged. The 35-target census moves
+  **registry 18 → 0**, `structure 3 → 21`, and each moved refusal now names the exact missing ARM
+  constructor. Still 0 emitted / 0 crashed: recognised is not constructed. Standard madd and all
+  100 sweep answers byte-identical; lib 931, arith 173, clippy clean.
 - [ ] **T11.91.3 (P0)** Make the sealed jail carry the sealed guard flags, so the engine runs
   tree-isolated *and* in `sealed-eval` mode in one command. *Acceptance:* a jail self-test and a
   run that passes `--sealed-eval --sealed-manifest … --freeze-tag …` inside the jail; a sealed
