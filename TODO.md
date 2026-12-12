@@ -21864,9 +21864,19 @@ with the work they record.
 - [ ] **T11.95.8 (P1)** Pool the reordering seeds and report **one rate with a confidence interval**
   over unique objects only, naming the engine identity used for each seed.
   *Acceptance:* a computed pooled rate with CI and per-seed engine provenance.
+  **Done (2026-12-12, XCII.557).** No object repeats across seeds; **68/150 = 45.3% [37.6%, 53.3%]**
+  over unique objects, mixing three seeds and four engine identities. Per engine: 5332-phase1 16/26
+  (61.5%), 5332-phase2 9/24 (37.5%), 5334 14/50 (28.0%), 5335 29/50 (58.0%). The mixed pooled rate is
+  labelled as such, not presented as one engine.
 - [ ] **T11.95.9 (P1)** Explain the reordering failures by tagging each variant by whether the
   reordering moves instructions **into, out of, or within** the exit region, and report the pass rate
   per tag. *Acceptance:* a tag-stratified table derived from the decoded objects.
+  **Done with a negative result (2026-12-12, XCII.557).** Decoded exit region is the outer test at
+  `0x80` through `ret` at `0x92`. Tags: `exit-unchanged` **36/107 (33.6%)**, `mixed` **32/43
+  (74.4%)**; no crossing-only tags; none undecodable. **86.6% of failures (71/82) are
+  `exit-unchanged`**, and the direction holds in every seed, so the assembly exit tag does **not**
+  explain the failures — 24 of the 25 seed-5332 failures have a byte-identical exit region yet fail
+  at the proof's Exit obligation. The proof-level obligation is not the decoded assembly exit block.
 - [ ] **T11.95.10 (P1)** Finish or relabel the 5335 arms: substitution 18/48 and register 0/50.
   *Acceptance:* either the remaining checks run under a fresh freeze, or the run is recorded as
   reordering-only.
