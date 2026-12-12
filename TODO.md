@@ -21558,16 +21558,31 @@ the outstanding checks. Ledger edits are committed with the work they record.
 - [ ] **T11.92.9 (P1)** Evaluate a **deduplicated** combined-mutation population; make object-digest
   deduplication mandatory in the generator. *Acceptance:* the generator reports and removes
   previously encountered object digests; the population manifest states new vs repeated counts.
+  **Done (2026-12-12, XCII.545).** The generator dedupes against all 263 recorded object digests
+  (and within the run); seed 5334 consumed 70 candidates for **50 new / 20 repeated**, 0 overlap.
+  The 5334 schedule population is measured: **14/50 checked (28%)**, 36 tactic failures, 0 crashes,
+  with a pre-run freeze (emitter `143b2799…`, `pass_close.rs` `627134d2…`, revision `4d8de54`)
+  re-checked unchanged after the run; every checked row's verdict binds its own object digest.
 - [ ] **T11.92.10 (P1)** Transfer the mathematical mechanisms across algorithm families. *Acceptance:*
   one mechanism implemented and checked on a second family, or a named refusal.
-- [ ] **T11.92.11 (P1)** Investigate throughput: bounded parallel execution or reuse of immutable
+- [x] **T11.92.11 (P1)** Investigate throughput: bounded parallel execution or reuse of immutable
   kernel initialisation, subject to measured resources and isolation. *Note:* AGENTS §7a forbids
   two HOL processes at once on this host, so parallel proof runs are out of scope until that rule
   changes; measure the single-process alternatives instead. *Acceptance:* a measurement-backed
   recommendation, not an implementation that violates the cap rule.
-- [ ] **T11.92.12 (Protocol)** After debugging against seed 5332 it becomes a development seed. The
+  **Done as a measurement-backed recommendation (2026-12-12, XCII.533/545).** ~126 s and
+  ~0.30–0.57 GiB per check (87 checks ≈ 3.06 h; the remaining 63 took 138 min). Parallel proof runs
+  are out of scope: AGENTS §7a forbids two HOL processes, and `cap.sh` caps one process, not a tree.
+  The only single-process lever is reusing one loaded HOL image across variants, which would change
+  the per-target evidence binding (each capture has its own transcript and adjudication).
+  Recommendation: no batching until a transcript-equivalent binding exists; current cost is
+  acceptable for 50–150-variant sweeps. No throughput change was made.
+- [x] **T11.92.12 (Protocol)** After debugging against seed 5332 it becomes a development seed. The
   next honest reordering number comes from a **new seed 5334**, frozen hashes, run once.
   *Acceptance:* the 5334 run exists and is not used for development.
+  **Done (2026-12-12, XCII.545).** Seed 5334 was generated, frozen, and run once: **14/50 checked**.
+  No fix was developed against it; the receipt marks it development-exposed and names 5335 as the
+  next honest seed.
 - [ ] **T11.92.13 (Honesty)** State the held-out rates exactly: register 50/50 genuine; schedule
   16/26 attempted (61.5%); substitution 11/11 attempted and provisional; 62 of 77 successes on new
   object digests. *Acceptance:* the same figures in the receipt, README and sealed report where the

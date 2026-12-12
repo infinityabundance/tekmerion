@@ -120,6 +120,29 @@ def sha256_file(path):
     return sha256_bytes(Path(path).read_bytes())
 
 
+DIGEST_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def load_object_digests(paths):
+    """Collect every 64-hex object digest recorded in the given manifests.
+
+    Used by the held-out path to make object-digest dedupe mandatory: a
+    generated variant whose object was already recorded (in any prior
+    manifest) is a repeat and must be skipped, not silently re-emitted.
+    """
+    digests = set()
+    for path in paths:
+        path = Path(path)
+        if not path.is_file():
+            continue
+        data = json.loads(path.read_text())
+        for variant in data.get("variants", []):
+            value = variant.get("object_sha256")
+            if isinstance(value, str) and DIGEST_RE.fullmatch(value):
+                digests.add(value)
+    return digests
+
+
 def rel(path):
     try:
         return str(Path(path).resolve().relative_to(REPO))
@@ -460,10 +483,13 @@ def labels_and_targets(items):
 # --------------------------------------------------------------------------
 
 
-def run_operator(name, description, spec_iter, base_items, base_text_size, base_ret):
+def run_operator(name, description, spec_iter, base_items, base_text_size, base_ret,
+                 dedupe_digests=None):
     variants, frozen_results, generated_results = [], [], []
     assemble_failures = []
+    duplicates = []
     seen_objects = set()
+    known_objects = set(dedupe_digests) if dedupe_digests is not None else set()
     attempts = 0
 
     for spec in spec_iter:
@@ -481,9 +507,21 @@ def run_operator(name, description, spec_iter, base_items, base_text_size, base_
                                       "error": err.strip()})
             continue
         obj_sha = sha256_file(obj_path)
-        if obj_sha in seen_objects:
-            assemble_failures.append({"attempt": attempts - 1, "meta": spec["meta"],
-                                      "error": "duplicate-object"})
+        repeated = obj_sha in seen_objects or (
+            dedupe_digests is not None and obj_sha in known_objects)
+        if repeated:
+            if dedupe_digests is not None:
+                # Mandatory dedupe: a repeat is counted and skipped, never
+                # emitted.  No silent repeats.
+                duplicates.append({
+                    "attempt": attempts - 1,
+                    "meta": spec["meta"],
+                    "object_sha256": obj_sha,
+                    "kind": "known" if obj_sha in known_objects else "within-run",
+                })
+            else:
+                assemble_failures.append({"attempt": attempts - 1, "meta": spec["meta"],
+                                          "error": "duplicate-object"})
             continue
         seen_objects.add(obj_sha)
 
@@ -564,7 +602,14 @@ def run_operator(name, description, spec_iter, base_items, base_text_size, base_
             print(f"[{name}] semantics [{arm_name}] variant {index:03d}: "
                   f"{'PASS' if result.get('semantics_pass') else 'FAIL/not-run'}")
 
-    return {
+    if dedupe_digests is not None:
+        leaked = [v["index"] for v in variants
+                  if v["object_sha256"] in known_objects]
+        if leaked:
+            raise RuntimeError(
+                f"{name}: dedupe leaked known objects at indices {leaked}")
+
+    result = {
         "description": description,
         "requested": N_WANTED,
         "assembled": len(variants),
@@ -590,6 +635,15 @@ def run_operator(name, description, spec_iter, base_items, base_text_size, base_
             },
         },
     }
+    if dedupe_digests is not None:
+        result["dedupe"] = {
+            "enabled": True,
+            "known_digest_count": len(known_objects),
+            "new": len(variants),
+            "repeated": len(duplicates),
+            "repeated_objects": duplicates,
+        }
+    return result
 
 
 # --------------------------------------------------------------------------

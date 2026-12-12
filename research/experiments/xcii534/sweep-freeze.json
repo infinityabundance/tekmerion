@@ -1,0 +1,14 @@
+{
+  "deliverable": "T11.92.12",
+  "experiment": "XCII.534",
+  "emitter_path": "target/debug/emit_x86",
+  "emitter_sha256": "143b2799197ffd784868dee8f00546384db7180cb30be18616773c55bbd1d478",
+  "pass_close_path": "src/tools/arith_derive/pass_close.rs",
+  "pass_close_sha256": "627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a",
+  "git_revision": "4d8de54a8ddd7436f72d3cce2c1682aee0695adc",
+  "seeds": {
+    "schedule_reordering": 5334
+  },
+  "population_manifest_path": "research/experiments/xcii534/generator-manifest.json",
+  "population_manifest_sha256": "b151fc898ab44f48e71ce3b5228517ba5ca319610e754b36b6b408ce0762c595"
+}
