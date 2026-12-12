@@ -166,11 +166,12 @@ Between `v0.5.1` and this commit the following landed. Each item states its limi
   objects; instruction substitution **50/50**; schedule reordering **25/50 (50%)** with 25 tactic
   exceptions. Total **125/150 checked**, 0 crashes. The fresh-seed schedule failures show that the
   earlier 50/50 was partly fitted to the development shapes. The frozen-query substitution arm
-  emits **0/50**. **Next honest seed (XCII.545):** a deduplicated schedule population at seed 5334
-  (50 new objects, 20 repeats removed) checks **14/50 (28%)** with a pre-run freeze re-checked
-  unchanged after the run. Fresh-object scheduling generalisation is therefore between 28% and 50%
-  across two seeds, and the failure mode is the exit close (`dest_eq`/`hd`), not the loop induction.
-  Five semantic controls per operator pass. **Scheduling, not register renaming, is the step that
+  emits **0/50**. **Next honest seeds (XCII.545/548):** seed 5334 checks **14/50 (28%)**; the
+  single-engine seed-5335 schedule population checks **29/50 (58%)**, so held-out reordering sits in a
+  **28%–58% range** (5332 and 5334 are development-exposed). Deduplication leaves register **50/50**
+  and substitution **29/29** on unique objects — the 100% figures stand — while schedule falls to
+  **15/34** on unique objects. The failure mode is the exit close (`dest_eq`/`hd`), not the loop
+  induction. Five semantic controls per operator pass. **Scheduling, not register renaming, is the step that
   separates a template from a method.** The sweep manifest pins `pass_close.rs` (`27ffd799…`) and the
   sweep-era emitter (`1f7170b5…`). **Limit:** this is a generality/robustness test, not independent
   synthesis; `independently_constructed` stays false, and coverage does not change

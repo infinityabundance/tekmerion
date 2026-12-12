@@ -21741,8 +21741,13 @@ committed with the work they record.
   propositions covering the 35 shapes, with recognition derived from it.
 - [ ] **T11.94.8 (P1)** Fresh seed 5335 evaluation of any improved constructor; mark 5334
   development-exposed. *Acceptance:* a single-engine run on 5335 with frozen identity.
+  **Blocked on T11.94.2 (2026-12-12).** The improved constructor is not yet admitted (patch preserved;
+  the versioning gate needs the 123-variant re-check), so 5335 remains the measurement of the current
+  constructor: **29/50 checked** under identity `03ce66dc…`, with 5332/5334 development-exposed.
 - [ ] **T11.94.9 (P1)** HOL Light and Lean 4 backend independence; Lean currently blocked.
   *Acceptance:* a shared derivation checked by both, or the blocker.
+  **Status (2026-12-12).** Lean remains blocked (no toolchain, no network); HOL Light is the only
+  backend. No shared-derivation work in this pass.
 - [x] **T11.94.10 (P1)** Mark retroactively reconstructed identity components as **reconstructed**
   (not contemporaneously captured) in the freeze and receipts.
   *Acceptance:* a `reconstructed: true` field per such component.
@@ -21777,5 +21782,9 @@ committed with the work they record.
   `03ce66dc…` at **29/50 checked (58%)**; seeds 5332/5334 are development-exposed. The range across
   deduplicated single-engine runs is **14/50 (28%) to 29/50 (58%)**. The substitution and register
   arms of 548 are partial (18/18 checked, 0/50 run) and are not used as rates.
-- [ ] **T11.94.15 (Honesty)** Coverage stays 256/898; no new admitted theorem until a checked verdict
+- [x] **T11.94.15 (Honesty)** Coverage stays 256/898; no new admitted theorem until a checked verdict
   exists. *Acceptance:* every document agrees.
+  **Done (2026-12-12, XCII.549/548).** README and the receipts state: 123/150 individual verdicts in
+  XCII.464 (27 transferred); XCII.533 **125/150 blended** over two engines; single-engine schedule
+  **29/50** at seed 5335 and **14/50** at 5334; register **50/50** and substitution **29/29** on
+  unique objects; coverage **256/898**; reordering range **28%–58%**.
