@@ -7093,6 +7093,31 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
     // Fail-closed: a refused route leaves the exit untouched and prints the
     // typed refusal rather than applying to an available slot.
     assert!(answer.contains("CMADD_EXIT_ROUTE_REFUSED"), "{answer}");
+    // T11.91.5: the tail's own exit premise is the terminal stored-limb /
+    // accumulator bridge, routed by identity to the *last* (exit) slot and
+    // emitted inline from `DIVMOD_UNIQ` + `BIGNUM_FROM_MEMORY_BOUND` (both on
+    // the sealed load path), not loaded from `CMADD_TERMINAL`.  It is wrapped
+    // fail-closed, so a refused terminal reverts rather than misapplies.
+    assert!(
+        answer.contains("THENL [ ALL_TAC ; ALL_TAC ; ALL_TAC ; ALL_TAC ; (fun g -> try"),
+        "the terminal is the tail exit premise: {answer}"
+    );
+    assert!(answer.contains("CMADD_TERMINAL_FAIL"), "{answer}");
+    assert!(answer.contains("MATCH_MP_TAC DIVMOD_UNIQ"), "{answer}");
+    assert!(
+        answer.contains("MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND"),
+        "{answer}"
+    );
+    assert!(answer.contains("read R11 s = word 0"), "{answer}");
+    assert!(
+        answer.contains("read ZF s <=> (read RDI s = word 0)"),
+        "{answer}"
+    );
+    assert_eq!(
+        answer.matches("MESON").count(),
+        0,
+        "the emitted answer carries no MESON: {answer}"
+    );
 }
 
 // T11.89.3: an x86 `lea` is a 64-bit modular addition of its address
