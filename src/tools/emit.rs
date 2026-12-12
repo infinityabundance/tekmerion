@@ -14755,6 +14755,38 @@ fn cmadd_principal_answer_tactic(
     // else leave the obligation untouched (`ALL_TAC`), fail-closed.
     let zero_close = cmadd_zero_trip_close(arch, exec, plan, query, steps, p, z, n, d, a)
         .unwrap_or_else(|| "ALL_TAC".to_string());
+    // T11.91.4: route the exit premise by identity.  The generated obligation
+    // context is the decoded `ENSURES_WHILE_PADOWN_TAC` contract; the selector
+    // refuses (rather than falling back to the first `ALL_TAC`) when the exit
+    // cannot be identified exactly once.
+    let obligations = arith_derive::padown_obligations(&format!("MIN {p} {n} - 1"));
+    let exit_tactic = match cmadd_exit_obligation_tactic(plan, z, c, x, d, a) {
+        Ok(tactic) => tactic,
+        Err(error) => {
+            // Fail-closed at the branch: the goal is left untouched, and the
+            // reason is named in the route log rather than hidden.
+            println!("ROUTE_REASON reason=induction-exit-refused detail={error}");
+            "ALL_TAC".to_string()
+        }
+    };
+    let (exit_index, mut branches) = arith_derive::route_obligation(
+        &obligations,
+        &arith_derive::InductionObligation::Exit,
+        &exit_tactic,
+        "ALL_TAC",
+    )
+    .map_err(|error| {
+        EmitError::Other(format!(
+            "the cmadd exit obligation cannot be routed: {error}"
+        ))
+    })?;
+    for (index, obligation) in obligations.iter().enumerate() {
+        if obligation.is_boundary() && index != exit_index {
+            branches[index] = "ASM_ARITH_TAC".to_string();
+        }
+    }
+    debug_assert_eq!(branches[exit_index], exit_tactic);
+    let premises = format!("THENL [ {} ]", branches.join(" ; "));
     Ok(format!(
         "{intro} THEN \
          REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
@@ -14768,8 +14800,82 @@ fn cmadd_principal_answer_tactic(
                [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
              ENSURES_WHILE_PADOWN_TAC `MIN {p} {n} - 1` `0` \
                `pc + 0x{head:x}` `pc + 0x{test:x}` `{invariant}` THEN \
-             REPEAT CONJ_TAC THENL \
-               [ ASM_ARITH_TAC ; ALL_TAC ; ALL_TAC ; ALL_TAC ; ALL_TAC ] ] ]"
+             REPEAT CONJ_TAC {premises} ] ]"
+    ))
+}
+
+/// T11.91.4: the exit obligation's transformation is the decoded tail loop
+/// induction (`ENSURES_WHILE_PADOWN_TAC`) over the remaining `p - MIN p n`
+/// limbs, attached **by identity** to the exit premise.  The terminal
+/// stored-limb / accumulator bridge that closes the tail's own exit is
+/// `CMADD_TERMINAL` (`tools/cmadd_principal_check.ml`); it is named in the
+/// receipt as the residual because the sealed load path does not carry that
+/// lemma (T11.91.5), not because the route is ambiguous.
+///
+/// The tail stores `r11` at limb `MIN` and then propagates the carry through
+/// the remaining limbs; after `i` remaining iterations the carried identity is
+///
+/// ```text
+/// bignum_from_memory (word z,p) s + 2^(64*(p-i)) * bitval(read CF s) = d + c*a
+/// ```
+///
+/// which is exactly the decoded recurrence (not a shape invented for the
+/// tactic).  The whole branch is wrapped fail-closed: if the tail tactic cannot
+/// be applied the exit goal is left untouched and the typed refusal is printed.
+fn cmadd_exit_obligation_tactic(
+    plan: &shape::LoopPlan,
+    z: &str,
+    c: &str,
+    x: &str,
+    d: &str,
+    a: &str,
+) -> Result<String> {
+    // The cmadd shape is exactly one principal loop followed by one
+    // carry-propagation tail; anything else is refused rather than guessed.
+    if plan.phases.len() != 2 {
+        return other("the cmadd exit route expects exactly one tail phase");
+    }
+    let tail = plan
+        .phases
+        .iter()
+        .enumerate()
+        .find(|(index, _)| *index != plan.principal)
+        .map(|(_, phase)| phase)
+        .ok_or_else(|| EmitError::Other("the cmadd tail phase is not decoded".to_string()))?;
+    let counter = &tail.counter;
+    let tail_head = tail.head_offset;
+    let tail_test = tail.test_offset;
+    let count = "(p - MIN p n) - 1";
+    let invariant = format!(
+        "\\i s. (read {counter} s = word i /\\ \
+         read R10 s = word (p - i) /\\ \
+         read RSI s = word {z} /\\ read R8 s = word {x} /\\ \
+         read RDX s = word {c} /\\ read R9 s = word {c} /\\ \
+         bignum_from_memory (word {z},p) s + \
+           2 EXP (64 * (p - i)) * bitval (read CF s) \
+           = {d} + {c} * {a})"
+    );
+    // Route the tail's own premises by identity as well, so the exit slot of the
+    // tail (the terminal residual) is named rather than the last `ALL_TAC`.
+    let tail_obligations = arith_derive::padown_obligations(count);
+    let (tail_exit, tail_branches) = arith_derive::route_obligation(
+        &tail_obligations,
+        &arith_derive::InductionObligation::Exit,
+        "ALL_TAC",
+        "ALL_TAC",
+    )
+    .map_err(|error| {
+        EmitError::Other(format!(
+            "the cmadd tail exit obligation cannot be routed: {error}"
+        ))
+    })?;
+    debug_assert_eq!(tail_branches[tail_exit], "ALL_TAC");
+    Ok(format!(
+        "(fun g -> try \
+           (ENSURES_WHILE_PADOWN_TAC `{count}` `0` `pc + 0x{tail_head:x}` `pc + 0x{tail_test:x}` `{invariant}` THEN \
+            REPEAT CONJ_TAC THENL [ {} ]) g \
+         with e -> (print_string (\"CMADD_EXIT_ROUTE_REFUSED: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))",
+        tail_branches.join(" ; ")
     ))
 }
 

@@ -38,11 +38,17 @@ use tekmerion::tools::arith_derive::{
     SumDomain, Summation, SummationObligation, SummationRefusal, ValueTerm, ZeroCarryRefusal,
     ZeroCarryWitness,
 };
+// T11.91.4: typed induction-obligation routing.
 use tekmerion::tools::arith_derive::{
     entry_words_zeroed, inner_operand_indices, render_kernel_steps, render_positional_relation,
     x86_inner_operand_arrays, ArrayRole, BodyDecomposition, IndexExpr, KernelPlan,
     PositionalRefusal, PositionalRelation, PositionalRole, PositionalSum, ProgramPoint,
     RegisterRole, StateRoleMap,
+};
+use tekmerion::tools::arith_derive::{
+    identify_obligation, padown_obligations, route_obligation, select_obligation,
+    BoundaryCondition, InductionContext, InductionObligation, ObligationRouteError,
+    ObligationState,
 };
 use tekmerion::tools::arith_derive::{
     EngineBound, EngineRangeObligation, Poly, RangeAnswer, RangeEngine, RangeSubject,
@@ -7060,6 +7066,33 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
             ),
         "{answer}"
     );
+    // T11.91.4: the exit transformation is attached to the *exit* premise by
+    // identity, not to the first `ALL_TAC` (the initialisation premise).  The
+    // principal `THENL` is [boundary; initialisation; preservation; back-edge;
+    // exit], so the tail induction must sit in the final slot.
+    assert!(
+        answer.contains("THENL [ ASM_ARITH_TAC ; ALL_TAC ; ALL_TAC ; ALL_TAC ; (fun g -> try"),
+        "the exit branch is the last premise: {answer}"
+    );
+    assert!(
+        !answer.contains("THENL [ ASM_ARITH_TAC ; (fun g -> try"),
+        "the exit transformation must not land on the initialisation premise: {answer}"
+    );
+    // The exit branch is the decoded tail loop induction over the remaining
+    // `p - MIN p n` limbs, with the carried identity as its invariant.
+    assert!(
+        answer.contains("ENSURES_WHILE_PADOWN_TAC `(p - MIN p n) - 1` `0` `pc + 0x6b` `pc + 0x75`"),
+        "{answer}"
+    );
+    assert!(
+        answer.contains(
+            "bignum_from_memory (word z,p) s + 2 EXP (64 * (p - i)) * bitval (read CF s) = d + c * a"
+        ),
+        "{answer}"
+    );
+    // Fail-closed: a refused route leaves the exit untouched and prints the
+    // typed refusal rather than applying to an available slot.
+    assert!(answer.contains("CMADD_EXIT_ROUTE_REFUSED"), "{answer}");
 }
 
 // T11.89.3: an x86 `lea` is a 64-bit modular addition of its address
@@ -7312,4 +7345,99 @@ fn a_non_affine_address_build_keeps_the_conservative_refusal() {
         x86_inner_operand_arrays(&scaled, &plan, &product_roles()).is_none(),
         "a non-limb scale must not produce a product-operand map"
     );
+}
+
+// T11.91.4: the typed induction-obligation router.  These are the negative
+// controls the reviewer asked for: a permuted obligation set still routes to
+// `Exit` by identity, and an ambiguous or missing target is refused instead of
+// falling back to the next positional `ALL_TAC`.
+#[test]
+fn the_induction_router_targets_the_exit_by_identity_under_permutation() {
+    let canonical = padown_obligations("MIN p n - 1");
+    assert_eq!(
+        select_obligation(&canonical, &InductionObligation::Exit),
+        Ok(4),
+        "the decoded PADOWN contract puts the exit last"
+    );
+
+    // A deliberately permuted set: the exit is first, the boundary is third.
+    let permuted = vec![
+        InductionObligation::Exit,
+        InductionObligation::BackEdge,
+        InductionObligation::BoundaryCase(BoundaryCondition::NonZeroCount {
+            count: "MIN p n - 1".to_string(),
+        }),
+        InductionObligation::Preservation,
+        InductionObligation::Initialisation,
+    ];
+    assert_eq!(
+        select_obligation(&permuted, &InductionObligation::Exit),
+        Ok(0)
+    );
+    let (index, branches) =
+        route_obligation(&permuted, &InductionObligation::Exit, "EXIT_TAC", "ALL_TAC")
+            .expect("the exit occurs exactly once");
+    assert_eq!(index, 0);
+    assert_eq!(branches[0], "EXIT_TAC");
+    assert!(branches[1..].iter().all(|branch| branch == "ALL_TAC"));
+}
+
+#[test]
+fn the_induction_router_refuses_a_missing_or_ambiguous_obligation() {
+    let missing = vec![
+        InductionObligation::Initialisation,
+        InductionObligation::Preservation,
+        InductionObligation::BackEdge,
+    ];
+    assert_eq!(
+        select_obligation(&missing, &InductionObligation::Exit),
+        Err(ObligationRouteError::NotFound {
+            target: InductionObligation::Exit
+        })
+    );
+    assert!(route_obligation(&missing, &InductionObligation::Exit, "X", "Y").is_err());
+
+    let ambiguous = vec![
+        InductionObligation::Exit,
+        InductionObligation::Preservation,
+        InductionObligation::Exit,
+    ];
+    assert_eq!(
+        select_obligation(&ambiguous, &InductionObligation::Exit),
+        Err(ObligationRouteError::Ambiguous {
+            target: InductionObligation::Exit,
+            occurrences: 2
+        })
+    );
+    assert!(route_obligation(&ambiguous, &InductionObligation::Exit, "X", "Y").is_err());
+}
+
+#[test]
+fn the_induction_proof_state_identifies_the_exit_by_content() {
+    let context = InductionContext {
+        entry_pc: 1,
+        head_pc: 0x2d,
+        test_pc: 0x4e,
+        exit_pc: 0x7e,
+    };
+    let exit = ObligationState {
+        pre_pc: 0x4e,
+        post_pc: 0x7e,
+        final_state: true,
+    };
+    assert_eq!(
+        identify_obligation(&context, &exit),
+        Ok(InductionObligation::Exit)
+    );
+    // A final state that starts at the head is not the exit; the selector must
+    // refuse rather than guess.
+    let misrouted = ObligationState {
+        pre_pc: 0x2d,
+        post_pc: 0x7e,
+        final_state: true,
+    };
+    assert!(matches!(
+        identify_obligation(&context, &misrouted),
+        Err(ObligationRouteError::Unsupported { .. })
+    ));
 }
