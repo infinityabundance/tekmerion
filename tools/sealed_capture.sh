@@ -35,7 +35,7 @@
 #       [--expected-statements <csv>] [--object <path>] \
 #       [--mc-name <name>] [--exec-name <name>] [--exec-ctor <ctor>] \
 #       [--adjudicator <path>] [--extra-load-path <dir>]... [--extra-module <name>]
-#       [--derive-expected] \
+#       [--derive-expected] [--sealed-manifest <json>] [--plan-only] \
 #       [--cap <mem>] [--timeout <secs>] [--workdir <dir>]
 #
 #   --adjudicator       path to the independent verdict adjudicator
@@ -47,6 +47,20 @@
 #                       environment and print its canonical conclusion digest;
 #                       does not run the candidate.  Used once to populate
 #                       `research/axis-a/expected-statements.csv`.
+#
+#   --sealed-manifest   the frozen population manifest used when a target has
+#                       no row in `expected-statements.csv`
+#                       (default: research/sealed/population2/harness-manifest.json).
+#                       A target present there is admitted by the standard path
+#                       with its conclusion digest derived in the capture process
+#                       (the same computation as --derive-expected) and its object
+#                       digest bound from the manifest.  The supplied statement
+#                       must hash to the manifest's frozen query digest.  A target
+#                       in neither the CSV nor the manifest keeps the refusal.
+#
+#   --plan-only         resolve the binding and print it, then stop before any
+#                       compile or kernel run.  Diagnostic; used by the binding
+#                       test.
 #
 #   --exec-ctor         override the machine-code execution constructor.
 #                       arm: ARM_MK_EXEC_RULE; x86: X86_MK_EXEC_RULE or
@@ -70,12 +84,14 @@ CAP_TIMEOUT="${TEKMERION_CAPTURE_TIMEOUT:-1800}"
 ADJUDICATOR="${TEKMERION_ADJUDICATOR:-$ROOT/target/debug/adjudicate}"
 EXPECTED_CSV="$ROOT/research/axis-a/expected-statements.csv"
 ARTIFACTS="$ROOT/research/axis-a/artifact-bindings.csv"
+SEALED_MANIFEST="$ROOT/research/sealed/population2/harness-manifest.json"
+BINDING="$ROOT/tools/sealed_capture_binding.sh"
 
 task="" arch="" statement="" library_dir="" answer="" object="" mc_name="" exec_name=""
 exec_ctor_explicit=""
 problems_json=""
 extra_module=""
-derive=0 workdir="" extra_load=()
+derive=0 plan_only=0 workdir="" extra_load=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --task) task="$2"; shift 2;;
@@ -92,7 +108,9 @@ while [ "$#" -gt 0 ]; do
     --exec-ctor) exec_ctor_explicit="$2"; shift 2;;
     --extra-load-path) extra_load+=("$2"); shift 2;;
     --adjudicator) ADJUDICATOR="$2"; shift 2;;
+    --sealed-manifest) SEALED_MANIFEST="$2"; shift 2;;
     --derive-expected) derive=1; shift;;
+    --plan-only) plan_only=1; shift;;
     --cap) CAP="$2"; shift 2;;
     --timeout) CAP_TIMEOUT="$2"; shift 2;;
     --workdir) workdir="$2"; shift 2;;
@@ -248,7 +266,8 @@ fi
 
 # The object path is an independent committed binding, not a line read from the
 # upstream proof.  `--object` overrides it; otherwise it comes from
-# `research/axis-a/artifact-bindings.csv`.
+# `research/axis-a/artifact-bindings.csv`, and for a frozen sealed-population
+# target with no CSV row it comes from the manifest's recorded object path.
 if [ -z "$object" ]; then
   object="$(python3 - "$ARTIFACTS" "$task" <<'PY'
 import csv, sys
@@ -260,6 +279,16 @@ with open(path, newline="", encoding="utf-8") as handle:
             break
 PY
 )"
+fi
+if [ -z "$object" ] && [ -x "$BINDING" ]; then
+  manifest_rel="$("$BINDING" lookup --task "$task" --manifest "$SEALED_MANIFEST" 2>/dev/null \
+    | sed -n 's/^object_path=//p' | head -1)"
+  if [ -n "$manifest_rel" ]; then
+    case "$manifest_rel" in
+      /*) object="$manifest_rel";;
+      *) object="$(dirname "$(realpath -m "$SEALED_MANIFEST")")/$manifest_rel";;
+    esac
+  fi
 fi
 [ -n "$object" ] || { echo "sealed: no artifact binding for $task; pass --object" >&2; exit 2; }
 case "$object" in
@@ -322,10 +351,11 @@ with open(path, newline="", encoding="utf-8") as handle:
 PY
 )"
 fi
-if [ "$derive" -eq 0 ] && [ -z "$expected" ]; then
-  echo "sealed: refused: no independently prepared expected statement digest for $task in $EXPECTED_CSV" >&2
-  exit 4
+expected_source="none"
+if [ -n "$expected" ]; then
+  expected_source="expected-statements.csv"
 fi
+derive_inline=0
 
 # The expected object digest is the *independent* artifact binding, not the
 # manifest's own re-hash of the file the producer read.  The adjudicator compares
@@ -343,9 +373,51 @@ with open(path, newline="", encoding="utf-8") as handle:
 PY
 )"
 fi
+if [ "$derive" -eq 0 ] && [ -z "$expected" ]; then
+  # The target has no independently prepared conclusion digest.  If it is a
+  # frozen sealed-population target, the standard path may derive the digest
+  # from the supplied query inside the same unit that applies the tactic, and
+  # bind the object digest from the manifest.  The supplied statement must hash
+  # to the manifest's frozen query digest: otherwise it is not the sealed query
+  # and nothing is derivable.
+  if [ -x "$BINDING" ] \
+     && binding_out="$("$BINDING" lookup --task "$task" --manifest "$SEALED_MANIFEST" \
+          --query "$(realpath -m "$statement")" 2>&1)"; then
+    manifest_object="$(printf '%s\n' "$binding_out" | sed -n 's/^object_sha256=//p' | head -1)"
+    manifest_statement="$(printf '%s\n' "$binding_out" | sed -n 's/^statement_sha256=//p' | head -1)"
+    derive_inline=1
+    expected_source="sealed-manifest (conclusion derived in capture)"
+    if [ -z "$expected_object" ]; then
+      expected_object="$manifest_object"
+    fi
+  else
+    echo "sealed: refused: no independently prepared expected statement digest for $task in $EXPECTED_CSV and no derivable sealed manifest entry in $SEALED_MANIFEST" >&2
+    [ -n "${binding_out:-}" ] && printf '%s\n' "$binding_out" | sed 's/^/sealed:   /' >&2
+    exit 4
+  fi
+fi
 if [ "$derive" -eq 0 ] && [ -z "$expected_object" ]; then
   echo "sealed: refused: no independently prepared expected object digest for $task in $ARTIFACTS" >&2
   exit 4
+fi
+
+if [ "$plan_only" -eq 1 ]; then
+  echo "===CAPTURE PLAN==="
+  echo "task=$task"
+  echo "arch=$arch"
+  echo "statement=$(realpath -m "$statement") sha256=$(sha256sum "$statement" | cut -d' ' -f1)"
+  echo "object=$(realpath -m "$object_abs") sha256=$(sha256sum "$object_abs" | cut -d' ' -f1)"
+  echo "expected_source=$expected_source"
+  if [ "$derive_inline" -eq 1 ]; then
+    echo "expected_statement_sha256=derive-in-capture"
+    echo "manifest_statement_sha256=$manifest_statement"
+    echo "sealed_manifest=$(realpath -m "$SEALED_MANIFEST")"
+  else
+    echo "expected_statement_sha256=$expected"
+  fi
+  echo "expected_object_sha256=$expected_object"
+  echo "===END PLAN==="
+  exit 0
 fi
 
 # ---------------------------------------------------------------------------
@@ -417,6 +489,12 @@ build_unit() {
       echo 'Printf.printf "===EXPECTED=== %s\n" (sha256_hex (canon (string_of_term capture_goal)));;'
       echo 'Printf.printf "===GOAL=== %s\n" (canon (string_of_term capture_goal));;'
     else
+      if [ "$derive_inline" -eq 1 ]; then
+        # The conclusion digest is computed from the same `capture_goal` term
+        # this unit then proves, so the adjudicator's comparison binds the
+        # verdict to the supplied query.  No separate capture and no second run.
+        echo 'Printf.printf "===EXPECTED=== %s\n" (sha256_hex (canon (string_of_term capture_goal)));;'
+      fi
       echo 'g capture_goal;;'
       echo '(try e ('
       cat "$answer_fed"
@@ -473,7 +551,10 @@ write_manifest() {
     done
     echo "object=$(realpath -m "$object_abs") sha256=$(sha256sum "$object_abs" | cut -d' ' -f1)"
     echo "statement=$(realpath -m "$statement_abs") sha256=$(sha256sum "$statement_abs" | cut -d' ' -f1)"
-    echo "expected_statement_sha256=$expected"
+    echo "expected_statement_source=$expected_source"
+    if [ -n "$expected" ]; then
+      echo "expected_statement_sha256=$expected"
+    fi
     echo "expected_object_sha256=$expected_object"
     if [ -n "$ADJUDICATOR" ] && [ -f "$ADJUDICATOR" ]; then
       echo "adjudicator=$(realpath -m "$ADJUDICATOR") sha256=$(sha256sum "$ADJUDICATOR" | cut -d' ' -f1)"
@@ -554,7 +635,25 @@ else
   mv "$first_transcript" "$workdir/verdict.transcript"
 fi
 transcript="$workdir/verdict.transcript"
+if [ "$derive_inline" -eq 1 ]; then
+  # The digest was printed by the same unit that applied the tactic.  Extract it
+  # from the admitted transcript; no second capture and no side channel.
+  if ! expected="$("$BINDING" extract --transcript "$transcript")"; then
+    echo "sealed: REFUSED: the capture printed no derivable expected statement digest" >&2
+    exit 4
+  fi
+  echo "===EXPECTED SOURCE=== source=sealed-manifest conclusion_sha256=$expected object_sha256=$expected_object"
+fi
 cp "$workdir/manifest.$final_tag.txt" "$workdir/manifest.txt"
+if [ "$derive_inline" -eq 1 ]; then
+  for mf in "$workdir/manifest.$final_tag.txt" "$workdir/manifest.txt"; do
+    {
+      echo "sealed_manifest=$(realpath -m "$SEALED_MANIFEST") sha256=$(sha256sum "$SEALED_MANIFEST" | cut -d' ' -f1)"
+      echo "sealed_manifest_statement_sha256=$manifest_statement"
+      echo "expected_statement_sha256=$expected"
+    } >> "$mf"
+  done
+fi
 cat "$workdir/manifest.txt"
 echo "===EXEC CTOR=== ctor=$final_ctor retried=$retried"
 

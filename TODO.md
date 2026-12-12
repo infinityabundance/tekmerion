@@ -21788,3 +21788,77 @@ committed with the work they record.
   XCII.464 (27 transferred); XCII.533 **125/150 blended** over two engines; single-engine schedule
   **29/50** at seed 5335 and **14/50** at 5334; register **50/50** and substitution **29/29** on
   unique objects; coverage **256/898**; reordering range **28%–58%**.
+
+## T11.95 — Review intake, 2026-12-12 (post-`4af2e68`, Montgomery exposure and evidence binding)
+
+Every explicit instruction in both reviews and the note is captured here. Ledger edits are committed
+with the work they record.
+
+- [ ] **T11.95.1 (P0)** Record the **construction exposure** of the Montgomery targets: which human
+  proofs were consulted during development (the XCII.552 receipt compares emitted ranges with the
+  hand proofs for ARM p256/p256k1/p521/sm2), and mark `demont_p256` **development-exposed**, not a
+  sealed result. This is the first entry of the information-flow ledger.
+  *Acceptance:* a machine-readable exposure ledger with per-target status and evidence.
+  **Done (2026-12-12, XCII.554).** `research/axis-a/construction-exposure.json`/`.md`: the four ARM
+  `demont_*` targets are **development-exposed** (XCII.552 §2 states the emitted ranges “match the
+  hand proofs' `ARM_ACCSTEPS_TAC`/`ARM_STEPS_TAC` ranges exactly” for p256/p256k1/p521/sm2); the four
+  x86 `demont*` targets are **unknown** (the receipt claims no range match and no kernel run, but
+  does not prove the proof was unconsulted); **no target is `candidate-clean`**.
+- [ ] **T11.95.2 (P0)** Make the standard capture path print `===VERDICT===` (with
+  `conclusion_sha256` and `object_sha256`) for the Montgomery route, then re-run `demont_p256`
+  through it. *Acceptance:* a standard-path verdict with both digests, no side-channel read-out.
+  **Done (2026-12-12, XCII.554).** `sealed_capture.sh` now derives the expected digest in-process and
+  binds the object digest from the sealed manifest when no CSV row exists; the same run that applies
+  the tactic prints
+  `===VERDICT=== status=checked … conclusion_sha256=f90aded4… hyp=0 frees=0 axiom_mask=1,2,3
+  object_sha256=0083e990…`, with `===RESIDUAL===` empty and `===CLOSED===`. A target in neither the
+  CSV nor the manifest still refuses (exit 4); a wrong query is refused. 24 binding tests + the lint
+  gate pass. Caveat: the derived digest is computed in the same process as the answer, weaker than
+  an independently prepared CSV digest.
+- [ ] **T11.95.3 (P0)** Strictly adjudicate and admit ARM `demont_p256` where the evidence supports
+  it; if exposure prevents a sealed claim, record the admitted status honestly as
+  development-exposed FC. *Acceptance:* a strict-admission record with the conclusion digest.
+  **Progress (2026-12-12, XCII.554).** The standard path yields a `CheckedVerdict` bound to the
+  frozen query and object digests, but `demont_p256` is development-exposed and its target is in no
+  `expected-statements.csv`/`artifact-bindings.csv` row, so `bound_observation_from_capture.py`
+  still refuses it. It is recorded as a development-exposed FC theorem, **not** an admitted
+  benchmark row; coverage stays 256/898.
+- [ ] **T11.95.4 (P0)** Run the frozen constructor **in the jail** on the Montgomery census targets
+  whose human proofs were not consulted (`p256k1`, `p521`, `sm2`, x86 variants), excluding every
+  exposed target, and record the outcome. *Acceptance:* a jailed run with the freeze attestation and
+  a per-target outcome; any close is the first genuine sealed result.
+- [ ] **T11.95.5 (P0)** Harden certificate versioning: bind the verdict to the **new answer bytes**,
+  the **requested theorem** and the **standard executable**; verify the previous certificate exists;
+  require the regression population identity. The current test accepts `theorem=X` for
+  `BIGNUM_MADD_CORRECT`, which must be refused.
+  *Acceptance:* negative controls for each binding, and no admission authority that bypasses the
+  existing observation/adjudication path.
+- [ ] **T11.95.6 (P0)** Encode the pre/post-drift distinction in the machine-readable manifest:
+  XCII.548 post-drift rows must not aggregate as checked under the frozen identity.
+  *Acceptance:* per-row `phase`/`drift` field and counts that reconcile with the receipt.
+- [ ] **T11.95.7 (P0)** Close the remaining ARM Montgomery targets, starting with `sm2`, then
+  `p256k1` and `p521` (multiplier rewrite and digitisation/bounds), and generalise to the
+  variable-length x86 induction. *Acceptance:* checked verdicts, or a named residual per target.
+- [ ] **T11.95.8 (P1)** Pool the reordering seeds and report **one rate with a confidence interval**
+  over unique objects only, naming the engine identity used for each seed.
+  *Acceptance:* a computed pooled rate with CI and per-seed engine provenance.
+- [ ] **T11.95.9 (P1)** Explain the reordering failures by tagging each variant by whether the
+  reordering moves instructions **into, out of, or within** the exit region, and report the pass rate
+  per tag. *Acceptance:* a tag-stratified table derived from the decoded objects.
+- [ ] **T11.95.10 (P1)** Finish or relabel the 5335 arms: substitution 18/48 and register 0/50.
+  *Acceptance:* either the remaining checks run under a fresh freeze, or the run is recorded as
+  reordering-only.
+- [ ] **T11.95.11 (P1)** Harden the Montgomery constructor's fixed assumptions (variable names,
+  input-bound shape, `x` fallback, whole-range simulation) into typed bindings and certified
+  relationships. *Acceptance:* no modulus-specific tactic template added; the fixed assumptions are
+  named and progressively removed.
+- [ ] **T11.95.12 (P1)** Derive the Montgomery recurrences mechanically through DSFB.
+  *Acceptance:* a reproducible derivation trace, or a named residual.
+- [ ] **T11.95.13 (P1)** Transfer quotient-witness reasoning to inversion and division.
+  *Acceptance:* a certified constructor on a second family, or a named residual.
+- [ ] **T11.95.14 (P0)** Complete `cmadd`. *Acceptance:* checked verdict, or a smaller residual.
+- [ ] **T11.95.15 (P1)** Cross-machine reproducibility of the emitters (same-host is established).
+  *Acceptance:* two builds on distinct machines, or the blocker.
+- [ ] **T11.95.16 (Honesty)** Coverage stays 256/898; `demont_p256` is not counted as a benchmark
+  admission unless strict admission succeeds; the substitution 127/127 claim is scoped to the defined
+  space and reconciled identities. *Acceptance:* every document agrees.

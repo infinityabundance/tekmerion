@@ -48,8 +48,11 @@ const EXPECTED_ALLOWED: &[(&str, usize, FailOpenKind)] = &[
     ("tools/residual_capture.sh", 162, FailOpenKind::SilentCatch),
     // T11.59.3 (`71619c5`) inserted the bytes_loaded retry block above this
     // annotated handler, shifting it from 363 to 425; the site and its reason
-    // are unchanged.
-    ("tools/sealed_capture.sh", 425, FailOpenKind::SilentCatch),
+    // are unchanged.  T11.95.2 (XCII.554) inserted the sealed-manifest binding,
+    // the manifest object-path fallback and the in-capture derivation above it,
+    // shifting it from 425 to 500, plus three lines for the "none" source
+    // default, giving 503; the site and its reason are unchanged.
+    ("tools/sealed_capture.sh", 503, FailOpenKind::SilentCatch),
 ];
 
 fn root() -> PathBuf {
