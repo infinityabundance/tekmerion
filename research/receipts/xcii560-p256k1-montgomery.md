@@ -403,3 +403,171 @@ verdict.
    M src/tools/emit.rs
   ?? research/receipts/xcii560-p256k1-montgomery.md
   ```
+
+## 9. Continuation (XCII.562) — the `mmpin` congruence chain, and why the fold still does not close
+
+Task: close `arm.bignum_demont_p256k1` by proving the `mmpin` low-word
+cancellation with an explicit HOL Light congruence chain (no `NUMBER_TAC` /
+`INTEGER_TAC`), keyed on the decoded `mul`/`umulh` pair; kernel-check once;
+no commit/push; append-only receipt. Base = `staging` @ `5659e21`; no branch
+switch. Files written: `src/tools/emit.rs` (the `mmpin` proof body only) and
+this append.
+
+### 9.1 What changed (`src/tools/emit.rs`, `mmpin_proof`)
+
+The `mmpin` statement is unchanged and general (decoded constants injected by
+`ISPECL`; it carries no modulus name):
+
+```
+! K C (t:int64)(l:int64)(q:int64).
+   word (K * val t) = l /\  word (0 + val l * C) = q /\  (K*C) MOD 2^64 = 1
+   ==> val q = val t
+```
+
+The old `NUMBER_TAC` tail (which crashes on the nonlinear product) is replaced
+by an explicit `MOD`/`CONG` chain, valid for `K=15580212934572586289`,
+`C=4294968273` (verified `m*C mod 2^64 = 1`, `m = C^{-1} mod 2^64`):
+
+1. From the two word facts, `val l = (K*val t) MOD 2^64` and
+   `val q = (val l * C) MOD 2^64` (via `VAL_WORD`, `DIMINDEX_64`,
+   `ADD_CLAUSES`, `ASM_REWRITE_TAC`).
+2. `(val l == K*val t)`, `(val q == val l * C)`, `(K*C == 1)` `(mod 2^64)`
+   (`REWRITE_TAC[CONG]`, `MOD_MOD_REFL`, `CONV_TAC NUM_REDUCE_CONV`).
+3. `CONG_IMP_EQ` at modulus `2^64` reduces `val q = val t` to
+   `(val q == val t) (mod 2^64)`, with `VAL_BOUND_64` for both bounds.
+4. `CONG_TRANS`/`CONG_MULT` + `MULT_AC` reassociate `(l)·C -> (K·C)·(val t)`;
+   the last link is `NUMBER_RULE \`(a*b == 1)(mod p) ==> (((a*b)*x) == x)(mod p)\``
+   matched by `MATCH_MP_TAC` — the route the p384 close already uses. The
+   `((a*b)*x)` shape matters; a bare product does not match.
+
+This is pure `MOD`/`CONG` algebra over the decoded constants; the special prime
+enters only through `C`. No modulus name is in `mmpin`.
+
+### 9.2 Harness verification (not a target capture)
+
+`.bench/xcii560/mtest/` links the same `x25_prelude_arm`/`x25_defs`. The lemma
+now proves outright:
+
+```
+MMPIN=OK(prove)
+PIN=OK(prove)
+```
+
+Moreover, replaying the **exact residual context** (all 63 hypotheses of the
+`===RESIDUAL===` goal below, with the invented dimension type variables forced
+to `:64` so `word`/`val` are `int64`) confirms every pin in situ:
+
+```
+PINPROOF=OK(thm)
+P1=OK(thm)   P2=OK(thm)   P3=OK(thm)   P4=OK(thm)
+```
+
+So the four low-word pins `mullo_s10 = val x_0`, `mullo_s13 = val sum_s11`,
+`mullo_s16 = val sum_s14`, `mullo_s19 = val sum_s17` are discharged, and the
+`RULE_ASSUM_TAC(REWRITE_RULE (CONJUNCTS th))` rewrite injects them.
+
+### 9.3 Kernel run (one, capped 3G/600 s, one HOL process)
+
+Emit (unchanged sanctioned spent path):
+
+```
+TEKMERION_PARTIAL=1 target/debug/emit --object …/bignum_demont_p256k1.o \
+  --query …/arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT.txt \
+  --theorem BIGNUM_DEMONT_P256K1_CORRECT --op demont_p256k1 --mode partial \
+  --spent --spent-manifest .bench/xcii558/spent-arm-demont.json \
+  --out .bench/xcii560/p256k1.tactic
+# 5686 B, sha256 0dd3a8169b99fd28fe9d247cf8ae2ea3b870faffac216dca50c5979a0dcedc40
+```
+
+Kernel check (`tools/sealed_capture.sh`, absolute workdir
+`.bench/xcii560/capture-r1`):
+
+* `object_sha256=9c7c31bffef4cfbd526960b89e6e21630f5c84b0ccbf4b05b6d42ad6fd9916b7`
+  (as expected), `expected_statement_sha256=2805ceee565d3c5ea207a55def30485b36c9995f7a6877e27249c2235bc65f77`.
+* **No `===VERDICT===`.** The adjudicator refused:
+  `Rejection: MissingVerdict { detail: … "the process exited successfully but
+  printed no explicit verdict" }`, `sealed: REFUSED` (adjudicator rc=1,
+  kernel rc=0).
+* `===RESIDUAL===` is the **same** Montgomery quotient-witness identity as
+  XCII.560 — not smaller:
+
+  ```
+  2 EXP 256 *
+   (val sum_s20 +
+    2 EXP 64 * val sum_s21 +
+    2 EXP 128 * val sum_s22 +
+    2 EXP 192 * val sum_s23) =
+   a + p_256k1 * bignum_of_wordlist [mullo_s9; mullo_s12; mullo_s15; mullo_s18]
+  ```
+
+  (hypotheses unchanged: 63, including `a < p_256k1` and `read PC s25 = word (pc+100)`).
+
+### 9.4 Diagnosis — the pins are necessary but not sufficient
+
+The fold is inside `(fun g -> … ) ORELSE ALL_TAC`, so a failing finish reverts
+to the identity above. With the pins proven (9.2) the finish
+(`REWRITE_TAC[GSYM REAL_OF_NUM_EQ]; EXPAND_TAC "a";
+REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES];
+ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o … DECARRY_RULE); REAL_ARITH_TAC`) still
+fails, now at `REAL_ARITH … : linear_ineqs: no contradiction`.
+
+Replaying the **pinned** `DECARRY` equations (`mullo_s10 -> x_0` etc., and `p`
+expanded to its numeral) and solving exactly shows why:
+
+* Writing `E` for the 16 `DECARRY` real equations and
+  `D = 2^256*(sum_s20 + …) - a - p*q`, the relation
+  `D = 2^448 * bitval(carry_s23)` is **not** a rational linear consequence of
+  `E`: `rank(E) = 16` but `rank(E, D - 2^448*bitval carry_s23) = 17`
+  (exact `sympy` over `QQ`). Random carry assignments satisfying every equation
+  give `D - 2^448*bitval carry_s23 != 0` in 288/300 trials.
+* Numeric simulation of the *actual* routine (arm `mul/umulh/subs/sbcs/sbc`
+  semantics) gives `2^256*S = a + p*q` with `carry_s23 = 0` for 20000/20000
+  random inputs, i.e. the identity is **true** but relies on the boolean borrow
+  (`bitval carry_s23 = 0`, and the earlier borrows), not on `E` alone.
+
+Conclusion: the exact quotient-witness identity cannot be closed by linear
+arithmetic over the `DECARRY` equations. The remaining obligation is the
+**carry/borrow word-level closure** of the successive `sub/sbc` steps (the
+`word (val a - val b) = sum` facts, which the residual does not retain and
+`DECARRY_RULE` abstracts into free `bitval carry_*`), not the multiplier
+congruence — which is now discharged. The `p521` shift/`extr` close is out of
+scope and untouched.
+
+**No `===VERDICT===` was produced and the residual is not strictly smaller than
+XCII.560.** What is established is that the previously named blocker (`mmpin`)
+is closed and verified, and the true blocker is now precisely identified and
+proved to be non-linear (borrow semantics), not the pins.
+
+### 9.5 Non-regression (verbatim, post-change)
+
+* **madd** `ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`,
+  **169177 B** (debug).
+* **sm2 re-emit** byte-identical to XCII.558:
+  `43e574f7016585158a532fa94916176b1f4ce40fcb53fd7150f6f9f61c247bf7`, **1680 B**
+  (rotate/subtract fold: `multiplier_fold = None`, generic close unchanged).
+* **100 sweep answers** (release emitter rebuilt):
+
+  ```
+  schedule_reordering: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+  instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+  ```
+* **Tests:** `cargo test --offline --lib arith` -> `342 passed; 0 failed`;
+  `cargo test --offline --lib multiplier_fold` -> `1 passed; 0 failed`.
+* **Clippy:** `cargo clippy --offline --lib --bins -- -D warnings` -> `rc=0`.
+
+All heavy commands went through `tools/cap.sh` (cargo 8 G; kernel 3 G / 600 s;
+lemma harness 3 G / 120 s). One target kernel run this continuation.
+
+### 9.6 Boundary
+
+* Development-exposed target; **no verdict, no admitted row, coverage stays
+  256/898**.
+* The `mmpin` chain and the pins are general (decoded `mul`/`umulh` pattern and
+  decoded constants, no modulus name); no human proof read
+  (`reachable=no read=no`).
+* `git status --short` after this continuation:
+
+  ```
+   M src/tools/emit.rs
+   M research/receipts/xcii560-p256k1-montgomery.md
+  ```

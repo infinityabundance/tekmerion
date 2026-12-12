@@ -21883,6 +21883,13 @@ with the work they record.
   identity `2^256·t = a + p·q`; the four `(m·C) MOD 2^64 = 1` word pins are decoded and emitted but
   their numeric core fails (`NUMBER_TAC` does not consume the nonlinear `(K·v·C) MOD 2^64` goal).
   Non-regression holds (madd, sm2, 100 sweep, tests, clippy).
+  **Pins proved; residual is carry closure (2026-12-12, XCII.560 §9).** The four `(m·C) MOD 2^64 = 1`
+  word pins are now proved by an explicit `MULT_AC` + `CONG_MULT`/`CONG_TRANS` chain (general, keyed on
+  the decoded pair) and replay against the exact 63-hypothesis context. The remaining obligation is
+  **not** the multiplier congruence: `DECARRY_RULE` abstracts the `sub/sbc` borrows into free
+  `bitval carry_*`, and the quotient identity is provably not a linear consequence of those
+  equations (rank 16 vs 17; 288/300 random carry assignments falsify it). Closing p256k1 needs the
+  word-level borrow/carry closure.
 - [ ] **T11.95.8 (P1)** Pool the reordering seeds and report **one rate with a confidence interval**
   over unique objects only, naming the engine identity used for each seed.
   *Acceptance:* a computed pooled rate with CI and per-seed engine provenance.
