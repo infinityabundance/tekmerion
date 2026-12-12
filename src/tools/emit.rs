@@ -32780,7 +32780,20 @@ pub fn build_arm_with_spec(
             )));
         }
     }
-    let spec = parse_spec(&query)?;
+    let spec = match parse_spec(&query) {
+        Ok(spec) => spec,
+        // T11.91.2: a sealed-census ARM token is admitted by the registry so the
+        // refusal moves past it.  When the shape has no bignum constructor the
+        // parse failure is reported as a structure refusal with the original
+        // reason retained, so the census classifies it rather than guessing.
+        Err(reason) if is_arm_census_op(op) => {
+            return other(format!(
+                "REFUSED by structure: {task:?} ({op}) is admitted by the operation \
+                 registry but its postcondition has no ARM constructor: {reason}"
+            ));
+        }
+        Err(reason) => return Err(EmitError::Other(reason)),
+    };
     // Defence in depth: the parsed conclusion must also be k = 2 if it is a
     // small multiple (k = 3 for a tripling).
     if let Err(k) = doubling_flag(&spec.conclusion) {
@@ -35628,6 +35641,9 @@ fn route_post_text(route: &shape::Route, state: &str, modulus: &str, doubled: bo
     }
 }
 
+/// The multi-word operation tokens the shared registry admits after a
+/// `bignum_` infix (both architectures).  Kept as one list so `op_of` and the
+/// coverage report read the same source.
 const BIGNUM_OPS: &[&str] = &[
     "optsubadd",
     "optsub",
@@ -35684,6 +35700,41 @@ const BIGNUM_OPS: &[&str] = &[
     "mod",
 ];
 
+/// Sealed-census ARM tokens spelled after a `bignum_` infix (T11.91.2).
+///
+/// Consulted only for `arm.` task ids, so an `x86.` id keeps its existing
+/// deferred-op route and no x86 answer changes.  Admitting a token here moves
+/// the refusal from the registry to the parse/build stage; it registers no
+/// close, so the parsed postcondition still decides every route.
+const ARM_BIGNUM_OPS: &[&str] = &["amontsqr", "demont", "inv", "montinv", "sqrt"];
+
+/// ARM families whose task id has no `bignum_` infix
+/// (`arm.edwards25519_<family>.<THEOREM>_CORRECT`).  The same boundary rule
+/// admits the `_alt` sibling for each token.  Also arm-scoped for the reason
+/// above.
+const ARM_STEM_OPS: &[&str] = &[
+    "edwards25519_decode",
+    "edwards25519_encode",
+    "edwards25519_epadd",
+    "edwards25519_epdouble",
+    "edwards25519_pdouble",
+    "edwards25519_pepadd",
+    "edwards25519_scalarmulbase",
+    "edwards25519_scalarmuldouble",
+];
+
+/// Whether the registry admits `op` as an ARM-only sealed-census token.  The
+/// ARM build path uses this to give a parse failure a typed refusal instead of
+/// falling through the shared `parse_spec` error.
+fn is_arm_census_op(op: &str) -> bool {
+    ARM_BIGNUM_OPS.contains(&op) || ARM_STEM_OPS.contains(&op)
+}
+
+/// `rest` begins with `op` followed by the family/document separator.
+fn op_token_boundary(rest: &str, op: &str) -> bool {
+    rest.starts_with(op) && matches!(rest.as_bytes().get(op.len()), Some(b'_') | Some(b'.'))
+}
+
 fn op_of(task: &str) -> std::result::Result<String, String> {
     // The single-word families carry no `bignum_` infix. The token only admits
     // the CLI; the build chooses the word path from the parsed postcondition.
@@ -35696,16 +35747,29 @@ fn op_of(task: &str) -> std::result::Result<String, String> {
     // conclusion and the decoded artifact, never from the task string (see
     // `build_x86_with_spec`).  The sealed ARM id therefore stays unconstructible
     // through this registry.
-    let at = find_from(task.as_bytes(), b"bignum_", 0).ok_or_else(|| {
-        format!(
-            "not a bignum add/sub/neg/double/triple/half/sqr/mul/montmul/montsqr task: {task:?}"
-        )
-    })?;
-    let rest = &task[at + "bignum_".len()..];
-    for &op in BIGNUM_OPS {
-        if rest.starts_with(op) && matches!(rest.as_bytes().get(op.len()), Some(b'_') | Some(b'.'))
-        {
-            return Ok(op.to_string());
+    let is_arm = task.starts_with("arm.");
+    if let Some(at) = find_from(task.as_bytes(), b"bignum_", 0) {
+        let rest = &task[at + "bignum_".len()..];
+        for &op in BIGNUM_OPS {
+            if op_token_boundary(rest, op) {
+                return Ok(op.to_string());
+            }
+        }
+        if is_arm {
+            for &op in ARM_BIGNUM_OPS {
+                if op_token_boundary(rest, op) {
+                    return Ok(op.to_string());
+                }
+            }
+        }
+    } else if is_arm {
+        // Bare-stem ARM families: `arm.edwards25519_<family>.<THEOREM>`.
+        let after = &task["arm.".len()..];
+        let base = after.split('.').next().unwrap_or(after);
+        for &op in ARM_STEM_OPS {
+            if base == op || base.starts_with(op) && base.as_bytes().get(op.len()) == Some(&b'_') {
+                return Ok(op.to_string());
+            }
         }
     }
     Err(format!(
@@ -37544,6 +37608,243 @@ mod mul_slice_grammar_tests {
             ),
             Err("montgomery-x86-unregistered-shape")
         );
+    }
+}
+
+#[cfg(test)]
+mod arm_registry_coverage_tests {
+    use super::*;
+    use crate::tools::json::Json;
+
+    /// Every sealed-census ARM task id and the token the registry must return.
+    const CENSUS_TOKENS: &[(&str, &str)] = &[
+        ("arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT", "amontsqr"),
+        (
+            "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
+            "demont",
+        ),
+        (
+            "arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT",
+            "demont",
+        ),
+        (
+            "arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT",
+            "demont",
+        ),
+        ("arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT", "demont"),
+        ("arm.bignum_inv_p25519.BIGNUM_INV_P25519_CORRECT", "inv"),
+        ("arm.bignum_inv_p384.BIGNUM_INV_P384_CORRECT", "inv"),
+        ("arm.bignum_inv_sm2.BIGNUM_INV_SM2_CORRECT", "inv"),
+        (
+            "arm.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT",
+            "montinv",
+        ),
+        ("arm.bignum_sqrt_p25519.BIGNUM_SQRT_P25519_CORRECT", "sqrt"),
+        (
+            "arm.edwards25519_decode.EDWARDS25519_DECODE_CORRECT",
+            "edwards25519_decode",
+        ),
+        (
+            "arm.edwards25519_encode.EDWARDS25519_ENCODE_CORRECT",
+            "edwards25519_encode",
+        ),
+        (
+            "arm.edwards25519_epadd_alt.EDWARDS25519_EPADD_ALT_CORRECT",
+            "edwards25519_epadd",
+        ),
+        (
+            "arm.edwards25519_epdouble_alt.EDWARDS25519_EPDOUBLE_ALT_CORRECT",
+            "edwards25519_epdouble",
+        ),
+        (
+            "arm.edwards25519_pdouble_alt.EDWARDS25519_PDOUBLE_ALT_CORRECT",
+            "edwards25519_pdouble",
+        ),
+        (
+            "arm.edwards25519_pepadd_alt.EDWARDS25519_PEPADD_ALT_CORRECT",
+            "edwards25519_pepadd",
+        ),
+        (
+            "arm.edwards25519_scalarmulbase_alt.EDWARDS25519_SCALARMULBASE_ALT_CORRECT",
+            "edwards25519_scalarmulbase",
+        ),
+        (
+            "arm.edwards25519_scalarmuldouble_alt.EDWARDS25519_SCALARMULDOUBLE_ALT_CORRECT",
+            "edwards25519_scalarmuldouble",
+        ),
+    ];
+
+    #[test]
+    fn every_census_token_is_admitted() {
+        assert_eq!(CENSUS_TOKENS.len(), 18);
+        for (task, token) in CENSUS_TOKENS {
+            assert_eq!(op_of(task).as_deref(), Ok(*token), "task {task:?}");
+        }
+    }
+
+    #[test]
+    fn the_alt_stem_siblings_share_the_base_token() {
+        for (task, token) in [
+            (
+                "arm.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT",
+                "edwards25519_decode",
+            ),
+            (
+                "arm.edwards25519_epadd.EDWARDS25519_EPADD_CORRECT",
+                "edwards25519_epadd",
+            ),
+            (
+                "arm.edwards25519_scalarmuldouble.EDWARDS25519_SCALARMULDOUBLE_CORRECT",
+                "edwards25519_scalarmuldouble",
+            ),
+        ] {
+            assert_eq!(op_of(task).as_deref(), Ok(token), "task {task:?}");
+        }
+    }
+
+    #[test]
+    fn the_word_and_single_object_paths_are_unchanged() {
+        assert_eq!(op_of("arm.word_clz.WORD_CLZ_CORRECT").unwrap(), "word");
+        // XCII.342: the single-object operation still has no task-id spelling.
+        for task in [
+            "arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+            "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+        ] {
+            assert!(
+                op_of(task).is_err(),
+                "single-object spelling changed: {task:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_unknown_operation_still_refuses() {
+        // The negative control: adding census tokens must not open the grammar.
+        for task in [
+            "arm.bignum_notanoperation_p256.NOTANOPERATION_P256_CORRECT",
+            "arm.unregistered_family.UNREGISTERED_FAMILY_CORRECT",
+            "arm.bignum_invsqrt_p25519.BIGNUM_INVSQRT_P25519_CORRECT",
+            "arm.bignum_halfway_p256.HALFWAY_P256_CORRECT",
+        ] {
+            assert!(op_of(task).is_err(), "unknown op admitted: {task:?}");
+        }
+    }
+
+    #[test]
+    fn x86_ids_keep_the_deferred_route() {
+        // The new tokens are ARM-scoped, so an x86 id still errors here and
+        // `emit_x86` derives its token from the decoded artifact as before.
+        for task in [
+            "x86.bignum_demont.BIGNUM_DEMONT_CORRECT",
+            "x86.bignum_inv_p256.BIGNUM_INV_P256_CORRECT",
+            "x86.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT",
+            "x86.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT",
+            "x86.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT",
+        ] {
+            assert!(op_of(task).is_err(), "x86 id changed route: {task:?}");
+        }
+    }
+
+    fn parse_csv_line(line: &str) -> Vec<String> {
+        let mut fields = Vec::new();
+        let mut current = String::new();
+        let mut quoted = false;
+        let mut chars = line.chars().peekable();
+        while let Some(c) = chars.next() {
+            match c {
+                '"' if quoted && chars.peek() == Some(&'"') => {
+                    current.push('"');
+                    chars.next();
+                }
+                '"' => quoted = !quoted,
+                ',' if !quoted => fields.push(std::mem::take(&mut current)),
+                _ => current.push(c),
+            }
+        }
+        fields.push(current);
+        fields
+    }
+
+    fn json_count(value: Option<&Json>) -> Option<usize> {
+        match value {
+            Some(Json::Num(n)) => Some(*n as usize),
+            _ => None,
+        }
+    }
+
+    /// The committed report is generated by `tools/arm_registry_coverage.py`;
+    /// this recomputes its counts from the ledger with the same `op_of` and
+    /// fails if the two disagree.
+    #[test]
+    fn the_coverage_report_reconciles_with_the_csv() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let csv_text = std::fs::read_to_string(root.join("research/axis-a/coverage.csv"))
+            .expect("research/axis-a/coverage.csv");
+        let report_text =
+            std::fs::read_to_string(root.join("research/axis-a/arm-registry-coverage.json"))
+                .expect("research/axis-a/arm-registry-coverage.json (run the coverage tool)");
+        let report = crate::tools::json::parse(report_text.as_bytes()).expect("coverage json");
+        let summary = report.get("summary").expect("summary object");
+
+        let arm_rows: Vec<Vec<String>> = csv_text
+            .lines()
+            .skip(1)
+            .filter(|line| !line.trim().is_empty())
+            .map(parse_csv_line)
+            .filter(|row| row.get(1).map(String::as_str) == Some("arm"))
+            .collect();
+
+        let mut recognised = 0usize;
+        let mut by_op: std::collections::BTreeMap<String, usize> =
+            std::collections::BTreeMap::new();
+        for row in &arm_rows {
+            if let Ok(op) = op_of(&row[0]) {
+                recognised += 1;
+                *by_op.entry(op).or_default() += 1;
+            }
+        }
+
+        assert_eq!(
+            json_count(summary.get("arm_rows")),
+            Some(arm_rows.len()),
+            "arm_rows"
+        );
+        assert_eq!(
+            json_count(summary.get("recognised")),
+            Some(recognised),
+            "recognised"
+        );
+        assert_eq!(
+            json_count(summary.get("missing")),
+            Some(arm_rows.len() - recognised),
+            "missing"
+        );
+
+        let report_by_op = summary
+            .get("by_registry_op")
+            .and_then(Json::as_obj)
+            .expect("by_registry_op object");
+        assert_eq!(report_by_op.len(), by_op.len(), "by_registry_op token set");
+        for (token, count) in &by_op {
+            assert_eq!(
+                json_count(report_by_op.get(token)),
+                Some(*count),
+                "by_registry_op[{token:?}]"
+            );
+        }
+
+        let census_rows = report.get("rows").and_then(Json::as_array).map(|rows| {
+            rows.iter()
+                .filter(|row| matches!(row.get("in_census"), Some(Json::Bool(true))))
+                .count()
+        });
+        assert_eq!(
+            json_count(summary.get("census_rows")),
+            census_rows,
+            "census_rows"
+        );
+        assert_eq!(json_count(summary.get("census_rows")), Some(18));
+        assert_eq!(json_count(summary.get("census_recognised")), Some(18));
     }
 }
 
