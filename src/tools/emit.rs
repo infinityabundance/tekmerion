@@ -14582,6 +14582,105 @@ fn outer_loop_partial_tactic(
     ))
 }
 
+/// T11.89.22 follow-up: the verified zero-trip close for the `cmadd` shape.
+///
+/// The first pre-loop guard (the `test`/`je` before the principal head) jumps
+/// straight to the statement's exit when `MIN p n = 0`.  That path is
+/// straight-line, so it is simulated with `X86_STEPS_TAC`; the branch condition
+/// is symbolic (`if p < 0 ...` when `n = 0`, `if 0 < n ...` when `p = 0`), so the
+/// concrete `RIP` after the guard is asserted from the state assumptions before
+/// the target instruction is stepped.  The remaining digit identity closes from
+/// `a = 0`/`d = 0` (the zero-length source) and the destination bound, with the
+/// direct `MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND` (no `MESON`).  Returns
+/// `None` (fail closed) unless the decoded slice has the exact guard/target/exit
+/// structure.
+#[allow(clippy::too_many_arguments)]
+fn cmadd_zero_trip_close(
+    arch: &str,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    query: &str,
+    steps: &[derive::Step],
+    p: &str,
+    z: &str,
+    n: &str,
+    d: &str,
+    a: &str,
+) -> Option<String> {
+    if arch != "x86" {
+        return None;
+    }
+    let mut guard = None;
+    for (index, step) in steps.iter().enumerate().take(plan.head_step) {
+        if is_control_branch(&step.mnemonic) {
+            guard = Some(index);
+            break;
+        }
+    }
+    let guard = guard?;
+    let target_idx = branch_target_index(steps, guard, arch)?;
+    let target_off = steps.get(target_idx)?.address;
+    let exit_off = short_exit_offset(query)? as i64;
+    let exit_idx = steps.iter().position(|step| step.address == exit_off)?;
+    if exit_idx <= target_idx {
+        return None;
+    }
+    let post_steps = exit_idx - target_idx;
+    // The decoded slice may include the unexecuted prologue (`push`) before the
+    // statement's entry; the dynamic step count starts at the entry, so subtract
+    // the entry's position.
+    let entry = short_entry_offset(query)? as i64;
+    let first = steps.iter().position(|step| step.address >= entry)?;
+    if guard < first {
+        return None;
+    }
+    let zero_pre = guard + 1 - first;
+    let state = format!("s{zero_pre}");
+    let step_lo = zero_pre + 1;
+    let step_hi = zero_pre + post_steps;
+    let steps_tac = if post_steps == 1 {
+        format!("[{step_lo}]")
+    } else {
+        format!("({step_lo}--{step_hi})")
+    };
+    let init = "REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN ";
+    let pre = format!("X86_STEPS_TAC {exec} (1--{zero_pre}) THEN ");
+    let rip = format!("read RIP {state} = word (pc + 0x{target_off:x})");
+    let step_exit = format!(
+        "X86_STEPS_TAC {exec} {steps_tac} THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[]"
+    );
+    let zero_rew = "[READ_COMPONENT_COMPOSE; READ_BYTES_TRIVIAL; ARITH_RULE `8 * 0 = 0`]";
+    let n_zero = format!(
+        "UNDISCH_THEN `{n} = 0` SUBST_ALL_TAC THEN {init}\
+         SUBGOAL_THEN `{a} = 0` ASSUME_TAC THENL \
+         [ RULE_ASSUM_TAC(REWRITE_RULE{zero_rew}) THEN ASM_REWRITE_TAC[] ; \
+           SUBGOAL_THEN `{d} < 2 EXP (64 * {p})` ASSUME_TAC THENL \
+           [ SUBGOAL_THEN `bignum_from_memory (word {z},{p}) s0 = {d}` \
+             (fun th -> REWRITE_TAC[GSYM th]) THENL \
+             [ RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN ASM_REWRITE_TAC[] ; \
+               MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND ] ; \
+             {pre}\
+             SUBGOAL_THEN `{rip}` ASSUME_TAC THENL \
+             [ ASM_SIMP_TAC[VAL_WORD_0; ARITH_RULE `({p}:num < 0) <=> F`] ; ALL_TAC ] THEN \
+             {step_exit} THEN \
+             ASM_SIMP_TAC[MULT_CLAUSES; ADD_CLAUSES; LOWDIGITS_SELF; HIGHDIGITS_ZERO] ] ]"
+    );
+    let p_zero = format!(
+        "UNDISCH_THEN `{p} = 0` SUBST_ALL_TAC THEN {init}\
+         SUBGOAL_THEN `{d} = 0` ASSUME_TAC THENL \
+         [ RULE_ASSUM_TAC(REWRITE_RULE{zero_rew}) THEN ASM_REWRITE_TAC[] ; \
+           {pre}\
+           SUBGOAL_THEN `{rip}` ASSUME_TAC THENL \
+           [ ASM_SIMP_TAC[VAL_WORD_0; ARITH_RULE `0 < {n} <=> ~({n} = 0)`] ; ALL_TAC ] THEN \
+           {step_exit} THEN \
+           ASM_SIMP_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; READ_COMPONENT_COMPOSE; READ_BYTES_TRIVIAL; ARITH_RULE `8 * 0 = 0`; ARITH_RULE `{n}:num <= 0 <=> {n} = 0`] ]"
+    );
+    Some(format!(
+        "ASM_CASES_TAC `{n} = 0` THENL [ {n_zero} ; \
+         ASM_CASES_TAC `{p} = 0` THENL [ {p_zero} ; ASM_ARITH_TAC ] ]"
+    ))
+}
+
 /// T11.89.22 follow-up: a cmadd-specific answer candidate that applies the
 /// decoded principal `ENSURES_WHILE_PADOWN_TAC` with the summed recurrence
 /// (the `sum_over_bound` summary over the verified stored-limb front) as its
@@ -14601,6 +14700,7 @@ fn cmadd_principal_answer_tactic(
     exec: &str,
     plan: &shape::LoopPlan,
     query: &str,
+    steps: &[derive::Step],
 ) -> Result<String> {
     if arch != "x86" {
         return other("the cmadd principal answer is x86-only");
@@ -14650,13 +14750,18 @@ fn cmadd_principal_answer_tactic(
                (\\j. 2 EXP (64 * j) * bigdigit {a} j)) /\\ \
          (read R10 s = word (MIN {p} {n} - i))"
     );
+    // The `MIN p n = 0` zero-trip path is straight-line to the exit; close it
+    // from the decoded guard/target/exit structure when that structure matches,
+    // else leave the obligation untouched (`ALL_TAC`), fail-closed.
+    let zero_close = cmadd_zero_trip_close(arch, exec, plan, query, steps, p, z, n, d, a)
+        .unwrap_or_else(|| "ALL_TAC".to_string());
     Ok(format!(
         "{intro} THEN \
          REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
          REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
          DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
          ASM_CASES_TAC `MIN {p} {n} = 0` THENL \
-         [ ALL_TAC; \
+         [ {zero_close}; \
            ASM_CASES_TAC `MIN {p} {n} = 1` THENL \
            [ ALL_TAC; \
              SUBGOAL_THEN `0 < MIN {p} {n} - 1` ASSUME_TAC THENL \
@@ -25333,7 +25438,7 @@ fn build_short(
                     && sequential_summaries.len() >= 2
                     && query.contains("highdigits")
                 {
-                    match cmadd_principal_answer_tactic(arch, &spec, &exec, &plan, &query) {
+                    match cmadd_principal_answer_tactic(arch, &spec, &exec, &plan, &query, &steps) {
                         Ok(tactic) => {
                             println!(
                                 "ROUTE_REASON reason=cmadd-principal-answer bytes={}",
