@@ -107,9 +107,28 @@ cd "$repo" || {
 }
 
 # Only task/query/object are passed. No proof/specification path is referenced.
+#
+# Optional sealed-eval guard (XCII.528).  Opt-in: when BOTH
+# TEKMERION_SEALED_GUARD_MANIFEST and TEKMERION_SEALED_FREEZE_TAG are set, the
+# emitter runs in its `sealed-eval` guard with that manifest and freeze tag.
+# Setting only one is a usage error (fail closed).  With neither set the
+# invocation below is byte-identical to the default develop-mode call: the
+# extra argument vector is empty and contributes no words.
+guard_manifest="${TEKMERION_SEALED_GUARD_MANIFEST:-}"
+guard_freeze_tag="${TEKMERION_SEALED_FREEZE_TAG:-}"
+guard_args=()
+if [ -n "$guard_manifest" ] || [ -n "$guard_freeze_tag" ]; then
+  if [ -z "$guard_manifest" ] || [ -z "$guard_freeze_tag" ]; then
+    echo "sealed_compiler: TEKMERION_SEALED_GUARD_MANIFEST and TEKMERION_SEALED_FREEZE_TAG must both be set" >&2
+    exit 2
+  fi
+  guard_args=(--sealed-eval --sealed-manifest "$guard_manifest" --freeze-tag "$guard_freeze_tag")
+fi
+
 exec "$emit" \
   --task "$task" \
   --query "$statement" \
   --object "$object" \
   --mode answer \
-  --out "$out"
+  --out "$out" \
+  ${guard_args[@]+"${guard_args[@]}"}
