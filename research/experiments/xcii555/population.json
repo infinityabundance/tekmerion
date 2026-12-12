@@ -1,0 +1,45 @@
+{
+  "schema": "tekmerion-population/1",
+  "experiment": "XCII.555",
+  "task": "T11.95.4",
+  "purpose": "Clean-object constructor test for the frozen Montgomery constructor. Not a benchmark and not a sealed-census result.",
+  "seeds": {},
+  "targets": [
+    {
+      "id": "synthetic.arm.demont_p256_perm.BIGNUM_DEMONT_P256_CORRECT",
+      "label": "clean-object constructor test (register-permuted ARM demont_p256)",
+      "arch": "arm",
+      "source": ".bench/s2n-bignum/arm/p256/bignum_demont_p256.S",
+      "generator": "research/experiments/xcii555/make_permuted.py",
+      "object": ".bench/xcii555/demont_p256_perm.o",
+      "object_sha256": "89bcd4ddcfa5d0bc1e2488474ebc8d485a0668897219f77b2f8722fa946d7a5b",
+      "statement": "research/sealed/population2/queries/arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT.txt",
+      "statement_sha256": "03917cf54006c80d628827777c3d3faea3adad709789579b0466bf454aab668f",
+      "human_proof": "none (fresh object)",
+      "exposure_class": "clean-object (not a census target)"
+    },
+    {
+      "id": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT",
+      "label": "exposure-unknown x86 alt",
+      "arch": "x86",
+      "object": ".bench/s2n-bignum/x86/p256/bignum_demont_p256_alt.o",
+      "object_sha256": "09790b968619bd6ecae2966a9aa098aa9ff6c3bc1d7d96ff0ff884c91234e766",
+      "statement": "research/sealed/population2/queries/x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT.txt",
+      "statement_sha256": "b974b1244c64bc3b0d60a4f9a965fa3fe31103d9737d0352cad4573cecf27f79",
+      "human_proof": ".bench/s2n-bignum/x86/proofs/bignum_demont_p256_alt.ml (not read by the engine)",
+      "exposure_class": "unknown"
+    }
+  ],
+  "emitters": {
+    "arm": {
+      "path": "target/release/emit",
+      "sha256": "7ad60f0ebf4c0abeb2e8c371922bfadaba82ccc64253eec22ef2dffeafc81dd2",
+      "bytes": 5772192
+    },
+    "x86": {
+      "path": "target/release/emit_x86",
+      "sha256": "4f4a1f13cd42cf65d1e8f2878e1a80f3c17e6fb30f5abe366d2015e040925a7a",
+      "bytes": 5812696
+    }
+  }
+}

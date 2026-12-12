@@ -1,0 +1,43 @@
+
+.bench/xcii555/demont_p256_perm.o:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000000000 <bignum_demont_p256_alt>:
+       0:      	ldp	x5, x6, [x1]
+       4:      	ldp	x7, x8, [x1, #0x10]
+       8:      	lsl	x3, x5, #32
+       c:      	subs	x4, x5, x3
+      10:      	lsr	x2, x5, #32
+      14:      	sbc	x5, x5, x2
+      18:      	adds	x6, x6, x3
+      1c:      	adcs	x7, x7, x2
+      20:      	adcs	x8, x8, x4
+      24:      	adc	x5, x5, xzr
+      28:      	lsl	x3, x6, #32
+      2c:      	subs	x4, x6, x3
+      30:      	lsr	x2, x6, #32
+      34:      	sbc	x6, x6, x2
+      38:      	adds	x7, x7, x3
+      3c:      	adcs	x8, x8, x2
+      40:      	adcs	x5, x5, x4
+      44:      	adc	x6, x6, xzr
+      48:      	lsl	x3, x7, #32
+      4c:      	subs	x4, x7, x3
+      50:      	lsr	x2, x7, #32
+      54:      	sbc	x7, x7, x2
+      58:      	adds	x8, x8, x3
+      5c:      	adcs	x5, x5, x2
+      60:      	adcs	x6, x6, x4
+      64:      	adc	x7, x7, xzr
+      68:      	lsl	x3, x8, #32
+      6c:      	subs	x4, x8, x3
+      70:      	lsr	x2, x8, #32
+      74:      	sbc	x8, x8, x2
+      78:      	adds	x5, x5, x3
+      7c:      	adcs	x6, x6, x2
+      80:      	adcs	x7, x7, x4
+      84:      	adc	x8, x8, xzr
+      88:      	stp	x5, x6, [x0]
+      8c:      	stp	x7, x8, [x0, #0x10]
+      90:      	ret

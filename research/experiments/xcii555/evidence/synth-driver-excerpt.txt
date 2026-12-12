@@ -1,0 +1,16 @@
+# XCII.555 synthetic ARM permuted-object kernel run — decisive lines
+# source: .bench/xcii555/capture-synth/driver.log
+
+21977:===EXPECTED=== f90aded4f491d3c61c0547c300af8e533540376b9e1f1925ccb072559a2c6dfc
+22089:===VERDICT=== status=checked theorem=BIGNUM_DEMONT_P256_CORRECT conclusion_sha256=f90aded4f491d3c61c0547c300af8e533540376b9e1f1925ccb072559a2c6dfc hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=89bcd4ddcfa5d0bc1e2488474ebc8d485a0668897219f77b2f8722fa946d7a5b
+22090:===RESIDUAL===
+22091:===CLOSED===
+22092:===END===
+22093:cap.sh: group=2012575 rc=0 sampled_group_peak_rss_kb=187364 max_process_vmhwm_kb=187364
+22094:===EXPECTED SOURCE=== source=sealed-manifest conclusion_sha256=f90aded4f491d3c61c0547c300af8e533540376b9e1f1925ccb072559a2c6dfc object_sha256=0083e9906f2a261ebaed82a4405454dfc7530e8a509b80a956834948f09a9808
+22110:expected_object_sha256=0083e9906f2a261ebaed82a4405454dfc7530e8a509b80a956834948f09a9808
+22118:expected_statement_sha256=f90aded4f491d3c61c0547c300af8e533540376b9e1f1925ccb072559a2c6dfc
+22119:===EXEC CTOR=== ctor=ARM_MK_EXEC_RULE retried=0
+22120:Rejection: ObjectMismatch { expected: "0083e9906f2a261ebaed82a4405454dfc7530e8a509b80a956834948f09a9808", found: "89bcd4ddcfa5d0bc1e2488474ebc8d485a0668897219f77b2f8722fa946d7a5b" }
+22121:sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+22122:cap.sh: group=2012344 rc=5 sampled_group_peak_rss_kb=39848 max_process_vmhwm_kb=6196

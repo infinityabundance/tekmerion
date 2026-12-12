@@ -1,0 +1,9 @@
+{
+  "freeze_commit": "921fdbbdef7996b35e8f3554fd67a9769f6c22fd",
+  "freeze_tag": "freeze-xcii555-clean-montgomery",
+  "sealed_ids": [
+    "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
+    "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT"
+  ],
+  "note": "XCII.555 / T11.95.4: identity attestation for the clean-object constructor test. This is NOT the sealed population-2 census seal and does not make any target sealed."
+}

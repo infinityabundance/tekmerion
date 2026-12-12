@@ -1,0 +1,43 @@
+# XCII.555 x86 alt kernel run — decisive lines
+# source: .bench/xcii555/capture-x86/driver.log
+
+22041:===EXPECTED=== daec79b7c6eb1de7b518fa2a9259bbc801f1c34d6fe393698d91c6528ce04578
+22050:Failed after (user) CPU time of 6.10000000023e-05: Failure("X86_CONV: can't find `bytes_loaded .. .. bignum_demont_p256_alt_tmc` from ths")
+22051:ANSWER_EXCEPTION: Failure("X86_CONV: can't find `bytes_loaded .. .. bignum_demont_p256_alt_tmc` from ths")
+22053:Failure("X86_CONV: can't find `bytes_loaded .. .. bignum_demont_p256_alt_tmc` from ths")
+22054:===RESIDUAL===
+22074:===END===
+22075:cap.sh: group=2014787 rc=0 sampled_group_peak_rss_kb=307880 max_process_vmhwm_kb=308104
+22076:sealed: RETRY: first transcript shows the bytes_loaded constructor mismatch; rebuilding with X86_MK_CORE_EXEC_RULE
+44117:===EXPECTED=== daec79b7c6eb1de7b518fa2a9259bbc801f1c34d6fe393698d91c6528ce04578
+44270:ANSWER_EXCEPTION: Failure("NO_TAC")
+44273:===RESIDUAL===
+44293:===END===
+44294:cap.sh: group=2018013 rc=0 sampled_group_peak_rss_kb=307808 max_process_vmhwm_kb=307808
+44320:===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=1
+44321:Rejection: TacticException { detail: Diagnostic { text: "the capture recorded a tactic exception" } }
+44322:sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+44323:cap.sh: group=2014557 rc=5 sampled_group_peak_rss_kb=44232 max_process_vmhwm_kb=15432
+
+## final residual goal (attempt2)
+===RESIDUAL===
+1 subgoal (1 total)
+
+`forall z x a pc.
+     nonoverlapping (word pc,191) (z,8 * 4)
+     ==> ensures x86
+         (\s.
+              bytes_loaded s (word pc) (BUTLAST bignum_demont_p256_alt_tmc) /\
+              read RIP s = word pc /\
+              C_ARGUMENTS [z; x] s /\
+              bignum_from_memory (x,4) s = a)
+         (\s.
+              read RIP s = word (pc + 190) /\
+              (a < p_256
+               ==> bignum_from_memory (z,4) s =
+                   (inverse_mod p_256 (2 EXP 256) * a) MOD p_256))
+         (MAYCHANGE [RIP; RSI; RAX; RCX; RDX; R8; R9; R10; R11] ,,
+          MAYCHANGE [memory :> bytes (z,8 * 4)] ,,
+          MAYCHANGE SOME_FLAGS ,,
+          MAYCHANGE [events])`
+===END===

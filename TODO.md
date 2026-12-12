@@ -21827,6 +21827,17 @@ with the work they record.
   whose human proofs were not consulted (`p256k1`, `p521`, `sm2`, x86 variants), excluding every
   exposed target, and record the outcome. *Acceptance:* a jailed run with the freeze attestation and
   a per-target outcome; any close is the first genuine sealed result.
+  **Done with a hard boundary (2026-12-12, XCII.555).** No census Montgomery target is clean (four
+  ARM exposed, four x86 unknown), so no census sealed result is available. The only genuinely
+  unconsulted executable is a **fresh register permutation** of ARM `demont_p256` (37 instructions,
+  `ret` at 0x90, 0 mismatches modulo renaming; object `89bcd4dd…`, no human proof). Built with
+  `tools/repro_build.sh` (byte-identical), frozen (`experiment_id b36e6759…`, `src_tree
+  4605cd3e…`, attestation verified), emitted **inside the jail**, and applied outside it (HOL is not
+  in the jail): `===VERDICT=== status=checked … conclusion_sha256=f90aded4… hyp=0 frees=0
+  axiom_mask=1,2,3 object_sha256=89bcd4dd…`, empty residual, `===CLOSED===` — independently re-run by
+  the orchestrator. The adjudicator refuses only on `ObjectMismatch` (synthetic vs manifest object),
+  so this is a **clean-object constructor test**, not an admitted or sealed-census result. The x86
+  alt target (exposure unknown) leaves `Failure("NO_TAC")` with the whole goal as residual.
 - [ ] **T11.95.5 (P0)** Harden certificate versioning: bind the verdict to the **new answer bytes**,
   the **requested theorem** and the **standard executable**; verify the previous certificate exists;
   require the regression population identity. The current test accepts `theorem=X` for
