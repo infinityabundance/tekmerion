@@ -21564,14 +21564,15 @@ the outstanding checks. Ledger edits are committed with the work they record.
   branch→epilogue step handing the closer the top-level `ensures`. Next design: (a) a new closer
   gated by a decoded predicate false for the standard object, or (b) a new certificate version with
   release-path re-adjudication. No generalisation claim.
-- [ ] **T11.92.9 (P1)** Evaluate a **deduplicated** combined-mutation population; make object-digest
+- [~] **T11.92.9 (P1)** Evaluate a **deduplicated** combined-mutation population; make object-digest
   deduplication mandatory in the generator. *Acceptance:* the generator reports and removes
   previously encountered object digests; the population manifest states new vs repeated counts.
-  **Done (2026-12-12, XCII.545).** The generator dedupes against all 263 recorded object digests
-  (and within the run); seed 5334 consumed 70 candidates for **50 new / 20 repeated**, 0 overlap.
-  The 5334 schedule population is measured: **14/50 checked (28%)**, 36 tactic failures, 0 crashes,
-  with a pre-run freeze (emitter `143b2799…`, `pass_close.rs` `627134d2…`, revision `4d8de54`)
-  re-checked unchanged after the run; every checked row's verdict binds its own object digest.
+  **Progress (2026-12-12, XCII.545).** Deduplication is implemented and enforced against all 263
+  recorded object digests (and within the run); seed 5334 consumed 70 candidates for **50 new / 20
+  repeated**, 0 overlap. The **schedule** arm of 5334 is measured: **14/50 checked (28%)**, 36 tactic
+  failures, 0 crashes, pre-run freeze re-checked unchanged. The combined three-operator 5334
+  population was not run (≈5 h at ~126 s/check); the register and substitution arms remain the
+  seed-5333 results (50/50 each) until a combined deduplicated run is dispatched.
 - [ ] **T11.92.10 (P1)** Transfer the mathematical mechanisms across algorithm families. *Acceptance:*
   one mechanism implemented and checked on a second family, or a named refusal.
   **Status (2026-12-12).** Not started in this pass. The nearest candidates are the sequential-phase

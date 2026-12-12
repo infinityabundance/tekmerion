@@ -1,10 +1,10 @@
 # Prose review — every non-item prose block
 
-Blocks read: 524.  Blocks recorded here: 524.  Unaccounted: 0.
+Blocks read: 525.  Blocks recorded here: 525.  Unaccounted: 0.
 
 | Classification | Count |
 |---|---:|
-| informational | 449 |
+| informational | 450 |
 | actionable | 14 |
 | uncertain-actionable | 61 |
 
@@ -540,3 +540,4 @@ alongside the 393 blocks that were previously unaccounted; none is dropped.
 | 20866 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.89 — Review intake, 2026-12-11 (post-`a4650a5` and post-`1f2f9ef`) | `prose:t11-89-review-intake-2026-12-11-post-a4650a5-and-post-1f2f9e:f14046e0549f` | informational | records context, provenance or a measured result; states no new obligation | Every explicit instruction in both reviews is captured here. Overlaps name the earlier id. |
 | 21133 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.90 — Review intake, 2026-12-11 (post-`76bdf1f`) | `prose:t11-90-review-intake-2026-12-11-post-76bdf1f:5bfe93a83156` | informational | records context, provenance or a measured result; states no new obligation | Every explicit instruction in the review is captured here. |
 | 21342 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.91 — Review intake, 2026-12-12 (post-`a4be32c`) | `prose:t11-91-review-intake-2026-12-12-post-a4be32c:f07432124112` | informational | records context, provenance or a measured result; states no new obligation | Every explicit instruction in the review and the accompanying note is captured here. The review places a temporary moratorium on new infrast |
+| 21497 | T11.63 — Intake 2026-12-09 (post-12e795f: truncated Montgomery multiplier, evidence accumulation, spec gate) > T11.92 — Review intake, 2026-12-12 (post-`88f4d74`, held-out seed) | `prose:t11-92-review-intake-2026-12-12-post-88f4d74-held-out-seed:2a07c9411fb5` | informational | records context, provenance or a measured result; states no new obligation | Every explicit instruction in the review and the accompanying note is captured here. The held-out run is the evidence; this section reconcil |

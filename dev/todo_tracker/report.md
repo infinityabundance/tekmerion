@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `391993375894ddf6695a2729e0ed10310e2b38c7`  
-TODO digest: `sha256:9dd6226022eb9e26382464b34cfaf328c805868b2a254990bb8111f70f94dd6d`
+Revision: `3dfecf625426637a464accdc5b4d216401d19d94`  
+TODO digest: `sha256:6450e37b9d07ff031d2371fc801c8116544b07f4e4d5ca0b2b0dae466d01c9f1`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,18 +12,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3576 |
-| Checkbox items | 3070 |
+| Total actionable (current) | 3589 |
+| Checkbox items | 3083 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 2 |
 | Audited | 17 |
-| Unaudited | 3559 |
+| Unaudited | 3572 |
 | Completed and acceptance-verified | 15 |
-| Historically complete, unverified | 1215 |
-| In progress | 218 |
+| Historically complete, unverified | 1217 |
+| In progress | 219 |
 | Partial | 1 |
-| Open | 1520 |
+| Open | 1530 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -41,10 +41,10 @@ These are three separate states.  Only the third counts as verified.
 
 | State | Count |
 |---|---:|
-| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1231 |
+| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1233 |
 | SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 363 |
 | ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 15 |
-| Unverified (marked but not acceptance-verified) | 1216 |
+| Unverified (marked but not acceptance-verified) | 1218 |
 
 A `[x]` tick is a historical marker.  A located item-ID pointer in
 `research/receipts/**` or a commit subject is supporting evidence that
@@ -54,10 +54,10 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 
 ## Prose accounting
 
-- Non-item prose blocks read: 524
+- Non-item prose blocks read: 525
 - Cue-captured prose items: 126
-- Explicitly classified by the prose review: 524
-  (informational 449, actionable 14,
+- Explicitly classified by the prose review: 525
+  (informational 450, actionable 14,
   uncertain-actionable 61)
 - Unaccounted prose: 0
 
@@ -101,7 +101,7 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 31 | `E5` | blocked | 209 | **E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.* |
 | 32 | `F1` | historically_complete_unverified | 217 | **F1. Build HOL Light + TacticTrace + s2n-bignum.** ARM exit 0 (6,331 s, 348 objects). x86 |
 | 33 | `F2` | historically_complete_unverified | 218 | **F2. `collect-problems.py`; record actual counts by category.** **2,622 confirmed** at th |
-| … | … | … | … | 3534 more |
+| … | … | … | … | 3547 more |
 
 ## Deferrals before the execution cursor
 
