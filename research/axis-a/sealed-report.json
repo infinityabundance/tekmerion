@@ -23,6 +23,29 @@
   "data_errors": [],
   "generated_by": "tools/sealed_report.py",
   "generated_from": "56c574e43f78dc97c3cb0f416066896aa2bc0ef114b6f9e8bb3442099e918924",
+  "population_status": {
+    "population_count": 2,
+    "populations": {
+      "pilot": {
+        "blind": false,
+        "counts_as_independent_synthesis": false,
+        "reason": "its 12 result rows and typed refusals are published in research/axis-a/sealed-results.csv and research/axis-a/sealed-refusals.json, so it can no longer be blind",
+        "status": "development-fixture",
+        "targets": 12
+      },
+      "population2": {
+        "blind": false,
+        "counts_as_independent_synthesis": false,
+        "reason": "its 35 result rows and typed refusals are published in research/axis-a/sealed-results-population2-sealedguard2.csv and research/sealed/population2/sealed-refusals-sealedguard2.json, so it can no longer be blind",
+        "status": "development-fixture",
+        "targets": 35
+      }
+    },
+    "schema": "tekmerion-sealed-population-status",
+    "statement": "No result on these populations counts as independent synthesis: every target, answer and refusal is already published, so each population is a development fixture. An independent-synthesis claim requires a fresh population selected and frozen before any receipt naming its ops is written (research/sealed/population3-plan.md).",
+    "target_count": 47,
+    "version": 1
+  },
   "populations": {
     "pilot": {
       "answer_bearing_targets": 0,

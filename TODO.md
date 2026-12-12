@@ -21436,14 +21436,26 @@ ledger edits for this section are committed with the work they record, not as se
   is accepted; `tests/test_dependency_closure.py` requires `accepted=false` and the
   `adjudication:answer_sha256-mismatch` reason (not a checksum), and skips only with a loud message
   when the observation store is absent. 10 tests pass.
-- [ ] **T11.91.10 (P1)** Treat the 47 sealed targets as **development fixtures** and preserve a
+- [x] **T11.91.10 (P1)** Treat the 47 sealed targets as **development fixtures** and preserve a
   separate, independently selected population for future blind testing.
   *Acceptance:* the fixture status is recorded in the sealed report, and a fresh independent
   population is registered before its receipts are written.
-- [ ] **T11.91.11 (P1)** Use the tracker rather than extend it: advance the audit cursor with real
+  **Done with a feasibility blocker (2026-12-12, XCII.540).** `sealed-report.json`/`.md` now carry
+  `population_status`: both populations are `development-fixture` (results and refusals published),
+  and no result on them counts as independent synthesis. `research/sealed/population3-plan.{md,json}`
+  preregisters the exact selection/query/digest rules and refuses a selection overlapping the 47
+  task ids. **Blocker:** against the current 898-row ledger the freeze-epoch rule yields 36 groups
+  but only 5 distinct ops (below the preregistered 6), and the live-receipt rule yields 0 groups
+  (all 89 ledger ops are named in receipts). A blind population therefore requires a freshly frozen
+  ledger that admits unreceipted ops; the plan records this stop condition.
+- [x] **T11.91.11 (P1)** Use the tracker rather than extend it: advance the audit cursor with real
   audits (A7 → A8+) and keep the ledger edits inside the work commits.
   *Acceptance:* `audited` count advances with acceptance evidence, and no new administrative tool is
   added for this section.
+  **Done (2026-12-12).** Real audits: A7 (`research/00-VERDICT.md` negative-results section) and A8
+  (comparator table in `research/02-EXPERIMENTS.md`) are acceptance-verified, moving the cursor
+  **A7 → B1**; eight T11.91 items were audited with acceptance evidence. `audited` 7 → 17,
+  acceptance-verified 6 → 15. No new administrative tool was added.
 - [ ] **T11.91.12 (P0)** Certified **quotient-witness synthesis** (Montgomery, division and modular
   arithmetic leverage). *Acceptance:* a reusable certified constructor, or a named residual.
 - [ ] **T11.91.13 (P0)** Live **higher-order DSFB integration**: one stored failure → residual →

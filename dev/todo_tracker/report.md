@@ -1,8 +1,8 @@
 # TODO tracker — outstanding-work report
 
 Source: `TODO.md`  
-Revision: `d3e268e1fe872c11258274262114a875b3a6de2f`  
-TODO digest: `sha256:bce55f06bf03946f3159a2f1bacf50a80642035b998b2722ff8c1a6e8087f5df`
+Revision: `122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72`  
+TODO digest: `sha256:ba394625e7ceb0130fa403af372d73ed49bb2ab97d43b4b7abc9435ae337e2ce`
 
 This report is produced by the standalone instrument in `dev/todo_tracker/`.
 It counts administrative requirements; it does not compute or certify benchmark,
@@ -12,18 +12,18 @@ coverage or assurance statistics, and it never declares a kernel verdict.
 
 | Metric | Count |
 |---|---:|
-| Total actionable (current) | 3560 |
-| Checkbox items | 3054 |
+| Total actionable (current) | 3576 |
+| Checkbox items | 3070 |
 | Numbered requirements | 380 |
 | Cue-captured prose items | 126 |
 | Removed (historical baseline) | 2 |
-| Audited | 7 |
-| Unaudited | 3553 |
-| Completed and acceptance-verified | 6 |
-| Historically complete, unverified | 1215 |
+| Audited | 17 |
+| Unaudited | 3559 |
+| Completed and acceptance-verified | 15 |
+| Historically complete, unverified | 1213 |
 | In progress | 218 |
-| Partial | 0 |
-| Open | 1514 |
+| Partial | 1 |
+| Open | 1522 |
 | Blocked | 100 |
 | Stale | 0 |
 | Regressed | 0 |
@@ -41,10 +41,10 @@ These are three separate states.  Only the third counts as verified.
 
 | State | Count |
 |---|---:|
-| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1222 |
-| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 354 |
-| ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 6 |
-| Unverified (marked but not acceptance-verified) | 1216 |
+| HISTORICALLY_MARKED_COMPLETE (`[x]`) | 1229 |
+| SUPPORTING_EVIDENCE_LOCATED (item-ID pointer) | 362 |
+| ACCEPTANCE_CRITERIA_VERIFIED (checked and recorded) | 15 |
+| Unverified (marked but not acceptance-verified) | 1214 |
 
 A `[x]` tick is a historical marker.  A located item-ID pointer in
 `research/receipts/**` or a commit subject is supporting evidence that
@@ -54,30 +54,28 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 
 ## Prose accounting
 
-- Non-item prose blocks read: 523
+- Non-item prose blocks read: 524
 - Cue-captured prose items: 126
-- Explicitly classified by the prose review: 523
-  (informational 448, actionable 14,
+- Explicitly classified by the prose review: 524
+  (informational 449, actionable 14,
   uncertain-actionable 61)
 - Unaccounted prose: 0
 
 ## Cursors
 
-- Audit cursor: `A7` at line 70 — historically_complete_unverified — `TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim`
-- Execution cursor: `A7` at line 70 — historically_complete_unverified — `TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim`
-- Earliest outstanding: `A7` at line 70 — historically_complete_unverified — `TODO — Tekmerion > A. Claim corrections — blocking, do before any new claim`
-- Current requirement: `A7`
-- Current document position: line 70
+- Audit cursor: `B1` at line 86 — historically_complete_unverified — `TODO — Tekmerion > B. Revocation-engine lifecycle hardening (external code review)`
+- Execution cursor: `B1` at line 86 — historically_complete_unverified — `TODO — Tekmerion > B. Revocation-engine lifecycle hardening (external code review)`
+- Earliest outstanding: `B1` at line 86 — historically_complete_unverified — `TODO — Tekmerion > B. Revocation-engine lifecycle hardening (external code review)`
+- Current requirement: `B1`
+- Current document position: line 86
 - Next executable action: verify the acceptance criteria and record the verification; a pointer is not verification
-- Last audited revision: `9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975`
+- Last audited revision: `122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72`
 - Consistency issues: 1
 
 ## Outstanding items (first 25, document order)
 
 | Order | ID | Status | Line | Title |
 |---:|---|---|---:|---|
-| 7 | `A7` | historically_complete_unverified | 70 | **A7. Rewrite the negative-results section.** |
-| 8 | `A8` | historically_complete_unverified | 76 | **A8. Fix the comparator table.** |
 | 9 | `B1` | historically_complete_unverified | 86 | **B1. Round-trip after update.** |
 | 10 | `B2` | historically_complete_unverified | 91 | **B2. Shared validated constructor.** |
 | 11 | `B3` | historically_complete_unverified | 95 | **B3. Separate event delta from effective status.** |
@@ -101,7 +99,9 @@ acceptance check sets `ACCEPTANCE_CRITERIA_VERIFIED`.
 | 29 | `E3` | blocked | 201 | **E3. Ablation over which architecture is solved first.** **BLOCKED on F4:** ARM-first and |
 | 30 | `E4` | historically_complete_unverified | 204 | **E4. Freeze the lemma bank before held-out evaluation,** or classify the experiment as on |
 | 31 | `E5` | blocked | 209 | **E5. Memorisation probe per model; verbatim and obfuscated query variants both reported.* |
-| … | … | … | … | 3527 more |
+| 32 | `F1` | historically_complete_unverified | 217 | **F1. Build HOL Light + TacticTrace + s2n-bignum.** ARM exit 0 (6,331 s, 348 objects). x86 |
+| 33 | `F2` | historically_complete_unverified | 218 | **F2. `collect-problems.py`; record actual counts by category.** **2,622 confirmed** at th |
+| … | … | … | … | 3534 more |
 
 ## Deferrals before the execution cursor
 

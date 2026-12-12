@@ -131,51 +131,67 @@
       "result": "A6 acceptance verified.",
       "start_revision": "9197d7b8f0127ea602f5aa3dbcdae9cbc07f1975",
       "tests": ""
+    },
+    {
+      "action": "",
+      "attempt_no": 1,
+      "blocker": "",
+      "closed": true,
+      "end_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "evidence": [
+        "research/receipts/xcii533-heldout-seed.md"
+      ],
+      "next_action": "complete the remaining work",
+      "remaining": "schedule 026-049, substitution 011-049",
+      "requirement_id": "T11.91.1",
+      "result": "",
+      "start_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "tests": ""
     }
   ],
   "counts": {
-    "audited": 7,
+    "audited": 17,
     "by_checkbox": {
-      " ": 1514,
+      " ": 1522,
       "!": 100,
-      "x": 1222,
-      "~": 218
+      "x": 1229,
+      "~": 219
     },
     "by_kind": {
-      "checkbox": 3054,
+      "checkbox": 3070,
       "numbered": 380,
       "prose": 126
     },
     "statuses": {
       "blocked": 100,
-      "completed_with_evidence": 6,
+      "completed_with_evidence": 15,
       "duplicate": 1,
-      "historically_complete_unverified": 1215,
+      "historically_complete_unverified": 1213,
       "in_progress": 218,
-      "open": 1514,
-      "partial": 0,
+      "open": 1522,
+      "partial": 1,
       "regressed": 0,
       "stale": 0,
       "standing": 1,
       "superseded": 0,
       "unaudited": 505
     },
-    "total": 3560,
-    "unaudited": 3553
+    "total": 3576,
+    "unaudited": 3559
   },
   "historical": {
-    "ACCEPTANCE_CRITERIA_VERIFIED": 6,
-    "HISTORICALLY_MARKED_COMPLETE": 1222,
-    "SUPPORTING_EVIDENCE_LOCATED": 354,
-    "current_x": 1222,
+    "ACCEPTANCE_CRITERIA_VERIFIED": 15,
+    "HISTORICALLY_MARKED_COMPLETE": 1229,
+    "SUPPORTING_EVIDENCE_LOCATED": 362,
+    "current_x": 1229,
     "dispositions": {
-      "completed_with_evidence": 6,
+      "completed_with_evidence": 15,
       "duplicate": 2,
-      "historically_complete_unverified": 1215
+      "historically_complete_unverified": 1213
     },
     "removed_x": 1,
-    "total_x": 1223,
-    "unverified": 1216
+    "total_x": 1230,
+    "unverified": 1214
   },
   "items": [
     {
@@ -307,34 +323,37 @@
       "status": "completed_with_evidence"
     },
     {
-      "audit_note": "",
-      "audit_revision": null,
-      "audited": false,
+      "audit_note": "research/00-VERDICT.md section 'A negative result is pointless' is rewritten with the three required commitments, including 'If no arm clears the bar, stop and say so.'",
+      "audit_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "audited": true,
       "blocker": "",
-      "disposition": "historically_complete_unverified",
-      "evidence": [],
+      "disposition": "completed_with_evidence",
+      "evidence": [
+        "research/00-VERDICT.md"
+      ],
       "id": "A7",
       "kind": "checkbox",
-      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "next_action": "",
       "original_id": "A7",
       "removed": false,
-      "status": "historically_complete_unverified"
+      "status": "completed_with_evidence"
     },
     {
-      "audit_note": "",
-      "audit_revision": null,
-      "audited": false,
+      "audit_note": "Comparator table in research/02-EXPERIMENTS.md carries revision, attempts and mode for every number, with the non-mixing rule stated.",
+      "audit_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "audited": true,
       "blocker": "",
-      "disposition": "historically_complete_unverified",
+      "disposition": "completed_with_evidence",
       "evidence": [
-        "research/receipts/xcii73-evaluation-protocol.md:123"
+        "research/receipts/xcii73-evaluation-protocol.md:123",
+        "research/02-EXPERIMENTS.md"
       ],
       "id": "A8",
       "kind": "checkbox",
-      "next_action": "verify the acceptance criteria and record the verification; a pointer is not verification",
+      "next_action": "",
       "original_id": "A8",
       "removed": false,
-      "status": "historically_complete_unverified"
+      "status": "completed_with_evidence"
     },
     {
       "audit_note": "",
@@ -51068,9 +51087,256 @@
       "original_id": "T11.90.18",
       "removed": false,
       "status": "historically_complete_unverified"
+    },
+    {
+      "audit_note": "Held-out seeds 5331/5332/5333; register 50/50 checked, schedule 16 checked/10 tactic-failed, substitution 11 checked; 63 not run; per-variant verdict lines in xcii533.",
+      "audit_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "audited": true,
+      "blocker": "",
+      "disposition": "partial",
+      "evidence": [
+        "research/receipts/xcii533-heldout-seed.md"
+      ],
+      "id": "T11.91.1",
+      "kind": "checkbox",
+      "next_action": "complete the remaining work",
+      "original_id": "T11.91.1",
+      "removed": false,
+      "status": "partial"
+    },
+    {
+      "audit_note": "ARM registry 295/463, census 18/18; registry refusals 18->0",
+      "audit_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "audited": true,
+      "blocker": "",
+      "disposition": "completed_with_evidence",
+      "evidence": [
+        "commit:084ed7f:T11.91.2: report ARM registry coverage and register the census families",
+        "research/receipts/xcii534-arm-registry.md"
+      ],
+      "id": "T11.91.2",
+      "kind": "checkbox",
+      "next_action": "",
+      "original_id": "T11.91.2",
+      "removed": false,
+      "status": "completed_with_evidence"
+    },
+    {
+      "audit_note": "Jail carries sealed guard via attestation; 0/35/0 jailed; tamper controls refuse",
+      "audit_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "audited": true,
+      "blocker": "",
+      "disposition": "completed_with_evidence",
+      "evidence": [
+        "commit:2b08827:T11.91.3: carry the sealed guard into the tree-isolated jail via a freeze attestation",
+        "research/receipts/xcii535-sealed-jail-guard.md"
+      ],
+      "id": "T11.91.3",
+      "kind": "checkbox",
+      "next_action": "",
+      "original_id": "T11.91.3",
+      "removed": false,
+      "status": "completed_with_evidence"
+    },
+    {
+      "audit_note": "InductionObligation enum; exit routed by identity; 9 subgoals; terminal is CMADD_TERMINAL",
+      "audit_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "audited": true,
+      "blocker": "",
+      "disposition": "completed_with_evidence",
+      "evidence": [
+        "commit:9576562:T11.91.4: route induction obligations by typed identity, not the next ALL_TAC",
+        "research/receipts/xcii537-induction-routing.md"
+      ],
+      "id": "T11.91.4",
+      "kind": "checkbox",
+      "next_action": "",
+      "original_id": "T11.91.4",
+      "removed": false,
+      "status": "completed_with_evidence"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.91.5",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.91.5",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "ReachingDefinition four-variant enum; PathDependent refused; Unsupported visible",
+      "audit_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "audited": true,
+      "blocker": "",
+      "disposition": "completed_with_evidence",
+      "evidence": [
+        "commit:b28009d:T11.91.6: type reaching definitions and resolve values at merge nodes",
+        "research/receipts/xcii538-reaching-definitions.md"
+      ],
+      "id": "T11.91.6",
+      "kind": "checkbox",
+      "next_action": "",
+      "original_id": "T11.91.6",
+      "removed": false,
+      "status": "completed_with_evidence"
+    },
+    {
+      "audit_note": "ValueDefinition merge nodes; operand versions from resolution; six controls",
+      "audit_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "audited": true,
+      "blocker": "",
+      "disposition": "completed_with_evidence",
+      "evidence": [
+        "research/receipts/xcii538-reaching-definitions.md"
+      ],
+      "id": "T11.91.7",
+      "kind": "checkbox",
+      "next_action": "",
+      "original_id": "T11.91.7",
+      "removed": false,
+      "status": "completed_with_evidence"
+    },
+    {
+      "audit_note": "evidence_record_complete 223/256; 0 recoverable/231 permanent/15 superseded",
+      "audit_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "audited": true,
+      "blocker": "",
+      "disposition": "completed_with_evidence",
+      "evidence": [
+        "commit:122dcfa:T11.91.8: classify evidence-record gaps and require the substitution control",
+        "research/receipts/xcii539-evidence-record-completeness.md:3",
+        "research/receipts/xcii539-evidence-record-completeness.md"
+      ],
+      "id": "T11.91.8",
+      "kind": "checkbox",
+      "next_action": "",
+      "original_id": "T11.91.8",
+      "removed": false,
+      "status": "completed_with_evidence"
+    },
+    {
+      "audit_note": "Substitution control required; accepted=false via adjudication mismatch",
+      "audit_revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
+      "audited": true,
+      "blocker": "",
+      "disposition": "completed_with_evidence",
+      "evidence": [
+        "research/receipts/xcii539-evidence-record-completeness.md:3",
+        "research/receipts/xcii539-evidence-record-completeness.md"
+      ],
+      "id": "T11.91.9",
+      "kind": "checkbox",
+      "next_action": "",
+      "original_id": "T11.91.9",
+      "removed": false,
+      "status": "completed_with_evidence"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.91.10",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.91.10",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.91.11",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.91.11",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.91.12",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.91.12",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.91.13",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.91.13",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.91.14",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.91.14",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.91.15",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.91.15",
+      "removed": false,
+      "status": "open"
+    },
+    {
+      "audit_note": "",
+      "audit_revision": null,
+      "audited": false,
+      "blocker": "",
+      "disposition": "open",
+      "evidence": [],
+      "id": "T11.91.16",
+      "kind": "checkbox",
+      "next_action": "begin requirement",
+      "original_id": "T11.91.16",
+      "removed": false,
+      "status": "open"
     }
   ],
-  "revision": "d3e268e1fe872c11258274262114a875b3a6de2f",
+  "revision": "122dcfa507a5b3276fcc95ed1fc0d7b748d9fc72",
   "schema": 2,
-  "todo_digest": "bce55f06bf03946f3159a2f1bacf50a80642035b998b2722ff8c1a6e8087f5df"
+  "todo_digest": "ba394625e7ceb0130fa403af372d73ed49bb2ab97d43b4b7abc9435ae337e2ce"
 }
