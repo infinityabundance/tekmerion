@@ -21844,9 +21844,20 @@ with the work they record.
   `BIGNUM_MADD_CORRECT`, which must be refused.
   *Acceptance:* negative controls for each binding, and no admission authority that bypasses the
   existing observation/adjudication path.
+  **Done (2026-12-12, XCII.556).** The tool now requires the verdict to match the task theorem, the
+  expected object digest, and the sha256 of the new answer (via `answer_sha256`/`answer_fed_sha256`
+  or a structured `--adjudication-record`); it requires an existing `--old-certificate` whose digest
+  matches, and an `--experiment-id` equal to the manifest's top-level identity. Six negative controls
+  refuse (wrong theorem, object, answer digest, missing old certificate, missing population identity,
+  no answer digest); 21 tests pass. The docstring states it records evidence and does **not** confer
+  admission.
 - [ ] **T11.95.6 (P0)** Encode the pre/post-drift distinction in the machine-readable manifest:
   XCII.548 post-drift rows must not aggregate as checked under the frozen identity.
   *Acceptance:* per-row `phase`/`drift` field and counts that reconcile with the receipt.
+  **Done (2026-12-12, XCII.556).** Every XCII.548 row carries `phase` (`pre-drift`/`post-drift`) and
+  `drift_reason`; the top level records `pre_drift_counts`/`post_drift_counts`.
+  `validate_manifest.py` recomputes both and only counts pre-drift rows as frozen: schedule 29/21 and
+  substitution 18/0 pre-drift; substitution 30/0, register 21/0 and 29 not run post-drift.
 - [ ] **T11.95.7 (P0)** Close the remaining ARM Montgomery targets, starting with `sm2`, then
   `p256k1` and `p521` (multiplier rewrite and digitisation/bounds), and generalise to the
   variable-length x86 induction. *Acceptance:* checked verdicts, or a named residual per target.

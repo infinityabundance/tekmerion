@@ -123,6 +123,39 @@
       "not_run": 29
     }
   },
+  "counts_note": "The counts block above is the raw aggregate over all rows across both phases and is not the frozen measurement. pre_drift_counts is the frozen measurement; post_drift_counts is diagnostic only (the sweep crossed commits d49d9a4 and c7b0d0d after frozen revision 1ce08bc4). 'failed' corresponds to a kernel tactic failure.",
+  "pre_drift_counts": {
+    "schedule_reordering": {
+      "total": 50,
+      "checked": 29,
+      "failed": 21,
+      "not_run": 0,
+      "crashed": 0
+    },
+    "instruction_substitution": {
+      "total": 18,
+      "checked": 18,
+      "failed": 0,
+      "not_run": 0,
+      "crashed": 0
+    }
+  },
+  "post_drift_counts": {
+    "instruction_substitution": {
+      "total": 30,
+      "checked": 30,
+      "failed": 0,
+      "not_run": 0,
+      "crashed": 0
+    },
+    "register_permutation": {
+      "total": 50,
+      "checked": 21,
+      "failed": 0,
+      "not_run": 29,
+      "crashed": 0
+    }
+  },
   "stop": "in progress (150min)",
   "variants": [
     {
@@ -155,7 +188,9 @@
       "elapsed_s": 127.8,
       "log": ".bench/xcii548/logs/kernel_sched_000.log",
       "transcript_sha256": "7f3649aa93dcf4cf60a919ef0f98222349e720061c6190919a8bc75528d106be",
-      "workdir": ".bench/xcii548/sealed_sched_000"
+      "workdir": ".bench/xcii548/sealed_sched_000",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -187,7 +222,9 @@
       "elapsed_s": 128.1,
       "log": ".bench/xcii548/logs/kernel_sched_001.log",
       "transcript_sha256": "0ff558bacc4629a1792d36bff6c6d6c40796806b70467e80b73b4c3e9211e499",
-      "workdir": ".bench/xcii548/sealed_sched_001"
+      "workdir": ".bench/xcii548/sealed_sched_001",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -219,7 +256,9 @@
       "elapsed_s": 129.2,
       "log": ".bench/xcii548/logs/kernel_sched_002.log",
       "transcript_sha256": "797a905ba1cecb57b97121ccdfc4b313cdf86a2f417d13ac6039d53bb2b48a2d",
-      "workdir": ".bench/xcii548/sealed_sched_002"
+      "workdir": ".bench/xcii548/sealed_sched_002",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -251,7 +290,9 @@
       "elapsed_s": 127.6,
       "log": ".bench/xcii548/logs/kernel_sched_003.log",
       "transcript_sha256": "59493e7d128bc8fa526fa34673418c8d46b56212d3a7e5896dfb73ea730bd0bf",
-      "workdir": ".bench/xcii548/sealed_sched_003"
+      "workdir": ".bench/xcii548/sealed_sched_003",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -283,7 +324,9 @@
       "elapsed_s": 127.3,
       "log": ".bench/xcii548/logs/kernel_sched_004.log",
       "transcript_sha256": "3665f13723e896092398f7f4ba024bb92087a03e860c70426d10f73bd47a58b8",
-      "workdir": ".bench/xcii548/sealed_sched_004"
+      "workdir": ".bench/xcii548/sealed_sched_004",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -315,7 +358,9 @@
       "elapsed_s": 128.1,
       "log": ".bench/xcii548/logs/kernel_sched_005.log",
       "transcript_sha256": "b89af5e7365598a77088ad4992e08b9997625783e81f9700efb0978e7b550b8b",
-      "workdir": ".bench/xcii548/sealed_sched_005"
+      "workdir": ".bench/xcii548/sealed_sched_005",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -347,7 +392,9 @@
       "elapsed_s": 124.6,
       "log": ".bench/xcii548/logs/kernel_sched_006.log",
       "transcript_sha256": "46f3b9b42309422ac6484f7e2678fa9275bd65bf8aa20ef4ea6ba019b252a50e",
-      "workdir": ".bench/xcii548/sealed_sched_006"
+      "workdir": ".bench/xcii548/sealed_sched_006",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -379,7 +426,9 @@
       "elapsed_s": 124.0,
       "log": ".bench/xcii548/logs/kernel_sched_007.log",
       "transcript_sha256": "b85f0c2972973384b7f7532900fae19f049e389eda39bb3676594a170aa37d87",
-      "workdir": ".bench/xcii548/sealed_sched_007"
+      "workdir": ".bench/xcii548/sealed_sched_007",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -411,7 +460,9 @@
       "elapsed_s": 125.0,
       "log": ".bench/xcii548/logs/kernel_sched_008.log",
       "transcript_sha256": "461a1766881041f613fd0a90838e906cf001bc09760704f1a69fccdcb5faef79",
-      "workdir": ".bench/xcii548/sealed_sched_008"
+      "workdir": ".bench/xcii548/sealed_sched_008",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -443,7 +494,9 @@
       "elapsed_s": 129.1,
       "log": ".bench/xcii548/logs/kernel_sched_009.log",
       "transcript_sha256": "049ef1bcff84bdfa6ee1c5ff1dc4b22ea51d86681d3c1c33bf21d852b5ebceb4",
-      "workdir": ".bench/xcii548/sealed_sched_009"
+      "workdir": ".bench/xcii548/sealed_sched_009",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -475,7 +528,9 @@
       "elapsed_s": 127.0,
       "log": ".bench/xcii548/logs/kernel_sched_010.log",
       "transcript_sha256": "c4c7eec86979bb4fb2eca40f0d0b77c30b62dac5faf6a17da2957b225a3fc101",
-      "workdir": ".bench/xcii548/sealed_sched_010"
+      "workdir": ".bench/xcii548/sealed_sched_010",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -507,7 +562,9 @@
       "elapsed_s": 124.5,
       "log": ".bench/xcii548/logs/kernel_sched_011.log",
       "transcript_sha256": "535f00c98c6d3c855a00a88b50112bc4e8c05d2c943e655b95f0ec6bcc35b241",
-      "workdir": ".bench/xcii548/sealed_sched_011"
+      "workdir": ".bench/xcii548/sealed_sched_011",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -539,7 +596,9 @@
       "elapsed_s": 125.2,
       "log": ".bench/xcii548/logs/kernel_sched_012.log",
       "transcript_sha256": "4080d648924727b78042d07354c64077423f66a1e9cc730d8e2ad0b45a842103",
-      "workdir": ".bench/xcii548/sealed_sched_012"
+      "workdir": ".bench/xcii548/sealed_sched_012",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -571,7 +630,9 @@
       "elapsed_s": 129.9,
       "log": ".bench/xcii548/logs/kernel_sched_013.log",
       "transcript_sha256": "f9dfc6327d05b87dda74dc5e9ca4141c4b3e240ebab1de7adb0fc764abfa5a13",
-      "workdir": ".bench/xcii548/sealed_sched_013"
+      "workdir": ".bench/xcii548/sealed_sched_013",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -603,7 +664,9 @@
       "elapsed_s": 129.9,
       "log": ".bench/xcii548/logs/kernel_sched_014.log",
       "transcript_sha256": "b0a0c7a822d63a889f8d9e962908141eb954dba685baaaf71990f27de0634732",
-      "workdir": ".bench/xcii548/sealed_sched_014"
+      "workdir": ".bench/xcii548/sealed_sched_014",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -635,7 +698,9 @@
       "elapsed_s": 128.7,
       "log": ".bench/xcii548/logs/kernel_sched_015.log",
       "transcript_sha256": "9a30071e70431d21a43f114cfb565c6296ac906b5d7dbd995f1203e5a0fd5a08",
-      "workdir": ".bench/xcii548/sealed_sched_015"
+      "workdir": ".bench/xcii548/sealed_sched_015",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -667,7 +732,9 @@
       "elapsed_s": 128.4,
       "log": ".bench/xcii548/logs/kernel_sched_016.log",
       "transcript_sha256": "37639a96ca91e73801d73cae6054956d3a78f42d38a6b25957f9eaedf344a7d2",
-      "workdir": ".bench/xcii548/sealed_sched_016"
+      "workdir": ".bench/xcii548/sealed_sched_016",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -699,7 +766,9 @@
       "elapsed_s": 129.4,
       "log": ".bench/xcii548/logs/kernel_sched_017.log",
       "transcript_sha256": "02f02ec6c7eb354f6198a936c7880f5119d2dba431932ae3e27c6dc36127038b",
-      "workdir": ".bench/xcii548/sealed_sched_017"
+      "workdir": ".bench/xcii548/sealed_sched_017",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -731,7 +800,9 @@
       "elapsed_s": 127.7,
       "log": ".bench/xcii548/logs/kernel_sched_018.log",
       "transcript_sha256": "84184a0d175e4661f1f5888e99bea7b02528003e05661b04ba576d8e07a49c74",
-      "workdir": ".bench/xcii548/sealed_sched_018"
+      "workdir": ".bench/xcii548/sealed_sched_018",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -763,7 +834,9 @@
       "elapsed_s": 129.0,
       "log": ".bench/xcii548/logs/kernel_sched_019.log",
       "transcript_sha256": "6e410bee036c4919b65dd4a64d506521831536bd1b461939f317b38d906c26c6",
-      "workdir": ".bench/xcii548/sealed_sched_019"
+      "workdir": ".bench/xcii548/sealed_sched_019",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -795,7 +868,9 @@
       "elapsed_s": 129.0,
       "log": ".bench/xcii548/logs/kernel_sched_020.log",
       "transcript_sha256": "d88a79eafb87cf93a78a8ca4e3f97bb070628d548453cf6bb06597fd45bc2d4d",
-      "workdir": ".bench/xcii548/sealed_sched_020"
+      "workdir": ".bench/xcii548/sealed_sched_020",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -827,7 +902,9 @@
       "elapsed_s": 128.2,
       "log": ".bench/xcii548/logs/kernel_sched_021.log",
       "transcript_sha256": "9de708d626aa51a26e191d43379fc2a79e139a1cb405ee6ed56ffaff64500e6c",
-      "workdir": ".bench/xcii548/sealed_sched_021"
+      "workdir": ".bench/xcii548/sealed_sched_021",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -859,7 +936,9 @@
       "elapsed_s": 127.3,
       "log": ".bench/xcii548/logs/kernel_sched_022.log",
       "transcript_sha256": "60f28d0b4cb4b73a5221d43ac61e1a88ab20a6b02a0961fcf5b87825ab50bd07",
-      "workdir": ".bench/xcii548/sealed_sched_022"
+      "workdir": ".bench/xcii548/sealed_sched_022",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -891,7 +970,9 @@
       "elapsed_s": 128.7,
       "log": ".bench/xcii548/logs/kernel_sched_023.log",
       "transcript_sha256": "234016d5daf52fc043257b3677c0c34892bf5b1a0cd81f4403387a2b4d61b94a",
-      "workdir": ".bench/xcii548/sealed_sched_023"
+      "workdir": ".bench/xcii548/sealed_sched_023",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -923,7 +1004,9 @@
       "elapsed_s": 127.9,
       "log": ".bench/xcii548/logs/kernel_sched_024.log",
       "transcript_sha256": "d9c806a54127725e32505b28af81759d2b9c3f96ea67b907a238c9dd24000ac6",
-      "workdir": ".bench/xcii548/sealed_sched_024"
+      "workdir": ".bench/xcii548/sealed_sched_024",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -955,7 +1038,9 @@
       "elapsed_s": 127.8,
       "log": ".bench/xcii548/logs/kernel_sched_025.log",
       "transcript_sha256": "be2c1cf72a12d0f1087ec559241e8cdce55d7d33d68bfc06acd6d29a6d15735c",
-      "workdir": ".bench/xcii548/sealed_sched_025"
+      "workdir": ".bench/xcii548/sealed_sched_025",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -987,7 +1072,9 @@
       "elapsed_s": 128.3,
       "log": ".bench/xcii548/logs/kernel_sched_026.log",
       "transcript_sha256": "0062351656159bdcc6b601ec65c494e9f42004d1f392588c507592d6f704c62f",
-      "workdir": ".bench/xcii548/sealed_sched_026"
+      "workdir": ".bench/xcii548/sealed_sched_026",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1019,7 +1106,9 @@
       "elapsed_s": 127.9,
       "log": ".bench/xcii548/logs/kernel_sched_027.log",
       "transcript_sha256": "a3a103d260d548bba8eee5c1d180cdfbd8a6ec69aece2d74ce973ec50e7a1c93",
-      "workdir": ".bench/xcii548/sealed_sched_027"
+      "workdir": ".bench/xcii548/sealed_sched_027",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1051,7 +1140,9 @@
       "elapsed_s": 129.5,
       "log": ".bench/xcii548/logs/kernel_sched_028.log",
       "transcript_sha256": "1e08c81b019e7e11dd96de2804a02729013b14c4da294b961f1cc2afdc8550a2",
-      "workdir": ".bench/xcii548/sealed_sched_028"
+      "workdir": ".bench/xcii548/sealed_sched_028",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1083,7 +1174,9 @@
       "elapsed_s": 128.8,
       "log": ".bench/xcii548/logs/kernel_sched_029.log",
       "transcript_sha256": "24aeaec147bd256048d8aa0d12722db32e2bf505bf303fd7d26d851fb4202981",
-      "workdir": ".bench/xcii548/sealed_sched_029"
+      "workdir": ".bench/xcii548/sealed_sched_029",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1115,7 +1208,9 @@
       "elapsed_s": 129.0,
       "log": ".bench/xcii548/logs/kernel_sched_030.log",
       "transcript_sha256": "78740f8cc2731b82838d473b4583270639c7d153c701cef25ebdc142286f83c2",
-      "workdir": ".bench/xcii548/sealed_sched_030"
+      "workdir": ".bench/xcii548/sealed_sched_030",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1147,7 +1242,9 @@
       "elapsed_s": 128.7,
       "log": ".bench/xcii548/logs/kernel_sched_031.log",
       "transcript_sha256": "92b951f446280f9b60ef0deec93e00970274386c5ba2d660b65edec8842970cb",
-      "workdir": ".bench/xcii548/sealed_sched_031"
+      "workdir": ".bench/xcii548/sealed_sched_031",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1179,7 +1276,9 @@
       "elapsed_s": 128.2,
       "log": ".bench/xcii548/logs/kernel_sched_032.log",
       "transcript_sha256": "6df4cb8d051fc3658f36f1852bb376d9dcc4d5ab75cb242a8061413fe8ed1aa2",
-      "workdir": ".bench/xcii548/sealed_sched_032"
+      "workdir": ".bench/xcii548/sealed_sched_032",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1211,7 +1310,9 @@
       "elapsed_s": 129.2,
       "log": ".bench/xcii548/logs/kernel_sched_033.log",
       "transcript_sha256": "98f1396fd34d0844ca46b158b4f2f4db7eb56307d5c5aef3cb3eed1b22fcf01d",
-      "workdir": ".bench/xcii548/sealed_sched_033"
+      "workdir": ".bench/xcii548/sealed_sched_033",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1243,7 +1344,9 @@
       "elapsed_s": 129.4,
       "log": ".bench/xcii548/logs/kernel_sched_034.log",
       "transcript_sha256": "bf3efbe42b96c28dabfa3b4b0e6681d4dda09cb00ef852d0f58f5e606fbf931c",
-      "workdir": ".bench/xcii548/sealed_sched_034"
+      "workdir": ".bench/xcii548/sealed_sched_034",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1275,7 +1378,9 @@
       "elapsed_s": 124.4,
       "log": ".bench/xcii548/logs/kernel_sched_035.log",
       "transcript_sha256": "f5e8efcfda6938514746787103896d3bcc6493810ba80f6aacea4321ccee655a",
-      "workdir": ".bench/xcii548/sealed_sched_035"
+      "workdir": ".bench/xcii548/sealed_sched_035",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1307,7 +1412,9 @@
       "elapsed_s": 124.9,
       "log": ".bench/xcii548/logs/kernel_sched_036.log",
       "transcript_sha256": "e05788284c16a7b9f22064ddff0e6df7ff6bdfa343c90acf07506051f3fced06",
-      "workdir": ".bench/xcii548/sealed_sched_036"
+      "workdir": ".bench/xcii548/sealed_sched_036",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1339,7 +1446,9 @@
       "elapsed_s": 125.5,
       "log": ".bench/xcii548/logs/kernel_sched_037.log",
       "transcript_sha256": "50fbb67dde203e2eff67272fdbbac309976b1e65587587a911da66da1a7f5b6f",
-      "workdir": ".bench/xcii548/sealed_sched_037"
+      "workdir": ".bench/xcii548/sealed_sched_037",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1371,7 +1480,9 @@
       "elapsed_s": 125.4,
       "log": ".bench/xcii548/logs/kernel_sched_038.log",
       "transcript_sha256": "43918d56a7258e88fa950187a2e20b19ce9c7f88317b5db97e973f361faa278e",
-      "workdir": ".bench/xcii548/sealed_sched_038"
+      "workdir": ".bench/xcii548/sealed_sched_038",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1403,7 +1514,9 @@
       "elapsed_s": 128.4,
       "log": ".bench/xcii548/logs/kernel_sched_039.log",
       "transcript_sha256": "85f4a764198d2bfe8368d5707425e0804f0a2dfb690d1496a184e3de27831baf",
-      "workdir": ".bench/xcii548/sealed_sched_039"
+      "workdir": ".bench/xcii548/sealed_sched_039",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1435,7 +1548,9 @@
       "elapsed_s": 128.2,
       "log": ".bench/xcii548/logs/kernel_sched_040.log",
       "transcript_sha256": "94fd12b0dcd95d69a3ee6a3083f8278c3e51b23748c327add2d0016e04137a11",
-      "workdir": ".bench/xcii548/sealed_sched_040"
+      "workdir": ".bench/xcii548/sealed_sched_040",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1467,7 +1582,9 @@
       "elapsed_s": 129.6,
       "log": ".bench/xcii548/logs/kernel_sched_041.log",
       "transcript_sha256": "30862caed3ad8cf39d506c55db247ddc0322fd8cd22f03a8f1273af21e85bc3a",
-      "workdir": ".bench/xcii548/sealed_sched_041"
+      "workdir": ".bench/xcii548/sealed_sched_041",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1499,7 +1616,9 @@
       "elapsed_s": 124.5,
       "log": ".bench/xcii548/logs/kernel_sched_042.log",
       "transcript_sha256": "063238ab679fa74f8e8dfd31ed903343815aac7a1ad02a3bb0bb35956c205f24",
-      "workdir": ".bench/xcii548/sealed_sched_042"
+      "workdir": ".bench/xcii548/sealed_sched_042",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1531,7 +1650,9 @@
       "elapsed_s": 128.0,
       "log": ".bench/xcii548/logs/kernel_sched_043.log",
       "transcript_sha256": "e16d7292a47c5c003508f124898bf25f9e9333c7cffd73a21e807481e1d390ed",
-      "workdir": ".bench/xcii548/sealed_sched_043"
+      "workdir": ".bench/xcii548/sealed_sched_043",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1563,7 +1684,9 @@
       "elapsed_s": 129.1,
       "log": ".bench/xcii548/logs/kernel_sched_044.log",
       "transcript_sha256": "c340693fc0e4eb0f3586682b942c5c27c0c7f66618a2f3db35afcf8306d094ab",
-      "workdir": ".bench/xcii548/sealed_sched_044"
+      "workdir": ".bench/xcii548/sealed_sched_044",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1595,7 +1718,9 @@
       "elapsed_s": 126.3,
       "log": ".bench/xcii548/logs/kernel_sched_045.log",
       "transcript_sha256": "bdb1fa8d5d282bb78199ec71396c4a62fe357b395edd7a8b9b88001fef85b6a3",
-      "workdir": ".bench/xcii548/sealed_sched_045"
+      "workdir": ".bench/xcii548/sealed_sched_045",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1627,7 +1752,9 @@
       "elapsed_s": 127.5,
       "log": ".bench/xcii548/logs/kernel_sched_046.log",
       "transcript_sha256": "c4e14413b48ef44d2d13560c0df53219afb0206f7d8b0fc076907de07e925fb1",
-      "workdir": ".bench/xcii548/sealed_sched_046"
+      "workdir": ".bench/xcii548/sealed_sched_046",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1659,7 +1786,9 @@
       "elapsed_s": 127.1,
       "log": ".bench/xcii548/logs/kernel_sched_047.log",
       "transcript_sha256": "cebeb64bb4cece8582ebe4e8c395a27af17cf4176ea9b484851215b58e59a7c9",
-      "workdir": ".bench/xcii548/sealed_sched_047"
+      "workdir": ".bench/xcii548/sealed_sched_047",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1691,7 +1820,9 @@
       "elapsed_s": 127.4,
       "log": ".bench/xcii548/logs/kernel_sched_048.log",
       "transcript_sha256": "1e2fd560f741521d2f11194b72c181a7636ea4bdbdc52705ecce1138247f29fb",
-      "workdir": ".bench/xcii548/sealed_sched_048"
+      "workdir": ".bench/xcii548/sealed_sched_048",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "schedule_reordering",
@@ -1723,7 +1854,9 @@
       "elapsed_s": 126.5,
       "log": ".bench/xcii548/logs/kernel_sched_049.log",
       "transcript_sha256": "5364c04d2496f2cdfc4870e95b702088b2188ddde6dccfd4f29d285d774caf5b",
-      "workdir": ".bench/xcii548/sealed_sched_049"
+      "workdir": ".bench/xcii548/sealed_sched_049",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -1755,7 +1888,9 @@
       "elapsed_s": 128.3,
       "log": ".bench/xcii548/logs/kernel_subst_000.log",
       "transcript_sha256": "7b6a15523c8d78fb22602c1aa349d574cddb718d53ef6bf0684ed7fa12578b2a",
-      "workdir": ".bench/xcii548/sealed_subst_000"
+      "workdir": ".bench/xcii548/sealed_subst_000",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -1787,7 +1922,9 @@
       "elapsed_s": 130.5,
       "log": ".bench/xcii548/logs/kernel_subst_001.log",
       "transcript_sha256": "fb3c742ae65de9c05a12ba284fab0d6cead9e644a586c0291134c0618d6a3453",
-      "workdir": ".bench/xcii548/sealed_subst_001"
+      "workdir": ".bench/xcii548/sealed_subst_001",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -1819,7 +1956,9 @@
       "elapsed_s": 133.7,
       "log": ".bench/xcii548/logs/kernel_subst_002.log",
       "transcript_sha256": "774cac218bf7a59e9a692d64eb1235d5e4109fc7a7a3203890f216827c78615d",
-      "workdir": ".bench/xcii548/sealed_subst_002"
+      "workdir": ".bench/xcii548/sealed_subst_002",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -1851,7 +1990,9 @@
       "elapsed_s": 128.7,
       "log": ".bench/xcii548/logs/kernel_subst_003.log",
       "transcript_sha256": "8f833a787aecef6304076ecb31cd1f4be4e59ef844679fb49d4c9aed528b843e",
-      "workdir": ".bench/xcii548/sealed_subst_003"
+      "workdir": ".bench/xcii548/sealed_subst_003",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -1883,7 +2024,9 @@
       "elapsed_s": 133.7,
       "log": ".bench/xcii548/logs/kernel_subst_004.log",
       "transcript_sha256": "59340e680ade562fc59c6f4e50f1e9d06bb28326cfb0de4386879ffc85d0c341",
-      "workdir": ".bench/xcii548/sealed_subst_004"
+      "workdir": ".bench/xcii548/sealed_subst_004",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -1915,7 +2058,9 @@
       "elapsed_s": 127.3,
       "log": ".bench/xcii548/logs/kernel_subst_005.log",
       "transcript_sha256": "4ef4ce255ca4ef463575fd664ff444a3766f392861668256722e02d1b3c2b1bf",
-      "workdir": ".bench/xcii548/sealed_subst_005"
+      "workdir": ".bench/xcii548/sealed_subst_005",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -1947,7 +2092,9 @@
       "elapsed_s": 135.0,
       "log": ".bench/xcii548/logs/kernel_subst_006.log",
       "transcript_sha256": "6a34dcaa79f6053aa7f9676c429d64ee053986fb028eb0a130dfab54e60f119e",
-      "workdir": ".bench/xcii548/sealed_subst_006"
+      "workdir": ".bench/xcii548/sealed_subst_006",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -1979,7 +2126,9 @@
       "elapsed_s": 133.2,
       "log": ".bench/xcii548/logs/kernel_subst_007.log",
       "transcript_sha256": "5e63169b514f457b8d8aaee115a8d1d4fb4f32dbc9bfc09b19e2d0ce92a05c06",
-      "workdir": ".bench/xcii548/sealed_subst_007"
+      "workdir": ".bench/xcii548/sealed_subst_007",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2011,7 +2160,9 @@
       "elapsed_s": 130.5,
       "log": ".bench/xcii548/logs/kernel_subst_008.log",
       "transcript_sha256": "511ea54fe98ac6a6ed10e38e87e292d8fcc14505fc5c9370591c95ba4a9c06d2",
-      "workdir": ".bench/xcii548/sealed_subst_008"
+      "workdir": ".bench/xcii548/sealed_subst_008",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2043,7 +2194,9 @@
       "elapsed_s": 133.5,
       "log": ".bench/xcii548/logs/kernel_subst_009.log",
       "transcript_sha256": "06d5f658f3f0e36c2576eac7dca6c7cfa9139bf8955bf796cbc0ae8bd95a4aa4",
-      "workdir": ".bench/xcii548/sealed_subst_009"
+      "workdir": ".bench/xcii548/sealed_subst_009",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2075,7 +2228,9 @@
       "elapsed_s": 131.8,
       "log": ".bench/xcii548/logs/kernel_subst_010.log",
       "transcript_sha256": "5c79440d5f92eaeb593621dcf79afbaec2c8c5023d2bde56c8efdfd3f094f178",
-      "workdir": ".bench/xcii548/sealed_subst_010"
+      "workdir": ".bench/xcii548/sealed_subst_010",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2107,7 +2262,9 @@
       "elapsed_s": 130.6,
       "log": ".bench/xcii548/logs/kernel_subst_011.log",
       "transcript_sha256": "226fcfe8ec893567116284935449cc3c83270ba283c4a8f0f27af8a515a25656",
-      "workdir": ".bench/xcii548/sealed_subst_011"
+      "workdir": ".bench/xcii548/sealed_subst_011",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2139,7 +2296,9 @@
       "elapsed_s": 134.1,
       "log": ".bench/xcii548/logs/kernel_subst_012.log",
       "transcript_sha256": "500c6e4419613afd0db15071995e3aeaf34f7322eded784a8eea1e9154f30568",
-      "workdir": ".bench/xcii548/sealed_subst_012"
+      "workdir": ".bench/xcii548/sealed_subst_012",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2171,7 +2330,9 @@
       "elapsed_s": 136.2,
       "log": ".bench/xcii548/logs/kernel_subst_013.log",
       "transcript_sha256": "da02a1da81de7a7fe22dd1127e5da46f5c390e071164f54a1a85638bde04b52d",
-      "workdir": ".bench/xcii548/sealed_subst_013"
+      "workdir": ".bench/xcii548/sealed_subst_013",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2203,7 +2364,9 @@
       "elapsed_s": 130.4,
       "log": ".bench/xcii548/logs/kernel_subst_014.log",
       "transcript_sha256": "c96891ac6533f38dc61882a95e097f998da579b35dc438fc3aff2b11d247ad27",
-      "workdir": ".bench/xcii548/sealed_subst_014"
+      "workdir": ".bench/xcii548/sealed_subst_014",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2235,7 +2398,9 @@
       "elapsed_s": 130.7,
       "log": ".bench/xcii548/logs/kernel_subst_015.log",
       "transcript_sha256": "f994fc8ca00d93f871959760089c32a9214e8706a1fcf8ec75c3535a3ff89944",
-      "workdir": ".bench/xcii548/sealed_subst_015"
+      "workdir": ".bench/xcii548/sealed_subst_015",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2267,7 +2432,9 @@
       "elapsed_s": 133.7,
       "log": ".bench/xcii548/logs/kernel_subst_016.log",
       "transcript_sha256": "6523de0fc404b2e91b1749c3ce7193212ce166257f785b89bb66ff4d81fcf7bb",
-      "workdir": ".bench/xcii548/sealed_subst_016"
+      "workdir": ".bench/xcii548/sealed_subst_016",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2299,7 +2466,9 @@
       "elapsed_s": 131.1,
       "log": ".bench/xcii548/logs/kernel_subst_017.log",
       "transcript_sha256": "43784cc3b376af6deb6d3bd8dc59653ea864d545ca98f09b402b0e6db68c6230",
-      "workdir": ".bench/xcii548/sealed_subst_017"
+      "workdir": ".bench/xcii548/sealed_subst_017",
+      "phase": "pre-drift",
+      "drift_reason": "completed under frozen revision 1ce08bc4 before commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; counted under the frozen identity"
     },
     {
       "operator": "instruction_substitution",
@@ -2331,7 +2500,9 @@
       "elapsed_s": 130.4,
       "log": ".bench/xcii548/logs/kernel_subst_018.log",
       "transcript_sha256": "71558e120dc8382f656c82cffe9cfccdd18762ef1edae0b092a99708638bbbe8",
-      "workdir": ".bench/xcii548/sealed_subst_018"
+      "workdir": ".bench/xcii548/sealed_subst_018",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2363,7 +2534,9 @@
       "elapsed_s": 130.4,
       "log": ".bench/xcii548/logs/kernel_subst_019.log",
       "transcript_sha256": "343402d757193992751553c5eca46c50a7dfef30ea734c591995343f925e311c",
-      "workdir": ".bench/xcii548/sealed_subst_019"
+      "workdir": ".bench/xcii548/sealed_subst_019",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2395,7 +2568,9 @@
       "elapsed_s": 127.5,
       "log": ".bench/xcii548/logs/kernel_subst_020.log",
       "transcript_sha256": "a3d96b411c8cc543062b08321125b07260ad56195b173dc35da273db36a9fd14",
-      "workdir": ".bench/xcii548/sealed_subst_020"
+      "workdir": ".bench/xcii548/sealed_subst_020",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2427,7 +2602,9 @@
       "elapsed_s": 130.0,
       "log": ".bench/xcii548/logs/kernel_subst_021.log",
       "transcript_sha256": "f22d1d0f933d6614a36424ad60d16e3a053c001b89aea2cf0faf7e3937c68e98",
-      "workdir": ".bench/xcii548/sealed_subst_021"
+      "workdir": ".bench/xcii548/sealed_subst_021",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2459,7 +2636,9 @@
       "elapsed_s": 131.0,
       "log": ".bench/xcii548/logs/kernel_subst_022.log",
       "transcript_sha256": "9e58b37f2d2f9d83521964c63857542bcb9b693154f68d260723e49771baf015",
-      "workdir": ".bench/xcii548/sealed_subst_022"
+      "workdir": ".bench/xcii548/sealed_subst_022",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2491,7 +2670,9 @@
       "elapsed_s": 129.7,
       "log": ".bench/xcii548/logs/kernel_subst_023.log",
       "transcript_sha256": "7d47aca21b5f7d69b5d09ded1fbcbdcb896488bfde0a23eea3c05abf913e817c",
-      "workdir": ".bench/xcii548/sealed_subst_023"
+      "workdir": ".bench/xcii548/sealed_subst_023",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2523,7 +2704,9 @@
       "elapsed_s": 131.7,
       "log": ".bench/xcii548/logs/kernel_subst_024.log",
       "transcript_sha256": "ef38e3b55046e063a3fddbc835e3acb9d71ef53a79d82a8c9e00dfb105a12684",
-      "workdir": ".bench/xcii548/sealed_subst_024"
+      "workdir": ".bench/xcii548/sealed_subst_024",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2555,7 +2738,9 @@
       "elapsed_s": 131.1,
       "log": ".bench/xcii548/logs/kernel_subst_025.log",
       "transcript_sha256": "40dfde4ab6261a2956a128741b861299128a266930a98978d642ba84f5c35e22",
-      "workdir": ".bench/xcii548/sealed_subst_025"
+      "workdir": ".bench/xcii548/sealed_subst_025",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2587,7 +2772,9 @@
       "elapsed_s": 130.6,
       "log": ".bench/xcii548/logs/kernel_subst_026.log",
       "transcript_sha256": "c6f71db089abbe4201d46e5a05c4c83c597f67fb041cda8d3cbb30c2ccf6f7d3",
-      "workdir": ".bench/xcii548/sealed_subst_026"
+      "workdir": ".bench/xcii548/sealed_subst_026",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2619,7 +2806,9 @@
       "elapsed_s": 128.7,
       "log": ".bench/xcii548/logs/kernel_subst_027.log",
       "transcript_sha256": "6573ebdb35675cb61f8a16e03e2202780f15a74e40c00c4779f012ea73dfd896",
-      "workdir": ".bench/xcii548/sealed_subst_027"
+      "workdir": ".bench/xcii548/sealed_subst_027",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2651,7 +2840,9 @@
       "elapsed_s": 134.5,
       "log": ".bench/xcii548/logs/kernel_subst_028.log",
       "transcript_sha256": "16877284e72335c29a277f71c402604d82662bd933f20dfc6ef1f56e061dfcdd",
-      "workdir": ".bench/xcii548/sealed_subst_028"
+      "workdir": ".bench/xcii548/sealed_subst_028",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2683,7 +2874,9 @@
       "elapsed_s": 130.3,
       "log": ".bench/xcii548/logs/kernel_subst_029.log",
       "transcript_sha256": "c6623a0570c471844850ad6d30696570a22fae34002573fca10b1318bd9dbb90",
-      "workdir": ".bench/xcii548/sealed_subst_029"
+      "workdir": ".bench/xcii548/sealed_subst_029",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2715,7 +2908,9 @@
       "elapsed_s": 128.4,
       "log": ".bench/xcii548/logs/kernel_subst_030.log",
       "transcript_sha256": "b72f5fd9bfc7e9a05324a194ebd6a876985906098885a4c409aa3aa7106b74cb",
-      "workdir": ".bench/xcii548/sealed_subst_030"
+      "workdir": ".bench/xcii548/sealed_subst_030",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2747,7 +2942,9 @@
       "elapsed_s": 130.8,
       "log": ".bench/xcii548/logs/kernel_subst_031.log",
       "transcript_sha256": "979c4a5ae851b31185f79936fac27b4dd118811263cd97731e7b5055373cfa41",
-      "workdir": ".bench/xcii548/sealed_subst_031"
+      "workdir": ".bench/xcii548/sealed_subst_031",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2779,7 +2976,9 @@
       "elapsed_s": 134.0,
       "log": ".bench/xcii548/logs/kernel_subst_032.log",
       "transcript_sha256": "6ae78b0098cf07d62cb9343f3b4bc16f291da1884ebfed4811f7884d6a31f32b",
-      "workdir": ".bench/xcii548/sealed_subst_032"
+      "workdir": ".bench/xcii548/sealed_subst_032",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2811,7 +3010,9 @@
       "elapsed_s": 130.9,
       "log": ".bench/xcii548/logs/kernel_subst_033.log",
       "transcript_sha256": "b19de78efccbb0381b6f8a3e15203b97ca5c09f5eaea859e2aeac2a06765e132",
-      "workdir": ".bench/xcii548/sealed_subst_033"
+      "workdir": ".bench/xcii548/sealed_subst_033",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2843,7 +3044,9 @@
       "elapsed_s": 130.2,
       "log": ".bench/xcii548/logs/kernel_subst_034.log",
       "transcript_sha256": "8e4fecb82b35b6cb436a840b4f3a0ec89036da591ed6275c1c31c4170da624e1",
-      "workdir": ".bench/xcii548/sealed_subst_034"
+      "workdir": ".bench/xcii548/sealed_subst_034",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2875,7 +3078,9 @@
       "elapsed_s": 130.0,
       "log": ".bench/xcii548/logs/kernel_subst_035.log",
       "transcript_sha256": "cd78375aca9fcf371a34545305ee6916f4220cd3b475985e520728abec6ccd0f",
-      "workdir": ".bench/xcii548/sealed_subst_035"
+      "workdir": ".bench/xcii548/sealed_subst_035",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2907,7 +3112,9 @@
       "elapsed_s": 128.4,
       "log": ".bench/xcii548/logs/kernel_subst_036.log",
       "transcript_sha256": "1fd7e018587782462b6bb165f3c025d11c36acf69e49decb545a601f85db3bd4",
-      "workdir": ".bench/xcii548/sealed_subst_036"
+      "workdir": ".bench/xcii548/sealed_subst_036",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2939,7 +3146,9 @@
       "elapsed_s": 129.1,
       "log": ".bench/xcii548/logs/kernel_subst_037.log",
       "transcript_sha256": "eface46923261ed61f88738e96236430da8eec96ba80081c5cd8af99567da369",
-      "workdir": ".bench/xcii548/sealed_subst_037"
+      "workdir": ".bench/xcii548/sealed_subst_037",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -2971,7 +3180,9 @@
       "elapsed_s": 127.3,
       "log": ".bench/xcii548/logs/kernel_subst_038.log",
       "transcript_sha256": "172df88c53f3750cda99ab2da794de4bcb913a6f1b71fedcfa6bde039c02f961",
-      "workdir": ".bench/xcii548/sealed_subst_038"
+      "workdir": ".bench/xcii548/sealed_subst_038",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -3003,7 +3214,9 @@
       "elapsed_s": 127.5,
       "log": ".bench/xcii548/logs/kernel_subst_039.log",
       "transcript_sha256": "61e76ecbedcb668e2bf9e659cf904b78ccef7da97bb74edafe078d5b3eb409df",
-      "workdir": ".bench/xcii548/sealed_subst_039"
+      "workdir": ".bench/xcii548/sealed_subst_039",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -3035,7 +3248,9 @@
       "elapsed_s": 131.6,
       "log": ".bench/xcii548/logs/kernel_subst_040.log",
       "transcript_sha256": "9adbcafa09678cb753964e01f197eb0c8cd7792981a6ac8c5cb03a25c8b71cbd",
-      "workdir": ".bench/xcii548/sealed_subst_040"
+      "workdir": ".bench/xcii548/sealed_subst_040",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -3067,7 +3282,9 @@
       "elapsed_s": 128.1,
       "log": ".bench/xcii548/logs/kernel_subst_041.log",
       "transcript_sha256": "b1b9d96e74c82b2e93d53f16ec6e99180d0c672dd2c49ecf7a2c9c6dd1cb7610",
-      "workdir": ".bench/xcii548/sealed_subst_041"
+      "workdir": ".bench/xcii548/sealed_subst_041",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -3099,7 +3316,9 @@
       "elapsed_s": 133.1,
       "log": ".bench/xcii548/logs/kernel_subst_042.log",
       "transcript_sha256": "aa61aaabe759912526c09e71251ece2815e2646f2f3b538fe0b912fa44b97938",
-      "workdir": ".bench/xcii548/sealed_subst_042"
+      "workdir": ".bench/xcii548/sealed_subst_042",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -3131,7 +3350,9 @@
       "elapsed_s": 134.1,
       "log": ".bench/xcii548/logs/kernel_subst_043.log",
       "transcript_sha256": "a88148ffef2eb6543a79da3a4bbe235f9df969f5c5c8599d410016b9fd1f1690",
-      "workdir": ".bench/xcii548/sealed_subst_043"
+      "workdir": ".bench/xcii548/sealed_subst_043",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -3163,7 +3384,9 @@
       "elapsed_s": 130.8,
       "log": ".bench/xcii548/logs/kernel_subst_044.log",
       "transcript_sha256": "c41a68571ce1268be5fd18a4975a0d5f73b804fd29e6ea43e4b35199fb576836",
-      "workdir": ".bench/xcii548/sealed_subst_044"
+      "workdir": ".bench/xcii548/sealed_subst_044",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -3195,7 +3418,9 @@
       "elapsed_s": 130.0,
       "log": ".bench/xcii548/logs/kernel_subst_045.log",
       "transcript_sha256": "dd673c7419caad3e7fc7368a1a5549bad99c682d8159ceebe0f2cb766f361f5b",
-      "workdir": ".bench/xcii548/sealed_subst_045"
+      "workdir": ".bench/xcii548/sealed_subst_045",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -3227,7 +3452,9 @@
       "elapsed_s": 134.4,
       "log": ".bench/xcii548/logs/kernel_subst_046.log",
       "transcript_sha256": "924070a14b05f0086235665ff8f063a4fa44bc79e9a9e9fb7426144f06bc4dfc",
-      "workdir": ".bench/xcii548/sealed_subst_046"
+      "workdir": ".bench/xcii548/sealed_subst_046",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "instruction_substitution",
@@ -3259,7 +3486,9 @@
       "elapsed_s": 131.2,
       "log": ".bench/xcii548/logs/kernel_subst_047.log",
       "transcript_sha256": "d37f3cca02292edb6eb97eafdc3fb70d836108da3f37f362e9d78029151f0efe",
-      "workdir": ".bench/xcii548/sealed_subst_047"
+      "workdir": ".bench/xcii548/sealed_subst_047",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3291,7 +3520,9 @@
       "elapsed_s": 128.3,
       "log": ".bench/xcii548/logs/kernel_reg_000.log",
       "transcript_sha256": "781bdc1c161ddf0bd0b2a1ab31a93f94f4b55840517090af73ab9e1e42cb761c",
-      "workdir": ".bench/xcii548/sealed_reg_000"
+      "workdir": ".bench/xcii548/sealed_reg_000",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3323,7 +3554,9 @@
       "elapsed_s": 128.5,
       "log": ".bench/xcii548/logs/kernel_reg_001.log",
       "transcript_sha256": "726aa42343cb67247bf85058bcde4b3c982459a9ed383292d6ca4f94f2d70f1c",
-      "workdir": ".bench/xcii548/sealed_reg_001"
+      "workdir": ".bench/xcii548/sealed_reg_001",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3355,7 +3588,9 @@
       "elapsed_s": 128.4,
       "log": ".bench/xcii548/logs/kernel_reg_002.log",
       "transcript_sha256": "dff436b3dae770d150c3a1f275d877e1dcca2018f03a9a84020a289ac9ba1ae9",
-      "workdir": ".bench/xcii548/sealed_reg_002"
+      "workdir": ".bench/xcii548/sealed_reg_002",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3387,7 +3622,9 @@
       "elapsed_s": 128.9,
       "log": ".bench/xcii548/logs/kernel_reg_003.log",
       "transcript_sha256": "217eb6dd2c16f30f6ca1eb17b4b76b3863fa3758b207c6a40271a75290e2febf",
-      "workdir": ".bench/xcii548/sealed_reg_003"
+      "workdir": ".bench/xcii548/sealed_reg_003",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3419,7 +3656,9 @@
       "elapsed_s": 127.5,
       "log": ".bench/xcii548/logs/kernel_reg_004.log",
       "transcript_sha256": "26e501adc59c02b40d81cd3ba37b38a38bd2f68b0a2a827ea6e638fc0a97c588",
-      "workdir": ".bench/xcii548/sealed_reg_004"
+      "workdir": ".bench/xcii548/sealed_reg_004",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3451,7 +3690,9 @@
       "elapsed_s": 127.9,
       "log": ".bench/xcii548/logs/kernel_reg_005.log",
       "transcript_sha256": "5f28f3e5de477ebec46deac342a23318fe3201f248eaa78ab603c6ae50f60564",
-      "workdir": ".bench/xcii548/sealed_reg_005"
+      "workdir": ".bench/xcii548/sealed_reg_005",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3483,7 +3724,9 @@
       "elapsed_s": 128.0,
       "log": ".bench/xcii548/logs/kernel_reg_006.log",
       "transcript_sha256": "2333cbf9ab27e55475efe186de5f98f9800383abcfae8a3235a5a4b373d26395",
-      "workdir": ".bench/xcii548/sealed_reg_006"
+      "workdir": ".bench/xcii548/sealed_reg_006",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3515,7 +3758,9 @@
       "elapsed_s": 128.0,
       "log": ".bench/xcii548/logs/kernel_reg_007.log",
       "transcript_sha256": "6eb86f3f699cc13cc757bb6fb3b8a796b7a6a8ab20a52cf45c5143bd4efa6a1c",
-      "workdir": ".bench/xcii548/sealed_reg_007"
+      "workdir": ".bench/xcii548/sealed_reg_007",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3547,7 +3792,9 @@
       "elapsed_s": 129.2,
       "log": ".bench/xcii548/logs/kernel_reg_008.log",
       "transcript_sha256": "5f943b806180ac7e7b497c700005618b9a112f7f6d3e19976edff6fe4d62b090",
-      "workdir": ".bench/xcii548/sealed_reg_008"
+      "workdir": ".bench/xcii548/sealed_reg_008",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3579,7 +3826,9 @@
       "elapsed_s": 127.9,
       "log": ".bench/xcii548/logs/kernel_reg_009.log",
       "transcript_sha256": "dd54c6b50e57fd487038081dd75d41986ac8d4264be257954699005d68be86a6",
-      "workdir": ".bench/xcii548/sealed_reg_009"
+      "workdir": ".bench/xcii548/sealed_reg_009",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3611,7 +3860,9 @@
       "elapsed_s": 127.6,
       "log": ".bench/xcii548/logs/kernel_reg_010.log",
       "transcript_sha256": "bc852e73f30715f41f04e7c51c8bf43c70ca6d3753eba118e1ed8c22d0edf469",
-      "workdir": ".bench/xcii548/sealed_reg_010"
+      "workdir": ".bench/xcii548/sealed_reg_010",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3643,7 +3894,9 @@
       "elapsed_s": 128.5,
       "log": ".bench/xcii548/logs/kernel_reg_011.log",
       "transcript_sha256": "e11df2126fca4def16b70cd4a59d3f030f12d7d7463075dfe30b63f3bce81a23",
-      "workdir": ".bench/xcii548/sealed_reg_011"
+      "workdir": ".bench/xcii548/sealed_reg_011",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3675,7 +3928,9 @@
       "elapsed_s": 128.6,
       "log": ".bench/xcii548/logs/kernel_reg_012.log",
       "transcript_sha256": "6bee3ee3ece8cb1b75f2deecdeab2ee447a6e7d56b399610f462f43237e40414",
-      "workdir": ".bench/xcii548/sealed_reg_012"
+      "workdir": ".bench/xcii548/sealed_reg_012",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3707,7 +3962,9 @@
       "elapsed_s": 128.3,
       "log": ".bench/xcii548/logs/kernel_reg_013.log",
       "transcript_sha256": "577d10187a1fc1413d7969328432132bedbee7df07e5fafb215c82a22e24a9f5",
-      "workdir": ".bench/xcii548/sealed_reg_013"
+      "workdir": ".bench/xcii548/sealed_reg_013",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3739,7 +3996,9 @@
       "elapsed_s": 127.8,
       "log": ".bench/xcii548/logs/kernel_reg_014.log",
       "transcript_sha256": "832b04fb2a4a0a0cc1c6cb32b7c4f3b64f7f34c9ce60893a6e61af07a2d82fba",
-      "workdir": ".bench/xcii548/sealed_reg_014"
+      "workdir": ".bench/xcii548/sealed_reg_014",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3771,7 +4030,9 @@
       "elapsed_s": 128.1,
       "log": ".bench/xcii548/logs/kernel_reg_015.log",
       "transcript_sha256": "484fdb2b877cd87722c15a73849cea83165f8860cb9e3112ed3ab38f83db3335",
-      "workdir": ".bench/xcii548/sealed_reg_015"
+      "workdir": ".bench/xcii548/sealed_reg_015",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3803,7 +4064,9 @@
       "elapsed_s": 129.0,
       "log": ".bench/xcii548/logs/kernel_reg_016.log",
       "transcript_sha256": "3b5f489a422fb3a050f78b5493e5033b0034cac51739cd30aa6e4228ec4d0673",
-      "workdir": ".bench/xcii548/sealed_reg_016"
+      "workdir": ".bench/xcii548/sealed_reg_016",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3835,7 +4098,9 @@
       "elapsed_s": 129.9,
       "log": ".bench/xcii548/logs/kernel_reg_017.log",
       "transcript_sha256": "a101414e406a7f64bc31a25259b275220b6dcfdc5e24ec28a24b898bef84416b",
-      "workdir": ".bench/xcii548/sealed_reg_017"
+      "workdir": ".bench/xcii548/sealed_reg_017",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3867,7 +4132,9 @@
       "elapsed_s": 127.8,
       "log": ".bench/xcii548/logs/kernel_reg_018.log",
       "transcript_sha256": "4f0354cc03676ec86bf4c9b84fd16dc7db719ddc3bcf4a70d9c2f130a0b560cb",
-      "workdir": ".bench/xcii548/sealed_reg_018"
+      "workdir": ".bench/xcii548/sealed_reg_018",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3899,7 +4166,9 @@
       "elapsed_s": 128.0,
       "log": ".bench/xcii548/logs/kernel_reg_019.log",
       "transcript_sha256": "1fb925e541333ecff66428759c6026e9e9a51f28b25e4509714e18c133fc7839",
-      "workdir": ".bench/xcii548/sealed_reg_019"
+      "workdir": ".bench/xcii548/sealed_reg_019",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3931,7 +4200,9 @@
       "elapsed_s": 128.6,
       "log": ".bench/xcii548/logs/kernel_reg_020.log",
       "transcript_sha256": "2959785d0f8734482b508e1cbe551e2ac7f8e0ea3f4c923481092e21baadfccc",
-      "workdir": ".bench/xcii548/sealed_reg_020"
+      "workdir": ".bench/xcii548/sealed_reg_020",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3964,7 +4235,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -3997,7 +4270,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4030,7 +4305,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4063,7 +4340,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4096,7 +4375,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4129,7 +4410,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4162,7 +4445,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4195,7 +4480,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4228,7 +4515,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4261,7 +4550,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4294,7 +4585,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4327,7 +4620,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4360,7 +4655,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4393,7 +4690,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4426,7 +4725,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4459,7 +4760,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4492,7 +4795,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4525,7 +4830,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4558,7 +4865,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4591,7 +4900,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4624,7 +4935,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4657,7 +4970,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4690,7 +5005,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4723,7 +5040,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4756,7 +5075,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4789,7 +5110,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4822,7 +5145,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4855,7 +5180,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     },
     {
       "operator": "register_permutation",
@@ -4888,7 +5215,9 @@
       "log": null,
       "transcript_sha256": null,
       "workdir": null,
-      "note": "in progress (150min)"
+      "note": "in progress (150min)",
+      "phase": "post-drift",
+      "drift_reason": "continuation ran after commits d49d9a4 (reproducible build) and c7b0d0d (answer versioning) landed; outside the frozen identity; diagnostic evidence only, not counted as a frozen checked result"
     }
   ],
   "freeze_file": "research/experiments/xcii548/sweep-freeze.json",
