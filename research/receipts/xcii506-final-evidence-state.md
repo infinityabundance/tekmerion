@@ -114,3 +114,16 @@ The variant population is now **150/150 kernel-checked** (50 register, 50 schedu
 substitution), all with `hyp=0`, `frees=0`, mask `1,2,3`. Strict admission still refuses the
 variants by object/statement identity: 123 `ObjectMismatch` and 27 `ConclusionMismatch`, 0
 admitted. This is a generality result within the madd family, not coverage: 256/898 is unchanged.
+
+---
+
+## Erratum (2026-12-12, XCII.542) — per-variant verdict provenance
+
+The paragraph above states "150/150 kernel-checked". That aggregate is **corrected**: 27 of the
+50 schedule-reordering rows carried the standard answer digest `ac6c4c0e…` and therefore a
+**transferred** status, not a per-variant kernel verdict. The honest development-population count is
+**123 rows with a per-variant verdict** (50 register + 23 schedule + 50 substitution) and **27
+transferred/unverified**. The held-out seed (`xcii533`, seeds 5331/5332/5333) re-ran five of the
+transferred objects and they **fail** in the kernel, confirming that the transfer was not
+executable-specific verification. See `xcii542-verdict-transfer.md` and
+`research/experiments/xcii464/variant-manifest-reconciled.json`. No coverage claim changes.

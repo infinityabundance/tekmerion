@@ -18,6 +18,7 @@ manifest, never from a hard-coded list) it records:
   answer_path, answer_sha256, answer_bytes,   (recomputed, or null when absent)
   conclusion_sha256,                   (from the checked kernel verdict, else null)
   kernel_status,                       checked | emitted-unchecked | not-emitted
+  verdict_source, verdict_transcript_sha256,  (per-variant verdict binding, else null)
   admission_class                      admitted | ObjectMismatch | ConclusionMismatch | not-checked
 
 The tool refuses (non-zero exit, no output written) if an expected object or query is
@@ -34,16 +35,27 @@ The committed manifest's own emitted answer is preferred; only answers the XCII.
 corpus did not emit are filled from the receipted re-emission that binds the same
 frozen object+query (XCII.483 for schedule, XCII.490/XII.491 for substitution).
 
-Kernel verdicts (`.bench/xcii474/sealed_<NNN>/verdict.transcript`, XCII.474):
-  register: all 50 are kernel-checked; ``conclusion_sha256`` and the verdict's
-            ``object_sha256`` are read from the transcript and the object identity is
-            cross-checked against the recomputed bytes.
-  schedule: a variant is the checked baseline when its emitted answer is byte-identical
-            to the manifest's ``baseline_original`` answer (the ``ac6c4c0e...`` group,
-            XCII.492 sec. 6); the transferred conclusion is the frozen conclusion. Every
-            other emitting variant is ``emitted-unchecked``.
-  instruction_substitution: no checked verdict exists; every emitting variant is
-            ``emitted-unchecked`` (XCII.489/490/491).
+Kernel status is decided only by a per-variant verdict record.  A variant is
+``checked`` only when a transcript supplies ``status=checked``, ``hyp=0``,
+``frees=0``, ``axiom_mask=1,2,3``, a ``conclusion_sha256`` and an
+``object_sha256`` equal to the variant's recomputed object digest.  The
+transcript path and its digest are recorded per row (``verdict_source`` and
+``verdict_transcript_sha256``).  An answer digest shared with the standard
+answer (the ``ac6c4c0e...`` group, XCII.492 sec. 6) is **not** a verdict and
+never marks a row ``checked``; such rows are ``emitted-unchecked``.
+
+Verdict transcript candidates (a full checked verdict bound to a different
+object digest is refused, not silently skipped):
+  register:                .bench/xcii474/sealed_<NNN>/verdict.transcript (required)
+  schedule_reordering:     .bench/xcii516/run_<NNN>.log,
+                           .bench/xcii516/sealed_<NNN>/verdict.transcript,
+                           .bench/xcii515/…, .bench/xcii512/…,
+                           .bench/xcii510/sealed/<NNN>.log
+  instruction_substitution: .bench/xcii521/sealed_<NNN>/verdict.transcript,
+                           .bench/xcii520/sealed/final_<NNN>/…,
+                           .bench/xcii520/sealed/<NNN>/…,
+                           .bench/xcii519/sealed_new_<NNN>/…,
+                           .bench/xcii519/sealed_<NNN>/…
 
 Deterministic: entries are sorted by (operator, index), JSON is fixed-order with
 indent 2, and a second run is byte-identical.
@@ -144,37 +156,57 @@ def resolve_answer(root: Path, operator: str, index: int) -> str | None:
     return None
 
 
-def parse_register_verdicts(root: Path, operator: dict) -> dict[int, dict]:
-    """Read the XCII.474 checked verdict per register variant."""
-    verdicts: dict[int, dict] = {}
-    for variant in operator["variants"]:
-        index = variant["index"]
-        path = root / ".bench/xcii474" / f"sealed_{index:03d}" / "verdict.transcript"
-        if not path.is_file():
-            raise MissingInput(f"register verdict transcript missing: {rel(root, path)}")
-        match = VERDICT_RE.search(path.read_text(encoding="utf-8", errors="replace"))
-        if match is None:
-            raise MissingInput(f"no ===VERDICT=== line in {rel(root, path)}")
-        if match.group("status") != "checked":
-            raise DigestMismatch(
-                f"register variant {index:03d} verdict status is "
-                f"{match.group('status')!r}, expected 'checked'"
-            )
-        verdicts[index] = {
-            "conclusion_sha256": match.group("conclusion"),
-            "object_sha256": match.group("object"),
-        }
-    return verdicts
+def parse_verdict_record(path: Path) -> dict | None:
+    """Parse one ``===VERDICT===`` line into a verdict record, or ``None``."""
+    if not path.is_file():
+        return None
+    match = VERDICT_RE.search(path.read_text(encoding="utf-8", errors="replace"))
+    if match is None:
+        return None
+    return {
+        "path": path,
+        "status": match.group("status"),
+        "theorem": match.group("theorem"),
+        "conclusion_sha256": match.group("conclusion"),
+        "hyp": int(match.group("hyp")),
+        "frees": int(match.group("frees")),
+        "axiom_mask": match.group("mask"),
+        "object_sha256": match.group("object"),
+        "transcript_sha256": sha256_file(path),
+    }
 
 
-def schedule_verdict(root: Path, index: int):
-    """Read the latest checked verdict for a reordered schedule variant, if any.
+def _is_full_checked(record: dict) -> bool:
+    """True when a verdict record is a closed, hypothesis-free checked verdict."""
+    return (
+        record["status"] == "checked"
+        and record["hyp"] == 0
+        and record["frees"] == 0
+        and record["axiom_mask"] == "1,2,3"
+    )
 
-    Candidates: XCII.512 run/transcript logs, then XCII.510.  Returns
-    ``(conclusion_sha256, object_sha256)`` or ``None``.  A non-checked,
-    non-foundational or malformed verdict is not a checked result.
+
+def validate_verdict(record: dict, object_sha: str) -> dict | None:
+    """Validate a per-variant verdict against the variant's object digest.
+
+    Returns the record when it is a full checked verdict bound to ``object_sha``.
+    Returns ``None`` when the record is not a full checked verdict.  Raises
+    ``DigestMismatch`` when a full checked verdict is bound to a *different*
+    object: a verdict for another executable is not evidence for this one.
     """
-    candidates = [
+    if not _is_full_checked(record):
+        return None
+    if record["object_sha256"] != object_sha:
+        raise DigestMismatch(
+            f"verdict {record.get('path')} binds object {record['object_sha256']}, "
+            f"variant object is {object_sha}"
+        )
+    return record
+
+
+def schedule_candidates(root: Path, index: int) -> list[Path]:
+    """Verdict transcript candidates for a reordered schedule variant."""
+    return [
         root / ".bench" / "xcii516" / f"run_{index:03d}.log",
         root / ".bench" / "xcii516" / f"sealed_{index:03d}" / "verdict.transcript",
         root / ".bench" / "xcii515" / f"run_{index:03d}.log",
@@ -183,36 +215,75 @@ def schedule_verdict(root: Path, index: int):
         root / ".bench" / "xcii512" / f"sealed_{index:03d}" / "verdict.transcript",
         root / ".bench" / "xcii510" / "sealed" / f"{index:03d}.log",
     ]
-    for path in candidates:
-        if not path.is_file():
-            continue
-        match = VERDICT_RE.search(path.read_text(encoding="utf-8", errors="replace"))
-        if match is None or match.group("status") != "checked":
-            continue
-        if match.group("mask") != "1,2,3" or match.group("hyp") != "0" or match.group("frees") != "0":
-            continue
-        return match.group("conclusion"), match.group("object")
-    return None
 
 
-def substitution_verdict(root: Path, index: int):
-    """Read a checked substitution verdict from XCII.519, if any."""
-    for path in (
+def substitution_candidates(root: Path, index: int) -> list[Path]:
+    """Verdict transcript candidates for an instruction-substitution variant."""
+    return [
         root / ".bench" / "xcii521" / f"sealed_{index:03d}" / "verdict.transcript",
         root / ".bench" / "xcii520" / "sealed" / f"final_{index:03d}" / "verdict.transcript",
         root / ".bench" / "xcii520" / "sealed" / f"{index:03d}" / "verdict.transcript",
         root / ".bench" / "xcii519" / f"sealed_new_{index:03d}" / "verdict.transcript",
         root / ".bench" / "xcii519" / f"sealed_{index:03d}" / "verdict.transcript",
-    ):
-        if not path.is_file():
-            continue
-        match = VERDICT_RE.search(path.read_text(encoding="utf-8", errors="replace"))
-        if match is None or match.group("status") != "checked":
-            continue
-        if match.group("mask") != "1,2,3" or match.group("hyp") != "0" or match.group("frees") != "0":
-            continue
-        return match.group("conclusion"), match.group("object")
+    ]
+
+
+def find_variant_verdict(candidates: list[Path], object_sha: str) -> dict | None:
+    """Find a checked verdict bound to ``object_sha`` among the candidates.
+
+    A full checked verdict bound to a different object is refused
+    (``DigestMismatch``); it is never treated as this variant's verdict.
+    """
+    records = [
+        record
+        for record in (parse_verdict_record(path) for path in candidates)
+        if record is not None
+    ]
+    for record in records:
+        if _is_full_checked(record) and record["object_sha256"] == object_sha:
+            return record
+    for record in records:
+        if _is_full_checked(record):
+            raise DigestMismatch(
+                f"verdict {record.get('path')} binds object {record['object_sha256']}, "
+                f"variant object is {object_sha}"
+            )
     return None
+
+
+def kernel_status_for(
+    verdict_record: dict | None, object_sha: str, answer_sha: str | None
+) -> tuple[str, str | None, dict | None]:
+    """Decide a variant's kernel status from its own evidence.
+
+    ``checked`` requires a full per-variant verdict record bound to
+    ``object_sha``.  A shared standard answer digest is never sufficient: when
+    no verdict record is supplied the row is ``emitted-unchecked`` (or
+    ``not-emitted`` when there is no answer at all).
+    """
+    if answer_sha is None:
+        return "not-emitted", None, None
+    if verdict_record is None:
+        return "emitted-unchecked", None, None
+    validated = validate_verdict(verdict_record, object_sha)
+    if validated is None:
+        return "emitted-unchecked", None, None
+    return "checked", validated["conclusion_sha256"], validated
+
+
+def parse_register_verdicts(root: Path, operator: dict) -> dict[int, dict]:
+    """Read the XCII.474 per-variant verdict record for each register variant."""
+    verdicts: dict[int, dict] = {}
+    for variant in operator["variants"]:
+        index = variant["index"]
+        path = root / ".bench/xcii474" / f"sealed_{index:03d}" / "verdict.transcript"
+        if not path.is_file():
+            raise MissingInput(f"register verdict transcript missing: {rel(root, path)}")
+        record = parse_verdict_record(path)
+        if record is None:
+            raise MissingInput(f"no ===VERDICT=== line in {rel(root, path)}")
+        verdicts[index] = record
+    return verdicts
 
 
 def frozen_conclusion(manifest: dict, verdicts: dict[int, dict]) -> str:
@@ -234,7 +305,9 @@ def frozen_conclusion(manifest: dict, verdicts: dict[int, dict]) -> str:
     return next(iter(found))
 
 
-def build(manifest: dict, root: Path) -> tuple[dict, dict, list[dict]]:
+def build(
+    manifest: dict, root: Path, out_json: Path = OUT_JSON
+) -> tuple[dict, dict, list[dict]]:
     """Return (header, per-operator counts, sorted variant entries)."""
     operators_order = manifest["operators_order"]
     baseline = manifest["baseline_original"]
@@ -285,16 +358,20 @@ def build(manifest: dict, root: Path) -> tuple[dict, dict, list[dict]]:
                     root, answer_path, recorded.get(index), "answer"
                 )
 
-            verdict = register_verdicts.get(index)
             if operator_name == "register_permutation":
-                assert verdict is not None  # parse_register_verdicts guarantees it
-                if verdict["object_sha256"] != object_sha:
-                    raise DigestMismatch(
-                        f"register variant {index:03d} verdict object {verdict['object_sha256']} "
-                        f"!= recomputed {object_sha}"
+                record = register_verdicts.get(index)
+                if record is None:
+                    raise MissingInput(
+                        f"register verdict missing for variant {index:03d}"
                     )
-                conclusion = verdict["conclusion_sha256"]
+                validated = validate_verdict(record, object_sha)
+                if validated is None:
+                    raise DigestMismatch(
+                        f"register variant {index:03d} verdict is not a full checked verdict"
+                    )
+                verdict_record = validated
                 kernel_status = "checked"
+                conclusion = validated["conclusion_sha256"]
                 if conclusion != frozen:
                     admission = "ConclusionMismatch"
                 elif object_sha != baseline_object:
@@ -302,45 +379,27 @@ def build(manifest: dict, root: Path) -> tuple[dict, dict, list[dict]]:
                 else:
                     admission = "admitted"
             elif operator_name == "schedule_reordering":
-                if answer_sha is None:
-                    conclusion = None
-                    kernel_status = "not-emitted"
-                    admission = "not-checked"
-                elif answer_sha == baseline_answer:
-                    # Byte-identical to the checked original answer (XCII.492 sec. 6):
-                    # the verdict transfers at the answer-digest level.
-                    conclusion = frozen
-                    kernel_status = "checked"
-                    admission = "ObjectMismatch" if object_sha != baseline_object else "admitted"
-                else:
-                    verdict = schedule_verdict(root, index)
-                    if verdict is not None and verdict[1] == object_sha:
-                        conclusion = verdict[0]
-                        kernel_status = "checked"
-                        admission = (
-                            "ObjectMismatch" if object_sha != baseline_object else "admitted"
-                        )
-                    else:
-                        conclusion = None
-                        kernel_status = "emitted-unchecked"
-                        admission = "not-checked"
+                record = find_variant_verdict(schedule_candidates(root, index), object_sha)
+                kernel_status, conclusion, verdict_record = kernel_status_for(
+                    record, object_sha, answer_sha
+                )
+                admission = (
+                    "ObjectMismatch" if object_sha != baseline_object else "admitted"
+                ) if kernel_status == "checked" else "not-checked"
             else:  # instruction_substitution
-                conclusion = None
-                if answer_sha is None:
-                    kernel_status = "not-emitted"
-                    admission = "not-checked"
-                else:
-                    verdict = substitution_verdict(root, index)
-                    if verdict is not None and verdict[1] == object_sha:
-                        conclusion = verdict[0]
-                        kernel_status = "checked"
-                        admission = (
-                            "ObjectMismatch" if object_sha != baseline_object else "admitted"
-                        )
-                    else:
-                        kernel_status = "emitted-unchecked"
-                        admission = "not-checked"
+                record = find_variant_verdict(substitution_candidates(root, index), object_sha)
+                kernel_status, conclusion, verdict_record = kernel_status_for(
+                    record, object_sha, answer_sha
+                )
+                admission = (
+                    "ObjectMismatch" if object_sha != baseline_object else "admitted"
+                ) if kernel_status == "checked" else "not-checked"
 
+            verdict_source = (
+                f"transcript:{rel(root, verdict_record['path'])}"
+                if verdict_record is not None
+                else None
+            )
             entry = {
                 "task": task,
                 "operator": operator_name,
@@ -354,6 +413,12 @@ def build(manifest: dict, root: Path) -> tuple[dict, dict, list[dict]]:
                 "answer_bytes": answer_bytes,
                 "conclusion_sha256": conclusion,
                 "kernel_status": kernel_status,
+                "verdict_source": verdict_source,
+                "verdict_transcript_sha256": (
+                    verdict_record["transcript_sha256"]
+                    if verdict_record is not None
+                    else None
+                ),
                 "admission_class": admission,
             }
             entries.append(entry)
@@ -378,7 +443,7 @@ def build(manifest: dict, root: Path) -> tuple[dict, dict, list[dict]]:
 
     entries.sort(key=lambda e: (e["operator"], e["index"]))
     header = {
-        "manifest": rel(root, OUT_JSON),
+        "manifest": rel(root, out_json),
         "deliverable": "T11.89.8",
         "source_experiment": manifest.get("experiment"),
         "source_manifest": rel(root, SOURCE_MANIFEST),
@@ -423,12 +488,12 @@ def recompute_optional(root: Path, relpath: str, record: dict | None, what: str)
     return digest, size
 
 
-def write_json(header: dict) -> None:
+def write_json(header: dict, path: Path = OUT_JSON) -> None:
     text = json.dumps(header, indent=2, ensure_ascii=True) + "\n"
-    OUT_JSON.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8")
 
 
-def write_markdown(header: dict) -> None:
+def write_markdown(header: dict, path: Path = OUT_MD) -> None:
     order = header["operators_order"]
     counts = header["counts"]
     lines = [
@@ -465,11 +530,12 @@ def write_markdown(header: dict) -> None:
     )
     lines += [
         "",
-        "`checked` counts variants whose kernel verdict exists; `not-checked` counts",
-        "emitted variants with no checked verdict (`emitted-unchecked`). For the schedule",
-        "operator the 27 `ac6c4c0e...` answers are the checked baseline transferred from",
-        "the original answer (XCII.492 sec. 6); admission still refuses them by",
-        "`ObjectMismatch` because each object differs from the pinned original.",
+        "`checked` counts variants with a per-variant verdict transcript that binds",
+        "`status=checked`, `hyp=0`, `frees=0`, `axiom_mask=1,2,3` and the variant's own",
+        "object digest. `not-checked` counts emitted variants with no such verdict",
+        "(`emitted-unchecked`). An answer digest shared with the standard answer is not",
+        "a verdict: the 27 schedule variants whose answer is `ac6c4c0e...` are only",
+        "`emitted-unchecked` unless they also carry their own transcript.",
         "",
         "Baseline original: object `{obj}`, answer `{ans}`, frozen conclusion `{concl}`.".format(
             obj=header["baseline_original"]["object_sha256"],
@@ -478,10 +544,10 @@ def write_markdown(header: dict) -> None:
         ),
         "",
     ]
-    OUT_MD.write_text("\n".join(lines), encoding="utf-8")
+    path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def print_summary(header: dict) -> None:
+def print_summary(header: dict, out_md: Path = OUT_MD) -> None:
     order = header["operators_order"]
     counts = header["counts"]
     print(f"variant_manifest: {len(header['variants'])} entries from {header['source_manifest']}")
@@ -503,7 +569,7 @@ def print_summary(header: dict) -> None:
         f"{totals['not_checked']:>11} {totals['not_emitted']:>10}"
     )
     print(f"wrote {header['manifest']}")
-    print("wrote research/experiments/xcii464/variant-manifest.md")
+    print(f"wrote {rel(ROOT, out_md)}")
 
 
 REFRESH_ANSWERS = False
@@ -513,19 +579,32 @@ def main(argv: list[str]) -> int:
     global REFRESH_ANSWERS
     if "--refresh-answers" in argv:
         REFRESH_ANSWERS = True
+    out_json = OUT_JSON
+    out_md = OUT_MD
+    for flag, target in (("--out-json", "json"), ("--out-md", "md")):
+        if flag in argv:
+            position = argv.index(flag)
+            if position + 1 >= len(argv):
+                print(f"variant_manifest: {flag} needs a path", file=sys.stderr)
+                return 2
+            value = Path(argv[position + 1])
+            if target == "json":
+                out_json = value
+            else:
+                out_md = value
     if not SOURCE_MANIFEST.is_file():
         print(f"variant_manifest: source manifest missing: {rel(ROOT, SOURCE_MANIFEST)}", file=sys.stderr)
         return 1
     try:
         manifest = json.loads(SOURCE_MANIFEST.read_text(encoding="utf-8"))
-        header, _counts, _entries = build(manifest, ROOT)
+        header, _counts, _entries = build(manifest, ROOT, out_json)
     except (MissingInput, DigestMismatch) as exc:
         print(f"variant_manifest: REFUSED: {exc}", file=sys.stderr)
         return 1
 
-    write_json(header)
-    write_markdown(header)
-    print_summary(header)
+    write_json(header, out_json)
+    write_markdown(header, out_md)
+    print_summary(header, out_md)
     return 0
 
 

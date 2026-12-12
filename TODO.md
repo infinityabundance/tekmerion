@@ -21491,3 +21491,72 @@ ledger edits for this section are committed with the work they record, not as se
 - [ ] **T11.91.16 (Process)** Ledger updates go in the same commit as the work they record; no new
   infrastructure subsystems until the mathematical items above move.
   *Acceptance:* the commit log for this section shows work+ledger pairs, not standalone "record" commits.
+
+## T11.92 — Review intake, 2026-12-12 (post-`88f4d74`, held-out seed)
+
+Every explicit instruction in the review and the accompanying note is captured here. The
+held-out run is the evidence; this section reconciles it, closes the protocol gaps, and finishes
+the outstanding checks. Ledger edits are committed with the work they record.
+
+- [ ] **T11.92.1 (P0)** Freeze **before** the run: record the sha256 of the emitter binary and of
+  `pass_close.rs` (and the git revision) in a freeze file before the first variant runs, and make
+  `run_sweep.py` refuse to start until it has written them. *Acceptance:* a sweep with no freeze
+  file exits non-zero; a completed sweep has a freeze file whose hashes match the run.
+- [ ] **T11.92.2 (P0)** Make the receipt internally consistent: headline the §7 counts (77 checked,
+  10 tactic failures, 63 not run), mark the earlier 29/150 and 5-failure numbers as superseded
+  inline, and state 62/77 successes concern object digests absent from XCII.464. *Acceptance:* one
+  top-line number set, §3 explicitly superseded, no contradictory counts.
+  **Done (2026-12-12, XCII.542).** `xcii533` §8 is appended: the 29/150 top line and §3's five
+  failures are marked superseded by **77 checked / 10 tactic failures / 63 not run**; **62 of 77**
+  successes are on objects absent from XCII.464; rates are register 50/50, schedule 16/26 (61.5%),
+  substitution 11/11 (provisional).
+- [ ] **T11.92.3 (P0)** Finish the 63 unrun checks with the hashes as they stand now and no source
+  changes in between. *Acceptance:* 150/150 attempted, with per-variant verdict lines; not-run is
+  then zero.
+- [ ] **T11.92.4 (P0)** Reconcile the five contradictory historical statuses (new 000↔old 006,
+  002↔005, 006↔009, 009↔004, 010↔010): identical object and answer digests, previously recorded
+  `checked`, now tactic failure. *Acceptance:* a written reconciliation naming the status source for
+  each of the five and a corrected historical status.
+  **Done (2026-12-12, XCII.542).** Mapped by object digest (not by the review's table): each old
+  row had **no** `===VERDICT===` line and carried the standard answer, so its `checked` status was
+  transferred. Corrected to `emitted-unchecked (transferred)`; the new run's tactic failure is the
+  authoritative result.
+- [ ] **T11.92.5 (P0)** Remove **answer-digest-only verdict transfer**: `tools/variant_manifest.py`
+  must never assign `checked` from a shared answer digest; a checked status requires a per-variant
+  verdict record bound to that variant's object digest. *Acceptance:* the tool refuses to mark a
+  variant checked without such a record, with a test; the regenerated manifest carries
+  `verdict_source` per row.
+  **Done (2026-12-12, XCII.542).** The `answer_sha == baseline_answer → checked` path is removed;
+  `checked` now requires `status=checked`, `hyp=0`, `frees=0`, `axiom_mask=1,2,3` and the row's
+  `object_sha256`, with `verdict_source`/`verdict_transcript_sha256` per row and a `DigestMismatch`
+  test. Regenerated classification: **123 per-variant verdicts, 27 transferred, 0 unrecorded**;
+  the reconciled manifest and errata are committed.
+- [ ] **T11.92.6 (P0)** Extract **structured residuals** from the ten scheduling failures: the
+  earliest divergent proof obligation between a successful and an unsuccessful executable sharing an
+  answer digest. *Acceptance:* a machine-readable residual per failure (obligation, step, expected
+  vs observed relation), not free text only.
+- [ ] **T11.92.7 (P0)** Complete the `cmadd` executable theorem. *Acceptance:* sealed
+  `status=checked`/`hyp=0`/`frees=0`/mask `1,2,3`, or a smaller named residual per obligation.
+- [ ] **T11.92.8 (P1)** Demonstrate **DSFB-driven scheduling generalisation**: derive a mechanism
+  from the ten failures, certify it, and transfer it to variants withheld from that development
+  experiment. *Acceptance:* a reproducible failure→mechanism→certified→transfer trace.
+- [ ] **T11.92.9 (P1)** Evaluate a **deduplicated** combined-mutation population; make object-digest
+  deduplication mandatory in the generator. *Acceptance:* the generator reports and removes
+  previously encountered object digests; the population manifest states new vs repeated counts.
+- [ ] **T11.92.10 (P1)** Transfer the mathematical mechanisms across algorithm families. *Acceptance:*
+  one mechanism implemented and checked on a second family, or a named refusal.
+- [ ] **T11.92.11 (P1)** Investigate throughput: bounded parallel execution or reuse of immutable
+  kernel initialisation, subject to measured resources and isolation. *Note:* AGENTS §7a forbids
+  two HOL processes at once on this host, so parallel proof runs are out of scope until that rule
+  changes; measure the single-process alternatives instead. *Acceptance:* a measurement-backed
+  recommendation, not an implementation that violates the cap rule.
+- [ ] **T11.92.12 (Protocol)** After debugging against seed 5332 it becomes a development seed. The
+  next honest reordering number comes from a **new seed 5334**, frozen hashes, run once.
+  *Acceptance:* the 5334 run exists and is not used for development.
+- [ ] **T11.92.13 (Honesty)** State the held-out rates exactly: register 50/50 genuine; schedule
+  16/26 attempted (61.5%); substitution 11/11 attempted and provisional; 62 of 77 successes on new
+  object digests. *Acceptance:* the same figures in the receipt, README and sealed report where the
+  experiment is cited.
+  **Done (2026-12-12, XCII.542).** The figures are in `xcii533` §8, README's mutation paragraph, and
+  the errata appended to `xcii506`/`xcii516`. README now states **123 per-variant verdicts + 27
+  transferred**, not 150/150. The sealed report does not cite the 150/150 figure.

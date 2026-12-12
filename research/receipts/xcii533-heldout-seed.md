@@ -440,3 +440,75 @@ blind synthesis. `status=checked hyp=0 frees=0 axiom_mask=1,2,3` proves the
 mutated object's own statement; strict admission remains a separate identity gate
 (`ConclusionMismatch`/`ObjectMismatch`). The schedule tactic failures are a
 held-out robustness gap, recorded as `refused`, not hidden.
+
+---
+
+## 8. Correction (2026-12-12, T11.92.2/.4/.5/.13) — supersedes the top line and §3 counts
+
+This section is **appended**; it does not rewrite the earlier text. It corrects
+the receipt's top-line and §3 status in light of §7 and the verdict-transfer
+reconciliation.
+
+**(a) Superseded counts.** The top line "**29 of 150** held-out variants carry a
+`status=checked` kernel verdict line" and §3's counts (12 register + 6 schedule +
+11 substitution = 29 checked, plus 5 schedule failures) are **superseded** by §7.
+The current outcomes are:
+
+| outcome | rows |
+| --- | --- |
+| checked (`status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`) | **77** |
+| tactic failures (`===TACTIC EXCEPTION===`, no verdict) | **10** |
+| not run (wall-clock stop) | **63** |
+| total | 150 |
+
+§3's five schedule failures (000, 002, 006, 009, 010) are a subset of §7's ten
+schedule tactic failures (000, 002, 006, 009, 010, 021, 022, 023, 024, 025). The
+§3 per-variant table and its "29" are historical, not current.
+
+**(b) Successes on new objects.** 62 of the 77 checked successes are on object
+`sha256` digests that do **not** appear in the XCII.464 variant population. The
+remaining 15 (9 schedule + 6 substitution) reuse an XCII.464 object digest. The
+held-out character of the checked set therefore rests on 62 genuinely new
+objects, not on the shared answer digest.
+
+**(c) Per-operator rates, exactly (over attempted rows).**
+
+| operator | attempted | checked | rate | note |
+| --- | --- | --- | --- | --- |
+| register_permutation | 50 | 50 | **50/50 (100%)** | complete |
+| schedule_reordering | 26 | 16 | **16/26 (61.5%)** | 10 attempted rows are tactic failures; 24 not run |
+| instruction_substitution | 11 | 11 | **11/11 (100%)** | **provisional** until the remaining 39 rows (011–049) run |
+
+### Correction to the XCII.464 "checked" claim
+
+The XCII.464 development population is **not** 150/150 checked. Only **123** of
+its 150 rows have a real per-variant verdict (register 50, schedule 23,
+substitution 50). The 27 schedule rows whose answer digest equals the standard
+answer `ac6c4c0ed89f…` are `emitted-unchecked (transferred)`: they carry no
+per-variant `===VERDICT===` line, so the old `checked` status was inferred from
+the shared answer digest, which is not executable-specific verification.
+See `research/experiments/xcii533/verdict-reconciliation.md` and
+`research/experiments/xcii464/variant-manifest-errata.md`.
+
+### Citation list for the next pass (not mass-edited here)
+
+Places that still state the old 150/150 or 50/50 schedule checked claim:
+
+- `README.md:152` (also 150–152) — schedule **50/50 are kernel-checked**,
+  explicitly "the 27 `ac6c4c0e…` baseline plus 23 recovered".
+- `README.md:159` — "**All 150 variants** (50 register + 50 schedule + 50
+  substitution) are kernel-checked."
+- `research/receipts/xcii506-final-evidence-state.md:101` — heading "Post-XCII.521
+  regeneration (all 150 variants checked)".
+- `research/receipts/xcii506-final-evidence-state.md:113` — "The variant
+  population is now **150/150 kernel-checked**".
+- `research/receipts/xcii516-conditional-epilogue.md:265` — "**Schedule coverage:
+  50/50 checked** (was 41/50)."
+
+`research/axis-a/sealed-report.md` contains no 150/150 or 50/50 schedule claim:
+its `checked_theorem=false` entries concern the sealed populations, not the
+variant population. The 150-variant `DIFFS: 0` sweeps in XCII.522/524/525 are
+answer-emission identity checks, not kernel-status claims. The instruction-
+substitution "50/50 checked" lines (`xcii521-pointer-facts.md:7,239,317`) are
+backed by per-variant verdict transcripts and are not implicated in this
+schedule answer-digest transfer.

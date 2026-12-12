@@ -1,0 +1,2416 @@
+{
+  "deliverable": "T11.92.2 / T11.92.4 / T11.92.5 / T11.92.13",
+  "date": "2026-12-12",
+  "sources": {
+    "old_manifest": "research/experiments/xcii464/variant-manifest.json",
+    "old_manifest_sha256": "8663d2f9a01b84b972ee6edc320f9c267654385a44006aa52ba7a04f8c555449",
+    "new_manifest": "research/experiments/xcii533/variant-manifest.json",
+    "new_manifest_sha256": "ff011a80d296b516e2b1577fad2f98b5d9503dcb844f30f8da06d4754cdd9b3e",
+    "standard_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927"
+  },
+  "criteria": {
+    "per-variant-verdict-recorded": "a per-variant ===VERDICT=== transcript binding status=checked, hyp=0, frees=0, axiom_mask=1,2,3 and the row object_sha256, with the transcript path and digest recorded",
+    "transferred-from-standard-answer": "no per-variant verdict line; the recorded checked status was inferred because answer_sha256 equals the standard answer digest",
+    "unrecorded": "neither a per-variant verdict line nor a standard-answer transfer"
+  },
+  "five_pairs": [
+    {
+      "new_index": 0,
+      "old_index": 6,
+      "object_sha256": "35b7a6f113200cec6427c54175ce7968b85f7afee803f48ef7d32fdc54f77a1b",
+      "old_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "new_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "both_answer_digests_equal_standard": true,
+      "old_recorded_status": "checked",
+      "old_evidence": {
+        "per_variant_verdict_line": null,
+        "transcript_candidates_present": [],
+        "status_source": "transferred-from-standard-answer"
+      },
+      "new_recorded_status": "tactic-failed",
+      "new_evidence": {
+        "closed": false,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "verdict_line": null,
+        "admission_class": "TacticException",
+        "log": ".bench/xcii533/logs/kernel_sched_000.log"
+      },
+      "corrected_status": {
+        "old_row": "emitted-unchecked (transferred)",
+        "new_row": "tactic-failed (no per-variant verdict)",
+        "statement": "the old checked status was not executable-specific; the new run shows the same object fails the tactic, so no checked verdict exists"
+      }
+    },
+    {
+      "new_index": 2,
+      "old_index": 5,
+      "object_sha256": "bace43e425981a3e79a6acff2bd6f3725a0dfee3690cbc705058e889b8b95a16",
+      "old_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "new_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "both_answer_digests_equal_standard": true,
+      "old_recorded_status": "checked",
+      "old_evidence": {
+        "per_variant_verdict_line": null,
+        "transcript_candidates_present": [],
+        "status_source": "transferred-from-standard-answer"
+      },
+      "new_recorded_status": "tactic-failed",
+      "new_evidence": {
+        "closed": false,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "verdict_line": null,
+        "admission_class": "TacticException",
+        "log": ".bench/xcii533/logs/kernel_sched_002.log"
+      },
+      "corrected_status": {
+        "old_row": "emitted-unchecked (transferred)",
+        "new_row": "tactic-failed (no per-variant verdict)",
+        "statement": "the old checked status was not executable-specific; the new run shows the same object fails the tactic, so no checked verdict exists"
+      }
+    },
+    {
+      "new_index": 6,
+      "old_index": 9,
+      "object_sha256": "779de6f0c90f190f1cb69073f4feb4b3c72adf77a0cfa56df53296b63a0f0839",
+      "old_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "new_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "both_answer_digests_equal_standard": true,
+      "old_recorded_status": "checked",
+      "old_evidence": {
+        "per_variant_verdict_line": null,
+        "transcript_candidates_present": [],
+        "status_source": "transferred-from-standard-answer"
+      },
+      "new_recorded_status": "tactic-failed",
+      "new_evidence": {
+        "closed": false,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "verdict_line": null,
+        "admission_class": "TacticException",
+        "log": ".bench/xcii533/logs/kernel_sched_006.log"
+      },
+      "corrected_status": {
+        "old_row": "emitted-unchecked (transferred)",
+        "new_row": "tactic-failed (no per-variant verdict)",
+        "statement": "the old checked status was not executable-specific; the new run shows the same object fails the tactic, so no checked verdict exists"
+      }
+    },
+    {
+      "new_index": 9,
+      "old_index": 4,
+      "object_sha256": "88b5970966ce872403f890f7b7f2304a03dee4eef9f30aae9914b865291b326e",
+      "old_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "new_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "both_answer_digests_equal_standard": true,
+      "old_recorded_status": "checked",
+      "old_evidence": {
+        "per_variant_verdict_line": null,
+        "transcript_candidates_present": [],
+        "status_source": "transferred-from-standard-answer"
+      },
+      "new_recorded_status": "tactic-failed",
+      "new_evidence": {
+        "closed": false,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "verdict_line": null,
+        "admission_class": "TacticException",
+        "log": ".bench/xcii533/logs/kernel_sched_009.log"
+      },
+      "corrected_status": {
+        "old_row": "emitted-unchecked (transferred)",
+        "new_row": "tactic-failed (no per-variant verdict)",
+        "statement": "the old checked status was not executable-specific; the new run shows the same object fails the tactic, so no checked verdict exists"
+      }
+    },
+    {
+      "new_index": 10,
+      "old_index": 10,
+      "object_sha256": "3a59e42063bbc0ad074c91a12b6cd2b099c53193d452bd937ef44cee30d21ffa",
+      "old_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "new_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+      "both_answer_digests_equal_standard": true,
+      "old_recorded_status": "checked",
+      "old_evidence": {
+        "per_variant_verdict_line": null,
+        "transcript_candidates_present": [],
+        "status_source": "transferred-from-standard-answer"
+      },
+      "new_recorded_status": "tactic-failed",
+      "new_evidence": {
+        "closed": false,
+        "hyp": null,
+        "frees": null,
+        "axiom_mask": null,
+        "verdict_line": null,
+        "admission_class": "TacticException",
+        "log": ".bench/xcii533/logs/kernel_sched_010.log"
+      },
+      "corrected_status": {
+        "old_row": "emitted-unchecked (transferred)",
+        "new_row": "tactic-failed (no per-variant verdict)",
+        "statement": "the old checked status was not executable-specific; the new run shows the same object fails the tactic, so no checked verdict exists"
+      }
+    }
+  ],
+  "classification": {
+    "counts": {
+      "per-variant-verdict-recorded": 123,
+      "transferred-from-standard-answer": 27,
+      "unrecorded": 0,
+      "total": 150
+    },
+    "per_operator": {
+      "register_permutation": {
+        "per-variant-verdict-recorded": 50,
+        "transferred-from-standard-answer": 0,
+        "unrecorded": 0,
+        "total": 50
+      },
+      "schedule_reordering": {
+        "per-variant-verdict-recorded": 23,
+        "transferred-from-standard-answer": 27,
+        "unrecorded": 0,
+        "total": 50
+      },
+      "instruction_substitution": {
+        "per-variant-verdict-recorded": 50,
+        "transferred-from-standard-answer": 0,
+        "unrecorded": 0,
+        "total": 50
+      }
+    },
+    "rows": [
+      {
+        "operator": "instruction_substitution",
+        "index": 0,
+        "object_sha256": "854848715f36b2ca6c599b3b8b873cd19564c9113a12d89f18fc6e38de770d53",
+        "answer_sha256": "5c98b5f204595976c2c275e762fee0356e351d029b8944c0fb03a8f0f733810d",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=854848715f36b2ca6c599b3b8b873cd19564c9113a12d89f18fc6e38de770d53",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_000/verdict.transcript",
+          "verdict_transcript_sha256": "0349935423423394237cf9dadcd8e70f00a447734d9ba7e8b21e93b57049dad5",
+          "conclusion_sha256": "9c385de55ccbd76c3fb31f1195f9b95f4f412a546b81c5d0e7b93674d491e5cf"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 1,
+        "object_sha256": "ae5fc66ad7caa83fded4501f2c44dd6c602b90ff39c871d83958ae8e960ed664",
+        "answer_sha256": "5c98b5f204595976c2c275e762fee0356e351d029b8944c0fb03a8f0f733810d",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=ae5fc66ad7caa83fded4501f2c44dd6c602b90ff39c871d83958ae8e960ed664",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_001/verdict.transcript",
+          "verdict_transcript_sha256": "072e22ad2e5d13f11d892c7b498185820ca8e1938f25750fa650323421be1c86",
+          "conclusion_sha256": "9c385de55ccbd76c3fb31f1195f9b95f4f412a546b81c5d0e7b93674d491e5cf"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 2,
+        "object_sha256": "109c5a6060f19ee5aa9ee8e046299661c9e4d3626a4e9afe59b46c5c4e5ccd8e",
+        "answer_sha256": "988d69087df2acd9c1bdf73e4132199802f528f788782d375021c2d038847c0c",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=109c5a6060f19ee5aa9ee8e046299661c9e4d3626a4e9afe59b46c5c4e5ccd8e",
+          "verdict_source": "transcript:.bench/xcii521/sealed_002/verdict.transcript",
+          "verdict_transcript_sha256": "fc4e44bb866693ceed1ad924a19741803e8ace0d108ed5ef84c8a5ee87162ce4",
+          "conclusion_sha256": "ab0b740db66d1b7b6327a57a408212f9af14510b5104b35d8b6f65e98c4dff67"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 3,
+        "object_sha256": "78f6035ef6e849a6f080cdde0211ec2b514e1caea379d895d8cdd6f6d9cef108",
+        "answer_sha256": "282181b10badbfede90de4e0ec52c19248fe87f301f2fac88cb215cff70cf79b",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=78f6035ef6e849a6f080cdde0211ec2b514e1caea379d895d8cdd6f6d9cef108",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_003/verdict.transcript",
+          "verdict_transcript_sha256": "3576dc6f6f68d67244978e16a70164b0b4cc0cd8f14298aaae103afc72e85ca1",
+          "conclusion_sha256": "4c6463058088f4f8fdeac91a80e9861a303c88dbcf31494ffb59f11f86931ffb"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 4,
+        "object_sha256": "948be44805936ecb8102744cc89561ddda184e3d96486fbd3b2603b427f121ca",
+        "answer_sha256": "a46ef94a58a820a86b18bb11f7efc395e1e2e3337c1e9dcfa06a424a1538c228",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=948be44805936ecb8102744cc89561ddda184e3d96486fbd3b2603b427f121ca",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_004/verdict.transcript",
+          "verdict_transcript_sha256": "5d03748e6a003b14342b249176aed9c01b5fe6044651f707da333d3e78f115aa",
+          "conclusion_sha256": "ed8049cd9c22535a0c62b642e2d32ae2a45e0e57175c095c48d6a4cd04d83984"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 5,
+        "object_sha256": "78ef381c0f14c066ede36ff3d2199e20960fa8ba5f9a3d950b9bff291e48b08d",
+        "answer_sha256": "035d1b3a014819b28038b760a02839fa65e8bd65cb2af319acca93b9eb36c501",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=78ef381c0f14c066ede36ff3d2199e20960fa8ba5f9a3d950b9bff291e48b08d",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_005/verdict.transcript",
+          "verdict_transcript_sha256": "05f46d1247838e0e23247e1b81886bd95a15decc618558e62302797b24f701e4",
+          "conclusion_sha256": "222d8b06affb3bf2c68af9a3982b86ef5c479e307b84df981f4946c8547d55f4"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 6,
+        "object_sha256": "bd6cf677e3f7720a6d1211a1800c81e52e1fb53a6a6f850db760cb0fc1c5eabf",
+        "answer_sha256": "1e7f92857f27e20fd498367346f49f3b1e2f13828f75ed7862a04a1d648c8cdb",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=bd6cf677e3f7720a6d1211a1800c81e52e1fb53a6a6f850db760cb0fc1c5eabf",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_006/verdict.transcript",
+          "verdict_transcript_sha256": "bcdfc08652a34b21d0afde7443f5d26cf8d7675febdc728b7de5344e9ddb0168",
+          "conclusion_sha256": "11d7c66c1cfff6508a33a40cc0ab17603e5bf88b4cb2997e32334a63fc4372a3"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 7,
+        "object_sha256": "ff4a47ebeed251012af1015973156f48d7fcb4333fe629c4e9b0811b5be2a84b",
+        "answer_sha256": "8888620e19877ba091195c0cf1a22ce1ddf8f5b51714f42a14d45b84c3c30b85",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=ff4a47ebeed251012af1015973156f48d7fcb4333fe629c4e9b0811b5be2a84b",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_007/verdict.transcript",
+          "verdict_transcript_sha256": "82f3fe11d57054e4e5e8f4a71f97567d8877fb63179066b54962e84cc1f88c0b",
+          "conclusion_sha256": "5f35f3822d7df742e04d2cb5c8375bfcc86182e53f2b4496e1b9954ed26b2759"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 8,
+        "object_sha256": "3a818e17ef7a8d0d71921c1b8763785cbd60f5440c7a77cfad38416f0f6701ec",
+        "answer_sha256": "1e7f92857f27e20fd498367346f49f3b1e2f13828f75ed7862a04a1d648c8cdb",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=3a818e17ef7a8d0d71921c1b8763785cbd60f5440c7a77cfad38416f0f6701ec",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_008/verdict.transcript",
+          "verdict_transcript_sha256": "e7ee7814d2e219a9f745dbb3c7210cbbddd965987be0d5253034d6862ea528ca",
+          "conclusion_sha256": "11d7c66c1cfff6508a33a40cc0ab17603e5bf88b4cb2997e32334a63fc4372a3"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 9,
+        "object_sha256": "77aecd200028c468ea3b41d8e6e196e35afa9714d38dd7efe8a507b25e09307c",
+        "answer_sha256": "7c3a3c13b8afe0ba37d3c5a2a2c03b618ceac9006467560b3168f1ba4ddf2a25",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=77aecd200028c468ea3b41d8e6e196e35afa9714d38dd7efe8a507b25e09307c",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_009/verdict.transcript",
+          "verdict_transcript_sha256": "6b1ba2f5e2e6126d5582b7416386699198a3fa53dbd5f54eb9e2fc9732b87529",
+          "conclusion_sha256": "ab0b740db66d1b7b6327a57a408212f9af14510b5104b35d8b6f65e98c4dff67"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 10,
+        "object_sha256": "e2078e85e138d2cb2d81553a2fd143223473e3f2fa30342ecc0d96155c18b97c",
+        "answer_sha256": "988d69087df2acd9c1bdf73e4132199802f528f788782d375021c2d038847c0c",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=e2078e85e138d2cb2d81553a2fd143223473e3f2fa30342ecc0d96155c18b97c",
+          "verdict_source": "transcript:.bench/xcii521/sealed_010/verdict.transcript",
+          "verdict_transcript_sha256": "fae5cab73934b9139e791a358f19c60ad4ff2dc3637ea6da721d67d33b6f1873",
+          "conclusion_sha256": "ab0b740db66d1b7b6327a57a408212f9af14510b5104b35d8b6f65e98c4dff67"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 11,
+        "object_sha256": "4fcdbec5f5a1d0014e1b2bf533bdcc01a1f5cc4a4ea5897a59ed6eeda108fe35",
+        "answer_sha256": "7c3a3c13b8afe0ba37d3c5a2a2c03b618ceac9006467560b3168f1ba4ddf2a25",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=4fcdbec5f5a1d0014e1b2bf533bdcc01a1f5cc4a4ea5897a59ed6eeda108fe35",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_011/verdict.transcript",
+          "verdict_transcript_sha256": "b55a6bf3ee64bc2309e44a440af3cc7e88ae3c6d1240a3983307a4a67a887dc9",
+          "conclusion_sha256": "ab0b740db66d1b7b6327a57a408212f9af14510b5104b35d8b6f65e98c4dff67"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 12,
+        "object_sha256": "31b2f61fab5fc54c6c2222a6e99843feeb47c556f0424c2fb774f7ab36b435f5",
+        "answer_sha256": "035d1b3a014819b28038b760a02839fa65e8bd65cb2af319acca93b9eb36c501",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=31b2f61fab5fc54c6c2222a6e99843feeb47c556f0424c2fb774f7ab36b435f5",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_012/verdict.transcript",
+          "verdict_transcript_sha256": "3a39c7e8c91de9abd696cd1e85bcb7e5482dd3e002e61843b9518d046ab05a29",
+          "conclusion_sha256": "222d8b06affb3bf2c68af9a3982b86ef5c479e307b84df981f4946c8547d55f4"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 13,
+        "object_sha256": "aa6c35db62453952b5f8f02f115dadfcc0f3162bfe6e43603806af950cc2c887",
+        "answer_sha256": "912f6d167050e0dccd06d5eaeadd773267672af57379bd75d30cbd2b73d0c99a",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=aa6c35db62453952b5f8f02f115dadfcc0f3162bfe6e43603806af950cc2c887",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_013/verdict.transcript",
+          "verdict_transcript_sha256": "d5fbc277736fe7de6d2d303aeb1d904ad4ba1aba89a84c8675192b81d96d6d33",
+          "conclusion_sha256": "9c87754c5c42b89136f6ef8526dff5a6db8e4242916e319c16e2673a67a52f6b"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 14,
+        "object_sha256": "6aa96bd40f4f8b7b16c0ebf417ee1b7fab66c458970e4fdc9cf15e846595ea74",
+        "answer_sha256": "8b622ad94fb0dc4f62346e6f0f17fcbd54d096452ab70a0198df8a1fa36fc489",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=6aa96bd40f4f8b7b16c0ebf417ee1b7fab66c458970e4fdc9cf15e846595ea74",
+          "verdict_source": "transcript:.bench/xcii521/sealed_014/verdict.transcript",
+          "verdict_transcript_sha256": "36fb5a44c0fa10ccb47c1a2f0d83cc44ff16ef84f0cfc8d09e865fbb911b47a2",
+          "conclusion_sha256": "fe531ceb3110ec5a90c2a286a1d001620f417155e98a287ff7b608c89b19fa0f"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 15,
+        "object_sha256": "d6bcbbd72ea120139ca81adb771dfa62874b57a5027c3439e9f79e9841aaccb3",
+        "answer_sha256": "1e7f92857f27e20fd498367346f49f3b1e2f13828f75ed7862a04a1d648c8cdb",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=d6bcbbd72ea120139ca81adb771dfa62874b57a5027c3439e9f79e9841aaccb3",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_015/verdict.transcript",
+          "verdict_transcript_sha256": "066f8b6c8032f27194c0a95d4471bd4e58ea89b9c443468141d6fdb69d730f7f",
+          "conclusion_sha256": "11d7c66c1cfff6508a33a40cc0ab17603e5bf88b4cb2997e32334a63fc4372a3"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 16,
+        "object_sha256": "e9c15896b016e9ac55e6d5da2b16f4d5525fc609b7c8d23ef2a661b285d92375",
+        "answer_sha256": "94a3c567d2a8d657dcfd5907eb9f4a613207ec7ac19316b754083fb7817cbe30",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=e9c15896b016e9ac55e6d5da2b16f4d5525fc609b7c8d23ef2a661b285d92375",
+          "verdict_source": "transcript:.bench/xcii521/sealed_016/verdict.transcript",
+          "verdict_transcript_sha256": "ae34a0c37f30920f6cc159a1d3feb0ca3fbac1f7ab083eb48665509527fc203d",
+          "conclusion_sha256": "fa4eb08a735eefc10d26afe8d372f8489017e96f83210f84c12895868b52eb9d"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 17,
+        "object_sha256": "6faef4112d72864011a9cf971a74215d063c28c0dc4e212f62f2be61ce9b8af5",
+        "answer_sha256": "2f3acf309c05272ab17d5d69924ac30ea0e424cf8fcecbf3edcbe6039aa17c06",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=6faef4112d72864011a9cf971a74215d063c28c0dc4e212f62f2be61ce9b8af5",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_017/verdict.transcript",
+          "verdict_transcript_sha256": "db5d8461e544932fdf2e82233375050a9658db7ef4e26442d6d97e3c7462b080",
+          "conclusion_sha256": "a748fae2475c091519e27604a17ee3c70d6c295ba157a3b39b4828c02bfc649d"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 18,
+        "object_sha256": "b46a0f7c190571c097b75e213feb3cd8a074bde3c4f2d28a3f5c9a00bbdd85f0",
+        "answer_sha256": "035d1b3a014819b28038b760a02839fa65e8bd65cb2af319acca93b9eb36c501",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b46a0f7c190571c097b75e213feb3cd8a074bde3c4f2d28a3f5c9a00bbdd85f0",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_018/verdict.transcript",
+          "verdict_transcript_sha256": "547b3ccb7ed44e32564016acd336efee6ea11143b1939b1b0176ae555be180fc",
+          "conclusion_sha256": "222d8b06affb3bf2c68af9a3982b86ef5c479e307b84df981f4946c8547d55f4"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 19,
+        "object_sha256": "ee8aa5c5eb919f01061642031839076d6fd25e037bd84485571b1e4e00398fb2",
+        "answer_sha256": "035d1b3a014819b28038b760a02839fa65e8bd65cb2af319acca93b9eb36c501",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=ee8aa5c5eb919f01061642031839076d6fd25e037bd84485571b1e4e00398fb2",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_019/verdict.transcript",
+          "verdict_transcript_sha256": "d1727ba0704f068100e7dbce6d733bf2b27a7be6125a8959450034cca0b1e811",
+          "conclusion_sha256": "222d8b06affb3bf2c68af9a3982b86ef5c479e307b84df981f4946c8547d55f4"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 20,
+        "object_sha256": "405258558204d15a5f0ac857bd23223afc38d7aaea40bcf2ff0f60ce366847af",
+        "answer_sha256": "33f538f248576056b499b4bda11156d1caca86346ac4c9c9f87718abcd347cfd",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=405258558204d15a5f0ac857bd23223afc38d7aaea40bcf2ff0f60ce366847af",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_020/verdict.transcript",
+          "verdict_transcript_sha256": "3d54b1bc4dd12635ee2aa79d7765b450a12551a65954d8a6261f09a5987fdcc1",
+          "conclusion_sha256": "1d95a2e2bd9855978800f02dc02f5c752d06e904cf10dfb7192e3b5df91a8d47"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 21,
+        "object_sha256": "0dc90b633b5804cd92be0bbb13a319acdd93c1e08a69307ccad10d98d7150f53",
+        "answer_sha256": "57a4ad55ca22352fcc7c6140b9c5f7e744f99985e501b1cecfdb955cce89eb69",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=0dc90b633b5804cd92be0bbb13a319acdd93c1e08a69307ccad10d98d7150f53",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_021/verdict.transcript",
+          "verdict_transcript_sha256": "506d691a2c7dbe3755875e578a06f51ca15931882407ccc5cef051db3271a63d",
+          "conclusion_sha256": "b3c213621e2be7f5b39bae76cfe6b4b091e25700f0c12d4e840a79b8f153eea7"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 22,
+        "object_sha256": "5f6f3519b352bfaff27c546f5def57307ba24dfa3c50f35ac20c970ed90ee833",
+        "answer_sha256": "b1e03a78e81f999fce31e2316887f213a5c321feb146b6b123a4a870435bbe3c",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5f6f3519b352bfaff27c546f5def57307ba24dfa3c50f35ac20c970ed90ee833",
+          "verdict_source": "transcript:.bench/xcii521/sealed_022/verdict.transcript",
+          "verdict_transcript_sha256": "dbadb35b3d0fdac08f73ccb8891dc02bc8fac9de09316ffdef471fbe1ba41ce5",
+          "conclusion_sha256": "222d8b06affb3bf2c68af9a3982b86ef5c479e307b84df981f4946c8547d55f4"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 23,
+        "object_sha256": "ba3a87edf592ccc493c80397438e5bd6e273d75c711bfa117d13bfeab1631530",
+        "answer_sha256": "0d85487dbf93fa676db92fce7fe3346c64ce10aa436b9ed50a3d0076acd5df70",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=ba3a87edf592ccc493c80397438e5bd6e273d75c711bfa117d13bfeab1631530",
+          "verdict_source": "transcript:.bench/xcii521/sealed_023/verdict.transcript",
+          "verdict_transcript_sha256": "4220e69a50cbf0d3f142fb7c85ff7ceaac4452d19f02fe67c1ae8ca4a35edebc",
+          "conclusion_sha256": "a748fae2475c091519e27604a17ee3c70d6c295ba157a3b39b4828c02bfc649d"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 24,
+        "object_sha256": "4e4ebe98d71c5d8c30cf653ace96e98d4689cdc079b1f875a76a146855b6da77",
+        "answer_sha256": "5c98b5f204595976c2c275e762fee0356e351d029b8944c0fb03a8f0f733810d",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=4e4ebe98d71c5d8c30cf653ace96e98d4689cdc079b1f875a76a146855b6da77",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_024/verdict.transcript",
+          "verdict_transcript_sha256": "dcae990f6cbf06e5911524ce3022fabd08f1d12952c21d8eb9ba0656ef5fa102",
+          "conclusion_sha256": "9c385de55ccbd76c3fb31f1195f9b95f4f412a546b81c5d0e7b93674d491e5cf"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 25,
+        "object_sha256": "01a86e7455080284aca53f77da9eb6993d8057a3cd00e091b1c84f55b621a2d2",
+        "answer_sha256": "0dac40d272936aeb4f14e5897a025a5c2654c336cd44ad51933ab5d40c77fb64",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=01a86e7455080284aca53f77da9eb6993d8057a3cd00e091b1c84f55b621a2d2",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_025/verdict.transcript",
+          "verdict_transcript_sha256": "a5341e0476e9f4e4aca38c7a10bb26d57ec725eb318733a2df3712ef0335b976",
+          "conclusion_sha256": "8659083f3cff11153f1b6f8a64b993f58ea9dd9aa3bc57640de56b44ab15ff42"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 26,
+        "object_sha256": "80b96ac2a91b532a8ec7f5bf764fb0ec7f08c07b4e1bdf3cec68f2157222cb91",
+        "answer_sha256": "de5a5ba57fbcb96b0543ef28ea3e2d6462c434179344917e49245ea0d03d271e",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=80b96ac2a91b532a8ec7f5bf764fb0ec7f08c07b4e1bdf3cec68f2157222cb91",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_026/verdict.transcript",
+          "verdict_transcript_sha256": "12ebaa59ca0aa9da99185e4d49d132d6d8b44d6ec63d5da9ae4648032a706ed3",
+          "conclusion_sha256": "9db8c198a2a1b38545b3734f5cd3890047c17039ac3808fc4bd4fb1b2ec79080"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 27,
+        "object_sha256": "66232f323841104d57958d28805c9981ce0e0a4b26afcb5147db78c4bb4befce",
+        "answer_sha256": "988d69087df2acd9c1bdf73e4132199802f528f788782d375021c2d038847c0c",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=66232f323841104d57958d28805c9981ce0e0a4b26afcb5147db78c4bb4befce",
+          "verdict_source": "transcript:.bench/xcii521/sealed_027/verdict.transcript",
+          "verdict_transcript_sha256": "a4d0917437dc15cd23bee2af6fb49f54b0032c0c809ecc27fd05eaade8d9c451",
+          "conclusion_sha256": "ab0b740db66d1b7b6327a57a408212f9af14510b5104b35d8b6f65e98c4dff67"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 28,
+        "object_sha256": "f0aacef97cf1967fe305ebc9f12781e21b23973c625f0b8624e7670616a74204",
+        "answer_sha256": "ebe845256fd8c073d1eea1900531e8c446098285a2b8dc03ff30a5ade8b7f36d",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=f0aacef97cf1967fe305ebc9f12781e21b23973c625f0b8624e7670616a74204",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_028/verdict.transcript",
+          "verdict_transcript_sha256": "6deb536d54acc22c4a2f79e645fe42b9664e7b9f1b78ec0f9bbbaca6c70f6faa",
+          "conclusion_sha256": "ef349d53e5c73a5e5202283399bb794e3a2e6e942675873fbd81100befe05061"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 29,
+        "object_sha256": "e624943c06e3e135b6e19554c1d2126d97c3d19cc42655b2105ef1e89b4a856d",
+        "answer_sha256": "1e7f92857f27e20fd498367346f49f3b1e2f13828f75ed7862a04a1d648c8cdb",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=e624943c06e3e135b6e19554c1d2126d97c3d19cc42655b2105ef1e89b4a856d",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_029/verdict.transcript",
+          "verdict_transcript_sha256": "e984474215b4d16f6b8b932fba8f0f5baf258fd5dec9f1e472e78b99be2e0e8c",
+          "conclusion_sha256": "11d7c66c1cfff6508a33a40cc0ab17603e5bf88b4cb2997e32334a63fc4372a3"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 30,
+        "object_sha256": "94ed86fb2b8c9693c208c55f16df124cb171b2ab23c4f487cd878808a4733c26",
+        "answer_sha256": "a54bbaac7000b9c9d89db51ef8210a43afb20add8981741c896905f14f70b992",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=94ed86fb2b8c9693c208c55f16df124cb171b2ab23c4f487cd878808a4733c26",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_030/verdict.transcript",
+          "verdict_transcript_sha256": "c1f974ffc1b8980c55d7889bcdbc07c7449e213f521a374de1bdf4767f14eb61",
+          "conclusion_sha256": "9c87754c5c42b89136f6ef8526dff5a6db8e4242916e319c16e2673a67a52f6b"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 31,
+        "object_sha256": "3842fe0eb35355a75bbfd5d4cce66d320c9705c34fff4e71fe6254923315dfc2",
+        "answer_sha256": "1e7f92857f27e20fd498367346f49f3b1e2f13828f75ed7862a04a1d648c8cdb",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=3842fe0eb35355a75bbfd5d4cce66d320c9705c34fff4e71fe6254923315dfc2",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_031/verdict.transcript",
+          "verdict_transcript_sha256": "70fedce9dffcdcba093f51a3382e6b871031dbbfb26515862e070d4ec1fb37e4",
+          "conclusion_sha256": "11d7c66c1cfff6508a33a40cc0ab17603e5bf88b4cb2997e32334a63fc4372a3"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 32,
+        "object_sha256": "0a3f9cef960c5bdbe85f9de2b55e496a661a31de28571a2193590dd37f65fecf",
+        "answer_sha256": "f2d026af2ec05f59091fc7d86e80ab1b77e5141e8cf0a31159fd46473f4e88f3",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=0a3f9cef960c5bdbe85f9de2b55e496a661a31de28571a2193590dd37f65fecf",
+          "verdict_source": "transcript:.bench/xcii521/sealed_032/verdict.transcript",
+          "verdict_transcript_sha256": "906b7c21fb244596f64c3fcd42f831d1a405b53005996c62feeb534b4c856afa",
+          "conclusion_sha256": "9db8c198a2a1b38545b3734f5cd3890047c17039ac3808fc4bd4fb1b2ec79080"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 33,
+        "object_sha256": "5cb17f91b0e67f83774087dbc6bf0689ec7c9eb9798549f19a8c75b7fdae3d14",
+        "answer_sha256": "0248bd3ef74969d041e26c3bbff155ff6a66f1d0bd47e8fa460014dea7826358",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5cb17f91b0e67f83774087dbc6bf0689ec7c9eb9798549f19a8c75b7fdae3d14",
+          "verdict_source": "transcript:.bench/xcii521/sealed_033/verdict.transcript",
+          "verdict_transcript_sha256": "bfce3dce5dda11b65ddaa0d7d80f0a7ee8da9e5d2b9b6950629d94efbf598d6b",
+          "conclusion_sha256": "4c6463058088f4f8fdeac91a80e9861a303c88dbcf31494ffb59f11f86931ffb"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 34,
+        "object_sha256": "3e361595471e854fd620e946d69cf8a35dc2770f13aea3e14526e4b2550d5753",
+        "answer_sha256": "a54bbaac7000b9c9d89db51ef8210a43afb20add8981741c896905f14f70b992",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=3e361595471e854fd620e946d69cf8a35dc2770f13aea3e14526e4b2550d5753",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_034/verdict.transcript",
+          "verdict_transcript_sha256": "93e0f6204a6de951dc1e7f228d35a288301614a97c269db2d1331c64f1c0a18c",
+          "conclusion_sha256": "9c87754c5c42b89136f6ef8526dff5a6db8e4242916e319c16e2673a67a52f6b"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 35,
+        "object_sha256": "5a705c0dfc01a0bec9aaa9c3df77915c1183b01f02e9f49087671c935610b22a",
+        "answer_sha256": "2f3acf309c05272ab17d5d69924ac30ea0e424cf8fcecbf3edcbe6039aa17c06",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5a705c0dfc01a0bec9aaa9c3df77915c1183b01f02e9f49087671c935610b22a",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_035/verdict.transcript",
+          "verdict_transcript_sha256": "ebc2396a3c1e0d00c4f4222b3fabcb85a5ff018cbe30150a8c487ca41dcdeb3b",
+          "conclusion_sha256": "a748fae2475c091519e27604a17ee3c70d6c295ba157a3b39b4828c02bfc649d"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 36,
+        "object_sha256": "95a54e4265cfb37ad038f36c756ae3989bd99d5d1899e5ede7c24a941df8d3ca",
+        "answer_sha256": "694db5fe9977ce9b1ee330f3512a37982ba25336ba3d8063808a63907e392a09",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=95a54e4265cfb37ad038f36c756ae3989bd99d5d1899e5ede7c24a941df8d3ca",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_036/verdict.transcript",
+          "verdict_transcript_sha256": "0f880693c715b9c93b54036390f64cec4e0090e12796ef0d96c8984fe767c562",
+          "conclusion_sha256": "5f35f3822d7df742e04d2cb5c8375bfcc86182e53f2b4496e1b9954ed26b2759"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 37,
+        "object_sha256": "3a520c9bf5f3a91112a28dea4c895738b8407bbd83772a1904fa36e8f8dd415a",
+        "answer_sha256": "c926c4b068bef92579be1e1c4621b7df0a9b5a1ef178a9e344122e7009151c82",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=3a520c9bf5f3a91112a28dea4c895738b8407bbd83772a1904fa36e8f8dd415a",
+          "verdict_source": "transcript:.bench/xcii521/sealed_037/verdict.transcript",
+          "verdict_transcript_sha256": "dd354bda725379183aa62111223cc8af2ffae97db05898031c941f72066000da",
+          "conclusion_sha256": "ef349d53e5c73a5e5202283399bb794e3a2e6e942675873fbd81100befe05061"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 38,
+        "object_sha256": "a115390b6e1b9faac928eeb01c6ea76b6f59bf87d3898e322c96568789d33aa7",
+        "answer_sha256": "b1e03a78e81f999fce31e2316887f213a5c321feb146b6b123a4a870435bbe3c",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=a115390b6e1b9faac928eeb01c6ea76b6f59bf87d3898e322c96568789d33aa7",
+          "verdict_source": "transcript:.bench/xcii521/sealed_038/verdict.transcript",
+          "verdict_transcript_sha256": "ed8583e8ca59b3e9117152875a9c377f5d0855e994156b5d249393915bc67422",
+          "conclusion_sha256": "222d8b06affb3bf2c68af9a3982b86ef5c479e307b84df981f4946c8547d55f4"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 39,
+        "object_sha256": "a85efa27d327765a7c03bb4b168bd61a88283b3a21ad1b4394d3e44168623eca",
+        "answer_sha256": "dc590b1ccb5705f09c60b031060be72e5a5a8416525ea566f3b075132aaba439",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=a85efa27d327765a7c03bb4b168bd61a88283b3a21ad1b4394d3e44168623eca",
+          "verdict_source": "transcript:.bench/xcii521/sealed_039/verdict.transcript",
+          "verdict_transcript_sha256": "cf3efd2e6a778ac04484350c97a9738bad2e235c699c34b8778c1b3faa26e8e1",
+          "conclusion_sha256": "49165aeca6fe3a422731b46bfd5abfcb9d56f2eb6b8a0164d1e01033652f3658"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 40,
+        "object_sha256": "a6504d77bbdf2f7279bd7003f35364ee78b5b9544936652f26615c1df1082604",
+        "answer_sha256": "d9b3de734bc8626921fb14427de3893f385d8337171c8e0bad0ef2ddb1a0d076",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=a6504d77bbdf2f7279bd7003f35364ee78b5b9544936652f26615c1df1082604",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_040/verdict.transcript",
+          "verdict_transcript_sha256": "303975b5bc499b7e18d3c9941c089d309d6fd3a3c994f333e4088476a76adf77",
+          "conclusion_sha256": "9f8a910e300102ac68fa4edd6f5d1c086d3d1f4dd7fcd4b63ac1d954b57cb429"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 41,
+        "object_sha256": "c9e68627957c174aab3775463cb94707443eff1d6c3dc1aa87909a48cfefa6db",
+        "answer_sha256": "dc590b1ccb5705f09c60b031060be72e5a5a8416525ea566f3b075132aaba439",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c9e68627957c174aab3775463cb94707443eff1d6c3dc1aa87909a48cfefa6db",
+          "verdict_source": "transcript:.bench/xcii521/sealed_041/verdict.transcript",
+          "verdict_transcript_sha256": "6686ba144ce507084ecf49dafd4161109f89e7b96ff1ee136f503b873248348f",
+          "conclusion_sha256": "49165aeca6fe3a422731b46bfd5abfcb9d56f2eb6b8a0164d1e01033652f3658"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 42,
+        "object_sha256": "954209dbae05a9cbe1b4cae234cc91e70a004625a60a6fe8eb2b10bf326d9859",
+        "answer_sha256": "db25f313dafec1a8b006b4bcfc3cf64ab6fad833fd9ef967783e7845bf85d3b6",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=954209dbae05a9cbe1b4cae234cc91e70a004625a60a6fe8eb2b10bf326d9859",
+          "verdict_source": "transcript:.bench/xcii521/sealed_042/verdict.transcript",
+          "verdict_transcript_sha256": "4bb15a0fae76321568303676fdaacf16e2fc8e096f618c18fbbcbbfc3eef80e3",
+          "conclusion_sha256": "14062f17b7dd667b03ccdebded75d2addc2fbf31403675db20ff126dd0437493"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 43,
+        "object_sha256": "5d3311a305d3cae63898c43eb8287a18c869409712a389f494ee8eee923310fb",
+        "answer_sha256": "a54bbaac7000b9c9d89db51ef8210a43afb20add8981741c896905f14f70b992",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5d3311a305d3cae63898c43eb8287a18c869409712a389f494ee8eee923310fb",
+          "verdict_source": "transcript:.bench/xcii520/sealed/final_043/verdict.transcript",
+          "verdict_transcript_sha256": "c486660a882a698e0100959c82e265f529033c6a0c233cf788efce015af2757c",
+          "conclusion_sha256": "9c87754c5c42b89136f6ef8526dff5a6db8e4242916e319c16e2673a67a52f6b"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 44,
+        "object_sha256": "217035c25f87f801fea13c7f5ad785599107167b5235c88186cf2e51cfe95022",
+        "answer_sha256": "de5a5ba57fbcb96b0543ef28ea3e2d6462c434179344917e49245ea0d03d271e",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=217035c25f87f801fea13c7f5ad785599107167b5235c88186cf2e51cfe95022",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_044/verdict.transcript",
+          "verdict_transcript_sha256": "569c625a418885aeab6e4ed8ab1ce45ad22c474dbfe0afbeca9ea154986c5790",
+          "conclusion_sha256": "9db8c198a2a1b38545b3734f5cd3890047c17039ac3808fc4bd4fb1b2ec79080"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 45,
+        "object_sha256": "e4bcbc1bb2be1952302980cffa1b0b3cb346e4e6f0b09d6912bf6e1fb3cfea8a",
+        "answer_sha256": "8b622ad94fb0dc4f62346e6f0f17fcbd54d096452ab70a0198df8a1fa36fc489",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=e4bcbc1bb2be1952302980cffa1b0b3cb346e4e6f0b09d6912bf6e1fb3cfea8a",
+          "verdict_source": "transcript:.bench/xcii521/sealed_045/verdict.transcript",
+          "verdict_transcript_sha256": "c81123852cb5b3d8e57d9e01fbabd2add289962e75d472f5348f17b49157b0d0",
+          "conclusion_sha256": "fe531ceb3110ec5a90c2a286a1d001620f417155e98a287ff7b608c89b19fa0f"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 46,
+        "object_sha256": "9312b0d781cabb7e1a152cd7cef9ce979e557cdb75d91868d5e6dc2f7385839e",
+        "answer_sha256": "de5a5ba57fbcb96b0543ef28ea3e2d6462c434179344917e49245ea0d03d271e",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=9312b0d781cabb7e1a152cd7cef9ce979e557cdb75d91868d5e6dc2f7385839e",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_046/verdict.transcript",
+          "verdict_transcript_sha256": "25729727f19688ec0614a616c5c6d0f3585222f4e0db3d1113e286738643636f",
+          "conclusion_sha256": "9db8c198a2a1b38545b3734f5cd3890047c17039ac3808fc4bd4fb1b2ec79080"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 47,
+        "object_sha256": "7cad2b2eb33a69103e260b4d114ce1c7c2b473ff6f62264bc8ce6585e3dbec03",
+        "answer_sha256": "485009bd1f5c8dcae294707c00e75dd5b4dfaef5184a9fb6f25e110091d10cd9",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=7cad2b2eb33a69103e260b4d114ce1c7c2b473ff6f62264bc8ce6585e3dbec03",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_047/verdict.transcript",
+          "verdict_transcript_sha256": "ac7a432576568dd1793ddc84056c60e8b3afc0593a3d55df6fd058adf0424bf9",
+          "conclusion_sha256": "49165aeca6fe3a422731b46bfd5abfcb9d56f2eb6b8a0164d1e01033652f3658"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 48,
+        "object_sha256": "9af383fb23c5a9ddf9bd7d1db39063d78956c6f2e63d2316e96f55363b614693",
+        "answer_sha256": "dc590b1ccb5705f09c60b031060be72e5a5a8416525ea566f3b075132aaba439",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=9af383fb23c5a9ddf9bd7d1db39063d78956c6f2e63d2316e96f55363b614693",
+          "verdict_source": "transcript:.bench/xcii521/sealed_048/verdict.transcript",
+          "verdict_transcript_sha256": "efddae0947831c8ed69c3537dc904cc088b7148c2599538bcfd985185324c186",
+          "conclusion_sha256": "49165aeca6fe3a422731b46bfd5abfcb9d56f2eb6b8a0164d1e01033652f3658"
+        }
+      },
+      {
+        "operator": "instruction_substitution",
+        "index": 49,
+        "object_sha256": "97827383f8ddb3f012e6aa05cf5b58454105a8281e8297f12f8170355a53d367",
+        "answer_sha256": "7c3a3c13b8afe0ba37d3c5a2a2c03b618ceac9006467560b3168f1ba4ddf2a25",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=97827383f8ddb3f012e6aa05cf5b58454105a8281e8297f12f8170355a53d367",
+          "verdict_source": "transcript:.bench/xcii519/sealed_new_049/verdict.transcript",
+          "verdict_transcript_sha256": "8801247441a5e19975ea2a327c33402c951d9a7ecd671c3a740db9ec041c9366",
+          "conclusion_sha256": "ab0b740db66d1b7b6327a57a408212f9af14510b5104b35d8b6f65e98c4dff67"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 0,
+        "object_sha256": "7798f2d346fdb73d0f3216bd028b087386c2a7fa2e440508c70afcb114f578b8",
+        "answer_sha256": "a9bce5889aa662f3c64bad9ab06d227b0723158c86b415b3f6d2ca1be6fbce07",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=7798f2d346fdb73d0f3216bd028b087386c2a7fa2e440508c70afcb114f578b8",
+          "verdict_source": "transcript:.bench/xcii474/sealed_000/verdict.transcript",
+          "verdict_transcript_sha256": "e12064b8870e822899525144c44e35a3e00b8cdc4f7432f1d61dcad36d7a456e",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 1,
+        "object_sha256": "6ef2967a23e8e20080ced83d1034825e85862d9fc7338e8cfe4a9dd5bfaa3d55",
+        "answer_sha256": "bd919d65628b60f8fb3a920500b125ff7127b2f4fa82d6fcef3f725ff42be412",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=6ef2967a23e8e20080ced83d1034825e85862d9fc7338e8cfe4a9dd5bfaa3d55",
+          "verdict_source": "transcript:.bench/xcii474/sealed_001/verdict.transcript",
+          "verdict_transcript_sha256": "aec5b5310f85dcf6ce3f2f6f59fe0fd5b4b97373f5fe1364e6c80a1974476897",
+          "conclusion_sha256": "dacc06d1129e748ec7076a7840b10734a04d445bcb969497e08b66c022b25c56"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 2,
+        "object_sha256": "720e02418df7755da02ccf73cc934c64c70c84a1a093cbaa35967c96398307b8",
+        "answer_sha256": "36d1d834c6935f4eef2e0c81f1af1e934791453cebfe171edf8b098bbf7e9d9c",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=720e02418df7755da02ccf73cc934c64c70c84a1a093cbaa35967c96398307b8",
+          "verdict_source": "transcript:.bench/xcii474/sealed_002/verdict.transcript",
+          "verdict_transcript_sha256": "0148209818e58f8a4c593e5a7d8e3e4bc7f4883381e5e8157b5a78e938a440ef",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 3,
+        "object_sha256": "f716799614944980e1561e9b2a6a9d281f45952057633a8a924aede9dcf3a577",
+        "answer_sha256": "fab1ae3b61271f87762aa3852c38c51007f740a0b2fdbe3568267b9d3b4ab65a",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=f716799614944980e1561e9b2a6a9d281f45952057633a8a924aede9dcf3a577",
+          "verdict_source": "transcript:.bench/xcii474/sealed_003/verdict.transcript",
+          "verdict_transcript_sha256": "c3d3648a9748daca5ad34588ec90c05607e18122e7602279cb3afe647ebd0ede",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 4,
+        "object_sha256": "c607207916bb83022f51f5068d092977bcb8580aab68098f749a7659efe25d47",
+        "answer_sha256": "c306c4d03117fa239a455fae426a05f0b71bd686bc2af5ef4bc252ec21fbf24e",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c607207916bb83022f51f5068d092977bcb8580aab68098f749a7659efe25d47",
+          "verdict_source": "transcript:.bench/xcii474/sealed_004/verdict.transcript",
+          "verdict_transcript_sha256": "86aa5cfa91a3a45fa99bd718e3ef286cfdf83d695f366f60bcf5caa6473b451c",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 5,
+        "object_sha256": "2c4d0d9e07be80d44cc5855ef920a66613180b6c1485a21ce5d6e9ab3a7a2531",
+        "answer_sha256": "8f056c6e24cdb1e8513d1fe8171745439f15a16dad5b0f448475029db2336037",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=2c4d0d9e07be80d44cc5855ef920a66613180b6c1485a21ce5d6e9ab3a7a2531",
+          "verdict_source": "transcript:.bench/xcii474/sealed_005/verdict.transcript",
+          "verdict_transcript_sha256": "afccc9fee30edab4462ac94adf2f23514654f2b16d15d793af97781c23783f63",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 6,
+        "object_sha256": "216bfc1628291b12ad87d00316b79b6b44194798df92ee54161e7f8689ab5f1b",
+        "answer_sha256": "ad016d907569c7eeeb060c4bf766bdccc1e90adcee25ce4a28a155b32b2ba4e4",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=216bfc1628291b12ad87d00316b79b6b44194798df92ee54161e7f8689ab5f1b",
+          "verdict_source": "transcript:.bench/xcii474/sealed_006/verdict.transcript",
+          "verdict_transcript_sha256": "f52b09316cc0c0666d6c31ca2eaf57011836e65e43e0593e0e8bdd86e017fc61",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 7,
+        "object_sha256": "1278462102c55856d72496457da2a5c14eaf9eb596c3abbe0906d9de441ee9ad",
+        "answer_sha256": "2129a8ed797036b8dbef7727a3413ca8e35bd1d5af5945cd186243a8c7a282c2",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=1278462102c55856d72496457da2a5c14eaf9eb596c3abbe0906d9de441ee9ad",
+          "verdict_source": "transcript:.bench/xcii474/sealed_007/verdict.transcript",
+          "verdict_transcript_sha256": "568ca42965af512234eede13d2df39d596f2e947c2866a7f786947a0e84c8029",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 8,
+        "object_sha256": "e36573ddbbbc44e4ec819bbb463069d9c8e359e3186f0258fea0066ad244f643",
+        "answer_sha256": "9b288c790a7c73d91eb367183551023a8bf3be1b2682a5670295fe81a828e81b",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=e36573ddbbbc44e4ec819bbb463069d9c8e359e3186f0258fea0066ad244f643",
+          "verdict_source": "transcript:.bench/xcii474/sealed_008/verdict.transcript",
+          "verdict_transcript_sha256": "81c0fa1d4504e6f3802da8182b19cad811d8b6a117bb59efeb7cb11cb2fb2521",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 9,
+        "object_sha256": "061ae19cab6381ba20f6e0b83a1e069f6fd09ac25be49d7097a9a6f889015fc1",
+        "answer_sha256": "edd38445a55713e9e4633b5887f2c7fb1988dbbaef58ca0f4c8737390cc839ba",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=061ae19cab6381ba20f6e0b83a1e069f6fd09ac25be49d7097a9a6f889015fc1",
+          "verdict_source": "transcript:.bench/xcii474/sealed_009/verdict.transcript",
+          "verdict_transcript_sha256": "37ccb4966aae451e32619e18869081380295ca4425054f4a022b5d4987bdf2ed",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 10,
+        "object_sha256": "25b3c59cdd241d091620c0177c930284264b1204a21c9e4b3465d2906cddee46",
+        "answer_sha256": "2f5e2aa9d74446a0f1074582271d0c5fa0b5936be8a1c6ab0972018a5d33056d",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=25b3c59cdd241d091620c0177c930284264b1204a21c9e4b3465d2906cddee46",
+          "verdict_source": "transcript:.bench/xcii474/sealed_010/verdict.transcript",
+          "verdict_transcript_sha256": "f3ce4c9306a0973000b4ea5b0cc4dda75fda5be060ad2cd9d3ae604ac5cffc6a",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 11,
+        "object_sha256": "7bda879deec8db589abec3e37c1e29647e5bc0214a36c9ac4662af53d79cd433",
+        "answer_sha256": "647bf1ae727aa6645e4a4b9d7eb7190b983cfc9e4c13f66df672a2c26c780a6e",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=7bda879deec8db589abec3e37c1e29647e5bc0214a36c9ac4662af53d79cd433",
+          "verdict_source": "transcript:.bench/xcii474/sealed_011/verdict.transcript",
+          "verdict_transcript_sha256": "85951740235015305665b1714c6f39397214ffd877b261ddc64ba0874e062115",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 12,
+        "object_sha256": "02964af6e40b73276f96ec39cd9112cbfb10157c3e2a31fedc7b6253b9164e4b",
+        "answer_sha256": "8965b0bd2e1c6d7d59ea4db1e826921703a6516728895668535ad8bbbfcf8d29",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=02964af6e40b73276f96ec39cd9112cbfb10157c3e2a31fedc7b6253b9164e4b",
+          "verdict_source": "transcript:.bench/xcii474/sealed_012/verdict.transcript",
+          "verdict_transcript_sha256": "f9bb6e9dbd13d664f0bbd3dd01fbaaa455c8a7734b7dfcca5a052d3a6bbeb41f",
+          "conclusion_sha256": "dacc06d1129e748ec7076a7840b10734a04d445bcb969497e08b66c022b25c56"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 13,
+        "object_sha256": "b950b8dc038585da02e5470d0cdf2bdb2d60be33b86f79b3ecd190144f2a71d2",
+        "answer_sha256": "91352f8aea56b7f00c55b32f5ba73e532a21ebe5775571cb49fdc8ced59f9fbd",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b950b8dc038585da02e5470d0cdf2bdb2d60be33b86f79b3ecd190144f2a71d2",
+          "verdict_source": "transcript:.bench/xcii474/sealed_013/verdict.transcript",
+          "verdict_transcript_sha256": "4b093dae8c37bbd146050056698f85d258d8ebf46c6ee1d38901bae41f7abd6a",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 14,
+        "object_sha256": "e59d482700bb0bcb92339a5c1b27d32384bf5dad5504eef8631475f09e330bf6",
+        "answer_sha256": "ce0549212325d194a1a919b832c19907d944d689bff16bf006e354f36c662dd9",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=e59d482700bb0bcb92339a5c1b27d32384bf5dad5504eef8631475f09e330bf6",
+          "verdict_source": "transcript:.bench/xcii474/sealed_014/verdict.transcript",
+          "verdict_transcript_sha256": "29b7e9a77637b05986b0264288b84abac5106a4be2c141b53f64c0be7778a55e",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 15,
+        "object_sha256": "bfb82d8fba607e95e6caaad115b6052196cd64b83a93ed6ccaf17ed1abe6fe7a",
+        "answer_sha256": "ea51a0d729d6202da314e2e4d7517f94be085500ba4d168fa47fd88d965fba71",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=bfb82d8fba607e95e6caaad115b6052196cd64b83a93ed6ccaf17ed1abe6fe7a",
+          "verdict_source": "transcript:.bench/xcii474/sealed_015/verdict.transcript",
+          "verdict_transcript_sha256": "d6bbb86211e9a42645f9b6258b9b44dfdf6035eab1f4801211a85a0ee28fd7f5",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 16,
+        "object_sha256": "23a967d9d8c8c39b238d7a21826b9cf4b5294685ae149e72056ae08907dd9b0c",
+        "answer_sha256": "5cfd66a450b16012ccda752e79d37bbc9410ae984517ddfecb6b2edd72a96103",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=23a967d9d8c8c39b238d7a21826b9cf4b5294685ae149e72056ae08907dd9b0c",
+          "verdict_source": "transcript:.bench/xcii474/sealed_016/verdict.transcript",
+          "verdict_transcript_sha256": "33aa78ee35db598243c2278692907e0aa70cc1c59e38564077ac7810b73ff970",
+          "conclusion_sha256": "dacc06d1129e748ec7076a7840b10734a04d445bcb969497e08b66c022b25c56"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 17,
+        "object_sha256": "8fc3d14f848d9a7a3b70bc6dcaa3f2f98d0f8baa6d6ef1a3007763ea6e1b2dc9",
+        "answer_sha256": "50cc6ac1529c9ccadfff1e1f217a0b3f1be9ecd85a81da54ad81d8377dbcfe5a",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=8fc3d14f848d9a7a3b70bc6dcaa3f2f98d0f8baa6d6ef1a3007763ea6e1b2dc9",
+          "verdict_source": "transcript:.bench/xcii474/sealed_017/verdict.transcript",
+          "verdict_transcript_sha256": "9ea24c6526f91f6580bfb40e1cfe13a65e1436dfa2e53031a6a32ff26a917322",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 18,
+        "object_sha256": "3f9be8dad1513718be94852079b2c55218e2646701e4e2fcec859a7d7306ef39",
+        "answer_sha256": "2d56baae81e8125829d08d1af6785f94f0772fbfe58e32fa1131693877bc3334",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=3f9be8dad1513718be94852079b2c55218e2646701e4e2fcec859a7d7306ef39",
+          "verdict_source": "transcript:.bench/xcii474/sealed_018/verdict.transcript",
+          "verdict_transcript_sha256": "7bb41cc6adff54be69b91f453a52119916805d0b87df4b8c06b4a2d61a21324f",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 19,
+        "object_sha256": "247aff6c4d0e386733e9c9a51ed852fb4a1c703e614516e9e9e939114019b6e9",
+        "answer_sha256": "036830bc6b302ce84a7055b359a6b3fe01d2f674f1489eee4e2b5c68a1679324",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=247aff6c4d0e386733e9c9a51ed852fb4a1c703e614516e9e9e939114019b6e9",
+          "verdict_source": "transcript:.bench/xcii474/sealed_019/verdict.transcript",
+          "verdict_transcript_sha256": "9082f248ee1bc8271ab8288a23102b800c7b0b813cd7186f2166bb4b19701b97",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 20,
+        "object_sha256": "3c0cda0dc578de71948b34da1d642b7653cf1aba1d07e6f2f2dac9b5b9d7236c",
+        "answer_sha256": "4f96b44e1493eaaae36b5889cb49db5e462a419c6c3956212b4b87ba009108cc",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=3c0cda0dc578de71948b34da1d642b7653cf1aba1d07e6f2f2dac9b5b9d7236c",
+          "verdict_source": "transcript:.bench/xcii474/sealed_020/verdict.transcript",
+          "verdict_transcript_sha256": "f525796da00a5456dfba817ed7bf2e823d97bbead903de11ccd32f92391758b3",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 21,
+        "object_sha256": "77bd5473ff8d253d0a94fa84d11c2024a2dae056ef3fcaded8ac808e47213f00",
+        "answer_sha256": "0796053d607a9feef0382ce258fc0150eefa5f2bc07df7b70513476f956fed27",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=77bd5473ff8d253d0a94fa84d11c2024a2dae056ef3fcaded8ac808e47213f00",
+          "verdict_source": "transcript:.bench/xcii474/sealed_021/verdict.transcript",
+          "verdict_transcript_sha256": "7c292006e9f2098899c4282c13ababf0e7b4ec34350563b04f6c7c4dae771b1a",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 22,
+        "object_sha256": "2e023ae2d8f12cb27bc8e3af18cfcbb4a3eefc6f8f3a6c9a98fdc1068afdf56a",
+        "answer_sha256": "ab0bfd761d1ce64c43a2dcfe9654229e1a7cd2317749541f23153d5cff661914",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=2e023ae2d8f12cb27bc8e3af18cfcbb4a3eefc6f8f3a6c9a98fdc1068afdf56a",
+          "verdict_source": "transcript:.bench/xcii474/sealed_022/verdict.transcript",
+          "verdict_transcript_sha256": "8e754bb37170d299838b07bd4e5e3076c2eccdd2736cf4611c9c86e7e8f2748b",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 23,
+        "object_sha256": "ad35579ad5a624ed8d577dc7e5ad1ec75245ba3c2f42cf67e2477c44c1cd064e",
+        "answer_sha256": "b69a9eae1e8547f418d976d8c55b8f1b660164821601600bf5cf4b0ba634e8a3",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=ad35579ad5a624ed8d577dc7e5ad1ec75245ba3c2f42cf67e2477c44c1cd064e",
+          "verdict_source": "transcript:.bench/xcii474/sealed_023/verdict.transcript",
+          "verdict_transcript_sha256": "16ff5a37aacc08f43fd2b13fc65109b9b43fd9f4ed0fe93a569255a164256462",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 24,
+        "object_sha256": "c84037269621369a54dfefc536290187f11c2326805138bba71edf53fcb665be",
+        "answer_sha256": "2c0000ffc0073fdb1e3a104e7720259e0866b3ca2a051675d65160f690711654",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c84037269621369a54dfefc536290187f11c2326805138bba71edf53fcb665be",
+          "verdict_source": "transcript:.bench/xcii474/sealed_024/verdict.transcript",
+          "verdict_transcript_sha256": "0ac8ea42c1bfd75dc58d24ce5e5388eaee1c3cb847fd0c054b35ed9c5d18128e",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 25,
+        "object_sha256": "c8b8dd91283cc22452970b708cc6021d54d0594fd6fb824a61f77b00770085eb",
+        "answer_sha256": "d2f7c5430f737200afd3a93ac11392509cdfe50a03a9afccaa0b2c42faca4548",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c8b8dd91283cc22452970b708cc6021d54d0594fd6fb824a61f77b00770085eb",
+          "verdict_source": "transcript:.bench/xcii474/sealed_025/verdict.transcript",
+          "verdict_transcript_sha256": "5ca0e540aa58721f40ca35feb73be83cb0dc01ec0c06eed597992232b06211c7",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 26,
+        "object_sha256": "204bf9062945874b7c4f4ee9d3bc72a7abe3604fd8b1c2919fa5be6930f4fc8a",
+        "answer_sha256": "3eb8f40d26e90087d427f57b1a930f76040cd3b20d346a2d6a48ea440e1cf19d",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=204bf9062945874b7c4f4ee9d3bc72a7abe3604fd8b1c2919fa5be6930f4fc8a",
+          "verdict_source": "transcript:.bench/xcii474/sealed_026/verdict.transcript",
+          "verdict_transcript_sha256": "859213d306f041771c0f74958e2f78dbabc8f0b3f4e3f10c4ea0cb9ddfd265ce",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 27,
+        "object_sha256": "80f723ab05015452dc104556f666684774c0a2112b1a40380930be4e8b7a858c",
+        "answer_sha256": "c9ed64b2ce7e10221292b3a62491b8e1232ba7c2775725f9e00e22880fe25f62",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=80f723ab05015452dc104556f666684774c0a2112b1a40380930be4e8b7a858c",
+          "verdict_source": "transcript:.bench/xcii474/sealed_027/verdict.transcript",
+          "verdict_transcript_sha256": "b70bb7363b5f23ae6ea5a1b6f339aadc0b0ae8ea1f75e6cdbdbf9088a95fc0bd",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 28,
+        "object_sha256": "7f6029fccc74de7edbd891562be924a25e80e7121060478468420c5d2d0e0374",
+        "answer_sha256": "4dbc6b3ddd86daf1fa87697432cdea4256321e77660409e7694db7854fd6da85",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=7f6029fccc74de7edbd891562be924a25e80e7121060478468420c5d2d0e0374",
+          "verdict_source": "transcript:.bench/xcii474/sealed_028/verdict.transcript",
+          "verdict_transcript_sha256": "3b7bf33a86d4cd58c487bd2df3eebba68cb903ae9ea1925d9e8bab87ae66c0a8",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 29,
+        "object_sha256": "6f2a8b2d0cd1d58a2f1454c077c9e52d0b5a06cd5228ae9995c97599203778a6",
+        "answer_sha256": "8e4c458090a8515787f2055e22e7e4dc17914256940645c83bdd1b0f3d6de886",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=6f2a8b2d0cd1d58a2f1454c077c9e52d0b5a06cd5228ae9995c97599203778a6",
+          "verdict_source": "transcript:.bench/xcii474/sealed_029/verdict.transcript",
+          "verdict_transcript_sha256": "b5b81ad3aeea95f9bca9eb16c05984f1b9dd173e84e4fe3ac7055ac111391715",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 30,
+        "object_sha256": "77806a961bd67c3da9e9c1aa7d1cb2018a25cc27d6565cfd34aad7ac1659cedc",
+        "answer_sha256": "8f2223aeca12f65517ca52c17ebacf2303bb12a1ce8cb1d5834094a1b9890bf7",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=77806a961bd67c3da9e9c1aa7d1cb2018a25cc27d6565cfd34aad7ac1659cedc",
+          "verdict_source": "transcript:.bench/xcii474/sealed_030/verdict.transcript",
+          "verdict_transcript_sha256": "832d023e9471c0a804fdc9301e5d38fd2d237577880cdca7ad671aada104116f",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 31,
+        "object_sha256": "760b55b848d1bb422749ee6a519b9d929fb77eb22e9e17a02b4708dd8f8b0def",
+        "answer_sha256": "25536e7837740641ad94ee4f8ec9b6114a243df3f2c2d643636aa67464405ba4",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=760b55b848d1bb422749ee6a519b9d929fb77eb22e9e17a02b4708dd8f8b0def",
+          "verdict_source": "transcript:.bench/xcii474/sealed_031/verdict.transcript",
+          "verdict_transcript_sha256": "0b973483e891bdc1ad89a3307923f96d12728f0e06f87734f3028767cdf73809",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 32,
+        "object_sha256": "9f67731ff701166ff177d7b911f7a38b1ee3da240ab38e48288bda0dbec4b2d8",
+        "answer_sha256": "4aa430c3eb30e78b3426b4602c8f1640d4d919961720c326cd567a66295db4dd",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=9f67731ff701166ff177d7b911f7a38b1ee3da240ab38e48288bda0dbec4b2d8",
+          "verdict_source": "transcript:.bench/xcii474/sealed_032/verdict.transcript",
+          "verdict_transcript_sha256": "4dc5bd5f76aa92580ac24015d6cd0f3c62a851a775cf8fd94fd4d596c0dabb8e",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 33,
+        "object_sha256": "d3d48d67a966172bf479251d91ad426202c5bd1da9e9d14134989c9d0358195d",
+        "answer_sha256": "94d8f28d3bee077f9ec2567a01549e2e35f8896066249128927b37a2d16b3c13",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=d3d48d67a966172bf479251d91ad426202c5bd1da9e9d14134989c9d0358195d",
+          "verdict_source": "transcript:.bench/xcii474/sealed_033/verdict.transcript",
+          "verdict_transcript_sha256": "3acaa020c575ba4dfd48fda00b6d91a2aee224e946f34c0f955f7de9908e9112",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 34,
+        "object_sha256": "a1e2934266bf0666a95cf63150bccfe24e4615f129d32e0977dac9e01ac29da2",
+        "answer_sha256": "c57a014e6efedd4d9b8b1ec67e5f16762b74c52c2fb2e297420a0bb3d825f4b2",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=a1e2934266bf0666a95cf63150bccfe24e4615f129d32e0977dac9e01ac29da2",
+          "verdict_source": "transcript:.bench/xcii474/sealed_034/verdict.transcript",
+          "verdict_transcript_sha256": "3dc9538d5b1a68d62ed895adcb55856f7f40c4e81da3ede5bee64d94d19e5969",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 35,
+        "object_sha256": "546e9fa954df3562e61390b260ba949d18e87688ca5ed7c1f1d28cb0b3bfe84b",
+        "answer_sha256": "aa8fdbe72149c8a9fa1c7626022cad3b956b00fd7c5330ab7fb27079826b5c71",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=546e9fa954df3562e61390b260ba949d18e87688ca5ed7c1f1d28cb0b3bfe84b",
+          "verdict_source": "transcript:.bench/xcii474/sealed_035/verdict.transcript",
+          "verdict_transcript_sha256": "8b85c533ad07f24907309f8a9f3e8d2ef49ec7453cfb929e369c1b1dbe7e4896",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 36,
+        "object_sha256": "89d3da0dc72511222a761b088e9a8dffaff24e27cce93802e3724920c3e2cb92",
+        "answer_sha256": "4ba8f7f59de92991d0fe2d267aa9811830866fc1ac84b1f175f79f607090c6fc",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=89d3da0dc72511222a761b088e9a8dffaff24e27cce93802e3724920c3e2cb92",
+          "verdict_source": "transcript:.bench/xcii474/sealed_036/verdict.transcript",
+          "verdict_transcript_sha256": "ebf8cf0cf4ab264db77ae328d6f1f742efa78993361e678e041c7ad28b862bb0",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 37,
+        "object_sha256": "b5734160f939d8bdcdcaa8e789303f3da8fabf753ac4112f5a37ff66b3379d83",
+        "answer_sha256": "4addac35c4e045a3e8ac71468abd3e93b61ad4c52f24c03a57d7458b5ae87c59",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b5734160f939d8bdcdcaa8e789303f3da8fabf753ac4112f5a37ff66b3379d83",
+          "verdict_source": "transcript:.bench/xcii474/sealed_037/verdict.transcript",
+          "verdict_transcript_sha256": "7eeacf5a9f141bbb2dd096a5f281b1ef121e53079d502531a606015d34fadcf1",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 38,
+        "object_sha256": "c6aeb4cb728038cdb75082f6afdef552c7a880656822fd637e9ffc978dfafc45",
+        "answer_sha256": "7957d4367b5352d60683cd936ac70c6e6924915a1c85b1c73f63e805963b332f",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c6aeb4cb728038cdb75082f6afdef552c7a880656822fd637e9ffc978dfafc45",
+          "verdict_source": "transcript:.bench/xcii474/sealed_038/verdict.transcript",
+          "verdict_transcript_sha256": "b40bcd063de732c3decaef0c3a4f25bfd53cc803ad29a3578f11f98e83af244e",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 39,
+        "object_sha256": "5c7e82ea9edf2c327f2640537aa15e1f737598b4a7419974f19b2fa470c53169",
+        "answer_sha256": "06e0aec018fa49e323d1919da674518a359b42709b7d364aae99411ce90839a8",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5c7e82ea9edf2c327f2640537aa15e1f737598b4a7419974f19b2fa470c53169",
+          "verdict_source": "transcript:.bench/xcii474/sealed_039/verdict.transcript",
+          "verdict_transcript_sha256": "cfd9b8b845e841e3c7f213620da29b842bf613f285c0c2c462992782a3aec3ab",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 40,
+        "object_sha256": "889cb076213b5ff81f1bb2091652fa54f8096bdcb82946f735a9bb63de7945e9",
+        "answer_sha256": "dae165901b6519e98b67c490f5a7d1f24357d3b5714b677e9fc725258b36b4e8",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=889cb076213b5ff81f1bb2091652fa54f8096bdcb82946f735a9bb63de7945e9",
+          "verdict_source": "transcript:.bench/xcii474/sealed_040/verdict.transcript",
+          "verdict_transcript_sha256": "56a225f84d7d4bd3eb03c0d73d2599ca8414009a748a5db719e7f81d13731d61",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 41,
+        "object_sha256": "533594d2d0230e4fecbf67bd6bcd95abc367f2d29be2e7b76841e8f8fd7d73dc",
+        "answer_sha256": "e0490b0f71eb6bb885d5ef860b9bafd051e699d9dac1a6679ef35fed5c8608a3",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=533594d2d0230e4fecbf67bd6bcd95abc367f2d29be2e7b76841e8f8fd7d73dc",
+          "verdict_source": "transcript:.bench/xcii474/sealed_041/verdict.transcript",
+          "verdict_transcript_sha256": "c677180b5301228c68bdb83a76b4b9ddf63a1b28ccd213fb9429b522a76cb78d",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 42,
+        "object_sha256": "3f5fc63aa59cc5c718cf01d732cfb4851b5ecfb4aa90763e2ff9a1aa2006cd3b",
+        "answer_sha256": "233608f9f06c3476f7d6556dad22f47715e17eecdeaa3b2eea072ef880956049",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=3f5fc63aa59cc5c718cf01d732cfb4851b5ecfb4aa90763e2ff9a1aa2006cd3b",
+          "verdict_source": "transcript:.bench/xcii474/sealed_042/verdict.transcript",
+          "verdict_transcript_sha256": "10e0e90ee5297fdd8ce98b79e1cdb1b3b832ee48493c16f767341caf7e768550",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 43,
+        "object_sha256": "90afdf01340fc53795b26fb32ab9773e9ae2d009bec8b2edb8de14704c02f30d",
+        "answer_sha256": "f7c519dfd1991ac0eea2653823ceb05ef35423e62872837a91aa9edc525bd544",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=90afdf01340fc53795b26fb32ab9773e9ae2d009bec8b2edb8de14704c02f30d",
+          "verdict_source": "transcript:.bench/xcii474/sealed_043/verdict.transcript",
+          "verdict_transcript_sha256": "fe4bd1a53b699b22d71cb305663b9b4a40526a633529e2dbd3845c4ce22ef56b",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 44,
+        "object_sha256": "c99ee89698909679904324b2da409a6ec587ceae32238268368fe68c613a0117",
+        "answer_sha256": "1d82ec7934a12c88800249a2d0e375eb379199a58fa6a5e061f531dd49bab981",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c99ee89698909679904324b2da409a6ec587ceae32238268368fe68c613a0117",
+          "verdict_source": "transcript:.bench/xcii474/sealed_044/verdict.transcript",
+          "verdict_transcript_sha256": "7993e1d8250001a9d0c92ebe15275b6f1bee0437800dee83d3ae3aa5a70e6df0",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 45,
+        "object_sha256": "af586efe19ea7410efc67e529aab1137e0ac2c3d79755e855a4bbba0b5d1cd06",
+        "answer_sha256": "c070ca5d6bd9745787e026d738b22673d98f30a5aea42dfd620d035638a60da8",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=af586efe19ea7410efc67e529aab1137e0ac2c3d79755e855a4bbba0b5d1cd06",
+          "verdict_source": "transcript:.bench/xcii474/sealed_045/verdict.transcript",
+          "verdict_transcript_sha256": "0e663e60b5b0092e4d0454f947b9e860d7ee2716ec2022a966958eb199514529",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 46,
+        "object_sha256": "887b852f9c25c0beea5456ef8ca2f1d2bcf91ab3af05953d728b871ca131587c",
+        "answer_sha256": "b92b9684be4249f134a78755d4f408fd09d745e22395c973932496591b0ece02",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=887b852f9c25c0beea5456ef8ca2f1d2bcf91ab3af05953d728b871ca131587c",
+          "verdict_source": "transcript:.bench/xcii474/sealed_046/verdict.transcript",
+          "verdict_transcript_sha256": "4a12f04aba483561990b450fb0a3bdf47f5981bf78ff58c97cc0bbdf0c806ba7",
+          "conclusion_sha256": "f24c04a523cead01edd1fe943ec472d16a9c9c3a4cf847fe4adb60d32a0ce1ee"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 47,
+        "object_sha256": "c5ee41083bdb9a1bca940d896ec9e319de12cc9208cabb1a8cdf8a991d241f75",
+        "answer_sha256": "be4553fc21170e09484913c19f87d0e93b60c6bdb593f091e11563a020b9fc97",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=c5ee41083bdb9a1bca940d896ec9e319de12cc9208cabb1a8cdf8a991d241f75",
+          "verdict_source": "transcript:.bench/xcii474/sealed_047/verdict.transcript",
+          "verdict_transcript_sha256": "4c1feb2f38002249dbf3ef46106535d1f9d9745b588a71ebe128d4b4b2d8878d",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 48,
+        "object_sha256": "b765f2f460a9913f0ced733f27537d965525dea8717d95443e2d5e6109b05efe",
+        "answer_sha256": "90342ffabf24aeb7278bda6909d6dddae8be13b72c9f5f26fc0adc01c3dd879c",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b765f2f460a9913f0ced733f27537d965525dea8717d95443e2d5e6109b05efe",
+          "verdict_source": "transcript:.bench/xcii474/sealed_048/verdict.transcript",
+          "verdict_transcript_sha256": "efc45fa03b3de2433a942ca56970b500e21408bc341d77a064e6b6402381d3ec",
+          "conclusion_sha256": "dacc06d1129e748ec7076a7840b10734a04d445bcb969497e08b66c022b25c56"
+        }
+      },
+      {
+        "operator": "register_permutation",
+        "index": 49,
+        "object_sha256": "11f7664b8bef9d5040e4ee7a8e3f83226c4aa5ca3d404a1a36460b279863f963",
+        "answer_sha256": "96c2ce4e77ddc02b955914ce97fa9f45cd0d13fd7558717f7e21fb6bd367fa18",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=11f7664b8bef9d5040e4ee7a8e3f83226c4aa5ca3d404a1a36460b279863f963",
+          "verdict_source": "transcript:.bench/xcii474/sealed_049/verdict.transcript",
+          "verdict_transcript_sha256": "ff6d66c0c8a0f753e309986b64756637efbea5fcc1ce3109c425111b466e7be1",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 0,
+        "object_sha256": "dd0d3ee3b7ca7d2a2512d083518098a2d71834f6bab2ce20bb8360b3126cde2f",
+        "answer_sha256": "13ceb9020acd45cd14f193ce051242593a5041444f2c3ead930ff78011f86192",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=dd0d3ee3b7ca7d2a2512d083518098a2d71834f6bab2ce20bb8360b3126cde2f",
+          "verdict_source": "transcript:.bench/xcii516/run_000.log",
+          "verdict_transcript_sha256": "80e0cf96e5de6535f83f59321be1fde25b30af83456648a447e9f043d5216ddc",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 1,
+        "object_sha256": "62d056afe9b3fcf0a40c16319b5ab9714341ce3c9ead4d1c0ed79535bb15b1a7",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 2,
+        "object_sha256": "03d7916e91f2673bf162d2b470e85212b569a6cb16bd725dc541b62f4112b416",
+        "answer_sha256": "0d4fe663c9027af05320515193d07d8ed764f1b2298c7c9c65b147037be55580",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=03d7916e91f2673bf162d2b470e85212b569a6cb16bd725dc541b62f4112b416",
+          "verdict_source": "transcript:.bench/xcii510/sealed/002.log",
+          "verdict_transcript_sha256": "7736b31b0957e7b06408a47e34c47eeca779251c483dc394cf83130569a517b3",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 3,
+        "object_sha256": "e18f2d74401fe0341001e3494752828f17320c7e5dc5155095d4d91ff31968eb",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 4,
+        "object_sha256": "88b5970966ce872403f890f7b7f2304a03dee4eef9f30aae9914b865291b326e",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 5,
+        "object_sha256": "bace43e425981a3e79a6acff2bd6f3725a0dfee3690cbc705058e889b8b95a16",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 6,
+        "object_sha256": "35b7a6f113200cec6427c54175ce7968b85f7afee803f48ef7d32fdc54f77a1b",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 7,
+        "object_sha256": "37165fe17dc29aada7812b27607137dede221d7bf9e653154622743db46a1f86",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 8,
+        "object_sha256": "cbaafc3c91c2566d6eda8bf9be95a77e4e9bfde8654bff3c5bda2d36dfd4ed57",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 9,
+        "object_sha256": "779de6f0c90f190f1cb69073f4feb4b3c72adf77a0cfa56df53296b63a0f0839",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 10,
+        "object_sha256": "3a59e42063bbc0ad074c91a12b6cd2b099c53193d452bd937ef44cee30d21ffa",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 11,
+        "object_sha256": "68fda7eab40e4162eae5a8831ca40ff6e64a17c58630a6b946004b5ed08ce8b0",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 12,
+        "object_sha256": "06c730025204e2b3dc995a1cbe3005cd65b4c223d4be080d5f872a14e08bf1ce",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 13,
+        "object_sha256": "4148976f44e991630dd56c3cc202ab79947b60e96428ad95bb371db07fc47f82",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 14,
+        "object_sha256": "21b8deccd3749a10b92b5fe47068b0072910639571b362ea4a485ad5d16b7430",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 15,
+        "object_sha256": "982ab11471de24b683d4cf1bfbbae30203770497c052fce7040d1c314b017377",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 16,
+        "object_sha256": "047847d963c288730e95a61162fc49d1b23293c1f08edc1bf6331d0770f80c9d",
+        "answer_sha256": "13ceb9020acd45cd14f193ce051242593a5041444f2c3ead930ff78011f86192",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=047847d963c288730e95a61162fc49d1b23293c1f08edc1bf6331d0770f80c9d",
+          "verdict_source": "transcript:.bench/xcii516/run_016.log",
+          "verdict_transcript_sha256": "98040ded240ad8ad564996b9a3c567a79fec9478051eafd670fdf7a8f1653a3f",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 17,
+        "object_sha256": "bfd5b61bfa12b6cd1f0f9aee0245f3415b12406b88d5520c57b1413e878dd80d",
+        "answer_sha256": "0d4fe663c9027af05320515193d07d8ed764f1b2298c7c9c65b147037be55580",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=bfd5b61bfa12b6cd1f0f9aee0245f3415b12406b88d5520c57b1413e878dd80d",
+          "verdict_source": "transcript:.bench/xcii510/sealed/017.log",
+          "verdict_transcript_sha256": "1a1d51c8752467580cbadc7eb1f6af9270e4926df2a20490ca3dcfbf1dca3e34",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 18,
+        "object_sha256": "bc121a97a8ff84064d1662e134622248d27bb2705fe9779d8f624533f123945d",
+        "answer_sha256": "0d4fe663c9027af05320515193d07d8ed764f1b2298c7c9c65b147037be55580",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=bc121a97a8ff84064d1662e134622248d27bb2705fe9779d8f624533f123945d",
+          "verdict_source": "transcript:.bench/xcii510/sealed/018.log",
+          "verdict_transcript_sha256": "3c0a72eee4779b957d90c884aca31597311cdfe1d5b3eb04ee388928a8ce809d",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 19,
+        "object_sha256": "77700b5cedd839080ab543a19a5446e802f59028818dc45c88fabb07d8d47795",
+        "answer_sha256": "0d4fe663c9027af05320515193d07d8ed764f1b2298c7c9c65b147037be55580",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=77700b5cedd839080ab543a19a5446e802f59028818dc45c88fabb07d8d47795",
+          "verdict_source": "transcript:.bench/xcii510/sealed/019.log",
+          "verdict_transcript_sha256": "8aecbb8d412825bb618845db679c9cbabe0caf515a7c9716eb548723c6a73211",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 20,
+        "object_sha256": "933b7bde7ac0f69ab5e2f28116dc506cdea4f36c52016f8a4ddfe75f91d761f3",
+        "answer_sha256": "0d4fe663c9027af05320515193d07d8ed764f1b2298c7c9c65b147037be55580",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=933b7bde7ac0f69ab5e2f28116dc506cdea4f36c52016f8a4ddfe75f91d761f3",
+          "verdict_source": "transcript:.bench/xcii510/sealed/020.log",
+          "verdict_transcript_sha256": "eb29c3deaac5469f38872e71727775bc17b95bf86180090baf89478ff40060cb",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 21,
+        "object_sha256": "3c4b941df0b9f006a9f8bc717669893645b981ced0368d1de776096919bf1d8e",
+        "answer_sha256": "0d4fe663c9027af05320515193d07d8ed764f1b2298c7c9c65b147037be55580",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=3c4b941df0b9f006a9f8bc717669893645b981ced0368d1de776096919bf1d8e",
+          "verdict_source": "transcript:.bench/xcii510/sealed/021.log",
+          "verdict_transcript_sha256": "7a33560dc70a69cf575b34641a69e7890a865ce3466f08af3b26f67884e7bfc0",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 22,
+        "object_sha256": "a5d5c501f7f645f308265ca29a147b67f53ffbea4f56f1f440f0e0a46e1410fb",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 23,
+        "object_sha256": "87c450f9b162a7a0a00c8bcac9b8d5fe20c6aded0803bef5d756bc7e368f9cd0",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 24,
+        "object_sha256": "77369cbdd95f7efd1b1279e64caa3777ecfcace76c9ab36139c46ee0bf27b999",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 25,
+        "object_sha256": "0b1f90387d85287dd0619b1c8ceb849f155237009fefcf000e5b1258c4b0423b",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 26,
+        "object_sha256": "93e40aff33eeb91f1bdd6550023bd32ab1d452a2451b570fbf4a9a9a39b1476f",
+        "answer_sha256": "ace4b3037631a68b1b52a178d7e37d09554696a3136d47494d2fa3b1c701e8fa",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=93e40aff33eeb91f1bdd6550023bd32ab1d452a2451b570fbf4a9a9a39b1476f",
+          "verdict_source": "transcript:.bench/xcii516/run_026.log",
+          "verdict_transcript_sha256": "c357e3a56475e21dd3fe7d2a67b93d6c56f2f4d1df10415431b43c8ab235c6da",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 27,
+        "object_sha256": "341c436a9d3c789f7738cf254e7ff09a07aaab0d4b5c434fb3b929ed074f2a1a",
+        "answer_sha256": "ace4b3037631a68b1b52a178d7e37d09554696a3136d47494d2fa3b1c701e8fa",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=341c436a9d3c789f7738cf254e7ff09a07aaab0d4b5c434fb3b929ed074f2a1a",
+          "verdict_source": "transcript:.bench/xcii516/run_027.log",
+          "verdict_transcript_sha256": "7b3e7f847468cea1a173da4377b024833c19cc54792c0e60d5fcbd41ed9c061d",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 28,
+        "object_sha256": "79b868525b12a2c8d3ffe890643d69db61de241f632c266668e3d4d62d8af4e0",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 29,
+        "object_sha256": "9c4e33a867d4adcf8d00fd07c4a69209db3602e0223b6c71a1f6fd0de175b0d6",
+        "answer_sha256": "ace4b3037631a68b1b52a178d7e37d09554696a3136d47494d2fa3b1c701e8fa",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=9c4e33a867d4adcf8d00fd07c4a69209db3602e0223b6c71a1f6fd0de175b0d6",
+          "verdict_source": "transcript:.bench/xcii516/run_029.log",
+          "verdict_transcript_sha256": "49fc3e243c9a9f96338849f9fbb96a49c1ea0955b6d9c20d0da20890735f65e1",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 30,
+        "object_sha256": "63f917e7d96986c0314e4b1d2f5d3cec3b891b6038786a84cda0ef113f7124e2",
+        "answer_sha256": "ace4b3037631a68b1b52a178d7e37d09554696a3136d47494d2fa3b1c701e8fa",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=63f917e7d96986c0314e4b1d2f5d3cec3b891b6038786a84cda0ef113f7124e2",
+          "verdict_source": "transcript:.bench/xcii516/run_030.log",
+          "verdict_transcript_sha256": "cc87fb56c799d6f86d499d8633dae96f9300800696a3b91d0e96dba46c2803f0",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 31,
+        "object_sha256": "4696ba7f24eeb94b7760f666c8db2545677197ce1f9ddc8dbee826db0cbf2e46",
+        "answer_sha256": "0d4fe663c9027af05320515193d07d8ed764f1b2298c7c9c65b147037be55580",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=4696ba7f24eeb94b7760f666c8db2545677197ce1f9ddc8dbee826db0cbf2e46",
+          "verdict_source": "transcript:.bench/xcii516/run_031.log",
+          "verdict_transcript_sha256": "c4e52e82f8aaca02b268db5a0c483b0b1496e128a76026101c1ea5a2252286a2",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 32,
+        "object_sha256": "87d4465db4bdc9dd9bdda72ccc3447f197a5a22897a4447b313c3b38dfca5520",
+        "answer_sha256": "0d4fe663c9027af05320515193d07d8ed764f1b2298c7c9c65b147037be55580",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=87d4465db4bdc9dd9bdda72ccc3447f197a5a22897a4447b313c3b38dfca5520",
+          "verdict_source": "transcript:.bench/xcii510/sealed/032.log",
+          "verdict_transcript_sha256": "1ed3d22d05e6591778053bf51bd678296f13469ad92c4280fda2106459f9a4be",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 33,
+        "object_sha256": "47cf076b3983bc1659e5704ea70d5a352c17aac51da7b8c1177222788d86cee3",
+        "answer_sha256": "0d4fe663c9027af05320515193d07d8ed764f1b2298c7c9c65b147037be55580",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=47cf076b3983bc1659e5704ea70d5a352c17aac51da7b8c1177222788d86cee3",
+          "verdict_source": "transcript:.bench/xcii510/sealed/033.log",
+          "verdict_transcript_sha256": "f567b558a02ef71360b8b001e17d20e607690d7333d6eb2cd2a41a1a69d6cc21",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 34,
+        "object_sha256": "95fd2a599b067eb86f71aafcff6ed92f68ecbc18fee2cbb9f92dc58b4fd921c5",
+        "answer_sha256": "0d4fe663c9027af05320515193d07d8ed764f1b2298c7c9c65b147037be55580",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=95fd2a599b067eb86f71aafcff6ed92f68ecbc18fee2cbb9f92dc58b4fd921c5",
+          "verdict_source": "transcript:.bench/xcii510/sealed/034.log",
+          "verdict_transcript_sha256": "de7a9b7f136e7f96aba04b47993250b90fc2a8eaebdd7e2c8fff34239c644ea8",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 35,
+        "object_sha256": "81c88d2cc3e7650399ecb43300150b09f99aa05512d61a015af21dcf24135603",
+        "answer_sha256": "eb10690b25c101d38761a93131becc2c5f20ad09984c74c6d80e3f98c76d4f7a",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=81c88d2cc3e7650399ecb43300150b09f99aa05512d61a015af21dcf24135603",
+          "verdict_source": "transcript:.bench/xcii516/run_035.log",
+          "verdict_transcript_sha256": "f12deeb72a7b544f633113a887b5d21f75a4842873d987db983dc2aaf72d8f1c",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 36,
+        "object_sha256": "bba252b26524eed36120f59fb3bfb997c3a1c6712ae97abc0236dd3d44951f97",
+        "answer_sha256": "eb10690b25c101d38761a93131becc2c5f20ad09984c74c6d80e3f98c76d4f7a",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=bba252b26524eed36120f59fb3bfb997c3a1c6712ae97abc0236dd3d44951f97",
+          "verdict_source": "transcript:.bench/xcii516/run_036.log",
+          "verdict_transcript_sha256": "014d4a6b1ab4e103422c193ca70793040dc0eff58506fa7c4d7d05cc308f4cf5",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 37,
+        "object_sha256": "17adbe28ff89fa2858794ac8195b2f2ea7f5352a3305c00347bc6fd272377ee8",
+        "answer_sha256": "4ca472f430edc2f3dc31ebb660f449a663a82e464fb6913492727990e39fb3cd",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=17adbe28ff89fa2858794ac8195b2f2ea7f5352a3305c00347bc6fd272377ee8",
+          "verdict_source": "transcript:.bench/xcii516/run_037.log",
+          "verdict_transcript_sha256": "6d76bf405366eb5f0056455143656275f3221363d8de6c7d9e949f818a214a35",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 38,
+        "object_sha256": "ba53218463a61d827d0a54afe8e8e4ba290ecd20f21420521658726bd68c7b70",
+        "answer_sha256": "4ca472f430edc2f3dc31ebb660f449a663a82e464fb6913492727990e39fb3cd",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=ba53218463a61d827d0a54afe8e8e4ba290ecd20f21420521658726bd68c7b70",
+          "verdict_source": "transcript:.bench/xcii516/run_038.log",
+          "verdict_transcript_sha256": "a9c72d4e5bd245f0fa34921de4f85388670fbfde6200775c9e2aec062f472ef4",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 39,
+        "object_sha256": "6cad45c72ac837067f8db02f08e102ad21f2e2a3b78a307e737f95c10edc3312",
+        "answer_sha256": "4ca472f430edc2f3dc31ebb660f449a663a82e464fb6913492727990e39fb3cd",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=6cad45c72ac837067f8db02f08e102ad21f2e2a3b78a307e737f95c10edc3312",
+          "verdict_source": "transcript:.bench/xcii516/run_039.log",
+          "verdict_transcript_sha256": "8fdb77ef3b2cb89f487f3807ebc93c412b22990e9ee5da02bf65577dcff320ca",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 40,
+        "object_sha256": "64512a46dfea1e5d51dfb5581f519e156a3cc6fb1a3cc842490cf723914015fc",
+        "answer_sha256": "4ca472f430edc2f3dc31ebb660f449a663a82e464fb6913492727990e39fb3cd",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=64512a46dfea1e5d51dfb5581f519e156a3cc6fb1a3cc842490cf723914015fc",
+          "verdict_source": "transcript:.bench/xcii516/run_040.log",
+          "verdict_transcript_sha256": "88bbda1b9eccdf0fd85dc567770ebe4d1af758fe9b1da4f2b86eaec2d5df3171",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 41,
+        "object_sha256": "0bd096fa8c01cfdce9798b04b9ef73a241a380f8cb6f37f998a7397464580735",
+        "answer_sha256": "7139899c16395feacc11bff357a33963b2530e21c17baf0d95bae14607ddd583",
+        "recorded_status": "checked",
+        "classification": "per-variant-verdict-recorded",
+        "corrected_status": "checked",
+        "evidence": {
+          "per_variant_verdict_line": "status=checked hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=0bd096fa8c01cfdce9798b04b9ef73a241a380f8cb6f37f998a7397464580735",
+          "verdict_source": "transcript:.bench/xcii516/run_041.log",
+          "verdict_transcript_sha256": "0ac7fe3926b68d6896fa3e096176d9dab5f56fc2e0eda04ac9266b4c741d3ded",
+          "conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 42,
+        "object_sha256": "54cd1eff7c1717b02503c51e32604ae9bc145d233454c5fdee4b45de8fd9f1f0",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 43,
+        "object_sha256": "f8c5847cd60e35c96452b86f750b75ed44587e1277f9a498b67a18a574add024",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 44,
+        "object_sha256": "fe7be28d2afaf05b30417a896471fa986312cb28f26d2898b5d52cc83ecc0fca",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 45,
+        "object_sha256": "88b473f0a055ab088d80ad03b959e40fb27f55d8ee460f578c9b5f5f6f04124c",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 46,
+        "object_sha256": "477d2e2e072c27123486d178f848b7f4b3aaffc2363a0d4d5f9a765efc231e01",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 47,
+        "object_sha256": "43c4799bdf50374c24da1c1cb1c077a4eca8778b65180c1d355e9a530c7d578c",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 48,
+        "object_sha256": "bdcdfba54e4a5c21be53c19a38ae68bfb1ec38fb6689249fc8182c7d99e0fc3e",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      },
+      {
+        "operator": "schedule_reordering",
+        "index": 49,
+        "object_sha256": "3877211e547a47d19a651707240f9af6f12806c33302a75ef60fc52321b5951b",
+        "answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+        "recorded_status": "checked",
+        "classification": "transferred-from-standard-answer",
+        "corrected_status": "emitted-unchecked (transferred)",
+        "evidence": {
+          "per_variant_verdict_line": null,
+          "verdict_source": null,
+          "note": "no per-variant verdict line in any transcript; recorded status was inferred from answer_sha256 == standard answer"
+        }
+      }
+    ]
+  }
+}

@@ -148,16 +148,24 @@ Between `v0.5.1` and this commit the following landed. Each item states its limi
   3 × 3 G = 9 GiB availability gate held), sequentially, with **no cap fired and no OOM**
   ([`xcii474`](research/receipts/xcii474-kernel-variant-checks.md)).
   **Mutation operators (XCII.464, XCII.482, XCII.510, generated-query arm):** register permutation **50/50**
-  emitted; independent-instruction schedule reordering is now **50/50** emitted after the CFG-nesting
-  loop fix and the copy-propagation pass, and **50/50** are kernel-checked (the 27 `ac6c4c0e…`
-  baseline plus **23** recovered by copy propagation, the loop-test refactor, the zero-trip carrier
-  and the branch normalisation); no schedule variant remains unclosed. The answers changed only
-  where the normalisation is not a no-op; the standard `ac6c4c0e…` answer is unchanged.
+  emitted and **50/50** kernel-checked with a per-variant verdict. Independent-instruction schedule
+  reordering is **50/50** emitted after the CFG-nesting loop fix and the copy-propagation pass;
+  **23/50 carry a per-variant kernel verdict**, while **27/50 carried the standard answer
+  (`ac6c4c0e…`) and therefore a transferred status, not an executable-specific check**. The held-out
+  seed (XCII.533/542) re-ran five of those transferred objects and they **fail** in the kernel, so
+  the honest development-population count is **23 schedule checked + 27 transferred/unverified**,
+  not 50/50.
   Instruction substitution (`xor r,r`↔`mov r,0`, `lea`→adds) is **50/50** emitted after the `lea`
   normalisation, the two-operand address build, the xor-only entry fix and the pointer-fact
   derivation, and **50/50 are kernel-checked** (`status=checked`, `hyp=0`, `frees=0`, mask
-  `1,2,3`). **All 150 variants (50 register + 50 schedule + 50 substitution) are kernel-checked.**
-  The frozen-query substitution arm emits **0/50**. Five semantic controls per operator pass. **Scheduling, not register renaming, is the step that
+  `1,2,3`). **Honest total: 123 of the 150 development variants have a per-variant kernel verdict;
+  the other 27 are transferred and are recorded as `emitted-unchecked (transferred)`**
+  ([`xcii542`](research/receipts/xcii542-verdict-transfer.md)).
+  **Held-out seed (XCII.533):** register renaming **50/50** checked on unseen objects; schedule
+  **16/26 attempted (61.5%)**; substitution **11/11 attempted (provisional)**; 62 of the 77
+  successes are on object digests absent from XCII.464. The fresh-seed schedule failures show that
+  the earlier 50/50 was partly fitted to the development shapes. The frozen-query substitution arm
+  emits **0/50**. Five semantic controls per operator pass. **Scheduling, not register renaming, is the step that
   separates a template from a method.** The sweep manifest pins `pass_close.rs` (`27ffd799…`) and the
   sweep-era emitter (`1f7170b5…`). **Limit:** this is a generality/robustness test, not independent
   synthesis; `independently_constructed` stays false, and coverage does not change
