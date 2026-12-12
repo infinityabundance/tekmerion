@@ -6973,10 +6973,11 @@ fn the_stored_limb_store_and_load_expose_a_verified_front() {
 
 // T11.89.22 follow-up: the sequential two-phase `cmadd` route recognises the
 // principal stored-limb correspondence (`mov [z+i],rax` and `adc r,[z+i]` name
-// the same cell), relabels the load/store to `mem@0`/`mem@1`, and now sums
-// *both* phase recurrences over their own decoded bounds.  The answer path still
-// refuses (the loop induction and the joined total fold are the remaining
-// machine steps), so no candidate is emitted.  Skips without the git-ignored
+// the same cell), relabels the load/store to `mem@0`/`mem@1`, sums *both* phase
+// recurrences over their own decoded bounds, and emits the principal
+// `ENSURES_WHILE_PADOWN_TAC` with the summed relation as its invariant (count
+// `MIN p n - 1`).  The kernel run on that candidate leaves the exit obligation
+// (tail + terminal join) as the residual.  Skips without the git-ignored
 // `.bench` object/query.
 #[test]
 fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front() {
@@ -7007,13 +7008,12 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
         .output()
         .expect("the emit_x86 binary runs");
     assert!(
-        !output.status.success(),
-        "the cmadd answer path still refuses while the residual stands"
+        output.status.success(),
+        "the cmadd answer path emits the principal loop induction: {}",
+        String::from_utf8_lossy(&output.stderr)
     );
-    assert!(
-        !out.exists(),
-        "no answer file is emitted while the residual stands"
-    );
+    let answer = std::fs::read_to_string(&out).expect("the emitted cmadd candidate was written");
+    let _ = std::fs::remove_file(&out);
     let combined = format!(
         "{}{}",
         String::from_utf8_lossy(&output.stdout),
@@ -7036,16 +7036,29 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
         combined.contains("reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]"),
         "{combined}"
     );
+    assert!(
+        combined.contains("reason=cmadd-principal-answer bytes="),
+        "{combined}"
+    );
     // The principal summary has the stored-limb front and the summed product.
     assert!(
         combined.contains("2 EXP 64*mem[rsi+r10*8]@N0")
             && combined.contains("nsum {k | k < N0} (\\k. (rax k * r9 k))"),
         "{combined}"
     );
-    // The joined total fold and the terminal bridge are named as the next step.
+    // The emitted script carries the principal loop induction with the summed
+    // relation as its invariant (count `MIN p n - 1`).
     assert!(
-        combined.contains("CMADD_TOTAL_FOLD") && combined.contains("CMADD_TERMINAL"),
-        "{combined}"
+        answer.contains("ENSURES_WHILE_PADOWN_TAC `MIN p n - 1` `0` `pc + 0x2d` `pc + 0x4e`"),
+        "{answer}"
+    );
+    assert!(
+        answer.contains("read RCX s = word i")
+            && answer.contains("read R10 s = word (MIN p n - i)")
+            && answer.contains(
+                "bignum_from_memory (word z,p) s + 2 EXP (64 * (MIN p n - i)) * val (read R11 s) = d + c * nsum"
+            ),
+        "{answer}"
     );
 }
 

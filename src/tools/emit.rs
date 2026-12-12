@@ -14582,6 +14582,92 @@ fn outer_loop_partial_tactic(
     ))
 }
 
+/// T11.89.22 follow-up: a cmadd-specific answer candidate that applies the
+/// decoded principal `ENSURES_WHILE_PADOWN_TAC` with the summed recurrence
+/// (the `sum_over_bound` summary over the verified stored-limb front) as its
+/// invariant.  The exit obligation it leaves is the tail + terminal join
+/// (`CMADD_TOTAL_FOLD` / `CMADD_TERMINAL`), not the principal induction.
+///
+/// The identifier roles are read from the statement: `C_ARGUMENTS [p;z;c;n;x]`
+/// gives the five word variables in order, and the remaining non-`pc` `num`
+/// variables are the two bignum values (`d` the destination, `a` the operand).
+/// The function is only called for the decoded sequential two-phase shape whose
+/// principal phase has an exposed stored-limb front and whose postcondition
+/// names `lowdigits`/`highdigits` (the scalar `z += c*x` family).
+#[allow(clippy::too_many_arguments)]
+fn cmadd_principal_answer_tactic(
+    arch: &str,
+    spec: &Spec,
+    exec: &str,
+    plan: &shape::LoopPlan,
+    query: &str,
+) -> Result<String> {
+    if arch != "x86" {
+        return other("the cmadd principal answer is x86-only");
+    }
+    let words = c_arguments(query).ok_or_else(|| {
+        EmitError::Other("the cmadd principal answer needs the C_ARGUMENTS word list".to_string())
+    })?;
+    if words.len() != 5 {
+        return other("the cmadd principal answer expects five argument words");
+    }
+    let word_vars: BTreeSet<String> = words.iter().cloned().collect();
+    let intro = generalise_short(spec, &word_vars);
+    let non_words: Vec<&String> = spec
+        .variables
+        .iter()
+        .filter(|v| !word_vars.contains(*v))
+        .collect();
+    if non_words.len() < 2 {
+        return other("the cmadd principal answer expects two bignum values");
+    }
+    let p = &words[0];
+    let z = &words[1];
+    let c = &words[2];
+    let n = &words[3];
+    let x = &words[4];
+    let d = non_words[0];
+    let a = non_words[1];
+    let principal = plan
+        .phases
+        .get(plan.principal)
+        .ok_or_else(|| EmitError::Other("the principal phase is not decoded".to_string()))?;
+    let head = principal.head_offset;
+    let test = principal.test_offset;
+    // The principal loop is the first `min(p,n)-1` limbs (the preamble handles
+    // limb 0); its invariant carries the summed recurrence after `count - i`
+    // processed limbs.  The body carries the machine carry flag into the next
+    // `adc`, so this is the `P` (paired) variant with a `p /\ q` invariant.
+    let invariant = format!(
+        "\\i s. (read RCX s = word i /\\ \
+         read RDI s = word ({p} - MIN {p} {n}) /\\ \
+         read RSI s = word {z} /\\ read R8 s = word {x} /\\ \
+         read RDX s = word {c} /\\ read R9 s = word {c} /\\ \
+         read R10 s = word (MIN {p} {n} - i) /\\ \
+         bignum_from_memory (word {z},{p}) s + \
+           2 EXP (64 * (MIN {p} {n} - i)) * val (read R11 s) \
+           = {d} + {c} * nsum {{j | j < MIN {p} {n} - i}} \
+               (\\j. 2 EXP (64 * j) * bigdigit {a} j)) /\\ \
+         (read R10 s = word (MIN {p} {n} - i))"
+    );
+    Ok(format!(
+        "{intro} THEN \
+         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
+         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         ASM_CASES_TAC `MIN {p} {n} = 0` THENL \
+         [ ALL_TAC; \
+           ASM_CASES_TAC `MIN {p} {n} = 1` THENL \
+           [ ALL_TAC; \
+             SUBGOAL_THEN `0 < MIN {p} {n} - 1` ASSUME_TAC THENL \
+               [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
+             ENSURES_WHILE_PADOWN_TAC `MIN {p} {n} - 1` `0` \
+               `pc + 0x{head:x}` `pc + 0x{test:x}` `{invariant}` THEN \
+             REPEAT CONJ_TAC THENL \
+               [ ASM_ARITH_TAC ; ALL_TAC ; ALL_TAC ; ALL_TAC ; ALL_TAC ] ] ]"
+    ))
+}
+
 /// The kernel-checked fold `MULADD_FOLD_N` (XCII.317, `tools/muladd_check.ml`),
 /// copied verbatim as a comment so the partial answer carries the identity its
 /// loop invariant instantiates.  It is a HOL comment, so the answer remains a
@@ -25238,6 +25324,27 @@ fn build_short(
                         phases.join(",")
                     );
                 }
+                // T11.89.22 follow-up: now that the principal recurrence sums,
+                // emit the decoded principal loop induction with the summed
+                // relation as its invariant.  The exit obligation it leaves is
+                // the tail + terminal join, which remains the named residual.
+                if answer_tactic.is_none()
+                    && plan.nested.is_empty()
+                    && sequential_summaries.len() >= 2
+                    && query.contains("highdigits")
+                {
+                    match cmadd_principal_answer_tactic(arch, &spec, &exec, &plan, &query) {
+                        Ok(tactic) => {
+                            println!(
+                                "ROUTE_REASON reason=cmadd-principal-answer bytes={}",
+                                tactic.len()
+                            );
+                            answer_tactic = Some(tactic);
+                        }
+                        Err(error) => inner_detail
+                            .push(format!("the cmadd principal answer refuses: {error}")),
+                    }
+                }
                 // The phases whose recurrence could not be summed over its own
                 // bound; their exact refusal is in `inner_detail`.
                 let unsummed: Vec<String> = plan
@@ -35769,7 +35876,8 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
                 form: VarArith::Madd,
                 ..
             }
-        ) {
+        ) && info.tactic.contains("TEKMERION_MADD_STITCH")
+        {
             // XCII.505: the diagnostic `try ... with` wrapper is emitted only for
             // the substituted-address shape; the standard `madd` and the xor-only
             // substitutions use the original closing, keeping their answer bytes.
