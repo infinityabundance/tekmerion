@@ -7,6 +7,12 @@ processes).  Every run's combined output is kept verbatim under
 ``.bench/xcii533/logs/kernel_<op>_<idx>.log`` and every parsed row is appended to
 ``.bench/xcii533/results.jsonl`` immediately, so a wall-clock stop loses nothing.
 
+Before the first variant the sweep verifies the pre-run freeze
+(``sweep-freeze.json``, written by ``freeze_run.py``).  It **refuses to start**
+when that file is missing or when the recorded emitter / `pass_close.rs` digest
+or git revision differs from the live tree, and it re-checks the freeze at the
+end.  This binds the whole sweep to one emitter and one source revision.
+
 At the end it writes ``--write-manifest`` (default
 ``research/experiments/xcii533/variant-manifest.json``) with one entry per
 variant.  Variants not reached carry ``kernel_status = "not-run"`` and the exact
@@ -24,6 +30,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[3]
+
+# freeze_run.py lives beside this script; import it without depending on cwd.
+if str(HERE.parent) not in sys.path:
+    sys.path.insert(0, str(HERE.parent))
+import freeze_run  # noqa: E402  (sys.path is prepared just above)
+
+FREEZE_FILE = "research/experiments/xcii533/sweep-freeze.json"
 LIBRARY = ".bench/xcii34/gen"
 TASK = "x86.bignum_madd.BIGNUM_MADD_CORRECT"
 ARCH = "x86"
@@ -283,6 +296,10 @@ def write_manifest(path, generator_manifest, generator_data, plan, rows, stop):
         "stop": stop,
         "variants": entries,
     }
+    freeze_path = Path(REPO) / FREEZE_FILE
+    if freeze_path.is_file():
+        manifest["freeze_file"] = FREEZE_FILE
+        manifest["freeze"] = json.loads(freeze_path.read_text())
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
@@ -302,7 +319,20 @@ def main(argv=None):
                         default="round-robin")
     parser.add_argument("--min-available-gib", type=float, default=30.0)
     parser.add_argument("--timebox", default="")
+    parser.add_argument("--freeze-file", default=FREEZE_FILE)
     args = parser.parse_args(argv)
+
+    # Refuse to start unless the pre-run freeze exists and still matches.  This
+    # runs before any variant, so a missing or stale freeze never runs a proof.
+    freeze_path = REPO / args.freeze_file
+    try:
+        frozen = freeze_run.check_freeze(freeze_path)
+    except freeze_run.FreezeError as exc:
+        print(f"sweep: REFUSING TO START: {exc}", file=sys.stderr)
+        return 2
+    print(f"sweep: freeze ok emitter={frozen['emitter_sha256'][:12]}… "
+          f"pass_close={frozen['pass_close_sha256'][:12]}… "
+          f"rev={frozen['git_revision'][:12]}", flush=True)
 
     generator_manifest = REPO / args.generator_manifest
     generator_data, plan = load_plan(generator_manifest)
@@ -381,12 +411,30 @@ def main(argv=None):
         else:
             consecutive_infra = 0
 
+    # If every planned variant was attempted, the run completed within the
+    # window; do not report the initial deadline-default as the stopping point.
+    attempted = {(r["operator"], r["index"]) for r in rows
+                 if r.get("kernel_status") != "not-run"}
+    if all((item["operator"], item["index"]) in attempted for item in plan):
+        stop = f"completed all {len(plan)} variants within the {args.timebox} window"
+
     manifest = write_manifest(manifest_path, generator_manifest,
                               generator_data, plan, rows, stop)
     print("counts:", json.dumps(manifest["counts"]), flush=True)
     print("stop:", stop, flush=True)
     print("manifest:", args.write_manifest, flush=True)
 
+    # Re-check the freeze after the last variant: the whole sweep must be bound
+    # to one emitter and one source revision.  A change means the run is void.
+    try:
+        freeze_run.check_freeze(freeze_path)
+    except freeze_run.FreezeError as exc:
+        print(f"sweep: FREEZE CHANGED DURING RUN: {exc}", file=sys.stderr)
+        print(f"manifest still written: {args.write_manifest}", file=sys.stderr)
+        return 3
+    print("freeze: unchanged after run", flush=True)
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

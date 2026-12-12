@@ -161,10 +161,11 @@ Between `v0.5.1` and this commit the following landed. Each item states its limi
   `1,2,3`). **Honest total: 123 of the 150 development variants have a per-variant kernel verdict;
   the other 27 are transferred and are recorded as `emitted-unchecked (transferred)`**
   ([`xcii542`](research/receipts/xcii542-verdict-transfer.md)).
-  **Held-out seed (XCII.533):** register renaming **50/50** checked on unseen objects; schedule
-  **16/26 attempted (61.5%)**; substitution **11/11 attempted (provisional)**; 62 of the 77
-  successes are on object digests absent from XCII.464. The fresh-seed schedule failures show that
-  the earlier 50/50 was partly fitted to the development shapes. The frozen-query substitution arm
+  **Held-out seed (XCII.533):** all **150** attempted with a pre-run freeze (emitter `a81d2bd1…`,
+  `pass_close.rs` `627134d2…`, revision `12db16a`). Register renaming **50/50** checked on unseen
+  objects; instruction substitution **50/50**; schedule reordering **25/50 (50%)** with 25 tactic
+  exceptions. Total **125/150 checked**, 0 crashes. The fresh-seed schedule failures show that the
+  earlier 50/50 was partly fitted to the development shapes. The frozen-query substitution arm
   emits **0/50**. Five semantic controls per operator pass. **Scheduling, not register renaming, is the step that
   separates a template from a method.** The sweep manifest pins `pass_close.rs` (`27ffd799…`) and the
   sweep-era emitter (`1f7170b5…`). **Limit:** this is a generality/robustness test, not independent

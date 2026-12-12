@@ -21502,6 +21502,11 @@ the outstanding checks. Ledger edits are committed with the work they record.
   `pass_close.rs` (and the git revision) in a freeze file before the first variant runs, and make
   `run_sweep.py` refuse to start until it has written them. *Acceptance:* a sweep with no freeze
   file exits non-zero; a completed sweep has a freeze file whose hashes match the run.
+  **Done (2026-12-12, XCII.533 §9).** `research/experiments/xcii533/freeze_run.py` writes
+  `sweep-freeze.json` (emitter `a81d2bd1…`, `pass_close.rs` `627134d2…`, revision `12db16a`, seeds
+  5331/5332/5333); `run_sweep.py` exits 2 with `REFUSING TO START` if the freeze is missing/stale and
+  exits 3 on post-run drift. Six tests include the end-to-end refusal; the before/after digests are
+  identical.
 - [ ] **T11.92.2 (P0)** Make the receipt internally consistent: headline the §7 counts (77 checked,
   10 tactic failures, 63 not run), mark the earlier 29/150 and 5-failure numbers as superseded
   inline, and state 62/77 successes concern object digests absent from XCII.464. *Acceptance:* one
@@ -21513,6 +21518,10 @@ the outstanding checks. Ledger edits are committed with the work they record.
 - [ ] **T11.92.3 (P0)** Finish the 63 unrun checks with the hashes as they stand now and no source
   changes in between. *Acceptance:* 150/150 attempted, with per-variant verdict lines; not-run is
   then zero.
+  **Done (2026-12-12, XCII.533 §9).** All **150 attempted, 0 not run**: register **50/50** checked,
+  substitution **50/50** checked, schedule **25/50** checked with **25 tactic exceptions**, 0 crashes.
+  All 125 checked rows carry a per-variant verdict bound to their own object digest. ~138 min, 3G
+  cap, one HOL process, no cap fired.
 - [ ] **T11.92.4 (P0)** Reconcile the five contradictory historical statuses (new 000↔old 006,
   002↔005, 006↔009, 009↔004, 010↔010): identical object and answer digests, previously recorded
   `checked`, now tactic failure. *Acceptance:* a written reconciliation naming the status source for
@@ -21557,6 +21566,7 @@ the outstanding checks. Ledger edits are committed with the work they record.
   16/26 attempted (61.5%); substitution 11/11 attempted and provisional; 62 of 77 successes on new
   object digests. *Acceptance:* the same figures in the receipt, README and sealed report where the
   experiment is cited.
-  **Done (2026-12-12, XCII.542).** The figures are in `xcii533` §8, README's mutation paragraph, and
-  the errata appended to `xcii506`/`xcii516`. README now states **123 per-variant verdicts + 27
-  transferred**, not 150/150. The sealed report does not cite the 150/150 figure.
+  **Done (2026-12-12, XCII.542/533 §9).** The figures are in `xcii533` §8/§9, README's mutation
+  paragraph, and the errata appended to `xcii506`/`xcii516`. README now states **123 per-variant
+  verdicts + 27 transferred**, not 150/150, and the held-out figures are register **50/50**,
+  schedule **25/50**, substitution **50/50**, total **125/150** with a recorded pre-run freeze.

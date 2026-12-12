@@ -1,0 +1,15 @@
+{
+  "deliverable": "T11.92.1",
+  "experiment": "XCII.533",
+  "emitter_path": "target/debug/emit_x86",
+  "emitter_sha256": "a81d2bd182abd917c851c2bebcc41247481359a42b6c2cc783979cc10c790812",
+  "pass_close_path": "src/tools/arith_derive/pass_close.rs",
+  "pass_close_sha256": "627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a",
+  "git_revision": "12db16a8a9d46ac81c4b783871befe2e67310c11",
+  "seeds": {
+    "register_permutation": 5331,
+    "schedule_reordering": 5332,
+    "instruction_substitution": 5333
+  },
+  "manifest_path": "research/experiments/xcii533/variant-manifest.json"
+}

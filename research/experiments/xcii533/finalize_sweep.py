@@ -37,6 +37,10 @@ def main():
     stop = "wall-clock deadline reached"
     if manifest_path.is_file():
         stop = json.loads(manifest_path.read_text()).get("stop", stop)
+    attempted = {(r["operator"], r["index"]) for r in rows
+                 if r.get("kernel_status") != "not-run"}
+    if all((item["operator"], item["index"]) in attempted for item in plan):
+        stop = f"completed all {len(plan)} variants"
 
     manifest = run_sweep.write_manifest(manifest_path, generator_manifest,
                                         generator_data, plan, rows, stop)
