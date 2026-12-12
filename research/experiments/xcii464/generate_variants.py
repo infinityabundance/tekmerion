@@ -23,6 +23,7 @@ test, NOT an official benchmark pass@1 result.  No HOL is run and no kernel
 verdict is claimed.  Emitter runs are ~140 MB; no ``cargo`` is run.
 """
 
+import argparse
 import hashlib
 import itertools
 import json
@@ -47,6 +48,12 @@ N_WANTED = 50
 ENDBR64_BYTES = 4
 REORDER_WINDOW = 3
 
+# Defaults for the parameterised run.  The no-argument invocation must keep
+# reproducing ``research/experiments/xcii464/manifest.json`` byte-for-byte, so
+# every default below is exactly the historical constant.
+DEFAULT_TAG = "xcii464"
+DEFAULT_EXPERIMENT = "XCII.464"
+
 ROLES = ["c", "h", "l", "x", "y", "i", "k", "m"]
 REGISTERS = ["rbx", "rbp", "r10", "r11", "r12", "r13", "r14", "r15"]
 ORIGINAL_ROLE_MAP = {
@@ -65,15 +72,21 @@ EMIT = REPO / "target/debug/emit_x86"
 HARNESS = REPO / "research/experiments/xcii460/madd_harness.c"
 PASS_CLOSE = REPO / "src/tools/arith_derive/pass_close.rs"
 
-BENCH = REPO / ".bench/xcii464"
+DEFAULT_OUT_ROOT = REPO / ".bench/xcii464"
+DEFAULT_MANIFEST = REPO / "research/experiments/xcii464/manifest.json"
+DEFAULT_S2N_OBJ_DIR = REPO / ".bench/s2n-bignum/x86/generic"
+
+BENCH = DEFAULT_OUT_ROOT
 SRC_DIR = BENCH / "src"
 OBJ_DIR = BENCH / "obj"
 ANS_DIR = BENCH / "answer"
 LOG_DIR = BENCH / "logs"
 SEM_DIR = BENCH / "sem"
 QUERY_DIR = BENCH / "query"
-S2N_OBJ_DIR = REPO / ".bench/s2n-bignum/x86/generic"
-MANIFEST = REPO / "research/experiments/xcii464/manifest.json"
+S2N_OBJ_DIR = DEFAULT_S2N_OBJ_DIR
+TAG = DEFAULT_TAG
+MANIFEST = DEFAULT_MANIFEST
+EXPERIMENT = DEFAULT_EXPERIMENT
 
 GCC = "/usr/bin/gcc"
 AS = "/usr/bin/as"
@@ -114,6 +127,50 @@ def rel(path):
         return str(path)
 
 
+def _abspath(path):
+    """Resolve a CLI path: absolute stays; relative is taken against the repo."""
+    path = Path(path)
+    return path.resolve() if path.is_absolute() else (REPO / path).resolve()
+
+
+def configure_paths(out_root=None, manifest_path=None, tag=None):
+    """Redirect the generator's output tree and manifest.
+
+    The defaults are the historical constants, so ``configure_paths()`` with no
+    arguments leaves every path exactly where it was before parameterisation.
+    """
+    global BENCH, SRC_DIR, OBJ_DIR, ANS_DIR, LOG_DIR, SEM_DIR, QUERY_DIR
+    global S2N_OBJ_DIR, TAG, MANIFEST
+
+    if out_root is None:
+        BENCH = DEFAULT_OUT_ROOT
+    else:
+        BENCH = _abspath(out_root)
+
+    SRC_DIR = BENCH / "src"
+    OBJ_DIR = BENCH / "obj"
+    ANS_DIR = BENCH / "answer"
+    LOG_DIR = BENCH / "logs"
+    SEM_DIR = BENCH / "sem"
+    QUERY_DIR = BENCH / "query"
+
+    if BENCH == DEFAULT_OUT_ROOT:
+        S2N_OBJ_DIR = DEFAULT_S2N_OBJ_DIR
+        TAG = DEFAULT_TAG
+        if manifest_path is None:
+            MANIFEST = DEFAULT_MANIFEST
+    else:
+        # The emitter only reads objects under .bench/s2n-bignum, so the
+        # namespaced variant objects stay there (tag = experiment root name).
+        S2N_OBJ_DIR = DEFAULT_S2N_OBJ_DIR
+        TAG = tag or BENCH.name
+        if manifest_path is None:
+            MANIFEST = BENCH / "generator-manifest.json"
+
+    if manifest_path is not None:
+        MANIFEST = _abspath(manifest_path)
+
+
 def check_inputs():
     need_file(ORIGINAL_SRC)
     need_file(ORIGINAL_OBJ)
@@ -132,10 +189,10 @@ def check_inputs():
 # --------------------------------------------------------------------------
 
 
-def permutation_sequence():
+def permutation_sequence(seed=SEED):
     canonical = list(itertools.permutations(REGISTERS))
     order = list(canonical)
-    random.Random(SEED).shuffle(order)
+    random.Random(seed).shuffle(order)
     index_of = {perm: i for i, perm in enumerate(canonical)}
     return [(index_of[perm], perm) for perm in order]
 
@@ -158,8 +215,8 @@ def rewrite_source(text, assignment):
     return "".join(new_lines)
 
 
-def register_permutation_specs(original_text):
-    for canonical_index, perm in permutation_sequence():
+def register_permutation_specs(original_text, seed=SEED):
+    for canonical_index, perm in permutation_sequence(seed):
         assignment = dict(zip(ROLES, perm))
         yield {
             "source": rewrite_source(original_text, assignment),
@@ -171,16 +228,16 @@ def register_permutation_specs(original_text):
         }
 
 
-def schedule_reordering_specs(plain_text):
+def schedule_reordering_specs(plain_text, seed=SEED_REORDER):
     items = am.parse(plain_text)
-    for spec in am.generate_reorders(items, SEED_REORDER, N_WANTED * 2, REORDER_WINDOW):
+    for spec in am.generate_reorders(items, seed, N_WANTED * 2, REORDER_WINDOW):
         spec["meta"]["operator"] = "schedule_reordering"
         yield spec
 
 
-def instruction_substitution_specs(plain_text):
+def instruction_substitution_specs(plain_text, seed=SEED_SUBST):
     items = am.parse(plain_text)
-    for spec in am.generate_substitutions(items, SEED_SUBST, N_WANTED * 2):
+    for spec in am.generate_substitutions(items, seed, N_WANTED * 2):
         spec["meta"]["operator"] = "instruction_substitution"
         yield spec
 
@@ -439,7 +496,7 @@ def run_operator(name, description, spec_iter, base_items, base_text_size, base_
                                           "error": "labels-or-targets-changed"})
                 continue
 
-        s2n_obj = S2N_OBJ_DIR / f"bignum_madd_xcii464_{name}_{index:03d}.o"
+        s2n_obj = S2N_OBJ_DIR / f"bignum_madd_{TAG}_{name}_{index:03d}.o"
         s2n_obj.write_bytes(obj_path.read_bytes())
 
         ret_full, ret_stripped, text_size = decode_layout(s2n_obj)
@@ -540,13 +597,44 @@ def run_operator(name, description, spec_iter, base_items, base_text_size, base_
 # --------------------------------------------------------------------------
 
 
-def main():
+def _env_int(name, default):
+    value = os.environ.get(name)
+    return default if value is None else int(value)
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        description=("Generate x86 bignum_madd mutation variants.  With no "
+                     "arguments the output and seeds reproduce XCII.464."))
+    parser.add_argument("--seed-register", type=int,
+                        default=_env_int("TEKMERION_SEED_REGISTER", SEED))
+    parser.add_argument("--seed-reorder", type=int,
+                        default=_env_int("TEKMERION_SEED_REORDER", SEED_REORDER))
+    parser.add_argument("--seed-substitution", type=int,
+                        default=_env_int("TEKMERION_SEED_SUBSTITUTION", SEED_SUBST))
+    parser.add_argument("--out-root", default=os.environ.get("TEKMERION_OUT_ROOT"))
+    parser.add_argument("--manifest", default=os.environ.get("TEKMERION_MANIFEST"))
+    parser.add_argument("--tag", default=os.environ.get("TEKMERION_TAG"))
+    parser.add_argument("--experiment", default=os.environ.get(
+        "TEKMERION_EXPERIMENT", DEFAULT_EXPERIMENT))
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    configure_paths(args.out_root, args.manifest, args.tag)
+    global EXPERIMENT
+    EXPERIMENT = args.experiment
+    seed_register = args.seed_register
+    seed_reorder = args.seed_reorder
+    seed_substitution = args.seed_substitution
+
     check_inputs()
-    for directory in (SRC_DIR, OBJ_DIR, ANS_DIR, LOG_DIR, SEM_DIR, QUERY_DIR):
+    for directory in (SRC_DIR, OBJ_DIR, ANS_DIR, LOG_DIR, SEM_DIR, QUERY_DIR, S2N_OBJ_DIR):
         directory.mkdir(parents=True, exist_ok=True)
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
 
-    for stale in S2N_OBJ_DIR.glob("bignum_madd_xcii464_*.o"):
+    for stale in S2N_OBJ_DIR.glob(f"bignum_madd_{TAG}_*.o"):
         stale.unlink()
     for directory, pattern in (
         (SRC_DIR, "*.S"), (OBJ_DIR, "*.o"), (ANS_DIR, "*.answer"),
@@ -593,33 +681,33 @@ def main():
     operators["register_permutation"] = run_operator(
         "register_permutation",
         "seeded register-role permutation of the implementation (T11.77.20)",
-        register_permutation_specs(original_text),
+        register_permutation_specs(original_text, seed_register),
         None, base_text_size, base_ret,
     )
     operators["schedule_reordering"] = run_operator(
         "schedule_reordering",
         "conservative independence-checked instruction reordering",
-        schedule_reordering_specs(plain_text),
+        schedule_reordering_specs(plain_text, seed_reorder),
         base_items, base_text_size, base_ret,
     )
     operators["instruction_substitution"] = run_operator(
         "instruction_substitution",
         "xor->mov / lea->mov+add with dead-flag guard",
-        instruction_substitution_specs(plain_text),
+        instruction_substitution_specs(plain_text, seed_substitution),
         base_items, base_text_size, base_ret,
     )
 
     manifest = {
-        "experiment": "XCII.464",
+        "experiment": EXPERIMENT,
         "task": ("T11.77.20 mutation operators: register permutation, schedule "
                  "reordering, instruction substitution (emission only)"),
         "generator": rel(HERE),
         "operators_order": ["register_permutation", "schedule_reordering",
                             "instruction_substitution"],
         "seeds": {
-            "register_permutation": SEED,
-            "schedule_reordering": SEED_REORDER,
-            "instruction_substitution": SEED_SUBST,
+            "register_permutation": seed_register,
+            "schedule_reordering": seed_reorder,
+            "instruction_substitution": seed_substitution,
             "reorder_window": REORDER_WINDOW,
         },
         "role_order": ROLES,
