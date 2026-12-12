@@ -1,0 +1,54 @@
+{
+  "note": "XCII.533 was not a single frozen run. Phase 1 predates the freeze file and used the old emitter; phase 2 is the frozen run. The 125/150 checked total is a blend and must not be reported as a single-engine number.",
+  "boundary_commits": [
+    {
+      "task": "XCII.537",
+      "commit": "9576562c02391c2bee78f67dc970ecd2121360aa",
+      "subject": "T11.91.4: route induction obligations by typed identity, not the next ALL_TAC"
+    },
+    {
+      "task": "XCII.538",
+      "commit": "b28009d47408ba914d927337dd01c6993af5675c",
+      "subject": "T11.91.6: type reaching definitions and resolve values at merge nodes"
+    },
+    {
+      "task": "XCII.541",
+      "commit": "391993375894ddf6695a2729e0ed10310e2b38c7",
+      "subject": "T11.91.5: route the cmadd terminal inline on the exit obligation"
+    }
+  ],
+  "phases": [
+    {
+      "phase": 1,
+      "label": "phase 1 (pre-freeze; old emitter)",
+      "overrides": {
+        "emitter_sha256": "1f7170b5f742eb0a655f63d87d4b3a59e0618c0fea5f58c91954b2825e738271",
+        "pass_close_sha256": "27ffd799febab34826874b6f5cfecb294f1dd37a62b46f785ad77ec28a651272"
+      },
+      "ranges": {
+        "register_permutation": [0, 49],
+        "schedule_reordering": [0, 25],
+        "instruction_substitution": [0, 10]
+      },
+      "counts": {
+        "attempted": 87,
+        "checked": 77,
+        "failed": 10
+      }
+    },
+    {
+      "phase": 2,
+      "label": "phase 2 (frozen)",
+      "overrides": {},
+      "ranges": {
+        "schedule_reordering": [26, 49],
+        "instruction_substitution": [11, 49]
+      },
+      "counts": {
+        "attempted": 63,
+        "checked": 48,
+        "failed": 15
+      }
+    }
+  ]
+}

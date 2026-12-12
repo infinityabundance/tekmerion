@@ -418,14 +418,15 @@ pub struct EmitterDigest {
     pub sha256: String,
 }
 
-/// The freeze attestation produced *outside* the jail (T11.91.3).
+/// The freeze attestation produced *outside* the jail (T11.91.3, T11.93.3).
 ///
 /// It records everything `verify_freeze` needs from a repository with `.git`
 /// and a working tree: the manifest bytes, the freeze tag/commit, the `tools/`
-/// tree, the population manifest, and each emitter binary. Inside the jail the
-/// emitter checks only what it can see: the manifest digest, its own binary
-/// digest, and the manifest's task membership. The git checks are skipped
-/// because the outside attestation already performed them.
+/// tree **as committed at the freeze commit**, the population manifest, and each
+/// emitter binary. Inside the jail the emitter checks only what it can see: the
+/// manifest digest, its own binary digest, and the manifest's task membership.
+/// The git checks are skipped because the outside attestation already performed
+/// them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FreezeAttestation {
     /// Location this attestation was read from.
@@ -434,7 +435,12 @@ pub struct FreezeAttestation {
     pub manifest_sha256: String,
     pub freeze_tag: String,
     pub freeze_commit: String,
-    pub tools_digest: String,
+    /// The commit whose `tools/` tree was digested (normally the freeze commit).
+    pub source_commit: String,
+    /// sha256 over `path NUL blob-object-id NL` for every entry in
+    /// `<source_commit>:tools`, read from the commit tree and not the working
+    /// tree. A dirty working tree cannot move it.
+    pub tools_tree_digest: String,
     pub population_manifest_path: String,
     pub population_manifest_sha256: String,
     pub emitters: BTreeMap<String, EmitterDigest>,
@@ -449,7 +455,8 @@ const ATTESTATION_KEYS: &[&str] = &[
     "manifest_sha256",
     "freeze_tag",
     "freeze_commit",
-    "tools_digest",
+    "source_commit",
+    "tools_tree_digest",
     "population_manifest_path",
     "population_manifest_sha256",
     "emitters",
@@ -911,8 +918,8 @@ pub(crate) fn parse_freeze_attestation(bytes: &[u8], path: &Path) -> Result<Free
         }
     }
     match obj.get("version") {
-        Some(Json::Num(n)) if *n == 1.0 => {}
-        _ => return Err(Refused::new("freeze attestation version must be 1")),
+        Some(Json::Num(n)) if *n == 2.0 => {}
+        _ => return Err(Refused::new("freeze attestation version must be 2")),
     }
 
     let manifest_path = required_string(obj, "manifest_path", "freeze attestation")?.to_string();
@@ -925,7 +932,9 @@ pub(crate) fn parse_freeze_attestation(bytes: &[u8], path: &Path) -> Result<Free
         )));
     }
     let freeze_commit = required_hex(obj, "freeze_commit", 40, "freeze attestation")?.to_string();
-    let tools_digest = required_hex(obj, "tools_digest", 64, "freeze attestation")?.to_string();
+    let source_commit = required_hex(obj, "source_commit", 40, "freeze attestation")?.to_string();
+    let tools_tree_digest =
+        required_hex(obj, "tools_tree_digest", 64, "freeze attestation")?.to_string();
     let population_manifest_path =
         required_string(obj, "population_manifest_path", "freeze attestation")?.to_string();
     let population_manifest_sha256 =
@@ -980,7 +989,8 @@ pub(crate) fn parse_freeze_attestation(bytes: &[u8], path: &Path) -> Result<Free
         manifest_sha256,
         freeze_tag,
         freeze_commit,
-        tools_digest,
+        source_commit,
+        tools_tree_digest,
         population_manifest_path,
         population_manifest_sha256,
         emitters,
@@ -1099,6 +1109,81 @@ pub fn tools_tree_digest(repo: &Path) -> Result<String> {
     Ok(hex(&hasher.finalize()))
 }
 
+/// A deterministic digest of `tools/` **as committed** at `commit` (T11.93.3).
+///
+/// The listing comes from `git ls-tree -r <commit> -- tools`, so the digest is
+/// independent of the working tree: an uncommitted edit cannot move it, and a
+/// later commit is invisible until it is named. Every blob contributes
+/// `path NUL object-id NL`, sorted by path. This is the digest the freeze
+/// attestation records; a working-tree digest would let the harness that ran
+/// differ from the frozen code (the XCII.535 gap).
+pub fn tools_tree_digest_at(repo: &Path, commit: &str) -> Result<String> {
+    if !is_hex40(commit) {
+        return Err(Refused::new(format!(
+            "freeze commit is not a 40-character lowercase hex id: {commit:?}"
+        )));
+    }
+    let listing = git(
+        repo,
+        &["ls-tree", "-r", "--full-tree", commit, "--", "tools"],
+    )?;
+    let mut entries: Vec<(String, String)> = Vec::new();
+    for line in listing.lines() {
+        if line.is_empty() {
+            continue;
+        }
+        let (meta, path) = line
+            .split_once('\t')
+            .ok_or_else(|| Refused::new(format!("unexpected git ls-tree line: {line:?}")))?;
+        let mut parts = meta.split_whitespace();
+        let _mode = parts.next();
+        let kind = parts.next();
+        let oid = parts.next();
+        match (kind, oid) {
+            (Some("blob"), Some(oid)) => entries.push((path.to_string(), oid.to_string())),
+            (Some(kind), Some(oid)) => entries.push((path.to_string(), format!("{kind}:{oid}"))),
+            _ => {
+                return Err(Refused::new(format!(
+                    "unexpected git ls-tree entry: {line:?}"
+                )))
+            }
+        }
+    }
+    if entries.is_empty() {
+        return Err(Refused::new(format!(
+            "commit {commit} has no tools/ entries to digest"
+        )));
+    }
+    entries.sort();
+    let mut hasher = Sha256::new();
+    for (path, oid) in entries {
+        hasher.update(path.as_bytes());
+        hasher.update(b"\0");
+        hasher.update(oid.as_bytes());
+        hasher.update(b"\n");
+    }
+    Ok(hex(&hasher.finalize()))
+}
+
+/// Refuse when any tracked or untracked file under `scopes` is dirty.
+///
+/// An attestation is written *from* a working tree, so the binaries it hashes
+/// must be the ones the frozen commit built. A dirty `tools/` or `src/` means
+/// the tree no longer corresponds to the freeze, and the attestation refuses.
+fn require_clean_worktree(repo: &Path, scopes: &[&str]) -> Result<()> {
+    let mut args: Vec<&str> = vec!["status", "--porcelain", "--untracked-files=all", "--"];
+    args.extend_from_slice(scopes);
+    let dirty = git(repo, &args)?.trim().to_string();
+    if !dirty.is_empty() {
+        let first = dirty.lines().next().unwrap_or("");
+        return Err(Refused::new(format!(
+            "working tree is not clean under {}: {first}",
+            scopes.join(" or ")
+        )));
+    }
+    Ok(())
+}
+
 /// Verify that the tag resolves to the manifest's freeze commit. This is the
 /// repository half of `verify_freeze`; it needs git and is therefore only run
 /// outside the jail.
@@ -1138,6 +1223,9 @@ pub fn attestation_from_repo(
     note: &str,
 ) -> Result<FreezeAttestation> {
     verify_freeze_identity(manifest, freeze_tag, repo)?;
+    // T11.93.3: an attestation claims that the frozen commit's `tools/` is what
+    // ran. Refuse to write one from a tree that has moved under us.
+    require_clean_worktree(repo, &["tools", "src"])?;
     if emitters.is_empty() {
         return Err(Refused::new("no emitter binary given for the attestation"));
     }
@@ -1166,7 +1254,8 @@ pub fn attestation_from_repo(
         manifest_sha256: file_sha256(&manifest.path)?,
         freeze_tag: freeze_tag.to_string(),
         freeze_commit: manifest.freeze_commit.clone(),
-        tools_digest: tools_tree_digest(repo)?,
+        source_commit: manifest.freeze_commit.clone(),
+        tools_tree_digest: tools_tree_digest_at(repo, &manifest.freeze_commit)?,
         population_manifest_path: repo_relative(repo, population_manifest),
         population_manifest_sha256: file_sha256(population_manifest)?,
         emitters: emitter_digests,
@@ -1188,7 +1277,7 @@ fn encode_freeze_attestation(att: &FreezeAttestation) -> String {
         "protocol".to_string(),
         Json::Str(ATTESTATION_PROTOCOL.to_string()),
     );
-    obj.insert("version".to_string(), Json::Num(1.0));
+    obj.insert("version".to_string(), Json::Num(2.0));
     obj.insert(
         "manifest_path".to_string(),
         Json::Str(att.manifest_path.clone()),
@@ -1203,8 +1292,12 @@ fn encode_freeze_attestation(att: &FreezeAttestation) -> String {
         Json::Str(att.freeze_commit.clone()),
     );
     obj.insert(
-        "tools_digest".to_string(),
-        Json::Str(att.tools_digest.clone()),
+        "source_commit".to_string(),
+        Json::Str(att.source_commit.clone()),
+    );
+    obj.insert(
+        "tools_tree_digest".to_string(),
+        Json::Str(att.tools_tree_digest.clone()),
     );
     obj.insert(
         "population_manifest_path".to_string(),
@@ -1260,11 +1353,18 @@ pub fn verify_freeze_attestation(
             manifest.freeze_commit, att.freeze_commit
         )));
     }
-    let tools_digest = tools_tree_digest(repo)?;
-    if tools_digest != att.tools_digest {
+    if att.source_commit != manifest.freeze_commit {
         return Err(Refused::new(format!(
-            "tools/ digest {tools_digest} does not match the freeze attestation ({})",
-            att.tools_digest
+            "attested source commit {} is not the freeze commit {}",
+            att.source_commit, manifest.freeze_commit
+        )));
+    }
+    let tools_tree_digest = tools_tree_digest_at(repo, &att.source_commit)?;
+    if tools_tree_digest != att.tools_tree_digest {
+        return Err(Refused::new(format!(
+            "tools/ tree digest at {} is {tools_tree_digest}, which does not match the \
+             freeze attestation ({})",
+            att.source_commit, att.tools_tree_digest
         )));
     }
     let population_path = match population_override {
@@ -1939,11 +2039,12 @@ fn attestation_command(
             )?;
             write_freeze_attestation(&att, Path::new(out))?;
             Ok(format!(
-                "ATTESTATION_WROTE path={out} manifest_sha256={} freeze_tag={} freeze_commit={} tools_digest={} emitters={}",
+                "ATTESTATION_WROTE path={out} manifest_sha256={} freeze_tag={} freeze_commit={} source_commit={} tools_tree_digest={} emitters={}",
                 att.manifest_sha256,
                 att.freeze_tag,
                 att.freeze_commit,
-                att.tools_digest,
+                att.source_commit,
+                att.tools_tree_digest,
                 att.emitters.keys().cloned().collect::<Vec<_>>().join(",")
             ))
         } else {
@@ -1964,9 +2065,10 @@ fn attestation_command(
                 population_manifest.map(Path::new),
             )?;
             Ok(format!(
-                "ATTESTATION_VERIFIED path={path} freeze_tag={} tools_digest={} emitters={}",
+                "ATTESTATION_VERIFIED path={path} freeze_tag={} source_commit={} tools_tree_digest={} emitters={}",
                 att.freeze_tag,
-                att.tools_digest,
+                att.source_commit,
+                att.tools_tree_digest,
                 att.emitters.keys().cloned().collect::<Vec<_>>().join(",")
             ))
         }
@@ -2239,7 +2341,8 @@ mod tests {
             manifest_sha256: "a".repeat(64),
             freeze_tag: "freeze-sealed-population2-xcii534".to_string(),
             freeze_commit: "88f4d745d63bf3d21ea28889c29237c160b8cdc1".to_string(),
-            tools_digest: "b".repeat(64),
+            source_commit: "88f4d745d63bf3d21ea28889c29237c160b8cdc1".to_string(),
+            tools_tree_digest: "b".repeat(64),
             population_manifest_path: "research/sealed/population2/harness-manifest-jail2.json"
                 .to_string(),
             population_manifest_sha256: "c".repeat(64),
@@ -2258,7 +2361,8 @@ mod tests {
         assert_eq!(parsed.manifest_sha256, att.manifest_sha256);
         assert_eq!(parsed.freeze_tag, att.freeze_tag);
         assert_eq!(parsed.freeze_commit, att.freeze_commit);
-        assert_eq!(parsed.tools_digest, att.tools_digest);
+        assert_eq!(parsed.source_commit, att.source_commit);
+        assert_eq!(parsed.tools_tree_digest, att.tools_tree_digest);
         assert_eq!(
             parsed.population_manifest_sha256,
             att.population_manifest_sha256

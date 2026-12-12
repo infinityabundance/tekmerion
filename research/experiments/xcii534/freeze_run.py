@@ -1,84 +1,84 @@
 #!/usr/bin/env python3
-"""T11.92.12 — pre-run freeze for the XCII.534 held-out kernel sweep.
+"""T11.93.2 — pre-run freeze for the XCII.534 held-out kernel sweep.
 
-A sweep that can start from a different emitter, a different ``pass_close.rs``,
-a different git revision, or a different population than the one it was set up
-against is not a frozen experiment.  This module records, once, the digests that
-must not move:
-
-* ``target/debug/emit_x86`` (sha256),
-* ``src/tools/arith_derive/pass_close.rs`` (sha256),
-* the git revision (HEAD),
-* the held-out seed 5334,
-* the generated population manifest (path + sha256).
+The sweep is bound to a full *experiment identity*, not just an emitter digest.
+The identity tuple (see ``experiment_identity.py``) contains the emitter, the
+``pass_close.rs`` source, the git revision, the generator, the population
+manifest, the held-out seed, the HOL kernel + approved library digests, the
+declared ``TEKMERION_*`` configuration and the run budgets.  Its canonical hash
+is ``experiment_id``; it is written here and into every per-variant manifest row.
 
 Write it with ``python3 freeze_run.py --write``.  ``run_sweep.py`` calls
-:func:`check_freeze` before the first variant and again after the last, and
-refuses when the file is missing or any recorded digest / revision / seed
-differs from the live value.
+:func:`check_freeze` before the first variant and again after the last.  A change
+in **any** component refuses, and the error names the changed key.
 """
 
 import argparse
-import hashlib
 import json
-import subprocess
 import sys
 from pathlib import Path
+
+# Shared identity code lives one directory up (research/experiments/).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import experiment_identity as identity_lib  # noqa: E402
 
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[3]
 
+DELIVERABLE = "T11.93.2"
+EXPERIMENT = "XCII.534"
 EMITTER = "target/debug/emit_x86"
 PASS_CLOSE = "src/tools/arith_derive/pass_close.rs"
-MANIFEST = "research/experiments/xcii534/generator-manifest.json"
+GENERATOR = "research/experiments/xcii464/generate_variants.py"
+POPULATION = "research/experiments/xcii534/generator-manifest.json"
+MANIFEST = "research/experiments/xcii534/variant-manifest.json"
 FREEZE = "research/experiments/xcii534/sweep-freeze.json"
 
-# Held-out seed; must equal the seed recorded in the population manifest.
+HOL_ENTRY_FILES = (
+    ".bench/hol-light-stamp3/hol.sh",
+    ".bench/hol-light-stamp3/hol_lib.cmxa",
+)
+LIBRARY_FILES = (
+    ".bench/xcii34/gen/x25_prelude_x86.cmx",
+    ".bench/xcii34/gen/x25_prelude_x86.ml",
+    ".bench/xcii34/gen/x25_defs.cmx",
+    ".bench/xcii34/gen/x25_defs.ml",
+)
+
+# Held-out seed; cross-checked against the population manifest.
 SEEDS = {"schedule_reordering": 5334}
 
-# Keys that bind the sweep to the frozen inputs; a change in any is a refusal.
-DIGEST_KEYS = ("emitter_sha256", "pass_close_sha256", "git_revision",
-               "population_manifest_sha256", "seeds")
+BUDGETS = {"cap": "3G", "timeout": "900"}
+
+SPEC = {
+    "deliverable": DELIVERABLE,
+    "experiment": EXPERIMENT,
+    "emitter_path": EMITTER,
+    "pass_close_path": PASS_CLOSE,
+    "generator_path": GENERATOR,
+    "population_path": POPULATION,
+    "manifest_path": MANIFEST,
+    "hol_entry_files": HOL_ENTRY_FILES,
+    "library_files": LIBRARY_FILES,
+    "seeds": SEEDS,
+    "budgets": BUDGETS,
+}
+
+FreezeError = identity_lib.IdentityError
 
 
-class FreezeError(RuntimeError):
-    """The freeze file is missing or disagrees with the live tree."""
-
-
-def sha256_file(path):
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def git_revision(repo=REPO):
-    return subprocess.run(
-        ["git", "--no-optional-locks", "rev-parse", "HEAD"],
-        cwd=str(repo), capture_output=True, text=True, check=True,
-    ).stdout.strip()
+def compute_identity(repo=REPO):
+    """The live identity tuple derived from the working tree and HEAD."""
+    return identity_lib.build_identity(SPEC, repo)
 
 
 def compute_freeze(repo=REPO):
-    """The freeze record derived from the live tree."""
-    repo = Path(repo)
-    return {
-        "deliverable": "T11.92.12",
-        "experiment": "XCII.534",
-        "emitter_path": EMITTER,
-        "emitter_sha256": sha256_file(repo / EMITTER),
-        "pass_close_path": PASS_CLOSE,
-        "pass_close_sha256": sha256_file(repo / PASS_CLOSE),
-        "git_revision": git_revision(repo),
-        "seeds": dict(SEEDS),
-        "population_manifest_path": MANIFEST,
-        "population_manifest_sha256": sha256_file(repo / MANIFEST),
-    }
+    """The freeze document (identity + experiment_id) derived from the live tree."""
+    return identity_lib.freeze_record(SPEC, compute_identity(repo))
 
 
 def write_freeze(path=None, repo=REPO):
-    """Record the freeze now.  Overwrites an existing file."""
+    """Record the freeze now, overwriting an existing file."""
     path = Path(path) if path is not None else Path(repo) / FREEZE
     data = compute_freeze(repo)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -86,11 +86,22 @@ def write_freeze(path=None, repo=REPO):
     return data
 
 
-def check_freeze(path=None, repo=REPO):
+_MIRROR_KEYS = (
+    "emitter_sha256",
+    "pass_close_sha256",
+    "git_revision",
+    "seeds",
+    "population_manifest_sha256",
+)
+
+
+def check_freeze(path=None, repo=REPO, live=None):
     """Return the frozen record, or raise :class:`FreezeError`.
 
-    Refuses when the file is absent, or when any recorded digest / revision /
-    seed differs from the live tree.  The error names exactly which keys moved.
+    Refuses when the file is absent, when ``experiment_id`` does not hash its
+    own identity, when a scalar mirror drifts from the identity, or when any
+    leaf of the recorded identity differs from the live tuple.  The message
+    names every changed key.
     """
     path = Path(path) if path is not None else Path(repo) / FREEZE
     if not path.is_file():
@@ -98,13 +109,65 @@ def check_freeze(path=None, repo=REPO):
             f"freeze file missing: {path}; run 'freeze_run.py --write' first")
 
     frozen = json.loads(path.read_text())
-    live = compute_freeze(repo)
-    changed = [key for key in DIGEST_KEYS if frozen.get(key) != live.get(key)]
+    recorded = frozen.get("identity")
+    if not isinstance(recorded, dict):
+        raise FreezeError(
+            f"freeze has no identity block: {path}; run 'freeze_run.py --write'")
+
+    expected = identity_lib.experiment_id(recorded)
+    if frozen.get("experiment_id") != expected:
+        raise FreezeError(
+            f"experiment_id {frozen.get('experiment_id')} does not hash its identity "
+            f"({expected})")
+
+    for key in _MIRROR_KEYS:
+        if key in frozen and frozen[key] != recorded.get(key):
+            raise FreezeError(
+                f"freeze {key} does not match identity.{key} "
+                f"(frozen={frozen[key]!r} identity={recorded.get(key)!r})")
+
+    if live is None:
+        live = compute_identity(repo)
+    changed = identity_lib.diff_identity(recorded, live)
     if changed:
         detail = "; ".join(
-            f"{key} frozen={frozen.get(key)} live={live.get(key)}" for key in changed)
+            f"{key} frozen={frozen_value!r} live={live_value!r}"
+            for key, frozen_value, live_value in changed)
         raise FreezeError(f"freeze mismatch: {detail}")
     return frozen
+
+
+def migrate(legacy_path, path=None, repo=REPO):
+    """Rewrite a legacy (digest-only) freeze with the full identity.
+
+    An emitter binary is not in git, so the historical emitter / pass_close /
+    revision / seeds are preserved from the legacy file; everything else is
+    re-derived from the live tree at that revision.  This is how the committed
+    historical freeze file was migrated, and it is idempotent.
+    """
+    legacy = json.loads(Path(legacy_path).read_text())
+    revision = legacy.get("git_revision") or identity_lib.git_revision(repo)
+    seeds = legacy.get("seeds") or dict(SEEDS)
+    recorded_population = legacy.get("population_manifest_sha256")
+    identity = identity_lib.build_identity(
+        SPEC,
+        repo,
+        revision=revision,
+        emitter_sha256=legacy.get("emitter_sha256"),
+        pass_close_sha256=legacy.get("pass_close_sha256"),
+        seeds=seeds,
+    )
+    if recorded_population is not None:
+        if recorded_population != identity["population_manifest_sha256"]:
+            raise FreezeError(
+                "legacy population_manifest_sha256 does not match the live file "
+                f"(legacy={recorded_population} live="
+                f"{identity['population_manifest_sha256']})")
+    data = identity_lib.freeze_record(SPEC, identity)
+    path = Path(path) if path is not None else Path(repo) / FREEZE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n")
+    return data
 
 
 def main(argv=None):
@@ -112,12 +175,33 @@ def main(argv=None):
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--write", action="store_true", help="(re)write the freeze file")
     group.add_argument("--check", action="store_true", help="verify the freeze file")
+    group.add_argument(
+        "--migrate", metavar="OLD",
+        help="rewrite a legacy freeze, preserving its emitter/revision/seeds")
+    group.add_argument(
+        "--stamp-manifest", metavar="MANIFEST",
+        help="write experiment_id into a per-variant manifest and every row")
     parser.add_argument("--file", default=None, help="freeze path (default: repo default)")
     args = parser.parse_args(argv)
 
+    if args.stamp_manifest:
+        path = Path(args.file) if args.file else Path(REPO) / FREEZE
+        data = identity_lib.stamp_manifest(args.stamp_manifest, path, REPO)
+        print("stamped manifest:", args.stamp_manifest,
+              "experiment_id=", data["experiment_id"], "rows=",
+              len(data.get("variants", [])))
+        return 0
+
+    if args.migrate:
+        data = migrate(args.migrate, args.file)
+        print("migrated freeze:", json.dumps(
+            {"experiment_id": data["experiment_id"]}, sort_keys=True))
+        return 0
+
     if args.write:
         data = write_freeze(args.file)
-        print("wrote freeze:", json.dumps(data, sort_keys=True))
+        print("wrote freeze:", json.dumps(
+            {"experiment_id": data["experiment_id"]}, sort_keys=True))
         return 0
 
     try:
@@ -125,7 +209,7 @@ def main(argv=None):
     except FreezeError as exc:
         print(f"freeze check FAILED: {exc}", file=sys.stderr)
         return 1
-    print("freeze matches:", json.dumps({k: frozen[k] for k in DIGEST_KEYS}, sort_keys=True))
+    print("freeze matches experiment_id=", frozen["experiment_id"], sep="")
     return 0
 
 

@@ -415,6 +415,113 @@ fn sealed_refuses_tools_that_moved_since_the_freeze() {
 }
 
 // ---------------------------------------------------------------------------
+// 5b. Commit-tree tools digest / dirty-tree refusal (T11.93.3)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn attestation_digests_the_freeze_commit_tree_and_refuses_a_dirty_tree() {
+    let tmp = Tmp::new("attest-tree");
+    let (repo, _first) = init_repo(&tmp);
+
+    // Give the clean-check scope a src/ file as well as tools/.
+    fs::create_dir_all(repo.join("src")).unwrap();
+    fs::write(repo.join("src/lib.rs"), "// frozen\n").unwrap();
+    commit_all(&repo, "add src");
+    let commit = git(&repo, &["rev-parse", "HEAD"]);
+    git(&repo, &["tag", "-f", FREEZE_TAG]);
+
+    let manifest_path =
+        write_sealed_manifest(&tmp, &NINE, &commit, "sealed.json", Some(FREEZE_TAG));
+    let manifest = guard::load_sealed_manifest(&manifest_path).expect("sealed manifest loads");
+    let population = tmp.path().join("population.json");
+    fs::write(&population, "{\"tasks\":[]}\n").unwrap();
+
+    // An untracked emitter is outside the tools/ and src/ clean scope.
+    let emit = repo.join("target/release/emit");
+    fs::create_dir_all(emit.parent().unwrap()).unwrap();
+    fs::write(&emit, "emitter\n").unwrap();
+    let mut emitters = std::collections::BTreeMap::new();
+    emitters.insert("arm".to_string(), emit);
+
+    let att = guard::attestation_from_repo(
+        &manifest,
+        FREEZE_TAG,
+        &repo,
+        &population,
+        &emitters,
+        "commit-tree digest test",
+    )
+    .expect("a clean tree attests");
+    assert_eq!(att.source_commit, commit);
+    assert_eq!(att.freeze_commit, commit);
+    assert_eq!(
+        att.tools_tree_digest,
+        guard::tools_tree_digest_at(&repo, &commit).expect("commit-tree digest")
+    );
+
+    // The written v2 attestation verifies against the commit tree, and a
+    // tampered tools_tree_digest is refused.
+    let att_path = tmp.path().join("attestation.json");
+    guard::write_freeze_attestation(&att, &att_path).expect("attestation writes");
+    let loaded = guard::load_freeze_attestation(&att_path).expect("attestation loads");
+    guard::verify_freeze_attestation(&loaded, &repo, Some(&manifest_path), Some(&population))
+        .expect("the written attestation verifies against the commit tree");
+    let mut tampered = loaded.clone();
+    tampered.tools_tree_digest = "0".repeat(64);
+    let err =
+        guard::verify_freeze_attestation(&tampered, &repo, Some(&manifest_path), Some(&population))
+            .expect_err("a tampered tools_tree_digest is refused");
+    assert!(
+        err.to_string().contains("tools/ tree digest"),
+        "unexpected refusal: {err}"
+    );
+
+    // The digest is of the commit tree, not the working tree: a new commit that
+    // changes tools/ moves it, while an uncommitted edit does not.
+    let before = guard::tools_tree_digest_at(&repo, &commit).unwrap();
+    fs::write(repo.join("tools/tracked.py"), "# dirty\n").unwrap();
+    let while_dirty = guard::tools_tree_digest_at(&repo, &commit).unwrap();
+    assert_eq!(before, while_dirty, "an uncommitted edit must not move it");
+
+    // ...but writing an attestation from that dirty tree refuses.
+    let err = guard::attestation_from_repo(
+        &manifest,
+        FREEZE_TAG,
+        &repo,
+        &population,
+        &emitters,
+        "dirty",
+    )
+    .expect_err("a dirty tools/ tree is refused");
+    assert!(
+        err.to_string().contains("not clean"),
+        "unexpected refusal: {err}"
+    );
+
+    // A committed change to tools/ moves the commit-tree digest.
+    commit_all(&repo, "later tools");
+    let later = git(&repo, &["rev-parse", "HEAD"]);
+    let after = guard::tools_tree_digest_at(&repo, &later).unwrap();
+    assert_ne!(before, after, "a committed tools/ change must move it");
+
+    // A dirty src/ also refuses.
+    fs::write(repo.join("src/lib.rs"), "// dirty\n").unwrap();
+    let err = guard::attestation_from_repo(
+        &manifest,
+        FREEZE_TAG,
+        &repo,
+        &population,
+        &emitters,
+        "dirty src",
+    )
+    .expect_err("a dirty src/ tree is refused");
+    assert!(
+        err.to_string().contains("not clean"),
+        "unexpected refusal: {err}"
+    );
+}
+
+// ---------------------------------------------------------------------------
 // 6. Manifest validation
 // ---------------------------------------------------------------------------
 

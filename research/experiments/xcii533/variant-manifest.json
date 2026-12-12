@@ -76,7 +76,8 @@
       "outer_cap_line": "cap.sh: group=3188313 rc=5 sampled_group_peak_rss_kb=39544 max_process_vmhwm_kb=6148",
       "elapsed_s": 126.9,
       "log": ".bench/xcii533/logs/kernel_reg_000.log",
-      "workdir": ".bench/xcii533/sealed_reg_000"
+      "workdir": ".bench/xcii533/sealed_reg_000",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -106,7 +107,8 @@
       "outer_cap_line": "cap.sh: group=3210549 rc=5 sampled_group_peak_rss_kb=39844 max_process_vmhwm_kb=6236",
       "elapsed_s": 126.1,
       "log": ".bench/xcii533/logs/kernel_reg_001.log",
-      "workdir": ".bench/xcii533/sealed_reg_001"
+      "workdir": ".bench/xcii533/sealed_reg_001",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -136,7 +138,8 @@
       "outer_cap_line": "cap.sh: group=3233771 rc=5 sampled_group_peak_rss_kb=39764 max_process_vmhwm_kb=6300",
       "elapsed_s": 125.8,
       "log": ".bench/xcii533/logs/kernel_reg_002.log",
-      "workdir": ".bench/xcii533/sealed_reg_002"
+      "workdir": ".bench/xcii533/sealed_reg_002",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -166,7 +169,8 @@
       "outer_cap_line": "cap.sh: group=3255956 rc=5 sampled_group_peak_rss_kb=39712 max_process_vmhwm_kb=6124",
       "elapsed_s": 127.2,
       "log": ".bench/xcii533/logs/kernel_reg_003.log",
-      "workdir": ".bench/xcii533/sealed_reg_003"
+      "workdir": ".bench/xcii533/sealed_reg_003",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -196,7 +200,8 @@
       "outer_cap_line": "cap.sh: group=3277809 rc=5 sampled_group_peak_rss_kb=39764 max_process_vmhwm_kb=6208",
       "elapsed_s": 126.4,
       "log": ".bench/xcii533/logs/kernel_reg_004.log",
-      "workdir": ".bench/xcii533/sealed_reg_004"
+      "workdir": ".bench/xcii533/sealed_reg_004",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -226,7 +231,8 @@
       "outer_cap_line": "cap.sh: group=3300420 rc=5 sampled_group_peak_rss_kb=39808 max_process_vmhwm_kb=6256",
       "elapsed_s": 127.9,
       "log": ".bench/xcii533/logs/kernel_reg_005.log",
-      "workdir": ".bench/xcii533/sealed_reg_005"
+      "workdir": ".bench/xcii533/sealed_reg_005",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -256,7 +262,8 @@
       "outer_cap_line": "cap.sh: group=3323527 rc=5 sampled_group_peak_rss_kb=39684 max_process_vmhwm_kb=6316",
       "elapsed_s": 126.8,
       "log": ".bench/xcii533/logs/kernel_reg_006.log",
-      "workdir": ".bench/xcii533/sealed_reg_006"
+      "workdir": ".bench/xcii533/sealed_reg_006",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -286,7 +293,8 @@
       "outer_cap_line": "cap.sh: group=3349551 rc=5 sampled_group_peak_rss_kb=39696 max_process_vmhwm_kb=6224",
       "elapsed_s": 126.7,
       "log": ".bench/xcii533/logs/kernel_reg_007.log",
-      "workdir": ".bench/xcii533/sealed_reg_007"
+      "workdir": ".bench/xcii533/sealed_reg_007",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -316,7 +324,8 @@
       "outer_cap_line": "cap.sh: group=3375371 rc=5 sampled_group_peak_rss_kb=39748 max_process_vmhwm_kb=6216",
       "elapsed_s": 126.6,
       "log": ".bench/xcii533/logs/kernel_reg_008.log",
-      "workdir": ".bench/xcii533/sealed_reg_008"
+      "workdir": ".bench/xcii533/sealed_reg_008",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -346,7 +355,8 @@
       "outer_cap_line": "cap.sh: group=3399621 rc=5 sampled_group_peak_rss_kb=39680 max_process_vmhwm_kb=6200",
       "elapsed_s": 125.7,
       "log": ".bench/xcii533/logs/kernel_reg_009.log",
-      "workdir": ".bench/xcii533/sealed_reg_009"
+      "workdir": ".bench/xcii533/sealed_reg_009",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -376,7 +386,8 @@
       "outer_cap_line": "cap.sh: group=3427934 rc=5 sampled_group_peak_rss_kb=39660 max_process_vmhwm_kb=6156",
       "elapsed_s": 126.4,
       "log": ".bench/xcii533/logs/kernel_reg_010.log",
-      "workdir": ".bench/xcii533/sealed_reg_010"
+      "workdir": ".bench/xcii533/sealed_reg_010",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -406,7 +417,8 @@
       "outer_cap_line": "cap.sh: group=3455644 rc=5 sampled_group_peak_rss_kb=39780 max_process_vmhwm_kb=6192",
       "elapsed_s": 126.8,
       "log": ".bench/xcii533/logs/kernel_reg_011.log",
-      "workdir": ".bench/xcii533/sealed_reg_011"
+      "workdir": ".bench/xcii533/sealed_reg_011",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -436,7 +448,8 @@
       "outer_cap_line": "cap.sh: group=3472997 rc=5 sampled_group_peak_rss_kb=48280 max_process_vmhwm_kb=6160",
       "elapsed_s": 126.6,
       "log": ".bench/xcii533/logs/kernel_reg_012.log",
-      "workdir": ".bench/xcii533/sealed_reg_012"
+      "workdir": ".bench/xcii533/sealed_reg_012",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -466,7 +479,8 @@
       "outer_cap_line": "cap.sh: group=3483395 rc=5 sampled_group_peak_rss_kb=39740 max_process_vmhwm_kb=6176",
       "elapsed_s": 127.3,
       "log": ".bench/xcii533/logs/kernel_reg_013.log",
-      "workdir": ".bench/xcii533/sealed_reg_013"
+      "workdir": ".bench/xcii533/sealed_reg_013",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -496,7 +510,8 @@
       "outer_cap_line": "cap.sh: group=3492041 rc=5 sampled_group_peak_rss_kb=39760 max_process_vmhwm_kb=6188",
       "elapsed_s": 127.0,
       "log": ".bench/xcii533/logs/kernel_reg_014.log",
-      "workdir": ".bench/xcii533/sealed_reg_014"
+      "workdir": ".bench/xcii533/sealed_reg_014",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -526,7 +541,8 @@
       "outer_cap_line": "cap.sh: group=3500636 rc=5 sampled_group_peak_rss_kb=39432 max_process_vmhwm_kb=6132",
       "elapsed_s": 126.5,
       "log": ".bench/xcii533/logs/kernel_reg_015.log",
-      "workdir": ".bench/xcii533/sealed_reg_015"
+      "workdir": ".bench/xcii533/sealed_reg_015",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -556,7 +572,8 @@
       "outer_cap_line": "cap.sh: group=3509429 rc=5 sampled_group_peak_rss_kb=39740 max_process_vmhwm_kb=6204",
       "elapsed_s": 125.8,
       "log": ".bench/xcii533/logs/kernel_reg_016.log",
-      "workdir": ".bench/xcii533/sealed_reg_016"
+      "workdir": ".bench/xcii533/sealed_reg_016",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -586,7 +603,8 @@
       "outer_cap_line": "cap.sh: group=3519542 rc=5 sampled_group_peak_rss_kb=39676 max_process_vmhwm_kb=6196",
       "elapsed_s": 127.2,
       "log": ".bench/xcii533/logs/kernel_reg_017.log",
-      "workdir": ".bench/xcii533/sealed_reg_017"
+      "workdir": ".bench/xcii533/sealed_reg_017",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -616,7 +634,8 @@
       "outer_cap_line": "cap.sh: group=3528232 rc=5 sampled_group_peak_rss_kb=39736 max_process_vmhwm_kb=6248",
       "elapsed_s": 126.5,
       "log": ".bench/xcii533/logs/kernel_reg_018.log",
-      "workdir": ".bench/xcii533/sealed_reg_018"
+      "workdir": ".bench/xcii533/sealed_reg_018",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -646,7 +665,8 @@
       "outer_cap_line": "cap.sh: group=3537036 rc=5 sampled_group_peak_rss_kb=39552 max_process_vmhwm_kb=6220",
       "elapsed_s": 133.2,
       "log": ".bench/xcii533/logs/kernel_reg_019.log",
-      "workdir": ".bench/xcii533/sealed_reg_019"
+      "workdir": ".bench/xcii533/sealed_reg_019",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -676,7 +696,8 @@
       "outer_cap_line": "cap.sh: group=3546957 rc=5 sampled_group_peak_rss_kb=39788 max_process_vmhwm_kb=6224",
       "elapsed_s": 126.2,
       "log": ".bench/xcii533/logs/kernel_reg_020.log",
-      "workdir": ".bench/xcii533/sealed_reg_020"
+      "workdir": ".bench/xcii533/sealed_reg_020",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -706,7 +727,8 @@
       "outer_cap_line": "cap.sh: group=3555470 rc=5 sampled_group_peak_rss_kb=39812 max_process_vmhwm_kb=6220",
       "elapsed_s": 126.7,
       "log": ".bench/xcii533/logs/kernel_reg_021.log",
-      "workdir": ".bench/xcii533/sealed_reg_021"
+      "workdir": ".bench/xcii533/sealed_reg_021",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -736,7 +758,8 @@
       "outer_cap_line": "cap.sh: group=3564341 rc=5 sampled_group_peak_rss_kb=39648 max_process_vmhwm_kb=6240",
       "elapsed_s": 126.0,
       "log": ".bench/xcii533/logs/kernel_reg_022.log",
-      "workdir": ".bench/xcii533/sealed_reg_022"
+      "workdir": ".bench/xcii533/sealed_reg_022",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -766,7 +789,8 @@
       "outer_cap_line": "cap.sh: group=3572311 rc=5 sampled_group_peak_rss_kb=39492 max_process_vmhwm_kb=6244",
       "elapsed_s": 127.5,
       "log": ".bench/xcii533/logs/kernel_reg_023.log",
-      "workdir": ".bench/xcii533/sealed_reg_023"
+      "workdir": ".bench/xcii533/sealed_reg_023",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -796,7 +820,8 @@
       "outer_cap_line": "cap.sh: group=3580315 rc=5 sampled_group_peak_rss_kb=39680 max_process_vmhwm_kb=6152",
       "elapsed_s": 126.4,
       "log": ".bench/xcii533/logs/kernel_reg_024.log",
-      "workdir": ".bench/xcii533/sealed_reg_024"
+      "workdir": ".bench/xcii533/sealed_reg_024",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -826,7 +851,8 @@
       "outer_cap_line": "cap.sh: group=3587963 rc=5 sampled_group_peak_rss_kb=39828 max_process_vmhwm_kb=6248",
       "elapsed_s": 125.4,
       "log": ".bench/xcii533/logs/kernel_reg_025.log",
-      "workdir": ".bench/xcii533/sealed_reg_025"
+      "workdir": ".bench/xcii533/sealed_reg_025",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -856,7 +882,8 @@
       "outer_cap_line": "cap.sh: group=3597734 rc=5 sampled_group_peak_rss_kb=39824 max_process_vmhwm_kb=6240",
       "elapsed_s": 126.0,
       "log": ".bench/xcii533/logs/kernel_reg_026.log",
-      "workdir": ".bench/xcii533/sealed_reg_026"
+      "workdir": ".bench/xcii533/sealed_reg_026",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -886,7 +913,8 @@
       "outer_cap_line": "cap.sh: group=3607931 rc=5 sampled_group_peak_rss_kb=39608 max_process_vmhwm_kb=6148",
       "elapsed_s": 125.5,
       "log": ".bench/xcii533/logs/kernel_reg_027.log",
-      "workdir": ".bench/xcii533/sealed_reg_027"
+      "workdir": ".bench/xcii533/sealed_reg_027",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -916,7 +944,8 @@
       "outer_cap_line": "cap.sh: group=3617502 rc=5 sampled_group_peak_rss_kb=39684 max_process_vmhwm_kb=6176",
       "elapsed_s": 125.9,
       "log": ".bench/xcii533/logs/kernel_reg_028.log",
-      "workdir": ".bench/xcii533/sealed_reg_028"
+      "workdir": ".bench/xcii533/sealed_reg_028",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -946,7 +975,8 @@
       "outer_cap_line": "cap.sh: group=3630009 rc=5 sampled_group_peak_rss_kb=39632 max_process_vmhwm_kb=6172",
       "elapsed_s": 125.9,
       "log": ".bench/xcii533/logs/kernel_reg_029.log",
-      "workdir": ".bench/xcii533/sealed_reg_029"
+      "workdir": ".bench/xcii533/sealed_reg_029",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -976,7 +1006,8 @@
       "outer_cap_line": "cap.sh: group=3639269 rc=5 sampled_group_peak_rss_kb=48516 max_process_vmhwm_kb=6212",
       "elapsed_s": 126.1,
       "log": ".bench/xcii533/logs/kernel_reg_030.log",
-      "workdir": ".bench/xcii533/sealed_reg_030"
+      "workdir": ".bench/xcii533/sealed_reg_030",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1006,7 +1037,8 @@
       "outer_cap_line": "cap.sh: group=3646687 rc=5 sampled_group_peak_rss_kb=39600 max_process_vmhwm_kb=6240",
       "elapsed_s": 125.5,
       "log": ".bench/xcii533/logs/kernel_reg_031.log",
-      "workdir": ".bench/xcii533/sealed_reg_031"
+      "workdir": ".bench/xcii533/sealed_reg_031",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1036,7 +1068,8 @@
       "outer_cap_line": "cap.sh: group=3654415 rc=5 sampled_group_peak_rss_kb=39660 max_process_vmhwm_kb=6172",
       "elapsed_s": 126.4,
       "log": ".bench/xcii533/logs/kernel_reg_032.log",
-      "workdir": ".bench/xcii533/sealed_reg_032"
+      "workdir": ".bench/xcii533/sealed_reg_032",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1066,7 +1099,8 @@
       "outer_cap_line": "cap.sh: group=3662319 rc=5 sampled_group_peak_rss_kb=39700 max_process_vmhwm_kb=6188",
       "elapsed_s": 126.9,
       "log": ".bench/xcii533/logs/kernel_reg_033.log",
-      "workdir": ".bench/xcii533/sealed_reg_033"
+      "workdir": ".bench/xcii533/sealed_reg_033",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1096,7 +1130,8 @@
       "outer_cap_line": "cap.sh: group=3669908 rc=5 sampled_group_peak_rss_kb=39604 max_process_vmhwm_kb=6248",
       "elapsed_s": 125.9,
       "log": ".bench/xcii533/logs/kernel_reg_034.log",
-      "workdir": ".bench/xcii533/sealed_reg_034"
+      "workdir": ".bench/xcii533/sealed_reg_034",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1126,7 +1161,8 @@
       "outer_cap_line": "cap.sh: group=3677232 rc=5 sampled_group_peak_rss_kb=39592 max_process_vmhwm_kb=6224",
       "elapsed_s": 126.1,
       "log": ".bench/xcii533/logs/kernel_reg_035.log",
-      "workdir": ".bench/xcii533/sealed_reg_035"
+      "workdir": ".bench/xcii533/sealed_reg_035",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1156,7 +1192,8 @@
       "outer_cap_line": "cap.sh: group=3684469 rc=5 sampled_group_peak_rss_kb=39852 max_process_vmhwm_kb=6212",
       "elapsed_s": 125.2,
       "log": ".bench/xcii533/logs/kernel_reg_036.log",
-      "workdir": ".bench/xcii533/sealed_reg_036"
+      "workdir": ".bench/xcii533/sealed_reg_036",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1186,7 +1223,8 @@
       "outer_cap_line": "cap.sh: group=3691512 rc=5 sampled_group_peak_rss_kb=39976 max_process_vmhwm_kb=6248",
       "elapsed_s": 126.7,
       "log": ".bench/xcii533/logs/kernel_reg_037.log",
-      "workdir": ".bench/xcii533/sealed_reg_037"
+      "workdir": ".bench/xcii533/sealed_reg_037",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1216,7 +1254,8 @@
       "outer_cap_line": "cap.sh: group=3699798 rc=5 sampled_group_peak_rss_kb=39760 max_process_vmhwm_kb=6232",
       "elapsed_s": 126.7,
       "log": ".bench/xcii533/logs/kernel_reg_038.log",
-      "workdir": ".bench/xcii533/sealed_reg_038"
+      "workdir": ".bench/xcii533/sealed_reg_038",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1246,7 +1285,8 @@
       "outer_cap_line": "cap.sh: group=3707139 rc=5 sampled_group_peak_rss_kb=39760 max_process_vmhwm_kb=6164",
       "elapsed_s": 126.9,
       "log": ".bench/xcii533/logs/kernel_reg_039.log",
-      "workdir": ".bench/xcii533/sealed_reg_039"
+      "workdir": ".bench/xcii533/sealed_reg_039",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1276,7 +1316,8 @@
       "outer_cap_line": "cap.sh: group=3715213 rc=5 sampled_group_peak_rss_kb=39740 max_process_vmhwm_kb=6252",
       "elapsed_s": 126.7,
       "log": ".bench/xcii533/logs/kernel_reg_040.log",
-      "workdir": ".bench/xcii533/sealed_reg_040"
+      "workdir": ".bench/xcii533/sealed_reg_040",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1306,7 +1347,8 @@
       "outer_cap_line": "cap.sh: group=3723360 rc=5 sampled_group_peak_rss_kb=39868 max_process_vmhwm_kb=6268",
       "elapsed_s": 126.5,
       "log": ".bench/xcii533/logs/kernel_reg_041.log",
-      "workdir": ".bench/xcii533/sealed_reg_041"
+      "workdir": ".bench/xcii533/sealed_reg_041",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1336,7 +1378,8 @@
       "outer_cap_line": "cap.sh: group=3731213 rc=5 sampled_group_peak_rss_kb=39824 max_process_vmhwm_kb=6192",
       "elapsed_s": 126.3,
       "log": ".bench/xcii533/logs/kernel_reg_042.log",
-      "workdir": ".bench/xcii533/sealed_reg_042"
+      "workdir": ".bench/xcii533/sealed_reg_042",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1366,7 +1409,8 @@
       "outer_cap_line": "cap.sh: group=3739575 rc=5 sampled_group_peak_rss_kb=39520 max_process_vmhwm_kb=6248",
       "elapsed_s": 126.2,
       "log": ".bench/xcii533/logs/kernel_reg_043.log",
-      "workdir": ".bench/xcii533/sealed_reg_043"
+      "workdir": ".bench/xcii533/sealed_reg_043",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1396,7 +1440,8 @@
       "outer_cap_line": "cap.sh: group=3747319 rc=5 sampled_group_peak_rss_kb=39596 max_process_vmhwm_kb=6176",
       "elapsed_s": 126.4,
       "log": ".bench/xcii533/logs/kernel_reg_044.log",
-      "workdir": ".bench/xcii533/sealed_reg_044"
+      "workdir": ".bench/xcii533/sealed_reg_044",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1426,7 +1471,8 @@
       "outer_cap_line": "cap.sh: group=3754811 rc=5 sampled_group_peak_rss_kb=39680 max_process_vmhwm_kb=6268",
       "elapsed_s": 126.9,
       "log": ".bench/xcii533/logs/kernel_reg_045.log",
-      "workdir": ".bench/xcii533/sealed_reg_045"
+      "workdir": ".bench/xcii533/sealed_reg_045",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1456,7 +1502,8 @@
       "outer_cap_line": "cap.sh: group=3762407 rc=5 sampled_group_peak_rss_kb=39748 max_process_vmhwm_kb=6256",
       "elapsed_s": 127.5,
       "log": ".bench/xcii533/logs/kernel_reg_046.log",
-      "workdir": ".bench/xcii533/sealed_reg_046"
+      "workdir": ".bench/xcii533/sealed_reg_046",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1486,7 +1533,8 @@
       "outer_cap_line": "cap.sh: group=3769765 rc=5 sampled_group_peak_rss_kb=39704 max_process_vmhwm_kb=6208",
       "elapsed_s": 128.9,
       "log": ".bench/xcii533/logs/kernel_reg_047.log",
-      "workdir": ".bench/xcii533/sealed_reg_047"
+      "workdir": ".bench/xcii533/sealed_reg_047",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1516,7 +1564,8 @@
       "outer_cap_line": "cap.sh: group=3777238 rc=5 sampled_group_peak_rss_kb=39688 max_process_vmhwm_kb=6196",
       "elapsed_s": 126.9,
       "log": ".bench/xcii533/logs/kernel_reg_048.log",
-      "workdir": ".bench/xcii533/sealed_reg_048"
+      "workdir": ".bench/xcii533/sealed_reg_048",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "register_permutation",
@@ -1546,7 +1595,8 @@
       "outer_cap_line": "cap.sh: group=3784608 rc=5 sampled_group_peak_rss_kb=39584 max_process_vmhwm_kb=6140",
       "elapsed_s": 126.5,
       "log": ".bench/xcii533/logs/kernel_reg_049.log",
-      "workdir": ".bench/xcii533/sealed_reg_049"
+      "workdir": ".bench/xcii533/sealed_reg_049",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1576,7 +1626,8 @@
       "outer_cap_line": "cap.sh: group=3195453 rc=5 sampled_group_peak_rss_kb=39592 max_process_vmhwm_kb=6216",
       "elapsed_s": 123.5,
       "log": ".bench/xcii533/logs/kernel_sched_000.log",
-      "workdir": ".bench/xcii533/sealed_sched_000"
+      "workdir": ".bench/xcii533/sealed_sched_000",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1606,7 +1657,8 @@
       "outer_cap_line": "cap.sh: group=3218418 rc=5 sampled_group_peak_rss_kb=39692 max_process_vmhwm_kb=6152",
       "elapsed_s": 126.6,
       "log": ".bench/xcii533/logs/kernel_sched_001.log",
-      "workdir": ".bench/xcii533/sealed_sched_001"
+      "workdir": ".bench/xcii533/sealed_sched_001",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1636,7 +1688,8 @@
       "outer_cap_line": "cap.sh: group=3240877 rc=5 sampled_group_peak_rss_kb=39752 max_process_vmhwm_kb=6196",
       "elapsed_s": 124.7,
       "log": ".bench/xcii533/logs/kernel_sched_002.log",
-      "workdir": ".bench/xcii533/sealed_sched_002"
+      "workdir": ".bench/xcii533/sealed_sched_002",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1666,7 +1719,8 @@
       "outer_cap_line": "cap.sh: group=3263128 rc=5 sampled_group_peak_rss_kb=39820 max_process_vmhwm_kb=6224",
       "elapsed_s": 126.9,
       "log": ".bench/xcii533/logs/kernel_sched_003.log",
-      "workdir": ".bench/xcii533/sealed_sched_003"
+      "workdir": ".bench/xcii533/sealed_sched_003",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1696,7 +1750,8 @@
       "outer_cap_line": "cap.sh: group=3285430 rc=5 sampled_group_peak_rss_kb=39904 max_process_vmhwm_kb=6276",
       "elapsed_s": 128.2,
       "log": ".bench/xcii533/logs/kernel_sched_004.log",
-      "workdir": ".bench/xcii533/sealed_sched_004"
+      "workdir": ".bench/xcii533/sealed_sched_004",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1726,7 +1781,8 @@
       "outer_cap_line": "cap.sh: group=3308245 rc=5 sampled_group_peak_rss_kb=39628 max_process_vmhwm_kb=13908",
       "elapsed_s": 126.5,
       "log": ".bench/xcii533/logs/kernel_sched_005.log",
-      "workdir": ".bench/xcii533/sealed_sched_005"
+      "workdir": ".bench/xcii533/sealed_sched_005",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1756,7 +1812,8 @@
       "outer_cap_line": "cap.sh: group=3331555 rc=5 sampled_group_peak_rss_kb=39684 max_process_vmhwm_kb=6160",
       "elapsed_s": 124.4,
       "log": ".bench/xcii533/logs/kernel_sched_006.log",
-      "workdir": ".bench/xcii533/sealed_sched_006"
+      "workdir": ".bench/xcii533/sealed_sched_006",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1786,7 +1843,8 @@
       "outer_cap_line": "cap.sh: group=3358122 rc=5 sampled_group_peak_rss_kb=39700 max_process_vmhwm_kb=6292",
       "elapsed_s": 126.4,
       "log": ".bench/xcii533/logs/kernel_sched_007.log",
-      "workdir": ".bench/xcii533/sealed_sched_007"
+      "workdir": ".bench/xcii533/sealed_sched_007",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1816,7 +1874,8 @@
       "outer_cap_line": "cap.sh: group=3382765 rc=5 sampled_group_peak_rss_kb=39708 max_process_vmhwm_kb=6300",
       "elapsed_s": 126.6,
       "log": ".bench/xcii533/logs/kernel_sched_008.log",
-      "workdir": ".bench/xcii533/sealed_sched_008"
+      "workdir": ".bench/xcii533/sealed_sched_008",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1846,7 +1905,8 @@
       "outer_cap_line": "cap.sh: group=3409759 rc=5 sampled_group_peak_rss_kb=39976 max_process_vmhwm_kb=6220",
       "elapsed_s": 123.1,
       "log": ".bench/xcii533/logs/kernel_sched_009.log",
-      "workdir": ".bench/xcii533/sealed_sched_009"
+      "workdir": ".bench/xcii533/sealed_sched_009",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1876,7 +1936,8 @@
       "outer_cap_line": "cap.sh: group=3437575 rc=5 sampled_group_peak_rss_kb=39724 max_process_vmhwm_kb=6220",
       "elapsed_s": 122.4,
       "log": ".bench/xcii533/logs/kernel_sched_010.log",
-      "workdir": ".bench/xcii533/sealed_sched_010"
+      "workdir": ".bench/xcii533/sealed_sched_010",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1906,7 +1967,8 @@
       "outer_cap_line": "cap.sh: group=3791930 rc=5 sampled_group_peak_rss_kb=39704 max_process_vmhwm_kb=6236",
       "elapsed_s": 126.6,
       "log": ".bench/xcii533/logs/kernel_sched_011.log",
-      "workdir": ".bench/xcii533/sealed_sched_011"
+      "workdir": ".bench/xcii533/sealed_sched_011",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1936,7 +1998,8 @@
       "outer_cap_line": "cap.sh: group=3799125 rc=5 sampled_group_peak_rss_kb=39724 max_process_vmhwm_kb=6196",
       "elapsed_s": 126.3,
       "log": ".bench/xcii533/logs/kernel_sched_012.log",
-      "workdir": ".bench/xcii533/sealed_sched_012"
+      "workdir": ".bench/xcii533/sealed_sched_012",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1966,7 +2029,8 @@
       "outer_cap_line": "cap.sh: group=3806677 rc=5 sampled_group_peak_rss_kb=39672 max_process_vmhwm_kb=6224",
       "elapsed_s": 126.2,
       "log": ".bench/xcii533/logs/kernel_sched_013.log",
-      "workdir": ".bench/xcii533/sealed_sched_013"
+      "workdir": ".bench/xcii533/sealed_sched_013",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -1996,7 +2060,8 @@
       "outer_cap_line": "cap.sh: group=3813853 rc=5 sampled_group_peak_rss_kb=39892 max_process_vmhwm_kb=6228",
       "elapsed_s": 126.3,
       "log": ".bench/xcii533/logs/kernel_sched_014.log",
-      "workdir": ".bench/xcii533/sealed_sched_014"
+      "workdir": ".bench/xcii533/sealed_sched_014",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2026,7 +2091,8 @@
       "outer_cap_line": "cap.sh: group=3821021 rc=5 sampled_group_peak_rss_kb=39752 max_process_vmhwm_kb=6248",
       "elapsed_s": 127.2,
       "log": ".bench/xcii533/logs/kernel_sched_015.log",
-      "workdir": ".bench/xcii533/sealed_sched_015"
+      "workdir": ".bench/xcii533/sealed_sched_015",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2056,7 +2122,8 @@
       "outer_cap_line": "cap.sh: group=3828408 rc=5 sampled_group_peak_rss_kb=39824 max_process_vmhwm_kb=6228",
       "elapsed_s": 125.3,
       "log": ".bench/xcii533/logs/kernel_sched_016.log",
-      "workdir": ".bench/xcii533/sealed_sched_016"
+      "workdir": ".bench/xcii533/sealed_sched_016",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2086,7 +2153,8 @@
       "outer_cap_line": "cap.sh: group=3835519 rc=5 sampled_group_peak_rss_kb=39424 max_process_vmhwm_kb=6200",
       "elapsed_s": 127.5,
       "log": ".bench/xcii533/logs/kernel_sched_017.log",
-      "workdir": ".bench/xcii533/sealed_sched_017"
+      "workdir": ".bench/xcii533/sealed_sched_017",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2116,7 +2184,8 @@
       "outer_cap_line": "cap.sh: group=3842903 rc=5 sampled_group_peak_rss_kb=39900 max_process_vmhwm_kb=6232",
       "elapsed_s": 126.2,
       "log": ".bench/xcii533/logs/kernel_sched_018.log",
-      "workdir": ".bench/xcii533/sealed_sched_018"
+      "workdir": ".bench/xcii533/sealed_sched_018",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2146,7 +2215,8 @@
       "outer_cap_line": "cap.sh: group=3850300 rc=5 sampled_group_peak_rss_kb=39548 max_process_vmhwm_kb=6228",
       "elapsed_s": 126.9,
       "log": ".bench/xcii533/logs/kernel_sched_019.log",
-      "workdir": ".bench/xcii533/sealed_sched_019"
+      "workdir": ".bench/xcii533/sealed_sched_019",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2176,7 +2246,8 @@
       "outer_cap_line": "cap.sh: group=3857506 rc=5 sampled_group_peak_rss_kb=39584 max_process_vmhwm_kb=6172",
       "elapsed_s": 126.9,
       "log": ".bench/xcii533/logs/kernel_sched_020.log",
-      "workdir": ".bench/xcii533/sealed_sched_020"
+      "workdir": ".bench/xcii533/sealed_sched_020",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2206,7 +2277,8 @@
       "outer_cap_line": "cap.sh: group=3864855 rc=5 sampled_group_peak_rss_kb=39500 max_process_vmhwm_kb=6176",
       "elapsed_s": 124.9,
       "log": ".bench/xcii533/logs/kernel_sched_021.log",
-      "workdir": ".bench/xcii533/sealed_sched_021"
+      "workdir": ".bench/xcii533/sealed_sched_021",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2236,7 +2308,8 @@
       "outer_cap_line": "cap.sh: group=3871999 rc=5 sampled_group_peak_rss_kb=39576 max_process_vmhwm_kb=6228",
       "elapsed_s": 122.4,
       "log": ".bench/xcii533/logs/kernel_sched_022.log",
-      "workdir": ".bench/xcii533/sealed_sched_022"
+      "workdir": ".bench/xcii533/sealed_sched_022",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2266,7 +2339,8 @@
       "outer_cap_line": "cap.sh: group=3879232 rc=5 sampled_group_peak_rss_kb=39568 max_process_vmhwm_kb=6304",
       "elapsed_s": 122.7,
       "log": ".bench/xcii533/logs/kernel_sched_023.log",
-      "workdir": ".bench/xcii533/sealed_sched_023"
+      "workdir": ".bench/xcii533/sealed_sched_023",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2296,7 +2370,8 @@
       "outer_cap_line": "cap.sh: group=3886425 rc=5 sampled_group_peak_rss_kb=39568 max_process_vmhwm_kb=6228",
       "elapsed_s": 125.8,
       "log": ".bench/xcii533/logs/kernel_sched_024.log",
-      "workdir": ".bench/xcii533/sealed_sched_024"
+      "workdir": ".bench/xcii533/sealed_sched_024",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2326,7 +2401,8 @@
       "outer_cap_line": "cap.sh: group=3893735 rc=5 sampled_group_peak_rss_kb=39776 max_process_vmhwm_kb=6224",
       "elapsed_s": 122.5,
       "log": ".bench/xcii533/logs/kernel_sched_025.log",
-      "workdir": ".bench/xcii533/sealed_sched_025"
+      "workdir": ".bench/xcii533/sealed_sched_025",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "schedule_reordering",
@@ -2356,7 +2432,8 @@
       "outer_cap_line": "cap.sh: group=4115810 rc=5 sampled_group_peak_rss_kb=39752 max_process_vmhwm_kb=6172",
       "elapsed_s": 123.3,
       "log": ".bench/xcii533/logs/kernel_sched_026.log",
-      "workdir": ".bench/xcii533/sealed_sched_026"
+      "workdir": ".bench/xcii533/sealed_sched_026",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2386,7 +2463,8 @@
       "outer_cap_line": "cap.sh: group=4123130 rc=5 sampled_group_peak_rss_kb=39672 max_process_vmhwm_kb=6252",
       "elapsed_s": 122.6,
       "log": ".bench/xcii533/logs/kernel_sched_027.log",
-      "workdir": ".bench/xcii533/sealed_sched_027"
+      "workdir": ".bench/xcii533/sealed_sched_027",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2416,7 +2494,8 @@
       "outer_cap_line": "cap.sh: group=4130058 rc=5 sampled_group_peak_rss_kb=39564 max_process_vmhwm_kb=6224",
       "elapsed_s": 125.4,
       "log": ".bench/xcii533/logs/kernel_sched_028.log",
-      "workdir": ".bench/xcii533/sealed_sched_028"
+      "workdir": ".bench/xcii533/sealed_sched_028",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2446,7 +2525,8 @@
       "outer_cap_line": "cap.sh: group=4137343 rc=5 sampled_group_peak_rss_kb=39656 max_process_vmhwm_kb=6216",
       "elapsed_s": 125.2,
       "log": ".bench/xcii533/logs/kernel_sched_029.log",
-      "workdir": ".bench/xcii533/sealed_sched_029"
+      "workdir": ".bench/xcii533/sealed_sched_029",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2476,7 +2556,8 @@
       "outer_cap_line": "cap.sh: group=4144546 rc=5 sampled_group_peak_rss_kb=39552 max_process_vmhwm_kb=6164",
       "elapsed_s": 126.7,
       "log": ".bench/xcii533/logs/kernel_sched_030.log",
-      "workdir": ".bench/xcii533/sealed_sched_030"
+      "workdir": ".bench/xcii533/sealed_sched_030",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2506,7 +2587,8 @@
       "outer_cap_line": "cap.sh: group=4151691 rc=5 sampled_group_peak_rss_kb=29796 max_process_vmhwm_kb=6132",
       "elapsed_s": 127.3,
       "log": ".bench/xcii533/logs/kernel_sched_031.log",
-      "workdir": ".bench/xcii533/sealed_sched_031"
+      "workdir": ".bench/xcii533/sealed_sched_031",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2536,7 +2618,8 @@
       "outer_cap_line": "cap.sh: group=4159005 rc=5 sampled_group_peak_rss_kb=39588 max_process_vmhwm_kb=6128",
       "elapsed_s": 126.8,
       "log": ".bench/xcii533/logs/kernel_sched_032.log",
-      "workdir": ".bench/xcii533/sealed_sched_032"
+      "workdir": ".bench/xcii533/sealed_sched_032",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2566,7 +2649,8 @@
       "outer_cap_line": "cap.sh: group=4166160 rc=5 sampled_group_peak_rss_kb=39580 max_process_vmhwm_kb=6148",
       "elapsed_s": 126.3,
       "log": ".bench/xcii533/logs/kernel_sched_033.log",
-      "workdir": ".bench/xcii533/sealed_sched_033"
+      "workdir": ".bench/xcii533/sealed_sched_033",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2596,7 +2680,8 @@
       "outer_cap_line": "cap.sh: group=4173421 rc=5 sampled_group_peak_rss_kb=39552 max_process_vmhwm_kb=6168",
       "elapsed_s": 127.6,
       "log": ".bench/xcii533/logs/kernel_sched_034.log",
-      "workdir": ".bench/xcii533/sealed_sched_034"
+      "workdir": ".bench/xcii533/sealed_sched_034",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2626,7 +2711,8 @@
       "outer_cap_line": "cap.sh: group=4180844 rc=5 sampled_group_peak_rss_kb=39516 max_process_vmhwm_kb=6300",
       "elapsed_s": 127.3,
       "log": ".bench/xcii533/logs/kernel_sched_035.log",
-      "workdir": ".bench/xcii533/sealed_sched_035"
+      "workdir": ".bench/xcii533/sealed_sched_035",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2656,7 +2742,8 @@
       "outer_cap_line": "cap.sh: group=4188040 rc=5 sampled_group_peak_rss_kb=39588 max_process_vmhwm_kb=6192",
       "elapsed_s": 128.2,
       "log": ".bench/xcii533/logs/kernel_sched_036.log",
-      "workdir": ".bench/xcii533/sealed_sched_036"
+      "workdir": ".bench/xcii533/sealed_sched_036",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2686,7 +2773,8 @@
       "outer_cap_line": "cap.sh: group=1798 rc=5 sampled_group_peak_rss_kb=39468 max_process_vmhwm_kb=6136",
       "elapsed_s": 124.6,
       "log": ".bench/xcii533/logs/kernel_sched_037.log",
-      "workdir": ".bench/xcii533/sealed_sched_037"
+      "workdir": ".bench/xcii533/sealed_sched_037",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2716,7 +2804,8 @@
       "outer_cap_line": "cap.sh: group=9276 rc=5 sampled_group_peak_rss_kb=39684 max_process_vmhwm_kb=6168",
       "elapsed_s": 125.2,
       "log": ".bench/xcii533/logs/kernel_sched_038.log",
-      "workdir": ".bench/xcii533/sealed_sched_038"
+      "workdir": ".bench/xcii533/sealed_sched_038",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2746,7 +2835,8 @@
       "outer_cap_line": "cap.sh: group=16572 rc=5 sampled_group_peak_rss_kb=39544 max_process_vmhwm_kb=6156",
       "elapsed_s": 124.8,
       "log": ".bench/xcii533/logs/kernel_sched_039.log",
-      "workdir": ".bench/xcii533/sealed_sched_039"
+      "workdir": ".bench/xcii533/sealed_sched_039",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2776,7 +2866,8 @@
       "outer_cap_line": "cap.sh: group=23610 rc=5 sampled_group_peak_rss_kb=39608 max_process_vmhwm_kb=6200",
       "elapsed_s": 128.1,
       "log": ".bench/xcii533/logs/kernel_sched_040.log",
-      "workdir": ".bench/xcii533/sealed_sched_040"
+      "workdir": ".bench/xcii533/sealed_sched_040",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2806,7 +2897,8 @@
       "outer_cap_line": "cap.sh: group=31222 rc=5 sampled_group_peak_rss_kb=39364 max_process_vmhwm_kb=6288",
       "elapsed_s": 127.7,
       "log": ".bench/xcii533/logs/kernel_sched_041.log",
-      "workdir": ".bench/xcii533/sealed_sched_041"
+      "workdir": ".bench/xcii533/sealed_sched_041",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2836,7 +2928,8 @@
       "outer_cap_line": "cap.sh: group=38429 rc=5 sampled_group_peak_rss_kb=39612 max_process_vmhwm_kb=6164",
       "elapsed_s": 124.1,
       "log": ".bench/xcii533/logs/kernel_sched_042.log",
-      "workdir": ".bench/xcii533/sealed_sched_042"
+      "workdir": ".bench/xcii533/sealed_sched_042",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2866,7 +2959,8 @@
       "outer_cap_line": "cap.sh: group=45632 rc=5 sampled_group_peak_rss_kb=39540 max_process_vmhwm_kb=6108",
       "elapsed_s": 123.6,
       "log": ".bench/xcii533/logs/kernel_sched_043.log",
-      "workdir": ".bench/xcii533/sealed_sched_043"
+      "workdir": ".bench/xcii533/sealed_sched_043",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2896,7 +2990,8 @@
       "outer_cap_line": "cap.sh: group=52757 rc=5 sampled_group_peak_rss_kb=39520 max_process_vmhwm_kb=6192",
       "elapsed_s": 127.0,
       "log": ".bench/xcii533/logs/kernel_sched_044.log",
-      "workdir": ".bench/xcii533/sealed_sched_044"
+      "workdir": ".bench/xcii533/sealed_sched_044",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2926,7 +3021,8 @@
       "outer_cap_line": "cap.sh: group=59907 rc=5 sampled_group_peak_rss_kb=39604 max_process_vmhwm_kb=6240",
       "elapsed_s": 126.5,
       "log": ".bench/xcii533/logs/kernel_sched_045.log",
-      "workdir": ".bench/xcii533/sealed_sched_045"
+      "workdir": ".bench/xcii533/sealed_sched_045",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2956,7 +3052,8 @@
       "outer_cap_line": "cap.sh: group=67257 rc=5 sampled_group_peak_rss_kb=39560 max_process_vmhwm_kb=6192",
       "elapsed_s": 127.9,
       "log": ".bench/xcii533/logs/kernel_sched_046.log",
-      "workdir": ".bench/xcii533/sealed_sched_046"
+      "workdir": ".bench/xcii533/sealed_sched_046",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -2986,7 +3083,8 @@
       "outer_cap_line": "cap.sh: group=74481 rc=5 sampled_group_peak_rss_kb=39608 max_process_vmhwm_kb=6208",
       "elapsed_s": 128.7,
       "log": ".bench/xcii533/logs/kernel_sched_047.log",
-      "workdir": ".bench/xcii533/sealed_sched_047"
+      "workdir": ".bench/xcii533/sealed_sched_047",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -3016,7 +3114,8 @@
       "outer_cap_line": "cap.sh: group=81726 rc=5 sampled_group_peak_rss_kb=39544 max_process_vmhwm_kb=6212",
       "elapsed_s": 128.2,
       "log": ".bench/xcii533/logs/kernel_sched_048.log",
-      "workdir": ".bench/xcii533/sealed_sched_048"
+      "workdir": ".bench/xcii533/sealed_sched_048",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "schedule_reordering",
@@ -3046,7 +3145,8 @@
       "outer_cap_line": "cap.sh: group=89124 rc=5 sampled_group_peak_rss_kb=39512 max_process_vmhwm_kb=6148",
       "elapsed_s": 127.8,
       "log": ".bench/xcii533/logs/kernel_sched_049.log",
-      "workdir": ".bench/xcii533/sealed_sched_049"
+      "workdir": ".bench/xcii533/sealed_sched_049",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3076,7 +3176,8 @@
       "outer_cap_line": "cap.sh: group=3202845 rc=5 sampled_group_peak_rss_kb=39652 max_process_vmhwm_kb=6124",
       "elapsed_s": 128.6,
       "log": ".bench/xcii533/logs/kernel_subst_000.log",
-      "workdir": ".bench/xcii533/sealed_subst_000"
+      "workdir": ".bench/xcii533/sealed_subst_000",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3106,7 +3207,8 @@
       "outer_cap_line": "cap.sh: group=3226695 rc=5 sampled_group_peak_rss_kb=39708 max_process_vmhwm_kb=6220",
       "elapsed_s": 125.8,
       "log": ".bench/xcii533/logs/kernel_subst_001.log",
-      "workdir": ".bench/xcii533/sealed_subst_001"
+      "workdir": ".bench/xcii533/sealed_subst_001",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3136,7 +3238,8 @@
       "outer_cap_line": "cap.sh: group=3247729 rc=5 sampled_group_peak_rss_kb=39788 max_process_vmhwm_kb=6276",
       "elapsed_s": 130.0,
       "log": ".bench/xcii533/logs/kernel_subst_002.log",
-      "workdir": ".bench/xcii533/sealed_subst_002"
+      "workdir": ".bench/xcii533/sealed_subst_002",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3166,7 +3269,8 @@
       "outer_cap_line": "cap.sh: group=3270369 rc=5 sampled_group_peak_rss_kb=39860 max_process_vmhwm_kb=6252",
       "elapsed_s": 131.9,
       "log": ".bench/xcii533/logs/kernel_subst_003.log",
-      "workdir": ".bench/xcii533/sealed_subst_003"
+      "workdir": ".bench/xcii533/sealed_subst_003",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3196,7 +3300,8 @@
       "outer_cap_line": "cap.sh: group=3293303 rc=5 sampled_group_peak_rss_kb=48768 max_process_vmhwm_kb=6256",
       "elapsed_s": 126.8,
       "log": ".bench/xcii533/logs/kernel_subst_004.log",
-      "workdir": ".bench/xcii533/sealed_subst_004"
+      "workdir": ".bench/xcii533/sealed_subst_004",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3226,7 +3331,8 @@
       "outer_cap_line": "cap.sh: group=3315954 rc=5 sampled_group_peak_rss_kb=39892 max_process_vmhwm_kb=6176",
       "elapsed_s": 125.7,
       "log": ".bench/xcii533/logs/kernel_subst_005.log",
-      "workdir": ".bench/xcii533/sealed_subst_005"
+      "workdir": ".bench/xcii533/sealed_subst_005",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3256,7 +3362,8 @@
       "outer_cap_line": "cap.sh: group=3341430 rc=5 sampled_group_peak_rss_kb=39816 max_process_vmhwm_kb=6204",
       "elapsed_s": 131.2,
       "log": ".bench/xcii533/logs/kernel_subst_006.log",
-      "workdir": ".bench/xcii533/sealed_subst_006"
+      "workdir": ".bench/xcii533/sealed_subst_006",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3286,7 +3393,8 @@
       "outer_cap_line": "cap.sh: group=3367032 rc=5 sampled_group_peak_rss_kb=39792 max_process_vmhwm_kb=6164",
       "elapsed_s": 132.5,
       "log": ".bench/xcii533/logs/kernel_subst_007.log",
-      "workdir": ".bench/xcii533/sealed_subst_007"
+      "workdir": ".bench/xcii533/sealed_subst_007",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3316,7 +3424,8 @@
       "outer_cap_line": "cap.sh: group=3390053 rc=5 sampled_group_peak_rss_kb=39728 max_process_vmhwm_kb=6204",
       "elapsed_s": 128.0,
       "log": ".bench/xcii533/logs/kernel_subst_008.log",
-      "workdir": ".bench/xcii533/sealed_subst_008"
+      "workdir": ".bench/xcii533/sealed_subst_008",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3346,7 +3455,8 @@
       "outer_cap_line": "cap.sh: group=3419367 rc=5 sampled_group_peak_rss_kb=39776 max_process_vmhwm_kb=6172",
       "elapsed_s": 131.9,
       "log": ".bench/xcii533/logs/kernel_subst_009.log",
-      "workdir": ".bench/xcii533/sealed_subst_009"
+      "workdir": ".bench/xcii533/sealed_subst_009",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3376,7 +3486,8 @@
       "outer_cap_line": "cap.sh: group=3445507 rc=5 sampled_group_peak_rss_kb=39716 max_process_vmhwm_kb=6220",
       "elapsed_s": 129.5,
       "log": ".bench/xcii533/logs/kernel_subst_010.log",
-      "workdir": ".bench/xcii533/sealed_subst_010"
+      "workdir": ".bench/xcii533/sealed_subst_010",
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54"
     },
     {
       "operator": "instruction_substitution",
@@ -3406,7 +3517,8 @@
       "outer_cap_line": "cap.sh: group=96318 rc=5 sampled_group_peak_rss_kb=39652 max_process_vmhwm_kb=6172",
       "elapsed_s": 131.9,
       "log": ".bench/xcii533/logs/kernel_subst_011.log",
-      "workdir": ".bench/xcii533/sealed_subst_011"
+      "workdir": ".bench/xcii533/sealed_subst_011",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3436,7 +3548,8 @@
       "outer_cap_line": "cap.sh: group=103896 rc=5 sampled_group_peak_rss_kb=39424 max_process_vmhwm_kb=6132",
       "elapsed_s": 130.4,
       "log": ".bench/xcii533/logs/kernel_subst_012.log",
-      "workdir": ".bench/xcii533/sealed_subst_012"
+      "workdir": ".bench/xcii533/sealed_subst_012",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3466,7 +3579,8 @@
       "outer_cap_line": "cap.sh: group=111507 rc=5 sampled_group_peak_rss_kb=39444 max_process_vmhwm_kb=6180",
       "elapsed_s": 129.8,
       "log": ".bench/xcii533/logs/kernel_subst_013.log",
-      "workdir": ".bench/xcii533/sealed_subst_013"
+      "workdir": ".bench/xcii533/sealed_subst_013",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3496,7 +3610,8 @@
       "outer_cap_line": "cap.sh: group=118949 rc=5 sampled_group_peak_rss_kb=39612 max_process_vmhwm_kb=6212",
       "elapsed_s": 134.1,
       "log": ".bench/xcii533/logs/kernel_subst_014.log",
-      "workdir": ".bench/xcii533/sealed_subst_014"
+      "workdir": ".bench/xcii533/sealed_subst_014",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3526,7 +3641,8 @@
       "outer_cap_line": "cap.sh: group=126495 rc=5 sampled_group_peak_rss_kb=39820 max_process_vmhwm_kb=6208",
       "elapsed_s": 131.0,
       "log": ".bench/xcii533/logs/kernel_subst_015.log",
-      "workdir": ".bench/xcii533/sealed_subst_015"
+      "workdir": ".bench/xcii533/sealed_subst_015",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3556,7 +3672,8 @@
       "outer_cap_line": "cap.sh: group=133860 rc=5 sampled_group_peak_rss_kb=39724 max_process_vmhwm_kb=6156",
       "elapsed_s": 129.0,
       "log": ".bench/xcii533/logs/kernel_subst_016.log",
-      "workdir": ".bench/xcii533/sealed_subst_016"
+      "workdir": ".bench/xcii533/sealed_subst_016",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3586,7 +3703,8 @@
       "outer_cap_line": "cap.sh: group=141529 rc=5 sampled_group_peak_rss_kb=39616 max_process_vmhwm_kb=6208",
       "elapsed_s": 132.2,
       "log": ".bench/xcii533/logs/kernel_subst_017.log",
-      "workdir": ".bench/xcii533/sealed_subst_017"
+      "workdir": ".bench/xcii533/sealed_subst_017",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3616,7 +3734,8 @@
       "outer_cap_line": "cap.sh: group=149236 rc=5 sampled_group_peak_rss_kb=39588 max_process_vmhwm_kb=6184",
       "elapsed_s": 127.5,
       "log": ".bench/xcii533/logs/kernel_subst_018.log",
-      "workdir": ".bench/xcii533/sealed_subst_018"
+      "workdir": ".bench/xcii533/sealed_subst_018",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3646,7 +3765,8 @@
       "outer_cap_line": "cap.sh: group=156648 rc=5 sampled_group_peak_rss_kb=39548 max_process_vmhwm_kb=6152",
       "elapsed_s": 130.8,
       "log": ".bench/xcii533/logs/kernel_subst_019.log",
-      "workdir": ".bench/xcii533/sealed_subst_019"
+      "workdir": ".bench/xcii533/sealed_subst_019",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3676,7 +3796,8 @@
       "outer_cap_line": "cap.sh: group=164038 rc=5 sampled_group_peak_rss_kb=39524 max_process_vmhwm_kb=6168",
       "elapsed_s": 133.7,
       "log": ".bench/xcii533/logs/kernel_subst_020.log",
-      "workdir": ".bench/xcii533/sealed_subst_020"
+      "workdir": ".bench/xcii533/sealed_subst_020",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3706,7 +3827,8 @@
       "outer_cap_line": "cap.sh: group=171818 rc=5 sampled_group_peak_rss_kb=39548 max_process_vmhwm_kb=6172",
       "elapsed_s": 129.0,
       "log": ".bench/xcii533/logs/kernel_subst_021.log",
-      "workdir": ".bench/xcii533/sealed_subst_021"
+      "workdir": ".bench/xcii533/sealed_subst_021",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3736,7 +3858,8 @@
       "outer_cap_line": "cap.sh: group=179128 rc=5 sampled_group_peak_rss_kb=39676 max_process_vmhwm_kb=6168",
       "elapsed_s": 132.8,
       "log": ".bench/xcii533/logs/kernel_subst_022.log",
-      "workdir": ".bench/xcii533/sealed_subst_022"
+      "workdir": ".bench/xcii533/sealed_subst_022",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3766,7 +3889,8 @@
       "outer_cap_line": "cap.sh: group=186826 rc=5 sampled_group_peak_rss_kb=39504 max_process_vmhwm_kb=8252",
       "elapsed_s": 126.9,
       "log": ".bench/xcii533/logs/kernel_subst_023.log",
-      "workdir": ".bench/xcii533/sealed_subst_023"
+      "workdir": ".bench/xcii533/sealed_subst_023",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3796,7 +3920,8 @@
       "outer_cap_line": "cap.sh: group=194244 rc=5 sampled_group_peak_rss_kb=39444 max_process_vmhwm_kb=6224",
       "elapsed_s": 133.5,
       "log": ".bench/xcii533/logs/kernel_subst_024.log",
-      "workdir": ".bench/xcii533/sealed_subst_024"
+      "workdir": ".bench/xcii533/sealed_subst_024",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3826,7 +3951,8 @@
       "outer_cap_line": "cap.sh: group=201809 rc=5 sampled_group_peak_rss_kb=39612 max_process_vmhwm_kb=6164",
       "elapsed_s": 130.1,
       "log": ".bench/xcii533/logs/kernel_subst_025.log",
-      "workdir": ".bench/xcii533/sealed_subst_025"
+      "workdir": ".bench/xcii533/sealed_subst_025",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3856,7 +3982,8 @@
       "outer_cap_line": "cap.sh: group=209346 rc=5 sampled_group_peak_rss_kb=39784 max_process_vmhwm_kb=6208",
       "elapsed_s": 133.0,
       "log": ".bench/xcii533/logs/kernel_subst_026.log",
-      "workdir": ".bench/xcii533/sealed_subst_026"
+      "workdir": ".bench/xcii533/sealed_subst_026",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3886,7 +4013,8 @@
       "outer_cap_line": "cap.sh: group=216891 rc=5 sampled_group_peak_rss_kb=39656 max_process_vmhwm_kb=6212",
       "elapsed_s": 129.2,
       "log": ".bench/xcii533/logs/kernel_subst_027.log",
-      "workdir": ".bench/xcii533/sealed_subst_027"
+      "workdir": ".bench/xcii533/sealed_subst_027",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3916,7 +4044,8 @@
       "outer_cap_line": "cap.sh: group=224342 rc=5 sampled_group_peak_rss_kb=39560 max_process_vmhwm_kb=8232",
       "elapsed_s": 127.0,
       "log": ".bench/xcii533/logs/kernel_subst_028.log",
-      "workdir": ".bench/xcii533/sealed_subst_028"
+      "workdir": ".bench/xcii533/sealed_subst_028",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3946,7 +4075,8 @@
       "outer_cap_line": "cap.sh: group=231884 rc=5 sampled_group_peak_rss_kb=39572 max_process_vmhwm_kb=8320",
       "elapsed_s": 128.0,
       "log": ".bench/xcii533/logs/kernel_subst_029.log",
-      "workdir": ".bench/xcii533/sealed_subst_029"
+      "workdir": ".bench/xcii533/sealed_subst_029",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -3976,7 +4106,8 @@
       "outer_cap_line": "cap.sh: group=239315 rc=5 sampled_group_peak_rss_kb=39552 max_process_vmhwm_kb=6188",
       "elapsed_s": 128.4,
       "log": ".bench/xcii533/logs/kernel_subst_030.log",
-      "workdir": ".bench/xcii533/sealed_subst_030"
+      "workdir": ".bench/xcii533/sealed_subst_030",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4006,7 +4137,8 @@
       "outer_cap_line": "cap.sh: group=246571 rc=5 sampled_group_peak_rss_kb=39648 max_process_vmhwm_kb=6224",
       "elapsed_s": 132.5,
       "log": ".bench/xcii533/logs/kernel_subst_031.log",
-      "workdir": ".bench/xcii533/sealed_subst_031"
+      "workdir": ".bench/xcii533/sealed_subst_031",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4036,7 +4168,8 @@
       "outer_cap_line": "cap.sh: group=254070 rc=5 sampled_group_peak_rss_kb=39600 max_process_vmhwm_kb=6124",
       "elapsed_s": 129.5,
       "log": ".bench/xcii533/logs/kernel_subst_032.log",
-      "workdir": ".bench/xcii533/sealed_subst_032"
+      "workdir": ".bench/xcii533/sealed_subst_032",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4066,7 +4199,8 @@
       "outer_cap_line": "cap.sh: group=261505 rc=5 sampled_group_peak_rss_kb=39636 max_process_vmhwm_kb=6188",
       "elapsed_s": 130.0,
       "log": ".bench/xcii533/logs/kernel_subst_033.log",
-      "workdir": ".bench/xcii533/sealed_subst_033"
+      "workdir": ".bench/xcii533/sealed_subst_033",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4096,7 +4230,8 @@
       "outer_cap_line": "cap.sh: group=268800 rc=5 sampled_group_peak_rss_kb=39392 max_process_vmhwm_kb=6192",
       "elapsed_s": 130.2,
       "log": ".bench/xcii533/logs/kernel_subst_034.log",
-      "workdir": ".bench/xcii533/sealed_subst_034"
+      "workdir": ".bench/xcii533/sealed_subst_034",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4126,7 +4261,8 @@
       "outer_cap_line": "cap.sh: group=276341 rc=5 sampled_group_peak_rss_kb=39484 max_process_vmhwm_kb=6208",
       "elapsed_s": 133.6,
       "log": ".bench/xcii533/logs/kernel_subst_035.log",
-      "workdir": ".bench/xcii533/sealed_subst_035"
+      "workdir": ".bench/xcii533/sealed_subst_035",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4156,7 +4292,8 @@
       "outer_cap_line": "cap.sh: group=283831 rc=5 sampled_group_peak_rss_kb=39728 max_process_vmhwm_kb=6168",
       "elapsed_s": 129.8,
       "log": ".bench/xcii533/logs/kernel_subst_036.log",
-      "workdir": ".bench/xcii533/sealed_subst_036"
+      "workdir": ".bench/xcii533/sealed_subst_036",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4186,7 +4323,8 @@
       "outer_cap_line": "cap.sh: group=291275 rc=5 sampled_group_peak_rss_kb=39600 max_process_vmhwm_kb=6192",
       "elapsed_s": 132.7,
       "log": ".bench/xcii533/logs/kernel_subst_037.log",
-      "workdir": ".bench/xcii533/sealed_subst_037"
+      "workdir": ".bench/xcii533/sealed_subst_037",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4216,7 +4354,8 @@
       "outer_cap_line": "cap.sh: group=298743 rc=5 sampled_group_peak_rss_kb=39612 max_process_vmhwm_kb=6160",
       "elapsed_s": 130.1,
       "log": ".bench/xcii533/logs/kernel_subst_038.log",
-      "workdir": ".bench/xcii533/sealed_subst_038"
+      "workdir": ".bench/xcii533/sealed_subst_038",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4246,7 +4385,8 @@
       "outer_cap_line": "cap.sh: group=306067 rc=5 sampled_group_peak_rss_kb=39544 max_process_vmhwm_kb=6188",
       "elapsed_s": 130.5,
       "log": ".bench/xcii533/logs/kernel_subst_039.log",
-      "workdir": ".bench/xcii533/sealed_subst_039"
+      "workdir": ".bench/xcii533/sealed_subst_039",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4276,7 +4416,8 @@
       "outer_cap_line": "cap.sh: group=313783 rc=5 sampled_group_peak_rss_kb=39484 max_process_vmhwm_kb=6184",
       "elapsed_s": 130.2,
       "log": ".bench/xcii533/logs/kernel_subst_040.log",
-      "workdir": ".bench/xcii533/sealed_subst_040"
+      "workdir": ".bench/xcii533/sealed_subst_040",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4306,7 +4447,8 @@
       "outer_cap_line": "cap.sh: group=321131 rc=5 sampled_group_peak_rss_kb=39484 max_process_vmhwm_kb=6188",
       "elapsed_s": 126.3,
       "log": ".bench/xcii533/logs/kernel_subst_041.log",
-      "workdir": ".bench/xcii533/sealed_subst_041"
+      "workdir": ".bench/xcii533/sealed_subst_041",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4336,7 +4478,8 @@
       "outer_cap_line": "cap.sh: group=328395 rc=5 sampled_group_peak_rss_kb=39588 max_process_vmhwm_kb=6132",
       "elapsed_s": 129.6,
       "log": ".bench/xcii533/logs/kernel_subst_042.log",
-      "workdir": ".bench/xcii533/sealed_subst_042"
+      "workdir": ".bench/xcii533/sealed_subst_042",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4366,7 +4509,8 @@
       "outer_cap_line": "cap.sh: group=335758 rc=5 sampled_group_peak_rss_kb=39532 max_process_vmhwm_kb=6188",
       "elapsed_s": 127.2,
       "log": ".bench/xcii533/logs/kernel_subst_043.log",
-      "workdir": ".bench/xcii533/sealed_subst_043"
+      "workdir": ".bench/xcii533/sealed_subst_043",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4396,7 +4540,8 @@
       "outer_cap_line": "cap.sh: group=343080 rc=5 sampled_group_peak_rss_kb=47876 max_process_vmhwm_kb=6200",
       "elapsed_s": 125.7,
       "log": ".bench/xcii533/logs/kernel_subst_044.log",
-      "workdir": ".bench/xcii533/sealed_subst_044"
+      "workdir": ".bench/xcii533/sealed_subst_044",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4426,7 +4571,8 @@
       "outer_cap_line": "cap.sh: group=350185 rc=5 sampled_group_peak_rss_kb=39792 max_process_vmhwm_kb=6224",
       "elapsed_s": 126.8,
       "log": ".bench/xcii533/logs/kernel_subst_045.log",
-      "workdir": ".bench/xcii533/sealed_subst_045"
+      "workdir": ".bench/xcii533/sealed_subst_045",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4456,7 +4602,8 @@
       "outer_cap_line": "cap.sh: group=357591 rc=5 sampled_group_peak_rss_kb=39480 max_process_vmhwm_kb=6212",
       "elapsed_s": 127.0,
       "log": ".bench/xcii533/logs/kernel_subst_046.log",
-      "workdir": ".bench/xcii533/sealed_subst_046"
+      "workdir": ".bench/xcii533/sealed_subst_046",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4486,7 +4633,8 @@
       "outer_cap_line": "cap.sh: group=364891 rc=5 sampled_group_peak_rss_kb=39584 max_process_vmhwm_kb=6168",
       "elapsed_s": 129.8,
       "log": ".bench/xcii533/logs/kernel_subst_047.log",
-      "workdir": ".bench/xcii533/sealed_subst_047"
+      "workdir": ".bench/xcii533/sealed_subst_047",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4516,7 +4664,8 @@
       "outer_cap_line": "cap.sh: group=372179 rc=5 sampled_group_peak_rss_kb=39584 max_process_vmhwm_kb=6176",
       "elapsed_s": 132.7,
       "log": ".bench/xcii533/logs/kernel_subst_048.log",
-      "workdir": ".bench/xcii533/sealed_subst_048"
+      "workdir": ".bench/xcii533/sealed_subst_048",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     },
     {
       "operator": "instruction_substitution",
@@ -4546,23 +4695,214 @@
       "outer_cap_line": "cap.sh: group=379786 rc=5 sampled_group_peak_rss_kb=39676 max_process_vmhwm_kb=6192",
       "elapsed_s": 130.4,
       "log": ".bench/xcii533/logs/kernel_subst_049.log",
-      "workdir": ".bench/xcii533/sealed_subst_049"
+      "workdir": ".bench/xcii533/sealed_subst_049",
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
     }
   ],
   "freeze_file": "research/experiments/xcii533/sweep-freeze.json",
   "freeze": {
-    "deliverable": "T11.92.1",
+    "schema": "tekmerion-sweep-freeze/2",
+    "deliverable": "T11.93.2",
     "experiment": "XCII.533",
     "emitter_path": "target/debug/emit_x86",
-    "emitter_sha256": "a81d2bd182abd917c851c2bebcc41247481359a42b6c2cc783979cc10c790812",
     "pass_close_path": "src/tools/arith_derive/pass_close.rs",
-    "pass_close_sha256": "627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a",
-    "git_revision": "12db16a8a9d46ac81c4b783871befe2e67310c11",
-    "seeds": {
-      "register_permutation": 5331,
-      "schedule_reordering": 5332,
-      "instruction_substitution": 5333
+    "generator_path": "research/experiments/xcii464/generate_variants.py",
+    "population_manifest_path": ".bench/xcii533/generator-manifest.json",
+    "manifest_path": "research/experiments/xcii533/variant-manifest.json",
+    "blended": true,
+    "boundary_commits": [
+      {
+        "task": "XCII.537",
+        "commit": "9576562c02391c2bee78f67dc970ecd2121360aa",
+        "subject": "T11.91.4: route induction obligations by typed identity, not the next ALL_TAC"
+      },
+      {
+        "task": "XCII.538",
+        "commit": "b28009d47408ba914d927337dd01c6993af5675c",
+        "subject": "T11.91.6: type reaching definitions and resolve values at merge nodes"
+      },
+      {
+        "task": "XCII.541",
+        "commit": "391993375894ddf6695a2729e0ed10310e2b38c7",
+        "subject": "T11.91.5: route the cmadd terminal inline on the exit obligation"
+      }
+    ],
+    "phases": [
+      {
+        "phase": 1,
+        "label": "phase 1 (pre-freeze; old emitter)",
+        "identity": {
+          "emitter_sha256": "1f7170b5f742eb0a655f63d87d4b3a59e0618c0fea5f58c91954b2825e738271",
+          "pass_close_sha256": "27ffd799febab34826874b6f5cfecb294f1dd37a62b46f785ad77ec28a651272",
+          "git_revision": "12db16a8a9d46ac81c4b783871befe2e67310c11",
+          "generator_sha256": "2cee02a36b07cd53fad030fb9a6ff4cf803831b7ac4d5d09d47b53aab472fad2",
+          "population_manifest_sha256": "405802c8614b500586182bcc803c4bf831b336d722cf116cdcfde643c5f14e1b",
+          "seeds": {
+            "register_permutation": 5331,
+            "schedule_reordering": 5332,
+            "instruction_substitution": 5333
+          },
+          "kernel": {
+            "hol_entry": {
+              ".bench/hol-light-stamp3/hol.sh": "acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e",
+              ".bench/hol-light-stamp3/hol_lib.cmxa": "789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970"
+            },
+            "library_digests": {
+              ".bench/xcii34/gen/x25_prelude_x86.cmx": "8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484",
+              ".bench/xcii34/gen/x25_prelude_x86.ml": "96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6",
+              ".bench/xcii34/gen/x25_defs.cmx": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405",
+              ".bench/xcii34/gen/x25_defs.ml": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+            }
+          },
+          "configuration": {
+            "TEKMERION_ALG_CLOSE": null,
+            "TEKMERION_BREAK_ACC": null,
+            "TEKMERION_BREAK_CERT": null,
+            "TEKMERION_BREAK_P3": null,
+            "TEKMERION_BREAK_ZT": null,
+            "TEKMERION_DEPENDENCY_ASSEMBLY": null,
+            "TEKMERION_DEPENDENCY_NONEMPTY": null,
+            "TEKMERION_DSFB_BASELINE": null,
+            "TEKMERION_EMPTY_LEMMA_INDEX": null,
+            "TEKMERION_FAULT": null,
+            "TEKMERION_LIVENESS": null,
+            "TEKMERION_LOOP_CONJUNCTS": null,
+            "TEKMERION_MADD_PROLOGUE_UNGUARDED": null,
+            "TEKMERION_MULADD_ANSWER": null,
+            "TEKMERION_PARTIAL": null,
+            "TEKMERION_PARTIAL_TERMS": null,
+            "TEKMERION_PROBLEMS": null,
+            "TEKMERION_RECORD_ANSWERS": null,
+            "TEKMERION_SIM_BACKEND": null,
+            "TEKMERION_SLICE_CONTROL": null,
+            "TEKMERION_SLICE_DEBUG": null,
+            "TEKMERION_STRICT_ACC": null,
+            "TEKMERION_STRICT_CERT": null,
+            "TEKMERION_STRICT_P3": null,
+            "TEKMERION_STRICT_ZT": null
+          },
+          "budgets": {
+            "cap": "3G",
+            "timeout": "900"
+          }
+        },
+        "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54",
+        "ranges": {
+          "register_permutation": [
+            0,
+            49
+          ],
+          "schedule_reordering": [
+            0,
+            25
+          ],
+          "instruction_substitution": [
+            0,
+            10
+          ]
+        },
+        "counts": {
+          "attempted": 87,
+          "checked": 77,
+          "failed": 10
+        }
+      },
+      {
+        "phase": 2,
+        "label": "phase 2 (frozen)",
+        "identity": {
+          "emitter_sha256": "a81d2bd182abd917c851c2bebcc41247481359a42b6c2cc783979cc10c790812",
+          "pass_close_sha256": "627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a",
+          "git_revision": "12db16a8a9d46ac81c4b783871befe2e67310c11",
+          "generator_sha256": "2cee02a36b07cd53fad030fb9a6ff4cf803831b7ac4d5d09d47b53aab472fad2",
+          "population_manifest_sha256": "405802c8614b500586182bcc803c4bf831b336d722cf116cdcfde643c5f14e1b",
+          "seeds": {
+            "register_permutation": 5331,
+            "schedule_reordering": 5332,
+            "instruction_substitution": 5333
+          },
+          "kernel": {
+            "hol_entry": {
+              ".bench/hol-light-stamp3/hol.sh": "acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e",
+              ".bench/hol-light-stamp3/hol_lib.cmxa": "789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970"
+            },
+            "library_digests": {
+              ".bench/xcii34/gen/x25_prelude_x86.cmx": "8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484",
+              ".bench/xcii34/gen/x25_prelude_x86.ml": "96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6",
+              ".bench/xcii34/gen/x25_defs.cmx": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405",
+              ".bench/xcii34/gen/x25_defs.ml": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+            }
+          },
+          "configuration": {
+            "TEKMERION_ALG_CLOSE": null,
+            "TEKMERION_BREAK_ACC": null,
+            "TEKMERION_BREAK_CERT": null,
+            "TEKMERION_BREAK_P3": null,
+            "TEKMERION_BREAK_ZT": null,
+            "TEKMERION_DEPENDENCY_ASSEMBLY": null,
+            "TEKMERION_DEPENDENCY_NONEMPTY": null,
+            "TEKMERION_DSFB_BASELINE": null,
+            "TEKMERION_EMPTY_LEMMA_INDEX": null,
+            "TEKMERION_FAULT": null,
+            "TEKMERION_LIVENESS": null,
+            "TEKMERION_LOOP_CONJUNCTS": null,
+            "TEKMERION_MADD_PROLOGUE_UNGUARDED": null,
+            "TEKMERION_MULADD_ANSWER": null,
+            "TEKMERION_PARTIAL": null,
+            "TEKMERION_PARTIAL_TERMS": null,
+            "TEKMERION_PROBLEMS": null,
+            "TEKMERION_RECORD_ANSWERS": null,
+            "TEKMERION_SIM_BACKEND": null,
+            "TEKMERION_SLICE_CONTROL": null,
+            "TEKMERION_SLICE_DEBUG": null,
+            "TEKMERION_STRICT_ACC": null,
+            "TEKMERION_STRICT_CERT": null,
+            "TEKMERION_STRICT_P3": null,
+            "TEKMERION_STRICT_ZT": null
+          },
+          "budgets": {
+            "cap": "3G",
+            "timeout": "900"
+          }
+        },
+        "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b",
+        "ranges": {
+          "schedule_reordering": [
+            26,
+            49
+          ],
+          "instruction_substitution": [
+            11,
+            49
+          ]
+        },
+        "counts": {
+          "attempted": 63,
+          "checked": 48,
+          "failed": 15
+        }
+      }
+    ],
+    "experiment_ids": {
+      "phase1": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54",
+      "phase2": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
+    }
+  },
+  "blended": true,
+  "experiment_ids": {
+    "phase1": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54",
+    "phase2": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
+  },
+  "phase_counts": {
+    "phase1": {
+      "attempted": 87,
+      "checked": 77,
+      "failed": 10
     },
-    "manifest_path": "research/experiments/xcii533/variant-manifest.json"
+    "phase2": {
+      "attempted": 63,
+      "checked": 48,
+      "failed": 15
+    }
   }
 }

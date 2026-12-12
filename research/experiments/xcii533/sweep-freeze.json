@@ -1,15 +1,188 @@
 {
-  "deliverable": "T11.92.1",
+  "schema": "tekmerion-sweep-freeze/2",
+  "deliverable": "T11.93.2",
   "experiment": "XCII.533",
   "emitter_path": "target/debug/emit_x86",
-  "emitter_sha256": "a81d2bd182abd917c851c2bebcc41247481359a42b6c2cc783979cc10c790812",
   "pass_close_path": "src/tools/arith_derive/pass_close.rs",
-  "pass_close_sha256": "627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a",
-  "git_revision": "12db16a8a9d46ac81c4b783871befe2e67310c11",
-  "seeds": {
-    "register_permutation": 5331,
-    "schedule_reordering": 5332,
-    "instruction_substitution": 5333
-  },
-  "manifest_path": "research/experiments/xcii533/variant-manifest.json"
+  "generator_path": "research/experiments/xcii464/generate_variants.py",
+  "population_manifest_path": ".bench/xcii533/generator-manifest.json",
+  "manifest_path": "research/experiments/xcii533/variant-manifest.json",
+  "blended": true,
+  "boundary_commits": [
+    {
+      "task": "XCII.537",
+      "commit": "9576562c02391c2bee78f67dc970ecd2121360aa",
+      "subject": "T11.91.4: route induction obligations by typed identity, not the next ALL_TAC"
+    },
+    {
+      "task": "XCII.538",
+      "commit": "b28009d47408ba914d927337dd01c6993af5675c",
+      "subject": "T11.91.6: type reaching definitions and resolve values at merge nodes"
+    },
+    {
+      "task": "XCII.541",
+      "commit": "391993375894ddf6695a2729e0ed10310e2b38c7",
+      "subject": "T11.91.5: route the cmadd terminal inline on the exit obligation"
+    }
+  ],
+  "phases": [
+    {
+      "phase": 1,
+      "label": "phase 1 (pre-freeze; old emitter)",
+      "identity": {
+        "emitter_sha256": "1f7170b5f742eb0a655f63d87d4b3a59e0618c0fea5f58c91954b2825e738271",
+        "pass_close_sha256": "27ffd799febab34826874b6f5cfecb294f1dd37a62b46f785ad77ec28a651272",
+        "git_revision": "12db16a8a9d46ac81c4b783871befe2e67310c11",
+        "generator_sha256": "2cee02a36b07cd53fad030fb9a6ff4cf803831b7ac4d5d09d47b53aab472fad2",
+        "population_manifest_sha256": "405802c8614b500586182bcc803c4bf831b336d722cf116cdcfde643c5f14e1b",
+        "seeds": {
+          "register_permutation": 5331,
+          "schedule_reordering": 5332,
+          "instruction_substitution": 5333
+        },
+        "kernel": {
+          "hol_entry": {
+            ".bench/hol-light-stamp3/hol.sh": "acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e",
+            ".bench/hol-light-stamp3/hol_lib.cmxa": "789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970"
+          },
+          "library_digests": {
+            ".bench/xcii34/gen/x25_prelude_x86.cmx": "8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484",
+            ".bench/xcii34/gen/x25_prelude_x86.ml": "96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6",
+            ".bench/xcii34/gen/x25_defs.cmx": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405",
+            ".bench/xcii34/gen/x25_defs.ml": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+          }
+        },
+        "configuration": {
+          "TEKMERION_ALG_CLOSE": null,
+          "TEKMERION_BREAK_ACC": null,
+          "TEKMERION_BREAK_CERT": null,
+          "TEKMERION_BREAK_P3": null,
+          "TEKMERION_BREAK_ZT": null,
+          "TEKMERION_DEPENDENCY_ASSEMBLY": null,
+          "TEKMERION_DEPENDENCY_NONEMPTY": null,
+          "TEKMERION_DSFB_BASELINE": null,
+          "TEKMERION_EMPTY_LEMMA_INDEX": null,
+          "TEKMERION_FAULT": null,
+          "TEKMERION_LIVENESS": null,
+          "TEKMERION_LOOP_CONJUNCTS": null,
+          "TEKMERION_MADD_PROLOGUE_UNGUARDED": null,
+          "TEKMERION_MULADD_ANSWER": null,
+          "TEKMERION_PARTIAL": null,
+          "TEKMERION_PARTIAL_TERMS": null,
+          "TEKMERION_PROBLEMS": null,
+          "TEKMERION_RECORD_ANSWERS": null,
+          "TEKMERION_SIM_BACKEND": null,
+          "TEKMERION_SLICE_CONTROL": null,
+          "TEKMERION_SLICE_DEBUG": null,
+          "TEKMERION_STRICT_ACC": null,
+          "TEKMERION_STRICT_CERT": null,
+          "TEKMERION_STRICT_P3": null,
+          "TEKMERION_STRICT_ZT": null
+        },
+        "budgets": {
+          "cap": "3G",
+          "timeout": "900"
+        }
+      },
+      "experiment_id": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54",
+      "ranges": {
+        "register_permutation": [
+          0,
+          49
+        ],
+        "schedule_reordering": [
+          0,
+          25
+        ],
+        "instruction_substitution": [
+          0,
+          10
+        ]
+      },
+      "counts": {
+        "attempted": 87,
+        "checked": 77,
+        "failed": 10
+      }
+    },
+    {
+      "phase": 2,
+      "label": "phase 2 (frozen)",
+      "identity": {
+        "emitter_sha256": "a81d2bd182abd917c851c2bebcc41247481359a42b6c2cc783979cc10c790812",
+        "pass_close_sha256": "627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a",
+        "git_revision": "12db16a8a9d46ac81c4b783871befe2e67310c11",
+        "generator_sha256": "2cee02a36b07cd53fad030fb9a6ff4cf803831b7ac4d5d09d47b53aab472fad2",
+        "population_manifest_sha256": "405802c8614b500586182bcc803c4bf831b336d722cf116cdcfde643c5f14e1b",
+        "seeds": {
+          "register_permutation": 5331,
+          "schedule_reordering": 5332,
+          "instruction_substitution": 5333
+        },
+        "kernel": {
+          "hol_entry": {
+            ".bench/hol-light-stamp3/hol.sh": "acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e",
+            ".bench/hol-light-stamp3/hol_lib.cmxa": "789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970"
+          },
+          "library_digests": {
+            ".bench/xcii34/gen/x25_prelude_x86.cmx": "8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484",
+            ".bench/xcii34/gen/x25_prelude_x86.ml": "96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6",
+            ".bench/xcii34/gen/x25_defs.cmx": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405",
+            ".bench/xcii34/gen/x25_defs.ml": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+          }
+        },
+        "configuration": {
+          "TEKMERION_ALG_CLOSE": null,
+          "TEKMERION_BREAK_ACC": null,
+          "TEKMERION_BREAK_CERT": null,
+          "TEKMERION_BREAK_P3": null,
+          "TEKMERION_BREAK_ZT": null,
+          "TEKMERION_DEPENDENCY_ASSEMBLY": null,
+          "TEKMERION_DEPENDENCY_NONEMPTY": null,
+          "TEKMERION_DSFB_BASELINE": null,
+          "TEKMERION_EMPTY_LEMMA_INDEX": null,
+          "TEKMERION_FAULT": null,
+          "TEKMERION_LIVENESS": null,
+          "TEKMERION_LOOP_CONJUNCTS": null,
+          "TEKMERION_MADD_PROLOGUE_UNGUARDED": null,
+          "TEKMERION_MULADD_ANSWER": null,
+          "TEKMERION_PARTIAL": null,
+          "TEKMERION_PARTIAL_TERMS": null,
+          "TEKMERION_PROBLEMS": null,
+          "TEKMERION_RECORD_ANSWERS": null,
+          "TEKMERION_SIM_BACKEND": null,
+          "TEKMERION_SLICE_CONTROL": null,
+          "TEKMERION_SLICE_DEBUG": null,
+          "TEKMERION_STRICT_ACC": null,
+          "TEKMERION_STRICT_CERT": null,
+          "TEKMERION_STRICT_P3": null,
+          "TEKMERION_STRICT_ZT": null
+        },
+        "budgets": {
+          "cap": "3G",
+          "timeout": "900"
+        }
+      },
+      "experiment_id": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b",
+      "ranges": {
+        "schedule_reordering": [
+          26,
+          49
+        ],
+        "instruction_substitution": [
+          11,
+          49
+        ]
+      },
+      "counts": {
+        "attempted": 63,
+        "checked": 48,
+        "failed": 15
+      }
+    }
+  ],
+  "experiment_ids": {
+    "phase1": "267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54",
+    "phase2": "58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b"
+  }
 }

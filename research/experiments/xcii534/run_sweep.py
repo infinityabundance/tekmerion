@@ -232,6 +232,10 @@ def run_one(item, log_dir):
 
 
 def write_manifest(path, generator_manifest, generator_data, plan, rows, stop):
+    freeze_path = Path(REPO) / FREEZE_FILE
+    freeze_doc = json.loads(freeze_path.read_text()) if freeze_path.is_file() else {}
+    # The identity binds every row to the exact experiment that produced it.
+    experiment_id = freeze_doc.get("experiment_id")
     by_key = {(r["operator"], r["index"]): r for r in rows}
     entries = []
     counts = {op: {"total": 0, "checked": 0, "refused": 0, "crashed": 0, "not_run": 0}
@@ -246,6 +250,7 @@ def write_manifest(path, generator_manifest, generator_data, plan, rows, stop):
         entry = {
             "operator": op,
             "index": idx,
+            "experiment_id": experiment_id,
             "seed": item["seed"],
             "object_path": item["object"],
             "object_sha256": item["object_sha256"],
@@ -291,6 +296,7 @@ def write_manifest(path, generator_manifest, generator_data, plan, rows, stop):
         "manifest": rel(path),
         "deliverable": "T11.92.12",
         "experiment": generator_data.get("experiment"),
+        "experiment_id": experiment_id,
         "source_generator_manifest": rel(generator_manifest),
         "source_generator_manifest_sha256": sha256_file(generator_manifest),
         "seeds": generator_data.get("seeds"),
@@ -302,10 +308,9 @@ def write_manifest(path, generator_manifest, generator_data, plan, rows, stop):
         "stop": stop,
         "variants": entries,
     }
-    freeze_path = Path(REPO) / FREEZE_FILE
-    if freeze_path.is_file():
+    if freeze_doc:
         manifest["freeze_file"] = FREEZE_FILE
-        manifest["freeze"] = json.loads(freeze_path.read_text())
+        manifest["freeze"] = freeze_doc
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest

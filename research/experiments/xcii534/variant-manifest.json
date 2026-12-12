@@ -87,7 +87,8 @@
       "elapsed_s": 127.3,
       "log": ".bench/xcii534/logs/kernel_sched_000.log",
       "transcript_sha256": "12348c334a1b5f4ac6294fb58c047faa2254ea94407ce7bc793231913dd6854a",
-      "workdir": ".bench/xcii534/sealed_sched_000"
+      "workdir": ".bench/xcii534/sealed_sched_000",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -118,7 +119,8 @@
       "elapsed_s": 128.0,
       "log": ".bench/xcii534/logs/kernel_sched_001.log",
       "transcript_sha256": "defc204bef090c70c739148fb3028861e3025c36e936805ff9aa88d4386b19a4",
-      "workdir": ".bench/xcii534/sealed_sched_001"
+      "workdir": ".bench/xcii534/sealed_sched_001",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -149,7 +151,8 @@
       "elapsed_s": 127.7,
       "log": ".bench/xcii534/logs/kernel_sched_002.log",
       "transcript_sha256": "55d12f9c6bca3553fa1dc4e2ee3bdea2cb9779bfde4d5173ea092e9a607a0478",
-      "workdir": ".bench/xcii534/sealed_sched_002"
+      "workdir": ".bench/xcii534/sealed_sched_002",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -180,7 +183,8 @@
       "elapsed_s": 127.7,
       "log": ".bench/xcii534/logs/kernel_sched_003.log",
       "transcript_sha256": "66734edef8dfdaecad586a301834288e9ac2c0f76688ad67e9826811946373b6",
-      "workdir": ".bench/xcii534/sealed_sched_003"
+      "workdir": ".bench/xcii534/sealed_sched_003",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -211,7 +215,8 @@
       "elapsed_s": 127.6,
       "log": ".bench/xcii534/logs/kernel_sched_004.log",
       "transcript_sha256": "65a4ebcce4bc9f0a5f3c823166e7643e2ab966625a49715c8baa5d88ebf2f564",
-      "workdir": ".bench/xcii534/sealed_sched_004"
+      "workdir": ".bench/xcii534/sealed_sched_004",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -242,7 +247,8 @@
       "elapsed_s": 123.5,
       "log": ".bench/xcii534/logs/kernel_sched_005.log",
       "transcript_sha256": "307a9317638d6d9c0ebd893229e488a8bfb5062ccb96d51665c8327d56a6810f",
-      "workdir": ".bench/xcii534/sealed_sched_005"
+      "workdir": ".bench/xcii534/sealed_sched_005",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -273,7 +279,8 @@
       "elapsed_s": 125.5,
       "log": ".bench/xcii534/logs/kernel_sched_006.log",
       "transcript_sha256": "a4b5baa36754b1a48a0acd0397e55edf4d5599845c3e9f8df7b21a3afc9cfb4f",
-      "workdir": ".bench/xcii534/sealed_sched_006"
+      "workdir": ".bench/xcii534/sealed_sched_006",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -304,7 +311,8 @@
       "elapsed_s": 124.5,
       "log": ".bench/xcii534/logs/kernel_sched_007.log",
       "transcript_sha256": "0cdeb96946083e80a4bf2c927cd5dd0936265af68e349bdb0b7d294e677e1234",
-      "workdir": ".bench/xcii534/sealed_sched_007"
+      "workdir": ".bench/xcii534/sealed_sched_007",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -335,7 +343,8 @@
       "elapsed_s": 123.5,
       "log": ".bench/xcii534/logs/kernel_sched_008.log",
       "transcript_sha256": "5fac530a9525c11e7861ae5ae42c32f2f0c86e3028be72bc8f43e333c109a5c2",
-      "workdir": ".bench/xcii534/sealed_sched_008"
+      "workdir": ".bench/xcii534/sealed_sched_008",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -366,7 +375,8 @@
       "elapsed_s": 128.8,
       "log": ".bench/xcii534/logs/kernel_sched_009.log",
       "transcript_sha256": "983f6777be59080a2908577e09ba3845bb85704bf4acfef1e800803fbe0e6d2d",
-      "workdir": ".bench/xcii534/sealed_sched_009"
+      "workdir": ".bench/xcii534/sealed_sched_009",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -397,7 +407,8 @@
       "elapsed_s": 129.0,
       "log": ".bench/xcii534/logs/kernel_sched_010.log",
       "transcript_sha256": "c593ef925048d046f9db30ef65e11619a724031a2c0fc0d35530227ab44294a0",
-      "workdir": ".bench/xcii534/sealed_sched_010"
+      "workdir": ".bench/xcii534/sealed_sched_010",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -428,7 +439,8 @@
       "elapsed_s": 124.0,
       "log": ".bench/xcii534/logs/kernel_sched_011.log",
       "transcript_sha256": "f89d818ef65ae853e2268db607cb47f928ab4e033e5819cbc34d6dab8a8754e4",
-      "workdir": ".bench/xcii534/sealed_sched_011"
+      "workdir": ".bench/xcii534/sealed_sched_011",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -459,7 +471,8 @@
       "elapsed_s": 124.2,
       "log": ".bench/xcii534/logs/kernel_sched_012.log",
       "transcript_sha256": "de0e005c3dac30430b658e2a784f9b66f9f9ec013ad627c7ca001cd020b43f25",
-      "workdir": ".bench/xcii534/sealed_sched_012"
+      "workdir": ".bench/xcii534/sealed_sched_012",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -490,7 +503,8 @@
       "elapsed_s": 123.5,
       "log": ".bench/xcii534/logs/kernel_sched_013.log",
       "transcript_sha256": "53902c70abc8911897cad0c38ac95d8bf671db0032645fa18fed77f28773754b",
-      "workdir": ".bench/xcii534/sealed_sched_013"
+      "workdir": ".bench/xcii534/sealed_sched_013",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -521,7 +535,8 @@
       "elapsed_s": 125.3,
       "log": ".bench/xcii534/logs/kernel_sched_014.log",
       "transcript_sha256": "07d22df2888822ac5d2b7558109762794619d11f88a0c5f17e5c8486d0022881",
-      "workdir": ".bench/xcii534/sealed_sched_014"
+      "workdir": ".bench/xcii534/sealed_sched_014",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -552,7 +567,8 @@
       "elapsed_s": 126.9,
       "log": ".bench/xcii534/logs/kernel_sched_015.log",
       "transcript_sha256": "c0816fb96b8f8eb758b212eef1b4e9d5d958f1b13656e6fbc1e3664d35b4367c",
-      "workdir": ".bench/xcii534/sealed_sched_015"
+      "workdir": ".bench/xcii534/sealed_sched_015",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -583,7 +599,8 @@
       "elapsed_s": 128.9,
       "log": ".bench/xcii534/logs/kernel_sched_016.log",
       "transcript_sha256": "fe36c85e8fd40b589994d9202a08c33f008ee99e9874326f49632fc4fe98aca0",
-      "workdir": ".bench/xcii534/sealed_sched_016"
+      "workdir": ".bench/xcii534/sealed_sched_016",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -614,7 +631,8 @@
       "elapsed_s": 128.3,
       "log": ".bench/xcii534/logs/kernel_sched_017.log",
       "transcript_sha256": "981877d248a14a593adc73c3da8ea5dc918020fdde3671860d33e65fa50a54ee",
-      "workdir": ".bench/xcii534/sealed_sched_017"
+      "workdir": ".bench/xcii534/sealed_sched_017",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -645,7 +663,8 @@
       "elapsed_s": 125.7,
       "log": ".bench/xcii534/logs/kernel_sched_018.log",
       "transcript_sha256": "077d14eea86710791489d95f1682f22e831eff89fece5dd42e6b77eccee1e252",
-      "workdir": ".bench/xcii534/sealed_sched_018"
+      "workdir": ".bench/xcii534/sealed_sched_018",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -676,7 +695,8 @@
       "elapsed_s": 126.4,
       "log": ".bench/xcii534/logs/kernel_sched_019.log",
       "transcript_sha256": "376ae2fd0cef9808121d145914c68e9878ecf08441a70b2b472c8933dd95bd33",
-      "workdir": ".bench/xcii534/sealed_sched_019"
+      "workdir": ".bench/xcii534/sealed_sched_019",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -707,7 +727,8 @@
       "elapsed_s": 126.6,
       "log": ".bench/xcii534/logs/kernel_sched_020.log",
       "transcript_sha256": "0772df30fba936f68764625aa4a25d7d73144ce1ebfda6318a2a3a5dda23108e",
-      "workdir": ".bench/xcii534/sealed_sched_020"
+      "workdir": ".bench/xcii534/sealed_sched_020",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -738,7 +759,8 @@
       "elapsed_s": 126.9,
       "log": ".bench/xcii534/logs/kernel_sched_021.log",
       "transcript_sha256": "9e139c92f5c31047f949c6a0f36695f3b8f4f0eb58642193fc2c12658b9e8148",
-      "workdir": ".bench/xcii534/sealed_sched_021"
+      "workdir": ".bench/xcii534/sealed_sched_021",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -769,7 +791,8 @@
       "elapsed_s": 128.0,
       "log": ".bench/xcii534/logs/kernel_sched_022.log",
       "transcript_sha256": "a2b218dda6d1e30fb7038a8c99f00d727ac2efa84d11fc8e970319545be3dcb9",
-      "workdir": ".bench/xcii534/sealed_sched_022"
+      "workdir": ".bench/xcii534/sealed_sched_022",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -800,7 +823,8 @@
       "elapsed_s": 128.5,
       "log": ".bench/xcii534/logs/kernel_sched_023.log",
       "transcript_sha256": "af435934c58fe8fb243ac5d6a903cd31f68119c536b36e412ff94f615e4c7f12",
-      "workdir": ".bench/xcii534/sealed_sched_023"
+      "workdir": ".bench/xcii534/sealed_sched_023",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -831,7 +855,8 @@
       "elapsed_s": 124.6,
       "log": ".bench/xcii534/logs/kernel_sched_024.log",
       "transcript_sha256": "ccbc61073cc912720b2b0e472f463ef19a4524589c986540dcf8c15ee5329e15",
-      "workdir": ".bench/xcii534/sealed_sched_024"
+      "workdir": ".bench/xcii534/sealed_sched_024",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -862,7 +887,8 @@
       "elapsed_s": 125.0,
       "log": ".bench/xcii534/logs/kernel_sched_025.log",
       "transcript_sha256": "286f8ffb920fae6b9694d9e48996300f6fa85b4722c3439e7b0ecc29e497a053",
-      "workdir": ".bench/xcii534/sealed_sched_025"
+      "workdir": ".bench/xcii534/sealed_sched_025",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -893,7 +919,8 @@
       "elapsed_s": 124.8,
       "log": ".bench/xcii534/logs/kernel_sched_026.log",
       "transcript_sha256": "466b103dfa1842e1b1250f8d6a2b8846bec3fa92b1d9a50a79718a8f860ce9e0",
-      "workdir": ".bench/xcii534/sealed_sched_026"
+      "workdir": ".bench/xcii534/sealed_sched_026",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -924,7 +951,8 @@
       "elapsed_s": 125.1,
       "log": ".bench/xcii534/logs/kernel_sched_027.log",
       "transcript_sha256": "ff3aad49a054ad098b29e018a35589035f94722c9ae92fe524473232246c6327",
-      "workdir": ".bench/xcii534/sealed_sched_027"
+      "workdir": ".bench/xcii534/sealed_sched_027",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -955,7 +983,8 @@
       "elapsed_s": 126.4,
       "log": ".bench/xcii534/logs/kernel_sched_028.log",
       "transcript_sha256": "7af9779c3e339c85b39e351f230d17eda049549d9d00893da54bdd2660029e58",
-      "workdir": ".bench/xcii534/sealed_sched_028"
+      "workdir": ".bench/xcii534/sealed_sched_028",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -986,7 +1015,8 @@
       "elapsed_s": 125.0,
       "log": ".bench/xcii534/logs/kernel_sched_029.log",
       "transcript_sha256": "addf3cd518d6ba818464c88adb22643b148c4ac28d5661b1f985e8b3f6e9cdcf",
-      "workdir": ".bench/xcii534/sealed_sched_029"
+      "workdir": ".bench/xcii534/sealed_sched_029",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1017,7 +1047,8 @@
       "elapsed_s": 125.1,
       "log": ".bench/xcii534/logs/kernel_sched_030.log",
       "transcript_sha256": "db8b3aacb5ae1b6ae724ddd17b033d5473bee63dcb3d870b33186da92c6b79a8",
-      "workdir": ".bench/xcii534/sealed_sched_030"
+      "workdir": ".bench/xcii534/sealed_sched_030",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1048,7 +1079,8 @@
       "elapsed_s": 128.0,
       "log": ".bench/xcii534/logs/kernel_sched_031.log",
       "transcript_sha256": "7f9a801192fde68296cd5f0dde75b380d82e580ce7720163e9728dc12fe8ed67",
-      "workdir": ".bench/xcii534/sealed_sched_031"
+      "workdir": ".bench/xcii534/sealed_sched_031",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1079,7 +1111,8 @@
       "elapsed_s": 127.4,
       "log": ".bench/xcii534/logs/kernel_sched_032.log",
       "transcript_sha256": "8516e8ec722dc45110ac6efd9c23ff2e9a8c4a64b7d1282d2a94cc74a8083fac",
-      "workdir": ".bench/xcii534/sealed_sched_032"
+      "workdir": ".bench/xcii534/sealed_sched_032",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1110,7 +1143,8 @@
       "elapsed_s": 124.9,
       "log": ".bench/xcii534/logs/kernel_sched_033.log",
       "transcript_sha256": "83165743a2a13e03a1855d4e31d8ed49ecf72e47debc4193b31efa58536a0981",
-      "workdir": ".bench/xcii534/sealed_sched_033"
+      "workdir": ".bench/xcii534/sealed_sched_033",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1141,7 +1175,8 @@
       "elapsed_s": 124.8,
       "log": ".bench/xcii534/logs/kernel_sched_034.log",
       "transcript_sha256": "6f0b858511614542120ba821d8a850059c36c401a300985fc852fde549668a63",
-      "workdir": ".bench/xcii534/sealed_sched_034"
+      "workdir": ".bench/xcii534/sealed_sched_034",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1172,7 +1207,8 @@
       "elapsed_s": 125.3,
       "log": ".bench/xcii534/logs/kernel_sched_035.log",
       "transcript_sha256": "e336c26e8ace6b490980e1d65bc5ddf5d17de32879a812d55f5699ec0cf32056",
-      "workdir": ".bench/xcii534/sealed_sched_035"
+      "workdir": ".bench/xcii534/sealed_sched_035",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1203,7 +1239,8 @@
       "elapsed_s": 124.7,
       "log": ".bench/xcii534/logs/kernel_sched_036.log",
       "transcript_sha256": "0774c105a579007064ee9aa8d9b1f0c6899afc3cc75bd00921e676b84ac7ff47",
-      "workdir": ".bench/xcii534/sealed_sched_036"
+      "workdir": ".bench/xcii534/sealed_sched_036",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1234,7 +1271,8 @@
       "elapsed_s": 125.4,
       "log": ".bench/xcii534/logs/kernel_sched_037.log",
       "transcript_sha256": "3cd696b4c580c82ffc712569731cf09de36c83497a58035c138638e33dacb214",
-      "workdir": ".bench/xcii534/sealed_sched_037"
+      "workdir": ".bench/xcii534/sealed_sched_037",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1265,7 +1303,8 @@
       "elapsed_s": 128.7,
       "log": ".bench/xcii534/logs/kernel_sched_038.log",
       "transcript_sha256": "c022d87d4fbb2390000a94b22a4954855fa31712c440a5e620603167674fc195",
-      "workdir": ".bench/xcii534/sealed_sched_038"
+      "workdir": ".bench/xcii534/sealed_sched_038",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1296,7 +1335,8 @@
       "elapsed_s": 128.6,
       "log": ".bench/xcii534/logs/kernel_sched_039.log",
       "transcript_sha256": "781493e00afcdaaa534eff3a03f477d589075353932cb58d2d25695d4299b476",
-      "workdir": ".bench/xcii534/sealed_sched_039"
+      "workdir": ".bench/xcii534/sealed_sched_039",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1327,7 +1367,8 @@
       "elapsed_s": 125.3,
       "log": ".bench/xcii534/logs/kernel_sched_040.log",
       "transcript_sha256": "32dcade090a227d7e74f8766e97157e5d08cd00a9d8f2372f600768bbdc58ff3",
-      "workdir": ".bench/xcii534/sealed_sched_040"
+      "workdir": ".bench/xcii534/sealed_sched_040",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1358,7 +1399,8 @@
       "elapsed_s": 126.3,
       "log": ".bench/xcii534/logs/kernel_sched_041.log",
       "transcript_sha256": "0dc1d043ac3a2950dfe1a9fd43cadae93a480858ae2b9725166a04b1cf2d664b",
-      "workdir": ".bench/xcii534/sealed_sched_041"
+      "workdir": ".bench/xcii534/sealed_sched_041",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1389,7 +1431,8 @@
       "elapsed_s": 127.7,
       "log": ".bench/xcii534/logs/kernel_sched_042.log",
       "transcript_sha256": "dd9892db9fd4750e31a2626b74609ecedafee735b7a2da88d7cfc4835948267b",
-      "workdir": ".bench/xcii534/sealed_sched_042"
+      "workdir": ".bench/xcii534/sealed_sched_042",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1420,7 +1463,8 @@
       "elapsed_s": 127.6,
       "log": ".bench/xcii534/logs/kernel_sched_043.log",
       "transcript_sha256": "fbcaaa53cc5b9a71f4936dce936215f1286496e2a78dec5084526515e2019cde",
-      "workdir": ".bench/xcii534/sealed_sched_043"
+      "workdir": ".bench/xcii534/sealed_sched_043",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1451,7 +1495,8 @@
       "elapsed_s": 124.3,
       "log": ".bench/xcii534/logs/kernel_sched_044.log",
       "transcript_sha256": "9dede0a3928d29fd0bd843c14ba1a60641a524920be3d97f9893284328e2f10d",
-      "workdir": ".bench/xcii534/sealed_sched_044"
+      "workdir": ".bench/xcii534/sealed_sched_044",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1482,7 +1527,8 @@
       "elapsed_s": 124.4,
       "log": ".bench/xcii534/logs/kernel_sched_045.log",
       "transcript_sha256": "7b8b9d772a057763b49f56cbb47da59680d8011d896bebb5488fdb8aeb2a9943",
-      "workdir": ".bench/xcii534/sealed_sched_045"
+      "workdir": ".bench/xcii534/sealed_sched_045",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1513,7 +1559,8 @@
       "elapsed_s": 123.9,
       "log": ".bench/xcii534/logs/kernel_sched_046.log",
       "transcript_sha256": "20071c01396dff92b8ae68743c31086bb36ed4d9dbfc89f6c0b12c2a1de472b5",
-      "workdir": ".bench/xcii534/sealed_sched_046"
+      "workdir": ".bench/xcii534/sealed_sched_046",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1544,7 +1591,8 @@
       "elapsed_s": 128.5,
       "log": ".bench/xcii534/logs/kernel_sched_047.log",
       "transcript_sha256": "d5e90f57ae8529a2d4d8b55363ca10696df4f6a1a08baf2f0b6e5647cb611674",
-      "workdir": ".bench/xcii534/sealed_sched_047"
+      "workdir": ".bench/xcii534/sealed_sched_047",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1575,7 +1623,8 @@
       "elapsed_s": 127.9,
       "log": ".bench/xcii534/logs/kernel_sched_048.log",
       "transcript_sha256": "8864f26b716772b8740a810acb947c7ded6bcea04c9c0f051f7835f7714dba98",
-      "workdir": ".bench/xcii534/sealed_sched_048"
+      "workdir": ".bench/xcii534/sealed_sched_048",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     },
     {
       "operator": "schedule_reordering",
@@ -1606,22 +1655,81 @@
       "elapsed_s": 128.0,
       "log": ".bench/xcii534/logs/kernel_sched_049.log",
       "transcript_sha256": "80ff1df7ee749da8b52cf1fe5a5f214aad3a8cb7e5781d0196845f360a7ffe28",
-      "workdir": ".bench/xcii534/sealed_sched_049"
+      "workdir": ".bench/xcii534/sealed_sched_049",
+      "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
     }
   ],
   "freeze_file": "research/experiments/xcii534/sweep-freeze.json",
   "freeze": {
-    "deliverable": "T11.92.12",
+    "schema": "tekmerion-sweep-freeze/2",
+    "deliverable": "T11.93.2",
     "experiment": "XCII.534",
     "emitter_path": "target/debug/emit_x86",
-    "emitter_sha256": "143b2799197ffd784868dee8f00546384db7180cb30be18616773c55bbd1d478",
     "pass_close_path": "src/tools/arith_derive/pass_close.rs",
+    "generator_path": "research/experiments/xcii464/generate_variants.py",
+    "population_manifest_path": "research/experiments/xcii534/generator-manifest.json",
+    "manifest_path": "research/experiments/xcii534/variant-manifest.json",
+    "emitter_sha256": "143b2799197ffd784868dee8f00546384db7180cb30be18616773c55bbd1d478",
     "pass_close_sha256": "627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a",
     "git_revision": "4d8de54a8ddd7436f72d3cce2c1682aee0695adc",
     "seeds": {
       "schedule_reordering": 5334
     },
-    "population_manifest_path": "research/experiments/xcii534/generator-manifest.json",
-    "population_manifest_sha256": "b151fc898ab44f48e71ce3b5228517ba5ca319610e754b36b6b408ce0762c595"
-  }
+    "population_manifest_sha256": "b151fc898ab44f48e71ce3b5228517ba5ca319610e754b36b6b408ce0762c595",
+    "identity": {
+      "emitter_sha256": "143b2799197ffd784868dee8f00546384db7180cb30be18616773c55bbd1d478",
+      "pass_close_sha256": "627134d201aa618894e4682ccdb4669f9381f0d946087441e95339528d62637a",
+      "git_revision": "4d8de54a8ddd7436f72d3cce2c1682aee0695adc",
+      "generator_sha256": "2cee02a36b07cd53fad030fb9a6ff4cf803831b7ac4d5d09d47b53aab472fad2",
+      "population_manifest_sha256": "b151fc898ab44f48e71ce3b5228517ba5ca319610e754b36b6b408ce0762c595",
+      "seeds": {
+        "schedule_reordering": 5334
+      },
+      "kernel": {
+        "hol_entry": {
+          ".bench/hol-light-stamp3/hol.sh": "acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e",
+          ".bench/hol-light-stamp3/hol_lib.cmxa": "789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970"
+        },
+        "library_digests": {
+          ".bench/xcii34/gen/x25_prelude_x86.cmx": "8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484",
+          ".bench/xcii34/gen/x25_prelude_x86.ml": "96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6",
+          ".bench/xcii34/gen/x25_defs.cmx": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405",
+          ".bench/xcii34/gen/x25_defs.ml": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+        }
+      },
+      "configuration": {
+        "TEKMERION_ALG_CLOSE": null,
+        "TEKMERION_BREAK_ACC": null,
+        "TEKMERION_BREAK_CERT": null,
+        "TEKMERION_BREAK_P3": null,
+        "TEKMERION_BREAK_ZT": null,
+        "TEKMERION_DEPENDENCY_ASSEMBLY": null,
+        "TEKMERION_DEPENDENCY_NONEMPTY": null,
+        "TEKMERION_DSFB_BASELINE": null,
+        "TEKMERION_EMPTY_LEMMA_INDEX": null,
+        "TEKMERION_FAULT": null,
+        "TEKMERION_LIVENESS": null,
+        "TEKMERION_LOOP_CONJUNCTS": null,
+        "TEKMERION_MADD_PROLOGUE_UNGUARDED": null,
+        "TEKMERION_MULADD_ANSWER": null,
+        "TEKMERION_PARTIAL": null,
+        "TEKMERION_PARTIAL_TERMS": null,
+        "TEKMERION_PROBLEMS": null,
+        "TEKMERION_RECORD_ANSWERS": null,
+        "TEKMERION_SIM_BACKEND": null,
+        "TEKMERION_SLICE_CONTROL": null,
+        "TEKMERION_SLICE_DEBUG": null,
+        "TEKMERION_STRICT_ACC": null,
+        "TEKMERION_STRICT_CERT": null,
+        "TEKMERION_STRICT_P3": null,
+        "TEKMERION_STRICT_ZT": null
+      },
+      "budgets": {
+        "cap": "3G",
+        "timeout": "900"
+      }
+    },
+    "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
+  },
+  "experiment_id": "dfd81ec94d643143af40a91991ac3684413c1cccb9005137a0f124176daf5ee6"
 }

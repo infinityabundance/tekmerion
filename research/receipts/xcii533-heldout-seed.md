@@ -611,3 +611,22 @@ Nothing was committed or pushed. The schedule tactic failures remain a
 held-out robustness gap recorded as `refused`; the substitution rows are
 no longer provisional and the schedule rows are no longer partially run.
 
+## Correction (T11.93.2): XCII.533 is a two-phase blend
+
+The single identity previously recorded for this run was wrong: the freeze file
+was written before the final 63 checks, and three source changes landed between
+the phases — typed induction routing (XCII.537, commit
+`9576562c02391c2bee78f67dc970ecd2121360aa`), typed reaching definitions
+(XCII.538, commit `b28009d47408ba914d927337dd01c6993af5675c`) and the inline
+cmadd terminal (XCII.541, commit
+`391993375894ddf6695a2729e0ed10310e2b38c7`) — so phase 1 (old emitter
+`1f7170b5…`, `pass_close.rs` `27ffd799…`) and phase 2 (frozen emitter
+`a81d2bd1…`, `pass_close.rs` `627134d2…`) have different `experiment_id`s
+(phase 1 `267add983679315659d65e479988ea33a4b81f5dec8acc3bc14f3522c23d4e54`,
+phase 2 `58b6ed37b53aea3d2b2bf76f7bb584fbc89c7b78937ca0ac6c332ebfe524867b`).
+Phase 1 covered register 000–049, schedule 000–025 and substitution 000–010
+(87 attempted: 77 checked + 10 failed); phase 2 covered schedule 026–049 and
+substitution 011–049 (63 attempted: 48 checked + 15 failed). The reported
+**125/150 is therefore a blend**; the single-engine number must come from a
+fresh sweep of the seeds, not from this run.
+
