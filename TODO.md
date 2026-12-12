@@ -21401,6 +21401,16 @@ ledger edits for this section are committed with the work they record, not as se
   case, principal initialisation/preservation/back-edge, exit and tail composition).
   *Acceptance:* sealed `status=checked`/`hyp=0`/`frees=0`/mask `1,2,3`, or a smaller named residual
   per obligation.
+  **Progress with a named residual (2026-12-12, XCII.541).** The tail `Exit` obligation is now
+  routed by identity to `cmadd_terminal_exit_tactic`: the tail invariant carries `read R11 s = word 0`
+  and `read ZF s <=> (read RDI s = word 0)`; the tactic ghost-captures `CF`, derives
+  `DIVMOD_UNIQ` quotient/remainder from the carried identity plus `BIGNUM_FROM_MEMORY_BOUND`, steps
+  `jne`/`adc $0,r11`/`mov r11,rax`, and unfolds `lowdigits`/`highdigits` **inline** (no module added
+  to the sealed load path; no `MESON`). One 6G/600 s run: arithmetic closes, then the first exit step
+  raises `Failure("mk_comb: types do not agree")`; the fail-closed wrapper reverts it and the
+  residual stays **9 subgoals** (tail exit 117→126, tail back/pres/init/boundary, principal
+  back/pres/init, `MIN p n = 1`). Candidate `6b1751be…` (4587 B); kernel rc 0, ~55 s, peak 0.30 GiB.
+  Next probe: the `int64` `read CF` ghost against `X86_FORCE_CONDITIONAL_CONV` (the madd exit form).
 - [x] **T11.91.6 (P1)** Replace the silent straight-line fallback in reaching flag definitions with
   explicit outcomes: `Unique(FlagDefinition)`, `PathDependent(Vec<GuardedDefinition>)`,
   `Undefined`, `Unsupported`. *Acceptance:* path-dependence is refused or recorded as a DSFB

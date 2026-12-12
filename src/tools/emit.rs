@@ -14760,7 +14760,7 @@ fn cmadd_principal_answer_tactic(
     // refuses (rather than falling back to the first `ALL_TAC`) when the exit
     // cannot be identified exactly once.
     let obligations = arith_derive::padown_obligations(&format!("MIN {p} {n} - 1"));
-    let exit_tactic = match cmadd_exit_obligation_tactic(plan, z, c, x, d, a) {
+    let exit_tactic = match cmadd_exit_obligation_tactic(exec, plan, z, c, x, d, a) {
         Ok(tactic) => tactic,
         Err(error) => {
             // Fail-closed at the branch: the goal is left untouched, and the
@@ -14804,13 +14804,9 @@ fn cmadd_principal_answer_tactic(
     ))
 }
 
-/// T11.91.4: the exit obligation's transformation is the decoded tail loop
-/// induction (`ENSURES_WHILE_PADOWN_TAC`) over the remaining `p - MIN p n`
-/// limbs, attached **by identity** to the exit premise.  The terminal
-/// stored-limb / accumulator bridge that closes the tail's own exit is
-/// `CMADD_TERMINAL` (`tools/cmadd_principal_check.ml`); it is named in the
-/// receipt as the residual because the sealed load path does not carry that
-/// lemma (T11.91.5), not because the route is ambiguous.
+/// T11.91.4/T11.91.5: the exit obligation's transformation is the decoded tail
+/// loop induction (`ENSURES_WHILE_PADOWN_TAC`) over the remaining
+/// `p - MIN p n` limbs, attached **by identity** to the exit premise.
 ///
 /// The tail stores `r11` at limb `MIN` and then propagates the carry through
 /// the remaining limbs; after `i` remaining iterations the carried identity is
@@ -14820,9 +14816,23 @@ fn cmadd_principal_answer_tactic(
 /// ```
 ///
 /// which is exactly the decoded recurrence (not a shape invented for the
-/// tactic).  The whole branch is wrapped fail-closed: if the tail tactic cannot
-/// be applied the exit goal is left untouched and the typed refusal is printed.
+/// tactic).  The tail loop keeps the terminal register `r11` zeroed after the
+/// first store (it is the carry-out register only through the exit `adc`), and
+/// its `dec`/`jne` test leaves `ZF` holding the `RDI = 0` branch condition; both
+/// are carried in the invariant so the exit premise is self-contained.
+///
+/// The tail's own **exit** premise is the terminal stored-limb / accumulator
+/// bridge.  It is discharged **inline** by [`cmadd_terminal_exit_tactic`] from
+/// the prelude lemmas `DIVMOD_UNIQ` and `BIGNUM_FROM_MEMORY_BOUND` (itself the
+/// `DIGITSUM_BOUND` digit bound), not by loading `CMADD_TERMINAL` from
+/// `tools/cmadd_principal_check.ml`: the module route would add `Library/words.ml`
+/// plus nine helper theorems to the sealed load path, while the two lemmas are
+/// already on it through `x25_prelude_x86`.
+///
+/// The whole branch is wrapped fail-closed: if the tail tactic cannot be applied
+/// the exit goal is left untouched and the typed refusal is printed.
 fn cmadd_exit_obligation_tactic(
+    exec: &str,
     plan: &shape::LoopPlan,
     z: &str,
     c: &str,
@@ -14846,6 +14856,12 @@ fn cmadd_exit_obligation_tactic(
     let tail_head = tail.head_offset;
     let tail_test = tail.test_offset;
     let count = "(p - MIN p n) - 1";
+    // `p /\ (frame)` is the paired shape `ENSURES_WHILE_PADOWN_TAC` splits with
+    // `dest_conj`.  The terminal register value zeroed by the tail body
+    // (`read R11 = word 0`) and the exit branch condition (`ZF <=> RDI = 0`) are
+    // carried as facts so the terminal exit premise is self-contained: the tail
+    // `mov $0,r11; adc r11,(mem); dec rdi; jne` keeps `r11` at zero and leaves
+    // `ZF` reflecting the just-decremented counter at both the head and the test.
     let invariant = format!(
         "\\i s. (read {counter} s = word i /\\ \
          read R10 s = word (p - i) /\\ \
@@ -14853,15 +14869,18 @@ fn cmadd_exit_obligation_tactic(
          read RDX s = word {c} /\\ read R9 s = word {c} /\\ \
          bignum_from_memory (word {z},p) s + \
            2 EXP (64 * (p - i)) * bitval (read CF s) \
-           = {d} + {c} * {a})"
+           = {d} + {c} * {a}) /\\ \
+         read R11 s = word 0 /\\ \
+         (read ZF s <=> (read {counter} s = word 0))"
     );
-    // Route the tail's own premises by identity as well, so the exit slot of the
-    // tail (the terminal residual) is named rather than the last `ALL_TAC`.
+    // Route the tail's own premises by identity as well: the terminal exit bridge
+    // goes to the tail's `Exit` premise, not to whatever slot is last.
     let tail_obligations = arith_derive::padown_obligations(count);
+    let terminal = cmadd_terminal_exit_tactic(exec, z, c, d, a);
     let (tail_exit, tail_branches) = arith_derive::route_obligation(
         &tail_obligations,
         &arith_derive::InductionObligation::Exit,
-        "ALL_TAC",
+        &terminal,
         "ALL_TAC",
     )
     .map_err(|error| {
@@ -14869,7 +14888,7 @@ fn cmadd_exit_obligation_tactic(
             "the cmadd tail exit obligation cannot be routed: {error}"
         ))
     })?;
-    debug_assert_eq!(tail_branches[tail_exit], "ALL_TAC");
+    debug_assert_eq!(tail_branches[tail_exit], terminal);
     Ok(format!(
         "(fun g -> try \
            (ENSURES_WHILE_PADOWN_TAC `{count}` `0` `pc + 0x{tail_head:x}` `pc + 0x{tail_test:x}` `{invariant}` THEN \
@@ -14877,6 +14896,52 @@ fn cmadd_exit_obligation_tactic(
          with e -> (print_string (\"CMADD_EXIT_ROUTE_REFUSED: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))",
         tail_branches.join(" ; ")
     ))
+}
+
+/// T11.91.5: the terminal stored-limb / accumulator bridge that closes the
+/// **tail's own exit** premise (test at `pc + 0x75`, postcondition at
+/// `pc + 0x7e`).  The exit runs `jne` (untaken: the test's `dec` left `ZF` set),
+/// `adc $0,r11` with `r11 = word 0`, and `mov r11,rax`, so `rax` becomes
+/// `word (bitval CF)`.  From the carried identity
+///
+/// ```text
+/// bignum_from_memory (word z,p) s + 2^(64*p) * bitval(read CF s) = d + c*a
+/// ```
+/// and `bignum_from_memory (word z,p) s < 2^(64*p)`, `DIVMOD_UNIQ` gives the
+/// quotient/remainder pair; unfolding `lowdigits`/`highdigits` then yields the
+/// postcondition.  The carry is ghost-captured as `carry:bool` so the `adc`
+/// step does not have to thread a flag that the step itself overwrites, and the
+/// `bignum_from_memory` remainder is expressed in the `read (memory :> bytes …)`
+/// form the simulator migrates across a step.  Every application is a prelude
+/// lemma already on the sealed load path (`DIVMOD_UNIQ`,
+/// `BIGNUM_FROM_MEMORY_BOUND`, `BIGNUM_FROM_MEMORY_BYTES`); `CMADD_TERMINAL`
+/// from `tools/cmadd_principal_check.ml` is not loaded.  The branch is wrapped
+/// fail-closed: a failed terminal leaves the exit premise untouched.
+fn cmadd_terminal_exit_tactic(exec: &str, z: &str, c: &str, d: &str, a: &str) -> String {
+    format!(
+        "(fun g -> try \
+           (GHOST_INTRO_TAC `carry:bool` `read CF` THEN \
+            REWRITE_TAC(!simulation_precanon_thms) THEN \
+            ENSURES_INIT_TAC \"s0\" THEN \
+            SUBGOAL_THEN `read ZF s0` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
+            SUBGOAL_THEN `read R11 s0 = word 0` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
+            SUBGOAL_THEN `({d} + {c} * {a}) DIV (2 EXP (64 * p)) = bitval carry /\\ \
+                          ({d} + {c} * {a}) MOD (2 EXP (64 * p)) = bignum_from_memory (word {z},p) s0` \
+              STRIP_ASSUME_TAC THENL \
+              [ MATCH_MP_TAC DIVMOD_UNIQ THEN CONJ_TAC THENL \
+                  [ RULE_ASSUM_TAC(REWRITE_RULE[SUB_0]) THEN \
+                    MATCH_MP_TAC (NUM_RING `bb + nn * cc = dd ==> dd = cc * nn + bb`) THEN \
+                    ASM_REWRITE_TAC[] ; \
+                    MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND ] ; \
+                ALL_TAC ] THEN \
+            RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES]) THEN \
+            X86_STEPS_TAC {exec} (1--3) THEN \
+            ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
+            REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[] THEN \
+            RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN \
+            ASM_REWRITE_TAC[lowdigits; highdigits]) g \
+         with e -> (print_string (\"CMADD_TERMINAL_FAIL: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))"
+    )
 }
 
 /// The kernel-checked fold `MULADD_FOLD_N` (XCII.317, `tools/muladd_check.ml`),
