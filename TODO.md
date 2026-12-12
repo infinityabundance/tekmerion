@@ -20480,8 +20480,21 @@ section; it is never a production dependency.
   cryptographically; ensure the adjudication record authenticates the exact certificate checked.
   T11.83.6 covers the bundle roles; the certificate/adjudication binding needs its own control.
   *Acceptance:* a substituted certificate with recomputed hashes is refused.
+  **Done (2026-12-12, XCII.532).** `tools/dependency_closure.py --substitution-control` substitutes a
+  certificate and recomputes every record-local hash; admission refuses it
+  (`adjudication:answer_sha256-mismatch` and `answer_fed_sha256-mismatch`). The binding that holds
+  is the **adjudication event** (re-hashed `capture.log.gz`, `CheckedVerdict.answer_sha256`,
+  `answer_fed` manifest digest), not the record-local hash.
 - [ ] **T11.86.4.5** Complete dependency-closed replay for every advertised accepted artefact
   (including the 256th). *Acceptance:* 256/256 dependency-closed, or explicit per-row gaps.
+  **Audited with explicit gaps (2026-12-12, XCII.532).** `research/axis-a/dependency-closure.csv`:
+  **223/256 rows fully closed**, 33 rows with named gaps (18 with 7 gaps, 15 with those plus
+  `certificate`); 4106 of 4352 component cells closed. The gap components are kernel/engine/
+  configuration/transcript/proof_key/construction_key/observation_key (historical rows that did not
+  record them) plus certificate for 15 rows whose current emission differs from the certificate
+  record. **15 rows are `currently_admissible=yes` with a certificate gap**; the table records the
+  reason (`certificate-recorded-emission-mismatch:no`) and `reviewer-conjunction-v1` does not
+  conjoin current reproducibility. This is a named gap, not an inferred closure.
 - [ ] **T11.86.4.6** Establish complete evidence collection roots and deterministic reproduction
   from clean environments; validate authenticity independently of construction. *Acceptance:* a
   clean clone reproduces one advertised result without `.bench/` or a development receipt.
