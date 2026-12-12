@@ -21544,6 +21544,12 @@ the outstanding checks. Ledger edits are committed with the work they record.
   earliest divergent proof obligation between a successful and an unsuccessful executable sharing an
   answer digest. *Acceptance:* a machine-readable residual per failure (obligation, step, expected
   vs observed relation), not free text only.
+  **Done (2026-12-12, XCII.543).** All **25** held-out schedule failures are extracted and classified
+  (not by index): **obligation `Exit` for all 25**, failing tactic `dest_eq` (13) or `hd` (12). Every
+  failure reaches `NESTED_PRODUCT_BRIDGE` and raises before the exit-close marker `TT_START`, so the
+  earliest divergence from the paired success is the `Exit` obligation. `structured-residuals.json`
+  has a per-row record with object/answer digests and transcript digest; 8 tests; seed 5332 is now a
+  development seed.
 - [ ] **T11.92.7 (P0)** Complete the `cmadd` executable theorem. *Acceptance:* sealed
   `status=checked`/`hyp=0`/`frees=0`/mask `1,2,3`, or a smaller named residual per obligation.
 - [ ] **T11.92.8 (P1)** Demonstrate **DSFB-driven scheduling generalisation**: derive a mechanism
