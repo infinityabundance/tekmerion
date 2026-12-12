@@ -19,8 +19,20 @@
 //! Non-x86 instruction sets are not modelled: [`effect`] returns `None` for any
 //! other `arch`, so [`preserves_flags`] is `false` there.  The ARM callers never
 //! consult this predicate; they read an explicit `cbz`/`cbnz` operand instead.
+//!
+//! [`reaching_flag_definitions`] is the CFG-aware form of the same question:
+//! it walks the decoded control-flow graph backwards from a branch and returns,
+//! for each flag the branch condition reads, the instruction(s) that define it.
+//! It does not assume the definition is adjacent to the branch.  The per-flag
+//! write test uses the authoritative x86 flag model in
+//! [`crate::tools::arith_derive`]; an instruction outside that model is a
+//! possible writer of every flag, so an unknown instruction still stops the
+//! scan.
 
+use crate::tools::arith_derive::{x86_flag_model, ConditionCode, FlagId};
+use crate::tools::cfg::Cfg;
 use crate::tools::derive::Step;
+use std::collections::BTreeSet;
 
 /// The effect of one recognised instruction on the condition flags, memory and
 /// registers.
@@ -152,18 +164,75 @@ pub(crate) fn reaching_flag_writer(
         .find(|&index| !preserves_flags(&steps[index], arch))
 }
 
+/// Whether `mnemonic` writes no general register through its first operand
+/// (a compare, test, store, branch, call or return).
+fn first_operand_is_read_only(mnemonic: &str) -> bool {
+    let mnemonic = mnemonic.trim().to_ascii_lowercase();
+    mnemonic.starts_with("cmp")
+        || mnemonic.starts_with("test")
+        || matches!(
+            mnemonic.as_str(),
+            "cmn"
+                | "tst"
+                | "push"
+                | "pushq"
+                | "ret"
+                | "retq"
+                | "call"
+                | "jmp"
+                | "b"
+                | "loop"
+                | "cbz"
+                | "cbnz"
+                | "tbz"
+                | "tbnz"
+        )
+        || mnemonic.starts_with("b.")
+        || (mnemonic.starts_with('j') && mnemonic != "jmp")
+}
+
+/// The destination register token of `step`, if its first operand is one.
+fn destination_token(step: &Step) -> Option<&str> {
+    if first_operand_is_read_only(&step.mnemonic) {
+        return None;
+    }
+    let dest = step.operands.first()?.trim();
+    // A memory reference (`mov [rsi],rax`) is not a register destination.
+    if dest.contains('[') {
+        return None;
+    }
+    Some(dest.trim_start_matches('%'))
+}
+
+/// The SSA/state version of one operand token at a definition point: the
+/// number of earlier instructions that write the same token as their
+/// destination.  A register token therefore names the value the definition
+/// consumed, not a later value written between the definition and the branch.
+fn operand_version(steps: &[Step], index: usize, operand: &str) -> usize {
+    let operand = operand.trim().trim_start_matches('%');
+    steps[..index]
+        .iter()
+        .filter(|prior| {
+            destination_token(prior)
+                .map(|dest| dest.eq_ignore_ascii_case(operand))
+                .unwrap_or(false)
+        })
+        .count()
+}
+
 /// The flag definition a conditional branch reads.
 ///
 /// `index` is the step that last wrote (or may have written) the flags before
 /// the branch.  `operands_at_comparison` are the operand tokens as decoded on
-/// that step -- the *definition* point.
+/// that step -- the *definition* point -- and `operand_versions` names their
+/// SSA/state version there.
 ///
 /// **These are not the operand tokens at the branch.**  A flag-preserving
 /// instruction between the definition and the branch (for example
 /// `mov r10,rbx`) can overwrite a register, so reading that register at the
 /// branch would yield a later SSA version than the one the flags were computed
-/// from.  The branch predicate must use `operands_at_comparison`, and must
-/// resolve any SSA version at `index`, not at the branch.
+/// from.  The branch predicate must use `operands_at_comparison` and
+/// `operand_versions`, which are resolved at `index`, not at the branch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ReachingFlagDefinition {
     /// Index in `steps` of the flag-writing (or unmodelled) instruction.
@@ -172,11 +241,33 @@ pub(crate) struct ReachingFlagDefinition {
     pub mnemonic: String,
     /// The operand tokens as decoded at the comparison, i.e. at `index`.
     pub operands_at_comparison: Vec<String>,
+    /// The SSA/state version of each operand in `operands_at_comparison`,
+    /// counted at `index` (see [`operand_version`]).
+    pub operand_versions: Vec<usize>,
+}
+
+/// The definition record for the instruction at `index`.
+fn definition_at(steps: &[Step], index: usize) -> ReachingFlagDefinition {
+    let step = &steps[index];
+    ReachingFlagDefinition {
+        index,
+        mnemonic: step.mnemonic.clone(),
+        operands_at_comparison: step.operands.clone(),
+        operand_versions: step
+            .operands
+            .iter()
+            .map(|operand| operand_version(steps, index, operand))
+            .collect(),
+    }
 }
 
 /// Locate the flag definition a branch at `tail` reads, together with the
 /// operand tokens at the comparison point (see [`ReachingFlagDefinition`] for
 /// why those tokens, not branch-time values, are the ones to use).
+///
+/// This is the straight-line scan.  [`reaching_flag_definition_in_cfg`] adds
+/// the CFG-aware walk and falls back to this scan when the graph cannot name a
+/// single definition.
 pub(crate) fn reaching_flag_definition(
     steps: &[Step],
     head: usize,
@@ -184,12 +275,157 @@ pub(crate) fn reaching_flag_definition(
     arch: &str,
 ) -> Option<ReachingFlagDefinition> {
     let index = reaching_flag_writer(steps, head, tail, arch)?;
-    let step = &steps[index];
-    Some(ReachingFlagDefinition {
-        index,
-        mnemonic: step.mnemonic.clone(),
-        operands_at_comparison: step.operands.clone(),
-    })
+    Some(definition_at(steps, index))
+}
+
+/// Whether `step` writes `flag`, conservatively.
+///
+/// An instruction the conservative model already knows preserves the flags (the
+/// [`effect`] set) writes nothing.  Otherwise the authoritative x86 flag model
+/// decides per flag; an instruction outside that model is a possible writer of
+/// every flag, which keeps the "unknown instructions stop the scan" refusal.
+/// Non-x86 sets are not modelled, so every non-preserving instruction there is
+/// a possible writer of every flag.
+fn writes_flag(step: &Step, flag: FlagId, arch: &str) -> bool {
+    if preserves_flags(step, arch) {
+        return false;
+    }
+    if arch == "x86" {
+        match x86_flag_model(&step.mnemonic, &step.operands) {
+            Ok(model) => model.effect(flag).is_written(),
+            Err(_) => true,
+        }
+    } else {
+        true
+    }
+}
+
+/// The step indices that define `flag` on some backward CFG path from
+/// `branch`, scanning each block from its terminator to its leader and then
+/// following every predecessor edge.
+fn reaching_writers_for_flag(
+    steps: &[Step],
+    cfg: &Cfg,
+    branch: usize,
+    flag: FlagId,
+    arch: &str,
+) -> Vec<usize> {
+    let mut writers: BTreeSet<usize> = BTreeSet::new();
+    let mut seen: BTreeSet<(usize, usize)> = BTreeSet::new();
+    // Each work item is `(block, exclusive upper bound)`.  The branch's own
+    // block is scanned only up to the branch; a predecessor block is scanned
+    // in full, because its terminator executes before the edge is taken.
+    let mut work = vec![(cfg.block_of_step(branch), branch)];
+    while let Some((block_id, upper)) = work.pop() {
+        if !seen.insert((block_id, upper)) {
+            continue;
+        }
+        let block = &cfg.blocks[block_id];
+        let mut found = false;
+        let mut index = upper.min(block.end);
+        while index > block.start {
+            index -= 1;
+            if writes_flag(&steps[index], flag, arch) {
+                writers.insert(index);
+                found = true;
+                break;
+            }
+        }
+        if found {
+            continue;
+        }
+        for &pred in &block.preds {
+            work.push((pred, cfg.blocks[pred].end));
+        }
+    }
+    writers.into_iter().collect()
+}
+
+/// One flag read by a branch and the instruction indices that define it on the
+/// backward CFG paths.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FlagReachingDefinition {
+    /// The flag the branch condition reads.
+    pub flag: FlagId,
+    /// Every step index that writes `flag` on some path to the branch, sorted.
+    /// More than one index means the paths disagree; the definition is not
+    /// single-valued.
+    pub indices: Vec<usize>,
+}
+
+/// The definitions of every flag a conditional branch reads, found by walking
+/// the decoded CFG backwards.  Unlike [`reaching_flag_definition`], this does
+/// not assume the definition is adjacent: it crosses block boundaries along
+/// predecessor edges.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ReachingFlagDefinitions {
+    /// One entry per flag in the branch condition's read set.
+    pub flags: Vec<FlagReachingDefinition>,
+}
+
+impl ReachingFlagDefinitions {
+    /// The single instruction that defines every flag the branch reads.
+    ///
+    /// `None` when a flag has no found writer or when the paths resolve to
+    /// different instructions: in that case the caller's conservative fallback
+    /// applies, never a guessed definition.
+    pub(crate) fn unique_definition(&self, steps: &[Step]) -> Option<ReachingFlagDefinition> {
+        let mut chosen: Option<usize> = None;
+        for flag in &self.flags {
+            let index = match flag.indices.as_slice() {
+                [only] => *only,
+                _ => return None,
+            };
+            match chosen {
+                None => chosen = Some(index),
+                Some(previous) if previous == index => {}
+                Some(_) => return None,
+            }
+        }
+        Some(definition_at(steps, chosen?))
+    }
+}
+
+/// The flag definitions a conditional branch at `branch` reads, walking the
+/// decoded control-flow graph backwards through the intervening blocks.
+///
+/// Returns `None` when `branch` is not a conditional branch the flag model
+/// recognises, or when it is out of range.
+pub(crate) fn reaching_flag_definitions(
+    steps: &[Step],
+    cfg: &Cfg,
+    branch: usize,
+    arch: &str,
+) -> Option<ReachingFlagDefinitions> {
+    let condition = ConditionCode::from_mnemonic(&steps.get(branch)?.mnemonic)?;
+    let flags = condition
+        .reads()
+        .iter()
+        .map(|&flag| FlagReachingDefinition {
+            flag,
+            indices: reaching_writers_for_flag(steps, cfg, branch, flag, arch),
+        })
+        .collect();
+    Some(ReachingFlagDefinitions { flags })
+}
+
+/// The single flag definition a branch at `branch` reads, using the CFG-aware
+/// walk and falling back to the straight-line scan over `head..branch` when the
+/// graph does not name exactly one definition.
+///
+/// The fallback preserves the callers' existing conservative behaviour: it can
+/// only ever report a step the backward scan reaches, and an unknown
+/// instruction still stops it.
+pub(crate) fn reaching_flag_definition_in_cfg(
+    steps: &[Step],
+    cfg: &Cfg,
+    branch: usize,
+    head: usize,
+    arch: &str,
+) -> Option<ReachingFlagDefinition> {
+    reaching_flag_definitions(steps, cfg, branch, arch)
+        .and_then(|definitions| definitions.unique_definition(steps))
+        .or_else(|| reaching_flag_definition(steps, head, branch, arch))
 }
 
 #[cfg(test)]
@@ -312,6 +548,168 @@ mod tests {
         assert_eq!(steps[1].operands[0], "r10");
         assert_eq!(steps[1].mnemonic, "mov");
         assert!(preserves_flags(&steps[1], "x86"));
+    }
+
+    /// A step at an explicit address, so the CFG builder can resolve branch
+    /// targets (x86 raw targets are trimmed by `X86_TRIM_BYTES = 4`).
+    fn addressed(index: usize, address: i64, mnemonic: &str, operands: &[&str]) -> Step {
+        let mut step = Step::new(
+            index,
+            mnemonic,
+            operands.iter().map(|operand| operand.to_string()).collect(),
+        );
+        step.address = address;
+        step
+    }
+
+    #[test]
+    fn the_cfg_scan_agrees_with_the_straight_line_scan_on_existing_shapes() {
+        // (a) Consolidation is behaviour-preserving: on the straight-line shapes
+        // the callers already handled, the CFG-aware lookup names the same
+        // definition as the old scan.
+        let shapes: [&[(&str, &[&str])]; 5] = [
+            &[
+                ("cmp", &["r10", "rdi"]),
+                ("mov", &["r14", "r15"]),
+                ("jb", &["0x4"]),
+            ],
+            &[
+                ("cmp", &["r10", "rdi"]),
+                ("lea", &["r12", "[rcx+rax*8]"]),
+                ("jb", &["0x4"]),
+            ],
+            &[
+                ("cmp", &["r10", "rdi"]),
+                ("add", &["r10", "0x8"]),
+                ("jb", &["0x4"]),
+            ],
+            &[("cmp", &["r10", "rdi"]), ("mystery", &[]), ("jb", &["0x4"])],
+            &[("dec", &["rdi"]), ("jne", &["0x4"])],
+        ];
+        for shape in shapes {
+            let steps: Vec<Step> = shape
+                .iter()
+                .enumerate()
+                .map(|(i, (mnemonic, operands))| addressed(i, (i as i64) * 4, mnemonic, operands))
+                .collect();
+            let cfg = crate::tools::cfg::build(&steps, "x86");
+            let branch = steps.len() - 1;
+            let linear = reaching_flag_definition(&steps, 0, branch, "x86");
+            let with_cfg = reaching_flag_definition_in_cfg(&steps, &cfg, branch, 0, "x86");
+            assert_eq!(with_cfg, linear, "shape {shape:?}");
+        }
+    }
+
+    #[test]
+    fn a_flag_preserving_instruction_in_an_intervening_block_finds_the_compare() {
+        // (b) Positive control with the compare and the branch in different
+        // blocks: `cmp; jmp L; mov; L: jb`.  The `mov` block is between the
+        // compare block and the branch block.
+        let steps = vec![
+            addressed(0, 0, "cmp", &["r10", "rdi"]),
+            addressed(1, 4, "jmp", &["0x10"]),
+            addressed(2, 8, "mov", &["r14", "r15"]),
+            addressed(3, 12, "jb", &["0x4"]),
+        ];
+        let cfg = crate::tools::cfg::build(&steps, "x86");
+        let definitions =
+            reaching_flag_definitions(&steps, &cfg, 3, "x86").expect("jb is a known condition");
+        assert_eq!(definitions.flags.len(), 1);
+        assert_eq!(definitions.flags[0].flag, FlagId::Cf);
+        assert_eq!(
+            definitions.flags[0].indices,
+            [0],
+            "the compare remains the CF definition across the intervening block"
+        );
+        let definition = reaching_flag_definition_in_cfg(&steps, &cfg, 3, 0, "x86")
+            .expect("a definition is found");
+        assert_eq!(definition.index, 0);
+        assert_eq!(definition.mnemonic, "cmp");
+        assert_eq!(definition.operands_at_comparison, ["r10", "rdi"]);
+    }
+
+    #[test]
+    fn a_flag_clobber_in_an_intervening_block_stops_the_scan() {
+        // (c) Negative control: `cmp; jmp L; add; L: jb`.  The two backward
+        // paths disagree, so no single definition is named and the conservative
+        // fallback stops at the `add` rather than reaching the `cmp`.
+        let steps = vec![
+            addressed(0, 0, "cmp", &["r10", "rdi"]),
+            addressed(1, 4, "jmp", &["0x10"]),
+            addressed(2, 8, "add", &["r10", "0x8"]),
+            addressed(3, 12, "jb", &["0x4"]),
+        ];
+        let cfg = crate::tools::cfg::build(&steps, "x86");
+        let definitions =
+            reaching_flag_definitions(&steps, &cfg, 3, "x86").expect("jb is a known condition");
+        assert_eq!(
+            definitions.flags[0].indices,
+            [0, 2],
+            "both backward paths contribute a CF definition"
+        );
+        assert!(
+            definitions.unique_definition(&steps).is_none(),
+            "the paths disagree, so there is no single definition"
+        );
+        let definition = reaching_flag_definition_in_cfg(&steps, &cfg, 3, 0, "x86")
+            .expect("the fallback stops at the add");
+        assert_eq!(definition.index, 2);
+        assert_eq!(definition.mnemonic, "add");
+    }
+
+    #[test]
+    fn a_redefined_operand_keeps_the_comparison_version_not_the_branch_version() {
+        // (d) Reordered flag dependency: the compare's operands are modified in
+        // an intervening block after the compare.  The definition must name the
+        // versions at the comparison, not at the branch.
+        let steps = vec![
+            addressed(0, 0, "cmp", &["r10", "rdi"]),
+            addressed(1, 4, "jmp", &["0x10"]),
+            addressed(2, 8, "mov", &["r10", "rbx"]),
+            addressed(3, 12, "jb", &["0x4"]),
+        ];
+        let cfg = crate::tools::cfg::build(&steps, "x86");
+        let definition = reaching_flag_definition_in_cfg(&steps, &cfg, 3, 0, "x86")
+            .expect("the compare is found");
+        assert_eq!(definition.index, 0);
+        assert_eq!(definition.mnemonic, "cmp");
+        assert_eq!(definition.operands_at_comparison, ["r10", "rdi"]);
+        assert_eq!(
+            definition.operand_versions,
+            [0, 0],
+            "r10/rdi at the comparison are their entry versions"
+        );
+        // At the branch, `r10` has been rewritten once, so its branch-time
+        // version is 1.  The branch predicate must use version 0.
+        assert_eq!(operand_version(&steps, 3, "r10"), 1);
+        assert_ne!(
+            definition.operand_versions[0],
+            operand_version(&steps, 3, "r10")
+        );
+    }
+
+    #[test]
+    fn per_flag_definitions_follow_the_branch_condition() {
+        // A `jb` reads only CF, which `inc` leaves alone; a `jne` reads ZF,
+        // which `inc` writes.  The CFG walk names the compare for `jb` and the
+        // `inc` for `jne`.
+        let with = |branch: &str| {
+            let steps = vec![
+                addressed(0, 0, "cmp", &["r10", "rdi"]),
+                addressed(1, 4, "inc", &["r10"]),
+                addressed(2, 8, branch, &["0x4"]),
+            ];
+            let cfg = crate::tools::cfg::build(&steps, "x86");
+            let definitions = reaching_flag_definitions(&steps, &cfg, 2, "x86")
+                .expect("a known conditional branch");
+            definitions
+                .flags
+                .iter()
+                .map(|flag| (flag.flag, flag.indices.clone()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(with("jb"), vec![(FlagId::Cf, vec![0])]);
+        assert_eq!(with("jne"), vec![(FlagId::Zf, vec![1])]);
     }
 
     #[test]

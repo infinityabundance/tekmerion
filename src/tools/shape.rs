@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[path = "instruction_effect.rs"]
 pub(crate) mod instruction_effect;
 
-use instruction_effect::reaching_flag_definition;
+use instruction_effect::reaching_flag_definition_in_cfg;
 
 /// The structural class of a straight-line arithmetic slice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -6790,17 +6790,24 @@ fn step_regs(step: &Step, arch: &str) -> (Vec<String>, Vec<String>) {
 /// Flag-preserving instructions between that step and the branch do not change
 /// the test: a scheduler that moves a `mov` into the gap must not hide the
 /// bound compare.  The flag definition is located by
-/// [`instruction_effect::reaching_flag_definition`], whose operand tokens are
-/// the ones at the comparison point; the tested register is read from those
-/// tokens, never from the values at the branch, because a flag-preserving
-/// instruction in the gap may have redefined the register.
-fn test_register(steps: &[Step], arch: &str, head: usize, tail: usize) -> Option<String> {
+/// [`instruction_effect::reaching_flag_definition_in_cfg`], which walks the
+/// decoded control-flow graph backwards through the intervening blocks and
+/// returns operand tokens at the comparison point; the tested register is read
+/// from those tokens, never from the values at the branch, because a
+/// flag-preserving instruction in the gap may have redefined the register.
+fn test_register(
+    steps: &[Step],
+    cfg: &cfg::Cfg,
+    arch: &str,
+    head: usize,
+    tail: usize,
+) -> Option<String> {
     let b = &steps[tail];
     if arch == "arm" && matches!(b.mnemonic.as_str(), "cbz" | "cbnz" | "tbz" | "tbnz") {
         return b.operands.first().and_then(|o| reg_token(o, arch));
     }
     if tail > head {
-        let definition = reaching_flag_definition(steps, head, tail, arch);
+        let definition = reaching_flag_definition_in_cfg(steps, cfg, tail, head, arch);
         if let Some(definition) = definition {
             if is_dedicated_compare(&definition.mnemonic) {
                 for operand in &definition.operands_at_comparison {
@@ -7074,6 +7081,7 @@ fn detect_nested(
 /// Recover one loop phase from its head and tail branch steps.
 fn derive_phase(
     steps: &[Step],
+    cfg: &cfg::Cfg,
     arch: &str,
     head_step: usize,
     tail_step: usize,
@@ -7092,7 +7100,7 @@ fn derive_phase(
     if seq.is_empty() {
         return None;
     }
-    let test_reg = test_register(steps, arch, head_step, tail_step);
+    let test_reg = test_register(steps, cfg, arch, head_step, tail_step);
     let chosen = test_reg
         .as_ref()
         .and_then(|tr| seq.iter().rposition(|(r, _)| r == tr))
@@ -7109,11 +7117,11 @@ fn derive_phase(
     {
         tail_step
     } else {
-        // The loop test is the last flag-setting step before the branch.  When
-        // that is a dedicated compare, it is the test point even if a
-        // flag-preserving instruction was scheduled between it and the branch;
-        // otherwise the branch itself is the test (`dec`/`jne`).
-        match reaching_flag_definition(steps, head_step, tail_step, arch) {
+        // The loop test is the last flag-setting step before the branch,
+        // reached through the CFG.  When that is a dedicated compare, it is the
+        // test point even if intervening blocks were scheduled between it and
+        // the branch; otherwise the branch itself is the test (`dec`/`jne`).
+        match reaching_flag_definition_in_cfg(steps, cfg, tail_step, head_step, arch) {
             Some(definition) if is_dedicated_compare(&definition.mnemonic) => definition.index,
             _ => tail_step,
         }
@@ -7144,7 +7152,7 @@ fn derive_phase(
 fn collect_phases(cfg: &cfg::Cfg, steps: &[Step], arch: &str) -> Vec<LoopPhase> {
     cfg.backward_branches(steps)
         .into_iter()
-        .filter_map(|(tail, head)| derive_phase(steps, arch, head, tail))
+        .filter_map(|(tail, head)| derive_phase(steps, cfg, arch, head, tail))
         .collect()
 }
 
