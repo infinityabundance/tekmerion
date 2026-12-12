@@ -21694,6 +21694,13 @@ committed with the work they record.
   standard answer kernel-checks, all development variants still check, and the old answer is recorded
   as superseded with both digests. Re-adjudicate the new output and test the population.
   *Acceptance:* a supersession record with both digests and the new verdict; no silent overwrite.
+  **Mechanism done (2026-12-12, XCII.551).** `tools/answer_version.py` implements the rule: a new
+  certificate version is recorded only when its transcript carries
+  `status=checked hyp=0 frees=0 axiom_mask=1,2,3`, **every** development variant independently
+  carries a verdict bound to its object digest, and the old digest is preserved as `supersedes` in
+  an append-only registry. Byte-identical answers, missing verdicts, unbound variants and duplicate
+  records are refused (7 tests). It has not yet been used, because no new standard answer has been
+  produced since it landed; the exit generalisation (T11.94.2) is its first intended use.
 - [ ] **T11.94.2 (P0)** Re-apply the exit generalisation under the versioning rule and resolve the two
   residual classes: displaced high-word promotion (`hd`) and conditional branch normalisation
   (`dest_eq`). *Acceptance:* the six sampled failures close, or each names a smaller residual; the
