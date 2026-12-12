@@ -25077,19 +25077,69 @@ fn build_short(
                     nested_phases.push(pair.inner);
                 }
                 let mut sequential_composed = false;
+                // T11.89.22: instantiate each sequential phase's recurrence over
+                // its own decoded bound.  This is the Rust-level counterpart of
+                // the kernel-checked `CMADD_PRINCIPAL` / `CMADD_TAIL` summaries:
+                // the per-iteration relation composed from the typed lift, summed
+                // over the decoded counter's extent.  The nested-loop path only
+                // summed inside `plan.nested`; the sequential shape reaches the
+                // same summation without the nested gate.
+                let mut sequential_summaries: Vec<(usize, String, arith_derive::Summation)> =
+                    Vec::new();
                 for (index, phase) in plan.phases.iter().enumerate() {
-                    if index == plan.principal || nested_phases.contains(&index) {
+                    // Include the principal phase: for a sequential (non-nested)
+                    // shape it is one of the disjoint phases and must be summed
+                    // over its own bound too.  Only phases that belong to a
+                    // nested pair are covered by the nested loop above.
+                    if nested_phases.contains(&index) {
                         continue;
                     }
                     let slice = &steps[phase.head_step..phase.tail_step];
                     match arith_derive::compose_body(arch_kind, slice) {
                         arith_derive::BodyComposition::Composed(composed) => {
                             sequential_composed = true;
-                            inner_detail.push(format!(
-                                "the sequential phase (counter {}) composes per iteration to `{}`",
-                                phase.counter,
-                                composed.render_with(arith_derive::Base::Exp64)
-                            ));
+                            let rendered = composed.render_with(arith_derive::Base::Exp64);
+                            let extent = format!("N{index}");
+                            match arith_derive::LoopBound::from_decoded_in_region(
+                                &steps,
+                                arch,
+                                &phase.counter,
+                                phase.head_offset,
+                                extent,
+                            ) {
+                                Ok(bound) => match arith_derive::sum_over_bound(
+                                    &composed.relation,
+                                    &bound,
+                                ) {
+                                    Ok(summation) => {
+                                        let summed = summation.render_with(arith_derive::Base::Exp64);
+                                        println!(
+                                            "ROUTE_REASON reason=sequential-summary index={} counter={} bound={} relation={}",
+                                            index, phase.counter, bound.extent, summed
+                                        );
+                                        inner_detail.push(format!(
+                                            "the sequential phase (counter {}) composes per iteration to `{}` and sums over its decoded bound to `{}` ({})",
+                                            phase.counter,
+                                            rendered,
+                                            summed,
+                                            summation.scope_note()
+                                        ));
+                                        sequential_summaries.push((
+                                            index,
+                                            phase.counter.clone(),
+                                            summation,
+                                        ));
+                                    }
+                                    Err(reason) => inner_detail.push(format!(
+                                        "the sequential phase (counter {}) composes per iteration to `{}` but its symbolic summation refuses: {reason}",
+                                        phase.counter, rendered
+                                    )),
+                                },
+                                Err(reason) => inner_detail.push(format!(
+                                    "the sequential phase (counter {}) composes per iteration to `{}` but its decoded bound refuses: {reason}",
+                                    phase.counter, rendered
+                                )),
+                            }
                         }
                         arith_derive::BodyComposition::Missing(missing) => {
                             inner_detail.push(format!(
@@ -25141,6 +25191,33 @@ fn build_short(
                         }
                     }
                 }
+                if !sequential_summaries.is_empty() {
+                    let phases: Vec<String> = sequential_summaries
+                        .iter()
+                        .map(|(index, counter, summation)| {
+                            format!("{}:{}:{}", index, counter, summation.bound.extent)
+                        })
+                        .collect();
+                    println!(
+                        "ROUTE_REASON reason=sequential-summed count={} phases=[{}]",
+                        sequential_summaries.len(),
+                        phases.join(",")
+                    );
+                }
+                // The phases whose recurrence could not be summed over its own
+                // bound; their exact refusal is in `inner_detail`.
+                let unsummed: Vec<String> = plan
+                    .phases
+                    .iter()
+                    .enumerate()
+                    .filter(|(index, _)| !nested_phases.contains(index))
+                    .filter(|(index, _)| !sequential_summaries.iter().any(|(i, _, _)| i == index))
+                    .map(|(index, phase)| format!("{index}:{}", phase.counter))
+                    .collect();
+                let summed_names: Vec<String> = sequential_summaries
+                    .iter()
+                    .map(|(index, counter, _)| format!("{index}:{counter}"))
+                    .collect();
                 let inner_detail = if inner_detail.is_empty() {
                     "no inner phase is decoded".to_string()
                 } else {
@@ -25149,9 +25226,11 @@ fn build_short(
                 let remaining = if summed.is_empty() {
                     if let Some(assembly) = &sequential_assembled {
                         format!(
-                            "the disjoint phases are ordered by the decoded control flow (`{}`), and every crossing quantity is checked and bound by name (`{}`); the sequential assembly path is therefore established and no longer requires the nested-loop gate. What remains is the kernel instantiation of each phase's recurrence over its own decoded bound and the terminal stored-limb/accumulator bridge, not the phase assembly itself. The 64x64->128 product is not the blocker.",
+                            "the disjoint phases are ordered by the decoded control flow (`{}`), and every crossing quantity is checked and bound by name (`{}`); the sequential assembly path is therefore established and no longer requires the nested-loop gate. The phase recurrence(s) [{summed}] are summed over their own decoded bounds (the Rust-level `CMADD_PRINCIPAL`/`CMADD_TAIL` summary); the phase recurrence(s) [{unsummed}] still refuse the summation by name (the exact reason is above), which is the `CMADD_PRINCIPAL`/`CMADD_TOTAL_FOLD` instantiation gap for those phases, and the terminal stored-limb/accumulator bridge `CMADD_TERMINAL` (`nsum_{{k<p}} B^k*s_k = lowdigits (d + c*a) p` together with `C_p = highdigits (d + c*a) p`) remains to be instantiated. The 64x64->128 product is not the blocker.",
                             assembly.render_order(),
-                            assembly.render_handoffs()
+                            assembly.render_handoffs(),
+                            summed = if summed_names.is_empty() { "none".to_string() } else { summed_names.join(", ") },
+                            unsummed = if unsummed.is_empty() { "none".to_string() } else { unsummed.join(", ") }
                         )
                     } else if sequential_composed {
                         "The stored-limb tail composes as its own typed recurrence; what remains is the sequential assembly of the principal transition with that tail (channelling the principal's terminal accumulator and carry into the tail entry, and linking the stored-limb phases across the two loops), which the nested-loop composition path does not express (T11.77.22). The 64x64->128 product is not the blocker.".to_string()
