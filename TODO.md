@@ -21336,3 +21336,77 @@ Every explicit instruction in the review is captured here.
   **Done (2026-12-11, XCII.520).** Three decoded-fact gates (entry boundary, close shape, pointer
   scan) close all 12 with `status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`. Substitution is
   **34/50 checked**; only the 16 address-build shapes stop at the product identity (T11.90.19).
+
+## T11.91 — Review intake, 2026-12-12 (post-`a4be32c`)
+
+Every explicit instruction in the review and the accompanying note is captured here. The
+review places a temporary moratorium on new infrastructure and asks for mathematical closure;
+ledger edits for this section are committed with the work they record, not as separate commits.
+
+- [~] **T11.91.1 (P0)** Run a **held-out seed**: generate a fresh mutation population with seeds
+  not used during development, run the emitter and the HOL kernel on every variant, and record each
+  variant's **full verdict line** (`===CLOSED===`/`===RESIDUAL===`, `status`, `hyp`, `frees`,
+  `axiom_mask`, conclusion/object digests) in the manifest — not aggregate counts only.
+  *Acceptance:* a per-variant verdict table for the held-out population, with the seed and the
+  generation command recorded, and the standard/development answers unchanged.
+  **Progress (2026-12-12, XCII.533).** Seeds **5331/5332/5333**; the generator is parameterised and
+  the default run still reproduces the XCII.464 content (6/6 generator tests).
+  `research/experiments/xcii533/variant-manifest.json` has **all 150** entries with full fields
+  (object/query/answer digests, kernel status, hyp, frees, mask, conclusion/object digests, verbatim
+  verdict). Kernel results so far: **register_permutation 50/50 checked**, schedule_reordering
+  16 checked / 10 `===TACTIC EXCEPTION===` / 24 not run, instruction_substitution 11 checked / 39 not
+  run. Every checked row is `status=checked`, `hyp=0`, `frees=0`, mask `1,2,3`; 0 crashes; standard
+  madd `ac6c4c0e…` unchanged. The 10 held-out schedule tactic failures are a genuine robustness gap
+  and are recorded as rows. Remaining: continue the sweep from schedule 026 and substitution 011.
+- [ ] **T11.91.2 (P0)** Report **ARM registry coverage** as its own metric and port the ARM
+  registry for the families named in the sealed refusal census (18 of 35 refusals were ARM registry
+  misses, the largest single class). *Acceptance:* the coverage table by arch/op is reported, and
+  at least the census families are recognised by the registry (or each refusal names the exact
+  missing entry).
+- [ ] **T11.91.3 (P0)** Make the sealed jail carry the sealed guard flags, so the engine runs
+  tree-isolated *and* in `sealed-eval` mode in one command. *Acceptance:* a jail self-test and a
+  run that passes `--sealed-eval --sealed-manifest … --freeze-tag …` inside the jail; a sealed
+  success under a guard alone does not count as independent.
+- [ ] **T11.91.4 (P0)** Typed **induction-obligation routing**: target `Initialisation`,
+  `Preservation`, `BackEdge`, `Exit`, `Termination`, `BoundaryCase` by semantic identity rather than
+  the next `ALL_TAC` position. *Acceptance:* an enum and a selector used by the generated cmadd
+  tactic, with a negative control that a mis-routed obligation is refused instead of applied.
+- [ ] **T11.91.5 (P0)** Complete the `cmadd` theorem: the five remaining obligations (single-limb
+  case, principal initialisation/preservation/back-edge, exit and tail composition).
+  *Acceptance:* sealed `status=checked`/`hyp=0`/`frees=0`/mask `1,2,3`, or a smaller named residual
+  per obligation.
+- [ ] **T11.91.6 (P1)** Replace the silent straight-line fallback in reaching flag definitions with
+  explicit outcomes: `Unique(FlagDefinition)`, `PathDependent(Vec<GuardedDefinition>)`,
+  `Undefined`, `Unsupported`. *Acceptance:* path-dependence is refused or recorded as a DSFB
+  obligation, never resolved by a linear scan.
+- [ ] **T11.91.7 (P1)** Complete CFG-aware SSA: reaching **value** definitions with merge nodes,
+  instead of counting preceding writes in instruction order. *Acceptance:* operand versions come
+  from reaching definitions at the merge, tested on a diamond and a loop.
+- [ ] **T11.91.8 (P1)** Rename the dependency-closure metric to **evidence-record completeness**,
+  state explicitly that it does not replay every theorem or verify every referenced artifact, and
+  resolve or explicitly schedule the 33 evidence-record gaps.
+  *Acceptance:* tool and report use the new name and boundary; the 15 admissible rows with a
+  certificate gap are either explained per row or removed from the admissible set.
+- [ ] **T11.91.9 (P1)** Retain the certificate-substitution control as a **permanent negative
+  control** in the test suite. *Acceptance:* a test that substitutes a certificate, recomputes
+  record-local hashes, and requires refusal by the adjudication-event binding.
+- [ ] **T11.91.10 (P1)** Treat the 47 sealed targets as **development fixtures** and preserve a
+  separate, independently selected population for future blind testing.
+  *Acceptance:* the fixture status is recorded in the sealed report, and a fresh independent
+  population is registered before its receipts are written.
+- [ ] **T11.91.11 (P1)** Use the tracker rather than extend it: advance the audit cursor with real
+  audits (A7 → A8+) and keep the ledger edits inside the work commits.
+  *Acceptance:* `audited` count advances with acceptance evidence, and no new administrative tool is
+  added for this section.
+- [ ] **T11.91.12 (P0)** Certified **quotient-witness synthesis** (Montgomery, division and modular
+  arithmetic leverage). *Acceptance:* a reusable certified constructor, or a named residual.
+- [ ] **T11.91.13 (P0)** Live **higher-order DSFB integration**: one stored failure → residual →
+  mechanism → certified mechanism → transfer, in the production path.
+  *Acceptance:* a reproducible trace with no hand-authored intermediate.
+- [ ] **T11.91.14 (P1)** Lean 4 construction compatibility; currently blocked (no toolchain, no
+  network). *Acceptance:* a pinned Lean check, or the blocker recorded with the failing command.
+- [ ] **T11.91.15 (P1)** Executable Rust checker soundness. *Acceptance:* a refinement theorem for
+  a defined fragment, or the exact open obligation.
+- [ ] **T11.91.16 (Process)** Ledger updates go in the same commit as the work they record; no new
+  infrastructure subsystems until the mathematical items above move.
+  *Acceptance:* the commit log for this section shows work+ledger pairs, not standalone "record" commits.
