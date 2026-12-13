@@ -4442,7 +4442,6 @@ CONJ_TAC THENL [{bound}; REAL_INTEGER_TAC]"
 /// -- rather than a reverted failure.
 fn mont_quotient_witness_close(plan: &MontReductionPlan, words: &[String]) -> String {
     let m = &plan.modulus;
-    let a = &plan.operand;
     let f = plan.factor_bits;
     let qlist = words.join(";");
     format!(
@@ -4465,11 +4464,16 @@ EXISTS_TAC `bignum_of_wordlist[{qlist}]` THEN\n\
 CONJ_TAC THENL\n\
  [MATCH_MP_TAC BIGNUM_FROM_WORDLIST_BOUND_GEN THEN REWRITE_TAC[LENGTH] THEN ARITH_TAC;\n\
   ((fun g ->\n\
-     (REWRITE_TAC[GSYM REAL_OF_NUM_EQ] THEN\n\
-      EXPAND_TAC \"{a}\" THEN\n\
-      REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN\n\
-      ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
-      REAL_ARITH_TAC) g) ORELSE ALL_TAC)]"
+     let mont_prodmod = prove(`! (l:int64) (s:int64) (C:num) (h:num). 2 EXP 64 * h + val l = val s * C ==> val l = (val s * C) MOD 2 EXP 64`,\n\
+        REPEAT GEN_TAC THEN DISCH_TAC THEN CONV_TAC SYM_CONV THEN SUBGOAL_THEN `val(s:int64) * C = h * 2 EXP 64 + val(l:int64)` SUBST1_TAC THENL [ASM_ARITH_TAC; REWRITE_TAC[MOD_MULT_ADD] THEN MATCH_MP_TAC MOD_LT THEN REWRITE_TAC[VAL_BOUND_64]]) in\n\
+     let mont_r2n = prove(`! (h:int64) (l:int64) (s:int64) (C:num). &2 pow 64 * &(val h) + &(val l) = &(val s) * &C ==> 2 EXP 64 * val h + val l = val s * C`,\n\
+        REPEAT GEN_TAC THEN DISCH_THEN(MP_TAC) THEN REWRITE_TAC[REAL_OF_NUM_POW; REAL_OF_NUM_MUL; REAL_OF_NUM_ADD; REAL_OF_NUM_EQ] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]) in\n\
+     let mont_extract tm = try let (lhs,rhs) = dest_eq tm in let (t1,t2) = dest_binop `(+):real->real->real` lhs in let l = rand (rand t2) in let (_,q) = dest_binop `( * ):real->real->real` t1 in let h = rand (rand q) in let (r,cc) = dest_binop `( * ):real->real->real` rhs in let s = rand (rand r) in let C = rand cc in Some(h,l,s,C) with _ -> None in\n\
+     (ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN STRIP_TAC THEN\n\
+      (fun (asl,w) -> let facts = List.filter_map (fun (_,th) -> match mont_extract (concl th) with None -> None | Some (h,l,s,C) -> Some (MATCH_MP (ISPECL [l;s;C;mk_comb(`val:int64->num`,h)] mont_prodmod) (MATCH_MP mont_r2n th))) asl in Printf.printf \"PRODMODS=%d\\n%!\" (List.length facts); EVERY (List.map ASSUME_TAC facts) (asl,w)) THEN\n\
+      (fun g -> RULE_ASSUM_TAC(REWRITE_RULE[REAL_OF_NUM_POW; REAL_OF_NUM_MUL; REAL_OF_NUM_ADD; REAL_OF_NUM_EQ]) g) THEN\n\
+      TRY(ASM_REWRITE_TAC[VAL_WORD_SHL; DIMINDEX_64; bignum_of_wordlist]) THEN\n\
+      (ARITH_TAC ORELSE ALL_TAC)) g) ORELSE ALL_TAC)]"
     )
 }
 

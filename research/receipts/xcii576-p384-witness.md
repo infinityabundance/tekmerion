@@ -233,3 +233,160 @@ $ git --no-pager diff --stat
 
 `.bench/xcii576/**` is git-ignored scratch (`algo3.py`, `rankcheck.py`,
 `rawacc.txt`, the two captures, `nonreg/`, `sweep/`). No commit or push.
+
+---
+
+# XCII.576b — the modular step: product `MOD` facts derived, telescope not closed
+
+Continuation on `staging`. The first session (the witness reduction) was committed
+by the orchestrator as `eea8052` (`T11.98.5`); HEAD is now `eea8052`, tree clean.
+This continuation changes only `src/tools/emit.rs` and this receipt; scratch under
+`.bench/xcii576/**`. No human proof read; p384 exposure stays `unknown`.
+
+## 9. What this step implements (step 1: the product `MOD` facts)
+
+The quotient identity `2^384 * t = a + p_384 * q` is not a linear consequence of
+the raw accumulator equations (XCII.576 §5: `rank(A)=78`, `rank([A;E])=79`). The
+missing nonlinearity is, per round, the exact integer multiply
+
+```
+2^64 * val(mulhi_i) + val(mullo_i) = val(sum_i) * C_i        (C_i in {M, C})
+```
+
+which only pins `mullo_i` once paired with the word bound `val(mullo_i) < 2^64`.
+The emitted identity proof now (a) keeps the **raw** accumulator conjunction
+(`ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ)`), (b) scans its real
+product equations in OCaml (`dest_eq`/`dest_binop`) and, for each, derives the
+modular fact via `MOD_UNIQUE`'s content —
+
+```
+val(mullo_i) = (val(sum_i) * C_i) MOD 2 EXP 64
+```
+
+— proven by the closed lemmas `mont_prodmod` and `mont_r2n`:
+
+```
+mont_prodmod: !l s C h. 2 EXP 64 * h + val l = val s * C
+             ==> val l = (val s * C) MOD 2 EXP 64
+             (* from val l < 2 EXP 64 and val l == val s * C (mod 2^64):
+                val s*C = h*2^64 + val l, then MOD_MULT_ADD, then MOD_LT *)
+mont_r2n:    !h l s C. (&2 pow 64 * &(val h) + &(val l) = &(val s) * &C)
+             ==> 2 EXP 64 * val h + val l = val s * C   (* real -> num *)
+```
+
+Both were validated standalone on the stamp image (`PRODMOD_OK`, `REAL2NUM_OK`,
+`COMPOSITE_OK`, all with 0 extra hypotheses), then the scanner on a synthetic
+two-product goal (`TEST_OK`). Keying is on the *shape of the hypotheses*
+(`&2 pow 64 * &(val h) + &(val l) = &(val s) * &C`) — no task id, modulus string
+or disassembly offset is used; it fires only on the x86 bulk route.
+
+## 10. The kernel run (step 2 attempt) — still not closed
+
+`capture-p384-mod`, `x86.bignum_demont_p384`, `--exec-ctor X86_MK_CORE_EXEC_RULE`,
+cap 6 G / 900 s, `available 92 GB` (> 3× cap):
+
+```
+PRODMODS=12
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+Rejection: MissingVerdict { detail: Diagnostic { text: "the process exited successfully but printed no explicit verdict" } }
+cap.sh: group=2908095 rc=5 ...        # outer wrapper
+cap.sh: group=2908326 rc=0 sampled_group_peak_rss_kb=328024 max_process_vmhwm_kb=328024   # inner HOL kernel
+```
+
+So all **12** product `MOD` facts were derived and kernel-checked **inside the
+live goal** (residual hypotheses 118–129), e.g.
+
+```
+117 [`val mullo_s84 = (val sum_s81 * 18446744069414584321) MOD 2 EXP 64`]
+118 [`val mullo_s86 = (val sum_s81 * 4294967295) MOD 2 EXP 64`]
+...
+129 [`val mullo_s104 = (val sum_s99 * 4294967295) MOD 2 EXP 64`]
+```
+
+The step-2 telescope attempt (`RULE_ASSUM_TAC` real→num on all facts, then
+`ASM_REWRITE_TAC[VAL_WORD_SHL; DIMINDEX_64; bignum_of_wordlist]`, then
+`ARITH_TAC ORELSE ALL_TAC`) did **not** reduce the identity: `REWRITE` oriented
+the raw carry equations to keep `val sum_s1xx` on the LHS, so the goal text is
+unchanged except `q` expanded. The residual goal is again
+
+```
+2 EXP 384 *
+ (val sum_s108 + 2^64·val sum_s109 + … + 2^320·val sum_s114)
+ = a + p_384 *
+   (val sum_s9 + 2^64·(val sum_s27 + … + 2^64·(val sum_s99 + 2^64·0)))
+```
+
+but now with the 12 product-`MOD` facts as hypotheses (so the product
+nonlinearity is discharged; only the per-round reassembly `2^64·P_{j+1} =
+P_j + u_j·p_384` remains). Still no `===CLOSED===` / `===VERDICT===`.
+
+## 11. Why the telescope still does not close (measured)
+
+* **`ARITH_TAC` cannot do the `DIV`/`MOD` composition the telescope needs.** A
+  microlemma of exactly the reassembly shape fails on the stamp image:
+
+  ```
+  prove(`! u mhi mlo. 2 EXP 64 * mhi + mlo = u * 3 /\ mlo < 2 EXP 64
+                     ==> mhi = (u * 3) DIV 2 EXP 64`, ... ARITH_TAC)
+  ==> Failure "ARITH_RULE `mhi = (u*3) DIV 2 EXP 64`: REAL_ARITH …"
+  ```
+
+  `ARITH` lowers `DIV` to uninterpreted real arithmetic and cannot recover the
+  quotient. So a one-shot `ARITH`/`REAL_ARITH` telescope is impossible; each
+  round needs an explicit `MOD_UNIQUE`/`DIV_UNIQUE` reassembly.
+* **The raw equations attach `val sum_s1xx` on the wrong side for rewriting.**
+  `sum_s108 = sum_s91 − sum_s105 + 2^64·carry_s108` is oriented (by the rewriter)
+  to keep the product/borrow form, so `ASM_REWRITE_TAC` does not substitute the
+  result limbs. A useful telescope must rewrite with the DECARRY-directed
+  `sum_s1xx = …` forms *and* the product `MOD`/`DIV` facts in `num` together.
+
+What remains is therefore a bounded, hand-built per-round lemma (XCII.576b §3 of
+the brief): prove `2^64 · P_{j+1} = P_j + u_j · p_384` for one round from its
+`2^64·mulhi + mullo = sum·C` products (via `MOD_UNIQUE`/`DIV_UNIQUE`), the
+`word_shl` value `val(word_shl d 32) = (d·2^32) MOD 2^64`, and the borrow chain —
+then chain it six times with `REWRITE_TAC` and close the linear combination. That
+lemma is the next mechanism; per the brief it is **not started here**.
+
+## 12. Non-regression (verbatim)
+
+* **x86 madd.** `ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, **169177 B**.
+* **Four ARM `demont` emissions** (`cmp -s` IDENTICAL to the XCII.570 goldens):
+
+  ```
+  p256    f9e95c242bebbfd62c1c89dd4da49dee66ad24e943d311e95d7ea5a9d0790638
+  p256k1  0dd3a8169b99fd28fe9d247cf8ae2ea3b870faffac216dca50c5979a0dcedc40
+  sm2     43e574f7016585158a532fa94916176b1f4ce40fcb53fd7150f6f9f61c247bf7
+  p521    eb8d0c4e6abca7f424c92b50389d5e9782bca48465a97e3b308425c0ad87d3a7
+  ```
+* **x86 `demont_p256_alt`** `bd4904baaff7ae9d79034190d672db1978a30982baaffb5d54ce02a844bb6ab7`, **2054 B**.
+* **100 sweep:** `schedule_reordering: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0`;
+  `instruction_substitution: … identical_compare=50 differ_compare=0`.
+* **Tests.** `cargo test --offline --lib arith` → `342 passed; 0 failed`;
+  `--lib constructive_shape_tests` → `21 passed; 0 failed`.
+* **Clippy.** `cargo clippy --offline --all-targets -- -D warnings` → `rc=0`.
+
+p256/p256k1/sm2/p521 are non-bulk routes, so they take the unchanged generic
+close; only the `x86` bulk route (`p384`/`p384_alt`) emits the new witness close.
+
+## 13. Emissions and working tree
+
+```
+p384     f244e12f89c2a2c297f7a33c2c94d90a09dd845196e6030ca7c3b0f39cb5a996   3983 B
+p384_alt 56af16273ad64a6fbe35841db5e0dc37c75826f625d486fe48c8fbcefeff04c2   3988 B   (not kernel-run)
+```
+
+```
+$ git --no-optional-locks status --short
+ M src/tools/emit.rs
+ M research/receipts/xcii576-p384-witness.md
+
+$ git --no-pager diff --stat
+ src/tools/emit.rs | 16 ++++++++++------
+ 1 file changed, 10 insertions(+), 6 deletions(-)
+```
+
+Outcome: **the constructor/close changed, the simulation did not.** Step 1 (the
+12 product `MOD` facts) is implemented and kernel-verified; step 2 (the per-round
+`DIV`/`MOD` telescope) is not closed and is the named remainder. Nothing settled;
+p384 exposure remains `unknown`; no sealed, clean-exposure or
+`kernel_checked_by_constructor` claim. One kernel capture used this session (of 4).
