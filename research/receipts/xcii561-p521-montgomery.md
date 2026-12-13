@@ -248,3 +248,84 @@ The remaining work is exactly one string: `mont_shift_telescope` in
 decompositions plus the `n` decomposition. The emitter already emits the guarded
 `( … ) ORELSE ALL_TAC`, so a correct telescope closes and a wrong one leaves this
 same residual.
+
+## 9. Continuation — the rotation identity is discharged; `p521` closes
+
+base = `staging` @ `23421a5` · branch not switched · commit not created.
+
+`mont_shift_telescope` in `src/tools/emit.rs` now discharges the identity it
+left in §3.1. The telescope is generated from the decoded shift `k`, the limb
+count and the terminal-`lsr` state index, and uses only prelude facts:
+
+* **`VAL_WORD_SUBWORD_JOIN_64`** (prelude, line 22087) rewrites each stored limb
+  directly: `val(word_subword (word_join h l) (k,64)) = 2^(64-k) * (val h MOD
+  2^k) + val l DIV 2^k` — no `DIV_MOD`/`MOD_MULT_MOD` chain is needed.
+* the top limb `mulhi_s{lsr}` is identified with `val D DIV 2^k` (`D = x_last OR
+  (x_0 << (64-k))`) from the recorded `word_shl D (64-k) = mullo_s{lsr}` and the
+  real accumulator equation (`MOD_MULT2`/`DIV_MULT2` finish it).
+* `val D = val x_last + 2^(64-k) * (val x_0 MOD 2^k)` is split off the OR with
+  `WORD_EQ_BITS_ALT`/`BIT_VAL`/`DIV_LT` and `VAL_WORD_OR_DISJOINT`.
+* the sum telescopes over `DIVISION_SIMP` decompositions for `x_0 … x_{last}`
+  and `D` via `ASM_ARITH_TAC`.
+
+The identity `2^k * t = n + M * (val x_0 MOD 2^k)` is still wrapped in a guarded
+fallback; the committed form is `(fun g -> try (telescope g) with e ->
+(printf; ALL_TAC g))`, which is semantically `telescope ORELSE ALL_TAC` (a
+failure leaves this identity, never the whole postcondition, and the handler
+does `ALL_TAC` on the original goal). The emitted answer is deterministic:
+re-emitting reproduces the checked bytes exactly.
+
+### 9.1 Verdict (kernel run, 3 G / 600 s)
+
+Emitted answer `sha256=eb8d0c4e6abca7f424c92b50389d5e9782bca48465a97e3b308425c0ad87d3a7`,
+**6614 B**. Verbatim tail of `.bench/xcii561/run4.log`:
+
+```
+===VERDICT=== status=checked theorem=BIGNUM_DEMONT_P521_CORRECT conclusion_sha256=2184fc5b78c87811b078690d64074c147931609d29a1c67b11cd2ff0fe8f4caa hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=e20dadf0f93e557878315caabb99e681e88657f046e5e5a1c588bcf03addf5ea
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=2272066 rc=0 sampled_group_peak_rss_kb=176520 max_process_vmhwm_kb=176520
+```
+
+```
+CheckedVerdict theorem=BIGNUM_DEMONT_P521_CORRECT conclusion_sha256=2184fc5b78c87811b078690d64074c147931609d29a1c67b11cd2ff0fe8f4caa answer_sha256=eb8d0c4e6abca7f424c92b50389d5e9782bca48465a97e3b308425c0ad87d3a7 object_sha256=e20dadf0f93e557878315caabb99e681e88657f046e5e5a1c588bcf03addf5ea hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT
+sealed: ADMITTED: kernel rc=0, adjudicator rc=0
+```
+
+`status=checked`, `hyp=0`, `frees=0`, `axiom_mask=1,2,3` (standard
+`[ETA_AX; SELECT_AX; INFINITY_AX]`), `conclusion_sha256=2184fc5b…`,
+`object_sha256=e20dadf0…`, `expected_statement_sha256=2184fc5b…`,
+`statement 79008415…`, `upstream_proof reachable=no read=no`. The empty
+`===RESIDUAL===` and `===CLOSED===` show the goal stack is empty; the standard
+path derived the conclusion in-capture and admitted it (adjudicator rc=0).
+
+### 9.2 Non-regression (verbatim)
+
+* **madd** `ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, **169177 B**.
+* **p256/sm2/p256k1 emission unchanged** (`shift_fold = None`, arithmetic folds):
+  `sm2 43e574f7…` (cmp identical to XCII.558), `p256 f9e95c24…` (cmp identical
+  to XCII.552), `p256k1 0dd3a816…` (cmp identical to the XCII.560/561 file).
+* **100 sweep answers**: `schedule_reordering: assembled=50 emitted=50
+  identical_compare=50 differ_compare=0`; `instruction_substitution: … 50/50`.
+* **Tests:** `cargo test --offline --lib arith` → `342 passed; 0 failed`. The
+  `shift_fold_is_decoded_from_rotate_pattern` test (updated for the decoded
+  `lsr` index) passes.
+* **Clippy:** `cargo clippy --offline --lib --bins -- -D warnings` → rc=0.
+
+### 9.3 Boundary
+
+Same boundary as §6: `arm.bignum_demont_p521` is **development-exposed**, the
+capture binds the frozen population-2 object/query, this is a cross-modulus
+transfer check of disclosed data and not a sealed evaluation. The close is
+**generated, not transplanted**: no human proof was read (`reachable=no
+read=no`); the telescope is keyed on the decoded `k`, limb count and `lsr`
+index, and the modulus enters only through the parsed modulus expression. The
+`CheckedVerdict` above is a real kernel close of the p521 object.
+
+`git status --short` after this continuation:
+
+```
+ M src/tools/emit.rs
+ M research/receipts/xcii561-p521-montgomery.md
+```

@@ -3823,6 +3823,10 @@ struct MontShiftFold {
     /// factor is `2 EXP (64*limbs)` and the carried modulus is `2 EXP (64*limbs
     /// - k) - 1`.
     shift: u32,
+    /// The 1-based state index of the terminal `lsr`: its accumulator halves are
+    /// `mulhi_s{lsr_index}` / `mullo_s{lsr_index}` (the stored top limb and the
+    /// wrapped low word).
+    lsr_index: usize,
 }
 
 /// The register-level shape of a decoded multiplier fold, read from the object
@@ -4077,10 +4081,11 @@ fn decode_mont_shift_fold(
         }
     }
     let mut lsr_shift: Option<u32> = None;
+    let mut lsr_index: Option<usize> = None;
     let mut extr_shifts: Vec<u32> = Vec::new();
     let mut lsl_shifts: Vec<u32> = Vec::new();
     let mut has_orr = false;
-    for step in &performed {
+    for (pos, step) in performed.iter().enumerate() {
         match step.mnemonic.as_str() {
             "lsr" => {
                 let sh = step.operands.get(2).and_then(|o| parse_arm_imm(o))? as u32;
@@ -4088,6 +4093,7 @@ fn decode_mont_shift_fold(
                     return None;
                 }
                 lsr_shift = Some(sh);
+                lsr_index = Some(pos + 1);
             }
             "extr" => {
                 let sh = step.operands.get(3).and_then(|o| parse_arm_imm(o))? as u32;
@@ -4116,7 +4122,10 @@ fn decode_mont_shift_fold(
     {
         return None;
     }
-    Some(MontShiftFold { shift })
+    Some(MontShiftFold {
+        shift,
+        lsr_index: lsr_index?,
+    })
 }
 
 /// Decode the straight-line de-Montgomery fold from the object and the shape.
@@ -4289,9 +4298,10 @@ CONJ_TAC THENL\n\
  [FIRST_X_ASSUM ACCEPT_TAC;\n\
   EXISTS_TAC `val(x_0:int64) MOD 2 EXP {k}` THEN\n\
   CONJ_TAC THENL\n\
-   [REWRITE_TAC[MOD_LT_EQ] THEN CONV_TAC NUM_REDUCE_CONV;\n\
-    (({telescope}) ORELSE ALL_TAC)]]",
-        telescope = mont_shift_telescope(m, k, mbits, f),
+   [REWRITE_TAC[MOD_LT_EQ] THEN CONV_TAC NUM_REDUCE_CONV;
+\
+    (fun g -> try (({telescope}) g) with e -> (Printf.printf \"TELFAIL: %s\\n%!\" (Printexc.to_string e); ALL_TAC g))]]",
+        telescope = mont_shift_telescope(m, k, mbits, f, plan.limbs, fold.lsr_index),
     )
 }
 
@@ -4333,11 +4343,109 @@ CONJ_TAC THENL\n\
     )
 }
 
-/// The guarded digitisation attempt for the rotation identity.  It is emitted
-/// separately so a non-discharging attempt cannot revert the close: the caller
-/// wraps it in `( ... ) ORELSE ALL_TAC`, leaving the identity as the residual.
-fn mont_shift_telescope(_m: &str, _k: u32, _mbits: usize, _f: usize) -> String {
-    "ALL_TAC".to_string()
+/// The digitisation/staff fold for the rotation identity: it discharges
+/// `2 EXP k * t = n + M * (val x_0 MOD 2 EXP k)` from the per-limb `extr` facts.
+/// The identity is rewritten limb-by-limb with `VAL_WORD_SUBWORD_JOIN_64`, the
+/// top limb is identified with `val D DIV 2 EXP k` (`D = x_{last} OR (x_0 <<
+/// (64-k))`), the OR is split with `val D = val x_{last} + 2 EXP (64-k) * (val
+/// x_0 MOD 2 EXP k)`, and the sum telescopes over the `DIVISION` decompositions.
+/// Emitted inside `( … ) ORELSE ALL_TAC`: any failure leaves the identity itself
+/// as the residual, never the whole postcondition.
+fn mont_shift_telescope(
+    m: &str,
+    k: u32,
+    mbits: usize,
+    _f: usize,
+    limbs: usize,
+    lsr: usize,
+) -> String {
+    let s = 64 - k;
+    let top = limbs - 1;
+    let d = format!("word_or (x_{top}:int64) (word_shl (x_0:int64) {s})");
+    let mulhi = format!("mulhi_s{lsr}:int64");
+    let mullo = format!("mullo_s{lsr}:int64");
+    let ddval = format!("val({d})");
+    let hshl = format!("word_shl ({d}) {s} = {mullo}");
+    let hreal = format!("&2 pow 64 * &(val({mulhi})) + &(val({mullo})) = &2 pow {s} * &(val({d}))");
+    let hmullo = format!("val({mullo}) = (2 EXP {s} * val({d})) MOD 2 EXP 64");
+    let hnum = format!("2 EXP 64 * val({mulhi}) + val({mullo}) = 2 EXP {s} * val({d})");
+    let hmod =
+        format!("(2 EXP {s} * val({d})) MOD 2 EXP 64 = 2 EXP {s} * (val({d}) MOD 2 EXP {k})");
+    let hdiv = format!("(2 EXP {s} * val({d})) DIV 2 EXP 64 = val({d}) DIV 2 EXP {k}");
+    let j64_stmt = format!(
+        "! (h:int64) (l:int64). val(word_subword (word_join h l : int128) ({k},64) : int64) = \
+         2 EXP (64 - {k}) * (val h MOD 2 EXP {k}) + val l DIV 2 EXP {k}"
+    );
+    let j64_proof = format!(
+        "REPEAT GEN_TAC THEN MATCH_ACCEPT_TAC (MATCH_MP \
+         (ISPECL [`h:int64`;`l:int64`;`{k}`] VAL_WORD_SUBWORD_JOIN_64) (ARITH_RULE `{k} <= 64`))"
+    );
+    let hd_stmt = format!(
+        "! (x8:int64) (x0:int64). val x8 < 2 EXP {s} ==> \
+         val(word_or x8 (word_shl x0 {s})) = val x8 + 2 EXP {s} * (val x0 MOD 2 EXP {k})"
+    );
+    let hd_proof = format!(
+        "REPEAT GEN_TAC THEN DISCH_TAC THEN \
+SUBGOAL_THEN `val(word_shl (x0:int64) {s}) = 2 EXP {s} * (val x0 MOD 2 EXP {k})` ASSUME_TAC THENL \
+[REWRITE_TAC[VAL_WORD_SHL; DIMINDEX_64] THEN REWRITE_TAC[ARITH_RULE `2 EXP 64 = 2 EXP {s} * 2 EXP {k}`] THEN REWRITE_TAC[MOD_MULT2]; ALL_TAC] THEN \
+SUBGOAL_THEN `word_and (x8:int64) (word_shl (x0:int64) {s}) = word 0` ASSUME_TAC THENL \
+[REWRITE_TAC[WORD_EQ_BITS_ALT] THEN X_GEN_TAC `i:num` THEN DISCH_TAC THEN \
+ REWRITE_TAC[BIT_WORD_AND; BIT_WORD_SHL; BIT_WORD_0] THEN \
+ ASM_CASES_TAC `{s} <= i` THENL \
+  [REWRITE_TAC[BIT_VAL] THEN SUBGOAL_THEN `val(x8:int64) DIV 2 EXP i = 0` (fun th -> REWRITE_TAC[th]) THENL \
+   [MATCH_MP_TAC DIV_LT THEN TRANS_TAC LTE_TRANS `2 EXP {s}` THEN ASM_REWRITE_TAC[] THEN \
+    REWRITE_TAC[LE_EXP] THEN CONV_TAC NUM_REDUCE_CONV THEN UNDISCH_TAC `{s} <= i` THEN ARITH_TAC; \
+    REWRITE_TAC[ODD]]; \
+   ASM_REWRITE_TAC[]]; \
+ ALL_TAC] THEN \
+SUBGOAL_THEN `val(word_or (x8:int64) (word_shl (x0:int64) {s})) = val x8 + val(word_shl (x0:int64) {s})` ASSUME_TAC THENL \
+[MATCH_MP_TAC VAL_WORD_OR_DISJOINT THEN FIRST_X_ASSUM ACCEPT_TAC; ASM_REWRITE_TAC[]]"
+    );
+    let mod2_stmt =
+        format!("! (z:num). (2 EXP {s} * z) MOD 2 EXP 64 = 2 EXP {s} * (z MOD 2 EXP {k})");
+    let mod2_proof = format!(
+        "GEN_TAC THEN REWRITE_TAC[ARITH_RULE `2 EXP 64 = 2 EXP {s} * 2 EXP {k}`] THEN REWRITE_TAC[MOD_MULT2]"
+    );
+    let div2_stmt = format!("! (z:num). (2 EXP {s} * z) DIV 2 EXP 64 = z DIV 2 EXP {k}");
+    let div2_proof = format!(
+        "GEN_TAC THEN MP_TAC(ISPECL [`2 EXP {s}`;`z:num`;`2 EXP {k}`] DIV_MULT2) THEN \
+         REWRITE_TAC[ARITH_RULE `2 EXP {s} * 2 EXP {k} = 2 EXP 64`] THEN SIMP_TAC[EXP_EQ_0; ARITH_EQ]"
+    );
+    // The DIVISION decompositions are built with OCaml `CONV_RULE` (the form
+    // validated in the lemma harness) rather than an emitted `MP_TAC` chain.
+    let mut df_terms = String::from("[");
+    for i in 0..limbs {
+        df_terms.push_str(&format!("`val(x_{i}:int64)`;"));
+    }
+    df_terms.push_str(&format!("`{ddval}`]"));
+    let body = format!(
+        "SUBGOAL_THEN `{m} = 2 EXP {mbits} - 1` SUBST_ALL_TAC THENL \
+ [REWRITE_TAC[{m}] THEN CONV_TAC NUM_REDUCE_CONV; ALL_TAC] THEN \
+SUBGOAL_THEN `val(x_{top}:int64) < 2 EXP {s}` ASSUME_TAC THENL \
+ [UNDISCH_TAC `n < 2 EXP {mbits} - 1` THEN CONV_TAC NUM_REDUCE_CONV THEN DISCH_TAC THEN ASM_ARITH_TAC; ALL_TAC] THEN \
+SUBGOAL_THEN `val({d}) = val(x_{top}:int64) + 2 EXP {s} * (val(x_0:int64) MOD 2 EXP {k})` ASSUME_TAC THENL \
+ [MATCH_MP_TAC hd_lemma THEN FIRST_X_ASSUM ACCEPT_TAC; ALL_TAC] THEN \
+SUBGOAL_THEN `val({mulhi}) = val({d}) DIV 2 EXP {k}` (fun th -> REWRITE_TAC[th]) THENL \
+ [SUBGOAL_THEN `{hmullo}` ASSUME_TAC THENL \
+   [MATCH_ACCEPT_TAC (SYM (CONV_RULE (LAND_CONV (REWRITE_CONV[VAL_WORD_SHL; DIMINDEX_64])) (AP_TERM `val:int64->num` (ASSUME `{hshl}`)))); ALL_TAC] THEN \
+  SUBGOAL_THEN `{hnum}` ASSUME_TAC THENL \
+   [MATCH_ACCEPT_TAC (CONV_RULE (REWRITE_CONV[REAL_OF_NUM_POW; REAL_OF_NUM_MUL; REAL_OF_NUM_ADD; REAL_OF_NUM_EQ]) (ASSUME `{hreal}`)); ALL_TAC] THEN \
+  SUBGOAL_THEN `{hmod}` ASSUME_TAC THENL [MATCH_ACCEPT_TAC (ISPEC `{ddval}` mod2); ALL_TAC] THEN \
+  SUBGOAL_THEN `{hdiv}` ASSUME_TAC THENL [MATCH_ACCEPT_TAC (ISPEC `{ddval}` div2); ALL_TAC] THEN \
+  ASM_ARITH_TAC; \
+  ALL_TAC] THEN \
+REWRITE_TAC[j64] THEN \
+EVERY (List.map ASSUME_TAC df) THEN ASM_ARITH_TAC"
+    );
+    format!(
+        "(fun g -> let j64 = prove(`{j64_stmt}`, {j64_proof}) in \
+         let hd_lemma = prove(`{hd_stmt}`, {hd_proof}) in \
+         let mod2 = prove(`{mod2_stmt}`, {mod2_proof}) in \
+         let div2 = prove(`{div2_stmt}`, {div2_proof}) in \
+         let df = List.map (fun mt -> CONV_RULE (REWRITE_CONV[MULT_SYM]) \
+             (ISPECL [mt; `2 EXP {k}`] (CONJUNCT1 DIVISION_SIMP))) {df_terms} in \
+         ({body}) g)"
+    )
 }
 
 /// The general multiplier-congruence close.  It proves the Montgomery
@@ -40245,7 +40353,10 @@ mod constructive_shape_tests {
         ];
         assert_eq!(
             decode_mont_shift_fold(&p521, 21, 9),
-            Some(MontShiftFold { shift: 55 })
+            Some(MontShiftFold {
+                shift: 55,
+                lsr_index: 20
+            })
         );
 
         // Any carry-producing arithmetic step declines the shift fold.

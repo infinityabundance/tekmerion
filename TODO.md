@@ -21895,6 +21895,12 @@ with the work they record.
   `n < M ∧ (∃q. q < 2^k ∧ 2^k·u = n + M·q) ⟹ u = (inverse_mod M (2^f)·n) MOD M` reduces the whole
   goal to one **rotation identity**; the telescope is the remaining step. Non-regression holds
   (madd, p256/sm2 emission, 100 sweep, tests, clippy).
+  **p521 closes (2026-12-12, XCII.561 §9).** The rotation identity is discharged generally
+  (`VAL_WORD_SUBWORD_JOIN_64`, `MOD_MULT2`/`DIV_MULT2`, `VAL_WORD_OR_DISJOINT`, `DIVISION_SIMP`), and
+  the standard path returns `===VERDICT=== status=checked … conclusion_sha256=2184fc5b… hyp=0
+  frees=0 axiom_mask=1,2,3 object_sha256=e20dadf0…` with an empty residual; the adjudicator returns
+  `ADMITTED` (rc=0). Three ARM `demont` targets now close (p256, sm2, p521) across two fold shapes
+  and three moduli. All remain development-exposed; the ledger is unchanged.
 - [ ] **T11.95.8 (P1)** Pool the reordering seeds and report **one rate with a confidence interval**
   over unique objects only, naming the engine identity used for each seed.
   *Acceptance:* a computed pooled rate with CI and per-seed engine provenance.
