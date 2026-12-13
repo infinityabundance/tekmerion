@@ -36,6 +36,20 @@ from pathlib import Path
 
 MASK64 = (1 << 64) - 1
 WIDTHS = (4, 5, 6, 7, 8, 9)
+# T11.100.1: special-form Montgomery moduli of the p384 shape.  Each is
+#   p = 2^(64n) - (2^32 + ...) - 1
+# i.e. a big power of two minus a *fixed* sparse shift pattern and one.  The
+# shift terms make `u*p` expand into shifted copies of `u` (the atoms the
+# certificate finder adds); the `-1` and the `-2^32` keep the modulus odd and
+# `p == 2^32 - 1 (mod 2^64)`, so the same single-word multiplier fold applies.
+SPECIAL_VARIANTS = {
+    # C = 2^32 + 1 :  p = 2^(64n) - 2^32 - 1
+    "s32": (1 << 32) + 1,
+    # C = 2^32 + 2^15 + 1 :  p = 2^(64n) - 2^32 - 2^15 - 1
+    "s15": (1 << 32) + (1 << 15) + 1,
+}
+SPECIAL_WIDTHS_BASE = WIDTHS
+SPECIAL_WIDTHS = (5, 6, 7)  # a few widths for the special-form family
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "research" / "dev-corpus" / "mont"
 
@@ -70,6 +84,33 @@ def modulus_constants(n: int) -> dict:
         "small_C": 2 * n + 1,
         "m": m,
         "R": R,
+    }
+
+
+def special_modulus_constants(n: int, tag: str) -> dict:
+    """A special-form modulus ``p = 2^(64n) - C`` with C a sparse shift sum.
+
+    ``C`` is the p384-shaped ``2^32 + (sparse) + 1``; ``small_C = C - 2^32`` so
+    the existing ``mov``/``orr`` constant idiom builds ``C`` exactly.  ``p`` is
+    odd, ``p == 2^32 - 1 (mod 2^64)``, and ``m = C^(-1) (mod 2^64)``.
+    """
+    C = SPECIAL_VARIANTS[tag]
+    small_C = C - (1 << 32)
+    p = (1 << (64 * n)) - C
+    m = pow(C, -1, 1 << 64)
+    if p % 2 != 1:
+        raise SystemExit("internal: special modulus must be odd")
+    if (C * m) & MASK64 != 1 or (p * m) & MASK64 != MASK64:
+        raise SystemExit("internal: special Montgomery constants inconsistent")
+    return {
+        "n": n,
+        "name": f"p_dev_sf{tag}_n{n}",
+        "modulus": p,
+        "C": C,
+        "small_C": small_C,
+        "m": m,
+        "R": 1 << (64 * n),
+        "variant": tag,
     }
 
 
@@ -253,94 +294,46 @@ def main(argv):
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    specs = [modulus_constants(n) for n in WIDTHS]
+    base_specs = [modulus_constants(n) for n in SPECIAL_WIDTHS_BASE]
+    special_specs = [
+        special_modulus_constants(n, tag)
+        for tag in SPECIAL_VARIANTS
+        for n in SPECIAL_WIDTHS
+    ]
     manifest = {
-        "task": "T11.99.6 (first half)",
+        "task": "T11.99.6 (first half) + T11.100.1 special-form extension",
         "scheme": "p256k1-style multiplier fold, one mul/umulh pair per limb",
         "modulus_family": "p_n = 2^(64n) - C_n, C_n = 0x100000000 + (2n+1) (odd)",
+        "special_form_family": (
+            "p_sf = 2^(64n) - C_sf, C_sf in {2^32+1, 2^32+2^24+1} "
+            "(p384-shape sparse shift minus one; p_sf == 2^32-1 mod 2^64)"
+        ),
         "montgomery_multiplier": "m_n = C_n^(-1) mod 2^64 = -p_n^(-1) mod 2^64",
         "factor": "R_n = 2^(64n); gcd(R_n, p_n) = 1 because p_n is odd",
         "widths": [],
+        "special_form": [],
     }
 
-    for spec in specs:
-        n = spec["n"]
-        ins = build_instructions(n, spec["m"], spec["small_C"])
-        executed = len(ins) - 1  # the final `ret` is the stop boundary
-        assert ins[-1][0] == "ret"
-
-        source = render_assembly(spec, ins)
-        s_path = out_dir / f"bignum_demont_dev_n{n}.S"
-        s_path.write_text(source)
-
-        query = render_query(spec, executed)
-        q_path = out_dir / f"query_dev_n{n}.txt"
-        q_path.write_text(query)
-
-        entry = {
-            "n": n,
-            "modulus_name": spec["name"],
-            "modulus_decimal": str(spec["modulus"]),
-            "modulus_hex": "0x%x" % spec["modulus"],
-            "C_decimal": spec["C"],
-            "C_hex": "0x%x" % spec["C"],
-            "m_decimal": spec["m"],
-            "m_hex": "0x%x" % spec["m"],
-            "R_decimal": str(spec["R"]),
-            "R_hex": "0x%x" % spec["R"],
-            "odd_modulus": spec["modulus"] % 2 == 1,
-            "m_times_C_mod_2_64": (spec["m"] * spec["C"]) & MASK64,
-            "p_times_m_mod_2_64": (spec["modulus"] * spec["m"]) & MASK64,
-            "source": s_path.name,
-            "source_sha256": sha256_bytes(source.encode()),
-            "query": q_path.name,
-            "query_sha256": sha256_bytes(query.encode()),
-            "theorem": f"BIGNUM_DEMONT_DEV_N{n}_CORRECT",
-            "mc_name": f"bignum_demont_dev_n{n}_mc",
-            "exec_name": f"BIGNUM_DEMONT_DEV_N{n}_EXEC",
-            "instructions_total": len(ins),
-            "executed": executed,
-            "exit_offset": 4 * executed,
-            "code_span": 4 * (executed + 1),
-            "source_instruction_histogram": histogram(m for m, _, _ in ins),
-        }
-
-        if args.assemble:
-            o_path = out_dir / f"bignum_demont_dev_n{n}.o"
-            subprocess.run(
-                [
-                    "clang",
-                    "--target=aarch64-linux-gnu",
-                    "-c",
-                    str(s_path),
-                    "-o",
-                    str(o_path),
-                ],
-                check=True,
-            )
-            dis = disassemble(o_path)
-            entry["object"] = o_path.name
-            entry["object_sha256"] = sha256_file(o_path)
-            entry["object_bytes"] = o_path.stat().st_size
-            entry["disasm_instruction_count"] = len(dis)
-            entry["disasm_histogram"] = histogram(m for m, _ in dis)
-            if len(dis) != len(ins):
-                raise SystemExit(
-                    f"n={n}: disassembly has {len(dis)} instructions, source has {len(ins)}"
-                )
-            if dis[-1][0] != "ret":
-                raise SystemExit(f"n={n}: final instruction is {dis[-1][0]!r}, not ret")
+    for spec in base_specs:
+        entry = emit_spec(spec, out_dir, args.assemble, prefix="bignum_demont_dev",
+                          query_prefix="query_dev")
         manifest["widths"].append(entry)
+    for spec in special_specs:
+        tag = spec["variant"]
+        entry = emit_spec(spec, out_dir, args.assemble,
+                          prefix=f"bignum_demont_sf{tag}",
+                          query_prefix=f"query_sf{tag}")
+        manifest["special_form"].append(entry)
 
-    (out_dir / "dev_moduli.ml").write_text(render_dev_moduli(specs))
+    (out_dir / "dev_moduli.ml").write_text(render_dev_moduli(base_specs + special_specs))
     manifest_path = out_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
 
     # A compact, deterministic table for the receipt.
-    print("n  modulus            C            m                  instr  exec  exit  span")
-    for e in manifest["widths"]:
+    print("n  modulus              C            m                  instr  exec  exit  span")
+    for e in manifest["widths"] + manifest["special_form"]:
         print(
-            "%d  %-18s 0x%-10x 0x%016x  %5d  %4d  0x%02x  0x%02x"
+            "%d  %-20s 0x%-10x 0x%016x  %5d  %4d  0x%02x  0x%02x"
             % (
                 e["n"],
                 e["modulus_name"],
@@ -354,8 +347,75 @@ def main(argv):
         )
     print(f"wrote {manifest_path}")
     if args.selfcheck:
-        return selfcheck(specs, out_dir, args.trials)
+        return selfcheck(base_specs + special_specs, out_dir, args.trials)
     return 0
+
+
+def emit_spec(spec: dict, out_dir: Path, assemble: bool, prefix: str, query_prefix: str) -> dict:
+    """Write one routine's source/query/manifest entry (optionally assembling)."""
+    n = spec["n"]
+    ins = build_instructions(n, spec["m"], spec["small_C"])
+    executed = len(ins) - 1  # the final `ret` is the stop boundary
+    assert ins[-1][0] == "ret"
+
+    source = render_assembly(spec, ins)
+    s_path = out_dir / f"{prefix}_n{n}.S"
+    s_path.write_text(source)
+
+    query = render_query(spec, executed)
+    q_path = out_dir / f"{query_prefix}_n{n}.txt"
+    q_path.write_text(query)
+
+    theorem_suffix = spec["name"].upper()
+    entry = {
+        "n": n,
+        "modulus_name": spec["name"],
+        "modulus_decimal": str(spec["modulus"]),
+        "modulus_hex": "0x%x" % spec["modulus"],
+        "C_decimal": spec["C"],
+        "C_hex": "0x%x" % spec["C"],
+        "m_decimal": spec["m"],
+        "m_hex": "0x%x" % spec["m"],
+        "R_decimal": str(spec["R"]),
+        "R_hex": "0x%x" % spec["R"],
+        "odd_modulus": spec["modulus"] % 2 == 1,
+        "m_times_C_mod_2_64": (spec["m"] * spec["C"]) & MASK64,
+        "p_times_m_mod_2_64": (spec["modulus"] * spec["m"]) & MASK64,
+        "source": s_path.name,
+        "source_sha256": sha256_bytes(source.encode()),
+        "query": q_path.name,
+        "query_sha256": sha256_bytes(query.encode()),
+        "theorem": f"{theorem_suffix}_CORRECT",
+        "mc_name": f"{prefix}_n{n}_mc",
+        "exec_name": f"{theorem_suffix}_EXEC",
+        "instructions_total": len(ins),
+        "executed": executed,
+        "exit_offset": 4 * executed,
+        "code_span": 4 * (executed + 1),
+        "source_instruction_histogram": histogram(m for m, _, _ in ins),
+    }
+    if "variant" in spec:
+        entry["variant"] = spec["variant"]
+
+    if assemble:
+        o_path = out_dir / f"{prefix}_n{n}.o"
+        subprocess.run(
+            ["clang", "--target=aarch64-linux-gnu", "-c", str(s_path), "-o", str(o_path)],
+            check=True,
+        )
+        dis = disassemble(o_path)
+        entry["object"] = o_path.name
+        entry["object_sha256"] = sha256_file(o_path)
+        entry["object_bytes"] = o_path.stat().st_size
+        entry["disasm_instruction_count"] = len(dis)
+        entry["disasm_histogram"] = histogram(m for m, _ in dis)
+        if len(dis) != len(ins):
+            raise SystemExit(
+                f"n={n}: disassembly has {len(dis)} instructions, source has {len(ins)}"
+            )
+        if dis[-1][0] != "ret":
+            raise SystemExit(f"n={n}: final instruction is {dis[-1][0]!r}, not ret")
+    return entry
 
 
 def histogram(items):
@@ -488,7 +548,11 @@ def selfcheck(specs, out_dir: Path, trials: int) -> int:
     failures = 0
     for spec in specs:
         n = spec["n"]
-        obj = out_dir / f"bignum_demont_dev_n{n}.o"
+        if spec["name"].startswith("p_dev_sf"):
+            prefix = f"bignum_demont_sf{spec['variant']}"
+        else:
+            prefix = "bignum_demont_dev"
+        obj = out_dir / f"{prefix}_n{n}.o"
         if not obj.exists():
             raise SystemExit(f"selfcheck: {obj} missing; run --assemble first")
         instructions = disassemble(obj)

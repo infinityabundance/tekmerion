@@ -22261,3 +22261,57 @@ because population 3 ran with two gates failing; the first three items make a fa
 - [ ] **T11.99.12 (P1)** The remaining cross-referenced work: modular inversion witnesses (T11.98.2),
   the eight `cmadd` obligations (T11.98.7), and an unconsulted evaluation with the frozen constructor
   (T11.98.1). These stay open; this item only keeps them visible in the newest intake.
+
+## T11.100 — Review intake, 2026-12-13 (post-`255e264`, the certificate finder)
+
+Every explicit instruction in the latest assessment and its note is captured here. The centrepiece
+is the atom-decomposition certificate finder, which turns the measured rank obstruction into a
+constructive rule.
+
+- [ ] **T11.100.1 (P0)** Implement the **atom-decomposition certificate finder**. The rank test is
+  half a certificate finder: the missing rows are the decomposition facts for each shifted/multiplied
+  atom the code actually computes. Add one linear equation per atom, treating each `DIV`/`MOD` term as
+  a fresh integer variable:
+  * for each 64×64 product, `x*y = 2^64*hi + lo` with the decoded `umulh`/`mul` results;
+  * for each shift by the special-form constant, `u*2^32 = 2^64*(u DIV 2^32) + 2^32*(u MOD 2^32)`,
+    with the `lsr`/`lsl` results.
+  Rerun the rank test; when `E0` enters the span, solve `A^T λ = E0` over the rationals and require
+  integer `λ`; emit the round identity as `Σ λᵢ · factᵢ`, checked by one instantiation of each fact
+  plus ring normalisation (no search). Key it on the **shape of the decoded atoms**, never on p384.
+  *Acceptance:* the certificate is constructed and kernel-checked for a round identity on the
+  private corpus, with the λ vector recorded.
+- [ ] **T11.100.2 (P0)** Develop the rule **off-benchmark**: on p384 (already spent) and on private
+  Montgomery routines for other special-form primes (`2^k − c`) and widths; freeze the constructor
+  before spending any untouched target; then apply it to the untouched width.
+  *Acceptance:* a certified round on the private corpus, a frozen constructor, and only then one run.
+- [ ] **T11.100.3 (P0)** **Genuine Montgomery core proofs** for the 24 rows whose accepted route
+  depends on a `CHEAT_TAC` core theorem. Replace the dependency with an independently checked core,
+  or record the exact missing core lemma.
+  *Acceptance:* at least one such core proved independently, or a named residual per core.
+- [ ] **T11.100.4 (P0)** Relation-preserving arithmetic IR: keep products, carries, ranges and
+  modular identities alongside the normalised form (the twelve product-MOD facts are the first
+  instance). *Acceptance:* a representation that the certificate finder consumes directly.
+- [ ] **T11.100.5 (P0)** Live higher-order DSFB: automate the "which atom/relationship is missing"
+  discovery (the rank obstruction is the first input), with no hand-authored intermediate.
+  *Acceptance:* a reproducible trace that selects and certifies the missing facts.
+- [ ] **T11.100.6 (P1)** SIMD widening semantics (lane extraction, widened 32×32 products,
+  positional recombination, signed-magnitude correction) for the 8×16 recursive Karatsuba family.
+  *Acceptance:* a represented operator with a kernel-checked product identity, or a named residual.
+- [ ] **T11.100.7 (P1)** General modular folding for special primes (p521's odd three-group split and
+  mask fold; x86 p521). *Acceptance:* a folded reduction checked, or a named residual.
+- [ ] **T11.100.8 (P1)** Compositional induction: the eight `cmadd` obligations and variable-length
+  Montgomery. *Acceptance:* a smaller residual or a checked result per family.
+- [ ] **T11.100.9 (P1)** General typed specification IR (quantified propositions, memory regions,
+  state transitions, vector ops) rather than textual recognisers.
+  *Acceptance:* recognition derived from the typed representation for the 35 sealed shapes.
+- [ ] **T11.100.10 (P1)** Do **not** elevate the last-output-store span heuristic to a general
+  semantic rule. Resolve the actual symbolic code constant and certify the corresponding executable
+  slice (subsequent instructions may affect state). *Acceptance:* a span resolution that cites the
+  symbolic constant and a control showing a later-store case is refused.
+- [ ] **T11.100.11 (P0)** Restore the canonical production procedure: commit the refreshed identity
+  audit so the fold runs without a scratch override, and verify the resolver is canonical.
+  *Acceptance:* `current_evidence.py --check` and the fold both use the committed audit with no
+  override.
+- [ ] **T11.100.12 (Honesty)** The next milestone is mathematical closure, not another diagnostic.
+  Every document must state the closure count (261/898), the sealed checked count (0) and the
+  development exposure of each result.

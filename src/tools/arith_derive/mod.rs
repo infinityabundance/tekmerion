@@ -71,6 +71,7 @@ mod inner_addend;
 mod inverse;
 mod library_fact;
 mod lift;
+mod linear_certificate;
 mod literal_word;
 mod madd_library;
 mod montgomery;
@@ -118,6 +119,9 @@ pub use library_fact::{
     NSUM_FACTOR, NSUM_LMUL, NSUM_LMUL_WEIGHTED,
 };
 pub use lift::*;
+pub use linear_certificate::{
+    find_certificate, render_combination, Certificate, Fraction, LinearForm,
+};
 pub use literal_word::*;
 pub use madd_library::{
     madd_library_from_repo, madd_library_from_repo_for_state, madd_library_from_sources,
