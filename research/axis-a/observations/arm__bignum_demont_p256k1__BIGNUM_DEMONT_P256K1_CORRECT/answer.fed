@@ -1,0 +1,165 @@
+(
+let bridge_notes_enabled = ref false
+in
+(fun g ->
+  try
+    (MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `a:num`; `pc:num`] THEN
+REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+ENSURES_INIT_TAC "s0" THEN
+BIGNUM_DIGITIZE_TAC "x_" `bignum_from_memory (x,4) s0` THEN
+ARM_ACCSTEPS_TAC BIGNUM_DEMONT_P256K1_EXEC (1--25) (1--25) THEN
+ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN
+MATCH_MP_TAC(TAUT `((2 EXP 256 * t <= (2 EXP 256 - 1) * p_256k1 + a /\
+(2 EXP 256 * t == a) (mod p_256k1) ==> t = (inverse_mod p_256k1 (2 EXP 256) * a) MOD p_256k1) /\
+2 EXP 256 * t <= (2 EXP 256 - 1) * p_256k1 + a /\
+(2 EXP 256 * t == a) (mod p_256k1) ==> t = (inverse_mod p_256k1 (2 EXP 256) * a) MOD p_256k1)`) THEN
+CONJ_TAC THENL
+[STRIP_TAC THEN CONV_TAC SYM_CONV THEN REWRITE_TAC[MOD_UNIQUE] THEN
+CONJ_TAC THENL
+[FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [GSYM NOT_LT]) THEN
+UNDISCH_TAC `a < p_256k1` THEN REWRITE_TAC[p_256k1] THEN ARITH_TAC;
+FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP(NUMBER_RULE
+`(e * t == a) (mod p)
+==> (e * i == 1) (mod p) ==> (i * a == t) (mod p)`)) THEN
+REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN
+REWRITE_TAC[p_256k1] THEN CONV_TAC NUM_REDUCE_CONV];
+ALL_TAC] THEN
+MATCH_MP_TAC(prove(`! (t:num) (a:num).
+(?q. q < 2 EXP 256 /\ 2 EXP 256 * t = a + p_256k1 * q)
+==> 2 EXP 256 * t <= (2 EXP 256 - 1) * p_256k1 + a /\
+(2 EXP 256 * t == a) (mod p_256k1)`,
+REPEAT GEN_TAC THEN DISCH_THEN(X_CHOOSE_THEN `q:num` STRIP_ASSUME_TAC) THEN
+CONJ_TAC THENL
+[UNDISCH_TAC `2 EXP 256 * t = a + p_256k1 * q` THEN
+DISCH_THEN(SUBST1_TAC) THEN
+UNDISCH_TAC `q < 2 EXP 256` THEN
+REWRITE_TAC[p_256k1] THEN CONV_TAC NUM_REDUCE_CONV THEN
+ARITH_TAC;
+UNDISCH_TAC `2 EXP 256 * t = a + p_256k1 * q` THEN
+DISCH_THEN(SUBST1_TAC) THEN
+REWRITE_TAC[CONG_ADD_LCANCEL_EQ_0; CONG_0_DIVIDES; divides] THEN
+EXISTS_TAC `q:num` THEN REWRITE_TAC[]])) THEN
+EXISTS_TAC `bignum_of_wordlist[mullo_s9;mullo_s12;mullo_s15;mullo_s18]` THEN
+CONJ_TAC THENL
+[MATCH_MP_TAC BIGNUM_FROM_WORDLIST_BOUND_GEN THEN REWRITE_TAC[LENGTH] THEN ARITH_TAC;
+((fun g ->
+let mmpin = prove(`! (K:num) (C:num) (t:int64) (l:int64) (q:int64).
+word (K * val t) = l /\
+word (0 + val l * C) = q /\
+(K * C) MOD 2 EXP 64 = 1
+==> val q = val t`,
+REPEAT GEN_TAC THEN STRIP_TAC THEN
+SUBGOAL_THEN `val(l:int64) = (K * val(t:int64)) MOD 2 EXP 64 /\
+val(q:int64) = (val(l:int64) * C) MOD 2 EXP 64`
+STRIP_ASSUME_TAC THENL
+[CONJ_TAC THENL
+[MP_TAC(AP_TERM `val:int64->num` (ASSUME `word (K * val(t:int64)) = l:int64`)) THEN
+REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN REWRITE_TAC[ADD_CLAUSES] THEN DISCH_TAC THEN ASM_REWRITE_TAC[];
+MP_TAC(AP_TERM `val:int64->num` (ASSUME `word (0 + val(l:int64) * C) = q:int64`)) THEN
+REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN REWRITE_TAC[ADD_CLAUSES] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]];
+SUBGOAL_THEN `(val(l:int64) == K * val(t:int64)) (mod (2 EXP 64))` ASSUME_TAC THENL
+[REWRITE_TAC[CONG] THEN ASM_REWRITE_TAC[] THEN REWRITE_TAC[MOD_MOD_REFL]; ALL_TAC] THEN
+SUBGOAL_THEN `(val(q:int64) == val(l:int64) * C) (mod (2 EXP 64))` ASSUME_TAC THENL
+[REWRITE_TAC[CONG] THEN ASM_REWRITE_TAC[] THEN REWRITE_TAC[MOD_MOD_REFL]; ALL_TAC] THEN
+SUBGOAL_THEN `(K * C == 1) (mod (2 EXP 64))` ASSUME_TAC THENL
+[REWRITE_TAC[CONG] THEN ASM_REWRITE_TAC[] THEN CONV_TAC NUM_REDUCE_CONV; ALL_TAC] THEN
+MATCH_MP_TAC CONG_IMP_EQ THEN EXISTS_TAC `2 EXP 64` THEN
+REPEAT CONJ_TAC THENL
+[REWRITE_TAC[VAL_BOUND_64];
+REWRITE_TAC[VAL_BOUND_64];
+MATCH_MP_TAC CONG_TRANS THEN
+EXISTS_TAC `(K * C) * val(t:int64)` THEN
+CONJ_TAC THENL
+[MATCH_MP_TAC CONG_TRANS THEN
+EXISTS_TAC `(K * val(t:int64)) * C` THEN
+CONJ_TAC THENL
+[MATCH_MP_TAC CONG_TRANS THEN
+EXISTS_TAC `val(l:int64) * C` THEN
+CONJ_TAC THENL
+[FIRST_X_ASSUM ACCEPT_TAC;
+MATCH_MP_TAC CONG_MULT THEN
+CONJ_TAC THENL
+[FIRST_X_ASSUM ACCEPT_TAC; REWRITE_TAC[CONG_REFL]]];
+REWRITE_TAC[MULT_AC] THEN REWRITE_TAC[CONG_REFL]];
+MATCH_MP_TAC (NUMBER_RULE `(a * b == 1) (mod p) ==> (((a * b) * x) == x) (mod p)`) THEN
+FIRST_X_ASSUM ACCEPT_TAC]]]) in
+(SUBGOAL_THEN `&(val(mullo_s10:int64)):real = &(val(x_0:int64)) /\
+&(val(mullo_s13:int64)):real = &(val(sum_s11:int64)) /\
+&(val(mullo_s16:int64)):real = &(val(sum_s14:int64)) /\
+&(val(mullo_s19:int64)):real = &(val(sum_s17:int64))`
+(fun th -> RULE_ASSUM_TAC(REWRITE_RULE (CONJUNCTS th))) THENL
+[CONJ_TAC THENL
+ [REWRITE_TAC[REAL_OF_NUM_EQ] THEN
+MATCH_MP_TAC(ISPECL [`15580212934572586289`;`4294968273`;`x_0:int64`;`mullo_s9:int64`;`mullo_s10:int64`] mmpin) THEN
+CONJ_TAC THENL
+[FIRST_X_ASSUM ACCEPT_TAC;
+CONJ_TAC THENL
+[FIRST_X_ASSUM ACCEPT_TAC;
+CONV_TAC NUM_REDUCE_CONV]]
+ ;
+ CONJ_TAC THENL
+ [REWRITE_TAC[REAL_OF_NUM_EQ] THEN
+MATCH_MP_TAC(ISPECL [`15580212934572586289`;`4294968273`;`sum_s11:int64`;`mullo_s12:int64`;`mullo_s13:int64`] mmpin) THEN
+CONJ_TAC THENL
+[FIRST_X_ASSUM ACCEPT_TAC;
+CONJ_TAC THENL
+[FIRST_X_ASSUM ACCEPT_TAC;
+CONV_TAC NUM_REDUCE_CONV]]
+ ;
+ CONJ_TAC THENL
+ [REWRITE_TAC[REAL_OF_NUM_EQ] THEN
+MATCH_MP_TAC(ISPECL [`15580212934572586289`;`4294968273`;`sum_s14:int64`;`mullo_s15:int64`;`mullo_s16:int64`] mmpin) THEN
+CONJ_TAC THENL
+[FIRST_X_ASSUM ACCEPT_TAC;
+CONJ_TAC THENL
+[FIRST_X_ASSUM ACCEPT_TAC;
+CONV_TAC NUM_REDUCE_CONV]]
+ ;
+ REWRITE_TAC[REAL_OF_NUM_EQ] THEN
+MATCH_MP_TAC(ISPECL [`15580212934572586289`;`4294968273`;`sum_s17:int64`;`mullo_s18:int64`;`mullo_s19:int64`] mmpin) THEN
+CONJ_TAC THENL
+[FIRST_X_ASSUM ACCEPT_TAC;
+CONJ_TAC THENL
+[FIRST_X_ASSUM ACCEPT_TAC;
+CONV_TAC NUM_REDUCE_CONV]]
+ ]
+ ]
+ ];
+SUBGOAL_THEN `2 EXP 256 * (val(sum_s20:int64) + 2 EXP 64 * val(sum_s21:int64) + 2 EXP 128 * val(sum_s22:int64) + 2 EXP 192 * val(sum_s23:int64)) = (a + p_256k1 * bignum_of_wordlist[mullo_s9;mullo_s12;mullo_s15;mullo_s18]) + 2 EXP 512 * bitval (carry_s23:bool)` ASSUME_TAC THENL
+         [REWRITE_TAC[GSYM REAL_OF_NUM_EQ] THEN
+          EXPAND_TAC "a" THEN
+          REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES; p_256k1] THEN
+          ACCUMULATOR_POP_ASSUM_LIST(fun ths ->
+            let rs = List.filter (fun th -> is_eq (concl th) &&
+              (type_of (lhand (concl th)) = `:real`)) ths in
+            MP_TAC (end_itlist CONJ rs)) THEN
+          REAL_ARITH_TAC;
+          SUBGOAL_THEN `bitval (carry_s23:bool) = 0` ASSUME_TAC THENL
+           [SUBGOAL_THEN `val(sum_s20:int64) + 2 EXP 64 * val(sum_s21:int64) + 2 EXP 128 * val(sum_s22:int64) + 2 EXP 192 * val(sum_s23:int64) < 2 EXP 256` ASSUME_TAC THENL
+[SUBGOAL_THEN `val(sum_s20:int64) + 2 EXP 64 * val(sum_s21:int64) + 2 EXP 128 * val(sum_s22:int64) + 2 EXP 192 * val(sum_s23:int64) = bignum_of_wordlist[sum_s20;sum_s21;sum_s22;sum_s23]` SUBST1_TAC THENL
+[REWRITE_TAC[bignum_of_wordlist] THEN ARITH_TAC; ALL_TAC] THEN
+MATCH_MP_TAC BIGNUM_FROM_WORDLIST_BOUND_GEN THEN REWRITE_TAC[LENGTH] THEN ARITH_TAC;
+ALL_TAC] THEN
+            MATCH_MP_TAC(ISPECL [`val(sum_s20:int64) + 2 EXP 64 * val(sum_s21:int64) + 2 EXP 128 * val(sum_s22:int64) + 2 EXP 192 * val(sum_s23:int64)`;`a:num`;`bignum_of_wordlist[mullo_s9;mullo_s12;mullo_s15;mullo_s18]`;`p_256k1:num`;`carry_s23:bool`]
+              (prove(`! (t:num) (aa:num) (qq:num) (pp:num) (b:bool).
+                 t < 2 EXP 256 /\ 2 EXP 256 * t = (aa + pp * qq) + 2 EXP 512 * bitval b
+                 ==> bitval b = 0`,
+               REPEAT GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
+REWRITE_TAC[BITVAL_CLAUSES; MULT_CLAUSES; ADD_CLAUSES] THEN
+REPEAT STRIP_TAC THEN
+SUBGOAL_THEN `2 EXP 512 <= 2 EXP 256 * t` MP_TAC THENL
+[ASM_REWRITE_TAC[] THEN ARITH_TAC; ALL_TAC] THEN
+REWRITE_TAC[ARITH_RULE `2 EXP 512 <= 2 EXP 256 * t <=> 2 EXP 256 <= t`] THEN
+ASM_ARITH_TAC))) THEN
+            CONJ_TAC THENL [FIRST_X_ASSUM ACCEPT_TAC; FIRST_X_ASSUM ACCEPT_TAC];
+            MATCH_MP_TAC(ISPECL [`2 EXP 256 * (val(sum_s20:int64) + 2 EXP 64 * val(sum_s21:int64) + 2 EXP 128 * val(sum_s22:int64) + 2 EXP 192 * val(sum_s23:int64))`;`a + p_256k1 * bignum_of_wordlist[mullo_s9;mullo_s12;mullo_s15;mullo_s18]`;`carry_s23:bool`]
+              (prove(`! (A:num) (B:num) (b:bool).
+                 A = B + 2 EXP 512 * bitval b /\ bitval b = 0 ==> A = B`,
+               REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES]))) THEN
+            CONJ_TAC THENL [FIRST_X_ASSUM ACCEPT_TAC; FIRST_X_ASSUM ACCEPT_TAC]]]]) g) ORELSE ALL_TAC)]) g
+  with e ->
+    Printf.printf "ANSWER_EXCEPTION: %s\n%!" (Printexc.to_string e);
+    raise e)
+)

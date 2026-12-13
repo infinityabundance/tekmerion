@@ -127,9 +127,9 @@ class AuditTests(unittest.TestCase):
             result = run_tool("--audit", "--out", output)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             rows = read_table(output)
-            self.assertEqual(len(rows), 260 * 17)
+            self.assertEqual(len(rows), 261 * 17)
             tasks = {row["task"] for row in rows}
-            self.assertEqual(len(tasks), 260)
+            self.assertEqual(len(tasks), 261)
 
             gap_rows = [row for row in rows if row["state"] == "gap"]
             closed_rows = [row for row in rows if row["state"] == "closed"]
@@ -152,7 +152,7 @@ class AuditTests(unittest.TestCase):
             gap_tasks = {row["task"] for row in gap_rows}
             fully_complete = len(tasks) - len(gap_tasks)
             summary = re.search(
-                r"^evidence_record_complete (\d+)/260$",
+                r"^evidence_record_complete (\d+)/261$",
                 result.stdout,
                 re.MULTILINE,
             )
@@ -166,7 +166,7 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(int(summary.group(1)), fully_complete)
             self.assertEqual(int(gaps.group(1)), len(gap_rows))
             self.assertEqual(int(gap_row_line.group(1)), len(gap_tasks))
-            self.assertEqual(fully_complete + len(gap_tasks), 260)
+            self.assertEqual(fully_complete + len(gap_tasks), 261)
             # The old metric name is gone from the headline.
             self.assertNotRegex(result.stdout, r"^dependency_closed ", re.MULTILINE)
 
@@ -189,9 +189,9 @@ class AuditTests(unittest.TestCase):
         )
         self.assertEqual(problems, [])
         gap_records = [record for record in records if record["state"] == "gap"]
-        self.assertEqual(len(gap_records), 246)
-        self.assertEqual(stats["gap_rows"], 33)
-        self.assertEqual(stats["class_counts"][dc.CLASS_RECOVERABLE], 0)
+        self.assertEqual(len(gap_records), 254)
+        self.assertEqual(stats["gap_rows"], 34)
+        self.assertEqual(stats["class_counts"][dc.CLASS_RECOVERABLE], 8)
         self.assertEqual(stats["class_counts"][dc.CLASS_PERMANENT], 231)
         self.assertEqual(stats["class_counts"][dc.CLASS_POLICY], 15)
 
@@ -199,13 +199,15 @@ class AuditTests(unittest.TestCase):
         for record in gap_records:
             by_task.setdefault(record["task"], []).append(record)
 
-        # The gap table is now the 33 refused captures alone.  They have no stored
-        # observation, transcript or run directory, so their seven bound-observation
-        # components are permanent and any certificate gap is a policy-superseded
-        # emission cell.  The four Montgomery reductions that previously carried
-        # recoverable gap cells (XCII.564/565/569/571) are folded by the T11.98.8
-        # observation reconciliation: they are fully complete and absent here, so
-        # no gap cell is recoverable from stored bytes any longer.
+        # The gap table is now the 33 refused captures plus the freshly admitted
+        # p256k1 Montgomery reduction whose stored observation is the recovery
+        # source.  The refused captures have no stored observation, transcript or
+        # run directory, so their seven bound-observation components are permanent
+        # and any certificate gap is a policy-superseded emission cell.  The four
+        # Montgomery reductions folded by the T11.98.8 observation reconciliation
+        # are fully complete and absent here; the XCII.584 p256k1 row re-enters
+        # with its eight bound-observation components recoverable from its stored
+        # observation (the XCII.569 p521 state at admission).
         recoverable_tasks = {
             record["task"]
             for record in gap_records
@@ -213,8 +215,9 @@ class AuditTests(unittest.TestCase):
         }
         self.assertEqual(
             recoverable_tasks,
-            set(),
-            "the folded Montgomery reductions leave no recoverable gap cell",
+            {"arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT"},
+            "the folded Montgomery reductions leave only the fresh p256k1 row "
+            "recoverable from stored bytes",
         )
         for task, records_for_task in by_task.items():
             observation_dir = os.path.join(OBSERVATIONS, task.replace(".", "__"))
@@ -265,14 +268,15 @@ class AuditTests(unittest.TestCase):
                         )
                         self.assertEqual(record["recovery_source"], "")
 
-        # 15 certificate gaps: all policy-superseded emission cells on the refused
-        # captures.  The four Montgomery certificates were recovered by the fold.
+        # 16 certificate gaps: the 15 policy-superseded emission cells on the
+        # refused captures plus the one recoverable p256k1 certificate.  The four
+        # folded Montgomery certificates were recovered by the fold.
         certificate_gaps = [
             record
             for record in gap_records
             if record["component"] == "certificate"
         ]
-        self.assertEqual(len(certificate_gaps), 15)
+        self.assertEqual(len(certificate_gaps), 16)
         self.assertEqual(
             sum(
                 record["classification"] == dc.CLASS_POLICY
@@ -285,7 +289,7 @@ class AuditTests(unittest.TestCase):
                 record["classification"] == dc.CLASS_RECOVERABLE
                 for record in certificate_gaps
             ),
-            0,
+            1,
         )
         self.assertEqual(
             sum(

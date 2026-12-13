@@ -1,0 +1,24 @@
+===SEALED MANIFEST===
+mode=sealed
+task=arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT
+arch=arm
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=ARM_MK_EXEC_RULE
+exec_ctor_mode=explicit
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.cmx sha256=77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.ml sha256=1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/secp256k1/bignum_demont_p256k1.o sha256=9c7c31bffef4cfbd526960b89e6e21630f5c84b0ccbf4b05b6d42ad6fd9916b7
+statement=/mnt/1tb_kingston/Tekmerion/research/sealed/population2/queries/arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT.txt sha256=d8e651356770a35eee5d0b969d4fbbb0f8963fa25b525170ee48f0a8a70e8fd6
+expected_statement_source=sealed-manifest (conclusion derived in capture)
+expected_object_sha256=9c7c31bffef4cfbd526960b89e6e21630f5c84b0ccbf4b05b6d42ad6fd9916b7
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=c787d3420abaa22aa0be485913f367053df737ec17a05c7aac42f58899a175e3
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_demont_p256k1.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/xcii583/arm-p256k1.answer sha256=9f9847e879f218e77ce03e8e6413a3953a3efd8bc2683e4007491bfd0fbc0f68
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/xcii583/capture-arm-p256k1/answer.fed sha256=9f9847e879f218e77ce03e8e6413a3953a3efd8bc2683e4007491bfd0fbc0f68
+===END MANIFEST===
+sealed_manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/population2/harness-manifest.json sha256=6d345fab10b63ec9092a089fcb64b6db2462663258aa887c8a76ebdc3ad48919
+sealed_manifest_statement_sha256=d8e651356770a35eee5d0b969d4fbbb0f8963fa25b525170ee48f0a8a70e8fd6
+expected_statement_sha256=2805ceee565d3c5ea207a55def30485b36c9995f7a6877e27249c2235bc65f77

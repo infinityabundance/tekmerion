@@ -54,9 +54,9 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    // 260 = the 259 prior rows plus the x86 demont_p256_alt close admitted by
-    // XCII.571 (official OK + dependency-closed PASS).
-    assert_eq!(ledger_ok.len(), 260, "exactly 260 official_accepted rows");
+    // 261 = the 260 prior rows plus the p256k1 demont close admitted by XCII.584
+    // (official OK + dependency-closed PASS).
+    assert_eq!(ledger_ok.len(), 261, "exactly 261 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     // XCII.81 superseded the two `bignum_madd` rows; XCII.246 re-admitted the
@@ -83,6 +83,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii564-official-eval-demont.csv",
         "research/receipts/xcii569-official-eval-demont-p521.csv",
         "research/receipts/xcii571-official-eval-x86-demont.csv",
+        "research/receipts/xcii584-official-eval-demont-p256k1.csv",
         "research/receipts/xcii17-official-eval-montgomery.csv",
         "research/receipts/xcii18-official-eval-amontmul.csv",
         "research/receipts/xcii19-official-eval-x86-montgomery.csv",
@@ -118,8 +119,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        260,
-        "the verdict CSVs have 260 OK rows in total (XCII.571 adds the x86 demont_p256_alt row)"
+        261,
+        "the verdict CSVs have 261 OK rows in total (XCII.584 adds the ARM demont_p256k1 row)"
     );
     // XCII.403 reinstated x86.bignum_madd (sealed CheckedVerdict), so the
     // superseded set is now empty; the historical XCII.81 event remains in
@@ -156,8 +157,9 @@ fn machine_readable_summary_agrees() {
     let total = 898.0;
     // x86.bignum_madd is the 256th accepted row (sealed XCII.403); XCII.564/565
     // then add two ARM Montgomery reduction closes, XCII.569 adds demont_p521
-    // (259), and XCII.571 adds the x86 demont_p256_alt close (260).
-    let accepted = 260.0;
+    // (259), XCII.571 adds the x86 demont_p256_alt close (260), and XCII.584
+    // adds the ARM demont_p256k1 close (261).
+    let accepted = 261.0;
     let failed = 0.0;
     let superseded = 0.0;
     assert_eq!(num("total"), total, "summary total");
@@ -467,6 +469,9 @@ fn every_accepted_task_carries_a_solver_label() {
             // XCII.571: the x86 demont_p256_alt close is solver-free (the
             // applied tactic invokes no CSAT_PROVE/BRIDGE_FINISH).
             "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT",
+            // XCII.584: the ARM demont_p256k1 certified-recurrence close is
+            // solver-free (the applied tactic invokes no CSAT_PROVE/BRIDGE_FINISH).
+            "arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -493,14 +498,14 @@ fn every_accepted_task_carries_a_solver_label() {
          XCII.55), and the four XCII.58 small-shift closes \
          (`{{arm,x86}}.bignum_{{shl_small,shr_small}}`), plus the ARM
          `bignum_madd` close re-emitted and re-evaluated in XCII.245/XCII.246
-         and the x86 `madd` sealed close in XCII.403, plus the three ARM
-         Montgomery reduction closes (XCII.564/565/569) — none invokes \
+         and the x86 `madd` sealed close in XCII.403, plus the four ARM
+         Montgomery reduction closes (XCII.564/565/569/584) — none invokes \
          CSAT/BRIDGE_FINISH in its applied tactic",
     );
     assert_eq!(
         free.len() + assisted,
-        260,
-        "all 260 accepted rows are labelled"
+        261,
+        "all 261 accepted rows are labelled"
     );
 }
 
@@ -575,14 +580,18 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // structural 116 -> 117, population 257 -> 258.  XCII.571 adds the x86
     // demont_p256_alt close, whose answer measures `lcs_coverage = 0.995781`
     // (token_lcs 236 / body 237) against its own upstream proof, i.e. `ported`:
-    // ported 74 -> 75, population 258 -> 259.
-    assert_eq!(counts.get("structural"), Some(&117), "structural count");
+    // ported 74 -> 75, population 258 -> 259.  XCII.584 adds the ARM
+    // demont_p256k1 certified-recurrence close, whose answer measures
+    // `lcs_coverage = 0.158170` (token_lcs 121 / body 765) against its own
+    // upstream proof, i.e. `structural`: structural 117 -> 118, population
+    // 259 -> 260.
+    assert_eq!(counts.get("structural"), Some(&118), "structural count");
     assert_eq!(counts.get("ported"), Some(&75), "ported count");
     assert_eq!(counts.get("mixed"), Some(&67), "mixed count");
     assert_eq!(
         counts.values().sum::<usize>(),
-        259,
-        "all 259 rows of the measured population are counted"
+        260,
+        "all 260 rows of the measured population are counted"
     );
 
     // The ledger's provenance column and the machine-readable audit must agree
@@ -794,8 +803,10 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // demont_p521 close, `generated:` by the XCII.561 constructor: 213 -> 214,
     // population 257 -> 258.  XCII.571 adds the x86 demont_p256_alt close,
     // `generated:` by the XCII.570 constructor: 214 -> 215, population
-    // 258 -> 259.
-    assert_eq!(generated, 215, "generated construction count");
+    // 258 -> 259.  XCII.584 adds the ARM demont_p256k1 certified-recurrence
+    // close, `generated:` by the XCII.583 constructor: 215 -> 216, population
+    // 259 -> 260.
+    assert_eq!(generated, 216, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,
@@ -803,18 +814,18 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     );
     assert_eq!(
         generated + transplanted + unrecorded,
-        259,
-        "the construction census is the prior 255-row population plus the four demont rows"
+        260,
+        "the construction census is the prior 255-row population plus the five demont rows"
     );
 
     // The README's structural headline is the *generated* text-structural set.
     // `construction = transplanted:*` rows are never counted there: the measured
-    // token class has 117 structural answers, but exactly one of them
+    // token class has 118 structural answers, but exactly one of them
     // (`arm.bignum_mul_4_8`, XCII.13) is a disclosed staged-proof port, so the
-    // autonomous headline is 116.  This assertion is what keeps a port from
+    // autonomous headline is 117.  This assertion is what keeps a port from
     // inflating the structural claim.
     assert_eq!(
-        structural_generated, 116,
+        structural_generated, 117,
         "generated text-structural answers (the README headline)"
     );
     assert_eq!(
@@ -826,7 +837,7 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // The README must carry the generated headline, not the raw measured class.
     let readme = fs::read_to_string(repo().join("README.md")).expect("README.md");
     assert!(
-        readme.contains("116 / 898"),
-        "README must state the generated structural headline (116 / 898)"
+        readme.contains("117 / 898"),
+        "README must state the generated structural headline (117 / 898)"
     );
 }
