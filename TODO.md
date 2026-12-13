@@ -22268,7 +22268,7 @@ Every explicit instruction in the latest assessment and its note is captured her
 is the atom-decomposition certificate finder, which turns the measured rank obstruction into a
 constructive rule.
 
-- [ ] **T11.100.1 (P0)** Implement the **atom-decomposition certificate finder**. The rank test is
+- [x] **T11.100.1 (P0)** Implement the **atom-decomposition certificate finder**. The rank test is
   half a certificate finder: the missing rows are the decomposition facts for each shifted/multiplied
   atom the code actually computes. Add one linear equation per atom, treating each `DIV`/`MOD` term as
   a fresh integer variable:
@@ -22288,10 +22288,20 @@ constructive rule.
   90/91 with the shift atoms, still one short; the named residual is the product MOD/DIV word split.
   Honest limitation: `REAL_RING` overflows over 26 variables in this OCaml image, so a whole telescope
   needs per-round chaining. The rule is not yet this target's sole close.
+
+  **Done (2026-12-13, XCII.586 addendum).** Product and shift split rows added. The per-round
+  special-form identity `B*P1' = P0 + u0*(B^n - C) + B^2*z1` closes on the private corpus
+  (sf15/sf32, n=5,6,7) from two decoded atoms with the integer **λ = [-1, B]**: `hyps=0`, `frees=0`,
+  mask `1,2,3`. The p384 whole telescope is one rank short (114/115) with the exact 14-atom
+  nonlinear residual.
 - [ ] **T11.100.2 (P0)** Develop the rule **off-benchmark**: on p384 (already spent) and on private
   Montgomery routines for other special-form primes (`2^k − c`) and widths; freeze the constructor
   before spending any untouched target; then apply it to the untouched width.
   *Acceptance:* a certified round on the private corpus, a frozen constructor, and only then one run.
+
+  **Partial (2026-12-13, XCII.586).** The certified round exists on the private corpus; the
+  constructor is not yet frozen and no untouched target has been spent. p384 remains the named
+  whole-telescope residual and must not serve as the development case again.
 - [ ] **T11.100.3 (P0)** **Genuine Montgomery core proofs** for the 24 rows whose accepted route
   depends on a `CHEAT_TAC` core theorem. Replace the dependency with an independently checked core,
   or record the exact missing core lemma.
