@@ -22139,6 +22139,13 @@ convention.
 - [ ] **T11.98.7 (P1)** **Compositional induction** for `cmadd` (8 premises) and variable-length
   Montgomery (the `bignum_demont` loop).
   *Acceptance:* a smaller residual for each, or a checked result.
+
+  **Progress (2026-12-13, XCII.590).** `cmadd` dropped from 8 to **6** subgoals: both loop back
+  edges (tail 117→107, principal 78→45) are discharged through the corrected principal invariant
+  (R11 + CF carry-in split, `ZF <=> RCX = 0`) and the fail-closed `BackEdge` obligation. Emitted
+  answer 5246 B, `MESON` 0. Remaining six are named with their blockers: the two preservation and two
+  initialisation transitions need the digit-store arithmetic, the tail boundary is false for `p <= n`
+  as emitted (needs a `p <= n` split), and `MIN p n = 1` contains the arbitrary tail loop.
 - [x] **T11.98.8 (P1)** Reconcile **evidence-record completeness**: 37 accepted tasks carry component
   gaps (278 total) in the consolidated table even though the bound observations exist. Re-run the
   production resolver and fold the components; do not hand-edit.
