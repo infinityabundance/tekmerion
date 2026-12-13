@@ -898,3 +898,119 @@ sweep: instruction_substitution assembled=50 emitted=50 identical_compare=50 dif
 ```
  M research/receipts/xcii589-montmul-core.md
 ```
+
+# Continuation 5 — the recurrence close, kernel-tested
+
+Same branch/HEAD; no commit/push/tag, no subagent, no human proof. **1 sealed
+capture** spent (budget 6). `free -g` before: 95 GB available. One HOL process,
+`cap.sh --timeout 900 3G`; peak `sampled_group_peak_rss_kb` = **998 416 KB**
+(≈ 1.0 G, under the 3 G cap; no 6 G run). Write set: this receipt plus
+git-ignored `.bench/xcii589/{recur_n4.tactic,recur-n4a/**,recur-n4a.log,
+recur-n4a/verdict.transcript}`. No `src/`, `tools/` or `tests/` change.
+
+## 13.1 The close goal used (the recurrence, not `a·b + R·zl = accum`)
+
+The answer (`recur_n4.tactic`) is the telescope preamble up to `REWRITE_TAC[PROD4]`,
+followed directly by the shipped close
+`ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+REAL_ARITH_TAC` (the same finish as the p256k1 demont). The `SUBGOAL_THEN` goal at
+the close is:
+
+```
+&(a*b + 2^256 * bignum_of_wordlist[mullo_s172;mullo_s191;mullo_s208;mullo_s223]) =
+&(2^256 * (val sum_s227 + 2^64·val sum_s228 + 2^128·val sum_s229
+           + 2^192·val sum_s232 + 2^256·val sum_s235)
+   + (2^64·(val mulhi_s173 + 2^64·val mulhi_s192 + 2^128·val mulhi_s209
+            + 2^192·val mulhi_s224)
+      + (val mullo_s173 + 2^64·val mullo_s192 + 2^128·val mullo_s209
+         + 2^192·val mullo_s224)))
+```
+
+With `R = 2^256`, `C = 4294967305`, `p = 2^256 − C`, `t = R_low + 2^256·top`
+(`R_low = sum_s227..232`, `top = sum_s235`), `q = bignum[mullo_s172…s223]` and
+`C·q = 2^64·(mulhi…) + (mullo…)`, this is **exactly `R·t = a·b + p·q`**: it says
+`a·b + R·q = R·t + C·q`, and since `p = R − C` the right side rearranges to
+`R·t = a·b + p·q`. So the recurrence target is the same identity as the previous
+round's `st` — the arrangement is correct.
+
+## 13.2 Kernel verdict
+
+`=FAIL` (adjudicator REFUSED, `kernel rc=0`, tactic exception). The transcript
+(`.bench/xcii589/recur-n4a/verdict.transcript`) shows the symbolic execution of
+all 256 steps and `PROD4` succeed; **`DECARRY_RULE` succeeds** (it rewrites the
+accumulator facts to the `carry = (1/B^k)·…` form, including the correction
+facts `carry_s240`, `carry_s242`, `bitval carry_s242 = …`); the failure is the
+final **`REAL_ARITH_TAC`: `Failure("REAL_ARITH … : linear_ineqs: no
+contradiction")`** on `DECARRY(facts) ⟹ close`. The residual goal is the original
+`ensures … BIGNUM_MONTMUL_DEV_N4_CORRECT` (nothing closed).
+
+## 13.3 Exact residual and why it fails where demont succeeds
+
+The exact `QQ` rank of the captured system (validated: the same rank code
+reproduces the shipped in-span certificate `montmul_system(4)` as `124/124`) is
+out of span by one for this target in every *sound* fact set:
+
+```
+strict   (boundary + 36 first-adcs + 4 pins)   179 / 180   gap 1
+generous (boundary + 127 bitval-adcs + 4 pins) 270 / 271   gap 1
+```
+
+So `DECARRY_RULE`+`REAL_ARITH` cannot close it, and the kernel confirms it. The
+reason it fails **where the demont closes** is concrete:
+
+1. `DECARRY_RULE` zeroes a carry only when `BOUNDER_RULE` bounds it below 1.
+   For each `adds`/`adcs` carry `c = (A + carry − lo)/B`, the operands
+   `A, carry, lo` are each **full words** in `[0, 2^64)`, so `BOUNDER_RULE`
+   returns the interval `≈[−1, 2]`; it can **never** conclude `c < 1`, so it
+   cannot zero these carries, and `REAL_ARITH` sees them as free `{0,1}` atoms.
+   In the demont the folded operand is `< p < 2^64`, so its intermediates are
+   tighter and `BOUNDER_RULE` *does* drive its carries below 1. In montmul the
+   operands are the **full 128-bit products `x_i·y_j`** (up to `2^128`), so the
+   intermediate carries genuinely range over `{0,1}` and are not
+   linearly/boundably zero. This is the same structural gap the rank found (the
+   terminal borrow / add-carry gauges); `DECARRY` does not bridge it.
+2. The montmul goal additionally has the **one-shot correction** `z = t MOD p`
+   (the branchless `select` on `top | carry`, plus the `S = R_low + C` add), which
+   the demont fold does not have; discharging it needs the select/store
+   semantics on top of the recurrence.
+
+Therefore the recurrence arrangement does **not** settle, and per the brief this
+stops. No benchmark target was touched.
+
+## 13.4 Verdicts
+
+* **n = 4: not settled** — the recurrence close `R·t = a·b + p·q` is out of span
+  (kernel `REAL_ARITH` no contradiction; rank 179/180, 270/271).
+* **n = 5..9: not attempted.**
+* **`arm.bignum_montmul_p256…CORE_CORRECT`: not attempted.**
+
+## 13.5 Non-regression (verbatim)
+
+No `src/`, `tools/` or `tests/` change, so emitter bytes and answers are
+unchanged. Re-run:
+
+```
+nonreg.py: total=30 diff=0  (madd ac6c4c0e…/169177 B; ARM demont partials
+                            f9e95c24…/0dd3a816…/43e574f7…/eb8d0c4e…;
+                            x86 p256_alt bd4904ba…; 6 ARM corpus demont;
+                            18 x86 corpus demont)
+cargo test --offline --lib arith                        350 passed; 0 failed
+cargo test --offline --lib constructive_shape_tests      21 passed; 0 failed
+cargo test --offline --lib linear_certificate             8 passed; 0 failed
+cargo test --offline --test evidence_lifecycle           25 passed; 0 failed
+cargo test --offline --test axis_a_ledger                 7 passed; 0 failed
+cargo clippy --offline --all-targets -- -D warnings       rc=0
+sweep: schedule_reordering assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+sweep: instruction_substitution assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+```
+
+## 13.6 Census
+
+**Not refreshed** — no `src/**/*.rs` change. Identity remains `c816a5fd…`;
+`evidence_lifecycle` green (25 passed).
+
+## 13.7 Working tree after this round
+
+```
+ M research/receipts/xcii589-montmul-core.md
+```
