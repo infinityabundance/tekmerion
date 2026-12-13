@@ -7142,6 +7142,58 @@
    "rerun": true,
    "rerun_receipt": "research/receipts/xcii321-muladd-route.md",
    "construction": "generated:research/receipts/xcii321-muladd-route.md"
+  },
+  {
+   "task": "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.215756,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x565demontp256",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_demont_p256.ml",
+   "benchmark_template": "ml_files/arm/bignum_demont_p256.ml",
+   "answer_sha256": "f9e95c242bebbfd62c1c89dd4da49dee66ad24e943d311e95d7ea5a9d0790638",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii565-demont-replay.md",
+   "construction": "generated:research/receipts/xcii565-demont-replay.md"
+  },
+  {
+   "task": "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.297753,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x565demontsm2",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_demont_sm2.ml",
+   "benchmark_template": "ml_files/arm/bignum_demont_sm2.ml",
+   "answer_sha256": "43e574f7016585158a532fa94916176b1f4ce40fcb53fd7150f6f9f61c247bf7",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii565-demont-replay.md",
+   "construction": "generated:research/receipts/xcii565-demont-replay.md"
   }
  ],
  "supersedes": {
@@ -12159,5 +12211,107 @@
     "construction": "generated:research/receipts/xcii321-muladd-route.md"
    }
   ]
+ },
+ "xcii565_extension": {
+  "receipt": "research/receipts/xcii565-demont-replay.md",
+  "repo_branch": "staging",
+  "repo_head": "47676fa",
+  "question": "Do the two adjudicated ARM Montgomery answers (arm.bignum_demont_p256, arm.bignum_demont_sm2), which the unmodified official evaluator returned OK (XCII.564), also close in the genuine stamped s2n-bignum session?",
+  "tasks": 2,
+  "closed": 2,
+  "passes": 2,
+  "answer_source": "the adjudicated answer bytes fed to the XCII.564 evaluator: .bench/xcii559/capture-p256/answer.fed (sha256 f9e95c24...) and .bench/xcii558/capture-sm2/answer.fed (sha256 43e574f7...); each digest re-asserted by the generator before substitution",
+  "session_control": {
+   "registry": 3,
+   "axioms": 3,
+   "refl_mask": [],
+   "injected_axiom_mask": [
+    4
+   ]
+  },
+  "method": "XCII.34 harness (gen_x565.py following gen_x245.py): the adjudicated answer is inserted verbatim, replacing the _CORRECT proof tactic in the defining upstream file by mechanical text substitution (statement kept from the located block; digest-gated); genuine inlined X25 prelude/defs; stamp3 per-theorem axiom mask. The benchmark's cheated ml_files corpus is never loaded.",
+  "masks": {
+   "distinct": [
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   "all_standard": true
+  },
+  "chunks": [
+   {
+    "chunk": "x565demontp256",
+    "arch": "arm",
+    "tasks": 1,
+    "task_local_wall_s": 1.215756,
+    "free_g_before": 97,
+    "cap_line": "cap.sh: group=2339618 rc=0 sampled_group_peak_rss_kb=188552 max_process_vmhwm_kb=188552"
+   },
+   {
+    "chunk": "x565demontsm2",
+    "arch": "arm",
+    "tasks": 1,
+    "task_local_wall_s": 1.297753,
+    "free_g_before": 97,
+    "cap_line": "cap.sh: group=2340632 rc=0 sampled_group_peak_rss_kb=188284 max_process_vmhwm_kb=188284"
+   }
+  ],
+  "rows": [
+   {
+    "task": "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
+    "arch": "arm",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 1.215756,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x565demontp256",
+    "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_demont_p256.ml",
+    "benchmark_template": "ml_files/arm/bignum_demont_p256.ml",
+    "answer_sha256": "f9e95c242bebbfd62c1c89dd4da49dee66ad24e943d311e95d7ea5a9d0790638",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii565-demont-replay.md",
+    "construction": "generated:research/receipts/xcii565-demont-replay.md"
+   },
+   {
+    "task": "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+    "arch": "arm",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 1.297753,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x565demontsm2",
+    "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_demont_sm2.ml",
+    "benchmark_template": "ml_files/arm/bignum_demont_sm2.ml",
+    "answer_sha256": "43e574f7016585158a532fa94916176b1f4ce40fcb53fd7150f6f9f61c247bf7",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii565-demont-replay.md",
+    "construction": "generated:research/receipts/xcii565-demont-replay.md"
+   }
+  ],
+  "note": "Two replay-evidence PASS rows added (mask [1,2,3], nhyps 0, nfrees 0, registry 3 / axioms 3 in the genuine stamp3 session). These demont tasks are not yet admitted: research/axis-a/coverage.csv, the VERDICT_RECEIPTS list, the xcii22 provenance audit and the XCII.30 replay==audit guard are deliberately untouched by this task (coverage flip + fold are the remaining ledger steps). The top-level foundational_closure headline therefore still describes the admitted population and is unchanged."
  }
 }
