@@ -2759,6 +2759,211 @@ pub fn classify_mod_condsub_x86(
     })
 }
 
+/// A variable-length, **digit-serial** modular reduction.
+///
+/// The shipped `bignum_mod_*` reductions reduce the top field-width digits and
+/// then walk the remaining input digits in a loop whose body rewrites the same
+/// stored result registers.  The one-shot [`classify_mod_condsub_x86`] model
+/// cannot describe that: its restore collection sees the loop's carry
+/// arithmetic as further restore words (`restore-mismatch`).
+///
+/// This plan separates the two pieces:
+///
+/// * the **initial** reduction — the first `limbs` carry-arithmetic steps after
+///   the argument-adjust prefix, the following `sbb r,r` mask, and the first
+///   `limbs` carry-arithmetic result words before the loop head;
+/// * the **digit loop** — the decoded backward branch, its counter and the
+///   head/test offsets.  The result of the routine is produced inside this
+///   loop, so its proof needs an induction invariant, not the one-shot close.
+///
+/// The recogniser is fail-closed: it requires the exact `cmp/jb/sub` prefix, a
+/// downward loop on the adjusted register, the initial chain/mask/restore
+/// entirely before the loop head, and the restore to be exactly `limbs` long.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VarLenModX86 {
+    /// Field width (limbs) named by the argument-adjust prefix.
+    pub limbs: usize,
+    /// The initial carry chain (1-based step indices).
+    pub chain: Vec<usize>,
+    /// Step index of the chain's flag-setting carry.
+    pub flag: usize,
+    /// Step index of the initial `sbb r,r` restore mask.
+    pub mask: usize,
+    /// The initial restore words (1-based step indices).
+    pub restore: Vec<usize>,
+    /// Loop head (1-based step index and byte offset).
+    pub head: usize,
+    pub head_offset: i64,
+    /// The loop test that sets the zero flag (1-based step index and offset).
+    pub test: usize,
+    pub test_offset: i64,
+    /// The backward branch (1-based step index and offset).
+    pub tail: usize,
+    pub tail_offset: i64,
+    /// The counter register in HOL spelling (`RSI`).
+    pub counter: String,
+    /// The result registers, low limb first, in HOL spelling (`R8`...).
+    pub result_regs: Vec<String>,
+    /// The input pointer register the loop indexes (`RCX`).
+    pub input_reg: String,
+}
+
+/// Parse the immediate operand of the recognised `sub rsi,imm` prefix.
+fn x86_prefix_immediate(steps: &[Step]) -> Option<usize> {
+    let text = steps.get(2)?.operands.get(1)?.trim();
+    let digits = text.strip_prefix("0x").unwrap_or(text);
+    let radix = if text.starts_with("0x") { 16 } else { 10 };
+    usize::from_str_radix(digits, radix).ok()
+}
+
+/// Recognise the variable-length digit-serial `mod` class.
+pub fn classify_varlen_mod_x86(
+    steps: &[Step],
+    limbs: usize,
+    last: usize,
+) -> Result<VarLenModX86, &'static str> {
+    if limbs == 0 {
+        return Err("varlen-mod-zero-limbs");
+    }
+    let body = x86_varlen_adjust_prefix(steps).ok_or("varlen-mod-no-adjust-prefix")?;
+    // The private corpus and the shipped objects adjust by exactly the field
+    // width; a different immediate is a different class, not this one.
+    if x86_prefix_immediate(steps) != Some(limbs) {
+        return Err("varlen-mod-prefix-width-mismatch");
+    }
+    let plan = analyze_loop(steps, "x86")?.ok_or("varlen-mod-no-loop")?;
+    if plan.direction != LoopDirection::Down {
+        return Err("varlen-mod-loop-not-down");
+    }
+    // The loop must count the same register the prefix adjusted.
+    let adjust_reg = steps[2]
+        .operands
+        .first()
+        .map(|s| arch_upper("x86", s.trim()))
+        .unwrap_or_default();
+    if plan.counter != adjust_reg {
+        return Err("varlen-mod-loop-counter-mismatch");
+    }
+    let head_step = plan.head_step;
+    let test_step = plan.test_step;
+    let tail_step = plan.tail_step;
+    if head_step <= body || test_step <= head_step || tail_step < test_step {
+        return Err("varlen-mod-loop-order");
+    }
+    // Initial chain: the first `limbs` carry-arithmetic steps after the prefix,
+    // all strictly before the loop head.
+    let positions: Vec<usize> = (body..head_step)
+        .filter(|&i| x86_is_carry_arithmetic(&steps[i].mnemonic))
+        .collect();
+    if positions.len() < limbs {
+        return Err("varlen-mod-no-initial-chain");
+    }
+    let chain = &positions[..limbs];
+    let head_mnemonic = steps[chain[0]].mnemonic.as_str();
+    let (first_mnem, carry_mnem) = if head_mnemonic == "sub" {
+        ("sub", "sbb")
+    } else if head_mnemonic == "add" {
+        ("add", "adc")
+    } else {
+        return Err("varlen-mod-no-initial-chain");
+    };
+    for (k, &p) in chain.iter().enumerate() {
+        let want = if k == 0 { first_mnem } else { carry_mnem };
+        if steps[p].mnemonic != want {
+            return Err("varlen-mod-initial-chain-form");
+        }
+    }
+    // Initial mask: the first `sbb r,r` after the chain and before the loop.
+    let mask_pos = (chain[limbs - 1] + 1..head_step).find(|&i| {
+        steps[i].mnemonic == "sbb"
+            && steps[i].operands.len() == 2
+            && steps[i].operands[0] == steps[i].operands[1]
+            && is_x86_register_64(steps[i].operands[0].trim())
+    });
+    let mask_pos = mask_pos.ok_or("varlen-mod-no-initial-mask")?;
+    // Result registers: the registers stored through memory.  The loop rewrites
+    // these, which is exactly what the one-shot close cannot model.
+    let mut stored: Vec<&str> = Vec::new();
+    for step in steps {
+        if let Some(r) = x86_stored_register(step) {
+            if !stored.contains(&r) {
+                stored.push(r);
+            }
+        }
+    }
+    if stored.len() != limbs {
+        return Err("varlen-mod-result-register-count");
+    }
+    // The initial restore is the first `limbs` carry-arithmetic steps after the
+    // mask that write a result register and precede the loop head.
+    let mut restore: Vec<usize> = Vec::new();
+    for step in &steps[mask_pos + 1..head_step] {
+        if !x86_is_carry_arithmetic(&step.mnemonic) {
+            continue;
+        }
+        if step.operands.len() >= 2 && step.operands[0] == step.operands[1] {
+            continue;
+        }
+        let dest = step.operands.first().map(|o| o.trim()).unwrap_or("");
+        if stored.contains(&dest) {
+            restore.push(step.index);
+            if restore.len() == limbs {
+                break;
+            }
+        }
+    }
+    if restore.len() != limbs {
+        return Err("varlen-mod-initial-restore");
+    }
+    // The loop must begin after the initial restore, and the routine's last
+    // store must lie inside/after the loop (not the initial restore).
+    if restore.last().copied().unwrap_or(0) >= steps[head_step].index {
+        return Err("varlen-mod-loop-before-restore");
+    }
+    if last <= steps[tail_step].index {
+        return Err("varlen-mod-store-order");
+    }
+    // The loop indexes one input pointer; name it from the first indexed memory
+    // read in the body (`[rcx+8*rsi-8]`).
+    let input_reg = steps[head_step..=tail_step]
+        .iter()
+        .find_map(|s| {
+            s.operands.iter().find_map(|o| {
+                let start = o.find('[')? + 1;
+                let inner = o[start..].split(']').next()?;
+                let base = inner.split(['+', '-', '*']).next()?.trim();
+                let raw = base.trim();
+                if !is_x86_register_64(raw) {
+                    return None;
+                }
+                let base = arch_upper("x86", raw);
+                if base == plan.counter {
+                    None
+                } else {
+                    Some(base)
+                }
+            })
+        })
+        .ok_or("varlen-mod-no-input-register")?;
+    let result_regs: Vec<String> = stored.iter().map(|r| arch_upper("x86", r.trim())).collect();
+    Ok(VarLenModX86 {
+        limbs,
+        chain: chain.iter().map(|&i| steps[i].index).collect(),
+        flag: steps[*chain.last().unwrap()].index,
+        mask: steps[mask_pos].index,
+        restore,
+        head: steps[head_step].index,
+        head_offset: steps[head_step].address,
+        test: steps[test_step].index,
+        test_offset: steps[test_step].address,
+        tail: steps[tail_step].index,
+        tail_offset: steps[tail_step].address,
+        counter: plan.counter.clone(),
+        result_regs,
+        input_reg,
+    })
+}
+
 /// Which operation the reduced product computes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModMulOp {
@@ -9143,6 +9348,100 @@ mod tests {
         assert_eq!(
             classify_mod_condsub_x86(&s, 4, 27),
             Err("mod-condsub-x86-chain-form")
+        );
+    }
+
+    /// A compact digit-serial reduction slice: the shared `cmp/jb/sub rsi`
+    /// prefix, an initial add/adc chain + `sbb r,r` mask + four-word restore,
+    /// then a downward loop whose body rewrites the four stored result words.
+    fn x86_varlen_digit_serial_slice() -> Vec<Step> {
+        let mut rows: Vec<(&'static str, &'static [&'static str])> = Vec::new();
+        let mut push = |m: &'static str, o: &'static [&'static str]| rows.push((m, o));
+        push("cmp", &["rsi", "0x4"]);
+        push("jb", &["0xc8"]);
+        push("sub", &["rsi", "0x4"]);
+        push("mov", &["r8", "[rcx+rsi*8]"]);
+        push("mov", &["r9", "[rcx+rsi*8+0x8]"]);
+        push("mov", &["r10", "[rcx+rsi*8+0x10]"]);
+        push("mov", &["r11", "[rcx+rsi*8+0x18]"]);
+        push("add", &["r8", "0x1"]);
+        push("adc", &["r9", "0x0"]);
+        push("adc", &["r10", "0x0"]);
+        push("adc", &["r11", "0x0"]);
+        push("sbb", &["rbp", "rbp"]);
+        push("not", &["rbp"]);
+        push("and", &["rbp", "0x1"]);
+        push("sub", &["r8", "rbp"]);
+        push("sbb", &["r9", "0x0"]);
+        push("sbb", &["r10", "0x0"]);
+        push("sbb", &["r11", "0x0"]);
+        push("test", &["rsi", "rsi"]);
+        push("je", &["0xc8"]);
+        // Loop head at address 0x50 (0-based step 20 / 1-based step 21).
+        push("mov", &["r15", "r11"]);
+        push("mov", &["r11", "r10"]);
+        push("mov", &["r10", "r9"]);
+        push("mov", &["r9", "r8"]);
+        push("mov", &["r8", "[rcx+rsi*8-0x8]"]);
+        push("xor", &["rbp", "rbp"]);
+        push("add", &["r8", "r15"]);
+        push("adc", &["r9", "0x0"]);
+        push("adc", &["r10", "0x0"]);
+        push("adc", &["r11", "0x0"]);
+        push("adc", &["rbp", "0x0"]);
+        push("add", &["r8", "rbp"]);
+        push("adc", &["r9", "0x0"]);
+        push("adc", &["r10", "0x0"]);
+        push("adc", &["r11", "0x0"]);
+        push("add", &["r8", "0x1"]);
+        push("adc", &["r9", "0x0"]);
+        push("adc", &["r10", "0x0"]);
+        push("adc", &["r11", "0x0"]);
+        push("sbb", &["rbp", "rbp"]);
+        push("not", &["rbp"]);
+        push("and", &["rbp", "0x1"]);
+        push("sub", &["r8", "rbp"]);
+        push("sbb", &["r9", "0x0"]);
+        push("sbb", &["r10", "0x0"]);
+        push("sbb", &["r11", "0x0"]);
+        push("dec", &["rsi"]);
+        push("jne", &["0x50"]);
+        push("jmp", &["0xc8"]);
+        push("mov", &["[rdi]", "r8"]);
+        push("mov", &["[rdi+0x8]", "r9"]);
+        push("mov", &["[rdi+0x10]", "r10"]);
+        push("mov", &["[rdi+0x18]", "r11"]);
+        push("ret", &[]);
+        rows.iter()
+            .enumerate()
+            .map(|(i, (m, o))| addressed_step(i, (4 * i) as i64, m, o))
+            .collect()
+    }
+
+    #[test]
+    fn the_digit_serial_varlen_mod_is_recognised_and_not_one_shot() {
+        let s = x86_varlen_digit_serial_slice();
+        let plan = classify_varlen_mod_x86(&s, 4, 52).expect("digit-serial plan");
+        assert_eq!(plan.chain, vec![7, 8, 9, 10]);
+        assert_eq!(plan.flag, 10);
+        assert_eq!(plan.mask, 11);
+        assert_eq!(plan.restore, vec![14, 15, 16, 17]);
+        assert_eq!(
+            plan.head, 19,
+            "head={} test={} tail={}",
+            plan.head, plan.test, plan.tail
+        );
+        assert_eq!(plan.test, 47);
+        assert_eq!(plan.tail, 47);
+        assert_eq!(plan.counter, "RSI");
+        assert_eq!(plan.result_regs, vec!["R8", "R9", "R10", "R11"]);
+        assert_eq!(plan.input_reg, "RCX");
+        // The same slice is exactly the one-shot model's `restore-mismatch`:
+        // the loop's carry arithmetic rewrites the stored words after the
+        // initial restore, so the class difference is structural.
+        assert_eq!(
+            classify_mod_condsub_x86(&s, 4, 52),
+            Err("mod-condsub-x86-restore-mismatch")
         );
     }
 

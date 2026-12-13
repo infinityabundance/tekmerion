@@ -34735,6 +34735,167 @@ fn mod_condsub_x86_flag(
     )
 }
 
+/// The arithmetic close for a recognised x86 reduction.  See
+/// [`mod_condsub_x86_close`] for the one-shot model; this is the contraction
+/// that model cannot express.
+///
+/// The digit-serial `mod` loop is closed by induction over the remaining
+/// input digits.  With `L` the field width, the loop head state after `i`
+/// digits remain is
+///
+/// ```text
+///   read RSI s = word i /\
+///   bignum_of_wordlist [result limbs] = (n DIV 2^(64*i)) MOD n_mod
+/// ```
+///
+/// The stated invariant is emitted once and the `ENSURES_WHILE_PADOWN_TAC`
+/// premises are routed **by identity** through [`arith_derive::padown_obligations`]
+/// (boundary, initialisation, preservation, back-edge, exit).  Each arithmetic
+/// premise is attached through a fail-closed wrapper: if the single-step
+/// simulation does not apply, the goal is left untouched with a named route
+/// message rather than silently mapped onto another premise.
+///
+/// The earlier one-shot close is *not* reused: the stored words come from the
+/// loop, so relating them to the initial restore would be false.  That is the
+/// class difference XCII.597 recorded and this route exists to make explicit.
+fn varlen_mod_x86_tactic(
+    spec: &Spec,
+    plan: &shape::VarLenModX86,
+    exec: &str,
+    operand: &str,
+    modulus: &str,
+    query: &str,
+    _last: usize,
+) -> Result<String> {
+    let limbs = plan.limbs;
+    let args = c_arguments(query).ok_or_else(|| {
+        EmitError::Other("varlen-mod: the statement has no C_ARGUMENTS list".to_string())
+    })?;
+    if args.len() < 3 {
+        return Err(EmitError::Other(
+            "varlen-mod: expected (z, k, x) argument words".to_string(),
+        ));
+    }
+    let count = args[1].clone();
+    let xptr = args[2].clone();
+    // The variable-length query's input anchor is `bignum_from_memory (x,val k)`,
+    // which the fixed-width input parser cannot read, so `spec.var_types` marks
+    // the pointer `x` as `num`.  Bind the argument words explicitly instead: the
+    // count becomes a `num` (for the `k - L` arithmetic), the two pointers stay
+    // `int64`, and the value/PC variables are `num`.
+    let intro = spec
+        .variables
+        .iter()
+        .map(|v| {
+            if *v == count {
+                format!("W64_GEN_TAC `{v}:num`")
+            } else if args.contains(v) {
+                format!("X_GEN_TAC `{v}:int64`")
+            } else {
+                format!("X_GEN_TAC `{v}:num`")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" THEN ");
+    let regs = plan
+        .result_regs
+        .iter()
+        .map(|r| format!("read {r} s"))
+        .collect::<Vec<_>>()
+        .join("; ");
+    let invariant = format!(
+        "\\i s. read {counter} s = word i /\\ \n         read {input} s = {xptr} /\\ \n         bignum_of_wordlist [{regs}] = \n           ({operand} DIV 2 EXP (64 * i)) MOD {modulus} /\\ \n         (read ZF s <=> read {counter} s = word 0)",
+        counter = plan.counter,
+        input = plan.input_reg
+    );
+    let card = format!("{count} - {limbs}");
+    let obligations = arith_derive::padown_obligations(&card);
+    let mut branches: Vec<String> = obligations.iter().map(|_| "ALL_TAC".to_string()).collect();
+    let fail_closed = |name: &str, tactic: String| {
+        format!(
+            "(fun g -> try ({tactic}) g \
+             with e -> (print_string (\"{name}: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))"
+        )
+    };
+    let init_sim = if plan.head > 1 {
+        fail_closed(
+            "VARLEN_MOD_INIT_FAIL",
+            sim_plain("x86", exec, &format!("(1--{})", plan.head - 1)),
+        )
+    } else {
+        "ALL_TAC".to_string()
+    };
+    let body_sim = if plan.test > plan.head {
+        fail_closed(
+            "VARLEN_MOD_STEP_FAIL",
+            format!(
+                "X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN {}",
+                sim_plain("x86", exec, &format!("(1--{})", plan.test - plan.head))
+            ),
+        )
+    } else {
+        "ALL_TAC".to_string()
+    };
+    let back_sim = if plan.tail >= plan.test {
+        fail_closed(
+            "VARLEN_MOD_BACK_FAIL",
+            format!(
+                "X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN {}",
+                sim_plain("x86", exec, &format!("(1--{})", plan.tail - plan.test + 1))
+            ),
+        )
+    } else {
+        "ALL_TAC".to_string()
+    };
+    let routed: [(&arith_derive::InductionObligation, &str); 5] = [
+        (
+            &arith_derive::InductionObligation::BoundaryCase(
+                arith_derive::BoundaryCondition::NonZeroCount {
+                    count: card.clone(),
+                },
+            ),
+            "ASM_ARITH_TAC",
+        ),
+        (
+            &arith_derive::InductionObligation::Initialisation,
+            &init_sim,
+        ),
+        (&arith_derive::InductionObligation::Preservation, &body_sim),
+        (&arith_derive::InductionObligation::BackEdge, &back_sim),
+        (&arith_derive::InductionObligation::Exit, "ALL_TAC"),
+    ];
+    for (target, tactic) in routed {
+        let (index, _) = arith_derive::route_obligation(&obligations, target, tactic, "ALL_TAC")
+            .map_err(|error| {
+                EmitError::Other(format!(
+                    "the digit-serial mod {:?} obligation cannot be routed: {error}",
+                    target
+                ))
+            })?;
+        branches[index] = tactic.to_string();
+    }
+    Ok(format!(
+        "(fun g -> try (\
+           {intro} THEN \
+           REWRITE_TAC[NONOVERLAPPING_CLAUSES; C_ARGUMENTS; C_RETURN; SOME_FLAGS] THEN \
+           DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+           BIGNUM_TERMRANGE_TAC `{count}:num` `{operand}:num` THEN \
+           ASM_CASES_TAC `{count} < {limbs}` THENL \
+            [ ALL_TAC; \
+              SUBGOAL_THEN `{limbs} <= {count}` ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
+              ASM_CASES_TAC `{count} = {limbs}` THENL \
+               [ ALL_TAC; \
+                 SUBGOAL_THEN `0 < {count} - {limbs}` ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
+                 ENSURES_WHILE_PADOWN_TAC `{count} - {limbs}` `0` \
+                   `pc + 0x{head:x}` `pc + 0x{test:x}` `{invariant}` THEN \
+                 REPEAT CONJ_TAC THENL [ {branches} ] ] ]) g \
+          with e -> (print_string (\"VARLEN_MOD_ROUTE_REFUSED: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))",
+        head = plan.head_offset,
+        test = plan.test_offset,
+        branches = branches.join(" ; ")
+    ))
+}
+
 /// The arithmetic close for a recognised x86 reduction.
 ///
 /// The restored output is `n` or `n - MOD`; `MOD_CASES` splits on the statement
@@ -37470,6 +37631,18 @@ pub fn build_x86_with_spec(
     } else {
         None
     };
+    // The variable-length digit-serial reduction: the same argument-adjust
+    // prefix, but the stored result is produced by the loop that follows the
+    // initial restore.  It is recognised separately and only when it succeeds;
+    // a fixed-width object keeps the one-shot close unchanged.
+    let varlen_mod_x86 = if is_remainder_conclusion(&spec.conclusion) {
+        Some(shape::classify_varlen_mod_x86(&steps, spec.digits, last))
+    } else {
+        None
+    };
+    if let Some(Err(reason)) = &varlen_mod_x86 {
+        println!("ROUTE_REASON reason=varlen-mod-x86-structure detail={reason}");
+    }
     // The byte-order conversion (x86 `mov`/`bswap` copy idiom).  The recogniser
     // reconstructs the decoded byte permutation; the dispatch requires it to
     // equal the parsed statement's direction.
@@ -37553,6 +37726,33 @@ pub fn build_x86_with_spec(
                 )));
             }
         }
+    } else if let Some(Ok(plan)) = &varlen_mod_x86 {
+        // The digit-serial closure is an induction over the remaining digits;
+        // it deliberately does not reuse the one-shot restore close.
+        emit_route_selection("mod-varlen-digit-serial");
+        println!(
+            "ROUTE_REASON reason=varlen-mod-x86 limbs={} chain={:?} flag={} mask={} restore={:?} head={} test={} tail={} counter={} result={:?} input={}",
+            plan.limbs,
+            plan.chain,
+            plan.flag,
+            plan.mask,
+            plan.restore,
+            plan.head,
+            plan.test,
+            plan.tail,
+            plan.counter,
+            plan.result_regs,
+            plan.input_reg
+        );
+        let operand = match &spec.conclusion {
+            Conclusion::NatRemainder { operand, .. } => operand.clone(),
+            _ => {
+                return Err(EmitError::Other(format!(
+                    "mod task without a NatRemainder conclusion: {task:?}"
+                )))
+            }
+        };
+        varlen_mod_x86_tactic(&spec, plan, &exec_name, &operand, &modulus, &query, last)?
     } else if let Some(result) = &mod_condsub_x86 {
         match result {
             Ok(plan) => {
