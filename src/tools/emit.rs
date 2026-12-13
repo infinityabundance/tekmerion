@@ -16828,7 +16828,7 @@ fn cmadd_principal_answer_tactic(
         "\\i s. (read RCX s = word i /\\ \
          read RDI s = word ({p} - MIN {p} {n}) /\\ \
          read RSI s = word {z} /\\ read R8 s = word {x} /\\ \
-         read RDX s = word {c} /\\ read R9 s = word {c} /\\ \
+         read R9 s = word {c} /\\ \
          read R10 s = word (MIN {p} {n} - i) /\\ \
          bignum_from_memory (word {z},{p}) s + \
            2 EXP (64 * (MIN {p} {n} - i)) * (val (read R11 s) + bitval (read CF s)) \
@@ -16970,7 +16970,7 @@ fn cmadd_exit_obligation_tactic(
         "\\i s. (read {counter} s = word i /\\ \
          read R10 s = word (p - i) /\\ \
          read RSI s = word {z} /\\ read R8 s = word {x} /\\ \
-         read RDX s = word {c} /\\ read R9 s = word {c} /\\ \
+         read R9 s = word {c} /\\ \
          bignum_from_memory (word {z},p) s + \
            2 EXP (64 * (p - i)) * bitval (read CF s) \
            = {d} + {c} * {a}) /\\ \

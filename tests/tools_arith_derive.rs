@@ -7074,6 +7074,13 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
         answer.contains("read ZF s <=> read RCX s = word 0"),
         "the principal invariant carries the test's ZF fact: {answer}"
     );
+    // T11.100.8 follow-up: `mul %r9` clobbers RDX with the product high word, so
+    // the invariant must not constrain `read RDX` (it is not preserved and the
+    // initialisation residual fails on exactly that conjunct).
+    assert!(
+        !answer.contains("read RDX s = word c"),
+        "the clobbered RDX must not be an invariant conjunct: {answer}"
+    );
     // T11.91.4: the exit transformation is attached to the *exit* premise by
     // identity, not to the first `ALL_TAC` (the initialisation premise).  The
     // principal `THENL` is [boundary; initialisation; preservation; back-edge;

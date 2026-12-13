@@ -329,3 +329,220 @@ commit, tag or push.
   the exit route; the `MIN p n = 1` case still contains the arbitrary tail loop
   and is not a single-iteration boundary.
 * **Diagnostic runs 4–5 aborted** and are reported as such, not as verdicts.
+
+---
+
+# XCII.590 continuation — the `RDX` invariant defect and the three blocked steps
+
+Task: continue XCII.590. Attack principal initialisation (1→45), principal
+preservation (45→78), then tail initialisation (78→107); stop before the tail
+boundary and `MIN p n = 1`. Same repo/branch; nothing committed or pushed.
+
+**Result in one line:** the attacks found a **concrete defect in the invariant**
+— `read RDX s = word c` is false because the loop's `mul %r9` clobbers `RDX`
+with the product high word — and it is removed from both the principal and tail
+invariants (kernel-checked, count stays **6**). With that fixed, each of the
+three transitions was driven to its exact residual and stopped:
+
+| step | transition | outcome | residual |
+|---|---|---|---|
+| 1 | principal initialisation | not settled | word arithmetic + a bignum identity whose pre-state link to `d` was dropped across the limb-0 store (30 hyps) |
+| 2 | principal preservation | not settled | 4 word-arithmetic facts + a bignum identity whose pre-state carried relation was dropped across the body store (34 hyps) |
+| 3 | tail initialisation | not settled | the decoded `je` at `0x5b` branches on `p - MIN p n = 0`: the `p <= n` split (31 hyps) |
+
+No net subgoal reduction (6 → 6), but the invariant is now sound and the three
+blockers are named. The sub-goal count trajectory is **6 → 6**.
+
+## C.0 Resource record (this continuation)
+
+Seven kernel executions (limit 8), all `cap.sh --timeout 900 3G`, one process,
+`-j1`; peak `max_process_vmhwm_kb=307716` (≈0.29 GiB); the 3 G cap never fired.
+
+| run | answer | outcome |
+|---|---|---|
+| 1 | `cont_diag_s6.answer` | stepped `1--6`; exposes the symbolic RIP after the first `je` |
+| 2 | `cont_pinit.answer` | `p<n` split + 14-step sim; the `RDX` residual appears |
+| 3 | `cont_nordx.answer` | plain emitted answer after the RDX fix: **6 subgoals** |
+| 4 | `cont_pinit_nordx.answer` | init residual after the fix (7 subgoals: 2 branches) |
+| 5 | `cont_pres.answer` | preservation residual (6 subgoals) |
+| 6 | `cont_tinit2.answer` | tail-init entry diagnostic (6 subgoals) |
+| (mis-slot) | `cont_tinit.answer` | TINIT landed on the tail *boundary*; the fail-closed wrapper reverted it — discarded |
+
+## C.1 The `RDX` defect (step 1 finding)
+
+The principal preamble stores `c` in `R9` (`mov %rdx,%r9`), loads `x0
+(`mov (%r8),%rax`), then `mul %r9`, which writes **`RDX:RAX = x0 * c`**; `RDX`
+thereafter holds the product high word. `mov %rdx,%r11` copies it to `R11`, but
+`RDX` is never restored. The invariant constrained `read RDX s = word c`, which
+is therefore true only when `x0*c < 2^64`. The kernel agrees: the initialisation
+residual contains the unsolved conjunct
+
+```text
+read RDX s14 = word c
+```
+
+and the state has `RDX` in the `MAYCHANGE` list (so no fact about it survived).
+Fixed by deleting `read RDX s = word {c} /\` from **both** invariants (the tail
+never reads `RDX` either). The `R9 = c` conjunct is kept (the loop reads `R9`).
+
+## C.2 Step 1 — principal initialisation (1→45)
+
+Case-split `p < n` (so `MIN p n` and the decoded register collapse), substitute
+`MIN p n`, then `ENSURES_INIT_TAC` + `X86_STEPS_TAC (1--14)`. The `p < n` branch
+residual, **30 hypotheses**, verbatim:
+
+```text
+(if val (word_sub (word p) (word 1)) = 0
+ then word (pc + 80)
+ else word (pc + 45)) = word (pc + 45) /\
+word_sub (word p) (word 1) = word (p - 1) /\
+word_sub (word p) (word p) = word (p - p) /\
+word 1 = word (p - (p - 1)) /\
+read (memory :> bytes (word z,8 * p)) s14 +
+2 EXP (64 * (p - (p - 1))) * (val (read R11 s14) + bitval (read CF s14)) =
+d + c * nsum {j | j < p - (p - 1)} (\j. 2 EXP (64 * j) * bigdigit a j)
+```
+
+The four word-arithmetic conjuncts are closable; the bignum identity is not:
+the simulation's `ASSUMPTION_STATE_UPDATE_TAC` **drops** the pre hypothesis
+`bignum_from_memory (word z,p) s0 = d` because the body writes limb 0, so the
+residual has no link between the written memory and `d`. **Named missing fact:**
+the destination decomposition (limb 0 + untouched suffix) and the source digit
+`bigdigit a 0 = val(read bytes64 (word x))`, exposed *before* the store (e.g.
+`BIGNUM_FROM_MEMORY_EXPAND` + `BIGDIGIT_BIGNUM_FROM_MEMORY`/digitisation), then
+carried across it. The `p < n` split also doubles the goal; without a full
+close it is not committed to the emitter.
+
+## C.3 Step 2 — principal preservation (45→78)
+
+The body is straight-line (no conditional), so `X86_SIM_TAC (1--10)` runs it.
+Residual, **34 hypotheses**, verbatim:
+
+```text
+word_sub (word (i + 1)) (word 1) = word i /\
+word_add (word (MIN p n - (i + 1))) (word 1) = word (MIN p n - i) /\
+read (memory :> bytes (word z,8 * p)) s10 +
+2 EXP (64 * (MIN p n - i)) * (val (read R11 s10) + bitval (read CF s10)) =
+d + c * nsum {j | j < MIN p n - i} (\j. 2 EXP (64 * j) * bigdigit a j) /\
+word_add (word (MIN p n - (i + 1))) (word 1) = word (MIN p n - i) /\
+(val (word (i + 1)) = val (word 1) <=>
+ word_sub (word (i + 1)) (word 1) = word 0)
+```
+
+The four word-arithmetic/ZF conjuncts are closable. The bignum identity is not:
+the **pre-state carried relation is absent from the 34 hypotheses** — the loop
+body writes memory and `R11`/`CF`, so the assumption update discards it. Same
+root cause as step 1: the route needs the per-limb store decomposition to keep
+the carried relation across the write. This is a structural route change, not a
+tactic wrapper, and is stopped here.
+
+## C.4 Step 3 — tail initialisation (78→107)
+
+Entry from the principal test is **not** a fixed straight line: after
+`jne; adc $0,r11; test rdi; je 0x5b`, the decoded `je` at `0x5b` branches on
+`RDI = p - MIN p n`. The diagnostic stops at `s4` with (`31 hypotheses`):
+
+```text
+read RIP s4 =
+  (if val (word (p - MIN p n)) = 0
+   then word (pc + 123)
+   else word (pc + 89))
+```
+
+So tail initialisation needs the **`p <= n` split** as well (when `p = MIN` the
+tail store is skipped); this is the same split deferred for the tail boundary and
+`MIN p n = 1`. Stopped here per the task order.
+
+## C.5 Kernel confirmation of the RDX correction
+
+Plain emitted answer (no diagnostic tactic), `cont_nordx.answer` = release
+`cont_final.answer`, sha256
+`fa678f58a0267c5dc92301471f84b81001b5ca034ed555a93fa6c9da65061fe1`, 5200 B,
+`MESON` 0:
+
+```text
+===RESIDUAL===
+6 subgoals (6 total)
+...
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=0
+Rejection: MissingVerdict { ... }
+cap.sh: group=208283 rc=5 sampled_group_peak_rss_kb=39720 max_process_vmhwm_kb=6216
+```
+
+No `CMADD_PBACK_FAIL` / `CMADD_TBACK_FAIL`; both back edges still close with the
+RDX-free invariant. The six subgoals are unchanged: tail preservation,
+tail initialisation, tail boundary, principal preservation, principal
+initialisation, `MIN p n = 1`.
+
+## C.6 Non-regression (verbatim)
+
+30 emissions (`.bench/xcii589/nonreg.py`):
+
+```text
+x86_madd            ac6c4c0ed89f6988  169177 B  MATCH
+arm_demont_p256     f9e95c242bebbfd6   1681 B  MATCH
+arm_demont_p256k1   0dd3a8169b99fd28   5686 B  MATCH
+arm_demont_sm2      43e574f701658515   1680 B  MATCH
+arm_demont_p521     eb8d0c4e6abca7f4   6614 B  MATCH
+x86_p256_alt        bd4904baaff7ae9d   2054 B  MATCH
+total=30 diff=0   (6 ARM + 18 x86 corpus all MATCH)
+```
+
+```text
+cargo test --offline --lib arith                      350 passed; 0 failed
+cargo test --offline --lib constructive_shape_tests    21 passed; 0 failed
+cargo test --offline --test tools_arith_derive        176 passed; 0 failed
+cargo test --offline --test evidence_lifecycle         25 passed; 0 failed
+cargo test --offline --test axis_a_ledger               7 passed; 0 failed
+cargo clippy --offline --all-targets -- -D warnings    rc=0 (no warnings)
+
+schedule_reordering:      assembled=50 emitted=50 identical_compare=50 differ_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0
+```
+
+## C.7 Census refresh
+
+`emit.rs` changed (RDX removal), so the census was regenerated:
+
+```text
+rows 261
+emitter_source_sha256 73faf5b4c9f853c419bdec822c458479347ae8cea038c796e028bea6a05f5118
+emitted_sha256 changed 0   matches changed 0   audit_sha256 changed 0   emission_path changed 0
+--refresh-emission: changed 0
+--check-dimensions: policy_regressions 0
+```
+
+`x86.bignum_cmadd` is not in the 261-row population, so no census answer cell
+changes.
+
+## C.8 Files and git state
+
+```text
+$ git --no-optional-locks status --short
+ M research/axis-a/current-emission.csv
+ M src/tools/emit.rs
+ M tests/tools_arith_derive.rs
+ M research/receipts/xcii590-cmadd-induction.md
+```
+
+* `src/tools/emit.rs` — removed the false `read RDX s = word {c} /\` conjunct
+  from the principal and tail invariants (no other change; the back-edge
+  routing and the corrected CF/ZF terms are inherited from the committed
+  XCII.590 state).
+* `tests/tools_arith_derive.rs` — the live cmadd test now asserts the invariant
+  does **not** constrain the clobbered `RDX`.
+* `research/axis-a/current-emission.csv` — census refresh (metadata only).
+* `.bench/xcii590/**` — this continuation's answers, logs, residuals, scripts.
+
+## C.9 Honest boundary
+
+* **Established (kernel-checked):** the invariant's `RDX = c` conjunct is false
+  and is removed from both loops; the residual remains **6** and both back
+  edges still close. The three requested transitions were driven to exact
+  residuals with named missing facts.
+* **Not established:** no transition settled; the trajectory is **6 → 6**. The
+  common blocker is that the emitted simulation drops the carried
+  bignum/carry relation across a limb store; settling initialisation/
+  preservation needs the per-limb destination decomposition exposed before the
+  store. Tail initialisation additionally needs the `p <= n` split. Tail
+  boundary and `MIN p n = 1` were not attempted (deferred designs).
