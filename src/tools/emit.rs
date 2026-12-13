@@ -3901,6 +3901,39 @@ fn mont_reduction_branch(mnemonic: &str) -> bool {
         || mnemonic == "loop"
 }
 
+/// Is the exit offset a valid stop for the performed fold?  The postcondition
+/// `read RIP = pc + end` names the first instruction *not* run by the
+/// simulation, so that instruction need not be the `ret` itself: an x86 routine
+/// that saves callee-saved registers restores them in an epilogue
+/// (`pop r13; pop r12; ret`) and the contract stops at the first `pop`, after the
+/// stores that set the result.  Accept either the `ret`, or a return epilogue
+/// (`pop`/`leave`/`nop`, then `ret`).  Keyed on the decoded mnemonics only, so it
+/// is independent of the task id, modulus and limb count.
+fn mont_terminal_boundary(steps: &[crate::tools::derive::Step], executed: usize) -> bool {
+    let is_epilogue = |m: &str| m == "pop" || m == "leave" || m.starts_with("nop");
+    let head = match steps.get(executed) {
+        Some(h) => h,
+        None => return false,
+    };
+    if head.mnemonic == "ret" {
+        return true;
+    }
+    if !is_epilogue(&head.mnemonic) {
+        return false;
+    }
+    // The stop must be followed by a pure return epilogue: only stack/register
+    // restores until the first `ret`, which must be present.
+    for s in &steps[executed..] {
+        if s.mnemonic == "ret" {
+            return true;
+        }
+        if !is_epilogue(&s.mnemonic) {
+            return false;
+        }
+    }
+    false
+}
+
 /// Is `mnemonic` an ARM operation whose accumulator variable is a `sum_sK`
 /// (the carry-chain result)?  The `mul`/`umulh` destinations are bound to
 /// `mullo_sK`/`mulhi_sK` instead and are handled separately.
@@ -4193,14 +4226,27 @@ fn plan_mont_reduction(
             ));
         }
     }
-    match steps.get(executed) {
-        Some(s) if s.mnemonic == "ret" => {}
-        other => {
-            return Err(format!(
-                "exit offset {end} is not the return: {:?}",
-                other.map(|s| s.mnemonic.clone())
-            ))
+    // On x86 the exit offset names the first instruction after the fold; require
+    // it to land exactly on an instruction boundary so the simulated slice cannot
+    // stop inside an instruction (the ARM offsets are already instruction
+    // multiples).  Then require that boundary to be the `ret` or a return
+    // epilogue, so the fold stops after its stores and before the stack restore.
+    if arch != "arm" {
+        match steps.get(executed) {
+            Some(s) if s.address == end => {}
+            other => {
+                return Err(format!(
+                    "exit offset {end} is not an instruction boundary: {:?}",
+                    other.map(|s| s.address)
+                ))
+            }
         }
+    }
+    if !mont_terminal_boundary(&steps, executed) {
+        return Err(format!(
+            "exit offset {end} is not the return or a return epilogue: {:?}",
+            steps.get(executed).map(|s| s.mnemonic.clone())
+        ));
     }
     let input = parse_spec(query)
         .ok()
@@ -40364,6 +40410,28 @@ mod constructive_shape_tests {
             mont_reduction_simulation(&plain, "E"),
             "X86_ACCSTEPS_TAC E (1--59) (1--59)"
         );
+    }
+
+    /// The performed fold may stop before a return epilogue: an x86 routine that
+    /// saves callee-saved registers stores its result and then restores them
+    /// (`pop r13; pop r12; ret`), and the contract's `read RIP` names the first
+    /// `pop`.  The boundary check accepts that tail as well as a bare `ret` and
+    /// still refuses a data instruction before the `ret`.
+    #[test]
+    fn terminal_boundary_accepts_a_return_epilogue() {
+        let s = |m: &str| crate::tools::derive::Step::new(0, m, Vec::new());
+        let ret = [s("mov"), s("ret")];
+        assert!(mont_terminal_boundary(&ret, 1));
+        let epilogue = [s("mov"), s("pop"), s("pop"), s("ret")];
+        assert!(mont_terminal_boundary(&epilogue, 1));
+        // A data instruction between the stop and the `ret` is not an epilogue.
+        let mixed = [s("mov"), s("pop"), s("mov"), s("ret")];
+        assert!(!mont_terminal_boundary(&mixed, 1));
+        // The stop must not itself be a data instruction.
+        assert!(!mont_terminal_boundary(&epilogue, 0));
+        // A tail without a `ret` is refused.
+        let no_ret = [s("mov"), s("pop")];
+        assert!(!mont_terminal_boundary(&no_ret, 1));
     }
 
     /// The multiplier fold is keyed on the decoded `mul`/`umulh` pattern, not the
