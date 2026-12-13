@@ -22280,6 +22280,14 @@ constructive rule.
   plus ring normalisation (no search). Key it on the **shape of the decoded atoms**, never on p384.
   *Acceptance:* the certificate is constructed and kernel-checked for a round identity on the
   private corpus, with the λ vector recorded.
+
+  **Progress (2026-12-13, XCII.586).** `src/tools/arith_derive/linear_certificate.rs` implements the
+  exact-`QQ` rank test and λ solver with an integer-λ requirement. Multiplier-fold corpus: the target
+  is in span at n=4,5,6,9 (11/11, 14/14, 17/17, 26/26) with the pattern product i -> -T^i and borrow
+  j -> +T^(j+1); dropping the terminal-carry atom gives 11/12. The p384 whole telescope: 78/79, then
+  90/91 with the shift atoms, still one short; the named residual is the product MOD/DIV word split.
+  Honest limitation: `REAL_RING` overflows over 26 variables in this OCaml image, so a whole telescope
+  needs per-round chaining. The rule is not yet this target's sole close.
 - [ ] **T11.100.2 (P0)** Develop the rule **off-benchmark**: on p384 (already spent) and on private
   Montgomery routines for other special-form primes (`2^k − c`) and widths; freeze the constructor
   before spending any untouched target; then apply it to the untouched width.
@@ -22308,10 +22316,14 @@ constructive rule.
   semantic rule. Resolve the actual symbolic code constant and certify the corresponding executable
   slice (subsequent instructions may affect state). *Acceptance:* a span resolution that cites the
   symbolic constant and a control showing a later-store case is refused.
-- [ ] **T11.100.11 (P0)** Restore the canonical production procedure: commit the refreshed identity
+- [x] **T11.100.11 (P0)** Restore the canonical production procedure: commit the refreshed identity
   audit so the fold runs without a scratch override, and verify the resolver is canonical.
   *Acceptance:* `current_evidence.py --check` and the fold both use the committed audit with no
   override.
+
+  **Done (2026-12-13, XCII.584/585).** The committed `xcii329` audit resolves 261 identities with
+  `REJECTIONS 0` / `MISSING 0`; every identity field equals a fresh derivation and all 261 answers
+  are unchanged, so the fold runs with no scratch override.
 - [ ] **T11.100.12 (Honesty)** The next milestone is mathematical closure, not another diagnostic.
   Every document must state the closure count (261/898), the sealed checked count (0) and the
   development exposure of each result.
