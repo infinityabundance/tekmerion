@@ -563,6 +563,52 @@ mod tests {
     }
 
     #[test]
+    fn per_round_identity_of_the_special_form_fold_is_certified() {
+        // T11.100.1: the decoded round-0 identity of the multiplier fold
+        //     B*P1' = P0 + u0*p + B^2*z1 ,   p = B^n - C
+        // with P1' = d1 + B*x2 + ... + B^{n-1}*u0, is exactly
+        //     B*f4 - f0,   f0: B*h0 + x0 - u0*C = 0,  f4: d1 - x1 + h0 - B*z1 = 0,
+        // so lambda = [-1, B].  The product split is not needed: the decoded
+        // `umulh`/`mul` words already enter f0 linearly, and the borrow carries
+        // the terminal carry z1.
+        for n in 4..=7u32 {
+            let t = pow2(64);
+            let c = ExactInt::from_u128(0x1_0000_0000 + 1); // sf32: C = 2^32 + 1
+            let p = pow2(64 * n).sub(&c);
+            let tpow = |k: u32| big(pow2(64 * k));
+            let f0 = fact(&[("h0", tpow(1)), ("x0", rat(1)), ("u0", big(c.neg()))]);
+            let f4 = fact(&[
+                ("d1", rat(1)),
+                ("x1", rat(-1)),
+                ("h0", rat(1)),
+                ("z1", big(t.neg())),
+            ]);
+            let mut target = LinearForm::zero();
+            // B*d1 + B^2*x2 + ... + B^{n-1}*x_{n-1} + B^n*u0
+            target.atom("d1", tpow(1));
+            for i in 2..n {
+                target.atom(&format!("x{i}"), tpow(i));
+            }
+            target.atom("u0", tpow(n));
+            // - P0
+            for i in 0..n {
+                target.atom(&format!("x{i}"), tpow(i).neg());
+            }
+            // - u0*p ; - B^2*z1
+            target.atom("u0", big(p.neg()));
+            target.atom("z1", tpow(2).neg());
+            let cert = find_certificate(&[f0, f4], &target);
+            assert_eq!(cert.rank_facts, 2, "n={n}: two decoded facts");
+            assert!(cert.in_span(), "n={n}: round identity in span");
+            assert_eq!(
+                cert.lambda.expect("integer lambda"),
+                vec![ExactInt::from_i64(-1), pow2(64)],
+                "n={n}: lambda = [-1, B]"
+            );
+        }
+    }
+
+    #[test]
     fn telescoped_recurrence_has_an_integer_certificate() {
         let (facts, target, t, _c) = fold_facts(4);
         let cert = find_certificate(&facts, &target);

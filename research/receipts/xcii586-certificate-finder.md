@@ -355,3 +355,146 @@ Tree after the refresh (only the census is new under `research/axis-a/`):
 ?? research/receipts/xcii586-certificate-finder.md
 ?? src/tools/arith_derive/linear_certificate.rs
 ```
+
+## Product/shift split atoms and the per-round certificate (T11.100.1 continuation)
+
+### Atom enumeration (from the capture `.bench/xcii576/rawacc.txt`, 78 equations)
+
+Per the recipe, each 64×64 product contributes `x*y = B*hi + lo` with the decoded
+`umulh`/`mul` words; each `word_shl T k` contributes `T*2^k = B*q + r` with
+`q = (T*2^k) DIV B` and `r = (T*2^k) MOD B` (the `lsl` result is `r`), and the
+terminal-carry atom is `bitval carry_s*` from the final zero-subtract. From the
+capture: **12 products** (`u*M`, `u*C` per round) and **6 shift atoms**
+(`word_shl x_0 32`, `word_shl sum_s{18,36,54,72,90} 32`). Each product/shift
+`DIV`/`MOD` is treated as a fresh integer variable with the split row added.
+
+### Rank pair with the split rows (exact `QQ`)
+
+`.bench/xcii586/split_analysis.py` (reproduces the XCII.576 capture exactly):
+
+```
+[base (capture)]                  facts=78   atoms=168  rank(A)=78   rank([A;E])=79   in_span=False
+[base + shift split]              facts=90   atoms=180  rank(A)=90   rank([A;E])=91   in_span=False
+[base + product split]            facts=114  atoms=180  rank(A)=102  rank([A;E])=103  in_span=False
+[base + product + shift split]    facts=126  atoms=192  rank(A)=114  rank([A;E])=115  in_span=False
+```
+
+The product split adds rank (78→102) but not the missing direction: identifying
+`(x*y) DIV B = mulhi` and `(x*y) MOD B = mullo` just restates the captured
+`B*hi + lo = x*y`, so the gap stays **1**. The rank is still short.
+
+### The exact missing atom row (the 14-atom residual)
+
+Reducing `E0 = B^6·t − a − p_384·q` by all split rows leaves one direction
+(support, with the leading digits; full values in `split_analysis.py`):
+
+```
+val:sum_s114 … val:sum_s108   (the stored t limbs, weights B^0…B^6·?)  > 0
+val:x_5 … val:x_1             (the input limbs)                        < 0
+shi:x_0:32                    ((x_0·2^32) DIV B)                       = −2^32
+slo:x_0:32                    ((x_0·2^32) MOD B)                       = −1
+```
+
+This is the **nonlinear assembly** (the product `MOD`/`DIV` word decomposition)
+— the same wall XCII.576b/c named. Adding linear split rows cannot remove it; a
+genuine `MOD_UNIQUE` + word-bound derivation is required. Recorded as the named
+residual: **`rank(A)=114`, `rank([A;E0])=115`, gap 1** (was `78`/`79` on the raw
+capture).
+
+### Per-round identity — where the certificate does close
+
+The multiplier fold's round-0 identity is **linear in the decoded atoms** once
+the terminal carry is retained:
+
+```
+B·P1' = P0 + u0·p + B²·z1 ,   p = B^n − C ,
+P1' = d1 + B·x2 + … + B^{n−1}·u0 ,   P0 = x0 + B·x1 + … + B^{n−1}·x_{n−1}
+```
+
+from just two decoded atoms — the `u0·C` product pin `f0: B·h0 + x0 = u0·C` and
+the borrow `f4: d1 = x1 − h0 + B·z1`. The finder returns, for n = 4…7:
+
+```
+rank(A)=2  rank([A;E])=2  in_span=True   λ = [−1, B]   (B = 2^64, all integer)
+```
+
+(`round_solve.py`; also `linear_certificate::tests::per_round_identity_of_the_special_form_fold_is_certified`,
+which asserts the exact integer λ for n = 4…7). No product/shift split is
+needed — the decoded `umulh`/`mul` words already enter `f0` linearly and the
+borrow carries the terminal carry `z1`.
+
+### Kernel verdict (private special-form corpus, sf32 / sf15, n = 5, 6)
+
+`.bench/xcii586/round_sf_final.ml`, one HOL process, `cap.sh --timeout 900 3G`,
+`sampled_group_peak_rss_kb=249648`. Rendered with distributed monomials (each
+coefficient a ground `&2 pow k`, each product a ground coefficient times ONE
+variable) and checked in the **closed** implication form (`REAL_ARITH_TAC`, the
+XCII.582 §1.5 pattern):
+
+```
+MONT_ROUND_SF_s32_N5 hyps=0 frees=0 mask=[1,2,3]
+MONT_ROUND_SF_s15_N5 hyps=0 frees=0 mask=[1,2,3]
+MONT_ROUND_SF_s32_N6 hyps=0 frees=0 mask=[1,2,3]
+MONT_ROUND_SF_s15_N6 hyps=0 frees=0 mask=[1,2,3]
+===ROUND_SF_CERT_OK===
+```
+
+with `C = 2^32+1` (s32) and `2^32+2^15+1` (s15) from the assembled corpus. The
+identity proven is `B·P1' = P0 + u0·(B^n − C) + B²·z1`; the λ = [−1, B]
+combination is exact (finder-verified), and the kernel closes the round identity
+at `hyps=0, frees=0, mask 1,2,3`. p384 (spent) was **not** run: the sf family
+settled first, and the p384 whole telescope is the named nonlinear residual
+above, so its per-round form was not attempted on the benchmark object.
+
+**Honest limitation (unchanged):** the *symbolic-in-B* ring identity
+`B·P1' − P0 − u0·p − B²z1 = B·f4 − f0` overflows `REAL_RING` at the degree-`n`
+B-powers (verified at n=2…5), so the kernel check uses the concrete distributed
+linear form rather than a one-shot symbolic ring normalisation. The λ itself is
+exact and recorded.
+
+### Non-regression (verbatim)
+
+```
+x86 madd                    ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927  169177 B  MATCH
+arm demont p256   partial   f9e95c242bebbfd62c1c89dd4da49dee66ad24e943d311e95d7ea5a9d0790638   1681 B  MATCH
+arm demont p256k1 partial   0dd3a8169b99fd28fe9d247cf8ae2ea3b870faffac216dca50c5979a0dcedc40   5686 B  MATCH
+arm demont sm2    partial   43e574f7016585158a532fa94916176b1f4ce40fcb53fd7150f6f9f61c247bf7   1680 B  MATCH
+arm demont p521   partial   eb8d0c4e6abca7f424c92b50389d5e9782bca48465a97e3b308425c0ad87d3a7   6614 B  MATCH
+x86 p256_alt                bd4904baaff7ae9d79034190d672db1978a30982baaffb5d54ce02a844bb6ab7   2054 B  MATCH
+```
+
+```
+cargo test --offline --lib arith                     349 passed; 0 failed   (was 348; +1 per-round test)
+cargo test --offline --lib constructive_shape_tests   21 passed; 0 failed
+cargo test --offline --test evidence_lifecycle         25 passed; 0 failed
+cargo test --offline --test axis_a_ledger               7 passed; 0 failed
+cargo clippy --offline --all-targets -- -D warnings   rc=0
+```
+
+### Census refresh (src changed: one test added)
+
+Adding the per-round test to `linear_certificate.rs` moved the emitter source
+identity, so the census was refreshed exactly as in the prior follow-up:
+
+```
+rows 261 ; matches yes=215 no=46 ; compiler_revision eaa559baab8d3cde16e9d662d67e9e8200dfed87
+emitter_source_sha256 c1066b8ccd5928dcd451e97e3654e02e2ff1c03508a16d581215d55bfcbff138
+compare vs HEAD: emitted_sha256 0 ; matches 0 ; audit 0 ; emission_path 0 ; command 0
+--refresh-emission evidence-dimensions.csv: rows 261 changed 0
+--check-emission current-emission.csv: rows 261 ; currently_reproducible_yes 215 ; not_yes 46
+--check-dimensions evidence-dimensions.csv: dimensions_checked 2349 ; policy_regressions 0
+```
+
+No pre-existing answer changed; only the source identity / compiler revision /
+binary digests moved. `evidence_dimensions.csv`, `evidence-keys.csv` and the
+completeness files were untouched (no restore needed), and
+`cargo test --test evidence_lifecycle` is green at the new identity.
+
+### Outcome
+
+A general **per-round** certificate rule exists: when the decoded product pin and
+the borrow carry the terminal carry, the round identity is a 2-fact rational
+combination with integer λ = [−1, B], certified at `hyps=0`. The **p384 whole
+telescope** is still one rank short after every split row (114 vs 115); the exact
+missing atom row is the 14-atom nonlinear assembly recorded above. No benchmark
+target other than the spent p384 was used; no human proof was read.
