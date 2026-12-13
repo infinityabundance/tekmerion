@@ -185,16 +185,16 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the new rows' hand-guided construction must stay unknown in the \
          census; output:\n{generation_report}"
     );
-    // HEAD fd6eafc (XCII.570) changed src/tools/emit.rs without regenerating
-    // research/axis-a/current-emission.csv (open TODO T11.96.6), so every
-    // recorded source identity is stale and the cell is `unknown`, not `yes`.
-    // This is a pre-existing emitter-source condition, not a XCII.584 change;
-    // the 215 unknowns are the 213 stale rows plus the x86 demont row and the
-    // emission-uncensused p256k1 demont row.
+    // XCII.584 addendum: the census refresh at 82b10d1 (post-dating the
+    // p256k1 fold) regenerated research/axis-a/current-emission.csv at the
+    // certified constructor, so the recorded source identity now matches the
+    // tree and the previously stale cells resolve to `yes`, not `unknown`.
+    // 215 rows reproduce; the 46 `no` are the 44 transplanted rows plus the two
+    // generated madd rows with recorded supersession.
     assert!(
-        generation_report.contains("currently_reproducible: yes=0 no=46 unknown=215"),
+        generation_report.contains("currently_reproducible: yes=215 no=46 unknown=0"),
         "the reproducibility census must move with the 261-row population and \
-         the committed emitter source; output:\n{generation_report}"
+         the refreshed emitter source; output:\n{generation_report}"
     );
     assert_eq!(
         read_cell(&out, TASK_256, "currently_reproducible"),

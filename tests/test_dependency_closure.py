@@ -189,9 +189,9 @@ class AuditTests(unittest.TestCase):
         )
         self.assertEqual(problems, [])
         gap_records = [record for record in records if record["state"] == "gap"]
-        self.assertEqual(len(gap_records), 254)
-        self.assertEqual(stats["gap_rows"], 34)
-        self.assertEqual(stats["class_counts"][dc.CLASS_RECOVERABLE], 8)
+        self.assertEqual(len(gap_records), 246)
+        self.assertEqual(stats["gap_rows"], 33)
+        self.assertEqual(stats["class_counts"][dc.CLASS_RECOVERABLE], 0)
         self.assertEqual(stats["class_counts"][dc.CLASS_PERMANENT], 231)
         self.assertEqual(stats["class_counts"][dc.CLASS_POLICY], 15)
 
@@ -199,15 +199,16 @@ class AuditTests(unittest.TestCase):
         for record in gap_records:
             by_task.setdefault(record["task"], []).append(record)
 
-        # The gap table is now the 33 refused captures plus the freshly admitted
-        # p256k1 Montgomery reduction whose stored observation is the recovery
-        # source.  The refused captures have no stored observation, transcript or
-        # run directory, so their seven bound-observation components are permanent
-        # and any certificate gap is a policy-superseded emission cell.  The four
+        # The gap table is the 33 refused captures alone.  They have no stored
+        # observation, transcript or run directory, so their seven bound-observation
+        # components are permanent and any certificate gap is a policy-superseded
+        # emission cell.  The XCII.584 p256k1 row, which entered with a
+        # recoverable certificate before its census row existed, was reconciled by
+        # the emission-census refresh (82b10d1) followed by a re-fold of its
+        # bound observation (XCII.584 addendum): it is now fully complete and
+        # absent here, so no gap cell is recoverable from stored bytes.  The four
         # Montgomery reductions folded by the T11.98.8 observation reconciliation
-        # are fully complete and absent here; the XCII.584 p256k1 row re-enters
-        # with its eight bound-observation components recoverable from its stored
-        # observation (the XCII.569 p521 state at admission).
+        # are likewise fully complete.
         recoverable_tasks = {
             record["task"]
             for record in gap_records
@@ -215,9 +216,9 @@ class AuditTests(unittest.TestCase):
         }
         self.assertEqual(
             recoverable_tasks,
-            {"arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT"},
-            "the folded Montgomery reductions leave only the fresh p256k1 row "
-            "recoverable from stored bytes",
+            set(),
+            "the folded Montgomery reductions (including p256k1) leave no "
+            "recoverable gap cell",
         )
         for task, records_for_task in by_task.items():
             observation_dir = os.path.join(OBSERVATIONS, task.replace(".", "__"))
@@ -268,15 +269,15 @@ class AuditTests(unittest.TestCase):
                         )
                         self.assertEqual(record["recovery_source"], "")
 
-        # 16 certificate gaps: the 15 policy-superseded emission cells on the
-        # refused captures plus the one recoverable p256k1 certificate.  The four
-        # folded Montgomery certificates were recovered by the fold.
+        # 15 certificate gaps: all policy-superseded emission cells on the refused
+        # captures.  The folded Montgomery certificates (including p256k1) were
+        # recovered by the fold.
         certificate_gaps = [
             record
             for record in gap_records
             if record["component"] == "certificate"
         ]
-        self.assertEqual(len(certificate_gaps), 16)
+        self.assertEqual(len(certificate_gaps), 15)
         self.assertEqual(
             sum(
                 record["classification"] == dc.CLASS_POLICY
@@ -289,7 +290,7 @@ class AuditTests(unittest.TestCase):
                 record["classification"] == dc.CLASS_RECOVERABLE
                 for record in certificate_gaps
             ),
-            1,
+            0,
         )
         self.assertEqual(
             sum(

@@ -22,7 +22,7 @@ A `closed` component is a recorded digest. It is not a re-executed theorem, a re
 
 ## 2. Inputs and component source
 
-The authoritative table is `research/axis-a/evidence-dimensions.csv` (260 accepted rows). The per-row component values are the same task's row in `research/axis-a/evidence-keys.csv`. Nothing is borrowed from a sibling row or a different table.
+The authoritative table is `research/axis-a/evidence-dimensions.csv` (261 accepted rows). The per-row component values are the same task's row in `research/axis-a/evidence-keys.csv`. Nothing is borrowed from a sibling row or a different table.
 
 | completeness component | source column in `evidence-keys.csv` |
 |---|---|
@@ -55,7 +55,7 @@ A component is **closed** when the row records a 64-hex digest. It is a **named 
 ## 4. Result
 
 ```
-evidence_record_complete 227/260
+evidence_record_complete 228/261
 gaps 246
 gap_rows 33
 class recoverable-from-stored-bytes 0
@@ -63,7 +63,7 @@ class permanently-unrecorded 231
 class policy-superseded 15
 ```
 
-260 tasks x 17 components = 4420 cells: 4174 closed, 246 gaps; 227 rows fully complete and 33 rows with at least one gap.
+261 tasks x 17 components = 4437 cells: 4191 closed, 246 gaps; 228 rows fully complete and 33 rows with at least one gap.
 
 Per-component gap counts:
 
@@ -127,7 +127,7 @@ The control copies the row's evidence to a per-invocation directory under `/tmp/
 ## 7. Boundary
 
 - This is an evidence audit. It changes no proof, no kernel verdict, no coverage row and no admissible-state cell.
-- `evidence_record_complete 227/260` is not a regression: the gaps are the rows for which the committed table records no validated bound-observation components. The per-row gaps and their scheduled actions are listed above.
+- `evidence_record_complete 228/261` is not a regression: the gaps are the rows for which the committed table records no validated bound-observation components. The per-row gaps and their scheduled actions are listed above.
 - The audit does not claim the fully complete rows are reproducible today; `currently_reproducible` is a separate, recorded dimension. It claims only that the recorded components are present and internally consistent.
 - No gap is repaired by this audit. A `permanently-unrecorded` gap is reported as permanent; the scheduled re-capture is a new observation, not a back-fill.
 - The substituted copy is under `/tmp`; it is never written into `research/axis-a/observations/`.

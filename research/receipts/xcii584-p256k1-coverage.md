@@ -491,3 +491,110 @@ python3 tools/evidence_dimensions.py --check-dimensions research/axis-a/evidence
 tools/cap.sh 8G -- cargo test --offline --test axis_a_ledger --test admissibility_guard --test evidence_lifecycle --test xcii218_sealed_targets
 python3 -m unittest tests.test_dependency_closure
 ```
+
+---
+
+## Addendum — census-refresh reconciliation (RED Python suite on `dfbae96`)
+
+After the XCII.584 fold, commit `82b10d1` ("refresh the census at the certified
+constructor") regenerated `research/axis-a/current-emission.csv` with the p256k1
+emission row, so the p256k1 row became `currently_reproducible=yes`. The census
+refresh **post-dated the fold**, so `research/axis-a/evidence-keys.csv` still
+carried that row's `certificate` component as `unknown` (the observation's
+certificate had disagreed with the then-current audit, when there was no emission
+row). `tools/dependency_closure.py --audit` then refused:
+
+```
+refusing: 1 internal inconsistencies
+  refuse arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT:currently_reproducible=yes-but-certificate='unknown'
+```
+
+and `python3 -m unittest tests.test_dependency_closure` was red (5 failures).
+
+**Correction (no hand-edited digests).** Re-ran the canonical fold
+`tools/cap.sh 8G -- python3 tools/evidence_dimensions.py --bound-observations
+research/axis-a/observations` (the default audit is the current
+`research/receipts/xcii329-accepted-identity-audit.json`; no `--audit` override was
+needed). `certificate_evidence()` now reads the emission row (`matches=yes`,
+`emitted=audit=9f9847e8…`) and returns that digest, which equals the bound
+observation's recorded certificate, so the observation is used
+(`bound_observations: used=228 unavailable=0`). The p256k1 components are now:
+
+| component | value |
+|---|---|
+| artifact | `9c7c31bf…` |
+| statement | `2805ceee…` |
+| certificate | `9f9847e879f218e77ce03e8e6413a3953a3efd8bc2683e4007491bfd0fbc0f68` |
+| semantics | `4e08e32c…` |
+| dependencies | `c81b4f0e…` |
+| target_manifest | `4437f90f…` |
+| kernel | `a8fa499d…` |
+| engine | `6419c890…` |
+| configuration | `bf2de2e2…` |
+| ledger | `fd28ace4…` |
+| observation_sha256 | `f1aac5c4…` |
+| transcript_sha256 | `b307b5d6…` |
+| verdict | `7200b5d3…` |
+| proof_key = evidence_key | `27331d0f89e99802c3e641c4da2fa4c2a4a88c261ead5770c4e09f11525569ec` |
+| construction_key | `f21b506d…` |
+| observation_key | `734f7b55…` |
+
+**Scope of the change.** The fold changed exactly one row — p256k1 — and only in
+the improving direction: its `certificate`/`kernel`/`engine`/`configuration`/
+`observation`/`transcript`/`verdict` components become available and its
+`evidence_key` moves `unknown → 27331d0f…`. No other row's
+`currently_admissible` or `evidence_key` changed (0 and 1 changed respectively;
+the one is p256k1). `--check-dimensions` stays at **0 regressions**
+(`rows 261`, `dimensions_checked 2349`, `policy_regressions 0`).
+
+**Completeness (re-run `python3 tools/dependency_closure.py --audit`, rc=0, no
+internal inconsistency):**
+
+```
+rows 261
+components 17
+evidence_record_complete 228/261
+gaps 246
+gap_rows 33
+class recoverable-from-stored-bytes 0
+class permanently-unrecorded 231
+class policy-superseded 15
+```
+
+The p256k1 row is now fully complete and absent from the gap table (0 gap cells);
+the 33 gap rows are the refused captures alone, with 15 certificate gaps all
+`policy-superseded` (no recoverable cell). The census refresh post-dated the
+fold, so this is the reconciled (pre-p256k1) gap profile, not a regression.
+
+**Test constants moved to the new measured values** (old → new):
+`tests/test_dependency_closure.py` — gap records `254 → 246`, `gap_rows 34 → 33`,
+recoverable `8 → 0`, permanent `231 → 231`, policy `15 → 15`; recoverable task
+set `{p256k1} → {}`; certificate gaps `16 → 15`, certificate recoverable
+`1 → 0`, certificate policy `15 → 15`, certificate permanent `0 → 0`.
+`tests/evidence_lifecycle.rs` — `currently_reproducible`
+`yes=0 no=46 unknown=215 → yes=215 no=46 unknown=0` (the census refresh resolved
+the stale emitter-source `unknown`s; the 46 `no` are the 44 transplanted plus the
+two generated madd rows). No assertion was weakened.
+
+**Verbatim tests after the correction:**
+
+```console
+$ python3 -m unittest tests.test_dependency_closure
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.923s
+
+OK
+```
+
+```console
+$ tools/cap.sh 8G -- cargo test --offline --test axis_a_ledger --test admissibility_guard --test evidence_lifecycle
+running 2 tests   -> test result: ok. 2 passed; 0 failed   (admissibility_guard)
+running 7 tests   -> test result: ok. 7 passed; 0 failed   (axis_a_ledger)
+running 25 tests  -> test result: ok. 25 passed; 0 failed  (evidence_lifecycle)
+cap.sh: group=3724433 rc=0 sampled_group_peak_rss_kb=244360 max_process_vmhwm_kb=242416
+```
+
+Wrote only the evidence tables (`evidence-dimensions.csv`, `evidence-keys.csv`,
+`evidence-record-completeness.{csv,md,json}`), the two test-constant files, and
+this addendum. No `src/`, no `TODO.md`, no commit.
