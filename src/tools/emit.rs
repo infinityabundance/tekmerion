@@ -3822,6 +3822,13 @@ struct MontReductionPlan {
     /// `word_neg` rewrite before accumulating) is the only safe simulation;
     /// the bulk `X86_ACCSTEPS_TAC` form cannot summarise it.
     x86_cmov: usize,
+    /// On the x86 bulk-accumulator route, the decoded accumulator words that
+    /// form the Montgomery quotient `q = bignum_of_wordlist[..]` of the witness
+    /// identity `2 EXP (64*limbs) * t = a + m * q`.  Each entry is the low-limb
+    /// word `sum_s{k}` computed once per round as `d + (d << 32)` (the `mov`,
+    /// `shl $32`, `add` triple).  `None` when that triple is not found exactly
+    /// `limbs` times, in which case the denominator-clearing close is kept.
+    witness_words: Option<Vec<String>>,
 }
 
 /// The register-level shape of a decoded shift-only fold, read from the object
@@ -4172,6 +4179,71 @@ fn decode_mont_shift_fold(
     })
 }
 
+/// Recover the Montgomery-quotient accumulator words of the x86 bulk fold.
+///
+/// The special-prime `demont` fold computes, once per limb, `u = d + (d << 32)`
+/// with the exact three-step `mov d, w ; shl w, 0x20 ; add w, d` sequence, then
+/// multiplies `u` by the two decoded field constants.  Those `u` words are the
+/// low limbs of the Montgomery quotient: `2 EXP (64*limbs) * t = a + p * q` with
+/// `q = bignum_of_wordlist[u_0; ...; u_{limbs-1}]`.  Each `u`'s accumulator name
+/// is `sum_s{k}`, where `k` counts the simulated steps (which begin at the first
+/// non-prologue instruction; `enter_at` keeps the leading `push` prologue in the
+/// slice).
+///
+/// Keyed purely on the decoded instruction triple and the leading prologue push
+/// count; no task id, object path or modulus string is read.  Returns `None`
+/// unless the triple occurs exactly `limbs` times on x86, so every other route
+/// keeps its existing close.
+fn decode_mont_quotient_words(
+    arch: &str,
+    steps: &[crate::tools::derive::Step],
+    executed: usize,
+    limbs: usize,
+) -> Option<Vec<String>> {
+    if arch != "x86" || limbs == 0 {
+        return None;
+    }
+    let performed: Vec<&crate::tools::derive::Step> = steps.iter().take(executed).collect();
+    // The simulated step counter starts at the first non-prologue instruction;
+    // the prologue here is the leading `push` run kept by `enter_at`.
+    let prologue = performed
+        .iter()
+        .take_while(|s| s.mnemonic == "push")
+        .count();
+    let mut words = Vec::new();
+    for i in 2..performed.len() {
+        let (a, b, c) = (performed[i - 2], performed[i - 1], performed[i]);
+        if a.mnemonic != "mov" || a.operands.len() < 2 {
+            continue;
+        }
+        if !matches!(b.mnemonic.as_str(), "shl" | "sal") || b.operands.len() < 2 {
+            continue;
+        }
+        let Some(sh) = x86_immediate_operand(&b.operands[1]) else {
+            continue;
+        };
+        if sh != 32 || c.mnemonic != "add" || c.operands.len() < 2 {
+            continue;
+        }
+        // Intel `dest,src`: mov dest,src ; shl dest,32 ; add dest,src
+        //   -> dest = src + (src << 32)
+        if a.operands[0] != b.operands[0]
+            || c.operands[0] != b.operands[0]
+            || c.operands[1] != a.operands[1]
+            || a.operands[0] == a.operands[1]
+        {
+            continue;
+        }
+        let k = i + 1 - prologue;
+        words.push(format!("sum_s{k}:int64"));
+    }
+    if words.len() == limbs {
+        Some(words)
+    } else {
+        None
+    }
+}
+
 /// Decode the straight-line de-Montgomery fold from the object and the shape.
 fn plan_mont_reduction(
     arch: &'static str,
@@ -4279,6 +4351,7 @@ fn plan_mont_reduction(
         executed,
         input_pointer,
         input_digits,
+        witness_words: decode_mont_quotient_words(arch, &steps, executed, limbs),
         multiplier_fold,
         shift_fold,
         x86_neg,
@@ -4356,6 +4429,50 @@ CONJ_TAC THENL [{bound}; REAL_INTEGER_TAC]"
     )
 }
 
+/// The x86 bulk-route quotient-witness close (XCII.576).  Instead of bounding
+/// the expanded `DECARRY` linear combination word by word, it exhibits the
+/// Montgomery quotient `q = bignum_of_wordlist[<round low limbs>]` and reduces
+/// the postcondition to `q < 2 EXP (64*limbs)` (a plain wordlist bound, linear
+/// and product-free) and the integer identity `2 EXP (64*limbs) * t = a + m*q`
+/// (over the retained `DECARRY` equalities).  Both original conjuncts follow
+/// from those two facts by `ARITH`: the bound needs `q <= 2 EXP f - 1`, the
+/// congruence needs `m | m*q`.  The identity attempt is wrapped in
+/// `(... ORELSE ALL_TAC)` so that, if it is not discharged, the residual is
+/// exactly that named identity -- strictly smaller than the whole postcondition
+/// -- rather than a reverted failure.
+fn mont_quotient_witness_close(plan: &MontReductionPlan, words: &[String]) -> String {
+    let m = &plan.modulus;
+    let a = &plan.operand;
+    let f = plan.factor_bits;
+    let qlist = words.join(";");
+    format!(
+        "MATCH_MP_TAC(prove(`! (t:num) (a:num).\n\
+   (?q. q < 2 EXP {f} /\\ 2 EXP {f} * t = a + {m} * q)\n\
+   ==> 2 EXP {f} * t <= (2 EXP {f} - 1) * {m} + a /\\\n\
+       (2 EXP {f} * t == a) (mod {m})`,\n\
+  REPEAT GEN_TAC THEN DISCH_THEN(X_CHOOSE_THEN `q:num` STRIP_ASSUME_TAC) THEN\n\
+  CONJ_TAC THENL\n\
+   [UNDISCH_TAC `2 EXP {f} * t = a + {m} * q` THEN\n\
+    DISCH_THEN(SUBST1_TAC) THEN\n\
+    UNDISCH_TAC `q < 2 EXP {f}` THEN\n\
+    REWRITE_TAC[{m}] THEN CONV_TAC NUM_REDUCE_CONV THEN\n\
+    ARITH_TAC;\n\
+    UNDISCH_TAC `2 EXP {f} * t = a + {m} * q` THEN\n\
+    DISCH_THEN(SUBST1_TAC) THEN\n\
+    REWRITE_TAC[CONG_ADD_LCANCEL_EQ_0; CONG_0_DIVIDES; divides] THEN\n\
+    EXISTS_TAC `q:num` THEN REWRITE_TAC[]])) THEN\n\
+EXISTS_TAC `bignum_of_wordlist[{qlist}]` THEN\n\
+CONJ_TAC THENL\n\
+ [MATCH_MP_TAC BIGNUM_FROM_WORDLIST_BOUND_GEN THEN REWRITE_TAC[LENGTH] THEN ARITH_TAC;\n\
+  ((fun g ->\n\
+     (REWRITE_TAC[GSYM REAL_OF_NUM_EQ] THEN\n\
+      EXPAND_TAC \"{a}\" THEN\n\
+      REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN\n\
+      ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
+      REAL_ARITH_TAC) g) ORELSE ALL_TAC)]"
+    )
+}
+
 fn mont_reduction_close(plan: &MontReductionPlan) -> String {
     if let Some(fold) = &plan.shift_fold {
         return mont_shift_fold_close(plan, fold);
@@ -4381,6 +4498,12 @@ CONJ_TAC THENL\n\
   ALL_TAC] THEN\n"
     );
     match &plan.multiplier_fold {
+        None if plan.arch == "x86" && mont_x86_bulk_route(plan) && plan.witness_words.is_some() => {
+            format!(
+                "{head}{}",
+                mont_quotient_witness_close(plan, plan.witness_words.as_deref().unwrap())
+            )
+        }
         None => format!(
             "{head}\
 EXPAND_TAC \"{a}\" THEN\n\
@@ -40389,6 +40512,7 @@ mod constructive_shape_tests {
             shift_fold: None,
             x86_neg: 0,
             x86_cmov: 0,
+            witness_words: None,
         };
         let tactic = mont_reduction_tactic(&plan, "BIGNUM_DEMONT_P256_EXEC");
         assert!(
@@ -40421,6 +40545,7 @@ mod constructive_shape_tests {
             shift_fold: None,
             x86_neg,
             x86_cmov,
+            witness_words: None,
         };
         let neg = base(7, 0);
         let sim = mont_reduction_simulation(&neg, "BIGNUM_DEMONT_P256_ALT_EXEC");
@@ -40467,6 +40592,7 @@ mod constructive_shape_tests {
             shift_fold: None,
             x86_neg: neg,
             x86_cmov: cmov,
+            witness_words: None,
         };
         let bulk_plan = plan("x86", 0, 0);
         assert!(mont_x86_bulk_route(&bulk_plan));
@@ -40487,6 +40613,44 @@ mod constructive_shape_tests {
             );
             assert!(!t.contains("&2 pow 768"), "{t}");
         }
+    }
+
+    /// The x86 bulk-route quotient witness: the `mov d,w ; shl w,32 ; add w,d`
+    /// triple marks each round's low limb `u = d + (d<<32)`, whose accumulator
+    /// word `sum_s{k}` is a Montgomery quotient digit.  The decode names those
+    /// `limbs` words (and nothing else), keyed only on the decoded triple and the
+    /// prologue push count.
+    #[test]
+    fn x86_quotient_words_follow_the_shl32_add_triple() {
+        use crate::tools::derive::Step;
+        let op = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let mut v = vec![
+            Step::new(0, "push", op(&["r12"])),
+            Step::new(1, "push", op(&["r13"])),
+        ];
+        for j in 0..6usize {
+            while v.len() < 8 + 18 * j {
+                v.push(Step::new(v.len(), "nop", vec![]));
+            }
+            v.push(Step::new(v.len(), "mov", op(&["rdx", "r8"])));
+            v.push(Step::new(v.len(), "shl", op(&["rdx", "0x20"])));
+            v.push(Step::new(v.len(), "add", op(&["rdx", "r8"])));
+        }
+        let words = decode_mont_quotient_words("x86", &v, 200, 6).unwrap();
+        assert_eq!(
+            words,
+            vec![
+                "sum_s9:int64",
+                "sum_s27:int64",
+                "sum_s45:int64",
+                "sum_s63:int64",
+                "sum_s81:int64",
+                "sum_s99:int64"
+            ]
+        );
+        // ARM and a short triple count keep the old close.
+        assert!(decode_mont_quotient_words("arm", &v, 200, 6).is_none());
+        assert!(decode_mont_quotient_words("x86", &v, 200, 7).is_none());
     }
 
     /// The performed fold may stop before a return epilogue: an x86 routine that

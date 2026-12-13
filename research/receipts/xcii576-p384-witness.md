@@ -1,0 +1,235 @@
+# XCII.576 — the p384 Montgomery close as a quotient witness
+
+Branch `staging`, starting HEAD `0f3cb44`, tree clean. No commit, push, branch
+switch or tag was made. Allowed writes only: `src/tools/emit.rs` and this
+receipt; scratch under `.bench/xcii576/**` (git-ignored). Nothing under
+`research/axis-a/**`, `research/sealed/**`, `coverage.csv`, `TODO.md`,
+`README.md`, the other `src/` files, `.bench/s2n-bignum/**` or `.bench/ml_files/**`
+was touched, and no human proof (`proofs/`, `*.ml` proof) was read. p384
+exposure remains `unknown`.
+
+## 0. Resource record
+
+* `free -g` before the first run: `total 125 used 36 free 66 available 88`
+  (≥ 3× every cap used). Later check: `available 86`.
+* Every allocating command through `tools/cap.sh`:
+  * cargo test / debug build: `tools/cap.sh 8G -- cargo …`;
+  * release build: `tools/cap.sh 16G -- cargo build --release --offline --bin emit --bin emit_x86`;
+  * each HOL capture: `tools/cap.sh --timeout 900 6G -- tools/sealed_capture.sh …`,
+    one process, `--cap 6G`. No cap fired; no `12G` run was needed.
+* Kernel captures: **2** (budget 8), each one process, `-j1`:
+
+  ```
+  capture-diag-rawacc   cap.sh: group=2612313 rc=5 sampled_group_peak_rss_kb=39868 max_process_vmhwm_kb=6264
+  capture-p384-witness  cap.sh: group=2632136 rc=5 sampled_group_peak_rss_kb=39852 max_process_vmhwm_kb=6228
+  ```
+
+  (the inner kernel process is the `rc=0` line in the receipt body; the outer
+  wrapper reports the adjudicator's `rc=5`).
+
+## 1. The exact residual before the change
+
+XCII.572 / XCII.572b / XCII.572c all end at the same place: the emitted answer
+(for `emit_x86`, `a81faf22308208c106ebf22c385528c036e46505fa0828c72ecfaf7afa8db881`,
+1972 B) leaves `BOUNDER_TAC[]` to prove the cleared bound
+
+```
+2^768·(2^384·t − a) ≤ 2^768·(2^384−1)·p_384
+```
+
+over the 18 distinct `int64` words `mullo_s{12,30,48,66,84,102}`,
+`sum_s{18,27,36,45,54,63,72,81,90,9}` and `x_0`. That inequality is **false**
+under independent word bounds (`BOUNDER` max LHS exceeds RHS by ~463 digits,
+XCII.572b §16), so `BOUNDER_TAC` returns `NO_TAC`, the wrapper reverts, and the
+`===RESIDUAL===` in the transcript is the *whole postcondition* (`forall z x a
+pc. … ensures …`). The congruence branch is never reached.
+
+## 2. The witness expression and where it comes from
+
+The p384 `demont` fold is the s2n-bignum special-prime routine; each round
+computes the low limb `u = d + (d << 32)` (the x86 triple
+`mov d,w ; shl w,0x20 ; add w,d`), then multiplies `u` by the two decoded
+field constants `0xffffffff00000001` and `0xffffffff`. The Montgomery quotient
+is the wordlist of those six `u` limbs:
+
+```
+q = bignum_of_wordlist[sum_s9; sum_s27; sum_s45; sum_s63; sum_s81; sum_s99]
+```
+
+and the algorithm's exact integer relation is
+
+```
+2 EXP 384 * t = a + p_384 * q ,   q < 2 EXP 384 ,
+```
+
+where `t = sum_s108 + 2^64·sum_s109 + … + 2^320·sum_s114`.
+
+Two independent confirmations that this — and not `mullo` — is the quotient:
+
+* **Numeric, from the disassembly.** A literal register simulation of
+  `bignum_demont_p384.o` (AT&T `mulx src,lo,hi`) over random 6-limb inputs gives
+  `t = a·2^-384 mod p_384` and `q = (2^384·t − a)/p_384`, and `q`'s base-2^64
+  digits are **exactly** `u_0 … u_5` (`.bench/xcii576/algo3.py`). The `mul`
+  low words (`mullo`) are *not* `q`.
+* **Kernel, from the accumulator.** The captured raw accumulator conjunction
+  (`.bench/xcii576/rawacc.txt`, capture `capture-diag-rawacc`) shows each `u`
+  word as the plain add result
+  `2^64·bitval carry_s9 + val sum_s9 = val(word_shl x_0 32) + val x_0`, and the
+  round products as `2^64·val(mulhi) + val(mullo) = val(sum) · C` (the exact
+  integer multiply, not a dropped `MOD`).
+
+The decode in `emit.rs` (`decode_mont_quotient_words`) finds the
+`mov/shl 32/add` triple in the performed slice and names its accumulator word
+`sum_s{k}` with `k = steps_index_0based + 1 − prologue_pushes`; for these two
+objects (two leading `push`, `enter_at` entry 4) that is `k = i`-offset giving
+`9, 27, 45, 63, 81, 99` for `p384` and `9, 28, 47, 66, 85, 104` for `p384_alt`
+(one extra instruction per round in the `mul` variant). It is keyed on the
+decoded triple and the leading `push` count only — no task id, object path or
+modulus string — and returns `None` (keeping the old close) unless the triple
+occurs exactly `limbs` times on x86.
+
+## 3. The emitted tactic (excerpt, `p384`)
+
+```
+… ALL_TAC] THEN
+MATCH_MP_TAC(prove(`! (t:num) (a:num).
+(?q. q < 2 EXP 384 /\ 2 EXP 384 * t = a + p_384 * q)
+==> 2 EXP 384 * t <= (2 EXP 384 - 1) * p_384 + a /\
+(2 EXP 384 * t == a) (mod p_384)`, … )) THEN
+EXISTS_TAC `bignum_of_wordlist[sum_s9:int64;sum_s27:int64;sum_s45:int64;sum_s63:int64;sum_s81:int64;sum_s99:int64]` THEN
+CONJ_TAC THENL
+[MATCH_MP_TAC BIGNUM_FROM_WORDLIST_BOUND_GEN THEN REWRITE_TAC[LENGTH] THEN ARITH_TAC;
+((fun g ->
+(REWRITE_TAC[GSYM REAL_OF_NUM_EQ] THEN
+EXPAND_TAC "a" THEN
+REWRITE_TAC[bignum_of_wordlist; GSYM REAL_OF_NUM_CLAUSES] THEN
+ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+REAL_ARITH_TAC) g) ORELSE ALL_TAC)]
+```
+
+The outer lemma (both original conjuncts from `q < 2^384` and
+`2^384·t = a + p_384·q`) and the wordlist bound both close. The identity is
+attempted over the retained `DECARRY` conjunction, guarded by `ORELSE ALL_TAC`
+so a failure leaves the **named identity** as the residual, not the reverted
+postcondition.
+
+## 4. Kernel verdict and the new (smaller) residual
+
+`capture-p384-witness`, `p384` (`x86.bignum_demont_p384`), `--exec-ctor
+X86_MK_CORE_EXEC_RULE`, cap 6 G / 900 s:
+
+```
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=0)
+Rejection: MissingVerdict { detail: Diagnostic { text: "the process exited successfully but printed no explicit verdict" } }
+```
+
+`MissingVerdict` (not a tactic exception, not `NO_TAC`): the proof *reduced* and
+left exactly one subgoal. The residual is now the single, exactly-named
+integer identity
+
+```
+2 EXP 384 *
+ (val sum_s108 + 2^64·val sum_s109 + … + 2^320·val sum_s114)
+ = a + p_384 *
+   bignum_of_wordlist [sum_s9; sum_s27; sum_s45; sum_s63; sum_s81; sum_s99]
+```
+
+(`.bench/xcii576/capture-p384-witness/verdict.transcript`, `===RESIDUAL===`,
+1 subgoal, with the raw accumulator equations and `a = Σ 2^64i·val x_i` as its
+117 hypotheses). This is strictly smaller than the whole `forall … ensures`
+postcondition and names the failure precisely. Nothing settled; no
+`===CLOSED===` / `===VERDICT===`.
+
+Emission `p384`:
+`target/release/emit_x86 … --out .bench/xcii576/p384.answer` →
+sha256 `8a77bb6da178c02d49643dd65ed2f9cae25a1cfe0264056b87c57521221a32e0`,
+2528 B (was `a81faf22…`, 1972 B). Emission `p384_alt` uses the witness close
+too (words `sum_s9,28,47,66,85,104`), sha256
+`24a661ca63bfbf39357d17292b4098902a48d60aa6c4c06a82a4966a3a392692`, 2533 B; it
+was **not** re-run through the kernel.
+
+## 5. Why the identity is the floor for a close-only change
+
+The identity is a true integer identity of the routine, but it is **not a
+linear consequence** of the retained `DECARRY`/raw accumulator equations. An
+exact rational rank test over the 78 captured raw accumulator equations
+(the 78 equations over 168 `val`/`bitval`/`word_shl` symbols):
+
+```
+equations 78  vars 168
+rank(A) = 78   rank([A; E]) = 79   E in row space: False
+```
+
+Adding `E = 2^384·t − a − p_384·q = 0` as one row raises the rank by one, so
+`E` is not in the span of the equations (`.bench/xcii576/rankcheck.py`). Therefore
+no linear real-arithmetic tactic — `REAL_ARITH`, `ASM_REAL_ARITH`, `BOUNDER` on
+independent word bounds, or `REAL_POLY_CONV` — can ever discharge it. The
+missing degree of freedom is the *product*: the raw equations carry
+`2^64·val(mulhi) + val(mullo) = val(sum)·C` (linear), but the fact that
+`val(mullo) = (val(sum)·C) MOD 2^64` follows only by pairing that with the word
+bound `val(mullo) < 2^64` and `MOD_UNIQUE`. Closing needs a **modular**
+derivation (`MOD`/`DIV` uniqueness over each round product) and a telescoping
+reassembly of `2^384·t = a + p_384·q` — a close/simulation change larger than
+this run, and the same wall XCII.572c §21 found from the other side.
+
+This is reported as a negative result, per the operating rules: the quotient
+witness is correctly constructed and the bound genuinely closes, but the
+identity does not settle a target.
+
+## 6. Non-regression (verbatim)
+
+* **x86 madd.**
+  `target/release/emit_x86 --task x86.bignum_madd.BIGNUM_MADD_CORRECT --mode answer`
+  → `ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, **169177 B**.
+* **Four ARM `demont` emissions** (`target/debug/emit`, `TEKMERION_PARTIAL=1 …
+  --mode partial --spent --spent-manifest .bench/xcii558/spent-arm-demont.json`),
+  `cmp -s` IDENTICAL to the XCII.570 goldens:
+
+  ```
+  p256    f9e95c242bebbfd62c1c89dd4da49dee66ad24e943d311e95d7ea5a9d0790638
+  p256k1  0dd3a8169b99fd28fe9d247cf8ae2ea3b870faffac216dca50c5979a0dcedc40
+  sm2     43e574f7016585158a532fa94916176b1f4ce40fcb53fd7150f6f9f61c247bf7
+  p521    eb8d0c4e6abca7f424c92b50389d5e9782bca48465a97e3b308425c0ad87d3a7
+  ```
+* **x86 `demont_p256_alt`**
+  `bd4904baaff7ae9d79034190d672db1978a30982baaffb5d54ce02a844bb6ab7`, **2054 B**.
+* **100 sweep** (`.bench/xcii570/sweep_debug.sh .bench/xcii576/sweep .bench/xcii464/answer`):
+
+  ```
+  schedule_reordering: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+  instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+  ```
+* **Tests.** `cargo test --offline --lib arith` → `342 passed; 0 failed`.
+  `cargo test --offline --lib constructive_shape_tests` → `21 passed; 0 failed`
+  (adds `x86_quotient_words_follow_the_shl32_add_triple`).
+* **Clippy.** `cargo clippy --offline --all-targets -- -D warnings` → `rc=0`.
+
+## 7. Outcome and boundary
+
+* Nothing settled. Neither `x86.bignum_demont_p384` nor `_alt` closes, and
+  `arm.bignum_demont_p384` was not attempted (it fails the same close per
+  XCII.575 §A and would face the identical modular wall). No `===CLOSED===`.
+* The **constructor/close changed, the simulation did not**. `src/tools/emit.rs`
+  adds the quotient-witness close and the `mov/shl 32/add` decode (+164 lines,
+  0 deletions), keyed on the decoded x86 bulk route and the decoded triple. The
+  ARM, `neg`/`cmov`, multiplier-fold, shift-fold and generic routes are
+  byte-identical (all goldens above reproduce).
+* The residual is now the single named identity of §4 — strictly smaller than
+  the whole postcondition and exactly the object a modular close must prove.
+* Exposure stays **unknown** for p384; these targets are development-exposed and
+  the p384 pair has been kernel-adjudicated before. No sealed-census,
+  clean-exposure, benchmark or `kernel_checked_by_constructor` claim.
+
+## 8. Working tree
+
+```
+$ git --no-optional-locks status --short
+ M src/tools/emit.rs
+
+$ git --no-pager diff --stat
+ src/tools/emit.rs | 164 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 164 insertions(+)
+```
+
+`.bench/xcii576/**` is git-ignored scratch (`algo3.py`, `rankcheck.py`,
+`rawacc.txt`, the two captures, `nonreg/`, `sweep/`). No commit or push.
