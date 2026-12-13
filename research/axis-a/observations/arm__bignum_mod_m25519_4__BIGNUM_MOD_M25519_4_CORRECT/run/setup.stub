@@ -1,0 +1,1 @@
+define_assert_from_elf "bignum_mod_m25519_4_mc" "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/curve25519/bignum_mod_m25519_4.o"

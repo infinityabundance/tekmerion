@@ -1,0 +1,27 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_CORE_EXEC_RULE
+exec_ctor_mode=explicit
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii594/gen
+helper_library=/mnt/1tb_kingston/Tekmerion/.bench/xcii594/gen/x25_moduli_extra.cmx sha256=406bf2004a150b65d17bf3bfc1f623c5ca6c4d7652e1300017dd10c1879d6db8
+helper_library=/mnt/1tb_kingston/Tekmerion/.bench/xcii594/gen/x25_moduli_extra.cmi sha256=18be10db7e38a3afdb6d85fdd22795ec1dfa61e0573860664a0e72dfd63a4be8
+helper_library=/mnt/1tb_kingston/Tekmerion/.bench/xcii594/gen/x25_moduli_extra.ml sha256=2a8fcb93c61a83c780dde2d9797d08c4075ffd8949dc3baa4b592ef42ac3d63b
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/curve25519/bignum_mod_m25519_4.o sha256=97e9316e5b222ff01f3b04223b9aeef22826f14d9a83c2d73bab3327f6d371fe
+statement=/mnt/1tb_kingston/Tekmerion/.bench/xcii591/queries/x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT.txt sha256=824f6423081bd9c7465a5845e346dbba7cc561d115981d16c85fe7b686ff83ce
+expected_statement_source=sealed-manifest (conclusion derived in capture)
+expected_object_sha256=97e9316e5b222ff01f3b04223b9aeef22826f14d9a83c2d73bab3327f6d371fe
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=698565cf0ddcf8e59fe2fae2d6d9456127057167d50518c7aebc9bf210438766
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_mod_m25519_4.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/xcii591/answers/x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT.txt sha256=0d35c1fd6a3d6887bb36bfd7f0982bd50bd071d93e91bd84afae2d141cd4e05e
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/xcii594/workdirs/x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT/answer.fed sha256=0d35c1fd6a3d6887bb36bfd7f0982bd50bd071d93e91bd84afae2d141cd4e05e
+===END MANIFEST===
+sealed_manifest=/mnt/1tb_kingston/Tekmerion/.bench/xcii594/capture-manifest.json sha256=3559241757badd65113841680f2f4564ef2d6d9d402ea8f11b20693eff0ed84e
+sealed_manifest_statement_sha256=824f6423081bd9c7465a5845e346dbba7cc561d115981d16c85fe7b686ff83ce
+expected_statement_sha256=dd0838534edac476e5f4d53f2d6c9a15275c09ce781e3a38510085acf494eb27

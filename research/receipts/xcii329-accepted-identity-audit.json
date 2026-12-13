@@ -3,10 +3,10 @@
  "engine_sha256": "3452b0ab12ec2af148537293eea035c8149b217bac30e45aad9163d4443a4cb1",
  "generated_by": "tools/current_evidence.py",
  "kernel_environment_sha256": "1e9f1b3901ced3a0c23b869542e4023ff4d0fa77c2a49d706ec320ca268506d4",
- "ledger_sha256": "5a0250728f6445b4d624de532bff0045f3275cec468086456ef43209c42bb22d",
+ "ledger_sha256": "f10f6514bed865a6779d72c2168336f16b14e1f7e4fe39fd7a6d0e63388d6ad1",
  "missing": [],
  "note": "answer_sha256 is the accepted/current identity after folding the validated identity-rebinding extensions over the base replay rows; it is not a fresh emission",
- "replay_sha256": "5a0250728f6445b4d624de532bff0045f3275cec468086456ef43209c42bb22d",
+ "replay_sha256": "f10f6514bed865a6779d72c2168336f16b14e1f7e4fe39fd7a6d0e63388d6ad1",
  "schema": "tekmerion.current-identity-audit.v1",
  "source": "research/receipts/xcii25-dependency-closed-replay.json",
  "target_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
@@ -318,16 +318,34 @@
    "task": "arm.bignum_madd.BIGNUM_MADD_CORRECT"
   },
   {
+   "answer_sha256": "ef7a04150e8471e36b842027a1f58ba7188b88404f7c124bb3929b2c858cb426",
+   "arch": "arm",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "arm.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT"
+  },
+  {
    "answer_sha256": "c814ce28c7948323c9ffb3133eca804d727e7dc36fd9f46182d647d5faf7761e",
    "arch": "arm",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT"
   },
   {
+   "answer_sha256": "cdebb941f85310aad3ce249d5e00598fad9ffbdea5ea2d20f8411c9f9272e875",
+   "arch": "arm",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "arm.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT"
+  },
+  {
    "answer_sha256": "34f7c0a63454eb49dc66f730b986ca3fe5b50316f616b198799fb38316fcd910",
    "arch": "arm",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "arm.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT"
+  },
+  {
+   "answer_sha256": "4d431c584c453f2bd7ad35b4f236e5335a68f72bcdab45f0c7358478e3081e70",
+   "arch": "arm",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "arm.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT"
   },
   {
    "answer_sha256": "257b67fb891e6b32c1eb8744358024db698b1c90faba59157a6002c309ee175a",
@@ -1086,16 +1104,34 @@
    "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
   },
   {
+   "answer_sha256": "0d35c1fd6a3d6887bb36bfd7f0982bd50bd071d93e91bd84afae2d141cd4e05e",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT"
+  },
+  {
    "answer_sha256": "01d423d2c0fa9b836f167c27a136b8cf3cf3a52265574bc8ed968ffcd37b1810",
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "x86.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT"
   },
   {
+   "answer_sha256": "b091b1c62f646079f67772a6137acd84393efdf74253a667b86a13a74ede887e",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT"
+  },
+  {
    "answer_sha256": "ea5a7cf49d33d09ac2c6589d91e04f1d80a007b6f44bf009ca223effe467cc00",
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "x86.bignum_mod_n384_6.BIGNUM_MOD_N384_6_CORRECT"
+  },
+  {
+   "answer_sha256": "baf7f6d8bd269a9fc32391dc0dcd88b8327e5d788944d903c9a734a2927012f3",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT"
   },
   {
    "answer_sha256": "cd6f02a3ae66ac5bab29fd14c140e5cfadc079c55f7ef9415e8a986352acf2ed",

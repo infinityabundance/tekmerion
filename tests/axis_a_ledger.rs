@@ -54,9 +54,9 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    // 266 = the 265 prior rows plus the one XCII.593 development-exposed close
+    // 272 = the 266 prior rows plus the six XCII.594 group-moduli closes
     // (official OK + dependency-closed PASS).
-    assert_eq!(ledger_ok.len(), 266, "exactly 266 official_accepted rows");
+    assert_eq!(ledger_ok.len(), 272, "exactly 272 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     // XCII.81 superseded the two `bignum_madd` rows; XCII.246 re-admitted the
@@ -89,6 +89,12 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii592-official-eval-optneg-sm2.csv",
         "research/receipts/xcii592-official-eval-optneg-p25519.csv",
         "research/receipts/xcii593-official-eval-optneg-sm2.csv",
+        "research/receipts/xcii594-official-eval-arm-m25519-4.csv",
+        "research/receipts/xcii594-official-eval-arm-n256k1-4.csv",
+        "research/receipts/xcii594-official-eval-arm-nsm2-4.csv",
+        "research/receipts/xcii594-official-eval-x86-m25519-4.csv",
+        "research/receipts/xcii594-official-eval-x86-n256k1-4.csv",
+        "research/receipts/xcii594-official-eval-x86-nsm2-4.csv",
         "research/receipts/xcii17-official-eval-montgomery.csv",
         "research/receipts/xcii18-official-eval-amontmul.csv",
         "research/receipts/xcii19-official-eval-x86-montgomery.csv",
@@ -124,8 +130,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        266,
-        "the verdict CSVs have 266 OK rows in total (XCII.593 adds the remaining XCII.591 dev-exposed close)"
+        272,
+        "the verdict CSVs have 272 OK rows in total (XCII.594 adds the six group-moduli closes)"
     );
     // XCII.403 reinstated x86.bignum_madd (sealed CheckedVerdict), so the
     // superseded set is now empty; the historical XCII.81 event remains in
@@ -163,10 +169,11 @@ fn machine_readable_summary_agrees() {
     // x86.bignum_madd is the 256th accepted row (sealed XCII.403); XCII.564/565
     // then add two ARM Montgomery reduction closes, XCII.569 adds demont_p521
     // XCII.571 adds the x86 demont_p256_alt close (260), XCII.584
-    // adds the ARM demont_p256k1 close (261), and XCII.592 adds the four
-    // XCII.591 development-exposed closes (265), and XCII.593 adds the one
-    // remaining XCII.591 development-exposed close (266).
-    let accepted = 266.0;
+    // adds the ARM demont_p256k1 close (261), XCII.592 adds the four
+    // XCII.591 development-exposed closes (265), XCII.593 adds the one
+    // remaining XCII.591 development-exposed close (266), and XCII.594 adds the
+    // six group-moduli closes (272).
+    let accepted = 272.0;
     let failed = 0.0;
     let superseded = 0.0;
     assert_eq!(num("total"), total, "summary total");
@@ -487,6 +494,14 @@ fn every_accepted_task_carries_a_solver_label() {
             "x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT",
             // XCII.593: the remaining development-exposed close is solver-free.
             "x86.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+            // XCII.594: the six group-moduli `mod` closes are solver-free (the
+            // applied tactic invokes no CSAT_PROVE/BRIDGE_FINISH).
+            "arm.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT",
+            "arm.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT",
+            "arm.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT",
+            "x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT",
+            "x86.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT",
+            "x86.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -514,13 +529,14 @@ fn every_accepted_task_carries_a_solver_label() {
          (`{{arm,x86}}.bignum_{{shl_small,shr_small}}`), plus the ARM
          `bignum_madd` close re-emitted and re-evaluated in XCII.245/XCII.246
          and the x86 `madd` sealed close in XCII.403, plus the four ARM
-         Montgomery reduction closes (XCII.564/565/569/584) — none invokes \
+         Montgomery reduction closes (XCII.564/565/569/584), plus the six
+         XCII.594 group-moduli `mod` closes — none invokes \
          CSAT/BRIDGE_FINISH in its applied tactic",
     );
     assert_eq!(
         free.len() + assisted,
-        266,
-        "all 266 accepted rows are labelled"
+        272,
+        "all 272 accepted rows are labelled"
     );
 }
 
@@ -604,14 +620,18 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // demont_sm2 0.917749 (mixed: 67 -> 68), optneg_sm2 0.996078 and
     // optneg_p25519 0.996633 (both ported: 75 -> 77); population 260 -> 264.
     // XCII.593 adds x86 optneg_sm2, which measures lcs_coverage 0.996633
-    // (ported: 77 -> 78); population 264 -> 265.
-    assert_eq!(counts.get("structural"), Some(&119), "structural count");
+    // (ported: 77 -> 78); population 264 -> 265.  XCII.594 adds the six
+    // group-moduli closes: x86 mod_{m25519,n256k1,nsm2}_4 measure 0.807843,
+    // 0.848837 and 0.848837 (structural: 119 -> 122), and arm
+    // mod_{m25519,n256k1,nsm2}_4 measure 0.893443, 0.885714 and 0.893443
+    // (mixed: 68 -> 71); population 265 -> 271.
+    assert_eq!(counts.get("structural"), Some(&122), "structural count");
     assert_eq!(counts.get("ported"), Some(&78), "ported count");
-    assert_eq!(counts.get("mixed"), Some(&68), "mixed count");
+    assert_eq!(counts.get("mixed"), Some(&71), "mixed count");
     assert_eq!(
         counts.values().sum::<usize>(),
-        265,
-        "all 265 rows of the measured population are counted"
+        271,
+        "all 271 rows of the measured population are counted"
     );
 
     // The ledger's provenance column and the machine-readable audit must agree
@@ -829,7 +849,9 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // all `generated:` by the XCII.591 disclosed emission: 216 -> 220,
     // population 260 -> 264.  XCII.593 adds x86 optneg_sm2, `generated:` by
     // the XCII.591 disclosed emission: 220 -> 221, population 264 -> 265.
-    assert_eq!(generated, 221, "generated construction count");
+    // XCII.594 adds the six group-moduli closes, all `generated:` by the
+    // XCII.591 disclosed emission: 221 -> 227, population 265 -> 271.
+    assert_eq!(generated, 227, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,
@@ -837,18 +859,19 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     );
     assert_eq!(
         generated + transplanted + unrecorded,
-        265,
-        "the construction census is the prior 255-row population plus the ten demont/optneg rows"
+        271,
+        "the construction census is the prior 255-row population plus the sixteen demont/optneg/moduli rows"
     );
 
     // The README's structural headline is the *generated* text-structural set.
     // `construction = transplanted:*` rows are never counted there: the measured
     // token class has 118 structural answers, but exactly one of them
     // (`arm.bignum_mul_4_8`, XCII.13) is a disclosed staged-proof port, so the
-    // autonomous headline is 117.  This assertion is what keeps a port from
-    // inflating the structural claim.
+    // autonomous headline is the measured structural count minus that port.
+    // XCII.594's three generated x86 group-moduli closes move it 118 -> 121.
+    // This assertion is what keeps a port from inflating the structural claim.
     assert_eq!(
-        structural_generated, 118,
+        structural_generated, 121,
         "generated text-structural answers (the README headline)"
     );
     assert_eq!(
@@ -860,7 +883,7 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // The README must carry the generated headline, not the raw measured class.
     let readme = fs::read_to_string(repo().join("README.md")).expect("README.md");
     assert!(
-        readme.contains("118 / 898"),
-        "README must state the generated structural headline (118 / 898)"
+        readme.contains("121 / 898"),
+        "README must state the generated structural headline (121 / 898)"
     );
 }
