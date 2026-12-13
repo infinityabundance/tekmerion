@@ -120,7 +120,9 @@ pub use library_fact::{
 };
 pub use lift::*;
 pub use linear_certificate::{
-    find_certificate, render_combination, Certificate, Fraction, LinearForm,
+    conclusion_lemma, find_certificate, find_certificate_with_budgets, render_combination,
+    render_conclusion_step, render_scaled_certificate, BudgetExceeded, BudgetKind, Budgets,
+    Certificate, Fraction, LinearForm,
 };
 pub use literal_word::*;
 pub use madd_library::{

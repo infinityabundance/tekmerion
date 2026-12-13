@@ -11,10 +11,26 @@
 //!     target = sum_i lambda_i * fact_i
 //! ```
 //!
-//! and, when every `lambda_i` is an integer, renders the right-hand side as a
-//! ring expression for the emitted tactic (`sum_i lambda_i * (lhs_i - rhs_i)`).
-//! The kernel then needs only one instantiation of each fact plus ring
+//! and, when the rational solution has a common denominator `D`, clears it to an
+//! integer vector `mu = D * lambda` and returns the **scaled certificate**
+//!
+//! ```text
+//!     D * target = sum_i mu_i * fact_i ,   mu_i in Z,   D > 0.
+//! ```
+//!
+//! An integral solution is the fast path `D = 1`.  For `D > 1` the kernel closes
+//! `D * e = 0` with `D <> 0` by `EQ_MULT_LCANCEL`, giving `e = 0` (see
+//! [`conclusion_lemma`]).  Both forms render as a plain ring expression, so the
+//! emitted tactic needs only one instantiation of each fact plus ring
 //! normalisation — no search.
+//!
+//! # Sparse elimination and budgets
+//!
+//! Rank and solve run on sparse rows (`BTreeMap<atom-index, Fraction>`), not a
+//! dense matrix, and every coefficient is checked against explicit budgets
+//! (atoms, rows, and the bit-length of intermediate numerators/denominators).
+//! A search that would exceed a budget stops with a typed [`BudgetExceeded`]
+//! instead of allocating without bound.
 //!
 //! # Atoms and the recipe
 //!
@@ -110,20 +126,38 @@ impl Fraction {
         self.num.is_zero()
     }
 
+    /// The numerator (the sign lives here; the denominator is positive).
+    pub fn numerator(&self) -> &ExactInt {
+        &self.num
+    }
+
+    /// The positive denominator of the reduced fraction.
+    pub fn denominator(&self) -> &ExactInt {
+        &self.den
+    }
+
     /// Whether the rational is an exact integer.
+    ///
+    /// Zero is an integer: a reduced rational is integral exactly when its
+    /// denominator is one, and [`Fraction::zero`] normalises to `0/1`.
     pub fn is_integer(&self) -> bool {
-        !self.num.is_zero() && self.den.is_one()
+        self.den.is_one()
     }
 
     /// The integer value, or `None` when the rational is non-integral.
     pub fn to_integer(&self) -> Option<ExactInt> {
-        if self.num.is_zero() {
-            Some(ExactInt::zero())
-        } else if self.den.is_one() {
+        if self.den.is_one() {
             Some(self.num.clone())
         } else {
             None
         }
+    }
+
+    /// `self * scale` as an exact integer, when `scale` is a positive common
+    /// multiple of the denominator; `None` otherwise.
+    pub fn to_scaled_integer(&self, scale: &ExactInt) -> Option<ExactInt> {
+        let factor = scale.div_exact(&self.den)?;
+        Some(self.num.mul(&factor))
     }
 
     pub fn neg(&self) -> Fraction {
@@ -248,15 +282,70 @@ impl LinearForm {
         atoms.dedup();
         (atoms, has_const)
     }
+}
 
-    fn row(form: &LinearForm, atoms: &[String], include_const: bool) -> Vec<Fraction> {
-        let mut row: Vec<Fraction> = atoms.iter().map(|a| form.coefficient(a)).collect();
-        if include_const {
-            row.push(form.constant.clone());
+/// Which explicit budget stopped a search.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BudgetKind {
+    /// The number of distinct atoms.
+    MaxAtoms,
+    /// The number of rows (decoded facts), or the number of equations in the
+    /// transposed solve system.
+    MaxRows,
+    /// The bit-length of an intermediate numerator or denominator.
+    MaxCoefficientBits,
+}
+
+/// A budget that a search exceeded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BudgetExceeded {
+    /// The budget that fired.
+    pub kind: BudgetKind,
+    /// The configured limit.
+    pub limit: u64,
+    /// The observed value that exceeded it.
+    pub observed: u64,
+}
+
+/// Explicit allocation ceilings for the certificate search.
+///
+/// The default is generous for decoded arithmetic identities (a few hundred
+/// atoms and rows, coefficients of a few hundred bits) but finite, so a
+/// pathological input stops with [`BudgetExceeded`] instead of growing without
+/// bound.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Budgets {
+    /// Maximum number of distinct atoms.
+    pub max_atoms: u64,
+    /// Maximum number of rows (facts), and of equations in the transpose.
+    pub max_rows: u64,
+    /// Maximum bit-length of an intermediate numerator/denominator.
+    pub max_coefficient_bits: u64,
+}
+
+impl Default for Budgets {
+    fn default() -> Self {
+        Budgets {
+            max_atoms: 4096,
+            max_rows: 4096,
+            max_coefficient_bits: 65_536,
         }
-        row
     }
 }
+
+impl Budgets {
+    /// Ceilings high enough that a well-formed decoded system never hits them.
+    pub fn unlimited() -> Budgets {
+        Budgets {
+            max_atoms: u64::MAX,
+            max_rows: u64::MAX,
+            max_coefficient_bits: u64::MAX,
+        }
+    }
+}
+
+/// A sparse row: atom-slot index -> nonzero coefficient.
+type SparseRow = BTreeMap<usize, Fraction>;
 
 /// The result of a certificate search.
 #[derive(Clone, Debug)]
@@ -268,43 +357,220 @@ pub struct Certificate {
     /// A rational `lambda` with `target = sum_i lambda_i * fact_i`, when the
     /// target lies in the span.
     pub rational_lambda: Option<Vec<Fraction>>,
-    /// The integer `lambda`, when the target is in the span and every
-    /// coefficient is integral.
+    /// The integer numerator vector `mu` of the scaled certificate
+    /// `D * target = sum_i mu_i * fact_i`.  For an integral solution `D = 1`
+    /// and `mu` is the exact integer `lambda`.
     pub lambda: Option<Vec<ExactInt>>,
+    /// The positive scale `D` of the certificate above (`1` when unscaled).
+    pub denominator: ExactInt,
+    /// The budget that stopped the search, when one did.
+    pub budget_exceeded: Option<BudgetExceeded>,
 }
 
 impl Certificate {
     /// Whether the target is a rational linear consequence of the facts.
     pub fn in_span(&self) -> bool {
-        self.rank_facts == self.rank_with_target
+        self.budget_exceeded.is_none() && self.rank_facts == self.rank_with_target
     }
 
-    /// Whether an integral certificate was found.
+    /// Whether an integer (possibly denominator-cleared) certificate was found.
     pub fn is_certified(&self) -> bool {
         self.lambda.is_some()
     }
+
+    /// The positive scale `D` of the certificate.
+    pub fn scale(&self) -> &ExactInt {
+        &self.denominator
+    }
+
+    /// Whether the certificate is already integral (`D = 1`).
+    pub fn is_unscaled(&self) -> bool {
+        self.denominator.is_one()
+    }
+
+    fn from_budget(err: BudgetExceeded) -> Certificate {
+        Certificate {
+            rank_facts: 0,
+            rank_with_target: 0,
+            rational_lambda: None,
+            lambda: None,
+            denominator: ExactInt::one(),
+            budget_exceeded: Some(err),
+        }
+    }
 }
 
-/// Compute the rank of `rows` over QQ, given the shared atom order.
-#[allow(clippy::needless_range_loop)]
-fn rank_rows(rows: &[Vec<Fraction>], width: usize) -> usize {
-    let mut a: Vec<Vec<Fraction>> = rows.to_vec();
+/// The kernel lemma that closes a scaled certificate.
+///
+/// The scaled certificate gives `D * e = 0` with `D > 0`, i.e. `D <> 0`.
+/// `EQ_MULT_LCANCEL` cancels `D` from `D * e = D * 0`, leaving `e = 0`:
+///
+/// ```text
+///   EQ_MULT_LCANCEL  |- !x y z. (x * y = x * z) <=> (x = 0) \/ (y = z)
+/// ```
+///
+/// Instantiated at `x = D`, `y = e`, `z = 0`, with `D <> 0`, this is exactly the
+/// conclusion step.  For `D = 1` the identity is already `e = 0` and no
+/// cancellation is needed.
+pub fn conclusion_lemma() -> &'static str {
+    "EQ_MULT_LCANCEL"
+}
+
+/// The positive least common multiple of `|a|` and `|b|`.
+fn lcm(a: &ExactInt, b: &ExactInt) -> ExactInt {
+    if a.is_zero() || b.is_zero() {
+        return ExactInt::zero();
+    }
+    let gcd = a.gcd(b);
+    let reduced = a.div_exact(&gcd).expect("gcd divides");
+    reduced.abs().mul(&b.abs())
+}
+
+/// The positive least common multiple of every coefficient denominator.
+fn common_denominator(lambda: &[Fraction], budgets: &Budgets) -> Result<ExactInt, BudgetExceeded> {
+    let mut denominator = ExactInt::one();
+    for coefficient in lambda {
+        denominator = lcm(&denominator, coefficient.denominator());
+        check_int_bits(&denominator, budgets)?;
+    }
+    Ok(denominator)
+}
+
+/// `floor(log2 |value|) + 1`, and `0` for zero.
+///
+/// `ExactInt` does not expose its limbs, so the length is found by comparing
+/// against exact powers of two.  The powers are built by squaring, giving
+/// `O(log bits)` multiplications rather than one per bit, which keeps the budget
+/// check cheap even for coefficients of many thousands of bits.
+fn bit_length(value: &ExactInt) -> u64 {
+    if value.is_zero() {
+        return 0;
+    }
+    let magnitude = value.abs();
+    let two = ExactInt::from_i64(2);
+    if magnitude < two {
+        return 1;
+    }
+    // `powers[i] = 2^(2^i)`.
+    let mut powers = vec![two];
+    loop {
+        let last = powers.last().expect("at least one power");
+        let squared = last.mul(last);
+        if squared > magnitude {
+            break;
+        }
+        powers.push(squared);
+    }
+    let top = powers.len() - 1;
+    let mut exponent = 1u64 << top;
+    let mut current = powers[top].clone();
+    for j in (0..top).rev() {
+        let candidate = current.mul(&powers[j]);
+        if candidate <= magnitude {
+            current = candidate;
+            exponent += 1u64 << j;
+        }
+    }
+    exponent + 1
+}
+
+fn check_int_bits(value: &ExactInt, budgets: &Budgets) -> Result<(), BudgetExceeded> {
+    let observed = bit_length(value);
+    if observed > budgets.max_coefficient_bits {
+        return Err(BudgetExceeded {
+            kind: BudgetKind::MaxCoefficientBits,
+            limit: budgets.max_coefficient_bits,
+            observed,
+        });
+    }
+    Ok(())
+}
+
+fn check_fraction_bits(value: &Fraction, budgets: &Budgets) -> Result<(), BudgetExceeded> {
+    check_int_bits(value.numerator(), budgets)?;
+    check_int_bits(value.denominator(), budgets)
+}
+
+/// Project a form onto the shared atom order as a sparse row.
+///
+/// Atom slots are `0..atom_count`; the constant, when present, is the last slot.
+fn sparse_row(
+    form: &LinearForm,
+    atom_index: &BTreeMap<String, usize>,
+    include_const: bool,
+    atom_count: usize,
+) -> SparseRow {
+    let mut row = SparseRow::new();
+    for (name, coefficient) in &form.terms {
+        if coefficient.is_zero() {
+            continue;
+        }
+        let index = *atom_index.get(name).expect("atom is indexed");
+        row.insert(index, coefficient.clone());
+    }
+    if include_const && !form.constant.is_zero() {
+        row.insert(atom_count, form.constant.clone());
+    }
+    row
+}
+
+/// Compute the rank of sparse `rows` over QQ, given the shared atom order.
+///
+/// This is Gauss-Jordan elimination restricted to the nonzero entries: a column
+/// is visited once, its pivot row is normalised, and every other row with a
+/// nonzero entry in that column is cleared.  Nothing is allocated for the zeros,
+/// and each new coefficient is checked against the bit-length budget.
+fn rank_rows_sparse(
+    rows: &[SparseRow],
+    width: usize,
+    budgets: &Budgets,
+) -> Result<usize, BudgetExceeded> {
+    let mut a: Vec<SparseRow> = rows.to_vec();
     let nrows = a.len();
     let mut rank = 0usize;
     for col in 0..width {
-        let pivot = (rank..nrows).find(|&r| !a[r][col].is_zero());
+        let pivot = (rank..nrows).find(|&r| a[r].get(&col).is_some_and(|v| !v.is_zero()));
         let Some(pivot) = pivot else { continue };
         a.swap(rank, pivot);
-        let pv = a[rank][col].clone();
-        for c in col..width {
-            a[rank][c] = a[rank][c].div(&pv).expect("nonzero pivot");
+        let pivot_value = a[rank].get(&col).cloned().expect("pivot is nonzero");
+        let pivot_terms: Vec<(usize, Fraction)> = a[rank]
+            .iter()
+            .map(|(&index, value)| (index, value.clone()))
+            .collect();
+        let mut normalized = SparseRow::new();
+        for (index, value) in pivot_terms {
+            let reduced = value.div(&pivot_value).expect("nonzero pivot");
+            check_fraction_bits(&reduced, budgets)?;
+            if !reduced.is_zero() {
+                normalized.insert(index, reduced);
+            }
         }
+        a[rank] = normalized;
         for r in 0..nrows {
-            if r != rank && !a[r][col].is_zero() {
-                let factor = a[r][col].clone();
-                for c in col..width {
-                    let term = factor.mul(&a[rank][c]);
-                    a[r][c] = a[r][c].sub(&term);
+            if r == rank {
+                continue;
+            }
+            let Some(factor) = a[r].get(&col).cloned() else {
+                continue;
+            };
+            if factor.is_zero() {
+                continue;
+            }
+            let pivot_terms: Vec<(usize, Fraction)> = a[rank]
+                .iter()
+                .map(|(&index, value)| (index, value.clone()))
+                .collect();
+            for (index, value) in pivot_terms {
+                let term = factor.mul(&value);
+                check_fraction_bits(&term, budgets)?;
+                let now_zero = {
+                    let entry = a[r].entry(index).or_default();
+                    *entry = entry.sub(&term);
+                    check_fraction_bits(entry, budgets)?;
+                    entry.is_zero()
+                };
+                if now_zero {
+                    a[r].remove(&index);
                 }
             }
         }
@@ -313,40 +579,76 @@ fn rank_rows(rows: &[Vec<Fraction>], width: usize) -> usize {
             break;
         }
     }
-    rank
+    Ok(rank)
 }
 
 /// Solve `mat * x = rhs` over QQ, returning the (free-variables-zero) solution
 /// `x : len == ncols`, or `None` when the system is inconsistent.
-#[allow(clippy::needless_range_loop)]
-fn solve_linear(
-    mut mat: Vec<Vec<Fraction>>,
+///
+/// The rows are sparse over the `ncols` variables.  The right-hand side is dense
+/// in principle but has one entry per row, and every produced coefficient is
+/// budget-checked.
+fn solve_linear_sparse(
+    mut mat: Vec<SparseRow>,
     mut rhs: Vec<Fraction>,
     ncols: usize,
-) -> Option<Vec<Fraction>> {
+    budgets: &Budgets,
+) -> Result<Option<Vec<Fraction>>, BudgetExceeded> {
     let nrows = mat.len();
     let mut pivot_cols = Vec::new();
     let mut rank = 0usize;
     for col in 0..ncols {
-        let pivot = (rank..nrows).find(|&r| !mat[r][col].is_zero());
+        let pivot = (rank..nrows).find(|&r| mat[r].get(&col).is_some_and(|v| !v.is_zero()));
         let Some(pivot) = pivot else { continue };
         mat.swap(rank, pivot);
         rhs.swap(rank, pivot);
-        let pv = mat[rank][col].clone();
-        for c in col..ncols {
-            mat[rank][c] = mat[rank][c].div(&pv).expect("nonzero pivot");
-        }
-        rhs[rank] = rhs[rank].div(&pv).expect("nonzero pivot");
-        for r in 0..nrows {
-            if r != rank && !mat[r][col].is_zero() {
-                let factor = mat[r][col].clone();
-                for c in col..ncols {
-                    let term = factor.mul(&mat[rank][c]);
-                    mat[r][c] = mat[r][c].sub(&term);
-                }
-                let term = factor.mul(&rhs[rank]);
-                rhs[r] = rhs[r].sub(&term);
+        let pivot_value = mat[rank].get(&col).cloned().expect("pivot is nonzero");
+        let pivot_terms: Vec<(usize, Fraction)> = mat[rank]
+            .iter()
+            .map(|(&index, value)| (index, value.clone()))
+            .collect();
+        let mut normalized = SparseRow::new();
+        for (index, value) in pivot_terms {
+            let reduced = value.div(&pivot_value).expect("nonzero pivot");
+            check_fraction_bits(&reduced, budgets)?;
+            if !reduced.is_zero() {
+                normalized.insert(index, reduced);
             }
+        }
+        mat[rank] = normalized;
+        rhs[rank] = rhs[rank].div(&pivot_value).expect("nonzero pivot");
+        check_fraction_bits(&rhs[rank], budgets)?;
+        for r in 0..nrows {
+            if r == rank {
+                continue;
+            }
+            let Some(factor) = mat[r].get(&col).cloned() else {
+                continue;
+            };
+            if factor.is_zero() {
+                continue;
+            }
+            let pivot_terms: Vec<(usize, Fraction)> = mat[rank]
+                .iter()
+                .map(|(&index, value)| (index, value.clone()))
+                .collect();
+            for (index, value) in pivot_terms {
+                let term = factor.mul(&value);
+                check_fraction_bits(&term, budgets)?;
+                let now_zero = {
+                    let entry = mat[r].entry(index).or_default();
+                    *entry = entry.sub(&term);
+                    check_fraction_bits(entry, budgets)?;
+                    entry.is_zero()
+                };
+                if now_zero {
+                    mat[r].remove(&index);
+                }
+            }
+            let term = factor.mul(&rhs[rank]);
+            check_fraction_bits(&term, budgets)?;
+            rhs[r] = rhs[r].sub(&term);
+            check_fraction_bits(&rhs[r], budgets)?;
         }
         pivot_cols.push(col);
         rank += 1;
@@ -356,76 +658,138 @@ fn solve_linear(
     }
     // Consistency: a zero row with a nonzero right-hand side is a contradiction.
     for r in 0..nrows {
-        if (0..ncols).all(|c| mat[r][c].is_zero()) && !rhs[r].is_zero() {
-            return None;
+        if mat[r].is_empty() && !rhs[r].is_zero() {
+            return Ok(None);
         }
     }
     let mut x = vec![Fraction::zero(); ncols];
     for (row, &col) in pivot_cols.iter().enumerate() {
         x[col] = rhs[row].clone();
     }
-    Some(x)
+    Ok(Some(x))
 }
 
-/// Search for a linear-combination certificate `target = sum_i lambda_i fact_i`.
+/// Search for a linear-combination certificate, enforcing explicit budgets.
 ///
 /// The facts and the target are linear forms over the same atom space (the
 /// constant is an extra column).  The result records the rank pair and, when
-/// the target enters the span, the exact rational `lambda` and — if integral —
-/// the integer certificate.
-pub fn find_certificate(facts: &[LinearForm], target: &LinearForm) -> Certificate {
+/// the target enters the span, the exact rational `lambda` and the
+/// denominator-cleared integer certificate `mu = D * lambda`.
+///
+/// `Err(BudgetExceeded { .. })` is returned *before* an over-budget coefficient
+/// is materialised, so a pathological system cannot allocate without bound.
+pub fn find_certificate_with_budgets(
+    facts: &[LinearForm],
+    target: &LinearForm,
+    budgets: &Budgets,
+) -> Result<Certificate, BudgetExceeded> {
     let mut all: Vec<&LinearForm> = facts.iter().collect();
     all.push(target);
     let (atoms, include_const) = LinearForm::ordered_atoms(&all);
     let width = atoms.len() + usize::from(include_const);
-
-    let fact_rows: Vec<Vec<Fraction>> = facts
+    if atoms.len() as u64 > budgets.max_atoms {
+        return Err(BudgetExceeded {
+            kind: BudgetKind::MaxAtoms,
+            limit: budgets.max_atoms,
+            observed: atoms.len() as u64,
+        });
+    }
+    if facts.len() as u64 > budgets.max_rows {
+        return Err(BudgetExceeded {
+            kind: BudgetKind::MaxRows,
+            limit: budgets.max_rows,
+            observed: facts.len() as u64,
+        });
+    }
+    if width as u64 > budgets.max_rows {
+        return Err(BudgetExceeded {
+            kind: BudgetKind::MaxRows,
+            limit: budgets.max_rows,
+            observed: width as u64,
+        });
+    }
+    let atom_index: BTreeMap<String, usize> = atoms
         .iter()
-        .map(|f| LinearForm::row(f, &atoms, include_const))
+        .enumerate()
+        .map(|(index, atom)| (atom.clone(), index))
         .collect();
-    let rank_facts = rank_rows(&fact_rows, width);
+    let fact_rows: Vec<SparseRow> = facts
+        .iter()
+        .map(|fact| sparse_row(fact, &atom_index, include_const, atoms.len()))
+        .collect();
+    let rank_facts = rank_rows_sparse(&fact_rows, width, budgets)?;
 
     let mut augmented = fact_rows.clone();
-    augmented.push(LinearForm::row(target, &atoms, include_const));
-    let rank_with_target = rank_rows(&augmented, width);
+    augmented.push(sparse_row(target, &atom_index, include_const, atoms.len()));
+    let rank_with_target = rank_rows_sparse(&augmented, width, budgets)?;
 
     let mut cert = Certificate {
         rank_facts,
         rank_with_target,
         rational_lambda: None,
         lambda: None,
+        denominator: ExactInt::one(),
+        budget_exceeded: None,
     };
     if rank_facts != rank_with_target {
-        return cert;
+        return Ok(cert);
     }
 
-    // Solve A^T lambda = e : for each atom (row), sum_i A[i][atom] lambda_i = target[atom].
+    // Solve A^T lambda = e : for each atom (row), sum_i A[i][atom] lambda_i
+    // = target[atom].  The sparse rows are indexed by fact slot.
     let nfacts = facts.len();
-    let mut mat: Vec<Vec<Fraction>> = Vec::with_capacity(width);
+    let mut mat: Vec<SparseRow> = Vec::with_capacity(width);
     let mut rhs: Vec<Fraction> = Vec::with_capacity(width);
     for col in 0..width {
-        let mut row = Vec::with_capacity(nfacts);
-        for r in &fact_rows {
-            row.push(r[col].clone());
+        let mut row = SparseRow::new();
+        for (index, fact_row) in fact_rows.iter().enumerate() {
+            if let Some(value) = fact_row.get(&col) {
+                if !value.is_zero() {
+                    row.insert(index, value.clone());
+                }
+            }
         }
         mat.push(row);
-        rhs.push(augmented[nfacts][col].clone());
+        rhs.push(augmented[nfacts].get(&col).cloned().unwrap_or_default());
     }
-    let Some(lambda) = solve_linear(mat, rhs, nfacts) else {
-        return cert;
+    let Some(lambda) = solve_linear_sparse(mat, rhs, nfacts, budgets)? else {
+        return Ok(cert);
     };
-    let integral: Option<Vec<ExactInt>> = lambda.iter().map(Fraction::to_integer).collect();
-    cert.lambda = integral;
+
+    // Clear the common denominator: D * target = sum_i (D * lambda_i) * fact_i.
+    let denominator = common_denominator(&lambda, budgets)?;
+    let scaled: Option<Vec<ExactInt>> = lambda
+        .iter()
+        .map(|coefficient| coefficient.to_scaled_integer(&denominator))
+        .collect();
+    if let Some(mu) = scaled {
+        for value in &mu {
+            check_int_bits(value, budgets)?;
+        }
+        cert.lambda = Some(mu);
+        cert.denominator = denominator;
+    }
     cert.rational_lambda = Some(lambda);
-    cert
+    Ok(cert)
 }
 
-/// Render `sum_i lambda_i * (fact_i)` as an infix HOL ring expression.
+/// Search for a linear-combination certificate with the default budgets.
 ///
-/// `facts` are the HOL text of each fact's `lhs - rhs` (or any linear form);
-/// the result is only produced for an integral certificate.  Negative
-/// coefficients are rendered with binary `-`, so the expression is a plain ring
-/// term that `REAL_POLY_CONV` / `REAL_RING` normalise without search.
+/// A budget stop is reported on [`Certificate::budget_exceeded`] (and makes
+/// [`Certificate::in_span`] false) rather than as an error, so the historical
+/// `Certificate`-returning entry point keeps its shape.
+pub fn find_certificate(facts: &[LinearForm], target: &LinearForm) -> Certificate {
+    find_certificate_with_budgets(facts, target, &Budgets::default())
+        .unwrap_or_else(Certificate::from_budget)
+}
+
+/// Render `sum_i mu_i * (fact_i)` as an infix HOL ring expression.
+///
+/// `facts` are the HOL text of each fact's `lhs - rhs` (or any linear form).
+/// The coefficients are the certificate's integer numerators `mu`, so a scaled
+/// certificate renders the right-hand side of `D * e = sum_i mu_i * f_i`.
+/// Negative coefficients use binary `-`, so the expression is a plain ring term
+/// that `REAL_POLY_CONV` / `REAL_RING` normalise without search.
 pub fn render_combination(cert: &Certificate, facts: &[String]) -> Option<String> {
     let lambda = cert.lambda.as_ref()?;
     if lambda.len() != facts.len() {
@@ -458,6 +822,40 @@ pub fn render_combination(cert: &Certificate, facts: &[String]) -> Option<String
     }
 }
 
+/// Render the whole scaled certificate `D * (target) = sum_i mu_i * (fact_i)`.
+///
+/// Both sides are plain ring terms, so the equality is closed by `REAL_RING`
+/// after one instantiation of each fact.  For `D = 1` this still prints
+/// `1 * (target) = ...`; [`Certificate::is_unscaled`] selects the unscaled form.
+pub fn render_scaled_certificate(
+    cert: &Certificate,
+    target: &str,
+    facts: &[String],
+) -> Option<String> {
+    let combination = render_combination(cert, facts)?;
+    Some(format!(
+        "({}) * ({target}) = {combination}",
+        cert.denominator
+    ))
+}
+
+/// Render the kernel conclusion that discharges a scaled certificate.
+///
+/// The scaled certificate supplies `D * e = 0` with `D > 0`.  For `D > 1` the
+/// conclusion is `EQ_MULT_LCANCEL` (see [`conclusion_lemma`]) instantiated at
+/// `x = D`, `y = e`, `z = 0`; for `D = 1` the identity is already `e = 0`.
+pub fn render_conclusion_step(cert: &Certificate, target: &str) -> Option<String> {
+    cert.lambda.as_ref()?;
+    if cert.is_unscaled() {
+        return Some(format!("{target} = 0"));
+    }
+    Some(format!(
+        "{}: (D) * ({target}) = 0 /\\ D = {} > 0 ==> {target} = 0",
+        conclusion_lemma(),
+        cert.denominator
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -485,6 +883,17 @@ mod tests {
             f.atom(atom, coeff.clone());
         }
         f
+    }
+
+    /// `sum_i coeffs[i] * facts[i]` as a form (used for exact reconstruction).
+    fn combine(facts: &[LinearForm], coeffs: &[ExactInt]) -> LinearForm {
+        let mut out = LinearForm::zero();
+        for (coefficient, fact) in coeffs.iter().zip(facts.iter()) {
+            // out += coefficient * fact  <=>  out -= (-coefficient) * fact
+            let negated = Fraction::from_exact_int(coefficient.neg());
+            out = out.sub(&fact.scale(&negated));
+        }
+        out
     }
 
     /// The private-corpus multiplier fold, n = 4, as decoded:
@@ -669,18 +1078,180 @@ mod tests {
     }
 
     #[test]
-    fn a_non_integral_solution_is_reported_but_not_certified() {
-        // 2*fact = target  =>  lambda = 1/2, in span but not integral.
+    fn zero_is_an_integer() {
+        assert!(Fraction::zero().is_integer(), "0 is an integer");
+        assert!(Fraction::from_i64(0).is_integer());
+        assert!(Fraction::new(ExactInt::zero(), ExactInt::from_i64(5))
+            .expect("nonzero denominator")
+            .is_integer());
+        assert!(Fraction::from_i64(-7).is_integer());
+        assert_eq!(Fraction::zero().to_integer(), Some(ExactInt::zero()));
+        assert!(!Fraction::new(ExactInt::one(), ExactInt::from_i64(2))
+            .expect("nonzero denominator")
+            .is_integer());
+    }
+
+    #[test]
+    fn a_fractional_solution_is_cleared_by_its_denominator() {
+        // 2 * fact = target  =>  lambda = 1/2, cleared to D = 2, mu = [1].
         let facts = vec![fact(&[("a", rat(2))])];
         let target = fact(&[("a", rat(1))]);
         let cert = find_certificate(&facts, &target);
         assert!(cert.in_span());
-        assert!(cert.lambda.is_none(), "1/2 is not an integer");
-        let rational = cert.rational_lambda.expect("rational lambda");
+        assert!(cert.is_certified(), "a scaled certificate exists");
+        assert_eq!(cert.denominator, ExactInt::from_i64(2));
+        assert_eq!(cert.lambda.clone().expect("mu"), vec![ExactInt::one()]);
+        let rational = cert.rational_lambda.clone().expect("rational lambda");
         assert_eq!(
             rational[0],
             Fraction::new(ExactInt::one(), ExactInt::from_i64(2)).unwrap()
         );
+        // Exact reconstruction: D * target = sum_i mu_i * fact_i.
+        let lhs = target.scale(&Fraction::from_exact_int(cert.denominator.clone()));
+        let rhs = combine(&facts, cert.lambda.as_ref().unwrap());
+        assert_eq!(lhs, rhs);
+        assert!(!cert.is_unscaled());
+    }
+
+    #[test]
+    fn the_required_two_fact_fixture_is_certified() {
+        // f1 = 2x, f2 = x, e = x.  Free variables zero gives lambda = (1/2, 0),
+        // which the old finder refused; clearing the denominator gives
+        // D = 2, mu = (1, 0).  The integral representation (0, 1) with D = 1 is
+        // equally valid, so accept either, but require exact reconstruction.
+        let facts = vec![fact(&[("x", rat(2))]), fact(&[("x", rat(1))])];
+        let target = fact(&[("x", rat(1))]);
+        let cert = find_certificate(&facts, &target);
+        assert!(cert.in_span());
+        assert!(cert.is_certified());
+        let mu = cert.lambda.clone().expect("integer mu");
+        let scaled = cert.denominator == ExactInt::from_i64(2)
+            && mu == vec![ExactInt::one(), ExactInt::zero()];
+        let integral = cert.is_unscaled() && mu == vec![ExactInt::zero(), ExactInt::one()];
+        assert!(
+            scaled || integral,
+            "expected D=2, mu=(1,0) or D=1, mu=(0,1); got D={} mu={mu:?}",
+            cert.denominator
+        );
+        let lhs = target.scale(&Fraction::from_exact_int(cert.denominator.clone()));
+        let rhs = combine(&facts, &mu);
+        assert_eq!(lhs, rhs, "D * e must equal sum mu_i f_i exactly");
+    }
+
+    #[test]
+    fn a_target_outside_the_span_is_refused() {
+        // f1 = 2x, f2 = x cannot produce a y-term: the rank rises by one.
+        let facts = vec![fact(&[("x", rat(2))]), fact(&[("x", rat(1))])];
+        let target = fact(&[("y", rat(1))]);
+        let cert = find_certificate(&facts, &target);
+        assert!(!cert.in_span());
+        assert!(cert.lambda.is_none());
+        assert!(cert.rational_lambda.is_none());
+        assert!(cert.budget_exceeded.is_none());
+    }
+
+    #[test]
+    fn a_scaled_certificate_renders_its_form_and_conclusion() {
+        let facts = vec![fact(&[("a", rat(2))])];
+        let target = fact(&[("a", rat(1))]);
+        let cert = find_certificate(&facts, &target);
+        let facts_text = vec!["2 * a".to_string()];
+        assert_eq!(
+            render_combination(&cert, &facts_text).unwrap(),
+            "(1) * (2 * a)"
+        );
+        assert_eq!(
+            render_scaled_certificate(&cert, "a", &facts_text).unwrap(),
+            "(2) * (a) = (1) * (2 * a)"
+        );
+        assert_eq!(
+            render_conclusion_step(&cert, "a").unwrap(),
+            "EQ_MULT_LCANCEL: (D) * (a) = 0 /\\ D = 2 > 0 ==> a = 0"
+        );
+        assert_eq!(conclusion_lemma(), "EQ_MULT_LCANCEL");
+    }
+
+    fn budgeted(atoms: u64, rows: u64, bits: u64) -> Budgets {
+        Budgets {
+            max_atoms: atoms,
+            max_rows: rows,
+            max_coefficient_bits: bits,
+        }
+    }
+
+    #[test]
+    fn the_atom_budget_admits_at_the_limit_and_refuses_past_it() {
+        let facts = vec![fact(&[("p", rat(1))]), fact(&[("q", rat(1))])];
+        let target = fact(&[("p", rat(1))]);
+        // atoms {p, q}: exactly 2.
+        let at_limit =
+            find_certificate_with_budgets(&facts, &target, &budgeted(2, u64::MAX, u64::MAX));
+        assert!(at_limit.is_ok(), "2 atoms fit a 2-atom budget");
+        let over = find_certificate_with_budgets(&facts, &target, &budgeted(1, u64::MAX, u64::MAX));
+        assert_eq!(
+            over.err(),
+            Some(BudgetExceeded {
+                kind: BudgetKind::MaxAtoms,
+                limit: 1,
+                observed: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn the_row_budget_admits_at_the_limit_and_refuses_past_it() {
+        let facts = vec![fact(&[("p", rat(1))]), fact(&[("q", rat(1))])];
+        let target = fact(&[("p", rat(1))]);
+        // 2 facts and a width of 2.
+        let at_limit =
+            find_certificate_with_budgets(&facts, &target, &budgeted(u64::MAX, 2, u64::MAX));
+        assert!(at_limit.is_ok(), "2 rows fit a 2-row budget");
+        let over = find_certificate_with_budgets(&facts, &target, &budgeted(u64::MAX, 1, u64::MAX));
+        assert_eq!(
+            over.err(),
+            Some(BudgetExceeded {
+                kind: BudgetKind::MaxRows,
+                limit: 1,
+                observed: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn the_coefficient_bit_budget_admits_at_the_limit_and_refuses_past_it() {
+        // The fact coefficient 256 = 2^8 has bit-length 9; the solve's
+        // intermediate 1/256 has numerator 1 and denominator 256, so the
+        // observed bit-length is 9.
+        let facts = vec![fact(&[("a", rat(256))])];
+        let target = fact(&[("a", rat(1))]);
+        let at_limit =
+            find_certificate_with_budgets(&facts, &target, &budgeted(u64::MAX, u64::MAX, 9))
+                .expect("bit-length 9 fits a 9-bit budget");
+        assert_eq!(at_limit.denominator, ExactInt::from_i64(256));
+        let over = find_certificate_with_budgets(&facts, &target, &budgeted(u64::MAX, u64::MAX, 8));
+        assert_eq!(
+            over.err(),
+            Some(BudgetExceeded {
+                kind: BudgetKind::MaxCoefficientBits,
+                limit: 8,
+                observed: 9,
+            })
+        );
+    }
+
+    #[test]
+    fn bit_length_counts_the_top_bit() {
+        assert_eq!(bit_length(&ExactInt::zero()), 0);
+        for k in 0..=70u32 {
+            assert_eq!(bit_length(&pow2(k)), u64::from(k) + 1, "2^{k}");
+            if k > 0 {
+                assert_eq!(
+                    bit_length(&pow2(k).sub(&ExactInt::one())),
+                    u64::from(k),
+                    "2^{k} - 1"
+                );
+            }
+        }
     }
 
     #[test]
