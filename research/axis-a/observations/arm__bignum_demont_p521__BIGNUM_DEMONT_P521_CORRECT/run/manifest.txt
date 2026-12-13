@@ -1,0 +1,24 @@
+===SEALED MANIFEST===
+mode=sealed
+task=arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT
+arch=arm
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=ARM_MK_EXEC_RULE
+exec_ctor_mode=default
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.cmx sha256=77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.ml sha256=1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p521/bignum_demont_p521.o sha256=e20dadf0f93e557878315caabb99e681e88657f046e5e5a1c588bcf03addf5ea
+statement=/mnt/1tb_kingston/Tekmerion/research/sealed/population2/queries/arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT.txt sha256=79008415e336e1d43a82948ca868d5425438b98d3d643c2190d64436a8deffcb
+expected_statement_source=sealed-manifest (conclusion derived in capture)
+expected_object_sha256=e20dadf0f93e557878315caabb99e681e88657f046e5e5a1c588bcf03addf5ea
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=c1c16b1c0bbe32493d00eba52d4b0bcf1186cb183d2f0b513528fbdfd04e0c97
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_demont_p521.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/xcii561/p521.tactic3 sha256=eb8d0c4e6abca7f424c92b50389d5e9782bca48465a97e3b308425c0ad87d3a7
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/xcii561/capture-run4/answer.fed sha256=eb8d0c4e6abca7f424c92b50389d5e9782bca48465a97e3b308425c0ad87d3a7
+===END MANIFEST===
+sealed_manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/population2/harness-manifest.json sha256=6d345fab10b63ec9092a089fcb64b6db2462663258aa887c8a76ebdc3ad48919
+sealed_manifest_statement_sha256=79008415e336e1d43a82948ca868d5425438b98d3d643c2190d64436a8deffcb
+expected_statement_sha256=2184fc5b78c87811b078690d64074c147931609d29a1c67b11cd2ff0fe8f4caa

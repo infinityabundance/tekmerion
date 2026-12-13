@@ -329,3 +329,18 @@ index, and the modulus enters only through the parsed modulus expression. The
  M src/tools/emit.rs
  M research/receipts/xcii561-p521-montgomery.md
 ```
+
+---
+
+## Addendum — p521 admitted as a bound observation (orchestrator, 2026-12-12)
+
+The closing capture (`capture-run4`, transcript 789192 B) was taken through
+`tools/bound_observation_from_capture.py` with the live object, the sealed query and the adjudicator,
+and admitted with `evidence_dimensions.py --admit-observation` → **`admitted 1`**. The strict census is
+now **226 admitted / 33 refused of 259**. The expected-statement row (`2184fc5b…`) and artifact
+binding (`e20dadf0…`) were derived from the capture and `sha256sum`, not typed.
+
+This is a bound observation, not a coverage row: the ledger still requires an official-eval `OK` line
+and a dependency-closed replay `PASS` row, neither of which exists for these tasks. The p521 theorem
+is **development-exposed** (the ARM hand-proof ranges were compared during development) and is not
+counted in 256/898.
