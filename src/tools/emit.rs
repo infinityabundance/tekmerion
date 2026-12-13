@@ -16752,6 +16752,21 @@ fn cmadd_zero_trip_close(
     ))
 }
 
+/// T11.100.8: the loop back edge shared by the cmadd principal and tail loops is
+/// the single decoded `jne` from the loop test back to the head, taken while the
+/// down-counter is positive.  The invariant's `q` conjunct carries
+/// `read ZF s <=> read <counter> s = word 0`, so the taken branch resolves; the
+/// residual `word i = word 0` is refuted by `0 < i` once `GSYM VAL_EQ_0` exposes
+/// `i = 0`.  Wrapped fail-closed: a refused step reverts to the untouched goal.
+fn cmadd_back_edge_tactic(exec: &str, tag: &str) -> String {
+    format!(
+        "(fun g -> try \
+           (X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN \
+            X86_SIM_TAC {exec} (1--1) THEN ASM_SIMP_TAC[GSYM VAL_EQ_0]) g \
+         with e -> (print_string (\"{tag}: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))"
+    )
+}
+
 /// T11.89.22 follow-up: a cmadd-specific answer candidate that applies the
 /// decoded principal `ENSURES_WHILE_PADOWN_TAC` with the summed recurrence
 /// (the `sum_over_bound` summary over the verified stored-limb front) as its
@@ -16816,10 +16831,11 @@ fn cmadd_principal_answer_tactic(
          read RDX s = word {c} /\\ read R9 s = word {c} /\\ \
          read R10 s = word (MIN {p} {n} - i) /\\ \
          bignum_from_memory (word {z},{p}) s + \
-           2 EXP (64 * (MIN {p} {n} - i)) * val (read R11 s) \
+           2 EXP (64 * (MIN {p} {n} - i)) * (val (read R11 s) + bitval (read CF s)) \
            = {d} + {c} * nsum {{j | j < MIN {p} {n} - i}} \
                (\\j. 2 EXP (64 * j) * bigdigit {a} j)) /\\ \
-         (read R10 s = word (MIN {p} {n} - i))"
+         ((read R10 s = word (MIN {p} {n} - i)) /\\ \
+          (read ZF s <=> read RCX s = word 0))"
     );
     // The `MIN p n = 0` zero-trip path is straight-line to the exit; close it
     // from the decoded guard/target/exit structure when that structure matches,
@@ -16851,8 +16867,25 @@ fn cmadd_principal_answer_tactic(
             "the cmadd exit obligation cannot be routed: {error}"
         ))
     })?;
+    // T11.100.8: the back edge is the single decoded `jne` from the loop test
+    // back to the head, taken while the down-counter is positive.  It is routed
+    // by identity as well, so it cannot land on the initialisation or
+    // preservation premise; the fail-closed wrapper reverts on refusal.
+    let back_edge_tactic = cmadd_back_edge_tactic(exec, "CMADD_PBACK_FAIL");
+    let (back_edge_index, _) = arith_derive::route_obligation(
+        &obligations,
+        &arith_derive::InductionObligation::BackEdge,
+        &back_edge_tactic,
+        "ALL_TAC",
+    )
+    .map_err(|error| {
+        EmitError::Other(format!(
+            "the cmadd back-edge obligation cannot be routed: {error}"
+        ))
+    })?;
+    branches[back_edge_index] = back_edge_tactic;
     for (index, obligation) in obligations.iter().enumerate() {
-        if obligation.is_boundary() && index != exit_index {
+        if obligation.is_boundary() && index != exit_index && index != back_edge_index {
             branches[index] = "ASM_ARITH_TAC".to_string();
         }
     }
@@ -16948,7 +16981,7 @@ fn cmadd_exit_obligation_tactic(
     // goes to the tail's `Exit` premise, not to whatever slot is last.
     let tail_obligations = arith_derive::padown_obligations(count);
     let terminal = cmadd_terminal_exit_tactic(exec, z, c, d, a);
-    let (tail_exit, tail_branches) = arith_derive::route_obligation(
+    let (tail_exit, mut tail_branches) = arith_derive::route_obligation(
         &tail_obligations,
         &arith_derive::InductionObligation::Exit,
         &terminal,
@@ -16959,6 +16992,21 @@ fn cmadd_exit_obligation_tactic(
             "the cmadd tail exit obligation cannot be routed: {error}"
         ))
     })?;
+    // T11.100.8: the tail back edge (test -> head) is routed by identity to the
+    // same fail-closed single-step tactic as the principal back edge.
+    let tail_back_edge_tactic = cmadd_back_edge_tactic(exec, "CMADD_TBACK_FAIL");
+    let (tail_back_edge, _) = arith_derive::route_obligation(
+        &tail_obligations,
+        &arith_derive::InductionObligation::BackEdge,
+        &tail_back_edge_tactic,
+        "ALL_TAC",
+    )
+    .map_err(|error| {
+        EmitError::Other(format!(
+            "the cmadd tail back-edge obligation cannot be routed: {error}"
+        ))
+    })?;
+    tail_branches[tail_back_edge] = tail_back_edge_tactic;
     debug_assert_eq!(tail_branches[tail_exit], terminal);
     Ok(format!(
         "(fun g -> try \

@@ -7062,16 +7062,33 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
         answer.contains("read RCX s = word i")
             && answer.contains("read R10 s = word (MIN p n - i)")
             && answer.contains(
-                "bignum_from_memory (word z,p) s + 2 EXP (64 * (MIN p n - i)) * val (read R11 s) = d + c * nsum"
+                "bignum_from_memory (word z,p) s + 2 EXP (64 * (MIN p n - i)) * (val (read R11 s) + bitval (read CF s)) = d + c * nsum"
             ),
         "{answer}"
+    );
+    // T11.100.8: the principal carried accumulator is `val R11 + bitval CF` (the
+    // true carry-in is split between R11 and CF across the preamble and each
+    // body), and the test's ZF fact travels in the invariant's `q` conjunct so
+    // the back edge can prove the decoded `jne` is taken.
+    assert!(
+        answer.contains("read ZF s <=> read RCX s = word 0"),
+        "the principal invariant carries the test's ZF fact: {answer}"
     );
     // T11.91.4: the exit transformation is attached to the *exit* premise by
     // identity, not to the first `ALL_TAC` (the initialisation premise).  The
     // principal `THENL` is [boundary; initialisation; preservation; back-edge;
     // exit], so the tail induction must sit in the final slot.
     assert!(
-        answer.contains("THENL [ ASM_ARITH_TAC ; ALL_TAC ; ALL_TAC ; ALL_TAC ; (fun g -> try"),
+        answer.contains("THENL [ ASM_ARITH_TAC ; ALL_TAC ; ALL_TAC ; (fun g -> try (X_GEN_TAC"),
+        "the back edge is the fourth premise: {answer}"
+    );
+    assert!(
+        answer.contains("CMADD_PBACK_FAIL"),
+        "the principal back edge is fail-closed: {answer}"
+    );
+    assert!(
+        answer
+            .contains("ALL_TAC g)) ; (fun g -> try (ENSURES_WHILE_PADOWN_TAC `(p - MIN p n) - 1`"),
         "the exit branch is the last premise: {answer}"
     );
     assert!(
@@ -7099,8 +7116,16 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
     // the sealed load path), not loaded from `CMADD_TERMINAL`.  It is wrapped
     // fail-closed, so a refused terminal reverts rather than misapplies.
     assert!(
-        answer.contains("THENL [ ALL_TAC ; ALL_TAC ; ALL_TAC ; ALL_TAC ; (fun g -> try"),
-        "the terminal is the tail exit premise: {answer}"
+        answer.contains("THENL [ ALL_TAC ; ALL_TAC ; ALL_TAC ; (fun g -> try (X_GEN_TAC"),
+        "the tail back edge is the fourth premise: {answer}"
+    );
+    assert!(
+        answer.contains("CMADD_TBACK_FAIL"),
+        "the tail back edge is fail-closed: {answer}"
+    );
+    assert!(
+        answer.contains("ALL_TAC g)) ; (fun g -> try (GHOST_INTRO_TAC"),
+        "the terminal is the tail exit premise, after the back edge: {answer}"
     );
     assert!(answer.contains("CMADD_TERMINAL_FAIL"), "{answer}");
     assert!(answer.contains("MATCH_MP_TAC DIVMOD_UNIQ"), "{answer}");
