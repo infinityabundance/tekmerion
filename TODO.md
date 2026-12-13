@@ -22074,6 +22074,13 @@ completed are marked with the receipt that closed them; the rest are the live qu
 - [ ] **T11.97.5 (P0)** Variable-length Montgomery induction: close the x86/ARM `bignum_demont`
   loop (the polymorphic limb count), extending the straight-line fold constructor.
   *Acceptance:* a checked variable-length `demont`, or a named residual per obligation.
+
+  **Progress (2026-12-13, XCII.597/598).** The variable-length `mod` class is the same loop shape:
+  the argument-adjust prefix is now decoded, a private digit-serial corpus exists (L=4,6,8; C=1,3;
+  5024 native vectors each), the loop invariant is stated through the fail-closed padown
+  obligations, and three lemmas are kernel-checked (digit recurrence, highdigits transport, masked
+  correction). L=4 remains at 6 subgoals because the pre-invariant MOD conjunct is dropped before
+  the ghost split; the named next step is to carry it state-free. No benchmark target touched.
 - [ ] **T11.97.6 (P0)** Transfer quotient-witness reasoning (`a = qN + r`, `ax - 1 = qN`,
   `Rz - a = qN`, `x^2 - a = qN`) into **inversion and division**.
   *Acceptance:* a certified constructor on a second family, or a named residual.
