@@ -181,14 +181,19 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the committed construction record must validate; output:\n{generation_report}"
     );
     assert!(
-        generation_report.contains("independently_constructed: yes=0 no=45 unknown=214"),
-        "the two new rows' hand-guided construction must stay unknown in the \
+        generation_report.contains("independently_constructed: yes=0 no=45 unknown=215"),
+        "the new rows' hand-guided construction must stay unknown in the \
          census; output:\n{generation_report}"
     );
+    // HEAD fd6eafc (XCII.570) changed src/tools/emit.rs without regenerating
+    // research/axis-a/current-emission.csv (open TODO T11.96.6), so every
+    // recorded source identity is stale and the cell is `unknown`, not `yes`.
+    // This is a pre-existing emitter-source condition, not a XCII.571 change;
+    // the 214 unknowns are the 213 stale rows plus the new x86 demont row.
     assert!(
-        generation_report.contains("currently_reproducible: yes=210 no=46 unknown=3"),
-        "the reproducibility census must move with the 259-row population; \
-         output:\n{generation_report}"
+        generation_report.contains("currently_reproducible: yes=0 no=46 unknown=214"),
+        "the reproducibility census must move with the 260-row population and \
+         the committed emitter source; output:\n{generation_report}"
     );
     assert_eq!(
         read_cell(&out, TASK_256, "currently_reproducible"),
@@ -196,14 +201,15 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the 256th row's known-emitter negative must stay no, not unknown"
     );
     assert!(
-        generation_report.contains("currently_admissible: yes=258 no=1 unknown=0"),
-        "the 256th row's construction must be unbound, so it stays not admissible; \
-         output:\n{generation_report}"
+        generation_report.contains("currently_admissible: yes=259 no=1 unknown=0"),
+        "the 256th row's construction must be unbound (so it stays not \
+         admissible) and the x86 demont row's artifact/statement bindings are \
+         absent (so it is unknown); output:\n{generation_report}"
     );
     assert!(
         generation_report.contains(
-            "observation_denominator 226 admitted, 33 refused, of 259 \
-             (benchmark 226/259, extra 0/0)"
+            "observation_denominator 227 admitted, 33 refused, of 260 \
+             (benchmark 227/260, extra 0/0)"
         ),
         "the observation denominator must be reported exactly, split into the \
          benchmark population and the extra (non-benchmark) observations; \

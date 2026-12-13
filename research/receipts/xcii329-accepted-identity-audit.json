@@ -3,10 +3,10 @@
  "engine_sha256": "ebc4a97aaee736bc0910b4b43e30943cb5b1e9638a9a0f461ef48514d6f5bfe5",
  "generated_by": "tools/current_evidence.py",
  "kernel_environment_sha256": "1e9f1b3901ced3a0c23b869542e4023ff4d0fa77c2a49d706ec320ca268506d4",
- "ledger_sha256": "9ede3113001fb414f969c9efc0fc7875bc9d62b29498497f0fb46317a899fe5e",
+ "ledger_sha256": "b592a54c5af1150855c933ca2a37bcf8fe7ba1be2c26ca76eb605594fd040f6f",
  "missing": [],
  "note": "answer_sha256 is the accepted/current identity after folding the validated identity-rebinding extensions over the base replay rows; it is not a fresh emission",
- "replay_sha256": "9ede3113001fb414f969c9efc0fc7875bc9d62b29498497f0fb46317a899fe5e",
+ "replay_sha256": "b592a54c5af1150855c933ca2a37bcf8fe7ba1be2c26ca76eb605594fd040f6f",
  "schema": "tekmerion.current-identity-audit.v1",
  "source": "research/receipts/xcii25-dependency-closed-replay.json",
  "target_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
@@ -868,6 +868,12 @@
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "x86.bignum_ctz.BIGNUM_CTZ_CORRECT"
+  },
+  {
+   "answer_sha256": "bd4904baaff7ae9d79034190d672db1978a30982baaffb5d54ce02a844bb6ab7",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT"
   },
   {
    "answer_sha256": "81fa3ad9af1e042d2fe90a8894de5dad301d1a9b9fb12627943da0f02789933b",

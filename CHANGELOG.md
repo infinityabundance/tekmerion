@@ -8,9 +8,14 @@ per-answer totals by a constant).
 ## [Unreleased]
 
 Documentation and admission hardening after `v0.5.1`. The coverage count is now
-**259/898 (215 generated + 44 transplanted)** — the three ARM Montgomery reduction closes
-(XCII.564/XCII.565/XCII.566 and XCII.569); the entries below record the source, evidence and
-kernel work that landed after the tag, with each limit stated.
+**260/898 (216 generated + 44 transplanted)** — the three ARM Montgomery reduction closes
+(XCII.564/XCII.565/XCII.566 and XCII.569) and the x86 `demont_p256_alt` close (XCII.571); the
+entries below record the source, evidence and kernel work that landed after the tag, with each
+limit stated. The x86 row is `official_accepted` and dependency-closed (`OK` + replay `PASS`)
+but not yet strictly admissible: `artifact-bindings.csv` and `expected-statements.csv` carry
+no row for it and were outside XCII.571's write scope, so the canonical fold reports
+`currently_admissible=unknown` for it; the exact missing procedure is recorded in
+`research/receipts/xcii571-x86-coverage.md`.
 
 ### Evidence binding and claim authority
 

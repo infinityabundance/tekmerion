@@ -1107,159 +1107,177 @@
   },
   {
    "actions": [
-    "re-capture-bound-observation"
+    "fold-recoverable-components"
    ],
    "components": [
     {
-     "action": "re-capture: no run/ or observation.json (capture refused)",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/answer.fed",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/answer.fed"
+    },
+    {
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "kernel",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: no observation.json or per-task capture directory",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "engine",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the historical row records no construction configuration",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "configuration",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: no verdict.transcript.gz (capture refused)",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "transcript",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the K_proof inputs are unrecorded",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "proof_key",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the K_construction inputs are unrecorded",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "construction_key",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the K_observation inputs are unrecorded",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "observation_key",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
     }
    ],
    "schedule_batch": 2,
    "schedule_order": 20,
-   "task": "arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT"
+   "task": "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT"
   },
   {
    "actions": [
-    "re-capture-bound-observation"
+    "fold-recoverable-components"
    ],
    "components": [
     {
-     "action": "re-capture: no run/ or observation.json (capture refused)",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/answer.fed",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/answer.fed"
+    },
+    {
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "kernel",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: no observation.json or per-task capture directory",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "engine",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the historical row records no construction configuration",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "configuration",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: no verdict.transcript.gz (capture refused)",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "transcript",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the K_proof inputs are unrecorded",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "proof_key",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the K_construction inputs are unrecorded",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "construction_key",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the K_observation inputs are unrecorded",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "observation_key",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
     }
    ],
    "schedule_batch": 2,
    "schedule_order": 21,
-   "task": "arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT"
+   "task": "arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT"
   },
   {
    "actions": [
-    "re-capture-bound-observation"
+    "fold-recoverable-components"
    ],
    "components": [
     {
-     "action": "re-capture: no run/ or observation.json (capture refused)",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/answer.fed",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/answer.fed"
+    },
+    {
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "kernel",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: no observation.json or per-task capture directory",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "engine",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the historical row records no construction configuration",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "configuration",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: no verdict.transcript.gz (capture refused)",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "transcript",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the K_proof inputs are unrecorded",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "proof_key",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the K_construction inputs are unrecorded",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "construction_key",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
     },
     {
-     "action": "re-capture: the K_observation inputs are unrecorded",
-     "classification": "permanently-unrecorded",
+     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
      "component": "observation_key",
-     "recovery_source": ""
+     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
     }
    ],
    "schedule_batch": 2,
    "schedule_order": 22,
-   "task": "arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT"
+   "task": "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
   },
   {
    "actions": [
@@ -1311,7 +1329,7 @@
    ],
    "schedule_batch": 2,
    "schedule_order": 23,
-   "task": "arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT"
+   "task": "arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT"
   },
   {
    "actions": [
@@ -1363,7 +1381,7 @@
    ],
    "schedule_batch": 2,
    "schedule_order": 24,
-   "task": "arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT"
+   "task": "arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT"
   },
   {
    "actions": [
@@ -1415,7 +1433,7 @@
    ],
    "schedule_batch": 2,
    "schedule_order": 25,
-   "task": "arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT"
+   "task": "arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT"
   },
   {
    "actions": [
@@ -1467,7 +1485,7 @@
    ],
    "schedule_batch": 2,
    "schedule_order": 26,
-   "task": "x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT"
+   "task": "arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT"
   },
   {
    "actions": [
@@ -1519,7 +1537,7 @@
    ],
    "schedule_batch": 2,
    "schedule_order": 27,
-   "task": "x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT"
+   "task": "arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT"
   },
   {
    "actions": [
@@ -1571,7 +1589,7 @@
    ],
    "schedule_batch": 2,
    "schedule_order": 28,
-   "task": "x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT"
+   "task": "arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT"
   },
   {
    "actions": [
@@ -1623,7 +1641,7 @@
    ],
    "schedule_batch": 2,
    "schedule_order": 29,
-   "task": "x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT"
+   "task": "x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT"
   },
   {
    "actions": [
@@ -1675,7 +1693,7 @@
    ],
    "schedule_batch": 2,
    "schedule_order": 30,
-   "task": "x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT"
+   "task": "x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT"
   },
   {
    "actions": [
@@ -1727,7 +1745,7 @@
    ],
    "schedule_batch": 2,
    "schedule_order": 31,
-   "task": "x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT"
+   "task": "x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT"
   },
   {
    "actions": [
@@ -1779,6 +1797,220 @@
    ],
    "schedule_batch": 2,
    "schedule_order": 32,
+   "task": "x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT"
+  },
+  {
+   "actions": [
+    "fold-recoverable-components"
+   ],
+   "components": [
+    {
+     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/answer.fed",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "certificate",
+     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/answer.fed"
+    },
+    {
+     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "kernel",
+     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
+    },
+    {
+     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "engine",
+     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
+    },
+    {
+     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "configuration",
+     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
+    },
+    {
+     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "transcript",
+     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
+    },
+    {
+     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "proof_key",
+     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
+    },
+    {
+     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "construction_key",
+     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
+    },
+    {
+     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
+     "classification": "recoverable-from-stored-bytes",
+     "component": "observation_key",
+     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 33,
+   "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 34,
+   "task": "x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 35,
+   "task": "x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT"
+  },
+  {
+   "actions": [
+    "re-capture-bound-observation"
+   ],
+   "components": [
+    {
+     "action": "re-capture: no run/ or observation.json (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "kernel",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no observation.json or per-task capture directory",
+     "classification": "permanently-unrecorded",
+     "component": "engine",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the historical row records no construction configuration",
+     "classification": "permanently-unrecorded",
+     "component": "configuration",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: no verdict.transcript.gz (capture refused)",
+     "classification": "permanently-unrecorded",
+     "component": "transcript",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_proof inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "proof_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_construction inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "construction_key",
+     "recovery_source": ""
+    },
+    {
+     "action": "re-capture: the K_observation inputs are unrecorded",
+     "classification": "permanently-unrecorded",
+     "component": "observation_key",
+     "recovery_source": ""
+    }
+   ],
+   "schedule_batch": 2,
+   "schedule_order": 36,
    "task": "x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT"
   },
   {
@@ -1830,7 +2062,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 33,
+   "schedule_order": 37,
    "task": "x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT"
   }
  ],
@@ -1852,35 +2084,35 @@
   "class_counts": {
    "permanently-unrecorded": 231,
    "policy-superseded": 15,
-   "recoverable-from-stored-bytes": 0
+   "recoverable-from-stored-bytes": 32
   },
   "components": 17,
   "fully_complete_rows": 223,
   "gap_counts_by_component": {
    "artifact": 0,
-   "certificate": 15,
-   "configuration": 33,
-   "construction_key": 33,
+   "certificate": 19,
+   "configuration": 37,
+   "construction_key": 37,
    "dependencies": 0,
-   "engine": 33,
-   "kernel": 33,
+   "engine": 37,
+   "kernel": 37,
    "ledger": 0,
    "observation": 0,
-   "observation_key": 33,
-   "proof_key": 33,
+   "observation_key": 37,
+   "proof_key": 37,
    "semantics": 0,
    "statement": 0,
    "target_manifest": 0,
    "task": 0,
-   "transcript": 33,
+   "transcript": 37,
    "verdict": 0
   },
-  "gap_rows": 33,
+  "gap_rows": 37,
   "gap_rows_by_schedule_batch": {
    "1": 15,
-   "2": 18
+   "2": 22
   },
-  "gaps": 246,
-  "rows": 256
+  "gaps": 278,
+  "rows": 260
  }
 }

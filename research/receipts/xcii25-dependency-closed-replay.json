@@ -7220,6 +7220,32 @@
    "rerun": true,
    "rerun_receipt": "research/receipts/xcii569-p521-coverage.md",
    "construction": "generated:research/receipts/xcii569-p521-coverage.md"
+  },
+  {
+   "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.758428,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x571demontp256alt",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_demont_p256_alt.ml",
+   "benchmark_template": "ml_files/x86/bignum_demont_p256_alt.ml",
+   "answer_sha256": "bd4904baaff7ae9d79034190d672db1978a30982baaffb5d54ce02a844bb6ab7",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii571-x86-coverage.md",
+   "construction": "generated:research/receipts/xcii571-x86-coverage.md"
   }
  ],
  "supersedes": {
@@ -12407,5 +12433,73 @@
    }
   ],
   "note": "One replay-evidence PASS row added (mask [1,2,3], nhyps 0, nfrees 0, registry 3 / axioms 3 in the genuine stamp3 session). The row is the dependency-closed half of p521 admission; the coverage flip and fold are recorded in research/receipts/xcii569-p521-coverage.md. The top-level foundational_closure headline describes the admitted population and is unchanged by this append."
+ },
+ "xcii571_extension": {
+  "receipt": "research/receipts/xcii571-x86-coverage.md",
+  "repo_branch": "staging",
+  "repo_head": "fd6eafc",
+  "question": "Does the adjudicated x86 demont_p256_alt answer (x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT), which the unmodified official evaluator returned OK (XCII.571), also close in the genuine stamped s2n-bignum session?",
+  "tasks": 1,
+  "closed": 1,
+  "passes": 1,
+  "answer_source": "the adjudicated answer bytes fed to the XCII.571 evaluator: .bench/xcii570/p256alt.answer (sha256 bd4904ba...); the digest is re-asserted by the generator before substitution",
+  "session_control": {
+   "registry": 3,
+   "axioms": 3,
+   "refl_mask": [],
+   "injected_axiom_mask": [
+    4
+   ]
+  },
+  "method": "XCII.34 x86 harness (gen_x571.py following gen_x569.py/gen_x565.py/gen_x245.py): the adjudicated answer is inserted verbatim, replacing the _CORRECT proof tactic in the defining upstream file by mechanical text substitution (statement kept from the located block; digest-gated); genuine inlined X25 prelude/defs; stamp3 per-theorem axiom mask. Driver uses set_goal/e/top_thm (prove's own definition) because the tuple form (prove (stmt,answer)) trips the OCaml 5.4 flambda Selection.size_expr pass on this answer; the substitution is unchanged. The benchmark's cheated ml_files corpus is never loaded.",
+  "masks": {
+   "distinct": [
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   "all_standard": true
+  },
+  "chunks": [
+   {
+    "chunk": "x571demontp256alt",
+    "arch": "x86",
+    "tasks": 1,
+    "task_local_wall_s": 1.758428,
+    "free_g_before": 91,
+    "cap_line": "cap.sh: group=2392892 rc=0 sampled_group_peak_rss_kb=312712 max_process_vmhwm_kb=312712"
+   }
+  ],
+  "rows": [
+   {
+    "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT",
+    "arch": "x86",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 1.758428,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x571demontp256alt",
+    "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_demont_p256_alt.ml",
+    "benchmark_template": "ml_files/x86/bignum_demont_p256_alt.ml",
+    "answer_sha256": "bd4904baaff7ae9d79034190d672db1978a30982baaffb5d54ce02a844bb6ab7",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii571-x86-coverage.md",
+    "construction": "generated:research/receipts/xcii571-x86-coverage.md"
+   }
+  ],
+  "note": "One replay-evidence PASS row added (mask [1,2,3], nhyps 0, nfrees 0, registry 3 / axioms 3 in the genuine stamp3 session). The row is the dependency-closed half of x86 demont_p256_alt admission; the coverage flip and fold are recorded in research/receipts/xcii571-x86-coverage.md. The top-level foundational_closure headline describes the admitted population and is unchanged by this append."
  }
 }
