@@ -694,6 +694,229 @@ mod tests {
         assert_eq!(text, "(1) * (a) - (1) * (b)");
     }
 
+    fn form(terms: Vec<(String, Fraction)>) -> LinearForm {
+        let mut f = LinearForm::zero();
+        for (atom, coeff) in terms {
+            f.atom(&atom, coeff);
+        }
+        f
+    }
+
+    /// The private montmul corpus (XCII.589) as decoded.
+    ///
+    /// Facts: the schoolbook product rows (`prod_ij = B*hi_ij + lo_ij` and the
+    /// two carried adds per term), the in-place Montgomery subtraction and
+    /// addition chains (`q_i*C` split, `q_i` added at word n+i), and the net top
+    /// word `sum_i (add carry_i - subtract borrow_i)`.
+    ///
+    /// Target: `B^n * t = a*b + p*q`, with
+    /// `t = sum_{k<2n} T_k B^k + top*B^{2n}` (the low n words are zero),
+    /// `a*b = sum_{i,j} prod_ij B^{i+j}`, and `q = sum_i q_i B^i`.  The
+    /// `-p*q` term is `-sum_i q_i B^{n+i} + sum_i qprod_i B^i`: the second sum
+    /// uses the product atom `qprod_i = q_i*C`, which is the decoded split, not
+    /// a linear multiple of `q_i`.  That substitution is what makes the system
+    /// linear.
+    fn montmul_system(n: usize) -> (Vec<LinearForm>, LinearForm) {
+        let bpow = |k: u32| big(pow2(64 * k));
+        let bneg = |k: u32| big(pow2(64 * k).neg());
+        let mut facts: Vec<LinearForm> = Vec::new();
+        // Product buffer, initialised to zero.
+        let mut pt: Vec<String> = (0..2 * n).map(|k| format!("t0_{k}")).collect();
+        for name in &pt {
+            facts.push(form(vec![(name.clone(), rat(1))]));
+        }
+        // Schoolbook product.
+        for i in 0..n {
+            let mut carry = format!("pcarry_{i}_0");
+            facts.push(form(vec![(carry.clone(), rat(1))]));
+            for j in 0..n {
+                let k = i + j;
+                let prod = format!("prod_{i}_{j}");
+                let hi = format!("ph_{i}_{j}");
+                let lo = format!("pl_{i}_{j}");
+                // prod = B*hi + lo
+                facts.push(form(vec![
+                    (prod, rat(1)),
+                    (hi.clone(), bneg(1)),
+                    (lo.clone(), rat(-1)),
+                ]));
+                // B*ca + lo1 = lo + carry
+                let lo1 = format!("plo1_{i}_{j}");
+                let ca = format!("pca_{i}_{j}");
+                facts.push(form(vec![
+                    (ca.clone(), bpow(1)),
+                    (lo1.clone(), rat(1)),
+                    (lo, rat(-1)),
+                    (carry.clone(), rat(-1)),
+                ]));
+                // B*cb + Tnew = lo1 + Told
+                let cb = format!("pcb_{i}_{j}");
+                let tnew = format!("pt_{i}_{j}");
+                facts.push(form(vec![
+                    (cb.clone(), bpow(1)),
+                    (tnew.clone(), rat(1)),
+                    (lo1, rat(-1)),
+                    (pt[k].clone(), rat(-1)),
+                ]));
+                // carry_next = hi + ca + cb
+                let next = format!("pcarry_{i}_{}", j + 1);
+                facts.push(form(vec![
+                    (next.clone(), rat(1)),
+                    (hi, rat(-1)),
+                    (ca, rat(-1)),
+                    (cb, rat(-1)),
+                ]));
+                pt[k] = tnew;
+                carry = next;
+            }
+            facts.push(form(vec![(pt[i + n].clone(), rat(1)), (carry, rat(-1))]));
+        }
+        // Reduction rounds.
+        let mut state: Vec<Vec<String>> = Vec::with_capacity(n + 1);
+        state.push(pt);
+        let mut final_carries: Vec<String> = Vec::new();
+        let mut final_borrows: Vec<String> = Vec::new();
+        for r in 0..n {
+            let i = r;
+            let cur = state[r].clone();
+            let q = format!("q_{i}");
+            let qh = format!("qh_{i}");
+            let qlo = format!("qlo_{i}");
+            let qprod = format!("qprod_{i}");
+            // qprod = B*qh + qlo ; pin qlo = cur_i.
+            facts.push(form(vec![
+                (qprod, rat(1)),
+                (qh.clone(), bneg(1)),
+                (qlo.clone(), rat(-1)),
+            ]));
+            facts.push(form(vec![(qlo.clone(), rat(1)), (cur[i].clone(), rat(-1))]));
+            // Subtraction chain.
+            let mut sub = cur.clone();
+            let s_i = format!("sub_{i}_{i}");
+            facts.push(form(vec![
+                (cur[i].clone(), rat(1)),
+                (qlo, rat(-1)),
+                (s_i.clone(), rat(-1)),
+            ]));
+            sub[i] = s_i;
+            let mut borrow = format!("borrow_{i}_{}", i + 1);
+            let s_i1 = format!("sub_{i}_{}", i + 1);
+            facts.push(form(vec![
+                (cur[i + 1].clone(), rat(1)),
+                (qh, rat(-1)),
+                (s_i1.clone(), rat(-1)),
+                (borrow.clone(), bpow(1)),
+            ]));
+            sub[i + 1] = s_i1;
+            for k in i + 2..2 * n {
+                let next = format!("borrow_{i}_{k}");
+                let s = format!("sub_{i}_{k}");
+                facts.push(form(vec![
+                    (cur[k].clone(), rat(1)),
+                    (s.clone(), rat(-1)),
+                    (borrow, rat(-1)),
+                    (next.clone(), bpow(1)),
+                ]));
+                sub[k] = s;
+                borrow = next;
+            }
+            final_borrows.push(borrow);
+            // Addition chain: q_i at word n+i.
+            let mut add = sub.clone();
+            let an = format!("add_{i}_{}", n + i);
+            let c0 = format!("acarry_{i}_{}", n + i);
+            facts.push(form(vec![
+                (c0.clone(), bpow(1)),
+                (an.clone(), rat(1)),
+                (sub[n + i].clone(), rat(-1)),
+                (q, rat(-1)),
+            ]));
+            add[n + i] = an;
+            let mut carry = c0;
+            for k in n + i + 1..2 * n {
+                let an = format!("add_{i}_{k}");
+                let c = format!("acarry_{i}_{k}");
+                facts.push(form(vec![
+                    (c.clone(), bpow(1)),
+                    (an.clone(), rat(1)),
+                    (sub[k].clone(), rat(-1)),
+                    (carry, rat(-1)),
+                ]));
+                add[k] = an;
+                carry = c;
+            }
+            final_carries.push(carry);
+            state.push(add);
+        }
+        // Target.
+        let last = state[n].clone();
+        let mut target = LinearForm::zero();
+        for (k, atom) in last.iter().enumerate() {
+            target.atom(atom, bpow(k as u32));
+        }
+        for c in &final_carries {
+            target.atom(c, bpow(2 * n as u32));
+        }
+        for b in &final_borrows {
+            target.atom(b, bneg(2 * n as u32));
+        }
+        for i in 0..n {
+            for j in 0..n {
+                target.atom(&format!("prod_{i}_{j}"), bneg((i + j) as u32));
+            }
+        }
+        for i in 0..n {
+            target.atom(&format!("q_{i}"), bneg((n + i) as u32));
+            target.atom(&format!("qprod_{i}"), bpow(i as u32));
+        }
+        (facts, target)
+    }
+
+    #[test]
+    fn the_montmul_product_reduction_telescope_is_an_integer_certificate() {
+        let n = 4;
+        let (facts, target) = montmul_system(n);
+        let cert = find_certificate(&facts, &target);
+        assert_eq!(
+            cert.rank_facts, cert.rank_with_target,
+            "the montmul target must enter the fact span"
+        );
+        assert!(cert.in_span());
+        let lambda = cert.lambda.clone().expect("integer lambda");
+        // Reconstruct the target exactly: sum_i lambda_i * fact_i.
+        let mut reconstructed = LinearForm::zero();
+        for (coeff, f) in lambda.iter().zip(facts.iter()) {
+            let scaled = f.scale(&Fraction::from_exact_int(coeff.clone()));
+            reconstructed = reconstructed.sub(&scaled.scale(&Fraction::from_i64(-1)));
+        }
+        let mut atom_names: Vec<String> = reconstructed.atoms().cloned().collect();
+        atom_names.extend(target.atoms().cloned());
+        atom_names.sort();
+        atom_names.dedup();
+        for atom in &atom_names {
+            assert_eq!(
+                reconstructed.coefficient(atom),
+                target.coefficient(atom),
+                "coefficient of {atom}"
+            );
+        }
+        assert_eq!(reconstructed.constant(), target.constant());
+        // The terminal borrow/carry rows are load-bearing: dropping the net top
+        // words makes the target leave the span.
+        let (mut without_top, target2) = montmul_system(n);
+        without_top.retain(|f| {
+            f.atoms().all(|a| {
+                !(a.starts_with("acarry_") && a.ends_with(&format!("_{}", 2 * n - 1)))
+                    && !(a.starts_with("borrow_") && a.ends_with(&format!("_{}", 2 * n - 1)))
+            })
+        });
+        let missing = find_certificate(&without_top, &target2);
+        assert!(
+            !missing.in_span(),
+            "dropping the net-top rows must leave the target out of span"
+        );
+    }
+
     #[test]
     fn certificate_reproduces_the_target_exactly() {
         // A direct algebraic check of the finder on a random-ish small system.

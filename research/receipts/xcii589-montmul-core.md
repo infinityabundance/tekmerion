@@ -1,0 +1,361 @@
+# XCII.589 — the private montmul corpus, its linear certificate, and the kernel boundary
+
+Branch `staging`, starting HEAD `87466c9`, tree clean. **No commit, push, branch
+switch or tag was made. No subagent was spawned. No human proof and no
+`setup.ml` was read.** No benchmark target was emitted or judged (the core
+attempt is gated on the corpus settling, and it did not).
+
+Writes:
+
+* `tools/dev_corpus_mont.py` (montmul family),
+* `research/dev-corpus/mont/**` (six new `.S`, `.o`, query, manifest section; the
+  existing demont artefacts regenerate byte-identically),
+* `src/tools/arith_derive/linear_certificate.rs` (one certificate test),
+* `research/receipts/xcii589-montmul-core.md` (this receipt),
+* `.bench/xcii589/**` (git-ignored scratch),
+* `research/axis-a/current-emission.csv` — **only** the mandated census refresh
+  (§6); no `emitted_sha256`, `matches`, `audit_sha256` or `emission_path` cell
+  moved, and no coverage/claim column was edited.
+
+Nothing under `research/sealed/**`, `coverage.csv`, `TODO.md`, `README.md`,
+`.bench/s2n-bignum/**`, `.bench/ml_files/**` or the other `research/axis-a/**`
+files was written. No human proof was opened.
+
+## 0. Resource record
+
+`free -g` before the first run: `total 125 used 28 free 84 available 96`
+(≥ 3× every cap). Disk: 42 GB free on the project volume (97 % used).
+
+Every kernel run was one HOL process, `-j1`, under
+`tools/cap.sh --timeout 900 3G`. **8 HOL processes** were used (budget 15); the
+largest `sampled_group_peak_rss_kb` was **299 988 KB** (≈ 300 MB), far under the
+3 G cap. No cap fired and no 6 G run was needed. Two further attempts failed at
+OCaml **compile** time (a missing `dest_mul`, then a term-vs-theorem comparison)
+and never started the kernel.
+
+The montmul objects are 257–1060 instructions; the n = 4 object is the one
+kernel-stepped (256 executed instructions).
+
+## 1. The corpus scheme
+
+For each width `n = 4..9` on `p_n = 2^(64n) − C_n`, `C_n = 0x100000000 + (2n+1)`
+(odd), `m = C_n^(−1) (mod 2^64)`, `R = 2^(64n)`:
+
+1. **Full 2n-limb product** `T = a*b`, schoolbook by rows: for each
+   `i`, `T[i..i+n] += a*b_i` with one `mul`/`umulh` pair per term and a
+   two-`adds`/`adcs` carry per term.
+2. **n in-place Montgomery rounds**: round `i` computes
+   `q_i = T_i*m (mod B)`, subtracts `q_i*C` at word `i` (a
+   `subs`/`sbcs` borrow chain), adds `q_i` at word `n+i` (an
+   `adds`/`adcs` chain), and updates the net top word
+   `top += carry_out + CF − 1` (`CF` is the subtraction's no-borrow flag).
+3. **One correction**: `S = R_low + C` (n-word `adds`/`adcs`), then a branchless
+   select `z = (top | carry_S) ? S : R_low` (`neg`, `and`, `bic`, `orr`).
+
+The invariant is `B^n * t = a*b + p_n*q` with `B = 2^64`,
+`t = R_low + B^n*top`, `q = Σ q_i B^i`. The query side condition is
+`a*b <= 2^(64n) * p_n`, and the postcondition is
+`z = (inverse_mod p_n (2^(64n)) * a * b) MOD p_n`.
+
+No task id, modulus name or object path is read by the construction; the
+select/carry shape is the same for every width. The register map (x0=z,
+x1=a, x2=b, x3=C, x4=m, x5..x11 temps, x12..x(11+2n)=T) fits n = 9 with no
+stack.
+
+## 2. Per-width objects and the numeric self-check
+
+Emitted by `python3 tools/dev_corpus_mont.py --assemble --selfcheck-montmul
+--trials 3000`. The self-check **interprets the assembled object's own
+disassembly** (the corpus interpreter, extended for `adds`/`adcs`/`adc`/
+`add`/`and`/`bic`/`neg`/`sub`/`eor` and the ARM condition flags) and compares
+against a Python `a*b*R^(−1) MOD p` reference. Each width runs 3000 vectors,
+including the boundary cases `(0,0)`, `(1,1)`, `(1,p−1)`, `(p−1,p−1)`,
+`(1,R−1)` and `(p−1,p−2)`.
+
+| n | modulus `p_n` | C | m | instr | exec | object B | object sha256 (32) | query sha256 (32) | self-check |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 | `2^256−0x100000009` | `0x100000009` | `0x161f9add38e38e39` | 257 | 256 | 1552 | `81a432bf8f380a89…` | `3b2f1d1e179643d3…` | 3000/3000 |
+| 5 | `2^320−0x10000000b` | `0x10000000b` | `0xd7cd391fba2e8ba3` | 374 | 373 | 2016 | `5d996ebed31ce045…` | `ca721845a2b0974d…` | 3000/3000 |
+| 6 | `2^384−0x10000000d` | `0x10000000d` | `0x535048b5c4ec4ec5` | 512 | 511 | 2568 | `4337f75c6610a25a…` | `de1f357b3f20f387…` | 3000/3000 |
+| 7 | `2^448−0x10000000f` | `0x10000000f` | `0x6789abcdeeeeeeef` | 673 | 672 | 3216 | `aa46f09e64c9d8bf…` | `df25e98c06ca381d…` | 3000/3000 |
+| 8 | `2^512−0x100000011` | `0x100000011` | `0x6a4c2e0ff0f0f0f1` | 855 | 854 | 3944 | `f00dfb60056f477a…` | `70e1f31e9b03eb11…` | 3000/3000 |
+| 9 | `2^576−0x100000013` | `0x100000013` | `0x849c02d6286bca1b` | 1060 | 1059 | 4760 | `393d46756262c058…` | `69779b14bce4f9e1…` | 3000/3000 |
+
+Verbatim from the final run:
+
+```
+montmul n=4 instructions=257 trials=3000 ok=3000
+montmul n=5 instructions=374 trials=3000 ok=3000
+montmul n=6 instructions=512 trials=3000 ok=3000
+montmul n=7 instructions=673 trials=3000 ok=3000
+montmul n=8 instructions=855 trials=3000 ok=3000
+montmul n=9 instructions=1060 trials=3000 ok=3000
+```
+
+Full digests, sources and queries are in
+`research/dev-corpus/mont/manifest.json` (`montmul.widths[]`); the six objects
+are `bignum_montmul_dev_n{4..9}.o` and the queries
+`query_montmul_n{4..9}.txt`. For n = 4 the object sha256 is
+`81a432bf8f380a89511770687f92b493…` and the query sha256 is
+`3b2f1d1e179643d3d5158e2e716a525f…`.
+
+## 3. The linear certificate
+
+The mathematical target is `B^n * t − a*b − p*q = 0`, with the fact classes
+requested by the brief:
+
+* **product rows** `a_i*b_j = B*hi_ij + lo_ij` and the two carried adds per
+  term;
+* **reduction pins** `q_i*C = B*h_i + lo_i` with `lo_i = T_i`;
+* **borrow chain** (
+  `T_i − lo_i = sub_i`, `T_{i+1} − h_i − borrow_in + B*borrow_out = sub_{i+1}`,
+  …);
+* **terminal carry** `top = Σ add-carry_i − Σ subtract-borrow_i`.
+
+The `−p*q` term is `−Σ q_i B^{n+i} + Σ (q_i*C) B^i`: the second sum must use
+the **product atom** `q_i*C`, not a linear multiple of `q_i`. With that
+substitution the system is linear and the target is in the span.
+
+### Rank pair (exact `QQ`, n = 4..9)
+
+```
+n=4  facts=124  atoms=224   rank(A)=124  rank([A;E])=124  in_span=True
+n=5  facts=185  atoms=340   rank(A)=185  rank([A;E])=185  in_span=True
+n=6  facts=258  atoms=480   rank(A)=258  rank([A;E])=258  in_span=True
+n=7  facts=343  atoms=644   rank(A)=343  rank([A;E])=343  in_span=True
+n=8  facts=440  atoms=832   rank(A)=440  rank([A;E])=440  in_span=True
+n=9  facts=549  atoms=1044  rank(A)=549  rank([A;E])=549  in_span=True
+```
+
+No missing atom: the target enters the span at every width.
+
+### The tool, not a proxy
+
+The rank pair and the λ are produced by the shipped
+`src/tools/arith_derive/linear_certificate.rs`. The new unit test
+`the_montmul_product_reduction_telescope_is_an_integer_certificate` constructs
+the same decoded system at n = 4, calls `find_certificate`, and asserts
+
+* `rank_facts == rank_with_target` (`in_span()`),
+* `cert.lambda` is integral,
+* `Σ λ_i·fact_i` reproduces the target coefficient-for-coefficient,
+
+and then removes the final-carry/final-borrow rows and asserts the target
+leaves the span (the net-top rows are load-bearing). The test is green
+(`cargo test --offline --lib linear_certificate` → **8 passed**, including the
+new one; the full `--lib arith` is **350 passed**).
+
+### The n = 4 λ (integer, 116 non-zero entries)
+
+The free-variables-zero solution returned by `solve_linear` is integral
+(`lcm(denominators)=1`). There are 16 distinct coefficient values: powers of
+`B = 2^64` with signs, plus `±1`. The full `(fact index : coefficient)` vector
+is:
+
+```
+0:1, 1:B, 2:B^2, 3:B^3, 8:1, 9:-1, 10:1, 11:1, 12:B, 13:-B, 14:B, 15:B,
+16:B^2, 17:-B^2, 18:B^2, 19:B^2, 20:B^3, 21:-B^3, 22:B^3, 23:B^3,
+24:B^4, 25:B^4, 26:B, 27:-B, 28:B, 29:B, 30:B^2, 31:-B^2, 32:B^2, 33:B^2,
+34:B^3, 35:-B^3, 36:B^3, 37:B^3, 38:B^4, 39:-B^4, 40:B^4, 41:B^4,
+42:B^5, 43:B^5, 44:B^2, 45:-B^2, 46:B^2, 47:B^2, 48:B^3, 49:-B^3, 50:B^3,
+51:B^3, 52:B^4, 53:-B^4, 54:B^4, 55:B^4, 56:B^5, 57:-B^5, 58:B^5, 59:B^5,
+60:B^6, 61:B^6, 62:B^3, 63:-B^3, 64:B^3, 65:B^3, 66:B^4, 67:-B^4, 68:B^4,
+69:B^4, 70:B^5, 71:-B^5, 72:B^5, 73:B^5, 74:B^6, 75:-B^6, 76:B^6, 77:B^6,
+78:B^7, 79:B^7, 80:1, 82:-1, 83:-B, 84:-B^2, 85:-B^3, 86:-B^4, 87:-B^5,
+88:-B^6, 89:-B^7, 90:B^4, 91:B^5, 92:B^6, 93:B^7, 94:B,
+96:-B, 97:-B^2, 98:-B^3, 99:-B^4, 100:-B^5, 101:-B^6, 102:-B^7,
+103:B^5, 104:B^6, 105:B^7, 106:B^2, 108:-B^2, 109:-B^3, 110:-B^4, 111:-B^5,
+112:-B^6, 113:-B^7, 114:B^6, 115:B^7, 116:B^3, 118:-B^3, 119:-B^4,
+120:-B^5, 121:-B^6, 122:-B^7, 123:B^7
+```
+
+where indices follow the builder order (init zeros; then per row the product
+split, the two carried adds and the carry; then per round the `q_i*C` split,
+the pin, the subtraction chain and the addition chain). The full evaluation is
+in `.bench/xcii589/rank_lambda.txt`. **No missing atom.**
+
+## 4. Kernel attempt (private corpus, n = 4): not settled
+
+The object was bound by a scratch manifest
+`.bench/xcii589/arm-manifest.json` (object sha
+`81a432bf8f380a89…`, statement sha `3b2f1d1e179643d3…`), the approved library
+`.bench/xcii581/gen` (`x25_prelude_arm`, `x25_defs`) and the additive helper
+`dev_moduli`, through `tools/sealed_capture.sh --arch arm --exec-ctor
+ARM_MK_EXEC_RULE`, one process, 3 G / 900 s.
+
+The full simulation runs: `ARM_ACCSTEPS_TAC BIGNUM_MONTMUL_DEV_N4_EXEC
+(1--256) (1--256)` steps `s1 … s256` at ≈ 10–34 ms per step and leaves **267
+hypotheses**. The decoded names are stable and match §3:
+
+* R (pre-correction low words) `sum_s227,s228,s229,s232`;
+* S `sum_s236..239`; net top `sum_s235`; mask `sum_s242`;
+* quotient `q = [mullo_s172; mullo_s191; mullo_s208; mullo_s223]`;
+* the correction's z stores are `word_or (word_and S mask) (word_and R (word_not mask))`.
+
+The telescope subgoal
+
+```
+2^256 * (val(sum_s227) + 2^64*val(sum_s228) + 2^128*val(sum_s229)
+         + 2^192*val(sum_s232) + 2^256*val(sum_s235))
+  = a*b + p_dev_n4 * bignum_of_wordlist[mullo_s172;mullo_s191;mullo_s208;mullo_s223]
+```
+
+does **not** close. After rewriting `p_dev_n4`, expanding `a` and `b` to their
+digit sums, evaluating `2^64..2^512` to numerals, filtering the accumulator to
+its real equations, rewriting `bitval(~c)`, and rewriting every decoded
+product split (`x_i*y_j` and `q_i*C`) through its two words, `REAL_ARITH_TAC`
+raises
+
+```
+Failure("REAL_ARITH `... ==> &2 pow 256 * (...) = ...`: linear_ineqs: no contradiction")
+```
+
+The residual goal still contains the **product of the two digit sums**
+`(&(val x_0)+B*…+B^3*&(val x_3)) * (&(val y_0)+…+B^3*&(val y_3))`.
+`REAL_ARITH`'s linear fragment does not expand that product, and
+`REAL_POLY_CONV` declined it (its atoms are applications `&(val x_i)`, not
+numerals or variables).
+
+**Named residual (the smaller one):** the *nonlinear product assembly*
+`(Σ x_i B^i)(Σ y_j B^j) = Σ x_i·y_j B^{i+j}`. This is the exact analogue of
+the XCII.586/XCII.588 residual: the decoded facts are linear in the product
+monomials, but the kernel's QE does not manufacture the monomials from the two
+digit sums. It is a proof-engineering gap, not a missing linear fact — the λ in
+§3 is a genuine certificate once the monomials are named.
+
+The correction (`z = t MOD p`, bounds and the branchless select) was **not**
+kernel-attempted; it sits behind the telescope. The telescope is the smaller
+residual and the one to attack first.
+
+Evidence: `.bench/xcii589/capture-dump-n4d/verdict.transcript` (fact dump),
+`.bench/xcii589/capture-telescope-n4g/verdict.transcript` (the failure above),
+`.bench/xcii589/residual-n4d.txt`.
+
+## 5. The benchmark core: not attempted
+
+Step 4 is gated on the corpus settling. It did not, so
+`arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORE_CORRECT` was **not** emitted
+or kernel-run. No judge row, sealed row, coverage row or
+`kernel_checked_by_constructor` claim is touched.
+
+What the corpus result does and does not unlock for the 24 rows:
+
+* **Established:** the Montgomery product/reduction invariant is a rational —
+  indeed integer — linear consequence of the decoded product, pin, borrow and
+  terminal-carry facts, at every width.
+* **Still needed for the core:** (i) the product-assembly step above, proved
+  once (e.g. a `REAL_RING` lemma with a generic radix `B`, instantiated and
+  then rewritten into the decoded monomials); (ii) the correction close
+  (`0 ≤ t < 2p`, `cond ⇔ t ≥ p`, `z = t MOD p`, `INVERSE_MOD_RMUL_EQ`); (iii)
+  for the *optimised* p256 core object, a SIMD/Karatsuba product certificate —
+  the object is not the scalar schoolbook this corpus simulates (XCII.38 §4.1),
+  so the scalar corpus alone does not decode it.
+
+## 6. Non-regression (verbatim)
+
+### Emissions (current `target/debug/emit` / `emit_x86`, after the `src/` test)
+
+`.bench/xcii589/nonreg.py` re-emits all named answers; **diff = 0 / 30**.
+
+```
+x86_madd                     ac6c4c0ed89f6988  169177 B  MATCH
+arm_demont_p256              f9e95c242bebbfd6   1681 B  MATCH
+arm_demont_p256k1            0dd3a8169b99fd28   5686 B  MATCH
+arm_demont_sm2               43e574f701658515   1680 B  MATCH
+arm_demont_p521              eb8d0c4e6abca7f4   6614 B  MATCH
+x86_p256_alt                 bd4904baaff7ae9d   2054 B  MATCH
+```
+
+Six ARM corpus demont answers (old = XCII.582) — **old == new**:
+
+```
+n=4 0f873a8de4078e6a  8391   n=7 0cdda523537122f1 10070
+n=5 e958d3065c03a230  8959   n=8 afab3a12a03112fc 10633
+n=6 8a7820afc58b5680  9512   n=9 5246160e9df83073 11191
+```
+
+18 x86 corpus answers (old = XCII.587) — **old == new, all MATCH**
+(lg/adx/sf at n = 4..9; `1ed90f19…`, `c4f22d06…`, `450fe532…`, …, `20eb7a59…`).
+The route did not change (the only `src/` change is a `#[cfg(test)]` test), so
+none of these bytes moved.
+
+### Tests / clippy / sweep
+
+```
+cargo test --offline --lib arith                        350 passed; 0 failed
+cargo test --offline --lib constructive_shape_tests      21 passed; 0 failed
+cargo test --offline --lib linear_certificate             8 passed; 0 failed
+cargo test --offline --test evidence_lifecycle           25 passed; 0 failed
+cargo test --offline --test axis_a_ledger                 7 passed; 0 failed
+cargo clippy --offline --all-targets -- -D warnings       rc=0 (no warnings)
+```
+
+100-variant sweep (`.bench/xcii570/sweep_debug.sh .bench/xcii589/sweep
+.bench/xcii464/answer`):
+
+```
+schedule_reordering:        assembled=50 emitted=50 identical_compare=50 differ_compare=0
+instruction_substitution:   assembled=50 emitted=50 identical_compare=50 differ_compare=0
+```
+
+### Census refresh (the mandated `src/` consequence)
+
+Because `src/**/*.rs` changed (the certificate test), the committed census was
+regenerated so `evidence_lifecycle` stays green. The refresh moved **only**
+identity metadata:
+
+```
+rows 261
+emitted_sha256 changed 0   matches changed 0   audit_sha256 changed 0
+emission_path changed 0
+emitter_source_sha256  c1066b8c… -> c816a5fd…  (261 rows re-measured)
+```
+
+`tools/evidence_dimensions.py --refresh-emission` → `changed 0`;
+`--check-dimensions` → `policy_regressions 0`; `--check-emission` →
+`currently_reproducible_yes 215 / not_yes 46`. This is the only write outside
+the brief's literal file list; it is exactly the "refresh the census as before"
+clause and it changes no coverage, claim or accepted-answer cell.
+
+## 7. Outcome
+
+* The **private montmul corpus exists and is numerically correct at n = 4..9**
+  (six objects, semantic self-check over the objects' own disassembly).
+* The **linear certificate exists** and is produced by the shipped tool: at
+  n = 4..9 the target `B^n t = a*b + p*q` is in the span
+  (`rank(A) = rank([A;E])`), the n = 4 λ is integral, and the net-top rows are
+  load-bearing.
+* The **kernel close does not settle**: the telescope is blocked at the
+  nonlinear product assembly, recorded as the smaller named residual. The
+  correction and the benchmark core sit behind that gate and were not attempted.
+* Therefore the montmul core route is **not yet constructive**. The 24
+  `montmul`/`montsqr` rows are still blocked by the `…_CORE_CORRECT` setup
+  `CHEAT_TAC`; the corpus establishes the algebra they need, not the kernel
+  tactic that discharges it.
+
+## 8. Working tree
+
+```
+$ git --no-optional-locks status --short
+ M research/axis-a/current-emission.csv
+ M research/dev-corpus/mont/manifest.json
+ M src/tools/arith_derive/linear_certificate.rs
+ M tools/dev_corpus_mont.py
+?? research/dev-corpus/mont/bignum_montmul_dev_n4.S
+?? research/dev-corpus/mont/bignum_montmul_dev_n5.S
+?? research/dev-corpus/mont/bignum_montmul_dev_n6.S
+?? research/dev-corpus/mont/bignum_montmul_dev_n7.S
+?? research/dev-corpus/mont/bignum_montmul_dev_n8.S
+?? research/dev-corpus/mont/bignum_montmul_dev_n9.S
+?? research/dev-corpus/mont/query_montmul_n4.txt
+?? research/dev-corpus/mont/query_montmul_n5.txt
+?? research/dev-corpus/mont/query_montmul_n6.txt
+?? research/dev-corpus/mont/query_montmul_n7.txt
+?? research/dev-corpus/mont/query_montmul_n8.txt
+?? research/dev-corpus/mont/query_montmul_n9.txt
+?? research/receipts/xcii589-montmul-core.md
+```
+
+`.bench/xcii589/**` is git-ignored scratch: `rank_lambda.txt`, `nonreg.py` and
+its 30 answers, `dump_n4.tactic`, `telescope_n4.tactic`, the capture workdirs,
+`residual-n4*.txt`, and `arm-manifest.json`. No commit or push.

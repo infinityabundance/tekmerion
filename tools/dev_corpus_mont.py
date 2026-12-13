@@ -824,6 +824,248 @@ def render_x86_moduli_lines(specs) -> list:
     return lines
 
 
+# ---------------------------------------------------------------------------
+# T11.102 (XCII.589): the private montmul (multiply-and-reduce) corpus.
+#
+# The demont corpus above folds one reduced operand.  This family computes the
+# full 2n-limb product ``a*b`` with a schoolbook ``mul``/``umulh`` accumulate,
+# then runs the n-round Montgomery reduction of that product in place, and
+# finally performs the one-shot correction ``z = t MOD p``.  The invariant is
+#
+#     B^n * t = a*b + p*q ,      B = 2^64, R = B^n, p = R - C
+#
+# with ``q = sum_i q_i B^i`` the decoded Montgomery quotient and ``t`` the
+# pre-correction value (n low limbs plus a net top bit).  The top bit is the
+# accumulated add-carry minus the accumulated subtract-borrow; both are
+# individual flag atoms, so the identity is a linear consequence of the decoded
+# product/borrow facts (see the XCII.589 rank analysis).
+# ---------------------------------------------------------------------------
+MONTMUL_WIDTHS = (4, 5, 6, 7, 8, 9)
+
+
+def build_montmul_instructions(n: int, m: int, C: int):
+    """Full 2n-limb product, then n in-place Montgomery rounds, then correct.
+
+    Register map (all caller-saved; no stack is used):
+
+        x0  z (output pointer)      x1  a (input pointer)
+        x2  b (input pointer)       x3  C = 2^(64n) - p
+        x4  m = C^-1 (mod B)        x5  a_j / borrow / temporary
+        x6  b_i                     x7  high word
+        x8  low word                x9  carry / cc
+        x10 net top (add carry - borrow)
+        x11 q_i (Montgomery digit)
+        x(12..11+2n)  T[0..2n-1]    (the product / reduction buffer)
+
+    Every mnemonic is one the corpus interpreter (`simulate`) and the s2n ARM
+    execution model both decode: `ldr`, `str`, `stp`, `mov`, `movz`, `movk`,
+    `orr`, `eor`, `mul`, `umulh`, `adds`, `adcs`, `adc`, `subs`, `sbcs`, `cmp`,
+    `csel`, `ret`.
+    """
+
+    def t(i: int) -> str:
+        return f"x{12 + i}"
+
+    ins = []
+
+    def emit(mnemonic: str, operands: str, note: str = "") -> None:
+        ins.append((mnemonic, operands, note))
+
+    # Constants: m via movz/movk, C = 0x100000000 + (2n+1).
+    chunks = [(m >> (16 * k)) & 0xFFFF for k in range(4)]
+    emit("movz", f"x4, #0x{chunks[0]:x}", "m = C^-1 mod 2^64")
+    for k in range(1, 4):
+        emit("movk", f"x4, #0x{chunks[k]:x}, lsl #{16 * k}")
+    small_C = C - (1 << 32)
+    emit("mov", f"x3, #0x{small_C:x}", "C = 2^(64n) - p")
+    emit("orr", "x3, x3, #0x100000000")
+
+    # T = 0.
+    for i in range(2 * n):
+        emit("mov", f"{t(i)}, xzr", "T = 0")
+
+    # Schoolbook product: row i accumulates a*b_i into T[i..i+n].
+    for i in range(n):
+        emit("ldr", f"x6, [x2, #0x{8 * i:x}]", f"b_{i}")
+        emit("mov", "x9, xzr", "carry = 0")
+        for j in range(n):
+            k = i + j
+            emit("ldr", f"x5, [x1, #0x{8 * j:x}]", f"a_{j}")
+            emit("mul", f"x8, x5, x6", f"lo of a_{j}*b_{i}")
+            emit("umulh", f"x7, x5, x6", f"hi of a_{j}*b_{i}")
+            emit("adds", "x8, x8, x9", "lo += carry")
+            emit("adcs", "x7, x7, xzr", "hi += CF")
+            emit("adds", f"x8, x8, {t(k)}", f"lo += T_{k}")
+            emit("adcs", "x7, x7, xzr", "hi += CF")
+            emit("mov", f"{t(k)}, x8", f"T_{k} = lo")
+            emit("mov", "x9, x7", "carry = hi")
+        emit("mov", f"{t(i + n)}, x9", "top carry")
+
+    # n in-place Montgomery rounds.  Round i zeroes word i by subtracting
+    # q_i*C and adds q_i at word n+i, i.e. adds q_i*p at word i.
+    emit("mov", "x10, xzr", "net top = 0")
+    for i in range(n):
+        emit("mul", f"x11, {t(i)}, x4", f"q_{i} = T_{i}*m")
+        emit("mul", "x8, x11, x3", "lo(q_i*C)")
+        emit("umulh", "x7, x11, x3", "hi(q_i*C)")
+        emit("subs", f"{t(i)}, {t(i)}, x8", f"T_{i} -= lo (zeroes)")
+        emit("sbcs", f"{t(i + 1)}, {t(i + 1)}, x7", "propagate hi")
+        for k in range(i + 2, 2 * n):
+            emit("sbcs", f"{t(k)}, {t(k)}, xzr", "propagate borrow")
+        # Capture the subtraction's terminal borrow (CF == 0) before the add
+        # chain overwrites the flags.  CF = 1 - borrow, so the net top update
+        # `+= add-carry - borrow` is the linear `+= add-carry + CF - 1`.
+        emit("adc", "x5, xzr, xzr", "CF (1 = no borrow)")
+        emit("adds", f"{t(n + i)}, {t(n + i)}, x11", "T_{n+i} += q_i")
+        for k in range(n + i + 1, 2 * n):
+            emit("adcs", f"{t(k)}, {t(k)}, xzr", "propagate carry")
+        emit("adc", "x10, x10, xzr", "top += add carry")
+        emit("add", "x10, x10, x5", "top += CF")
+        emit("sub", "x10, x10, #0x1", "top -= 1")
+
+    # Correction: R = T[n..2n-1]; S = R + C; z = (top|carry) ? S : R.
+    # R + C is R - p when the carry fires, which is exactly one conditional
+    # subtraction because t < 2p.
+    emit("adds", f"{t(0)}, {t(n)}, x3", "S = R + C")
+    for k in range(1, n):
+        emit("adcs", f"{t(k)}, {t(n + k)}, xzr", "S limb")
+    emit("adc", "x9, xzr, xzr", "carry out of R+C")
+    emit("orr", "x10, x10, x9", "cond = top | carry")
+    emit("sub", "x5, xzr, x10", "mask = -cond")
+    for k in range(n):
+        emit("and", f"x6, {t(k)}, x5", "S & mask")
+        emit("bic", f"x7, {t(n + k)}, x5", "R & ~mask")
+        emit("orr", f"{t(n + k)}, x6, x7", "select R or R-p")
+
+    # Store the n result limbs.
+    i = 0
+    while i + 1 < n:
+        off = 8 * i
+        mem = "[x0]" if off == 0 else f"[x0, #0x{off:x}]"
+        emit("stp", f"{t(n + i)}, {t(n + i + 1)}, {mem}", "result limbs")
+        i += 2
+    if i < n:
+        emit("str", f"{t(n + i)}, [x0, #0x{8 * i:x}]", "result limb (odd width)")
+
+    emit("ret", "")
+    return ins
+
+
+def render_montmul_assembly(spec: dict, ins) -> str:
+    n = spec["n"]
+    lines = []
+    lines.append("// Private synthesised montmul (multiply-and-reduce) corpus.")
+    lines.append("// T11.102: generated by tools/dev_corpus_mont.py (do not edit by hand).")
+    lines.append("//")
+    lines.append(f"// z[0..{n-1}] := a*b * 2^(-{64 * n}) MOD {spec['name']}")
+    lines.append(f"// with {spec['name']} = 2^{64 * n} - 0x{spec['C']:x},")
+    lines.append(f"// C = 0x{spec['C']:x} (odd), m = C^-1 MOD 2^64 = 0x{spec['m']:x}.")
+    lines.append("//")
+    lines.append("// ABI: x0 = z, x1 = a, x2 = b.  Full 2n-limb product, n in-place")
+    lines.append("// Montgomery rounds, one correction.  No stack is used.")
+    lines.append("")
+    lines.append(".text")
+    lines.append(".balign 4")
+    lines.append(f".globl bignum_montmul_dev_n{n}")
+    lines.append(f".type bignum_montmul_dev_n{n}, %function")
+    lines.append(f"bignum_montmul_dev_n{n}:")
+    for mnemonic, operands, note in ins:
+        text = f"\t{mnemonic}"
+        if operands:
+            text += f"\t{operands}"
+        if note:
+            text += f"\t// {note}"
+        lines.append(text)
+    lines.append(f".size bignum_montmul_dev_n{n}, .-bignum_montmul_dev_n{n}")
+    lines.append("")
+    lines.append('.section .note.GNU-stack,"",%progbits')
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render_montmul_query(spec: dict, executed: int) -> str:
+    n = spec["n"]
+    span = 4 * (executed + 1)
+    exit_off = 4 * executed
+    regs = "X0; " + "; ".join(f"X{i}" for i in range(2, 30))
+    return (
+        f"`!z x y a b pc.\n"
+        f"        nonoverlapping (word pc,0x{span:x}) (z,8 * {n})\n"
+        f"        ==> ensures arm\n"
+        f"             (\\s. aligned_bytes_loaded s (word pc) bignum_montmul_dev_n{n}_mc /\\\n"
+        f"                  read PC s = word pc /\\\n"
+        f"                  C_ARGUMENTS [z; x; y] s /\\\n"
+        f"                  bignum_from_memory (x,{n}) s = a /\\\n"
+        f"                  bignum_from_memory (y,{n}) s = b)\n"
+        f"             (\\s. read PC s = word (pc + 0x{exit_off:x}) /\\\n"
+        f"                  (a * b <= 2 EXP {64 * n} * {spec['name']}\n"
+        f"                   ==> bignum_from_memory (z,{n}) s =\n"
+        f"                       (inverse_mod {spec['name']} (2 EXP {64 * n}) * a * b) MOD {spec['name']}))\n"
+        f"             (MAYCHANGE [PC; {regs}] ,,\n"
+        f"              MAYCHANGE [memory :> bytes(z,8 * {n})] ,,\n"
+        f"              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`\n"
+    )
+
+
+def emit_spec_montmul(spec: dict, out_dir: Path, assemble: bool) -> dict:
+    n = spec["n"]
+    ins = build_montmul_instructions(n, spec["m"], spec["C"])
+    executed = len(ins) - 1
+    assert ins[-1][0] == "ret"
+
+    source = render_montmul_assembly(spec, ins)
+    s_path = out_dir / f"bignum_montmul_dev_n{n}.S"
+    s_path.write_text(source)
+    query = render_montmul_query(spec, executed)
+    q_path = out_dir / f"query_montmul_n{n}.txt"
+    q_path.write_text(query)
+
+    entry = {
+        "n": n,
+        "modulus_name": spec["name"],
+        "modulus_decimal": str(spec["modulus"]),
+        "modulus_hex": "0x%x" % spec["modulus"],
+        "C_decimal": spec["C"],
+        "C_hex": "0x%x" % spec["C"],
+        "m_decimal": spec["m"],
+        "m_hex": "0x%x" % spec["m"],
+        "R_decimal": str(spec["R"]),
+        "R_hex": "0x%x" % spec["R"],
+        "side_condition": f"a * b <= 2 EXP {64 * n} * {spec['name']}",
+        "source": s_path.name,
+        "source_sha256": sha256_bytes(source.encode()),
+        "query": q_path.name,
+        "query_sha256": sha256_bytes(query.encode()),
+        "theorem": f"BIGNUM_MONTMUL_DEV_N{n}_CORRECT",
+        "mc_name": f"bignum_montmul_dev_n{n}_mc",
+        "exec_name": f"BIGNUM_MONTMUL_DEV_N{n}_EXEC",
+        "instructions_total": len(ins),
+        "executed": executed,
+        "exit_offset": 4 * executed,
+        "code_span": 4 * (executed + 1),
+        "source_instruction_histogram": histogram(m for m, _, _ in ins),
+    }
+    if assemble:
+        o_path = out_dir / f"bignum_montmul_dev_n{n}.o"
+        subprocess.run(
+            ["clang", "--target=aarch64-linux-gnu", "-c", str(s_path), "-o", str(o_path)],
+            check=True,
+        )
+        dis = disassemble(o_path)
+        entry["object"] = o_path.name
+        entry["object_sha256"] = sha256_file(o_path)
+        entry["object_bytes"] = o_path.stat().st_size
+        entry["disasm_instruction_count"] = len(dis)
+        entry["disasm_histogram"] = histogram(m for m, _ in dis)
+        if len(dis) != len(ins):
+            raise SystemExit(
+                f"montmul n={n}: disassembly has {len(dis)} instructions, source has {len(ins)}"
+            )
+        if dis[-1][0] != "ret":
+            raise SystemExit(f"montmul n={n}: final instruction is {dis[-1][0]!r}, not ret")
+    return entry
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
@@ -835,6 +1077,11 @@ def main(argv):
         "--selfcheck",
         action="store_true",
         help="interpret each assembled object and verify z = a*R^-1 MOD p numerically",
+    )
+    ap.add_argument(
+        "--selfcheck-montmul",
+        action="store_true",
+        help="interpret the montmul objects and verify z = a*b*R^-1 MOD p numerically",
     )
     ap.add_argument(
         "--trials",
@@ -869,7 +1116,7 @@ def main(argv):
         for n in SPECIAL_WIDTHS
     ]
     manifest = {
-        "task": "T11.99.6 (first half) + T11.100.1 special-form extension",
+        "task": "T11.99.6 (first half) + T11.100.1 special-form extension + T11.102 montmul",
         "scheme": "p256k1-style multiplier fold, one mul/umulh pair per limb",
         "modulus_family": "p_n = 2^(64n) - C_n, C_n = 0x100000000 + (2n+1) (odd)",
         "special_form_family": (
@@ -925,6 +1172,22 @@ def main(argv):
         "routines": x86_entries,
     }
 
+    # T11.102 (XCII.589): the montmul (multiply-and-reduce) family.  Always
+    # assembled so the numeric self-check can interpret the objects.
+    montmul_entries = []
+    for n in MONTMUL_WIDTHS:
+        montmul_entries.append(emit_spec_montmul(modulus_constants(n), out_dir, True))
+    manifest["montmul"] = {
+        "abi": "x0 = z, x1 = a, x2 = b",
+        "scheme": (
+            "full 2n-limb schoolbook product, then n in-place Montgomery rounds "
+            "(subtract q_i*C at word i, add q_i at word n+i), then one correction"
+        ),
+        "invariant": "B^n * t = a*b + p*q (B = 2^64, t pre-correction, q quotient)",
+        "side_condition": "a * b <= 2^(64n) * p",
+        "widths": montmul_entries,
+    }
+
     (out_dir / "dev_moduli.ml").write_text(
         render_dev_moduli(base_specs + special_specs + x86_special_specs)
     )
@@ -964,8 +1227,25 @@ def main(argv):
                 e["code_span"],
             )
         )
+    print("n  montmul modulus       C            m                  instr  exec  exit  span")
+    for e in montmul_entries:
+        print(
+            "%d  %-20s 0x%-10x 0x%016x  %5d  %4d  0x%02x  0x%02x"
+            % (
+                e["n"],
+                e["modulus_name"],
+                e["C_decimal"],
+                e["m_decimal"],
+                e["instructions_total"],
+                e["executed"],
+                e["exit_offset"],
+                e["code_span"],
+            )
+        )
     if args.selfcheck:
         return selfcheck(base_specs + special_specs, out_dir, args.trials)
+    if args.selfcheck_montmul:
+        return selfcheck_montmul(montmul_entries, out_dir, args.trials)
     if args.x86_selfcheck:
         return x86_selfcheck(x86_entries, out_dir, Path(args.x86_workdir), args.trials)
     return 0
@@ -1089,17 +1369,27 @@ def parse_mem(tok: str):
     return base, off
 
 
-def simulate(instructions, n: int, a: int, in_ptr: int, out_ptr: int) -> int:
-    """Run one input through the decoded instruction list; return the output."""
+def simulate(instructions, n: int, a: int, in_ptr: int, out_ptr: int, b=None, in2_ptr=None) -> int:
+    """Run one input through the decoded instruction list; return the output.
+
+    ``b``/``in2_ptr`` are supplied for the two-operand montmul family; the
+    demont caller leaves them at their defaults.
+    """
     mask = MASK64
     regs = {f"x{i}": 0 for i in range(31)}
     regs["x0"] = out_ptr
     regs["x1"] = in_ptr
+    if in2_ptr is not None:
+        regs["x2"] = in2_ptr
     mem = {}
     for i in range(n):
         mem[in_ptr + 8 * i] = (a >> (64 * i)) & mask
+    if b is not None and in2_ptr is not None:
+        for i in range(n):
+            mem[in2_ptr + 8 * i] = (b >> (64 * i)) & mask
 
-    carry = 1  # ARM C flag (1 = no borrow); irrelevant before the first flags write
+    # ARM condition flags.  C = 1 means "no borrow" for a subtract.
+    flags = {"N": 0, "Z": 0, "C": 1, "V": 0}
 
     def get(reg):
         if reg == "xzr":
@@ -1109,6 +1399,36 @@ def simulate(instructions, n: int, a: int, in_ptr: int, out_ptr: int) -> int:
     def setreg(reg, value):
         if reg != "xzr":
             regs[reg] = value & mask
+
+    def set_flags_add(lhs, rhs, cin):
+        full = lhs + rhs + cin
+        res = full & mask
+        flags["C"] = 1 if full >> 64 else 0
+        flags["N"] = (res >> 63) & 1
+        flags["Z"] = 1 if res == 0 else 0
+        flags["V"] = 1 if ((~(lhs ^ rhs) & (lhs ^ res)) >> 63) & 1 else 0
+        return res
+
+    def set_flags_sub(lhs, rhs, bin_):
+        full = lhs - rhs - bin_
+        res = full & mask
+        flags["C"] = 1 if lhs >= rhs + bin_ else 0
+        flags["N"] = (res >> 63) & 1
+        flags["Z"] = 1 if res == 0 else 0
+        flags["V"] = 1 if (((lhs ^ rhs) & (lhs ^ res)) >> 63) & 1 else 0
+        return res
+
+    def cond_holds(cond):
+        N, Z, C, V = flags["N"], flags["Z"], flags["C"], flags["V"]
+        return {
+            "eq": Z == 1, "ne": Z == 0,
+            "cs": C == 1, "cc": C == 0, "hs": C == 1, "lo": C == 0,
+            "mi": N == 1, "pl": N == 0,
+            "vs": V == 1, "vc": V == 0,
+            "hi": C == 1 and Z == 0, "ls": C == 0 or Z == 1,
+            "ge": N == V, "lt": N != V,
+            "gt": Z == 0 and N == V, "le": Z == 1 or N != V,
+        }[cond]
 
     for mnemonic, operand_text in instructions:
         ops = split_operands(operand_text)
@@ -1131,7 +1451,11 @@ def simulate(instructions, n: int, a: int, in_ptr: int, out_ptr: int) -> int:
             base, off = parse_mem(ops[1])
             mem[get(base) + off] = get(ops[0])
         elif mnemonic in ("mov", "movz"):
-            setreg(ops[0], parse_imm(ops[1]))
+            src = ops[1]
+            if src.startswith("x") or src.startswith("w"):
+                setreg(ops[0], get(src))
+            else:
+                setreg(ops[0], parse_imm(src))
         elif mnemonic == "movk":
             shift = 0
             if len(ops) > 2 and ops[2].startswith("lsl"):
@@ -1140,25 +1464,96 @@ def simulate(instructions, n: int, a: int, in_ptr: int, out_ptr: int) -> int:
             imm = parse_imm(ops[1]) & 0xFFFF
             setreg(ops[0], (cur & ~(0xFFFF << shift)) | (imm << shift))
         elif mnemonic == "orr":
-            setreg(ops[0], get(ops[1]) | parse_imm(ops[2]))
+            src = ops[2]
+            rhs = get(src) if (src.startswith("x") or src.startswith("w")) else parse_imm(src)
+            setreg(ops[0], get(ops[1]) | rhs)
         elif mnemonic == "mul":
             setreg(ops[0], get(ops[1]) * get(ops[2]))
         elif mnemonic == "umulh":
             setreg(ops[0], (get(ops[1]) * get(ops[2])) >> 64)
+        elif mnemonic == "eor":
+            src = ops[2]
+            rhs = get(src) if (src.startswith("x") or src.startswith("w")) else parse_imm(src)
+            setreg(ops[0], get(ops[1]) ^ rhs)
+        elif mnemonic == "neg":
+            setreg(ops[0], (-get(ops[1])) & mask)
+        elif mnemonic == "and":
+            setreg(ops[0], get(ops[1]) & get(ops[2]))
+        elif mnemonic == "bic":
+            setreg(ops[0], get(ops[1]) & (~get(ops[2]) & mask))
+        elif mnemonic == "adds":
+            setreg(ops[0], set_flags_add(get(ops[1]), get(ops[2]), 0))
+        elif mnemonic == "adcs":
+            setreg(ops[0], set_flags_add(get(ops[1]), get(ops[2]), 1 if flags["C"] else 0))
+        elif mnemonic == "adc":
+            setreg(ops[0], (get(ops[1]) + get(ops[2]) + (1 if flags["C"] else 0)) & mask)
+        elif mnemonic == "add":
+            src = ops[2]
+            rhs = get(src) if (src.startswith("x") or src.startswith("w")) else parse_imm(src)
+            setreg(ops[0], (get(ops[1]) + rhs) & mask)
+        elif mnemonic == "sub":
+            src = ops[2]
+            rhs = get(src) if (src.startswith("x") or src.startswith("w")) else parse_imm(src)
+            setreg(ops[0], (get(ops[1]) - rhs) & mask)
+        elif mnemonic == "cmp":
+            set_flags_sub(get(ops[0]), parse_imm(ops[1]), 0)
+        elif mnemonic == "csel":
+            chosen = get(ops[1]) if cond_holds(ops[3]) else get(ops[2])
+            setreg(ops[0], chosen)
         elif mnemonic in ("subs", "sbcs", "sbc"):
-            borrow_in = 0 if carry else 1
-            if mnemonic == "subs":
-                borrow_in = 0
-            lhs = get(ops[1])
-            rhs = get(ops[2])
-            total = rhs + borrow_in
-            result = lhs - total
-            carry = 1 if lhs >= total else 0
-            setreg(ops[0], result)
+            borrow_in = 0 if mnemonic == "subs" else (0 if flags["C"] else 1)
+            res = set_flags_sub(get(ops[1]), get(ops[2]), borrow_in)
+            if mnemonic == "sbc":
+                # Non-flag-setting form: the C flag is an input, not rewritten.
+                res = (get(ops[1]) - get(ops[2]) - borrow_in) & mask
+            setreg(ops[0], res)
         else:
             raise SystemExit(f"selfcheck: unsupported instruction {mnemonic!r}")
 
     return sum(mem.get(out_ptr + 8 * i, 0) << (64 * i) for i in range(n))
+
+
+def selfcheck_montmul(entries, out_dir: Path, trials: int) -> int:
+    import random
+
+    rng = random.Random(589)  # deterministic
+    failures = 0
+    for entry in entries:
+        n = entry["n"]
+        obj = out_dir / entry["object"]
+        if not obj.exists():
+            raise SystemExit(f"montmul selfcheck: {obj} missing; run --assemble first")
+        instructions = disassemble(obj)
+        p = int(entry["modulus_decimal"])
+        R = 1 << (64 * n)
+        rinv = pow(R, -1, p)
+        ok = 0
+        cases = []
+        # Boundary cases first (they are the ones that expose a borrow/select
+        # defect): 0, 1, p-1, R-1, and small products.
+        p_low = 1
+        for a, b in [
+            (0, 0), (1, 1), (1, 2), (2, 1), (1, p - 1), (p - 1, 1),
+            (p - 1, p - 1), (R - 1, 1), (1, R - 1), (p - 1, p - 2),
+        ]:
+            if a * b <= R * p:
+                cases.append((a, b))
+        while len(cases) < trials:
+            a = rng.randrange(0, R)
+            bmax = min(R - 1, (R * p) // max(a, 1)) if a else R - 1
+            cases.append((a, rng.randrange(0, bmax + 1)))
+        for a, b in cases:
+            got = simulate(instructions, n, a, in_ptr=0x20000, out_ptr=0x10000,
+                           b=b, in2_ptr=0x30000)
+            want = (a * b * rinv) % p
+            if got == want:
+                ok += 1
+            else:
+                failures += 1
+                print(f"montmul n={n} MISMATCH a={a:#x} b={b:#x} got={got:#x} want={want:#x}")
+                break
+        print(f"montmul n={n} instructions={len(instructions)} trials={len(cases)} ok={ok}")
+    return 1 if failures else 0
 
 
 def selfcheck(specs, out_dir: Path, trials: int) -> int:
