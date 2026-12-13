@@ -580,3 +580,196 @@ identity remains `c816a5fd…`; `evidence_lifecycle` is green.
 ```
  M research/receipts/xcii589-montmul-core.md
 ```
+
+# Continuation 3 — the numeral-bounded mechanism, its exact failure, and the kernel-proved carry lemma
+
+Same branch/HEAD (`87466c9` start, `8e11ac0` on entry); no commit/push/tag, no
+subagent, no human proof or `setup.ml`. Write set: this receipt only, plus
+git-ignored scratch under `.bench/xcii589/**`. **No `src/**`, `tools/**` or
+`tests/**` change**, so nothing is emitted and the census is not refreshed.
+
+## 11.0 Resource record
+
+`free -g` before the first run: `total 125 used 30 free 82 available 95`
+(≥ 3× the cap). Disk 41 GB free. **Zero sealed captures** were spent (budget 8).
+The lemma work was **14 small `hol.sh` lemma sessions** (not captures: no
+object, no `sealed_capture.sh`, no task), one at a time under
+`tools/cap.sh --timeout 420 3G`; peak `sampled_group_peak_rss_kb` ≈ **248 MB**,
+far under 3 G. No cap fired; no 6 G run. Wall time ≈ 15 min (budget 120).
+
+## 11.1 Mechanism 3: the premise holds, but on the wrong carry
+
+Mechanism 3 assumes the residual carry is a `u*C` doubling carry: `u*C` is
+linear in `u` (numeral `C < 2^33`), so `hi < C`, hence `2*hi < 2^34 < 2^64`,
+hence the `adcs hi,hi,cf_in` carry is 0.
+
+The decoded facts are different. The residual carry `carry_s108` comes from
+`adcs x7,x7,xzr`, which computes `hi + 0 + cf_in` (the second operand is the
+**zero register**), not `hi + hi + cf_in`. So the doubling premise `2*hi < 2^64`
+misreads the instruction; the carry is 1 iff `hi + cf_in ≥ 2^64`. And
+`mulhi_s105` is the high word of the **product** `x_1*y_2`:
+
+```
+68  &2 pow 64 * &(val mulhi_s105) + &(val mullo_s105) = &(val x_1) * &(val y_2)
+72  &2 pow 64 * &(bitval carry_s108) + &(val sum_s108) =
+      &(val mulhi_s105) + &(bitval carry_s107)
+```
+
+No `u*C` pin exists at `mulhi_s105`, so the `C < 2^33` bound of step 1 does not
+apply to it (it is a product high word, not a `q_i*C` high word). The constants
+*are* numeral-bounded — `C = 0x100000009`, `m = 0x161f9add38e38e39` — but that
+bound targets the reduction products, not this carry. **This is the exact step
+that fails**: mechanism 3's step 1 is not applicable to the identified residual
+carry (the carry is product-side; the numeral-bounded constant is not the
+multiplier of that product).
+
+The correct premise, on the product side, is `x,y < B ⇒ x*y ≤ (B−1)² ⇒
+hi ≤ B−2`. That bound is now kernel-proved.
+
+## 11.2 The carry lemma (kernel-checked, reusable)
+
+Proved once against the stamped image (`.bench/xcii589/lemmas.ml`,
+transcript `.bench/xcii589/lemmas.log`, `LEMMAS_OK`):
+
+```
+VAL_PROD_LE_REAL
+  |- !x y:int64. &(val x) * &(val y) <= &340282366920938463426481119284349108225
+
+MULHI_LE   (* product-side strict bound; (2^64-1)^2 = 3402…108225 *)
+  |- !x y hi lo:int64.
+       &(val hi) * &18446744073709551616 + &(val lo) = &(val x) * &(val y)
+       ==> &(val hi) <= &18446744073709551614
+
+ADCS_HALF
+  |- !hi s cf bv:real.
+       &18446744073709551616 * bv + s = hi + cf /\
+       &0 <= s /\ cf <= &1 /\ hi <= &18446744073709551614
+       ==> bv < &1
+
+ADCS_CARRY_ZERO   (* the reusable carry lemma *)
+  |- !hi s cf:real b:bool.
+       &18446744073709551616 * &(bitval b) + s = hi + cf /\
+       &0 <= s /\ cf <= &1 /\ hi <= &18446744073709551614
+       ==> bitval b = 0
+```
+
+Instantiating `MULHI_LE` on fact 68 gives `val(mulhi_s105) ≤ 2^64−2`;
+instantiating `ADCS_CARRY_ZERO` on fact 72 then gives `bitval(carry_s108) = 0`.
+So the identified dead carry **is** discharged. Three tactical facts were
+learned and used (they also explain the earlier rounds' behaviour):
+
+* plain `REAL_ARITH_TAC` consumes the goal's hypotheses; the idiom
+  `DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)` does **not** feed the
+  hypotheses to `REAL_ARITH` in this image (so a lemma goal written that way
+  fails `linear_ineqs: no contradiction` regardless of validity);
+* `REAL_ARITH` does **not** abstract `&(val x) * &(val y)` into an atom, so every
+  goal handed to it must first replace the product by an opaque variable/atom
+  (`MULHI_LIN`);
+* `REAL_ARITH` cannot read `&(e1*e2)` (a `*` node) as a constant — use a single
+  computed numeral.
+
+## 11.3 Necessary but not sufficient: the exact rank pair and the true residual
+
+The captured `REAL_ARITH` system (the previous round's `fail_ant.txt` /
+`fail_con.txt`) is **132 linear facts over 316 atoms**. Exact `QQ` rank, and the
+rank after adding each *sound* (real consequence of the word/product bounds)
+fact set:
+
+```
+baseline                               rank(A)=132  rank([A;E])=133   (gap 1)
+surviving null direction:  val(mulhi_s105) - 2^64*bitval(carry_s108)
+
++ boundary bits (=0: val w < B)         139 / 140   (gap 1)
++ adcs-hi carries (=0: MULHI_LE+ADCS)   168 / 169   (gap 1)
++ the 4 reduction low pins (see below)  136 / 137   (gap 1)
++ adcs + boundary + pins together       179 / 180   (gap 1)
+```
+
+No combination of **sound** linear facts closes the target. Only an *unsound*
+over-approximation does — zeroing **all 132** carries (including the live
+`adds`-lo carries, which are genuinely 0 or 1) together with the boundary bits
+and the pins gives `rank(A)=rank([A;E])=275`. Zeroing a live carry is false, so
+that close is not available. Equivalently: over the *sound* fact set the target
+is **out of span**, so there is **no λ** (rational or integral) and no
+`MATCH_MP`-style linear certificate; the certificate's missing atoms are (a)
+and (b) below.
+
+After the sound set the exact surviving residual is:
+
+* **(a) the reduction low-word pins** `lo(q_i*C) = T_i`:
+  `mullo_s173 = mullo_s18`, `mullo_s192 = sum_s176`,
+  `mullo_s209 = sum_s195`, `mullo_s224 = sum_s212`
+  (from `-B*carry_s175 + sum_s175 = mullo_s18 - mullo_s173`, etc.); and
+* **(b) product-low / `q_i*C` high + borrow-chain gauges**, e.g.
+  `mullo_s135 + carry_s139/140/141`, and (in the product-atom basis) the 33
+  directions on `mulhi_s173/…/mulhi_s224` and `carry_s176..s189`.
+
+These are **modular** facts: `q_i*C ≡ T_i (mod B)` because `m*C ≡ 1 (mod 2^64)`.
+They are not linear consequences of the captured facts. The Rust certificate §3
+*assumes* the pin `qlo_i = cur_i` as a fact; the captured ARM facts carry it only
+through `word(... DIV B)` / `word(...)` semantics (`word(x*y)=lo`,
+`word((x*y) DIV B)=hi`), which is nonlinear and not in the linear span.
+
+## 11.4 Per-width verdicts and the benchmark core
+
+* **n = 4: not settled.** The carry lemma is proved and the identified dead
+  carry `carry_s108` is discharged, but §11.3 proves the target still leaves the
+  space on the reduction pins and borrow gauges. No new sealed capture was
+  spent: the previous round's `capture-tel-n4m/verdict.transcript` already shows
+  `REAL_ARITH` failing at exactly this rank-1 gap (`132/133`).
+* **n = 5..9: not attempted** (gated on n = 4).
+* **`arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORE_CORRECT`: not attempted**
+  (gated on all six corpus widths). Note also the p256 core is a SIMD/Karatsuba
+  object, not the scalar schoolbook this corpus models; its decoded shape would
+  differ from the development case regardless.
+
+Per the brief this round stops at the carry lemma and does **not** begin another
+mechanism.
+
+## 11.5 What would unlock the 24 rows
+
+The montmul core route is **not yet constructive**. The corpus fixes the algebra
+and now a kernel-proved product/carry bound, but the linear close needs an input
+the captured fact basis does not carry linearly: the reduction pin
+`lo(q_i*C) = T_i` (equivalently the `DIV`/`MOD` word semantics that make
+`q_i*C ≡ T_i (mod B)` from `m*C ≡ 1`). That is a distinct mechanism — modular /
+`DIV`-`MOD` word reasoning, or a symbolic-execution restructuring that preserves
+the Rust certificate's product-atom abstraction — and it is what the 24
+`montmul`/`montsqr` rows are blocked on. The `…_CORE_CORRECT` setup `CHEAT_TAC`
+still supplies the close they need.
+
+## 11.6 Non-regression (this round, verbatim)
+
+No `src/`, `tools/` or `tests/` change, so the emitter bytes and all answers are
+unchanged. Re-run for the record (`.bench/xcii589/nonreg.py`, the 100-variant
+sweep `.bench/xcii570/sweep_debug.sh`, `cargo`, `clippy`):
+
+```
+nonreg.py: total=30 diff=0  (madd ac6c4c0e…/169177 B; ARM demont partials
+                            f9e95c24…/0dd3a816…/43e574f7…/eb8d0c4e…;
+                            x86 p256_alt bd4904ba…; 6 ARM corpus demont;
+                            18 x86 corpus demont)
+cargo test --offline --lib arith                        350 passed; 0 failed
+cargo test --offline --lib constructive_shape_tests      21 passed; 0 failed
+cargo test --offline --lib linear_certificate             8 passed; 0 failed
+cargo test --offline --test evidence_lifecycle           25 passed; 0 failed
+cargo test --offline --test axis_a_ledger                 7 passed; 0 failed
+cargo clippy --offline --all-targets -- -D warnings       rc=0
+sweep: schedule_reordering assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+sweep: instruction_substitution assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+```
+
+## 11.7 Census
+
+**Not refreshed**: no `src/**/*.rs` change this round. The recorded source
+identity remains `c816a5fd…`; `evidence_lifecycle` is green (25 passed).
+
+## 11.8 Working tree after this round
+
+```
+ M research/receipts/xcii589-montmul-core.md
+```
+
+(Both the kernel lemma script `.bench/xcii589/lemmas.ml` and the exact-rank
+scripts `.bench/xcii589/lp/{parse,probe,probe2}.py` live under the git-ignored
+`.bench/xcii589/**`; the sweep output is `.bench/xcii589/sweep-variants/**`.)
