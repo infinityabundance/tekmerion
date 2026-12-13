@@ -1280,3 +1280,237 @@ cargo clippy --offline --all-targets             rc=0 (no warnings)
  M research/dev-corpus/mod/dev_moduli_mod.ml
  M research/receipts/xcii598-varlen-mod.md
 ```
+
+---
+
+## 16. Continuation — the `--&` transfer blocker was a quoting artefact; all 18 equations transfer live (XCII.598g)
+
+### 16.1 Root cause of the XCII.598f blocker
+
+The prior continuation reported that `DEV_TRANSFER_TAC` failed on every limb
+shape except `s23`, and diagnosed `--&` as an opaque constant that
+`REAL_ARITH`/`SIMP_TAC`/`MESON` could not unfold. That diagnosis was an artefact
+of term quotation.
+
+In this HOL Light, `--& n` **with no space** parses as a *free variable*
+`(--&):num->real` (the lexer takes `--&` as one token), so a hypothesis written
+`&(val w) = --&18446744073709551616 * &(bitval c) + …` never matched the real
+`DESUM_RULE` equation. The real equation is
+`real_neg(real_of_num 18446744073709551616) * …`, which the *printer* renders as
+`--&18446744073709551616`. The parser spells that `-- &18446744073709551616`
+(with a space) or `real_neg(real_of_num _)`.
+
+Term-structure probe (`.bench/xcii598/probe/d4.exe`):
+
+```text
+[--& n] : real
+  [--&] : num->real          <-- nospace: free variable, type num->real
+  [n] : num
+[-- &n] : real
+  [(--)] : real->real
+    CONST=real_neg
+  [&n] : real
+    CONST=real_of_num
+```
+
+With the spaced form the six shape lemmas already in `dev_moduli_mod.ml`
+(`DEV_TRANSFER_A/B/C/D/E/T`, which use `-- &…`) are correct, and the generic
+parser transfer proves **all 18** live `DESUM_RULE` limbs. Probe
+(`.bench/xcii598/probe/transfer_live.exe`, kernel):
+
+```text
+s7  => val w7 + B*bitval c7 = val a3 + val dd
+s8  => val w8 + B*bitval c8 = bitval c7 + val a0
+s9  => val w9 + B*bitval c9 = bitval c8 + val a1
+s10 => val w10 + B*bitval c10 = bitval c9 + val a2
+s11 => val w11 + B*bitval c11 = bitval c10 + val rbg
+s12 => val w12 + B*bitval c12 = (bitval c10 + val a3) + val dd
+s13 => val w13 + B*bitval c13 = (bitval c7 + bitval u13) + val a0
+s14 => val w14 + B*bitval c14 = (bitval c8 + bitval u14) + val a1
+s15 => val w15 + B*bitval c15 = (bitval c9 + bitval u15) + val a2
+s16 => (val w16 + B*c12) + B*c16 = ((bitval c10 + val a3) + val dd) + 1
+s17 => (val w17 + B*c13) + B*c17 = ((bitval c16 + bitval c7) + bitval u13) + val a0
+s18 => (val w18 + B*c14) + B*c18 = ((bitval c17 + bitval c8) + bitval u14) + val a1
+s19 => (val w19 + B*c15) + B*c19 = ((bitval c18 + bitval c9) + bitval u15) + val a2
+s23 => val w23 + 1*val mw = B*bitval c23 + val g16
+s24 => val w24 + 1*bitval c23 = B*bitval c24 + val g17
+s25 => val w25 + 1*bitval c24 = B*bitval c25 + val g18
+s26 => val w26 + 1*bitval c25 = B*bitval c26 + val g19
+```
+
+All 18 transferred (`TRANSFER_LIVE_END`), none FAILED.
+
+### 16.2 The generic transfer, moved into the loaded helper module
+
+The shape-agnostic machinery (previously only in the probe) is now in
+`research/dev-corpus/mod/dev_moduli_mod.ml` (`dev_lin`, `dev_factor`,
+`dev_transfer_th`, `DEV_TRANSFER_AUDIT`, `DEV_TRANSFER_ALL`, and a
+`DEV_TRANSFER_COUNT` ref). `dev_lin` parses a signed linear `&`-combination into
+positive/negative `num` monomials; `dev_transfer_th` lifts `l = r` to `&l = &r`,
+closes against the real hypothesis with `DEV_TRANSFER_TAC`, and injects with
+`REAL_OF_NUM_EQ`. `DEV_TRANSFER_ALL` walks the live assumptions, `TRY`-wrapping
+each attempt so non-limb hypotheses are skipped, and `ASSUME_TAC`s each derived
+`num` equation.
+
+`src/tools/emit.rs` (`varlen_mod_x86_tactic`, the `body_sim` block) now runs
+`DEV_TRANSFER_ALL` after `ACCUMULATOR_POP_ASSUM_LIST`/`DESUM_RULE` and prints
+`DEV_TRANSFER_COUNT`:
+
+```text
+DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+DEV_TRANSFER_ALL THEN
+(fun g -> (Printf.printf "DEV_TRANSFER_COUNT=%d\n%!" !DEV_TRANSFER_COUNT; ALL_TAC g)) THEN
+REPEAT CONJ_TAC THENL [ … ]
+```
+
+Module rebuilt and loaded (`MODULE_LOAD_OK`, `cap.sh 3G`, ~0.31 GB).
+
+### 16.3 Live run — transferred count and residual (capture `c1n4m`)
+
+```text
+$ target/debug/emit_x86 --object research/dev-corpus/mod/bignum_mod_varlen_dev_c1_n4.o \
+    --query …/query_bignum_mod_varlen_dev_c1_n4.txt --theorem BIGNUM_MOD_VARLEN_DEV_C1_N4_CORRECT \
+    --op mod --dev-object-root research/dev-corpus --mode answer --out .bench/xcii598/c1n4.answer
+ROUTE_SELECTION class=mod-varlen-digit-serial  limbs=4 (answer bytes 6674)
+
+$ tools/sealed_capture.sh --task … --arch x86 --library-dir .bench/xcii598/gen \
+    --extra-module dev_moduli_mod … --workdir …/capture-c1n4m --cap 3G --timeout 900
+DEV_TRANSFER_COUNT=18
+6 subgoals (6 total)
+cap.sh: group=855673 rc=0 sampled_group_peak_rss_kb=365720 max_process_vmhwm_kb=365720
+Rejection: MissingVerdict …
+sealed: REFUSED
+```
+
+**Live transferred count: 18 of 18.** No OOM (0.37 GB; the `DEV_TRANSFER_ALL`
+over ~1 582 register-link hypotheses is cheap because non-equations are
+`TRY`-skipped). The two easy conjuncts (`word_sub (word(i+1)) (word 1) = word i`,
+`VAL_EQ_0`) still close; the residual is unchanged — the single isolated bignum
+equality of §13.3:
+
+```text
+bignum_of_wordlist
+ [word_sub (word_add sum_s12 (word 1))
+  (word_and (word_not (word_neg (word (bitval carry_s19)))) (word 1));
+  sum_s24;
+  word_sub (word_add sum_s14 (word (bitval carry_s17)))
+  (word (0 + bitval carry_s24)); sum_s26] =
+ (n DIV 2 EXP (64 * i)) MOD n_dev_c1_n4
+```
+
+### 16.4 Arithmetic-close feasibility probe (the direct route aborts)
+
+With the 18 `num` equations in hand, the close reduces to
+`Fin = (m*B + dd) MOD N`, `Fin = w23 + B*w24 + B²*w25 + B³*w26`,
+`m = a0 + B*a1 + B²*a2 + B³*a3`, `N = 2²⁵⁶−1`. A standalone kernel probe
+(`.bench/xcii598/probe/arith_core2.ml`) states exactly the 18 equations plus the
+limb bounds and asks `ARITH_TAC` for
+(a) the quotient existential `?kq. m*B+dd = Fin + kq*N` and
+(b) the strict bound `Fin < N`. Both reduce through `REAL_ARITH`, and the run
+**aborts**:
+
+```text
+cap.sh: group=874088 rc=134 sampled_group_peak_rss_kb=2878536   (2.88 GB, 3G cap)
+```
+
+So the monolithic `ARITH_TAC` over the concrete 2²⁵⁶−1 numerics is not viable at
+3 G (the real translation of the huge power coefficients blows up). The close
+must therefore be built from the modular lemmas rather than a single arithmetic
+blast:
+
+* `DEV_DIGIT_RECURRENCE` — `(m*B+d) MOD N = w2 MOD N` (proved, XCII.598a);
+* `DEV_CORR_TELESCOPE` — `Fin + N*c19 = F1` (proved, XCII.598e), `ARITH_TAC`
+  on the concrete powers staying linear (`F1` is spelled with the numeral
+  coefficients only, not factored powers);
+* `DEV_HIGHDIGIT_STEP` — the `(n DIV B^i)` transport (proved, XCII.598b);
+* the `g1K = w1K` limb aliases (`g16 = w16`… from
+  `read R8 s16 = sum_s16 = word_add sum_s12 (word 1)` and the
+  `read R9/R10/R11 s17.. = word_add sum_s1x …` links), and
+  `val(word_sub _ _) = w23 / w25` from `VAL_WORD_SUB` plus the mask/borrow
+  equations.
+
+Wiring those pieces (each a small module lemma applied by `MATCH_MP`, never a
+full-context `ARITH_TAC`) is the remaining work; it is not a new mechanism, it is
+the instantiation outlined in §13.4/§15.3. Per the brief the close was stopped
+here and the exact residual recorded.
+
+### 16.5 Subgoal trajectory
+
+| capture | change | subgoals | transferred | peak RSS | verdict |
+|---|---|---|---|---|---|
+| `c1n4m` | `DEV_TRANSFER_ALL` wired into `body_sim`; count printed | 6 | **18 / 18** | 0.37 GB | RC=5, `MissingVerdict`, sealed REFUSED |
+
+Captures this continuation: **1** (`c1n4m`). Probes (no capture budget):
+`d4` (term structure), `e5` (constant name), `e6` (`subst` order), `wire`
+(6 shapes), `transfer_live` (18 live shapes), `arith_core2` (direct-ARITH
+feasibility — aborted at 2.88 GB).
+
+### 16.6 Verdicts
+
+- **L = 4:** not settled (6 subgoals). The preservation context now carries all
+  18 `num` limb equations; the residual is the single isolated bignum equality.
+- **L = 6, L = 8:** not kernel-run (gated on L = 4).
+- **Benchmark `x86.bignum_mod_n256`:** not emitted or captured.
+- **Ledger:** no rows. **Coverage:** unchanged **272 / 898 (30.29 %)**.
+- Development-exposed; **no sealed claim**.
+
+### 16.7 Non-regression (verbatim)
+
+```text
+x86_madd                     ac6c4c0ed89f6988 169177 MATCH
+arm_demont_p256              f9e95c242bebbfd6   1681 MATCH
+arm_demont_p256k1            0dd3a8169b99fd28   5686 MATCH
+arm_demont_sm2               43e574f701658515   1680 MATCH
+arm_demont_p521              eb8d0c4e6abca7f4   6614 MATCH
+x86_p256_alt                 bd4904baaff7ae9d   2054 MATCH
+arm_corpus_demont_n4..n9      rc=0 MATCH  (6/6)
+x86_corpus_{lg,adx,sf}_n4..n9 rc=0 MATCH  (18/18)
+total=30 diff=0
+
+montmul refusals n=4..9      rc=1 out=no   (6 of 6)
+
+schedule_reordering:      assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+
+cargo test --offline --lib                       981 passed; 0 failed
+cargo test --offline --test axis_a_ledger          7 passed; 0 failed
+cargo test --offline --test evidence_lifecycle    25 passed; 0 failed
+cargo test --offline --test structure_dispatch    33 passed; 0 failed; 5 ignored
+cargo test --offline --test tools_arith_derive   176 passed; 0 failed
+cargo test --offline --test tools_derive          33 passed; 0 failed
+cargo clippy --offline --all-targets             rc=0 (no warnings)
+```
+
+`tests/receipt_lint.rs` still flags only the five pre-existing offenders
+(`xcii572/576/582/583/589`); `xcii598` is not among them.
+
+### 16.8 Census
+
+`src/tools/emit.rs` changed, so the census was refreshed (debug emitters rebuilt):
+
+```text
+$ python3 tools/emission_census.py --tasks-file .bench/xcii597/tasks.txt \
+    --spent-manifest .bench/xcii558/spent-arm-demont.json \
+    --spent-manifest research/axis-a/disclosed-development-allowlist.json \
+    --out research/axis-a/current-emission.csv      → 272 rows
+
+$ python3 tools/evidence_dimensions.py --refresh-emission research/axis-a/evidence-dimensions.csv
+  rows 272 / changed 0 / emitter_source_sha256 7d050fd1a772cbc40f9b6683f91df74fa9112abc0a3ec6954004a5cf6bc603e9
+$ python3 tools/evidence_dimensions.py --check-dimensions research/axis-a/evidence-dimensions.csv
+  rows 272 / dimensions_checked 2448 / policy_differences_recorded 0 / policy_regressions 0
+$ python3 tools/dependency_closure.py --audit
+  rows 272 / evidence_record_complete 239/272 / gaps 246 / gap_rows 33
+```
+
+`evidence_lifecycle` green (25 passed) only after the refresh; the census move
+(272 rows, `changed 0`, new emitter source sha) is the expected consequence of
+the `emit.rs` edit.
+
+### 16.9 Working tree
+
+```text
+ M research/axis-a/current-emission.csv
+ M research/dev-corpus/mod/dev_moduli_mod.ml
+ M src/tools/emit.rs
+ M research/receipts/xcii598-varlen-mod.md
+```

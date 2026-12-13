@@ -34882,6 +34882,8 @@ fn varlen_mod_x86_tactic(
                  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
                  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN \
                  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+                 DEV_TRANSFER_ALL THEN \
+                 (fun g -> (Printf.printf \"DEV_TRANSFER_COUNT=%d\\n%!\" !DEV_TRANSFER_COUNT; ALL_TAC g)) THEN \
                  REPEAT CONJ_TAC THENL \
                   [ (REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_SUB_CASES; DIMINDEX_64] THEN \
                      SUBGOAL_THEN `val(word (i+1):int64) = i + 1 /\\ val(word 1:int64) = 1 /\\ val(word i:int64) = i` \
