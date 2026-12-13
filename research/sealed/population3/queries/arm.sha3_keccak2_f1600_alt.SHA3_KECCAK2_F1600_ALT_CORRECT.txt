@@ -1,0 +1,15 @@
+`!a rc A A' pc.
+      ALL (nonoverlapping (a,400)) [(word pc,0x340); (rc,192)]
+      ==> ensures arm
+           (\s. aligned_bytes_loaded s (word pc) sha3_keccak2_f1600_alt_mc /\
+                read PC s = word (pc + 0x14) /\
+                C_ARGUMENTS [a; rc] s /\
+                wordlist_from_memory(a,25) s = A /\
+                wordlist_from_memory(word_add a (word 200),25) s = A' /\
+                wordlist_from_memory(rc,24) s = round_constants)
+           (\s. read PC s = word(pc + 0x328) /\
+                wordlist_from_memory(a,25) s = keccak 24 A /\
+                wordlist_from_memory(word_add a (word 200),25) s = keccak 24 A')
+           (MAYCHANGE_REGS_AND_FLAGS_PERMITTED_BY_ABI ,,
+            MAYCHANGE [Q8; Q9; Q10; Q11; Q12; Q13; Q14; Q15] ,,
+            MAYCHANGE [memory :> bytes(a,400)])`

@@ -1,0 +1,19 @@
+{
+  "freeze_commit": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+  "freeze_tag": "staging",
+  "note": "XCII.575 population-3 guarded run. This task forbids creating a git tag, so the freeze ref is the existing `staging` branch at the recorded commit; the guard's verify_freeze_identity resolves <ref>^{commit} and compares it to freeze_commit, which pins the commit. Emitters are the reproducible release build (9416aa43/75bd01f2).",
+  "sealed_ids": [
+    "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
+    "arm.bignum_inv_p256.BIGNUM_INV_P256_CORRECT",
+    "arm.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT",
+    "arm.sha3_keccak2_f1600.SHA3_KECCAK2_F1600_CORRECT",
+    "arm.sha3_keccak2_f1600_alt.SHA3_KECCAK2_F1600_ALT_CORRECT",
+    "arm.sha3_keccak4_f1600_alt2.SHA3_KECCAK4_F1600_ALT2_CORRECT",
+    "x86.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT",
+    "x86.mldsa_caddq.MLDSA_CADDQ_CORRECT",
+    "x86.mldsa_ntt.MLDSA_NTT_CORRECT",
+    "x86.mlkem_basemul_k2.MLKEM_BASEMUL_K2_CORRECT",
+    "x86.sha3_keccak4_f1600.SHA3_KECCAK4_F1600_CORRECT",
+    "x86.sha3_keccak4_f1600_alt.SHA3_KECCAK4_F1600_ALT_CORRECT"
+  ]
+}

@@ -1,0 +1,3 @@
+RECEIPT_NAMES_SELECTED ['demont', 'inv', 'mldsa', 'mlkem', 'montinv', 'sha3']
+selected_task_ids_named []
+selected_ops_named ['demont', 'inv', 'mldsa', 'mlkem', 'montinv', 'sha3']

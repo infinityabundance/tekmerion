@@ -1,0 +1,25 @@
+`!a x pc.
+        aligned 32 a /\
+        nonoverlapping (word pc,876) (a, 1024)
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST mldsa_caddq_tmc) /\
+                  read RIP s = word pc /\
+                  C_ARGUMENTS [a] s /\
+                  (!i. i < 256
+                      ==> read(memory :> bytes32(word_add a (word(4 * i)))) s =
+                          x i) /\
+                  (!i. i < 256 ==> abs(ival(x i)) < &8380417))
+             (\s. read RIP s = word(pc + 875) /\
+                  (!i. i < 256
+                      ==> ival(read(memory :> bytes32
+                                 (word_add a (word(4 * i)))) s) =
+                          ival(x i) rem &8380417) /\
+                  (!i. i < 256
+                      ==> &0 <= ival(read(memory :> bytes32
+                                 (word_add a (word(4 * i)))) s) /\
+                          ival(read(memory :> bytes32
+                                 (word_add a (word(4 * i)))) s) < &8380417))
+             (MAYCHANGE [RIP] ,, MAYCHANGE [events] ,,
+              MAYCHANGE [ZMM0; ZMM1; ZMM2; ZMM3; ZMM4; ZMM5] ,,
+              MAYCHANGE [RAX] ,, MAYCHANGE SOME_FLAGS ,,
+              MAYCHANGE [memory :> bytes(a,1024)])`

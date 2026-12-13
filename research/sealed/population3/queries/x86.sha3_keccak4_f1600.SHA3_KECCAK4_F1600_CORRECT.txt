@@ -1,0 +1,28 @@
+`!rc_pointer:int64 bitstate_in:int64 A1 A2 A3 A4 pc:num stackpointer:int64.
+  nonoverlapping_modulo (2 EXP 64) (pc, 0xc1b) (val stackpointer, 0x360) /\
+  nonoverlapping_modulo (2 EXP 64) (pc, 0xc1b) (val bitstate_in, 800) /\
+  nonoverlapping_modulo (2 EXP 64) (pc, 0xc1b) (val rc_pointer, 192) /\
+  nonoverlapping_modulo (2 EXP 64) (val bitstate_in,800) (val rc_pointer,192) /\
+  nonoverlapping_modulo (2 EXP 64) (val bitstate_in,800) (val stackpointer, 0x360) /\
+  nonoverlapping_modulo (2 EXP 64) (val stackpointer, 0x360) (val rc_pointer,192)
+  ==> ensures x86
+         (\s. bytes_loaded s (word pc) (BUTLAST sha3_keccak4_f1600_tmc) /\
+              read RIP s = word (pc + 0xe) /\
+              read RSP s = stackpointer /\
+              read RDI s = bitstate_in /\
+              C_ARGUMENTS [bitstate_in; rc_pointer] s /\
+              wordlist_from_memory(rc_pointer,24) s = round_constants /\
+              wordlist_from_memory(bitstate_in,25) s = A1 /\
+              wordlist_from_memory(word_add bitstate_in (word 200),25) s = A2 /\
+              wordlist_from_memory(word_add bitstate_in (word 400),25) s = A3 /\
+              wordlist_from_memory(word_add bitstate_in (word 600),25) s = A4)
+             (\s. read RIP s = word(pc + 0xc17) /\
+                  wordlist_from_memory(bitstate_in,25) s = keccak 24 A1 /\
+                  wordlist_from_memory(word_add bitstate_in (word 200),25) s = keccak 24 A2 /\
+                  wordlist_from_memory(word_add bitstate_in (word 400),25) s = keccak 24 A3 /\
+                  wordlist_from_memory(word_add bitstate_in (word 600),25) s = keccak 24 A4)
+           (MAYCHANGE [RIP; RAX; RSI] ,, 
+            MAYCHANGE[ZMM0; ZMM1; ZMM2; ZMM3; ZMM4; ZMM5; ZMM6; ZMM7; ZMM8; ZMM9; ZMM10; ZMM11; ZMM12; ZMM13; ZMM14; ZMM15] ,, 
+            MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+            MAYCHANGE [memory :> bytes (stackpointer, 0x360)],,
+            MAYCHANGE [memory :> bytes (bitstate_in, 800)])`

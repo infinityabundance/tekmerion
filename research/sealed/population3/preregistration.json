@@ -1,0 +1,72 @@
+{
+  "blindness_check": {
+    "command": "python3 heredoc over research/receipts/**; needles = selected task ids + selected ops",
+    "exit_code": 1,
+    "finding": "All 12 selected task ids are unnamed in research/receipts/, but every selected op token is named somewhere (op_mentions>0 for all ops). The population is task-id-blind but NOT op-blind; the check exits non-zero on the op tokens. No independent-synthesis/sealed-blind claim follows.",
+    "result_line": "RECEIPT_NAMES_SELECTED ['demont', 'inv', 'mldsa', 'mlkem', 'montinv', 'sha3']",
+    "selected_ops_named": [
+      "demont",
+      "inv",
+      "mldsa",
+      "mlkem",
+      "montinv",
+      "sha3"
+    ],
+    "selected_task_ids_named": []
+  },
+  "digests": {
+    "freeze_attestation_sha256": "19ced18fac9388f553a7f3e33e9d91cc9d00cc313f736d1448ff5f1ddcb4b416",
+    "frozen_json_sha256": "4032c40e2e73d1b8742e034b79e8b73d1e59cfdcdf0f3e0a03db8a4fced98e82",
+    "guard_manifest_sha256": "b9c6348e71135bda4a00c65f01b4287341ec176ed5cf31552523395fc6394831",
+    "harness_manifest_jail_sha256": "6d27cf86bc1c367306f19d9a986242a08b295bdcd6ac8d354f3b2270f344406a",
+    "harness_manifest_sha256": "fd5df2832b921cd7a3c860a128d44347eab9e164a2742ce96e57378b62860ba0",
+    "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+    "queries_sha256": "af67f0630f3a0db57351aeab5e96d094a80c3a765ab488b98e01cc7df05dace3",
+    "targets_sha256": "aafe6a81cec9ff727f13076e54544179e18ba1162eee332b0f714b179e6c6f6c"
+  },
+  "generated_for": "xcii575",
+  "receipt_rule": {
+    "written_after_run": true
+  },
+  "relaxations": [
+    {
+      "census_only_task_ids": [
+        "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+      ],
+      "kind": "op-level-exclusion",
+      "ops": [
+        "demont",
+        "inv",
+        "montinv"
+      ],
+      "reason": "The preregistered rule excludes every op of a population-1/2 task and the freeze-epoch pool leaves only 5 untouched ops, below the 6-op gate. To meet the gate and prefer the Montgomery family, the op-level exclusion is relaxed only for three census-only Montgomery ops: demont (admitting only the untouched arm.bignum_demont_p384; full id in no receipt; XCII.552 \u00a72 omits p384 from the calibrated range set), and inv and montinv (admitting only untouched ids whose full id appears in no receipt; XCII.546 types both families as close refusals). No population-1/2 task id and no development-exposed/unknown census demont id is relaxed; montmul/montsqr ids named in the XCII.17-20/38 development receipts stay excluded."
+    }
+  ],
+  "run_label": {
+    "blind": false,
+    "reason": "blindness_check exits non-zero on the six op tokens; the run is a sealed-harness (jailed + guard-attested + frozen emitters) evaluation but not a blind/independent-synthesis result.",
+    "sealed_harness": true
+  },
+  "schema": "tekmerion-sealed-population3-preregistration/v2",
+  "selection_rule_applied": {
+    "candidate": "status != official_accepted AND task not in population1/2 AND full task id absent from every receipt AND in .bench/problems.json AND guard-valid id format (<base>.<BASE_UPPER>_CORRECT) AND suffix not LOCAL_/CORE_ AND object+spec exist; op in {inv,mldsa,mlkem,montinv,sha3} or task == arm.bignum_demont_p384",
+    "frozen_before_receipts": true,
+    "ledger": "research/sealed/coverage-at-freeze.csv",
+    "min_distinct_ops": 6,
+    "ordering": "seed one target per distinct op, then fill in group order (not canonical, mentions(op), op, family); within group (not canonical, task)",
+    "per_arch": 6,
+    "query_source": "problems.json#query",
+    "selector": "research/sealed/population3/select_population3.py (reuses tools/select_sealed_targets.py primitives and manifest schema)",
+    "touched_source": "freeze-epoch (research/sealed/freeze-epoch-evidence.json; 66 ops)",
+    "unique_op_family": true
+  },
+  "source_plan": "research/sealed/population3-plan.json",
+  "source_plan_schema": "tekmerion-sealed-population3-preregistration",
+  "src_clean": true,
+  "src_tree_sha256": "b0b828aa03f41517389741550b38e207b185d4a8",
+  "status": "selected-frozen-preregistered",
+  "strict_rule_finding": {
+    "chosen_response": "Select the least-exposed reachable population explicitly and record the op-level relaxation; do not drop the blindness check or claim an independent-synthesis result.",
+    "statement": "Under the literal preregistered rule as written in the plan \u00a77 (exclude every op named in a pre-XCII.218 receipt) the pool is empty: all 88 ledger ops carry op_mentions > 0 in the frozen evidence. Under the executable freeze-epoch touched rule only 5 untouched ops remain (aes, cmadd, mldsa, mlkem, sha3), below the 6-op gate. The current receipt corpus therefore cannot supply an op-blind population."
+  }
+}

@@ -1,0 +1,728 @@
+{
+  "classes": {
+    "census-only": "appears only as a typed refusal/emission in a census receipt; its own kernel output was never used to change the constructor, and no human proof was opened",
+    "clean-object": "a synthetic/mutated object with no human proof and no development iteration",
+    "consulted": "the human proof was opened/read at any point",
+    "development-exposed": "the constructor was iterated against this target's own kernel output, or its emitted ranges were compared with its hand proof",
+    "unknown": "the records do not decide census-only vs development-exposed; never treated as clean or selectable"
+  },
+  "generated_by": "research/sealed/population3/make_exposure_taxonomy.py",
+  "generated_for": "xcii575",
+  "question": "For each sealed target and each population-3 candidate, what do the records establish about human-proof consultation and constructor development? A target is selectable only if it is neither consulted nor development-exposed.",
+  "ruling": "No target named in construction-exposure.json is clean: the four ARM fixed-modulus demont targets are development-exposed and the four x86 demont targets are unknown. The remaining 27 population-2 census targets appear only as typed refusals in XCII.546 and are census-only. The population-3 selection is drawn entirely from the census-only class and contains no consulted or development-exposed target.",
+  "schema": "tekmerion.exposure-taxonomy.v1",
+  "sealed_targets": [
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "amontsqr",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "The constructor's decoded instruction ranges are stated to match the hand proofs' step ranges exactly for the four ARM fixed-modulus targets. The construction was therefore calibrated against the human proofs.",
+        "p256's emitted close is described as a deliberate replacement for the hand proof's antecedent construction, which is direct evidence that the p256 hand proof was read during development."
+      ],
+      "evidence_section": [
+        "\u00a72",
+        "\u00a73"
+      ],
+      "exposure_class": "development-exposed",
+      "family": "p256",
+      "human_proof_consulted": "yes",
+      "kernel_checked_by_constructor": true,
+      "op": "demont",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "The constructor's decoded instruction ranges are stated to match the hand proofs' step ranges exactly for the four ARM fixed-modulus targets. The construction was therefore calibrated against the human proofs."
+      ],
+      "evidence_section": [
+        "\u00a72"
+      ],
+      "exposure_class": "development-exposed",
+      "family": "p256k1",
+      "human_proof_consulted": "yes",
+      "kernel_checked_by_constructor": false,
+      "op": "demont",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "arm.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "The constructor's decoded instruction ranges are stated to match the hand proofs' step ranges exactly for the four ARM fixed-modulus targets. The construction was therefore calibrated against the human proofs."
+      ],
+      "evidence_section": [
+        "\u00a72"
+      ],
+      "exposure_class": "development-exposed",
+      "family": "p521",
+      "human_proof_consulted": "yes",
+      "kernel_checked_by_constructor": false,
+      "op": "demont",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "The constructor's decoded instruction ranges are stated to match the hand proofs' step ranges exactly for the four ARM fixed-modulus targets. The construction was therefore calibrated against the human proofs."
+      ],
+      "evidence_section": [
+        "\u00a72"
+      ],
+      "exposure_class": "development-exposed",
+      "family": "sm2",
+      "human_proof_consulted": "yes",
+      "kernel_checked_by_constructor": false,
+      "op": "demont",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "p25519",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "inv",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.bignum_inv_p25519.BIGNUM_INV_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "p384",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "inv",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.bignum_inv_p384.BIGNUM_INV_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "sm2",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "inv",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.bignum_inv_sm2.BIGNUM_INV_SM2_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "p384",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "montinv",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "p25519",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "sqrt",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.bignum_sqrt_p25519.BIGNUM_SQRT_P25519_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "decode",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.edwards25519_decode.EDWARDS25519_DECODE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "encode",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.edwards25519_encode.EDWARDS25519_ENCODE_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "epadd_alt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.edwards25519_epadd_alt.EDWARDS25519_EPADD_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "epdouble_alt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.edwards25519_epdouble_alt.EDWARDS25519_EPDOUBLE_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "pdouble_alt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.edwards25519_pdouble_alt.EDWARDS25519_PDOUBLE_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "pepadd_alt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.edwards25519_pepadd_alt.EDWARDS25519_PEPADD_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "scalarmulbase_alt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.edwards25519_scalarmulbase_alt.EDWARDS25519_SCALARMULBASE_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "scalarmuldouble_alt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "arm.edwards25519_scalarmuldouble_alt.EDWARDS25519_SCALARMULDOUBLE_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "No receipt states that an x86 emitted range was matched against, or derived from, its hand proof, and none of the x86 targets was kernel-checked. The sentence describing the `_alt` hand proofs' shape does not say the constructor was calibrated to them, so consultation cannot be established either way: unknown, not clean.",
+        "The loop target produces no constructor output to expose; the same unknown status applies and is moot for emission."
+      ],
+      "evidence_section": [
+        "\u00a76",
+        "\u00a76"
+      ],
+      "exposure_class": "unknown",
+      "family": "",
+      "human_proof_consulted": "unknown",
+      "kernel_checked_by_constructor": false,
+      "op": "demont",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "x86.bignum_demont.BIGNUM_DEMONT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "No receipt states that an x86 emitted range was matched against, or derived from, its hand proof, and none of the x86 targets was kernel-checked. The sentence describing the `_alt` hand proofs' shape does not say the constructor was calibrated to them, so consultation cannot be established either way: unknown, not clean."
+      ],
+      "evidence_section": [
+        "\u00a76"
+      ],
+      "exposure_class": "unknown",
+      "family": "p256_alt",
+      "human_proof_consulted": "unknown",
+      "kernel_checked_by_constructor": false,
+      "op": "demont",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "No receipt states that an x86 emitted range was matched against, or derived from, its hand proof, and none of the x86 targets was kernel-checked. The sentence describing the `_alt` hand proofs' shape does not say the constructor was calibrated to them, so consultation cannot be established either way: unknown, not clean."
+      ],
+      "evidence_section": [
+        "\u00a76"
+      ],
+      "exposure_class": "unknown",
+      "family": "p384",
+      "human_proof_consulted": "unknown",
+      "kernel_checked_by_constructor": false,
+      "op": "demont",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "No receipt states that an x86 emitted range was matched against, or derived from, its hand proof, and none of the x86 targets was kernel-checked. The sentence describing the `_alt` hand proofs' shape does not say the constructor was calibrated to them, so consultation cannot be established either way: unknown, not clean."
+      ],
+      "evidence_section": [
+        "\u00a76"
+      ],
+      "exposure_class": "unknown",
+      "family": "p384_alt",
+      "human_proof_consulted": "unknown",
+      "kernel_checked_by_constructor": false,
+      "op": "demont",
+      "source": "research/axis-a/construction-exposure.json",
+      "status": "unsupported",
+      "task": "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "p256",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "inv",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.bignum_inv_p256.BIGNUM_INV_P256_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "p521",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "inv",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.bignum_inv_p521.BIGNUM_INV_P521_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "p256",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "montinv",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "sm2",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "montinv",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.bignum_montinv_sm2.BIGNUM_MONTINV_SM2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "negmodinv",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.bignum_negmodinv.BIGNUM_NEGMODINV_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "p25519_alt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "sqrt",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "decode_alt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "epadd",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.edwards25519_epadd.EDWARDS25519_EPADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "epdouble",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.edwards25519_epdouble.EDWARDS25519_EPDOUBLE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "pdouble",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.edwards25519_pdouble.EDWARDS25519_PDOUBLE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "pepadd",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.edwards25519_pepadd.EDWARDS25519_PEPADD_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "scalarmulbase",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.edwards25519_scalarmulbase.EDWARDS25519_SCALARMULBASE_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "XCII.546 records a typed refusal at close for this target with answer_bytes=0 (no answer emitted); the query came from problems.json#query; no receipt states its hand proof was opened or its kernel output used to change the constructor."
+      ],
+      "exposure_class": "census-only",
+      "family": "scalarmuldouble",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "edwards25519",
+      "source": "research/receipts/xcii546-postcondition-shapes.md",
+      "status": "unsupported",
+      "task": "x86.edwards25519_scalarmuldouble.EDWARDS25519_SCALARMULDOUBLE_CORRECT"
+    }
+  ],
+  "selected_population": [
+    {
+      "arch": "arm",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used.",
+        "XCII.552 \u00a72 enumerates the ARM fixed-modulus ranges the constructor was calibrated against (p256, p256k1, p521, sm2) and omits p384; the full task id appears in no receipt."
+      ],
+      "exposure_class": "census-only",
+      "family": "p384",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "demont",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used.",
+        "XCII.546 types the modular-inverse family as modular_conditional_inverse and returns a typed refusal (`needs modular inverse witness`); the full task id appears in no receipt."
+      ],
+      "exposure_class": "census-only",
+      "family": "p256",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "inv",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "arm.bignum_inv_p256.BIGNUM_INV_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used.",
+        "XCII.546 types the Montgomery-inverse family as montgomery_conditional_inverse and returns a typed refusal (`needs Montgomery inverse recurrence`); the full task id appears in no receipt."
+      ],
+      "exposure_class": "census-only",
+      "family": "p256",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "montinv",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "arm.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used."
+      ],
+      "exposure_class": "census-only",
+      "family": "keccak2_f1600",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "sha3",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "arm.sha3_keccak2_f1600.SHA3_KECCAK2_F1600_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used."
+      ],
+      "exposure_class": "census-only",
+      "family": "keccak2_f1600_alt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "sha3",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "arm.sha3_keccak2_f1600_alt.SHA3_KECCAK2_F1600_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used."
+      ],
+      "exposure_class": "census-only",
+      "family": "keccak4_f1600_alt2",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "sha3",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "arm.sha3_keccak4_f1600_alt2.SHA3_KECCAK4_F1600_ALT2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used.",
+        "XCII.546 types the Montgomery-inverse family as montgomery_conditional_inverse and returns a typed refusal (`needs Montgomery inverse recurrence`); the full task id appears in no receipt."
+      ],
+      "exposure_class": "census-only",
+      "family": "p384",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "montinv",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "x86.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used."
+      ],
+      "exposure_class": "census-only",
+      "family": "caddq",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "mldsa",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "x86.mldsa_caddq.MLDSA_CADDQ_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used."
+      ],
+      "exposure_class": "census-only",
+      "family": "ntt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "mldsa",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "x86.mldsa_ntt.MLDSA_NTT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used."
+      ],
+      "exposure_class": "census-only",
+      "family": "basemul_k2",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "mlkem",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "x86.mlkem_basemul_k2.MLKEM_BASEMUL_K2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used."
+      ],
+      "exposure_class": "census-only",
+      "family": "keccak4_f1600",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "sha3",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "x86.sha3_keccak4_f1600.SHA3_KECCAK4_F1600_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "basis": [
+        "Selected only because its full task id appears in no file under research/receipts/ and it is an `unsupported` Axis A row; there is no constructor output for its shape, so its kernel output was never used."
+      ],
+      "exposure_class": "census-only",
+      "family": "keccak4_f1600_alt",
+      "human_proof_consulted": "no-evidence-of-consultation",
+      "kernel_checked_by_constructor": false,
+      "op": "sha3",
+      "source": "research/sealed/coverage-at-freeze.csv",
+      "status": "unsupported",
+      "task": "x86.sha3_keccak4_f1600_alt.SHA3_KECCAK4_F1600_ALT_CORRECT"
+    }
+  ],
+  "sources": [
+    "research/axis-a/construction-exposure.json",
+    "research/sealed/population2/harness-manifest.json",
+    "research/sealed/coverage-at-freeze.csv",
+    "research/receipts/xcii546-postcondition-shapes.md",
+    "research/sealed/population3/targets.json"
+  ],
+  "summary": {
+    "consulted_or_development_exposed_selected": 0,
+    "sealed_targets_by_class": {
+      "census-only": 27,
+      "development-exposed": 4,
+      "unknown": 4
+    },
+    "sealed_targets_total": 35,
+    "selected_population_by_class": {
+      "census-only": 12
+    },
+    "selected_population_total": 12
+  }
+}

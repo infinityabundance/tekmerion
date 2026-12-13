@@ -1,0 +1,135 @@
+{
+  "counts": {
+    "absent": 0,
+    "extracted": 12,
+    "targets": 12
+  },
+  "generated_by": "tools/extract_sealed_queries.py",
+  "manifest_sha256": "aafe6a81cec9ff727f13076e54544179e18ba1162eee332b0f714b179e6c6f6c",
+  "manifest_sha256_prefix": "aafe6a81",
+  "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+  "rule": "The query is never taken from the proof. A query is recorded from an already-retrieved benchmark artefact under .bench/*/<task>/query.txt when one exists. With --query-from-problems, and only when no retrieved artefact exists, it is taken verbatim from the 'query' field of the benchmark dataset .bench/problems.json (a benchmark artefact, not the human proof script) and recorded as source 'problems.json#query' with the SHA-256 of the exact bytes taken. The upstream .ml proof is only hashed, never opened, parsed, or reconstructed from. When neither source exists the status is 'absent'.",
+  "schema": "sealed-query-separation/v1",
+  "targets": [
+    {
+      "arch": "arm",
+      "bytes": 688,
+      "query": "research/sealed/population3/queries/arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.txt",
+      "reason": null,
+      "sha256": "283acaec2a0c5e577b269cb45192bac5fb2bd1be42d8f785576e51938a20986d",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": 1014,
+      "query": "research/sealed/population3/queries/arm.bignum_inv_p256.BIGNUM_INV_P256_CORRECT.txt",
+      "reason": null,
+      "sha256": "8e8e36112c2e7ce243313eb866aca77ffa247a7b982997663a4412c985e6a97f",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "arm.bignum_inv_p256.BIGNUM_INV_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": 1061,
+      "query": "research/sealed/population3/queries/arm.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT.txt",
+      "reason": null,
+      "sha256": "bf50169212fdd78a090a8d289f4a2bed1b4093322dbd9f6443971c6952712f4a",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "arm.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": 814,
+      "query": "research/sealed/population3/queries/arm.sha3_keccak2_f1600.SHA3_KECCAK2_F1600_CORRECT.txt",
+      "reason": null,
+      "sha256": "b97da4afcc04fc8cb8d95e5f2b85488cd898a6bcc8eb7cf96bec779f5da5ad58",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "arm.sha3_keccak2_f1600.SHA3_KECCAK2_F1600_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": 818,
+      "query": "research/sealed/population3/queries/arm.sha3_keccak2_f1600_alt.SHA3_KECCAK2_F1600_ALT_CORRECT.txt",
+      "reason": null,
+      "sha256": "8ac64516914c28c7d182909087367e503ac921137646d9cb4c67edf90dc340bd",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "arm.sha3_keccak2_f1600_alt.SHA3_KECCAK2_F1600_ALT_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": 1626,
+      "query": "research/sealed/population3/queries/arm.sha3_keccak4_f1600_alt2.SHA3_KECCAK4_F1600_ALT2_CORRECT.txt",
+      "reason": null,
+      "sha256": "62301b90cc695fdee24a6eae88212e57ac559fe39fcc281a388c653913878dbc",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "arm.sha3_keccak4_f1600_alt2.SHA3_KECCAK4_F1600_ALT2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": 974,
+      "query": "research/sealed/population3/queries/x86.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT.txt",
+      "reason": null,
+      "sha256": "cbee6e9fa8ae0e49e0962a25b1ff5dd6f4e855954f6a3ef6105d022dd18b80e6",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": 1235,
+      "query": "research/sealed/population3/queries/x86.mldsa_caddq.MLDSA_CADDQ_CORRECT.txt",
+      "reason": null,
+      "sha256": "2ac4ee16a0e95108466eaf5f9970b6d540116d1d523d04fa47d74e2cca8225b5",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.mldsa_caddq.MLDSA_CADDQ_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": 1283,
+      "query": "research/sealed/population3/queries/x86.mldsa_ntt.MLDSA_NTT_CORRECT.txt",
+      "reason": null,
+      "sha256": "e06ce52cdd79e6106aaf83033a325c9cb826100da38c491073ba05dea10ddb99",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.mldsa_ntt.MLDSA_NTT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": 5101,
+      "query": "research/sealed/population3/queries/x86.mlkem_basemul_k2.MLKEM_BASEMUL_K2_CORRECT.txt",
+      "reason": null,
+      "sha256": "1bd40faee1ab2815c957488792d6562279efe6d62e4e2b42dac2d10cf88e3a70",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.mlkem_basemul_k2.MLKEM_BASEMUL_K2_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": 1963,
+      "query": "research/sealed/population3/queries/x86.sha3_keccak4_f1600.SHA3_KECCAK4_F1600_CORRECT.txt",
+      "reason": null,
+      "sha256": "3414ed23afbc6c94f9b2cbfe763eb3b5143d1998a005d646aa9fb42b84032c60",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.sha3_keccak4_f1600.SHA3_KECCAK4_F1600_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": 1879,
+      "query": "research/sealed/population3/queries/x86.sha3_keccak4_f1600_alt.SHA3_KECCAK4_F1600_ALT_CORRECT.txt",
+      "reason": null,
+      "sha256": "cb7794ea74d7aeb860c51bce1236797f4fea8077ce03ba8c4b352cc6dff30c80",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.sha3_keccak4_f1600_alt.SHA3_KECCAK4_F1600_ALT_CORRECT"
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "protocol": "tekmerion-sealed",
+  "version": 1,
+  "synthetic": false,
+  "generated_by": "tools/make_sealed_manifest.py",
+  "source_targets": "research/sealed/population3/targets.json",
+  "source_queries": "research/sealed/population3/queries.json",
+  "tasks": [
+    {
+      "task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/p384/bignum_demont_p384.o",
+      "object_sha256": "467d0e0533e065788a557759e003d6ec51a9249d6036388e63898686db8d87eb",
+      "statement_path": "queries/arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.txt",
+      "statement_sha256": "283acaec2a0c5e577b269cb45192bac5fb2bd1be42d8f785576e51938a20986d",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/arm/proofs/bignum_demont_p384.ml",
+      "validation_proof_sha256": "54d5e01811af884d16313f6ff4dff66b3f6fef32152ed32c73ab567be37a38c0"
+    },
+    {
+      "task": "arm.bignum_inv_p256.BIGNUM_INV_P256_CORRECT",
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/p256/bignum_inv_p256.o",
+      "object_sha256": "6f07d75cee991b1bb906cd2fcc82450b4a75ada6c4e68d4557275f6ad119dc59",
+      "statement_path": "queries/arm.bignum_inv_p256.BIGNUM_INV_P256_CORRECT.txt",
+      "statement_sha256": "8e8e36112c2e7ce243313eb866aca77ffa247a7b982997663a4412c985e6a97f",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/arm/proofs/bignum_inv_p256.ml",
+      "validation_proof_sha256": "897f80431b07f68f7279f34b15a7e64e2171c0955d46e8d1d6431c50a54c17c9"
+    },
+    {
+      "task": "arm.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT",
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/p256/bignum_montinv_p256.o",
+      "object_sha256": "d60f851f906104f80c295c1e528c973e2830483010d934092a736b3c9d42b4e4",
+      "statement_path": "queries/arm.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT.txt",
+      "statement_sha256": "bf50169212fdd78a090a8d289f4a2bed1b4093322dbd9f6443971c6952712f4a",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/arm/proofs/bignum_montinv_p256.ml",
+      "validation_proof_sha256": "11b83f3c34e9c69de67c639b504cfec2f9ff59ded016cee4beae27a34c9b3345"
+    },
+    {
+      "task": "arm.sha3_keccak2_f1600.SHA3_KECCAK2_F1600_CORRECT",
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/sha3/sha3_keccak2_f1600.o",
+      "object_sha256": "03e4f6088a1e852a61d2e6c081078da71730632137ec11f639cd27acc917d100",
+      "statement_path": "queries/arm.sha3_keccak2_f1600.SHA3_KECCAK2_F1600_CORRECT.txt",
+      "statement_sha256": "b97da4afcc04fc8cb8d95e5f2b85488cd898a6bcc8eb7cf96bec779f5da5ad58",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/arm/proofs/sha3_keccak2_f1600.ml",
+      "validation_proof_sha256": "ea6d148782db53041f221adad52c8a06eb84b7ca0fb696d9b59f41449b88732d"
+    },
+    {
+      "task": "arm.sha3_keccak2_f1600_alt.SHA3_KECCAK2_F1600_ALT_CORRECT",
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/sha3/sha3_keccak2_f1600_alt.o",
+      "object_sha256": "3a1f050861d20b2a00f13de9c5d4fec3b68885cbf7b7af065b095dc443aaf2f9",
+      "statement_path": "queries/arm.sha3_keccak2_f1600_alt.SHA3_KECCAK2_F1600_ALT_CORRECT.txt",
+      "statement_sha256": "8ac64516914c28c7d182909087367e503ac921137646d9cb4c67edf90dc340bd",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/arm/proofs/sha3_keccak2_f1600_alt.ml",
+      "validation_proof_sha256": "f870e71b0bf00025f9611fab5cd077cf5cce8bebfa02a305d56d1f7ab7b521e6"
+    },
+    {
+      "task": "arm.sha3_keccak4_f1600_alt2.SHA3_KECCAK4_F1600_ALT2_CORRECT",
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/sha3/sha3_keccak4_f1600_alt2.o",
+      "object_sha256": "5aea6809fffe44bbd7e0c20757e73f69734d9ab02f99df8a5537cb788331d743",
+      "statement_path": "queries/arm.sha3_keccak4_f1600_alt2.SHA3_KECCAK4_F1600_ALT2_CORRECT.txt",
+      "statement_sha256": "62301b90cc695fdee24a6eae88212e57ac559fe39fcc281a388c653913878dbc",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/arm/proofs/sha3_keccak4_f1600_alt2.ml",
+      "validation_proof_sha256": "476f0d8cd840f6c60046495cab1f1d6e0cd625f1bd674fb069991a3bbe42a651"
+    },
+    {
+      "task": "x86.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT",
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/p384/bignum_montinv_p384.o",
+      "object_sha256": "b04e5f8e9240c1fa90cfcd370adcc9cdbc58147cd193c2041385034e5a474ba9",
+      "statement_path": "queries/x86.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT.txt",
+      "statement_sha256": "cbee6e9fa8ae0e49e0962a25b1ff5dd6f4e855954f6a3ef6105d022dd18b80e6",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/x86/proofs/bignum_montinv_p384.ml",
+      "validation_proof_sha256": "3e29d37bc9ccb76298f9afaca97344afe42ba428326b1c8d48229090f4e51441"
+    },
+    {
+      "task": "x86.mldsa_caddq.MLDSA_CADDQ_CORRECT",
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/mldsa/mldsa_caddq.o",
+      "object_sha256": "dd52be5f7ae50749e36452fcb4dc70c39be89d5a06c5e75bb0694b9fa2efd249",
+      "statement_path": "queries/x86.mldsa_caddq.MLDSA_CADDQ_CORRECT.txt",
+      "statement_sha256": "2ac4ee16a0e95108466eaf5f9970b6d540116d1d523d04fa47d74e2cca8225b5",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/x86/proofs/mldsa_caddq.ml",
+      "validation_proof_sha256": "fc78cd23924dc341d8cec8a3acb172dacd5052d6a5ebd500fe1df8b575f5e7ae"
+    },
+    {
+      "task": "x86.mldsa_ntt.MLDSA_NTT_CORRECT",
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/mldsa/mldsa_ntt.o",
+      "object_sha256": "65938ea9e05b6f9aa4745a3bbed2be53ac7f13da5cad6a0e88901ba76e05d9e0",
+      "statement_path": "queries/x86.mldsa_ntt.MLDSA_NTT_CORRECT.txt",
+      "statement_sha256": "e06ce52cdd79e6106aaf83033a325c9cb826100da38c491073ba05dea10ddb99",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/x86/proofs/mldsa_ntt.ml",
+      "validation_proof_sha256": "759e45cfa6e4fd83ba7c029e21508b6be0d3ff5041ac1cb73891e46c383c7138"
+    },
+    {
+      "task": "x86.mlkem_basemul_k2.MLKEM_BASEMUL_K2_CORRECT",
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/mlkem/mlkem_basemul_k2.o",
+      "object_sha256": "73b28674164f00f2babe461856b97a4f767a10a9aec2d39452608a897375cd3b",
+      "statement_path": "queries/x86.mlkem_basemul_k2.MLKEM_BASEMUL_K2_CORRECT.txt",
+      "statement_sha256": "1bd40faee1ab2815c957488792d6562279efe6d62e4e2b42dac2d10cf88e3a70",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/x86/proofs/mlkem_basemul_k2.ml",
+      "validation_proof_sha256": "f8e5520a4fded7e7760dc3306ac0c2f13a4b7f10fb221d74e7d8d8723d1346d1"
+    },
+    {
+      "task": "x86.sha3_keccak4_f1600.SHA3_KECCAK4_F1600_CORRECT",
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/sha3/sha3_keccak4_f1600.o",
+      "object_sha256": "b3d0cd14118d7a5912b3fe9bba34fd2bfba371cbb83fcbf0174f6d63facccd4f",
+      "statement_path": "queries/x86.sha3_keccak4_f1600.SHA3_KECCAK4_F1600_CORRECT.txt",
+      "statement_sha256": "3414ed23afbc6c94f9b2cbfe763eb3b5143d1998a005d646aa9fb42b84032c60",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/x86/proofs/sha3_keccak4_f1600.ml",
+      "validation_proof_sha256": "2331dcf314e3ae8f7eade164d1372588abfcc94fd10ef7b5555089bb5238f4dc"
+    },
+    {
+      "task": "x86.sha3_keccak4_f1600_alt.SHA3_KECCAK4_F1600_ALT_CORRECT",
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/sha3/sha3_keccak4_f1600_alt.o",
+      "object_sha256": "a12511ff0f557d1a7bac94a729bf514591e386904a56faa0428fbe3178933608",
+      "statement_path": "queries/x86.sha3_keccak4_f1600_alt.SHA3_KECCAK4_F1600_ALT_CORRECT.txt",
+      "statement_sha256": "cb7794ea74d7aeb860c51bce1236797f4fea8077ce03ba8c4b352cc6dff30c80",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/x86/proofs/sha3_keccak4_f1600_alt.ml",
+      "validation_proof_sha256": "40cd0034bfa9f0d8400efab44810c525be1899ffe1ecd27e322a8f7e34f63344"
+    }
+  ]
+}
