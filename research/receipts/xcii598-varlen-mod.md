@@ -1047,3 +1047,123 @@ Refreshed after the `src/tools/emit.rs` change (debug emitters): 272 rows; only
  M research/axis-a/current-emission.csv
  M src/tools/emit.rs
 ```
+
+---
+
+## 14. Continuation — the borrow/correction telescope is kernel-checked; the transfer stops (XCII.598e)
+
+### 14.1 What was added (kernel-checked, `research/dev-corpus/mod/dev_moduli_mod.ml`)
+
+```text
+DEV_CORR_TELESCOPE
+  |- !s12 s13 s14 s15 s16 s17 s18 s19 s23 s24 s25 s26 mask
+       c16 c17 c18 c19 c23 c24 c25 c26.
+     s16 + 2^64*c16 = s12 + 1 /\  s17 + 2^64*c17 = s13 + c16 /\
+     s18 + 2^64*c18 = s14 + c17 /\  s19 + 2^64*c19 = s15 + c18 /\
+     s23 + mask = s16 + 2^64*c23 /\  s24 + c23 = s17 + 2^64*c24 /\
+     s25 + c24 = s18 + 2^64*c25 /\  s26 + c25 = s19 + 2^64*c26 /\
+     mask + c19 = 1 /\ c26 = 0
+     ==> (s23 + 2^64*s24 + 2^128*s25 + 2^192*s26) + (2^256-1)*c19
+       = (s12 + 2^64*s13 + 2^128*s14 + 2^192*s15)
+```
+
+This is the **borrow-chain + one-shot correction** telescope: the four final
+limbs `s23..s26` reconstruct `fin + n*c19 = w2` (`n = 2^256-1`, `w2` the fold-2
+value), so `fin = w2 MOD n` follows by `MOD_LT`/`MOD_EQ` once `fin < n` and
+`w2 = fin + n*c19` are known.  Proved with `ARITH_TAC` on the concrete powers
+(`2^64`,`2^128`,`2^192`,`2^256-1` as numerals → constant·variable, linear).
+Module rebuilt and loaded (`cap.sh 3G`, `.bench/xcii598/probe/modload.exe`) →
+`DEV_CORR_TELESCOPE: forall …` / `MODULE_LOAD_OK`.
+
+Two mechanical facts recorded for the next step: `REAL_ARITH` requires the
+powers to be **numerals** (a symbolic `E` makes `E*c19` nonlinear); and
+`ARITH_TAC` proves the implication **directly** — `REPEAT GEN_TAC THEN STRIP_TAC
+THEN ARITH_TAC` fails on the same goal (`linear_ineqs: no contradiction`).
+
+### 14.2 The exact residual (unchanged from §13.3)
+
+```text
+bignum_of_wordlist
+ [word_sub (word_add sum_s12 (word 1))
+  (word_and (word_not (word_neg (word (bitval carry_s19)))) (word 1));
+  sum_s24;
+  word_sub (word_add sum_s14 (word (bitval carry_s17)))
+  (word (0 + bitval carry_s24)); sum_s26] =
+ (n DIV 2 EXP (64 * i)) MOD n_dev_c1_n4
+```
+
+with `m = (n DIV 2 EXP (64*(i+1))) MOD n` and the ~18 real `DESUM_RULE`
+`sum_s*`/`carry_s*` equations as hypotheses (capture `c1n4l`).
+
+### 14.3 Components and what remains
+
+The close of §14.2 decomposes into:
+
+1. **Borrow/correction telescope** (§14.1) — *kernel-checked* (`DEV_CORR_TELESCOPE`):
+   gives `fin = w2 MOD n` once the limb equations are in `num` form.
+2. **Word-expression expansion** (`val r8f = s23`, `val r10f = s25`): the goal's
+   `r8f = word_sub (word_add sum_s12 (word 1)) mask` and `r10f = …` must be
+   identified with `sum_s23`/`sum_s25` via `VAL_WORD_SUB`/`VAL_WORD_ADD` and the
+   borrow carry `carry_s23`/`carry_s24`.  *Not done.*
+3. **Real→num transfer** of the needed `DESUM_RULE` equations.  The subset
+   required is **17 limb equations**: `s7,s8,s9,s10,s11` (5, fold-1),
+   `s12,s13,s14,s15,s16,s17,s18,s19` (8, fold-2 and `+C`), `s23,s24,s25,s26`
+   (4, borrow), plus `mask + c19 = 1` and `c26 = 0`.
+   Each carries a `val(word_add …)` mod-`2^64` gate that must be resolved with
+   `VAL_WORD_ADD` + the limb `< 2^64` bound (and the matching carry, e.g.
+   `val(word_add s15 (word c18)) + 2^64*c19 = s15 + c18`) before `REAL_OF_NUM_*`
+   gives a `num` equation.  **0 transferred in-kernel this step** (the transfer
+   needs the mod-`2^64` gate lemmas, analysed but not completed).
+4. **Fold-2 → recurrence**: `w2 = w1 + c10` where `w1 = Σ B^k·s_{7+k}`, then
+   `DEV_DIGIT_RECURRENCE` (`m`, `d = bigdigit n i`, `thi = b3`, `h = c10`).
+   Needs the register-step bridges `s13 = val(word_add s12 (word carry))` … as
+   `num` no-wrap facts.  *Not done.*
+5. **`DEV_HIGHDIGIT_STEP` transport**: `(m*B + d) MOD n = (n DIV B^i) MOD n`.
+   *Not done.*
+
+Steps 1 is kernel-checked; 2–5 remain.  `DEV_CORR_TELESCOPE` is the reusable
+arithmetic engine for the correction half; the obstruction is the word-level
+expansion and the real→num transfer through the `val(word_add …)` mod gates, not
+the modular algebra.
+
+### 14.4 Verdicts
+
+- **L = 4:** not settled.  Preservation residual is the isolated bignum equality
+  (§14.2); the two easy conjuncts remain discharged (XCII.598d).
+- **L = 6, L = 8:** not kernel-run (gated on L = 4).
+- **Benchmark `x86.bignum_mod_n256`:** not emitted or captured.
+- **Ledger:** no rows.  **Coverage:** unchanged 272 / 898 (30.29 %).
+- Development-exposed; **no sealed claim**.  Captures this step: **0** (probe-only).
+
+### 14.5 Non-regression (verbatim)
+
+Only `research/dev-corpus/mod/dev_moduli_mod.ml` changed (the helper module);
+`src/tools/emit.rs` is unchanged, so the emitter emissions are byte-identical.
+
+```text
+30 named+corpus demont emissions   total=30 diff=0 (all MATCH)
+montmul refusals n=4..9            ok=6 of 6 (rc=1, no answer)
+
+schedule_reordering:      assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+
+cargo test --offline --lib                       981 passed; 0 failed
+cargo test --offline --test axis_a_ledger          7 passed; 0 failed
+cargo test --offline --test evidence_lifecycle    25 passed; 0 failed
+cargo test --offline --test structure_dispatch    33 passed; 0 failed; 5 ignored
+cargo test --offline --test tools_arith_derive   176 passed; 0 failed
+cargo test --offline --test tools_derive          33 passed; 0 failed
+cargo clippy --offline --all-targets             rc=0 (no warnings)
+```
+
+### 14.6 Census
+
+`src/` is unchanged this step, so the census is not re-refreshed; it remains the
+§13.8 state (272 rows, green).
+`evidence_dimensions --check-dimensions` and `evidence_lifecycle` stay green.
+
+### 14.7 Working tree
+
+```text
+ M research/dev-corpus/mod/dev_moduli_mod.ml
+```

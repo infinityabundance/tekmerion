@@ -71,3 +71,29 @@ let DEV_CORRECTION = prove(
   ASM_CASES_TAC `w2 < E - C` THEN ASM_REWRITE_TAC[] THEN
   RULE_ASSUM_TAC(REWRITE_RULE[NOT_LT]) THEN
   ASM_CASES_TAC `E <= w2 + C` THEN ASM_ARITH_TAC);;
+
+(* XCII.598e: the borrow+correction telescope for the L=4, C=1 step.
+   Given the +C and borrow-chain limb equations (nat plus forms) and
+   `mask + c19 = 1`, `c26 = 0`, the four final limbs reconstruct
+   `fin + n*c19 = w2` (n = 2^256-1).  Concrete powers keep it linear; note
+   `ARITH_TAC` proves the implication directly (do NOT strip first). *)
+let DEV_CORR_TELESCOPE = prove(
+  `!s12 s13 s14 s15 s16 s17 s18 s19 s23 s24 s25 s26 mask
+     c16 c17 c18 c19 c23 c24 c25 c26.
+      s16 + 18446744073709551616 * c16 = s12 + 1 /\
+      s17 + 18446744073709551616 * c17 = s13 + c16 /\
+      s18 + 18446744073709551616 * c18 = s14 + c17 /\
+      s19 + 18446744073709551616 * c19 = s15 + c18 /\
+      s23 + mask = s16 + 18446744073709551616 * c23 /\
+      s24 + c23 = s17 + 18446744073709551616 * c24 /\
+      s25 + c24 = s18 + 18446744073709551616 * c25 /\
+      s26 + c25 = s19 + 18446744073709551616 * c26 /\
+      mask + c19 = 1 /\ c26 = 0
+      ==> (s23 + 18446744073709551616 * s24
+           + 340282366920938463463374607431768211456 * s25
+           + 6277101735386680763835789423207666416102355444464034512896 * s26)
+          + 115792089237316195423570985008687907853269984665640564039457584007913129639935 * c19
+        = (s12 + 18446744073709551616 * s13
+           + 340282366920938463463374607431768211456 * s14
+           + 6277101735386680763835789423207666416102355444464034512896 * s15)`,
+  ARITH_TAC);;
