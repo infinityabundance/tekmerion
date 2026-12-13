@@ -1514,3 +1514,179 @@ the `emit.rs` edit.
  M src/tools/emit.rs
  M research/receipts/xcii598-varlen-mod.md
 ```
+
+---
+
+## 17. Continuation — the modular close is blocked at the fold-2 bridge (XCII.598h)
+
+### 17.1 What was checked (probes only; no capture this step)
+
+Starting from the live context (`DEV_TRANSFER_COUNT=18`, all 18 `num` limb
+equations present, XCII.598g), the planned close was the six telescoping/
+recurrence/transport steps of the brief. Each piece was isolated and run in a
+probe under `cap.sh 3G`. Notation below: `B = 2^64`, `B2 = B^2`, `B3 = B^3`,
+`E = B^4 = 2^256`, `N = E - 1`, `Fin = w23 + B*w24 + B2*w25 + B3*w26`,
+`F1 = w12 + B*w13 + B2*w14 + B3*w15`, `w1 = w7 + B*w8 + B2*w9 + B3*w10`,
+`tlo = a0*B + a1*B2 + a2*B3 + dd`.
+
+Pieces that **do** go through (kernel):
+
+* `c26 = 0` from the sbb borrow chain (`pieces.exe`):
+  ```text
+  C26=0 ARITH: PROVED
+  ```
+  (`!s16 s17 s18 s19 s23..s26 mask c23..c26.  bounds /\ mask <= L /\
+     s23+mask=s16+B*c23 /\ s24+c23=s17+B*c24 /\ s25+c24=s18+B*c25 /\
+     s26+c25=s19+B*c26 ==> c26 = 0`, `L = Σ B^k s{16+k}`). Small linear goal,
+  no MOD, no OOM (0.30 GB).
+* `val(word(1 - bitval b)) = 1 - bitval b` (`mask4.exe`: `VALWORD: PROVED`).
+  The full mask identity
+  `val(word_and(word_not(word_neg(word(bitval b))))(word 1)) = 1 - bitval b`
+  is true (numerically: `1` when `b=F`, `0` when `b=T`); the two-case
+  `WORD_BITWISE_RULE` proof needs a `word_neg(word 1)` reduction that
+  `WORD_REDUCE_CONV`/`WORD_BITWISE_RULE` do not perform for `word_neg`, so it was
+  not mechanised here — but this is a local word fact, not the blocker.
+
+### 17.2 The failing instantiation: the fold-2 bridge
+
+`DEV_CORR_TELESCOPE` **is** instantiabile: its premises map onto the `s12..s19`,
+`s23..s26` rows once the final-limb aliases `g16=w16 … g19=w19` are supplied
+(`read R8 s16 = sum_s16 = word_add sum_s12 (word 1)`, `read R9/R10/R11 s17.. =
+word_add sum_s1x …`), together with `mask + c19 = 1` and `c26 = 0` (both
+established in §17.1). It yields
+
+```text
+Fin + N*c19 = F1                                  (telescope)
+```
+
+`DEV_DIGIT_RECURRENCE` needs `w2 = w + h*C` with `w = w1`, `h = c10`, i.e.
+`w2 = w1 + c10`, and concludes `(m*B + d) MOD N = w2 MOD N`. To chain it to the
+telescope one must identify `w2` (the true after-both-folds value) with the
+telescope's `F1`, i.e. prove the **fold-2 bridge**
+
+```text
+F1 = w1 + c10
+    i.e.  w12 + B*w13 + B2*w14 + B3*w15 = (w7 + B*w8 + B2*w9 + B3*w10) + c10
+```
+
+This is **not a consequence of the 18 transferred `num` equations**. Explicit
+counter-valuation satisfying all 18 equations and every bound
+(`a_i < B`, `w_k < B`, carries/overflow `<= 1`, `m < N`, `mask + c19 = 1`,
+`c26 = 0`):
+
+```text
+a0=a1=a2=a3=dd=0 ; u13=1, u14=u15=0 ;
+c7=c8=c9=c10=c11=c12=c13=c14=c15=c16=c17=c18=c19=c23=c24=c25=c26=0 ;
+w7=w8=w9=w10=w11=w12=w14=w15=0 ; w13=1 ;
+w16=1 ; w17=1 ; w18=w19=0 ; w23=0 ; w24=1 ; w25=w26=0 ; mask=1 .
+```
+
+Check (`s7..s19`, `s23..s26`): `s7..s10` give `0=0`; `s13: 1+0=(0+1)+0` ✓;
+`s16: 1+0+0=0+0+0+1` ✓; `s17: 1+0+0=0+0+1+0` ✓; `s14,s15,s18,s19: 0=0` ✓;
+`s23: 0+1=1+0` ✓; `s24: 1+0=1+0` ✓; `s25,s26: 0=0` ✓. Here
+`F1 = B*1 = B` while `w1 + c10 = 0`, so `F1 ≠ w1 + c10`. The nested overflow
+atoms `u13,u14,u15` (the `bitval(2 EXP 64 <= …)` terms in the `s13/s14/s15`
+rows) are the free parameters that let the equations decouple `F1` from `w1+c10`.
+
+In that valuation the telescope gives `Fin = F1 = B` while the recurrence gives
+`(m*B+d) MOD N = (w1+c10) MOD N = 0`, so the two simply do not meet: the
+identity `Fin = (m*B+d) MOD N` is not implied by the equation set alone. The
+body is correct because `u13,u14,u15` are the *actual* carries of the word
+additions (word-level semantics), which the 18 `DESUM_RULE` equations do not
+pin. Establishing the fold-2 bridge therefore requires unfolding those overflow
+terms through `VAL_WORD_ADD` and the fold-2 register links
+(`read R8 s12 = word_add (read R8 s11) (read RBP s11)`, …) — a mechanism the
+brief does not include.
+
+### 17.3 The concrete-coefficient arithmetic wall (secondary)
+
+Even the pieces that *are* polynomial identities cannot be discharged at this
+cap. `FOLD1` (`tlo + a3 = w1 + c10*E`, true — it is `m*B+d = tlo + a3*E` with
+`tlo` substituted) fed to `ARITH_TAC` returns `linear_ineqs: no contradiction`
+on the huge `2^64/2^128/2^192/2^256` coefficients; `FOLD2`
+(`F1 = w1 + c10` with all bounds) **aborts at the cap**:
+
+```text
+FOLD1 (tlo+a3 = w1 + c10*E): FAILED … linear_ineqs: no contradiction
+FOLD2 (F1 = w1 + c10)      : allocation failure during minor GC
+cap.sh: group=909668 rc=134 sampled_group_peak_rss_kb=2877988   (2.88 GB, 3G)
+```
+
+A `CONV_TAC REAL_RING` lift cannot help either: `REAL_RING` ignores hypotheses
+(it proves a closed polynomial identity), and the fold identities are only
+consequences of the equation hypotheses. So the fold/telescope linear steps
+would need a theorem-proving route that does not exist at 3 G in this tree.
+
+### 17.4 Boundary recorded; stop
+
+- `DEV_CORR_TELESCOPE`: **instantiabile** (premises derivable) → `Fin + N*c19 = F1`.
+- `DEV_DIGIT_RECURRENCE`: instantiable for premises 1–2, but premis 3
+  (`w2 = w1 + c10`) cannot be identified with the telescope's `F1`. The
+  fold-2 bridge is **not derivable from the 18 equations** (§17.2 countermodel)
+  and is not recoverable by `ARITH_TAC`/`REAL_RING` at 3 G (§17.3).
+
+Per the brief ("record the exact goal at the boundary and which instantiation
+failed; stop; no new mechanism") the close was stopped here. No axiom, no third
+mechanism, no benchmark touched.
+
+Exact boundary goal:
+
+```text
+w12 + 2^64*w13 + 2^128*w14 + 2^192*w15
+  = (w7 + 2^64*w8 + 2^128*w9 + 2^192*w10) + c10
+```
+
+### 17.5 Verdicts
+
+- **L = 4:** not settled. Live transfer is 18/18 (XCII.598g); the modular close
+  is blocked at the fold-2 bridge (§17.2).
+- **L = 6, L = 8:** not kernel-run (gated on L = 4).
+- **Benchmark `x86.bignum_mod_n256.BIGNUM_MOD_N256_CORRECT`:** not emitted/
+  captured; no Windows sibling; no ledger rows; coverage unchanged
+  **272 / 898 (30.29 %)**. Development-exposed; **no sealed claim**.
+- Captures this continuation: **0** (probes only: `pieces`, `test_fold`,
+  `test_fold2`, `mask2`, `mask3`, `mask4`).
+
+### 17.6 Non-regression (verbatim)
+
+No `src/` change this step (the `e5b26f4` tree is unchanged); emissions are
+byte-identical.
+
+```text
+x86_madd                     ac6c4c0ed89f6988 169177 MATCH
+arm_demont_p256              f9e95c242bebbfd6   1681 MATCH
+arm_demont_p256k1            0dd3a8169b99fd28   5686 MATCH
+arm_demont_sm2               43e574f701658515   1680 MATCH
+arm_demont_p521              eb8d0c4e6abca7f4   6614 MATCH
+x86_p256_alt                 bd4904baaff7ae9d   2054 MATCH
+arm_corpus_demont_n4..n9      rc=0 MATCH  (6/6)
+x86_corpus_{lg,adx,sf}_n4..n9 rc=0 MATCH  (18/18)
+total=30 diff=0
+
+montmul refusals n=4..9      rc=1 out=no   (6 of 6)
+
+schedule_reordering:      assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+
+cargo test --offline --lib                       981 passed; 0 failed
+cargo test --offline --test axis_a_ledger          7 passed; 0 failed
+cargo test --offline --test evidence_lifecycle    25 passed; 0 failed
+cargo test --offline --test structure_dispatch    33 passed; 0 failed; 5 ignored
+cargo test --offline --test tools_arith_derive   176 passed; 0 failed
+cargo test --offline --test tools_derive          33 passed; 0 failed
+cargo clippy --offline --all-targets             rc=0 (no warnings)
+```
+
+`receipt_lint`: same five pre-existing offenders (`xcii572/576/582/583/589`);
+`xcii598` clean.
+
+### 17.7 Census
+
+`src/` unchanged this step → census **not** re-refreshed; `evidence_lifecycle`
+25 passed on the committed `e5b26f4` tree (emitter source sha unchanged).
+
+### 17.8 Working tree
+
+```text
+ M research/receipts/xcii598-varlen-mod.md
+```
