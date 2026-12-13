@@ -7,8 +7,9 @@ per-answer totals by a constant).
 
 ## [Unreleased]
 
-Documentation and admission hardening after `v0.5.1`. The coverage count is unchanged at
-**256/898 (212 generated + 44 transplanted)**; the entries below record the source, evidence and
+Documentation and admission hardening after `v0.5.1`. The coverage count is now
+**258/898 (214 generated + 44 transplanted)** — the two ARM Montgomery reduction closes
+(XCII.564/XCII.565/XCII.566); the entries below record the source, evidence and
 kernel work that landed after the tag, with each limit stated.
 
 ### Evidence binding and claim authority

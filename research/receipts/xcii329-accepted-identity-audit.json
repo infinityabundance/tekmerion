@@ -1,12 +1,12 @@
 {
  "engine_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
- "engine_sha256": "ea4ed837217270a882985ccc0f6dcab099562499794b9e5fcbe11eb0503b2180",
+ "engine_sha256": "ebc4a97aaee736bc0910b4b43e30943cb5b1e9638a9a0f461ef48514d6f5bfe5",
  "generated_by": "tools/current_evidence.py",
  "kernel_environment_sha256": "1e9f1b3901ced3a0c23b869542e4023ff4d0fa77c2a49d706ec320ca268506d4",
- "ledger_sha256": "149980ff92b0321126350ee4f6d35a9e7ecd8c3e67263542e7f7924c9d3a51e3",
+ "ledger_sha256": "42b3f7ab01f593b9a972f4ec44a87305da05217b5296010ea725192a5c5c9e50",
  "missing": [],
  "note": "answer_sha256 is the accepted/current identity after folding the validated identity-rebinding extensions over the base replay rows; it is not a fresh emission",
- "replay_sha256": "149980ff92b0321126350ee4f6d35a9e7ecd8c3e67263542e7f7924c9d3a51e3",
+ "replay_sha256": "42b3f7ab01f593b9a972f4ec44a87305da05217b5296010ea725192a5c5c9e50",
  "schema": "tekmerion.current-identity-audit.v1",
  "source": "research/receipts/xcii25-dependency-closed-replay.json",
  "target_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
@@ -124,6 +124,18 @@
    "arch": "arm",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "arm.bignum_ctz.BIGNUM_CTZ_CORRECT"
+  },
+  {
+   "answer_sha256": "f9e95c242bebbfd62c1c89dd4da49dee66ad24e943d311e95d7ea5a9d0790638",
+   "arch": "arm",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT"
+  },
+  {
+   "answer_sha256": "43e574f7016585158a532fa94916176b1f4ce40fcb53fd7150f6f9f61c247bf7",
+   "arch": "arm",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
   },
   {
    "answer_sha256": "4b21923bae5adf2322c3316dfdcd86a2ba7a5e15d539ec5e50a73720ce3ab86e",

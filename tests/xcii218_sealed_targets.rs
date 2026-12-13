@@ -205,9 +205,11 @@ fn no_sealed_target_is_in_the_256() {
         }
         status.insert(task.clone(), state.clone());
     }
-    // 256 = the 255 prior rows plus x86.bignum_madd, reinstated by the sealed
-    // CheckedVerdict in research/receipts/xcii403-madd-closure.md.
-    assert_eq!(accepted, 256, "the retrospective official set is 256 rows");
+    // 258 = the 256 prior rows plus the two ARM Montgomery reduction closes
+    // (arm.bignum_demont_p256, arm.bignum_demont_sm2) admitted by XCII.564/565;
+    // the 256th was x86.bignum_madd, reinstated by the sealed CheckedVerdict in
+    // research/receipts/xcii403-madd-closure.md.
+    assert_eq!(accepted, 258, "the retrospective official set is 258 rows");
 
     for target in as_array(&manifest(), "targets") {
         let task = as_str(target, "task");
@@ -216,7 +218,7 @@ fn no_sealed_target_is_in_the_256() {
             .unwrap_or_else(|| panic!("sealed target {task} is not a coverage.csv row"));
         assert_ne!(
             state, "official_accepted",
-            "sealed target {task} is one of the 256 retrospective answers"
+            "sealed target {task} is one of the 258 retrospective answers"
         );
     }
 }

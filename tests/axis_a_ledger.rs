@@ -54,10 +54,10 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    // 256 = the 255 prior rows plus x86.bignum_madd, reinstated by the sealed
-    // CheckedVerdict in research/receipts/xcii403-madd-closure.md (hyp=0,
-    // frees=0, axiom_mask=[1,2,3]).
-    assert_eq!(ledger_ok.len(), 256, "exactly 256 official_accepted rows");
+    // 258 = the 256 prior rows plus the two ARM Montgomery reduction closes
+    // (arm.bignum_demont_p256, arm.bignum_demont_sm2) admitted by XCII.564
+    // (official OK) and XCII.565 (dependency-closed PASS).
+    assert_eq!(ledger_ok.len(), 258, "exactly 258 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     // XCII.81 superseded the two `bignum_madd` rows; XCII.246 re-admitted the
@@ -81,6 +81,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii14-official-eval-karatsuba-3limb.csv",
         "research/receipts/xcii15-official-eval-x86-fastmul.csv",
         "research/receipts/xcii16-official-eval-modp.csv",
+        "research/receipts/xcii564-official-eval-demont.csv",
         "research/receipts/xcii17-official-eval-montgomery.csv",
         "research/receipts/xcii18-official-eval-amontmul.csv",
         "research/receipts/xcii19-official-eval-x86-montgomery.csv",
@@ -116,8 +117,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        256,
-        "the verdict CSVs have 256 OK rows in total"
+        258,
+        "the verdict CSVs have 258 OK rows in total (XCII.564 adds the two demont rows)"
     );
     // XCII.403 reinstated x86.bignum_madd (sealed CheckedVerdict), so the
     // superseded set is now empty; the historical XCII.81 event remains in
@@ -152,9 +153,9 @@ fn machine_readable_summary_agrees() {
     };
 
     let total = 898.0;
-    // x86.bignum_madd is the 256th accepted row (sealed XCII.403), so the
-    // summary's superseded count falls from 1 to 0.
-    let accepted = 256.0;
+    // x86.bignum_madd is the 256th accepted row (sealed XCII.403); XCII.564/565
+    // then add the two ARM Montgomery reduction closes (258).
+    let accepted = 258.0;
     let failed = 0.0;
     let superseded = 0.0;
     assert_eq!(num("total"), total, "summary total");
@@ -454,6 +455,12 @@ fn every_accepted_task_carries_a_solver_label() {
             "arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT",
             "x86.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT",
             "x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT",
+            // XCII.564/565: the two ARM Montgomery reduction closes emit a
+            // solver-free tactic (no CSAT_PROVE/BRIDGE_FINISH in the applied
+            // body); the generated partial answer is reproduced by the current
+            // emitter and replays PASS 1,2,3.
+            "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
+            "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -480,13 +487,14 @@ fn every_accepted_task_carries_a_solver_label() {
          XCII.55), and the four XCII.58 small-shift closes \
          (`{{arm,x86}}.bignum_{{shl_small,shr_small}}`), plus the ARM
          `bignum_madd` close re-emitted and re-evaluated in XCII.245/XCII.246
-         and the x86 `madd` sealed close in XCII.403 — none invokes \
+         and the x86 `madd` sealed close in XCII.403, plus the two ARM
+         Montgomery reduction closes (XCII.564/565) — none invokes \
          CSAT/BRIDGE_FINISH in its applied tactic",
     );
     assert_eq!(
         free.len() + assisted,
-        256,
-        "all 256 accepted rows are labelled"
+        258,
+        "all 258 accepted rows are labelled"
     );
 }
 
@@ -551,14 +559,17 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // `ported` (XCII.245 re-emitted the answer — goal 1 zero-trip close):
     // ported 71 -> 72, totals 253 -> 254.  XCII.403 then added the sealed x86
     // bignum_madd row; that row is outside this historical 255-row
-    // measurement, so the counts stay 116/72/67 and their sum stays 255.
+    // measurement.  XCII.564/565 add the two ARM Montgomery reduction closes,
+    // whose partial answers measure `lcs_coverage = 0.995305` against their
+    // upstream proofs (token_lcs 212 / body 213), i.e. `ported`: 72 -> 74, and
+    // the population grows from 255 to 257.
     assert_eq!(counts.get("structural"), Some(&116), "structural count");
-    assert_eq!(counts.get("ported"), Some(&72), "ported count");
+    assert_eq!(counts.get("ported"), Some(&74), "ported count");
     assert_eq!(counts.get("mixed"), Some(&67), "mixed count");
     assert_eq!(
         counts.values().sum::<usize>(),
-        255,
-        "all 255 rows of the measured population are counted"
+        257,
+        "all 257 rows of the measured population are counted"
     );
 
     // The ledger's provenance column and the machine-readable audit must agree
@@ -764,8 +775,10 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // XCII.246 re-admits the ARM bignum_madd close (generated): 209 -> 210.
     // XCII.321 admits the generated x86 muladd10 muladd_const close: 210 -> 211.
     // XCII.403 adds the sealed x86 bignum_madd row, which is outside this
-    // prior-255-row census (see the loop above).
-    assert_eq!(generated, 211, "generated construction count");
+    // prior-255-row census (see the loop above).  XCII.564/565 add the two ARM
+    // Montgomery reduction closes, both `generated:` by the XCII.558
+    // constructor: 211 -> 213, population 255 -> 257.
+    assert_eq!(generated, 213, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,
@@ -773,8 +786,8 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     );
     assert_eq!(
         generated + transplanted + unrecorded,
-        255,
-        "the construction census is the prior 255-row population"
+        257,
+        "the construction census is the prior 255-row population plus the two demont rows"
     );
 
     // The README's structural headline is the *generated* text-structural set.

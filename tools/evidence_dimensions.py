@@ -517,6 +517,7 @@ VERDICT_RECEIPTS = [
     "xcii14-official-eval-karatsuba-3limb.csv",
     "xcii15-official-eval-x86-fastmul.csv",
     "xcii16-official-eval-modp.csv",
+    "xcii564-official-eval-demont.csv",
     "xcii17-official-eval-montgomery.csv",
     "xcii18-official-eval-amontmul.csv",
     "xcii19-official-eval-x86-montgomery.csv",
