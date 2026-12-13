@@ -3811,6 +3811,17 @@ struct MontReductionPlan {
     /// rotate/`extr` pattern, as in the special-prime `p521` routine), the
     /// decoded right-shift amount.  `None` for the arithmetic folds.
     shift_fold: Option<MontShiftFold>,
+    /// The number of decoded `neg` steps in the performed slice.  The x86
+    /// `_alt` folds catch a borrow with `sbb r,r; neg r` and subtract the
+    /// negated value (`sub x, (neg y)`); the generic x86 accumulator stepper
+    /// does not rewrite that form, so a non-zero count selects the per-step
+    /// loop the hand proofs use (see [`mont_reduction_simulation`]).
+    x86_neg: usize,
+    /// The number of decoded `cmov*` steps.  A conditional move reads the
+    /// flags and writes a register, so the per-step loop (which can insert the
+    /// `word_neg` rewrite before accumulating) is the only safe simulation;
+    /// the bulk `X86_ACCSTEPS_TAC` form cannot summarise it.
+    x86_cmov: usize,
 }
 
 /// The register-level shape of a decoded shift-only fold, read from the object
@@ -4199,6 +4210,20 @@ fn plan_mont_reduction(
         .unwrap_or_else(|| ("x".to_string(), limbs));
     let multiplier_fold = decode_mont_multiplier_fold(&steps, executed, limbs);
     let shift_fold = decode_mont_shift_fold(&steps, executed, limbs);
+    // The x86 folds catch a borrow by materialising `0 - cf` with `sbb r,r`
+    // and then negating it; the accumulator rewrite `sub x,(neg y) = x + y`
+    // and the terminal `neg (neg x) = x` are what make the arithmetic close
+    // see a pure add chain.  Count them from the performed slice only.
+    let x86_neg = steps
+        .iter()
+        .take(executed)
+        .filter(|s| s.mnemonic == "neg" || s.mnemonic == "negs")
+        .count();
+    let x86_cmov = steps
+        .iter()
+        .take(executed)
+        .filter(|s| s.mnemonic.starts_with("cmov"))
+        .count();
     Ok(MontReductionPlan {
         arch,
         modulus: modulus.clone(),
@@ -4210,6 +4235,8 @@ fn plan_mont_reduction(
         input_digits,
         multiplier_fold,
         shift_fold,
+        x86_neg,
+        x86_cmov,
     })
 }
 
@@ -4221,6 +4248,22 @@ fn mont_reduction_simulation(plan: &MontReductionPlan, exec: &str) -> String {
     let n = plan.executed;
     match plan.arch {
         "arm" => format!("ARM_ACCSTEPS_TAC {exec} (1--{n}) (1--{n})"),
+        // A `neg`/`cmov` in the fold needs the per-step simulation: the
+        // `_alt` borrow chain subtracts a negated register, and
+        // `ACCUMULATE_ARITH_TAC` only recognises it after rewriting
+        // `word_sub x (word_neg y)` to `word_add x y`; the terminal `neg`
+        // that restores the sign is folded by `WORD_NEG_NEG`.  Both rewrites
+        // are unconditional word identities, so this stays keyed on the
+        // decoded instruction mix rather than on a task id or modulus.
+        _ if plan.x86_neg > 0 || plan.x86_cmov > 0 => format!(
+            "MAP_EVERY (fun n ->\n\
+  X86_STEPS_TAC {exec} [n] THEN\n\
+  RULE_ASSUM_TAC(REWRITE_RULE[WORD_RULE\n\
+   `word_sub x (word_neg y):int64 = word_add x y`]) THEN\n\
+  TRY(ACCUMULATE_ARITH_TAC(\"s\"^string_of_int n)))\n\
+ (1--{n}) THEN\n\
+RULE_ASSUM_TAC(REWRITE_RULE[WORD_NEG_NEG])"
+        ),
         _ => format!("X86_ACCSTEPS_TAC {exec} (1--{n}) (1--{n})"),
     }
 }
@@ -4688,7 +4731,7 @@ fn build_mont_reduction_x86(
         last: plan.executed,
         entry,
         end,
-        uses_neg: false,
+        uses_neg: plan.x86_neg > 0,
         strict_applied: false,
     })
 }
@@ -40261,6 +40304,8 @@ mod constructive_shape_tests {
             input_digits: 4,
             multiplier_fold: None,
             shift_fold: None,
+            x86_neg: 0,
+            x86_cmov: 0,
         };
         let tactic = mont_reduction_tactic(&plan, "BIGNUM_DEMONT_P256_EXEC");
         assert!(
@@ -40272,6 +40317,53 @@ mod constructive_shape_tests {
             "{tactic}"
         );
         assert!(!tactic.contains("MESON"), "{tactic}");
+    }
+
+    /// A decoded x86 fold with `neg`/`cmov` steps is simulated per instruction so
+    /// the `word_sub x (word_neg y)` and `word_neg (word_neg x)` rewrites can run
+    /// before the accumulator sees the step; a fold without them keeps the bulk
+    /// `X86_ACCSTEPS_TAC` form.  Keyed on the decoded counts, never on the task.
+    #[test]
+    fn x86_neg_fold_uses_the_per_step_accumulator_loop() {
+        let base = |x86_neg: usize, x86_cmov: usize| MontReductionPlan {
+            arch: "x86",
+            modulus: "p_256".to_string(),
+            operand: "a".to_string(),
+            factor_bits: 256,
+            limbs: 4,
+            executed: 59,
+            input_pointer: "x".to_string(),
+            input_digits: 4,
+            multiplier_fold: None,
+            shift_fold: None,
+            x86_neg,
+            x86_cmov,
+        };
+        let neg = base(7, 0);
+        let sim = mont_reduction_simulation(&neg, "BIGNUM_DEMONT_P256_ALT_EXEC");
+        assert!(
+            sim.contains("X86_STEPS_TAC BIGNUM_DEMONT_P256_ALT_EXEC [n]"),
+            "{sim}"
+        );
+        assert!(
+            sim.contains("`word_sub x (word_neg y):int64 = word_add x y`"),
+            "{sim}"
+        );
+        assert!(
+            sim.contains("RULE_ASSUM_TAC(REWRITE_RULE[WORD_NEG_NEG])"),
+            "{sim}"
+        );
+        assert!(!sim.contains("X86_ACCSTEPS_TAC"), "{sim}");
+        assert!(sim.contains("(1--59)"), "{sim}");
+
+        let cmov = base(0, 2);
+        assert!(mont_reduction_simulation(&cmov, "E").contains("X86_STEPS_TAC E [n]"));
+
+        let plain = base(0, 0);
+        assert_eq!(
+            mont_reduction_simulation(&plain, "E"),
+            "X86_ACCSTEPS_TAC E (1--59) (1--59)"
+        );
     }
 
     /// The multiplier fold is keyed on the decoded `mul`/`umulh` pattern, not the
