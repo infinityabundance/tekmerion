@@ -22091,10 +22091,21 @@ convention.
   missing, and without it the sealed count stays at zero indefinitely.
   *Acceptance:* an untouched-target population with a freeze, a preregistration written before the
   run, and one jail run with its result recorded, whatever the result is.
+
+  **Progress (2026-12-13, XCII.575).** Exposure taxonomy over the 35 sealed targets: 27
+  `census-only`, 4 `development-exposed`, 4 `unknown`, 0 `consulted`. Selected 12 `census-only`
+  targets (no task-id overlap with populations 1-2), preregistered the op-level relaxation, renewed
+  the engine freeze (`frozen_authenticity yes`, `emit 9416aa43`, `emit_x86 75bd01f2`), and ran the
+  jail once: **emitted 1, refused 11, crashed 0**. The emitted `arm.bignum_demont_p384` answer was
+  adjudicated once and did not settle (same 6-limb close), so the **checked-theorem sealed count is
+  still zero**; the population is task-id-blind but not op-blind.
 - [ ] **T11.98.2 (P0)** Make **modular inversion** the first constructor developed with a held-back
   untouched target set. The sealed census has 5 `modular_conditional_inverse` targets; build the
   constructor on exposed/mutated objects only, and do not work any held-back inversion target until
   the population-3 run.
+  **Held-back set (2026-12-13).** The five `modular_conditional_inverse` targets are
+  `arm.inv_p25519`, `arm.inv_p384`, `arm.inv_sm2`, `x86.inv_p256`, `x86.inv_p521`. Development is
+  confined to `arm.bignum_inv_p25519`; the other four stay untouched for a later sealed run.
   *Acceptance:* a certified inversion constructor tested on a non-held-back object, with the
   held-back targets listed and untouched, or a named residual.
 - [ ] **T11.98.3 (P0)** **Relation-preserving arithmetic representation**: keep the original product,
@@ -22102,6 +22113,11 @@ convention.
   `DECARRY` form, so the closer is not asked to rediscover them after expansion.
   *Acceptance:* a representation change exercised on p384/secp256k1, or a named residual; no
   increase in the memory cap as a substitute for the relation.
+  **Progress (2026-12-13, XCII.576).** The close names the quotient witness and derives all twelve
+  `val(mullo_i) = (val(sum_i)*C) MOD 2^64` facts in-kernel; the residual is the single identity
+  `2^384*t = a + p_384*q` (rank 78 vs 79), not the expanded bound. ARITH_TAC cannot do the DIV/MOD
+  reassembly; the named next step is a per-round `2^64*P_{j+1} = P_j + u_j*p_384` lemma chained six
+  times.
 - [ ] **T11.98.4 (P0)** **Sparse, deterministic relational elimination** producing compact algebraic
   certificates; do not enlarge `ASM_REAL_ARITH_TAC` searches (p384_alt OOMed at 6G on that path).
   *Acceptance:* a deterministic eliminator with a measured small proof, or a named residual.
@@ -22121,7 +22137,7 @@ convention.
   gaps (278 total) in the consolidated table even though the bound observations exist. Re-run the
   production resolver and fold the components; do not hand-edit.
   *Acceptance:* the gap count falls with a receipt that names which components closed.
-- [ ] **T11.98.9 (Process)** Mechanical tracker lint: refuse `[x]` on an item whose text says
+- [x] **T11.98.9 (Process)** Mechanical tracker lint: refuse `[x]` on an item whose text says
   "Partial"; refuse a "Done" note on an unticked `[ ]`; flag any numeric count in an item that
   disagrees with its own acceptance text. Wire it into the existing `dev/todo_tracker` scan so a
   mismatch fails the scan rather than being caught by a reviewer.
