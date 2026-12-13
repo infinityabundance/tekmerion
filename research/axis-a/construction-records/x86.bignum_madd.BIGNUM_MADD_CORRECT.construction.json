@@ -439,7 +439,7 @@
         "name": "PASS_CLOSE_TACTIC",
         "kind": "text",
         "source": "src/tools/arith_derive/pass_close.rs",
-        "lines": 712,
+        "lines": 791,
         "line_start": 29,
         "line_end": 652,
         "keyed_on": "VarArith::Madd",

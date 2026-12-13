@@ -918,7 +918,7 @@ fn the_hand_guided_construction_record_is_valid() {
     assert!(
         report.contains("hand_authored_texts 6 routine_specific=1")
             && report.contains("PASS_CLOSE_TACTIC kind=text")
-            && report.contains("lines=712"),
+            && report.contains("lines=791"),
         "the routine-specific closing template must be counted; output:\n{report}"
     );
     // The historical arrays are retained as input; the count is the number of
@@ -1090,10 +1090,10 @@ fn the_hand_choices_tool_counts_the_routine_specific_closing() {
     assert!(
         report.contains(
             "hand-authored: PASS_CLOSE_TACTIC \
-             (src/tools/arith_derive/pass_close.rs, 712 lines, keyed on VarArith::Madd, \
+             (src/tools/arith_derive/pass_close.rs, 791 lines, keyed on VarArith::Madd, \
              routine-specific"
         ),
-        "the inventory entry must name its source and 712 lines; output:\n{report}"
+        "the inventory entry must name its source and 791 lines; output:\n{report}"
     );
     assert!(
         report.contains(

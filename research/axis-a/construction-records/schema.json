@@ -117,7 +117,7 @@
         "required": ["kind", "path", "sha256"],
         "properties": {
           "kind": {
-            "enum": ["receipt", "harness", "emitter-attempt", "observation-refusal", "artifact", "other"]
+            "enum": ["receipt", "harness", "emitter-attempt", "observation-refusal", "observation", "artifact", "other"]
           },
           "path": {"type": "string", "description": "Repository-relative (or absolute) path; the generator re-hashes the bytes."},
           "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
