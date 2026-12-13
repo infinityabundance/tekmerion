@@ -474,3 +474,109 @@ the previous identity `c816a5fd…`; `evidence_lifecycle` is green at it.
 
 (Everything else from the first round is unchanged; the tactics, parsed
 goal files and capture workdirs are under the git-ignored `.bench/xcii589/**`.)
+
+# Continuation 2 — the abstract telescope, and the phantom-carry residual
+
+Same branch/HEAD; no commit/push/tag, no subagent, no human proof. This round
+used **8 HOL processes** (the budget), one at a time under
+`--cap 3G --timeout 900`; peak `sampled_group_peak_rss_kb` ≈ **300 MB**. No
+benchmark target was touched. **No `src/` change was made**, so the census was
+**not refreshed** (`evidence_lifecycle` is green at `c816a5fd…`).
+
+## 10.1 The abstract telescope (statement and proof)
+
+The telescope is stated over fresh product atoms `p_ij`, with no reference to
+`x_i·y_j`:
+
+```
+MONT_ABS(n=4):
+  !p00 p01 ... p33  (all hi_ij, lo_ij, product carries, sum_s*, carry_s*,
+                      q0..q3, mulhi/mullo of q_i*C, R0..R3, top).
+    (AND over i,j:  p_ij = 2^64 * hi_ij + lo_ij)
+    AND (AND over the decoded product accumulation facts)
+    AND (AND over the decoded reduction pins / borrow chain)
+    AND (AND over the q_i*C splits)
+    AND (AND over the top accumulation)
+  ==> 2^256 * (R0 + 2^64 R1 + 2^128 R2 + 2^192 R3 + 2^256 top)
+      = (sum_ij p_ij * 2^(64(i+j))) + 2^256*q
+        - (2^64*(mulhi(q0*C) + 2^64 mulhi(q1*C) + ...) + (mullo(q0*C) + ...))
+```
+
+This is exactly the §3 system (`p_ij` is the `prod` atom there). It is proved
+linearly, with no product of two variables:
+
+* exact `QQ` rank at every width: `rank(A) = rank([A;E])`
+  (n=4: 124/124; n=5: 185/185; n=6: 258/258; n=7: 343/343;
+  n=8: 440/440; n=9: 549/549);
+* an integral λ (n=4: 116 non-zeros, the vector in §3);
+* `linear_certificate::find_certificate` returns the certificate for the n=4
+  instance (`the_montmul_product_reduction_telescope_is_an_integer_certificate`,
+  green).
+
+So the abstract product step is settled: `p_ij` are atoms throughout, and the
+linear QE never sees `x_i*y_j`.
+
+## 10.2 Instantiation `p_ij := val(x_i)*val(y_j)` and the exact residual
+
+The concrete `PROD4` (§9.1) closes, and instantiating the abstract telescope
+with `p_ij := &(val x_i) * &(val y_j)` reduces the goal to the captured
+accumulator facts. Parsing those facts back (131 linear facts, 313 atoms) gives
+
+```
+rank(A)=131   rank([A;E])=132   in_span=False
+null direction: val(mulhi_s105) - 2^64*bitval(carry_s108)
+```
+
+This is **not** a product-assembly gap. It is the accumulator's *phantom*
+half-carry: `adcs hi, hi, xzr` introduces a bit carry `carry_s108` that is never
+consumed, so the linear facts admit the gauge `hi += 2^64, carry += 1`. The
+`p_ij` atoms do not remove it (they define the product independently). Adding
+the 16 product splits `p_ij = 2^64*hi+lo` and
+* all **315** word/bit bounds `&(val w) < &2^64`, `&0 <= &(bitval b) <= &1`
+  (for every `val`/`bitval` atom in the facts)
+
+was tried; `REAL_ARITH` still reports `linear_ineqs: no contradiction` at the
+same rank-1 direction. The bound that would kill it is the *word* upper bound on
+the high word (`val(mulhi_s105) < 2^64`), which is present, but the gauge also
+shifts the dead carry, and the accumulator's linear facts do not tie
+`carry_s108` to the used `sum_s108`/store. Closing it needs the accumulator's
+register-move/store link (a `mov`-level fact) or a direct proof that
+`bitval(carry_s108)=0` from the product bound `hi*... < 2^128` — a new mechanism,
+so this round stops per the brief. Evidence:
+`.bench/xcii589/fail_ant.txt`, `fail_con.txt`,
+`capture-tel-n4m/verdict.transcript`, and the 315 bound lines in
+`.bench/xcii589/bounds_n4.txt`.
+
+## 10.3 Per-width verdicts and the benchmark core
+
+* n = 4: product assembly **closed** (`TELESCOPE_OK`); corpus telescope **not
+  settled** (the phantom-carry rank-1 residual).
+* n = 5..9: **not attempted** (gated on n = 4).
+* `arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORE_CORRECT`: **not attempted**
+  (gated on all six widths).
+
+## 10.4 Non-regression (this round, verbatim)
+
+No `src/` change, so the emitter bytes and answers are unchanged; re-run:
+
+```
+nonreg.py: total=30 diff=0
+cargo test --offline --lib arith                        350 passed; 0 failed
+cargo test --offline --lib constructive_shape_tests      21 passed; 0 failed
+cargo test --offline --lib linear_certificate             8 passed; 0 failed
+cargo test --offline --test evidence_lifecycle           25 passed; 0 failed
+cargo test --offline --test axis_a_ledger                 7 passed; 0 failed
+cargo clippy --offline --all-targets -- -D warnings       rc=0
+sweep: schedule_reordering assembled=50 identical=50; instruction_substitution assembled=50 identical=50
+```
+
+## 10.5 Census
+
+**Not refreshed**: no `src/**/*.rs` change this round. The recorded source
+identity remains `c816a5fd…`; `evidence_lifecycle` is green.
+
+## 10.6 Working tree after this round
+
+```
+ M research/receipts/xcii589-montmul-core.md
+```
