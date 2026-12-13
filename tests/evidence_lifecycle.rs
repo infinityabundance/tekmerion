@@ -193,8 +193,13 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the 256th row's construction must be unbound, so it stays not admissible; output:\n{generation_report}"
     );
     assert!(
-        generation_report.contains("observation_denominator 222 admitted, 34 refused, of 256"),
-        "the observation denominator must be reported exactly; output:\n{generation_report}"
+        generation_report.contains(
+            "observation_denominator 226 admitted, 33 refused, of 259 \
+             (benchmark 223/256, extra 3/3)"
+        ),
+        "the observation denominator must be reported exactly, split into the \
+         benchmark population and the extra (non-benchmark) observations; \
+         output:\n{generation_report}"
     );
 
     let check = run(&["--check-dimensions", &out_str]);

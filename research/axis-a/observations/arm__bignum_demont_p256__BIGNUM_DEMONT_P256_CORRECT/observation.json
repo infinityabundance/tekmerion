@@ -239,6 +239,8 @@
   },
   "identity_sha256": "08fe44daad42f51d28aaba3e55498ac6cc6e5934f925a04d34dba97c51ab71f9"
  },
+ "exposure": "development-exposed",
+ "exposure_record": "research/axis-a/construction-exposure.json",
  "kernel": {
   "doc": {
    "hol": {
@@ -343,7 +345,7 @@
  },
  "keys": {
   "K_construction": "a351d94a474327b736f8f2c5ff9ddd235b16b582b77d8143a38a44dff3244af9",
-  "K_observation": "f1ec264d5fce8fe858dc8d29acfcf23884b48762374379bb18427f93fcfd8f01",
+  "K_observation": "1e7014cbcb33ef6d52f6c8920661078b84ef3b857b00c50f0d9da650901101df",
   "K_proof": "29fab6785f8df30c8bd65217fa6d079f4648b6a41380eeab0e0ca2aa0be0c36c"
  },
  "observation": {
@@ -354,10 +356,10 @@
    2,
    3
   ],
-  "identity": "sealed-capture-adjudication",
+  "identity": "sealed-capture-adjudication/dev-exposed",
   "nfrees": 0,
   "nhyps": 0,
-  "sha256": "de1f28bbd69a437eef0ffbf5dbfa590eedb0d63cfe184ce9117e74115bc7d8b8",
+  "sha256": "a19d4130d54e325fbafb036fe55ae5b45055ecf86bc48c2793b8b12782b0e4ec",
   "status": "checked",
   "task": "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT"
  },

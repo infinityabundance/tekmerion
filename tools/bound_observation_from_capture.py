@@ -31,7 +31,14 @@ Usage (repository root):
         --object .bench/s2n-bignum/x86/generic/bignum_madd.o \\
         --statement .bench/xcii339/x86madd/query.txt \\
         --answer .bench/xcii440/sealed/answer.fed \\
+        --exposure development-exposed \\
+        --exposure-record research/axis-a/construction-exposure.json \\
         --record-name bound-observation.json --also-observation-json
+
+`--exposure` is **required** and is one of `development-exposed`,
+`clean-object`, `unknown`.  It is written to the record and also selects the
+observation `identity`: only a `clean-object` target may carry the unqualified
+`sealed-capture-adjudication` label (T11.96.1/T11.96.2).
 
 `--also-observation-json` writes a byte-identical `observation.json` beside the
 named record, because the shipped fold (`--bound-observations DIR`) discovers
@@ -59,6 +66,16 @@ import evidence_dimensions as ed  # noqa: E402
 import re_adjudicate as radj  # noqa: E402
 
 ADJ_SHA_RE = re.compile(r"sha256=([0-9a-f]{64})\b")
+
+# The observation identity is an evidence-class label, so it must never claim
+# "sealed" for a target whose construction was development-exposed.  The
+# qualifier is derived from the required `exposure` field (T11.96.1/T11.96.2).
+EXPOSURE_VALUES = ("development-exposed", "clean-object", "unknown")
+IDENTITY_BY_EXPOSURE = {
+    "clean-object": "sealed-capture-adjudication",
+    "development-exposed": "sealed-capture-adjudication/dev-exposed",
+    "unknown": "sealed-capture-adjudication/unknown",
+}
 
 
 def _manifest(workdir: str) -> dict[str, str]:
@@ -314,7 +331,7 @@ def build(args) -> dict:
         "nhyps": 0,
         "nfrees": 0,
         "arch": arch,
-        "identity": "sealed-capture-adjudication",
+        "identity": IDENTITY_BY_EXPOSURE[args.exposure],
     }
     observation_sha = current_evidence.observation_identity(observation_fields)
     verdict_fields = {
@@ -407,6 +424,8 @@ def build(args) -> dict:
         "schema": ed.BOUND_OBSERVATION_SCHEMA,
         "task": task,
         "arch": arch,
+        "exposure": args.exposure,
+        "exposure_record": (args.exposure_record.strip() or None),
         "adjudicated_at_utc": captured_mtime.isoformat(),
         "command": "reconstructed-from-sealed-capture (no invocation line in the capture log)",
         "workdir": radj.rel(workdir),
@@ -595,6 +614,18 @@ def main(argv):
     parser.add_argument("--object", required=True)
     parser.add_argument("--statement", required=True)
     parser.add_argument("--answer", required=True)
+    parser.add_argument(
+        "--exposure",
+        required=True,
+        choices=EXPOSURE_VALUES,
+        help="required construction-exposure class of the target",
+    )
+    parser.add_argument(
+        "--exposure-record",
+        default="",
+        help="path to the construction-exposure ledger (e.g. "
+        "research/axis-a/construction-exposure.json)",
+    )
     parser.add_argument("--record-name", default="bound-observation.json")
     parser.add_argument("--also-observation-json", action="store_true")
     parser.add_argument(

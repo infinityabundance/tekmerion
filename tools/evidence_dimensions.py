@@ -293,6 +293,34 @@ conflated with source reproducibility.
 one, or a synthetic fixture): every record must satisfy the hardened schema and
 its receipt digest is recomputed from the receipt file.
 
+T11.96.1 / T11.96.2.  `exposure` is a **required** field of a
+`bound-observation/v1` record: one of `development-exposed`, `clean-object`,
+`unknown`.  It travels with the observation so the evidence class is not kept
+only in a separate decision file.  A record without it is refused
+(`exposure:missing`); a value outside the set is refused (`exposure:invalid`).
+The 256 benchmark observations predate the field and are grandfathered; the
+requirement is enforced for the non-benchmark sealed-population observations
+this contract was introduced for, and for every record the builder writes.
+Only a `clean-object` target may carry the unqualified `sealed-capture-
+adjudication` identity; a `development-exposed` target must say
+`sealed-capture-adjudication/dev-exposed` and an `unknown` target
+`sealed-capture-adjudication/unknown`.  A 'sealed' identity on any other
+exposure class is refused.
+
+T11.96.4.  A null `audit_identity_split.historical_audit_answer_sha256` or
+`audit_identity_split.replay_answer_sha256` means **not applicable for this
+record's class**: the sealed capture adjudicated an emitter-only answer, so the
+historical-harness answer row does not exist for it.  It is not missing
+evidence and is never back-filled with a fabricated digest.
+
+T11.96.3 / T11.96.5.  `observation_denominator` reports the **current** state of
+each task directory: a historical refusal beside a current observation is
+superseded and is not counted as a current refusal, so the fold and
+directory-wide strict admission agree on the refused count.  With the benchmark
+population supplied it splits `benchmark A/256` from `extra B/N`; a bound
+observation for a theorem that is not an `official_accepted` benchmark row is
+reported in the extra population, never folded into the benchmark ratio.
+
 T11.68.6.  Every generated cell is the output of a named policy.  The table
 carries `construction_policy`, `admission_policy` and `reproducibility_policy`,
 and a `policy_differences` column: for any dimension whose regenerated value
@@ -3487,60 +3515,105 @@ def evidence_assessment(subject: str, policy: str, verdict: str, evidence: list)
     }
 
 
-def observation_denominator(directory: str) -> dict | None:
+def observation_denominator(directory: str, benchmark_tasks=None) -> dict | None:
     """Count observation task directories exactly as they stand on disk.
 
-    Returns `{admitted, refused, total, historical_total}` where `admitted` is
-    the number of `observation.json` records, `refused` the number of task
-    directories that carry only a `refusal.json`, and `total` every task
-    directory.  The historical population excludes the extra ledger row whose
-    refusal is `no-audited-answer-identity` (the 256th row), so the historical
-    denominator stays the 255-row population.
+    A directory's **current** state is its `observation.json` when present, else
+    its `refusal.json`; a historical refusal that sits beside a current
+    observation is superseded and is not counted as a current refusal.  This is
+    what makes the fold and directory-wide strict admission agree on the refused
+    count (T11.96.5); counting the superseded refusal as well produced the
+    spurious `34 refused` beside strict admission's `33`.
+
+    `total` is every task directory that carries either file.  When
+    `benchmark_tasks` is supplied, the counts are split into the
+    `official_accepted` benchmark population and the extra (non-benchmark)
+    observations (T11.96.3): an extra observation is a theorem admitted as a
+    bound observation but not a benchmark row.
     """
     if not directory or not os.path.isdir(directory):
         return None
     admitted = 0
     refused = 0
     total = 0
-    historical_extra = 0
+    split = benchmark_tasks is not None
+    benchmark = frozenset(benchmark_tasks or ())
+    benchmark_admitted = benchmark_refused = benchmark_total = 0
+    extra_admitted = extra_refused = extra_total = 0
     for name in sorted(os.listdir(directory)):
         task_dir = os.path.join(directory, name)
         if not os.path.isdir(task_dir):
             continue
-        has_observation = os.path.isfile(os.path.join(task_dir, "observation.json"))
+        observation_path = os.path.join(task_dir, "observation.json")
         refusal_path = os.path.join(task_dir, "refusal.json")
+        has_observation = os.path.isfile(observation_path)
         has_refusal = os.path.isfile(refusal_path)
         if not has_observation and not has_refusal:
             continue
         total += 1
+        task = name
         if has_observation:
             admitted += 1
-        if has_refusal:
-            refused += 1
-            reason = ""
             try:
-                reason = str((load_json(refusal_path) or {}).get("reason") or "")
-            except (OSError, json.JSONDecodeError):
-                reason = ""
-            if reason == "no-audited-answer-identity":
-                historical_extra += 1
+                task = str(load_json(observation_path).get("task") or name)
+            except (OSError, json.JSONDecodeError, AttributeError, TypeError):
+                task = name
+        else:
+            refused += 1
+            try:
+                task = str(load_json(refusal_path).get("task") or name)
+            except (OSError, json.JSONDecodeError, AttributeError, TypeError):
+                task = name
+        if split:
+            in_benchmark = task in benchmark
+            if in_benchmark:
+                benchmark_total += 1
+                if has_observation:
+                    benchmark_admitted += 1
+                else:
+                    benchmark_refused += 1
+            else:
+                extra_total += 1
+                if has_observation:
+                    extra_admitted += 1
+                else:
+                    extra_refused += 1
     if not total:
         return None
     return {
         "admitted": admitted,
         "refused": refused,
         "total": total,
-        "historical_total": total - historical_extra,
+        "split": split,
+        "benchmark_admitted": benchmark_admitted,
+        "benchmark_refused": benchmark_refused,
+        "benchmark_total": benchmark_total,
+        "extra_admitted": extra_admitted,
+        "extra_refused": extra_refused,
+        "extra_total": extra_total,
+        # Backwards-compatible names: the "historical" population is the
+        # benchmark population when a split is requested.
+        "historical_admitted": benchmark_admitted if split else admitted,
+        "historical_total": benchmark_total if split else total,
     }
 
 
 def denominator_line(counts: dict | None) -> str:
     if not counts:
         return "observation_denominator unavailable"
-    return (
+    line = (
         f"{counts['admitted']} admitted, {counts['refused']} refused, "
-        f"of {counts['total']} "
-        f"(historical {counts['admitted']}/{counts['historical_total']})"
+        f"of {counts['total']}"
+    )
+    if counts.get("split"):
+        return (
+            line
+            + f" (benchmark {counts['benchmark_admitted']}/{counts['benchmark_total']}, "
+            f"extra {counts['extra_admitted']}/{counts['extra_total']})"
+        )
+    return (
+        line
+        + f" (historical {counts['historical_admitted']}/{counts['historical_total']})"
     )
 
 
@@ -5100,6 +5173,100 @@ def check_admission_strict(path: str) -> int:
 
 
 BOUND_OBSERVATION_SCHEMA = "bound-observation/v1"
+# T11.96.1: `exposure` is a required field of a bound observation because the
+# evidence class must travel with the record, not only in a separate decision
+# file.  An invalid value is always refused.
+BOUND_OBSERVATION_EXPOSURES = ("development-exposed", "clean-object", "unknown")
+# T11.96.2: only a `clean-object` target may carry the unqualified "sealed"
+# label; a development-exposed or unknown target must qualify it.
+SEALED_OBSERVATION_IDENTITY = "sealed-capture-adjudication"
+EXPOSURE_IDENTITY_QUALIFIER = {
+    "development-exposed": "dev-exposed",
+    "unknown": "unknown",
+}
+
+
+def _benchmark_tasks() -> frozenset:
+    """Tasks in the `official_accepted` benchmark ledger, cached per process.
+
+    The 256 benchmark observations predate the exposure contract and this tool
+    may not rewrite them, so their missing `exposure` is grandfathered.  The
+    contract is enforced for the non-benchmark sealed-population observations
+    it was introduced for (T11.96.1).
+    """
+    cached = globals().get("_BENCHMARK_TASKS_CACHE")
+    if cached is not None:
+        return cached
+    tasks = set()
+    try:
+        with open(COVERAGE, "r", encoding="utf-8", newline="") as handle:
+            for row in csv.DictReader(handle):
+                if row.get("status") == "official_accepted":
+                    tasks.add(row.get("task", ""))
+    except OSError:
+        tasks = set()
+    frozen = frozenset(tasks)
+    globals()["_BENCHMARK_TASKS_CACHE"] = frozen
+    return frozen
+
+
+def exposure_problem(record: dict, require: bool = True) -> str:
+    """Return a refusal reason when `exposure` is missing or invalid.
+
+    `require=False` grandfathers a legacy record that predates the field; an
+    invalid value is always refused.
+    """
+    exposure = record.get("exposure")
+    if exposure is None:
+        if require:
+            return (
+                "exposure:missing: bound-observation/v1 requires exposure "
+                "(" + ", ".join(BOUND_OBSERVATION_EXPOSURES) + ")"
+            )
+        return ""
+    if not isinstance(exposure, str) or exposure not in BOUND_OBSERVATION_EXPOSURES:
+        return (
+            f"exposure:invalid:{exposure!r}: allowed "
+            + ", ".join(BOUND_OBSERVATION_EXPOSURES)
+        )
+    ledger = record.get("exposure_record")
+    if ledger is not None and (not isinstance(ledger, str) or not ledger.strip()):
+        return "exposure:exposure_record-empty"
+    return ""
+
+
+def identity_exposure_problem(record: dict, exposure) -> str:
+    """Refuse a 'sealed' identity unless the exposure is `clean-object`.
+
+    A `development-exposed` or `unknown` target may not claim the unqualified
+    `sealed-capture-adjudication` label; it must carry the matching qualifier
+    (T11.96.2).  A legacy record with no exposure is not relabelled here.
+    """
+    if exposure is None:
+        return ""
+    identity = (record.get("observation") or {}).get("identity")
+    if not isinstance(identity, str) or not identity:
+        return "identity:missing"
+    if exposure == "clean-object":
+        if identity in (
+            SEALED_OBSERVATION_IDENTITY,
+            SEALED_OBSERVATION_IDENTITY + "/clean-object",
+        ):
+            return ""
+        return f"identity:{identity!r}:claims-stronger-than-clean-object"
+    qualifier = EXPOSURE_IDENTITY_QUALIFIER[exposure]
+    expected = f"{SEALED_OBSERVATION_IDENTITY}/{qualifier}"
+    if identity == SEALED_OBSERVATION_IDENTITY:
+        return (
+            "identity:sealed-capture-adjudication-with-exposure:"
+            f"{exposure}: a sealed identity is only allowed when "
+            "exposure == clean-object"
+        )
+    if identity != expected:
+        return f"identity:{identity!r}:expected:{expected!r}:exposure:{exposure}"
+    return ""
+
+
 VERDICT_LINE_RE = re.compile(r"^===VERDICT=== (.+)$", re.MULTILINE)
 # The authoritative adjudication event is the capture log written by
 # `tools/sealed_capture.sh`: the sealed manifest, the exec constructor and the
@@ -5418,7 +5585,11 @@ def build_adjudication_for_record(record: dict):
     )
 
 
-def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
+def recompute_bound_observation(
+    record: dict,
+    check_recorded_keys: bool = True,
+    require_exposure: bool | None = None,
+):
     """Recompute every component of one bound observation from its bytes.
 
     Returns `(problems, recomputed)`.  `problems` is empty only when each of
@@ -5434,6 +5605,13 @@ def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
     stored `keys` block; every byte and every component is still recomputed.
     `--recompute-records` uses it to migrate records across a key-split change
     without re-running a proof.
+
+    `require_exposure` controls the required `exposure` field (T11.96.1): `None`
+    derives it from the benchmark ledger (legacy benchmark rows are grandfathered,
+    non-benchmark records are required to carry it), `True` always requires it and
+    `False` grandfathers it; an invalid value is always refused.  The
+    `observation.identity` must not claim `sealed-capture-adjudication` unless the
+    exposure is `clean-object` (T11.96.2).
     """
     problems: list[str] = []
     if not isinstance(record, dict):
@@ -5446,6 +5624,20 @@ def recompute_bound_observation(record: dict, check_recorded_keys: bool = True):
         problems.append("task:missing")
     if arch not in ("arm", "x86"):
         problems.append(f"arch:{arch!r}")
+    # T11.96.1/T11.96.2: exposure travels with the record, and a 'sealed'
+    # identity is only allowed for a clean-object target.  Legacy benchmark
+    # observations (which this tool may not rewrite) are grandfathered; every
+    # non-benchmark record must carry an exposure.
+    if require_exposure is None:
+        require_exposure = task not in _benchmark_tasks()
+    exposure = record.get("exposure")
+    exposure_issue = exposure_problem(record, require=require_exposure)
+    if exposure_issue:
+        problems.append(exposure_issue)
+    else:
+        identity_issue = identity_exposure_problem(record, exposure)
+        if identity_issue:
+            problems.append(identity_issue)
     if problems:
         return problems, {}
 
@@ -6239,10 +6431,11 @@ def check_bound_observations_strict(path: str) -> int:
     capture transcript consumed; a record without it, or one whose event names
     different certificate bytes, is refused.  An empty directory is refused.
 
-    T11.69.8: the population is reported exactly as it stands on disk -- every
-    task directory with an `observation.json` or a `refusal.json` is counted, so
-    the line reads `222 admitted, 34 refused, of 256` while the historical
-    population stays `222/255`.
+    T11.69.8 / T11.96.3: the population is reported exactly as it stands on disk --
+    every task directory with an `observation.json` or a `refusal.json` is counted --
+    and the summary is split into the `official_accepted` benchmark rows and the
+    extra (non-benchmark) observations, so a population-2 theorem is never folded
+    into the benchmark ratio.
     """
     refusal_only: list[tuple[str, str]] = []
     if os.path.isdir(path):
@@ -6310,9 +6503,13 @@ def check_bound_observations_strict(path: str) -> int:
 
     total = len(entries) + len(refusal_only)
     refused = len(refusals) + len(refusal_only)
-    historical_extra = sum(
-        1 for _task, reason in refusal_only if reason == "no-audited-answer-identity"
-    )
+    benchmark = _benchmark_tasks()
+    benchmark_admitted = sum(1 for task in admitted if task in benchmark)
+    extra_admitted = len(admitted) - benchmark_admitted
+    benchmark_refused = sum(
+        1 for task, _reason in refusals if task in benchmark
+    ) + sum(1 for task, _reason in refusal_only if task in benchmark)
+    extra_refused = refused - benchmark_refused
     print(
         "admission_mode strict "
         "(every mandatory component present, recomputed, bytes verified)"
@@ -6328,7 +6525,8 @@ def check_bound_observations_strict(path: str) -> int:
         print(f"  refuse {task}: recorded-refusal:{reason or '-'}")
     print(
         f"denominator {len(admitted)} admitted, {refused} refused, of {total} "
-        f"(historical {len(admitted)}/{total - historical_extra})"
+        f"(benchmark {benchmark_admitted}/{benchmark_admitted + benchmark_refused}, "
+        f"extra {extra_admitted}/{extra_admitted + extra_refused})"
     )
     print(
         "engine_live_bytes "
@@ -7236,6 +7434,8 @@ def self_test() -> int:
             "schema": BOUND_OBSERVATION_SCHEMA,
             "task": task,
             "arch": "arm",
+            "exposure": "clean-object",
+            "exposure_record": "research/axis-a/construction-exposure.json",
             "artifact": {
                 "path": obj_path,
                 "bytes": obj_bytes,
@@ -7368,6 +7568,59 @@ def self_test() -> int:
             check(
                 "a record whose adjudication event binds its certificate is admitted",
                 problems == [],
+            )
+
+            # T11.96.1: exposure is required and validated.  A non-benchmark
+            # record without it is refused; an invalid value is refused too.
+            no_exposure = json.loads(json.dumps(record))
+            no_exposure.pop("exposure", None)
+            problems, _ = recompute_bound_observation(no_exposure)
+            check(
+                "a bound observation without exposure is refused",
+                any(problem.startswith("exposure:missing") for problem in problems),
+            )
+            bad_exposure = json.loads(json.dumps(record))
+            bad_exposure["exposure"] = "maybe-clean"
+            problems, _ = recompute_bound_observation(bad_exposure)
+            check(
+                "an invalid exposure value is refused",
+                any(problem.startswith("exposure:invalid:") for problem in problems),
+            )
+
+            # T11.96.2: a 'sealed' identity is allowed only for a clean-object
+            # target; an exposed target must carry the matching qualifier.
+            exposed_sealed = json.loads(json.dumps(record))
+            exposed_sealed["exposure"] = "development-exposed"
+            problems, _ = recompute_bound_observation(exposed_sealed)
+            check(
+                "a sealed identity with a development-exposed target is refused",
+                any(
+                    problem.startswith(
+                        "identity:sealed-capture-adjudication-with-exposure:"
+                    )
+                    for problem in problems
+                ),
+            )
+            exposed_qualified = json.loads(json.dumps(record))
+            exposed_qualified["exposure"] = "development-exposed"
+            exposed_qualified["observation"]["identity"] = (
+                SEALED_OBSERVATION_IDENTITY + "/dev-exposed"
+            )
+            exposed_qualified["observation"]["sha256"] = (
+                current_evidence.observation_identity(
+                    exposed_qualified["observation"]
+                )
+            )
+            check(
+                "a qualified dev-exposed identity passes the exposure rule",
+                identity_exposure_problem(
+                    exposed_qualified, exposed_qualified["exposure"]
+                )
+                == "",
+            )
+            check(
+                "a clean-object target may keep the sealed identity",
+                identity_exposure_problem(record, "clean-object") == "",
             )
 
             # T11.90.1: historical observation validity and current-engine
@@ -7649,6 +7902,53 @@ def self_test() -> int:
         finally:
             globals()["FROZEN"] = saved_frozen
             globals()["EXPECTED_STATEMENTS"] = saved_expected
+
+    # T11.96.3/T11.96.5: the denominator reports the current state of each task
+    # directory.  A superseded historical refusal beside a current observation
+    # is not a current refusal, so the fold agrees with directory-wide strict
+    # admission; and benchmark rows are split from extra observations.
+    with tempfile.TemporaryDirectory() as tmp:
+        def make_state(name, task, observation, refusal):
+            directory = os.path.join(tmp, name)
+            os.makedirs(directory, exist_ok=True)
+            if observation:
+                with open(
+                    os.path.join(directory, "observation.json"), "w", encoding="utf-8"
+                ) as handle:
+                    json.dump({"task": task}, handle)
+            if refusal:
+                with open(
+                    os.path.join(directory, "refusal.json"), "w", encoding="utf-8"
+                ) as handle:
+                    json.dump(
+                        {"task": task, "reason": "no-audited-answer-identity"},
+                        handle,
+                    )
+
+        make_state("a_obs", "arm.a.OBS", True, False)
+        make_state("a_ref", "arm.a.REF", False, True)
+        make_state("a_both", "arm.a.BOTH", True, True)
+        counts = observation_denominator(tmp)
+        check(
+            "a superseded refusal beside an observation is not a current refusal",
+            counts is not None
+            and counts["admitted"] == 2
+            and counts["refused"] == 1
+            and counts["total"] == 3,
+        )
+        split = observation_denominator(
+            tmp, benchmark_tasks={"arm.a.OBS", "arm.a.REF"}
+        )
+        check(
+            "the denominator splits benchmark rows from extra observations",
+            split is not None
+            and split["benchmark_admitted"] == 1
+            and split["benchmark_refused"] == 1
+            and split["benchmark_total"] == 2
+            and split["extra_admitted"] == 1
+            and split["extra_refused"] == 0
+            and split["extra_total"] == 1,
+        )
 
     # (g) authenticity is a separate output from consistency.
     with tempfile.TemporaryDirectory() as tmp:
@@ -8635,7 +8935,10 @@ def main(argv: list[str]) -> int:
     print(
         "observation_denominator "
         + denominator_line(
-            observation_denominator(os.path.join(ROOT, "research", "axis-a", "observations"))
+            observation_denominator(
+                os.path.join(ROOT, "research", "axis-a", "observations"),
+                benchmark_tasks={row["task"] for row in accepted},
+            )
         )
     )
     print(f"current_emission_rows {len(emitted_rows)}")

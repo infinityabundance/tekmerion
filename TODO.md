@@ -21955,3 +21955,68 @@ with the work they record.
   **Done (2026-12-12).** README and receipts keep coverage at **256/898**; the `demont` theorems are
   labelled **development-exposed** and not counted; the pooled reordering rate is stated with its CI
   and engine mix; the substitution claim is scoped to the 127-combination space.
+
+## T11.96 — Review intake, 2026-12-12 (post-`1608c89`, observation hygiene and coverage gate)
+
+Every explicit instruction in both reviews and the note is captured here. Ledger edits are committed
+with the work they record.
+
+- [ ] **T11.96.1 (P0)** Make `exposure` a **required** field of `bound-observation/v1`: refuse any
+  observation without it, and set the two Montgomery records to `development-exposed` with a pointer
+  to `construction-exposure.json`. Exposure must travel with the observation, not only in a decision
+  record. *Acceptance:* the parser refuses a record without `exposure`; both records carry it.
+  **Done (2026-12-12, XCII.563).** `BOUND_OBSERVATION_EXPOSURES` + `exposure_problem()` are enforced in the builder and the recompute path; all three Montgomery records carry
+  `development-exposed` with `exposure_record: research/axis-a/construction-exposure.json`. The 256
+  benchmark records are grandfathered by a documented migration boundary; every new record requires it.
+- [ ] **T11.96.2 (P0)** Stop over-claiming in the identity field: `identity:
+  sealed-capture-adjudication` on development-exposed targets must be renamed or qualified
+  (`…/dev-exposed`). *Acceptance:* no record says "sealed" for an exposed target.
+  **Done (2026-12-12, XCII.563).** The identity is now `sealed-capture-adjudication/dev-exposed`; the
+  validator refuses a bare sealed identity unless `exposure == clean-object`. Renaming moved only
+  `K_observation`/`observation.sha256` (`K_proof`/`K_construction` unchanged); all three still admit.
+- [ ] **T11.96.3 (P0)** Do not mix evidence classes in one ratio: report **223/256 benchmark rows**
+  strictly admitted and **2/2 population-2 theorems (development-exposed)** separately, and use that
+  split everywhere. *Acceptance:* the decision record and any summary show the split, not 225/258.
+  **Done (2026-12-12, XCII.563).** `--admit-strict` and the historical fold now print
+  **benchmark 223/256 + extra 3/3** (combined 226 admitted / 33 refused / 259), and `xcii559` carries
+  an append-only split addendum.
+- [ ] **T11.96.4 (P1)** State in the schema that null `historical_audit_answer_sha256` /
+  `replay_answer_sha256` means **not applicable for this class**, not missing evidence.
+  *Acceptance:* the schema text says so; the records are unchanged.
+  **Done (2026-12-12, XCII.563).** The schema docstring states that null means **not applicable for
+  this class**; the values remain null, not fabricated.
+- [ ] **T11.96.5 (P1)** Investigate the accounting inconsistency: the historical fold prints
+  `225 admitted, 34 refused of 258`, while directory-wide strict admission reports `225 admitted, 33
+  refused of 258`. *Acceptance:* the discrepancy is explained and, if a real defect, fixed with a test.
+  **Done (2026-12-12, XCII.563).** The row is `x86__bignum_madd__BIGNUM_MADD_CORRECT`: a current
+  observation plus a superseded historical `refusal.json` was counted as both admitted and refused.
+  The denominator now counts a directory's current state; a self-test covers it. The split is
+  **223/256 + 3/3** = 226/33/259.
+- [ ] **T11.96.6 (P1)** Refresh the evidence identity audit and the current-emission census against
+  the current engine source so the production resolver and `--check-emission` run canonically.
+  *Acceptance:* regenerated audit/census, resolver fold, recorded counts.
+- [ ] **T11.96.7 (P0)** Complete the **official evaluator `OK` receipt and dependency-closed replay**
+  for the Montgomery theorems so they can enter the benchmark ledger; do not hand-edit coverage.
+  *Acceptance:* either the two rows become `official_accepted` with the full evidence class, or the
+  exact missing procedure and its cost are recorded.
+- [ ] **T11.96.8 (P0)** Build the two general closes **without debugging against p256k1/p521**:
+  multiplier-congruence synthesis and positional shift-fold synthesis, developed on exposed or
+  mutated objects. Note that both targets have already been iterated on and are therefore
+  development-exposed for any future run. *Acceptance:* a general close and a dated exposure note.
+- [ ] **T11.96.9 (P0)** Re-freeze a **population 3** against the current `tools/` (the population-2
+  freeze no longer matches), with the `src/` tree hash and reproducible build, then run the
+  preregistered targets once in the jail. *Acceptance:* a fresh attested population with a jail run.
+- [ ] **T11.96.10 (P0)** Run a **genuinely unconsulted** mutated object (e.g. a permuted p521 or
+  p256k1 demont) in the jail under the population-3 freeze; any close is the first clean same-algorithm
+  result. *Acceptance:* a jailed run with an exposure-clean object.
+- [ ] **T11.96.11 (P1)** Versioned exit closer: land the preserved diff (`xcii553`) through the
+  hardened versioning path once the 123-variant re-check is affordable.
+  *Acceptance:* a recorded new certificate version, or a dated re-check plan.
+- [ ] **T11.96.12 (P1)** Certified quotient-witness synthesis and higher-order DSFB discovery of the
+  Montgomery transformations (rotate-and-subtract, multiply-and-reduce, shift-and-wrap).
+  *Acceptance:* a shared certified witness, or a named residual per structure.
+- [ ] **T11.96.13 (P1)** Extend Montgomery construction to x86 and to variable-length induction.
+  *Acceptance:* a checked x86 target, or a named residual.
+- [ ] **T11.96.14 (Honesty)** Coverage stays 256/898; the two Montgomery theorems are
+  development-exposed and are not benchmark rows; every document states the split.
+  *Acceptance:* no unlabeled aggregate anywhere.

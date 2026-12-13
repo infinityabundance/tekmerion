@@ -344,3 +344,38 @@ python3 tools/evidence_dimensions.py --historical-audit \
 python3 tools/evidence_dimensions.py --check-dimensions /tmp/xcii559-ed.csv
 python3 tools/evidence_dimensions.py --check-emission research/axis-a/current-emission.csv
 ```
+
+---
+
+## Addendum (T11.96 / XCII.563) — corrected split reporting and the refusal count
+
+This section is **append-only**; it does not rewrite the 2026-12-12 body. At the
+time of writing, this record reported a single observation ratio (225/258). That
+ratio mixed two evidence classes and is **superseded** by the split below. It
+also predates `demont_p521`, which XCII.561 admitted, so it is now three
+population-2 theorems, not two.
+
+Corrected reporting (the numbers this record states from now on):
+
+| population | admitted | refused | denominator |
+|---|---|---|---|
+| benchmark rows (`official_accepted`) | **223** | **33** | **256** |
+| population-2 Montgomery theorems (development-exposed) | **3** | **0** | **3** |
+| combined observation directories | 226 | 33 | 259 |
+
+The population-2 theorems are `arm.bignum_demont_p256` (XCII.559),
+`arm.bignum_demont_sm2` (XCII.559) and `arm.bignum_demont_p521` (XCII.561). They
+are strictly admitted as bound observations but are **not** benchmark rows; they
+must not be folded into the 223/256 benchmark ratio.
+
+The earlier `225 admitted, 34 refused, of 258` fold line and the
+`225 admitted, 33 refused, of 258` strict line disagreed on the refused count at
+the same denominator. The explanatory row was
+`x86__bignum_madd__BIGNUM_MADD_CORRECT`: it carries both a current
+`observation.json` and a historical, **superseded** `refusal.json`
+(`reason=no-audited-answer-identity`, see its `SUPERSEDED.md`). The fold's
+`observation_denominator` counted the directory in both admitted and refused;
+the directory-wide strict scan counts it once as an observation. Counting a
+refusal only when the directory has no observation removes the phantom refusal,
+and both paths now report `33 refused`. Details, diffs and tests:
+`research/receipts/xcii563-observation-hygiene.md`.
