@@ -183,17 +183,59 @@
           "reading": "The loop target produces no constructor output to expose; the same unknown status applies and is moot for emission."
         }
       ]
+    },
+    {
+      "task": "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
+      "arch": "arm",
+      "constructive_shape": "montgomery_reduction",
+      "population": "population3",
+      "census": "population-3 selected target (XCII.575); emitted during harness diagnosis before the recorded run",
+      "object_sha256": "467d0e0533e065788a557759e003d6ec51a9249d6036388e63898686db8d87eb",
+      "query_sha256": "283acaec2a0c5e577b269cb45192bac5fb2bd1be42d8f785576e51938a20986d",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "evidence": [
+        {
+          "section": "XCII.575 \u00a76 (Harness setup incidents); \u00a7A (kernel adjudication)",
+          "lines": "256-267, 320-409",
+          "quote": "During diagnosis the untouched `demont_p384` target was also emitted directly a few times (same tactic, 1844 bytes); those are harness diagnostics, not additional evaluations ... The target has now been kernel-adjudicated and is therefore spent for any future blind claim ... The emitted answer did not close.",
+          "reading": "The constructor emitted this target's answer repeatedly during harness diagnosis before the recorded run. Exposure is the emission, not the kernel outcome: the target is development-exposed regardless of whether the kernel closes it. The same tactic was emitted at the diagnosis paths named in diagnosis_emissions, all sha256 df592219cab3d174f804c6bc09a59728e71e8cb52e8f74a4d3da76f47e193cdf (1844 B)."
+        }
+      ],
+      "diagnosis_emissions": [
+        {
+          "path": ".bench/xcii575/diag/answer.txt",
+          "sha256": "df592219cab3d174f804c6bc09a59728e71e8cb52e8f74a4d3da76f47e193cdf",
+          "bytes": 1844
+        },
+        {
+          "path": ".bench/xcii575/probe/00-diag/answer.txt",
+          "sha256": "df592219cab3d174f804c6bc09a59728e71e8cb52e8f74a4d3da76f47e193cdf",
+          "bytes": 1844
+        },
+        {
+          "path": ".bench/xcii575/probe2/answer.txt",
+          "sha256": "df592219cab3d174f804c6bc09a59728e71e8cb52e8f74a4d3da76f47e193cdf",
+          "bytes": 1844
+        },
+        {
+          "path": ".bench/xcii575/bench2/00-arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT/answer.txt",
+          "sha256": "df592219cab3d174f804c6bc09a59728e71e8cb52e8f74a4d3da76f47e193cdf",
+          "bytes": 1844
+        }
+      ]
     }
   ],
   "summary": {
-    "total": 8,
-    "development-exposed": 4,
+    "total": 9,
+    "development-exposed": 5,
     "candidate-clean": 0,
     "unknown": 4,
     "human_proof_consulted_yes": 4,
     "human_proof_consulted_no": 0,
-    "human_proof_consulted_unknown": 4,
+    "human_proof_consulted_unknown": 5,
     "kernel_checked": 1
   },
-  "ruling": "No target in this census is candidate-clean. The four ARM targets are development-exposed. The four x86 targets are unknown and must not be described as clean. The XCII.554 CheckedVerdict for arm.bignum_demont_p256 demonstrates the evidence path; it does not change the exposure class."
+  "ruling": "No target in this ledger is candidate-clean. The four ARM fixed-modulus demont census targets and arm.bignum_demont_p384 are development-exposed. arm.bignum_demont_p384 was emitted repeatedly during harness diagnosis before the population-3 run, so it is development-exposed regardless of the kernel outcome (the kernel run on the emitted answer did not close). The four x86 demont census targets remain unknown and must not be described as clean. The XCII.554 CheckedVerdict for arm.bignum_demont_p256 demonstrates the evidence path; it does not change the exposure class."
 }

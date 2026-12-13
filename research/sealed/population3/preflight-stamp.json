@@ -1,0 +1,90 @@
+{
+  "checks": {
+    "blindness": {
+      "corpus": "git:56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+      "failures": [],
+      "ok": true,
+      "ops_source": "/mnt/1tb_kingston/Tekmerion/research/sealed/population3/targets.json",
+      "relaxation_recorded": true,
+      "relaxed_ops": [
+        "demont",
+        "inv",
+        "montinv"
+      ],
+      "selected_ops_named": [
+        "demont",
+        "inv",
+        "mldsa",
+        "mlkem",
+        "montinv",
+        "sha3"
+      ],
+      "selected_task_ids_named": []
+    },
+    "digest_pins": {
+      "computed": {
+        "attestation": "f7a76700c98c9cd6e5f5685345dae02c129365e0bc2aa969bc1df04695f741fe",
+        "freeze": "4032c40e2e73d1b8742e034b79e8b73d1e59cfdcdf0f3e0a03db8a4fced98e82",
+        "guard": "15f4270111572bd125c172956153cea82d01ce73be9dfc06bde0dda1cb487a84",
+        "manifest": "6809c9bba15cf1a3223ae22ea6123764619e5e250295c30d85c085f6a59178f1"
+      },
+      "failures": [],
+      "manifest_key": "harness_manifest_jail_sha256",
+      "ok": true
+    },
+    "freeze_identity": {
+      "attestation": "/mnt/1tb_kingston/Tekmerion/research/sealed/population3/freeze-attestation.json",
+      "failures": [],
+      "freeze_commit": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+      "ok": true,
+      "refs": [
+        {
+          "value": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+          "where": "guard_manifest.freeze_tag"
+        },
+        {
+          "value": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+          "where": "manifest.sealed_guard.freeze_tag"
+        }
+      ],
+      "resolved_commit": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+      "source_commit": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19"
+    },
+    "jail_selftest": {
+      "command": [
+        "/mnt/1tb_kingston/Tekmerion/tools/cap.sh",
+        "--timeout",
+        "300",
+        "8G",
+        "--",
+        "/mnt/1tb_kingston/Tekmerion/tools/sealed_jail_selftest.sh"
+      ],
+      "ok": true,
+      "rc": 0,
+      "tail": [
+        "refused: sealed manifest digest 3fd63cdbdfe9feb2f7f2ec1b355a5f092e446d19faad7d378425edf020d45728 does not match the freeze attestation (0000000000000000000000000000000000000000000000000000000000000000)",
+        "SEALED_GUARD ok tampered-emitter refused rc=1",
+        "refused: emitter digest 9416aa4395b0ec844658f02b70225a90b09ab33de2f85685b4ea87c290322219 does not match the freeze attestation (0000000000000000000000000000000000000000000000000000000000000000)",
+        "SELFTEST_RESULT denied=all object=readable sealed_guard=list+unlisted+manifest+emitter rc=0",
+        "cap.sh: group=3032722 rc=0 sampled_group_peak_rss_kb=17452 max_process_vmhwm_kb=6708"
+      ]
+    }
+  },
+  "digests": {
+    "freeze_attestation": "f7a76700c98c9cd6e5f5685345dae02c129365e0bc2aa969bc1df04695f741fe",
+    "frozen_json": "4032c40e2e73d1b8742e034b79e8b73d1e59cfdcdf0f3e0a03db8a4fced98e82",
+    "guard_manifest": "15f4270111572bd125c172956153cea82d01ce73be9dfc06bde0dda1cb487a84",
+    "manifest": "6809c9bba15cf1a3223ae22ea6123764619e5e250295c30d85c085f6a59178f1",
+    "manifest_key": "harness_manifest_jail_sha256"
+  },
+  "failures": [],
+  "freeze": "research/sealed/frozen.json",
+  "guards": "research/sealed/population3/guard-manifest.json",
+  "manifest": "research/sealed/population3/harness-manifest-jail.json",
+  "ok": true,
+  "preregistration": "research/sealed/population3/preregistration.json",
+  "protocol": "tekmerion-sealed-preflight",
+  "receipts_at": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+  "task": "T11.99.1",
+  "version": 1
+}

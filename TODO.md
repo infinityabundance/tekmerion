@@ -22170,3 +22170,61 @@ convention.
   *Acceptance:* README, receipt and TODO agree.
   **Done (2026-12-13, XCII.574).** Census is 260 rows / 214 yes; the composition is recorded in
   `xcii574-census-260.md` §4.
+
+## T11.99 — Review intake, 2026-12-13 (post-`eea8052`, blocking gates and the private corpus)
+
+Every explicit instruction in the latest assessment and its note is captured here. This intake exists
+because population 3 ran with two gates failing; the first three items make a failing gate stop a run.
+
+- [ ] **T11.99.1 (P0)** Make **pre-run gates blocking**: no sealed run may start unless every pre-run
+  check passes **under the rules recorded in the preregistration**. The blindness check must be
+  evaluated against the preregistered rule (an op-level relaxation recorded in the preregistration
+  makes the op tokens permitted; an unrecorded relaxation fails). The jail self-test must pass. The
+  freeze identity must be a **commit SHA or tag**, never a branch name (`staging` moves).
+  *Acceptance:* a driver that refuses to start with any gate red or any rule unrecorded, with tests
+  for each refusal.
+- [ ] **T11.99.2 (P0)** Fix the jail self-test's stale positive-path grep (it expects
+  `admitted by the operation registry`; the current emitter prints a typed close refusal) and make a
+  self-test `FAIL` **block** the run rather than print advice.
+  *Acceptance:* `tools/sealed_jail_selftest.sh` exits 0 on the current emitters, and its failure
+  propagates to the run gate with a test.
+- [ ] **T11.99.3 (P0)** Re-record the population-3 preregistration/freeze/attestation against a
+  **commit SHA or tag**, not `staging`; the old attestation records `freeze_tag=staging`.
+  *Acceptance:* a fresh attestation whose source commit is immutable and verifies.
+- [ ] **T11.99.4 (P0)** Correct the exposure record: `arm.bignum_demont_p384` was emitted several
+  times while diagnosing the harness before the population-3 run, so it is **development-exposed**
+  regardless of the kernel outcome. New policy: harness diagnosis uses exposed targets only.
+  *Acceptance:* `exposure-taxonomy.json` and `construction-exposure.json` record p384 as
+  development-exposed, with the diagnosis emissions named.
+- [ ] **T11.99.5 (P1)** Report sealed populations with the **in-scope count separately**:
+  population 3 was 1 of 4 in scope emitted / 0 closed, and 8 of 12 refused on type or parsing
+  (3 `sha3` non-bignum, 2 x86 `keccak4` no leading universal quantifier, 3 ML-DSA/ML-KEM shapes).
+  *Acceptance:* an append-only split in `xcii575` and in the sealed report; out-of-scope refusals are
+  never folded into the rate.
+- [ ] **T11.99.6 (P0)** Build a **private synthesised development corpus**: Montgomery reduction
+  routines in the same coding style at **4, 5, 6, 7, 8 and 9 limbs**, with our own moduli, generated
+  and assembled by us. It costs nothing to expose, so the general-width constructor is developed and
+  debugged there, **not** on benchmark targets.
+  *Acceptance:* a reproducible generator, the assembled objects, and a receipt with their digests.
+- [ ] **T11.99.7 (P0)** Generalise the Montgomery constructor to **every corpus width** (4–9) and
+  settle it on the corpus; only then freeze the constructor and run the untouched benchmark widths.
+  *Acceptance:* every corpus target settles (or a named residual per width), and the constructor is
+  frozen before any benchmark run.
+- [ ] **T11.99.8 (P0)** Certify the **general Montgomery round recurrence** `B*T_{i+1} = T_i + p*u_i`
+  and the telescope `B^k*T_k = T_0 + p*Σ B^i*u_i` as a first-class construction operator, derived
+  from arithmetic semantics rather than the exact `mov;shl;add` triple.
+  *Acceptance:* a certified recurrence operator applied across widths, or a named residual.
+- [ ] **T11.99.9 (P1)** Refresh the census and the frozen descriptor **after** the quotient-constructor
+  commit, and keep the 214/216 measurement bound to its measured engine identity.
+  *Acceptance:* a census whose `emitter_source_sha256` matches the current tree, with the 214/216
+  historical figure labelled by its own identity.
+- [ ] **T11.99.10 (P1)** Transfer the certified recurrence to **ARM p384 and secp256k1** once it exists
+  (both are already development-exposed; no blind claim).
+  *Acceptance:* a checked result, or a smaller named residual per target.
+- [ ] **T11.99.11 (P1)** DSFB constraint discovery from the rank obstruction: the rank result rules
+  out a rational-linear derivation, not a derivation with the missing inequalities; recover
+  `B*h + l = u*c`, `0 <= l < B` and certify the whole refinement mechanically.
+  *Acceptance:* a reproducible trace selecting and certifying the constraint, or a named residual.
+- [ ] **T11.99.12 (P1)** The remaining cross-referenced work: modular inversion witnesses (T11.98.2),
+  the eight `cmadd` obligations (T11.98.7), and an unconsulted evaluation with the frozen constructor
+  (T11.98.1). These stay open; this item only keeps them visible in the newest intake.

@@ -1,7 +1,7 @@
 {
   "freeze_commit": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
-  "freeze_tag": "staging",
-  "note": "XCII.575 population-3 guarded run. This task forbids creating a git tag, so the freeze ref is the existing `staging` branch at the recorded commit; the guard's verify_freeze_identity resolves <ref>^{commit} and compares it to freeze_commit, which pins the commit. Emitters are the reproducible release build (9416aa43/75bd01f2).",
+  "freeze_tag": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+  "note": "XCII.580 re-freeze of the XCII.575 population-3 guarded run. The freeze identity is the immutable commit SHA 56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19, not a branch: the guard's verify_freeze_identity resolves <ref>^{commit} and compares it to freeze_commit, which pins the commit. Emitters are the reproducible release build (9416aa43/75bd01f2).",
   "sealed_ids": [
     "arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
     "arm.bignum_inv_p256.BIGNUM_INV_P256_CORRECT",

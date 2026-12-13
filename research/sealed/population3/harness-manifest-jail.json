@@ -141,7 +141,7 @@
   ],
   "sealed_guard": {
     "manifest": "guard-manifest.json",
-    "freeze_tag": "staging",
+    "freeze_tag": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
     "freeze_attestation": "freeze-attestation.json"
   }
 }

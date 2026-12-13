@@ -406,3 +406,36 @@ close limit for `demont_p384` (XCII.572 §7, x86).
   no retry, no iteration on the target.
 - The emitted answer did **not** close. The **checked-theorem sealed count is still zero** (it was
   zero before; the earlier emitted-answer count of 1 is unchanged and is not a checked theorem).
+
+---
+
+## Addendum (T11.99.5) — in-scope vs out-of-scope reporting
+
+Appended, not a rewrite of the run record above.
+
+**In-scope set (4 of 12).** These are the selected targets whose task type the constructor's
+bignum / conditional-inverse route actually reaches:
+
+- `arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT` — emitted (1 answer, 1844 B).
+- `arm.bignum_inv_p256.BIGNUM_INV_P256_CORRECT` — typed close refusal (`modular_conditional_inverse`).
+- `arm.bignum_montinv_p256.BIGNUM_MONTINV_P256_CORRECT` — typed close refusal (`montgomery_conditional_inverse`).
+- `x86.bignum_montinv_p384.BIGNUM_MONTINV_P384_CORRECT` — typed close refusal (`montgomery_conditional_inverse`).
+
+**In-scope outcome: 1 of 4 in scope emitted / 0 closed.** No in-scope target closed, and the
+emitted target is now development-exposed (see the T11.99.4 exposure correction), so it is not a
+clean result either.
+
+**8 of 12 refused on type or parsing**; these are out of scope and are **excluded from the
+in-scope rate**:
+
+- **3 `sha3` targets** (`arm.sha3_keccak2_f1600`, `arm.sha3_keccak2_f1600_alt`,
+  `arm.sha3_keccak4_f1600_alt2`) — not a bignum task type (`not a bignum add/sub/… task`).
+- **2 x86 `keccak4` targets** (`x86.sha3_keccak4_f1600`, `x86.sha3_keccak4_f1600_alt`) — the query
+  lacks a leading universal quantifier (`query does not start with a universal quantifier`).
+- **3 ML-DSA / ML-KEM statement shapes** (`x86.mldsa_caddq`, `x86.mldsa_ntt`,
+  `x86.mlkem_basemul_k2`) — `cannot find nonoverlapping shape in query` or
+  `whole-body statement: no \`ensures <arch>\` conjunct`.
+
+The 8 out-of-scope refusals are **excluded from the in-scope rate**. The population is therefore
+reported as **1/4 emitted and 0/4 closed**, not as 1/12 emitted. This addendum makes no theorem
+claim.

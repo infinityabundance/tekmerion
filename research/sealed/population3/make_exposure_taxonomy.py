@@ -126,34 +126,50 @@ def main() -> int:
                 "(`needs Montgomery inverse recurrence`); the full task id "
                 "appears in no receipt."
             )
-        selected_entries.append(
-            {
-                "task": task,
-                "arch": target["arch"],
-                "op": op,
-                "family": target["family"],
-                "status": row.get("status"),
-                "exposure_class": "census-only",
-                "human_proof_consulted": "no-evidence-of-consultation",
-                "kernel_checked_by_constructor": False,
-                "source": COVERAGE_SOURCE,
-                "basis": [
-                    "Selected only because its full task id appears in no file "
-                    "under research/receipts/ and it is an `unsupported` Axis A "
-                    "row; there is no constructor output for its shape, so its "
-                    "kernel output was never used.",
-                    *extra,
-                ],
-            }
-        )
-
+        ledger_entry = ledger_by_task.get(task)
+        if ledger_entry is not None:
+            source = "research/axis-a/construction-exposure.json"
+            exposure_class = ledger_entry["exposure_class"]
+            human_proof_consulted = ledger_entry["human_proof_consulted"]
+            kernel_checked = ledger_entry["kernel_checked_by_constructor"]
+            basis = [
+                evidence["reading"] for evidence in ledger_entry.get("evidence", [])
+            ]
+        else:
+            source = COVERAGE_SOURCE
+            exposure_class = "census-only"
+            human_proof_consulted = "no-evidence-of-consultation"
+            kernel_checked = False
+            basis = [
+                "Selected only because its full task id appears in no file "
+                "under research/receipts/ and it is an `unsupported` Axis A "
+                "row; there is no constructor output for its shape, so its "
+                "kernel output was never used.",
+                *extra,
+            ]
+        item = {
+            "task": task,
+            "arch": target["arch"],
+            "op": op,
+            "family": target["family"],
+            "status": row.get("status"),
+            "exposure_class": exposure_class,
+            "human_proof_consulted": human_proof_consulted,
+            "kernel_checked_by_constructor": kernel_checked,
+            "source": source,
+            "basis": basis,
+        }
+        if ledger_entry is not None and ledger_entry.get("diagnosis_emissions"):
+            item["diagnosis_emissions"] = ledger_entry["diagnosis_emissions"]
+        selected_entries.append(item)
     counts35 = Counter(item["exposure_class"] for item in sealed)
     counts_sel = Counter(item["exposure_class"] for item in selected_entries)
 
     document = {
         "schema": "tekmerion.exposure-taxonomy.v1",
         "generated_by": "research/sealed/population3/make_exposure_taxonomy.py",
-        "generated_for": "xcii575",
+        "generated_for": "xcii580",
+        "supersedes_generated_for": "xcii575",
         "question": (
             "For each sealed target and each population-3 candidate, what do the "
             "records establish about human-proof consultation and constructor "
@@ -164,7 +180,8 @@ def main() -> int:
             "consulted": "the human proof was opened/read at any point",
             "development-exposed": (
                 "the constructor was iterated against this target's own kernel "
-                "output, or its emitted ranges were compared with its hand proof"
+                "output, its emitted ranges were compared with its hand proof, or "
+                "the target was emitted while diagnosing the harness"
             ),
             "census-only": (
                 "appears only as a typed refusal/emission in a census receipt; its "
@@ -187,6 +204,11 @@ def main() -> int:
             CENSUS_RECEIPT,
             "research/sealed/population3/targets.json",
         ],
+        "policy": (
+            "Harness diagnosis uses exposed targets only: emitting a target while "
+            "diagnosing the harness makes it development-exposed for any later "
+            "sealed run, regardless of the kernel outcome."
+        ),
         "summary": {
             "sealed_targets_total": len(sealed),
             "sealed_targets_by_class": dict(sorted(counts35.items())),
@@ -201,12 +223,17 @@ def main() -> int:
         "sealed_targets": sealed,
         "selected_population": selected_entries,
         "ruling": (
-            "No target named in construction-exposure.json is clean: the four ARM "
-            "fixed-modulus demont targets are development-exposed and the four x86 "
-            "demont targets are unknown. The remaining 27 population-2 census "
-            "targets appear only as typed refusals in XCII.546 and are census-only. "
-            "The population-3 selection is drawn entirely from the census-only "
-            "class and contains no consulted or development-exposed target."
+            "No target named in construction-exposure.json is clean. The four ARM "
+            "fixed-modulus demont census targets and arm.bignum_demont_p384 are "
+            "development-exposed; arm.bignum_demont_p384 was emitted repeatedly "
+            "during harness diagnosis before the population-3 run and is therefore "
+            "development-exposed regardless of the kernel outcome (its kernel run "
+            "did not close). The four x86 demont census targets are unknown. The "
+            "remaining 27 population-2 census targets appear only as typed refusals "
+            "in XCII.546 and are census-only. The population-3 selection was drawn "
+            "from the census-only class, but one selected target ("
+            "arm.bignum_demont_p384) became development-exposed during diagnosis, so "
+            "the recorded run is not an evaluation of a clean target."
         ),
     }
 

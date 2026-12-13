@@ -15,10 +15,10 @@
     "selected_task_ids_named": []
   },
   "digests": {
-    "freeze_attestation_sha256": "19ced18fac9388f553a7f3e33e9d91cc9d00cc313f736d1448ff5f1ddcb4b416",
+    "freeze_attestation_sha256": "f7a76700c98c9cd6e5f5685345dae02c129365e0bc2aa969bc1df04695f741fe",
     "frozen_json_sha256": "4032c40e2e73d1b8742e034b79e8b73d1e59cfdcdf0f3e0a03db8a4fced98e82",
-    "guard_manifest_sha256": "b9c6348e71135bda4a00c65f01b4287341ec176ed5cf31552523395fc6394831",
-    "harness_manifest_jail_sha256": "6d27cf86bc1c367306f19d9a986242a08b295bdcd6ac8d354f3b2270f344406a",
+    "guard_manifest_sha256": "15f4270111572bd125c172956153cea82d01ce73be9dfc06bde0dda1cb487a84",
+    "harness_manifest_jail_sha256": "6809c9bba15cf1a3223ae22ea6123764619e5e250295c30d85c085f6a59178f1",
     "harness_manifest_sha256": "fd5df2832b921cd7a3c860a128d44347eab9e164a2742ce96e57378b62860ba0",
     "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
     "queries_sha256": "af67f0630f3a0db57351aeab5e96d094a80c3a765ab488b98e01cc7df05dace3",
@@ -27,6 +27,79 @@
   "generated_for": "xcii575",
   "receipt_rule": {
     "written_after_run": true
+  },
+  "refreeze": {
+    "attestation": {
+      "emitter_paths": {
+        "arm": "target/release/emit",
+        "x86": "target/release/emit_x86"
+      },
+      "emitters": {
+        "arm": "9416aa4395b0ec844658f02b70225a90b09ab33de2f85685b4ea87c290322219",
+        "x86": "75bd01f222664c70e51d50b1e4c5e0758396bbe005597f3d3ccd181ae423dbfb"
+      },
+      "source_commit": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+      "tools_tree_digest": "fd08dd0ff8842ed1c7b3b54dc5177b7d48a400aefc549168e75aa52fd065df32",
+      "verify_line": "ATTESTATION_VERIFIED path=/mnt/1tb_kingston/Tekmerion/research/sealed/population3/freeze-attestation.json freeze_tag=56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19 source_commit=56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19 tools_tree_digest=fd08dd0ff8842ed1c7b3b54dc5177b7d48a400aefc549168e75aa52fd065df32 emitters=arm,x86"
+    },
+    "digests": {
+      "freeze_attestation_sha256": "f7a76700c98c9cd6e5f5685345dae02c129365e0bc2aa969bc1df04695f741fe",
+      "guard_manifest_sha256": "15f4270111572bd125c172956153cea82d01ce73be9dfc06bde0dda1cb487a84",
+      "harness_manifest_jail_sha256": "6809c9bba15cf1a3223ae22ea6123764619e5e250295c30d85c085f6a59178f1"
+    },
+    "freeze_commit": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+    "freeze_tag": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+    "identity_kind": "commit-sha",
+    "reason": "The XCII.575 freeze named the mutable `staging` branch. T11.99.3 re-freezes to the immutable commit SHA; no git tag was created because the subagent brief forbids creating tags. The attestation was recomputed while tools/ and src/ were clean.",
+    "run_emitter_discrepancy": {
+      "frozen_json_emitters": {
+        "arm": "9416aa4395b0ec844658f02b70225a90b09ab33de2f85685b4ea87c290322219",
+        "x86": "75bd01f222664c70e51d50b1e4c5e0758396bbe005597f3d3ccd181ae423dbfb"
+      },
+      "meaning": "The XCII.575 run used the reproducible release build recorded in research/sealed/frozen.json (9416aa43/75bd01f2). The current target/release binaries are a later rebuild (859daa/55d62e), so the re-attestation binds the current binaries and does NOT re-establish the run's emitter identity. The reproducible copies that match frozen.json still exist at .bench/repro-build/a/release/{emit,emit_x86}. A future sealed run must restore or reproducibly rebuild those bytes first; the current target/release build would be refused by the in-jail emitter-digest pin. The population was not re-run.",
+      "reproducible_copies": {
+        "arm": ".bench/repro-build/a/release/emit",
+        "x86": ".bench/repro-build/a/release/emit_x86"
+      },
+      "resolved": false
+    },
+    "run_emitter_reconciliation": {
+      "attestation_digests": {
+        "arm": "9416aa4395b0ec844658f02b70225a90b09ab33de2f85685b4ea87c290322219",
+        "x86": "75bd01f222664c70e51d50b1e4c5e0758396bbe005597f3d3ccd181ae423dbfb"
+      },
+      "attestation_sha256": "f7a76700c98c9cd6e5f5685345dae02c129365e0bc2aa969bc1df04695f741fe",
+      "freeze_commit": "56c2dd82ccf6e8a8ac3660a628ff2117c69d1c19",
+      "frozen_authenticity": {
+        "reason": "",
+        "result": "yes"
+      },
+      "installed_digests": {
+        "arm": "9416aa4395b0ec844658f02b70225a90b09ab33de2f85685b4ea87c290322219",
+        "x86": "75bd01f222664c70e51d50b1e4c5e0758396bbe005597f3d3ccd181ae423dbfb"
+      },
+      "installed_to": {
+        "arm": "target/release/emit",
+        "x86": "target/release/emit_x86"
+      },
+      "note": "The reproducible copies that match research/sealed/frozen.json were installed over target/release/emit and target/release/emit_x86, and the guard attestation was re-run against the same commit SHA. The attestation now records the run's emitter identity (9416aa43/75bd01f2), and current_evidence.frozen_authenticity returns ('yes',''). run_emitter_discrepancy is retained as history. The population was not re-run.",
+      "resolved": true,
+      "source": {
+        "arm": ".bench/repro-build/a/release/emit",
+        "x86": ".bench/repro-build/a/release/emit_x86"
+      },
+      "source_digests": {
+        "arm": "9416aa4395b0ec844658f02b70225a90b09ab33de2f85685b4ea87c290322219",
+        "x86": "75bd01f222664c70e51d50b1e4c5e0758396bbe005597f3d3ccd181ae423dbfb"
+      }
+    },
+    "superseded_digests": {
+      "freeze_attestation_sha256": "19ced18fac9388f553a7f3e33e9d91cc9d00cc313f736d1448ff5f1ddcb4b416",
+      "freeze_tag": "staging",
+      "guard_manifest_sha256": "b9c6348e71135bda4a00c65f01b4287341ec176ed5cf31552523395fc6394831",
+      "harness_manifest_jail_sha256": "6d27cf86bc1c367306f19d9a986242a08b295bdcd6ac8d354f3b2270f344406a"
+    },
+    "task": "T11.99.3"
   },
   "relaxations": [
     {

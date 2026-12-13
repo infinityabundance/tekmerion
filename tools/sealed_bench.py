@@ -98,6 +98,8 @@ from pathlib import Path
 
 PROTOCOL = "tekmerion-sealed"
 VERSION = 1
+PREFLIGHT_PROTOCOL = "tekmerion-sealed-preflight"
+PREFLIGHT_VERSION = 1
 STATUSES = ("valid", "invalid_binary", "invalid_spec")
 #: The outcome the construction engine should produce for each status.
 EXPECTED_OUTCOME = {
@@ -220,6 +222,113 @@ def validate_sealed_guard(guard) -> dict:
     if tag is not None and (not isinstance(tag, str) or not tag):
         raise HarnessError(2, "sealed_guard.freeze_tag must be a non-empty string")
     return guard
+
+
+def _resolve_stamp_path(value: str, repo_root: Path) -> Path:
+    path = Path(value)
+    if path.is_absolute():
+        return path
+    candidate = repo_root / path
+    return candidate if candidate.exists() else path
+
+
+def verify_preflight(
+    stamp_path: Path,
+    manifest_path: Path,
+    manifest: dict,
+    base_dir: Path,
+    repo_root: Path,
+) -> dict:
+    """Refuse to start unless a matching preflight stamp exists.
+
+    The stamp is written by ``tools/sealed_preflight.py --stamp``.  This
+    recomputes the digests the harness can see and rejects a missing stamp, a
+    stamp whose gate failed, a stamp produced for another manifest, and any
+    stale digest.
+    """
+    if not stamp_path.is_file():
+        raise HarnessError(
+            2,
+            f"preflight stamp not found: {stamp_path}; refusing to run an ungated sealed evaluation",
+        )
+    try:
+        stamp = json.loads(stamp_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise HarnessError(2, f"preflight stamp is not valid JSON: {error}")
+    if not isinstance(stamp, dict):
+        raise HarnessError(2, "preflight stamp must be a JSON object")
+    if stamp.get("protocol") != PREFLIGHT_PROTOCOL or stamp.get("version") != PREFLIGHT_VERSION:
+        raise HarnessError(2, "preflight stamp protocol/version does not match this harness")
+    if stamp.get("ok") is not True:
+        raise HarnessError(2, "preflight stamp records a failed gate; refusing to run")
+
+    digests = stamp.get("digests")
+    if not isinstance(digests, dict):
+        raise HarnessError(2, "preflight stamp records no digests")
+
+    stamp_manifest = stamp.get("manifest")
+    if isinstance(stamp_manifest, str) and stamp_manifest:
+        recorded = _resolve_stamp_path(stamp_manifest, repo_root).resolve()
+        if recorded != manifest_path.resolve():
+            raise HarnessError(
+                2,
+                "preflight stamp is for a different manifest: "
+                f"{stamp_manifest} (running {manifest_path})",
+            )
+
+    expected = digests.get("manifest")
+    actual = sha256_file(manifest_path)
+    if not isinstance(expected, str) or actual != expected.lower():
+        raise HarnessError(
+            2,
+            "preflight manifest digest is missing or stale: "
+            f"stamp={expected!r} actual={actual}",
+        )
+
+    guard = manifest.get("sealed_guard")
+    if isinstance(guard, dict):
+        for label, path, key in (
+            ("guard manifest", resolve(base_dir, guard["manifest"]), "guard_manifest"),
+            (
+                "freeze attestation",
+                resolve(base_dir, guard["freeze_attestation"]),
+                "freeze_attestation",
+            ),
+        ):
+            expected = digests.get(key)
+            if not isinstance(expected, str):
+                raise HarnessError(
+                    2, f"preflight stamp does not pin the {label}"
+                )
+            if not path.is_file():
+                raise HarnessError(2, f"preflight {label} not found: {path}")
+            actual = sha256_file(path)
+            if actual != expected.lower():
+                raise HarnessError(
+                    2,
+                    f"preflight {label} digest is stale: stamp={expected.lower()} actual={actual}",
+                )
+
+    freeze_expected = digests.get("frozen_json")
+    stamp_freeze = stamp.get("freeze")
+    if isinstance(freeze_expected, str) and freeze_expected:
+        if not isinstance(stamp_freeze, str) or not stamp_freeze:
+            raise HarnessError(2, "preflight stamp records no frozen-engine path")
+        freeze_path = _resolve_stamp_path(stamp_freeze, repo_root)
+        if not freeze_path.is_file():
+            raise HarnessError(2, f"preflight frozen engine not found: {freeze_path}")
+        actual = sha256_file(freeze_path)
+        if actual != freeze_expected.lower():
+            raise HarnessError(
+                2,
+                "preflight frozen-engine digest is stale: "
+                f"stamp={freeze_expected.lower()} actual={actual}",
+            )
+
+    for name, check in (stamp.get("checks") or {}).items():
+        if isinstance(check, dict) and check.get("ok") is False:
+            raise HarnessError(2, f"preflight stamp records a failed check: {name}")
+    return stamp
 
 
 # ---------------------------------------------------------------------------
@@ -592,6 +701,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--timeout", type=int, default=DEFAULT_TIMEOUT, help="per-target seconds"
     )
     parser.add_argument(
+        "--preflight",
+        help="preflight stamp written by tools/sealed_preflight.py --stamp; the run "
+        "refuses to start unless it matches the current inputs",
+    )
+    parser.add_argument(
+        "--require-preflight",
+        action="store_true",
+        help="require a stamp at <manifest dir>/preflight-stamp.json (alias for "
+        "--preflight with that default path)",
+    )
+    parser.add_argument(
         "--cap",
         help="wrap each engine run in tools/cap.sh with this memory cap (e.g. 12G); "
         "recommended for any real proof build",
@@ -647,6 +767,27 @@ def main(argv: list[str]) -> int:
                     guard_manifest, guard_attestation
                 )
             )
+
+    # Blocking preflight gate.  Without a stamp the run is ungated, and the
+    # harness says so loudly rather than pretending a gate ran.
+    repo_root = tool_dir.parent
+    preflight_stamp: Path | None = None
+    if args.preflight:
+        preflight_stamp = Path(args.preflight)
+    elif args.require_preflight:
+        preflight_stamp = manifest_path.resolve().parent / "preflight-stamp.json"
+    if preflight_stamp is not None:
+        verify_preflight(
+            preflight_stamp, manifest_path, manifest, base_dir, repo_root
+        )
+        print(f"SEALED_PREFLIGHT stamp={preflight_stamp} ok=true")
+    else:
+        print(
+            "SEALED_PREFLIGHT WARNING: no --preflight/--require-preflight stamp "
+            "supplied; the blocking preflight gate did NOT run and this run is "
+            "UNGATED.",
+            file=sys.stderr,
+        )
 
     # Enforce the synthetic labelling rule in both directions.
     for task in tasks:
