@@ -22057,6 +22057,12 @@ completed are marked with the receipt that closed them; the rest are the live qu
   Two moduli closed by one constructor is generality evidence; the frontier claim is a constructor
   that unlocks a different family (inversion, division, square root).
   *Acceptance:* one mechanism shared by two families with checked results, or a named residual each.
+  **Progress (2026-12-13, XCII.578/579).** Censused the 197 unsupported rows in accepted op families
+  (7 emit, 190 refuse; 82 behind the held-out guard). The two largest unlockable clusters are the
+  schoolbook/widening `mul`/`sqr` route (18) and `mod` conditional-subtract (16). The 8_16 and p521
+  mul/sqr are recursive Karatsuba with a SIMD 32x32 widening inner product and an odd 3-group split
+  with a mask-fold reduction respectively; they now carry a smaller named residual, not a generic
+  refusal. No row emits yet.
 - [ ] **T11.97.5 (P0)** Variable-length Montgomery induction: close the x86/ARM `bignum_demont`
   loop (the polymorphic limb count), extending the straight-line fold constructor.
   *Acceptance:* a checked variable-length `demont`, or a named residual per obligation.
@@ -22133,10 +22139,15 @@ convention.
 - [ ] **T11.98.7 (P1)** **Compositional induction** for `cmadd` (8 premises) and variable-length
   Montgomery (the `bignum_demont` loop).
   *Acceptance:* a smaller residual for each, or a checked result.
-- [ ] **T11.98.8 (P1)** Reconcile **evidence-record completeness**: 37 accepted tasks carry component
+- [x] **T11.98.8 (P1)** Reconcile **evidence-record completeness**: 37 accepted tasks carry component
   gaps (278 total) in the consolidated table even though the bound observations exist. Re-run the
   production resolver and fold the components; do not hand-edit.
   *Acceptance:* the gap count falls with a receipt that names which components closed.
+  **Done (2026-12-13, XCII.577).** Folded the bound-observation layer: 223/260 complete ->
+  **227/260**, gap rows 37 -> **33**, gaps 278 -> **246**, recoverable-from-stored-bytes 32 -> **0**.
+  The four Montgomery rows are now fully complete (each key equals its observation's `K_*`). The 33
+  remaining gaps are recorded capture refusals with no stored bytes; they stay named and classified.
+  `--check-dimensions` 0 regressions; strict admission 227/33 of 260 unchanged.
 - [x] **T11.98.9 (Process)** Mechanical tracker lint: refuse `[x]` on an item whose text says
   "Partial"; refuse a "Done" note on an unticked `[ ]`; flag any numeric count in an item that
   disagrees with its own acceptance text. Wire it into the existing `dev/todo_tracker` scan so a
