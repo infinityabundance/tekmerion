@@ -773,3 +773,128 @@ identity remains `c816a5fd…`; `evidence_lifecycle` is green (25 passed).
 (Both the kernel lemma script `.bench/xcii589/lemmas.ml` and the exact-rank
 scripts `.bench/xcii589/lp/{parse,probe,probe2}.py` live under the git-ignored
 `.bench/xcii589/**`; the sweep output is `.bench/xcii589/sweep-variants/**`.)
+
+# Continuation 4 — the full sound factorial: still out of span, terminal-borrow witness
+
+Same branch/HEAD; no commit/push/tag, no subagent, no human proof. This round is
+**pure exact rank over captured `QQ` systems** (Python, no HOL process, **0
+sealed captures**); the only Rust/HOL work is the mandated non-regression. Write
+set: this receipt plus git-ignored `.bench/xcii589/lp/sound.py` and
+`.bench/xcii589/sweep-variants2/**`. No `src/`, `tools/` or `tests/` change.
+
+## 12.1 The sound fact set and how many carry instantiations
+
+The n=4 object contains **41 `adcs …,xzr`** instructions — the dead doubling
+carries (`adcs X,X,xzr` adds 0). Only those whose operand is a **product high
+word** are soundly zeroable by `MULHI_LE`+`ADCS_CARRY_ZERO` (operand `≤ 2^64−2`):
+that is **36 carry atoms** in the captured facts (facts whose RHS begins with a
+`mulhi` and ends with a `bitval`). The remaining `adcs` carries (second `adcs`
+per term, whose operand is a first-`adcs` sum `≤ 2^64−1`, and the reduction
+propagate carries) are **not** provably 0 — the operand can equal `2^64−1` and
+the carry can be 1. The sound set measured is therefore:
+
+```
+  boundary atoms   bitval(2^64 <= val w + 0) = 0   7   (val w < 2^64, always)
+  first-adcs carries  (MULHI_LE + ADCS_CARRY_ZERO)  36
+  reduction low pins  mullo(q_i*C) = T_i            4   (shipped `mmpin`)
+  -----------------------------------------------------------------------
+  sound facts added                                 47
+```
+
+The 4 pins are exactly the shipped `mmpin` fact of `src/tools/emit.rs`
+(`word (K*val t) = l /\ word (0 + val l*C) = q /\ (K*C) MOD 2^64 = 1 ==> val q = val t`),
+which is already kernel-green in the p256k1 demont emission; `K=m`, `C=C`
+(`m*C ≡ 1 (mod 2^64)`) gives `mullo(q_i*C) = T_i`. They were applied as facts
+(proved, not assumed); the rank does not depend on how they were produced.
+
+## 12.2 Rank pair (exact `QQ`)
+
+```
+baseline (132 facts, 316 atoms)              132 / 133   gap 1
+STRICT sound  (boundary + first-adcs + pins) 179 / 180   gap 1
+GENEROUS      (boundary + 127 bitval-adcs + pins)  270 / 271   gap 1
++ ALL 132 carries = 0 (UNSOUND)              275 / 275   closes
+```
+
+The **sound** combination does **not** enter the span in either basis (hi/lo or
+product-atom: 179/180 and 195/196 respectively). Only the unsound
+over-approximation that also zeroes the *live* `adds` carries closes. The exact
+rank code is validated against the shipped in-span certificate: it reproduces
+`montmul_system(4)` as `124 / 124`, matching the green Rust test
+`the_montmul_product_reduction_telescope_is_an_integer_certificate`.
+
+## 12.3 The exact new null direction
+
+After adding the full requested sound set (generous), the target is short by
+exactly one rank; the single basis witness with `E.z != 0` is
+
+```
+&(val sum_s235) - 2^64 * &(bitval carry_s235)        (carry_s235, sum_s235)
+  E.z = -13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084096
+```
+
+from the decoded terminal borrow fact 216
+`-(2^64)*bitval(carry_s235) + sum_s235 = sum_s234 - 1`. This is a genuine
+under-determination, not a dropped bound: within `0 <= carry_s235 <= 1` and
+`0 <= sum_s235 < 2^64` the pair `(sum_s235, carry_s235)` ranges with `sum_s234`
+free, so `E` is not forced. Pinning the witness (`carry_s235 = 0`) gives
+`271 / 272` — still gap 1 — because the reduction's **top word `sum_s235`** then
+stays free. So there is no finite set of *sound* linear facts (carry zeros,
+pins, boundary, product bound) that closes this intermediate, and **no λ**
+(rational or integral) exists. This is the deliverable per the brief.
+
+## 12.4 Why this is the right stopping point (and the shipped close)
+
+The shipped successful emissions close a **different intermediate** — the
+Montgomery *recurrence* `2^f * t = a + m*q` — with
+`ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+REAL_ARITH_TAC`; `DECARRY_RULE` (`src`/prelude `GEN_DECARRY_RULE`) pins each
+carry by `BOUNDER_RULE` rational **interval** bounding, i.e. it derives
+`carry = 0` from a bound like `carry < 1`, soundly, but for the recurrence goal,
+not for the `st` subgoal built here. The current subgoal
+`st` (`a*b + R*zl = accum`) is not that recurrence, and its linear span is short
+by the terminal top-word row. No amount of *sound carry/pin/boundary facts*
+supplies it. The honest next step (not started — this is the last mechanism for
+the session) is to **re-express the target in the recurrence form the shipped
+emissions prove**, not to add more sound facts to `st`.
+
+## 12.5 Verdicts
+
+* **n = 4: not settled** — the full sound combination is out of span (179/180
+  strict, 270/271 generous), no λ; witness is the terminal borrow
+  `sum_s235 − 2^64·bitval(carry_s235)`.
+* **n = 5..9: not attempted.**
+* **`arm.bignum_montmul_p256…CORE_CORRECT`: not attempted.**
+
+Stop, per step 5.
+
+## 12.6 Non-regression (verbatim)
+
+No `src/`, `tools/` or `tests/` change, so the emitter bytes and answers are
+unchanged. Re-run:
+
+```
+nonreg.py: total=30 diff=0  (madd ac6c4c0e…/169177 B; ARM demont partials
+                            f9e95c24…/0dd3a816…/43e574f7…/eb8d0c4e…;
+                            x86 p256_alt bd4904ba…; 6 ARM corpus demont;
+                            18 x86 corpus demont)
+cargo test --offline --lib arith                        350 passed; 0 failed
+cargo test --offline --lib constructive_shape_tests      21 passed; 0 failed
+cargo test --offline --lib linear_certificate             8 passed; 0 failed
+cargo test --offline --test evidence_lifecycle           25 passed; 0 failed
+cargo test --offline --test axis_a_ledger                 7 passed; 0 failed
+cargo clippy --offline --all-targets -- -D warnings       rc=0
+sweep: schedule_reordering assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+sweep: instruction_substitution assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+```
+
+## 12.7 Census
+
+**Not refreshed** — no `src/**/*.rs` change. Identity remains `c816a5fd…`;
+`evidence_lifecycle` green (25 passed).
+
+## 12.8 Working tree after this round
+
+```
+ M research/receipts/xcii589-montmul-core.md
+```
