@@ -395,3 +395,166 @@ tools/sealed_capture.sh --task x86.bignum_mod_varlen_dev_c1_n4.BIGNUM_MOD_VARLEN
 ```
 
 The object files under `research/dev-corpus/mod/` are git-ignored (`*.o`).
+
+---
+
+## 10. Continuation — the digit recurrence lemma and the preservation context (XCII.598a)
+
+### 10.1 The lemma (kernel-checked)
+
+`research/dev-corpus/mod/dev_moduli_mod.ml` now defines the reusable `num`
+recurrence, parameterised by the decoded `B`, `L`, `C` and the body's fold
+equations:
+
+```text
+DEV_DIGIT_RECURRENCE
+  |- !B L C m d tlo thi h w w2.
+       m * B + d = tlo + thi * (B EXP L) /\
+       tlo + thi * C = w + h * (B EXP L) /\
+       w2 = w + h * C /\
+       C <= B EXP L
+       ==> (m * B + d) MOD ((B EXP L) - C)
+           = w2 MOD ((B EXP L) - C)
+```
+
+Proof (in the module, so it is kernel-checked when the helper library is
+compiled and loaded by the capture):
+
+1. add `(thi+h)*C` to the first equation and regroup with the second and
+   third: `(m*B+d) + (thi+h)*C = w2 + (thi+h)*(B EXP L)`;
+2. rewrite `(thi+h)*(B EXP L) = (thi+h)*C + (thi+h)*((B EXP L)-C)`
+   (`GSYM LEFT_ADD_DISTRIB`, `C <= B EXP L`);
+3. cancel `(thi+h)*C` with the fixed-x instance of
+   `a + x = b + (x + y) ==> a = b + y`;
+4. `MOD_MULT_ADD`.
+
+The probe `(.bench/xcii598/probe/recur.ml)` printed `recur: PROVED`; the
+module then compiled under `tools/cap.sh --timeout 900 3G` and the capture
+loaded it (`dev_moduli_mod.cmx` digest changes, recorded in the manifest).
+
+### 10.2 Wiring the preservation obligation
+
+The preservation branch of `emit::varlen_mod_x86_tactic` was changed in three
+steps:
+
+- **v1 (capture `c1n4d`)** — `sim_plain` over the body.  The residual had only
+  22 hypotheses: `read RSI s27`, the flag facts and `read RIP s27`, **no body
+  register equations**.  `X86_SINGLE_STEP_TAC`'s `DISCARD_OLDSTATE_TAC` had
+  removed every equation that mentions an older state, so the fold could not
+  be read off.
+- **v2 (capture `c1n4e`)** — `X86_ACCSTEPS_TAC` over the body's carry steps
+  (relative indices `7..20,23..26`).  The residual was unchanged: the
+  accumulator equations still referenced older states and were discarded.
+- **v3 (capture `c1n4f`, final)** — the `X86_STEP_KEEP_TAC` /
+  `X86_VACCSTEP_KEEP_TAC` pattern (the XCII.338/XCI.185 madd stepper): every
+  body step keeps the value equations for `R8,R9,R10,R11,R15,RBP,RSI`, and the
+  carry steps are accumulated.  `ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o
+  end_itlist CONJ o DESUM_RULE)` then exposes the accumulator equations.
+
+The subgoal count is still **6**, but the preservation context changed from
+22 hypotheses to **≈1450** (the `sum_s*`/`carry_s*` equations and the
+pre-state register links).  The preservation goal is now explicit:
+
+```text
+&(val sum_s7) = -- &2^64 * bitval carry_s7 + &(val (read R11 s0)) + &d
+...
+&(val sum_s12) = &bitval carry_s10 + -- &2^64 * bitval carry_s12
+                 + &(val (read R11 s0)) + &d
+==> word_sub (word (i + 1)) (word 1) = word i /\
+    read RCX s27 = x /\
+    bignum_of_wordlist
+      [word_sub (word_add sum_s12 (word 1))
+         (word_and (word_not (word_neg (word (bitval carry_s19)))) (word 1));
+       sum_s24;
+       word_sub (word_add sum_s14 (word (bitval carry_s17)))
+         (word (0 + bitval carry_s24)); sum_s26] =
+      (n DIV 2 EXP (64 * i)) MOD n_dev_c1_n4 /\
+    (val (word_sub (word (i + 1)) (word 1)) = 0 <=>
+     word_sub (word (i + 1)) (word 1) = word 0)
+```
+
+where `d` is the loaded digit term (the `bytes64` read at
+`word_add (read RCX s4) (word (8 * i))`).  The remaining close is the
+instantiation of `DEV_DIGIT_RECURRENCE` with
+
+```text
+m   = bignum_of_wordlist [read R8 s0; read R9 s0; read R10 s0; read R11 s0]
+thi = val (read R11 s0)
+h   = bitval carry_s7
+w2  = the word list above
+B   = 2^64,  L = 4,  C = 1
+```
+
+and the two `DIV` facts `n DIV B^i = (n DIV B^(i+1))*B + bigdigit n i` and
+the loaded word `= bigdigit n i`.  That instantiation was not completed inside
+the 120-minute budget.  **No `NUMBER_RULE` refusal was produced** — the
+recurrence lemma itself proves; the missing piece is the tactic-level
+instantiation and the `DIV`/`bigdigit` transport, not the arithmetic.
+
+### 10.3 Verdicts
+
+- **L = 4:** still **not settled** (6 subgoals, `MissingVerdict`).  Trajectory:
+  `d` (no body facts) → `e` (ACCSTEPS, facts discarded) → `f` (keep-stepper,
+  facts present; goal explicit).  No `VARLEN_MOD_INIT/STEP/BACK_FAIL` message
+  in `f`: the stepper applies.
+- **L = 6, L = 8:** not kernel-run (conditional on L = 4).
+- **Benchmark `x86.bignum_mod_n256`:** not emitted or captured.
+- **Ledger:** no rows; coverage unchanged at **272 / 898 (30.29 %)**.
+- Captures used in this continuation: **2** (`c1n4e`, `c1n4f`), total **6 / 8**
+  including the four earlier runs; time ≈ 100 minutes.
+
+### 10.4 Non-regression (verbatim)
+
+```text
+x86_madd             ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927 169177
+arm_demont_p256      f9e95c242bebbfd62c1c89dd4da49dee66ad24e943d311e95d7ea5a9d0790638 1681
+arm_demont_p256k1    0dd3a8169b99fd28fe9d247cf8ae2ea3b870faffac216dca50c5979a0dcedc40 5686
+arm_demont_sm2       43e574f7016585158a532fa94916176b1f4ce40fcb53fd7150f6f9f61c247bf7 1680
+arm_demont_p521      eb8d0c4e6abca7f424c92b50389d5e9782bca48465a97e3b308425c0ad87d3a7 6614
+x86_p256_alt         bd4904baaff7ae9d79034190d672db1978a30982baaffb5d54ce02a844bb6ab7 2054
+
+demont emitted ok: 30 of 30   baseline matches: 24 of 24   montmul refusals: 6 of 6   diffs: []
+
+schedule_reordering: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+```
+
+```text
+cargo test --offline --lib                         981 passed; 0 failed
+cargo test --offline --test axis_a_ledger          7 passed; 0 failed
+cargo test --offline --test evidence_lifecycle     25 passed; 0 failed
+cargo test --offline --test structure_dispatch     33 passed; 0 failed; 5 ignored
+cargo test --offline --test tools_arith_derive     176 passed; 0 failed
+cargo test --offline --test tools_derive           33 passed; 0 failed
+cargo clippy --offline --all-targets               no warnings or errors
+```
+
+### 10.5 Census
+
+`src/tools/emit.rs` changed, so the census was refreshed:
+
+```text
+old 272  new 272   added 0   removed 0
+emitted_sha256 changed 0
+audit_sha256   changed 0
+matches        changed 0
+emission_path  changed 0
+emitter_source_sha256 f41a7a744036ee16be7260a6ffeeefee45fce07b37456992290874ec485c2d77
+```
+
+`evidence_dimensions --refresh-emission`: rows 272, changed 0;
+`--check-dimensions`: 2448 checked, 0 regressions; `dependency_closure --audit`
+and `--bound-observations` identical to XCII.597 (§5).
+
+### 10.6 Working tree at the end of the continuation
+
+```text
+ M research/axis-a/current-emission.csv
+ M src/tools/emit.rs
+ M tools/dev_corpus_mod.py
+ M research/dev-corpus/mod/dev_moduli_mod.ml
+?? research/receipts/xcii598-varlen-mod.md   (appended, already tracked content)
+```
+
+(`research/dev-corpus/mod/*.o` remain git-ignored; `src/tools/shape.rs` is
+unchanged from the committed recogniser.)

@@ -397,6 +397,42 @@ def render_moduli(specs) -> str:
             f"let {spec['name']} = new_definition `{spec['name']} = {spec['modulus']}`;;"
         )
     lines.append("")
+    lines.append(
+        "(* The digit recurrence for the corpus body, parameterised by the\n"
+        "   decoded B and C and the body's fold equations.  If E = B EXP L,\n"
+        "   m * B + d = tlo + thi * E, tlo + thi * C = w + h * E, and\n"
+        "   w2 = w + h * C, then (m*B+d) MOD (E-C) = w2 MOD (E-C). *)\n"
+        "let DEV_DIGIT_RECURRENCE = prove(\n"
+        "  `!B L C m d tlo thi h w w2.\n"
+        "      m * B + d = tlo + thi * (B EXP L) /\\\n"
+        "      tlo + thi * C = w + h * (B EXP L) /\\\n"
+        "      w2 = w + h * C /\\\n"
+        "      C <= B EXP L\n"
+        "      ==> (m * B + d) MOD ((B EXP L) - C) =\n"
+        "          w2 MOD ((B EXP L) - C)`,\n"
+        "  REPEAT GEN_TAC THEN STRIP_TAC THEN\n"
+        "  SUBGOAL_THEN\n"
+        "    `(m * B + d) + (thi + h) * C = w2 + (thi + h) * (B EXP L)`\n"
+        "    ASSUME_TAC THENL\n"
+        "   [REWRITE_TAC[RIGHT_ADD_DISTRIB] THEN ASM_ARITH_TAC; ALL_TAC] THEN\n"
+        "  SUBGOAL_THEN\n"
+        "    `(thi + h) * (B EXP L) =\n"
+        "     (thi + h) * C + (thi + h) * ((B EXP L) - C)`\n"
+        "    SUBST_ALL_TAC THENL\n"
+        "   [REWRITE_TAC[GSYM LEFT_ADD_DISTRIB] THEN\n"
+        "    AP_TERM_TAC THEN ASM_ARITH_TAC;\n"
+        "    ALL_TAC] THEN\n"
+        "  SUBGOAL_THEN\n"
+        "    `m * B + d = w2 + (thi + h) * ((B EXP L) - C)`\n"
+        "    SUBST1_TAC THENL\n"
+        "   [MATCH_MP_TAC\n"
+        "      (SPEC `(thi + h) * C`\n"
+        "        (ARITH_RULE\n"
+        "          `!x (a:num) b y. a + x = b + (x + y) ==> a = b + y`)) THEN\n"
+        "    ASM_REWRITE_TAC[];\n"
+        "    REWRITE_TAC[MOD_MULT_ADD]]);;"
+    )
+    lines.append("")
     return "\n".join(lines)
 
 

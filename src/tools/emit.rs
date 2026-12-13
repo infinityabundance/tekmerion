@@ -34758,6 +34758,7 @@ fn mod_condsub_x86_flag(
 /// The earlier one-shot close is *not* reused: the stored words come from the
 /// loop, so relating them to the initial restore would be false.  That is the
 /// class difference XCII.597 recorded and this route exists to make explicit.
+#[allow(clippy::too_many_arguments)]
 fn varlen_mod_x86_tactic(
     spec: &Spec,
     plan: &shape::VarLenModX86,
@@ -34765,6 +34766,7 @@ fn varlen_mod_x86_tactic(
     operand: &str,
     modulus: &str,
     query: &str,
+    steps: &[derive::Step],
     _last: usize,
 ) -> Result<String> {
     let limbs = plan.limbs;
@@ -34826,11 +34828,53 @@ fn varlen_mod_x86_tactic(
         "ALL_TAC".to_string()
     };
     let body_sim = if plan.test > plan.head {
+        // The digit body is simulated with the carry steps accumulated, so the
+        // per-limb `add`/`adc` word equations survive the state discard.  The
+        // accumulator indices are relative to the loop head (the premise's
+        // pre-state), not the routine entry.
+        let body_acc: Vec<usize> = steps
+            .iter()
+            .filter(|s| {
+                s.index >= plan.head
+                    && s.index < plan.test
+                    && matches!(s.mnemonic.as_str(), "add" | "adc" | "sub" | "sbb")
+            })
+            .map(|s| s.index - plan.head + 1)
+            .collect();
+        let acc_set: std::collections::BTreeSet<usize> = body_acc.iter().copied().collect();
+        let keep = "[`R8`; `R9`; `R10`; `R11`; `R15`; `RBP`; `RSI`]";
+        let mut calls = String::new();
+        for n in 1..=(plan.test - plan.head) {
+            let flag = if acc_set.contains(&n) {
+                "true"
+            } else {
+                "false"
+            };
+            calls.push_str(&format!(
+                "X86_VACCSTEP_KEEP_TAC {exec} {flag} \"s{n}\" {keep} THEN "
+            ));
+        }
         fail_closed(
             "VARLEN_MOD_STEP_FAIL",
             format!(
-                "X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN {}",
-                sim_plain("x86", exec, &format!("(1--{})", plan.test - plan.head))
+                "(let X86_STEP_KEEP_TAC = fun th sname regs -> \
+                   X86_STEP_TAC th [] sname None \
+                     (fun st -> \
+                        ASSUME_TAC st THEN \
+                        MAP_EVERY (fun r -> \
+                            let th' = AP_TERM (list_mk_icomb \"read\" [r]) (SYM st) in \
+                            let th'' = CONV_RULE (RAND_CONV (REPEATC COMPONENT_READ_OVER_WRITE_CONV)) th' in \
+                            ASSUME_TAC th'') regs THEN \
+                        STRIP_TAC) in \
+                 let X86_VACCSTEP_KEEP_TAC = fun th aflag s regs -> \
+                   X86_STEP_KEEP_TAC th s regs THEN \
+                   (if aflag then TRY(ACCUMULATE_ARITH_TAC s THEN CLARIFY_TAC) else ALL_TAC) in \
+                 X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN \
+                 REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
+                 {calls} \
+                 ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
+                 ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN \
+                 ALL_TAC)"
             ),
         )
     } else {
@@ -37752,7 +37796,9 @@ pub fn build_x86_with_spec(
                 )))
             }
         };
-        varlen_mod_x86_tactic(&spec, plan, &exec_name, &operand, &modulus, &query, last)?
+        varlen_mod_x86_tactic(
+            &spec, plan, &exec_name, &operand, &modulus, &query, &steps, last,
+        )?
     } else if let Some(result) = &mod_condsub_x86 {
         match result {
             Ok(plan) => {
