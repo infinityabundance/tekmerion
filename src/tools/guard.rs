@@ -55,6 +55,22 @@ const MANIFEST_KEYS: &[&str] = &[
 ];
 const SPENT_MANIFEST_KEYS: &[&str] = &["decision", "spent", "note"];
 
+/// T11.101.3: the tracked blind-reserve manifest, resolved relative to the repo.
+pub const RESERVE_MANIFEST_PATH: &str = "research/axis-a/sealed-reserve.json";
+const RESERVE_SCHEMA: &str = "tekmerion.sealed-reserve.v1";
+const RESERVE_KEYS: &[&str] = &[
+    "schema",
+    "seed",
+    "seed_sha256",
+    "size",
+    "tasks",
+    "sha256",
+    "generated_for",
+    "algorithm",
+    "filter",
+    "note",
+];
+
 /// Raised instead of opening a held-out or otherwise unsafe path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Refused(pub String);
@@ -409,6 +425,145 @@ pub struct SpentManifest {
     pub spent: BTreeMap<String, String>,
     pub decision: String,
     pub note: String,
+}
+
+/// The tracked blind reserve (T11.101.3).
+///
+/// The reserve is an exact-id refusal, not a substring marker: a task id is
+/// either in the sealed `tasks` set or it is not.  Its digest binds the task
+/// list so a hand edit of one id is a load refusal, not a silent widening.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SealedReserve {
+    pub path: PathBuf,
+    pub seed: String,
+    pub seed_sha256: Option<String>,
+    pub size: usize,
+    pub tasks: BTreeSet<String>,
+    pub sha256: String,
+}
+
+/// Canonical digest of a reserve task set: `sha256` of the sorted ids, one per
+/// line, each terminated by `\n`.
+pub fn reserve_tasks_digest(tasks: &BTreeSet<String>) -> String {
+    let mut material = String::new();
+    for task in tasks {
+        material.push_str(task);
+        material.push('\n');
+    }
+    hex(&Sha256::digest(material.as_bytes()))
+}
+
+/// Resolve the tracked reserve manifest relative to a repository root.
+pub fn default_reserve_path(repo: &Path) -> PathBuf {
+    repo.join(RESERVE_MANIFEST_PATH)
+}
+
+/// Load and strictly validate the tracked blind-reserve manifest.
+///
+/// Fail closed on anything: a missing/invalid schema, an unknown key, a size
+/// that disagrees with the task count, a duplicate or malformed id, a missing
+/// or mismatched digest, or a `seed_sha256` that is not the digest of `seed`.
+pub fn load_sealed_reserve(path: &Path) -> Result<SealedReserve> {
+    manifest_header(path, "reserve")?;
+    let payload = read_manifest_json(path, "reserve")?;
+    let obj = payload
+        .as_obj()
+        .ok_or_else(|| Refused::new("reserve manifest must be a JSON object"))?;
+
+    let unknown = unknown_keys(obj, RESERVE_KEYS);
+    if !unknown.is_empty() {
+        return Err(Refused::new(format!(
+            "reserve manifest has unknown keys: {unknown:?}"
+        )));
+    }
+
+    match obj.get("schema") {
+        Some(Json::Str(s)) if s == RESERVE_SCHEMA => {}
+        other => {
+            return Err(Refused::new(format!(
+                "reserve schema must be {RESERVE_SCHEMA:?}, got {}",
+                other
+                    .map(json_value_label)
+                    .unwrap_or_else(|| "None".to_string())
+            )))
+        }
+    }
+
+    let seed = match obj.get("seed") {
+        Some(Json::Str(s)) if !s.trim().is_empty() => s.clone(),
+        _ => return Err(Refused::new("reserve manifest needs a non-empty seed")),
+    };
+    let seed_sha256 = match obj.get("seed_sha256") {
+        None => None,
+        Some(Json::Str(s)) if is_hex64(s) => Some(s.clone()),
+        Some(_) => return Err(Refused::new("reserve seed_sha256 must be 64 lowercase hex")),
+    };
+    if let Some(recorded) = &seed_sha256 {
+        let computed = hex(&Sha256::digest(seed.as_bytes()));
+        if recorded != &computed {
+            return Err(Refused::new(format!(
+                "reserve seed_sha256 {recorded} is not sha256(seed) {computed}"
+            )));
+        }
+    }
+
+    let raw = match obj.get("tasks") {
+        Some(Json::Arr(a)) if !a.is_empty() => a,
+        _ => return Err(Refused::new("reserve tasks must be a non-empty list")),
+    };
+    let mut tasks = BTreeSet::new();
+    for value in raw {
+        let task = match value {
+            Json::Str(s) => s,
+            _ => return Err(Refused::new("reserve task ids must be strings")),
+        };
+        if parse_task_id(task).is_none() {
+            return Err(Refused::new(format!(
+                "reserve id is not in the declared format: {task:?}"
+            )));
+        }
+        if !tasks.insert(task.clone()) {
+            return Err(Refused::new(format!("duplicate reserve id: {task:?}")));
+        }
+    }
+
+    let size = match obj.get("size") {
+        Some(Json::Num(n)) if *n >= 0.0 && n.fract() == 0.0 => *n as usize,
+        _ => return Err(Refused::new("reserve size must be a non-negative integer")),
+    };
+    if size != tasks.len() {
+        return Err(Refused::new(format!(
+            "reserve size {size} does not match {} task ids",
+            tasks.len()
+        )));
+    }
+
+    let recorded = match obj.get("sha256") {
+        Some(Json::Str(s)) if is_hex64(s) => s.clone(),
+        _ => return Err(Refused::new("reserve manifest needs a 64-hex sha256")),
+    };
+    let computed = reserve_tasks_digest(&tasks);
+    if recorded != computed {
+        return Err(Refused::new(format!(
+            "reserve sha256 {recorded} does not match the task list {computed}"
+        )));
+    }
+
+    let note = match obj.get("note") {
+        None => String::new(),
+        Some(Json::Str(s)) => s.clone(),
+        Some(_) => return Err(Refused::new("reserve note must be a string")),
+    };
+    let _ = note;
+
+    Ok(SealedReserve {
+        path: realpath(path),
+        seed,
+        seed_sha256,
+        size,
+        tasks,
+        sha256: recorded,
+    })
 }
 
 /// A per-arch emitter binary and its digest.
@@ -1646,6 +1801,38 @@ impl GuardPolicy {
         }
     }
 
+    /// Load the tracked blind reserve for this policy's repo, if it exists.
+    ///
+    /// A missing file means an empty reserve; a file that exists but does not
+    /// validate is a refusal (fail closed), never a silent empty reserve.
+    fn load_reserve(&self) -> Result<Option<SealedReserve>> {
+        let path = default_reserve_path(&self.repo);
+        if !path.exists() {
+            return Ok(None);
+        }
+        load_sealed_reserve(&path).map(Some)
+    }
+
+    /// Refuse an exact id that is frozen in the blind reserve, in every mode.
+    ///
+    /// This runs before any marker or manifest allowance, so neither the
+    /// disclosed spent allow-list nor `--spent` can re-admit a reserved id.
+    fn reserve_check(&self, task: Option<&str>) -> Result<()> {
+        let task = match task {
+            Some(t) if !t.is_empty() => t,
+            _ => return Ok(()),
+        };
+        if let Some(reserve) = self.load_reserve()? {
+            if reserve.tasks.contains(task) {
+                return Err(Refused::new(format!(
+                    "reserve task {task:?} is sealed in {RESERVE_MANIFEST_PATH}; refused in {} mode",
+                    self.mode.name()
+                )));
+            }
+        }
+        Ok(())
+    }
+
     /// Allow a task id only if it is not held out or is manifest-listed.
     pub fn check_task(&self, task: &str) -> Result<()> {
         self.check_task_opt(Some(task))
@@ -1665,6 +1852,7 @@ impl GuardPolicy {
                 )))
             }
         };
+        self.reserve_check(Some(task))?;
         let marker = match self.marker(task) {
             Some(m) => m,
             None => return Ok(()),
@@ -1696,6 +1884,9 @@ impl GuardPolicy {
         let text = path.display().to_string();
         if looks_like_proof(path) {
             return Err(Refused::new(format!("not an object path: {text}")));
+        }
+        if let Some(task) = task_id_for_object(path) {
+            self.reserve_check(Some(&task))?;
         }
         let marker = match self.marker(&text) {
             Some(m) => m,
@@ -1754,6 +1945,7 @@ impl GuardPolicy {
         }
         let text = path.display().to_string();
         let task = task_id_for_proof(path);
+        self.reserve_check(task.as_deref())?;
         if self.listed(task.as_deref()) {
             let shown = match &task {
                 Some(t) => format!("'{t}'"),
@@ -1777,15 +1969,15 @@ impl GuardPolicy {
         if path.as_os_str().is_empty() {
             return Err(Refused::new("empty path"));
         }
-        let text = path.display().to_string();
-        if self.marker(&text).is_some() {
-            if looks_like_proof(path) {
-                return self.check_proof(path, root);
-            }
-            return self.check_object(path, root);
-        }
         if looks_like_proof(path) {
             return self.check_proof(path, root);
+        }
+        if let Some(task) = task_id_for_object(path) {
+            self.reserve_check(Some(&task))?;
+        }
+        let text = path.display().to_string();
+        if self.marker(&text).is_some() {
+            return self.check_object(path, root);
         }
         check_path(path, &self.held_out, root)
     }
@@ -2515,6 +2707,104 @@ mod tests {
         .expect_err("a tag mismatch is refused");
         assert!(
             err.to_string().contains("freeze tag"),
+            "unexpected refusal: {err}"
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // T11.101.3 blind reserve
+    // -----------------------------------------------------------------------
+
+    fn repo_reserve() -> SealedReserve {
+        let path = default_reserve_path(Path::new(env!("CARGO_MANIFEST_DIR")));
+        load_sealed_reserve(&path).expect("the tracked reserve manifest loads")
+    }
+
+    fn temp_reserve_repo(tag: &str, contents: &str) -> PathBuf {
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos();
+        let repo = std::env::temp_dir().join(format!(
+            "tekmerion-guard-reserve-{}-{tag}-{nonce}",
+            std::process::id()
+        ));
+        let dir = repo.join("research/axis-a");
+        fs::create_dir_all(&dir).expect("temp reserve dir");
+        fs::write(dir.join("sealed-reserve.json"), contents).expect("temp reserve file");
+        repo
+    }
+
+    #[test]
+    fn a_reserve_id_is_refused_in_develop_mode() {
+        let reserve = repo_reserve();
+        let id = reserve
+            .tasks
+            .iter()
+            .next()
+            .expect("the reserve is non-empty")
+            .clone();
+        let err = develop_policy()
+            .check_task(&id)
+            .expect_err("a reserve id is refused in develop mode");
+        assert!(
+            err.to_string().contains("reserve task"),
+            "unexpected refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn a_non_reserve_id_is_not_refused() {
+        let reserve = repo_reserve();
+        let id = "arm.bignum_add.BIGNUM_ADD_CORRECT";
+        assert!(!reserve.tasks.contains(id), "test id must not be reserved");
+        develop_policy()
+            .check_task(id)
+            .expect("a non-reserve, non-marker id is still allowed");
+    }
+
+    #[test]
+    fn a_malformed_reserve_file_is_refused() {
+        let repo = temp_reserve_repo("malformed", "{\"schema\":\"wrong\"}\n");
+        let policy = GuardPolicy::new(Mode::Develop, None, &repo, &default_held_out())
+            .expect("a develop policy constructs");
+        let err = policy
+            .check_task("arm.bignum_add.BIGNUM_ADD_CORRECT")
+            .expect_err("a malformed reserve must fail closed");
+        assert!(
+            err.to_string().contains("reserve"),
+            "unexpected refusal: {err}"
+        );
+        let _ = fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn a_reserved_id_cannot_be_smuggled_through_spent() {
+        let reserve = repo_reserve();
+        let id = reserve
+            .tasks
+            .iter()
+            .next()
+            .expect("the reserve is non-empty")
+            .clone();
+        let manifest = SpentManifest {
+            path: PathBuf::from("smuggle.json"),
+            spent: BTreeMap::from([(id.clone(), "disclosed for a test".to_string())]),
+            decision: "test fixture under research/receipts/".to_string(),
+            note: String::new(),
+        };
+        let policy = GuardPolicy::new(
+            Mode::Spent,
+            Some(Manifest::Spent(manifest)),
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            &default_held_out(),
+        )
+        .expect("a spent policy constructs");
+        let err = policy
+            .check_task(&id)
+            .expect_err("a spent allowance cannot re-admit a reserve id");
+        assert!(
+            err.to_string().contains("reserve task"),
             "unexpected refusal: {err}"
         );
     }

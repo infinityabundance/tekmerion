@@ -22374,3 +22374,71 @@ constructive rule.
 - [ ] **T11.100.12 (Honesty)** The next milestone is mathematical closure, not another diagnostic.
   Every document must state the closure count (272/898), the sealed checked count (0) and the
   development exposure of each result.
+
+## T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation)
+
+Every explicit instruction in the three latest reviews and notes is captured here. Items A are the
+repeated pending ones; items B are the certificate-finder defects; items C are the semantic-bridge and
+parameterisation asks.
+
+### Spent disclosure and the blind reserve (repeated in all three notes)
+
+- [ ] **T11.101.1 (P0)** Mark **all 82** disclosed rows as `development-exposed` in
+  `research/axis-a/construction-exposure.json` (not only the 15 that emitted), with the disclosure
+  manifest as the source, so the sealed harness refuses every one automatically.
+  *Acceptance:* the ledger has all 82 with the source; the harness refuses an exposed target.
+- [ ] **T11.101.2 (P0)** Check the **overlap** between the 82 disclosed rows and the 35 sealed-census
+  targets (nine were refused by the same guard: eight `25519`, one `sm2`). Record any census target
+  that has left the blind pool.
+  *Acceptance:* a written overlap table; every affected census target is marked spent.
+- [ ] **T11.101.3 (P0)** Freeze a **reserve** of **40** untouched rows, chosen **at random** from the
+  untouched set, sealed by hash, and excluded by the guard from every development tool.
+  *Acceptance:* a tracked reserve manifest with digests; the guard and the disclosed allow-list both
+  refuse a reserve target; the selection is reproducible from a recorded seed.
+
+### Certificate finder defects (review A §5)
+
+- [ ] **T11.101.4 (P0)** **Denominator-cleared certificates**: when `A^T λ = e` has a rational
+  solution, choose the positive common denominator `D`, set `μ = D·λ ∈ Z`, and emit `D·e = Σ μ_i f_i`
+  so the kernel concludes `e = 0`. Do not refuse a valid integer certificate because the chosen
+  free-variable-zero solution is non-integral.
+  *Acceptance:* the `f1 = 2x, f2 = x, e = x` fixture yields `λ = (0,1)` (or the cleared form), not a
+  refusal.
+- [ ] **T11.101.5 (P1)** Replace dense rational Gauss–Jordan with **sparse fraction-free elimination**
+  where appropriate, and add explicit **coefficient-growth and resource budgets**.
+  *Acceptance:* a sparse path with a budget that refuses rather than blows up, with tests.
+- [ ] **T11.101.6 (P1)** Fix `Fraction::is_integer()` returning false for zero (the certificate path
+  uses `to_integer()`, so the measured results are unaffected); add a test.
+  *Acceptance:* zero is integer; test pinned.
+
+### Semantic bridge and parameterisation (reviews B/C)
+
+- [ ] **T11.101.7 (P0)** **Promote the transfer machinery out of `dev_moduli_mod.ml`** into a shared,
+  versioned, independently tested library; run it on the madd limb equations and the montmul corpus.
+  If it handles mod, Montgomery and madd, it is the single machine-word→arithmetic bridge.
+  *Acceptance:* the shared module with tests, and a demonstrated run on all three families (or a named
+  shape assumption that breaks).
+- [ ] **T11.101.8 (P0)** Generate the limb equations **mechanically from the decoded instructions**
+  through that shared bridge (not one by one, not a mod-specific bridge).
+  *Acceptance:* the 18 equations produced by the shared bridge, with the instruction provenance.
+- [ ] **T11.101.9 (P0)** **Parameterise the correction telescope in L and C and prove it by induction
+  on L** (the `MONT_BODY_STEP` move); test on the corpus at L = 4, 5, 6 and beyond.
+  *Acceptance:* a parameterised telescope theorem, instantiated at 4/5/6/8, replacing the numeral-only
+  instance.
+- [ ] **T11.101.10 (P0)** Close the preservation with **`MOD_UNIQ`** (quotient `c19`) and a
+  range-engine-produced bound `fin < n`, not a hand-written argument: two lemma applications, no
+  search. *Acceptance:* the preservation closes, or the exact missing premise.
+- [ ] **T11.101.11 (P0)** Prove the **double-sum product assembly once**:
+  `nsum s f * nsum t g = nsum s (λi. nsum t (λj. f i * g j))` from `NSUM_LMUL`/`NSUM_RMUL`, and
+  instantiate it with the `B^i` weights so every width uses the same instance.
+  *Acceptance:* one kernel-checked lemma, instantiated on the corpus.
+- [ ] **T11.101.12 (P1)** Compose the multiplication and reduction stages of montmul
+  (certify each, then certify the interface) rather than one combined system.
+  *Acceptance:* the composed route, or a named interface obligation.
+- [ ] **T11.101.13 (P1)** Connect the exact certificate finder to **residual-driven DSFB** so it can
+  name which new certified relationship would make an unreachable identity derivable.
+  *Acceptance:* a reproducible trace, or a named residual.
+- [ ] **T11.101.14 (P1)** Address the transfer-module review points: scope the global counter per
+  obligation, record typed failure reasons, select hypotheses by dependency rather than scanning all,
+  and define the supported arithmetic grammar explicitly.
+  *Acceptance:* the shared module implements them with tests.

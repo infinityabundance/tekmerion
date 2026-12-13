@@ -60,6 +60,10 @@ TASK = "T11.99.1"
 BRANCH_NAMES = ("staging", "main", "master")
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 
+RESERVE_PATH = "research/axis-a/sealed-reserve.json"
+RESERVE_SCHEMA = "tekmerion.sealed-reserve.v1"
+DISCLOSED_ALLOWLIST_PATH = "research/axis-a/disclosed-development-allowlist.json"
+
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -221,6 +225,140 @@ def named_at_git_ref(repo: Path, ref: str) -> Callable[[str], bool]:
         return result.returncode == 0
 
     return named
+
+
+# ---------------------------------------------------------------------------
+# Blind reserve (T11.101.3)
+# ---------------------------------------------------------------------------
+
+
+def reserve_digest(tasks: list[str]) -> str:
+    """The digest recorded in ``sealed-reserve.json``.
+
+    ``sha256`` of the sorted ids, one per line, each terminated by ``\n``.
+    """
+    material = "".join(task + "\n" for task in sorted(tasks))
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def load_reserve(repo: Path) -> tuple[dict, list[str]]:
+    """Load the tracked reserve; return ``({}, failures)`` on any defect."""
+    path = repo / RESERVE_PATH
+    if not path.is_file():
+        return {}, [f"reserve manifest missing: {path}"]
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return {}, [f"reserve manifest unreadable: {error}"]
+    if not isinstance(data, dict):
+        return {}, ["reserve manifest must be a JSON object"]
+
+    failures: list[str] = []
+    if data.get("schema") != RESERVE_SCHEMA:
+        failures.append(
+            f"reserve schema is {data.get('schema')!r}, expected {RESERVE_SCHEMA!r}"
+        )
+    tasks = data.get("tasks")
+    if (
+        not isinstance(tasks, list)
+        or not tasks
+        or not all(isinstance(task, str) and task for task in tasks)
+    ):
+        failures.append("reserve tasks must be a non-empty list of non-empty strings")
+        tasks = []
+    if len(set(tasks)) != len(tasks):
+        failures.append("reserve tasks contains duplicate ids")
+    size = data.get("size")
+    if not isinstance(size, int) or isinstance(size, bool) or size != len(tasks):
+        failures.append(f"reserve size {size!r} does not match {len(tasks)} task ids")
+    recorded = data.get("sha256")
+    computed = reserve_digest(tasks) if tasks else ""
+    if recorded != computed:
+        failures.append(
+            f"reserve sha256 {recorded!r} does not match the task list {computed!r}"
+        )
+    return data, failures
+
+
+def check_reserve(
+    repo: Path, manifest: dict, extra_spent: list[str]
+) -> tuple[bool, dict, str]:
+    """Fail if a reserved id leaks into the allow-list, a spent manifest or the run.
+
+    The disclosed allow-list is always checked.  Additional spent manifests may
+    be passed with ``--spent-manifest`` (repeatable).  The selected population
+    is the harness manifest being preflighted.
+    """
+    data, failures = load_reserve(repo)
+    reserve = data.get("tasks") if isinstance(data, dict) else None
+    reserve_set = {
+        task for task in reserve if isinstance(task, str)
+    } if isinstance(reserve, list) else set()
+
+    spent_sources: dict[str, set[str]] = {}
+
+    disclosed = repo / DISCLOSED_ALLOWLIST_PATH
+    if not disclosed.is_file():
+        failures.append(f"disclosed allow-list missing: {disclosed}")
+    else:
+        try:
+            document = json.loads(disclosed.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            failures.append(f"disclosed allow-list unreadable: {error}")
+        else:
+            spent = document.get("spent") if isinstance(document, dict) else None
+            if isinstance(spent, dict):
+                spent_sources[str(disclosed)] = set(spent.keys())
+            else:
+                failures.append("disclosed allow-list has no spent object")
+
+    for raw in extra_spent:
+        path = Path(raw)
+        if not path.is_absolute():
+            path = repo / path
+        if not path.is_file():
+            failures.append(f"spent manifest missing: {path}")
+            continue
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            failures.append(f"spent manifest unreadable: {path}: {error}")
+            continue
+        spent = document.get("spent") if isinstance(document, dict) else None
+        if not isinstance(spent, dict):
+            failures.append(f"spent manifest has no spent object: {path}")
+            continue
+        spent_sources[str(path)] = set(spent.keys())
+
+    selected = set(selected_task_ids(manifest))
+    leaks: dict[str, list[str]] = {}
+    for source, ids in spent_sources.items():
+        hit = sorted(reserve_set & ids)
+        if hit:
+            leaks[source] = hit
+    selected_hits = sorted(reserve_set & selected)
+    if selected_hits:
+        leaks["selected_population"] = selected_hits
+
+    for source, hits in leaks.items():
+        failures.append(f"reserve id in {source}: " + ",".join(hits))
+
+    detail = {
+        "ok": not failures,
+        "reserve_path": str(repo / RESERVE_PATH),
+        "reserve_size": len(reserve_set),
+        "selected_count": len(selected),
+        "spent_sources": {name: len(ids) for name, ids in spent_sources.items()},
+        "leaks": leaks,
+        "failures": failures,
+    }
+    summary = "reserve={} selected={} spent_sources={} leaks={}".format(
+        len(reserve_set),
+        len(selected),
+        len(spent_sources),
+        sum(len(hits) for hits in leaks.values()),
+    )
+    return not failures, detail, summary
 
 
 # ---------------------------------------------------------------------------
@@ -531,6 +669,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="run the self-test directly instead of through tools/cap.sh",
     )
+    parser.add_argument(
+        "--spent-manifest",
+        action="append",
+        default=[],
+        help="additional spent manifest to check against the blind reserve "
+        "(repeatable; the disclosed allow-list is always checked)",
+    )
     return parser
 
 
@@ -581,7 +726,12 @@ def main(argv: list[str]) -> int:
     if not ok:
         failures.append("digest_pins: " + "; ".join(detail["failures"]))
 
-    for name in ("blindness", "freeze_identity", "jail_selftest", "digest_pins"):
+    ok, detail, summary = check_reserve(repo, manifest, args.spent_manifest)
+    checks["reserve"], summaries["reserve"] = detail, summary
+    if not ok:
+        failures.append("reserve: " + "; ".join(detail["failures"]))
+
+    for name in ("blindness", "freeze_identity", "jail_selftest", "digest_pins", "reserve"):
         state = "OK" if checks[name]["ok"] else "FAIL"
         print(f"PREFLIGHT CHECK {name} {state} {summaries[name]}")
 

@@ -1,6 +1,6 @@
 {
   "schema": "tekmerion.construction-exposure.v1",
-  "generated_for": "T11.95.1",
+  "generated_for": "T11.101.1",
   "repository_commit": "staging (working tree; not committed)",
   "source_receipt": "research/receipts/xcii552-montgomery-constructor.md",
   "sealed_manifest": "research/sealed/population2/harness-manifest.json",
@@ -11,7 +11,7 @@
     "candidate-clean": "No evidence that the human proof informed the construction. Still requires kernel checking; this ledger records none.",
     "unknown": "No positive evidence either way. Treated as not clean; no sealed claim may be made."
   },
-  "rule": "An ARM hand-proof range match is exposure, not verification. A kernel-checked development-exposed target is still development-exposed: the kernel cannot un-see the human proof.",
+  "rule": "An ARM hand-proof range match is exposure, not verification. A kernel-checked development-exposed target is still development-exposed: the kernel cannot un-see the human proof. Disclosure is permanent and automatic: once an id is listed in research/axis-a/disclosed-development-allowlist.json (or its grammar-blocked 13 in research/experiments/xcii591/emission-census.csv), it is development-exposed in every future ledger and is removed from every future sealed population; no review can restore it.",
   "targets": [
     {
       "task": "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
@@ -225,17 +225,858 @@
           "bytes": 1844
         }
       ]
+    },
+    {
+      "task": "arm.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_madd_n25519_alt.BIGNUM_MADD_N25519_ALT_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_m25519.BIGNUM_MOD_M25519_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_n25519.BIGNUM_MOD_N25519_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_n25519_4.BIGNUM_MOD_N25519_4_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_n256k1.BIGNUM_MOD_N256K1_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_nsm2.BIGNUM_MOD_NSM2_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_p25519_4.BIGNUM_MOD_P25519_4_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_p256k1.BIGNUM_MOD_P256K1_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_p256k1_4.BIGNUM_MOD_P256K1_4_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_sm2.BIGNUM_MOD_SM2_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_montmul_p256k1.BIGNUM_MONTMUL_P256K1_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_montmul_p256k1_alt.BIGNUM_MONTMUL_P256K1_ALT_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_montmul_sm2.BIGNUM_AMONTMUL_SM2_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "arm.bignum_montmul_sm2.BIGNUM_MONTMUL_SM2_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_montmul_sm2_alt.BIGNUM_AMONTMUL_SM2_ALT_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "arm.bignum_montmul_sm2_alt.BIGNUM_MONTMUL_SM2_ALT_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_montsqr_p256k1.BIGNUM_MONTSQR_P256K1_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_montsqr_p256k1_alt.BIGNUM_MONTSQR_P256K1_ALT_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_montsqr_sm2.BIGNUM_AMONTSQR_SM2_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "arm.bignum_montsqr_sm2.BIGNUM_MONTSQR_SM2_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_montsqr_sm2_alt.BIGNUM_AMONTSQR_SM2_ALT_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "arm.bignum_montsqr_sm2_alt.BIGNUM_MONTSQR_SM2_ALT_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mul_p25519.BIGNUM_MUL_P25519_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mul_p25519_alt.BIGNUM_MUL_P25519_ALT_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_mul_p256k1.BIGNUM_MUL_P256K1_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_optneg_p256k1.BIGNUM_OPTNEG_P256K1_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_sqr_p25519.BIGNUM_SQR_P25519_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_sqr_p25519_alt.BIGNUM_SQR_P25519_ALT_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "arm.bignum_sqr_p256k1.BIGNUM_SQR_P256K1_CORRECT",
+      "arch": "arm",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_madd_n25519_alt.BIGNUM_MADD_N25519_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_m25519.BIGNUM_MOD_M25519_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_n25519.BIGNUM_MOD_N25519_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_n25519_4.BIGNUM_MOD_N25519_4_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_n256k1.BIGNUM_MOD_N256K1_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_n256k1.BIGNUM_MOD_N256K1_WINDOWS_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "x86.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_nsm2.BIGNUM_MOD_NSM2_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_nsm2.BIGNUM_MOD_NSM2_WINDOWS_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "x86.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_nsm2_alt.BIGNUM_MOD_NSM2_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_nsm2_alt.BIGNUM_MOD_NSM2_ALT_WINDOWS_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "x86.bignum_mod_p25519_4.BIGNUM_MOD_P25519_4_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_p256k1.BIGNUM_MOD_P256K1_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_p256k1.BIGNUM_MOD_P256K1_WINDOWS_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "x86.bignum_mod_p256k1_4.BIGNUM_MOD_P256K1_4_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_sm2.BIGNUM_MOD_SM2_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mod_sm2.BIGNUM_MOD_SM2_WINDOWS_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "x86.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_montmul_p256k1.BIGNUM_MONTMUL_P256K1_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_montmul_p256k1_alt.BIGNUM_MONTMUL_P256K1_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_montmul_sm2.BIGNUM_AMONTMUL_SM2_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "x86.bignum_montmul_sm2.BIGNUM_MONTMUL_SM2_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_montmul_sm2_alt.BIGNUM_AMONTMUL_SM2_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "x86.bignum_montmul_sm2_alt.BIGNUM_MONTMUL_SM2_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_montsqr_p256k1.BIGNUM_MONTSQR_P256K1_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_montsqr_p256k1_alt.BIGNUM_MONTSQR_P256K1_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_montsqr_sm2.BIGNUM_AMONTSQR_SM2_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "x86.bignum_montsqr_sm2.BIGNUM_MONTSQR_SM2_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_montsqr_sm2_alt.BIGNUM_AMONTSQR_SM2_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population",
+      "grammar_blocked": true
+    },
+    {
+      "task": "x86.bignum_montsqr_sm2_alt.BIGNUM_MONTSQR_SM2_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mul_p25519.BIGNUM_MUL_P25519_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mul_p25519_alt.BIGNUM_MUL_P25519_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mul_p256k1.BIGNUM_MUL_P256K1_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_optneg_p256k1.BIGNUM_OPTNEG_P256K1_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_sqr_p25519.BIGNUM_SQR_P25519_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_sqr_p25519_alt.BIGNUM_SQR_P25519_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_sqr_p256k1.BIGNUM_SQR_P256K1_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
+    },
+    {
+      "task": "x86.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT",
+      "arch": "x86",
+      "census": "XCII.591 disclosed emission census (82 rows; development measurement only)",
+      "human_proof_consulted": "unknown",
+      "exposure_class": "development-exposed",
+      "kernel_checked_by_constructor": false,
+      "source": "research/axis-a/disclosed-development-allowlist.json",
+      "reason": "disclosed for development measurement in XCII.591; removed from every future sealed population"
     }
   ],
   "summary": {
-    "total": 9,
-    "development-exposed": 5,
+    "total": 91,
+    "development-exposed": 87,
     "candidate-clean": 0,
     "unknown": 4,
     "human_proof_consulted_yes": 4,
     "human_proof_consulted_no": 0,
-    "human_proof_consulted_unknown": 5,
+    "human_proof_consulted_unknown": 87,
     "kernel_checked": 1
   },
-  "ruling": "No target in this ledger is candidate-clean. The four ARM fixed-modulus demont census targets and arm.bignum_demont_p384 are development-exposed. arm.bignum_demont_p384 was emitted repeatedly during harness diagnosis before the population-3 run, so it is development-exposed regardless of the kernel outcome (the kernel run on the emitted answer did not close). The four x86 demont census targets remain unknown and must not be described as clean. The XCII.554 CheckedVerdict for arm.bignum_demont_p256 demonstrates the evidence path; it does not change the exposure class."
+  "ruling": "No target in this ledger is candidate-clean. The four ARM fixed-modulus demont census targets and arm.bignum_demont_p384 are development-exposed. arm.bignum_demont_p384 was emitted repeatedly during harness diagnosis before the population-3 run, so it is development-exposed regardless of the kernel outcome (the kernel run on the emitted answer did not close). The four x86 demont census targets remain unknown and must not be described as clean. The XCII.554 CheckedVerdict for arm.bignum_demont_p256 demonstrates the evidence path; it does not change the exposure class.",
+  "disclosure": {
+    "source": "research/axis-a/disclosed-development-allowlist.json",
+    "census": "research/experiments/xcii591/emission-census.csv",
+    "count": 82,
+    "grammar_blocked_count": 13,
+    "permanent": true,
+    "rule": "Disclosure is permanent and automatic: an id named in the disclosure manifest (or its grammar-blocked 13 in the XCII.591 census) is development-exposed forever and is removed from every future sealed population."
+  }
 }

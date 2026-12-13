@@ -54,6 +54,20 @@ class Fixture:
         receipts.mkdir(parents=True, exist_ok=True)
         (receipts / "note.md").write_text(receipts_text, encoding="utf-8")
 
+        # T11.101.3: the preflight now refuses a run that leaks a blind-reserve
+        # id.  The fixture carries a valid one-id reserve (not in the selected
+        # population) and an empty disclosed allow-list so the existing gates
+        # keep their meaning.
+        axis_a = root / "research/axis-a"
+        axis_a.mkdir(parents=True, exist_ok=True)
+        self.reserve_task = (
+            "arm.bignum_reserve_fixture.BIGNUM_RESERVE_FIXTURE_CORRECT"
+        )
+        self.reserve_path = axis_a / "sealed-reserve.json"
+        self._write_reserve([self.reserve_task])
+        self.allowlist_path = axis_a / "disclosed-development-allowlist.json"
+        self._write_allowlist({})
+
         # A real commit, so the SHA and tag identity checks are exercised.
         git(root, "init", "-q")
         (root / "README").write_text("fixture\n", encoding="utf-8")
@@ -153,6 +167,29 @@ class Fixture:
     def _write_manifest(self) -> None:
         self.manifest.write_text(
             json.dumps(self.manifest_data, indent=2) + "\n", encoding="utf-8"
+        )
+
+    def _write_reserve(self, tasks: list[str], *, size: int | None = None) -> None:
+        material = "".join(task + "\n" for task in sorted(tasks))
+        digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
+        document = {
+            "schema": "tekmerion.sealed-reserve.v1",
+            "seed": "fixture seed",
+            "size": len(tasks) if size is None else size,
+            "tasks": sorted(tasks),
+            "sha256": digest,
+        }
+        self.reserve_path.write_text(
+            json.dumps(document, indent=2) + "\n", encoding="utf-8"
+        )
+
+    def _write_allowlist(self, spent: dict[str, str]) -> None:
+        document = {
+            "decision": "fixture under research/receipts/",
+            "spent": spent,
+        }
+        self.allowlist_path.write_text(
+            json.dumps(document, indent=2) + "\n", encoding="utf-8"
         )
 
     def _write_guard(self) -> None:
@@ -273,6 +310,53 @@ class PreflightTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("freeze_identity OK", result.stdout)
             self.assertIn("resolved=" + fixture.commit, result.stdout)
+
+    def test_reserve_leak_in_disclosed_allowlist_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Fixture(Path(td), relaxation=True, receipts_text=f"notes on {OP}\n")
+            fixture._write_allowlist({fixture.reserve_task: "leaked"})
+            result = fixture.run_preflight()
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("reserve FAIL", result.stdout)
+            self.assertIn("reserve id in", result.stdout)
+            self.assertIn(fixture.reserve_task, result.stdout)
+
+    def test_reserve_leak_in_selected_population_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Fixture(Path(td), relaxation=True, receipts_text=f"notes on {OP}\n")
+            fixture._write_reserve([TASK])
+            result = fixture.run_preflight()
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("reserve FAIL", result.stdout)
+            self.assertIn("selected_population", result.stdout)
+
+    def test_reserve_leak_in_extra_spent_manifest_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Fixture(Path(td), relaxation=True, receipts_text=f"notes on {OP}\n")
+            spent = fixture.root / "spent.json"
+            spent.write_text(
+                json.dumps(
+                    {
+                        "decision": "fixture under research/receipts/",
+                        "spent": {fixture.reserve_task: "leaked"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            result = fixture.run_preflight("--spent-manifest", str(spent))
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("reserve FAIL", result.stdout)
+            self.assertIn("reserve id in", result.stdout)
+
+    def test_malformed_reserve_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Fixture(Path(td), relaxation=True, receipts_text=f"notes on {OP}\n")
+            fixture.reserve_path.write_text(
+                json.dumps({"schema": "wrong"}) + "\n", encoding="utf-8"
+            )
+            result = fixture.run_preflight()
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("reserve FAIL", result.stdout)
 
 
 class SealedBenchGateTests(unittest.TestCase):
