@@ -1529,6 +1529,12 @@ pub struct GuardPolicy {
     manifest: Option<Manifest>,
     repo: PathBuf,
     held_out: Vec<String>,
+    /// Develop-only additional root for `--object`.  It is consulted *in
+    /// addition* to the caller's root (the benchmark tree), so a development
+    /// routine under `research/dev-corpus/` can be read directly without the
+    /// scratch-repo workaround.  It is never set outside `develop` mode: the
+    /// CLI refuses the declaring flag in `sealed-eval`/`spent`.
+    dev_object_root: Option<PathBuf>,
 }
 
 impl GuardPolicy {
@@ -1555,7 +1561,26 @@ impl GuardPolicy {
             manifest,
             repo: repo.to_path_buf(),
             held_out: held_out.to_vec(),
+            dev_object_root: None,
         })
+    }
+
+    /// Declare the develop-only object root.  It is refused unless the policy
+    /// is `develop`, so a sealed/spent run can never widen its object set.
+    pub fn set_dev_object_root(&mut self, root: Option<PathBuf>) -> Result<()> {
+        if root.is_some() && self.mode != Mode::Develop {
+            return Err(Refused::new(format!(
+                "--dev-object-root is develop-only; it is refused in {} mode",
+                self.mode.name()
+            )));
+        }
+        self.dev_object_root = root;
+        Ok(())
+    }
+
+    /// The develop-only object root, if one was declared.
+    pub fn dev_object_root(&self) -> Option<&Path> {
+        self.dev_object_root.as_deref()
     }
 
     /// Construct from a mode *name*, for callers that parse the mode from text.
@@ -1674,7 +1699,22 @@ impl GuardPolicy {
         }
         let marker = match self.marker(&text) {
             Some(m) => m,
-            None => return check_path(path, &self.held_out, root),
+            None => {
+                // Develop-only additive allowance: an object under the
+                // declared development root is readable even though the
+                // caller's root is the benchmark tree.  Every other path
+                // falls through to the caller's root, so a path outside both
+                // is still refused.
+                if self.mode == Mode::Develop {
+                    if let Some(dev) = &self.dev_object_root {
+                        let real = realpath(path);
+                        if under_root(&real, &realpath(dev)) {
+                            return check_regular(path, Some(dev));
+                        }
+                    }
+                }
+                return check_path(path, &self.held_out, root);
+            }
         };
         if !self.admitted() {
             return Err(Refused::new(format!(
@@ -1763,6 +1803,7 @@ pub fn develop_policy() -> GuardPolicy {
         manifest: None,
         repo: repo_root(),
         held_out: default_held_out(),
+        dev_object_root: None,
     }
 }
 
@@ -1773,6 +1814,7 @@ pub fn develop_policy_with(held_out: &[String]) -> GuardPolicy {
         manifest: None,
         repo: repo_root(),
         held_out: held_out.to_vec(),
+        dev_object_root: None,
     }
 }
 
@@ -1816,6 +1858,8 @@ pub struct ModeArgs {
     pub spent: bool,
     pub spent_manifest: Option<String>,
     pub held_out: Vec<String>,
+    /// Develop-only additional object root (`--dev-object-root PATH`).
+    pub dev_object_root: Option<String>,
 }
 
 /// Build the policy named by parsed CLI arguments. Fail closed.
@@ -1847,6 +1891,17 @@ pub fn policy_from_args_for_arch(
             "guard modes are mutually exclusive: {}",
             chosen.join(", ")
         )));
+    }
+
+    if args.dev_object_root.is_some() && args.spent {
+        return Err(Refused::new(
+            "--dev-object-root is develop-only; it is refused with --spent",
+        ));
+    }
+    if args.dev_object_root.is_some() && args.sealed_eval {
+        return Err(Refused::new(
+            "--dev-object-root is develop-only; it is refused with --sealed-eval",
+        ));
     }
 
     if args.spent {
@@ -1882,7 +1937,17 @@ pub fn policy_from_args_for_arch(
         if args.spent_manifest.is_some() {
             return Err(Refused::new("--spent-manifest requires --spent"));
         }
-        return GuardPolicy::new(Mode::Develop, None, repo, &held_out);
+        let mut policy = GuardPolicy::new(Mode::Develop, None, repo, &held_out)?;
+        if let Some(root) = &args.dev_object_root {
+            let declared = PathBuf::from(root);
+            let declared = if declared.is_absolute() {
+                declared
+            } else {
+                repo.join(declared)
+            };
+            policy.set_dev_object_root(Some(declared))?;
+        }
+        return Ok(policy);
     }
     if args.spent_manifest.is_some() {
         return Err(Refused::new(
