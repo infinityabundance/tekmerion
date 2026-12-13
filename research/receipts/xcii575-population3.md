@@ -314,3 +314,95 @@ run alongside `targets.json` and `queries.json` under `research/sealed/`.
 - `montmul`/`montsqr` were not selected: their ids named in XCII.17–20/38 are development-exposed.
 - The optional `tools/sealed_report.py` population registration was not performed; it is outside
   this deliverable and would require tool edits plus tests.
+
+---
+
+## §A. Adjudication of the emitted `demont_p384` answer (follow-up, after the run)
+
+The single emitted answer from §6 (`arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT`, sha256
+`df592219cab3d174f804c6bc09a59728e71e8cb52e8f74a4d3da76f47e193cdf`, **1844 B**; verified before
+feeding — `answer.fed` digest identical) was applied **once** to the HOL Light kernel against its
+frozen object and statement, using the population-3 sealed manifest.
+
+```
+$ tools/cap.sh --timeout 900 6G -- tools/sealed_capture.sh \
+    --task arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT --arch arm \
+    --statement research/sealed/population3/queries/arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.txt \
+    --library-dir .bench/xcii34/gen \
+    --answer .bench/xcii575/bench/00-arm.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT/answer.txt \
+    --object .bench/s2n-bignum/arm/p384/bignum_demont_p384.o \
+    --exec-ctor ARM_MK_EXEC_RULE \
+    --sealed-manifest research/sealed/population3/harness-manifest-jail.json \
+    --cap 6G --timeout 900 \
+    --workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii575/adjudicate-demont-p384
+```
+
+Binding (from the population-3 manifest, `sha256 6d27cf86…`): object
+`467d0e0533e065788a557759e003d6ec51a9249d6036388e63898686db8d87eb`; statement
+`283acaec2a0c5e577b269cb45192bac5fb2bd1be42d8f785576e51938a20986d`; expected conclusion derived
+in-capture (`9727ae7c…173362`); upstream proof `reachable=no read=no`; `--exec-ctor
+ARM_MK_EXEC_RULE` explicit. HOL runs outside the bubblewrap jail (the kernel is not in the jail —
+XCII.555 §6); the sealed binding is the frozen manifest plus the proof-unreachable load path.
+
+**Resource.** Available RAM before the run `89 GB` (≥ 3× the 6 G cap); one HOL process at a time;
+no cap fired.
+
+```
+cap.sh: group=2604127 rc=0 sampled_group_peak_rss_kb=219764 max_process_vmhwm_kb=219764   # inner: the HOL kernel process
+cap.sh: group=2604004 rc=0 sampled_group_peak_rss_kb=28208 max_process_vmhwm_kb=14072     # inner: sealed.exe compile step
+```
+
+(The outer wrapper's own `cap.sh: group=…` line was not persisted — the terminal capture was
+truncated — so the substantive HOL-process line above is the saved measurement.)
+
+**Kernel result (verbatim, `.bench/xcii575/adjudicate-demont-p384/verdict.transcript`).** The whole
+fold is simulated (`Stepping to state s1` … `s96`; 96 steps), then the close fails:
+
+```
+ANSWER_EXCEPTION: Failure("NO_TAC")
+===TACTIC EXCEPTION===
+Failure("NO_TAC")
+===RESIDUAL===
+1 subgoal (1 total)
+
+`forall z x a pc.
+     nonoverlapping (word pc,388) (z,8 * 6)
+     ==> ensures arm
+         (\s.
+              aligned_bytes_loaded s (word pc) bignum_demont_p384_mc /\
+              read PC s = word pc /\
+              C_ARGUMENTS [z; x] s /\
+              bignum_from_memory (x,6) s = a)
+         (\s.
+              read PC s = word (pc + 384) /\
+              (a < p_384
+               ==> bignum_from_memory (z,6) s =
+                   (inverse_mod p_384 (2 EXP 384) * a) MOD p_384))
+         (MAYCHANGE [PC; X2; X3; X4; X5; X6; X7; X8; X9; X10; X11; X12] ,,
+          MAYCHANGE [memory :> bytes (z,8 * 6)] ,,
+          MAYCHANGE SOME_FLAGS ,,
+          MAYCHANGE [events])`
+===END===
+```
+
+No `===CLOSED===` and no `===VERDICT===` line is present (`grep -c` = 0 for both). The independent
+adjudicator, run on the recorded transcript, returns:
+
+```
+Rejection: TacticException { detail: Diagnostic { text: "the capture recorded a tactic exception" } }
+adj_rc=1
+```
+
+so the sealed path reports `sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1,
+kernel rc=0)`. The failure is at the arithmetic close (close-stage `Failure("NO_TAC")`; the
+residual is the original goal, reverted by `e`), consistent with the documented 6-limb / 384-bit
+close limit for `demont_p384` (XCII.572 §7, x86).
+
+**Disposition.**
+
+- The target has now been kernel-adjudicated and is therefore **spent** for any future blind
+  claim: it was emitted and then checked, so answering it again is no longer blind.
+- The constructor was **not** changed in response; `src/` and `tools/` are untouched. No re-emit,
+  no retry, no iteration on the target.
+- The emitted answer did **not** close. The **checked-theorem sealed count is still zero** (it was
+  zero before; the earlier emitted-answer count of 1 is unchanged and is not a checked theorem).
