@@ -22063,6 +22063,14 @@ completed are marked with the receipt that closed them; the rest are the live qu
   mul/sqr are recursive Karatsuba with a SIMD 32x32 widening inner product and an odd 3-group split
   with a mask-fold reduction respectively; they now carry a smaller named residual, not a generic
   refusal. No row emits yet.
+
+  **Progress (2026-12-13, XCII.591-595).** The 82 guard-blocked rows were measured under a tracked
+  disclosed allow-list: 15 of 82 emit, 67 refuse (55 structural, 12 id-grammar). Eleven newly
+  accepted rows followed: x86 demont_sm2, x86 mod_sm2_4, arm optneg_sm2, x86 optneg_p25519,
+  x86 optneg_sm2, and six `mod` rows (arm mod_m25519_4/n256k1_4/nsm2_4, x86
+  mod_m25519_4/n256k1_4/nsm2_4) after the group moduli were derived from the executable sources and
+  supplied through a tracked additive prelude module. Coverage is **272/898 (30.29%)** = 228
+  generated + 44 transplanted. All are development-exposed by disclosure; none is sealed.
 - [ ] **T11.97.5 (P0)** Variable-length Montgomery induction: close the x86/ARM `bignum_demont`
   loop (the polymorphic limb count), extending the straight-line fold constructor.
   *Acceptance:* a checked variable-length `demont`, or a named residual per obligation.
@@ -22357,5 +22365,5 @@ constructive rule.
   `REJECTIONS 0` / `MISSING 0`; every identity field equals a fresh derivation and all 261 answers
   are unchanged, so the fold runs with no scratch override.
 - [ ] **T11.100.12 (Honesty)** The next milestone is mathematical closure, not another diagnostic.
-  Every document must state the closure count (261/898), the sealed checked count (0) and the
+  Every document must state the closure count (272/898), the sealed checked count (0) and the
   development exposure of each result.
