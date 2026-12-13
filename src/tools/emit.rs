@@ -34805,8 +34805,15 @@ fn varlen_mod_x86_tactic(
         .map(|r| format!("read {r} s"))
         .collect::<Vec<_>>()
         .join("; ");
+    // `ENSURES_WHILE_PADOWN_TAC` splits the invariant body at the **top-level**
+    // `/\`: the first conjunct is the loop part `p` (threaded through the
+    // preservation *pre*-state), the rest is `q` (post-state only).  The
+    // preservation pre must carry the residue identity
+    // `bignum_of_wordlist [R8..R11] = (n DIV B^i) MOD n` so that
+    // `DEV_DIGIT_RECURRENCE` can be instantiated, so the register links and the
+    // MOD conjunct are grouped together in `p`; only the zero-flag link is `q`.
     let invariant = format!(
-        "\\i s. read {counter} s = word i /\\ \n         read {input} s = {xptr} /\\ \n         bignum_of_wordlist [{regs}] = \n           ({operand} DIV 2 EXP (64 * i)) MOD {modulus} /\\ \n         (read ZF s <=> read {counter} s = word 0)",
+        "\\i s. (read {counter} s = word i /\\ \n          read {input} s = {xptr} /\\ \n          bignum_of_wordlist [{regs}] = \n            ({operand} DIV 2 EXP (64 * i)) MOD {modulus}) /\\ \n         (read ZF s <=> read {counter} s = word 0)",
         counter = plan.counter,
         input = plan.input_reg
     );
@@ -34854,12 +34861,6 @@ fn varlen_mod_x86_tactic(
                 "X86_VACCSTEP_KEEP_TAC {exec} {flag} \"s{n}\" {keep} THEN "
             ));
         }
-        let bignum_term = plan
-            .result_regs
-            .iter()
-            .map(|r| format!("read {r} s"))
-            .collect::<Vec<_>>()
-            .join("; ");
         fail_closed(
             "VARLEN_MOD_STEP_FAIL",
             format!(
@@ -34876,12 +34877,11 @@ fn varlen_mod_x86_tactic(
                    X86_STEP_KEEP_TAC th s regs THEN \
                    (if aflag then TRY(ACCUMULATE_ARITH_TAC s THEN CLARIFY_TAC) else ALL_TAC) in \
                  X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN \
-                 GHOST_INTRO_TAC `m0:num` `\\s. bignum_of_wordlist [{bignum_term}]` THEN \
                  REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
                  {calls} \
                  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
                  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN \
-                 ALL_TAC)"
+                 DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN ALL_TAC)"
             ),
         )
     } else {

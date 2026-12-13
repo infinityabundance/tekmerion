@@ -707,3 +707,189 @@ Refreshed after the `src/tools/emit.rs` change: 272→272, added/removed 0,
  M src/tools/emit.rs
  M tools/dev_corpus_mod.py
 ```
+
+---
+
+## 12. Continuation — the preservation pre-state carries the residue identity (XCII.598c)
+
+### 12.1 Chosen mechanism and why
+
+The XCII.598b diagnosis was exact: `ENSURES_WHILE_PADOWN_TAC` splits the
+invariant body at the **top-level** `/\` into `p` (threaded through the
+preservation *pre*state) and `q` (post-state only), and the flat invariant put
+the residue conjunct in `q`, so the preservation pre carried only
+`read RSI = word (i+1)` and `DEV_DIGIT_RECURRENCE` could not be instantiated.
+
+This turn picks **approach 3**: restate the invariant so the register links and
+the residue identity are the first (grouped) conjunct `p`, and only the
+zero-flag link is `q`:
+
+```text
+\i s. (read RSI s = word i
+       /\ read RCX s = x
+       /\ bignum_of_wordlist [read R8 s; read R9 s; read R10 s; read R11 s]
+            = (n DIV 2 EXP (64 * i)) MOD n_mod)
+       /\ (read ZF s <=> read RSI s = word 0)
+```
+
+The wrapper in `.bench/xcii34/gen/x25_prelude_x86.ml`
+(`ENSURES_WHILE_PADOWN_TAC = fun b a pc1 pc2 pqiv -> strip_abs pqiv; dest_conj`
+`bods`) then places `p` in the preservation pre, so the residue identity is a
+pre-state hypothesis.  The XCII.598b ghost is **deleted** — it is redundant once
+`p` carries the conjunct, and the failed `GHOST_INTRO_TAC` of the MOD term is
+gone.  This changes the emitted invariant shape only; the lemma, the recogniser
+and the route are unchanged.
+
+Justification for approach 3 over 1/2: approaches 1 and 2 both require the MOD
+conjunct to be reachable in the padown pre before any ghost/extraction can act,
+and the `dest_conj` split is exactly what removes it.  Grouping the conjunct in
+`p` is the single placement that the rule threads through the preservation pre;
+a ghost of a term that is not already in `p` cannot manufacture it (that was the
+`c1n4h` `MATCH_MP_TAC: No match`).
+
+### 12.2 Hypothesis list at the recurrence application point
+
+Capture `c1n4j` (the preservation subgoal) shows, at the point where
+`DEV_DIGIT_RECURRENCE` must be applied (hyp numbers verbatim):
+
+```text
+ 14 [`read RSI s0 = word (i + 1)`]
+ 15 [`read RCX s0 = x`]
+ 16 [`bignum_of_wordlist [read R8 s0; read R9 s0; read R10 s0; read R11 s0] =
+        (n DIV 2 EXP (64 * (i + 1))) MOD n_dev_c1_n4`]
+...
+371 [`read CF s10 <=> carry_s10`]
+930 [`read CF s19 <=> carry_s19`]
+...
+1565 [`&(val sum_s26) =
+        -- &1 * &(bitval carry_s25) + &18446744073709551616 * &(bitval carry_s26)
+        + &(val (word_add sum_s15 (word (bitval carry_s18))))`]
+...   (the DESUM_RULE equations sum_s23..sum_s26, sum_s12..sum_s20, sum_s7..sum_s11)
+1582 [`&(val sum_s7) =
+        -- &18446744073709551616 * &(bitval carry_s7)
+        + &(val (read R11 s0)) + &(val (read (memory |> bytes64 (word_add x
+            (word (8 * val (word (i + 1)) + 18446744073709551608)))) s4))`]
+```
+
+So both the residue identity `m = (n DIV B^(i+1)) MOD n` (with `m =
+bignum_of_wordlist [read R8 s0; ..; read R11 s0]`) and the body's fold equations
+(`sum_s7..sum_s26`, `carry_s7..carry_s26`, the `DESUM_RULE` conjunction) are
+hypotheses at the recurrence point.  The fold carry `h` captured by the
+`adc rbp,0` step is `sum_s11 = bitval carry_s10` (the equations give
+`&(val sum_s11) = --&B*&(bitval carry_s11) + &(bitval (read CF s10)) +
+&(val (read RBP s10))`, and `read RBP s10 = 0`, `carry_s11 = 0`).
+
+### 12.3 Subgoal trajectory
+
+| capture | change | preservation context | subgoals |
+|---|---|---|---|
+| `c1n4i` | paired invariant, ghost deleted | pre carries `[16] m = (n DIV B^(i+1)) MOD n`; DESUM conjunction as the goal antecedent | 6 |
+| `c1n4j` | `+ DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)` | DESUM fold equations introduced as **hypotheses**; isolated post-goal | 6 |
+
+Both captures are `MissingVerdict` / `sealed: REFUSED` with RC=5; the
+adjudicator sees the residual, not a verdict.
+
+### 12.4 Residual
+
+The preservation subgoal is now the isolated post conjunction (the `==>` is
+discharged; the DESUM facts are hypotheses):
+
+```text
+word_sub (word (i + 1)) (word 1) = word i /\
+bignum_of_wordlist
+ [word_sub (word_add sum_s12 (word 1))
+  (word_and (word_not (word_neg (word (bitval carry_s19)))) (word 1));
+  sum_s24;
+  word_sub (word_add sum_s14 (word (bitval carry_s17)))
+  (word (0 + bitval carry_s24)); sum_s26] =
+ (n DIV 2 EXP (64 * i)) MOD n_dev_c1_n4 /\
+(val (word_sub (word (i + 1)) (word 1)) = 0 <=>
+ word_sub (word (i + 1)) (word 1) = word 0)
+```
+
+The remaining arithmetic is the instantiation of `DEV_DIGIT_RECURRENCE`
+(`m := bignum_of_wordlist [read R8 s0; ..; read R11 s0]`, `thi := val (read R11 s0)`,
+`h := sum_s11 = bitval carry_s10`, `tlo`/`w`/`w2` from the `sum_s*` equations)
+followed by the `DEV_CORRECTION` close of the masked final value, with the two
+`n DIV B^i` transport facts (`DEV_HIGHDIGIT_STEP`, `DEV_BIGDIGIT_READ`).  The two
+easy conjuncts are `word_sub (word (i+1)) (word 1) = word i` (standard word
+arithmetic) and `VAL_EQ_0`.
+
+The close was **not** completed this session; the residual above is the exact
+remaining goal.  No axiom and no alternate mechanism was substituted.  A probe
+check (`.bench/xcii598/probe/wordlemmas.ml`, `cap.sh 3G`) proved
+`val_zero` (`val w = 0 <=> w = word 0` is exactly `VAL_EQ_0`); the
+`word_sub (word (i+1)) (word 1) = word i` reduction is standard but was not
+finished before the budget was spent.
+
+The other five subgoals remain as in XCII.598b: initialisation (top-`L`
+reduction), exit (`i = 0` store bridge), back-edge, and the `k = L` / `k < L`
+straight-line cases.
+
+### 12.5 Verdicts
+
+- **L = 4:** not settled (6 subgoals; `MissingVerdict`).  Captures this
+  continuation: **2** (`c1n4i`, `c1n4j`); one kernel process at a time.
+- **L = 6, L = 8:** not kernel-run (gated on L = 4 settling).
+- **Benchmark `x86.bignum_mod_n256`:** not emitted or captured.
+- **Ledger:** no rows.  **Coverage:** unchanged **272 / 898 (30.29 %)**.
+- Development-exposed; **no sealed claim**.
+
+### 12.6 Non-regression (verbatim)
+
+The 30 named and corpus demont emissions (`.bench/xcii598/nonreg_check.py`,
+debug `emit`/`emit_x86`, all `MATCH`, `total=30 diff=0`):
+
+```text
+x86_madd                     rc=0 ac6c4c0ed89f6988 169177 MATCH
+arm_demont_p256              rc=0 f9e95c242bebbfd6   1681 MATCH
+arm_demont_p256k1            rc=0 0dd3a8169b99fd28   5686 MATCH
+arm_demont_sm2               rc=0 43e574f701658515   1680 MATCH
+arm_demont_p521              rc=0 eb8d0c4e6abca7f4   6614 MATCH
+x86_p256_alt                 rc=0 bd4904baaff7ae9d   2054 MATCH
+arm_corpus_demont_n4..n9      rc=0 MATCH  (6/6)
+x86_corpus_{lg,adx,sf}_n4..n9 rc=0 MATCH  (18/18)
+total=30 diff=0
+```
+
+The 6 montmul corpus refusals (`--op montmul`, all `rc=1`, no answer):
+
+```text
+n=4..9 rc=1 out_exists=no   reason=montgomery-word-no-nprime-multiply   (6 of 6)
+```
+
+100-variant sweep (`.bench/xcii570/sweep_debug.sh .bench/xcii598/sweep5
+.bench/xcii464/answer`):
+
+```text
+schedule_reordering:      assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+```
+
+```text
+cargo test --offline --lib                       981 passed; 0 failed
+cargo test --offline --test axis_a_ledger          7 passed; 0 failed
+cargo test --offline --test evidence_lifecycle    25 passed; 0 failed
+cargo test --offline --test structure_dispatch    33 passed; 0 failed; 5 ignored
+cargo test --offline --test tools_arith_derive   176 passed; 0 failed
+cargo test --offline --test tools_derive          33 passed; 0 failed
+cargo clippy --offline --all-targets             rc=0 (no warnings or errors)
+```
+
+### 12.7 Census
+
+Refreshed after the `src/tools/emit.rs` change (debug emitters): 272 rows,
+emitted / audit / matches / emission_path changed **0**; only the emitter
+identity columns (`emitter_source_sha256`, `emitter_bytes_sha256`,
+`compiler_revision`) changed, 272 rows re-measured, new
+`emitter_source_sha256 = 34e35f6732dc1c7a59ea45815d8407aa4bbdb352e74ab10cc7d7b43039a45b8e`.
+`evidence_dimensions.py --refresh-emission` → `changed 0`; `--check-dimensions`
+→ 2448 checked, `policy_regressions 0`; `dependency_closure.py --audit`
+identical to §10 (239/272 complete; 246 gaps; 33 gap rows).
+
+### 12.8 Working tree
+
+```text
+ M research/axis-a/current-emission.csv
+ M src/tools/emit.rs
+```
