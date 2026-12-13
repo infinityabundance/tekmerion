@@ -4963,6 +4963,7 @@ def parse_args(argv: list[str]):
         "inventory_policy": None,
         "require_inventory_policy": False,
         "check_emission": None,
+        "refresh_emission": None,
         "check_withholding": None,
         "verify_authenticity": None,
         "admit_observation": None,
@@ -5022,6 +5023,9 @@ def parse_args(argv: list[str]):
             i += 1
         elif key == "--check-emission":
             opts["check_emission"] = argv[i + 1]
+            i += 2
+        elif key == "--refresh-emission":
+            opts["refresh_emission"] = argv[i + 1]
             i += 2
         elif key == "--check-withholding":
             opts["check_withholding"] = argv[i + 1]
@@ -6636,6 +6640,99 @@ def check_emission(path: str) -> int:
     return 0 if not_reproducible == 0 else 1
 
 
+def refresh_emission(path: str, construction_records_dir: str = CONSTRUCTION_RECORDS) -> int:
+    """Recompute only the emission dimension in a committed table (T11.96.6).
+
+    A full `evidence_dimensions.py` run re-derives every cell, including the
+    construction/observation keys, which move when the live engine is not the
+    frozen engine.  That is a policy event, not an emission refresh.  This mode
+    keeps every other cell byte-for-byte and rewrites **only**
+    `currently_reproducible` and `currently_reproducible_reason` from the
+    current census and the current emitter source identity.
+
+    The input is measured: nothing is typed.  Rows whose emission is unchanged
+    are left alone, so the diff is exactly the rows the census moved.
+    """
+    import io
+
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    terminator = "\r\n" if b"\r\n" in raw else "\n"
+    text = raw.decode("utf-8")
+    lines = text.split(terminator)
+    if not lines or not lines[0].strip():
+        print(f"refusing: {path} has no header", file=sys.stderr)
+        return 2
+    header = next(csv.reader([lines[0]]))
+    for name in ("task", "currently_reproducible", "currently_reproducible_reason"):
+        if name not in header:
+            print(f"refusing: {path} has no {name!r} column", file=sys.stderr)
+            return 2
+    task_index = header.index("task")
+    value_index = header.index("currently_reproducible")
+    reason_index = header.index("currently_reproducible_reason")
+
+    emission = load_csv_map(CURRENT_EMISSION)
+    audit_doc = load_json(AUDIT) if os.path.exists(AUDIT) else {"tasks": []}
+    audit = {
+        str(item.get("task")): item
+        for item in audit_doc.get("tasks", [])
+        if isinstance(item, dict)
+    }
+    construction_records, construction_problems = load_construction_records(
+        construction_records_dir
+    )
+    for name, problem in construction_problems:
+        print(f"  construction-record {name}: {problem}")
+
+    parsed = []
+    tasks = set()
+    for index in range(1, len(lines)):
+        if not lines[index]:
+            parsed.append(None)
+            continue
+        fields = next(csv.reader([lines[index]]), [])
+        if len(fields) <= task_index:
+            parsed.append(None)
+            continue
+        parsed.append(fields)
+        tasks.add(fields[task_index])
+
+    cache = emitter_cache_for(tasks)
+    source_identity = emitter_source_identity()
+
+    changed = 0
+    for index, fields in enumerate(parsed, start=1):
+        if fields is None:
+            continue
+        while len(fields) <= max(value_index, reason_index):
+            fields.append("")
+        task = fields[task_index]
+        value, reason = current_emission_dimension(
+            task,
+            audit.get(task),
+            emission,
+            cache,
+            construction_records.get(task),
+            source_identity=source_identity,
+        )
+        if fields[value_index] == value and fields[reason_index] == reason:
+            continue
+        fields[value_index] = value
+        fields[reason_index] = reason
+        buffer = io.StringIO()
+        csv.writer(buffer, lineterminator="").writerow(fields)
+        lines[index] = buffer.getvalue()
+        changed += 1
+
+    _atomic_write_text(path, terminator.join(lines))
+    print(f"refreshed {_repo_relative(path)}")
+    print(f"  rows {len(tasks)}")
+    print(f"  changed {changed}")
+    print(f"  emitter_source_sha256 {source_identity}")
+    return 0
+
+
 def check_withholding(path: str) -> int:
     """Validate a withholding protocol document and every record in it."""
     if not os.path.exists(path):
@@ -8152,6 +8249,10 @@ def main(argv: list[str]) -> int:
         return recompute_records(opts["recompute_records"])
     if opts["check_emission"] is not None:
         return check_emission(opts["check_emission"])
+    if opts["refresh_emission"] is not None:
+        return refresh_emission(
+            opts["refresh_emission"], opts["construction_records"]
+        )
     if opts["check_withholding"] is not None:
         return check_withholding(opts["check_withholding"])
     if opts["verify_authenticity"] is not None:
