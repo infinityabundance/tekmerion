@@ -2546,6 +2546,42 @@ fn x86_is_store(step: &Step) -> bool {
             .unwrap_or(false)
 }
 
+/// The variable-length argument-adjust prologue.
+///
+/// The variable-length reductions (`bignum_from_memory (x,val k)`) first check
+/// the input digit count and trim the argument to the fixed field width:
+///
+/// ```text
+///   cmp rsi, <limbs>     ; input length vs field width
+///   jb  <short-input>    ; too short: zero-fill / return path
+///   sub rsi, <limbs>     ; trim to the remaining digit count
+/// ```
+///
+/// That `sub rsi` is argument adjustment, not the head of the modular
+/// borrow/carry chain; the chain starts after it.  The prefix is recognised only
+/// when it is exactly this three-instruction shape: the compare and the adjust
+/// write the same register (`rsi`) with the same immediate, the branch is the
+/// unsigned-below guard `jb`, and the adjust is a `sub`.  A routine that merely
+/// begins with some other `sub` (or a different adjust target/immediate) is not
+/// treated as having a prologue, so no instructions are skipped speculatively.
+fn x86_varlen_adjust_prefix(steps: &[Step]) -> Option<usize> {
+    let cmp = steps.first()?;
+    let jcc = steps.get(1)?;
+    let adjust = steps.get(2)?;
+    if cmp.mnemonic != "cmp" || jcc.mnemonic != "jb" || adjust.mnemonic != "sub" {
+        return None;
+    }
+    let cmp_dst = cmp.operands.first()?.trim();
+    let cmp_imm = cmp.operands.get(1)?.trim();
+    let adj_dst = adjust.operands.first()?.trim();
+    let adj_imm = adjust.operands.get(1)?.trim();
+    if cmp_dst == "rsi" && adj_dst == cmp_dst && adj_imm == cmp_imm {
+        Some(3)
+    } else {
+        None
+    }
+}
+
 /// The plain 64-bit GPR written by a store's source operand.
 fn x86_stored_register(step: &Step) -> Option<&str> {
     if !x86_is_store(step) {
@@ -2569,7 +2605,13 @@ pub fn classify_mod_condsub_x86(
     if limbs == 0 {
         return Err("mod-condsub-x86-zero-limbs");
     }
-    let positions: Vec<usize> = (0..steps.len())
+    // A variable-length reduction prepends `cmp rsi,imm; jb; sub rsi,imm`.  The
+    // `sub` adjusts the length argument; it is not part of the borrow/carry
+    // chain, so the chain search (and the leading operand-construction check)
+    // begins after the recognised prologue.  Fixed-width objects have no such
+    // prefix and keep the previous behaviour (body == 0).
+    let body = x86_varlen_adjust_prefix(steps).unwrap_or(0);
+    let positions: Vec<usize> = (body..steps.len())
         .filter(|&i| x86_is_carry_arithmetic(&steps[i].mnemonic))
         .collect();
     if positions.len() < limbs {
@@ -2599,8 +2641,9 @@ pub fn classify_mod_condsub_x86(
         }
     }
     // Between the prologue and each chain limb only operand construction may
-    // occur: the constants and input words the chain consumes.
-    for step in &steps[..chain[0]] {
+    // occur: the constants and input words the chain consumes.  The recognised
+    // length-adjust prefix is itself a prologue, not operand construction.
+    for step in &steps[body..chain[0]] {
         if !x86_is_chain_operand_construction(&step.mnemonic) {
             return Err("mod-condsub-x86-operand-construction");
         }
@@ -9037,6 +9080,70 @@ mod tests {
         assert_eq!(plan.mask, 14);
         assert_eq!(plan.restore, vec![17, 23, 29, 31, 33, 35]);
         assert_eq!(plan.mask_accumulate, None);
+    }
+
+    /// The complement-subtract slice with the variable-length argument-adjust
+    /// prologue (`cmp rsi,4; jb; sub rsi,4`) prepended, as the decoded
+    /// variable-length objects present it.  The `sub rsi` is not the chain
+    /// head: the chain begins at the `add`.
+    fn x86_mod_varlen_complement_slice() -> Vec<Step> {
+        steps(&[
+            ("cmp", "rsi 0x4"),
+            ("jb", "0x40"),
+            ("sub", "rsi 0x4"),
+            ("movabs", "rax 0xc46353d039cdaaf"),
+            ("movabs", "r10 0x4319055258e8617b"),
+            ("mov", "r11d 0xffffffff"),
+            ("mov", "rdx qword_ptr_[rsi]"),
+            ("add", "rdx rax"),
+            ("mov", "rcx qword_ptr_[rsi+0x8]"),
+            ("adc", "rcx r10"),
+            ("mov", "r8 qword_ptr_[rsi+0x10]"),
+            ("adc", "r8 0x0"),
+            ("mov", "r9 qword_ptr_[rsi+0x18]"),
+            ("adc", "r9 r11"),
+            ("sbb", "rsi rsi"),
+            ("not", "rsi"),
+            ("and", "rax rsi"),
+            ("and", "r10 rsi"),
+            ("and", "r11 rsi"),
+            ("sub", "rdx rax"),
+            ("mov", "qword_ptr_[rdi] rdx"),
+            ("sbb", "rcx r10"),
+            ("mov", "qword_ptr_[rdi+0x8] rcx"),
+            ("sbb", "r8 0x0"),
+            ("mov", "qword_ptr_[rdi+0x10] r8"),
+            ("sbb", "r9 r11"),
+            ("mov", "qword_ptr_[rdi+0x18] r9"),
+            ("ret", ""),
+        ])
+    }
+
+    #[test]
+    fn x86_varlen_adjust_prefix_is_skipped_before_the_chain() {
+        let plan = classify_mod_condsub_x86(&x86_mod_varlen_complement_slice(), 4, 27)
+            .expect("x86 variable-length complement plan");
+        assert_eq!(plan.relation, FlagRel::Le);
+        // The chain head is the `add` at step 8, not the `sub rsi` at step 3.
+        assert_eq!(plan.first, 8);
+        assert_eq!(plan.chain, vec![8, 10, 12, 14]);
+        assert_eq!(plan.flag, 14);
+        assert_eq!(plan.mask, 15);
+        assert_eq!(plan.restore, vec![20, 22, 24, 26]);
+        assert_eq!(plan.mask_accumulate, None);
+    }
+
+    #[test]
+    fn x86_varlen_prefix_with_a_different_adjust_is_not_skipped() {
+        // The adjust immediate no longer matches the compare, so this is not the
+        // exact decoded prologue and nothing may be skipped: the `sub rsi` then
+        // heads the chain and the following `add` breaks the carry form.
+        let mut s = x86_mod_varlen_complement_slice();
+        s[2].operands[1] = "0x5".to_string();
+        assert_eq!(
+            classify_mod_condsub_x86(&s, 4, 27),
+            Err("mod-condsub-x86-chain-form")
+        );
     }
 
     #[test]
