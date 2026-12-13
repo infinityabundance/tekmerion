@@ -21939,6 +21939,12 @@ with the work they record.
   **Status (2026-12-12).** Not started.
 - [ ] **T11.95.14 (P0)** Complete `cmadd`. *Acceptance:* checked verdict, or a smaller residual.
   **Status (2026-12-12).** Unchanged at 9 subgoals; the terminal fails closed at `mk_comb`.
+  **Progress (2026-12-12, XCII.562).** The `mk_comb` was `X86_STEPS_TAC` stepping a leftover
+  `DIVMOD_UNIQ` goal (the condition form and precanon atom are fixed), and the final
+  `GSYM BIGNUM_FROM_MEMORY_BYTES` rewrite closes the terminal: **9 → 8 subgoals**. The eight are all
+  induction premises: tail back/preservation/initialisation + bound, principal
+  back/preservation/initialisation, and `MIN p n = 1`. Candidate `ae39b015…` (4712 B), `MESON` 0.
+  Non-regression holds (madd, four demont emissions, 100 sweep, lib 964, arith 176, clippy).
 - [ ] **T11.95.15 (P1)** Cross-machine reproducibility of the emitters (same-host is established).
   *Acceptance:* two builds on distinct machines, or the blocker.
   **Status (2026-12-12).** No second machine available; same-host reproducibility is established

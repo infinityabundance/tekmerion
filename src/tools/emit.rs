@@ -16608,13 +16608,14 @@ fn cmadd_terminal_exit_tactic(exec: &str, z: &str, c: &str, d: &str, a: &str) ->
            (GHOST_INTRO_TAC `carry:bool` `read CF` THEN \
             REWRITE_TAC(!simulation_precanon_thms) THEN \
             ENSURES_INIT_TAC \"s0\" THEN \
-            SUBGOAL_THEN `read ZF s0` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
+            SUBGOAL_THEN `~read ZF s0 <=> F` ASSUME_TAC THENL [ASM_REWRITE_TAC[] THEN REWRITE_TAC[NOT_CLAUSES] THEN REFL_TAC; ALL_TAC] THEN \
             SUBGOAL_THEN `read R11 s0 = word 0` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
             SUBGOAL_THEN `({d} + {c} * {a}) DIV (2 EXP (64 * p)) = bitval carry /\\ \
                           ({d} + {c} * {a}) MOD (2 EXP (64 * p)) = bignum_from_memory (word {z},p) s0` \
               STRIP_ASSUME_TAC THENL \
               [ MATCH_MP_TAC DIVMOD_UNIQ THEN CONJ_TAC THENL \
                   [ RULE_ASSUM_TAC(REWRITE_RULE[SUB_0]) THEN \
+                    REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN \
                     MATCH_MP_TAC (NUM_RING `bb + nn * cc = dd ==> dd = cc * nn + bb`) THEN \
                     ASM_REWRITE_TAC[] ; \
                     MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND ] ; \
@@ -16624,7 +16625,7 @@ fn cmadd_terminal_exit_tactic(exec: &str, z: &str, c: &str, d: &str, a: &str) ->
             ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
             REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[] THEN \
             RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN \
-            ASM_REWRITE_TAC[lowdigits; highdigits]) g \
+            ASM_REWRITE_TAC[lowdigits; highdigits; GSYM BIGNUM_FROM_MEMORY_BYTES]) g \
          with e -> (print_string (\"CMADD_TERMINAL_FAIL: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))"
     )
 }

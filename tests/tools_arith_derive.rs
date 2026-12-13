@@ -7113,6 +7113,29 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
         answer.contains("read ZF s <=> (read RDI s = word 0)"),
         "{answer}"
     );
+    // T11.95.14: the `jne` exit condition is `~read ZF s0`; `COND_CLAUSES`
+    // only fires on a literal `F`, so the emitted script asserts the condition
+    // atom itself equal to `F` (a bare positive `read ZF s0` would leave
+    // `~T`, which the conditional resolver cannot reduce).
+    assert!(
+        answer.contains("SUBGOAL_THEN `~read ZF s0 <=> F` ASSUME_TAC"),
+        "the exit branch condition is asserted in the form the resolver reduces: {answer}"
+    );
+    // T11.94.4: the precanon rewrite turns the pre-state `bignum_from_memory`
+    // into `read (memory :> bytes ...)`; the `DIVMOD_UNIQ` identity must be
+    // taken in the same atom form or `NUM_RING` + `ASM_REWRITE_TAC` leaves the
+    // identity open.
+    assert!(
+        answer.contains("REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN MATCH_MP_TAC (NUM_RING"),
+        "the DIVMOD identity is aligned to the precanon bytes atom: {answer}"
+    );
+    // T11.95.14 follow-up: after the exit `adc`/`mov`, the only residual is the
+    // definitional `read (memory :> bytes ...) = bignum_from_memory ...`;
+    // `GSYM BIGNUM_FROM_MEMORY_BYTES` folds it back to reflexivity.
+    assert!(
+        answer.contains("ASM_REWRITE_TAC[lowdigits; highdigits; GSYM BIGNUM_FROM_MEMORY_BYTES]"),
+        "the terminal closes the bytes/bignum equality: {answer}"
+    );
     assert_eq!(
         answer.matches("MESON").count(),
         0,
