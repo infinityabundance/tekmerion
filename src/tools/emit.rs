@@ -36999,6 +36999,41 @@ fn branch_label(selected: &SelectedEnsures) -> &'static str {
     }
 }
 
+/// The Windows-ABI object a `_windows` execution constant names.
+///
+/// s2n-bignum's Windows proof binds `define_from_elf … "<stem>.obj"`, and the
+/// query's `read RIP s = word (pc + N)` entry offset is expressed in that
+/// object's trimmed frame.  The System V sibling `<stem>.o` has a shorter
+/// prologue (it does not shuffle the Win64 argument registers), so the same
+/// entry offset lands inside an instruction there.  Return the declared base
+/// (`<stem>_windows`) when the query names such a constant, so the caller can
+/// resolve `<stem>.obj` instead of the sibling `.o`.
+fn declared_windows_base(query: &str) -> Option<String> {
+    let q = unquote(query);
+    let bytes = q.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i].is_ascii_alphabetic() || bytes[i] == b'_' {
+            let start = i;
+            while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                i += 1;
+            }
+            let token = &q[start..i];
+            if let Some(base) = token
+                .strip_suffix("_tmc")
+                .or_else(|| token.strip_suffix("_mc"))
+            {
+                if base.ends_with("_windows") {
+                    return Some(base.to_string());
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+    None
+}
+
 pub fn build_x86_with_spec(
     op: &str,
     task: &str,
@@ -37325,9 +37360,34 @@ pub fn build_x86_with_spec(
         None => x86_family(op, task)
             .ok_or_else(|| EmitError::Other(format!("not an x86 bignum {op} task id: {task:?}")))?,
     };
+    // The entry offset the query names belongs to the object the proof binds.
+    // A `_windows` query declares a Windows-ABI execution constant built from
+    // the `<stem>.obj` sibling; its prologue differs from the System V `.o`, so
+    // decoding the wrong one puts the entry inside an instruction.  Resolve the
+    // declared `.obj`, but never override an explicitly supplied Windows `.obj`
+    // (the accepted Windows rows and the mutation sweep pass one).  The boundary
+    // test still refuses an entry that is not exactly on an instruction, so this
+    // only changes which frame the offset is read in.
     let obj = match &spec_override.object {
-        Some(object) => object.clone(),
-        None => object_for("x86", op, &family, repo)?,
+        Some(object) => {
+            let supplied_windows = object.extension().and_then(|e| e.to_str()) == Some("obj");
+            match declared_windows_base(&query) {
+                Some(base) if !supplied_windows => {
+                    let declared = word_object(repo, "x86", &base)?;
+                    println!(
+                        "ROUTE_REASON reason=windows-object supplied={} declared={}",
+                        object.display(),
+                        declared.display()
+                    );
+                    declared
+                }
+                _ => object.clone(),
+            }
+        }
+        None => match declared_windows_base(&query) {
+            Some(base) => word_object(repo, "x86", &base)?,
+            None => object_for("x86", op, &family, repo)?,
+        },
     };
     policy.check_object(&obj, Some(&s2n(repo)))?;
     let byte_exec = exec_name_from_object(&obj).unwrap_or_else(|| exec_name.clone());
