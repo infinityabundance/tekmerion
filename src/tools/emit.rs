@@ -4318,6 +4318,44 @@ RULE_ASSUM_TAC(REWRITE_RULE[WORD_NEG_NEG])"
 /// `MOD_UNIQUE` and `INVERSE_MOD_RMUL_EQ` identify the stored value with the
 /// stated residue.  The bound and congruence are exactly the antecedent of the
 /// hand proof; only the `MESON` wrapper is replaced by `TAUT`.
+/// The decoded x86 bulk-accumulator route: no `neg`/`cmov`, and neither the
+/// multiplier nor the shift fold decoded.  This is the route whose generic
+/// close must keep the `DECARRY_RULE` carry relations in context to prove the
+/// bound; it is keyed on the decoded instruction/fold mix, never on the modulus
+/// or the limb count.
+fn mont_x86_bulk_route(plan: &MontReductionPlan) -> bool {
+    plan.arch == "x86"
+        && plan.x86_neg == 0
+        && plan.x86_cmov == 0
+        && plan.multiplier_fold.is_none()
+        && plan.shift_fold.is_none()
+}
+
+/// The post-`NUM_REDUCE_CONV` close tail.  On the decoded x86 bulk route
+/// `DECARRY_RULE` leaves a bound whose coefficients carry `1/2^k` factors, so the
+/// bound is scaled by `2^(2*factor_bits) > 0` and normalised before
+/// `BOUNDER_TAC` (the denominator-clearing of XCII.572 §13–16).  Every other
+/// route keeps the bare `BOUNDER_TAC[]` tail, so its emitted tactic is
+/// byte-identical.  (Retaining the `DECARRY` conjunctions for
+/// `ASM_REAL_ARITH_TAC` was tried and rejected — see XCII.572 §20.)
+fn mont_close_tail(plan: &MontReductionPlan) -> String {
+    let bound = if mont_x86_bulk_route(plan) {
+        let k = 2 * plan.factor_bits;
+        format!(
+            "ONCE_REWRITE_TAC[REAL_ARITH `l:real <= r <=> &2 pow {k} * l <= &2 pow {k} * r`] THEN\n\
+CONV_TAC(BINOP_CONV REAL_POLY_CONV) THEN\n\
+BOUNDER_TAC[]"
+        )
+    } else {
+        "BOUNDER_TAC[]".to_string()
+    };
+    format!(
+        "ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
+DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN\n\
+CONJ_TAC THENL [{bound}; REAL_INTEGER_TAC]"
+    )
+}
+
 fn mont_reduction_close(plan: &MontReductionPlan) -> String {
     if let Some(fold) = &plan.shift_fold {
         return mont_shift_fold_close(plan, fold);
@@ -4350,9 +4388,8 @@ REWRITE_TAC[REAL_CONGRUENCE; GSYM REAL_OF_NUM_CLAUSES; {m}] THEN\n\
 CONV_TAC(ONCE_DEPTH_CONV REAL_RAT_EQ_CONV) THEN REWRITE_TAC[] THEN\n\
 ONCE_REWRITE_TAC[REAL_ARITH `a:real <= b + c <=> a - c <= b`] THEN\n\
 CONV_TAC NUM_REDUCE_CONV THEN\n\
-ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN\n\
-DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN\n\
-CONJ_TAC THENL [BOUNDER_TAC[]; REAL_INTEGER_TAC]"
+{tail}",
+            tail = mont_close_tail(plan),
         ),
         Some(fold) => mont_multiplier_fold_close(&head, plan, fold),
     }
@@ -40410,6 +40447,46 @@ mod constructive_shape_tests {
             mont_reduction_simulation(&plain, "E"),
             "X86_ACCSTEPS_TAC E (1--59) (1--59)"
         );
+    }
+
+    /// The x86 bulk-accumulator bound is scaled by `2^(2*factor_bits)` to clear
+    /// the `1/2^k` coefficients `DECARRY_RULE` leaves before `BOUNDER_TAC`; every
+    /// other route keeps the bare closer, so its emitted tactic is unchanged.
+    #[test]
+    fn x86_bulk_bound_is_denominator_cleared() {
+        let plan = |arch: &'static str, neg: usize, cmov: usize| MontReductionPlan {
+            arch,
+            modulus: "p_384".to_string(),
+            operand: "a".to_string(),
+            factor_bits: 384,
+            limbs: 6,
+            executed: 120,
+            input_pointer: "x".to_string(),
+            input_digits: 6,
+            multiplier_fold: None,
+            shift_fold: None,
+            x86_neg: neg,
+            x86_cmov: cmov,
+        };
+        let bulk_plan = plan("x86", 0, 0);
+        assert!(mont_x86_bulk_route(&bulk_plan));
+        let tail = mont_close_tail(&bulk_plan);
+        assert!(tail.contains("&2 pow 768 * l"), "{tail}");
+        assert!(
+            tail.contains("CONV_TAC(BINOP_CONV REAL_POLY_CONV)"),
+            "{tail}"
+        );
+        assert!(tail.contains("BOUNDER_TAC[]"), "{tail}");
+        // Other routes keep the bare closer (their goldens are byte-identical).
+        for p in [plan("x86", 7, 0), plan("x86", 0, 2), plan("arm", 0, 0)] {
+            assert!(!mont_x86_bulk_route(&p));
+            let t = mont_close_tail(&p);
+            assert!(
+                t.contains("CONJ_TAC THENL [BOUNDER_TAC[]; REAL_INTEGER_TAC]"),
+                "{t}"
+            );
+            assert!(!t.contains("&2 pow 768"), "{t}");
+        }
     }
 
     /// The performed fold may stop before a return epilogue: an x86 routine that
