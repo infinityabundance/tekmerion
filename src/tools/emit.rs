@@ -34612,27 +34612,29 @@ fn mod_condsub_preamble(spec: &Spec, operand: &str, limbs: usize) -> String {
         })
         .collect();
     let bytes_per = spec.bits / spec.digits.max(1) / 8;
-    let digitize = spec
-        .inputs
-        .first()
-        .map(|inp| {
-            format!(
-                "BIGNUM_DIGITIZE_TAC \"{}\" `read (memory :> bytes ({},{bytes_per} * {})) s0`",
-                inp.digit_prefix(),
-                inp.pointer,
-                inp.digits.max(1)
-            )
-        })
-        .unwrap_or_default();
-    [
+    let mut lines = vec![
         format!("MAP_EVERY X_GEN_TAC [{}]", types.join("; ")),
         "REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES]".to_string(),
         "DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)".to_string(),
         format!("BIGNUM_TERMRANGE_TAC `{limbs}` `{operand}:num`"),
         "REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN ENSURES_INIT_TAC \"s0\"".to_string(),
-        digitize,
-    ]
-    .join(" THEN\n")
+    ];
+    // A `n MOD p` statement whose input is a *variable-length* bignum
+    // (`bignum_from_memory (x,val k) s = n`) has no fixed-width digit source, so
+    // `spec.inputs` is empty here.  Emitting the digitize anyway left an empty
+    // segment in the `THEN`-joined chain, producing `ENSURES_INIT_TAC "s0" THEN
+    // THEN ...` -- a dangling binary combinator that fails to parse.  Only push a
+    // non-empty segment so the chain never has an empty operand.  Fixed-width
+    // inputs are byte-identical to before.
+    if let Some(inp) = spec.inputs.first() {
+        lines.push(format!(
+            "BIGNUM_DIGITIZE_TAC \"{}\" `read (memory :> bytes ({},{bytes_per} * {})) s0`",
+            inp.digit_prefix(),
+            inp.pointer,
+            inp.digits.max(1)
+        ));
+    }
+    lines.join(" THEN\n")
 }
 
 /// The arithmetic close for a recognised conditional-subtract reduction.
@@ -41730,6 +41732,97 @@ mod structural_selection_tests {
             modulus: "p_256".to_string(),
         }));
         let _: fn(&Conclusion) -> bool = is_remainder_conclusion;
+    }
+
+    /// A `THEN` at the end of a line whose successor is another `THEN` (or an
+    /// empty line, or end-of-text) is a binary combinator with no right operand:
+    /// it does not parse.  This is the shape XCII.594 target 1 failed on.
+    fn dangling_then(text: &str) -> Option<String> {
+        let lines: Vec<&str> = text.lines().collect();
+        for (i, line) in lines.iter().enumerate() {
+            if line.trim() != "THEN" {
+                continue;
+            }
+            let next = lines.get(i + 1).map(|l| l.trim()).unwrap_or("");
+            if next.is_empty() || next.starts_with("THEN") {
+                return Some(format!("line {}: {:?} -- next {:?}", i + 1, line, next));
+            }
+        }
+        // A chain that ends with `THEN` is also dangling.
+        if text.trim_end().ends_with("THEN") {
+            return Some("ends with THEN".to_string());
+        }
+        None
+    }
+
+    #[test]
+    fn a_variable_length_remainder_preamble_has_no_dangling_then() {
+        // `bignum_from_memory (x,val k) s = n` has no fixed-width digit source,
+        // so `spec.inputs` is empty and the old preamble joined an empty
+        // digitize segment, emitting `ENSURES_INIT_TAC "s0" THEN\n THEN`.  The
+        // preamble must still be a well-formed chain ending at the init tactic.
+        let spec = Spec {
+            variables: vec![
+                "z".to_string(),
+                "k".to_string(),
+                "x".to_string(),
+                "n".to_string(),
+            ],
+            inputs: Vec::new(),
+            result: "z".to_string(),
+            digits: 4,
+            limb_bits: 64,
+            bits: 256,
+            code_bytes: 0x108,
+            guard: Vec::new(),
+            conclusion: Conclusion::NatRemainder {
+                operand: "n".to_string(),
+                modulus: "m_25519".to_string(),
+            },
+            var_types: BTreeMap::new(),
+        };
+        let preamble = mod_condsub_preamble(&spec, "n", 4);
+        assert!(
+            preamble.ends_with("ENSURES_INIT_TAC \"s0\""),
+            "the chain must end at the init tactic: {preamble:?}"
+        );
+        assert!(!preamble.contains("BIGNUM_DIGITIZE_TAC"), "{preamble:?}");
+        assert_eq!(dangling_then(&preamble), None, "{preamble:?}");
+    }
+
+    #[test]
+    fn a_fixed_width_remainder_preamble_still_digitizes_without_a_dangling_then() {
+        // The fixed-width path (`bignum_from_memory (x,4) s = n`) must keep its
+        // `BIGNUM_DIGITIZE_TAC` line byte-for-byte and also be a clean chain.
+        let spec = Spec {
+            variables: vec!["z".to_string(), "x".to_string(), "n".to_string()],
+            inputs: vec![InputRef {
+                pointer: "x".to_string(),
+                value: "n".to_string(),
+                digits: 4,
+            }],
+            result: "z".to_string(),
+            digits: 4,
+            limb_bits: 64,
+            bits: 256,
+            code_bytes: 0x58,
+            guard: Vec::new(),
+            conclusion: Conclusion::NatRemainder {
+                operand: "n".to_string(),
+                modulus: "n_256".to_string(),
+            },
+            var_types: BTreeMap::new(),
+        };
+        let preamble = mod_condsub_preamble(&spec, "n", 4);
+        assert!(
+            preamble.contains("BIGNUM_DIGITIZE_TAC \"n_\" `read (memory :> bytes (x,8 * 4)) s0`"),
+            "{preamble:?}"
+        );
+        assert!(
+            preamble.ends_with("ENSURES_INIT_TAC \"s0\" THEN\nBIGNUM_DIGITIZE_TAC \"n_\" `read (memory :> bytes (x,8 * 4)) s0`"),
+            "{preamble:?}"
+        );
+        assert_eq!(dangling_then(&preamble), None, "{preamble:?}");
     }
 
     #[test]
