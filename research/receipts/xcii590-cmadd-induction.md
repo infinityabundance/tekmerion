@@ -546,3 +546,160 @@ $ git --no-optional-locks status --short
   preservation needs the per-limb destination decomposition exposed before the
   store. Tail initialisation additionally needs the `p <= n` split. Tail
   boundary and `MIN p n = 1` were not attempted (deferred designs).
+
+---
+
+# XCII.590 continuation 2 — the store-bridge route, its two further gaps, and the stop
+
+Task: implement the structural route (source-digit fact + per-limb destination
+decomposition + tail `p <= n` split) and re-run each transition. Same
+repo/branch/HEAD `7d31249`; nothing committed.
+
+**Result in one line:** the route was implemented and kernel-tested in
+`.bench/xcii590/**`; it **refuses**, and the tests exposed that the plain
+`X86_SIM_TAC` stepper has **two** gaps, not one: (a) the pre-state carried
+relation is dropped across the limb store (already known), and (b) the
+`mul`/`add` **arithmetic is erased between steps** (no `read RAX`/`read RDX`
+facts survive), so the digit split `new + B·CF = old + lo`, `lo + B·hi = c·x`
+is unavailable. The store decomposition alone therefore cannot close the
+identity; the route additionally needs retained per-step arithmetic (the
+`ACCSTEPS`/`VSTEPS_KEEP` + `ACCUMULATE_ARITH` machinery). No transition
+settled and **no `src/` change was landed** (an unproven route is not emitted).
+
+Subgoal trajectory: **6 → 6** (the emitted answer is unchanged from HEAD).
+
+## D.0 Resource record
+
+Four kernel executions this round, all `cap.sh --timeout 900`:
+
+| run | answer | cap | outcome |
+|---|---|---|---|
+| 1 | `r2_probe9.answer` | 3G | stepped 1--9 (pre-store); 7 subgoals (2 init branches) |
+| 2 | `r2_decomp.answer` | 3G | `Fatal error: allocation failure during minor GC` at 2.88 GiB (step s9) |
+| 3 | `r2_decomp.answer` | **6G** | same fatal at 6.02 GiB → **divergence, not the cap** |
+| 4 | `r2_decomp2.answer` | 3G | reached step s10, then `Failure("mk_comb: types do not agree")` |
+
+Runs 2–4 needed the 6 G escalation recorded here: run 2 aborted at 2.88 GiB
+under 3 G with `allocation failure during minor GC`; run 3 at 6 G reproduced it
+at 6.02 GiB, proving the abort is an unbounded rewrite, not the virtual cap.
+Peak on the clean runs ≈ 0.29 GiB.
+
+## D.1 Run 1 — the pre-store probe (step 9, `~(p<n)` branch)
+
+After `X86_STEPS_TAC (1--9)` (before the limb-0 store) the useful facts **are**
+present (`r2_probe9.residual.txt`):
+
+```text
+read (memory :> bytes (word z,8 * p)) s9 = d          (destination)
+read (memory :> bytes (word x,8 * n)) s9 = a          (source)
+read R11 s9 = word 0 ; read R9 s9 = word c            (preamble)
+```
+
+but there is **no** `read RAX s9`/`read RDX s9` fact (the `mul` results are in
+`MAYCHANGE` only). So the source digit `val(read bytes64 x)` and the product
+high/low are not exposed at the point the store is about to run.
+
+## D.2 Runs 2–4 — the decomposition attempt
+
+* **Run 2–3 (naive `ASM_SIMP_TAC[BIGNUM_FROM_MEMORY_EXPAND]`).**
+  `BIGNUM_FROM_MEMORY_EXPAND` is a recursive rewrite
+  (`bignum(a,k) → … + 2^64·bignum(a+8,k-1)`), so as a simp rule it unfolds the
+  suffix forever. The run diverges: `Fatal error: allocation failure during
+  minor GC` (2.88 GiB at 3 G, 6.02 GiB at 6 G). This is a tactic divergence,
+  not a memory-cap artefact.
+* **Run 4 (LHS-only `EXPAND` + `RULE_ASSUM_TAC`).** Applying `EXPAND` once with
+  `GEN_REWRITE_TAC LAND_CONV`, then rewriting the split with
+  `RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES])`, **proves** the
+  decomposition
+  `bignum(z,p) = val(read bytes64 z) + 2^64·bignum(z+8,p-1)` and the ghosted
+  `L0 + 2^64·S0 = d`. Stepping then executes the store (s10) and fails with
+  `Failure("mk_comb: types do not agree")` in the state-update of the ghost/
+  suffix assumption against the `bytes64` write. That is a library-level
+  mismatch between the `bytes` (num) decomposition and the `bytes64` (int64)
+  store, not a missing hypothesis.
+* **Even if run 4 had carried the suffix,** the post residual would still lack
+  the digit split: the `mul` high/low and the `add` carry are not in the step
+  context (D.1). The identity
+  `new + B·CF = L0 + lo`, `lo + B·hi = c·x`, `bigdigit a 0 = val(read bytes64 x)`
+  therefore cannot be closed by `X86_SIM_TAC` alone.
+
+## D.3 The named designs the route still needs
+
+1. **Keep the accumulator arithmetic.** Replace `X86_SIM_TAC` in the
+   preservation/initialisation bodies with an accumulating stepper
+   (`X86_ACCSTEPS_TAC` / `X86_VSTEPS_KEEP_TAC` followed by
+   `ACCUMULATE_ARITH_TAC`), as the generated `madd` proof does, so the `mul`
+   high/low, the `adc` carry and the `add` store value survive to the close.
+2. **Store bridge in the type the store uses.** Express the per-limb
+   decomposition against `read (memory :> bytes64 …)` (int64), not the
+   `read (memory :> bytes …)` (num) form, or prove a small `bytes`↔`bytes64`
+   bridge lemma once; run 4 shows the state update rejects the num/int64 mix.
+3. **Tail `p <= n` split.** Tail initialisation cannot reach `pc+107` when
+   `p = MIN` (the `je` at `0x5b` skips the tail and runs to `pc+126`); the exit
+   route must split on `p - MIN p n = 0` *before* applying the tail loop, and
+   handle the `p = MIN` path as the recorded terminal/`MIN`-family, separately.
+
+None of these is a one-line tactic; the plain `X86_SIM_TAC` route is
+structurally insufficient for the four loop transitions.
+
+## D.4 Per-transition status
+
+| transition | status | exact residual / failure |
+|---|---|---|
+| principal initialisation (1→45) | refuses | decomposition proves, store step `mk_comb`; and the post identity lacks the digit split (mul/add erased) |
+| principal preservation (45→78) | not reached | same two gaps; the body additionally needs the store bridge |
+| tail initialisation (78→107) | refuses | the `je` at `0x5b` branches on `p - MIN p n = 0`; needs the `p <= n` split |
+
+## D.5 Emitted state and census
+
+`src/` was **not** changed (no transition settled; an unproven route is not
+landed). The emitted answer is HEAD's `fa678f58a0267c5dc92301471f84b81001b5ca034ed555a93fa6c9da65061fe1`
+(5200 B, `MESON` 0, **6 subgoals**, both back edges settled, RDX-free
+invariant). Because the emitter source identity is unchanged, the census was
+**not** refreshed in this round.
+
+## D.6 Non-regression (verbatim)
+
+```text
+x86_madd            ac6c4c0ed89f6988  169177 B  MATCH
+arm_demont_p256     f9e95c242bebbfd6   1681 B  MATCH
+arm_demont_p256k1   0dd3a8169b99fd28   5686 B  MATCH
+arm_demont_sm2      43e574f701658515   1680 B  MATCH
+arm_demont_p521     eb8d0c4e6abca7f4   6614 B  MATCH
+x86_p256_alt        bd4904baaff7ae9d   2054 B  MATCH
+total=30 diff=0
+
+cargo test --offline --lib arith                      350 passed; 0 failed
+cargo test --offline --lib constructive_shape_tests    21 passed; 0 failed
+cargo test --offline --test tools_arith_derive        176 passed; 0 failed
+cargo test --offline --test evidence_lifecycle         25 passed; 0 failed
+cargo test --offline --test axis_a_ledger               7 passed; 0 failed
+cargo clippy --offline --all-targets -- -D warnings    rc=0 (no warnings)
+
+schedule_reordering:      assembled=50 emitted=50 identical_compare=50 differ_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0
+```
+
+## D.7 Files and git state
+
+```text
+$ git --no-optional-locks status --short
+ M research/receipts/xcii590-cmadd-induction.md
+```
+
+Only the receipt changed; `src/`, `tests/`, `research/axis-a/**` are untouched
+from HEAD `7d31249`. The experimental answers/logs are under `.bench/xcii590/`
+(git-ignored): `r2_probe9.*`, `r2_decomp.*`, `r2_decomp6.*`, `r2_decomp2.*`,
+`r2_init_probe.py`, `r2_init_decomp.py`.
+
+## D.8 Honest boundary
+
+* **Established:** the store decomposition is provable (run 4) but insufficient;
+  the `X86_SIM_TAC` route erases the `mul`/`add` arithmetic so the digit split
+  is unavailable; `BIGNUM_FROM_MEMORY_EXPAND` diverges as a simp rule; and the
+  num/`bytes64` mix fails the state update (`mk_comb`). These pinpoint the two
+  remaining gaps beyond the store bridge.
+* **Not established:** no transition settled; 6 → 6; no verdict; no `src/`
+  change and therefore no census refresh. The next step is the accumulator/
+  keep stepper plus a `bytes`↔`bytes64` store-bridge lemma, and the tail
+  `p <= n` split — a stepping redesign, not a tactic wrapper.
