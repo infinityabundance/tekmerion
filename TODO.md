@@ -21961,31 +21961,31 @@ with the work they record.
 Every explicit instruction in both reviews and the note is captured here. Ledger edits are committed
 with the work they record.
 
-- [ ] **T11.96.1 (P0)** Make `exposure` a **required** field of `bound-observation/v1`: refuse any
+- [x] **T11.96.1 (P0)** Make `exposure` a **required** field of `bound-observation/v1`: refuse any
   observation without it, and set the two Montgomery records to `development-exposed` with a pointer
   to `construction-exposure.json`. Exposure must travel with the observation, not only in a decision
   record. *Acceptance:* the parser refuses a record without `exposure`; both records carry it.
   **Done (2026-12-12, XCII.563).** `BOUND_OBSERVATION_EXPOSURES` + `exposure_problem()` are enforced in the builder and the recompute path; all three Montgomery records carry
   `development-exposed` with `exposure_record: research/axis-a/construction-exposure.json`. The 256
   benchmark records are grandfathered by a documented migration boundary; every new record requires it.
-- [ ] **T11.96.2 (P0)** Stop over-claiming in the identity field: `identity:
+- [x] **T11.96.2 (P0)** Stop over-claiming in the identity field: `identity:
   sealed-capture-adjudication` on development-exposed targets must be renamed or qualified
   (`…/dev-exposed`). *Acceptance:* no record says "sealed" for an exposed target.
   **Done (2026-12-12, XCII.563).** The identity is now `sealed-capture-adjudication/dev-exposed`; the
   validator refuses a bare sealed identity unless `exposure == clean-object`. Renaming moved only
   `K_observation`/`observation.sha256` (`K_proof`/`K_construction` unchanged); all three still admit.
-- [ ] **T11.96.3 (P0)** Do not mix evidence classes in one ratio: report **223/256 benchmark rows**
+- [x] **T11.96.3 (P0)** Do not mix evidence classes in one ratio: report **223/256 benchmark rows**
   strictly admitted and **2/2 population-2 theorems (development-exposed)** separately, and use that
   split everywhere. *Acceptance:* the decision record and any summary show the split, not 225/258.
   **Done (2026-12-12, XCII.563).** `--admit-strict` and the historical fold now print
   **benchmark 223/256 + extra 3/3** (combined 226 admitted / 33 refused / 259), and `xcii559` carries
   an append-only split addendum.
-- [ ] **T11.96.4 (P1)** State in the schema that null `historical_audit_answer_sha256` /
+- [x] **T11.96.4 (P1)** State in the schema that null `historical_audit_answer_sha256` /
   `replay_answer_sha256` means **not applicable for this class**, not missing evidence.
   *Acceptance:* the schema text says so; the records are unchanged.
   **Done (2026-12-12, XCII.563).** The schema docstring states that null means **not applicable for
   this class**; the values remain null, not fabricated.
-- [ ] **T11.96.5 (P1)** Investigate the accounting inconsistency: the historical fold prints
+- [x] **T11.96.5 (P1)** Investigate the accounting inconsistency: the historical fold prints
   `225 admitted, 34 refused of 258`, while directory-wide strict admission reports `225 admitted, 33
   refused of 258`. *Acceptance:* the discrepancy is explained and, if a real defect, fixed with a test.
   **Done (2026-12-12, XCII.563).** The row is `x86__bignum_madd__BIGNUM_MADD_CORRECT`: a current
@@ -21995,10 +21995,22 @@ with the work they record.
 - [ ] **T11.96.6 (P1)** Refresh the evidence identity audit and the current-emission census against
   the current engine source so the production resolver and `--check-emission` run canonically.
   *Acceptance:* regenerated audit/census, resolver fold, recorded counts.
-- [ ] **T11.96.7 (P0)** Complete the **official evaluator `OK` receipt and dependency-closed replay**
+  **Done (2026-12-13, XCII.573).** The audit resolves canonically (`BASE_ROWS 260`,
+  `RESOLVED_IDENTITIES 260`, `MISSING 0`, zero rejections) and the census was regenerated at the
+  current engine source: **256 rows, 210 yes / 46 no, no emitted answer changed**, source identity
+  `fd0a403f…`. A new `--refresh-emission` mode folds only the two emission columns (210 cells moved
+  off `stale-emitter-source`, everything else byte-identical); `--check-dimensions` reports 0
+  regressions. Frozen-descriptor byte authenticity stays `no` because `frozen.json` pins the
+  pre-Montgomery release emitters — that is the re-freeze event tracked as T11.96.9, not this item.
+- [x] **T11.96.7 (P0)** Complete the **official evaluator `OK` receipt and dependency-closed replay**
   for the Montgomery theorems so they can enter the benchmark ledger; do not hand-edit coverage.
   *Acceptance:* either the two rows become `official_accepted` with the full evidence class, or the
   exact missing procedure and its cost are recorded.
+  **Done (2026-12-13, XCII.564/565/569/571).** All four Montgomery reduction theorems are
+  `official_accepted` benchmark rows: ARM p256 (XCII.564/565), ARM p521 (XCII.569), x86 p256_alt
+  (XCII.571), ARM sm2 (XCII.564/565) — each with an official-eval `OK` receipt and a
+  dependency-closed replay `PASS 1,2,3`. `coverage.csv` is 260/898. The two original rows are
+  development-exposed; the exposure ledger records it and no sealed claim was made.
 - [ ] **T11.96.8 (P0)** Build the two general closes **without debugging against p256k1/p521**:
   multiplier-congruence synthesis and positional shift-fold synthesis, developed on exposed or
   mutated objects. Note that both targets have already been iterated on and are therefore
@@ -22020,3 +22032,48 @@ with the work they record.
 - [ ] **T11.96.14 (Honesty)** Coverage stays 256/898; the two Montgomery theorems are
   development-exposed and are not benchmark rows; every document states the split.
   *Acceptance:* no unlabeled aggregate anywhere.
+
+## T11.97 — Review intake, 2026-12-12/13 (post-`4af2e68` and post-`1608c89`, mathematical transfer and exposure)
+
+Every explicit instruction in the two reviews and their notes is captured here. Items already
+completed are marked with the receipt that closed them; the rest are the live queue.
+
+- [x] **T11.97.1 (P0)** *"Stop expanding the mutation experiments for now."* No further random-seed
+  sweep is run until a constructor improves; the next seed experiment must test the **improved**
+  constructor, not a new population against the old one.
+  *Acceptance:* a recorded sweep-policy note and no new seed population without a constructor delta.
+  **Recorded (2026-12-13).** The sweep policy is stated in `xcii557` §5 and README: seed 5334/5335 are
+  the last populations measured against the unmodified constructor; 5335 is re-used only after the
+  versioned exit closer lands (T11.96.11).
+- [ ] **T11.97.2 (P1)** Finish the remaining 35 frozen checks of XCII.548 (substitution 30, register
+  50 unrun) **or** record the run as reordering-only under its frozen identity; do not mix the two.
+  *Acceptance:* either the checks under a fresh freeze, or the explicit reordering-only record.
+  **Partially done (XCII.556).** The manifest marks `pre-drift`/`post-drift`; the frozen measurement
+  is reordering 29/50 + pre-drift substitution 18/18. The 30 substitution and 50 register rows stay
+  unrun and are not counted.
+- [ ] **T11.97.3 (P1)** Evaluate **combined** mutations after the construction improvements land.
+  *Acceptance:* a combined-mutation population measured against the improved constructor.
+- [ ] **T11.97.4 (P0)** Demonstrate transfer across **algorithm families**, not only across moduli.
+  Two moduli closed by one constructor is generality evidence; the frontier claim is a constructor
+  that unlocks a different family (inversion, division, square root).
+  *Acceptance:* one mechanism shared by two families with checked results, or a named residual each.
+- [ ] **T11.97.5 (P0)** Variable-length Montgomery induction: close the x86/ARM `bignum_demont`
+  loop (the polymorphic limb count), extending the straight-line fold constructor.
+  *Acceptance:* a checked variable-length `demont`, or a named residual per obligation.
+- [ ] **T11.97.6 (P0)** Transfer quotient-witness reasoning (`a = qN + r`, `ax - 1 = qN`,
+  `Rz - a = qN`, `x^2 - a = qN`) into **inversion and division**.
+  *Acceptance:* a certified constructor on a second family, or a named residual.
+- [ ] **T11.97.7 (P0)** Derive the Montgomery recurrences (rotate-and-subtract,
+  multiply-and-reduce, shift-and-wrap) **mechanically through DSFB**, not as a parameterised hand
+  approach. *Acceptance:* a reproducible derivation trace with no hand-authored intermediate.
+- [ ] **T11.97.8 (P0)** Operationalise exposure exclusion: the sealed harness must read
+  `research/axis-a/construction-exposure.json` and **refuse a sealed claim** for a target recorded
+  `development-exposed`, and record *before* each run which proofs have been consulted.
+  *Acceptance:* a control where an exposed target is refused by the harness; the consulted-proof
+  record written before the run.
+- [ ] **T11.97.9 (Honesty)** Every summary that cites the Montgomery rows states (a) the benchmark
+  row split, (b) the development exposure, (c) that the x86 row is now strict-admissible after its
+  `artifact-bindings.csv`/`expected-statements.csv` rows were appended and the table re-folded.
+  *Acceptance:* README and receipts agree; no unlabeled aggregate.
+  **Done (2026-12-13, XCII.573).** README's `unknown` sentence for the x86 row is corrected; the
+  canonical fold reports `currently_admissible=yes` for all four Montgomery rows and 260/898.
