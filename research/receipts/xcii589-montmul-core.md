@@ -359,3 +359,118 @@ $ git --no-optional-locks status --short
 `.bench/xcii589/**` is git-ignored scratch: `rank_lambda.txt`, `nonreg.py` and
 its 30 answers, `dump_n4.tactic`, `telescope_n4.tactic`, the capture workdirs,
 `residual-n4*.txt`, and `arm-manifest.json`. No commit or push.
+
+# Continuation — the product expansion closes; the rank-1 abstraction residual
+
+Same branch and HEAD; still no commit/push/tag and no subagent. This round used
+**5 HOL processes** (2 further attempts failed at OCaml compile time and never
+started the kernel), all one-at-a-time under `--cap 3G --timeout 900`; the
+largest `sampled_group_peak_rss_kb` was **300 188 KB** (≈ 300 MB), far under the
+cap. No 6 G run. No benchmark target was touched. No `src/` or
+`tools/dev_corpus_mont.py` change was made in this round.
+
+## 9.1 The product-expansion lemma (proved once, concrete n = 4)
+
+The step is closed with a `prove(...)` ring lemma over `real` variables and the
+concrete numeral radix (so the overload resolver has no ambiguity):
+
+```
+PROD4 = prove(`!x0:real x1:real x2:real x3:real y0:real y1:real y2:real y3:real.
+  (x0 + &18446744073709551616*x1 + &340282366920938463463374607431768211456*x2
+      + &6277101735386680763835789423207666416102355444464034512896*x3) *
+  (y0 + &18446744073709551616*y1 + &340282366920938463463374607431768211456*y2
+      + &6277101735386680763835789423207666416102355444464034512896*y3) =
+  x0*y0
+  + &18446744073709551616*(x0*y1 + x1*y0)
+  + &340282366920938463463374607431768211456*(x0*y2 + x1*y1 + x2*y0)
+  + &6277101735386680763835789423207666416102355444464034512896*(x0*y3 + x1*y2 + x2*y1 + x3*y0)
+  + &115792089237316195423570985008687907853269984665640564039457584007913129639936*(x1*y3 + x2*y2 + x3*y1)
+  + &2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576*(x2*y3 + x3*y2)
+  + &39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816*(x3*y3)`,
+  REPEAT GEN_TAC THEN CONV_TAC REAL_RING)`
+```
+
+The tactic then rewrites `&2 pow 64k` to the numerals (`P1..P4`), rewrites the
+goal's `a*b` with `PROD4`, and rewrites the resulting `&(val x_i)*&(val y_j)`
+monomials through the decoded product splits. **`TELESCOPE_OK` is printed**: the
+product assembly is no longer the obstruction. The reduced goal is linear in the
+decoded words (`mulhi_s*`, `mullo_s*`, `sum_s*`, carries), e.g.
+
+```
+(&18446744073709551616*&(val mulhi_s18) + &(val mullo_s18)) + ...
+  + &115792089237316195423570985008687907853269984665640564039457584007913129639936*
+      (&(val mullo_s172) + &18446744073709551616*(...)) = ...
+```
+
+## 9.2 The exact residual: a rank-1 linear gap, not the product step
+
+The captured `REAL_ARITH` goal (the exact conjunction and target it received) was
+parsed back into 131 linear facts over 313 atoms. Exact `QQ` rank:
+
+```
+rows=131  atoms=313  rank(A)=131  rank([A;E])=132  in_span=False
+nullity of A = 182;  a null direction with E.z != 0 has support:
+  bit_carry_s108   1/18446744073709551616
+  val_mulhi_s105   1
+```
+
+So the unconstrained direction is `val(mulhi_s105) − B·bitval(carry_s108)`.
+Adding the obvious bound fact `bitval(carry_s108) = 0` moves both ranks
+(`132/133`) and **does not close the gap**.
+
+**Diagnosis (the named residual).** The certificate of §3 is stated in the
+*product-atom basis*: it needs `x_i·y_j` as a free atom, with the split
+`x_i·y_j = B·hi_ij + lo_ij`. Rewriting the target's `x_i·y_j` monomials into
+`B·hi+lo` (which is what lets the linear QE see them at all) *removes* the atom,
+and the remaining facts admit the gauge `hi += B, carry += 1` (compensated by the
+free input product). `REAL_ARITH`'s linear prover will not abstract
+`&(val x_i) * &(val y_j)` into an atom, so the system it sees is short by that
+direction. The check is exact and reproducible from
+`.bench/xcii589/fail_ant.txt` / `fail_con.txt` and
+`.bench/xcii589/capture-tel-n4g/verdict.transcript`.
+
+Closing it needs **abstraction**, not another arithmetic fact: state the
+telescope as a linear implication over fresh product variables `p_ij` (with
+`p_ij = B·hi+lo` among the hypotheses), prove it once by `REAL_ARITH`, and
+`MATCH_MP_TAC` it with `p_ij := &(val x_i)*&(val y_j)`, discharging the
+hypotheses from the live accumulator facts. That is a new mechanism, so this
+round stops here per the brief.
+
+## 9.3 Per-width verdicts and the benchmark core
+
+* n = 4: product assembly **closed**; corpus telescope **not settled** (the
+  rank-1 abstraction residual above). No `status=checked` line.
+* n = 5..9: **not attempted** (gated on n = 4 settling).
+* `arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORE_CORRECT`: **not attempted**
+  (gated on all corpus widths settling).
+
+## 9.4 Non-regression (this round, verbatim)
+
+No `src/` or emitter change was made, so the emitter bytes and all answers are
+unchanged. Re-run for the record:
+
+```
+nonreg.py: total=30 diff=0   (madd, 4 ARM demont partials, x86 p256_alt,
+                              6 ARM corpus demont, 18 x86 corpus demont)
+cargo test --offline --lib arith                        350 passed; 0 failed
+cargo test --offline --lib constructive_shape_tests      21 passed; 0 failed
+cargo test --offline --lib linear_certificate             8 passed; 0 failed
+cargo test --offline --test evidence_lifecycle           25 passed; 0 failed
+cargo test --offline --test axis_a_ledger                 7 passed; 0 failed
+cargo clippy --offline --all-targets -- -D warnings       rc=0
+sweep: schedule_reordering assembled=50 identical=50; instruction_substitution assembled=50 identical=50
+```
+
+## 9.5 Census
+
+**Not refreshed this round** (no `src/**/*.rs` change). The census remains at
+the previous identity `c816a5fd…`; `evidence_lifecycle` is green at it.
+
+## 9.6 Working tree after this round
+
+```
+ M research/receipts/xcii589-montmul-core.md
+```
+
+(Everything else from the first round is unchanged; the tactics, parsed
+goal files and capture workdirs are under the git-ignored `.bench/xcii589/**`.)
