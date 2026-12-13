@@ -22302,10 +22302,25 @@ constructive rule.
   **Partial (2026-12-13, XCII.586).** The certified round exists on the private corpus; the
   constructor is not yet frozen and no untouched target has been spent. p384 remains the named
   whole-telescope residual and must not serve as the development case again.
+
+  **Progress (2026-12-13, XCII.587/588/589).** Added the x86_64 private corpus (18 routines:
+  legacy `mul`/`adc`, ADX `mulx`/`adcx`, and special-form bulk, n=4..9) with a natively executed
+  self-check of 5008 cases per routine; all emit, and the `sf` family uses the quotient-witness
+  close with n words. The wordlist expansion is not the gap (44/45 unchanged); the exact missing
+  row is the nonlinear product DIV/MOD assembly. Montmul has moved past that to the phantom-carry
+  step (XCII.589). Still no untouched target spent.
 - [ ] **T11.100.3 (P0)** **Genuine Montgomery core proofs** for the 24 rows whose accepted route
   depends on a `CHEAT_TAC` core theorem. Replace the dependency with an independently checked core,
   or record the exact missing core lemma.
   *Acceptance:* at least one such core proved independently, or a named residual per core.
+
+  **Progress (2026-12-13, XCII.589).** Built the private montmul corpus at n=4..9
+  (`bignum_montmul_dev_n*`, 3000-vector native/disassembly self-check). The telescope
+  `B^n*t = a*b + p*q` is an integer certificate at every width (124/124 .. 549/549). The product
+  expansion is derived once (`PROD4`/`REAL_RING`), and the abstract telescope over fresh `p_ij` is
+  derived with no product of two variables. The remaining rank-1 gap is the accumulator's phantom
+  half-carry `val(mulhi_s105) - 2^64*bitval(carry_s108)`; all 16 product splits and 315 word/bit
+  bounds leave it open. Named next step: the register-move/store link that forces it to zero.
 - [ ] **T11.100.4 (P0)** Relation-preserving arithmetic IR: keep products, carries, ranges and
   modular identities alongside the normalised form (the twelve product-MOD facts are the first
   instance). *Acceptance:* a representation that the certificate finder consumes directly.
