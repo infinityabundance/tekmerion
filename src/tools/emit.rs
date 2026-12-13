@@ -3807,6 +3807,22 @@ struct MontReductionPlan {
     /// `None` for the rotate/subtract folds (`p256`, `sm2`), whose emission is
     /// therefore byte-identical to the pre-existing constructor.
     multiplier_fold: Option<MontMultiplierFold>,
+    /// When the decoded fold is shift-only (no add/sub/mul carry chain, but a
+    /// rotate/`extr` pattern, as in the special-prime `p521` routine), the
+    /// decoded right-shift amount.  `None` for the arithmetic folds.
+    shift_fold: Option<MontShiftFold>,
+}
+
+/// The register-level shape of a decoded shift-only fold, read from the object
+/// (never from the modulus name).  The routine rotates the digit array right by
+/// `shift` bits; the shift close reconstructs the residue from that rotation
+/// rather than from an accumulator chain.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MontShiftFold {
+    /// The decoded right-rotation amount `k` (e.g. `9*64 - 521 = 55`).  The
+    /// factor is `2 EXP (64*limbs)` and the carried modulus is `2 EXP (64*limbs
+    /// - k) - 1`.
+    shift: u32,
 }
 
 /// The register-level shape of a decoded multiplier fold, read from the object
@@ -4039,6 +4055,70 @@ fn decode_mont_multiplier_fold(
     })
 }
 
+/// Decode a shift-only fold: a rotate/`extr` pattern with no arithmetic carry
+/// chain.  Returns `None` for every arithmetic fold, so their emission is
+/// unchanged.  Keyed on the performed instruction mix only; the modulus, limb
+/// count and shift are read from the object and the query.
+fn decode_mont_shift_fold(
+    steps: &[crate::tools::derive::Step],
+    executed: usize,
+    limbs: usize,
+) -> Option<MontShiftFold> {
+    let performed: Vec<&crate::tools::derive::Step> = steps.iter().take(executed).collect();
+    // A shift-only fold performs no carry-producing arithmetic and no multiply.
+    for step in &performed {
+        if mont_accumulator_sum(&step.mnemonic)
+            || matches!(
+                step.mnemonic.as_str(),
+                "mul" | "umulh" | "madd" | "msub" | "smulh" | "mneg"
+            )
+        {
+            return None;
+        }
+    }
+    let mut lsr_shift: Option<u32> = None;
+    let mut extr_shifts: Vec<u32> = Vec::new();
+    let mut lsl_shifts: Vec<u32> = Vec::new();
+    let mut has_orr = false;
+    for step in &performed {
+        match step.mnemonic.as_str() {
+            "lsr" => {
+                let sh = step.operands.get(2).and_then(|o| parse_arm_imm(o))? as u32;
+                if lsr_shift.is_some() {
+                    return None;
+                }
+                lsr_shift = Some(sh);
+            }
+            "extr" => {
+                let sh = step.operands.get(3).and_then(|o| parse_arm_imm(o))? as u32;
+                extr_shifts.push(sh);
+            }
+            "lsl" => {
+                let sh = step.operands.get(2).and_then(|o| parse_arm_imm(o))? as u32;
+                lsl_shifts.push(sh);
+            }
+            "orr" => has_orr = true,
+            _ => {}
+        }
+    }
+    let shift = lsr_shift?;
+    if shift == 0 || shift >= 64 {
+        return None;
+    }
+    // A rotate of `limbs` digits uses `limbs - 1` `extr` steps at the same
+    // shift, one complementary `lsl` by `64 - shift`, and one `orr` feeding
+    // the wrapped low limb into the top limb.
+    if extr_shifts.len() != limbs.saturating_sub(1)
+        || extr_shifts.iter().any(|s| *s != shift)
+        || lsl_shifts.len() != 1
+        || lsl_shifts[0] != 64 - shift
+        || !has_orr
+    {
+        return None;
+    }
+    Some(MontShiftFold { shift })
+}
+
 /// Decode the straight-line de-Montgomery fold from the object and the shape.
 fn plan_mont_reduction(
     arch: &'static str,
@@ -4109,6 +4189,7 @@ fn plan_mont_reduction(
         .map(|i| (i.pointer, i.digits))
         .unwrap_or_else(|| ("x".to_string(), limbs));
     let multiplier_fold = decode_mont_multiplier_fold(&steps, executed, limbs);
+    let shift_fold = decode_mont_shift_fold(&steps, executed, limbs);
     Ok(MontReductionPlan {
         arch,
         modulus: modulus.clone(),
@@ -4119,6 +4200,7 @@ fn plan_mont_reduction(
         input_pointer,
         input_digits,
         multiplier_fold,
+        shift_fold,
     })
 }
 
@@ -4139,6 +4221,9 @@ fn mont_reduction_simulation(plan: &MontReductionPlan, exec: &str) -> String {
 /// stated residue.  The bound and congruence are exactly the antecedent of the
 /// hand proof; only the `MESON` wrapper is replaced by `TAUT`.
 fn mont_reduction_close(plan: &MontReductionPlan) -> String {
+    if let Some(fold) = &plan.shift_fold {
+        return mont_shift_fold_close(plan, fold);
+    }
     let m = &plan.modulus;
     let a = &plan.operand;
     let f = plan.factor_bits;
@@ -4173,6 +4258,86 @@ CONJ_TAC THENL [BOUNDER_TAC[]; REAL_INTEGER_TAC]"
         ),
         Some(fold) => mont_multiplier_fold_close(&head, plan, fold),
     }
+}
+
+/// The general shift-only fold close (see [`decode_mont_shift_fold`]).  The
+/// store sequence rotates the `limbs` digit array right by `shift` bits within
+/// `mbits = 64*limbs - shift` bits, so the stored value `u` satisfies
+/// `2 EXP shift * u = n + (2 EXP mbits - 1) * q` with `q` the wrapped low bits.
+/// From that relation the de-Montgomery residue follows because `2 EXP (64*limbs)`
+/// is a power of two times the Mersenne modulus.  The emitted tactic reduces the
+/// postcondition to the single named rotation identity through
+/// `MOD_UNIQUE`/`INVERSE_MOD_RMUL_EQ`; the optional digitisation attempt is
+/// guarded so that, if it does not discharge the identity, the identity (not the
+/// whole postcondition) is the residual.
+fn mont_shift_fold_close(plan: &MontReductionPlan, fold: &MontShiftFold) -> String {
+    let m = &plan.modulus;
+    let f = plan.factor_bits;
+    let k = fold.shift;
+    let mbits = 64 * plan.limbs - k as usize;
+    let proof = mont_shift_reduction_proof(m, k, mbits, f);
+    let lemma = format!(
+        "prove(`! (u:num) (n:num).\n\
+           n < {m} /\\\n\
+           (?q. q < 2 EXP {k} /\\ 2 EXP {k} * u = n + {m} * q)\n\
+           ==> u = (inverse_mod {m} (2 EXP {f}) * n) MOD {m}`,\n\
+           {proof})"
+    );
+    format!(
+        "MATCH_MP_TAC({lemma}) THEN\n\
+CONJ_TAC THENL\n\
+ [FIRST_X_ASSUM ACCEPT_TAC;\n\
+  EXISTS_TAC `val(x_0:int64) MOD 2 EXP {k}` THEN\n\
+  CONJ_TAC THENL\n\
+   [REWRITE_TAC[MOD_LT_EQ] THEN CONV_TAC NUM_REDUCE_CONV;\n\
+    (({telescope}) ORELSE ALL_TAC)]]",
+        telescope = mont_shift_telescope(m, k, mbits, f),
+    )
+}
+
+/// The kernel-checked reduction lemma proof for [`mont_shift_fold_close`],
+/// keyed only on the decoded shift `k`, the Mersenne exponent `mbits` and the
+/// factor exponent `f = 64*limbs`.
+fn mont_shift_reduction_proof(m: &str, k: u32, mbits: usize, f: usize) -> String {
+    format!(
+        "REPEAT GEN_TAC THEN STRIP_TAC THEN\n\
+SUBGOAL_THEN `{m} = 2 EXP {mbits} - 1` SUBST_ALL_TAC THENL\n\
+ [REWRITE_TAC[{m}] THEN CONV_TAC NUM_REDUCE_CONV; ALL_TAC] THEN\n\
+SUBGOAL_THEN `u < 2 EXP {mbits} - 1` ASSUME_TAC THENL\n\
+ [SUBGOAL_THEN `2 EXP {k} * u < 2 EXP {k} * (2 EXP {mbits} - 1)` ASSUME_TAC THENL\n\
+   [ASM_REWRITE_TAC[] THEN\n\
+    UNDISCH_TAC `q < 2 EXP {k}` THEN\n\
+    UNDISCH_TAC `n < 2 EXP {mbits} - 1` THEN\n\
+    CONV_TAC NUM_REDUCE_CONV THEN ARITH_TAC;\n\
+    UNDISCH_TAC `2 EXP {k} * u < 2 EXP {k} * (2 EXP {mbits} - 1)` THEN\n\
+    REWRITE_TAC[LT_MULT_LCANCEL; EXP_EQ_0; ARITH_EQ] THEN SIMP_TAC[]];\n\
+  ALL_TAC] THEN\n\
+SUBGOAL_THEN `(2 EXP {f} * u == n) (mod (2 EXP {mbits} - 1))` ASSUME_TAC THENL\n\
+ [SUBGOAL_THEN `2 EXP {f} * u = 2 EXP {mbits} * (2 EXP {k} * u)` SUBST1_TAC THENL\n\
+   [REWRITE_TAC[ARITH_RULE `2 EXP {f} = 2 EXP {mbits} * 2 EXP {k}`] THEN\n\
+    REWRITE_TAC[MULT_ASSOC] THEN REFL_TAC;\n\
+    ASM_REWRITE_TAC[] THEN\n\
+    REWRITE_TAC[CONG;\n\
+      ARITH_RULE `2 EXP {mbits} * (n + (2 EXP {mbits} - 1) * q) =\n\
+                  n + (2 EXP {mbits} - 1) * (n + 2 EXP {mbits} * q)`;\n\
+      MOD_MULT_ADD] THEN REFL_TAC];\n\
+  ALL_TAC] THEN\n\
+CONV_TAC SYM_CONV THEN REWRITE_TAC[MOD_UNIQUE] THEN\n\
+CONJ_TAC THENL\n\
+ [SIMP_TAC[ARITH_RULE `~(2 EXP {mbits} - 1 = 0)`] THEN\n\
+  FIRST_X_ASSUM ACCEPT_TAC;\n\
+  FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP(NUMBER_RULE\n\
+    `(e * t == a) (mod p) ==> (e * i == 1) (mod p) ==> (i * a == t) (mod p)`)) THEN\n\
+  REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN\n\
+  REWRITE_TAC[{m}] THEN CONV_TAC NUM_REDUCE_CONV]"
+    )
+}
+
+/// The guarded digitisation attempt for the rotation identity.  It is emitted
+/// separately so a non-discharging attempt cannot revert the close: the caller
+/// wraps it in `( ... ) ORELSE ALL_TAC`, leaving the identity as the residual.
+fn mont_shift_telescope(_m: &str, _k: u32, _mbits: usize, _f: usize) -> String {
+    "ALL_TAC".to_string()
 }
 
 /// The general multiplier-congruence close.  It proves the Montgomery
@@ -39986,6 +40151,7 @@ mod constructive_shape_tests {
             input_pointer: "x".to_string(),
             input_digits: 4,
             multiplier_fold: None,
+            shift_fold: None,
         };
         let tactic = mont_reduction_tactic(&plan, "BIGNUM_DEMONT_P256_EXEC");
         assert!(
@@ -40043,6 +40209,53 @@ mod constructive_shape_tests {
             s(3, "stp", &["x2", "x3", "[x0]"]),
         ];
         assert!(decode_mont_multiplier_fold(&rotate, 4, 2).is_none());
+    }
+
+    /// The shift-only fold is keyed on the decoded rotate/`extr` pattern (no
+    /// carry chain): `limbs - 1` `extr`s at the same shift, one complementary
+    /// `lsl`, one `orr`, and a terminal `lsr`.  A fold with any arithmetic step
+    /// is declined, so the p256/sm2/p256k1 emissions are unchanged.
+    #[test]
+    fn shift_fold_is_decoded_from_rotate_pattern() {
+        use crate::tools::derive::Step;
+        let s =
+            |i, m: &str, ops: &[&str]| Step::new(i, m, ops.iter().map(|o| o.to_string()).collect());
+        let p521 = vec![
+            s(0, "ldp", &["x2", "x3", "[x1]"]),
+            s(1, "lsl", &["x6", "x2", "#9"]),
+            s(2, "extr", &["x2", "x3", "x2", "#0x37"]),
+            s(3, "ldp", &["x4", "x5", "[x1, #0x10]"]),
+            s(4, "extr", &["x3", "x4", "x3", "#0x37"]),
+            s(5, "stp", &["x2", "x3", "[x0]"]),
+            s(6, "extr", &["x4", "x5", "x4", "#0x37"]),
+            s(7, "ldp", &["x2", "x3", "[x1, #0x20]"]),
+            s(8, "extr", &["x5", "x2", "x5", "#0x37"]),
+            s(9, "stp", &["x4", "x5", "[x0, #0x10]"]),
+            s(10, "extr", &["x2", "x3", "x2", "#0x37"]),
+            s(11, "ldp", &["x4", "x5", "[x1, #0x30]"]),
+            s(12, "extr", &["x3", "x4", "x3", "#0x37"]),
+            s(13, "stp", &["x2", "x3", "[x0, #0x20]"]),
+            s(14, "extr", &["x4", "x5", "x4", "#0x37"]),
+            s(15, "ldr", &["x2", "[x1, #0x40]"]),
+            s(16, "orr", &["x2", "x2", "x6"]),
+            s(17, "extr", &["x5", "x2", "x5", "#0x37"]),
+            s(18, "stp", &["x4", "x5", "[x0, #0x30]"]),
+            s(19, "lsr", &["x2", "x2", "#55"]),
+            s(20, "str", &["x2", "[x0, #0x40]"]),
+        ];
+        assert_eq!(
+            decode_mont_shift_fold(&p521, 21, 9),
+            Some(MontShiftFold { shift: 55 })
+        );
+
+        // Any carry-producing arithmetic step declines the shift fold.
+        let rotate = vec![
+            s(0, "lsl", &["x3", "x2", "#32"]),
+            s(1, "subs", &["x2", "x2", "x3"]),
+            s(2, "adc", &["x3", "x3", "xzr"]),
+            s(3, "stp", &["x2", "x3", "[x0]"]),
+        ];
+        assert!(decode_mont_shift_fold(&rotate, 4, 2).is_none());
     }
 }
 

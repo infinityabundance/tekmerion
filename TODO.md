@@ -21890,6 +21890,11 @@ with the work they record.
   `bitval carry_*`, and the quotient identity is provably not a linear consequence of those
   equations (rank 16 vs 17; 288/300 random carry assignments falsify it). Closing p256k1 needs the
   word-level borrow/carry closure.
+  **p521 (2026-12-12, XCII.561).** A general shift/`extr` fold decode (`decode_mont_shift_fold`, keyed
+  on the rotate pattern) plus a kernel-checked reduction lemma
+  `n < M ∧ (∃q. q < 2^k ∧ 2^k·u = n + M·q) ⟹ u = (inverse_mod M (2^f)·n) MOD M` reduces the whole
+  goal to one **rotation identity**; the telescope is the remaining step. Non-regression holds
+  (madd, p256/sm2 emission, 100 sweep, tests, clippy).
 - [ ] **T11.95.8 (P1)** Pool the reordering seeds and report **one rate with a confidence interval**
   over unique objects only, naming the engine identity used for each seed.
   *Acceptance:* a computed pooled rate with CI and per-seed engine provenance.
