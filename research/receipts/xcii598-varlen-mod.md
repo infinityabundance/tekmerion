@@ -558,3 +558,152 @@ and `--bound-observations` identical to XCII.597 (§5).
 
 (`research/dev-corpus/mod/*.o` remain git-ignored; `src/tools/shape.rs` is
 unchanged from the committed recogniser.)
+
+---
+
+## 11. Continuation — transport/correction lemmas and the instantiation boundary (XCII.598b)
+
+### 11.1 Lemmas added (kernel-checked in `dev_moduli_mod.ml`)
+
+```text
+DEV_HIGHDIGIT_STEP
+  |- !n i. highdigits n i =
+           2 EXP 64 * highdigits n (i + 1) + bigdigit n i
+     (transport: HIGHDIGITS_STEP; highdigits n i = n DIV 2^(64i))
+
+DEV_BIGDIGIT_READ
+  |- !a k s i. i < k
+       ==> bigdigit (bignum_from_memory (a,k) s) i =
+           val (read (memory :> bytes64 (word_add a (word (8 * i)))) s)
+     (BIGDIGIT_BIGNUM_FROM_MEMORY)
+
+DEV_CORRECTION
+  |- !E C w2. C <= E /\ w2 < 2 * (E - C)
+       ==> (if E <= w2 + C then (w2 + C) - E else w2)
+           = w2 MOD (E - C)
+     (MOD_CASES; the masked one-shot subtraction of C)
+```
+
+`DEV_HIGHDIGIT_STEP`, `DEV_BIGDIGIT_READ` and `DEV_CORRECTION` were each proved
+standalone (`(.bench/xcii598/probe/recur2.ml)` printed `transport: PROVED`,
+`bigdigit_read: PROVED`, `correction: PROVED`), then placed in the helper module
+with `open X25_prelude_x86`.  The module compiles and the capture loads it.
+`DEV_DIGIT_RECURRENCE` (XCII.598a) is unchanged.
+
+### 11.2 The instantiation attempt and the exact boundary
+
+The emitted preservation branch now ghosts the pre-state accumulator:
+
+```text
+GHOST_INTRO_TAC `m0:num` `\s. bignum_of_wordlist [read R8 s; read R9 s;
+                                                 read R10 s; read R11 s]`
+```
+
+and keeps the body's register equations with `X86_VACCSTEP_KEEP_TAC` plus
+`ACCUMULATOR_POP_ASSUM_LIST`.  The kernel residual (`capture-c1n4g`) shows the
+boundary precisely.  The preservation pre-state contains
+
+```text
+13 [`read RIP s0 = word (pc + 96)`]
+14 [`read RSI s0 = word (i + 1)`]
+15 [`bignum_of_wordlist [read R8 s0; read R9 s0; read R10 s0; read R11 s0] = m0`]
+16 [`bignum_of_wordlist [read R8 s1; read R9 s1; read R10 s1; read R11 s1] = m0`]
+```
+
+but **not** `m0 = (n DIV 2 EXP (64 * (i + 1))) MOD n_dev_c1_n4`.  The
+`GHOST_INTRO` theorem puts the ghost *definition* `f s = m0` in the pre, while
+the residual pre-invariant's MOD conjunct is absent; the `DISCARD_OLDSTATE_TAC`
+inside `X86_SINGLE_STEP_TAC` then keeps only the `f s = m0` chain.  Consequently
+`DEV_DIGIT_RECURRENCE`'s first premise
+
+```text
+m * B + d = tlo + thi * B^L
+```
+
+cannot be discharged with `m = (n DIV B^(i+1)) MOD n`: the required hypothesis
+is not in context.  The accumulator facts themselves are all present (the
+`DESUM_RULE` conjunction with `sum_s7..sum_s26` and `carry_s7..carry_s26`
+becomes the antecedent of the residual), and the fold identities follow from
+them by `REAL_ARITH`; it is the **pre-invariant** that is lost, not the
+arithmetic.  Closing this needs the pre-invariant carried state-free (for
+example a `GLOBALIZE_PRECONDITION_TAC`-style transport of the MOD conjunct, or
+an induction invariant stated over `m0` *before* the ghost split).  That is a
+change of mechanism, so the instantiation was stopped here rather than guessed.
+
+The residual is still **6 subgoals**, with the preservation goal
+
+```text
+(sum_s/carry_s conjunction)
+==> word_sub (word (i + 1)) (word 1) = word i /\
+    read RCX s27 = x /\
+    bignum_of_wordlist
+      [word_sub (word_add sum_s12 (word 1))
+         (word_and (word_not (word_neg (word (bitval carry_s19)))) (word 1));
+       sum_s24;
+       word_sub (word_add sum_s14 (word (bitval carry_s17)))
+         (word (0 + bitval carry_s24)); sum_s26] =
+      (n DIV 2 EXP (64 * i)) MOD n_dev_c1_n4 /\
+    (val (word_sub (word (i + 1)) (word 1)) = 0 <=>
+     word_sub (word (i + 1)) (word 1) = word 0)
+```
+
+### 11.3 Subgoal trajectory (all runs)
+
+| capture | preservation context | subgoals |
+|---|---|---|
+| `c1n4d` | plain `sim_plain`: 22 hyps, no body equations | 6 |
+| `c1n4e` | `X86_ACCSTEPS_TAC`: equations discarded | 6 |
+| `c1n4f` | keep-stepper + accumulator pop: ≈1450 hyps, sums present | 6 |
+| `c1n4g` | + `GHOST_INTRO` of `m0`: sums + `f s0 = m0`; pre MOD conjunct absent | 6 |
+
+### 11.4 Verdicts
+
+- **L = 4:** not settled (6 subgoals; `MissingVerdict`).  Captures in this
+  continuation: **1** (`c1n4g`); total **7 / 8**.
+- **L = 6, L = 8:** not kernel-run.
+- **Benchmark `x86.bignum_mod_n256`:** not emitted or captured.
+- **Ledger:** no rows.  **Coverage:** unchanged **272 / 898 (30.29 %)**.
+
+### 11.5 Non-regression (verbatim)
+
+```text
+x86_madd             ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927 169177
+arm_demont_p256      f9e95c242bebbfd62c1c89dd4da49dee66ad24e943d311e95d7ea5a9d0790638 1681
+arm_demont_p256k1    0dd3a8169b99fd28fe9d247cf8ae2ea3b870faffac216dca50c5979a0dcedc40 5686
+arm_demont_sm2       43e574f7016585158a532fa94916176b1f4ce40fcb53fd7150f6f9f61c247bf7 1680
+arm_demont_p521      eb8d0c4e6abca7f424c92b50389d5e9782bca48465a97e3b308425c0ad87d3a7 6614
+x86_p256_alt         bd4904baaff7ae9d79034190d672db1978a30982baaffb5d54ce02a844bb6ab7 2054
+
+demont emitted ok: 30 of 30   baseline matches: 24 of 24   montmul refusals: 6 of 6   diffs: []
+
+schedule_reordering: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+```
+
+```text
+cargo test --offline --lib                         981 passed; 0 failed
+cargo test --offline --test axis_a_ledger          7 passed; 0 failed
+cargo test --offline --test evidence_lifecycle     25 passed; 0 failed
+cargo test --offline --test structure_dispatch     33 passed; 0 failed; 5 ignored
+cargo test --offline --test tools_arith_derive     176 passed; 0 failed
+cargo test --offline --test tools_derive           33 passed; 0 failed
+cargo clippy --offline --all-targets               no warnings or errors
+```
+
+### 11.6 Census
+
+Refreshed after the `src/tools/emit.rs` change: 272→272, added/removed 0,
+`emitted_sha256` / `audit_sha256` / `matches` / `emission_path` changed 0,
+`emitter_source_sha256 = b463e4615c48a06f28cbc5ebbca0abcff1232085a800ea9eb236b9769ccfab65`.
+`evidence_dimensions --check-dimensions`: 2448 checked, 0 regressions;
+`dependency_closure --audit` identical to §10.
+
+### 11.7 Working tree
+
+```text
+ M research/axis-a/current-emission.csv
+ M research/dev-corpus/mod/dev_moduli_mod.ml
+ M research/receipts/xcii598-varlen-mod.md
+ M src/tools/emit.rs
+ M tools/dev_corpus_mod.py
+```

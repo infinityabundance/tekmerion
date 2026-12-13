@@ -390,6 +390,7 @@ def render_moduli(specs) -> str:
         "(* XCII.598 private digit-serial mod corpus moduli.",
         "   n = 2^(64L) - C (C odd), so B^L == C (mod n). *)",
         "open Hol_lib;;",
+        "open X25_prelude_x86;;",
         "",
     ]
     for spec in specs:
@@ -430,7 +431,35 @@ def render_moduli(specs) -> str:
         "        (ARITH_RULE\n"
         "          `!x (a:num) b y. a + x = b + (x + y) ==> a = b + y`)) THEN\n"
         "    ASM_REWRITE_TAC[];\n"
-        "    REWRITE_TAC[MOD_MULT_ADD]]);;"
+        "    REWRITE_TAC[MOD_MULT_ADD]]);;\n"
+        "\n"
+        "(* The one-digit transport: highdigits n i = B*highdigits n (i+1) + bigdigit n i. *)\n"
+        "let DEV_HIGHDIGIT_STEP = prove(\n"
+        "  `!n i. highdigits n i =\n"
+        "          2 EXP 64 * highdigits n (i + 1) + bigdigit n i`,\n"
+        "  ACCEPT_TAC HIGHDIGITS_STEP);;\n"
+        "\n"
+        "(* The loaded word is bigdigit n i. *)\n"
+        "let DEV_BIGDIGIT_READ = prove(\n"
+        "  `!a k s i. i < k\n"
+        "      ==> bigdigit (bignum_from_memory (a,k) s) i =\n"
+        "          val (read (memory :> bytes64 (word_add a (word (8 * i)))) s)`,\n"
+        "  REPEAT STRIP_TAC THEN\n"
+        "  REWRITE_TAC[BIGDIGIT_BIGNUM_FROM_MEMORY] THEN\n"
+        "  ASM_REWRITE_TAC[]);;\n"
+        "\n"
+        "(* The correction: if E is the limb base and n = E-C, one masked\n"
+        "   conditional subtraction of C returns w2 MOD n for w2 < 2n. *)\n"
+        "let DEV_CORRECTION = prove(\n"
+        "  `!E C w2. C <= E /\\ w2 < 2 * (E - C)\n"
+        "      ==> (if E <= w2 + C then (w2 + C) - E else w2) =\n"
+        "          w2 MOD (E - C)`,\n"
+        "  REPEAT STRIP_TAC THEN\n"
+        "  MP_TAC (ISPECL [`w2:num`; `E - C:num`] MOD_CASES) THEN\n"
+        "  ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN\n"
+        "  ASM_CASES_TAC `w2 < E - C` THEN ASM_REWRITE_TAC[] THEN\n"
+        "  RULE_ASSUM_TAC(REWRITE_RULE[NOT_LT]) THEN\n"
+        "  ASM_CASES_TAC `E <= w2 + C` THEN ASM_ARITH_TAC);;"
     )
     lines.append("")
     return "\n".join(lines)

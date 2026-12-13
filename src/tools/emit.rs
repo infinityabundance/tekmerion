@@ -34854,6 +34854,12 @@ fn varlen_mod_x86_tactic(
                 "X86_VACCSTEP_KEEP_TAC {exec} {flag} \"s{n}\" {keep} THEN "
             ));
         }
+        let bignum_term = plan
+            .result_regs
+            .iter()
+            .map(|r| format!("read {r} s"))
+            .collect::<Vec<_>>()
+            .join("; ");
         fail_closed(
             "VARLEN_MOD_STEP_FAIL",
             format!(
@@ -34870,6 +34876,7 @@ fn varlen_mod_x86_tactic(
                    X86_STEP_KEEP_TAC th s regs THEN \
                    (if aflag then TRY(ACCUMULATE_ARITH_TAC s THEN CLARIFY_TAC) else ALL_TAC) in \
                  X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN \
+                 GHOST_INTRO_TAC `m0:num` `\\s. bignum_of_wordlist [{bignum_term}]` THEN \
                  REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
                  {calls} \
                  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
