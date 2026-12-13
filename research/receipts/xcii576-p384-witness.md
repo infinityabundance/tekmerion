@@ -390,3 +390,124 @@ Outcome: **the constructor/close changed, the simulation did not.** Step 1 (the
 `DIV`/`MOD` telescope) is not closed and is the named remainder. Nothing settled;
 p384 exposure remains `unknown`; no sealed, clean-exposure or
 `kernel_checked_by_constructor` claim. One kernel capture used this session (of 4).
+
+---
+
+# XCII.576c — the bounded per-round lemma: attempted, not closed by automation
+
+Continuation on `staging`. Working tree started from `eea8052` (XCII.576 witness
+reduction, committed) plus the uncommitted XCII.576b modular-step scanner change
+(12 product `MOD` facts). This session attempts the *per-round* mechanism the
+brief names; it does **not** settle, so per the brief it stops and reports. No
+new `src/` change was made this session (the mechanism could not be proved, and
+emitting an unproven lemma skeleton would only relocate the residual); the
+receipt is the only write.
+
+## 14. The intended per-round recurrence (verified numerically)
+
+With `P_j = (arr[j][j] + 2^64·arr[j][j+1] + … + 2^320·arr[j][j+5])` (the limb
+array at the start of round `j`, rotated so round `j`'s low limb is weight 1),
+`P_0 = a`, `P_6 = t`, `u_j = sum_s{9+18j}`:
+
+```
+2^64 * P_{j+1} = P_j + u_j * p_384          (j = 0..5)
+```
+
+Telescoping six of these is linear and gives `2^384 * t = a + p_384 * q` with
+`q = Σ u_j 2^{64j}`.  The recurrence was checked against a literal register
+simulation of `bignum_demont_p384.o` on random inputs **and** on the boundary
+`x = 0` (`u = 0`) where the final borrow `carry_s22` fires: all hold with
+`remainder 0` (`.bench/xcii576/algo3.py`).
+
+## 15. Why the per-round lemma does not close with `MOD_UNIQUE`/`ARITH`
+
+**(a) The recurrence is not a linear consequence of the round's accumulator
+equations.**  An exact rational rank test over round 0's eleven linear equations
+(the `u`-carry, the two products `2^64·mhi+mlo = u·{M,C}`, the `adc` amount
+`sum_s15/sum_s16`, and the six borrow limbs `sum_s18…sum_s24`) over 29 free
+symbols (`x_0…x_5`, `u`, `mhi/mlo`, `carry_s{9,15,…,24}`, `sum_s{15,…,24}`,
+`wshl`):
+
+```
+round0 facts: 11   vars: 29
+rank(A) = 11   rank([A; E0]) = 12   E0 in span: False
+```
+
+so `2^64·P1 − P0 − u·p` is **not** in the span of the linear facts
+(`.bench/xcii576/round0rank.py`).  Reducing it by those facts leaves a residual
+carrying `wshl`, `carry_s9` and the borrow carries — i.e. the missing relations
+are exactly the nonlinear `word_shl` value and the product `MOD`/`DIV`.
+
+**(b) Rewriting `u·p` linearly via the `C`-product still leaves a nonlinear
+part.**  Since `u·C = 2^64·mhi14 + mlo14` and `C = 2^32−1`,
+`u·2^32 = u·C + u`, so `u·p` is a linear combination of `{u, mhi14, mlo14}`:
+
+```
+u·p = u·(T^6 − T^2 − T) + mhi14·(T − T^2) + mlo14·(1 − T),   T = 2^64.
+```
+
+But `2^64·P1 − P0 − (that)` is still not in the span (`E0' in span: False`,
+`round0rank2.py`); the residual is the borrow/`word_shl` part.
+
+**(c) In HOL the round-0 recurrence does not close by automation even with the
+`MOD`/`DIV` definitions and word bounds present as hypotheses.**  Stated as a
+closed `prove(...)` over `num` (facts = the `u`/`word_shl` value
+`wshl = (x0·2^32) MOD 2^64`, `mlo12=(u·M) MOD 2^64`, `mhi12=(u·M) DIV 2^64`,
+`mlo14=(u·C) MOD 2^64`, `mhi14=(u·C) DIV 2^64`, the `adc`/borrow equations, and
+all word bounds `< 2^64`):
+
+```
+ARITH_TAC                    -> A_FAIL  Failure("ARITH_RULE … : REAL_ARITH …")
+REWRITE_TAC[DIVISION]; ARITH -> B_FAIL  Failure("ARITH_RULE … : REAL_ARITH …")
+```
+
+(`.bench/xcii576/round0_proof.ml`).  The blocker is that `(u·M) MOD 2^64`,
+`(u·M) DIV 2^64` and `(x0·2^32) MOD 2^64` are MOD/DIV of *variable* products;
+`ARITH` treats them as uninterpreted and `DIVISION` only reintroduces the linear
+facts the rank test already exhausted.  Closing it needs a digit-by-digit carry
+proof that pushes `MOD_MULT_ADD`/`DIV_MULT_ADD` through the special-form constant
+`p = 2^384 − 2^128 − 2^96 + 2^32 − 1` (the s2n-bignum REDC step) — a genuine
+hand proof, not an `ARITH`/`MOD_UNIQUE` one-liner.
+
+## 16. New residual
+
+Unchanged from XCII.576b: the identity, with the twelve product-`MOD` facts in
+context.  The per-round decomposition has not been discharged, so the residual
+is still
+
+```
+2 EXP 384 *
+ (val sum_s108 + 2^64·val sum_s109 + … + 2^320·val sum_s114)
+ = a + p_384 * bignum_of_wordlist [sum_s9; sum_s27; sum_s45; sum_s63; sum_s81; sum_s99]
+```
+
+The next mechanism is the digit-level special-form round proof of
+`2^64·P_{j+1} = P_j + u_j·p_384` (equivalently `u = (x0·(2^32+1)) MOD 2^64`,
+`mlo_i = (u·C_i) MOD 2^64`, `mhi_i = (u·C_i) DIV 2^64`, then the limb telescope).
+Per the brief this is **not started**.
+
+## 17. Non-regression (unchanged — no `src/` change this session)
+
+The working tree's `src/tools/emit.rs` is the XCII.576b scanner (10 insertions,
+6 deletions vs `eea8052`), whose gates were verified in XCII.576b and are
+unchanged: madd `ac6c4c0e…` / 169177 B; the four ARM `demont` partial answers
+`f9e95c24…`, `0dd3a816…`, `43e574f7…`, `eb8d0c4e…`; x86 p256_alt `bd4904ba…`
+(2054 B); the 100-sweep `50/50 + 50/50`; `arith` 342 and shape 21 green; clippy
+`-D warnings` rc=0.  Kernel captures this session: **0 of 4** (the wall was
+established offline on the stamp image, not on a target).
+
+## 18. Working tree
+
+```
+$ git --no-optional-locks status --short
+ M research/receipts/xcii576-p384-witness.md
+ M src/tools/emit.rs            # XCII.576b scanner, unchanged this session
+
+$ git --no-pager diff --stat
+ research/receipts/xcii576-p384-witness.md | (this append)
+ src/tools/emit.rs                         |  16 +++--
+```
+
+Nothing settled. p384 exposure stays `unknown`; no sealed, clean-exposure or
+`kernel_checked_by_constructor` claim.  The constructor/close is unchanged from
+XCII.576b; the simulation is unchanged.
