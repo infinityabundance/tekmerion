@@ -127,9 +127,9 @@ class AuditTests(unittest.TestCase):
             result = run_tool("--audit", "--out", output)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             rows = read_table(output)
-            self.assertEqual(len(rows), 258 * 17)
+            self.assertEqual(len(rows), 259 * 17)
             tasks = {row["task"] for row in rows}
-            self.assertEqual(len(tasks), 258)
+            self.assertEqual(len(tasks), 259)
 
             gap_rows = [row for row in rows if row["state"] == "gap"]
             closed_rows = [row for row in rows if row["state"] == "closed"]
@@ -152,7 +152,7 @@ class AuditTests(unittest.TestCase):
             gap_tasks = {row["task"] for row in gap_rows}
             fully_complete = len(tasks) - len(gap_tasks)
             summary = re.search(
-                r"^evidence_record_complete (\d+)/258$",
+                r"^evidence_record_complete (\d+)/259$",
                 result.stdout,
                 re.MULTILINE,
             )
@@ -166,7 +166,7 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(int(summary.group(1)), fully_complete)
             self.assertEqual(int(gaps.group(1)), len(gap_rows))
             self.assertEqual(int(gap_row_line.group(1)), len(gap_tasks))
-            self.assertEqual(fully_complete + len(gap_tasks), 258)
+            self.assertEqual(fully_complete + len(gap_tasks), 259)
             # The old metric name is gone from the headline.
             self.assertNotRegex(result.stdout, r"^dependency_closed ", re.MULTILINE)
 
@@ -189,9 +189,9 @@ class AuditTests(unittest.TestCase):
         )
         self.assertEqual(problems, [])
         gap_records = [record for record in records if record["state"] == "gap"]
-        self.assertEqual(len(gap_records), 262)
-        self.assertEqual(stats["gap_rows"], 35)
-        self.assertEqual(stats["class_counts"][dc.CLASS_RECOVERABLE], 16)
+        self.assertEqual(len(gap_records), 270)
+        self.assertEqual(stats["gap_rows"], 36)
+        self.assertEqual(stats["class_counts"][dc.CLASS_RECOVERABLE], 24)
         self.assertEqual(stats["class_counts"][dc.CLASS_PERMANENT], 231)
         self.assertEqual(stats["class_counts"][dc.CLASS_POLICY], 15)
 
@@ -202,8 +202,8 @@ class AuditTests(unittest.TestCase):
         # Two populations now share the gap table.  The 33 refused captures have
         # no stored observation, transcript or run directory, so their seven
         # bound-observation components are permanent and any certificate gap is a
-        # policy-superseded emission cell.  The two ARM Montgomery reductions
-        # (XCII.564/565) *do* have a bound observation on disk, so every one of
+        # policy-superseded emission cell.  The three ARM Montgomery reductions
+        # (XCII.564/565/569) *do* have a bound observation on disk, so every one of
         # their eight gap cells is recoverable from those stored bytes.
         recoverable_tasks = {
             record["task"]
@@ -214,9 +214,10 @@ class AuditTests(unittest.TestCase):
             recoverable_tasks,
             {
                 "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
+                "arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT",
                 "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
             },
-            "only the two ARM Montgomery reductions have recoverable gap cells",
+            "only the three ARM Montgomery reductions have recoverable gap cells",
         )
         for task, records_for_task in by_task.items():
             observation_dir = os.path.join(OBSERVATIONS, task.replace(".", "__"))
@@ -257,14 +258,14 @@ class AuditTests(unittest.TestCase):
                         )
                         self.assertEqual(record["recovery_source"], "")
 
-        # 17 certificate gaps: 15 policy-superseded emission cells on the refused
-        # captures, plus the two recoverable ARM Montgomery reduction certificates.
+        # 18 certificate gaps: 15 policy-superseded emission cells on the refused
+        # captures, plus the three recoverable ARM Montgomery reduction certificates.
         certificate_gaps = [
             record
             for record in gap_records
             if record["component"] == "certificate"
         ]
-        self.assertEqual(len(certificate_gaps), 17)
+        self.assertEqual(len(certificate_gaps), 18)
         self.assertEqual(
             sum(
                 record["classification"] == dc.CLASS_POLICY
@@ -277,7 +278,7 @@ class AuditTests(unittest.TestCase):
                 record["classification"] == dc.CLASS_RECOVERABLE
                 for record in certificate_gaps
             ),
-            2,
+            3,
         )
 
         # Every gap row has a scheduled plan entry with a contiguous order.

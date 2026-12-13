@@ -181,13 +181,13 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the committed construction record must validate; output:\n{generation_report}"
     );
     assert!(
-        generation_report.contains("independently_constructed: yes=0 no=45 unknown=213"),
+        generation_report.contains("independently_constructed: yes=0 no=45 unknown=214"),
         "the two new rows' hand-guided construction must stay unknown in the \
          census; output:\n{generation_report}"
     );
     assert!(
-        generation_report.contains("currently_reproducible: yes=210 no=46 unknown=2"),
-        "the reproducibility census must move with the 258-row population; \
+        generation_report.contains("currently_reproducible: yes=210 no=46 unknown=3"),
+        "the reproducibility census must move with the 259-row population; \
          output:\n{generation_report}"
     );
     assert_eq!(
@@ -196,14 +196,14 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the 256th row's known-emitter negative must stay no, not unknown"
     );
     assert!(
-        generation_report.contains("currently_admissible: yes=257 no=1 unknown=0"),
+        generation_report.contains("currently_admissible: yes=258 no=1 unknown=0"),
         "the 256th row's construction must be unbound, so it stays not admissible; \
          output:\n{generation_report}"
     );
     assert!(
         generation_report.contains(
             "observation_denominator 226 admitted, 33 refused, of 259 \
-             (benchmark 225/258, extra 1/1)"
+             (benchmark 226/259, extra 0/0)"
         ),
         "the observation denominator must be reported exactly, split into the \
          benchmark population and the extra (non-benchmark) observations; \
