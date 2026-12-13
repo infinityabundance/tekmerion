@@ -189,9 +189,9 @@ class AuditTests(unittest.TestCase):
         )
         self.assertEqual(problems, [])
         gap_records = [record for record in records if record["state"] == "gap"]
-        self.assertEqual(len(gap_records), 278)
-        self.assertEqual(stats["gap_rows"], 37)
-        self.assertEqual(stats["class_counts"][dc.CLASS_RECOVERABLE], 32)
+        self.assertEqual(len(gap_records), 246)
+        self.assertEqual(stats["gap_rows"], 33)
+        self.assertEqual(stats["class_counts"][dc.CLASS_RECOVERABLE], 0)
         self.assertEqual(stats["class_counts"][dc.CLASS_PERMANENT], 231)
         self.assertEqual(stats["class_counts"][dc.CLASS_POLICY], 15)
 
@@ -199,16 +199,13 @@ class AuditTests(unittest.TestCase):
         for record in gap_records:
             by_task.setdefault(record["task"], []).append(record)
 
-        # Three populations now share the gap table.  The 33 refused captures
-        # have no stored observation, transcript or run directory, so their seven
-        # bound-observation components are permanent and any certificate gap is a
-        # policy-superseded emission cell.  The three ARM Montgomery reductions
-        # (XCII.564/565/569) *do* have a bound observation on disk, so every one of
-        # their eight gap cells is recoverable from those stored bytes.  The x86
-        # demont_p256_alt row (XCII.571) has neither a stored observation nor an
-        # emission census row and lacks the artifact/statement bindings, so all ten
-        # of its gap cells (including artifact, statement and the certificate) are
-        # permanent rather than policy or recoverable.
+        # The gap table is now the 33 refused captures alone.  They have no stored
+        # observation, transcript or run directory, so their seven bound-observation
+        # components are permanent and any certificate gap is a policy-superseded
+        # emission cell.  The four Montgomery reductions that previously carried
+        # recoverable gap cells (XCII.564/565/569/571) are folded by the T11.98.8
+        # observation reconciliation: they are fully complete and absent here, so
+        # no gap cell is recoverable from stored bytes any longer.
         recoverable_tasks = {
             record["task"]
             for record in gap_records
@@ -216,13 +213,8 @@ class AuditTests(unittest.TestCase):
         }
         self.assertEqual(
             recoverable_tasks,
-            {
-                "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT",
-                "arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT",
-                "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
-                "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT",
-            },
-            "the Montgomery reductions with stored observations have recoverable gap cells",
+            set(),
+            "the folded Montgomery reductions leave no recoverable gap cell",
         )
         for task, records_for_task in by_task.items():
             observation_dir = os.path.join(OBSERVATIONS, task.replace(".", "__"))
@@ -273,15 +265,14 @@ class AuditTests(unittest.TestCase):
                         )
                         self.assertEqual(record["recovery_source"], "")
 
-        # 19 certificate gaps: 15 policy-superseded emission cells on the refused
-        # captures, the three recoverable ARM Montgomery reduction certificates,
-        # and the one permanent x86 demont_p256_alt certificate (no emission row).
+        # 15 certificate gaps: all policy-superseded emission cells on the refused
+        # captures.  The four Montgomery certificates were recovered by the fold.
         certificate_gaps = [
             record
             for record in gap_records
             if record["component"] == "certificate"
         ]
-        self.assertEqual(len(certificate_gaps), 19)
+        self.assertEqual(len(certificate_gaps), 15)
         self.assertEqual(
             sum(
                 record["classification"] == dc.CLASS_POLICY
@@ -294,7 +285,7 @@ class AuditTests(unittest.TestCase):
                 record["classification"] == dc.CLASS_RECOVERABLE
                 for record in certificate_gaps
             ),
-            4,
+            0,
         )
         self.assertEqual(
             sum(

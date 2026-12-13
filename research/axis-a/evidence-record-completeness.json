@@ -1107,180 +1107,6 @@
   },
   {
    "actions": [
-    "fold-recoverable-components"
-   ],
-   "components": [
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/answer.fed",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "certificate",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/answer.fed"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "kernel",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "engine",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "configuration",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "transcript",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "proof_key",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "construction_key",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "observation_key",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p256__BIGNUM_DEMONT_P256_CORRECT/observation.json"
-    }
-   ],
-   "schedule_batch": 2,
-   "schedule_order": 20,
-   "task": "arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT"
-  },
-  {
-   "actions": [
-    "fold-recoverable-components"
-   ],
-   "components": [
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/answer.fed",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "certificate",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/answer.fed"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "kernel",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "engine",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "configuration",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "transcript",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "proof_key",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "construction_key",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "observation_key",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_p521__BIGNUM_DEMONT_P521_CORRECT/observation.json"
-    }
-   ],
-   "schedule_batch": 2,
-   "schedule_order": 21,
-   "task": "arm.bignum_demont_p521.BIGNUM_DEMONT_P521_CORRECT"
-  },
-  {
-   "actions": [
-    "fold-recoverable-components"
-   ],
-   "components": [
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/answer.fed",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "certificate",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/answer.fed"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "kernel",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "engine",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "configuration",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "transcript",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "proof_key",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "construction_key",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "observation_key",
-     "recovery_source": "research/axis-a/observations/arm__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/observation.json"
-    }
-   ],
-   "schedule_batch": 2,
-   "schedule_order": 22,
-   "task": "arm.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
-  },
-  {
-   "actions": [
     "re-capture-bound-observation"
    ],
    "components": [
@@ -1328,7 +1154,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 23,
+   "schedule_order": 20,
    "task": "arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT"
   },
   {
@@ -1380,7 +1206,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 24,
+   "schedule_order": 21,
    "task": "arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT"
   },
   {
@@ -1432,7 +1258,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 25,
+   "schedule_order": 22,
    "task": "arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT"
   },
   {
@@ -1484,7 +1310,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 26,
+   "schedule_order": 23,
    "task": "arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT"
   },
   {
@@ -1536,7 +1362,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 27,
+   "schedule_order": 24,
    "task": "arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT"
   },
   {
@@ -1588,7 +1414,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 28,
+   "schedule_order": 25,
    "task": "arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT"
   },
   {
@@ -1640,7 +1466,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 29,
+   "schedule_order": 26,
    "task": "x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT"
   },
   {
@@ -1692,7 +1518,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 30,
+   "schedule_order": 27,
    "task": "x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT"
   },
   {
@@ -1744,7 +1570,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 31,
+   "schedule_order": 28,
    "task": "x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT"
   },
   {
@@ -1796,66 +1622,8 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 32,
+   "schedule_order": 29,
    "task": "x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT"
-  },
-  {
-   "actions": [
-    "fold-recoverable-components"
-   ],
-   "components": [
-    {
-     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/answer.fed",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "certificate",
-     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/answer.fed"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "kernel",
-     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "engine",
-     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "configuration",
-     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "transcript",
-     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "proof_key",
-     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "construction_key",
-     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
-    },
-    {
-     "action": "fold-from:research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json",
-     "classification": "recoverable-from-stored-bytes",
-     "component": "observation_key",
-     "recovery_source": "research/axis-a/observations/x86__bignum_demont_p256_alt__BIGNUM_DEMONT_P256_ALT_CORRECT/observation.json"
-    }
-   ],
-   "schedule_batch": 2,
-   "schedule_order": 33,
-   "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT"
   },
   {
    "actions": [
@@ -1906,7 +1674,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 34,
+   "schedule_order": 30,
    "task": "x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT"
   },
   {
@@ -1958,7 +1726,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 35,
+   "schedule_order": 31,
    "task": "x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT"
   },
   {
@@ -2010,7 +1778,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 36,
+   "schedule_order": 32,
    "task": "x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT"
   },
   {
@@ -2062,7 +1830,7 @@
     }
    ],
    "schedule_batch": 2,
-   "schedule_order": 37,
+   "schedule_order": 33,
    "task": "x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT"
   }
  ],
@@ -2084,35 +1852,35 @@
   "class_counts": {
    "permanently-unrecorded": 231,
    "policy-superseded": 15,
-   "recoverable-from-stored-bytes": 32
+   "recoverable-from-stored-bytes": 0
   },
   "components": 17,
-  "fully_complete_rows": 223,
+  "fully_complete_rows": 227,
   "gap_counts_by_component": {
    "artifact": 0,
-   "certificate": 19,
-   "configuration": 37,
-   "construction_key": 37,
+   "certificate": 15,
+   "configuration": 33,
+   "construction_key": 33,
    "dependencies": 0,
-   "engine": 37,
-   "kernel": 37,
+   "engine": 33,
+   "kernel": 33,
    "ledger": 0,
    "observation": 0,
-   "observation_key": 37,
-   "proof_key": 37,
+   "observation_key": 33,
+   "proof_key": 33,
    "semantics": 0,
    "statement": 0,
    "target_manifest": 0,
    "task": 0,
-   "transcript": 37,
+   "transcript": 33,
    "verdict": 0
   },
-  "gap_rows": 37,
+  "gap_rows": 33,
   "gap_rows_by_schedule_batch": {
    "1": 15,
-   "2": 22
+   "2": 18
   },
-  "gaps": 278,
+  "gaps": 246,
   "rows": 260
  }
 }
