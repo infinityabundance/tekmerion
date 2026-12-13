@@ -87,11 +87,73 @@ def _has_verdict_evidence(text: str) -> bool:
     return any(VERDICT_EVIDENCE_RE.search(line) for line in text.splitlines())
 
 
+def _has_done_marker(text: str) -> bool:
+    """A line that begins with an emphasized/labelled Done marker."""
+    done_line = re.compile(
+        r"(?i)^[ \t]*(?:\*\*|\*|__|_)?done(?:\*\*|\*|__|_)?"
+        r"(?=$|[ \t:\u2014\u2013,.;(])"
+    )
+    return any(done_line.match(line) for line in text.splitlines())
+
+
+REMAINING_COUNT_RE = re.compile(
+    r"(?i)remaining\s*\*{0,2}(\d{1,3}(?:,\d{3})+|\d+)\*{0,2}"
+)
+PAREN_NUMBERS_RE = re.compile(r"\(([^()]*)\)")
+# A comma-thousands group is one integer (`142,511`), not `142` and `511`.
+INTEGER_RE = re.compile(r"\d{1,3}(?:,\d{3})+(?!\d)|\d+")
+
+
+def _integers(text: str) -> list[int]:
+    return [int(token.replace(",", "")) for token in INTEGER_RE.findall(text)]
+
+
+def _remaining_count_mismatch(text: str) -> str | None:
+    """Flag `remaining N ... (a ..., b ...)` when a + b != N.
+
+    Deliberately narrow: only the first parenthetical after the `remaining N`
+    phrase is checked, and only when it contains exactly two integers.  This
+    caught the T11.97.2 `35`-against-`30 + 50` mismatch; it does not attempt to
+    interpret arbitrary arithmetic in prose.
+    """
+    match = REMAINING_COUNT_RE.search(text)
+    if not match:
+        return None
+    rest = text[match.end():]
+    parenthetical = PAREN_NUMBERS_RE.search(rest)
+    if not parenthetical:
+        return None
+    numbers = _integers(parenthetical.group(1))
+    if len(numbers) != 2:
+        return None
+    total = numbers[0] + numbers[1]
+    declared = int(match.group(1).replace(",", ""))
+    if total != declared:
+        return (f"remaining {declared} but the parenthetical lists "
+                f"{numbers[0]} + {numbers[1]} = {total}")
+    return None
+
+
 def lint_census(census) -> list[dict]:
     """Return mechanical tick inconsistencies in a parsed census."""
     violations: list[dict] = []
     for item in census.items:
-        if item.kind != "checkbox" or item.checkbox != "x":
+        if item.kind != "checkbox":
+            continue
+        if item.checkbox == " " and _has_done_marker(item.text):
+            violations.append({
+                "id": item.id, "reason": "open-with-done",
+                "line": item.line_start, "title": item.title,
+                "detail": "checkbox is open but a note line begins with a Done marker",
+            })
+        mismatch = _remaining_count_mismatch(item.text)
+        if mismatch is not None:
+            violations.append({
+                "id": item.id, "reason": "count-disagreement",
+                "line": item.line_start, "title": item.title,
+                "detail": mismatch,
+            })
+        if item.checkbox != "x":
             continue
         if _has_partial_marker(item.text):
             violations.append({

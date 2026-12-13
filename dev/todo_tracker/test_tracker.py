@@ -74,6 +74,33 @@ class LintTest(unittest.TestCase):
         )
         self.assertEqual(tracker.lint_census(parser.parse_todo(self.todo)), [])
 
+    def test_open_with_done_marker_is_flagged(self) -> None:
+        self.assertIn("open-with-done",
+                      self.reasons(self.write(" ", "**Done (2026-12-13).** evidence.")))
+
+    def test_ticked_with_done_marker_is_not_the_open_rule(self) -> None:
+        reasons = self.reasons(
+            self.write("x", "**Done (2026-12-13).** evidence.\n  *Acceptance:* checked."))
+        self.assertNotIn("open-with-done", reasons)
+
+    def test_remaining_count_disagreement_is_flagged(self) -> None:
+        census = self.write(
+            " ",
+            "Finish the remaining 35 frozen checks of XCII.548 "
+            "(substitution 30, register 50 unrun) or record the run.",
+        )
+        mismatches = [v for v in tracker.lint_census(census)
+                      if v["reason"] == "count-disagreement"]
+        self.assertEqual(len(mismatches), 1)
+        self.assertIn("30 + 50 = 80", mismatches[0]["detail"])
+
+    def test_remaining_count_agreement_is_not_flagged(self) -> None:
+        census = self.write(
+            " ",
+            "Finish the remaining 80 frozen checks (substitution 30, register 50).",
+        )
+        self.assertNotIn("count-disagreement", self.reasons(census))
+
     def test_cli_and_strict_scan(self) -> None:
         self.write("x", "**Partial:** still outstanding.")
         base = ["--repo", str(self.root), "--todo", str(self.todo),

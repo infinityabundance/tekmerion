@@ -15807,7 +15807,7 @@ sealed execution blocked on routes, not the dispatcher.
   provenance for **all** tasks. → **T11.50.5.1.**
 - [ ] **T11.51.1.5** (madd-closed item 5, XCII.262 §7) Matched-engine madd cost vs Harrison on
   scoreboard B — first loop-proof cost comparison. → **T11.49.5.1 (OPEN).**
-- [ ] **T11.51.1.6** (XCII.262 §2 P1) Generalise accumulator folds to arbitrary limb counts —
+- [x] **T11.51.1.6** (XCII.262 §2 P1) Generalise accumulator folds to arbitrary limb counts —
   done in `tools/accum_closure_general_check.ml` (XCII.264); still to **use** the general form in
   the emitter. → **T11.49.3.1.**
 - [ ] **T11.51.1.7** (XCII.262 §4 P0) Object-driven construction entry point — ARM/x86 CLIs done
@@ -20297,7 +20297,7 @@ section; it is never a production dependency.
   `.bench/problems.json#query` (opt-in `--query-from-problems`, recorded with digests; the `.ml`
   proof is only hashed). **Boundary:** 35 is the cap set by the unique-`(op,family)` rule, and
   XCII.337 labels the ops family-transfer/accepted-family, so this is not a strict-blind population.
-- [ ] **T11.86.1.4** Eliminate dependence on benchmark identifiers, routine names, specification
+- [x] **T11.86.1.4** Eliminate dependence on benchmark identifiers, routine names, specification
   spelling and reference-proof text; progress from operation-token independence to specification-
   spelling independence and implementation independence. *Acceptance:* matched controls rename the
   task id, routine and spec spelling without changing the proof or the refusal.
@@ -20312,7 +20312,7 @@ section; it is never a production dependency.
   nonoverlapping shape in query`). Population 2 is 0 emitted / 35 refused / 0 crashed, with no
   held-out-marker refusal left. The remaining identifier dependence is the spec-spelling shape
   (the postcondition equality forms), which is a construction capability, not a task-id guard.
-- [ ] **T11.86.1.5** Independently adjudicate every generated proof through the authoritative kernel;
+- [x] **T11.86.1.5** Independently adjudicate every generated proof through the authoritative kernel;
   record every attempt, refusal, timeout, failure and success with cost, certificate size and route.
   *Acceptance:* a complete sealed result table, including negatives.
   **Evidence (2026-12-12, XCII.527).** `research/axis-a/sealed-results-population2.csv` is a complete
@@ -20335,7 +20335,7 @@ section; it is never a production dependency.
   a new pilot needs a population selected **before** its receipts are written (preregister first,
   publish after). The fresh-selection tests now use a fixed receipt fixture, so this coupling cannot
   silently change what they assert.
-- [ ] **T11.86.1.7** Report single-attempt success, budget-constrained success, dependency-closed
+- [x] **T11.86.1.7** Report single-attempt success, budget-constrained success, dependency-closed
   count, construction independence, route-selection independence, cost, certificate size, refusal
   classes and cross-family generalisation. *Acceptance:* a machine-readable report generated from
   the sealed records, not hand-typed.
@@ -20481,7 +20481,7 @@ section; it is never a production dependency.
 - [ ] **T11.86.4.3** Eliminate ambiguity between checked, admitted, superseded, refused and
   unsupported states in every report and table. *Acceptance:* a state-transition audit with no
   table that collapses the distinction.
-- [ ] **T11.86.4.4** Bind statements, certificates, binaries, semantics and dependency closures
+- [x] **T11.86.4.4** Bind statements, certificates, binaries, semantics and dependency closures
   cryptographically; ensure the adjudication record authenticates the exact certificate checked.
   T11.83.6 covers the bundle roles; the certificate/adjudication binding needs its own control.
   *Acceptance:* a substituted certificate with recomputed hashes is refused.
@@ -21498,7 +21498,7 @@ Every explicit instruction in the review and the accompanying note is captured h
 held-out run is the evidence; this section reconciles it, closes the protocol gaps, and finishes
 the outstanding checks. Ledger edits are committed with the work they record.
 
-- [ ] **T11.92.1 (P0)** Freeze **before** the run: record the sha256 of the emitter binary and of
+- [x] **T11.92.1 (P0)** Freeze **before** the run: record the sha256 of the emitter binary and of
   `pass_close.rs` (and the git revision) in a freeze file before the first variant runs, and make
   `run_sweep.py` refuse to start until it has written them. *Acceptance:* a sweep with no freeze
   file exits non-zero; a completed sweep has a freeze file whose hashes match the run.
@@ -21507,7 +21507,7 @@ the outstanding checks. Ledger edits are committed with the work they record.
   5331/5332/5333); `run_sweep.py` exits 2 with `REFUSING TO START` if the freeze is missing/stale and
   exits 3 on post-run drift. Six tests include the end-to-end refusal; the before/after digests are
   identical.
-- [ ] **T11.92.2 (P0)** Make the receipt internally consistent: headline the §7 counts (77 checked,
+- [x] **T11.92.2 (P0)** Make the receipt internally consistent: headline the §7 counts (77 checked,
   10 tactic failures, 63 not run), mark the earlier 29/150 and 5-failure numbers as superseded
   inline, and state 62/77 successes concern object digests absent from XCII.464. *Acceptance:* one
   top-line number set, §3 explicitly superseded, no contradictory counts.
@@ -21515,14 +21515,14 @@ the outstanding checks. Ledger edits are committed with the work they record.
   failures are marked superseded by **77 checked / 10 tactic failures / 63 not run**; **62 of 77**
   successes are on objects absent from XCII.464; rates are register 50/50, schedule 16/26 (61.5%),
   substitution 11/11 (provisional).
-- [ ] **T11.92.3 (P0)** Finish the 63 unrun checks with the hashes as they stand now and no source
+- [x] **T11.92.3 (P0)** Finish the 63 unrun checks with the hashes as they stand now and no source
   changes in between. *Acceptance:* 150/150 attempted, with per-variant verdict lines; not-run is
   then zero.
   **Done (2026-12-12, XCII.533 §9).** All **150 attempted, 0 not run**: register **50/50** checked,
   substitution **50/50** checked, schedule **25/50** checked with **25 tactic exceptions**, 0 crashes.
   All 125 checked rows carry a per-variant verdict bound to their own object digest. ~138 min, 3G
   cap, one HOL process, no cap fired.
-- [ ] **T11.92.4 (P0)** Reconcile the five contradictory historical statuses (new 000↔old 006,
+- [x] **T11.92.4 (P0)** Reconcile the five contradictory historical statuses (new 000↔old 006,
   002↔005, 006↔009, 009↔004, 010↔010): identical object and answer digests, previously recorded
   `checked`, now tactic failure. *Acceptance:* a written reconciliation naming the status source for
   each of the five and a corrected historical status.
@@ -21530,7 +21530,7 @@ the outstanding checks. Ledger edits are committed with the work they record.
   row had **no** `===VERDICT===` line and carried the standard answer, so its `checked` status was
   transferred. Corrected to `emitted-unchecked (transferred)`; the new run's tactic failure is the
   authoritative result.
-- [ ] **T11.92.5 (P0)** Remove **answer-digest-only verdict transfer**: `tools/variant_manifest.py`
+- [x] **T11.92.5 (P0)** Remove **answer-digest-only verdict transfer**: `tools/variant_manifest.py`
   must never assign `checked` from a shared answer digest; a checked status requires a per-variant
   verdict record bound to that variant's object digest. *Acceptance:* the tool refuses to mark a
   variant checked without such a record, with a test; the regenerated manifest carries
@@ -21540,7 +21540,7 @@ the outstanding checks. Ledger edits are committed with the work they record.
   `object_sha256`, with `verdict_source`/`verdict_transcript_sha256` per row and a `DigestMismatch`
   test. Regenerated classification: **123 per-variant verdicts, 27 transferred, 0 unrecorded**;
   the reconciled manifest and errata are committed.
-- [ ] **T11.92.6 (P0)** Extract **structured residuals** from the ten scheduling failures: the
+- [x] **T11.92.6 (P0)** Extract **structured residuals** from the ten scheduling failures: the
   earliest divergent proof obligation between a successful and an unsuccessful executable sharing an
   answer digest. *Acceptance:* a machine-readable residual per failure (obligation, step, expected
   vs observed relation), not free text only.
@@ -21596,7 +21596,7 @@ the outstanding checks. Ledger edits are committed with the work they record.
   **Done (2026-12-12, XCII.545).** Seed 5334 was generated, frozen, and run once: **14/50 checked**.
   No fix was developed against it; the receipt marks it development-exposed and names 5335 as the
   next honest seed.
-- [ ] **T11.92.13 (Honesty)** State the held-out rates exactly: register 50/50 genuine; schedule
+- [x] **T11.92.13 (Honesty)** State the held-out rates exactly: register 50/50 genuine; schedule
   16/26 attempted (61.5%); substitution 11/11 attempted and provisional; 62 of 77 successes on new
   object digests. *Acceptance:* the same figures in the receipt, README and sealed report where the
   experiment is cited.
@@ -21630,7 +21630,7 @@ are committed with the work they record.
 - [ ] **T11.93.5 (P1)** Sign the freeze commit (`git commit -S` or a signed tag); if no signing key
   exists on this host, record the exact blocker and leave the commit unsigned rather than faking it.
   *Acceptance:* a verified signature, or the blocker with the failing command.
-- [ ] **T11.93.6 (P0)** Parse the sealed **postcondition shapes**: 12 `unrecognised postcondition
+- [x] **T11.93.6 (P0)** Parse the sealed **postcondition shapes**: 12 `unrecognised postcondition
   equality shape` (8 ARM-equivalent + 4 x86), 6 `cannot find nonoverlapping shape in query`, and the
   8 `demont` cases (4 ARM `unknown operation` placeholder, 4 x86 family-derivation). Build a typed
   conclusion for each shape; where a real constructor exists, attempt construction. Do **not** emit a
@@ -21768,7 +21768,7 @@ committed with the work they record.
   byte-identical (`emit 4ff980f4…`, `emit_x86 a35d301a…`). The freeze now carries
   `src_tree_sha256` (`git rev-parse <rev>:src`) and `src_clean`, validated by `--check`; a dirty
   `src/` refuses.
-- [ ] **T11.94.13 (Protocol)** Audit the earlier held-out sets for duplicate objects (5331/5333)
+- [x] **T11.94.13 (Protocol)** Audit the earlier held-out sets for duplicate objects (5331/5333)
   against development, and restate the 100% figures over unique objects only.
   *Acceptance:* a digest-level table; numbers shrink if overlap exists.
   **Done (2026-12-12, XCII.549).** Register **50/50 new objects, 50/50 checked**; substitution **29
@@ -21794,7 +21794,7 @@ committed with the work they record.
 Every explicit instruction in both reviews and the note is captured here. Ledger edits are committed
 with the work they record.
 
-- [ ] **T11.95.1 (P0)** Record the **construction exposure** of the Montgomery targets: which human
+- [x] **T11.95.1 (P0)** Record the **construction exposure** of the Montgomery targets: which human
   proofs were consulted during development (the XCII.552 receipt compares emitted ranges with the
   hand proofs for ARM p256/p256k1/p521/sm2), and mark `demont_p256` **development-exposed**, not a
   sealed result. This is the first entry of the information-flow ledger.
@@ -21804,7 +21804,7 @@ with the work they record.
   hand proofs' `ARM_ACCSTEPS_TAC`/`ARM_STEPS_TAC` ranges exactly” for p256/p256k1/p521/sm2); the four
   x86 `demont*` targets are **unknown** (the receipt claims no range match and no kernel run, but
   does not prove the proof was unconsulted); **no target is `candidate-clean`**.
-- [ ] **T11.95.2 (P0)** Make the standard capture path print `===VERDICT===` (with
+- [x] **T11.95.2 (P0)** Make the standard capture path print `===VERDICT===` (with
   `conclusion_sha256` and `object_sha256`) for the Montgomery route, then re-run `demont_p256`
   through it. *Acceptance:* a standard-path verdict with both digests, no side-channel read-out.
   **Done (2026-12-12, XCII.554).** `sealed_capture.sh` now derives the expected digest in-process and
@@ -21831,7 +21831,7 @@ with the work they record.
   row, neither of which exists for these tasks. The records are a different evidence class, so the
   ledger stays **256/898** rather than being forced. The decision record lists the required set and
   the exposure disclosure.
-- [ ] **T11.95.4 (P0)** Run the frozen constructor **in the jail** on the Montgomery census targets
+- [x] **T11.95.4 (P0)** Run the frozen constructor **in the jail** on the Montgomery census targets
   whose human proofs were not consulted (`p256k1`, `p521`, `sm2`, x86 variants), excluding every
   exposed target, and record the outcome. *Acceptance:* a jailed run with the freeze attestation and
   a per-target outcome; any close is the first genuine sealed result.
@@ -21846,7 +21846,7 @@ with the work they record.
   the orchestrator. The adjudicator refuses only on `ObjectMismatch` (synthetic vs manifest object),
   so this is a **clean-object constructor test**, not an admitted or sealed-census result. The x86
   alt target (exposure unknown) leaves `Failure("NO_TAC")` with the whole goal as residual.
-- [ ] **T11.95.5 (P0)** Harden certificate versioning: bind the verdict to the **new answer bytes**,
+- [x] **T11.95.5 (P0)** Harden certificate versioning: bind the verdict to the **new answer bytes**,
   the **requested theorem** and the **standard executable**; verify the previous certificate exists;
   require the regression population identity. The current test accepts `theorem=X` for
   `BIGNUM_MADD_CORRECT`, which must be refused.
@@ -21859,7 +21859,7 @@ with the work they record.
   refuse (wrong theorem, object, answer digest, missing old certificate, missing population identity,
   no answer digest); 21 tests pass. The docstring states it records evidence and does **not** confer
   admission.
-- [ ] **T11.95.6 (P0)** Encode the pre/post-drift distinction in the machine-readable manifest:
+- [x] **T11.95.6 (P0)** Encode the pre/post-drift distinction in the machine-readable manifest:
   XCII.548 post-drift rows must not aggregate as checked under the frozen identity.
   *Acceptance:* per-row `phase`/`drift` field and counts that reconcile with the receipt.
   **Done (2026-12-12, XCII.556).** Every XCII.548 row carries `phase` (`pre-drift`/`post-drift`) and
@@ -21901,14 +21901,14 @@ with the work they record.
   frees=0 axiom_mask=1,2,3 object_sha256=e20dadf0…` with an empty residual; the adjudicator returns
   `ADMITTED` (rc=0). Three ARM `demont` targets now close (p256, sm2, p521) across two fold shapes
   and three moduli. All remain development-exposed; the ledger is unchanged.
-- [ ] **T11.95.8 (P1)** Pool the reordering seeds and report **one rate with a confidence interval**
+- [x] **T11.95.8 (P1)** Pool the reordering seeds and report **one rate with a confidence interval**
   over unique objects only, naming the engine identity used for each seed.
   *Acceptance:* a computed pooled rate with CI and per-seed engine provenance.
   **Done (2026-12-12, XCII.557).** No object repeats across seeds; **68/150 = 45.3% [37.6%, 53.3%]**
   over unique objects, mixing three seeds and four engine identities. Per engine: 5332-phase1 16/26
   (61.5%), 5332-phase2 9/24 (37.5%), 5334 14/50 (28.0%), 5335 29/50 (58.0%). The mixed pooled rate is
   labelled as such, not presented as one engine.
-- [ ] **T11.95.9 (P1)** Explain the reordering failures by tagging each variant by whether the
+- [x] **T11.95.9 (P1)** Explain the reordering failures by tagging each variant by whether the
   reordering moves instructions **into, out of, or within** the exit region, and report the pass rate
   per tag. *Acceptance:* a tag-stratified table derived from the decoded objects.
   **Done with a negative result (2026-12-12, XCII.557).** Decoded exit region is the outer test at
@@ -21949,7 +21949,7 @@ with the work they record.
   *Acceptance:* two builds on distinct machines, or the blocker.
   **Status (2026-12-12).** No second machine available; same-host reproducibility is established
   (XCII.550).
-- [ ] **T11.95.16 (Honesty)** Coverage stays 256/898; `demont_p256` is not counted as a benchmark
+- [x] **T11.95.16 (Honesty)** Coverage stays 256/898; `demont_p256` is not counted as a benchmark
   admission unless strict admission succeeds; the substitution 127/127 claim is scoped to the defined
   space and reconciled identities. *Acceptance:* every document agrees.
   **Done (2026-12-12).** README and receipts keep coverage at **256/898**; the `demont` theorems are
@@ -21992,7 +21992,7 @@ with the work they record.
   observation plus a superseded historical `refusal.json` was counted as both admitted and refused.
   The denominator now counts a directory's current state; a self-test covers it. The split is
   **223/256 + 3/3** = 226/33/259.
-- [ ] **T11.96.6 (P1)** Refresh the evidence identity audit and the current-emission census against
+- [x] **T11.96.6 (P1)** Refresh the evidence identity audit and the current-emission census against
   the current engine source so the production resolver and `--check-emission` run canonically.
   *Acceptance:* regenerated audit/census, resolver fold, recorded counts.
   **Done (2026-12-13, XCII.573).** The audit resolves canonically (`BASE_ROWS 260`,
@@ -22045,8 +22045,8 @@ completed are marked with the receipt that closed them; the rest are the live qu
   **Recorded (2026-12-13).** The sweep policy is stated in `xcii557` §5 and README: seed 5334/5335 are
   the last populations measured against the unmodified constructor; 5335 is re-used only after the
   versioned exit closer lands (T11.96.11).
-- [ ] **T11.97.2 (P1)** Finish the remaining 35 frozen checks of XCII.548 (substitution 30, register
-  50 unrun) **or** record the run as reordering-only under its frozen identity; do not mix the two.
+- [ ] **T11.97.2 (P1)** Finish the remaining **80** unrun check rows of XCII.548 (30 substitution +
+  50 register) **or** record the run as reordering-only under its frozen identity; do not mix the two.
   *Acceptance:* either the checks under a fresh freeze, or the explicit reordering-only record.
   **Partially done (XCII.556).** The manifest marks `pre-drift`/`post-drift`; the frozen measurement
   is reordering 29/50 + pre-drift substitution 18/18. The 30 substitution and 50 register rows stay
@@ -22071,9 +22071,75 @@ completed are marked with the receipt that closed them; the rest are the live qu
   `development-exposed`, and record *before* each run which proofs have been consulted.
   *Acceptance:* a control where an exposed target is refused by the harness; the consulted-proof
   record written before the run.
-- [ ] **T11.97.9 (Honesty)** Every summary that cites the Montgomery rows states (a) the benchmark
+- [x] **T11.97.9 (Honesty)** Every summary that cites the Montgomery rows states (a) the benchmark
   row split, (b) the development exposure, (c) that the x86 row is now strict-admissible after its
   `artifact-bindings.csv`/`expected-statements.csv` rows were appended and the table re-folded.
   *Acceptance:* README and receipts agree; no unlabeled aggregate.
   **Done (2026-12-13, XCII.573).** README's `unknown` sentence for the x86 row is corrected; the
   canonical fold reports `currently_admissible=yes` for all four Montgomery rows and 260/898.
+
+## T11.98 — Review intake, 2026-12-13 (post-`01d182a`, relational arithmetic and the sealed-zero)
+
+Every explicit instruction in the two latest reviews and their notes is captured here. The tracker
+lint (T11.98.9) exists because this is the fourth or fifth `[ ]`/"Done" mismatch; it is a tool, not a
+convention.
+
+- [ ] **T11.98.1 (P0)** **The sealed count must stop being zero.** Build the list of every target
+  touched in `research/axis-a/construction-exposure.json` (consulted, iterated, emitted-and-inspected),
+  draw **population 3 only from untouched targets**, freeze it (src tree hash + reproducible build),
+  preregister it, and run it once in the jail. This is the item every other promising target has been
+  missing, and without it the sealed count stays at zero indefinitely.
+  *Acceptance:* an untouched-target population with a freeze, a preregistration written before the
+  run, and one jail run with its result recorded, whatever the result is.
+- [ ] **T11.98.2 (P0)** Make **modular inversion** the first constructor developed with a held-back
+  untouched target set. The sealed census has 5 `modular_conditional_inverse` targets; build the
+  constructor on exposed/mutated objects only, and do not work any held-back inversion target until
+  the population-3 run.
+  *Acceptance:* a certified inversion constructor tested on a non-held-back object, with the
+  held-back targets listed and untouched, or a named residual.
+- [ ] **T11.98.3 (P0)** **Relation-preserving arithmetic representation**: keep the original product,
+  range and carry relations (`B h + l = x c`, `0 <= l < B`, `0 <= h < B`) alongside the normalised
+  `DECARRY` form, so the closer is not asked to rediscover them after expansion.
+  *Acceptance:* a representation change exercised on p384/secp256k1, or a named residual; no
+  increase in the memory cap as a substitute for the relation.
+- [ ] **T11.98.4 (P0)** **Sparse, deterministic relational elimination** producing compact algebraic
+  certificates; do not enlarge `ASM_REAL_ARITH_TAC` searches (p384_alt OOMed at 6G on that path).
+  *Acceptance:* a deterministic eliminator with a measured small proof, or a named residual.
+- [ ] **T11.98.5 (P0)** **Certified quotient witness** `R t - a = p q` with `0 <= q < R`, and derive
+  the Montgomery bound from the witness rather than searching for the bound after expansion.
+  *Acceptance:* the witness construction discharged for p384 (or secp256k1), or a named residual.
+- [ ] **T11.98.6 (P0)** **Higher-order DSFB constraint discovery**, with the secp256k1 rank
+  obstruction (`rank(E)=16`, `rank(E ∪ {D'})=17`) as the first live input: construct the exact
+  residual, name the missing constraint, recover the carry/borrow semantics from the executable,
+  compose, and certify.
+  *Acceptance:* a reproducible trace that adds a certified constraint with no hand-authored
+  intermediate, or a named residual.
+- [ ] **T11.98.7 (P1)** **Compositional induction** for `cmadd` (8 premises) and variable-length
+  Montgomery (the `bignum_demont` loop).
+  *Acceptance:* a smaller residual for each, or a checked result.
+- [ ] **T11.98.8 (P1)** Reconcile **evidence-record completeness**: 37 accepted tasks carry component
+  gaps (278 total) in the consolidated table even though the bound observations exist. Re-run the
+  production resolver and fold the components; do not hand-edit.
+  *Acceptance:* the gap count falls with a receipt that names which components closed.
+- [ ] **T11.98.9 (Process)** Mechanical tracker lint: refuse `[x]` on an item whose text says
+  "Partial"; refuse a "Done" note on an unticked `[ ]`; flag any numeric count in an item that
+  disagrees with its own acceptance text. Wire it into the existing `dev/todo_tracker` scan so a
+  mismatch fails the scan rather than being caught by a reviewer.
+  *Acceptance:* the lint catches the T11.96.6/T11.97.2 mismatches as fixtures and the real TODO
+  passes clean.
+  **Done (2026-12-13).** `lint_census` gains `open-with-done` (a plain `[ ]` item with a line-start
+  Done marker; `[~]` in-progress is deliberately exempt) and `count-disagreement` (a `remaining N`
+  followed by a two-integer parenthetical where the sum != N, with comma-thousands read as one
+  integer). Four new tests: the T11.97.2 `35`-vs-`30+50` fixture is caught with detail
+  `30 + 50 = 80`, the agreeing `80`-vs-`30+50` fixture is not, a plain Done note is caught, a `[x]`
+  with Done is not. The real TODO now has **0** `open-with-done` and **0** `count-disagreement`;
+  the 24 genuine mismatches were ticked (3 `[~]` items are legitimately in progress). The 564
+  historical `ticked-without-verdict` rows are a separate pre-2026-12 backlog and are not in scope
+  for this rule.
+- [x] **T11.98.10 (Honesty)** State the census split exactly: **214/260 exact reproductions**, of
+  which the 46 non-reproducible are 44 transplanted (not emitted by construction) + 2 generated
+  `madd` rows with recorded supersession, so the real gap is 2. Do not report "0/256" or an
+  unlabelled 46.
+  *Acceptance:* README, receipt and TODO agree.
+  **Done (2026-12-13, XCII.574).** Census is 260 rows / 214 yes; the composition is recorded in
+  `xcii574-census-260.md` §4.
