@@ -54,9 +54,9 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    // 265 = the 261 prior rows plus the four XCII.591 development-exposed closes
-    // admitted by XCII.592 (official OK + dependency-closed PASS each).
-    assert_eq!(ledger_ok.len(), 265, "exactly 265 official_accepted rows");
+    // 266 = the 265 prior rows plus the one XCII.593 development-exposed close
+    // (official OK + dependency-closed PASS).
+    assert_eq!(ledger_ok.len(), 266, "exactly 266 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     // XCII.81 superseded the two `bignum_madd` rows; XCII.246 re-admitted the
@@ -88,6 +88,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii592-official-eval-mod-sm2-4.csv",
         "research/receipts/xcii592-official-eval-optneg-sm2.csv",
         "research/receipts/xcii592-official-eval-optneg-p25519.csv",
+        "research/receipts/xcii593-official-eval-optneg-sm2.csv",
         "research/receipts/xcii17-official-eval-montgomery.csv",
         "research/receipts/xcii18-official-eval-amontmul.csv",
         "research/receipts/xcii19-official-eval-x86-montgomery.csv",
@@ -123,8 +124,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        265,
-        "the verdict CSVs have 265 OK rows in total (XCII.592 adds the four XCII.591 dev-exposed rows)"
+        266,
+        "the verdict CSVs have 266 OK rows in total (XCII.593 adds the remaining XCII.591 dev-exposed close)"
     );
     // XCII.403 reinstated x86.bignum_madd (sealed CheckedVerdict), so the
     // superseded set is now empty; the historical XCII.81 event remains in
@@ -161,10 +162,11 @@ fn machine_readable_summary_agrees() {
     let total = 898.0;
     // x86.bignum_madd is the 256th accepted row (sealed XCII.403); XCII.564/565
     // then add two ARM Montgomery reduction closes, XCII.569 adds demont_p521
-    // (259), XCII.571 adds the x86 demont_p256_alt close (260), XCII.584
+    // XCII.571 adds the x86 demont_p256_alt close (260), XCII.584
     // adds the ARM demont_p256k1 close (261), and XCII.592 adds the four
-    // XCII.591 development-exposed closes (265).
-    let accepted = 265.0;
+    // XCII.591 development-exposed closes (265), and XCII.593 adds the one
+    // remaining XCII.591 development-exposed close (266).
+    let accepted = 266.0;
     let failed = 0.0;
     let superseded = 0.0;
     assert_eq!(num("total"), total, "summary total");
@@ -483,6 +485,8 @@ fn every_accepted_task_carries_a_solver_label() {
             "x86.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT",
             "arm.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
             "x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT",
+            // XCII.593: the remaining development-exposed close is solver-free.
+            "x86.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -515,8 +519,8 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        265,
-        "all 265 accepted rows are labelled"
+        266,
+        "all 266 accepted rows are labelled"
     );
 }
 
@@ -599,13 +603,15 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // mod_sm2_4 measures lcs_coverage 0.742188 (structural: 118 -> 119),
     // demont_sm2 0.917749 (mixed: 67 -> 68), optneg_sm2 0.996078 and
     // optneg_p25519 0.996633 (both ported: 75 -> 77); population 260 -> 264.
+    // XCII.593 adds x86 optneg_sm2, which measures lcs_coverage 0.996633
+    // (ported: 77 -> 78); population 264 -> 265.
     assert_eq!(counts.get("structural"), Some(&119), "structural count");
-    assert_eq!(counts.get("ported"), Some(&77), "ported count");
+    assert_eq!(counts.get("ported"), Some(&78), "ported count");
     assert_eq!(counts.get("mixed"), Some(&68), "mixed count");
     assert_eq!(
         counts.values().sum::<usize>(),
-        264,
-        "all 264 rows of the measured population are counted"
+        265,
+        "all 265 rows of the measured population are counted"
     );
 
     // The ledger's provenance column and the machine-readable audit must agree
@@ -821,8 +827,9 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // close, `generated:` by the XCII.583 constructor: 215 -> 216, population
     // 259 -> 260.  XCII.592 adds the four XCII.591 development-exposed closes,
     // all `generated:` by the XCII.591 disclosed emission: 216 -> 220,
-    // population 260 -> 264.
-    assert_eq!(generated, 220, "generated construction count");
+    // population 260 -> 264.  XCII.593 adds x86 optneg_sm2, `generated:` by
+    // the XCII.591 disclosed emission: 220 -> 221, population 264 -> 265.
+    assert_eq!(generated, 221, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,
@@ -830,8 +837,8 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     );
     assert_eq!(
         generated + transplanted + unrecorded,
-        264,
-        "the construction census is the prior 255-row population plus the nine demont/optneg rows"
+        265,
+        "the construction census is the prior 255-row population plus the ten demont/optneg rows"
     );
 
     // The README's structural headline is the *generated* text-structural set.

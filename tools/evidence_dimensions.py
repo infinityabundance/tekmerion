@@ -525,6 +525,7 @@ VERDICT_RECEIPTS = [
     "xcii592-official-eval-mod-sm2-4.csv",
     "xcii592-official-eval-optneg-sm2.csv",
     "xcii592-official-eval-optneg-p25519.csv",
+    "xcii593-official-eval-optneg-sm2.csv",
     "xcii17-official-eval-montgomery.csv",
     "xcii18-official-eval-amontmul.csv",
     "xcii19-official-eval-x86-montgomery.csv",

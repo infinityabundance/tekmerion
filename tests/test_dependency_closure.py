@@ -127,9 +127,9 @@ class AuditTests(unittest.TestCase):
             result = run_tool("--audit", "--out", output)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             rows = read_table(output)
-            self.assertEqual(len(rows), 265 * 17)
+            self.assertEqual(len(rows), 266 * 17)
             tasks = {row["task"] for row in rows}
-            self.assertEqual(len(tasks), 265)
+            self.assertEqual(len(tasks), 266)
 
             gap_rows = [row for row in rows if row["state"] == "gap"]
             closed_rows = [row for row in rows if row["state"] == "closed"]
@@ -152,7 +152,7 @@ class AuditTests(unittest.TestCase):
             gap_tasks = {row["task"] for row in gap_rows}
             fully_complete = len(tasks) - len(gap_tasks)
             summary = re.search(
-                r"^evidence_record_complete (\d+)/265$",
+                r"^evidence_record_complete (\d+)/266$",
                 result.stdout,
                 re.MULTILINE,
             )
@@ -166,7 +166,7 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(int(summary.group(1)), fully_complete)
             self.assertEqual(int(gaps.group(1)), len(gap_rows))
             self.assertEqual(int(gap_row_line.group(1)), len(gap_tasks))
-            self.assertEqual(fully_complete + len(gap_tasks), 265)
+            self.assertEqual(fully_complete + len(gap_tasks), 266)
             # The old metric name is gone from the headline.
             self.assertNotRegex(result.stdout, r"^dependency_closed ", re.MULTILINE)
 

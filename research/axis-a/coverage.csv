@@ -775,7 +775,7 @@
 "x86.bignum_optneg_p256k1.BIGNUM_OPTNEG_P256K1_CORRECT","x86","optneg","p256k1","unsupported","","",""
 "x86.bignum_optneg_p384.BIGNUM_OPTNEG_P384_CORRECT","x86","optneg","p384","official_accepted","solver-free","ported","transplanted:research/receipts/xcii36-fixed-width-select.md"
 "x86.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT","x86","optneg","p521","official_accepted","solver-free","ported","transplanted:research/receipts/xcii36-fixed-width-select.md"
-"x86.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT","x86","optneg","sm2","unsupported","","",""
+"x86.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT","x86","optneg","sm2","official_accepted","solver-free","ported","generated:research/receipts/xcii591-disclosed-dev.md"
 "x86.bignum_optsub.BIGNUM_OPTSUB_CORRECT","x86","optsub","","official_accepted","solver-free","structural","generated:research/receipts/xcii50-borrow-invariants.md"
 "x86.bignum_optsubadd.BIGNUM_OPTSUBADD_CORRECT","x86","optsubadd","","unsupported","","",""
 "x86.p256_montjadd.P256_MONTJADD_CORRECT","x86","p256","montjadd","unsupported","","",""

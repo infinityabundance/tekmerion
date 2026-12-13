@@ -7376,6 +7376,32 @@
    "rerun": true,
    "rerun_receipt": "research/receipts/xcii592-optneg-p25519-replay.md",
    "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
+  },
+  {
+   "task": "x86.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 0.572376,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x593optnegsm2",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_optneg_sm2.ml",
+   "benchmark_template": "ml_files/x86/bignum_optneg_sm2.ml",
+   "answer_sha256": "7263155c835c6bf638d1c4b3847b6a7be1ae0b6c3e24859025abe95cddc2f491",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii593-optneg-sm2-replay.md",
+   "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
   }
  ],
  "supersedes": {
@@ -12869,5 +12895,73 @@
    }
   ],
   "note": "Four replay-evidence PASS rows added (mask [1,2,3], nhyps 0, nfrees 0, registry 3 / axioms 3 in the genuine stamp3 session each). These are the dependency-closed halves of the four development-exposed admissions; the coverage flip and fold are recorded in research/receipts/xcii592-dev-admission.md. The top-level foundational_closure headline describes the admitted population and is unchanged by this append."
+ },
+ "xcii593_extension": {
+  "receipt": "research/receipts/xcii593-disclosed-remainder.md",
+  "repo_branch": "staging",
+  "repo_head": "9923a75",
+  "question": "Does the one remaining XCII.591 emitter that closes under the kernel (x86 optneg_sm2), re-emitted at HEAD with the release emitter and returned OK by the unmodified official evaluator (XCII.593), also close in the genuine stamped s2n-bignum session?",
+  "tasks": 1,
+  "closed": 1,
+  "passes": 1,
+  "answer_source": "the release-emitted answer fed to the XCII.593 evaluator: .bench/xcii593/workdirs/<task>/answer.fed (sha256 re-asserted by the generator before substitution)",
+  "session_control": {
+   "registry": 3,
+   "axioms": 3,
+   "refl_mask": [],
+   "injected_axiom_mask": [
+    4
+   ]
+  },
+  "method": "XCII.34 harness (gen_x593.py following gen_x592.py): the adjudicated answer is inserted verbatim as the binding `x593_tac`, replacing the _CORRECT proof tactic in the defining upstream file by mechanical text substitution (statement kept from the located block; digest-gated); genuine inlined X25 prelude/defs; stamp3 per-theorem axiom mask. The benchmark's cheated ml_files corpus is never loaded.",
+  "masks": {
+   "distinct": [
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   "all_standard": true
+  },
+  "chunks": [
+   {
+    "chunk": "x593optnegsm2",
+    "arch": "x86",
+    "tasks": 1,
+    "task_local_wall_s": 0.572376,
+    "free_g_before": 95,
+    "cap_line": "cap.sh: group=349927 rc=0 sampled_group_peak_rss_kb=307112 max_process_vmhwm_kb=307112"
+   }
+  ],
+  "rows": [
+   {
+    "task": "x86.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+    "arch": "x86",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 0.572376,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x593optnegsm2",
+    "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_optneg_sm2.ml",
+    "benchmark_template": "ml_files/x86/bignum_optneg_sm2.ml",
+    "answer_sha256": "7263155c835c6bf638d1c4b3847b6a7be1ae0b6c3e24859025abe95cddc2f491",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii593-optneg-sm2-replay.md",
+    "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
+   }
+  ],
+  "note": "One replay-evidence PASS row added (mask [1,2,3], nhyps 0, nfrees 0, registry 3 / axioms 3 in the genuine stamp3 session). This is the dependency-closed half of the one development-exposed admission in XCII.593; the coverage flip and fold are recorded in research/receipts/xcii593-disclosed-remainder.md. The top-level foundational_closure headline is unchanged by this append."
  }
 }
