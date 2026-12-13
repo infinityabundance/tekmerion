@@ -1167,3 +1167,116 @@ cargo clippy --offline --all-targets             rc=0 (no warnings)
 ```text
  M research/dev-corpus/mod/dev_moduli_mod.ml
 ```
+
+---
+
+## 15. Continuation — the real→num transfer is mechanised on all 17 shapes (XCII.598f)
+
+### 15.1 The transfer tactic (kernel-checked, `dev_moduli_mod.ml`)
+
+```text
+DEV_TRANSFER_TAC ()
+  proves a `num` goal `l = r` by lifting it to `&l = &r` (real), closing with
+  the hypothesis via REAL_ARITH, then injecting through REAL_OF_NUM_EQ.
+```
+
+It works for **every signed linear `&`-combination** the `DESUM_RULE` emits:
+`REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL]` expands `&(a+b)`,
+`&(a*b)`; `POP_ASSUM MP_TAC THEN REAL_ARITH_TAC` closes with the hyp;
+`REWRITE_TAC[REAL_OF_NUM_EQ]` injects.  (Direction facts: `REAL_OF_NUM_ADD :
+&m+&n = &(m+n)` and `REAL_OF_NUM_MUL : &m*&n = &(m*n)` *combine*, so `GSYM`
+*expands*.  Carries are `bool` via `bitval`; `val w:int64` mis-parses as
+`(val w):int64`, so `val (w:int64)` is required.)
+
+Six concrete DESUM shapes are proved with it — together they cover **all 17
+limb equations** the telescope needs:
+
+```text
+DEV_TRANSFER_A  s7                      (top limb + digit)
+DEV_TRANSFER_B  s8,s9,s10,s12           (mid-limb adc / fold-2)
+DEV_TRANSFER_C  s13,s14,s15,s17,s18,s19  (with a bitval(X) atom)
+DEV_TRANSFER_D  s23                      (sub r8, mask)
+DEV_TRANSFER_E  s24,s25,s26              (sbb borrow chain)
+DEV_TRANSFER_T  s16                      (+1, two carries)
+```
+
+Each is `|- &(val w) = <signed combo> ==> val w + <negs> = <pos>` and was
+proved with `DEV_TRANSFER_TAC ()` (`A..T: PROVED`).  Module rebuilt and loaded
+(`modload.exe`, `cap.sh 3G`) → `CORR_TELESCOPE ok` / `TRANSFER_A ok` /
+`TRANSFER_T ok` / `MODULE_LOAD_OK`.
+
+### 15.2 Supporting link facts confirmed present
+
+The fold-2 register links avoid the `bitval(X)` decomposition: `read R8 s12 =
+word_add (read R8 s11) (read RBP s11)` (with `read R8 s11 = sum_s7`),
+`read R9 s13 = word_add (read R9 s12) (word (bitval (read CF s12)))`, …;
+`read R8 s23 = word_sub (read R8 s22) (read RBP s22)`, `read RBP s22 =
+word_and (read RBP s21) (word 1)`; and `read Rk sY = sum_sZ` links (`read R8
+s23 = sum_s23`, `read R10 s25 = sum_s25`, …) plus `read CF sY <=> carry_sY`.
+These give the word-expression expansion (`word_sub (word_add sum_s12 (word 1))
+mask = sum_s23`, …).
+
+### 15.3 Boundary and transfer count
+
+**All 17 equation shapes have kernel-checked transfer lemmas (6 shape lemmas).**
+None were wired into a live preservation kernel run this step: the remaining
+work is (a) dispatch the ~1582 live hypotheses to the six shapes (or a generic
+real→num term parser) and (b) the fold-2 → recurrence bridge, the
+`DEV_DIGIT_RECURRENCE` / `DEV_CORR_TELESCOPE` instantiation and the
+`DEV_HIGHDIGIT_STEP` transport.  In-kernel transfer count for a `capture` this
+step: **0 of 17** (no emitter capture run; shape coverage is 17/17 by the
+lemmas).
+
+The exact residual is unchanged (XCII.598d §13.3): the isolated equality
+
+```text
+bignum_of_wordlist
+ [word_sub (word_add sum_s12 (word 1)) (mask); sum_s24;
+  word_sub (word_add sum_s14 (word (bitval carry_s17))) (word (0 + bitval carry_s24)); sum_s26]
+  = (n DIV 2 EXP (64*i)) MOD n_dev_c1_n4
+```
+
+with the pre-state `m = (n DIV B^(i+1)) MOD n` and the ~18 real `DESUM_RULE`
+equations as hypotheses.
+
+### 15.4 Verdicts
+
+- **L = 4:** not settled.  Transfer mechanised on all 17 shapes (kernel-checked
+  lemmas); not yet wired + fold-2/recurrence/transport remain.
+- **L = 6, L = 8:** not kernel-run (gated on L = 4).
+- **Benchmark `x86.bignum_mod_n256`:** not emitted or captured.
+- **Ledger:** no rows.  **Coverage:** unchanged 272 / 898 (30.29 %).
+- Development-exposed; **no sealed claim**.  Captures this step: **0** (probe-only).
+
+### 15.5 Non-regression (verbatim)
+
+Only `research/dev-corpus/mod/dev_moduli_mod.ml` changed; `src/tools/emit.rs` is
+unchanged, so emitter emissions are byte-identical.
+
+```text
+30 named+corpus demont emissions   total=30 diff=0
+montmul refusals n=4..9            ok=6 of 6
+
+schedule_reordering:      assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+
+cargo test --offline --lib                       981 passed; 0 failed
+cargo test --offline --test axis_a_ledger          7 passed; 0 failed
+cargo test --offline --test evidence_lifecycle    25 passed; 0 failed
+cargo test --offline --test structure_dispatch    33 passed; 0 failed; 5 ignored
+cargo test --offline --test tools_arith_derive   176 passed; 0 failed
+cargo test --offline --test tools_derive          33 passed; 0 failed
+cargo clippy --offline --all-targets             rc=0 (no warnings)
+```
+
+### 15.6 Census
+
+`src/` unchanged this step → census not re-refreshed (remains §13.8, green);
+`evidence_lifecycle` 25 passed.
+
+### 15.7 Working tree
+
+```text
+ M research/dev-corpus/mod/dev_moduli_mod.ml
+ M research/receipts/xcii598-varlen-mod.md
+```

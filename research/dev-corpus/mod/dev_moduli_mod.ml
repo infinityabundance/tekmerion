@@ -97,3 +97,59 @@ let DEV_CORR_TELESCOPE = prove(
            + 340282366920938463463374607431768211456 * s14
            + 6277101735386680763835789423207666416102355444464034512896 * s15)`,
   ARITH_TAC);;
+
+(* XCII.598f: reusable real->num transfer for the DESUM limb equations.
+   `DEV_TRANSFER_TAC ()` proves a num goal `l = r` by lifting it to `&l = &r`
+   (real), closing with the hypothesis via REAL_ARITH, then injecting.  It works
+   for every signed linear `&`-combination the DESUM_RULE emits.  The six shape
+   lemmas below are the concrete DESUM forms (A=s7 top+digit, B=s8/s9/s10/s12
+   mid, C=s13/s14/s15/s17/s18/s19 X-atom, D=s23 mask, E=s24/s25/s26 sbb,
+   T=s16 +1) and pin the tactic on each. *)
+let DEV_TRANSFER_TAC () =
+  REPEAT STRIP_TAC THEN
+  (fun (asms, concl) ->
+     let (l, r) = dest_eq concl in
+     let realeq = subst [l, `x:num`; r, `y:num`] `(&x:real) = (&y:real)` in
+     (SUBGOAL_THEN realeq MP_TAC THENL
+       [REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL] THEN
+        POP_ASSUM MP_TAC THEN REAL_ARITH_TAC;
+        REWRITE_TAC[REAL_OF_NUM_EQ] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]])
+       (asms, concl));;
+
+let DEV_TRANSFER_A = prove(
+  `!w r d (c:bool). &(val (w:int64)) =
+      -- &18446744073709551616 * &(bitval c) + &(val (r:int64)) + &(val (d:int64))
+      ==> val w + 18446744073709551616 * bitval c = val r + val d`,
+  DEV_TRANSFER_TAC());;
+
+let DEV_TRANSFER_B = prove(
+  `!w r (c1:bool) (c2:bool). &(val (w:int64)) =
+      &(bitval c1) - &18446744073709551616 * &(bitval c2) + &(val (r:int64))
+      ==> val w + 18446744073709551616 * bitval c2 = bitval c1 + val r`,
+  DEV_TRANSFER_TAC());;
+
+let DEV_TRANSFER_C = prove(
+  `!w r (c:bool) (c1:bool) (xi:bool). &(val (w:int64)) =
+      -- &18446744073709551616 * &(bitval c) + &(bitval c1) + &(bitval xi) + &(val (r:int64))
+      ==> val w + 18446744073709551616 * bitval c = bitval c1 + bitval xi + val r`,
+  DEV_TRANSFER_TAC());;
+
+let DEV_TRANSFER_D = prove(
+  `!w g (c23:bool) (mw:int64). &(val (w:int64)) =
+      &18446744073709551616 * &(bitval c23) + &(val (g:int64)) - &(val mw)
+      ==> val w + val mw = 18446744073709551616 * bitval c23 + val g`,
+  DEV_TRANSFER_TAC());;
+
+let DEV_TRANSFER_E = prove(
+  `!w g (cp:bool) (c:bool). &(val (w:int64)) =
+      -- &1 * &(bitval cp) + &18446744073709551616 * &(bitval c) + &(val (g:int64))
+      ==> val w + bitval cp = 18446744073709551616 * bitval c + val g`,
+  DEV_TRANSFER_TAC());;
+
+let DEV_TRANSFER_T = prove(
+  `!w r d (c1:bool) (cx:bool) (cy:bool). &(val (w:int64)) =
+      &(bitval c1) - &18446744073709551616 * &(bitval cx) - &18446744073709551616 * &(bitval cy)
+      + &(val (r:int64)) + &(val (d:int64)) + &1
+      ==> val w + 18446744073709551616 * bitval cx + 18446744073709551616 * bitval cy
+          = bitval c1 + val r + val d + 1`,
+  DEV_TRANSFER_TAC());;
