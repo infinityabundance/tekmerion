@@ -893,3 +893,157 @@ identical to §10 (239/272 complete; 246 gaps; 33 gap rows).
  M research/axis-a/current-emission.csv
  M src/tools/emit.rs
 ```
+
+---
+
+## 13. Continuation — the two easy conjuncts close; the bignum conjunct is isolated (XCII.598d)
+
+### 13.1 What closed
+
+The preservation post-goal (XCII.598c §12.4) is a 3-way conjunction
+`A /\ B /\ C`.  This continuation closes the two easy conjuncts in the emitted
+`body_sim` with `REPEAT CONJ_TAC THENL [ <A> ; ALL_TAC ; <C> ]`:
+
+* `A: word_sub (word (i+1)) (word 1) = word i`.  Proved by
+  `REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_SUB_CASES; DIMINDEX_64]`, the val facts
+  `val(word(i+1)) = i+1`, `val(word 1) = 1`, `val(word i) = i` (each from
+  `VAL_WORD_EQ`/`VAL_WORD_1`, bound `i+1 < 2^64` derived from `i < k-4` and
+  `k < 2^EXP 64` via `UNDISCH_TAC`+`ARITH_TAC`), then
+  `SIMP_TAC[ARITH_RULE `1 <= (i:num)+1`] THEN ARITH_TAC`.
+* `C: (val(word_sub (word (i+1)) (word 1)) = 0 <=> word_sub ... = word 0)` is
+  `REWRITE_TAC[VAL_EQ_0]`.
+
+Both were proved standalone first (`.bench/xcii598/probe/wordlemmas.ml`,
+`cap.sh 3G`): `step_word: PROVED`, `step_val_eq: PROVED`.
+
+### 13.2 The OOM and the fix
+
+The first attempt used `ASM_ARITH_TAC` for the val bounds.  On the
+post-`ACCUMULATOR_POP` context (~1582 hypotheses carrying the `sum_s*`/`carry_s*`
+terms) this aborted at the 3G cap:
+
+```text
+capture-c1n4k: Fatal error: allocation failure during minor GC
+cap.sh: group=740822 rc=134 sampled_group_peak_rss_kb=2880124   (2.88 GB, 3G cap)
+```
+
+Replacing `ASM_ARITH_TAC` with the targeted `UNDISCH_TAC `k < 2 EXP 64` THEN
+UNDISCH_TAC `i < k - 4` THEN ARITH_TAC` (no hypothesis scan) keeps the close at
+`362588 KB` (0.36 GB) under the same 3G cap — no 6G run was needed.
+
+### 13.3 The isolated residual (capture `c1n4l`)
+
+With `A` and `C` discharged, the preservation subgoal is now the **single**
+bignum equality (all `DESUM_RULE` `sum_s*`/`carry_s*` equations and the
+pre-state `m = (n DIV 2 EXP (64*(i+1))) MOD n` are hypotheses):
+
+```text
+bignum_of_wordlist
+ [word_sub (word_add sum_s12 (word 1))
+  (word_and (word_not (word_neg (word (bitval carry_s19)))) (word 1));
+  sum_s24;
+  word_sub (word_add sum_s14 (word (bitval carry_s17)))
+  (word (0 + bitval carry_s24)); sum_s26] =
+ (n DIV 2 EXP (64 * i)) MOD n_dev_c1_n4
+```
+
+`c1n4l` is `MissingVerdict` / `sealed: REFUSED`, RC=5, peak `362588 KB`.
+Subgoal count stays 6 (the preservation is now one isolated goal instead of the
+3-way conjunction).
+
+### 13.4 Feasibility probe of the bignum close (`.bench/xcii598/probe/telescope.ml`)
+
+The planned close is the one in the brief: expand `bignum_of_wordlist` to
+`Σ B^k·val(word_k)`, use `DEV_HIGHDIGIT_STEP` for the RHS, instantiate
+`DEV_DIGIT_RECURRENCE` (`m = (n DIV B^(i+1)) MOD n`, `d = bigdigit n i`,
+`thi = val(read R11 s0) = b3`, `h = sum_s11 = bitval carry_s10`), and close
+the masked one-shot subtract with `DEV_CORRECTION`.  The telescope splits into
+
+* fold-1 / premise-2: `w + h·E = tlo + thi` where `w = Σ_{k<4} B^k·val(sum_s{7+k})`;
+* borrow-chain / correction: `Fin = F2 - (E-1)·carry_s19` where `F2 = Σ B^k·val(sum_s{12+k})`,
+  `Fin = Σ B^k·val(sum_s{23+k})`, `E = 2^EXP 256`, `n = E - 1`.
+
+The probe tested both in reals.  Findings recorded for the next step:
+
+1. `REAL_ARITH_TAC` treats `E·c19` / `E = B pow 4` as **nonlinear** when `E` is a
+   symbolic atom (`linear_ineqs: no contradiction` on even the algebraic
+   `correction_real`).  In the actual goal `E = 2 EXP 256` is a **numeral**, so
+   `E·c19` is a constant·variable and stays linear — the telescope must be run
+   with the concrete powers, not symbolic `B`/`E`.
+2. The `sum_s*` hypotheses are **real** (`&(val sum_sX) = …`); a real→num
+   transfer (`REAL_OF_NUM_ADD`/`_MUL`/`_SUB`/`_EQ`, `VAL` facts) of the ~18
+   `DESUM_RULE` equations is a prerequisite before the telescope can be stated
+   in `num` and closed by `ARITH_TAC` (linear in the digit monomials with
+   constant powers).
+3. `Fin = F2 - (E-1)·carry_s19` and `w + h·E = tlo + thi` are both linear once
+   the powers are constants; the obstruction is the real→num bridge plus the
+   `val(word_add …)`/`val(word_sub …)` mod-`2^64` gates inside `sum_s15/s17/s18/s19`,
+   which need the no-wrap carries (already present as `carry_s*` facts).
+
+This is a substantial multi-component proof (real→num transfer of 18 equations +
+fold-1 + borrow-chain telescope + recurrence + transport).  It was **not**
+completed this session.  Per the brief the exact residual (§13.3) is recorded and
+Step 2 is stopped; no axiom and no alternate mechanism was substituted.
+
+### 13.5 Subgoal trajectory
+
+| capture | change | subgoals | peak RSS | verdict |
+|---|---|---|---|---|
+| `c1n4k` | `ASM_ARITH_TAC` val bounds | — | 2.88 GB | OOM abort (rc=134) at 3G |
+| `c1n4l` | targeted `UNDISCH`+`ARITH_TAC`; `A`,`C` closed | 6 | 0.36 GB | RC=5, `MissingVerdict` |
+
+Captures this continuation: **2** (`c1n4k` aborted, `c1n4l` residual).
+
+### 13.6 Verdicts
+
+- **L = 4:** not settled (6 subgoals).  The preservation is reduced to the single
+  isolated bignum equality `Fin = (n DIV B^i) MOD n`; `A` and `C` are discharged.
+- **L = 6, L = 8:** not kernel-run (gated on L = 4).
+- **Benchmark `x86.bignum_mod_n256`:** not emitted or captured.
+- **Ledger:** no rows.  **Coverage:** unchanged **272 / 898 (30.29 %)**.
+- Development-exposed; **no sealed claim**.
+
+### 13.7 Non-regression (verbatim)
+
+```text
+x86_madd                     ac6c4c0ed89f6988 169177 MATCH
+arm_demont_p256              f9e95c242bebbfd6   1681 MATCH
+arm_demont_p256k1            0dd3a8169b99fd28   5686 MATCH
+arm_demont_sm2               43e574f701658515   1680 MATCH
+arm_demont_p521              eb8d0c4e6abca7f4   6614 MATCH
+x86_p256_alt                 bd4904baaff7ae9d   2054 MATCH
+corpus demont (24)           MATCH
+total=30 diff=0
+
+montmul refusals n=4..9      rc=1 out=no   (6 of 6)
+
+schedule_reordering:      assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+
+cargo test --offline --lib                       981 passed; 0 failed
+cargo test --offline --test axis_a_ledger          7 passed; 0 failed
+cargo test --offline --test evidence_lifecycle    25 passed; 0 failed
+cargo test --offline --test structure_dispatch    33 passed; 0 failed; 5 ignored
+cargo test --offline --test tools_arith_derive   176 passed; 0 failed
+cargo test --offline --test tools_derive          33 passed; 0 failed
+cargo clippy --offline --all-targets             rc=0 (no warnings)
+```
+
+`tests/receipt_lint.rs` still flags only the five pre-existing offenders
+(`xcii572/576/582/583/589`); `xcii598` is not among them.
+
+### 13.8 Census
+
+Refreshed after the `src/tools/emit.rs` change (debug emitters): 272 rows; only
+`emitter_sha256` changed (emitted/audit/matches/emission_path 0-changed), new
+`emitter_source_sha256 = 168b65594bfdbc539b22e805f1b5b33360c3571df32adfc38398dea27bf6fa47`.
+`evidence_dimensions --refresh-emission` → `changed 0`; `--check-dimensions` →
+2448 checked, `policy_regressions 0`; `dependency_closure --audit` identical to
+§10 (239/272 complete; 246 gaps; 33 gap rows).
+
+### 13.9 Working tree
+
+```text
+ M research/axis-a/current-emission.csv
+ M src/tools/emit.rs
+```

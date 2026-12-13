@@ -34881,7 +34881,21 @@ fn varlen_mod_x86_tactic(
                  {calls} \
                  ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
                  ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN \
-                 DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN ALL_TAC)"
+                 DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+                 REPEAT CONJ_TAC THENL \
+                  [ (REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_SUB_CASES; DIMINDEX_64] THEN \
+                     SUBGOAL_THEN `val(word (i+1):int64) = i + 1 /\\ val(word 1:int64) = 1 /\\ val(word i:int64) = i` \
+                       (REPEAT_TCL CONJUNCTS_THEN SUBST1_TAC) THENL \
+                      [REPEAT CONJ_TAC THENL \
+                        [MATCH_MP_TAC VAL_WORD_EQ THEN REWRITE_TAC[DIMINDEX_64] THEN \
+                         UNDISCH_TAC `k < 2 EXP 64` THEN UNDISCH_TAC `i < k - 4` THEN ARITH_TAC; \
+                         REWRITE_TAC[VAL_WORD_1]; \
+                         MATCH_MP_TAC VAL_WORD_EQ THEN REWRITE_TAC[DIMINDEX_64] THEN \
+                         UNDISCH_TAC `k < 2 EXP 64` THEN UNDISCH_TAC `i < k - 4` THEN ARITH_TAC]; \
+                       ALL_TAC] THEN \
+                     SIMP_TAC[ARITH_RULE `1 <= (i:num) + 1`] THEN ARITH_TAC); \
+                    ALL_TAC; \
+                    REWRITE_TAC[VAL_EQ_0] ])"
             ),
         )
     } else {
