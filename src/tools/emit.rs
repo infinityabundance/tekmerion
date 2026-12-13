@@ -35101,12 +35101,9 @@ pub fn build_arm_with_spec(
     let karatsuba = if is_square_conclusion(&spec.conclusion) {
         match (
             spec.inputs.first().map(|i| i.digits),
-            arm_entry_and_end(&query),
+            karatsuba_executed_last(&query, &steps),
         ) {
-            (Some(limbs), Ok((entry, end))) if end > entry => {
-                let executed = ((end - entry) / 4) as usize;
-                Some(shape::classify_karatsuba_sqr(&steps, limbs, executed))
-            }
+            (Some(limbs), Some(last)) => Some(shape::classify_karatsuba_sqr(&steps, limbs, last)),
             _ => None,
         }
     } else {
@@ -35119,11 +35116,10 @@ pub fn build_arm_with_spec(
     let karatsuba_adk = if is_square_conclusion(&spec.conclusion) {
         match (
             spec.inputs.first().map(|i| i.digits),
-            arm_entry_and_end(&query),
+            karatsuba_executed_last(&query, &steps),
         ) {
-            (Some(limbs), Ok((entry, end))) if end > entry => {
-                let executed = ((end - entry) / 4) as usize;
-                Some(shape::classify_karatsuba_sqr_adk(&steps, limbs, executed))
+            (Some(limbs), Some(last)) => {
+                Some(shape::classify_karatsuba_sqr_adk(&steps, limbs, last))
             }
             _ => None,
         }
@@ -35140,12 +35136,9 @@ pub fn build_arm_with_spec(
     let karatsuba_mul = if is_product_conclusion(&spec.conclusion) {
         match (
             spec.inputs.first().map(|i| i.digits),
-            arm_entry_and_end(&query),
+            karatsuba_executed_last(&query, &steps),
         ) {
-            (Some(limbs), Ok((entry, end))) if end > entry => {
-                let executed = ((end - entry) / 4) as usize;
-                Some(shape::classify_karatsuba_mul(&steps, limbs, executed))
-            }
+            (Some(limbs), Some(last)) => Some(shape::classify_karatsuba_mul(&steps, limbs, last)),
             _ => None,
         }
     } else {
@@ -35158,11 +35151,10 @@ pub fn build_arm_with_spec(
     let karatsuba_mul_adk = if is_product_conclusion(&spec.conclusion) {
         match (
             spec.inputs.first().map(|i| i.digits),
-            arm_entry_and_end(&query),
+            karatsuba_executed_last(&query, &steps),
         ) {
-            (Some(limbs), Ok((entry, end))) if end > entry => {
-                let executed = ((end - entry) / 4) as usize;
-                Some(shape::classify_karatsuba_mul_adk(&steps, limbs, executed))
+            (Some(limbs), Some(last)) => {
+                Some(shape::classify_karatsuba_mul_adk(&steps, limbs, last))
             }
             _ => None,
         }
@@ -35190,6 +35182,12 @@ pub fn build_arm_with_spec(
             }
             if let Some(Err(reason)) = &modmul {
                 println!("ROUTE_REASON reason=modmul-structure detail={reason}");
+            }
+            if let Some(detail) = widening_recursion_residual(
+                &steps,
+                spec.inputs.first().map(|i| i.digits).unwrap_or(spec.digits),
+            ) {
+                println!("ROUTE_REASON reason=widening-karatsuba-recursion detail={detail}");
             }
             if is_product_conclusion(&spec.conclusion)
                 && steps
@@ -35914,6 +35912,110 @@ pub fn arm_entry_and_end(query: &str) -> std::result::Result<(i64, i64), String>
         ));
     }
     Ok((found[0].0, found[1].0))
+}
+
+/// The executed-span end label for a Karatsuba recogniser.
+///
+/// The primary source is the queried `(entry, end)` byte pair.  The fastmul
+/// 8_16 and p521 top-level postconditions write the stop offset as
+/// `entry + LENGTH <symbol>_core_mc`, and the core length is a benchmark code
+/// constant that is not in the query (and not in the object symbol table; the
+/// object carries only the whole-function symbol).  For those queries the
+/// executed span ends at the last store to the output pointer `[x0`, which is
+/// the decoded relation the postcondition's `bignum_from_memory (z,N)` reads:
+/// every later instruction is the ABI epilogue, which the postcondition's stop
+/// offset precedes.  Only a non-zero queried entry (the prologue skip of a
+/// top-level `_CORRECT`/`_UNOPT_CORRECT` statement) is resolved this way; a
+/// symbolic span at entry 0 (the `_CORE_` shape) stays unresolved and is
+/// refused as before, because the core blob is not the resolved object.
+///
+/// The return value is the 1-based decoded label of the last executed
+/// instruction, the same convention the numeric-span callers use.
+fn karatsuba_executed_last(query: &str, steps: &[derive::Step]) -> Option<usize> {
+    if let Ok((entry, end)) = arm_entry_and_end(query) {
+        if end > entry {
+            return Some(((end - entry) / 4) as usize);
+        }
+        return None;
+    }
+    // `arm_entry_and_end` refuses a symbolic stop offset.  Recover the numeric
+    // entry prefix leniently (decimal `pc+20` and hex `pc+0xc` both occur) and
+    // require the query to carry a `LENGTH` code-symbol stop.  This is local so
+    // every other route's span parsing is unchanged.
+    if !query.contains("LENGTH") {
+        return None;
+    }
+    let entry = arm_query_entry_bytes(query)?;
+    if entry <= 0 {
+        return None;
+    }
+    steps
+        .iter()
+        .filter(|s| {
+            matches!(s.mnemonic.as_str(), "stp" | "stnp" | "str" | "stur")
+                && s.operands.iter().any(|o| o.contains("[x0"))
+        })
+        .map(|s| s.index)
+        .next_back()
+}
+
+/// The numeric entry offset of the first `read PC s = word (pc + K ...)` clause,
+/// accepting both the hex (`0xc`) and decimal (`20`) forms the ARM queries use.
+fn arm_query_entry_bytes(query: &str) -> Option<i64> {
+    let at = query.find("read PC s = word")?;
+    let clause = &query[at..];
+    let pc = clause.find("pc")?;
+    let plus = clause[pc..].find('+')? + pc;
+    let tail = clause[plus + 1..].trim_start();
+    let tail = tail.trim_start_matches('(').trim_start();
+    if let Some(hex) = tail.strip_prefix("0x") {
+        let digits: String = hex.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+        i64::from_str_radix(&digits, 16).ok()
+    } else {
+        let digits: String = tail.chars().take_while(|c| c.is_ascii_digit()).collect();
+        digits.parse::<i64>().ok()
+    }
+}
+
+/// Name the structural gap of a multiplication slice the schoolbook classifier
+/// and the width-specialised Karatsuba recognisers refuse.
+///
+/// The 8_16 and p521 fastmul objects are signed Karatsuba/ADK recursions whose
+/// inner 2-limb products are widened 32x32 SIMD operations (`umull vN.2d`,
+/// `umlal`, `uaddlp`, `usra`, `sli`) alongside `cneg`/`csetm`/`cinv` signed
+/// corrections.  The accumulator engine and the identities the existing closes
+/// lift are the scalar 64x64 `mul`/`umulh` relations, so the residual is the
+/// SIMD widening lift, not a different outer recursion.  The probe reads only
+/// decoded mnemonics/operands and the parsed limb count; no task id, modulus or
+/// object name participates.
+fn widening_recursion_residual(steps: &[derive::Step], limbs: usize) -> Option<String> {
+    let mut simd = 0usize;
+    let mut signed = 0usize;
+    let mut scalar = 0usize;
+    for s in steps {
+        let simd_operand = s.operands.iter().any(|o| {
+            let o = o.trim();
+            o.starts_with('v') && o[1..].chars().next().is_some_and(|c| c.is_ascii_digit())
+        });
+        match s.mnemonic.as_str() {
+            "umull" | "umlal" | "uaddlp" | "usra" | "sli" if simd_operand => simd += 1,
+            "cneg" | "csetm" | "cinv" => signed += 1,
+            "mul" | "umulh" if !simd_operand => scalar += 1,
+            _ => {}
+        }
+    }
+    if simd == 0 || signed == 0 {
+        return None;
+    }
+    let shape = if limbs % 2 == 0 {
+        format!("half={}", limbs / 2)
+    } else {
+        format!("groups={limbs}/3")
+    };
+    Some(format!(
+        "{shape} simd-widen={simd} signed-corr={signed} scalar-widen={scalar} \
+         residual=no-simd-32x32-widening-lift"
+    ))
 }
 
 /// Derived x86 accumulate list, minus the mnemonic ACCUMULATE cannot unfold.

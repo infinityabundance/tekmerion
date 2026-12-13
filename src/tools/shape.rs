@@ -15,7 +15,7 @@ use crate::tools::derive::Step;
 use std::collections::{BTreeMap, BTreeSet};
 
 // The instruction-effect model is shared with `arith_derive::sum`.  `tools/mod.rs`
-// is outside this task's allowlist, so the module is declared here with an
+// is outside this change's allowlist, so the module is declared here with an
 // explicit path; the file itself lives at `src/tools/instruction_effect.rs`.
 #[path = "instruction_effect.rs"]
 pub(crate) mod instruction_effect;
@@ -723,10 +723,8 @@ pub fn classify_mul(steps: &[Step]) -> MulClass {
         match step.mnemonic.as_str() {
             "mul" | "umulh" => saw_partial = true,
             // Widening, fused or signed partial products: not the 64x64 lift.
-            "umull" | "smull" | "smulh" | "umaddl" | "smaddl" | "umsubl" | "smsubl"
-            | "madd" | "msub" | "umnegl" | "smnegl" => {
-                return MulClass::Other("widen-multiply")
-            }
+            "umull" | "smull" | "smulh" | "umaddl" | "smaddl" | "umsubl" | "smsubl" | "madd"
+            | "msub" | "umnegl" | "smnegl" => return MulClass::Other("widen-multiply"),
             // Borrow-carried difference (Karatsuba middle term).
             "subs" | "sbcs" | "sbc" => return MulClass::Other("borrow-chain"),
             // Sign or conditional correction.
@@ -737,8 +735,8 @@ pub fn classify_mul(steps: &[Step]) -> MulClass {
             "eor" => return MulClass::Other("sign-extraction"),
             // Permitted: accumulation, carry materialisation, memory access and
             // return.  Any other arithmetic is not schoolbook-shaped.
-            "adds" | "adcs" | "adc" | "cset" | "ldp" | "ldnp" | "ldr" | "ldur" | "stp"
-            | "stnp" | "str" | "stur" | "ret" | "nop" => {}
+            "adds" | "adcs" | "adc" | "cset" | "ldp" | "ldnp" | "ldr" | "ldur" | "stp" | "stnp"
+            | "str" | "stur" | "ret" | "nop" => {}
             _ => return MulClass::Other("non-schoolbook-instruction"),
         }
         if step.operands.iter().any(|op| operand_has_shift(op)) {
@@ -827,9 +825,10 @@ fn x86_is_zeroing_xor(step: &Step) -> bool {
 /// not register reads.
 fn x86_reads_register(step: &Step, reg: &str) -> bool {
     let write_only_dest = matches!(step.mnemonic.as_str(), "mov" | "movabs" | "lea" | "pop");
-    step.operands.iter().enumerate().any(|(i, op)| {
-        op.trim() == reg && !(i == 0 && write_only_dest)
-    })
+    step.operands
+        .iter()
+        .enumerate()
+        .any(|(i, op)| op.trim() == reg && !(i == 0 && write_only_dest))
 }
 
 /// Every `mul` must have both halves read before the next `mul`: `rax` (low)
@@ -878,8 +877,9 @@ pub fn classify_mul_x86(steps: &[Step]) -> MulClass {
             // A second carry chain (ADCX/ADOX) is not the single adc column sum.
             "adcx" | "adox" => return MulClass::Other("dual-carry"),
             // Shift/rotate accumulate constructs a diagonal outside the lift.
-            "shld" | "shrd" | "shl" | "sal" | "shr" | "sar" | "rol" | "ror" | "rcl"
-            | "rcr" => return MulClass::Other("shifted-accumulate"),
+            "shld" | "shrd" | "shl" | "sal" | "shr" | "sar" | "rol" | "ror" | "rcl" | "rcr" => {
+                return MulClass::Other("shifted-accumulate")
+            }
             // Sign or conditional correction.
             "cqo" | "cdq" | "cwd" | "cbw" | "movsx" | "movsxd" | "movzx" | "neg" => {
                 return MulClass::Other("sign-or-select-correction")
@@ -896,9 +896,7 @@ pub fn classify_mul_x86(steps: &[Step]) -> MulClass {
                     return MulClass::Other("xor-not-zeroing");
                 }
             }
-            _ if is_cmov_or_setcc(m) => {
-                return MulClass::Other("sign-or-select-correction")
-            }
+            _ if is_cmov_or_setcc(m) => return MulClass::Other("sign-or-select-correction"),
             _ => return MulClass::Other("non-schoolbook-instruction"),
         }
     }
@@ -993,11 +991,7 @@ fn x86_step_reads_register(step: &Step, reg: &str) -> bool {
     let is_reg = |op: &str| op.trim() == reg;
     match step.mnemonic.as_str() {
         "mulx" => step.operands.get(2).map(|op| is_reg(op)).unwrap_or(false),
-        "mov" | "movabs" | "lea" | "pop" => step
-            .operands
-            .iter()
-            .skip(1)
-            .any(|op| is_reg(op)),
+        "mov" | "movabs" | "lea" | "pop" => step.operands.iter().skip(1).any(|op| is_reg(op)),
         _ => step.operands.iter().any(|op| is_reg(op)),
     }
 }
@@ -1066,8 +1060,9 @@ pub fn classify_mulx_dual_carry(steps: &[Step]) -> Result<MulxDualCarry, &'stati
             // A legacy `mul` is the schoolbook engine's product, not this one.
             "mul" | "imul" => return Err("widen-multiply"),
             "sbb" | "sub" => return Err("borrow-chain"),
-            "shld" | "shrd" | "shl" | "sal" | "shr" | "sar" | "rol" | "ror" | "rcl"
-            | "rcr" => return Err("shifted-accumulate"),
+            "shld" | "shrd" | "shl" | "sal" | "shr" | "sar" | "rol" | "ror" | "rcl" | "rcr" => {
+                return Err("shifted-accumulate")
+            }
             "cqo" | "cdq" | "cwd" | "cbw" | "movsx" | "movsxd" | "movzx" | "neg" => {
                 return Err("sign-or-select-correction")
             }
@@ -1507,22 +1502,21 @@ pub fn classify_karatsuba_sqr(
 // failed.
 
 const MUL2X2_PATTERN: [&str; 33] = [
-    "umull", "lsr", "umull", "lsr", "umull", "umull", "adds", "lsr", "adc", "adds", "lsr",
-    "adc", "mul", "umulh", "subs", "cneg", "csetm", "adds", "adc", "subs", "cneg", "cinv",
-    "mul", "umulh", "adds", "adcs", "adc", "cmn", "eor", "adcs", "eor", "adcs", "adc",
+    "umull", "lsr", "umull", "lsr", "umull", "umull", "adds", "lsr", "adc", "adds", "lsr", "adc",
+    "mul", "umulh", "subs", "cneg", "csetm", "adds", "adc", "subs", "cneg", "cinv", "mul", "umulh",
+    "adds", "adcs", "adc", "cmn", "eor", "adcs", "eor", "adcs", "adc",
 ];
 const MULMID_PATTERN: [&str; 23] = [
-    "mul", "umulh", "mul", "umulh", "subs", "cneg", "csetm", "adds", "adc", "subs", "cneg",
-    "cinv", "mul", "umulh", "adds", "adcs", "adc", "cmn", "eor", "adcs", "eor", "adcs",
-    "adc",
+    "mul", "umulh", "mul", "umulh", "subs", "cneg", "csetm", "adds", "adc", "subs", "cneg", "cinv",
+    "mul", "umulh", "adds", "adcs", "adc", "cmn", "eor", "adcs", "eor", "adcs", "adc",
 ];
 const SIGN_DIFF_PATTERN: [&str; 18] = [
-    "ldp", "ldp", "subs", "sbcs", "csetm", "ldp", "subs", "sbcs", "csetm", "eor", "subs",
-    "eor", "sbc", "eor", "subs", "eor", "sbc", "eor",
+    "ldp", "ldp", "subs", "sbcs", "csetm", "ldp", "subs", "sbcs", "csetm", "eor", "subs", "eor",
+    "sbc", "eor", "subs", "eor", "sbc", "eor",
 ];
 const FINAL_PATTERN: [&str; 17] = [
-    "adds", "adcs", "adcs", "adcs", "adcs", "adc", "cmn", "eor", "adcs", "eor", "adcs",
-    "eor", "adcs", "eor", "adcs", "adcs", "adc",
+    "adds", "adcs", "adcs", "adcs", "adcs", "adc", "cmn", "eor", "adcs", "eor", "adcs", "eor",
+    "adcs", "eor", "adcs", "adcs", "adc",
 ];
 
 /// One `mul2x2` block: the input limb pairs and the four product limbs.
@@ -1633,12 +1627,7 @@ fn mul2_block(
         }
         (in_lo, cross[1].clone(), other_lo, cross[2].clone())
     } else {
-        (
-            String::new(),
-            String::new(),
-            String::new(),
-            String::new(),
-        )
+        (String::new(), String::new(), String::new(), String::new())
     };
     let asm_step = if inputs_from_base {
         // A `mul2x2` block assembles its first 64x64 product from three 32x32
@@ -1733,7 +1722,9 @@ fn sign_diff_block(
             .ok_or("karatsuba-mul-magnitude")?,
     ];
     let sign = &steps[start + 17].operands;
-    if sign.len() < 3 || !((sign[1] == mask_x && sign[2] == mask_y) || (sign[1] == mask_y && sign[2] == mask_x)) {
+    if sign.len() < 3
+        || !((sign[1] == mask_x && sign[2] == mask_y) || (sign[1] == mask_y && sign[2] == mask_x))
+    {
         return Err("karatsuba-mul-combined-sign");
     }
     let mag_step = |at: usize| -> usize { steps[at].index };
@@ -1762,33 +1753,30 @@ fn sign_diff_block(
 /// Both halves of a product reload the same register pair, so the load that
 /// belongs to a block is the nearest one before it, not the first in the slice.
 fn ldp_limb_before(steps: &[Step], before: usize, lo: &str, hi: &str) -> Option<usize> {
-    steps[..before.min(steps.len())]
-        .iter()
-        .rev()
-        .find_map(|s| {
-            if s.mnemonic != "ldp" || s.operands.len() < 2 {
-                return None;
-            }
-            if s.operands[0] != lo || s.operands[1] != hi {
-                return None;
-            }
-            let mem = s.operands.last()?;
-            let offset = match mem.split_once('#') {
-                Some((_, rest)) => {
-                    let text = rest.trim_end_matches(']').trim();
-                    if let Some(h) = text.strip_prefix("0x") {
-                        i64::from_str_radix(h, 16).ok()?
-                    } else {
-                        text.parse::<i64>().ok()?
-                    }
+    steps[..before.min(steps.len())].iter().rev().find_map(|s| {
+        if s.mnemonic != "ldp" || s.operands.len() < 2 {
+            return None;
+        }
+        if s.operands[0] != lo || s.operands[1] != hi {
+            return None;
+        }
+        let mem = s.operands.last()?;
+        let offset = match mem.split_once('#') {
+            Some((_, rest)) => {
+                let text = rest.trim_end_matches(']').trim();
+                if let Some(h) = text.strip_prefix("0x") {
+                    i64::from_str_radix(h, 16).ok()?
+                } else {
+                    text.parse::<i64>().ok()?
                 }
-                None => 0,
-            };
-            if offset < 0 || offset % 8 != 0 {
-                return None;
             }
-            usize::try_from(offset / 8).ok()
-        })
+            None => 0,
+        };
+        if offset < 0 || offset % 8 != 0 {
+            return None;
+        }
+        usize::try_from(offset / 8).ok()
+    })
 }
 
 /// Recognise a 2-way Karatsuba product of `limbs` limbs executed through
@@ -1982,13 +1970,13 @@ pub fn classify_karatsuba_mul(
 // executes).  Any other relation returns a named `Err`.
 
 const SQR3_PATTERN: [&str; 31] = [
-    "mul", "mul", "mul", "mul", "str", "mul", "mul", "umulh", "adds", "umulh", "adcs",
-    "umulh", "adcs", "umulh", "umulh", "umulh", "adds", "adcs", "adcs", "adcs", "adc",
-    "adds", "str", "adcs", "str", "adcs", "str", "adcs", "str", "adc", "str",
+    "mul", "mul", "mul", "mul", "str", "mul", "mul", "umulh", "adds", "umulh", "adcs", "umulh",
+    "adcs", "umulh", "umulh", "umulh", "adds", "adcs", "adcs", "adcs", "adc", "adds", "str",
+    "adcs", "str", "adcs", "str", "adcs", "str", "adc", "str",
 ];
 const ADK3_BASE_PATTERN: [&str; 17] = [
-    "mul", "mul", "mul", "umulh", "umulh", "umulh", "adds", "adcs", "adc", "adds",
-    "adcs", "adcs", "adc", "adds", "adcs", "adcs", "adc",
+    "mul", "mul", "mul", "umulh", "umulh", "umulh", "adds", "adcs", "adc", "adds", "adcs", "adcs",
+    "adc", "adds", "adcs", "adcs", "adc",
 ];
 const MULDIFFN_PATTERN: [&str; 10] = [
     "subs", "cneg", "csetm", "subs", "cneg", "mul", "umulh", "cinv", "eor", "eor",
@@ -2237,8 +2225,7 @@ pub fn classify_karatsuba_sqr_adk(
 
 const ADK_MUL_BASE_PATTERN: [&str; 17] = ADK3_BASE_PATTERN;
 const MULDIFFNADD_CORE: [&str; 12] = [
-    "subs", "cneg", "csetm", "subs", "cneg", "mul", "umulh", "cinv", "cmn", "eor",
-    "adcs", "eor",
+    "subs", "cneg", "csetm", "subs", "cneg", "mul", "umulh", "cinv", "cmn", "eor", "adcs", "eor",
 ];
 
 /// A recognised 3-limb-half ADK product slice.
@@ -2257,7 +2244,10 @@ pub struct KaratsubaMulAdk {
     pub accumulate: Vec<usize>,
 }
 
-fn adk_mul_inputs(steps: &[Step], start: usize) -> Result<([String; 3], [String; 3]), &'static str> {
+fn adk_mul_inputs(
+    steps: &[Step],
+    start: usize,
+) -> Result<([String; 3], [String; 3]), &'static str> {
     let mut a: Vec<String> = Vec::new();
     let mut b: Vec<String> = Vec::new();
     for at in [start, start + 1, start + 2] {
@@ -2444,9 +2434,7 @@ pub fn classify_mod_condsub(steps: &[Step], limbs: usize) -> Result<ModCondSub, 
             continue;
         }
         let mut j = i;
-        while j < steps.len()
-            && matches!(steps[j].mnemonic.as_str(), "subs" | "sbcs" | "adcs")
-        {
+        while j < steps.len() && matches!(steps[j].mnemonic.as_str(), "subs" | "sbcs" | "adcs") {
             j += 1;
         }
         if j - i != limbs {
@@ -2681,7 +2669,9 @@ pub fn classify_mod_condsub_x86(
         let stored_after = steps.iter().any(|s| {
             s.index > r
                 && s.index <= last
-                && x86_stored_register(s).map(|reg| reg == dest).unwrap_or(false)
+                && x86_stored_register(s)
+                    .map(|reg| reg == dest)
+                    .unwrap_or(false)
         });
         if !stored_after {
             return Err("mod-condsub-x86-store-order");
@@ -2698,7 +2688,11 @@ pub fn classify_mod_condsub_x86(
     let first_restore_pos = restore[0] - 1;
     let rewritten = (mask_pos + 1..first_restore_pos).any(|i| {
         !x86_is_store(&steps[i])
-            && !steps[i].operands.first().map(|o| o.contains('[')).unwrap_or(false)
+            && !steps[i]
+                .operands
+                .first()
+                .map(|o| o.contains('['))
+                .unwrap_or(false)
             && steps[i].operands.first().map(|o| o.trim()) == Some(mask_reg.as_str())
     });
     let consumed = steps[first_restore_pos]
@@ -3661,9 +3655,7 @@ fn x86_last_result_store(steps: &[Step]) -> Option<usize> {
 
 /// A zeroing idiom `xor r, r` (the `r10d, r10d` form included).
 fn x86_zeroing_xor(step: &Step) -> bool {
-    step.mnemonic == "xor"
-        && step.operands.len() == 2
-        && step.operands[0] == step.operands[1]
+    step.mnemonic == "xor" && step.operands.len() == 2 && step.operands[0] == step.operands[1]
 }
 
 /// A `mov`/`movabs` immediate load, returned as its value.
@@ -3726,8 +3718,18 @@ fn x86_mulx_constant_multiply(steps: &[Step], at: usize) -> bool {
 fn x86_correction_instruction(mnemonic: &str) -> bool {
     matches!(
         mnemonic,
-        "mov" | "movabs" | "add" | "adc" | "sub" | "sbb" | "xor" | "dec" | "lea"
-            | "neg" | "not" | "and"
+        "mov"
+            | "movabs"
+            | "add"
+            | "adc"
+            | "sub"
+            | "sbb"
+            | "xor"
+            | "dec"
+            | "lea"
+            | "neg"
+            | "not"
+            | "and"
     ) || mnemonic.starts_with("cmov")
 }
 
@@ -3843,7 +3845,9 @@ fn classify_mont_x86_word(
     let correction_first = (last_mul + 1..select_first)
         .find(|&i| {
             x86_zeroing_xor(&steps[i])
-                || x86_constant_move(&steps[i]).map(|v| v != 0).unwrap_or(false)
+                || x86_constant_move(&steps[i])
+                    .map(|v| v != 0)
+                    .unwrap_or(false)
         })
         .ok_or("montgomery-x86-no-correction")?;
     if !(correction_first..select_first).all(|i| x86_correction_instruction(&steps[i].mnemonic)) {
@@ -3908,9 +3912,9 @@ fn classify_mont_x86_fold(
     let shrd9 = x86_shift_positions(steps, "shrd", 9);
     let shrd55 = x86_shift_positions(steps, "shrd", 0x37);
     if shrd9.len() < 2
-        || !steps
-            .iter()
-            .any(|s| s.mnemonic == "shr" && s.operands.last().and_then(|o| x86_immediate(o)) == Some(9))
+        || !steps.iter().any(|s| {
+            s.mnemonic == "shr" && s.operands.last().and_then(|o| x86_immediate(o)) == Some(9)
+        })
     {
         return Err("montgomery-x86-rotate-no-9-shift");
     }
@@ -3922,9 +3926,9 @@ fn classify_mont_x86_fold(
         .collect::<Vec<_>>();
     if shrd55.len() < 2
         || shr55.is_empty()
-        || !steps
-            .iter()
-            .any(|s| s.mnemonic == "shl" && s.operands.last().and_then(|o| x86_immediate(o)) == Some(9))
+        || !steps.iter().any(|s| {
+            s.mnemonic == "shl" && s.operands.last().and_then(|o| x86_immediate(o)) == Some(9)
+        })
     {
         return Err("montgomery-x86-rotate-no-55-rotation");
     }
@@ -3933,9 +3937,11 @@ fn classify_mont_x86_fold(
         return Err("montgomery-x86-rotate-no-mask");
     }
     if !steps.iter().any(|s| {
-        s.mnemonic == "adc" && s.operands.iter().skip(1).any(|o| {
-            x86_immediate(o) == Some(0xffff_ffff_ffff_fe00)
-        })
+        s.mnemonic == "adc"
+            && s.operands
+                .iter()
+                .skip(1)
+                .any(|o| x86_immediate(o) == Some(0xffff_ffff_ffff_fe00))
     }) {
         return Err("montgomery-x86-rotate-no-borrow-constant");
     }
@@ -4030,7 +4036,8 @@ fn classify_mont_rotate(
         .ok_or("montgomery-rotate-no-borrow-correction")?;
     let mask = (first_borrow..steps.len())
         .find(|&j| {
-            steps[j].mnemonic == "and" && steps[j].operands.last().and_then(|o| immediate(o)) == Some(0x1ff)
+            steps[j].mnemonic == "and"
+                && steps[j].operands.last().and_then(|o| immediate(o)) == Some(0x1ff)
         })
         .ok_or("montgomery-rotate-no-mask")?;
     if rot_first <= mask {
@@ -4226,8 +4233,7 @@ pub fn classify_byte_order_arm(
                 if !is_register(&dst) {
                     return Err("byte-order-ldrb-dest");
                 }
-                let (base, off) = arm_memory(&st.operands[1])
-                    .ok_or("byte-order-ldrb-memory")?;
+                let (base, off) = arm_memory(&st.operands[1]).ok_or("byte-order-ldrb-memory")?;
                 if let Some(seen) = &load_base {
                     if *seen != base {
                         return Err("byte-order-two-input-bases");
@@ -4272,8 +4278,7 @@ pub fn classify_byte_order_arm(
                     return Err("byte-order-str-operands");
                 }
                 let src = st.operands[0].clone();
-                let (base, off) = arm_memory(&st.operands[1])
-                    .ok_or("byte-order-str-memory")?;
+                let (base, off) = arm_memory(&st.operands[1]).ok_or("byte-order-str-memory")?;
                 if let Some(seen) = &store_base {
                     if *seen != base {
                         return Err("byte-order-two-output-bases");
@@ -4281,9 +4286,7 @@ pub fn classify_byte_order_arm(
                 }
                 store_base = Some(base);
                 let src_nr = arm_register_number(&src).ok_or("byte-order-str-source")?;
-                let (group, shifts) = groups
-                    .remove(&src_nr)
-                    .ok_or("byte-order-str-source")?;
+                let (group, shifts) = groups.remove(&src_nr).ok_or("byte-order-str-source")?;
                 let g = group.len();
                 if g == 0 || g > 8 {
                     return Err("byte-order-group-size");
@@ -4348,8 +4351,7 @@ pub fn classify_byte_store_arm(
                 }
                 let dst = &st.operands[0];
                 let nr = arm_register_number(dst).ok_or("byte-order-ldr-dest")?;
-                let (base, off) = arm_memory(&st.operands[1])
-                    .ok_or("byte-order-ldr-memory")?;
+                let (base, off) = arm_memory(&st.operands[1]).ok_or("byte-order-ldr-memory")?;
                 if let Some(seen) = &load_base {
                     if *seen != base {
                         return Err("byte-order-two-input-bases");
@@ -4363,10 +4365,8 @@ pub fn classify_byte_store_arm(
                 if st.operands.len() != 2 {
                     return Err("byte-order-strb-operands");
                 }
-                let nr = arm_register_number(&st.operands[0])
-                    .ok_or("byte-order-strb-source")?;
-                let (base, out) = arm_memory(&st.operands[1])
-                    .ok_or("byte-order-strb-memory")?;
+                let nr = arm_register_number(&st.operands[0]).ok_or("byte-order-strb-source")?;
+                let (base, out) = arm_memory(&st.operands[1]).ok_or("byte-order-strb-memory")?;
                 let (cur_nr, in_off, j) = current.ok_or("byte-order-strb-without-load")?;
                 if nr != cur_nr {
                     return Err("byte-order-strb-source");
@@ -4392,10 +4392,8 @@ pub fn classify_byte_store_arm(
                 if st.operands.len() != 3 {
                     return Err("byte-order-lsr-operands");
                 }
-                let nr = arm_register_number(&st.operands[0])
-                    .ok_or("byte-order-lsr-dest")?;
-                let sr = arm_register_number(&st.operands[1])
-                    .ok_or("byte-order-lsr-source")?;
+                let nr = arm_register_number(&st.operands[0]).ok_or("byte-order-lsr-dest")?;
+                let sr = arm_register_number(&st.operands[1]).ok_or("byte-order-lsr-source")?;
                 let shift = immediate(&st.operands[2]).ok_or("byte-order-lsr-shift")?;
                 let (cur_nr, in_off, j) = current.ok_or("byte-order-lsr-without-load")?;
                 if nr != sr || nr != cur_nr || shift != 8 || j == 0 {
@@ -4465,10 +4463,7 @@ fn x86_register(op: &str) -> Option<String> {
     }
     // r8..r15 with a d/w/b suffix: r8d/r8w/r8b -> r8.
     if let Some(rest) = name.strip_prefix('r') {
-        let digits: String = rest
-            .chars()
-            .take_while(|c| c.is_ascii_digit())
-            .collect();
+        let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
         if !digits.is_empty() {
             let tail = &rest[digits.len()..];
             if tail.is_empty() || matches!(tail, "d" | "w" | "b") {
@@ -4580,8 +4575,8 @@ pub fn classify_byte_order_x86(
                 match (dst_mem, src_mem) {
                     (None, Some((base, off, bytes))) => {
                         // Load: `mov REG, MEM`.
-                        let reg = x86_register(&st.operands[0])
-                            .ok_or("byte-order-mov-load-dest")?;
+                        let reg =
+                            x86_register(&st.operands[0]).ok_or("byte-order-mov-load-dest")?;
                         if let Some(seen) = &load_base {
                             if *seen != base {
                                 return Err("byte-order-two-input-bases");
@@ -4600,8 +4595,8 @@ pub fn classify_byte_order_x86(
                     }
                     (Some((base, off, bytes)), None) => {
                         // Store: `mov MEM, REG`.
-                        let reg = x86_register(&st.operands[1])
-                            .ok_or("byte-order-mov-store-source")?;
+                        let reg =
+                            x86_register(&st.operands[1]).ok_or("byte-order-mov-store-source")?;
                         if let Some(seen) = &store_base {
                             if *seen != base {
                                 return Err("byte-order-two-output-bases");
@@ -4790,8 +4785,7 @@ pub fn classify_word_arm(steps: &[Step]) -> Result<WordShape, &'static str> {
 
     // The split-mask / rotate / or byte reversal.
     if m == [
-        "mov", "mov", "and", "and", "ror", "orr", "mov", "mov", "and", "and", "ror",
-        "ror", "orr",
+        "mov", "mov", "and", "and", "ror", "orr", "mov", "mov", "and", "and", "ror", "ror", "orr",
     ] {
         let ok = word_operand(&body[4], 2) == "#0x20"
             && word_operand(&body[5], 0) == "x0"
@@ -4929,8 +4923,8 @@ pub fn classify_word_x86(steps: &[Step]) -> Result<WordShape, &'static str> {
 
     // The population-count bit twiddle ending in a multiply and shift.
     if m == [
-        "movabs", "mov", "shr", "and", "sub", "movabs", "mov", "and", "shr", "and", "add",
-        "mov", "shr", "add", "movabs", "and", "movabs", "imul", "shr",
+        "movabs", "mov", "shr", "and", "sub", "movabs", "mov", "and", "shr", "and", "add", "mov",
+        "shr", "add", "movabs", "and", "movabs", "imul", "shr",
     ] {
         let ok = word_operand(&body[0], 1) == "0x5555555555555555"
             && word_operand(&body[5], 1) == "0x3333333333333333"
@@ -5047,7 +5041,10 @@ impl FixedWidthShape {
 /// Parse an immediate operand in either the ARM `#`/`$` spelling.
 fn fixed_immediate(op: &str) -> Option<u64> {
     let t = op.trim();
-    let t = t.strip_prefix('#').or_else(|| t.strip_prefix('$')).unwrap_or(t);
+    let t = t
+        .strip_prefix('#')
+        .or_else(|| t.strip_prefix('$'))
+        .unwrap_or(t);
     let (negative, body) = match t.strip_prefix('-') {
         Some(rest) => (true, rest),
         None => (false, t),
@@ -5056,7 +5053,11 @@ fn fixed_immediate(op: &str) -> Option<u64> {
         Some(hex) => u64::from_str_radix(hex, 16).ok()?,
         None => body.parse::<u64>().ok()?,
     };
-    Some(if negative { 0u64.wrapping_sub(value) } else { value })
+    Some(if negative {
+        0u64.wrapping_sub(value)
+    } else {
+        value
+    })
 }
 
 /// The `csel`/`cmov` condition selects the first operand on `ne`.
@@ -5111,7 +5112,11 @@ fn fixed_select_arm(body: &[Step], limbs: usize, executed: usize) -> Option<Fixe
             return None;
         }
     }
-    Some(FixedWidthShape::new(FixedWidthIdiom::Select, limbs, executed))
+    Some(FixedWidthShape::new(
+        FixedWidthIdiom::Select,
+        limbs,
+        executed,
+    ))
 }
 
 /// The ARM zero-test: `ldp`/`orr` pair reductions, then the running `orr`s,
@@ -5142,7 +5147,11 @@ fn fixed_nonzero_arm(body: &[Step], limbs: usize, executed: usize) -> Option<Fix
     {
         return None;
     }
-    Some(FixedWidthShape::new(FixedWidthIdiom::NonZero, limbs, executed))
+    Some(FixedWidthShape::new(
+        FixedWidthIdiom::NonZero,
+        limbs,
+        executed,
+    ))
 }
 
 /// The ARM borrow-chain negation: a `subs`-headed chain of exactly `limbs`
@@ -5185,7 +5194,10 @@ fn fixed_neg_borrow_arm(body: &[Step], limbs: usize, executed: usize) -> Option<
     if !body[cmp_at + 1..].iter().any(|s| s.mnemonic == "csel") {
         return None;
     }
-    if !body[cmp_at + 1..].iter().any(|s| s.mnemonic == "str" || s.mnemonic == "stp") {
+    if !body[cmp_at + 1..]
+        .iter()
+        .any(|s| s.mnemonic == "str" || s.mnemonic == "stp")
+    {
         return None;
     }
     let mut shape = FixedWidthShape::new(FixedWidthIdiom::NegBorrow, limbs, executed);
@@ -5199,11 +5211,18 @@ fn fixed_neg_borrow_arm(body: &[Step], limbs: usize, executed: usize) -> Option<
 
 /// The ARM complement negation: a whole-word mask (`csetm`) applied with `eor`
 /// to every limb, with a top-limb `and` mask.
-fn fixed_neg_complement_arm(body: &[Step], limbs: usize, executed: usize) -> Option<FixedWidthShape> {
+fn fixed_neg_complement_arm(
+    body: &[Step],
+    limbs: usize,
+    executed: usize,
+) -> Option<FixedWidthShape> {
     if !body.iter().any(|s| s.mnemonic == "csetm") {
         return None;
     }
-    if !body.iter().any(|s| s.mnemonic == "csel" && s.operands.last().map(|c| c == "eq").unwrap_or(false)) {
+    if !body
+        .iter()
+        .any(|s| s.mnemonic == "csel" && s.operands.last().map(|c| c == "eq").unwrap_or(false))
+    {
         return None;
     }
     let eors = body.iter().filter(|s| s.mnemonic == "eor").count();
@@ -5212,7 +5231,10 @@ fn fixed_neg_complement_arm(body: &[Step], limbs: usize, executed: usize) -> Opt
     }
     let mask = body.iter().find_map(|s| {
         if s.mnemonic == "and" {
-            s.operands.get(2).and_then(|o| fixed_immediate(o)).filter(|m| *m != 0)
+            s.operands
+                .get(2)
+                .and_then(|o| fixed_immediate(o))
+                .filter(|m| *m != 0)
         } else {
             None
         }
@@ -5282,7 +5304,11 @@ fn fixed_select_x86(body: &[Step], limbs: usize, executed: usize) -> Option<Fixe
             return None;
         }
     }
-    Some(FixedWidthShape::new(FixedWidthIdiom::Select, limbs, executed))
+    Some(FixedWidthShape::new(
+        FixedWidthIdiom::Select,
+        limbs,
+        executed,
+    ))
 }
 
 /// The x86 zero-test: an OR reduction of every limb, a `mov $1`, and a
@@ -5299,12 +5325,22 @@ fn fixed_nonzero_x86(body: &[Step], limbs: usize, executed: usize) -> Option<Fix
     if fixed_immediate(set.operands.get(1)?) != Some(1) {
         return None;
     }
-    let moves = body[..executed - 2].iter().filter(|s| s.mnemonic == "mov").count();
-    let ors = body[..executed - 2].iter().filter(|s| s.mnemonic == "or").count();
+    let moves = body[..executed - 2]
+        .iter()
+        .filter(|s| s.mnemonic == "mov")
+        .count();
+    let ors = body[..executed - 2]
+        .iter()
+        .filter(|s| s.mnemonic == "or")
+        .count();
     if moves != 2 || ors + 1 != limbs {
         return None;
     }
-    Some(FixedWidthShape::new(FixedWidthIdiom::NonZero, limbs, executed))
+    Some(FixedWidthShape::new(
+        FixedWidthIdiom::NonZero,
+        limbs,
+        executed,
+    ))
 }
 
 /// The x86 borrow-chain negation: the selector/zero mask is completed by a
@@ -5318,8 +5354,14 @@ fn fixed_neg_borrow_x86(body: &[Step], limbs: usize, executed: usize) -> Option<
         return None;
     }
     // The borrow chain proper: a `sub` followed by carry-taking `sbb`s.
-    let subs = body[not_at + 1..].iter().filter(|s| s.mnemonic == "sub").count();
-    let sbbs = body[not_at + 1..].iter().filter(|s| s.mnemonic == "sbb").count();
+    let subs = body[not_at + 1..]
+        .iter()
+        .filter(|s| s.mnemonic == "sub")
+        .count();
+    let sbbs = body[not_at + 1..]
+        .iter()
+        .filter(|s| s.mnemonic == "sbb")
+        .count();
     if subs != 1 || sbbs + 1 < limbs {
         return None;
     }
@@ -5335,10 +5377,12 @@ fn fixed_neg_borrow_x86(body: &[Step], limbs: usize, executed: usize) -> Option<
 
 /// The x86 complement negation: a mask from `neg`/`sbb`, a selector test with
 /// `cmove`, then a whole-word `xor` applied to every limb and a top-limb `and`.
-fn fixed_neg_complement_x86(body: &[Step], limbs: usize, executed: usize) -> Option<FixedWidthShape> {
-    if !body.iter().any(|s| s.mnemonic == "neg")
-        || !body.iter().any(|s| s.mnemonic == "cmove")
-    {
+fn fixed_neg_complement_x86(
+    body: &[Step],
+    limbs: usize,
+    executed: usize,
+) -> Option<FixedWidthShape> {
+    if !body.iter().any(|s| s.mnemonic == "neg") || !body.iter().any(|s| s.mnemonic == "cmove") {
         return None;
     }
     let xors = body.iter().filter(|s| s.mnemonic == "xor").count();
@@ -5347,7 +5391,10 @@ fn fixed_neg_complement_x86(body: &[Step], limbs: usize, executed: usize) -> Opt
     }
     let mask = body.iter().find_map(|s| {
         if s.mnemonic == "and" {
-            s.operands.get(1).and_then(|o| fixed_immediate(o)).filter(|m| *m != 0)
+            s.operands
+                .get(1)
+                .and_then(|o| fixed_immediate(o))
+                .filter(|m| *m != 0)
         } else {
             None
         }
@@ -6112,9 +6159,7 @@ pub fn resolve_x86_exit(
         .iter()
         .position(|s| s.address == stated)
         .ok_or_else(|| {
-            format!(
-                "stated exit 0x{stated:x} is not an instruction boundary in the decoded slice"
-            )
+            format!("stated exit 0x{stated:x} is not an instruction boundary in the decoded slice")
         })?;
     if exit_idx > ret_step {
         return Err(format!(
@@ -6201,7 +6246,10 @@ fn is_branch(mnemonic: &str) -> bool {
 
 fn imm_is_one(op: &str) -> bool {
     let t = op.trim();
-    let t = t.strip_prefix('#').or_else(|| t.strip_prefix('$')).unwrap_or(t);
+    let t = t
+        .strip_prefix('#')
+        .or_else(|| t.strip_prefix('$'))
+        .unwrap_or(t);
     matches!(t, "1" | "0x1")
 }
 
@@ -6210,8 +6258,14 @@ fn imm_is_one(op: &str) -> bool {
 fn counter_update(step: &Step, arch: &str) -> Option<(String, LoopDirection)> {
     if arch == "x86" {
         match step.mnemonic.as_str() {
-            "dec" => step.operands.first().map(|r| (arch_upper(arch, r), LoopDirection::Down)),
-            "inc" => step.operands.first().map(|r| (arch_upper(arch, r), LoopDirection::Up)),
+            "dec" => step
+                .operands
+                .first()
+                .map(|r| (arch_upper(arch, r), LoopDirection::Down)),
+            "inc" => step
+                .operands
+                .first()
+                .map(|r| (arch_upper(arch, r), LoopDirection::Up)),
             _ => None,
         }
     } else {
@@ -6226,7 +6280,11 @@ fn counter_update(step: &Step, arch: &str) -> Option<(String, LoopDirection)> {
         if !imm_is_one(&step.operands[2]) {
             return None;
         }
-        let dir = if down { LoopDirection::Down } else { LoopDirection::Up };
+        let dir = if down {
+            LoopDirection::Down
+        } else {
+            LoopDirection::Up
+        };
         Some((arch_upper(arch, &step.operands[0]), dir))
     }
 }
@@ -6285,10 +6343,7 @@ fn x86_memory_operand(operand: &str) -> Option<(String, Option<String>)> {
 
 /// A dedicated flag-setting compare (not the counter update).
 fn is_dedicated_compare(mnemonic: &str) -> bool {
-    matches!(
-        mnemonic,
-        "cmp" | "cmn" | "tst" | "test" | "cmpq" | "testq"
-    )
+    matches!(mnemonic, "cmp" | "cmn" | "tst" | "test" | "cmpq" | "testq")
 }
 
 /// A flag branch whose condition is decided by a preceding flag write.
@@ -6301,8 +6356,18 @@ fn sets_flags(mnemonic: &str, arch: &str) -> bool {
     if arch == "x86" {
         matches!(
             mnemonic,
-            "dec" | "inc" | "sub" | "add" | "and" | "or" | "xor" | "neg"
-                | "cmp" | "cmpq" | "test" | "testq"
+            "dec"
+                | "inc"
+                | "sub"
+                | "add"
+                | "and"
+                | "or"
+                | "xor"
+                | "neg"
+                | "cmp"
+                | "cmpq"
+                | "test"
+                | "testq"
         )
     } else {
         matches!(
@@ -6320,7 +6385,13 @@ fn detect_index_select(steps: &[Step], head: usize, tail: usize) -> Option<Index
             let dst = step.operands[0].to_ascii_uppercase();
             let a = step.operands[1].to_ascii_uppercase();
             let b = step.operands[2].to_ascii_uppercase();
-            let loaded = if a != dst { a } else if b != dst { b } else { continue };
+            let loaded = if a != dst {
+                a
+            } else if b != dst {
+                b
+            } else {
+                continue;
+            };
             (dst, loaded, step.operands[3].to_ascii_uppercase())
         } else if (step.mnemonic.starts_with("cmov") || step.mnemonic == "cmove")
             && step.operands.len() >= 2
@@ -6428,10 +6499,39 @@ fn dest_reg(step: &Step, arch: &str) -> Option<String> {
     let m = step.mnemonic.as_str();
     let writes = matches!(
         m,
-        "mov" | "movn" | "movz" | "ldr" | "ldp" | "csel" | "csinc" | "csinv"
-            | "add" | "adds" | "sub" | "subs" | "and" | "ands" | "orr" | "bic"
-            | "lsl" | "lsr" | "asr" | "clz" | "rbit" | "mvn" | "neg" | "neg s"
-            | "xor" | "inc" | "dec" | "lea" | "shl" | "shr" | "sar" | "bsr" | "bsf"
+        "mov"
+            | "movn"
+            | "movz"
+            | "ldr"
+            | "ldp"
+            | "csel"
+            | "csinc"
+            | "csinv"
+            | "add"
+            | "adds"
+            | "sub"
+            | "subs"
+            | "and"
+            | "ands"
+            | "orr"
+            | "bic"
+            | "lsl"
+            | "lsr"
+            | "asr"
+            | "clz"
+            | "rbit"
+            | "mvn"
+            | "neg"
+            | "neg s"
+            | "xor"
+            | "inc"
+            | "dec"
+            | "lea"
+            | "shl"
+            | "shr"
+            | "sar"
+            | "bsr"
+            | "bsf"
     ) || m.starts_with("cmov");
     if !writes {
         return None;
@@ -6440,12 +6540,7 @@ fn dest_reg(step: &Step, arch: &str) -> Option<String> {
 }
 
 /// Classify a preamble write to `reg` as one of the witness seeds.
-fn classify_init(
-    step: &Step,
-    arch: &str,
-    reg: &str,
-    counter: &str,
-) -> Option<(WitnessInit, bool)> {
+fn classify_init(step: &Step, arch: &str, reg: &str, counter: &str) -> Option<(WitnessInit, bool)> {
     let m = step.mnemonic.as_str();
     if m == "inc" && arch == "x86" {
         return Some((WitnessInit::CountPlusOne, true));
@@ -6499,8 +6594,7 @@ fn detect_scan_witness(
     let mut limb: Option<String> = None;
     for step in &steps[head..tail] {
         let is_load = matches!(step.mnemonic.as_str(), "ldr" | "ldp")
-            || (arch == "x86"
-                && step.operands.iter().skip(1).any(|o| o.contains('[')));
+            || (arch == "x86" && step.operands.iter().skip(1).any(|o| o.contains('[')));
         if is_load {
             if let Some(r) = dest_reg(step, arch) {
                 limb = Some(r);
@@ -6518,7 +6612,11 @@ fn detect_scan_witness(
             };
             let a = canon_reg(arch, &step.operands[1]);
             let b = canon_reg(arch, &step.operands[2]);
-            let moved = if a.as_deref() != Some(dst.as_str()) { a } else { b };
+            let moved = if a.as_deref() != Some(dst.as_str()) {
+                a
+            } else {
+                b
+            };
             let Some(moved) = moved else { continue };
             (dst, moved, step.operands[3].to_ascii_uppercase())
         } else if step.mnemonic.starts_with("cmov") && step.operands.len() >= 2 {
@@ -6528,7 +6626,10 @@ fn detect_scan_witness(
             let Some(moved) = canon_reg(arch, &step.operands[1]) else {
                 continue;
             };
-            let cond = step.mnemonic.trim_start_matches("cmov").to_ascii_uppercase();
+            let cond = step
+                .mnemonic
+                .trim_start_matches("cmov")
+                .to_ascii_uppercase();
             (dst, moved, cond)
         } else {
             continue;
@@ -6592,7 +6693,10 @@ fn preamble_memory(steps: &[Step], head: usize, arch: &str) -> Vec<MemoryAccess>
         let store = if arch == "arm" {
             matches!(step.mnemonic.as_str(), "str" | "stp")
         } else {
-            step.operands.first().map(|o| o.contains('[')).unwrap_or(false)
+            step.operands
+                .first()
+                .map(|o| o.contains('['))
+                .unwrap_or(false)
         };
         for operand in &step.operands {
             let parsed = if arch == "arm" {
@@ -6601,11 +6705,7 @@ fn preamble_memory(steps: &[Step], head: usize, arch: &str) -> Vec<MemoryAccess>
                 x86_memory_operand(operand)
             };
             if let Some((base, index)) = parsed {
-                out.push(MemoryAccess {
-                    base,
-                    index,
-                    store,
-                });
+                out.push(MemoryAccess { base, index, store });
                 break;
             }
         }
@@ -6671,14 +6771,16 @@ fn distinct_load_bases(steps: &[Step], arch: &str, head: usize, tail: usize) -> 
     let mut bases: Vec<String> = Vec::new();
     for step in &steps[head..tail] {
         let store = matches!(step.mnemonic.as_str(), "str" | "stp")
-            || (arch == "x86" && step.operands.first().map(|o| o.contains('[')).unwrap_or(false));
+            || (arch == "x86"
+                && step
+                    .operands
+                    .first()
+                    .map(|o| o.contains('['))
+                    .unwrap_or(false));
         let load = if arch == "arm" {
             matches!(step.mnemonic.as_str(), "ldr" | "ldp")
         } else {
-            step.operands
-                .iter()
-                .skip(1)
-                .any(|o| o.contains('['))
+            step.operands.iter().skip(1).any(|o| o.contains('['))
         };
         if store || !load {
             continue;
@@ -6769,10 +6871,28 @@ fn step_regs(step: &Step, arch: &str) -> (Vec<String>, Vec<String>) {
         || (arch == "x86"
             && matches!(
                 step.mnemonic.as_str(),
-                "add" | "addq" | "adc" | "adcq" | "sub" | "subq" | "sbb" | "sbbq"
-                    | "and" | "andq" | "or" | "orq" | "xor" | "xorq"
-                    | "shl" | "shlq" | "shr" | "shrq" | "sar" | "sarq"
-                    | "imul" | "imulq"
+                "add"
+                    | "addq"
+                    | "adc"
+                    | "adcq"
+                    | "sub"
+                    | "subq"
+                    | "sbb"
+                    | "sbbq"
+                    | "and"
+                    | "andq"
+                    | "or"
+                    | "orq"
+                    | "xor"
+                    | "xorq"
+                    | "shl"
+                    | "shlq"
+                    | "shr"
+                    | "shrq"
+                    | "sar"
+                    | "sarq"
+                    | "imul"
+                    | "imulq"
             ));
     for (op_i, operand) in step.operands.iter().enumerate() {
         if !dest_is_read && op_i == 0 {
@@ -6819,9 +6939,7 @@ fn test_register(
             // The CFG flag model does not decode this branch condition (an ARM
             // `b.ne`).  Opt explicitly into the labelled non-CFG scan; the
             // `Unsupported` outcome makes the choice visible, it is not silent.
-            ReachingDefinition::Unsupported => {
-                reaching_flag_definition(steps, head, tail, arch)
-            }
+            ReachingDefinition::Unsupported => reaching_flag_definition(steps, head, tail, arch),
         };
         if let Some(definition) = definition {
             if is_dedicated_compare(&definition.mnemonic) {
@@ -6883,8 +7001,7 @@ fn phase_is_padding(steps: &[Step], arch: &str, phase: &LoopPhase) -> bool {
 fn is_arith_mnemonic(mnemonic: &str) -> bool {
     matches!(
         mnemonic,
-        "add" | "adds" | "adc" | "adcs" | "sub" | "subs" | "sbc" | "sbcs" | "sbb" | "neg"
-            | "negs"
+        "add" | "adds" | "adc" | "adcs" | "sub" | "subs" | "sbc" | "sbcs" | "sbb" | "neg" | "negs"
     )
 }
 
@@ -6937,7 +7054,12 @@ fn select_principal(cfg: &cfg::Cfg, steps: &[Step], arch: &str, phases: &[LoopPh
             continue;
         }
         let anchor = usize::from(phase_has_arith_anchor(steps, arch, p));
-        let key = (anchor, p.source_loads, p.tail_step - p.head_step, p.tail_step);
+        let key = (
+            anchor,
+            p.source_loads,
+            p.tail_step - p.head_step,
+            p.tail_step,
+        );
         if best.map_or(true, |(k, _)| key > k) {
             best = Some((key, i));
         }
@@ -7027,12 +7149,7 @@ fn detect_carry(
     // Highest carry-propagating word, else the top carried register.
     let register = carried
         .iter()
-        .filter(|(_, r)| {
-            write_step
-                .get(r)
-                .map(|m| carry_prop(m))
-                .unwrap_or(false)
-        })
+        .filter(|(_, r)| write_step.get(r).map(|m| carry_prop(m)).unwrap_or(false))
         .max_by_key(|(r_idx, _)| *r_idx)
         .or_else(|| carried.last())
         .map(|(_, r)| r.clone())
@@ -7128,8 +7245,10 @@ fn derive_phase(
         .find(|(r, _)| *r != counter)
         .map(|(r, d)| (r.clone(), *d));
     let test_step = if arch == "arm"
-        && matches!(steps[tail_step].mnemonic.as_str(), "cbz" | "cbnz" | "tbz" | "tbnz")
-    {
+        && matches!(
+            steps[tail_step].mnemonic.as_str(),
+            "cbz" | "cbnz" | "tbz" | "tbnz"
+        ) {
         tail_step
     } else {
         // The loop test is the last flag-setting step before the branch,
@@ -7226,7 +7345,13 @@ fn phase_stores_zero(steps: &[Step], phase: &LoopPhase) -> bool {
 /// Whether a register the loop accumulated is read after the last backward
 /// branch: the equality walk tests its OR-accumulator (`cmp X5,xzr`), and the
 /// x86 walk folds the accumulator through `neg`/`sbb` into the return value.
-fn detect_carried(steps: &[Step], arch: &str, acc: &str, tail_step: usize, ret_step: usize) -> bool {
+fn detect_carried(
+    steps: &[Step],
+    arch: &str,
+    acc: &str,
+    tail_step: usize,
+    ret_step: usize,
+) -> bool {
     steps[tail_step..ret_step].iter().any(|step| {
         step.operands
             .iter()
@@ -7280,15 +7405,15 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
     let mut memory: Vec<MemoryAccess> = Vec::new();
     for step in &steps[head_step..tail_step] {
         let store = matches!(step.mnemonic.as_str(), "str" | "stp")
-            || (arch == "x86" && step.operands.first().map(|o| o.contains('[')).unwrap_or(false));
+            || (arch == "x86"
+                && step
+                    .operands
+                    .first()
+                    .map(|o| o.contains('['))
+                    .unwrap_or(false));
         let load_arm = matches!(step.mnemonic.as_str(), "ldr" | "ldp");
         // Any x86 source operand may be a memory reference (`mov`, `or`, ...).
-        let load_x86 = arch == "x86"
-            && step
-                .operands
-                .iter()
-                .skip(1)
-                .any(|o| o.contains('['));
+        let load_x86 = arch == "x86" && step.operands.iter().skip(1).any(|o| o.contains('['));
         if !(store || load_arm || load_x86) {
             continue;
         }
@@ -7299,12 +7424,11 @@ pub fn analyze_loop(steps: &[Step], arch: &str) -> Result<Option<LoopPlan>, &'st
                 x86_memory_operand(operand)
             };
             if let Some((base, index)) = parsed {
-                if !memory.iter().any(|m| m.base == base && m.index == index && m.store == store) {
-                    memory.push(MemoryAccess {
-                        base,
-                        index,
-                        store,
-                    });
+                if !memory
+                    .iter()
+                    .any(|m| m.base == base && m.index == index && m.store == store)
+                {
+                    memory.push(MemoryAccess { base, index, store });
                 }
                 break;
             }
@@ -7856,13 +7980,19 @@ mod tests {
 
         // (b) a subtract-with-borrow step is inserted.
         let mut borrow = schoolbook_slice();
-        borrow.insert(5, Step::new(6, "sbcs", vec!["x7".into(), "x3".into(), "x5".into()]));
+        borrow.insert(
+            5,
+            Step::new(6, "sbcs", vec!["x7".into(), "x3".into(), "x5".into()]),
+        );
         assert_eq!(classify_mul(&borrow), MulClass::Other("borrow-chain"));
 
         // (c) a shifted-register accumulate constructs a diagonal.
         let mut shifted = schoolbook_slice();
         shifted[5].operands.push("lsl #33".into());
-        assert_eq!(classify_mul(&shifted), MulClass::Other("shifted-accumulate"));
+        assert_eq!(
+            classify_mul(&shifted),
+            MulClass::Other("shifted-accumulate")
+        );
 
         // (d) a sign materialisation replaces the plain carry capture.
         let mut sign = schoolbook_slice();
@@ -7873,11 +8003,11 @@ mod tests {
         );
 
         // (e) a slice with no 64x64 partial product at all.
-        let only_adds = steps(&[
-            ("adds", "x9 x9 x9"),
-            ("adcs", "x10 x10 x10"),
-        ]);
-        assert_eq!(classify_mul(&only_adds), MulClass::Other("no-partial-product"));
+        let only_adds = steps(&[("adds", "x9 x9 x9"), ("adcs", "x10 x10 x10")]);
+        assert_eq!(
+            classify_mul(&only_adds),
+            MulClass::Other("no-partial-product")
+        );
     }
 
     // --- x86 multiplication slice -----------------------------------------
@@ -7919,7 +8049,10 @@ mod tests {
 
     #[test]
     fn x86_schoolbook_slice_is_classified_schoolbook() {
-        assert_eq!(classify_mul_x86(&x86_schoolbook_slice()), MulClass::Schoolbook);
+        assert_eq!(
+            classify_mul_x86(&x86_schoolbook_slice()),
+            MulClass::Schoolbook
+        );
     }
 
     #[test]
@@ -7955,7 +8088,10 @@ mod tests {
 
         // (c) a shifted double-word step constructs a diagonal.
         let mut shifted = x86_schoolbook_slice();
-        shifted.insert(9, Step::new(10, "shld", vec!["r10".into(), "r9".into(), "0x1".into()]));
+        shifted.insert(
+            9,
+            Step::new(10, "shld", vec!["r10".into(), "r9".into(), "0x1".into()]),
+        );
         assert_eq!(
             classify_mul_x86(&shifted),
             MulClass::Other("shifted-accumulate")
@@ -7964,7 +8100,10 @@ mod tests {
         // (d) a real logical xor (different operands) is not the zeroing idiom.
         let mut logical = x86_schoolbook_slice();
         logical[5].operands = vec!["r9".into(), "r10".into()];
-        assert_eq!(classify_mul_x86(&logical), MulClass::Other("xor-not-zeroing"));
+        assert_eq!(
+            classify_mul_x86(&logical),
+            MulClass::Other("xor-not-zeroing")
+        );
 
         // (d2) a conditional move is a sign/select correction.
         let mut select = x86_schoolbook_slice();
@@ -8000,11 +8139,17 @@ mod tests {
             ("add", &["r8", "rax"]),
             ("adc", &["r9", "rdx"]),
         ]);
-        assert_eq!(classify_mul_x86(&doubling), MulClass::Other("shifted-accumulate"));
+        assert_eq!(
+            classify_mul_x86(&doubling),
+            MulClass::Other("shifted-accumulate")
+        );
 
         // (h) a slice with no `mul` at all.
         let only_add = x86_mul_steps(&[("add", &["r8", "rax"]), ("adc", &["r9", "rdx"])]);
-        assert_eq!(classify_mul_x86(&only_add), MulClass::Other("no-partial-product"));
+        assert_eq!(
+            classify_mul_x86(&only_add),
+            MulClass::Other("no-partial-product")
+        );
     }
 
     // --- x86 MULX + dual-carry slice --------------------------------------
@@ -8088,10 +8233,7 @@ mod tests {
             classify_mulx_dual_carry(&x86_schoolbook_slice()),
             Err("widen-multiply")
         );
-        let only_mulx = x86_mul_steps(&[(
-            "mulx",
-            &["r9", "r8", "qword ptr [rsi]"],
-        )]);
+        let only_mulx = x86_mul_steps(&[("mulx", &["r9", "r8", "qword ptr [rsi]"])]);
         assert_eq!(
             classify_mulx_dual_carry(&only_mulx),
             Err("dual-carry-missing-chain")
@@ -8956,11 +9098,7 @@ mod tests {
                 } else {
                     8
                 };
-                steps.push(step(
-                    idx,
-                    "extr",
-                    &["x3", "x2", prev, &format!("#{shift}")],
-                ));
+                steps.push(step(idx, "extr", &["x3", "x2", prev, &format!("#{shift}")]));
                 idx += 1;
             }
             steps.push(step(idx, "str", &["x3", &format!("[x0, #{out}]")]));
@@ -9068,16 +9206,16 @@ mod tests {
             Err("byte-order-not-a-permutation")
         );
         // A width beyond the word-list side is rejected outright.
-        assert_eq!(
-            classify_byte_order_arm(&s, 1, 9),
-            Err("byte-order-width")
-        );
+        assert_eq!(classify_byte_order_arm(&s, 1, 9), Err("byte-order-width"));
     }
 
     #[test]
     fn arm_byte_order_non_permutation_is_refused() {
         // The groups are swapped: limb 0 copies bytes 8..16 instead of 0..8.
-        let groups = vec![(8..16u64).collect::<Vec<_>>(), (0..8u64).collect::<Vec<_>>()];
+        let groups = vec![
+            (8..16u64).collect::<Vec<_>>(),
+            (0..8u64).collect::<Vec<_>>(),
+        ];
         assert_eq!(
             classify_byte_order_arm(&arm_word_store(&groups), 2, 16),
             Err("byte-order-not-a-permutation")
@@ -9087,7 +9225,11 @@ mod tests {
     fn arm_fixed_select_rows(limbs: usize) -> Vec<(&'static str, String)> {
         let mut rows: Vec<(&'static str, String)> = vec![("cmp", "x0 #0x0".to_string())];
         for k in 0..limbs {
-            let off = if k == 0 { String::new() } else { format!(" #{}", k * 8) };
+            let off = if k == 0 {
+                String::new()
+            } else {
+                format!(" #{}", k * 8)
+            };
             rows.push(("ldr", format!("x4 [x2{off}]")));
             rows.push(("ldr", format!("x0 [x3{off}]")));
             rows.push(("csel", "x4 x4 x0 ne".to_string()));
@@ -9219,7 +9361,11 @@ mod tests {
     fn x86_fixed_select(limbs: usize) -> Vec<Step> {
         let mut rows: Vec<(&str, String)> = vec![("test", "rdi, rdi".to_string())];
         for k in 0..limbs {
-            let off = if k == 0 { String::new() } else { format!("+0x{:x}", k * 8) };
+            let off = if k == 0 {
+                String::new()
+            } else {
+                format!("+0x{:x}", k * 8)
+            };
             rows.push(("mov", format!("rax, qword ptr [rdx{off}]")));
             rows.push(("mov", format!("r8, qword ptr [rcx{off}]")));
             rows.push(("cmove", "rax, r8".to_string()));
