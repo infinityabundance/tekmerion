@@ -1,0 +1,24 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_CORE_EXEC_RULE
+exec_ctor_mode=explicit
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/curve25519/bignum_optneg_p25519.o sha256=c0cb4f39af22d47feffd43122883f3c306e10a8dff3afe4e8f46bd8ff30196ab
+statement=/mnt/1tb_kingston/Tekmerion/.bench/xcii591/queries/x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT.txt sha256=536f2d2c026d0088652cced27001d2a470f4fc015afe642fc3503d77f7e5600c
+expected_statement_source=sealed-manifest (conclusion derived in capture)
+expected_object_sha256=c0cb4f39af22d47feffd43122883f3c306e10a8dff3afe4e8f46bd8ff30196ab
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=698565cf0ddcf8e59fe2fae2d6d9456127057167d50518c7aebc9bf210438766
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_optneg_p25519.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/xcii591/answers/x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT.txt sha256=57caaac9329448dcd899a244ab669fd11964cd05e7f4b322e448292c621f3b04
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/xcii591/workdirs/x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT/answer.fed sha256=57caaac9329448dcd899a244ab669fd11964cd05e7f4b322e448292c621f3b04
+===END MANIFEST===
+sealed_manifest=/mnt/1tb_kingston/Tekmerion/.bench/xcii591/capture-manifest.json sha256=86b2d29850f561d3d93c3e52fb976960e0f3854b0bdfc768caebb2916b2fea69
+sealed_manifest_statement_sha256=536f2d2c026d0088652cced27001d2a470f4fc015afe642fc3503d77f7e5600c
+expected_statement_sha256=a9e1b64fec0b04aea5db3faeb0979db86e7cd1e267bf8e3be156dbfad8e26ba2

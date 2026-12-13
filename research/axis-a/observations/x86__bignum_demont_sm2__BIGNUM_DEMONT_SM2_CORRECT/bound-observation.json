@@ -1,0 +1,463 @@
+{
+ "adjudicated_at_utc": "2026-12-13T16:47:02+00:00",
+ "adjudication": {
+  "adjudicator_exit": 0,
+  "adjudicator_sha256": "698565cf0ddcf8e59fe2fae2d6d9456127057167d50518c7aebc9bf210438766",
+  "answer_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae",
+  "bytes": 794391,
+  "checked_verdict": "theorem=BIGNUM_DEMONT_SM2_CORRECT conclusion_sha256=b15a7907998708064b4c0b10bdf79546c69f5a3cdaffe9ef960bfd1b9ab6a903 answer_sha256=cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae object_sha256=0c60e1e693cf0463f5c0b52e61d6ed2239c1f7286f452aa3c0eec1e9de715306 hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+  "conclusion_sha256": "b15a7907998708064b4c0b10bdf79546c69f5a3cdaffe9ef960bfd1b9ab6a903",
+  "encoding": "gzip",
+  "kernel_exit": 0,
+  "kernel_path": "/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3",
+  "object_sha256": "0c60e1e693cf0463f5c0b52e61d6ed2239c1f7286f452aa3c0eec1e9de715306",
+  "path": "research/axis-a/observations/x86__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/capture.log.gz",
+  "sha256": "ca8556e1f134d411ea86b0854de835133cc9c742622d35bf089e37d9ae54c4d3",
+  "statement_file_sha256": "ae21d0999e95c7ea2381dff0a3d4a691827d7d75ba4a96585c0d964067cea57d",
+  "task": "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
+ },
+ "arch": "x86",
+ "artifact": {
+  "bytes": 1272,
+  "path": ".bench/s2n-bignum/x86/sm2/bignum_demont_sm2.o",
+  "present": true,
+  "role": "compiled-object",
+  "sha256": "0c60e1e693cf0463f5c0b52e61d6ed2239c1f7286f452aa3c0eec1e9de715306",
+  "source": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/sm2/bignum_demont_sm2.o"
+ },
+ "audit_identity_split": {
+  "historical_audit_answer_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae",
+  "note": "The accepted-identity audit and the replay row name the historical harness answer; the sealed capture adjudicated the emitter-only answer. The certificate here binds the sealed capture's answer. A current-identity audit entry for the emitter-only answer must be produced by the shipped audit tool, not typed here.",
+  "replay_answer_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae",
+  "same": true,
+  "sealed_capture_answer_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae"
+ },
+ "certificate": {
+  "audit_answer_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae",
+  "bytes": 1969,
+  "emission_path": "",
+  "emitted": {
+   "bytes": 1969,
+   "path": "research/axis-a/observations/x86__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/answer.fed",
+   "present": true,
+   "role": "historical-emitter-answer",
+   "sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae",
+   "source": ".bench/xcii438/x86.emitter.answer (identical bytes)"
+  },
+  "origin": "sealed-capture",
+  "path": "research/axis-a/observations/x86__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/answer.fed",
+  "present": true,
+  "role": "answer-certificate",
+  "sealed_capture": {
+   "answer_fed": ".bench/xcii591/workdirs/x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT/answer.fed",
+   "answer_fed_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae"
+  },
+  "sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae"
+ },
+ "certificate_origin": "sealed-capture",
+ "command": "reconstructed-from-sealed-capture (no invocation line in the capture log)",
+ "configuration": {
+  "sha256": "4df36f5944d3b6b2a223fb185d863d39f34abb2614d06d6444a674128a9f307a",
+  "source": {
+   "arch": "x86",
+   "emission_path": "",
+   "engine": {
+    "capture_driver": {
+     "bytes": 29779,
+     "in_identity": false,
+     "name": "sealed_capture",
+     "path": "tools/sealed_capture.sh",
+     "present": true,
+     "recorded_in_capture_manifest": false,
+     "role": "capture-driver",
+     "sha256": "11595ba29e21f3b0c89a439751e2ddb949f17157d099e5b03536c54ef597e996",
+     "sha256_at_capture": "11595ba29e21f3b0c89a439751e2ddb949f17157d099e5b03536c54ef597e996",
+     "sha256_current": "11595ba29e21f3b0c89a439751e2ddb949f17157d099e5b03536c54ef597e996"
+    }
+   },
+   "kernel": {
+    "exec_ctor": "X86_MK_CORE_EXEC_RULE",
+    "exec_ctor_attempts": 1,
+    "exec_ctor_retried": false
+   }
+  }
+ },
+ "construction_binaries": {
+  "adjudicator": {
+   "bytes": 138377304,
+   "name": "adjudicate",
+   "path": "target/debug/adjudicate",
+   "present": true,
+   "role": "verdict-adjudicator",
+   "sha256": "698565cf0ddcf8e59fe2fae2d6d9456127057167d50518c7aebc9bf210438766"
+  },
+  "capture_driver": {
+   "bytes": 29779,
+   "in_identity": false,
+   "name": "sealed_capture",
+   "path": "tools/sealed_capture.sh",
+   "present": true,
+   "recorded_in_capture_manifest": false,
+   "role": "capture-driver",
+   "sha256": "11595ba29e21f3b0c89a439751e2ddb949f17157d099e5b03536c54ef597e996",
+   "sha256_at_capture": "11595ba29e21f3b0c89a439751e2ddb949f17157d099e5b03536c54ef597e996",
+   "sha256_current": "11595ba29e21f3b0c89a439751e2ddb949f17157d099e5b03536c54ef597e996"
+  },
+  "emitter": {
+   "name": "emitter",
+   "note": "the sealed capture did not record the emitter binary; the certificate is the sealed answer.fed (sha256 cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae)",
+   "present": false,
+   "role": "answer-emitter"
+  }
+ },
+ "dependencies": {
+  "axiom_mask_ids": [
+   1,
+   2,
+   3
+  ],
+  "nfrees": 0,
+  "nhyps": 0,
+  "sha256": "c81b4f0e0d016a359e505b2dbf015fc69cb7390d193317ba0f5e15492819d0b7"
+ },
+ "engine": {
+  "capture_driver": {
+   "bytes": 29779,
+   "in_identity": false,
+   "name": "sealed_capture",
+   "path": "tools/sealed_capture.sh",
+   "present": true,
+   "recorded_in_capture_manifest": false,
+   "role": "capture-driver",
+   "sha256": "11595ba29e21f3b0c89a439751e2ddb949f17157d099e5b03536c54ef597e996",
+   "sha256_at_capture": "11595ba29e21f3b0c89a439751e2ddb949f17157d099e5b03536c54ef597e996",
+   "sha256_current": "11595ba29e21f3b0c89a439751e2ddb949f17157d099e5b03536c54ef597e996"
+  },
+  "doc": {
+   "cargo_lock": {
+    "bytes": 2392,
+    "path": "Cargo.lock",
+    "present": true,
+    "sha256": "ceea1699a63f840fb4a1a88edf9223a4b29bfd9190692c78a8ece87adb60ccd3"
+   },
+   "dependency_closure": [
+    {
+     "name": "block-buffer",
+     "version": "0.10.4"
+    },
+    {
+     "name": "cfg-if",
+     "version": "1.0.5"
+    },
+    {
+     "name": "cpufeatures",
+     "version": "0.2.17"
+    },
+    {
+     "name": "crypto-common",
+     "version": "0.1.7"
+    },
+    {
+     "name": "digest",
+     "version": "0.10.7"
+    },
+    {
+     "name": "generic-array",
+     "version": "0.14.7"
+    },
+    {
+     "name": "libc",
+     "version": "0.2.191"
+    },
+    {
+     "name": "sha2",
+     "version": "0.10.9"
+    },
+    {
+     "name": "tekmerion",
+     "version": "0.5.1"
+    },
+    {
+     "name": "typenum",
+     "version": "1.20.1"
+    },
+    {
+     "name": "version_check",
+     "version": "0.9.5"
+    }
+   ],
+   "engine_binaries": [
+    {
+     "bytes": 138377304,
+     "name": "adjudicate",
+     "path": "target/debug/adjudicate",
+     "present": true,
+     "role": "verdict-adjudicator",
+     "sha256": "698565cf0ddcf8e59fe2fae2d6d9456127057167d50518c7aebc9bf210438766"
+    },
+    {
+     "bytes": 17409472,
+     "name": "ocamlc",
+     "path": ".bench/hol-light-stamp3/_opam/bin/ocamlc",
+     "present": true,
+     "role": "unit-typechecker",
+     "sha256": "892aa7b4679ad572ade8fd2ed800b574984e627b62c34ad312232eca6eac7a06"
+    },
+    {
+     "bytes": 4468813,
+     "name": "ocamlopt.byte",
+     "path": ".bench/hol-light-stamp3/_opam/bin/ocamlopt.byte",
+     "present": true,
+     "role": "kernel-compiler",
+     "sha256": "ffe9de50aaa5fd20c839e8a6bc8d3755dca64443d5640e9847861b4189f2f41a"
+    },
+    {
+     "bytes": 4520456,
+     "name": "ocamlfind",
+     "path": ".bench/hol-light-stamp3/_opam/bin/ocamlfind",
+     "present": true,
+     "role": "linker-driver",
+     "sha256": "6e28015642f09be5a9f1010ca3ca2a8b3f172d7a629693f135332e46f39286e4"
+    },
+    {
+     "bytes": 28213384,
+     "name": "sealed",
+     "path": ".bench/xcii591/workdirs/x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT/sealed.exe",
+     "present": true,
+     "role": "kernel-runner",
+     "sha256": "d609e83c496ace288d157b01f564e6329a6671d461510a7871f25c812a85bf1c"
+    },
+    {
+     "bytes": 8218,
+     "name": "cap.sh",
+     "path": "tools/cap.sh",
+     "present": true,
+     "role": "resource-wrapper",
+     "sha256": "c5e2692312d1d44aed6a9f14507c7cab6f52a940d092e199519cf4af05237c47"
+    }
+   ]
+  },
+  "identity_sha256": "1f8040f5c0737ad4cfb7c70ca8e122dad375abee657622b1157fbe8df74e8fd1"
+ },
+ "exposure": "development-exposed",
+ "exposure_record": "research/axis-a/disclosed-development-allowlist.json",
+ "kernel": {
+  "doc": {
+   "hol": {
+    "entry_point": {
+     "bytes": 1808,
+     "name": "hol.sh",
+     "path": ".bench/hol-light-stamp3/hol.sh",
+     "present": true,
+     "sha256": "acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e"
+    },
+    "library": [
+     {
+      "bytes": 3353,
+      "name": "hol_lib.cmxa",
+      "path": ".bench/hol-light-stamp3/hol_lib.cmxa",
+      "present": true,
+      "sha256": "789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970"
+     },
+     {
+      "bytes": 1320,
+      "name": "x25_defs.cmx",
+      "path": ".bench/xcii34/gen/x25_defs.cmx",
+      "present": true,
+      "sha256": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405"
+     },
+     {
+      "bytes": 1510,
+      "name": "x25_defs.cmi",
+      "path": ".bench/xcii34/gen/x25_defs.cmi",
+      "present": true,
+      "sha256": "8002e8e6d68d4eabb4d5fee37d698e072ddbf81004c99c1b75fc68656e8e8e62"
+     },
+     {
+      "bytes": 887,
+      "name": "x25_defs.ml",
+      "path": ".bench/xcii34/gen/x25_defs.ml",
+      "present": true,
+      "sha256": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8"
+     },
+     {
+      "bytes": 277837,
+      "name": "x25_prelude_x86.cmx",
+      "path": ".bench/xcii34/gen/x25_prelude_x86.cmx",
+      "present": true,
+      "sha256": "8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484"
+     },
+     {
+      "bytes": 146470,
+      "name": "x25_prelude_x86.cmi",
+      "path": ".bench/xcii34/gen/x25_prelude_x86.cmi",
+      "present": true,
+      "sha256": "cb9f66706664e556c9d382a20e95d7cca452bc1a817a16e4886a7bbfb17455e0"
+     },
+     {
+      "bytes": 2284763,
+      "name": "x25_prelude_x86.ml",
+      "path": ".bench/xcii34/gen/x25_prelude_x86.ml",
+      "present": true,
+      "sha256": "96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6"
+     }
+    ]
+   },
+   "kernel_library": [
+    {
+     "bytes": 27507,
+     "name": "w1_hol_capture.ml",
+     "path": "tools/w1_hol_capture.ml",
+     "present": true,
+     "role": "structured-verdict-producer-source",
+     "sha256": "0844cba27688038947dcf78bc6bd148b2641220f3e95a97865c51d20fe0bd6f1"
+    },
+    {
+     "bytes": 14288,
+     "name": "sealed.ml",
+     "path": "research/axis-a/observations/x86__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/run/sealed.ml",
+     "present": true,
+     "role": "run-script",
+     "sha256": "8b5d089e1d1a0d34f5c3c6b5860c577bb49454d320b24a69f7a6af1fb119771e"
+    },
+    {
+     "bytes": 0,
+     "name": "sealed.mli",
+     "path": "research/axis-a/observations/x86__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/run/sealed.mli",
+     "present": true,
+     "role": "run-interface",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+     "bytes": 123,
+     "name": "setup.stub",
+     "path": "research/axis-a/observations/x86__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/run/setup.stub",
+     "present": true,
+     "role": "object-binding",
+     "sha256": "131f7e93859df40302e376d26c38673d13b416d69b9772918ee2da2d966560ed"
+    }
+   ]
+  },
+  "exec_ctor": "X86_MK_CORE_EXEC_RULE",
+  "exec_ctor_attempts": 1,
+  "exec_ctor_retried": false,
+  "identity_sha256": "178ff7c763e97f1a2c5ea5a61e377e3d360e7f00e70bda2746dcb1bd510f9e3c"
+ },
+ "keys": {
+  "K_construction": "64f7aecc78eac9dcf5491798ff843588e222153b15cd6088ec156d327be78b26",
+  "K_observation": "88fdac5224bb826ba24ed2d7eb0e415a2385f86c0e06d6c806937f74f0855848",
+  "K_proof": "9158b31c5701d0e1e7219e6c7c10aefbfbcc25ca84e4b069c772ff614148dc1c"
+ },
+ "observation": {
+  "answer_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae",
+  "arch": "x86",
+  "axiom_mask_ids": [
+   1,
+   2,
+   3
+  ],
+  "identity": "sealed-capture-adjudication/dev-exposed",
+  "nfrees": 0,
+  "nhyps": 0,
+  "sha256": "7ace2a2dce574da7caf30e2174e3103761ebca508387e7d1dc72fb448c35756b",
+  "status": "checked",
+  "task": "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
+ },
+ "reconstruction": {
+  "built_at_utc": "2026-12-13T17:06:00+00:00",
+  "captured_at_utc": "2026-12-13T16:47:02+00:00",
+  "historical_adjudicator": "target/debug/adjudicate",
+  "historical_adjudicator_sha256": "698565cf0ddcf8e59fe2fae2d6d9456127057167d50518c7aebc9bf210438766",
+  "manifest_does_not_record": [
+   "sealed.exe",
+   "ocamlc",
+   "ocamlopt.byte",
+   "ocamlfind",
+   "cap.sh",
+   "capture_driver"
+  ],
+  "method": "forensic reconstruction from an existing sealed capture",
+  "no_hol_run": true,
+  "no_new_capture": true,
+  "note": "Only the adjudicator identity is pinned by the sealed manifest. sealed.exe is the captured runner from the capture workdir; the OCaml tools, cap.sh and the capture driver are the bytes available at forensic build time, recorded as such and reported if they drift.",
+  "schema": "bound-observation-reconstruction/1",
+  "source_capture_log": ".bench/xcii591/captures/x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT.log",
+  "source_capture_log_sha256": "ca8556e1f134d411ea86b0854de835133cc9c742622d35bf089e37d9ae54c4d3",
+  "source_capture_workdir": ".bench/xcii591/workdirs/x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
+ },
+ "resource": {
+  "cap": "12G",
+  "peak_lines": [
+   {
+    "max_process_vmhwm_kb": 312180,
+    "sampled_group_peak_rss_kb": 312180
+   },
+   {
+    "max_process_vmhwm_kb": 6208,
+    "sampled_group_peak_rss_kb": 39660
+   }
+  ],
+  "source": "historical capture log",
+  "timeout_s": 1800
+ },
+ "schema": "bound-observation/v1",
+ "semantics": {
+  "bytes": 2515,
+  "path": ".bench/s2n-bignum/x86/proofs/base.ml",
+  "present": true,
+  "role": "isa-semantics-model",
+  "sha256": "0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527"
+ },
+ "statement": {
+  "bytes": 682,
+  "capture_source": ".bench/xcii591/queries/x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT.txt",
+  "expected_statement_sha256": "b15a7907998708064b4c0b10bdf79546c69f5a3cdaffe9ef960bfd1b9ab6a903",
+  "file_sha256": "ae21d0999e95c7ea2381dff0a3d4a691827d7d75ba4a96585c0d964067cea57d",
+  "path": "research/axis-a/observations/x86__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/statement.txt",
+  "present": true,
+  "role": "specification-statement",
+  "sha256": "ae21d0999e95c7ea2381dff0a3d4a691827d7d75ba4a96585c0d964067cea57d",
+  "source": ".bench/problems.json#x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT.query"
+ },
+ "target_manifest": {
+  "bytes": 50878,
+  "path": "research/sealed/targets.json",
+  "present": true,
+  "role": "frozen-target-manifest",
+  "sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605"
+ },
+ "task": "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+ "transcript": {
+  "bytes": 794391,
+  "encoding": "gzip",
+  "path": "research/axis-a/observations/x86__bignum_demont_sm2__BIGNUM_DEMONT_SM2_CORRECT/capture.log.gz",
+  "sha256": "ca8556e1f134d411ea86b0854de835133cc9c742622d35bf089e37d9ae54c4d3",
+  "verdict_line": {
+   "axiom_mask": "1,2,3",
+   "conclusion_sha256": "b15a7907998708064b4c0b10bdf79546c69f5a3cdaffe9ef960bfd1b9ab6a903",
+   "frees": "0",
+   "hyp": "0",
+   "object_sha256": "0c60e1e693cf0463f5c0b52e61d6ed2239c1f7286f452aa3c0eec1e9de715306",
+   "status": "checked",
+   "theorem": "BIGNUM_DEMONT_SM2_CORRECT"
+  },
+  "workdir_path": ".bench/xcii591/captures/x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT.log"
+ },
+ "verdict": {
+  "adjudicator_exit": 0,
+  "axiom_mask_ids": [
+   1,
+   2,
+   3
+  ],
+  "conclusion_sha256": "b15a7907998708064b4c0b10bdf79546c69f5a3cdaffe9ef960bfd1b9ab6a903",
+  "kernel_exit": 0,
+  "nfrees": 0,
+  "nhyps": 0,
+  "object_sha256": "0c60e1e693cf0463f5c0b52e61d6ed2239c1f7286f452aa3c0eec1e9de715306",
+  "sha256": "7200b5d3c2b23d768f69608e315f4923d33e80b412a3e1968a6df71eb2ed73e9",
+  "status": "checked",
+  "theorem": "BIGNUM_DEMONT_SM2_CORRECT"
+ },
+ "workdir": ".bench/xcii591/workdirs/x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
+}

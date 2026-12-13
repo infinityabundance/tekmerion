@@ -7272,6 +7272,110 @@
    "rerun": true,
    "rerun_receipt": "research/receipts/xcii584-demont-p256k1-replay.md",
    "construction": "generated:research/receipts/xcii583-benchmark-folds.md"
+  },
+  {
+   "task": "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 1.781029,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x592demontsm2",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_demont_sm2.ml",
+   "benchmark_template": "ml_files/x86/bignum_demont_sm2.ml",
+   "answer_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii592-demont-sm2-replay.md",
+   "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
+  },
+  {
+   "task": "x86.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 0.496015,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x592modsm24",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_mod_sm2_4.ml",
+   "benchmark_template": "ml_files/x86/bignum_mod_sm2_4.ml",
+   "answer_sha256": "dfc1956a89f549196685ebe80c899eb98dbce4292d8ec1f818486a0a3a05de5b",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii592-mod-sm2-4-replay.md",
+   "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
+  },
+  {
+   "task": "arm.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+   "arch": "arm",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 0.384029,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x592optnegsm2",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_optneg_sm2.ml",
+   "benchmark_template": "ml_files/arm/bignum_optneg_sm2.ml",
+   "answer_sha256": "be8a69448688166520ccb35ab61a5e50cd9a93a8d45d1fcaac3d22d1f3942958",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii592-optneg-sm2-replay.md",
+   "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
+  },
+  {
+   "task": "x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 0.582837,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x592optnegp25519",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_optneg_p25519.ml",
+   "benchmark_template": "ml_files/x86/bignum_optneg_p25519.ml",
+   "answer_sha256": "57caaac9329448dcd899a244ab669fd11964cd05e7f4b322e448292c621f3b04",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii592-optneg-p25519-replay.md",
+   "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
   }
  ],
  "supersedes": {
@@ -12595,5 +12699,175 @@
    }
   ],
   "note": "One replay-evidence PASS row added (mask [1,2,3], nhyps 0, nfrees 0, registry 3 / axioms 3 in the genuine stamp3 session). The row is the dependency-closed half of p256k1 admission; the coverage flip and fold are recorded in research/receipts/xcii584-p256k1-coverage.md. The top-level foundational_closure headline describes the admitted population and is unchanged by this append."
+ },
+ "xcii592_extension": {
+  "receipt": "research/receipts/xcii592-four-dev-replay.md",
+  "repo_branch": "staging",
+  "repo_head": "d4e7e34",
+  "question": "Do the four XCII.591 checked, development-exposed answers (x86 demont_sm2, x86 mod_sm2_4, arm optneg_sm2, x86 optneg_p25519), each returned OK by the unmodified official evaluator (XCII.592), also close in the genuine stamped s2n-bignum session?",
+  "tasks": 4,
+  "closed": 4,
+  "passes": 4,
+  "answer_source": "the adjudicated answer bytes fed to the XCII.592 evaluator: .bench/xcii591/workdirs/<task>/answer.fed (sha256 re-asserted by the generator before substitution)",
+  "session_control": {
+   "registry": 3,
+   "axioms": 3,
+   "refl_mask": [],
+   "injected_axiom_mask": [
+    4
+   ]
+  },
+  "method": "XCII.34 harness (gen_x592.py following gen_x584.py/gen_x569.py/gen_x565.py/gen_x245.py): each adjudicated answer is inserted verbatim as the binding `x592_tac`, replacing the _CORRECT proof tactic in the defining upstream file by mechanical text substitution (statement kept from the located block; digest-gated); genuine inlined X25 prelude/defs; stamp3 per-theorem axiom mask. The answer is bound to a `let` and handed to `prove` rather than inlined beside the statement. The benchmark's cheated ml_files corpus is never loaded.",
+  "masks": {
+   "distinct": [
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   "all_standard": true
+  },
+  "chunks": [
+   {
+    "chunk": "x592demontsm2",
+    "arch": "x86",
+    "tasks": 1,
+    "task_local_wall_s": 1.781029,
+    "free_g_before": 97,
+    "cap_line": "cap.sh: group=312890 rc=0 sampled_group_peak_rss_kb=312996 max_process_vmhwm_kb=312996"
+   },
+   {
+    "chunk": "x592modsm24",
+    "arch": "x86",
+    "tasks": 1,
+    "task_local_wall_s": 0.496015,
+    "free_g_before": 97,
+    "cap_line": "cap.sh: group=314111 rc=0 sampled_group_peak_rss_kb=306644 max_process_vmhwm_kb=306644"
+   },
+   {
+    "chunk": "x592optnegsm2",
+    "arch": "arm",
+    "tasks": 1,
+    "task_local_wall_s": 0.384029,
+    "free_g_before": 97,
+    "cap_line": "cap.sh: group=315458 rc=0 sampled_group_peak_rss_kb=174912 max_process_vmhwm_kb=174912"
+   },
+   {
+    "chunk": "x592optnegp25519",
+    "arch": "x86",
+    "tasks": 1,
+    "task_local_wall_s": 0.582837,
+    "free_g_before": 97,
+    "cap_line": "cap.sh: group=316230 rc=0 sampled_group_peak_rss_kb=305776 max_process_vmhwm_kb=305776"
+   }
+  ],
+  "rows": [
+   {
+    "task": "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+    "arch": "x86",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 1.781029,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x592demontsm2",
+    "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_demont_sm2.ml",
+    "benchmark_template": "ml_files/x86/bignum_demont_sm2.ml",
+    "answer_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii592-demont-sm2-replay.md",
+    "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
+   },
+   {
+    "task": "x86.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT",
+    "arch": "x86",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 0.496015,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x592modsm24",
+    "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_mod_sm2_4.ml",
+    "benchmark_template": "ml_files/x86/bignum_mod_sm2_4.ml",
+    "answer_sha256": "dfc1956a89f549196685ebe80c899eb98dbce4292d8ec1f818486a0a3a05de5b",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii592-mod-sm2-4-replay.md",
+    "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
+   },
+   {
+    "task": "arm.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+    "arch": "arm",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 0.384029,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x592optnegsm2",
+    "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_optneg_sm2.ml",
+    "benchmark_template": "ml_files/arm/bignum_optneg_sm2.ml",
+    "answer_sha256": "be8a69448688166520ccb35ab61a5e50cd9a93a8d45d1fcaac3d22d1f3942958",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii592-optneg-sm2-replay.md",
+    "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
+   },
+   {
+    "task": "x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT",
+    "arch": "x86",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 0.582837,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x592optnegp25519",
+    "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_optneg_p25519.ml",
+    "benchmark_template": "ml_files/x86/bignum_optneg_p25519.ml",
+    "answer_sha256": "57caaac9329448dcd899a244ab669fd11964cd05e7f4b322e448292c621f3b04",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii592-optneg-p25519-replay.md",
+    "construction": "generated:research/receipts/xcii591-disclosed-dev.md"
+   }
+  ],
+  "note": "Four replay-evidence PASS rows added (mask [1,2,3], nhyps 0, nfrees 0, registry 3 / axioms 3 in the genuine stamp3 session each). These are the dependency-closed halves of the four development-exposed admissions; the coverage flip and fold are recorded in research/receipts/xcii592-dev-admission.md. The top-level foundational_closure headline describes the admitted population and is unchanged by this append."
  }
 }

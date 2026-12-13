@@ -3,10 +3,10 @@
  "engine_sha256": "3452b0ab12ec2af148537293eea035c8149b217bac30e45aad9163d4443a4cb1",
  "generated_by": "tools/current_evidence.py",
  "kernel_environment_sha256": "1e9f1b3901ced3a0c23b869542e4023ff4d0fa77c2a49d706ec320ca268506d4",
- "ledger_sha256": "fd28ace4e777bb337614c9fb4bf3ba3999b2ca0dbe1417e288621e7d3c6ead7b",
+ "ledger_sha256": "353b0c59eb02eb6ba8694492ab5ac2b8335b3fbcfef5276ac5ab5cced3f871ef",
  "missing": [],
  "note": "answer_sha256 is the accepted/current identity after folding the validated identity-rebinding extensions over the base replay rows; it is not a fresh emission",
- "replay_sha256": "fd28ace4e777bb337614c9fb4bf3ba3999b2ca0dbe1417e288621e7d3c6ead7b",
+ "replay_sha256": "353b0c59eb02eb6ba8694492ab5ac2b8335b3fbcfef5276ac5ab5cced3f871ef",
  "schema": "tekmerion.current-identity-audit.v1",
  "source": "research/receipts/xcii25-dependency-closed-replay.json",
  "target_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
@@ -570,6 +570,12 @@
    "task": "arm.bignum_optneg_p521.BIGNUM_OPTNEG_P521_CORRECT"
   },
   {
+   "answer_sha256": "be8a69448688166520ccb35ab61a5e50cd9a93a8d45d1fcaac3d22d1f3942958",
+   "arch": "arm",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "arm.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT"
+  },
+  {
    "answer_sha256": "6d1dfd15f1786219dcbc21457b68e510fa7b45ffeb77002f436bf46932d5d361",
    "arch": "arm",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
@@ -882,6 +888,12 @@
    "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT"
   },
   {
+   "answer_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
+  },
+  {
    "answer_sha256": "81fa3ad9af1e042d2fe90a8894de5dad301d1a9b9fb12627943da0f02789933b",
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
@@ -1096,6 +1108,12 @@
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "x86.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT"
+  },
+  {
+   "answer_sha256": "dfc1956a89f549196685ebe80c899eb98dbce4292d8ec1f818486a0a3a05de5b",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT"
   },
   {
    "answer_sha256": "8a05b6b00383dd365425fa534f9056d67f02165d1bf6c46ab14453e9a4d90c04",
@@ -1342,6 +1360,12 @@
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "x86.bignum_optneg.BIGNUM_OPTNEG_CORRECT"
+  },
+  {
+   "answer_sha256": "57caaac9329448dcd899a244ab669fd11964cd05e7f4b322e448292c621f3b04",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT"
   },
   {
    "answer_sha256": "e8dd288c11bb30fe4802ee858603c3ccd10cb28f533443a27fbfb071eb7d57b5",
