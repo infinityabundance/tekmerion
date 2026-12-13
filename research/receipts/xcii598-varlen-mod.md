@@ -1690,3 +1690,153 @@ cargo clippy --offline --all-targets             rc=0 (no warnings)
 ```text
  M research/receipts/xcii598-varlen-mod.md
 ```
+
+---
+
+## 18. Continuation — the fold-2 bridge: word-add split proved, telescoping composition blocked (XCII.598i)
+
+### 18.1 What was attempted
+
+The brief's bridge is
+
+```text
+w12 + B*w13 + B^2*w14 + B^3*w15 = (w7 + B*w8 + B^2*w9 + B^3*w10) + c10
+```
+
+with `B = 2^64`, `wK = val sum_sK`, `c10 = bitval carry_s10`. The plan was to
+derive it from the fold-2 word-add semantics. The fold-2 register links are all
+present in the live context (`c1n4m` log):
+
+```text
+470 read R8 s12  = word_add (read R8 s11) (read RBP s11)
+528 read R9 s13  = word_add (read R9 s12) (word (bitval (read CF s12)))
+588 read R10 s14 = word_add (read R10 s13) (word (bitval (read CF s13)))
+650 read R11 s15 = word_add (read R11 s14) (word (bitval (read CF s14)))
+407 read R8 s11 = sum_s7    462 read R9 s12 = sum_s8    519 read R10 s13 = sum_s9
+578 read R11 s14 = sum_s10  484 read R8 s12 = sum_s12   541 read R9 s13 = sum_s13
+600 read R10 s14 = sum_s14  661 read R11 s15 = sum_s15  427 read RBP s11 = word (bitval carry_s10)
+479 read CF s12 <=> B <= w7 + c10   (and the s13/s14/s15 CF analogues)
+```
+
+So the intended derivation is: with `kk := (… ) DIV B`,
+`w12 + B*k12 = w7 + c10`, `w13 + B*k13 = w8 + k12`, `w14 + B*k14 = w9 + k13`,
+`w15 + B*k15 = w10 + k14`; multiplying by `1,B,B^2,B^3` and summing cancels the
+carries to give `F1 + E*k15 = w1 + c10` (`E = B^4`); and `k15 = 0` from
+`F1 < E`, `w1 + c10 < E`, so `F1 = w1 + c10`.
+
+### 18.2 Proved (kernel-checked)
+
+`DEV_WORDADD_SPLIT` — the word-add carry split, added to
+`research/dev-corpus/mod/dev_moduli_mod.ml` and load-checked
+(`chk.exe`: `WORDADD ok len=124`):
+
+```text
+|- !(x:int64) (y:int64).
+     val(word_add x y) +
+     18446744073709551616 * ((val x + val y) DIV 18446744073709551616)
+     = val x + val y
+```
+
+Proof: `VAL_WORD_ADD` reduces the limb to `(val x + val y) MOD B`; the
+`CONJUNCT1 DIVISION_SIMP` instance `m DIV B * B + m MOD B = m` (rewritten by
+`MULT_SYM`) and a linear `ARITH_TAC` close it (`bridge5.exe`:
+`WORDADD_SPLIT_DIV: PROVED`). The `bitval(B<=N) = N DIV B` companion
+(`bitval` of the CF) is the same `DIV_UNIQ` shape but was not finalised
+(`EXISTS_TAC` type-inference snag under the 300 s probe); it is a one-line
+`DIV_UNIQ` fact, not the blocker.
+
+### 18.3 The blocker: composing the splits into `F1 = w1 + c10`
+
+The four carry equations do telescope **mathematically** to
+`F1 + E*k15 = w1 + c10`, but every available tactic that can consume the
+equation hypotheses fails on the concrete `2^64/2^128/2^192/2^256`
+coefficients:
+
+```text
+TELSUM (F1 + E*k15 = w1 + c10 from the 4 carry eqs)   ARITH_TAC → linear_ineqs: no contradiction
+FOLD2  (F1 = w1 + c10, all bounds)                    ARITH_TAC → allocation failure during GC (2.88 GB, 3G)
+ring telescoping (symbolic B, over reals)             CONV_TAC REAL_RING → Failure("find")   (REAL_RING proves a
+                                                       closed identity; it cannot use equational hypotheses)
+same, via MESON_TAC[DIVISION_SIMP;MULT_SYM;ADD_SYM]   search blow-up, cap.sh TIMEOUT (rc=124)
+```
+
+So the arithmetic is the same wall recorded in §17.3: `ARITH_TAC`/`REAL_ARITH`
+report `linear_ineqs: no contradiction` on a *true* linear identity once the
+`2^64…2^256` coefficients are concrete, and abort at 2.88 GB on the summed form;
+`REAL_RING` cannot accept the hypotheses; `MESON` diverges. A hand-built
+`AP_TERM`/`MK_COMB`/`ADD_AC` telescoping (multiply each carry equation by
+`B^i`, add, cancel the common `B*k12+B^2*k13+B^3*k14`) would avoid ARITH, but it
+is a fresh mechanism and was not built.
+
+### 18.4 Boundary recorded; stop
+
+- `DEV_WORDADD_SPLIT`: **proved** and persisted (`dev_moduli_mod.ml`).
+- Fold-2 bridge (`F1 = w1 + c10`): **not closed** — the split-to-telescope
+  composition cannot be discharged by `ARITH_TAC`/`REAL_ARITH`/`REAL_RING`/`MESON`
+  at 3 G.
+
+Per the brief ("if the bridge does not close, record the exact goal and stop; no
+new mechanism") the bridge work was stopped. The exact open goal remains
+
+```text
+w12 + 2^64*w13 + 2^128*w14 + 2^192*w15
+  = (w7 + 2^64*w8 + 2^128*w9 + 2^192*w10) + c10
+```
+
+and the failing sub-step is the carry-telescope composition of §18.3. No axiom,
+no new mechanism, no benchmark touched.
+
+### 18.5 Verdicts
+
+- **L = 4:** not settled (the fold-2 bridge is open; preservation unchanged).
+- **L = 6, L = 8:** not run (gated on L = 4).
+- **Benchmark `x86.bignum_mod_n256.BIGNUM_MOD_N256_CORRECT`:** not emitted/
+  captured; no Windows sibling; no ledger rows; coverage unchanged
+  **272 / 898 (30.29 %)**. Development-exposed; **no sealed claim**.
+- Captures this step: **0** (probes `bridge1..bridge5`, `chk`).
+
+### 18.6 Non-regression (verbatim)
+
+`src/` is unchanged; the only source edit is the auxiliary helper module
+`research/dev-corpus/mod/dev_moduli_mod.ml` (not part of any emitter binary), so
+emissions are byte-identical.
+
+```text
+x86_madd                     ac6c4c0ed89f6988 169177 MATCH
+arm_demont_p256              f9e95c242bebbfd6   1681 MATCH
+arm_demont_p256k1            0dd3a8169b99fd28   5686 MATCH
+arm_demont_sm2               43e574f701658515   1680 MATCH
+arm_demont_p521              eb8d0c4e6abca7f4   6614 MATCH
+x86_p256_alt                 bd4904baaff7ae9d   2054 MATCH
+arm_corpus_demont_n4..n9      rc=0 MATCH  (6/6)
+x86_corpus_{lg,adx,sf}_n4..n9 rc=0 MATCH  (18/18)
+total=30 diff=0
+
+montmul refusals n=4..9      rc=1 out=no   (6 of 6)
+
+schedule_reordering:      assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+instruction_substitution: assembled=50 emitted=50 identical_compare=50 differ_compare=0 no_compare=0
+
+cargo test --offline --lib                       981 passed; 0 failed
+cargo test --offline --test axis_a_ledger          7 passed; 0 failed
+cargo test --offline --test evidence_lifecycle    25 passed; 0 failed
+cargo test --offline --test structure_dispatch    33 passed; 0 failed; 5 ignored
+cargo test --offline --test tools_arith_derive   176 passed; 0 failed
+cargo test --offline --test tools_derive          33 passed; 0 failed
+cargo clippy --offline --all-targets             rc=0 (no warnings)
+```
+
+`receipt_lint`: same five pre-existing offenders (`xcii572/576/582/583/589`);
+`xcii598` clean.
+
+### 18.7 Census
+
+`src/` unchanged → census **not** re-refreshed; `evidence_lifecycle` 25 passed
+(emitter source sha unchanged).
+
+### 18.8 Working tree
+
+```text
+ M research/dev-corpus/mod/dev_moduli_mod.ml
+ M research/receipts/xcii598-varlen-mod.md
+```

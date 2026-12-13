@@ -229,3 +229,17 @@ let DEV_TRANSFER_ALL =
   ASSUM_LIST (fun ths ->
     MAP_EVERY (fun th -> TRY (fun g -> ASSUME_TAC th g))
               (DEV_TRANSFER_AUDIT ths));;
+
+(* XCII.598i: word-add carry split.  For two 64-bit words the low limb plus
+   B times the true carry equals the sum.  This is the word-level fact the
+   fold-2 bridge needs (the 18 DESUM equations alone cannot supply it). *)
+let DEV_WORDADD_SPLIT = prove(
+  `!(x:int64) (y:int64).
+     val (word_add x y) +
+     18446744073709551616 * ((val x + val y) DIV 18446744073709551616)
+     = val x + val y`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[VAL_WORD_ADD; DIMINDEX_64] THEN
+  MP_TAC (SPECL [`val(x:int64)+val(y:int64)`; `18446744073709551616`]
+          (CONJUNCT1 DIVISION_SIMP)) THEN
+  REWRITE_TAC[MULT_SYM] THEN ARITH_TAC);;
