@@ -34795,6 +34795,24 @@ fn keep_sim_plain(exec: &str, flags: &[bool], keep: &str, pre: &str) -> String {
     )
 }
 
+/// Number of machine instructions simulated on the `k < limbs` short path.
+///
+/// The path runs the entry compare/branch, the zero initialisation of the
+/// `limbs` result registers, then one load block per remaining digit and the
+/// final writeback stores.  The last possible digit uses the short `jmp` tail
+/// (no test/je) because `k < limbs` bounds it.
+fn varlen_short_steps(limbs: usize, kv: usize) -> usize {
+    let base = 5 + limbs;
+    let digits = if kv == 0 {
+        0
+    } else if kv < limbs - 1 {
+        4 * kv
+    } else {
+        4 * (kv - 1) + 3
+    };
+    base + digits + limbs
+}
+
 #[allow(clippy::too_many_arguments)]
 fn varlen_mod_x86_tactic(
     spec: &Spec,
@@ -34884,22 +34902,47 @@ fn varlen_mod_x86_tactic(
             })
             .collect()
     };
-    let init_keep = "[`R8`; `R9`; `R10`; `R11`; `RBP`; `RSI`; `RCX`; `RDI`]";
+    let result_reg_terms = plan
+        .result_regs
+        .iter()
+        .map(|r| format!("`{r}`"))
+        .collect::<Vec<_>>()
+        .join("; ");
+    let reg_keep = |extra: &[&str]| -> String {
+        let mut all: Vec<String> = plan.result_regs.iter().map(|r| format!("`{r}`")).collect();
+        for e in extra {
+            all.push(format!("`{e}`"));
+        }
+        format!("[{}]", all.join("; "))
+    };
+    let init_keep = reg_keep(&["RBP", "RSI", "RCX", "RDI"]);
+    let head_branch_offset = plan
+        .head
+        .checked_sub(2)
+        .and_then(|b| branch_target_index(steps, b, "x86"))
+        .map(|i| steps[i].address)
+        .ok_or_else(|| {
+            EmitError::Other(
+                "varlen-mod: the loop head guard branch target is not decodable".to_string(),
+            )
+        })?;
     let init_sim = if plan.head > 1 {
         fail_closed(
             "VARLEN_MOD_INIT_FAIL",
             format!(
                 "{} THEN REPEAT CONJ_TAC THENL [
-                   (MP_TAC (SPECL [`k:num`; `pc:num`] DEV_HEAD_BRANCH) THEN \
+                   (MP_TAC (SPECL [`k:num`; `pc:num`] (dvg_head_branch_rule {limbs} {wb} {hd})) THEN \
                     ANTS_TAC THENL \
                      [REPEAT CONJ_TAC THENL \
                        [ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]]; \
                       DISCH_THEN (fun th -> ACCEPT_TAC th)]); \
-                   (MP_TAC (SPEC `k:num` DEV_WORD_SUB4) THEN ANTS_TAC THENL \
+                   (MP_TAC (SPEC `k:num` (dvg_word_sub_rule {limbs})) THEN ANTS_TAC THENL \
                      [CONJ_TAC THENL [ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]]; \
                       DISCH_THEN (fun th -> ACCEPT_TAC th)]); \
-                   DEV_INIT_BIGNUM_TAC ]",
-                keep_sim_plain(exec, &init_acc(plan.head - 1), init_keep, "ALL_TAC")
+                   (dvg_init_bignum_tac {limbs} [{result_reg_terms}]) ]",
+                keep_sim_plain(exec, &init_acc(plan.head - 1), &init_keep, "ALL_TAC"),
+                wb = head_branch_offset,
+                hd = plan.head_offset,
             ),
         )
     } else {
@@ -34920,7 +34963,7 @@ fn varlen_mod_x86_tactic(
             .map(|s| s.index - plan.head + 1)
             .collect();
         let acc_set: std::collections::BTreeSet<usize> = body_acc.iter().copied().collect();
-        let keep = "[`R8`; `R9`; `R10`; `R11`; `R15`; `RBP`; `RSI`]";
+        let keep = reg_keep(&["R15", "RBP", "RSI"]);
         let mut calls = String::new();
         for n in 1..=(plan.test - plan.head) {
             let flag = if acc_set.contains(&n) {
@@ -34960,14 +35003,14 @@ fn varlen_mod_x86_tactic(
                        (REPEAT_TCL CONJUNCTS_THEN SUBST1_TAC) THENL \
                       [REPEAT CONJ_TAC THENL \
                         [MATCH_MP_TAC VAL_WORD_EQ THEN REWRITE_TAC[DIMINDEX_64] THEN \
-                         UNDISCH_TAC `k < 2 EXP 64` THEN UNDISCH_TAC `i < k - 4` THEN ARITH_TAC; \
+                         UNDISCH_TAC `k < 2 EXP 64` THEN UNDISCH_TAC `i < k - {limbs}` THEN ARITH_TAC; \
                          REWRITE_TAC[VAL_WORD_1]; \
                          MATCH_MP_TAC VAL_WORD_EQ THEN REWRITE_TAC[DIMINDEX_64] THEN \
-                         UNDISCH_TAC `k < 2 EXP 64` THEN UNDISCH_TAC `i < k - 4` THEN ARITH_TAC]; \
+                         UNDISCH_TAC `k < 2 EXP 64` THEN UNDISCH_TAC `i < k - {limbs}` THEN ARITH_TAC]; \
                        ALL_TAC] THEN \
                      SIMP_TAC[ARITH_RULE `1 <= (i:num) + 1`] THEN ARITH_TAC); \
-                    DEV_PRES_STAGE1_TAC; \
-                    REWRITE_TAC[VAL_EQ_0] ])"
+                    (dvg_pres_stage1_tac {limbs} [{result_reg_terms}]); \
+                    REWRITE_TAC[VAL_EQ_0] ])",
             ),
         )
     } else {
@@ -34987,62 +35030,71 @@ fn varlen_mod_x86_tactic(
     } else {
         "ALL_TAC".to_string()
     };
+    let exit_state = limbs + 2;
+    let exit_keep = reg_keep(&["RDI"]);
+    let exit_eqs = plan
+        .result_regs
+        .iter()
+        .map(|r| format!("read {r} (s0:x86state) = read {r} (s{exit_state}:x86state)"))
+        .collect::<Vec<_>>()
+        .join(" /\\ ");
     let exit_sim = fail_closed(
         "VARLEN_MOD_EXIT_FAIL",
         format!(
             "{} THEN CONV_TAC (LAND_CONV BIGNUM_EXPAND_CONV) THEN \
-             REWRITE_TAC[DEV_TWO64; DEV_2EXP128; DEV_2EXP192] THEN \
+             REWRITE_TAC(dvg_pow2_rules {limbs}) THEN \
              ASM_REWRITE_TAC[] THEN \
-             SUBGOAL_THEN `read R8 (s0:x86state) = read R8 (s6:x86state) /\\ read R9 (s0:x86state) = read R9 (s6:x86state) /\\ read R10 (s0:x86state) = read R10 (s6:x86state) /\\ read R11 (s0:x86state) = read R11 (s6:x86state)` \
+             SUBGOAL_THEN `{exit_eqs}` \
                ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
-             ASM_REWRITE_TAC[MULT_CLAUSES; EXP; DIV_1; GSYM DEV_BIGNUM4_NUM]",
-            keep_sim_plain(
-                exec,
-                &vec![false; limbs + 2],
-                "[`R8`; `R9`; `R10`; `R11`; `RDI`]",
-                "ALL_TAC"
-            )
+             ASM_REWRITE_TAC[MULT_CLAUSES; EXP; DIV_1; GSYM (dvg_bignum_num_rule {limbs})]",
+            keep_sim_plain(exec, &vec![false; limbs + 2], &exit_keep, "ALL_TAC"),
         ),
     );
     let k4_sim = fail_closed(
         "VARLEN_MOD_K4_FAIL",
         format!(
-            "{} THEN DEV_K4_TAC",
+            "{} THEN (dvg_k4_tac {limbs} [{result_reg_terms}])",
             keep_sim_plain(
                 exec,
                 &init_acc(plan.head - 1 + limbs),
-                init_keep,
-                "CONV_TAC (LAND_CONV BIGNUM_EXPAND_CONV) THEN \
-                 REWRITE_TAC[DEV_TWO64; DEV_2EXP128; DEV_2EXP192] THEN \
-                 ASM_REWRITE_TAC[]"
-            )
+                &init_keep,
+                &format!(
+                    "CONV_TAC (LAND_CONV BIGNUM_EXPAND_CONV) THEN \
+                     REWRITE_TAC(dvg_pow2_rules {limbs}) THEN \
+                     ASM_REWRITE_TAC[]"
+                )
+            ),
         ),
     );
-    let short_keep = "[`R8`; `R9`; `R10`; `R11`; `RDI`; `RCX`; `RSI`]";
+    let short_keep = reg_keep(&["RDI", "RCX", "RSI"]);
     let short_case = |n: usize, kv: usize| -> String {
         format!(
             "{} THEN CONV_TAC (LAND_CONV BIGNUM_EXPAND_CONV) THEN \
-             REWRITE_TAC[DEV_TWO64; DEV_2EXP128; DEV_2EXP192] THEN \
+             REWRITE_TAC(dvg_pow2_rules {limbs}) THEN \
              ASM_REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES; CONJUNCT1 WORD_ADD_0] THEN \
-             (dev_short_tac {})",
-            keep_sim_plain(exec, &vec![false; n], short_keep, "ALL_TAC"),
-            kv
+             (dvg_short_tac {limbs} {kv})",
+            keep_sim_plain(exec, &vec![false; n], &short_keep, "ALL_TAC"),
         )
     };
-    let short_sim = fail_closed(
-        "VARLEN_MOD_SHORT_FAIL",
-        format!(
-            "ASM_CASES_TAC `(k:num) = 0` THENL [ {}; \
-               ASM_CASES_TAC `(k:num) = 1` THENL [ {}; \
-                 ASM_CASES_TAC `(k:num) = 2` THENL [ {}; \
-                   SUBGOAL_THEN `(k:num) = 3` ASSUME_TAC THENL \
-                    [SIMPLE_ARITH_TAC; ALL_TAC] THEN {} ] ] ]",
-            short_case(13, 0),
-            short_case(17, 1),
-            short_case(21, 2),
-            short_case(24, 3)
-        ),
-    );
+    let short_sim = {
+        let mut cases = String::new();
+        for kv in 0..limbs.saturating_sub(1) {
+            cases.push_str(&format!(
+                "ASM_CASES_TAC `(k:num) = {kv}` THENL [ {}; ",
+                short_case(varlen_short_steps(limbs, kv), kv)
+            ));
+        }
+        let last = limbs.saturating_sub(1);
+        cases.push_str(&format!(
+            "SUBGOAL_THEN `(k:num) = {last}` ASSUME_TAC THENL \
+              [SIMPLE_ARITH_TAC; ALL_TAC] THEN {}",
+            short_case(varlen_short_steps(limbs, last), last)
+        ));
+        for _ in 0..limbs.saturating_sub(1) {
+            cases.push_str(" ]");
+        }
+        fail_closed("VARLEN_MOD_SHORT_FAIL", cases)
+    };
     let routed: [(&arith_derive::InductionObligation, &str); 5] = [
         (
             &arith_derive::InductionObligation::BoundaryCase(
@@ -42721,6 +42773,30 @@ mod whole_body_dialect_tests {
                 abi.bignums[1].pointer_index
             ),
             ("X", "x", 16, Some(1))
+        );
+    }
+}
+
+#[cfg(test)]
+mod varlen_generic_tests {
+    use super::varlen_short_steps;
+
+    #[test]
+    fn short_path_step_counts_cover_generalised_widths() {
+        // Width 4 reproduces the XCII.608 counts verbatim.
+        assert_eq!(
+            (0..4).map(|k| varlen_short_steps(4, k)).collect::<Vec<_>>(),
+            vec![13, 17, 21, 24]
+        );
+        // General widths: base 5 + limbs, four-step digit blocks, short jmp
+        // tail on the last digit, then the writeback stores.
+        assert_eq!(
+            (0..6).map(|k| varlen_short_steps(6, k)).collect::<Vec<_>>(),
+            vec![17, 21, 25, 29, 33, 36]
+        );
+        assert_eq!(
+            (0..8).map(|k| varlen_short_steps(8, k)).collect::<Vec<_>>(),
+            vec![21, 25, 29, 33, 37, 41, 45, 48]
         );
     }
 }
