@@ -5,6 +5,61 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [0.5.2] - 2026-12-14
+
+Release of the certified Montgomery recurrence, the private development corpora, and the exact
+certificate finder. Coverage is **272/898 (30.29%) = 228 generated + 44 transplanted** (ARM
+128/463, x86 144/435), up from 260/898 at `v0.5.1`; the emission census reproduces **226/272**
+certificates exactly (the 46 non-reproducible rows are 44 transplanted rows, which are not emitted
+by construction, and 2 generated `madd` rows with recorded supersession). Consolidated evidence
+records are **239/272** complete. Every row added since `v0.5.1` is development-exposed; none is a
+sealed or blind result.
+
+### Certified construction
+
+- **The general Montgomery recurrence is certified on a private corpus** (XCII.582). The
+  multiplier-fold close telescopes `B*T_{i+1} = T_i + p*u_i` over the decoded rounds and forces the
+  terminal carry to zero from the result-word bound. All six generated ARM routines, 4-9 limbs
+  (256-576 bits), return `status=checked`, `hyp=0`, `frees=0`, axiom mask `1,2,3`. The same close
+  closed `arm.bignum_demont_p256k1` and entered the benchmark ledger (XCII.583/584).
+- **Private development corpora** (XCII.581, XCII.587, XCII.589, XCII.598): ARM Montgomery reduction
+  (6), ARM special-form reduction (6), x86 Montgomery reduction in three instruction styles (18,
+  natively self-checked on 90,144 vectors), Montgomery multiplication (6), and variable-length
+  modular reduction (6). Development no longer consumes benchmark targets.
+- **Exact algebraic certificate finder** (`src/tools/arith_derive/linear_certificate.rs`, XCII.586,
+  XCII.600): exact-rational rank test and `A^T lambda = e` solver, sparse fraction-free elimination,
+  typed budgets, and denominator-cleared certificates (`D*e = sum mu_i f_i`, concluded by
+  `EQ_MULT_LCANCEL`). On the multiplier-fold corpus it recovers the pattern
+  `(-1, -B, -B^2, -B^3, B, B^2, ..., B^7)`.
+- **A shared word-to-integer bridge** (XCII.602): one grammar-driven transfer module that converts
+  decoded add-with-carry and subtract-with-borrow equations into natural-number conservation laws.
+  It transfers 18/18 variable-length `mod` equations, 16/16 ARM `demont` accumulator equations, and
+  100/100 on a private `madd` routine, with typed failure reasons and a dependency filter.
+- **`cmadd` residual reduced from 8 to 6** obligations, with both loop back edges and the terminal
+  discharged and a false `RDX` invariant conjunct removed (XCII.562, XCII.590).
+
+### Evidence and evaluation integrity
+
+- **Blocking sealed preflight** (XCII.580): blindness under the preregistered rules, an immutable
+  commit-SHA freeze identity, the jail self-test and digest pins, with a stamp the harness refuses to
+  run without. The population-3 run (XCII.575) is recorded as 1 of 4 in-scope emissions, 0 kernel
+  closures, and `arm.bignum_demont_p384` as development-exposed.
+- **Disclosure recorded as spent** (XCII.599): all 82 disclosed held-out-marker rows are listed as
+  development-exposed; a **40-row blind reserve** (seed `T11.101 reserve v1`) is frozen by digest and
+  refused by the guard in develop, sealed-eval and spent modes.
+- **Evidence completeness** rose to 239/272 by folding the bound-observation layer; the remaining 33
+  rows are recorded capture refusals with no stored bytes.
+
+### Added since `v0.5.1` (benchmark rows)
+
+- `arm.bignum_demont_p256k1` (XCII.584).
+- `x86.bignum_demont_sm2`, `x86.bignum_mod_sm2_4`, `arm.bignum_optneg_sm2`,
+  `x86.bignum_optneg_p25519` (XCII.592), `x86.bignum_optneg_sm2` (XCII.593).
+- `arm.bignum_mod_{m25519,n256k1,nsm2}_4` and `x86.bignum_mod_{m25519,n256k1,nsm2}_4` (XCII.594).
+
+`cargo test --offline --lib` reports 993 passing tests; `--test tools_arith_derive` 176;
+`--test evidence_lifecycle` 25; `--test axis_a_ledger` 7; Clippy is clean with `-D warnings`.
+
 ## [Unreleased]
 
 Documentation and admission hardening after `v0.5.1`. The coverage count is now
