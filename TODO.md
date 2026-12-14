@@ -22640,6 +22640,11 @@ captured here.
   this is where the constructor shows whether it is really width-general).
   *Acceptance:* each width either kernel-checked (`hyp=0`, `frees=0`) or with the named residual;
   the corpus result recorded per width.
+  **Progress (2026-12-14, XCII.619):** a bounded attempt did not settle width 4; the XCII.601
+  residual is unchanged (`=FAIL`, `hyp=0` not reached), no sound route derivation of the eleven top
+  carries, widths 5–9 not attempted. Scratch-only kernel-checked bounds/carry helpers are recorded
+  in `.bench/xcii619/gen4/helpers.ml`; not committed to the helper module. Receipt
+  `xcii619-montmul-carry.md`.
 - [x] **T11.103.5 (P0)** **Fix the public card (README) before anyone reads it.** (a) the headline
   said 272 while the results table said ARM 125 + x86 140 = 265 — regenerate the table from
   `coverage-summary.json` (128 + 144); (b) label every figure with the measurement rule it uses
