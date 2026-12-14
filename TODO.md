@@ -22661,12 +22661,20 @@ captured here.
   **Counter 2 — documented official-evaluator `OK` runs: 271/272** (255 prior rows + 16 post-256
   rows: XCII.564 2, XCII.569 1, XCII.571 1, XCII.584 1, XCII.592 4, XCII.593 1, XCII.594 6; the
   256th `x86.bignum_madd` is the sealed `CheckedVerdict` outside it). Receipt `xcii605-coverage-counters.md`.
-- [ ] **T11.103.7 (P1)** **Variant admission:** introduce properly bound target manifests for the
+- [x] **T11.103.7 (P1)** **Variant admission:** introduce properly bound target manifests for the
   transformed implementations (the register-renamed sibling and the 50 register variants — 27
   conclusion-identity mismatches, 23 object-identity mismatches) rather than weakening the existing
   admission checks.
   *Acceptance:* a target manifest binding each variant to its expected statement/object identity,
   with the admission path refusing on mismatch.
+
+  **Done (2026-12-14, XCII.617).** Bound target manifests written to
+  `research/experiments/xcii464/variant-target-manifests.json` (150/150 bound) and
+  `research/experiments/xcii533/variant-target-manifests.json` (150/150 bound), generated and
+  validated by `tools/variant_target_manifest.py` (`--check`: xcii464 accepted 150/150 checked=123
+  not-checked=27, xcii533 accepted 150/150 checked=125 not-checked=25, zero fallbacks). 24 unittest
+  cases in `tools/test_variant_target_manifest.py` pass. `src/tools/verdict.rs` was not weakened.
+  Receipt `research/receipts/xcii617-variant-target-manifests.md`.
 - [ ] **T11.103.8 (P1)** **Extract reusable mathematical primitives from the 712-line hand-authored
   `madd` tactic** (`PASS_CLOSE_TACTIC`, keyed on `VarArith::Madd`) instead of retaining
   routine-specific construction logic.
