@@ -34813,6 +34813,24 @@ fn varlen_short_steps(limbs: usize, kv: usize) -> usize {
     base + digits + limbs
 }
 
+/// Correction constant `C` of the dev-corpus modulus `n_dev_c{C}_n{L}`.
+/// The generated helper tactics are parameterised by `C` (C=1 and C=3 are the
+/// two captured rows); the emitted call must pass the same constant the object
+/// and statement use.
+fn varlen_correction_constant(modulus: &str) -> Option<usize> {
+    let rest = modulus.strip_prefix("n_dev_c")?;
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    if digits.is_empty() || !rest[digits.len()..].starts_with("_n") {
+        return None;
+    }
+    let c: usize = digits.parse().ok()?;
+    if c == 0 {
+        None
+    } else {
+        Some(c)
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn varlen_mod_x86_tactic(
     spec: &Spec,
@@ -34825,6 +34843,11 @@ fn varlen_mod_x86_tactic(
     _last: usize,
 ) -> Result<String> {
     let limbs = plan.limbs;
+    let corr = varlen_correction_constant(modulus).ok_or_else(|| {
+        EmitError::Other(format!(
+            "varlen-mod: modulus {modulus} does not carry a correction constant n_dev_c{{C}}_n{{L}}"
+        ))
+    })?;
     let args = c_arguments(query).ok_or_else(|| {
         EmitError::Other("varlen-mod: the statement has no C_ARGUMENTS list".to_string())
     })?;
@@ -34939,7 +34962,7 @@ fn varlen_mod_x86_tactic(
                    (MP_TAC (SPEC `k:num` (dvg_word_sub_rule {limbs})) THEN ANTS_TAC THENL \
                      [CONJ_TAC THENL [ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]]; \
                       DISCH_THEN (fun th -> ACCEPT_TAC th)]); \
-                   (dvg_init_bignum_tac {limbs} [{result_reg_terms}]) ]",
+                   (dvg_init_bignum_tac {limbs} {corr} [{result_reg_terms}]) ]",
                 keep_sim_plain(exec, &init_acc(plan.head - 1), &init_keep, "ALL_TAC"),
                 wb = head_branch_offset,
                 hd = plan.head_offset,
@@ -35009,7 +35032,7 @@ fn varlen_mod_x86_tactic(
                          UNDISCH_TAC `k < 2 EXP 64` THEN UNDISCH_TAC `i < k - {limbs}` THEN ARITH_TAC]; \
                        ALL_TAC] THEN \
                      SIMP_TAC[ARITH_RULE `1 <= (i:num) + 1`] THEN ARITH_TAC); \
-                    (dvg_pres_stage1_tac {limbs} [{result_reg_terms}]); \
+                    (dvg_pres_stage1_tac {limbs} {corr} [{result_reg_terms}]); \
                     REWRITE_TAC[VAL_EQ_0] ])",
             ),
         )
@@ -35053,7 +35076,7 @@ fn varlen_mod_x86_tactic(
     let k4_sim = fail_closed(
         "VARLEN_MOD_K4_FAIL",
         format!(
-            "{} THEN (dvg_k4_tac {limbs} [{result_reg_terms}])",
+            "{} THEN (dvg_k4_tac {limbs} {corr} [{result_reg_terms}])",
             keep_sim_plain(
                 exec,
                 &init_acc(plan.head - 1 + limbs),
@@ -35072,7 +35095,7 @@ fn varlen_mod_x86_tactic(
             "{} THEN CONV_TAC (LAND_CONV BIGNUM_EXPAND_CONV) THEN \
              REWRITE_TAC(dvg_pow2_rules {limbs}) THEN \
              ASM_REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES; CONJUNCT1 WORD_ADD_0] THEN \
-             (dvg_short_tac {limbs} {kv})",
+             (dvg_short_tac {limbs} {corr} {kv})",
             keep_sim_plain(exec, &vec![false; n], &short_keep, "ALL_TAC"),
         )
     };
@@ -42779,7 +42802,19 @@ mod whole_body_dialect_tests {
 
 #[cfg(test)]
 mod varlen_generic_tests {
-    use super::varlen_short_steps;
+    use super::{varlen_correction_constant, varlen_short_steps};
+
+    #[test]
+    fn correction_constant_parses_dev_moduli() {
+        assert_eq!(varlen_correction_constant("n_dev_c1_n4"), Some(1));
+        assert_eq!(varlen_correction_constant("n_dev_c1_n6"), Some(1));
+        assert_eq!(varlen_correction_constant("n_dev_c1_n8"), Some(1));
+        assert_eq!(varlen_correction_constant("n_dev_c3_n4"), Some(3));
+        assert_eq!(varlen_correction_constant("n_dev_c3_n6"), Some(3));
+        assert_eq!(varlen_correction_constant("n_dev_c3_n8"), Some(3));
+        assert_eq!(varlen_correction_constant("n_dev_c0_n4"), None);
+        assert_eq!(varlen_correction_constant("other_modulus"), None);
+    }
 
     #[test]
     fn short_path_step_counts_cover_generalised_widths() {

@@ -22549,12 +22549,18 @@ existing components are composed in one live construction (see T11.102.14).
 - [ ] **T11.102.8 (P0)** **Residual-driven constraint discovery through DSFB** (extends T11.101.13):
   from a residual, name the minimal set of new certified relationships that would make it derivable.
   *Acceptance:* a reproducible trace on a real residual, or a named residual where it cannot be done.
-- [ ] **T11.102.9 (P1)** Generalise across **architectures, widths and correction constants** — the
+- [x] **T11.102.9 (P1)** Generalise across **architectures, widths and correction constants** — the
   parameterisation of T11.101.9 carried to the new construction.
   *Acceptance:* the same mechanism instantiated at more than one width and both correction constants.
-  *(Progress XCII.609: the varlen helper is now width-generic for C=1 — L=4, L=6, L=8 all close.
-  The C=3 `c3_*` rows differ structurally (add/mask by 3, mul/imul fold steps, extra result-register
-  carries shifting body state numbering, `B^L - 3` correction algebra) and are still to do.)*
+
+  **Done (2026-12-14, XCII.610).** The helper derivations are parameterised by `C` as well as `L`
+  (`dvg_NC_term`, `dvg_word_mul_small`, `dvg_mul_split_val`, C-parameterised mask/correction/bound
+  lemmas, `varlen_correction_constant` parsing `n_dev_c{C}_n{L}` in `emit.rs`). `c3_n4`, `c3_n6`,
+  `c3_n8` and the `c1_n4` regression each return `status=checked`, `hyp=0`, `frees=0` with
+  `sealed: ADMITTED: kernel rc=0, adjudicator rc=0` (c3_n8 needed `--timeout 1500` under the 3G cap;
+  no memory cap fired). Generator byte-identical (`rendered_len=157253`); lib tests 1002 passed;
+  receipt `xcii610-varlen-c3.md`. Only `c1_n4` was re-captured as the C=1 regression; `c1_n6`/`c1_n8`
+  answers regenerated but not re-captured.
 - [ ] **T11.102.10 (P1)** Evaluate against the **protected reserve**, and only after the constructor is
   frozen.
   *Acceptance:* a preregistered run whose preflight gates all pass; results reported as they come out.
