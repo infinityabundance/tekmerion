@@ -66,6 +66,16 @@ engine binary while leaving `targets.json` untouched would not move it.  The
 deprecated `engine_manifest_sha256` field is kept only as an alias for
 `target_manifest_sha256` (what it always was).
 
+A committed sealed evidence bundle (`research/evidence/<name>/MANIFEST.json`,
+schema `tekmerion.evidence-bundle/1`) supplies a **separate** certificate
+identity for its task.  When such a bundle exists, the audit entry names it as
+`certificate_answer_sha256` with `certificate_source` and records whether it
+matches the replay identity (`certificate_matches_answer_sha256`).  This is a
+companion field only: `answer_sha256` remains the replay-ledger identity and is
+never rewritten to the sealed certificate digest, nor is a bundle digest
+trusted unless `answer.answer` re-hashes to both the manifest digest and its
+`files` entry.
+
 Exit: 0 on a clean fold (and on `--self-test`), 1 on any rejection or missing
 accepted task, 2 on an I/O or schema error.
 """
@@ -86,6 +96,8 @@ REPLAY = ROOT / "research" / "receipts" / "xcii25-dependency-closed-replay.json"
 COVERAGE = ROOT / "research" / "axis-a" / "coverage.csv"
 FROZEN = ROOT / "research" / "sealed" / "frozen.json"
 TARGET_MANIFEST = ROOT / "research" / "sealed" / "targets.json"
+EVIDENCE_DIR = ROOT / "research" / "evidence"
+EVIDENCE_BUNDLE_SCHEMA = "tekmerion.evidence-bundle/1"
 SCHEMA = "tekmerion.current-identity-audit.v1"
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -594,6 +606,100 @@ def load_engine_manifest(path: Path) -> str:
     return load_target_manifest(path)
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def load_evidence_certificates(root: Path = EVIDENCE_DIR) -> dict[str, dict]:
+    """Map task -> sealed certificate digest from committed evidence bundles.
+
+    Each bundle under `research/evidence/<name>/MANIFEST.json` with schema
+    `tekmerion.evidence-bundle/1` may name a task and a sealed answer digest in
+    `digests.answer_sha256`.  The digest is admitted only when the bundle's
+    `answer.answer` actually re-hashes to it and the manifest's `files` entry
+    for `answer.answer` records the same digest.  A malformed bundle is refused
+    rather than silently skipped, and conflicting bundles for one task are
+    refused.  The digest is a separate certificate identity; callers report it
+    alongside the replay-ledger `answer_sha256`, never as a replacement.
+    """
+    bundles: dict[str, dict] = {}
+    if not root.is_dir():
+        return bundles
+    for bundle in sorted(root.iterdir()):
+        manifest_path = bundle / "MANIFEST.json"
+        if not bundle.is_dir() or not manifest_path.is_file():
+            continue
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ResolveError(
+                f"evidence bundle manifest {manifest_path} unreadable: {exc}"
+            ) from exc
+        if (
+            not isinstance(manifest, dict)
+            or manifest.get("schema") != EVIDENCE_BUNDLE_SCHEMA
+        ):
+            continue
+        task = manifest.get("task")
+        if not isinstance(task, str) or not task.strip():
+            raise ResolveError(f"evidence bundle {manifest_path} names no task")
+        digests = manifest.get("digests")
+        answer = digests.get("answer_sha256") if isinstance(digests, dict) else None
+        if not is_sha256(answer):
+            raise ResolveError(
+                f"evidence bundle {manifest_path} records no valid answer digest"
+            )
+        answer_path = bundle / "answer.answer"
+        if not answer_path.is_file():
+            raise ResolveError(
+                f"evidence bundle {manifest_path} has no answer.answer"
+            )
+        actual = _sha256_file(answer_path)
+        if actual != answer:
+            raise ResolveError(
+                f"evidence bundle {bundle.name}: answer.answer sha256={actual} "
+                f"disagrees with manifest digests.answer_sha256={answer}"
+            )
+        files = manifest.get("files")
+        file_entry = None
+        if isinstance(files, list):
+            file_entry = next(
+                (
+                    item
+                    for item in files
+                    if isinstance(item, dict) and item.get("name") == "answer.answer"
+                ),
+                None,
+            )
+        recorded_file = (
+            str(file_entry.get("sha256") or "").strip().lower()
+            if isinstance(file_entry, dict)
+            else ""
+        )
+        if recorded_file != answer:
+            raise ResolveError(
+                f"evidence bundle {manifest_path}: files[answer.answer] does not "
+                "bind digests.answer_sha256"
+            )
+        try:
+            source = manifest_path.relative_to(ROOT).as_posix()
+        except ValueError:
+            source = str(manifest_path)
+        entry = {"answer_sha256": answer, "source": source}
+        prior = bundles.get(task)
+        if prior is not None and prior["answer_sha256"] != answer:
+            raise ResolveError(
+                f"conflicting evidence bundles for {task}: "
+                f"{prior['answer_sha256']} vs {answer}"
+            )
+        bundles[task] = entry
+    return bundles
+
+
 def audit_identity_matches(doc: dict, field: str, expected: str) -> tuple[bool, str]:
     """Require `doc[field]` to equal the expected 64-hex identity, fail closed."""
     recorded = (doc.get(field) or "").strip().lower() if isinstance(doc, dict) else ""
@@ -806,6 +912,7 @@ def audit(
     target_manifest_sha256: str = "",
     engine_sha256: str = "",
     kernel_environment_sha256: str = "",
+    certificates: dict[str, dict] | None = None,
 ) -> dict:
     tasks = []
     missing = []
@@ -814,14 +921,22 @@ def audit(
         if row is None:
             missing.append(task)
             continue
-        tasks.append(
-            {
-                "task": task,
-                "arch": task.split(".")[0],
-                "answer_sha256": row["answer_sha256"],
-                "source": "research/receipts/xcii25-dependency-closed-replay.json",
-            }
-        )
+        entry = {
+            "task": task,
+            "arch": task.split(".")[0],
+            "answer_sha256": row["answer_sha256"],
+            "source": "research/receipts/xcii25-dependency-closed-replay.json",
+        }
+        certificate = (certificates or {}).get(task)
+        if isinstance(certificate, dict) and is_sha256(
+            certificate.get("answer_sha256")
+        ):
+            entry["certificate_answer_sha256"] = certificate["answer_sha256"]
+            entry["certificate_source"] = certificate.get("source") or ""
+            entry["certificate_matches_answer_sha256"] = (
+                certificate["answer_sha256"] == row["answer_sha256"]
+            )
+        tasks.append(entry)
     return {
         "schema": SCHEMA,
         "generated_by": "tools/current_evidence.py",
@@ -835,7 +950,10 @@ def audit(
         "kernel_environment_sha256": kernel_environment_sha256,
         "note": (
             "answer_sha256 is the accepted/current identity after folding the validated "
-            "identity-rebinding extensions over the base replay rows; it is not a fresh emission"
+            "identity-rebinding extensions over the base replay rows; it is not a fresh emission. "
+            "Where a committed sealed evidence bundle exists, certificate_answer_sha256 names "
+            "that bundle's answer digest (certificate_source) alongside answer_sha256, never "
+            "substituted for it; certificate_matches_answer_sha256 records whether they agree"
         ),
         "source": "research/receipts/xcii25-dependency-closed-replay.json",
         "tasks": tasks,
@@ -1339,6 +1457,7 @@ def main(argv: list[str]) -> int:
         replay, replay_digest = load_with_digest(args.replay)
         accepted = accepted_tasks(args.coverage)
         identities = load_frozen_identities(args.frozen) if args.out else {}
+        certificates = load_evidence_certificates() if args.out else {}
     except ResolveError as exc:
         print(f"RESOLVE_ERROR {exc}", file=sys.stderr)
         return 2
@@ -1351,6 +1470,7 @@ def main(argv: list[str]) -> int:
         identities.get("target_manifest_sha256", ""),
         identities.get("engine_sha256", ""),
         identities.get("kernel_environment_sha256", ""),
+        certificates,
     )
     print(f"BASE_ROWS {len(replay['rows'])}")
     print(f"EVENTS_APPLIED {len(events)}")
@@ -1368,6 +1488,19 @@ def main(argv: list[str]) -> int:
         print(f"target_manifest_sha256 {doc['target_manifest_sha256']}")
         print(f"engine_sha256 {doc['engine_sha256']}")
         print(f"kernel_environment_sha256 {doc['kernel_environment_sha256']}")
+        certificate_joins = [
+            entry for entry in doc["tasks"] if "certificate_answer_sha256" in entry
+        ]
+        print(f"certificate_joins {len(certificate_joins)}")
+        for entry in certificate_joins:
+            if not entry.get("certificate_matches_answer_sha256"):
+                print(
+                    "certificate_identity_split "
+                    f"{entry['task']} "
+                    f"answer_sha256={entry['answer_sha256']} "
+                    f"certificate_answer_sha256={entry['certificate_answer_sha256']} "
+                    f"source={entry['certificate_source']}"
+                )
 
     if not admitted(doc, rejections):
         return 1

@@ -22818,10 +22818,19 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   instruction-level lemma is named with a receipt.
 - [ ] **T11.104.11 (P1)** **Kernel instantiation of `cmadd` phase composition** (priority 6).
   *Acceptance:* the phase-composition obligations kernel-checked (or named residual).
-- [ ] **T11.104.12 (P1)** **Eliminate the remaining `madd` evidence-admission discrepancy**
+- [x] **T11.104.12 (P1)** **Eliminate the remaining `madd` evidence-admission discrepancy**
   (priority 7): the accepted-identity audit names a different answer than the sealed capture;
   resolve it or record why it cannot be resolved.
   *Acceptance:* the discrepancy is closed with a receipt or named as an explicit open blocker.
+
+  **Done (2026-12-14, XCII.620).** `tools/current_evidence.py` now emits both identities:
+  `answer_sha256` stays the replay-ledger identity `1e78c583…`, and a companion join
+  `certificate_answer_sha256=ac6c4c0e…` (source `research/evidence/x86.bignum_madd/MANIFEST.json`,
+  `certificate_matches_answer_sha256=false`) names the sealed certificate. `--check` passes
+  (272 rows, 0 rejections, 0 missing); `current-emission.csv` keeps `matches=no`; coverage/census
+  and replay identities were not rewritten. 5 new tests in
+  `tests/test_current_evidence_certificate_join.py` pass; `evidence_lifecycle` 25/25 and
+  `axis_a_ledger` pass; receipt `xcii620-madd-evidence-admission.md`.
 - [ ] **T11.104.13 (P1)** **Executable Rust refinement** (priority 8): connect the Lean model's
   abstract certificate soundness to the executing Rust checker.
   *Acceptance:* a refinement obligation with a proof or a named missing step.
