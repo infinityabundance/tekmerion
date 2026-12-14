@@ -187,35 +187,155 @@ let dev_weighted_carry_chain B eqs =
             loop cur' (i + 1) ci tl in
       loop e0 1 c0 rest0 ;;
 
-let DEV_WEIGHTED_CARRY_TELESCOPE =
-  let B = `B:num` in
+(* XCII.611: parametric weighted carry-chain telescope by induction on n.
+   The sum is stated over `{i | i < n}` first so the induction base is the
+   empty sum and the step adds the n-th term; under `0 < n` it is converted to
+   `nsum (0..n-1)` with `NUMSEG_LT`.  The step is built from scaling,
+   distribution, associativity/cancellation and additive AC, not from an
+   arithmetic solver on an expanded telescope goal. *)
+let DEV_EXP_MUL_SUC = prove(
+  `!B (m:num). (B EXP m) * B = B EXP (SUC m)`,
+  REPEAT GEN_TAC THEN ONCE_REWRITE_TAC[MULT_SYM] THEN REWRITE_TAC[EXP]);;
+
+let DEV_EXP_POS =
+  let B = `B:num` and n = `n:num` in
+  let h = ASSUME `1 < (B:num)` in
+  let hpos = MP (SPEC B (ARITH_RULE `!B:num. 1 < B ==> 0 < B`)) h in
+  let hne = EQ_MP (SPEC B LT_NZ) hpos in
+  let eql = REWRITE_RULE[OR_CLAUSES] (SPECL [n; B] EXP_LT_0) in
+  let hposn = EQ_MP (SYM eql) (DISJ1 hne `(n:num) = 0`) in
+  GENL [B; n] (DISCH `1 < (B:num)` hposn) ;;
+
+let DEV_LT_SUC = prove(
+  `!n:num. n < SUC n`,
+  GEN_TAC THEN REWRITE_TAC[LT_SUC_LE; LE_REFL]);;
+
+let DEV_LT_SUC_IMP = prove(
+  `!m n:num. m < n ==> m < SUC n`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[LT_SUC_LE] THEN
+  MATCH_MP_TAC LT_IMP_LE THEN ASM_REWRITE_TAC[]);;
+
+let DEV_NUMSEG_LT_POS = prove(
+  `!n:num. 0 < n ==> {x | x < n} = 0..(n - 1)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_NUMSEG] THEN
+  ASM_ARITH_TAC);;
+
+let DEV_ADD_STEP =
+  let S = `S:num` and x = `x:num` and q = `q:num` and y = `y:num`
+  and z = `z:num` and R = `R:num` and c = `c:num` in
+  let ant = `(S:num) + z = R + c /\ x + q = y + z` in
+  let h = ASSUME ant in
+  let h1 = CONJUNCT1 h in
+  let h2 = CONJUNCT2 h in
+  let assoc = SYM (SPECL [S; x; q] ADD_ASSOC) in
+  let ap = AP_TERM (mk_comb(dev_add_tm, S)) h2 in
+  let e1 = TRANS assoc ap in
+  let e2 = AC ADD_AC `S + (y + z) = (S + z) + y` in
+  let h1add = MK_COMB (AP_TERM dev_add_tm h1, REFL y) in
+  let e3 = AC ADD_AC `(R + c) + y = (R + y) + c` in
+  let res = TRANS e1 (TRANS e2 (TRANS h1add e3)) in
+  GENL [S; x; q; y; z; R; c] (DISCH ant res) ;;
+
+let DEV_WC_TEL_LT = prove(
+  `!B (v:num->num) (u:num->num) (c:num->num) n.
+     (!i. i < n ==> v i + B * c (i + 1) = u i + c i)
+     ==> nsum {i | i < n} (\i. (B EXP i) * v i) + (B EXP n) * c n
+       = nsum {i | i < n} (\i. (B EXP i) * u i) + c 0`,
+  MAP_EVERY X_GEN_TAC [`B:num`; `v:num->num`; `u:num->num`; `c:num->num`] THEN
+  INDUCT_TAC THENL
+   [REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; EXP; MULT_CLAUSES; ADD_CLAUSES];
+    POP_ASSUM (fun ih -> DISCH_THEN (fun heqs ->
+      let n_tm = `n:num` in
+      let i = `i:num` in
+      let lt_i_n = `i < (n:num)` in
+      let step_imp = SPECL [i; n_tm] DEV_LT_SUC_IMP in
+      let eq_i = MP (SPEC i heqs) (MP step_imp (ASSUME lt_i_n)) in
+      let hpre = GEN i (DISCH lt_i_n eq_i) in
+      let tel_pre = MP ih hpre in
+      let eqn = MP (SPEC n_tm heqs) (SPEC n_tm DEV_LT_SUC) in
+      let scaled0 = AP_TERM (mk_comb(dev_mul_tm, mk_binop dev_exp_tm `B:num` n_tm)) eqn in
+      let scaled = REWRITE_RULE [LEFT_ADD_DISTRIB; MULT_ASSOC; DEV_EXP_MUL_SUC] scaled0 in
+      let fv = `\i:num. ((B:num) EXP i) * (v:num->num) i` in
+      let fu = `\i:num. ((B:num) EXP i) * (u:num->num) i` in
+      let fvar = `f:num->num` in
+      let sv_step = BETA_RULE (SPEC n_tm (INST [fv, fvar] (CONJUNCT2 NSUM_CLAUSES_NUMSEG_LT))) in
+      let su_step = BETA_RULE (SPEC n_tm (INST [fu, fvar] (CONJUNCT2 NSUM_CLAUSES_NUMSEG_LT))) in
+      let ltel, rtel = dest_eq (concl tel_pre) in
+      let sv_n, _ = dest_binop dev_add_tm ltel in
+      let su_n, _ = dest_binop dev_add_tm rtel in
+      let cc = snd (dest_binop dev_add_tm rtel) in
+      let lsc, rsc = dest_eq (concl scaled) in
+      let x, q = dest_binop dev_add_tm lsc in
+      let y, z = dest_binop dev_add_tm rsc in
+      let inst_add = SPECL [sv_n; x; q; y; z; su_n; cc] DEV_ADD_STEP in
+      let step_eq = MP inst_add (CONJ tel_pre scaled) in
+      let add1n = SYM (SPEC n_tm ADD1) in
+      let step_th = REWRITE_RULE [add1n; SYM sv_step; SYM su_step] step_eq in
+      ACCEPT_TAC step_th)) ]);;
+
+let DEV_WC_TEL_N =
+  let B = `B:num` and v = `v:num->num` and u = `u:num->num`
+  and c = `c:num->num` and n = `n:num` in
   let ant =
-    `(v0:num) + (B:num) * (c0:num) = (u0:num) + (c:num) /\
+    `0 < (n:num) /\
+     (!i. i < (n:num) ==> (v:num->num) i + (B:num) * (c:num->num) (i + 1)
+                           = (u:num->num) i + (c:num->num) i)` in
+  let h = ASSUME ant in
+  let hpos = CONJUNCT1 h in
+  let heq = CONJUNCT2 h in
+  let tel_lt = MP (SPECL [B; v; u; c; n] DEV_WC_TEL_LT) heq in
+  let numseg_eq = MP (SPEC n DEV_NUMSEG_LT_POS) hpos in
+  let tel = REWRITE_RULE [numseg_eq] tel_lt in
+  GENL [B; v; u; c; n] (DISCH ant tel) ;;
+
+let DEV_ZERO_LT_4 = prove(`0 < 4`, NUM_REDUCE_TAC);;
+
+let DEV_WEIGHTED_CARRY_TELESCOPE = prove(
+  `!B v0 v1 v2 v3 u0 u1 u2 u3 c c0 c1 c2 c3.
+     (v0:num) + (B:num) * (c0:num) = (u0:num) + (c:num) /\
      (v1:num) + (B:num) * (c1:num) = (u1:num) + (c0:num) /\
      (v2:num) + (B:num) * (c2:num) = (u2:num) + (c1:num) /\
-     (v3:num) + (B:num) * (c3:num) = (u3:num) + (c2:num)` in
-  let target =
-    `(v0:num) + (B:num) * (v1:num) + ((B:num) EXP 2) * (v2:num)
-       + ((B:num) EXP 3) * (v3:num) + ((B:num) EXP 4) * (c3:num)
-     = (u0:num) + (B:num) * (u1:num) + ((B:num) EXP 2) * (u2:num)
-       + ((B:num) EXP 3) * (u3:num) + (c:num)` in
-  let h = ASSUME ant in
-  let eq0 = CONJUNCT1 h in
-  let h1 = CONJUNCT2 h in
-  let eq1 = CONJUNCT1 h1 in
-  let h2 = CONJUNCT2 h1 in
-  let eq2 = CONJUNCT1 h2 in
-  let eq3 = CONJUNCT2 h2 in
-  let res = dev_weighted_carry_chain B [eq0; eq1; eq2; eq3] in
-  let lcur, rcur = dest_eq (concl res) in
-  let ltgt, rtgt = dest_eq target in
-  let lth = AC ADD_AC (dev_mk_eq ltgt lcur) in
-  let rth = AC ADD_AC (dev_mk_eq rcur rtgt) in
-  let eth = TRANS lth (TRANS res rth) in
-  let imp = DISCH ant eth in
-  let vlist = List.map (fun s -> mk_var(s,`:num`))
-    ["B";"v0";"v1";"v2";"v3";"u0";"u1";"u2";"u3";"c";"c0";"c1";"c2";"c3"] in
-  GENL vlist imp ;;
+     (v3:num) + (B:num) * (c3:num) = (u3:num) + (c2:num)
+     ==> (v0:num) + (B:num) * (v1:num) + ((B:num) EXP 2) * (v2:num)
+         + ((B:num) EXP 3) * (v3:num) + ((B:num) EXP 4) * (c3:num)
+       = (u0:num) + (B:num) * (u1:num) + ((B:num) EXP 2) * (u2:num)
+         + ((B:num) EXP 3) * (u3:num) + (c:num)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  let vfun = `\i:num. if i = 0 then (v0:num) else if i = 1 then v1 else if i = 2 then v2 else v3` in
+  let ufun = `\i:num. if i = 0 then (u0:num) else if i = 1 then u1 else if i = 2 then u2 else u3` in
+  let cfun = `\i:num. if i = 0 then (c:num) else if i = 1 then c0 else if i = 2 then c1 else if i = 3 then c2 else c3` in
+  let side0 = `!i:num. i < 4 ==> (vfun:num->num) i + (B:num) * (cfun:num->num) (i + 1)
+                             = (ufun:num->num) i + (cfun:num->num) i` in
+  let side = subst [vfun, `vfun:num->num`; ufun, `ufun:num->num`; cfun, `cfun:num->num`] side0 in
+  SUBGOAL_THEN side
+    (fun hside ->
+      let inst = SPECL [`B:num`; vfun; ufun; cfun; `4:num`] DEV_WC_TEL_N in
+      let tel4 = MP inst (CONJ DEV_ZERO_LT_4 hside) in
+      let sub41 = NUM_REDUCE_CONV `(4 - 1):num` in
+      let tel4a = REWRITE_RULE[sub41] tel4 in
+      let tel4b = CONV_RULE (ONCE_DEPTH_CONV EXPAND_NSUM_CONV) tel4a in
+      let tel4c = CONV_RULE NUM_REDUCE_CONV tel4b in
+      let tel4d = REWRITE_RULE[COND_CLAUSES; BETA_THM; EXP; EXP_1; MULT_CLAUSES] tel4c in
+      let target =
+        `(v0:num) + (B:num) * (v1:num) + ((B:num) EXP 2) * (v2:num)
+           + ((B:num) EXP 3) * (v3:num) + ((B:num) EXP 4) * (c3:num)
+         = (u0:num) + (B:num) * (u1:num) + ((B:num) EXP 2) * (u2:num)
+           + ((B:num) EXP 3) * (u3:num) + (c:num)` in
+      let lcur, rcur = dest_eq (concl tel4d) in
+      let ltgt, rtgt = dest_eq target in
+      let lth = AC ADD_AC (dev_mk_eq ltgt lcur) in
+      let rth = AC ADD_AC (dev_mk_eq rcur rtgt) in
+      let eth = TRANS lth (TRANS tel4d rth) in
+      ACCEPT_TAC eth)
+  THEN
+   (CONV_TAC EXPAND_CASES_CONV THEN REPEAT CONJ_TAC THEN
+    BETA_TAC THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    REWRITE_TAC[COND_CLAUSES] THEN
+    ASM_REWRITE_TAC[]));;
+
 
 (* XCII.607: terminal-carry condition.  The bounds below are the weighted-sum
    bounds the fold-2 bridge supplies (F1 < E and w1 + c10 < E in XCII.598
@@ -311,6 +431,33 @@ let DEV_TERMINAL_CARRY_ZERO =
   let vlist = List.map (fun s -> mk_var(s,`:num`))
     ["B";"v0";"v1";"v2";"v3";"u0";"u1";"u2";"u3";"c";"c0";"c1";"c2";"c3"] in
   GENL vlist imp ;;
+
+let DEV_TERMINAL_CARRY_ZERO_N =
+  let B = `B:num` and v = `v:num->num` and u = `u:num->num`
+  and c = `c:num->num` and n = `n:num` in
+  let ant =
+    `0 < (n:num) /\ 1 < (B:num) /\
+     nsum (0..n - 1) (\i. ((B:num) EXP i) * (v:num->num) i) < ((B:num) EXP n) /\
+     nsum (0..n - 1) (\i. ((B:num) EXP i) * (u:num->num) i) + ((c:num->num) 0) < ((B:num) EXP n) /\
+     (!i. i < (n:num) ==> (v:num->num) i + (B:num) * (c:num->num) (i + 1)
+                           = (u:num->num) i + (c:num->num) i)` in
+  let h = ASSUME ant in
+  let hpos = CONJUNCT1 h in
+  let r1 = CONJUNCT2 h in
+  let hB = CONJUNCT1 r1 in
+  let r2 = CONJUNCT2 r1 in
+  let hV = CONJUNCT1 r2 in
+  let r3 = CONJUNCT2 r2 in
+  let hW = CONJUNCT1 r3 in
+  let hE = CONJUNCT2 r3 in
+  let tel = MP (SPECL [B; v; u; c; n] DEV_WC_TEL_N) (CONJ hpos hE) in
+  let ltel, rtel = dest_eq (concl tel) in
+  let vt, ect = dest_binop dev_add_tm ltel in
+  let et, ct = dest_binop dev_mul_tm ect in
+  let hposE = MP (SPECL [B; n] DEV_EXP_POS) hB in
+  let hz = MP (SPECL [et; vt; rtel; ct] DEV_CARRY_ZERO_BOUND)
+    (CONJ hposE (CONJ hV (CONJ hW tel))) in
+  GENL [B; v; u; c; n] (DISCH ant hz) ;;
 
 (* XCII.608: supporting lemmas for the corpus close. *)
 let DEV_MASK_VAL = prove(

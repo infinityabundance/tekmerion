@@ -22695,7 +22695,7 @@ captured here.
 
 Afternoon assessment + the reviewer's follow-up note. Every explicit ask is captured here.
 
-- [ ] **T11.104.1 (P0)** **Make the weighted carry-chain telescope parametric in n.** State
+- [x] **T11.104.1 (P0)** **Make the weighted carry-chain telescope parametric in n.** State
   `DEV_WEIGHTED_CARRY_TELESCOPE` over `nsum (0..n-1)` (the weighted sum `Σᵢ Bⁱ · equation i`) and
   prove it by **induction on n** (base case: one equation; step: add `B^n · (equation n)`, the
   incoming carry cancels the previous outgoing one). Do the same for the terminal carry: derive it
@@ -22703,6 +22703,15 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   carry residual) to demonstrate generality.
   *Acceptance:* kernel-checked `hyp=0` parametric telescope and terminal-carry lemmas over nsum / n,
   instantiated and kernel-checked at widths 5–9 — not just the fixed 4-limb form.
+
+  **Done (2026-12-14, XCII.611).** `DEV_WC_TEL_LT` and `DEV_WC_TEL_N` state the telescope over
+  `nsum (0..n-1)` (`Σ Bⁱ v i + B^n c n = Σ Bⁱ u i + c 0`) and `DEV_TERMINAL_CARRY_ZERO_N` gives
+  `c n = 0` from the weighted bounds at any n; proved by `INDUCT_TAC` on n with a small additive
+  step lemma, no monolithic ARITH_TAC. Width-specialised instances 5,6,7,8,9 in the load check
+  (`DEV_MODULI_CHECK checks=30 fail=0`); `DEV_WEIGHTED_CARRY_TELESCOPE` is the n=4 corollary with
+  the identical XCII.607 statement (hyp=0). Varlen `c1_n4/c1_n6/c1_n8` captures remain admitted;
+  montmul n=5–9 refused at route selection (`montgomery-word-limb-count` etc., distinct from the
+  telescope). Generator byte-identical (`rendered_len=164265`); receipt `xcii611-parametric-telescope.md`.
 - [ ] **T11.104.2 (P0)** **Re-run bridge v2 before anything depends on it.** The XCII.606 bridge v2
   refactor was only exercised by a 44-assertion self-check on synthetic hypotheses; the live
   captures were not re-run and the v1 counts were not re-measured. Re-run the bridge on all three
