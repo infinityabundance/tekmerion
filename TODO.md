@@ -22690,3 +22690,80 @@ captured here.
   `cmadd`, and integrate residual-driven DSFB discovery. Do not start a new diagnostic subsystem
   before those compose (T11.102.14).
   *Acceptance:* as in T11.102.
+
+## T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)
+
+Afternoon assessment + the reviewer's follow-up note. Every explicit ask is captured here.
+
+- [ ] **T11.104.1 (P0)** **Make the weighted carry-chain telescope parametric in n.** State
+  `DEV_WEIGHTED_CARRY_TELESCOPE` over `nsum (0..n-1)` (the weighted sum `Σᵢ Bⁱ · equation i`) and
+  prove it by **induction on n** (base case: one equation; step: add `B^n · (equation n)`, the
+  incoming carry cancels the previous outgoing one). Do the same for the terminal carry: derive it
+  from the same weighted bound at any n. Then run the corpus at **widths 5–9** (and the montmul
+  carry residual) to demonstrate generality.
+  *Acceptance:* kernel-checked `hyp=0` parametric telescope and terminal-carry lemmas over nsum / n,
+  instantiated and kernel-checked at widths 5–9 — not just the fixed 4-limb form.
+- [ ] **T11.104.2 (P0)** **Re-run bridge v2 before anything depends on it.** The XCII.606 bridge v2
+  refactor was only exercised by a 44-assertion self-check on synthetic hypotheses; the live
+  captures were not re-run and the v1 counts were not re-measured. Re-run the bridge on all three
+  families and record the counts: mod (expected 18/18), ARM demont (expected 16/16), ARM madd
+  (expected 100/100).
+  *Acceptance:* three live capture/audit runs with observed counts; any drop is a v2 regression
+  to fix, not to explain away.
+- [ ] **T11.104.3 (P0)** **The always-red test.** `evidence_lifecycle`'s
+  `regenerated_dimensions_reproduce_the_hand_guided_row` has failed in both recent receipts labelled
+  "known pre-existing". A test that is always red teaches you to ignore red. Either fix it, or mark
+  it as an expected failure that names the change it is waiting on and a date, so a new red is
+  unmistakable.
+  *Acceptance:* the test passes, or is an explicit expected-failure pinned to a named change and
+  date (and the suite/summary says so).
+- [ ] **T11.104.4 (P1)** **Record the certificate-budget behaviour at widths 4–9.** The XCII.604
+  receipt does not say whether any of `max_eliminations` / `max_fill_in` / `max_coefficient_bits`
+  fired, or what the finder does at the larger widths. Record that when the finder runs there.
+  *Acceptance:* observed budget outcome (fired / not fired, counts) at widths 4–9 recorded with the
+  command output.
+- [ ] **T11.104.5 (P1)** **Current numerical claims generated from the canonical ledger.** Some README
+  sections still carry historical population counts beside the 272-task results. Generate all
+  current numerical claims directly from `research/axis-a/coverage-summary.json`; keep historical
+  numbers explicitly attached to their experimental revisions.
+  *Acceptance:* every current count in the README matches the ledger / states its revision; no
+  stale historical count presented as current.
+- [ ] **T11.104.6 (P0)** **Canonical relational arithmetic intermediate representation** (review
+  priority 1): instruction sequences lowered into semantic arithmetic relations (weighted limb
+  sums, carry/borrow recurrences, modular congruences, multiplication accumulators, memory-frame
+  conditions, loop invariants) independent of instruction syntax.
+  *Acceptance:* a typed IR used by at least two constructors/families, with a test.
+- [ ] **T11.104.7 (P0)** **Proof-producing schedule normalisation** (priority 2): make the canonical
+  representation invariant under valid topological reorderings of independent operations, with the
+  reordering transformation carrying proof obligations (flags, memory aliasing, control flow,
+  intermediate state observability).
+  *Acceptance:* a normalisation pass with proof obligations; scheduling-generalisation rate
+  improves or the obligation is named.
+- [ ] **T11.104.8 (P0)** **Expand the shared word-to-integer bridge** (priority 3) beyond the current
+  grammar as new families need it.
+  *Acceptance:* a family that could not use v2 now transfers through it, with a live run.
+- [ ] **T11.104.9 (P1)** **Complete the remaining Montgomery families** (priority 4).
+  *Acceptance:* remaining dev-corpus/benchmark-eligible Montgomery rows close or named residual.
+- [ ] **T11.104.10 (P1)** **Close the `n25519` arithmetic residual** (priority 5).
+  *Acceptance:* the `n25519` residual closes, or the exact missing premise is recorded.
+- [ ] **T11.104.11 (P1)** **Kernel instantiation of `cmadd` phase composition** (priority 6).
+  *Acceptance:* the phase-composition obligations kernel-checked (or named residual).
+- [ ] **T11.104.12 (P1)** **Eliminate the remaining `madd` evidence-admission discrepancy**
+  (priority 7): the accepted-identity audit names a different answer than the sealed capture;
+  resolve it or record why it cannot be resolved.
+  *Acceptance:* the discrepancy is closed with a receipt or named as an explicit open blocker.
+- [ ] **T11.104.13 (P1)** **Executable Rust refinement** (priority 8): connect the Lean model's
+  abstract certificate soundness to the executing Rust checker.
+  *Acceptance:* a refinement obligation with a proof or a named missing step.
+- [ ] **T11.104.14 (P1)** **Continue systematically towards 898/898** (priority 9), attacking by
+  missing reusable capability rather than one routine at a time (see the leverage table in the
+  afternoon review).
+  *Acceptance:* coverage ledger advances under one frozen revision.
+- [ ] **T11.104.15 (P0)** **Frozen, independently supplied evaluation population** (priority 10):
+  after freezing the constructor, spend the first reserve target in a preregistered sealed run
+  (same as T11.103.10 / T11.102.10, restated by this review).
+  *Acceptance:* preregistered run, all gates passing, results reported as they come out.
+- [ ] **T11.104.16 (P1)** **Progressively remove the remaining hand-authored tactic text** by
+  extracting its mathematical responsibilities into typed components (restates T11.103.8 in the
+  light of the afternoon review).
+  *Acceptance:* the hand-authored count goes down with tests; no regression in emitted answers.
