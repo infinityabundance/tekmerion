@@ -22527,6 +22527,13 @@ existing components are composed in one live construction (see T11.102.14).
 - [ ] **T11.102.5 (P0)** **Close the variable-length modular reduction development corpus** using
   T11.102.3/4 — starting at L=4, then L=5, 6, 8.
   *Acceptance:* `status=checked`, `hyp=0`, `frees=0` on the corpus rows (kernel run, capped).
+
+  **Progress (2026-12-14, XCII.608).** L=4 (`c1_n4`) reaches `status=checked`, `hyp=0`, `frees=0`
+  (`sealed: ADMITTED: kernel rc=0, adjudicator rc=0`); the fold-2 bridge now uses
+  `DEV_WEIGHTED_CARRY_TELESCOPE`/`DEV_TERMINAL_CARRY_ZERO` plus `DEV_WORDADD_SPLIT`. L=6 and L=8
+  are REFUSED: the helper derivations are specialised to the L=4 state/sum numbering and 4-limb
+  bounds (`XCII608 missing num eq containing: val sum_s9`); generalising them over `limbs` is the
+  remaining work (see T11.102.9). The `c3_*` rows were not attempted.
 - [ ] **T11.102.6 (P0)** Apply the same construction to **Montgomery multiplication**: product
   assembly is certified (XCII.601); the carry and terminal correction relationships are not.
   *Acceptance:* the multiplication stage closes, or the named interface obligation between the
@@ -22541,6 +22548,9 @@ existing components are composed in one live construction (see T11.102.14).
 - [ ] **T11.102.9 (P1)** Generalise across **architectures, widths and correction constants** — the
   parameterisation of T11.101.9 carried to the new construction.
   *Acceptance:* the same mechanism instantiated at more than one width and both correction constants.
+  *(Concrete blocker from XCII.608: the varlen-mod helper derivations are specialised to L=4 state/
+  sum numbering and 4-limb bounds; they must be generated per limb count before L=6/8 and `c3_*`
+  can run.)*
 - [ ] **T11.102.10 (P1)** Evaluate against the **protected reserve**, and only after the constructor is
   frozen.
   *Acceptance:* a preregistered run whose preflight gates all pass; results reported as they come out.

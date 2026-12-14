@@ -34758,6 +34758,43 @@ fn mod_condsub_x86_flag(
 /// The earlier one-shot close is *not* reused: the stored words come from the
 /// loop, so relating them to the initial restore would be false.  That is the
 /// class difference XCII.597 recorded and this route exists to make explicit.
+/// Simulate `flags.len()` steps from the current state while retaining the
+/// named registers and the raw component update facts (including memory
+/// writes).  `flags[i]` enables the accumulator on step `i + 1`.
+fn keep_sim_plain(exec: &str, flags: &[bool], keep: &str, pre: &str) -> String {
+    let mut calls = String::new();
+    for (i, flag) in flags.iter().enumerate() {
+        let n = i + 1;
+        calls.push_str(&format!(
+            "X86_VACCSTEP_KEEP_TAC {exec} {flag} \"s{n}\" {keep} THEN "
+        ));
+    }
+    let acc = if flags.iter().any(|&f| f) {
+        "ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN \
+         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
+         DEV_TRANSFER_ALL_REPORT"
+    } else {
+        "ALL_TAC"
+    };
+    format!(
+        "(let X86_STEP_KEEP_TAC = fun th sname regs -> \
+           X86_STEP_TAC th [] sname None \
+             (fun st -> \
+                ASSUME_TAC st THEN \
+                MAP_EVERY (fun r -> \
+                    let th' = AP_TERM (list_mk_icomb \"read\" [r]) (SYM st) in \
+                    let th'' = CONV_RULE (RAND_CONV (REPEATC COMPONENT_READ_OVER_WRITE_CONV)) th' in \
+                    ASSUME_TAC th'') regs THEN \
+                STRIP_TAC) in \
+         let X86_VACCSTEP_KEEP_TAC = fun th aflag s regs -> \
+           X86_STEP_KEEP_TAC th s regs THEN \
+           (if aflag then TRY(ACCUMULATE_ARITH_TAC s THEN CLARIFY_TAC) else ALL_TAC) in \
+         REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN \
+         {calls}ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
+         {pre} THEN {acc})"
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 fn varlen_mod_x86_tactic(
     spec: &Spec,
@@ -34778,6 +34815,7 @@ fn varlen_mod_x86_tactic(
             "varlen-mod: expected (z, k, x) argument words".to_string(),
         ));
     }
+    let zptr = args[0].clone();
     let count = args[1].clone();
     let xptr = args[2].clone();
     // The variable-length query's input anchor is `bignum_from_memory (x,val k)`,
@@ -34813,7 +34851,7 @@ fn varlen_mod_x86_tactic(
     // `DEV_DIGIT_RECURRENCE` can be instantiated, so the register links and the
     // MOD conjunct are grouped together in `p`; only the zero-flag link is `q`.
     let invariant = format!(
-        "\\i s. (read {counter} s = word i /\\ \n          read {input} s = {xptr} /\\ \n          bignum_of_wordlist [{regs}] = \n            ({operand} DIV 2 EXP (64 * i)) MOD {modulus}) /\\ \n         (read ZF s <=> read {counter} s = word 0)",
+        "\\i s. (read {counter} s = word i /\\ \n          read {input} s = {xptr} /\\ \n          read RDI s = {zptr} /\\ \n          bignum_of_wordlist [{regs}] = \n            ({operand} DIV 2 EXP (64 * i)) MOD {modulus} /\\ \n          read (memory :> bytes ({xptr}, 8 * {count})) s = {operand}) /\\ \n         (read ZF s <=> read {counter} s = word 0)",
         counter = plan.counter,
         input = plan.input_reg
     );
@@ -34826,10 +34864,43 @@ fn varlen_mod_x86_tactic(
              with e -> (print_string (\"{name}: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))"
         )
     };
+    let init_acc = |n: usize| -> Vec<bool> {
+        let mut set = std::collections::BTreeSet::new();
+        for &c in &plan.chain {
+            set.insert(c);
+        }
+        set.insert(plan.mask);
+        for &r in &plan.restore {
+            set.insert(r);
+        }
+        (1..=n)
+            .map(|i| {
+                set.contains(&i)
+                    && steps
+                        .iter()
+                        .find(|s| s.index == i)
+                        .map(|s| matches!(s.mnemonic.as_str(), "add" | "adc" | "sub" | "sbb"))
+                        .unwrap_or(false)
+            })
+            .collect()
+    };
+    let init_keep = "[`R8`; `R9`; `R10`; `R11`; `RBP`; `RSI`; `RCX`; `RDI`]";
     let init_sim = if plan.head > 1 {
         fail_closed(
             "VARLEN_MOD_INIT_FAIL",
-            sim_plain("x86", exec, &format!("(1--{})", plan.head - 1)),
+            format!(
+                "{} THEN REPEAT CONJ_TAC THENL [
+                   (MP_TAC (SPECL [`k:num`; `pc:num`] DEV_HEAD_BRANCH) THEN \
+                    ANTS_TAC THENL \
+                     [REPEAT CONJ_TAC THENL \
+                       [ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]]; \
+                      DISCH_THEN (fun th -> ACCEPT_TAC th)]); \
+                   (MP_TAC (SPEC `k:num` DEV_WORD_SUB4) THEN ANTS_TAC THENL \
+                     [CONJ_TAC THENL [ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]]; \
+                      DISCH_THEN (fun th -> ACCEPT_TAC th)]); \
+                   DEV_INIT_BIGNUM_TAC ]",
+                keep_sim_plain(exec, &init_acc(plan.head - 1), init_keep, "ALL_TAC")
+            ),
         )
     } else {
         "ALL_TAC".to_string()
@@ -34895,7 +34966,7 @@ fn varlen_mod_x86_tactic(
                          UNDISCH_TAC `k < 2 EXP 64` THEN UNDISCH_TAC `i < k - 4` THEN ARITH_TAC]; \
                        ALL_TAC] THEN \
                      SIMP_TAC[ARITH_RULE `1 <= (i:num) + 1`] THEN ARITH_TAC); \
-                    ALL_TAC; \
+                    DEV_PRES_STAGE1_TAC; \
                     REWRITE_TAC[VAL_EQ_0] ])"
             ),
         )
@@ -34906,13 +34977,72 @@ fn varlen_mod_x86_tactic(
         fail_closed(
             "VARLEN_MOD_BACK_FAIL",
             format!(
-                "X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN {}",
+                "X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN {} THEN \
+                 SUBGOAL_THEN `~((word i:int64) = (word 0:int64))` \
+                   (fun th -> ASM_REWRITE_TAC[th]) THEN \
+                 REWRITE_TAC[GSYM VAL_EQ_0] THEN ASM_REWRITE_TAC[]",
                 sim_plain("x86", exec, &format!("(1--{})", plan.tail - plan.test + 1))
             ),
         )
     } else {
         "ALL_TAC".to_string()
     };
+    let exit_sim = fail_closed(
+        "VARLEN_MOD_EXIT_FAIL",
+        format!(
+            "{} THEN CONV_TAC (LAND_CONV BIGNUM_EXPAND_CONV) THEN \
+             REWRITE_TAC[DEV_TWO64; DEV_2EXP128; DEV_2EXP192] THEN \
+             ASM_REWRITE_TAC[] THEN \
+             SUBGOAL_THEN `read R8 (s0:x86state) = read R8 (s6:x86state) /\\ read R9 (s0:x86state) = read R9 (s6:x86state) /\\ read R10 (s0:x86state) = read R10 (s6:x86state) /\\ read R11 (s0:x86state) = read R11 (s6:x86state)` \
+               ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
+             ASM_REWRITE_TAC[MULT_CLAUSES; EXP; DIV_1; GSYM DEV_BIGNUM4_NUM]",
+            keep_sim_plain(
+                exec,
+                &vec![false; limbs + 2],
+                "[`R8`; `R9`; `R10`; `R11`; `RDI`]",
+                "ALL_TAC"
+            )
+        ),
+    );
+    let k4_sim = fail_closed(
+        "VARLEN_MOD_K4_FAIL",
+        format!(
+            "{} THEN DEV_K4_TAC",
+            keep_sim_plain(
+                exec,
+                &init_acc(plan.head - 1 + limbs),
+                init_keep,
+                "CONV_TAC (LAND_CONV BIGNUM_EXPAND_CONV) THEN \
+                 REWRITE_TAC[DEV_TWO64; DEV_2EXP128; DEV_2EXP192] THEN \
+                 ASM_REWRITE_TAC[]"
+            )
+        ),
+    );
+    let short_keep = "[`R8`; `R9`; `R10`; `R11`; `RDI`; `RCX`; `RSI`]";
+    let short_case = |n: usize, kv: usize| -> String {
+        format!(
+            "{} THEN CONV_TAC (LAND_CONV BIGNUM_EXPAND_CONV) THEN \
+             REWRITE_TAC[DEV_TWO64; DEV_2EXP128; DEV_2EXP192] THEN \
+             ASM_REWRITE_TAC[VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES; CONJUNCT1 WORD_ADD_0] THEN \
+             (dev_short_tac {})",
+            keep_sim_plain(exec, &vec![false; n], short_keep, "ALL_TAC"),
+            kv
+        )
+    };
+    let short_sim = fail_closed(
+        "VARLEN_MOD_SHORT_FAIL",
+        format!(
+            "ASM_CASES_TAC `(k:num) = 0` THENL [ {}; \
+               ASM_CASES_TAC `(k:num) = 1` THENL [ {}; \
+                 ASM_CASES_TAC `(k:num) = 2` THENL [ {}; \
+                   SUBGOAL_THEN `(k:num) = 3` ASSUME_TAC THENL \
+                    [SIMPLE_ARITH_TAC; ALL_TAC] THEN {} ] ] ]",
+            short_case(13, 0),
+            short_case(17, 1),
+            short_case(21, 2),
+            short_case(24, 3)
+        ),
+    );
     let routed: [(&arith_derive::InductionObligation, &str); 5] = [
         (
             &arith_derive::InductionObligation::BoundaryCase(
@@ -34928,7 +35058,7 @@ fn varlen_mod_x86_tactic(
         ),
         (&arith_derive::InductionObligation::Preservation, &body_sim),
         (&arith_derive::InductionObligation::BackEdge, &back_sim),
-        (&arith_derive::InductionObligation::Exit, "ALL_TAC"),
+        (&arith_derive::InductionObligation::Exit, &exit_sim),
     ];
     for (target, tactic) in routed {
         let (index, _) = arith_derive::route_obligation(&obligations, target, tactic, "ALL_TAC")
@@ -34947,18 +35077,20 @@ fn varlen_mod_x86_tactic(
            DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
            BIGNUM_TERMRANGE_TAC `{count}:num` `{operand}:num` THEN \
            ASM_CASES_TAC `{count} < {limbs}` THENL \
-            [ ALL_TAC; \
+            [ {short_sim}; \
               SUBGOAL_THEN `{limbs} <= {count}` ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
               ASM_CASES_TAC `{count} = {limbs}` THENL \
-               [ ALL_TAC; \
+               [ {k4_sim}; \
                  SUBGOAL_THEN `0 < {count} - {limbs}` ASSUME_TAC THENL [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
                  ENSURES_WHILE_PADOWN_TAC `{count} - {limbs}` `0` \
                    `pc + 0x{head:x}` `pc + 0x{test:x}` `{invariant}` THEN \
                  REPEAT CONJ_TAC THENL [ {branches} ] ] ]) g \
-          with e -> (print_string (\"VARLEN_MOD_ROUTE_REFUSED: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))",
+          with e -> (print_string (\"VARLEN_MOD_ROUTE_REFUSED: \" ^ Printexc.to_string e ^ \"\n\"); ALL_TAC g))",
         head = plan.head_offset,
         test = plan.test_offset,
-        branches = branches.join(" ; ")
+        branches = branches.join(" ; "),
+        short_sim = short_sim,
+        k4_sim = k4_sim
     ))
 }
 

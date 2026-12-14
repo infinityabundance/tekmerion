@@ -312,3 +312,1606 @@ let DEV_TERMINAL_CARRY_ZERO =
     ["B";"v0";"v1";"v2";"v3";"u0";"u1";"u2";"u3";"c";"c0";"c1";"c2";"c3"] in
   GENL vlist imp ;;
 
+(* XCII.608: supporting lemmas for the corpus close. *)
+let DEV_MASK_VAL = prove(
+  `!(b:bool).
+     val(word_and (word_not (word_neg (word (bitval b)))) (word 1):int64) =
+     1 - bitval b`,
+  GEN_TAC THEN
+  REWRITE_TAC[WORD_NOT_MASK] THEN
+  REWRITE_TAC[WORD_AND_MASK] THEN
+  DISJ_CASES_TAC (SPEC `b:bool` BOOL_CASES_AX) THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; ARITH_RULE `1 < (2:num)`] THEN
+  REWRITE_TAC[VAL_WORD_0; VAL_WORD_1] THEN ARITH_TAC);;
+
+let DEV_BIGNUM4_NUM = prove(
+  `!a b c d:int64.
+     bignum_of_wordlist [a;b;c;d] =
+     val a + 18446744073709551616 * val b +
+     340282366920938463463374607431768211456 * val c +
+     6277101735386680763835789423207666416102355444464034512896 * val d`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[bignum_of_wordlist] THEN
+  REWRITE_TAC[LEFT_ADD_DISTRIB; MULT_ASSOC] THEN
+  CONV_TAC (ONCE_DEPTH_CONV NUM_REDUCE_CONV) THEN ARITH_TAC);;
+
+let DEV_HIGHDIGIT_MOD =
+  let bt = mk_var("B",`:num`) in
+  let nt = mk_var("N",`:num`) in
+  let ht = mk_var("h",`:num`) in
+  let dt = mk_var("d",`:num`) in
+  let divth = SPECL [ht; nt] (CONJUNCT1 DIVISION_SIMP) in
+  let base =
+    REWRITE_RULE [LEFT_ADD_DISTRIB; MULT_ASSOC]
+      (AP_TERM (mk_comb(dev_mul_tm, bt)) (SYM divth)) in
+  let eqd = MK_COMB (AP_TERM dev_add_tm base, REFL dt) in
+  let nterm = mk_binop dev_add_tm
+    (mk_binop dev_mul_tm bt (mk_binop `(MOD) : num -> num -> num` ht nt)) dt in
+  let qterm = mk_binop dev_mul_tm bt
+    (mk_binop `(DIV) : num -> num -> num` ht nt) in
+  let mt = mk_binop dev_add_tm (mk_binop dev_mul_tm bt ht) dt in
+  let target = mk_binop dev_add_tm nterm (mk_binop dev_mul_tm qterm nt) in
+  let (_, rhs_t) = dest_eq (concl eqd) in
+  let ac_eq = AC ADD_AC (mk_binop dev_eq_tm rhs_t target) in
+  let eq = TRANS eqd ac_eq in
+  let mod_eq = SPECL [mt; nterm; nt; qterm] MOD_EQ in
+  GENL [bt; nt; ht; dt] (SYM (MP mod_eq eq));;
+
+let DEV_WORD_LOAD_PTR = prove(
+  `!i:num.
+     val (word (i + 1):int64) = i + 1 ==>
+     word (8 * val (word (i + 1):int64) + 18446744073709551608):int64 =
+     word (8 * i):int64`,
+  GEN_TAC THEN DISCH_TAC THEN
+  ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[GSYM VAL_EQ; VAL_WORD; DIMINDEX_64] THEN
+  CONV_TAC (ONCE_DEPTH_CONV NUM_REDUCE_CONV) THEN
+  MATCH_MP_TAC MOD_EQ THEN EXISTS_TAC `1` THEN
+  SUBGOAL_THEN `8 * (i + 1) + 18446744073709551608 =
+                8 * i + 1 * 18446744073709551616` SUBST1_TAC THENL
+   [ARITH_TAC; REWRITE_TAC[MULT_CLAUSES]]);;
+
+let DEV_TERMINAL_BOUND = prove(
+  `!B E w w1 d c:num.
+     1 < B /\ B < E /\ d < B /\ w < E /\ w1 < E /\
+     w1 + E * c = d + w /\ c <= 1
+     ==> w1 + c < E`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `c = 0 \/ c = 1` MP_TAC THENL
+   [ASM_ARITH_TAC; DISCH_THEN(DISJ_CASES_THEN SUBST_ALL_TAC)] THENL
+   [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `d <= B - 1 /\ w <= E - 1` MP_TAC THENL
+   [ASM_ARITH_TAC; ASM_ARITH_TAC]);;
+
+let DEV_MASK_LE_F2 = prove(
+  `!E F1 F2 c19 mask:num.
+     c19 <= 1 /\ mask + c19 = 1 /\ F2 + E * c19 = F1 + 1
+     ==> mask <= F2`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `c19 = 0 \/ c19 = 1` MP_TAC THENL
+   [ASM_ARITH_TAC;
+    DISCH_THEN(DISJ_CASES_THEN SUBST_ALL_TAC) THEN ASM_ARITH_TAC]);;
+
+let DEV_FIN_LT = prove(
+  `!E N Fin F1 F2 c19:num.
+     1 < E /\ N = E - 1 /\ c19 <= 1 /\
+     Fin + N * c19 = F1 /\ F2 + E * c19 = F1 + 1 /\
+     F2 < E /\ F1 < E
+     ==> Fin < N`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `c19 = 0 \/ c19 = 1` MP_TAC THENL
+   [ASM_ARITH_TAC;
+    DISCH_THEN(DISJ_CASES_THEN SUBST_ALL_TAC) THEN ASM_ARITH_TAC]);;
+
+let DEV_FIN_MOD = prove(
+  `!N Fin F1 c19:num.
+     Fin + N * c19 = F1 /\ Fin < N /\ 0 < N ==> F1 MOD N = Fin`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `c19:num` THEN CONJ_TAC THENL
+   [SUBGOAL_THEN `c19 * N + Fin = N * c19 + Fin` SUBST1_TAC THENL
+     [REWRITE_TAC[MULT_SYM]; ALL_TAC] THEN
+    ONCE_REWRITE_TAC[ADD_SYM] THEN ASM_REWRITE_TAC[];
+    ASM_REWRITE_TAC[]]);;
+
+let DEV_BORROW_C26_ZERO = prove(
+  `!s16 s17 s18 s19 s23 s24 s25 s26 mask c23 c24 c25 c26:num.
+     s16 < 18446744073709551616 /\ s17 < 18446744073709551616 /\
+     s18 < 18446744073709551616 /\ s19 < 18446744073709551616 /\
+     s23 < 18446744073709551616 /\ s24 < 18446744073709551616 /\
+     s25 < 18446744073709551616 /\ s26 < 18446744073709551616 /\
+     c23 <= 1 /\ c24 <= 1 /\ c25 <= 1 /\ c26 <= 1 /\ mask <= 1 /\
+     mask <= s16 + 18446744073709551616 * s17 +
+             340282366920938463463374607431768211456 * s18 +
+             6277101735386680763835789423207666416102355444464034512896 * s19 /\
+     (s23 + mask = s16 + 18446744073709551616 * c23) /\
+     (s24 + c23 = s17 + 18446744073709551616 * c24) /\
+     (s25 + c24 = s18 + 18446744073709551616 * c25) /\
+     (s26 + c25 = s19 + 18446744073709551616 * c26)
+     ==> c26 = 0`,
+  ARITH_TAC);;
+
+let DEV_TWO64 = prove(
+  `2 EXP 64 = 18446744073709551616`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_B_EXP2 = prove(
+  `18446744073709551616 EXP 2 = 340282366920938463463374607431768211456`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_B_EXP3 = prove(
+  `18446744073709551616 EXP 3 =
+   6277101735386680763835789423207666416102355444464034512896`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_B_EXP4 = prove(
+  `18446744073709551616 EXP 4 =
+   115792089237316195423570985008687907853269984665640564039457584007913129639936`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_E_EXP256 = prove(
+  `2 EXP 256 =
+   115792089237316195423570985008687907853269984665640564039457584007913129639936`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_VAL_BOUND_B = prove(
+  `!x:int64. val x < 18446744073709551616`,
+  GEN_TAC THEN MP_TAC (ISPEC `x:int64` VAL_BOUND_64) THEN
+  REWRITE_TAC[DEV_TWO64]);;
+
+let DEV_VAL_WORD_EQ_64 = prove(
+  `!n:num. n < 2 EXP 64 ==> val(word n:int64) = n`,
+  GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN
+  ASM_SIMP_TAC[MOD_LT]);;
+
+let DEV_VAL_WORD_BITVAL_64 = prove(
+  `!b:bool. val(word(bitval b):int64) = bitval b`,
+  GEN_TAC THEN REWRITE_TAC[VAL_WORD_BITVAL]);;
+
+let DEV_SUM_BITVAL_BOUND = prove(
+  `!B x b:num. 1 < B /\ x < B /\ b <= 1 ==> x + b < 2 * B`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_ARITH_TAC);;
+
+let DEV_ONE_LT_B = prove(
+  `1 < 18446744073709551616`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_B_LT_E = prove(
+  `18446744073709551616 <
+   115792089237316195423570985008687907853269984665640564039457584007913129639936`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_N_EQ_EM1 = prove(
+  `115792089237316195423570985008687907853269984665640564039457584007913129639935 =
+   115792089237316195423570985008687907853269984665640564039457584007913129639936 - 1`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_BIGNUM4_BOUND =
+  let a = mk_var("a",`:int64`) in
+  let b = mk_var("b",`:int64`) in
+  let c = mk_var("c",`:int64`) in
+  let d = mk_var("d",`:int64`) in
+  let th = SPEC (mk_list([a;b;c;d],`:int64`)) BIGNUM_OF_WORDLIST_BOUND_LENGTH in
+  let th1 = CONV_RULE (RAND_CONV (RAND_CONV (RAND_CONV LENGTH_CONV))) th in
+  let th2 = REWRITE_RULE[ARITH_RULE `64 * 4 = 256`; DEV_E_EXP256] th1 in
+  GENL [a;b;c;d] th2;;
+
+let DEV_MASK_ADD = prove(
+  `!b:bool. (1 - bitval b) + bitval b = 1`,
+  GEN_TAC THEN DISJ_CASES_TAC (SPEC `b:bool` BOOL_CASES_AX) THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN ARITH_TAC);;
+
+let DEV_ONE_LE_E = prove(
+  `1 <= 115792089237316195423570985008687907853269984665640564039457584007913129639936`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_ONE_LT_E = prove(
+  `1 < 115792089237316195423570985008687907853269984665640564039457584007913129639936`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_N_POS = prove(
+  `0 < 115792089237316195423570985008687907853269984665640564039457584007913129639935`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_P1_ID = prove(
+  `!b0 b1 b2 b3 d:num.
+     (b0 + 18446744073709551616 * b1 +
+      340282366920938463463374607431768211456 * b2 +
+      6277101735386680763835789423207666416102355444464034512896 * b3) *
+      18446744073709551616 + d =
+     (d + 18446744073709551616 * b0 +
+      340282366920938463463374607431768211456 * b1 +
+      6277101735386680763835789423207666416102355444464034512896 * b2) +
+     b3 * 115792089237316195423570985008687907853269984665640564039457584007913129639936`,
+  REPEAT GEN_TAC THEN CONV_TAC NUM_RING);;
+
+let DEV_I1_LT_B = prove(
+  `!i k B:num. i < k - 4 /\ k < B ==> i + 1 < B`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_ARITH_TAC);;
+
+let DEV_I_LT_K = prove(
+  `!i k:num. i < k - 4 ==> i < k`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN ASM_ARITH_TAC);;
+
+(* XCII.608: header initialisation / k=4 support. *)
+let DEV_2EXP128 = prove(
+  `2 EXP 128 = 340282366920938463463374607431768211456`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_2EXP192 = prove(
+  `2 EXP 192 =
+   6277101735386680763835789423207666416102355444464034512896`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_MASK_LE1 = prove(
+  `!(b:bool).
+     val(word_and (word_not (word_neg (word (bitval b)))) (word 1):int64) <= 1`,
+  GEN_TAC THEN REWRITE_TAC[DEV_MASK_VAL] THEN
+  DISJ_CASES_TAC (SPEC `b:bool` BOOL_CASES_AX) THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN ARITH_TAC);;
+
+let DEV_WORD_SUB4 = prove(
+  `!k:num. 4 <= k /\ k < 2 EXP 64
+     ==> word_sub (word k:int64) (word 4:int64) = word (k - 4)`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_SUB_CASES; DIMINDEX_64] THEN
+  SUBGOAL_THEN `val(word k:int64) = k /\ val(word 4:int64) = 4`
+   (CONJUNCTS_THEN SUBST1_TAC) THENL
+   [CONJ_TAC THENL
+     [MATCH_MP_TAC VAL_WORD_EQ THEN REWRITE_TAC[DIMINDEX_64] THEN
+      ASM_REWRITE_TAC[];
+      REWRITE_TAC[VAL_WORD; DIMINDEX_64] THEN CONV_TAC NUM_REDUCE_CONV];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `val(word (k - 4):int64) = k - 4` SUBST1_TAC THENL
+   [MATCH_MP_TAC VAL_WORD_EQ THEN REWRITE_TAC[DIMINDEX_64] THEN
+    UNDISCH_TAC `k < 2 EXP 64` THEN REWRITE_TAC[DEV_TWO64] THEN ARITH_TAC;
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[]);;
+
+let DEV_SUB4_ADD4 = prove(
+  `!k:num. 4 <= k ==> (k - 4) + 4 = k`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN ASM_ARITH_TAC);;
+
+let DEV_HIGHDIGITS4 = prove(
+  `!n i d0 d1 d2 d3:num.
+      n < 2 EXP (64 * (i + 4)) /\
+      d0 = bigdigit n i /\ d1 = bigdigit n (i + 1) /\
+      d2 = bigdigit n (i + 2) /\ d3 = bigdigit n (i + 3)
+      ==> d0 + (18446744073709551616 * d1 +
+              (340282366920938463463374607431768211456 * d2 +
+               6277101735386680763835789423207666416102355444464034512896 * d3)) =
+          n DIV 2 EXP (64 * i)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[GSYM highdigits] THEN STRIP_TAC THEN
+  RULE_ASSUM_TAC (fun th -> try SYM th with _ -> th) THEN
+  SUBGOAL_THEN `highdigits n (i + 4) = 0` ASSUME_TAC THENL
+   [ (MATCH_MP_TAC HIGHDIGITS_ZERO THEN ASM_REWRITE_TAC[]); ALL_TAC ] THEN
+  ONCE_REWRITE_TAC[HIGHDIGITS_STEP] THEN
+  ONCE_REWRITE_TAC[HIGHDIGITS_STEP] THEN
+  ONCE_REWRITE_TAC[HIGHDIGITS_STEP] THEN
+  ONCE_REWRITE_TAC[HIGHDIGITS_STEP] THEN
+  REWRITE_TAC[ARITH_RULE `((i:num) + 1) + 1 = i + 2`;
+              ARITH_RULE `(((i:num) + 1) + 1) + 1 = i + 3`;
+              ARITH_RULE `((((i:num) + 1) + 1) + 1) + 1 = i + 4`] THEN
+  ASM_REWRITE_TAC[ADD_CLAUSES; MULT_CLAUSES] THEN
+  REWRITE_TAC[DEV_TWO64; DEV_2EXP128; DEV_2EXP192] THEN
+  CONV_TAC NUM_RING);;
+
+let DEV_PTR_NORM = prove(
+  `!x:int64 v j:num.
+      word_add x (word (8 * v + 8 * j)) =
+      word_add x (word (8 * (v + j)))`,
+  REPEAT GEN_TAC THEN AP_TERM_TAC THEN AP_TERM_TAC THEN
+  REWRITE_TAC[LEFT_ADD_DISTRIB]);;
+
+let DEV_8MUL0 = prove(`8 * 0 = 0`, CONV_TAC NUM_REDUCE_CONV);;
+let DEV_8MUL1 = prove(`8 * 1 = 8`, CONV_TAC NUM_REDUCE_CONV);;
+let DEV_8MUL2 = prove(`8 * 2 = 16`, CONV_TAC NUM_REDUCE_CONV);;
+let DEV_8MUL3 = prove(`8 * 3 = 24`, CONV_TAC NUM_REDUCE_CONV);;
+let DEV_K4_IDX0 = prove(`(4 - 4) = 0`, CONV_TAC NUM_REDUCE_CONV);;
+let DEV_K4_IDX1 = prove(`(4 - 4) + 1 = 1`, CONV_TAC NUM_REDUCE_CONV);;
+let DEV_K4_IDX2 = prove(`(4 - 4) + 2 = 2`, CONV_TAC NUM_REDUCE_CONV);;
+let DEV_K4_IDX3 = prove(`(4 - 4) + 3 = 3`, CONV_TAC NUM_REDUCE_CONV);;
+let DEV_K4_DIV = prove(
+  `!n:num. n DIV 2 EXP (64 * (4 - 4)) = n`,
+  GEN_TAC THEN REWRITE_TAC[ARITH_RULE `4 - 4 = 0`; MULT_CLAUSES; EXP; DIV_1]);;
+
+let DEV_VAL_SUB4 = prove(
+  `!k:num. 4 <= k /\ k < 2 EXP 64
+     ==> val(word_sub (word k:int64) (word 4:int64)) = k - 4`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `word_sub (word k:int64) (word 4:int64) = word (k - 4)`
+    SUBST1_TAC THENL
+   [MATCH_MP_TAC DEV_WORD_SUB4 THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  MATCH_MP_TAC VAL_WORD_EQ THEN REWRITE_TAC[DIMINDEX_64] THEN
+  UNDISCH_TAC `k < 2 EXP 64` THEN REWRITE_TAC[DEV_TWO64] THEN ARITH_TAC);;
+
+let DEV_HEAD_BRANCH = prove(
+  `!k pc:num. 4 <= k /\ k < 2 EXP 64 /\ 0 < k - 4
+     ==> (if val(word_sub (word k:int64) (word 4:int64)) = 0
+          then word (pc + 250) else word (pc + 96)) =
+         word (pc + 96):int64`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `word_sub (word k:int64) (word 4:int64) = word (k - 4)`
+    SUBST1_TAC THENL
+   [MATCH_MP_TAC DEV_WORD_SUB4 THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `val(word (k - 4):int64) = k - 4` SUBST1_TAC THENL
+   [MATCH_MP_TAC VAL_WORD_EQ THEN REWRITE_TAC[DIMINDEX_64] THEN
+    UNDISCH_TAC `k < 2 EXP 64` THEN REWRITE_TAC[DEV_TWO64] THEN ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `~(k - 4 = 0)` ASSUME_TAC THENL
+   [ASM_ARITH_TAC; ALL_TAC] THEN
+  ASM_REWRITE_TAC[COND_CLAUSES]);;
+
+let DEV_IDX0_LT = prove(
+  `!k:num. 4 <= k ==> k - 4 < k`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN ASM_ARITH_TAC);;
+
+let DEV_IDXJ_LT = prove(
+  `!k j:num. 4 <= k /\ j < 4 ==> (k - 4) + j < k`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_ARITH_TAC);;
+
+let DEV_HN_SHIFT = prove(
+  `!n k:num. 4 <= k /\ n < 2 EXP (64 * k)
+     ==> n < 2 EXP (64 * ((k - 4) + 4))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `(k - 4) + 4 = k` SUBST1_TAC THENL
+   [ASM_ARITH_TAC; ASM_REWRITE_TAC[]]);;
+
+let DEV_SC_BOUND1 = prove(
+  `!n k:num. k = 1 /\ n < 2 EXP (64 * k)
+     ==> n < 115792089237316195423570985008687907853269984665640564039457584007913129639935`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  UNDISCH_TAC `n < 2 EXP (64 * k)` THEN
+  ASM_REWRITE_TAC[ARITH_RULE `64 * 1 = 64`; DEV_TWO64] THEN
+  DISCH_TAC THEN
+  SUBGOAL_THEN `18446744073709551616 <
+    115792089237316195423570985008687907853269984665640564039457584007913129639935`
+    ASSUME_TAC THENL [CONV_TAC NUM_REDUCE_CONV; ASM_ARITH_TAC]);;
+
+let DEV_SC_BOUND2 = prove(
+  `!n k:num. k = 2 /\ n < 2 EXP (64 * k)
+     ==> n < 115792089237316195423570985008687907853269984665640564039457584007913129639935`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  UNDISCH_TAC `n < 2 EXP (64 * k)` THEN
+  ASM_REWRITE_TAC[ARITH_RULE `64 * 2 = 128`; DEV_2EXP128] THEN
+  DISCH_TAC THEN
+  SUBGOAL_THEN `340282366920938463463374607431768211456 <
+    115792089237316195423570985008687907853269984665640564039457584007913129639935`
+    ASSUME_TAC THENL [CONV_TAC NUM_REDUCE_CONV; ASM_ARITH_TAC]);;
+
+let DEV_SC_BOUND3 = prove(
+  `!n k:num. k = 3 /\ n < 2 EXP (64 * k)
+     ==> n < 115792089237316195423570985008687907853269984665640564039457584007913129639935`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  UNDISCH_TAC `n < 2 EXP (64 * k)` THEN
+  ASM_REWRITE_TAC[ARITH_RULE `64 * 3 = 192`; DEV_2EXP192] THEN
+  DISCH_TAC THEN
+  SUBGOAL_THEN `6277101735386680763835789423207666416102355444464034512896 <
+    115792089237316195423570985008687907853269984665640564039457584007913129639935`
+    ASSUME_TAC THENL [CONV_TAC NUM_REDUCE_CONV; ASM_ARITH_TAC]);;
+
+let DEV_ZERO_MOD_C1N4 = prove(
+  `0 MOD 115792089237316195423570985008687907853269984665640564039457584007913129639935 = 0`,
+  CONV_TAC NUM_REDUCE_CONV);;
+
+let DEV_K0_N0 = prove(
+  `!n k:num. k = 0 /\ n < 2 EXP (64 * k) ==> n = 0`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  UNDISCH_TAC `n < 2 EXP (64 * k)` THEN
+  ASM_REWRITE_TAC[MULT_CLAUSES; EXP] THEN
+  DISCH_TAC THEN ASM_ARITH_TAC);;
+
+let DEV_LOW1 = prove(
+  `!n:num. n < 2 EXP (64 * 1) ==> bigdigit n 0 = n`,
+  GEN_TAC THEN REWRITE_TAC[ARITH_RULE `64 * 1 = 64`] THEN DISCH_TAC THEN
+  REWRITE_TAC[bigdigit; ARITH_RULE `64 * 0 = 0`; EXP; DIV_1; DEV_TWO64] THEN
+  SUBGOAL_THEN `n < 18446744073709551616` ASSUME_TAC THENL
+   [UNDISCH_TAC `n < 2 EXP 64` THEN REWRITE_TAC[DEV_TWO64] THEN
+    DISCH_TAC THEN ASM_REWRITE_TAC[];
+    MATCH_MP_TAC MOD_LT THEN ASM_REWRITE_TAC[]]);;
+
+let DEV_LOW2ID =
+  let n = mk_var("n",`:num`) in
+  let big0 = `bigdigit n 0` and big1 = `bigdigit n 1` in
+  let bnum = `18446744073709551616` in
+  let h2 = SPECL [n; `1:num`] (CONJUNCT2 LOWDIGITS_CLAUSES) in
+  let h2' = REWRITE_RULE[ARITH_RULE `1 + 1 = 2`;
+                         ARITH_RULE `64 * 1 = 64`; DEV_TWO64] h2 in
+  let h1 = SPECL [n; `0:num`] (CONJUNCT2 LOWDIGITS_CLAUSES) in
+  let h0 = SPEC n (CONJUNCT1 LOWDIGITS_CLAUSES) in
+  let h1' = REWRITE_RULE[ARITH_RULE `0 + 1 = 1`; EXP; MULT_CLAUSES;
+                         ADD_CLAUSES; h0] h1 in
+  let h2red = REWRITE_RULE[h1'; ADD_CLAUSES] h2' in
+  let rhs2 = snd (dest_eq (concl h2red)) in
+  let tgt2 = dev_mk_add big0 (dev_mk_mul bnum big1) in
+  let ac2 = AC ADD_AC (dev_mk_eq rhs2 tgt2) in
+  GEN n (SYM (TRANS h2red ac2));;
+
+let DEV_LOW3ID =
+  let n = mk_var("n",`:num`) in
+  let big0 = `bigdigit n 0` and big1 = `bigdigit n 1`
+  and big2 = `bigdigit n 2` in
+  let bnum = `18446744073709551616` in
+  let b2num = `340282366920938463463374607431768211456` in
+  let h2 = SPECL [n; `1:num`] (CONJUNCT2 LOWDIGITS_CLAUSES) in
+  let h2' = REWRITE_RULE[ARITH_RULE `1 + 1 = 2`;
+                         ARITH_RULE `64 * 1 = 64`; DEV_TWO64] h2 in
+  let h1 = SPECL [n; `0:num`] (CONJUNCT2 LOWDIGITS_CLAUSES) in
+  let h0 = SPEC n (CONJUNCT1 LOWDIGITS_CLAUSES) in
+  let h1' = REWRITE_RULE[ARITH_RULE `0 + 1 = 1`; EXP; MULT_CLAUSES;
+                         ADD_CLAUSES; h0] h1 in
+  let h2red = REWRITE_RULE[h1'; ADD_CLAUSES] h2' in
+  let h3 = SPECL [n; `2:num`] (CONJUNCT2 LOWDIGITS_CLAUSES) in
+  let h3' = REWRITE_RULE[ARITH_RULE `2 + 1 = 3`;
+                         ARITH_RULE `64 * 2 = 128`; DEV_2EXP128;
+                         h2red] h3 in
+  let id3 = REWRITE_RULE[ADD_CLAUSES] h3' in
+  let rhs3 = snd (dest_eq (concl id3)) in
+  let tgt3 = dev_mk_add big0
+    (dev_mk_add (dev_mk_mul bnum big1)
+                (dev_mk_mul b2num big2)) in
+  let ac3 = AC ADD_AC (dev_mk_eq rhs3 tgt3) in
+  GEN n (SYM (TRANS id3 ac3));;
+
+(* XCII.608: term builders and context lookup helpers. *)
+let dev_div_tm = `(DIV) : num -> num -> num`;;
+let dev_mod_n_tm = `(MOD) : num -> num -> num`;;
+let dev_le_op = fst (dest_comb (fst (dest_comb `(1:num) <= (2:num)`)));;
+let dev_bignum_const, _ = dest_comb `bignum_of_wordlist [word 0:int64]`;;
+let dev_val_const, _ = dest_comb `val (sum_s0:int64)`;;
+let dev_word_const, _ = dest_comb `word (0:num):int64`;;
+let dev_bitval_const, _ = dest_comb `bitval (F:bool)`;;
+let dev_word_add_op =
+  fst (dest_comb (fst (dest_comb `word_add (wa0:int64) (wa1:int64)`)));;
+let dev_word_sub_op =
+  fst (dest_comb (fst (dest_comb `word_sub (ws0:int64) (ws1:int64)`)));;
+let dev_mk_bignum ws = mk_comb (dev_bignum_const, mk_list (ws,`:int64`));;
+let dev_val_mk w = mk_comb (dev_val_const, w);;
+let dev_word_mk n = mk_comb (dev_word_const, n);;
+let dev_bitval_mk b = mk_comb (dev_bitval_const, b);;
+let dev_wadd a b = mk_comb (mk_comb (dev_word_add_op, a), b);;
+let dev_wsub a b = mk_comb (mk_comb (dev_word_sub_op, a), b);;
+let dev_state k = mk_var("s" ^ string_of_int k, `:x86state`);;
+let dev_sum k = mk_var("sum_s" ^ string_of_int k, `:int64`);;
+let dev_carry k = mk_var("carry_s" ^ string_of_int k, `:bool`);;
+
+let dev_find_asm asms pred msg =
+  let rec go = function
+    | [] -> failwith ("XCII608 missing " ^ msg)
+    | (_, th) :: tl -> if pred th then th else go tl in
+  go asms;;
+
+let dev_req asms tm =
+  dev_find_asm asms (fun th -> aconv (concl th) tm)
+    ("asm: " ^ string_of_term tm);;
+
+let rec dev_contains sub tm =
+  if aconv sub tm then true
+  else match tm with
+    | Comb(f, a) -> dev_contains sub f || dev_contains sub a
+    | Abs(_, b) -> dev_contains sub b
+    | _ -> false;;
+
+let dev_req_num_eq_containing asms sub =
+  dev_find_asm asms
+    (fun th ->
+       let c = concl th in
+       try
+         let (l, _) = dest_eq c in
+         type_of l = `:num` && dev_contains sub l
+       with _ -> false)
+    ("num eq containing: " ^ string_of_term sub);;
+
+let dev_cancel_add th =
+  let (l, r) = dest_eq (concl th) in
+  let (la, lb) = dest_binop dev_add_tm l in
+  let (a, x) = dest_binop dev_add_tm la in
+  let (ra, rc) = dest_binop dev_add_tm r in
+  let (y, x') = dest_binop dev_add_tm ra in
+  if not (aconv x x') then failwith "cancel_add: no common summand";
+  let ab = mk_binop dev_add_tm a lb in
+  let yc = mk_binop dev_add_tm y rc in
+  let l' = mk_binop dev_add_tm ab x in
+  let r' = mk_binop dev_add_tm yc x in
+  let lth = AC ADD_AC (dev_mk_eq l l') in
+  let rth = AC ADD_AC (dev_mk_eq r r') in
+  let eq = TRANS (SYM lth) (TRANS th rth) in
+  let cancel = SPECL [ab; yc; x] EQ_ADD_RCANCEL in
+  EQ_MP cancel eq;;
+
+let dev_modulus_definition tm =
+  match fst (dest_const tm) with
+  | "n_dev_c1_n4" -> n_dev_c1_n4
+  | "n_dev_c3_n4" -> n_dev_c3_n4
+  | "n_dev_c1_n6" -> n_dev_c1_n6
+  | "n_dev_c3_n6" -> n_dev_c3_n6
+  | "n_dev_c1_n8" -> n_dev_c1_n8
+  | "n_dev_c3_n8" -> n_dev_c3_n8
+  | nm -> failwith ("XCII608 unknown modulus: " ^ nm);;
+
+let dev_req_eq_lhs asms lhs =
+  dev_find_asm asms
+    (fun th ->
+       try aconv (fst (dest_eq (concl th))) lhs with _ -> false)
+    ("eq with lhs: " ^ string_of_term lhs);;
+
+let dev_bnum = `18446744073709551616`;;
+let dev_b2num = `340282366920938463463374607431768211456`;;
+let dev_b3num = `6277101735386680763835789423207666416102355444464034512896`;;
+let dev_enum = `115792089237316195423570985008687907853269984665640564039457584007913129639936`;;
+let dev_nnum = `115792089237316195423570985008687907853269984665640564039457584007913129639935`;;
+
+let dev_carry_tel B e0 e1 e2 e3 =
+  let parse th =
+    let (l, r) = dest_eq (concl th) in
+    let (li, lmul) = dest_binop dev_add_tm l in
+    let (bi, ci) = dest_binop dev_mul_tm lmul in
+    if not (aconv bi B) then failwith "carry_tel: base mismatch";
+    let (ui, prev) = dest_binop dev_add_tm r in
+    (li, ci, ui, prev) in
+  let (v0, c0, u0, cin) = parse e0 in
+  let (v1, c1, u1, p1) = parse e1 in
+  let (v2, c2, u2, p2) = parse e2 in
+  let (v3, c3, u3, p3) = parse e3 in
+  if not (aconv p1 c0 && aconv p2 c1 && aconv p3 c2) then
+    failwith "carry_tel: chain discontinuity";
+  let inst = SPECL [B; v0;v1;v2;v3; u0;u1;u2;u3; cin; c0;c1;c2;c3]
+    DEV_WEIGHTED_CARRY_TELESCOPE in
+  let prem = CONJ e0 (CONJ e1 (CONJ e2 e3)) in
+  let tel = MP inst prem in
+  REWRITE_RULE[DEV_B_EXP2; DEV_B_EXP3; DEV_B_EXP4] tel;;
+
+let dev_carry_parts th =
+  let (l, r) = dest_eq (concl th) in
+  let (li, lmul) = dest_binop dev_add_tm l in
+  let (_, ci) = dest_binop dev_mul_tm lmul in
+  let (ui, prev) = dest_binop dev_add_tm r in
+  (li, ci, ui, prev);;
+
+let dev_ac_rewrite th l' r' =
+  let (l, r) = dest_eq (concl th) in
+  let t1 = AC ADD_AC (dev_mk_eq l' l) in
+  let t2 = AC ADD_AC (dev_mk_eq r r') in
+  TRANS t1 (TRANS th t2);;
+
+let dev_weight4 v0 v1 v2 v3 =
+  mk_binop dev_add_tm v0
+    (mk_binop dev_add_tm (mk_binop dev_mul_tm dev_bnum v1)
+      (mk_binop dev_add_tm (mk_binop dev_mul_tm dev_b2num v2)
+        (mk_binop dev_mul_tm dev_b3num v3)));;
+
+let rec dev_conj_list = function
+  | [] -> failwith "conj_list: empty"
+  | [x] -> x
+  | x :: tl -> CONJ x (dev_conj_list tl);;
+
+let dev_split_word_eq w_eq extra =
+  let (l, r) = dest_eq (concl w_eq) in
+  let (f, y) = dest_comb r in
+  let (op, x) = dest_comb f in
+  if not (aconv op dev_word_add_op) then failwith "split: not word_add";
+  let inst = SPECL [x; y] DEV_WORDADD_SPLIT in
+  let inst1 = REWRITE_RULE[SYM w_eq; DEV_VAL_WORD_BITVAL_64] inst in
+  REWRITE_RULE extra inst1;;
+
+let dev_pres_stage1 asms =
+  let i = mk_var("i",`:num`) in
+  let k = mk_var("k",`:num`) in
+  let n = mk_var("n",`:num`) in
+  let x = mk_var("x",`:int64`) in
+  let s0 = dev_state 0 in
+  let s4 = dev_state 4 in
+  let s6 = dev_state 6 in
+  let b0 = `read R8 (s0:x86state)` in
+  let b1 = `read R9 (s0:x86state)` in
+  let b2 = `read R10 (s0:x86state)` in
+  let b3 = `read R11 (s0:x86state)` in
+  let bm0 = dev_mk_bignum [b0;b1;b2;b3] in
+  let hpre =
+    dev_find_asm asms
+      (fun th ->
+         try
+           let (l, r) = dest_eq (concl th) in
+           aconv l bm0 &&
+           (try ignore (dest_binop dev_mod_n_tm r); true with _ -> false)
+         with _ -> false)
+      "pre-state bignum identity" in
+  let (_, hpre_rhs) = dest_eq (concl hpre) in
+  let (_, nconst) = dest_binop dev_mod_n_tm hpre_rhs in
+  let ndef = dev_modulus_definition nconst in
+  (* pointer simplification and digit identification *)
+  let hk = dev_req asms `(k:num) < 2 EXP 64` in
+  let hi = dev_req asms `(i:num) < (k:num) - 4` in
+  let bound = MP (SPECL [i; k; `2 EXP 64`] DEV_I1_LT_B) (CONJ hi hk) in
+  let val_i1 = MP (SPEC (mk_binop dev_add_tm i (mk_small_numeral 1))
+                    DEV_VAL_WORD_EQ_64) bound in
+  let ptr_eq = MP (SPEC i DEV_WORD_LOAD_PTR) val_i1 in
+  let hmem4 =
+    dev_req asms
+      `read (memory :> bytes ((x:int64), 8 * (k:num))) (s4:x86state) = (n:num)` in
+  let bfm_eq =
+    AP_THM (SPECL [k; x] BIGNUM_FROM_MEMORY_BYTES) s4 in
+  let hmem4_bfm = TRANS bfm_eq hmem4 in
+  let dg_inst = SPECL [k; x; s4; i] BIGDIGIT_BIGNUM_FROM_MEMORY in
+  let dg_n = REWRITE_RULE[hmem4_bfm] dg_inst in
+  let i_lt_k = MP (SPECL [i; k] DEV_I_LT_K) hi in
+  let dg_val = REWRITE_RULE[i_lt_k; COND_CLAUSES] dg_n in
+  let h139 =
+    dev_req asms
+      `read R8 (s6:x86state) =
+       read (memory :>
+         bytes64
+         (word_add (x:int64)
+           (word (8 * val (word (i + 1):int64) + 18446744073709551608))))
+         (s4:x86state)` in
+  let h139' = REWRITE_RULE[ptr_eq] h139 in
+  let h139val = AP_TERM dev_val_const h139' in
+  let digit_read = TRANS h139val (SYM dg_val) in
+  let mem_val_digit =
+    TRANS (SYM (AP_TERM dev_val_const h139)) digit_read in
+  (* W7..W10 *)
+  let h_vcf7 = dev_req asms `read CF (s7:x86state) <=> (carry_s7:bool)` in
+  let cf7_b = AP_TERM dev_bitval_const h_vcf7 in
+  let h_s7_read = dev_req asms `read R8 (s7:x86state) = (sum_s7:int64)` in
+  let h_s7_add =
+    dev_req asms
+      `read R8 (s7:x86state) =
+       word_add (read R8 (s6:x86state)) (read R15 (s6:x86state))` in
+  let h_r15 =
+    dev_req asms `read R15 (s6:x86state) = read R11 (s0:x86state)` in
+  let w7 =
+    TRANS (SYM h_s7_read) (REWRITE_RULE[h_r15] h_s7_add) in
+  let w7_mem = REWRITE_RULE[h139] w7 in
+  let val_mem7_rew = SYM (AP_TERM dev_val_const w7_mem) in
+  (* W8 *)
+  let h_vcf8 = dev_req asms `read CF (s8:x86state) <=> (carry_s8:bool)` in
+  let cf8_b = AP_TERM dev_bitval_const h_vcf8 in
+  let h_r9s7 = dev_req asms `read R9 (s7:x86state) = read R8 (s0:x86state)` in
+  let h_s8_read = dev_req asms `read R9 (s8:x86state) = (sum_s8:int64)` in
+  let h_s8_add =
+    dev_req asms
+      `read R9 (s8:x86state) =
+       word_add (read R9 (s7:x86state))
+         (word (bitval (read CF (s7:x86state))))` in
+  let w8 =
+    TRANS (SYM h_s8_read)
+      (REWRITE_RULE[h_r9s7; cf7_b] h_s8_add) in
+  let val_sum8_rew = SYM (AP_TERM dev_val_const w8) in
+  (* W9 *)
+  let h_vcf9 = dev_req asms `read CF (s9:x86state) <=> (carry_s9:bool)` in
+  let cf9_b = AP_TERM dev_bitval_const h_vcf9 in
+  let h_r10s8 = dev_req asms `read R10 (s8:x86state) = read R9 (s0:x86state)` in
+  let h_s9_read = dev_req asms `read R10 (s9:x86state) = (sum_s9:int64)` in
+  let h_s9_add =
+    dev_req asms
+      `read R10 (s9:x86state) =
+       word_add (read R10 (s8:x86state))
+         (word (bitval (read CF (s8:x86state))))` in
+  let w9 =
+    TRANS (SYM h_s9_read)
+      (REWRITE_RULE[h_r10s8; cf8_b] h_s9_add) in
+  let val_sum9_rew = SYM (AP_TERM dev_val_const w9) in
+  (* W10 *)
+  let h_r11s9 = dev_req asms `read R11 (s9:x86state) = read R10 (s0:x86state)` in
+  let h_s10_read = dev_req asms `read R11 (s10:x86state) = (sum_s10:int64)` in
+  let h_s10_add =
+    dev_req asms
+      `read R11 (s10:x86state) =
+       word_add (read R11 (s9:x86state))
+         (word (bitval (read CF (s9:x86state))))` in
+  let w10 =
+    TRANS (SYM h_s10_read)
+      (REWRITE_RULE[h_r11s9; cf9_b] h_s10_add) in
+  let val_sum10_rew = SYM (AP_TERM dev_val_const w10) in
+  (* W12..W15, fold 2 *)
+  let h_s12_read = dev_req asms `read R8 (s12:x86state) = (sum_s12:int64)` in
+  let h_s12_add =
+    dev_req asms
+      `read R8 (s12:x86state) =
+       word_add (read R8 (s11:x86state)) (read RBP (s11:x86state))` in
+  let h_r8s11 = dev_req asms `read R8 (s11:x86state) = (sum_s7:int64)` in
+  let h_rbps11 =
+    dev_req asms
+      `read RBP (s11:x86state) = word (bitval (carry_s10:bool))` in
+  let w12 =
+    TRANS (SYM h_s12_read)
+      (REWRITE_RULE[h_r8s11; h_rbps11] h_s12_add) in
+  let h_s13_read = dev_req asms `read R9 (s13:x86state) = (sum_s13:int64)` in
+  let h_s13_add =
+    dev_req asms
+      `read R9 (s13:x86state) =
+       word_add (read R9 (s12:x86state))
+         (word (bitval (read CF (s12:x86state))))` in
+  let h_r9s12 = dev_req asms `read R9 (s12:x86state) = (sum_s8:int64)` in
+  let w13 =
+    TRANS (SYM h_s13_read) (REWRITE_RULE[h_r9s12] h_s13_add) in
+  let h_s14_read = dev_req asms `read R10 (s14:x86state) = (sum_s14:int64)` in
+  let h_s14_add =
+    dev_req asms
+      `read R10 (s14:x86state) =
+       word_add (read R10 (s13:x86state))
+         (word (bitval (read CF (s13:x86state))))` in
+  let h_r10s13 = dev_req asms `read R10 (s13:x86state) = (sum_s9:int64)` in
+  let w14 =
+    TRANS (SYM h_s14_read) (REWRITE_RULE[h_r10s13] h_s14_add) in
+  let h_s15_read = dev_req asms `read R11 (s15:x86state) = (sum_s15:int64)` in
+  let h_s15_add =
+    dev_req asms
+      `read R11 (s15:x86state) =
+       word_add (read R11 (s14:x86state))
+         (word (bitval (read CF (s14:x86state))))` in
+  let h_r11s14 = dev_req asms `read R11 (s14:x86state) = (sum_s10:int64)` in
+  let w15 =
+    TRANS (SYM h_s15_read) (REWRITE_RULE[h_r11s14] h_s15_add) in
+  (* W16..W19, add-one stage *)
+  let h_vcf16 = dev_req asms `read CF (s16:x86state) <=> (carry_s16:bool)` in
+  let cf16_b = AP_TERM dev_bitval_const h_vcf16 in
+  let h_s16_read = dev_req asms `read R8 (s16:x86state) = (sum_s16:int64)` in
+  let h_s16_add =
+    dev_req asms
+      `read R8 (s16:x86state) = word_add (read R8 (s15:x86state)) (word 1)` in
+  let h_r8s15 = dev_req asms `read R8 (s15:x86state) = (sum_s12:int64)` in
+  let w16 =
+    TRANS (SYM h_s16_read) (REWRITE_RULE[h_r8s15] h_s16_add) in
+  let h_vcf17 = dev_req asms `read CF (s17:x86state) <=> (carry_s17:bool)` in
+  let cf17_b = AP_TERM dev_bitval_const h_vcf17 in
+  let h_s17_read = dev_req asms `read R9 (s17:x86state) = (sum_s17:int64)` in
+  let h_s17_add =
+    dev_req asms
+      `read R9 (s17:x86state) =
+       word_add (read R9 (s16:x86state))
+         (word (bitval (read CF (s16:x86state))))` in
+  let h_r9s16 = dev_req asms `read R9 (s16:x86state) = (sum_s13:int64)` in
+  let w17 =
+    TRANS (SYM h_s17_read)
+      (REWRITE_RULE[h_r9s16; cf16_b] h_s17_add) in
+  let h_vcf18 = dev_req asms `read CF (s18:x86state) <=> (carry_s18:bool)` in
+  let cf18_b = AP_TERM dev_bitval_const h_vcf18 in
+  let h_s18_read = dev_req asms `read R10 (s18:x86state) = (sum_s18:int64)` in
+  let h_s18_add =
+    dev_req asms
+      `read R10 (s18:x86state) =
+       word_add (read R10 (s17:x86state))
+         (word (bitval (read CF (s17:x86state))))` in
+  let h_r10s17 = dev_req asms `read R10 (s17:x86state) = (sum_s14:int64)` in
+  let w18 =
+    TRANS (SYM h_s18_read)
+      (REWRITE_RULE[h_r10s17; cf17_b] h_s18_add) in
+  let h_vcf19 = dev_req asms `read CF (s19:x86state) <=> (carry_s19:bool)` in
+  let cf19_b = AP_TERM dev_bitval_const h_vcf19 in
+  let h_s19_read = dev_req asms `read R11 (s19:x86state) = (sum_s19:int64)` in
+  let h_s19_add =
+    dev_req asms
+      `read R11 (s19:x86state) =
+       word_add (read R11 (s18:x86state))
+         (word (bitval (read CF (s18:x86state))))` in
+  let h_r11s18 = dev_req asms `read R11 (s18:x86state) = (sum_s15:int64)` in
+  let w19 =
+    TRANS (SYM h_s19_read)
+      (REWRITE_RULE[h_r11s18; cf18_b] h_s19_add) in
+  (* fold-2 flags and splits *)
+  let val_sum k = dev_val_mk (dev_sum k) in
+  let bc k = dev_bitval_mk (dev_carry k) in
+  let addn a b = mk_binop dev_add_tm a b in
+  let divb t = mk_binop dev_div_tm t dev_bnum in
+  let h_cf12_raw = dev_req_eq_lhs asms `read CF (s12:x86state)` in
+  let cf12 =
+    REWRITE_RULE[DEV_TWO64; val_mem7_rew; DEV_VAL_WORD_BITVAL_64] h_cf12_raw in
+  let x12 = addn (val_sum 7) (bc 10) in
+  let p12 = mk_binop dev_le_op dev_bnum x12 in
+  if not (aconv (snd (dest_eq (concl cf12))) p12) then
+    failwith ("cf12 unexpected: " ^ string_of_term (concl cf12));
+  let k12 = divb x12 in
+  let bound7 = SPEC (dev_sum 7) DEV_VAL_BOUND_B in
+  let bound10 = SPEC (dev_carry 10) BITVAL_BOUND in
+  let x12_bound =
+    MP (SPECL [dev_bnum; val_sum 7; bc 10] DEV_SUM_BITVAL_BOUND)
+      (CONJ DEV_ONE_LT_B (CONJ bound7 bound10)) in
+  let bitvalP12_eq = MP (SPECL [x12; dev_bnum] BITVAL_LE_DIV) x12_bound in
+  let k12_cf = TRANS (AP_TERM dev_bitval_const cf12) bitvalP12_eq in
+  let bitvalP12_rew = TRANS (SYM (AP_TERM dev_bitval_const cf12)) k12_cf in
+  let k12_le1 =
+    REWRITE_RULE[k12_cf] (SPEC `read CF (s12:x86state)` BITVAL_BOUND) in
+  let h_cf13_raw = dev_req_eq_lhs asms `read CF (s13:x86state)` in
+  let cf13_1 =
+    REWRITE_RULE[DEV_TWO64; val_sum8_rew; val_mem7_rew; DEV_VAL_WORD_BITVAL_64]
+      h_cf13_raw in
+  let cf13 = REWRITE_RULE[bitvalP12_rew; ADD_CLAUSES] cf13_1 in
+  let x13 = addn (val_sum 8) k12 in
+  let p13 = mk_binop dev_le_op dev_bnum x13 in
+  if not (aconv (snd (dest_eq (concl cf13))) p13) then
+    failwith ("cf13 unexpected: " ^ string_of_term (concl cf13));
+  let k13 = divb x13 in
+  let bound8 = SPEC (dev_sum 8) DEV_VAL_BOUND_B in
+  let x13_bound =
+    MP (SPECL [dev_bnum; val_sum 8; k12] DEV_SUM_BITVAL_BOUND)
+      (CONJ DEV_ONE_LT_B (CONJ bound8 k12_le1)) in
+  let bitvalP13_eq = MP (SPECL [x13; dev_bnum] BITVAL_LE_DIV) x13_bound in
+  let k13_cf = TRANS (AP_TERM dev_bitval_const cf13) bitvalP13_eq in
+  let bitvalP13_rew = TRANS (SYM (AP_TERM dev_bitval_const cf13)) k13_cf in
+  let k13_le1 =
+    REWRITE_RULE[k13_cf] (SPEC `read CF (s13:x86state)` BITVAL_BOUND) in
+  let h_cf14_raw = dev_req_eq_lhs asms `read CF (s14:x86state)` in
+  let cf14_1 =
+    REWRITE_RULE[DEV_TWO64; val_sum9_rew; val_sum8_rew; val_mem7_rew;
+                 DEV_VAL_WORD_BITVAL_64] h_cf14_raw in
+  let cf14_2 = REWRITE_RULE[bitvalP12_rew; ADD_CLAUSES] cf14_1 in
+  let cf14 = REWRITE_RULE[bitvalP13_rew] cf14_2 in
+  let x14 = addn (val_sum 9) k13 in
+  let p14 = mk_binop dev_le_op dev_bnum x14 in
+  if not (aconv (snd (dest_eq (concl cf14))) p14) then
+    failwith ("cf14 unexpected: " ^ string_of_term (concl cf14));
+  let k14 = divb x14 in
+  let bound9 = SPEC (dev_sum 9) DEV_VAL_BOUND_B in
+  let x14_bound =
+    MP (SPECL [dev_bnum; val_sum 9; k13] DEV_SUM_BITVAL_BOUND)
+      (CONJ DEV_ONE_LT_B (CONJ bound9 k13_le1)) in
+  let bitvalP14_eq = MP (SPECL [x14; dev_bnum] BITVAL_LE_DIV) x14_bound in
+  let k14_cf = TRANS (AP_TERM dev_bitval_const cf14) bitvalP14_eq in
+  let bitvalP14_rew = TRANS (SYM (AP_TERM dev_bitval_const cf14)) k14_cf in
+  let k14_le1 =
+    REWRITE_RULE[k14_cf] (SPEC `read CF (s14:x86state)` BITVAL_BOUND) in
+  let f12 = dev_split_word_eq w12 [] in
+  let f13 = dev_split_word_eq w13 [k12_cf] in
+  let f14 = dev_split_word_eq w14 [k13_cf] in
+  let f15 = dev_split_word_eq w15 [k14_cf] in
+  let fold2_tel = dev_carry_tel dev_bnum f12 f13 f14 f15 in
+  let t k = dev_req_num_eq_containing asms (dev_val_mk (dev_sum k)) in
+  let val_sum k = dev_val_mk (dev_sum k) in
+  let bc k = dev_bitval_mk (dev_carry k) in
+  let addn a b = mk_binop dev_add_tm a b in
+  let muln a b = mk_binop dev_mul_tm a b in
+  let divb t = mk_binop dev_div_tm t dev_bnum in
+  let reorder_rhs th r' =
+    let r = snd (dest_eq (concl th)) in
+    TRANS th (AC ADD_AC (dev_mk_eq r r')) in
+  let d_term = snd (dest_eq (concl digit_read)) in
+  (* stage A weighted telescope *)
+  let e7_0 = REWRITE_RULE[mem_val_digit] (t 7) in
+  let u0 = snd (dest_eq (concl e7_0)) in
+  let add0 = SPEC u0 (ARITH_RULE `!x:num. x = x + 0`) in
+  let e7 = TRANS e7_0 add0 in
+  let e8 = TRANS (t 8) (SPECL [bc 7; dev_val_mk b0] ADD_SYM) in
+  let e9 = TRANS (t 9) (SPECL [bc 8; dev_val_mk b1] ADD_SYM) in
+  let e10 = TRANS (t 10) (SPECL [bc 9; dev_val_mk b2] ADD_SYM) in
+  let stageA_raw = dev_carry_tel dev_bnum e7 e8 e9 e10 in
+  let stageA = REWRITE_RULE[ADD_CLAUSES] stageA_raw in
+  let c10t = bc 10 in
+  let w1_t = dev_weight4 (val_sum 7) (val_sum 8) (val_sum 9) (val_sum 10) in
+  let w_rest_eq = SPECL [b3;b0;b1;b2] DEV_BIGNUM4_NUM in
+  let w_t = snd (dest_eq (concl w_rest_eq)) in
+  let stageA_d = dev_ac_rewrite stageA
+    (addn w1_t (muln dev_enum c10t)) (addn d_term w_t) in
+  let d_bound = REWRITE_RULE[DEV_TWO64] (SPECL [n;i] BIGDIGIT_BOUND) in
+  let w_bound =
+    REWRITE_RULE[w_rest_eq] (SPECL [b3;b0;b1;b2] DEV_BIGNUM4_BOUND) in
+  let bignum_w1_eq =
+    SPECL [dev_sum 7;dev_sum 8;dev_sum 9;dev_sum 10] DEV_BIGNUM4_NUM in
+  let w1_bound =
+    REWRITE_RULE[bignum_w1_eq]
+      (SPECL [dev_sum 7;dev_sum 8;dev_sum 9;dev_sum 10] DEV_BIGNUM4_BOUND) in
+  let c10_bound = SPEC (dev_carry 10) BITVAL_BOUND in
+  let terminal_bound =
+    MP (SPECL [dev_bnum; dev_enum; w_t; w1_t; d_term; c10t]
+          DEV_TERMINAL_BOUND)
+      (dev_conj_list
+         [DEV_ONE_LT_B; DEV_B_LT_E; d_bound; w_bound; w1_bound;
+          stageA_d; c10_bound]) in
+  (* add-one stage equations *)
+  let t12 = t 12 in
+  let t16 = t 16 in
+  let a16 = dev_cancel_add (REWRITE_RULE[SYM t12] t16) in
+  let add1_next k kprev =
+    let tk = t k in
+    let tkp = t kprev in
+    let (lp, _) = dest_eq (concl tkp) in
+    let rp = snd (dest_eq (concl tkp)) in
+    let rk = snd (dest_eq (concl tk)) in
+    let extra = bc (k - 1) in
+    let e1 = AC ADD_AC (dev_mk_eq rk (addn extra rp)) in
+    let t1 = TRANS tk e1 in
+    let t2 = REWRITE_RULE[SYM tkp] t1 in
+    let e2 = AC ADD_AC (dev_mk_eq (snd (dest_eq (concl t2))) (addn lp extra)) in
+    let t3 = TRANS t2 e2 in
+    dev_cancel_add t3 in
+  let a17 = add1_next 17 13 in
+  let a18 = add1_next 18 14 in
+  let a19 = add1_next 19 15 in
+  (* borrow/correction stage equations *)
+  let one_mult = ARITH_RULE `!x:num. 1 * x = x` in
+  let b23 = reorder_rhs (REWRITE_RULE[one_mult; SYM w16] (t 23))
+    (addn (val_sum 16) (muln dev_bnum (bc 23))) in
+  let b24 = reorder_rhs (REWRITE_RULE[one_mult; SYM w17] (t 24))
+    (addn (val_sum 17) (muln dev_bnum (bc 24))) in
+  let b25 = reorder_rhs (REWRITE_RULE[one_mult; SYM w18] (t 25))
+    (addn (val_sum 18) (muln dev_bnum (bc 25))) in
+  let b26 = reorder_rhs (REWRITE_RULE[one_mult; SYM w19] (t 26))
+    (addn (val_sum 19) (muln dev_bnum (bc 26))) in
+  let (_, mask_t) = dest_binop dev_add_tm (fst (dest_eq (concl b23))) in
+  let mask_calc = SPEC (dev_carry 19) DEV_MASK_VAL in
+  let mask_sum =
+    REWRITE_RULE[SYM mask_calc] (SPEC (dev_carry 19) DEV_MASK_ADD) in
+  let mask_le1 =
+    MP (SPECL [mask_t; bc 19]
+          (ARITH_RULE `!m c:num. m + c = 1 ==> m <= 1`)) mask_sum in
+  let f1_t = dev_weight4 (val_sum 12) (val_sum 13) (val_sum 14) (val_sum 15) in
+  let f2_t = dev_weight4 (val_sum 16) (val_sum 17) (val_sum 18) (val_sum 19) in
+  let add1_tel = dev_carry_tel dev_bnum a16 a17 a18 a19 in
+  let add1_clean = dev_ac_rewrite add1_tel
+    (addn f2_t (muln dev_enum (bc 19)))
+    (addn f1_t (mk_small_numeral 1)) in
+  let c19_bound = SPEC (dev_carry 19) BITVAL_BOUND in
+  let mask_le_F2 =
+    MP (SPECL [dev_enum; f1_t; f2_t; bc 19; mask_t] DEV_MASK_LE_F2)
+      (dev_conj_list [c19_bound; mask_sum; add1_clean]) in
+  let vb k = SPEC (dev_sum k) DEV_VAL_BOUND_B in
+  let cb k = SPEC (dev_carry k) BITVAL_BOUND in
+  let c26_zero =
+    MP (SPECL [val_sum 16; val_sum 17; val_sum 18; val_sum 19;
+               val_sum 23; val_sum 24; val_sum 25; val_sum 26;
+               mask_t; bc 23; bc 24; bc 25; bc 26] DEV_BORROW_C26_ZERO)
+      (dev_conj_list
+         [vb 16; vb 17; vb 18; vb 19; vb 23; vb 24; vb 25; vb 26;
+          cb 23; cb 24; cb 25; cb 26; mask_le1; mask_le_F2;
+          b23; b24; b25; b26]) in
+  let corr_inst =
+    SPECL [val_sum 12; val_sum 13; val_sum 14; val_sum 15;
+           val_sum 16; val_sum 17; val_sum 18; val_sum 19;
+           val_sum 23; val_sum 24; val_sum 25; val_sum 26;
+           mask_t; bc 16; bc 17; bc 18; bc 19; bc 23; bc 24; bc 25; bc 26]
+      DEV_CORR_TELESCOPE in
+  let corr_eq =
+    MP corr_inst (dev_conj_list
+      [a16; a17; a18; a19; b23; b24; b25; b26; mask_sum; c26_zero]) in
+  let fin_t = dev_weight4 (val_sum 23) (val_sum 24) (val_sum 25) (val_sum 26) in
+  let corr_clean = dev_ac_rewrite corr_eq
+    (addn fin_t (muln dev_nnum (bc 19))) f1_t in
+  let bignum_f1_eq =
+    SPECL [dev_sum 12;dev_sum 13;dev_sum 14;dev_sum 15] DEV_BIGNUM4_NUM in
+  let f1_bound =
+    REWRITE_RULE[bignum_f1_eq]
+      (SPECL [dev_sum 12;dev_sum 13;dev_sum 14;dev_sum 15] DEV_BIGNUM4_BOUND) in
+  let bignum_f2_eq =
+    SPECL [dev_sum 16;dev_sum 17;dev_sum 18;dev_sum 19] DEV_BIGNUM4_NUM in
+  let f2_bound =
+    REWRITE_RULE[bignum_f2_eq]
+      (SPECL [dev_sum 16;dev_sum 17;dev_sum 18;dev_sum 19] DEV_BIGNUM4_BOUND) in
+  let fin_lt =
+    MP (SPECL [dev_enum; dev_nnum; fin_t; f1_t; f2_t; bc 19] DEV_FIN_LT)
+      (dev_conj_list
+         [DEV_ONE_LT_E; DEV_N_EQ_EM1; c19_bound; corr_clean;
+          add1_clean; f2_bound; f1_bound]) in
+  let fin_mod =
+    MP (SPECL [dev_nnum; fin_t; f1_t; bc 19] DEV_FIN_MOD)
+      (dev_conj_list [corr_clean; fin_lt; DEV_N_POS]) in
+  (* fold-2 terminal carry and bridge *)
+  let (v12, k12t, u7, c10f) = dev_carry_parts f12 in
+  let (v13, k13t, u8, _) = dev_carry_parts f13 in
+  let (v14, k14t, u9, _) = dev_carry_parts f14 in
+  let (v15, k15t, u10, _) = dev_carry_parts f15 in
+  let fold2_clean = dev_ac_rewrite fold2_tel
+    (addn f1_t (muln dev_enum k15t)) (addn w1_t c10t) in
+  let u5_term =
+    addn u7 (addn (muln dev_bnum u8)
+      (addn (muln dev_b2num u9)
+        (addn (muln dev_b3num u10) c10t))) in
+  let u5_eq = AC ADD_AC (dev_mk_eq (addn w1_t c10t) u5_term) in
+  let terminal_bound_5 = REWRITE_RULE[u5_eq] terminal_bound in
+  let ct_inst0 =
+    SPECL [dev_bnum; v12; v13; v14; v15; u7; u8; u9; u10;
+           c10t; k12t; k13t; k14t; k15t] DEV_TERMINAL_CARRY_ZERO in
+  let ct_inst =
+    REWRITE_RULE[DEV_B_EXP2; DEV_B_EXP3; DEV_B_EXP4] ct_inst0 in
+  let k15_zero =
+    MP ct_inst (dev_conj_list
+      [DEV_ONE_LT_B; f1_bound; terminal_bound_5; f12; f13; f14; f15]) in
+  let bridge_raw = REWRITE_RULE[k15_zero] fold2_clean in
+  let bridge = REWRITE_RULE[MULT_CLAUSES; ADD_CLAUSES] bridge_raw in
+  let n_eq_n1 = ARITH_RULE `!n:num. n = n * 1` in
+  let c10_eq1 = SPEC c10t n_eq_n1 in
+  let ap_bridge = AP_TERM (mk_comb(dev_add_tm, w1_t)) c10_eq1 in
+  let bridge_rec = TRANS bridge ap_bridge in
+  (* digit recurrence *)
+  let b0v = dev_val_mk b0 in
+  let b1v = dev_val_mk b1 in
+  let b2v = dev_val_mk b2 in
+  let b3v = dev_val_mk b3 in
+  let m_term = dev_mk_bignum [b0;b1;b2;b3] in
+  let m_bignum_eq = SPECL [b0;b1;b2;b3] DEV_BIGNUM4_NUM in
+  let m_mul_eq =
+    MK_COMB (AP_TERM dev_mul_tm m_bignum_eq, REFL dev_bnum) in
+  let p1_lhs_eq =
+    MK_COMB (AP_TERM dev_add_tm m_mul_eq, REFL d_term) in
+  let tlo_t =
+    addn d_term (addn (muln dev_bnum b0v)
+      (addn (muln dev_b2num b1v) (muln dev_b3num b2v))) in
+  let p1_id = SPECL [b0v;b1v;b2v;b3v;d_term] DEV_P1_ID in
+  let p1 = TRANS p1_lhs_eq p1_id in
+  let stageA_tlo = dev_ac_rewrite stageA_d
+    (addn w1_t (muln dev_enum c10t)) (addn tlo_t b3v) in
+  let stageA_rev = SYM stageA_tlo in
+  let mul_comm = SPECL [dev_enum; c10t] MULT_SYM in
+  let p2a = REWRITE_RULE[mul_comm] stageA_rev in
+  let b3_eq1 = SPEC b3v n_eq_n1 in
+  let ap_p2 = AP_TERM (mk_comb(dev_add_tm, tlo_t)) b3_eq1 in
+  let p2 = TRANS (SYM ap_p2) p2a in
+  let rec0 =
+    SPECL [dev_bnum; mk_small_numeral 4; mk_small_numeral 1;
+           m_term; d_term; tlo_t; b3v; c10t; w1_t; f1_t]
+      DEV_DIGIT_RECURRENCE in
+  let rec1 = REWRITE_RULE[DEV_B_EXP4; SYM DEV_N_EQ_EM1] rec0 in
+  let rec_thm =
+    MP rec1 (dev_conj_list [p1; p2; bridge_rec; DEV_ONE_LE_E]) in
+  (* highdigit transport *)
+  let nDIVpre =
+    mk_binop dev_div_tm n
+      (mk_binop dev_exp_tm (mk_small_numeral 2)
+        (mk_binop dev_mul_tm (mk_small_numeral 64)
+          (mk_binop dev_add_tm i (mk_small_numeral 1)))) in
+  let hpre_num = REWRITE_RULE[ndef] hpre in
+  let hstep_raw = SPECL [n; i] DEV_HIGHDIGIT_STEP in
+  let hstep = REWRITE_RULE[highdigits; DEV_TWO64] hstep_raw in
+  let hd_inst =
+    SPECL [dev_bnum; dev_nnum; nDIVpre; d_term] DEV_HIGHDIGIT_MOD in
+  let h_premul = MK_COMB (AP_TERM dev_mul_tm hpre_num, REFL dev_bnum) in
+  let h_mul =
+    TRANS h_premul
+      (SPECL [mk_binop `(MOD) : num -> num -> num` nDIVpre dev_nnum;
+              dev_bnum] MULT_SYM) in
+  let h_inner = MK_COMB (AP_TERM dev_add_tm h_mul, REFL d_term) in
+  let h_mod1 = MK_COMB (AP_TERM dev_mod_n_tm h_inner, REFL dev_nnum) in
+  let h_t1 = TRANS h_mod1 hd_inst in
+  let h_rhs = MK_COMB (AP_TERM dev_mod_n_tm (SYM hstep), REFL dev_nnum) in
+  let high_transport = TRANS h_t1 h_rhs in
+  (* final assembly *)
+  let fin_to_target =
+    TRANS (SYM fin_mod) (TRANS (SYM rec_thm) high_transport) in
+  let fin_target_const = REWRITE_RULE[SYM ndef] fin_to_target in
+  let bignum_fin_eq =
+    SPECL [dev_sum 23;dev_sum 24;dev_sum 25;dev_sum 26] DEV_BIGNUM4_NUM in
+  let bignum_target = TRANS bignum_fin_eq fin_target_const in
+  let h_s23_read = dev_req asms `read R8 (s23:x86state) = (sum_s23:int64)` in
+  let h_s23_sub =
+    dev_req asms
+      `read R8 (s23:x86state) =
+       word_sub (read R8 (s22:x86state)) (read RBP (s22:x86state))` in
+  let h_r8s22 = dev_req asms `read R8 (s22:x86state) = (sum_s16:int64)` in
+  let h_rbps22 =
+    dev_req asms
+      `read RBP (s22:x86state) =
+       word_and (word_not (word_neg (word (bitval (carry_s19:bool))))) (word 1)` in
+  let eq_sum23 =
+    TRANS (SYM h_s23_read)
+      (REWRITE_RULE[h_r8s22; h_rbps22; w16] h_s23_sub) in
+  let h_s25_read = dev_req asms `read R10 (s25:x86state) = (sum_s25:int64)` in
+  let h_s25_sub =
+    dev_req asms
+      `read R10 (s25:x86state) =
+       word_sub (read R10 (s24:x86state))
+         (word (0 + bitval (read CF (s24:x86state))))` in
+  let h_r10s24 =
+    dev_req asms
+      `read R10 (s24:x86state) =
+       word_add (read R10 (s17:x86state))
+         (word (bitval (read CF (s17:x86state))))` in
+  let h_r10s17 = dev_req asms `read R10 (s17:x86state) = (sum_s14:int64)` in
+  let h_cf24 = dev_req asms `read CF (s24:x86state) <=> (carry_s24:bool)` in
+  let cf24_b = AP_TERM dev_bitval_const h_cf24 in
+  let eq_sum25 =
+    TRANS (SYM h_s25_read)
+      (REWRITE_RULE[h_r10s24; h_r10s17; cf17_b; cf24_b] h_s25_sub) in
+  let final_thm =
+    REWRITE_RULE[eq_sum23; eq_sum25] bignum_target in
+  ["final", final_thm];;
+
+(* XCII.608: header initialisation / k=4 proof construction. *)
+let dev_lt_op = fst (dest_comb (fst (dest_comb `(1:num) < (2:num)`)));;
+let dev_sub_tm = `(-):num->num->num`;;
+let dev_mk_sub a b = mk_binop dev_sub_tm a b;;
+let dev_vs k = dev_val_mk (dev_sum k);;
+let dev_bc k = dev_bitval_mk (dev_carry k);;
+let dev_an a b = mk_binop dev_add_tm a b;;
+let dev_mn a b = mk_binop dev_mul_tm a b;;
+let dev_one_mult = ARITH_RULE `!x:num. 1 * x = x`;;
+let dev_mp name th1 th2 =
+  try MP th1 th2 with e ->
+    failwith (name ^ ": " ^ Printexc.to_string e ^
+              "\nANT: " ^ string_of_term (snd (dest_imp (concl th1))) ^
+              "\nTH2: " ^ string_of_term (concl th2));;
+let dev_trans name th1 th2 =
+  try TRANS th1 th2 with e ->
+    failwith (name ^ ": " ^ Printexc.to_string e ^
+              "\nTH1: " ^ string_of_term (concl th1) ^
+              "\nTH2: " ^ string_of_term (concl th2));;
+let dev_jlt4 = List.map (fun j ->
+  prove (mk_binop dev_lt_op (mk_small_numeral j) (mk_small_numeral 4),
+         CONV_TAC NUM_REDUCE_CONV)) [0;1;2;3];;
+
+let dev_reorder_add_rhs th newr =
+  let (_, r) = dest_eq (concl th) in
+  if aconv r newr then th
+  else TRANS th (AC ADD_AC (dev_mk_eq r newr));;
+
+let dev_extract_add_digit th =
+  let (_, r) = dest_eq (concl th) in
+  let (a, b) = dest_binop dev_add_tm r in
+  let is_val t = try fst (dest_comb t) = dev_val_const with _ -> false in
+  if is_val a then (a, b) else (b, a);;
+
+let dev_read_ptr_state dword =
+  let (rcomp, st) = dest_comb dword in
+  let comp = rand rcomp in
+  let rec find_ty ty tm =
+    if type_of tm = ty then tm
+    else match tm with
+      | Comb(f, a) ->
+          (try find_ty ty a with _ -> find_ty ty f)
+      | Abs(_, b) -> find_ty ty b
+      | _ -> failwith "dev_read_ptr_state: no ptr"
+  in (find_ty `:int64` comp, st);;
+
+let dev_header_core asms =
+  let t k = dev_req_num_eq_containing asms (dev_val_mk (dev_sum k)) in
+  let t9 = t 9 and t10 = t 10 and t11 = t 11 and t12 = t 12 in
+  let (d0val,p9) = dev_extract_add_digit t9 in
+  let (d1val,p10) = dev_extract_add_digit t10 in
+  let (d2val,p11) = dev_extract_add_digit t11 in
+  let (d3val,p12) = dev_extract_add_digit t12 in
+  let dvals = [d0val; d1val; d2val; d3val] in
+  let dwords = List.map (fun v ->
+      match dest_comb v with
+      | (f, w) when f = dev_val_const -> w
+      | _ -> failwith "dev_header_core: digit not val") dvals in
+  let e9 = dev_reorder_add_rhs t9 (dev_an d0val p9) in
+  let e10 = dev_reorder_add_rhs t10 (dev_an d1val p10) in
+  let e11 = dev_reorder_add_rhs t11 (dev_an d2val p11) in
+  let e12 = dev_reorder_add_rhs t12 (dev_an d3val p12) in
+  (* word-level sum equalities for the restore inline expressions *)
+  let dwv = mk_var("dwv",`:int64`) in
+  let h_s9 = dev_req asms `read R8 (s9:x86state) = (sum_s9:int64)` in
+  let h_u9 = dev_req asms
+    `read R8 (s9:x86state) = word_add (read R8 (s8:x86state)) (word 1)` in
+  let h_p0 = dev_req asms (subst [List.nth dwords 0, dwv]
+    `read R8 (s8:x86state) = (dwv:int64)`) in
+  let w_eq9 = TRANS (SYM h_s9) (REWRITE_RULE[h_p0] h_u9) in
+  let vr9 = SYM (AP_TERM dev_val_const w_eq9) in
+  let h_s10 = dev_req asms `read R9 (s10:x86state) = (sum_s10:int64)` in
+  let h_u10 = dev_req asms
+    `read R9 (s10:x86state) = word_add (read R9 (s9:x86state)) (word (bitval (read CF (s9:x86state))))` in
+  let h_p1 = dev_req asms (subst [List.nth dwords 1, dwv]
+    `read R9 (s9:x86state) = (dwv:int64)`) in
+  let h_cf9 = dev_req asms `read CF (s9:x86state) <=> (carry_s9:bool)` in
+  let w_eq10 = TRANS (SYM h_s10)
+    (REWRITE_RULE[h_p1; AP_TERM dev_bitval_const h_cf9] h_u10) in
+  let vr10 = SYM (AP_TERM dev_val_const w_eq10) in
+  let h_s11 = dev_req asms `read R10 (s11:x86state) = (sum_s11:int64)` in
+  let h_u11 = dev_req asms
+    `read R10 (s11:x86state) = word_add (read R10 (s10:x86state)) (word (bitval (read CF (s10:x86state))))` in
+  let h_p2 = dev_req asms (subst [List.nth dwords 2, dwv]
+    `read R10 (s10:x86state) = (dwv:int64)`) in
+  let h_cf10 = dev_req asms `read CF (s10:x86state) <=> (carry_s10:bool)` in
+  let w_eq11 = TRANS (SYM h_s11)
+    (REWRITE_RULE[h_p2; AP_TERM dev_bitval_const h_cf10] h_u11) in
+  let vr11 = SYM (AP_TERM dev_val_const w_eq11) in
+  let h_s12 = dev_req asms `read R11 (s12:x86state) = (sum_s12:int64)` in
+  let h_u12 = dev_req asms
+    `read R11 (s12:x86state) = word_add (read R11 (s11:x86state)) (word (bitval (read CF (s11:x86state))))` in
+  let h_p3 = dev_req asms (subst [List.nth dwords 3, dwv]
+    `read R11 (s11:x86state) = (dwv:int64)`) in
+  let h_cf11 = dev_req asms `read CF (s11:x86state) <=> (carry_s11:bool)` in
+  let w_eq12 = TRANS (SYM h_s12)
+    (REWRITE_RULE[h_p3; AP_TERM dev_bitval_const h_cf11] h_u12) in
+  let vr12 = SYM (AP_TERM dev_val_const w_eq12) in
+  (* restore equations *)
+  let t16m = REWRITE_RULE[dev_one_mult] (t 16) in
+  let (lhs16, _) = dest_eq (concl t16m) in
+  let (_, mask_t) = dest_binop dev_add_tm lhs16 in
+  let t16 = REWRITE_RULE[vr9] t16m in
+  let t17 = REWRITE_RULE[dev_one_mult; vr10] (t 17) in
+  let t18 = REWRITE_RULE[dev_one_mult; vr11] (t 18) in
+  let t19 = REWRITE_RULE[dev_one_mult; vr12] (t 19) in
+  let b16 = dev_ac_rewrite t16
+    (dev_an (dev_vs 16) mask_t)
+    (dev_an (dev_vs 9) (dev_mn dev_bnum (dev_bc 16))) in
+  let b17 = dev_ac_rewrite t17
+    (dev_an (dev_vs 17) (dev_bc 16))
+    (dev_an (dev_vs 10) (dev_mn dev_bnum (dev_bc 17))) in
+  let b18 = dev_ac_rewrite t18
+    (dev_an (dev_vs 18) (dev_bc 17))
+    (dev_an (dev_vs 11) (dev_mn dev_bnum (dev_bc 18))) in
+  let b19 = dev_ac_rewrite t19
+    (dev_an (dev_vs 19) (dev_bc 18))
+    (dev_an (dev_vs 12) (dev_mn dev_bnum (dev_bc 19))) in
+  (* add-chain telescope *)
+  let add_tel = dev_carry_tel dev_bnum e9 e10 e11 e12 in
+  let f1_t = dev_weight4 d0val d1val d2val d3val in
+  let f2_t = dev_weight4 (dev_vs 9) (dev_vs 10) (dev_vs 11) (dev_vs 12) in
+  let add1_clean = dev_ac_rewrite add_tel
+    (dev_an f2_t (dev_mn dev_enum (dev_bc 12)))
+    (dev_an f1_t (mk_small_numeral 1)) in
+  (* mask facts *)
+  let mask_calc = SPEC (dev_carry 12) DEV_MASK_VAL in
+  let mask_sum = REWRITE_RULE[SYM mask_calc]
+    (SPEC (dev_carry 12) DEV_MASK_ADD) in
+  let cb k = SPEC (dev_carry k) BITVAL_BOUND in
+  let vb k = SPEC (dev_sum k) DEV_VAL_BOUND_B in
+  let mask_le1 = SPEC (dev_carry 12) DEV_MASK_LE1 in
+  let mask_le_F2 = dev_mp "mask_le_F2"
+    (SPECL [dev_enum; f1_t; f2_t; dev_bc 12; mask_t] DEV_MASK_LE_F2)
+    (dev_conj_list [cb 12; mask_sum; add1_clean]) in
+  let c_zero = dev_mp "c_zero"
+    (SPECL [dev_vs 9; dev_vs 10; dev_vs 11; dev_vs 12;
+            dev_vs 16; dev_vs 17; dev_vs 18; dev_vs 19;
+            mask_t; dev_bc 16; dev_bc 17; dev_bc 18; dev_bc 19]
+           DEV_BORROW_C26_ZERO)
+    (dev_conj_list
+       [vb 9; vb 10; vb 11; vb 12; vb 16; vb 17; vb 18; vb 19;
+        cb 16; cb 17; cb 18; cb 19; mask_le1; mask_le_F2;
+        b16; b17; b18; b19]) in
+  let corr_inst = SPECL
+    [d0val; d1val; d2val; d3val;
+     dev_vs 9; dev_vs 10; dev_vs 11; dev_vs 12;
+     dev_vs 16; dev_vs 17; dev_vs 18; dev_vs 19;
+     mask_t; dev_bc 9; dev_bc 10; dev_bc 11; dev_bc 12;
+     dev_bc 16; dev_bc 17; dev_bc 18; dev_bc 19]
+    DEV_CORR_TELESCOPE in
+  let corr_eq = dev_mp "corr_eq" corr_inst
+    (dev_conj_list [e9; e10; e11; e12; b16; b17; b18; b19;
+                    mask_sum; c_zero]) in
+  let fin_t = dev_weight4 (dev_vs 16) (dev_vs 17) (dev_vs 18) (dev_vs 19) in
+  let corr_clean = dev_ac_rewrite corr_eq
+    (dev_an fin_t (dev_mn dev_nnum (dev_bc 12))) f1_t in
+  let b4_bound words =
+    let eq = SPECL words DEV_BIGNUM4_NUM in
+    REWRITE_RULE[eq] (SPECL words DEV_BIGNUM4_BOUND) in
+  let f1_bound = b4_bound dwords in
+  let f2_bound = b4_bound [dev_sum 9; dev_sum 10; dev_sum 11; dev_sum 12] in
+  let fin_lt = dev_mp "fin_lt"
+    (SPECL [dev_enum; dev_nnum; fin_t; f1_t; f2_t; dev_bc 12] DEV_FIN_LT)
+    (dev_conj_list [DEV_ONE_LT_E; DEV_N_EQ_EM1; cb 12; corr_clean;
+                    add1_clean; f2_bound; f1_bound]) in
+  let fin_mod = dev_mp "fin_mod"
+    (SPECL [dev_nnum; fin_t; f1_t; dev_bc 12] DEV_FIN_MOD)
+    (dev_conj_list [corr_clean; fin_lt; DEV_N_POS]) in
+  (dvals, dwords, f1_t, fin_t, fin_mod, w_eq9, w_eq10, w_eq11, w_eq12, mask_t);;
+
+let dev_digit_bigdigit asms branch j dval =
+  let kt = mk_var("k",`:num`) in
+  let xt = mk_var("x",`:int64`) in
+  let s = dev_state (4 + j) in
+  let sv = mk_var("sv",`:x86state`) in
+  let hmem = dev_req asms (subst [s, sv]
+    `read (memory :> bytes ((x:int64), 8 * (k:num))) (sv:x86state) = (n:num)`) in
+  let bfm_eq = AP_THM (SPECL [kt; xt] BIGNUM_FROM_MEMORY_BYTES) s in
+  let hmem_bfm = TRANS bfm_eq hmem in
+  let i0 = dev_mk_sub kt (mk_small_numeral 4) in
+  let idx = if j = 0 then i0 else dev_an i0 (mk_small_numeral j) in
+  let dg = SPECL [kt; xt; s; idx] BIGDIGIT_BIGNUM_FROM_MEMORY in
+  let dg1 = REWRITE_RULE[hmem_bfm] dg in
+  let h4 = dev_req asms `4 <= (k:num)` in
+  let ilt = if j = 0 then MP (SPEC kt DEV_IDX0_LT) h4
+    else MP (SPECL [kt; mk_small_numeral j] DEV_IDXJ_LT)
+           (CONJ h4 (List.nth dev_jlt4 j)) in
+  let dg2 = REWRITE_RULE[ilt; COND_CLAUSES] dg1 in
+  let (lhs_big, rhs_val) = dest_eq (concl dg2) in
+  let (fval, dword') = dest_comb rhs_val in
+  if not (fval = dev_val_const) then failwith "digit_bigdigit: rhs not val";
+  let (ptr', st') = dev_read_ptr_state dword' in
+  if not (aconv st' s) then failwith "digit_bigdigit: state mismatch";
+  let dword = match dest_comb dval with
+    | (f, w) when f = dev_val_const -> w
+    | _ -> failwith "digit_bigdigit: dval not val" in
+  let (ptr_j, stj) = dev_read_ptr_state dword in
+  if not (aconv stj s) then failwith "digit_bigdigit: read state mismatch";
+  let ptreq =
+    if branch = "init" then begin
+      let hk2 = dev_req asms `(k:num) < 2 EXP 64` in
+      let hv = MP (SPEC kt DEV_VAL_SUB4) (CONJ h4 hk2) in
+      let vterm = fst (dest_eq (concl hv)) in
+      if j = 0 then begin
+        let hv8 = AP_TERM (mk_comb(dev_mul_tm, mk_small_numeral 8)) hv in
+        let weq = AP_TERM dev_word_const hv8 in
+        let peq = AP_TERM (mk_comb(dev_word_add_op, xt)) weq in
+        if not (aconv (fst (dest_eq (concl peq))) ptr_j) then
+          failwith ("digit_bigdigit init j0 LHS: " ^
+                    string_of_term (fst (dest_eq (concl peq))) ^
+                    " vs " ^ string_of_term ptr_j);
+        if not (aconv (snd (dest_eq (concl peq))) ptr') then
+          failwith ("digit_bigdigit init j0 RHS: " ^
+                    string_of_term (snd (dest_eq (concl peq))) ^
+                    " vs " ^ string_of_term ptr');
+        SYM peq
+      end else begin
+        let jnum = mk_small_numeral j in
+        let ptn = SPECL [xt; vterm; jnum] DEV_PTR_NORM in
+        let mul8lem = List.nth [DEV_8MUL1; DEV_8MUL2; DEV_8MUL3] (j - 1) in
+        let ptn1 = REWRITE_RULE[mul8lem] ptn in
+        if not (aconv (fst (dest_eq (concl ptn1))) ptr_j) then
+          failwith ("digit_bigdigit init j LHS: " ^
+                    string_of_term (fst (dest_eq (concl ptn1))) ^
+                    " vs " ^ string_of_term ptr_j);
+        let vj = MK_COMB (AP_TERM dev_add_tm hv, REFL jnum) in
+        let mul8vj = AP_TERM (mk_comb(dev_mul_tm, mk_small_numeral 8)) vj in
+        let wordvj = AP_TERM dev_word_const mul8vj in
+        let addvj = AP_TERM (mk_comb(dev_word_add_op, xt)) wordvj in
+        let peq = TRANS ptn1 addvj in
+        if not (aconv (snd (dest_eq (concl peq))) ptr') then
+          failwith ("digit_bigdigit init j RHS: " ^
+                    string_of_term (snd (dest_eq (concl peq))) ^
+                    " vs " ^ string_of_term ptr');
+        SYM peq
+      end
+    end else begin
+      let hk4 = dev_req asms `(k:num) = 4` in
+      let rules = if j = 0 then
+          [hk4; DEV_K4_IDX0; DEV_8MUL0; CONJUNCT1 WORD_ADD_0]
+        else
+          [hk4; List.nth [DEV_K4_IDX1; DEV_K4_IDX2; DEV_K4_IDX3] (j - 1);
+           List.nth [DEV_8MUL1; DEV_8MUL2; DEV_8MUL3] (j - 1)] in
+      let th = REFL ptr' in
+      let th1 = CONV_RULE (LAND_CONV (REWRITE_CONV rules)) th in
+      if not (aconv (fst (dest_eq (concl th1))) ptr_j) then
+        failwith ("digit_bigdigit k4 j: " ^
+                  string_of_term (fst (dest_eq (concl th1))) ^
+                  " vs " ^ string_of_term ptr_j);
+      SYM th1
+    end
+  in
+  let dg3 = REWRITE_RULE[ptreq] dg2 in
+  let eq_th = SYM dg3 in
+  if not (aconv (fst (dest_eq (concl eq_th))) dval) then
+    failwith ("digit_bigdigit final lhs: " ^
+              string_of_term (fst (dest_eq (concl eq_th))) ^
+              " vs " ^ string_of_term dval);
+  eq_th;;
+
+let dev_initial_relation asms branch dvals dwords =
+  let kt = mk_var("k",`:num`) in
+  let nt = mk_var("n",`:num`) in
+  let h4 = dev_req asms `4 <= (k:num)` in
+  let hnk = dev_req asms `(n:num) < 2 EXP (64 * (k:num))` in
+  let i_term = dev_mk_sub kt (mk_small_numeral 4) in
+  let hnk' = dev_mp "hnk_shift" (SPECL [nt; kt] DEV_HN_SHIFT)
+    (CONJ h4 hnk) in
+  let side = List.mapi (fun j _ ->
+      dev_digit_bigdigit asms branch j (List.nth dvals j)) [0;1;2;3] in
+  let hd = SPECL [nt; i_term;
+                  List.nth dvals 0; List.nth dvals 1;
+                  List.nth dvals 2; List.nth dvals 3] DEV_HIGHDIGITS4 in
+  let prem = dev_conj_list
+    [hnk'; List.nth side 0; List.nth side 1;
+     List.nth side 2; List.nth side 3] in
+  dev_mp "hd4" hd prem;;
+
+let dev_list_elems t =
+  let rec elems t =
+    if is_const t && fst (dest_const t) = "NIL" then []
+    else begin
+      let (f, tl) = dest_comb t in
+      let (c, hd) = dest_comb f in
+      if is_const c && fst (dest_const c) = "CONS" then hd :: elems tl
+      else failwith "dev_list_elems: bad list"
+    end in
+  elems t;;
+
+let dev_init_elem_eq asms i dword g =
+  let ssum = dev_sum (16 + i) in
+  if aconv g ssum then REFL ssum
+  else if i = 1 || i = 3 then begin
+    let s21 = dev_state 21 in
+    let sA = dev_state (if i = 1 then 16 else 18) in
+    let sB = sA in
+    let sC = dev_state (if i = 1 then 9 else 11) in
+    let cvB = dev_carry (if i = 1 then 16 else 18) in
+    let cvC = dev_carry (if i = 1 then 9 else 11) in
+    let sv = mk_var("sv",`:x86state`) in
+    let sav = mk_var("sav",`:x86state`) in
+    let sbv = mk_var("sbv",`:x86state`) in
+    let scv = mk_var("scv",`:x86state`) in
+    let dwv = mk_var("dwv",`:int64`) in
+    let cvbv = mk_var("cvbv",`:bool`) in
+    let cvcv = mk_var("cvcv",`:bool`) in
+    let binds = [s21, sv; sA, sav; sB, sbv; sC, scv;
+                 dword, dwv; cvB, cvbv; cvC, cvcv] in
+    let tm_sum, tm_def, tm_upd, tm_dig, tm_cfc, tm_cfb =
+      if i = 1 then
+        (`read R9 (sv:x86state) = (sum_s17:int64)`,
+         `read R9 (sv:x86state) =
+            word_sub (read R9 (sav:x86state))
+              (word (0 + bitval (read CF (sbv:x86state))))`,
+         `read R9 (sav:x86state) =
+            word_add (read R9 (scv:x86state))
+              (word (bitval (read CF (scv:x86state))))`,
+         `read R9 (scv:x86state) = (dwv:int64)`,
+         `read CF (scv:x86state) <=> (cvcv:bool)`,
+         `read CF (sbv:x86state) <=> (cvbv:bool)`)
+      else
+        (`read R11 (sv:x86state) = (sum_s19:int64)`,
+         `read R11 (sv:x86state) =
+            word_sub (read R11 (sav:x86state))
+              (word (0 + bitval (read CF (sbv:x86state))))`,
+         `read R11 (sav:x86state) =
+            word_add (read R11 (scv:x86state))
+              (word (bitval (read CF (scv:x86state))))`,
+         `read R11 (scv:x86state) = (dwv:int64)`,
+         `read CF (scv:x86state) <=> (cvcv:bool)`,
+         `read CF (sbv:x86state) <=> (cvbv:bool)`) in
+    let h_sum = dev_req asms (subst binds tm_sum) in
+    let h_def = dev_req asms (subst binds tm_def) in
+    let h_upd = dev_req asms (subst binds tm_upd) in
+    let h_dig = dev_req asms (subst binds tm_dig) in
+    let h_cfc = dev_req asms (subst binds tm_cfc) in
+    let h_cfb = dev_req asms (subst binds tm_cfb) in
+    let upd = REWRITE_RULE[h_upd; h_dig;
+                           AP_TERM dev_bitval_const h_cfc;
+                           AP_TERM dev_bitval_const h_cfb] h_def in
+    let eq_g_sum = TRANS (SYM upd) h_sum in
+    if not (aconv (fst (dest_eq (concl eq_g_sum))) g) then
+      failwith ("init_elem_eq lhs: " ^
+                string_of_term (fst (dest_eq (concl eq_g_sum))) ^
+                " vs " ^ string_of_term g);
+    if not (aconv (snd (dest_eq (concl eq_g_sum))) ssum) then
+      failwith ("init_elem_eq rhs: " ^
+                string_of_term (snd (dest_eq (concl eq_g_sum))) ^
+                " vs " ^ string_of_term ssum);
+    eq_g_sum
+  end else
+    failwith ("dev_init_elem_eq unexpected element " ^ string_of_term g);;
+
+let dev_init_bignum_goal asms goal =
+  let (dvals, dwords, f1_t, fin_t, fin_mod, w_eq9, w_eq10, w_eq11, w_eq12, _) =
+    dev_header_core asms in
+  let f1_eq = dev_initial_relation asms "init" dvals dwords in
+  let (lhs, rhs) = dest_eq goal in
+  let (bconst, lis) = dest_comb lhs in
+  if not (aconv bconst dev_bignum_const) then
+    failwith "init_bignum: goal lhs not bignum";
+  let gs = dev_list_elems lis in
+  let (_, nconst) = dest_binop dev_mod_n_tm rhs in
+  let ndef = dev_modulus_definition nconst in
+  let elem_eqs = List.mapi (fun i g ->
+      dev_init_elem_eq asms i (List.nth dwords i) g) gs in
+  let g_val_eq = SPECL gs DEV_BIGNUM4_NUM in
+  let lhs_to_wsum =
+    CONV_RULE (RAND_CONV (REWRITE_CONV elem_eqs)) g_val_eq in
+  let sum_is_fin =
+    AC ADD_AC (dev_mk_eq (snd (dest_eq (concl lhs_to_wsum))) fin_t) in
+  let lhs_to_fin = TRANS lhs_to_wsum sum_is_fin in
+  let fin_mod_n = REWRITE_RULE[f1_eq; SYM ndef] (SYM fin_mod) in
+  let final = TRANS lhs_to_fin fin_mod_n in
+  if aconv (concl final) goal then final
+  else failwith ("init_bignum mismatch\nGOAL: " ^ string_of_term goal ^
+                 "\nTH: " ^ string_of_term (concl final));;
+
+let dev_k4_goal asms goal =
+  let (dvals, dwords, f1_t, fin_t, fin_mod, _, _, _, _, _) =
+    dev_header_core asms in
+  let f1_eq = dev_initial_relation asms "k4" dvals dwords in
+  let hk4 = dev_req asms `(k:num) = 4` in
+  let f1_eq_n = REWRITE_RULE[hk4; DEV_K4_DIV] f1_eq in
+  let (lhs, rhs) = dest_eq goal in
+  let (_, nconst) = dest_binop dev_mod_n_tm rhs in
+  let ndef = dev_modulus_definition nconst in
+  let fin_n = REWRITE_RULE[f1_eq_n; SYM ndef] (SYM fin_mod) in
+  let lhs_fin = AC ADD_AC (dev_mk_eq lhs fin_t) in
+  let final = TRANS lhs_fin fin_n in
+  if aconv (concl final) goal then final
+  else failwith ("k4 mismatch\nGOAL: " ^ string_of_term goal ^
+                 "\nTH: " ^ string_of_term (concl final));;
+
+let DEV_INIT_DUMP_TAC : tactic = fun (asms, goal) ->
+  (Printf.printf "DUMP_GOAL: %s\n%!" (string_of_term goal);
+   List.iteri
+     (fun i (_, th) ->
+        Printf.printf "DUMP_ASM %d: %s\n%!" i (string_of_term (concl th)))
+     asms;
+   ALL_TAC (asms, goal));;
+
+let DEV_INIT_BIGNUM_TAC : tactic = fun (asms, goal) ->
+  (try let th = dev_init_bignum_goal asms goal in
+       Printf.printf "INIT_BIGNUM_CLOSED\n%!"; ACCEPT_TAC th (asms, goal)
+   with e ->
+     Printf.printf "INIT_BIGNUM_ERROR: %s\n%!" (Printexc.to_string e);
+     raise e);;
+
+let DEV_K4_TAC : tactic = fun (asms, goal) ->
+  (try let th = dev_k4_goal asms goal in
+       Printf.printf "K4_CLOSED\n%!"; ACCEPT_TAC th (asms, goal)
+   with e ->
+     Printf.printf "K4_ERROR: %s\n%!" (Printexc.to_string e);
+     raise e);;
+
+let dev_short_digit asms kv j =
+  let kt = mk_var("k",`:num`) in
+  let xt = mk_var("x",`:int64`) in
+  let nt = mk_var("n",`:num`) in
+  let sv = mk_var("sv",`:x86state`) in
+  let sj = dev_state (9 + 4 * j) in
+  let h_k = dev_req asms (dev_mk_eq kt (mk_small_numeral kv)) in
+  let hmem = dev_req asms (subst [sj, sv]
+    `read (memory :> bytes ((x:int64), 8 * (k:num))) (sv:x86state) = (n:num)`) in
+  let ar8 = List.nth [DEV_8MUL1; DEV_8MUL2; DEV_8MUL3] (kv - 1) in
+  let hmem' = REWRITE_RULE[h_k; ar8] hmem in
+  let bfm0 = AP_THM (SPECL [mk_small_numeral kv; xt]
+      BIGNUM_FROM_MEMORY_BYTES) sj in
+  let bfm1 = REWRITE_RULE[ar8] bfm0 in
+  let hmem_bfm = TRANS bfm1 hmem' in
+  let dg = SPECL [mk_small_numeral kv; xt; sj; mk_small_numeral j]
+      BIGDIGIT_BIGNUM_FROM_MEMORY in
+  let ilt = prove (mk_binop dev_lt_op (mk_small_numeral j)
+                            (mk_small_numeral kv),
+                   CONV_TAC NUM_REDUCE_CONV) in
+  let dg2 = REWRITE_RULE[hmem_bfm; ilt; COND_CLAUSES] dg in
+  let mul8j = if j = 0 then DEV_8MUL0
+    else List.nth [DEV_8MUL1; DEV_8MUL2] (j - 1) in
+  let dg3 = REWRITE_RULE[mul8j; CONJUNCT1 WORD_ADD_0] dg2 in
+  ignore nt; SYM dg3;;
+
+let dev_short_tactic kv asms goal =
+  let kt = mk_var("k",`:num`) in
+  let nt = mk_var("n",`:num`) in
+  let h_k = dev_req asms (dev_mk_eq kt (mk_small_numeral kv)) in
+  let hnk = dev_req asms `(n:num) < 2 EXP (64 * (k:num))` in
+  let (_, rhs) = dest_eq goal in
+  let (_, nconst) = dest_binop dev_mod_n_tm rhs in
+  let ndef = dev_modulus_definition nconst in
+  let rules =
+    if kv = 0 then begin
+      let h_n0 = dev_mp "short_k0" (SPECL [nt; kt] DEV_K0_N0)
+        (CONJ h_k hnk) in
+      let mod0 = REWRITE_RULE[SYM ndef] DEV_ZERO_MOD_C1N4 in
+      ignore mod0; [h_n0; mod0]
+    end else begin
+      let hlt = REWRITE_RULE[h_k] hnk in
+      let blem = List.nth [DEV_SC_BOUND1; DEV_SC_BOUND2; DEV_SC_BOUND3] (kv - 1) in
+      let hbound = dev_mp "short_bound" (SPECL [nt; kt] blem)
+        (CONJ h_k hnk) in
+      let mod_eq0 = dev_mp "short_mod"
+        (SPECL [nt; `115792089237316195423570985008687907853269984665640564039457584007913129639935`] MOD_LT)
+        hbound in
+      let mod_eq = REWRITE_RULE[SYM ndef] mod_eq0 in
+      let low_th =
+        if kv = 1 then dev_mp "short_low1" (SPEC nt DEV_LOW1) hlt
+        else if kv = 2 then
+          dev_trans "short_low2"
+            (SPEC nt (REWRITE_RULE[lowdigits] DEV_LOW2ID))
+            (dev_mp "short_low2mod"
+              (SPECL [nt; `2 EXP (64 * 2)`] MOD_LT) hlt)
+        else
+          dev_trans "short_low3"
+            (SPEC nt (REWRITE_RULE[lowdigits] DEV_LOW3ID))
+            (dev_mp "short_low3mod"
+              (SPECL [nt; `2 EXP (64 * 3)`] MOD_LT) hlt) in
+      let digs = List.map (fun j -> dev_short_digit asms kv j)
+        (List.init kv (fun i -> i)) in
+      digs @ [low_th; mod_eq]
+    end in
+  let conv = REWRITE_CONV rules goal in
+  let (l, r) = dest_eq (concl conv) in
+  if not (aconv l goal) then
+    failwith ("short_conv lhs: " ^ string_of_term l);
+  if aconv r `T` then EQ_MP (SYM conv) TRUTH
+  else failwith ("short_goal_remaining: " ^ string_of_term r ^
+                 "\nGOAL: " ^ string_of_term goal);;
+
+let dev_short_tac kv : tactic = fun (asms, goal) ->
+  (try let th = dev_short_tactic kv asms goal in
+       Printf.printf "SHORT%d_CLOSED\n%!" kv;
+       ACCEPT_TAC th (asms, goal)
+   with e ->
+     Printf.printf "SHORT%d_ERROR: %s\n%!" kv (Printexc.to_string e);
+     raise e);;
+
+let DEV_PRES_STAGE1_TAC : tactic = fun (asms, goal) ->
+  (try
+     let facts = dev_pres_stage1 asms in
+     let th = List.assoc "final" facts in
+     if aconv (concl th) goal then
+       (Printf.printf "PRES_CLOSED\n%!"; ACCEPT_TAC th (asms, goal))
+     else (
+       Printf.printf "PRES_FINAL_MISMATCH\nGOAL: %s\nTH: %s\n%!"
+         (string_of_term goal) (string_of_term (concl th));
+       failwith "final theorem does not match goal")
+   with e ->
+     Printf.printf "PRES1_ERROR: %s\n%!" (Printexc.to_string e);
+     raise e);;
+
