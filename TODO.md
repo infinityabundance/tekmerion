@@ -22610,12 +22610,18 @@ captured here.
   **Done (2026-12-14).** ARM 128 / x86 144 in the Results table and the rule stated beneath it;
   `121/898` vs `115/255` labelled as 272-row ledger vs 255-row census; release and clone URLs
   updated to `0.5.2` / `https://gitea.com/riaandebeer/tekmerion.git`; YAML front matter added.
-- [ ] **T11.103.6 (P1)** **Coverage terminology:** the ledger counts accepted results (now 272) while
+- [x] **T11.103.6 (P1)** **Coverage terminology:** the ledger counts accepted results (now 272) while
   the documented official-evaluator acceptance covers the 255 prior rows (the emitter-reproduced
   `x86.bignum_madd` and later closes are kernel-checked/sealed rather than new official-evaluator
   runs). Keep the counters separate and named wherever they are printed.
   *Acceptance:* README/ledger text distinguishes the two counters; no number is described as
   "official evaluator accepted" beyond what the receipt supports.
+
+  **Done (2026-12-14).** README and `research/axis-a/REPORT.md` now name **Counter 1 — ledger
+  accepted rows: 272/898** (`status = official_accepted`, retrospective development mode) and
+  **Counter 2 — documented official-evaluator `OK` runs: 271/272** (255 prior rows + 16 post-256
+  rows: XCII.564 2, XCII.569 1, XCII.571 1, XCII.584 1, XCII.592 4, XCII.593 1, XCII.594 6; the
+  256th `x86.bignum_madd` is the sealed `CheckedVerdict` outside it). Receipt `xcii605-coverage-counters.md`.
 - [ ] **T11.103.7 (P1)** **Variant admission:** introduce properly bound target manifests for the
   transformed implementations (the register-renamed sibling and the 50 register variants — 27
   conclusion-identity mismatches, 23 object-identity mismatches) rather than weakening the existing
