@@ -55,7 +55,8 @@ const MANIFEST_KEYS: &[&str] = &[
 ];
 const SPENT_MANIFEST_KEYS: &[&str] = &["decision", "spent", "note"];
 
-/// T11.101.3: the tracked blind-reserve manifest, resolved relative to the repo.
+/// T11.101.3: the tracked protected, development-excluded evaluation reserve
+/// manifest, resolved relative to the repo.
 pub const RESERVE_MANIFEST_PATH: &str = "research/axis-a/sealed-reserve.json";
 const RESERVE_SCHEMA: &str = "tekmerion.sealed-reserve.v1";
 const RESERVE_KEYS: &[&str] = &[
@@ -427,7 +428,7 @@ pub struct SpentManifest {
     pub note: String,
 }
 
-/// The tracked blind reserve (T11.101.3).
+/// The tracked protected, development-excluded evaluation reserve (T11.101.3).
 ///
 /// The reserve is an exact-id refusal, not a substring marker: a task id is
 /// either in the sealed `tasks` set or it is not.  Its digest binds the task
@@ -458,7 +459,7 @@ pub fn default_reserve_path(repo: &Path) -> PathBuf {
     repo.join(RESERVE_MANIFEST_PATH)
 }
 
-/// Load and strictly validate the tracked blind-reserve manifest.
+/// Load and strictly validate the tracked protected evaluation reserve manifest.
 ///
 /// Fail closed on anything: a missing/invalid schema, an unknown key, a size
 /// that disagrees with the task count, a duplicate or malformed id, a missing
@@ -1801,9 +1802,10 @@ impl GuardPolicy {
         }
     }
 
-    /// Load the tracked blind reserve for this policy's repo, if it exists.
+    /// Load the protected evaluation reserve for this policy's repo, if it exists.
     ///
-    /// A missing file means an empty reserve; a file that exists but does not
+    /// A missing file yields `Ok(None)`; the caller (`reserve_check`) decides
+    /// whether absence is allowed for the mode. A file that exists but does not
     /// validate is a refusal (fail closed), never a silent empty reserve.
     fn load_reserve(&self) -> Result<Option<SealedReserve>> {
         let path = default_reserve_path(&self.repo);
@@ -1813,7 +1815,14 @@ impl GuardPolicy {
         load_sealed_reserve(&path).map(Some)
     }
 
-    /// Refuse an exact id that is frozen in the blind reserve, in every mode.
+    /// Refuse an exact id that is frozen in the protected evaluation reserve.
+    ///
+    /// The manifest is **mandatory** in the evaluation modes (`sealed-eval` and
+    /// `spent`): if it is absent there this refuses, so deleting the tracked
+    /// file cannot silently re-admit every reserved id. In `develop` mode
+    /// absence is permitted on purpose: development tooling must keep working
+    /// on a tree without repo state, and `develop` does not admit held-out
+    /// markers anyway. The asymmetry is deliberate, not an oversight.
     ///
     /// This runs before any marker or manifest allowance, so neither the
     /// disclosed spent allow-list nor `--spent` can re-admit a reserved id.
@@ -1822,13 +1831,24 @@ impl GuardPolicy {
             Some(t) if !t.is_empty() => t,
             _ => return Ok(()),
         };
-        if let Some(reserve) = self.load_reserve()? {
-            if reserve.tasks.contains(task) {
-                return Err(Refused::new(format!(
-                    "reserve task {task:?} is sealed in {RESERVE_MANIFEST_PATH}; refused in {} mode",
-                    self.mode.name()
-                )));
+        let reserve = match self.load_reserve()? {
+            Some(reserve) => reserve,
+            None => {
+                if self.admitted() {
+                    return Err(Refused::new(format!(
+                        "reserve manifest {RESERVE_MANIFEST_PATH} is absent and is mandatory in {} mode; refusing (fail closed)",
+                        self.mode.name()
+                    )));
+                }
+                // Develop mode: a tree without repo state is allowed, by design.
+                return Ok(());
             }
+        };
+        if reserve.tasks.contains(task) {
+            return Err(Refused::new(format!(
+                "reserve task {task:?} is sealed in {RESERVE_MANIFEST_PATH}; refused in {} mode",
+                self.mode.name()
+            )));
         }
         Ok(())
     }
@@ -2712,7 +2732,7 @@ mod tests {
     }
 
     // -----------------------------------------------------------------------
-    // T11.101.3 blind reserve
+    // T11.101.3 protected evaluation reserve
     // -----------------------------------------------------------------------
 
     fn repo_reserve() -> SealedReserve {
@@ -2803,6 +2823,122 @@ mod tests {
         let err = policy
             .check_task(&id)
             .expect_err("a spent allowance cannot re-admit a reserve id");
+        assert!(
+            err.to_string().contains("reserve task"),
+            "unexpected refusal: {err}"
+        );
+    }
+
+    /// A repository-shaped temp tree that carries **no** reserve manifest.
+    fn temp_repo_without_reserve(tag: &str) -> PathBuf {
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos();
+        let repo = std::env::temp_dir().join(format!(
+            "tekmerion-guard-reserve-{}-no-reserve-{tag}-{nonce}",
+            std::process::id()
+        ));
+        fs::create_dir_all(repo.join("research/axis-a")).expect("temp repo dir");
+        repo
+    }
+
+    fn sealed_policy_in(repo: &Path) -> GuardPolicy {
+        let manifest = SealedManifest {
+            path: repo.join("sealed-manifest.json"),
+            freeze_commit: "0".repeat(40),
+            sealed_ids: BTreeSet::new(),
+            freeze_tag: None,
+            freeze_closure: None,
+            note: String::new(),
+        };
+        GuardPolicy::new(
+            Mode::SealedEval,
+            Some(Manifest::Sealed(manifest)),
+            repo,
+            &default_held_out(),
+        )
+        .expect("a sealed-eval policy constructs")
+    }
+
+    fn spent_policy_in(repo: &Path) -> GuardPolicy {
+        let manifest = SpentManifest {
+            path: repo.join("spent.json"),
+            spent: BTreeMap::new(),
+            decision: "test fixture under research/receipts/".to_string(),
+            note: String::new(),
+        };
+        GuardPolicy::new(
+            Mode::Spent,
+            Some(Manifest::Spent(manifest)),
+            repo,
+            &default_held_out(),
+        )
+        .expect("a spent policy constructs")
+    }
+
+    #[test]
+    fn sealed_eval_without_a_reserve_manifest_is_refused() {
+        let repo = temp_repo_without_reserve("sealed");
+        let policy = sealed_policy_in(&repo);
+        let err = policy
+            .check_task("arm.bignum_add.BIGNUM_ADD_CORRECT")
+            .expect_err("sealed-eval requires the reserve manifest to be present");
+        let message = err.to_string();
+        assert!(
+            message.contains(RESERVE_MANIFEST_PATH),
+            "the refusal names the expected manifest path: {message}"
+        );
+        assert!(
+            message.contains("sealed-eval"),
+            "the refusal names the mode: {message}"
+        );
+        let _ = fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn spent_without_a_reserve_manifest_is_refused() {
+        let repo = temp_repo_without_reserve("spent");
+        let policy = spent_policy_in(&repo);
+        let err = policy
+            .check_task("arm.bignum_add.BIGNUM_ADD_CORRECT")
+            .expect_err("spent requires the reserve manifest to be present");
+        let message = err.to_string();
+        assert!(
+            message.contains(RESERVE_MANIFEST_PATH),
+            "the refusal names the expected manifest path: {message}"
+        );
+        assert!(
+            message.contains("spent"),
+            "the refusal names the mode: {message}"
+        );
+        let _ = fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn develop_without_a_reserve_manifest_is_allowed() {
+        let repo = temp_repo_without_reserve("develop");
+        let policy = GuardPolicy::new(Mode::Develop, None, &repo, &default_held_out())
+            .expect("a develop policy constructs");
+        policy
+            .check_task("arm.bignum_add.BIGNUM_ADD_CORRECT")
+            .expect("develop mode permits a tree without repo state");
+        let _ = fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn a_reserve_id_is_refused_in_sealed_eval_mode() {
+        let reserve = repo_reserve();
+        let id = reserve
+            .tasks
+            .iter()
+            .next()
+            .expect("the reserve is non-empty")
+            .clone();
+        let policy = sealed_policy_in(Path::new(env!("CARGO_MANIFEST_DIR")));
+        let err = policy
+            .check_task(&id)
+            .expect_err("a sealed-eval allowance cannot re-admit a reserve id");
         assert!(
             err.to_string().contains("reserve task"),
             "unexpected refusal: {err}"

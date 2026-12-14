@@ -49,5 +49,5 @@
     "x86.p521_jscalarmul_alt.P521_JSCALARMUL_ALT_CORRECT"
   ],
   "sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8",
-  "note": "Untouchable blind reserve. The guard refuses every id here in every mode (develop, sealed-eval and spent), and tools/sealed_preflight.py fails if any id leaks into the disclosed allow-list, a spent manifest or a selected population."
+  "note": "Protected, development-excluded evaluation reserve. The guard refuses every id here in every mode (develop, sealed-eval and spent), and tools/sealed_preflight.py fails if any id leaks into the disclosed allow-list, a spent manifest or a selected population."
 }

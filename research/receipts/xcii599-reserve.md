@@ -1,4 +1,4 @@
-# XCII.599 — the disclosure is spent, the census overlap is measured, and 40 rows are frozen as a blind reserve (T11.101.1–.3)
+# XCII.599 — the disclosure is spent, the census overlap is measured, and 40 rows are frozen as a protected, development-excluded evaluation reserve (T11.101.1–.3)
 
 Date: 2026-12-13
 Repository: `/mnt/1tb_kingston/Tekmerion`
@@ -81,7 +81,7 @@ Membership in the 82 is derived from the ids, not assumed.  The full table is
 `research/axis-a/disclosure-overlap.md`; it is reproduced here.
 
 **Result: 0 of the 35 census targets are in the 82.**  No census target has left
-the blind pool through this disclosure.
+the protected reserve pool through this disclosure.
 
 | # | census target | in the 82? | spent? | existing exposure ledger | default held-out marker |
 | ---: | --- | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ development-exposed, 4 unknown), and 22/35 carrying a default marker (`25519`
 of the disclosure; the ninth ledger target, `arm.bignum_demont_p384`, is in
 population 3, not in the 35-target census.  The table is the derived truth.
 
-## 3. The frozen 40-row blind reserve (T11.101.3)
+## 3. The frozen 40-row protected evaluation reserve (T11.101.3)
 
 ### 3a. The untouched filter (exact)
 
@@ -410,6 +410,7 @@ Full-suite failures that this task did **not** introduce (the full run
   absent, and the release binaries were already mismatched at the start
   (`cac947…`/`3af0a2…`).
 
-The reserve is a **blind-pool** control, not a proof: it claims no theorem and
-runs no kernel.  Its guarantee is exact-id refusal, bound to the task-list
-digest.  The selection is reproducible from the recorded seed and filter.
+The reserve is a **protected, development-excluded evaluation** control, not a
+proof: it claims no theorem and runs no kernel.  Its guarantee is exact-id
+refusal, bound to the task-list digest.  The selection is reproducible from the
+recorded seed and filter.
