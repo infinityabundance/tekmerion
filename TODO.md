@@ -22475,3 +22475,74 @@ parameterisation asks.
 
   **Done (2026-12-13, XCII.602).** Per-obligation audit, typed failure reasons, dependency filter and
   an explicit grammar, all exercised by the self-check.
+
+## T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)
+
+The reviewer inspected the slim archive (2,433 entries, no git history) and found the mathematical
+engine acquiring reusable parts: the shared bridge transferred 134/134 equations across three
+families, product assembly is certified, and the certificate finder now clears denominators and
+refuses on typed budgets. Two of the criticisms are source-verified above: `find_certificate` has no
+production call site, and the reserve manifest is optional at `src/tools/guard.rs:1810`.
+
+Standing instruction from this review: **stop expanding diagnostic infrastructure** until the
+existing components are composed in one live construction (see T11.102.14).
+
+- [ ] **T11.102.1 (P0)** Certificate-finder budgets must be **preventative**, not post-hoc: test the
+  coefficient bit-length and operation counts *before* the arithmetic that would allocate, and add
+  the two budgets the review found missing — a budget for elimination operations and one for
+  sparse-matrix fill-in.
+  *Acceptance:* a run that would exceed a budget refuses **before** the allocation, demonstrated by a
+  test; no `find_certificate` path can grow a coefficient past its budget.
+- [ ] **T11.102.2 (P0)** **Integrate the exact certificate finder into live proof construction.** It is
+  implemented and tested but nothing outside `arith_derive` calls it. Give it a production call site
+  that turns `A^T λ = e` into a kernel-checked close.
+  *Acceptance:* a non-test path that solves for the combination and drives a real proof obligation to
+  `hyp=0`, with the trace recorded; or the precise reason a given residual is outside its scope.
+- [ ] **T11.102.3 (P0)** **Certify the weighted carry-chain composition** for the fold-2 telescope:
+  from `v_i + B*c_i = u_i + c_{i-1}` (i = 0..3, `c_{-1} = c`), construct the `1, B, B^2, B^3`
+  combination, let the intermediate carries cancel, and certify
+  `Σ B^i v_i + B^4 c_3 = Σ B^i u_i + c`.
+  *Acceptance:* a kernel-checked lemma built from small equality/congruence and cancellation steps;
+  explicitly **not** one monolithic `ARITH_TAC`/`REAL_ARITH`/`MESON_TAC` on the expanded goal.
+- [ ] **T11.102.4 (P0)** Prove the **terminal-carry condition** for the same telescope separately, from
+  the range constraints, rather than as part of the expanded arithmetic.
+  *Acceptance:* a kernel-checked range lemma feeding T11.102.3, or the exact missing premise.
+- [ ] **T11.102.5 (P0)** **Close the variable-length modular reduction development corpus** using
+  T11.102.3/4 — starting at L=4, then L=5, 6, 8.
+  *Acceptance:* `status=checked`, `hyp=0`, `frees=0` on the corpus rows (kernel run, capped).
+- [ ] **T11.102.6 (P0)** Apply the same construction to **Montgomery multiplication**: product
+  assembly is certified (XCII.601); the carry and terminal correction relationships are not.
+  *Acceptance:* the multiplication stage closes, or the named interface obligation between the
+  multiplication and reduction stages.
+- [ ] **T11.102.7 (P0)** Apply the same construction to **`cmadd`**, which still holds obligations
+  around the loop and terminal state.
+  *Acceptance:* a reduction in the residual count with each closure kernel-checked, or the named
+  blocking premise.
+- [ ] **T11.102.8 (P0)** **Residual-driven constraint discovery through DSFB** (extends T11.101.13):
+  from a residual, name the minimal set of new certified relationships that would make it derivable.
+  *Acceptance:* a reproducible trace on a real residual, or a named residual where it cannot be done.
+- [ ] **T11.102.9 (P1)** Generalise across **architectures, widths and correction constants** — the
+  parameterisation of T11.101.9 carried to the new construction.
+  *Acceptance:* the same mechanism instantiated at more than one width and both correction constants.
+- [ ] **T11.102.10 (P1)** Evaluate against the **protected reserve**, and only after the constructor is
+  frozen.
+  *Acceptance:* a preregistered run whose preflight gates all pass; results reported as they come out.
+- [ ] **T11.102.11 (P0)** **The reserve manifest must be mandatory in production evaluation.**
+  `src/tools/guard.rs:1810` currently returns `Ok(None)` when the manifest is absent, so deleting the
+  file silently removes the protection.
+  *Acceptance:* for evaluation paths, absence or a digest mismatch is a refusal (fail closed), with a
+  test that proves a missing manifest is refused.
+- [ ] **T11.102.12 (P0)** **Reserve honesty in wording.** The reserve is publicly enumerated, so it is a
+  *protected, development-excluded evaluation reserve* — not proof of blindness. Fix the description
+  in the receipts, the manifest and any document that overstates it.
+  *Acceptance:* no document calls it blind; the phrase used matches what the artifact supports.
+- [ ] **T11.102.13 (P1)** **Shared bridge v2.** Today the filter is grammar-based: it keeps hypotheses
+  that parse, not the ones the target needs. Add (a) goal-directed semantic dependency analysis,
+  (b) incremental resource-bounded parsing, (c) stable fact identities instead of candidate indices,
+  (d) an explicit distinction between *irrelevant* and *unsupported*, and (e) a certified statement of
+  each fact's contribution to final closure.
+  *Acceptance:* the smallest useful set of relationships is named for a real residual, with tests.
+- [ ] **T11.102.14 (P0)** **Process rule from this review:** no new diagnostic subsystem until
+  T11.102.2/3/5 compose in one live construction. New receipts record composition, not coverage of
+  failure modes.
+  *Acceptance:* the next N receipts after this one contain a construction, not a census.
