@@ -2,6 +2,7 @@
    n = 2^(64L) - C (C odd), so B^L == C (mod n). *)
 open Hol_lib;;
 open X25_prelude_x86;;
+open X25_bridge;;
 
 let n_dev_c1_n4 = new_definition `n_dev_c1_n4 = 115792089237316195423570985008687907853269984665640564039457584007913129639935`;;
 let n_dev_c3_n4 = new_definition `n_dev_c3_n4 = 115792089237316195423570985008687907853269984665640564039457584007913129639933`;;
@@ -98,137 +99,11 @@ let DEV_CORR_TELESCOPE = prove(
            + 6277101735386680763835789423207666416102355444464034512896 * s15)`,
   ARITH_TAC);;
 
-(* XCII.598f: reusable real->num transfer for the DESUM limb equations.
-   `DEV_TRANSFER_TAC ()` proves a num goal `l = r` by lifting it to `&l = &r`
-   (real), closing with the hypothesis via REAL_ARITH, then injecting.  It works
-   for every signed linear `&`-combination the DESUM_RULE emits.  The six shape
-   lemmas below are the concrete DESUM forms (A=s7 top+digit, B=s8/s9/s10/s12
-   mid, C=s13/s14/s15/s17/s18/s19 X-atom, D=s23 mask, E=s24/s25/s26 sbb,
-   T=s16 +1) and pin the tactic on each. *)
-let DEV_TRANSFER_TAC () =
-  REPEAT STRIP_TAC THEN
-  (fun (asms, concl) ->
-     let (l, r) = dest_eq concl in
-     let realeq = subst [l, `x:num`; r, `y:num`] `(&x:real) = (&y:real)` in
-     (SUBGOAL_THEN realeq MP_TAC THENL
-       [REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL] THEN
-        POP_ASSUM MP_TAC THEN REAL_ARITH_TAC;
-        REWRITE_TAC[REAL_OF_NUM_EQ] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]])
-       (asms, concl));;
-
-let DEV_TRANSFER_A = prove(
-  `!w r d (c:bool). &(val (w:int64)) =
-      -- &18446744073709551616 * &(bitval c) + &(val (r:int64)) + &(val (d:int64))
-      ==> val w + 18446744073709551616 * bitval c = val r + val d`,
-  DEV_TRANSFER_TAC());;
-
-let DEV_TRANSFER_B = prove(
-  `!w r (c1:bool) (c2:bool). &(val (w:int64)) =
-      &(bitval c1) - &18446744073709551616 * &(bitval c2) + &(val (r:int64))
-      ==> val w + 18446744073709551616 * bitval c2 = bitval c1 + val r`,
-  DEV_TRANSFER_TAC());;
-
-let DEV_TRANSFER_C = prove(
-  `!w r (c:bool) (c1:bool) (xi:bool). &(val (w:int64)) =
-      -- &18446744073709551616 * &(bitval c) + &(bitval c1) + &(bitval xi) + &(val (r:int64))
-      ==> val w + 18446744073709551616 * bitval c = bitval c1 + bitval xi + val r`,
-  DEV_TRANSFER_TAC());;
-
-let DEV_TRANSFER_D = prove(
-  `!w g (c23:bool) (mw:int64). &(val (w:int64)) =
-      &18446744073709551616 * &(bitval c23) + &(val (g:int64)) - &(val mw)
-      ==> val w + val mw = 18446744073709551616 * bitval c23 + val g`,
-  DEV_TRANSFER_TAC());;
-
-let DEV_TRANSFER_E = prove(
-  `!w g (cp:bool) (c:bool). &(val (w:int64)) =
-      -- &1 * &(bitval cp) + &18446744073709551616 * &(bitval c) + &(val (g:int64))
-      ==> val w + bitval cp = 18446744073709551616 * bitval c + val g`,
-  DEV_TRANSFER_TAC());;
-
-let DEV_TRANSFER_T = prove(
-  `!w r d (c1:bool) (cx:bool) (cy:bool). &(val (w:int64)) =
-      &(bitval c1) - &18446744073709551616 * &(bitval cx) - &18446744073709551616 * &(bitval cy)
-      + &(val (r:int64)) + &(val (d:int64)) + &1
-      ==> val w + 18446744073709551616 * bitval cx + 18446744073709551616 * bitval cy
-          = bitval c1 + val r + val d + 1`,
-  DEV_TRANSFER_TAC());;
-
-(* XCII.598g: the generic, shape-agnostic real->num transfer of a live
-   `DESUM_RULE` limb equation.  `dev_lin` parses a signed linear `&`-combination
-   into (positive monomials, negative monomials); `dev_transfer_th` lifts the
-   corresponding num equation and closes it against the real hypothesis with
-   `DEV_TRANSFER_TAC`.  `DEV_TRANSFER_ALL` walks the live assumptions and
-   introduces every num equation it can derive (each attempt is `TRY`-wrapped,
-   so non-limb hypotheses are skipped).  NOTE: `--&` with no space is a free
-   variable; the real DESUM coefficient is `real_neg(real_of_num N)` (printed
-   `--&N`), which the parser spells `-- &N`. *)
-let dev_rofn = `(&):num->real`
-and dev_negnum = `(--&):num->real`
-and dev_radd = `(+):real->real->real`
-and dev_rsub = `(-):real->real->real`
-and dev_rmul = `(*):real->real->real`
-and dev_rneg = `real_neg:real->real`
-and dev_nadd = `(+):num->num->num`
-and dev_nmul = `(*):num->num->num`;;
-
-let dev_rbinop tm =
-  if is_comb tm && is_comb (rator tm) then
-    let f = rator (rator tm) in
-    if f = dev_radd || f = dev_rsub || f = dev_rmul
-    then Some(f, rand (rator tm), rand tm) else None
-  else None;;
-
-let dev_dest_rofn tm =
-  if is_comb tm && rator tm = dev_rofn then rand tm else failwith "dest_rofn";;
-
-let dev_mk_nadd a b = mk_comb (mk_comb (dev_nadd, a), b);;
-let dev_mk_nmul a b = mk_comb (mk_comb (dev_nmul, a), b);;
-let dev_mk_nsum = function [] -> `0` | (h::t) -> List.fold_left dev_mk_nadd h t;;
-
-let rec dev_lin tm =
-  match dev_rbinop tm with
-  | Some(f,a,b) when f = dev_radd ->
-      let (p1,n1) = dev_lin a and (p2,n2) = dev_lin b in (p1@p2, n1@n2)
-  | Some(f,a,b) when f = dev_rsub ->
-      let (p1,n1) = dev_lin a and (p2,n2) = dev_lin b in (p1@n2, n1@p2)
-  | Some(f,a,b) when f = dev_rmul ->
-      let (na,sa) = dev_factor a and (nb,sb) = dev_factor b in
-      let m = dev_mk_nmul na nb in
-      if sa = sb then ([m],[]) else ([],[m])
-  | _ ->
-      if is_comb tm && rator tm = dev_negnum then ([],[rand tm])
-      else if is_comb tm && rator tm = dev_rneg
-      then let (p,n) = dev_lin (rand tm) in (n,p)
-      else ([dev_dest_rofn tm],[])
-and dev_factor tm =
-  if is_comb tm && rator tm = dev_negnum then (rand tm, false)
-  else if is_comb tm && rator tm = dev_rneg then (dev_dest_rofn (rand tm), false)
-  else (dev_dest_rofn tm, true);;
-
-let DEV_TRANSFER_COUNT = ref 0;;
-
-let dev_transfer_th th =
-  let (l,r) = dest_eq (concl th) in
-  let lhsnum = dev_dest_rofn l in
-  let (pos,neg) = dev_lin r in
-  let lhs = dev_mk_nsum (lhsnum :: neg) and rhs = dev_mk_nsum pos in
-  let numeq = mk_eq (lhs, rhs) in
-  let lem = prove (mk_imp (concl th, numeq), DEV_TRANSFER_TAC()) in
-  incr DEV_TRANSFER_COUNT;
-  MP lem th;;
-
-(* Add every derivable num limb equation to the assumptions.  For auditing the
-   live transferred count, `DEV_TRANSFER_AUDIT` returns the derived theorems
-   without touching the goal. *)
-let DEV_TRANSFER_AUDIT ths =
-  List.filter_map
-    (fun th -> try Some (dev_transfer_th th) with _ -> None) ths;;
-
-let DEV_TRANSFER_ALL =
-  ASSUM_LIST (fun ths ->
-    MAP_EVERY (fun th -> TRY (fun g -> ASSUME_TAC th g))
-              (DEV_TRANSFER_AUDIT ths));;
+(* XCII.602: the real->num transfer (parser, typed failures, dependency filter,
+   six shape lemmas, `DEV_TRANSFER_ALL`) lives in the shared, architecture-
+   neutral library `research/dev-corpus/shared/x25_bridge.ml` (`X25_bridge`).
+   It is opened above and linked alongside this module; nothing is duplicated
+   here.  The mod-specific lemmas below are the only neighbours it needs. *)
 
 (* XCII.598i: word-add carry split.  For two 64-bit words the low limb plus
    B times the true carry equals the sum.  This is the word-level fact the
@@ -243,3 +118,4 @@ let DEV_WORDADD_SPLIT = prove(
   MP_TAC (SPECL [`val(x:int64)+val(y:int64)`; `18446744073709551616`]
           (CONJUNCT1 DIVISION_SIMP)) THEN
   REWRITE_TAC[MULT_SYM] THEN ARITH_TAC);;
+

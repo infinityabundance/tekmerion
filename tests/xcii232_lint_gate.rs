@@ -51,8 +51,11 @@ const EXPECTED_ALLOWED: &[(&str, usize, FailOpenKind)] = &[
     // are unchanged.  T11.95.2 (XCII.554) inserted the sealed-manifest binding,
     // the manifest object-path fallback and the in-capture derivation above it,
     // shifting it from 425 to 500, plus three lines for the "none" source
-    // default, giving 503; the site and its reason are unchanged.
-    ("tools/sealed_capture.sh", 503, FailOpenKind::SilentCatch),
+    // default, giving 503; the site and its reason are unchanged.  XCII.602
+    // made `--extra-module` repeatable (the mod corpus links `x25_bridge` plus
+    // `dev_moduli_mod`), shifting the site from 503 to 507; the site and its
+    // reason are unchanged.
+    ("tools/sealed_capture.sh", 507, FailOpenKind::SilentCatch),
 ];
 
 fn root() -> PathBuf {

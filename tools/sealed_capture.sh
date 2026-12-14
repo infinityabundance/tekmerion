@@ -90,7 +90,7 @@ BINDING="$ROOT/tools/sealed_capture_binding.sh"
 task="" arch="" statement="" library_dir="" answer="" object="" mc_name="" exec_name=""
 exec_ctor_explicit=""
 problems_json=""
-extra_module=""
+extra_modules=()
 derive=0 plan_only=0 workdir="" extra_load=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -99,7 +99,7 @@ while [ "$#" -gt 0 ]; do
     --statement) statement="$2"; shift 2;;
     --statement-from-problems) problems_json="$2"; shift 2;;
     --library-dir) library_dir="$2"; shift 2;;
-    --extra-module) extra_module="$2"; shift 2;;
+    --extra-module) extra_modules+=("$2"); shift 2;;
     --answer) answer="$2"; shift 2;;
     --expected-statements) EXPECTED_CSV="$2"; shift 2;;
     --object) object="$2"; shift 2;;
@@ -176,10 +176,12 @@ lib_defs="$library_dir/x25_defs.cmx"
 for lib in "$lib_prelude" "$lib_defs"; do
   [ -f "$lib" ] || { echo "sealed: approved library missing: $lib" >&2; exit 2; }
 done
-# An explicitly approved helper module is additive: it is opened after the
-# frozen prelude/defs and linked into the unit, and its bytes are recorded in
-# the manifest.  It must never be the target's own proof module.
-if [ -n "$extra_module" ]; then
+# One or more explicitly approved helper modules are additive: each is opened
+# after the frozen prelude/defs and linked into the unit, in the order given,
+# and its bytes are recorded in the manifest.  A helper must never be the
+# target's own proof module.  (XCII.602: the mod corpus needs X25_bridge plus
+# dev_moduli_mod; a single module is just the one-element case.)
+for extra_module in ${extra_modules[@]+"${extra_modules[@]}"}; do
   case "$extra_module" in
     *[!A-Za-z0-9_]*|'') echo "sealed: invalid --extra-module name: $extra_module" >&2; exit 2;;
   esac
@@ -188,16 +190,18 @@ if [ -n "$extra_module" ]; then
   for lib in "$extra_cmx" "$extra_cmi"; do
     [ -f "$lib" ] || { echo "sealed: approved helper module missing: $lib" >&2; exit 2; }
   done
-fi
+done
 [ -d "$H" ] || { echo "sealed: stamp3 kernel missing: $H" >&2; exit 2; }
 
 theorem="${task##*.}"
 base="$(printf '%s' "$task" | cut -d. -f2)"
 upstream="$S2N/$arch/proofs/$base.ml"
-if [ -n "$extra_module" ] && [ "$extra_module" = "$base" ]; then
-  echo "sealed: refused: helper module is the target's own proof module: $extra_module" >&2
-  exit 3
-fi
+for extra_module in ${extra_modules[@]+"${extra_modules[@]}"}; do
+  if [ "$extra_module" = "$base" ]; then
+    echo "sealed: refused: helper module is the target's own proof module: $extra_module" >&2
+    exit 3
+  fi
+done
 
 # ---------------------------------------------------------------------------
 # Architecture dispatch (T11.19.1).
@@ -466,9 +470,9 @@ build_unit() {
     echo 'open Hol_loader;;'
     echo "open X25_prelude_$arch;;"
     echo 'open X25_defs;;'
-    if [ -n "$extra_module" ]; then
+    for extra_module in ${extra_modules[@]+"${extra_modules[@]}"}; do
       echo "open ${extra_module^};;"
-    fi
+    done
     echo
     echo "let $mc_name = define_from_elf \"$mc_name\" \"$object_abs\";;"
     if [ -n "$trim_name" ]; then
@@ -511,10 +515,14 @@ build_unit() {
               -I "$H" -I "$lib_dir" -I +unix \
               -c "$H/hol_lib.cmxa" sealed.ml -w -a ; } > sealed.compile.log 2>&1 ) \
     || { echo "sealed: COMPILE FAILED"; tail -30 "$workdir/sealed.compile.log"; return 1; }
+  extra_cmx_args=()
+  for extra_module in ${extra_modules[@]+"${extra_modules[@]}"}; do
+    extra_cmx_args+=("$lib_dir/$extra_module.cmx")
+  done
   ( cd "$workdir" \
     && "$ROOT/tools/cap.sh" "$CAP" -- "$B/ocamlfind" ocamlopt -package zarith,unix -linkpkg \
          "$H/hol_lib.cmxa" -I "$H" -I "$lib_dir" \
-         "$lib_prelude" "$lib_defs" ${extra_module:+"$lib_dir/$extra_module.cmx"} sealed.cmx -o sealed.exe \
+         "$lib_prelude" "$lib_defs" ${extra_cmx_args[@]+"${extra_cmx_args[@]}"} sealed.cmx -o sealed.exe \
          >/dev/null 2>&1 ) \
     || { echo "sealed: LINK FAILED"; return 1; }
   return 0
@@ -532,14 +540,14 @@ write_manifest() {
     echo "exec_ctor=$ctor"
     echo "exec_ctor_mode=$mode"
     echo "library_dir=$(realpath -m "$lib_dir")"
-    if [ -n "$extra_module" ]; then
+    for extra_module in ${extra_modules[@]+"${extra_modules[@]}"}; do
       for ext in cmx cmi ml; do
         extra_file="$lib_dir/$extra_module.$ext"
         if [ -f "$extra_file" ]; then
           echo "helper_library=$(realpath -m "$extra_file") sha256=$(sha256sum "$extra_file" | cut -d' ' -f1)"
         fi
       done
-    fi
+    done
     for lib in "$lib_prelude" "$lib_defs"; do
       if [ -f "$lib" ]; then
         echo "library=$(realpath -m "$lib") sha256=$(sha256sum "$lib" | cut -d' ' -f1)"

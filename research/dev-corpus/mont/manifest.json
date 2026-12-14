@@ -2246,5 +2246,53 @@
         }
       }
     ]
+  },
+  "madd": {
+    "abi": "x0 = z, x1 = a, x2 = b, x3 = c",
+    "scheme": "schoolbook 2n-limb product, then an n-limb add of c with carry propagation; z is the low n limbs",
+    "specification": "bignum_from_memory (z,n) = (a*b + c) MOD 2^(64n)",
+    "widths": [
+      {
+        "n": 4,
+        "scheme": "a*b + c truncated to n limbs",
+        "source": "bignum_madd_dev_n4.S",
+        "source_sha256": "0810b2beb61c5d3f1a777283f32f2a3ff5a049e6c81435bd1a78ecac59417f8b",
+        "query": "query_madd_n4.txt",
+        "query_sha256": "7914ecfd565b69f9b7a2e876931076b9dd65c4a840ecd0bdcc11398976f05ff9",
+        "theorem": "BIGNUM_MADD_DEV_N4_CORRECT",
+        "mc_name": "bignum_madd_dev_n4_mc",
+        "exec_name": "BIGNUM_MADD_DEV_N4_EXEC",
+        "instructions_total": 181,
+        "executed": 180,
+        "exit_offset": 720,
+        "code_span": 724,
+        "source_instruction_histogram": {
+          "adc": 1,
+          "adcs": 39,
+          "adds": 33,
+          "ldr": 24,
+          "mov": 49,
+          "mul": 16,
+          "ret": 1,
+          "stp": 2,
+          "umulh": 16
+        },
+        "object": "bignum_madd_dev_n4.o",
+        "object_sha256": "29c05a9a3d974c917956134d729198054f4aea9d175d745b923b8427e47f64ff",
+        "object_bytes": 1248,
+        "disasm_instruction_count": 181,
+        "disasm_histogram": {
+          "adc": 1,
+          "adcs": 39,
+          "adds": 33,
+          "ldr": 24,
+          "mov": 49,
+          "mul": 16,
+          "ret": 1,
+          "stp": 2,
+          "umulh": 16
+        }
+      }
+    ]
   }
 }
