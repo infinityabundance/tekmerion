@@ -116,6 +116,29 @@ These are hard rules, not guidance.
 - A cap that fires is a **result**, not a retry: record it as `capped` with the
   limit, and do not silently re-run without it.
 
+### 7b. Evidence blobs stay under 8 MB
+
+No evidence blob committed to git may be larger than **8 MB** (8 MiB =
+8,388,608 bytes). This is a hard limit, not guidance.
+
+- Why: Hugging Face rejects any pushed object over 10 MiB that is not in LFS and
+  rejects binary files in plain git at all; Gitea's and Hugging Face's HTTP
+  proxies return 502/504 on large packs; Bitbucket and GitHub have their own
+  size limits. A single 14.2 MiB evidence blob forced a history rewrite of 208
+  commits and another rewrite for binary files to publish the HF mirror.
+- If an evidence artifact would exceed 8 MB, do not commit it. Store it
+  out-of-band and commit only a compressed digest or a reference to it, the way
+  large captures are already referenced by digest.
+- Before committing evidence, check the staged blob sizes:
+
+  ```
+  git ls-files -s -- <paths> | awk '{print $2}' \
+    | git cat-file --batch-check='%(objectsize) %(rest)' | sort -rn | head
+  ```
+
+  Anything over 8,388,608 bytes is refused at review; the same check applies to
+  history when adding a remote.
+
 ## 8. Honesty over momentum
 
 - Report blockers plainly: missing model credentials, missing assembler, insufficient disk.

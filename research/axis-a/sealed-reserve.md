@@ -1,4 +1,7 @@
-# Sealed blind reserve (T11.101.3)
+# Protected, development-excluded evaluation reserve (T11.101.3)
+
+The reserve is publicly enumerated, so it is a protected, development-excluded
+evaluation reserve — not a claim of absolute blindness.
 
 Machine-readable companion: `research/axis-a/sealed-reserve.json`.
 

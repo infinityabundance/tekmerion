@@ -22381,7 +22381,7 @@ Every explicit instruction in the three latest reviews and notes is captured her
 repeated pending ones; items B are the certificate-finder defects; items C are the semantic-bridge and
 parameterisation asks.
 
-### Spent disclosure and the blind reserve (repeated in all three notes)
+### Spent disclosure and the protected evaluation reserve (repeated in all three notes)
 
 - [x] **T11.101.1 (P0)** Mark **all 82** disclosed rows as `development-exposed` in
   `research/axis-a/construction-exposure.json` (not only the 15 that emitted), with the disclosure
@@ -22527,15 +22527,25 @@ existing components are composed in one live construction (see T11.102.14).
 - [ ] **T11.102.10 (P1)** Evaluate against the **protected reserve**, and only after the constructor is
   frozen.
   *Acceptance:* a preregistered run whose preflight gates all pass; results reported as they come out.
-- [ ] **T11.102.11 (P0)** **The reserve manifest must be mandatory in production evaluation.**
+- [x] **T11.102.11 (P0)** **The reserve manifest must be mandatory in production evaluation.**
   `src/tools/guard.rs:1810` currently returns `Ok(None)` when the manifest is absent, so deleting the
   file silently removes the protection.
   *Acceptance:* for evaluation paths, absence or a digest mismatch is a refusal (fail closed), with a
   test that proves a missing manifest is refused.
-- [ ] **T11.102.12 (P0)** **Reserve honesty in wording.** The reserve is publicly enumerated, so it is a
+
+  **Done (2026-12-14, `04e4555`).** `reserve_check` refuses an absent manifest in `SealedEval` and
+  `Spent`; `Develop` keeps working on a tree without repo state (documented as deliberate). Four
+  guard tests added; receipt `research/receipts/xcii603-reserve-mandatory.md` records the commands
+  and their actual output (including the pre-existing `evidence_lifecycle` failure). The WIP branch
+  `wip/t11.102.11-reserve-fail-closed` was fast-forwarded into `staging` and deleted locally and on
+  Gitea/Bitbucket/HF.
+- [x] **T11.102.12 (P0)** **Reserve honesty in wording.** The reserve is publicly enumerated, so it is a
   *protected, development-excluded evaluation reserve* — not proof of blindness. Fix the description
   in the receipts, the manifest and any document that overstates it.
   *Acceptance:* no document calls it blind; the phrase used matches what the artifact supports.
+
+  **Done (2026-12-14).** `guard.rs` doc comments/messages, `sealed-reserve.json`'s `note`,
+  `xcii599-reserve.md` and `research/axis-a/sealed-reserve.md` reworded to the accurate phrase.
 - [ ] **T11.102.13 (P1)** **Shared bridge v2.** Today the filter is grammar-based: it keeps hypotheses
   that parse, not the ones the target needs. Add (a) goal-directed semantic dependency analysis,
   (b) incremental resource-bounded parsing, (c) stable fact identities instead of candidate indices,
@@ -22546,3 +22556,78 @@ existing components are composed in one live construction (see T11.102.14).
   T11.102.2/3/5 compose in one live construction. New receipts record composition, not coverage of
   failure modes.
   *Acceptance:* the next N receipts after this one contain a construction, not a census.
+
+## T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)
+
+Second 14 December assessment plus the operational notes. Every explicit request in this batch is
+captured here.
+
+- [x] **T11.103.1 (P0)** **Finish the interrupted T11.102.11 work** (`wip/t11.102.11-reserve-fail-closed`):
+  run the guard tests and clippy, replace the receipt's `COMMAND_4_OUTPUT_PENDING` /
+  `FILL_STATUS_PENDING` / `FILL_STAT_PENDING` blocks with observed output, commit, and **delete the
+  wip branch** locally and on every remote.
+  *Acceptance:* the receipt has no `PENDING`/`FILL_` markers; the branch is gone from the remotes.
+
+  **Done (2026-12-14, `04e4555`).** Receipt filled with the actual `python3 tools/receipt_lint.py`
+  output (5 pre-existing offenders, none this receipt) and `git diff --name-status 626fd9b` /
+  `git diff --stat 626fd9b`; `staging` fast-forwarded; branch deleted locally, on Gitea, Bitbucket
+  and HF.
+- [x] **T11.103.2 (P0)** **Add the 8 MB evidence-blob rule to AGENTS.md**: no evidence blob committed
+  to git may exceed 8 MB (8 MiB = 8,388,608 bytes); store anything larger out-of-band and commit a
+  digest; the staged-blob size check is recorded there.
+  *Acceptance:* AGENTS.md carries `7b. Evidence blobs stay under 8 MB`.
+
+  **Done (2026-12-14).** Added as §7b.
+- [ ] **T11.103.3 (P0)** **Anchor `research/axis-a/sealed-reserve.json` with OpenTimestamps now.**
+  A reviewer wants proof the reserve was fixed *before* any result came from it; the deterministic
+  seed proves reproducibility, not date. Commit an `.ots` stamp for the manifest (and its digest).
+  *Acceptance:* a committed `.ots` file that verifies against the manifest bytes (`ots verify`), or
+  the exact reason it cannot be produced.
+- [ ] **T11.103.4 (P0)** **Close the montmul carry residual at width 4, then run widths 5–9 on the
+  same `NSUM_MUL_NSUM` product-assembly lemma** (the double-sum lemma has no width parameter, so
+  this is where the constructor shows whether it is really width-general).
+  *Acceptance:* each width either kernel-checked (`hyp=0`, `frees=0`) or with the named residual;
+  the corpus result recorded per width.
+- [x] **T11.103.5 (P0)** **Fix the public card (README) before anyone reads it.** (a) the headline
+  said 272 while the results table said ARM 125 + x86 140 = 265 — regenerate the table from
+  `coverage-summary.json` (128 + 144); (b) label every figure with the measurement rule it uses
+  (notably the 121/898 vs 115/255 text-structural figures, which are different populations under
+  the same ordered-token rule); (c) release `0.5.1` → `0.5.2`; (d) clone source GitHub → the live
+  repository; (e) add a YAML header so HF does not label it as a model.
+  *Acceptance:* table matches the ledger; each count names its rule; YAML front matter present;
+  clone URL live.
+
+  **Done (2026-12-14).** ARM 128 / x86 144 in the Results table and the rule stated beneath it;
+  `121/898` vs `115/255` labelled as 272-row ledger vs 255-row census; release and clone URLs
+  updated to `0.5.2` / `https://gitea.com/riaandebeer/tekmerion.git`; YAML front matter added.
+- [ ] **T11.103.6 (P1)** **Coverage terminology:** the ledger counts accepted results (now 272) while
+  the documented official-evaluator acceptance covers the 255 prior rows (the emitter-reproduced
+  `x86.bignum_madd` and later closes are kernel-checked/sealed rather than new official-evaluator
+  runs). Keep the counters separate and named wherever they are printed.
+  *Acceptance:* README/ledger text distinguishes the two counters; no number is described as
+  "official evaluator accepted" beyond what the receipt supports.
+- [ ] **T11.103.7 (P1)** **Variant admission:** introduce properly bound target manifests for the
+  transformed implementations (the register-renamed sibling and the 50 register variants — 27
+  conclusion-identity mismatches, 23 object-identity mismatches) rather than weakening the existing
+  admission checks.
+  *Acceptance:* a target manifest binding each variant to its expected statement/object identity,
+  with the admission path refusing on mismatch.
+- [ ] **T11.103.8 (P1)** **Extract reusable mathematical primitives from the 712-line hand-authored
+  `madd` tactic** (`PASS_CLOSE_TACTIC`, keyed on `VarArith::Madd`) instead of retaining
+  routine-specific construction logic.
+  *Acceptance:* at least one reusable primitive extracted and tested; the hand-authored line count
+  recorded by `tools/hand_choices.py` goes down.
+- [ ] **T11.103.9 (P0)** **Hugging Face revision consistency.** The review saw the HF file tree at
+  `b08fb64` (0.2.0) while the docs described 0.5.0. Keep the HF mirror's tree/sha in step with the
+  live release after every `staging` advance.
+  *Acceptance:* HF API `sha` equals the mirror commit and the README states the current version.
+- [ ] **T11.103.10 (P0)** **First preregistered sealed run against the 40-target reserve**, after the
+  montmul carry closure is frozen.
+  *Acceptance:* preregistered protocol, every preflight gate passing under the recorded rules,
+  results reported as they came out (including a null).
+- [ ] **T11.103.11 (P0)** The prior review's P0 list still stands and is tracked in T11.102.2–8:
+  integrate the certificate finder into live construction, certify the weighted carry-chain
+  composition and terminal-carry lemma, close the variable-length corpus, apply to montmul and
+  `cmadd`, and integrate residual-driven DSFB discovery. Do not start a new diagnostic subsystem
+  before those compose (T11.102.14).
+  *Acceptance:* as in T11.102.
