@@ -332,3 +332,19 @@ $ git --no-pager diff --stat
 `.bench/xcii583/**` is git-ignored scratch: the four `*.answer` files, the four
 `capture-*/` transcripts, the emission logs, the four partial non-regression
 tactics plus `p256_alt.answer` / `madd.answer`, and the test log. No commit or push.
+
+---
+
+## Repository-state correction (T11.64.10, appended)
+
+<!-- receipt-state-lint: corrected -->
+The earlier sentence "No commit or push." was true when written and is not the
+current state; it is superseded by this appended record. Checked with `git log`
+and `git ls-files`:
+
+- The receipt itself is tracked: it entered the repository in commit `f44c8df`
+  ("T11.99.10: apply the certified recurrence to the exposed benchmark folds").
+- The work described above was committed; the historical negative claim keeps its
+  place (append-only).
+- Current repository state is generated, not typed: run `tools/receipt_state.sh`
+  after the commit. The historical text above is unchanged.

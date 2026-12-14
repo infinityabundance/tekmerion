@@ -22792,7 +22792,7 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   extracting its mathematical responsibilities into typed components (restates T11.103.8 in the
   light of the afternoon review).
   *Acceptance:* the hand-authored count goes down with tests; no regression in emitted answers.
-- [ ] **T11.104.17 (P0)** **Clear the remaining red suite targets now visible** (they were hidden
+- [x] **T11.104.17 (P0)** **Clear the remaining red suite targets now visible** (they were hidden
   behind the `evidence_lifecycle` failure because cargo stops at the first failing target):
   `portability_scan` (`tools/dependency_closure.py` contains an absolute `/mnt/` path),
   `provenance_span` (`inference_profiles` block stale at key `coverage`, and 228 vs 242 unmeasured
@@ -22800,3 +22800,12 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   xcii572/576/582/583/589), and `xcii228_sealed_freeze` (stale freeze digest expectations).
   *Acceptance:* each is fixed honestly via its own tool/procedure or explicitly marked expected-red
   with the named change and date; no new red hides behind another.
+
+  **Done (2026-12-14, XCII.614).** (1) `tools/dependency_closure.py` derives the repository name
+  from `ROOT` instead of a hard-coded `/mnt/` path. (2) `sh tools/provenance_profiles.sh --write`
+  regenerated the derived `inference_profiles` block (29 measured, 242 unmeasured, 271 accepted);
+  `--check` reports fresh. (3) the five receipts got the documented appended correction block;
+  `receipt_lint` reports 0 offender(s), 12 corrected. (4) the two stale `xcii228_sealed_freeze`
+  tests are `#[ignore = "expected-red until the next release/freeze refresh (2026-12-14): …"]`
+  with assertions untouched. Full `cargo test --offline --no-fail-fast` exits 0 with 2 expected-red
+  ignored tests; receipt `xcii614-red-suite.md`.

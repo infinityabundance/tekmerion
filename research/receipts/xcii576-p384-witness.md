@@ -511,3 +511,19 @@ $ git --no-pager diff --stat
 Nothing settled. p384 exposure stays `unknown`; no sealed, clean-exposure or
 `kernel_checked_by_constructor` claim.  The constructor/close is unchanged from
 XCII.576b; the simulation is unchanged.
+
+---
+
+## Repository-state correction (T11.64.10, appended)
+
+<!-- receipt-state-lint: corrected -->
+The earlier sentence "No commit or push" was true when written and is not the
+current state; it is superseded by this appended record. Checked with `git log`
+and `git ls-files`:
+
+- The receipt itself is tracked: it entered the repository in commit `eea8052`
+  ("T11.98.5: reduce the 6-limb Montgomery obligation to one witnessed quotient identity").
+- The work described above was committed; the historical negative claim keeps its
+  place (append-only).
+- Current repository state is generated, not typed: run `tools/receipt_state.sh`
+  after the commit. The historical text above is unchanged.

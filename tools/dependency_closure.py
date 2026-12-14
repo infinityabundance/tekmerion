@@ -810,8 +810,8 @@ def _write_md(path: str, stats: dict, records: list[dict[str, str]]) -> None:
     )
     lines.append("")
     lines.append(
-        "- **Repository / branch:** `/mnt/1tb_kingston/Tekmerion`, `staging` "
-        "(not switched)."
+        "- **Repository / branch:** `%s` (paths below are repository-relative), "
+        "`staging` (not switched)." % os.path.basename(ROOT)
     )
     lines.append(
         "- **Tool:** `tools/dependency_closure.py` (stdlib plus the project's "

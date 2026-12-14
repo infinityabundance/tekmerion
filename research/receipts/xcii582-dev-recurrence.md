@@ -324,3 +324,19 @@ emission checks, the sweep, and the offline lemma probes). No commit or push.
 All six kernel verdicts used the final answer bytes
 (`0f873a8d…`, `e958d306…`, `8a7820af…`, `0cdda523…`, `afab3a12…`, `5246160e…`),
 which are reproduced byte-for-byte by the final source after the mode split.
+
+---
+
+## Repository-state correction (T11.64.10, appended)
+
+<!-- receipt-state-lint: corrected -->
+The earlier sentences "No commit or push" and "No commit or push." were true
+when written and are not the current state; they are superseded by this appended
+record. Checked with `git log` and `git ls-files`:
+
+- The receipt itself is tracked: it entered the repository in commit `4f8e753`
+  ("T11.99.7/T11.99.8: certify the general Montgomery recurrence on the private corpus").
+- The work described above was committed; the historical negative claims keep
+  their place (append-only).
+- Current repository state is generated, not typed: run `tools/receipt_state.sh`
+  after the commit. The historical text above is unchanged.

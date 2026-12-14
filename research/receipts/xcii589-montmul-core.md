@@ -1014,3 +1014,19 @@ sweep: instruction_substitution assembled=50 emitted=50 identical_compare=50 dif
 ```
  M research/receipts/xcii589-montmul-core.md
 ```
+
+---
+
+## Repository-state correction (T11.64.10, appended)
+
+<!-- receipt-state-lint: corrected -->
+The earlier sentence "No commit or push." was true when written and is not the
+current state; it is superseded by this appended record. Checked with `git log`
+and `git ls-files`:
+
+- The receipt itself is tracked: it entered the repository in commit `4a529c8`
+  ("T11.100.3: build the private montmul corpus and its integer certificate").
+- The work described above was committed; the historical negative claim keeps its
+  place (append-only).
+- Current repository state is generated, not typed: run `tools/receipt_state.sh`
+  after the commit. The historical text above is unchanged.
