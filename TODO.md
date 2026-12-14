@@ -22726,13 +22726,22 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   transfer set while the closure classifies/reports; self-check now 45 checks, 0 fail). After the
   fix: mod **18/18**, demont **16/16**, madd **100/100**, `failed=0` everywhere; the mod capture is
   ADMITTED with empty residual. Receipt `xcii612-bridge-v2-live.md`.
-- [ ] **T11.104.3 (P0)** **The always-red test.** `evidence_lifecycle`'s
+- [x] **T11.104.3 (P0)** **The always-red test.** `evidence_lifecycle`'s
   `regenerated_dimensions_reproduce_the_hand_guided_row` has failed in both recent receipts labelled
   "known pre-existing". A test that is always red teaches you to ignore red. Either fix it, or mark
   it as an expected failure that names the change it is waiting on and a date, so a new red is
   unmistakable.
   *Acceptance:* the test passes, or is an explicit expected-failure pinned to a named change and
   date (and the suite/summary says so).
+
+  **Done (2026-12-14, XCII.613).** Root cause: `research/axis-a/current-emission.csv` recorded the
+  XCII.602 emitter source identity; six later commits changed Cargo.lock/Cargo.toml/src, making 226
+  matching rows `unknown`. Re-ran `tools/emission_census.py` and `evidence_dimensions.py
+  --refresh-emission` at the current tree: only the four source-identity columns changed; the test
+  and the whole `evidence_lifecycle` target pass (25/25). Follow-up commit restored README identity
+  phrases and copied the reserve manifest into the `tools_guard`/`tools_emit` throw-away repo
+  fixtures (that fail-closed change had broken them): readme_release_identity 2/2, tools_guard
+  30/30, tools_emit 18/18. Receipt `xcii613-red-test.md`.
 - [ ] **T11.104.4 (P1)** **Record the certificate-budget behaviour at widths 4–9.** The XCII.604
   receipt does not say whether any of `max_eliminations` / `max_fill_in` / `max_coefficient_bits`
   fired, or what the finder does at the larger widths. Record that when the finder runs there.
@@ -22783,3 +22792,11 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   extracting its mathematical responsibilities into typed components (restates T11.103.8 in the
   light of the afternoon review).
   *Acceptance:* the hand-authored count goes down with tests; no regression in emitted answers.
+- [ ] **T11.104.17 (P0)** **Clear the remaining red suite targets now visible** (they were hidden
+  behind the `evidence_lifecycle` failure because cargo stops at the first failing target):
+  `portability_scan` (`tools/dependency_closure.py` contains an absolute `/mnt/` path),
+  `provenance_span` (`inference_profiles` block stale at key `coverage`, and 228 vs 242 unmeasured
+  count), `receipt_lint::committed_ledger_is_clean` (the five pre-existing offending receipts
+  xcii572/576/582/583/589), and `xcii228_sealed_freeze` (stale freeze digest expectations).
+  *Acceptance:* each is fixed honestly via its own tool/procedure or explicitly marked expected-red
+  with the named change and date; no new red hides behind another.
