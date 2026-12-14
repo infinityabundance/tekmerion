@@ -22742,11 +22742,19 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   phrases and copied the reserve manifest into the `tools_guard`/`tools_emit` throw-away repo
   fixtures (that fail-closed change had broken them): readme_release_identity 2/2, tools_guard
   30/30, tools_emit 18/18. Receipt `xcii613-red-test.md`.
-- [ ] **T11.104.4 (P1)** **Record the certificate-budget behaviour at widths 4–9.** The XCII.604
+- [x] **T11.104.4 (P1)** **Record the certificate-budget behaviour at widths 4–9.** The XCII.604
   receipt does not say whether any of `max_eliminations` / `max_fill_in` / `max_coefficient_bits`
   fired, or what the finder does at the larger widths. Record that when the finder runs there.
   *Acceptance:* observed budget outcome (fired / not fired, counts) at widths 4–9 recorded with the
   command output.
+
+  **Done (2026-12-14, XCII.615).** Swept the decoded montmul systems at widths 4–9 under default
+  `Budgets`: all in span with rank = facts (124/185/258/343/440/549), **no budget fired** at any
+  width (`budget_exceeded=none`); eliminations 5766/10134/16746/25232/37270/54500, fill-in
+  2974/5363/9011/13765/20496/30056 (read-only `Certificate::eliminations`/`fill_in` added). Test
+  `the_montmul_system_stays_within_default_budgets_at_widths_4_to_9`; receipt
+  `xcii615-certificate-budgets-widths.md`. Census refreshed at the new source identity so
+  `evidence_lifecycle` stays green.
 - [ ] **T11.104.5 (P1)** **Current numerical claims generated from the canonical ledger.** Some README
   sections still carry historical population counts beside the 272-task results. Generate all
   current numerical claims directly from `research/axis-a/coverage-summary.json`; keep historical

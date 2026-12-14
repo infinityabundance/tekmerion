@@ -384,6 +384,12 @@ pub struct Certificate {
     pub lambda: Option<Vec<ExactInt>>,
     /// The positive scale `D` of the certificate above (`1` when unscaled).
     pub denominator: ExactInt,
+    /// Elimination update steps processed by the search (zero on a budget
+    /// stop, where no `Certificate` is built from the partial work).
+    pub eliminations: u64,
+    /// Fill-in entries created by elimination during the search (zero on a
+    /// budget stop).
+    pub fill_in: u64,
     /// The budget that stopped the search, when one did.
     pub budget_exceeded: Option<BudgetExceeded>,
 }
@@ -416,6 +422,8 @@ impl Certificate {
             rational_lambda: None,
             lambda: None,
             denominator: ExactInt::one(),
+            eliminations: 0,
+            fill_in: 0,
             budget_exceeded: Some(err),
         }
     }
@@ -920,6 +928,8 @@ pub fn find_certificate_with_budgets(
         rational_lambda: None,
         lambda: None,
         denominator: ExactInt::one(),
+        eliminations: work.eliminations,
+        fill_in: work.fill_in,
         budget_exceeded: None,
     };
     if rank_facts != rank_with_target {
@@ -944,6 +954,8 @@ pub fn find_certificate_with_budgets(
         rhs.push(augmented[nfacts].get(&col).cloned().unwrap_or_default());
     }
     let Some(lambda) = solve_linear_sparse(mat, rhs, nfacts, budgets, &mut work)? else {
+        cert.eliminations = work.eliminations;
+        cert.fill_in = work.fill_in;
         return Ok(cert);
     };
 
@@ -961,6 +973,8 @@ pub fn find_certificate_with_budgets(
         cert.denominator = denominator;
     }
     cert.rational_lambda = Some(lambda);
+    cert.eliminations = work.eliminations;
+    cert.fill_in = work.fill_in;
     Ok(cert)
 }
 
@@ -1761,6 +1775,75 @@ mod tests {
             !missing.in_span(),
             "dropping the net-top rows must leave the target out of span"
         );
+    }
+
+    /// Sweep the decoded montmul systems at widths 4..=9 under the default
+    /// budgets (T11.104.4, XCII.615), printing one summary line per width.
+    #[test]
+    fn the_montmul_system_stays_within_default_budgets_at_widths_4_to_9() {
+        let mut failures: Vec<String> = Vec::new();
+        for n in 4..=9usize {
+            let (facts, target) = montmul_system(n);
+            let mut all: Vec<&LinearForm> = facts.iter().collect();
+            all.push(&target);
+            let (atoms, include_const) = LinearForm::ordered_atoms(&all);
+            let width = atoms.len() + usize::from(include_const);
+            match find_certificate_with_budgets(&facts, &target, &Budgets::default()) {
+                Ok(cert) => {
+                    let in_span = cert.in_span();
+                    let certified = cert.is_certified();
+                    println!(
+                        "width={n} facts={} atoms={} cols={} rank={}/{} in_span={} certified={} eliminations={} fill_in={} budget_exceeded=none",
+                        facts.len(),
+                        atoms.len(),
+                        width,
+                        cert.rank_facts,
+                        cert.rank_with_target,
+                        in_span,
+                        certified,
+                        cert.eliminations,
+                        cert.fill_in,
+                    );
+                    if !in_span {
+                        failures.push(format!(
+                            "width {n}: target not in span (rank {}/{})",
+                            cert.rank_facts, cert.rank_with_target
+                        ));
+                    }
+                    if !certified {
+                        failures.push(format!("width {n}: no integer certificate"));
+                    }
+                    if cert.budget_exceeded.is_some() {
+                        failures.push(format!(
+                            "width {n}: budget exceeded after success: {:?}",
+                            cert.budget_exceeded
+                        ));
+                    }
+                    if cert.rank_facts != facts.len() || cert.rank_with_target != facts.len() {
+                        failures.push(format!(
+                            "width {n}: rank {}/{} differs from XCII.589 rank {}/{}",
+                            cert.rank_facts,
+                            cert.rank_with_target,
+                            facts.len(),
+                            facts.len()
+                        ));
+                    }
+                }
+                Err(err) => {
+                    println!(
+                        "width={n} facts={} atoms={} cols={} rank=n/a in_span=false certified=false eliminations=n/a fill_in=n/a budget_exceeded=Some({:?}) limit={} observed={}",
+                        facts.len(),
+                        atoms.len(),
+                        width,
+                        err.kind,
+                        err.limit,
+                        err.observed,
+                    );
+                    failures.push(format!("width {n} exceeded the default budgets: {err:?}"));
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("; "));
     }
 
     #[test]
