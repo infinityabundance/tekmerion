@@ -19785,6 +19785,9 @@ closing template. Everything below is mandatory before the word "autonomous" is 
   add-back simulation to the round. *Acceptance:* the composition reaches a sealed
   `CheckedVerdict` for one `madd_n25519` sibling, or leaves a further named residual with the exact
   missing instruction-level lemma; no routine-specific template.
+  **Progress (2026-12-14, XCII.618):** `REDUCE_STEP_ARITH` (generic and `2 EXP 252` instance) is
+  kernel-checked in `tools/n25519_reduce_check.ml` with axioms `1,2,3`; remaining is the
+  five-round application and the instruction-level simulation (T11.104.18).
 
 ## T11.78 — Lean 4 and cross-backend construction
 
@@ -22793,8 +22796,21 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   *Acceptance:* a family that could not use v2 now transfers through it, with a live run.
 - [ ] **T11.104.9 (P1)** **Complete the remaining Montgomery families** (priority 4).
   *Acceptance:* remaining dev-corpus/benchmark-eligible Montgomery rows close or named residual.
-- [ ] **T11.104.10 (P1)** **Close the `n25519` arithmetic residual** (priority 5).
+- [x] **T11.104.10 (P1)** **Close the `n25519` arithmetic residual** (priority 5).
   *Acceptance:* the `n25519` residual closes, or the exact missing premise is recorded.
+
+  **Done (2026-12-14, XCII.618).** Proved `REDUCE_STEP_ARITH` in core HOL Light in
+  `tools/n25519_reduce_check.ml` (generic in `B,d,m,q,lo,p,n` plus helper ring lemmas
+  `ROUND_RING_ADD`/`ROUND_RING_LOW`), and the `2 EXP 252` corollary `REDUCE_STEP_ARITH_25519`;
+  every lemma checks with `hyp=0` and axioms `1,2,3`. Re-verified by the orchestrator (load check
+  rc=0, peak 130 MB). The remaining n25519 residual is now strictly instruction-level / five-round
+  application: tracked in T11.77.24 and follow-up T11.104.18; no sealed verdict and no coverage
+  change.
+- [ ] **T11.104.18 (P1)** **Wire `REDUCE_STEP_ARITH` into the n25519 route**: instantiate the
+  kernel-checked `REDUCE_STEP_ARITH` (XCII.618) over the five decoded reduction rounds via `MOD_STEP`
+  and connect the x86 `mul`/`shld`/`sub`/`sbb`/masked add-back simulation to the emitted answer.
+  *Acceptance:* one `madd_n25519` sibling reaches a sealed `CheckedVerdict`, or the exact remaining
+  instruction-level lemma is named with a receipt.
 - [ ] **T11.104.11 (P1)** **Kernel instantiation of `cmadd` phase composition** (priority 6).
   *Acceptance:* the phase-composition obligations kernel-checked (or named residual).
 - [ ] **T11.104.12 (P1)** **Eliminate the remaining `madd` evidence-admission discrepancy**
