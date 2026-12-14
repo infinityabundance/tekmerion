@@ -22755,12 +22755,20 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   `the_montmul_system_stays_within_default_budgets_at_widths_4_to_9`; receipt
   `xcii615-certificate-budgets-widths.md`. Census refreshed at the new source identity so
   `evidence_lifecycle` stays green.
-- [ ] **T11.104.5 (P1)** **Current numerical claims generated from the canonical ledger.** Some README
+- [x] **T11.104.5 (P1)** **Current numerical claims generated from the canonical ledger.** Some README
   sections still carry historical population counts beside the 272-task results. Generate all
   current numerical claims directly from `research/axis-a/coverage-summary.json`; keep historical
   numbers explicitly attached to their experimental revisions.
   *Acceptance:* every current count in the README matches the ledger / states its revision; no
   stale historical count presented as current.
+
+  **Done (2026-12-14, XCII.616).** Audited README against the ledger (29 current-claim + 14
+  historical-label checks all PASS). Fixed the stale Licence-section snapshot (120/78/68 and
+  222/44 -> current 123/78/71 and 228/44, old snapshot revision-labelled) and labelled the 210-row
+  population as XCII.295-XCII.313 historical; added source-field note and the two-counter labels.
+  New test `readme_coverage_ledger_matches_summary_and_csv` asserts the README table/provenance/
+  construction/solver counts equal the ledger (readme_release_identity 3/3 pass); receipt
+  `xcii616-readme-ledger-numbers.md`.
 - [ ] **T11.104.6 (P0)** **Canonical relational arithmetic intermediate representation** (review
   priority 1): instruction sequences lowered into semantic arithmetic relations (weighted limb
   sums, carry/borrow recurrences, modular congruences, multiplication accumulators, memory-frame
