@@ -304,6 +304,13 @@ fn sealed_freeze_verification_end_to_end() {
     let tmp = Tmp::new("freeze");
     let root = tmp.path();
     fs::create_dir_all(root.join("tools")).unwrap();
+    // T11.102.11: the reserve manifest is mandatory in sealed-eval mode.
+    fs::create_dir_all(root.join("research/axis-a")).unwrap();
+    fs::copy(
+        repo().join("research/axis-a/sealed-reserve.json"),
+        root.join("research/axis-a/sealed-reserve.json"),
+    )
+    .unwrap();
     for name in ["csat_lib.ml", "bridge.ml"] {
         fs::copy(
             repo().join("tools").join(name),
@@ -327,7 +334,12 @@ fn sealed_freeze_verification_end_to_end() {
         String::from_utf8_lossy(&out.stdout).trim().to_string()
     };
     git(&["init", "-q"]);
-    git(&["add", "tools/csat_lib.ml", "tools/bridge.ml"]);
+    git(&[
+        "add",
+        "tools/csat_lib.ml",
+        "tools/bridge.ml",
+        "research/axis-a/sealed-reserve.json",
+    ]);
     git(&[
         "-c",
         "user.name=infinityabundance",
@@ -978,7 +990,10 @@ fn bridge_census_is_deterministic() {
 fn bridge_census_keeps_the_referenced_lemma_and_not_an_unrelated_one() {
     let census = emit::bridge_dependency_census(ARM_ADD_REF_ALG_TACTIC, &repo()).expect("census");
     assert!(
-        census.kept_names.iter().any(|n| n == "BRIDGE_ADD_REF_ALG_TAC"),
+        census
+            .kept_names
+            .iter()
+            .any(|n| n == "BRIDGE_ADD_REF_ALG_TAC"),
         "the referenced add entry point was not kept"
     );
     assert!(

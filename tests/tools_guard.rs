@@ -100,9 +100,14 @@ fn commit_all(repo: &Path, message: &str) {
 
 /// A clean repository whose tracked `tools/` file is unmodified.
 fn init_repo(tmp: &Tmp) -> (PathBuf, String) {
+    let reserve = repo().join("research/axis-a/sealed-reserve.json");
     let repo = tmp.path().join("repo");
     fs::create_dir_all(repo.join("tools")).unwrap();
     fs::write(repo.join("tools/tracked.py"), "# tracked\n").unwrap();
+    // T11.102.11: the reserve manifest is mandatory in sealed-eval mode.
+    // Copy the tracked manifest into the throw-away repo so the policy loads.
+    fs::create_dir_all(repo.join("research/axis-a")).unwrap();
+    fs::copy(&reserve, repo.join("research/axis-a/sealed-reserve.json")).unwrap();
     git(&repo, &["init", "-q"]);
     commit_all(&repo, "freeze");
     git(&repo, &["tag", FREEZE_TAG]);
