@@ -22487,12 +22487,19 @@ production call site, and the reserve manifest is optional at `src/tools/guard.r
 Standing instruction from this review: **stop expanding diagnostic infrastructure** until the
 existing components are composed in one live construction (see T11.102.14).
 
-- [ ] **T11.102.1 (P0)** Certificate-finder budgets must be **preventative**, not post-hoc: test the
+- [x] **T11.102.1 (P0)** Certificate-finder budgets must be **preventative**, not post-hoc: test the
   coefficient bit-length and operation counts *before* the arithmetic that would allocate, and add
   the two budgets the review found missing — a budget for elimination operations and one for
   sparse-matrix fill-in.
   *Acceptance:* a run that would exceed a budget refuses **before** the allocation, demonstrated by a
   test; no `find_certificate` path can grow a coefficient past its budget.
+
+  **Done (2026-12-14).** `Fraction::checked_mul`/`checked_add`/`checked_sub`/`checked_div` bound
+  their result before computing it; `BudgetKind` gains `MaxEliminations`/`MaxFillIn` and `Budgets`
+  gains `max_eliminations`/`max_fill_in` (default 1,000,000; enforced before the update). New tests:
+  `the_elimination_budget_admits_at_the_limit_and_refuses_past_it`,
+  `the_fill_in_budget_admits_at_the_limit_and_refuses_past_it`,
+  `coefficient_bounds_are_checked_before_a_multiplication`; receipt `xcii604-certificate-budgets.md`.
 - [ ] **T11.102.2 (P0)** **Integrate the exact certificate finder into live proof construction.** It is
   implemented and tested but nothing outside `arith_derive` calls it. Give it a production call site
   that turns `A^T λ = e` into a kernel-checked close.

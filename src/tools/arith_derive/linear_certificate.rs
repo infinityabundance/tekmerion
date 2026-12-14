@@ -28,9 +28,11 @@
 //!
 //! Rank and solve run on sparse rows (`BTreeMap<atom-index, Fraction>`), not a
 //! dense matrix, and every coefficient is checked against explicit budgets
-//! (atoms, rows, and the bit-length of intermediate numerators/denominators).
-//! A search that would exceed a budget stops with a typed [`BudgetExceeded`]
-//! instead of allocating without bound.
+//! (atoms, rows, elimination steps, sparse fill-in, and the bit-length of
+//! intermediate numerators/denominators).  Coefficient bit-lengths are checked
+//! *before* the allocating operation using a cheap upper bound.  A search that
+//! would exceed a budget stops with a typed [`BudgetExceeded`] instead of
+//! allocating without bound.
 //!
 //! # Atoms and the recipe
 //!
@@ -294,6 +296,12 @@ pub enum BudgetKind {
     MaxRows,
     /// The bit-length of an intermediate numerator or denominator.
     MaxCoefficientBits,
+    /// The number of elimination update steps (one `(factor, pivot-term)`
+    /// multiply-and-subtract pair in rank or solve).
+    MaxEliminations,
+    /// The number of new nonzero sparse-row entries created by elimination
+    /// (fill-in).
+    MaxFillIn,
 }
 
 /// A budget that a search exceeded.
@@ -310,17 +318,26 @@ pub struct BudgetExceeded {
 /// Explicit allocation ceilings for the certificate search.
 ///
 /// The default is generous for decoded arithmetic identities (a few hundred
-/// atoms and rows, coefficients of a few hundred bits) but finite, so a
-/// pathological input stops with [`BudgetExceeded`] instead of growing without
-/// bound.
+/// atoms and rows, coefficients of a few hundred bits, and up to a million
+/// elimination steps / fill-in entries) but finite, so a pathological input
+/// stops with [`BudgetExceeded`] instead of growing without bound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Budgets {
-    /// Maximum number of distinct atoms.
+    /// Maximum number of distinct atoms (default: 4096).
     pub max_atoms: u64,
-    /// Maximum number of rows (facts), and of equations in the transpose.
+    /// Maximum number of rows (facts), and of equations in the transpose
+    /// (default: 4096).
     pub max_rows: u64,
-    /// Maximum bit-length of an intermediate numerator/denominator.
+    /// Maximum bit-length of an intermediate numerator/denominator
+    /// (default: 65_536).
     pub max_coefficient_bits: u64,
+    /// Maximum number of elimination update steps: one `(factor, pivot-term)`
+    /// multiply-and-subtract pair processed in rank or solve
+    /// (default: 1_000_000).
+    pub max_eliminations: u64,
+    /// Maximum number of new nonzero entries inserted into sparse rows during
+    /// elimination (fill-in) (default: 1_000_000).
+    pub max_fill_in: u64,
 }
 
 impl Default for Budgets {
@@ -329,6 +346,8 @@ impl Default for Budgets {
             max_atoms: 4096,
             max_rows: 4096,
             max_coefficient_bits: 65_536,
+            max_eliminations: 1_000_000,
+            max_fill_in: 1_000_000,
         }
     }
 }
@@ -340,6 +359,8 @@ impl Budgets {
             max_atoms: u64::MAX,
             max_rows: u64::MAX,
             max_coefficient_bits: u64::MAX,
+            max_eliminations: u64::MAX,
+            max_fill_in: u64::MAX,
         }
     }
 }
@@ -416,21 +437,28 @@ pub fn conclusion_lemma() -> &'static str {
     "EQ_MULT_LCANCEL"
 }
 
-/// The positive least common multiple of `|a|` and `|b|`.
-fn lcm(a: &ExactInt, b: &ExactInt) -> ExactInt {
+/// The positive least common multiple of `|a|` and `|b|`, refusing before the
+/// product when its bit-length upper bound exceeds the budget.
+fn lcm(a: &ExactInt, b: &ExactInt, budgets: &Budgets) -> Result<ExactInt, BudgetExceeded> {
     if a.is_zero() || b.is_zero() {
-        return ExactInt::zero();
+        return Ok(ExactInt::zero());
     }
     let gcd = a.gcd(b);
     let reduced = a.div_exact(&gcd).expect("gcd divides");
-    reduced.abs().mul(&b.abs())
+    let left = reduced.abs();
+    let right = b.abs();
+    let bound = product_bit_bound(&left, &right);
+    check_bit_bound(bound, budgets)?;
+    let result = left.mul(&right);
+    check_int_bits(&result, budgets)?;
+    Ok(result)
 }
 
 /// The positive least common multiple of every coefficient denominator.
 fn common_denominator(lambda: &[Fraction], budgets: &Budgets) -> Result<ExactInt, BudgetExceeded> {
     let mut denominator = ExactInt::one();
     for coefficient in lambda {
-        denominator = lcm(&denominator, coefficient.denominator());
+        denominator = lcm(&denominator, coefficient.denominator(), budgets)?;
         check_int_bits(&denominator, budgets)?;
     }
     Ok(denominator)
@@ -474,8 +502,7 @@ fn bit_length(value: &ExactInt) -> u64 {
     exponent + 1
 }
 
-fn check_int_bits(value: &ExactInt, budgets: &Budgets) -> Result<(), BudgetExceeded> {
-    let observed = bit_length(value);
+fn check_bit_bound(observed: u64, budgets: &Budgets) -> Result<(), BudgetExceeded> {
     if observed > budgets.max_coefficient_bits {
         return Err(BudgetExceeded {
             kind: BudgetKind::MaxCoefficientBits,
@@ -486,9 +513,162 @@ fn check_int_bits(value: &ExactInt, budgets: &Budgets) -> Result<(), BudgetExcee
     Ok(())
 }
 
+fn check_int_bits(value: &ExactInt, budgets: &Budgets) -> Result<(), BudgetExceeded> {
+    check_bit_bound(bit_length(value), budgets)
+}
+
 fn check_fraction_bits(value: &Fraction, budgets: &Budgets) -> Result<(), BudgetExceeded> {
     check_int_bits(value.numerator(), budgets)?;
     check_int_bits(value.denominator(), budgets)
+}
+
+fn check_fraction_bounds(
+    numerator_bound: u64,
+    denominator_bound: u64,
+    budgets: &Budgets,
+) -> Result<(), BudgetExceeded> {
+    check_bit_bound(numerator_bound.max(denominator_bound), budgets)
+}
+
+/// A cheap upper bound on `bit_length(a * b)` that never forms the product.
+///
+/// Multiplication by `0` is `0` (bit-length 0) and multiplication by `+/-1`
+/// preserves the other operand's bit-length; otherwise
+/// `bit_length(a) + bit_length(b)` is a sound bound because
+/// `|a| < 2^p` and `|b| < 2^q` imply `|a*b| < 2^(p+q)`.
+fn product_bit_bound(a: &ExactInt, b: &ExactInt) -> u64 {
+    if a.is_zero() || b.is_zero() {
+        return 0;
+    }
+    if a.is_one() || a.is_minus_one() {
+        return bit_length(b);
+    }
+    if b.is_one() || b.is_minus_one() {
+        return bit_length(a);
+    }
+    bit_length(a) + bit_length(b)
+}
+
+impl Fraction {
+    /// `(numerator, denominator)` bit-length upper bounds for `self * other`.
+    fn mul_bit_bounds(&self, other: &Fraction) -> (u64, u64) {
+        (
+            product_bit_bound(self.numerator(), other.numerator()),
+            product_bit_bound(self.denominator(), other.denominator()),
+        )
+    }
+
+    /// `(numerator, denominator)` bit-length upper bounds for `self +/- other`.
+    fn add_bit_bounds(&self, other: &Fraction) -> (u64, u64) {
+        let left = product_bit_bound(self.numerator(), other.denominator());
+        let right = product_bit_bound(other.numerator(), self.denominator());
+        let numerator = match (left, right) {
+            (0, bound) | (bound, 0) => bound,
+            (left, right) => left.max(right) + 1,
+        };
+        let denominator = product_bit_bound(self.denominator(), other.denominator());
+        (numerator, denominator)
+    }
+
+    /// `(numerator, denominator)` bit-length upper bounds for `self / other`;
+    /// `other` must be nonzero.
+    fn div_bit_bounds(&self, other: &Fraction) -> (u64, u64) {
+        (
+            product_bit_bound(self.numerator(), other.denominator()),
+            product_bit_bound(self.denominator(), other.numerator()),
+        )
+    }
+
+    /// `self * other`, refusing before the product when its bit-length bound
+    /// exceeds the budget.
+    fn checked_mul(&self, other: &Fraction, budgets: &Budgets) -> Result<Fraction, BudgetExceeded> {
+        if self.is_zero() || other.is_zero() {
+            let result = Fraction::zero();
+            check_fraction_bits(&result, budgets)?;
+            return Ok(result);
+        }
+        let (numerator_bound, denominator_bound) = self.mul_bit_bounds(other);
+        check_fraction_bounds(numerator_bound, denominator_bound, budgets)?;
+        let result = self.mul(other);
+        check_fraction_bits(&result, budgets)?;
+        Ok(result)
+    }
+
+    /// `self + other`, refusing before the operation when its bit-length bound
+    /// exceeds the budget.
+    fn checked_add(&self, other: &Fraction, budgets: &Budgets) -> Result<Fraction, BudgetExceeded> {
+        let (numerator_bound, denominator_bound) = self.add_bit_bounds(other);
+        check_fraction_bounds(numerator_bound, denominator_bound, budgets)?;
+        let result = self.add(other);
+        check_fraction_bits(&result, budgets)?;
+        Ok(result)
+    }
+
+    /// `self - other`, refusing before the operation when its bit-length bound
+    /// exceeds the budget.
+    fn checked_sub(&self, other: &Fraction, budgets: &Budgets) -> Result<Fraction, BudgetExceeded> {
+        self.checked_add(&other.neg(), budgets)
+    }
+
+    /// `self / other`, refusing before the division when its bit-length bound
+    /// exceeds the budget; `None` when `other` is zero.
+    fn checked_div(
+        &self,
+        other: &Fraction,
+        budgets: &Budgets,
+    ) -> Result<Option<Fraction>, BudgetExceeded> {
+        if other.is_zero() {
+            return Ok(None);
+        }
+        if self.is_zero() {
+            let result = Fraction::zero();
+            check_fraction_bits(&result, budgets)?;
+            return Ok(Some(result));
+        }
+        if self == other {
+            let result = Fraction::one();
+            check_fraction_bits(&result, budgets)?;
+            return Ok(Some(result));
+        }
+        let (numerator_bound, denominator_bound) = self.div_bit_bounds(other);
+        check_fraction_bounds(numerator_bound, denominator_bound, budgets)?;
+        let result = self.div(other).expect("nonzero divisor");
+        check_fraction_bits(&result, budgets)?;
+        Ok(Some(result))
+    }
+}
+
+/// Work counters shared by every elimination phase of one certificate search.
+#[derive(Default)]
+struct EliminationWork {
+    eliminations: u64,
+    fill_in: u64,
+}
+
+fn charge_elimination(work: &mut EliminationWork, budgets: &Budgets) -> Result<(), BudgetExceeded> {
+    let observed = work.eliminations.saturating_add(1);
+    if observed > budgets.max_eliminations {
+        return Err(BudgetExceeded {
+            kind: BudgetKind::MaxEliminations,
+            limit: budgets.max_eliminations,
+            observed,
+        });
+    }
+    work.eliminations = observed;
+    Ok(())
+}
+
+fn charge_fill_in(work: &mut EliminationWork, budgets: &Budgets) -> Result<(), BudgetExceeded> {
+    let observed = work.fill_in.saturating_add(1);
+    if observed > budgets.max_fill_in {
+        return Err(BudgetExceeded {
+            kind: BudgetKind::MaxFillIn,
+            limit: budgets.max_fill_in,
+            observed,
+        });
+    }
+    work.fill_in = observed;
+    Ok(())
 }
 
 /// Project a form onto the shared atom order as a sparse row.
@@ -524,6 +704,7 @@ fn rank_rows_sparse(
     rows: &[SparseRow],
     width: usize,
     budgets: &Budgets,
+    work: &mut EliminationWork,
 ) -> Result<usize, BudgetExceeded> {
     let mut a: Vec<SparseRow> = rows.to_vec();
     let nrows = a.len();
@@ -539,8 +720,9 @@ fn rank_rows_sparse(
             .collect();
         let mut normalized = SparseRow::new();
         for (index, value) in pivot_terms {
-            let reduced = value.div(&pivot_value).expect("nonzero pivot");
-            check_fraction_bits(&reduced, budgets)?;
+            let reduced = value
+                .checked_div(&pivot_value, budgets)?
+                .expect("nonzero pivot");
             if !reduced.is_zero() {
                 normalized.insert(index, reduced);
             }
@@ -561,16 +743,19 @@ fn rank_rows_sparse(
                 .map(|(&index, value)| (index, value.clone()))
                 .collect();
             for (index, value) in pivot_terms {
-                let term = factor.mul(&value);
-                check_fraction_bits(&term, budgets)?;
-                let now_zero = {
-                    let entry = a[r].entry(index).or_default();
-                    *entry = entry.sub(&term);
-                    check_fraction_bits(entry, budgets)?;
-                    entry.is_zero()
-                };
-                if now_zero {
+                charge_elimination(work, budgets)?;
+                if !a[r].contains_key(&index) && !value.is_zero() {
+                    // The row lacks this column and `factor * value` is nonzero,
+                    // so the update inserts a new nonzero entry (fill-in).
+                    charge_fill_in(work, budgets)?;
+                }
+                let term = factor.checked_mul(&value, budgets)?;
+                let previous = a[r].get(&index).cloned().unwrap_or_default();
+                let updated = previous.checked_sub(&term, budgets)?;
+                if updated.is_zero() {
                     a[r].remove(&index);
+                } else {
+                    a[r].insert(index, updated);
                 }
             }
         }
@@ -593,6 +778,7 @@ fn solve_linear_sparse(
     mut rhs: Vec<Fraction>,
     ncols: usize,
     budgets: &Budgets,
+    work: &mut EliminationWork,
 ) -> Result<Option<Vec<Fraction>>, BudgetExceeded> {
     let nrows = mat.len();
     let mut pivot_cols = Vec::new();
@@ -609,15 +795,17 @@ fn solve_linear_sparse(
             .collect();
         let mut normalized = SparseRow::new();
         for (index, value) in pivot_terms {
-            let reduced = value.div(&pivot_value).expect("nonzero pivot");
-            check_fraction_bits(&reduced, budgets)?;
+            let reduced = value
+                .checked_div(&pivot_value, budgets)?
+                .expect("nonzero pivot");
             if !reduced.is_zero() {
                 normalized.insert(index, reduced);
             }
         }
         mat[rank] = normalized;
-        rhs[rank] = rhs[rank].div(&pivot_value).expect("nonzero pivot");
-        check_fraction_bits(&rhs[rank], budgets)?;
+        rhs[rank] = rhs[rank]
+            .checked_div(&pivot_value, budgets)?
+            .expect("nonzero pivot");
         for r in 0..nrows {
             if r == rank {
                 continue;
@@ -633,22 +821,24 @@ fn solve_linear_sparse(
                 .map(|(&index, value)| (index, value.clone()))
                 .collect();
             for (index, value) in pivot_terms {
-                let term = factor.mul(&value);
-                check_fraction_bits(&term, budgets)?;
-                let now_zero = {
-                    let entry = mat[r].entry(index).or_default();
-                    *entry = entry.sub(&term);
-                    check_fraction_bits(entry, budgets)?;
-                    entry.is_zero()
-                };
-                if now_zero {
+                charge_elimination(work, budgets)?;
+                if !mat[r].contains_key(&index) && !value.is_zero() {
+                    // The row lacks this column and `factor * value` is nonzero,
+                    // so the update inserts a new nonzero entry (fill-in).
+                    charge_fill_in(work, budgets)?;
+                }
+                let term = factor.checked_mul(&value, budgets)?;
+                let previous = mat[r].get(&index).cloned().unwrap_or_default();
+                let updated = previous.checked_sub(&term, budgets)?;
+                if updated.is_zero() {
                     mat[r].remove(&index);
+                } else {
+                    mat[r].insert(index, updated);
                 }
             }
-            let term = factor.mul(&rhs[rank]);
-            check_fraction_bits(&term, budgets)?;
-            rhs[r] = rhs[r].sub(&term);
-            check_fraction_bits(&rhs[r], budgets)?;
+            let term = factor.checked_mul(&rhs[rank], budgets)?;
+            let updated = rhs[r].checked_sub(&term, budgets)?;
+            rhs[r] = updated;
         }
         pivot_cols.push(col);
         rank += 1;
@@ -717,11 +907,12 @@ pub fn find_certificate_with_budgets(
         .iter()
         .map(|fact| sparse_row(fact, &atom_index, include_const, atoms.len()))
         .collect();
-    let rank_facts = rank_rows_sparse(&fact_rows, width, budgets)?;
+    let mut work = EliminationWork::default();
+    let rank_facts = rank_rows_sparse(&fact_rows, width, budgets, &mut work)?;
 
     let mut augmented = fact_rows.clone();
     augmented.push(sparse_row(target, &atom_index, include_const, atoms.len()));
-    let rank_with_target = rank_rows_sparse(&augmented, width, budgets)?;
+    let rank_with_target = rank_rows_sparse(&augmented, width, budgets, &mut work)?;
 
     let mut cert = Certificate {
         rank_facts,
@@ -752,7 +943,7 @@ pub fn find_certificate_with_budgets(
         mat.push(row);
         rhs.push(augmented[nfacts].get(&col).cloned().unwrap_or_default());
     }
-    let Some(lambda) = solve_linear_sparse(mat, rhs, nfacts, budgets)? else {
+    let Some(lambda) = solve_linear_sparse(mat, rhs, nfacts, budgets, &mut work)? else {
         return Ok(cert);
     };
 
@@ -1176,7 +1367,27 @@ mod tests {
             max_atoms: atoms,
             max_rows: rows,
             max_coefficient_bits: bits,
+            ..Budgets::unlimited()
         }
+    }
+
+    fn budgeted_work(eliminations: u64, fill_in: u64) -> Budgets {
+        Budgets {
+            max_eliminations: eliminations,
+            max_fill_in: fill_in,
+            ..Budgets::unlimited()
+        }
+    }
+
+    fn elimination_fixture() -> (Vec<LinearForm>, LinearForm) {
+        // Two facts sharing `a`; clearing the second row creates fill-in in
+        // `b`, and the augmented target row angles the system to rank 3.
+        let facts = vec![
+            fact(&[("a", rat(1)), ("b", rat(1))]),
+            fact(&[("a", rat(1)), ("c", rat(1))]),
+        ];
+        let target = fact(&[("a", rat(1))]);
+        (facts, target)
     }
 
     #[test]
@@ -1235,6 +1446,70 @@ mod tests {
                 kind: BudgetKind::MaxCoefficientBits,
                 limit: 8,
                 observed: 9,
+            })
+        );
+    }
+
+    #[test]
+    fn the_elimination_budget_admits_at_the_limit_and_refuses_past_it() {
+        let (facts, target) = elimination_fixture();
+        let at_limit = find_certificate_with_budgets(&facts, &target, &budgeted_work(14, u64::MAX));
+        assert!(
+            at_limit.is_ok(),
+            "14 elimination steps fit a 14-step budget"
+        );
+        let over = find_certificate_with_budgets(&facts, &target, &budgeted_work(13, u64::MAX));
+        assert_eq!(
+            over.err(),
+            Some(BudgetExceeded {
+                kind: BudgetKind::MaxEliminations,
+                limit: 13,
+                observed: 14,
+            })
+        );
+    }
+
+    #[test]
+    fn the_fill_in_budget_admits_at_the_limit_and_refuses_past_it() {
+        let (facts, target) = elimination_fixture();
+        let at_limit = find_certificate_with_budgets(&facts, &target, &budgeted_work(u64::MAX, 6));
+        assert!(at_limit.is_ok(), "6 fill-in entries fit a 6-entry budget");
+        let over = find_certificate_with_budgets(&facts, &target, &budgeted_work(u64::MAX, 5));
+        assert_eq!(
+            over.err(),
+            Some(BudgetExceeded {
+                kind: BudgetKind::MaxFillIn,
+                limit: 5,
+                observed: 6,
+            })
+        );
+    }
+
+    #[test]
+    fn coefficient_bounds_are_checked_before_a_multiplication() {
+        // Operands 2^25 and 2^10 have bit lengths 26 and 11; the cheap product
+        // bound is 37 while the actual product 2^35 has bit length 36.
+        let factor = big(pow2(25));
+        let pivot = big(pow2(10));
+        assert_eq!(factor.mul_bit_bounds(&pivot), (37, 1));
+
+        // Pivot normalisation produces Q/P = 2^30/2^20 = 2^10; clearing the
+        // second row multiplies F = 2^25 by it.  Both operands fit a 35-bit
+        // budget, but the multiplication bound 37 does not, so the refusal
+        // reports the bound rather than the computed coefficient.
+        let facts = vec![
+            fact(&[("x", big(pow2(20))), ("y", big(pow2(30)))]),
+            fact(&[("x", big(pow2(25)))]),
+        ];
+        let target = fact(&[("y", rat(1))]);
+        let refused =
+            find_certificate_with_budgets(&facts, &target, &budgeted(u64::MAX, u64::MAX, 35));
+        assert_eq!(
+            refused.err(),
+            Some(BudgetExceeded {
+                kind: BudgetKind::MaxCoefficientBits,
+                limit: 35,
+                observed: 37,
             })
         );
     }
