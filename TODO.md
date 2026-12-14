@@ -22553,12 +22553,21 @@ existing components are composed in one live construction (see T11.102.14).
 
   **Done (2026-12-14).** `guard.rs` doc comments/messages, `sealed-reserve.json`'s `note`,
   `xcii599-reserve.md` and `research/axis-a/sealed-reserve.md` reworded to the accurate phrase.
-- [ ] **T11.102.13 (P1)** **Shared bridge v2.** Today the filter is grammar-based: it keeps hypotheses
+- [x] **T11.102.13 (P1)** **Shared bridge v2.** Today the filter is grammar-based: it keeps hypotheses
   that parse, not the ones the target needs. Add (a) goal-directed semantic dependency analysis,
   (b) incremental resource-bounded parsing, (c) stable fact identities instead of candidate indices,
   (d) an explicit distinction between *irrelevant* and *unsupported*, and (e) a certified statement of
   each fact's contribution to final closure.
   *Acceptance:* the smallest useful set of relationships is named for a real residual, with tests.
+
+  **Done (2026-12-14, XCII.606).** `dev_dependency_closure` (+ `dev_closure`/`dev_atoms`) selects
+  the goal-directed closure from the target's atoms, and `dev_transfer_audit` takes an optional
+  `?target` which `DEV_TRANSFER_ALL`/`DEV_TRANSFER_ALL_REPORT` pass the conclusion to; `dev_lin`
+  charges monomials during parsing (raises `Dev_budget_exceeded` immediately); `dev_fact_id` gives
+  content-derived stable ids; `type dev_outcome` distinguishes irrelevant / unsupported /
+  contributing / unused; the audit and marker report `irrelevant=`, `unsupported=`, `contributing=`,
+  `unused=` plus `DEV_TRANSFER_UNSUPPORTED`/`DEV_TRANSFER_CONTRIBUTION` lines. Self-check extended
+  to 44 assertions, `X25_BRIDGE_SELFCHECK checks=44 fail=0`; receipt `xcii606-bridge-v2.md`.
 - [ ] **T11.102.14 (P0)** **Process rule from this review:** no new diagnostic subsystem until
   T11.102.2/3/5 compose in one live construction. New receipts record composition, not coverage of
   failure modes.

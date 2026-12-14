@@ -13,7 +13,11 @@
 (*      `--&N` (no space) is not a linear atom, `(val w):real` on the left   *)
 (*      is NonIntegralAtom, a non-equation is NotAnEquation, and an          *)
 (*      over-tight budget is BudgetExceeded;                                 *)
-(*   5. a clean audit has zero failures and the marker reports the count.    *)
+(*   5. a clean audit has zero failures and the marker reports the count;    *)
+(*   6. XCII.606: goal-directed closure selects a minimal subset; the parse   *)
+(*      budget fires during parsing; identities are stable across reordering *)
+(*      and derived from content; irrelevant and unsupported are distinct;   *)
+(*      contribution to the target closure/unused is recorded and printed.   *)
 (*                                                                           *)
 (* Run under `tools/cap.sh --timeout 900 3G`; exits non-zero on any failure. *)
 (* ========================================================================= *)
@@ -34,6 +38,22 @@ let show_audit tag r =
   Printf.printf "     %s: count=%d considered=%d skipped=%d failed=%d\n%!"
     tag r.dev_count r.dev_considered r.dev_skipped
     (List.length r.dev_failures);;
+
+let starts_with prefix s =
+  let n = String.length prefix in
+  String.length s >= n && String.sub s 0 n = prefix;;
+
+let contains s sub =
+  let n = String.length s and m = String.length sub in
+  let rec go i =
+    if i + m > n then false
+    else if String.sub s i m = sub then true
+    else go (i + 1)
+  in
+  go 0;;
+
+let outcome_for id audit =
+  List.find (fun out -> out.dev_outcome_id = id) audit.dev_outcomes;;
 
 (* ------------------------------------------------------------------------- *)
 (* 1. The shape lemmas are loaded.                                           *)
@@ -135,13 +155,137 @@ check "audit_records_typed_failure"
      audit_budget.dev_failures);;
 
 (* ------------------------------------------------------------------------- *)
-(* 5. Marker line.                                                           *)
+(* 4b. XCII.606: goal-directed closure, incremental budget, stable ids,       *)
+(*     irrelevant vs unsupported, and certified contribution.                *)
+(* ------------------------------------------------------------------------- *)
+
+let hG1 = ASSUME `&(val (wg:int64)) = &(val (ag:int64)) + &1`;;
+let hG2 = ASSUME `&(val (ag:int64)) = &(val (bg:int64)) + &1`;;
+let hG3 = ASSUME `&(val (qg:int64)) = &(val (pg:int64)) + &1`;;
+let hBack = ASSUME `&(val (zg:int64)) = &(val (wg:int64))`;;
+let targetG = `val (wg:int64) = val (bg:int64) + 2`;;
+
+let clG = dev_dependency_closure targetG [hG3; hG1; hG2];;
+check "closure_selects_minimal_subset"
+  (List.length clG.dev_closure_ths = 2 &&
+   List.exists (fun th -> concl th = concl hG1) clG.dev_closure_ths &&
+   List.exists (fun th -> concl th = concl hG2) clG.dev_closure_ths &&
+   not (List.exists (fun th -> concl th = concl hG3) clG.dev_closure_ths) &&
+   not clG.dev_closure_truncated);;
+check "closure_target_atoms_match"
+  (List.map string_of_term clG.dev_closure_target_atoms =
+   List.map string_of_term (dev_atoms targetG));;
+
+let audit_goal = dev_transfer_audit ~target:targetG [hG3; hG1; hG2];;
+check "goal_audit_transfers_closure" (audit_goal.dev_count = 2);;
+check "goal_audit_irrelevant_outside_closure" (audit_goal.dev_irrelevant = 1);;
+let outG3 = outcome_for (dev_fact_id (concl hG3)) audit_goal;;
+check "grammar_valid_outside_closure_is_irrelevant"
+  (outG3.dev_outcome_status = "irrelevant" &&
+   outG3.dev_outcome_supported = true &&
+   outG3.dev_outcome_in_closure = false);;
+check "goal_audit_contributing"
+  (audit_goal.dev_contributing = 2 && audit_goal.dev_unused = 0);;
+check "contribution_record_present"
+  (List.for_all
+     (fun out ->
+        out.dev_outcome_status <> "transferred" ||
+        out.dev_outcome_contribution <> [])
+     audit_goal.dev_outcomes);;
+check "contribution_target_feed"
+  (List.exists
+     (fun out ->
+        out.dev_outcome_status = "transferred" &&
+        List.exists (starts_with "target:") out.dev_outcome_contribution)
+     audit_goal.dev_outcomes);;
+
+let audit_back = dev_transfer_audit ~target:targetG [hBack; hG1; hG2];;
+let outBack = outcome_for (dev_fact_id (concl hBack)) audit_back;;
+check "unused_contribution_reported"
+  (audit_back.dev_count = 3 && audit_back.dev_contributing = 2 &&
+   audit_back.dev_unused = 1 &&
+   outBack.dev_outcome_status = "transferred" &&
+   outBack.dev_outcome_contribution = ["unused"]);;
+
+(* Incremental parse budget: the second monomial crosses the cap before the
+   later, unsupported `ri` term is visited.  The old post-parse check would
+   have reported ShapeUnsupported from `ri` instead. *)
+let incrTerm = `&(val (ai:int64)) + &(val (bi:int64)) + (ri:real)`;;
+check "incremental_budget_stops_before_later_shape_error"
+  (try
+     ignore (dev_lin ~max_monomials:1 incrTerm); false
+   with
+   | Dev_budget_exceeded n -> n = 1
+   | _ -> false);;
+check "incremental_transfer_budget_is_budget"
+  (try
+     ignore (dev_transfer_th ~max_monomials:1 hA); false
+   with
+   | Dev_budget_exceeded n -> n = 1
+   | _ -> false);;
+
+(* Stable identities: content-derived, distinct, and invariant under reordering
+   of the assumption list (failure tags are compared instead of indices). *)
+let idA = dev_fact_id (concl hA);;
+let idP = dev_fact_id (concl hProd);;
+check "stable_fact_ids_distinct" (idA <> idP);;
+let fail_tags1 =
+  List.map fst (dev_transfer_audit ~max_monomials:0 [hA; hProd]).dev_failures;;
+let fail_tags2 =
+  List.map fst (dev_transfer_audit ~max_monomials:0 [hProd; hA]).dev_failures;;
+check "stable_fact_ids_reorder_invariant" (fail_tags1 = List.rev fail_tags2);;
+check "fact_ids_not_candidate_indices"
+  (List.for_all (fun s -> not (String.contains s '#')) fail_tags1);;
+
+(* Irrelevant vs unsupported: `hRaw` is a real equation outside the grammar
+   (NonIntegralAtom); `hNum`/`hBound`/`hWord` are a different domain. *)
+let audit_cls = dev_transfer_audit [hA; hRaw; hNum; hBound; hWord];;
+check "irrelevant_unsupported_distinguished"
+  (audit_cls.dev_count = 1 && audit_cls.dev_considered = 1 &&
+   audit_cls.dev_skipped = 4 && audit_cls.dev_irrelevant = 3 &&
+   audit_cls.dev_unsupported = 1 && audit_cls.dev_failures = []);;
+let outRaw = outcome_for (dev_fact_id (concl hRaw)) audit_cls;;
+check "unsupported_keeps_typed_label"
+  (outRaw.dev_outcome_status = "unsupported" &&
+   outRaw.dev_outcome_supported = false &&
+   outRaw.dev_outcome_failure_label = "NonIntegralAtom" &&
+   String.length outRaw.dev_outcome_failure_detail > 0);;
+check "unsupported_failure_record"
+  (List.exists (fun (_, e) -> dev_failure_label e = "NonIntegralAtom")
+     audit_cls.dev_unsupported_failures);;
+let outNum = outcome_for (dev_fact_id (concl hNum)) audit_cls;;
+check "irrelevant_status"
+  (outNum.dev_outcome_status = "irrelevant" &&
+   outNum.dev_outcome_supported = false);;
+
+(* ------------------------------------------------------------------------- *)
+(* 5. Marker line (historical fields preserved, new fields additive).        *)
 (* ------------------------------------------------------------------------- *)
 
 let marker = String.concat " " (dev_marker_lines audit_all);;
 Printf.printf "     marker: %s\n%!" marker;;
 check "marker_has_count"
   (String.length marker >= 20 && String.sub marker 0 20 = "DEV_TRANSFER_COUNT=2");;
+
+let goal_lines = dev_marker_lines audit_goal;;
+let goal_bridge =
+  List.find (starts_with "DEV_TRANSFER_BRIDGE ") goal_lines;;
+check "marker_existing_fields_ordered"
+  (starts_with
+     "DEV_TRANSFER_BRIDGE count=2 considered=3 skipped=0 failed=0 failures=[]"
+     goal_bridge);;
+check "marker_additive_fields"
+  (contains goal_bridge
+     " irrelevant=1 unsupported=0 contributing=2 unused=0");;
+check "marker_contribution_line"
+  (List.exists
+     (fun s ->
+        starts_with "DEV_TRANSFER_CONTRIBUTION target=[" s &&
+        contains s "contributing=2 unused=0")
+     goal_lines);;
+let cls_lines = dev_marker_lines audit_cls;;
+check "marker_unsupported_line"
+  (List.exists (starts_with "DEV_TRANSFER_UNSUPPORTED count=1 ") cls_lines);;
 
 (* ------------------------------------------------------------------------- *)
 

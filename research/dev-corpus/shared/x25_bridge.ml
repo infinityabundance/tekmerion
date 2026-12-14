@@ -55,6 +55,30 @@
 (* `NonIntegralAtom`, `NotAnEquation`, `BudgetExceeded`, or `ProofFailed`.    *)
 (* Nothing is swallowed: an audit returns the transferred theorems together   *)
 (* with the labelled failures, and a marker line exposes both counts.        *)
+(*                                                                           *)
+(* ------------------------------------------------------------------------- *)
+(* XCII.606 -- production hardening (five review points)                     *)
+(* ------------------------------------------------------------------------- *)
+(*                                                                           *)
+(*   * Goal-directed dependency filter: `dev_dependency_closure` starts from  *)
+(*     the target's `val`/`bitval` atoms and closes over the hypotheses that *)
+(*     mention an atom already in the set. `dev_transfer_audit ?target` and    *)
+(*     both tactics use it when a target conclusion is available; without a  *)
+(*     target the grammar filter remains the whole selection (old API).      *)
+(*   * Incremental resource bounds: `dev_lin ?max_monomials` charges each     *)
+(*     monomial as it is parsed and raises `BudgetExceeded` immediately, so  *)
+(*     an over-budget term is not fully traversed first.                      *)
+(*   * Stable fact identities: `dev_fact_id` hashes a canonical rendering of  *)
+(*     the conclusion term, so diagnostics survive reordering of assumptions  *)
+(*     instead of naming a candidate index.                                   *)
+(*   * Irrelevant vs unsupported: every input hypothesis gets a status in     *)
+(*     `dev_outcomes` (`transferred`, `irrelevant`, `unsupported`, `failed`). *)
+(*     Irrelevant facts cannot reach the target/different domain; unsupported *)
+(*     facts are real-arithmetic equations whose shape is outside the        *)
+(*     grammar and retain the typed label/detail.                             *)
+(*   * Certified contribution: every transferred fact records which target    *)
+(*     atoms or other equations it can feed (`dev_outcome_contribution`), and *)
+(*     the audit counts contributing versus unused facts.                     *)
 (* ========================================================================= *)
 
 open Hol_lib;;
@@ -151,6 +175,113 @@ let dev_candidate tm =
   with _ -> false;;
 
 (* ------------------------------------------------------------------------- *)
+(* Semantic atoms, stable identities, goal-directed closure and shape class.  *)
+(* ------------------------------------------------------------------------- *)
+
+(* The semantic atoms of a term are the underlying `val _` / `bitval _`
+   applications.  Numerals are constants, not atoms.  Stripping `&` makes
+   `&(val w)` in a real hypothesis match `val w` in a num target. *)
+let dev_atoms tm =
+  let acc = ref [] in
+  let rec walk t =
+    if dev_is_val t || dev_is_bitval t then begin
+      if not (List.mem t !acc) then acc := t :: !acc
+    end
+    else if is_comb t then begin
+      walk (rator t);
+      walk (rand t)
+    end
+    else if is_abs t then walk (body t)
+  in
+  (try walk tm with _ -> ());
+  List.rev !acc;;
+
+(* Stable fact identity derived from the conclusion term's canonical
+   rendering, never from the candidate's position in the assumption list. *)
+let dev_fact_id tm =
+  let s = string_of_term tm in
+  let h1 = ref 5381 and h2 = ref 2166136261 in
+  String.iter
+    (fun c ->
+       let x = Char.code c in
+       h1 := ((!h1 * 33) + x) land 0x7fffffff;
+       h2 := (((!h2 * 16777619) land 0xffffffff) lxor x))
+    s;
+  Printf.sprintf "f%08x%08x" !h1 !h2;;
+
+(* The atom defined on the left of a candidate equation, if any. *)
+let dev_lhs_atom tm =
+  try
+    let (l, _) = dest_eq tm in
+    if dev_is_rofn l then
+      let a = rand l in
+      if is_comb a && (dev_is_val a || dev_is_bitval a) then Some a
+      else None
+    else None
+  with _ -> None;;
+
+let dev_rhs_atoms tm =
+  try let (_, r) = dest_eq tm in dev_atoms r with _ -> [];;
+
+(* A real-arithmetic equation is a shape the grammar may or may not handle;
+   a num/word equation or a non-equation is a different domain entirely. *)
+let dev_is_real_term tm =
+  try type_of tm = `:real` with _ -> false;;
+
+let dev_is_real_equation tm =
+  try
+    let (l, r) = dest_eq tm in
+    dev_is_real_term l || dev_is_real_term r || dev_is_real_term tm
+  with _ -> false;;
+
+type dev_closure = {
+  dev_closure_target_atoms : term list;
+  dev_closure_indices : int list;
+  dev_closure_ths : thm list;
+  dev_closure_atoms : term list;
+  dev_closure_truncated : bool;
+};;
+
+(* Goal-directed dependency closure: start from the target's atoms; repeatedly
+   include a hypothesis that mentions an atom already in the set, adding its
+   other atoms; stop at a fixpoint or when `budget` hypotheses are selected.
+   Indices refer to the input `ths` list. *)
+let dev_dependency_closure ?(budget = 100000) target ths =
+  let target_atoms = dev_atoms target in
+  let th_arr = Array.of_list ths in
+  let items = Array.map (fun th -> dev_atoms (concl th)) th_arr in
+  let n = Array.length th_arr in
+  let selected = Array.make n false in
+  let seen = ref target_atoms in
+  let chosen_rev = ref [] and chosen_count = ref 0 in
+  let changed = ref true and truncated = ref false in
+  while !changed && not !truncated do
+    changed := false;
+    for i = 0 to n - 1 do
+      if not !truncated && not selected.(i) then begin
+        let ats = items.(i) in
+        if List.exists (fun a -> List.mem a !seen) ats then
+          if !chosen_count >= budget then truncated := true
+          else begin
+            selected.(i) <- true;
+            incr chosen_count;
+            chosen_rev := i :: !chosen_rev;
+            changed := true;
+            List.iter
+              (fun a -> if not (List.mem a !seen) then seen := a :: !seen)
+              ats
+          end
+      end
+    done
+  done;
+  let indices = List.rev !chosen_rev in
+  { dev_closure_target_atoms = target_atoms;
+    dev_closure_indices = indices;
+    dev_closure_ths = List.map (fun i -> th_arr.(i)) indices;
+    dev_closure_atoms = List.rev !seen;
+    dev_closure_truncated = !truncated };;
+
+(* ------------------------------------------------------------------------- *)
 (* The linearization.                                                         *)
 (* ------------------------------------------------------------------------- *)
 
@@ -166,22 +297,41 @@ let dev_factor tm =
   if dev_is_rneg tm then (dev_dest_rofn (rand tm), false)
   else (dev_dest_rofn tm, true);;
 
-let rec dev_lin tm =
-  match dev_rbinop tm with
-  | Some (f, a, b) when f = dev_radd ->
-      let (p1, n1) = dev_lin a and (p2, n2) = dev_lin b in (p1 @ p2, n1 @ n2)
-  | Some (f, a, b) when f = dev_rsub ->
-      let (p1, n1) = dev_lin a and (p2, n2) = dev_lin b in (p1 @ n2, n1 @ p2)
-  | Some (f, a, b) when f = dev_rmul ->
-      let (na, sa) = dev_factor a and (nb, sb) = dev_factor b in
-      let m = dev_mk_nmul na nb in
-      if sa = sb then ([m], []) else ([], [m])
-  | Some _ -> raise (Dev_shape_unsupported tm)
-  | None ->
-      if dev_is_rneg tm then
-        let (p, n) = dev_lin (rand tm) in (n, p)
-      else if dev_is_rofn tm then ([rand tm], [])
-      else raise (Dev_shape_unsupported tm);;
+(* Incremental parser: each emitted monomial is charged immediately, so an
+   over-budget term raises `BudgetExceeded` as soon as the bound is crossed
+   rather than after the whole term has been traversed.  `max_monomials`
+   defaults to unbounded so existing `dev_lin tm` callers are unchanged. *)
+let dev_lin ?(max_monomials = max_int) tm =
+  let used = ref 0 in
+  let charge () =
+    if !used >= max_monomials then raise (Dev_budget_exceeded max_monomials);
+    incr used
+  in
+  let rec parse t =
+    match dev_rbinop t with
+    | Some (f, a, b) when f = dev_radd ->
+        let (p1, n1) = parse a in
+        let (p2, n2) = parse b in
+        (p1 @ p2, n1 @ n2)
+    | Some (f, a, b) when f = dev_rsub ->
+        let (p1, n1) = parse a in
+        let (p2, n2) = parse b in
+        (p1 @ n2, n1 @ p2)
+    | Some (f, a, b) when f = dev_rmul ->
+        let (na, sa) = dev_factor a and (nb, sb) = dev_factor b in
+        charge ();
+        let m = dev_mk_nmul na nb in
+        if sa = sb then ([m], []) else ([], [m])
+    | Some _ -> raise (Dev_shape_unsupported t)
+    | None ->
+        if dev_is_rneg t then
+          let (p, n) = parse (rand t) in (n, p)
+        else if dev_is_rofn t then begin
+          charge ();
+          ([rand t], [])
+        end else raise (Dev_shape_unsupported t)
+  in
+  parse tm;;
 
 (* ------------------------------------------------------------------------- *)
 (* The transfer tactic.                                                       *)
@@ -207,15 +357,18 @@ let DEV_TRANSFER_TAC () =
 (* One obligation.  The budget is a *per-equation* monomial cap, passed in.    *)
 (* ------------------------------------------------------------------------- *)
 
-let dev_transfer_th ?(max_monomials = 4096) th =
+(* Parse only (no proof): used both by the transfer and to obtain the typed
+   reason for an unsupported real-arithmetic shape. *)
+let dev_parse_numeq ?(max_monomials = 4096) th =
   let tm = concl th in
   let (l, r) = try dest_eq tm with _ -> raise (Dev_not_an_equation tm) in
   let lhsnum = dev_dest_rofn l in
-  let (pos, neg) = dev_lin r in
-  if List.length pos + List.length neg > max_monomials
-  then raise (Dev_budget_exceeded max_monomials);
+  let (pos, neg) = dev_lin ~max_monomials r in
   let lhs = dev_mk_nsum (lhsnum :: neg) and rhs = dev_mk_nsum pos in
-  let numeq = mk_eq (lhs, rhs) in
+  (tm, mk_eq (lhs, rhs));;
+
+let dev_transfer_th ?(max_monomials = 4096) th =
+  let (tm, numeq) = dev_parse_numeq ~max_monomials th in
   let lem =
     try prove (mk_imp (tm, numeq), DEV_TRANSFER_TAC ())
     with e -> raise (Dev_proof_failed (tm, Printexc.to_string e)) in
@@ -226,80 +379,261 @@ let dev_transfer_th ?(max_monomials = 4096) th =
 (* is no module-global ref.  `dev_count` is the number transferred.           *)
 (* ------------------------------------------------------------------------- *)
 
+type dev_outcome = {
+  dev_outcome_id : string;
+  dev_outcome_status : string;
+  dev_outcome_supported : bool;
+  dev_outcome_in_closure : bool;
+  dev_outcome_contribution : string list;
+  dev_outcome_failure_label : string;
+  dev_outcome_failure_detail : string;
+};;
+
 type dev_audit = {
   dev_count : int;
   dev_considered : int;
   dev_skipped : int;
   dev_transferred : thm list;
   dev_failures : (string * exn) list;
+  dev_total : int;
+  dev_irrelevant : int;
+  dev_unsupported : int;
+  dev_contributing : int;
+  dev_unused : int;
+  dev_target_atoms : term list;
+  dev_has_target : bool;
+  dev_closure_truncated : bool;
+  dev_outcomes : dev_outcome list;
+  dev_unsupported_failures : (string * exn) list;
 };;
 
 let dev_empty_audit =
   { dev_count = 0; dev_considered = 0; dev_skipped = 0;
-    dev_transferred = []; dev_failures = [] };;
+    dev_transferred = []; dev_failures = [];
+    dev_total = 0; dev_irrelevant = 0; dev_unsupported = 0;
+    dev_contributing = 0; dev_unused = 0;
+    dev_target_atoms = []; dev_has_target = false;
+    dev_closure_truncated = false;
+    dev_outcomes = []; dev_unsupported_failures = [] };;
 
-(* Audit a list of hypotheses.  Only `dev_candidate` hypotheses are attempted;
-   the rest are skipped.  A failed candidate is recorded with its typed
-   reason.  `budget` bounds the number of candidates examined, not the number
-   of hypotheses (a blow-up guard); exceeding it records one
-   `BudgetExceeded`. *)
+(* Audit a list of hypotheses.  Without a target, every grammar candidate is
+   attempted (the historical behaviour).  With `target`, the goal-directed
+   dependency closure selects the subset whose atoms can participate in the
+   target.  `dev_failures` keeps the typed failure records of candidates that
+   were actually attempted and failed; unsupported shapes are recorded
+   separately with their typed label/detail, and irrelevant facts are counted
+   without becoming failures.  `budget` bounds the number of candidates
+   examined and the closure size (a blow-up guard). *)
 let dev_transfer_audit ?(budget = 100000) ?(max_monomials = 4096)
-    ?(name = "h") ths =
-  let candidates = List.filter (fun th -> dev_candidate (concl th)) ths in
-  let considered = List.length candidates in
-  let skipped = List.length ths - considered in
+    ?(name = "h") ?target ths =
+  let total = List.length ths in
+  let th_arr = Array.of_list ths in
+  let tm_arr = Array.map concl th_arr in
+  let supported_arr = Array.map dev_candidate tm_arr in
+  let considered =
+    Array.fold_left (fun acc b -> if b then acc + 1 else acc) 0 supported_arr in
+  let skipped = total - considered in
   if considered > budget then
-    { dev_empty_audit with dev_considered = considered; dev_skipped = skipped;
+    { dev_empty_audit with
+      dev_total = total;
+      dev_considered = considered;
+      dev_skipped = skipped;
       dev_failures = [name, Dev_budget_exceeded budget] }
-  else
-    let transferred = ref [] and failures = ref [] in
-    List.iteri
-      (fun i th ->
-        let tag = name ^ "#" ^ string_of_int i in
+  else begin
+    let target_atoms =
+      match target with Some t -> dev_atoms t | None -> [] in
+    let closure_truncated = ref false in
+    let in_closure_arr =
+      match target with
+      | None -> Array.make total true
+      | Some t ->
+          let cl = dev_dependency_closure ~budget t ths in
+          closure_truncated := cl.dev_closure_truncated;
+          let a = Array.make total false in
+          List.iter (fun i -> a.(i) <- true) cl.dev_closure_indices;
+          a
+    in
+    let status_arr = Array.make total "" in
+    let failure_arr = Array.make total None in
+    let contrib_arr = Array.make total [] in
+    let transferred_rev = ref [] in
+    let failures_rev = ref [] in
+    let unsupported_rev = ref [] in
+    for i = 0 to total - 1 do
+      let th = th_arr.(i) in
+      let tm = tm_arr.(i) in
+      let id = dev_fact_id tm in
+      let tag = name ^ ":" ^ id in
+      let supported = supported_arr.(i) in
+      let in_cl = in_closure_arr.(i) in
+      if not in_cl then begin
+        status_arr.(i) <- "irrelevant";
+        contrib_arr.(i) <- ["outside-closure"]
+      end else if not supported then begin
+        if dev_is_real_equation tm then begin
+          let f =
+            try
+              ignore (dev_parse_numeq ~max_monomials th);
+              Dev_shape_unsupported tm
+            with
+            | (Dev_not_an_equation _ | Dev_non_integral_atom _
+               | Dev_shape_unsupported _ | Dev_budget_exceeded _
+               | Dev_proof_failed _) as e -> e
+            | e -> Dev_proof_failed (tm, Printexc.to_string e)
+          in
+          status_arr.(i) <- "unsupported";
+          failure_arr.(i) <- Some f;
+          unsupported_rev := (tag, f) :: !unsupported_rev;
+          contrib_arr.(i) <- ["unsupported"]
+        end else begin
+          status_arr.(i) <- "irrelevant";
+          contrib_arr.(i) <- ["not-candidate"]
+        end
+      end else begin
         match
           (try Ok (dev_transfer_th ~max_monomials th)
            with
            | (Dev_not_an_equation _ | Dev_non_integral_atom _
-             | Dev_shape_unsupported _ | Dev_budget_exceeded _
-             | Dev_proof_failed _) as f -> Error f
-           | e -> Error (Dev_proof_failed (concl th, Printexc.to_string e)))
+              | Dev_shape_unsupported _ | Dev_budget_exceeded _
+              | Dev_proof_failed _) as f -> Error f
+           | e -> Error (Dev_proof_failed (tm, Printexc.to_string e)))
         with
-        | Ok th' -> transferred := th' :: !transferred
-        | Error f -> failures := (tag, f) :: !failures)
-      candidates;
-    { dev_count = List.length !transferred;
+        | Ok th' ->
+            status_arr.(i) <- "transferred";
+            transferred_rev := (i, th') :: !transferred_rev
+        | Error f ->
+            status_arr.(i) <- "failed";
+            failure_arr.(i) <- Some f;
+            failures_rev := (tag, f) :: !failures_rev
+      end
+    done;
+    let transferred_pairs = List.rev !transferred_rev in
+    let transferred = List.map snd transferred_pairs in
+    let contributing = ref 0 and unused = ref 0 in
+    List.iter
+      (fun (i, _) ->
+         let tm = tm_arr.(i) in
+         let contrib =
+           match target with
+           | None -> ["untargeted"]
+           | Some _ ->
+               (match dev_lhs_atom tm with
+                | None -> []
+                | Some lhs ->
+                    let parts = ref [] in
+                    if List.mem lhs target_atoms then
+                      parts := ("target:" ^ string_of_term lhs) :: !parts;
+                    List.iter
+                      (fun (j, _) ->
+                         if j <> i &&
+                            List.mem lhs (dev_rhs_atoms tm_arr.(j)) then
+                           parts :=
+                             ("eq:" ^ dev_fact_id tm_arr.(j) ^ "<" ^
+                              string_of_term lhs ^ ">") :: !parts)
+                      transferred_pairs;
+                    List.rev !parts)
+         in
+         let contrib = if contrib = [] then ["unused"] else contrib in
+         contrib_arr.(i) <- contrib;
+         match target with
+         | None -> ()
+         | Some _ ->
+             if contrib = ["unused"] then incr unused else incr contributing)
+      transferred_pairs;
+    let irrelevant_count = ref 0 and unsupported_count = ref 0 in
+    for i = 0 to total - 1 do
+      match status_arr.(i) with
+      | "irrelevant" -> incr irrelevant_count
+      | "unsupported" -> incr unsupported_count
+      | _ -> ()
+    done;
+    let outcomes =
+      Array.to_list
+        (Array.mapi
+           (fun i _ ->
+              let label, detail =
+                match failure_arr.(i) with
+                | None -> ("", "")
+                | Some e -> (dev_failure_label e, dev_failure_detail e)
+              in
+              { dev_outcome_id = dev_fact_id tm_arr.(i);
+                dev_outcome_status = status_arr.(i);
+                dev_outcome_supported = supported_arr.(i);
+                dev_outcome_in_closure = in_closure_arr.(i);
+                dev_outcome_contribution = contrib_arr.(i);
+                dev_outcome_failure_label = label;
+                dev_outcome_failure_detail = detail })
+           tm_arr)
+    in
+    { dev_count = List.length transferred;
       dev_considered = considered;
       dev_skipped = skipped;
-      dev_transferred = List.rev !transferred;
-      dev_failures = List.rev !failures };;
+      dev_transferred = transferred;
+      dev_failures = List.rev !failures_rev;
+      dev_total = total;
+      dev_irrelevant = !irrelevant_count;
+      dev_unsupported = !unsupported_count;
+      dev_contributing = !contributing;
+      dev_unused = !unused;
+      dev_target_atoms = target_atoms;
+      dev_has_target =
+        (match target with None -> false | Some _ -> true);
+      dev_closure_truncated = !closure_truncated;
+      dev_outcomes = outcomes;
+      dev_unsupported_failures = List.rev !unsupported_rev }
+  end;;
 
-(* The marker line.  Two lines: the historical count and the typed audit. *)
+(* The marker lines.  The historical `DEV_TRANSFER_BRIDGE` fields keep their
+   names and order; the new fields are additive.  The contribution line reports
+   the transferred facts and what each feeds. *)
+let dev_failure_entries failures =
+  String.concat ";"
+    (List.map (fun (n, f) -> n ^ ":" ^ dev_failure_label f ^ ":" ^
+                             dev_failure_detail f) failures);;
+
 let dev_marker_lines audit =
+  let transferred_outcomes =
+    List.filter (fun out -> out.dev_outcome_status = "transferred")
+      audit.dev_outcomes in
   [ Printf.sprintf "DEV_TRANSFER_COUNT=%d" audit.dev_count;
     Printf.sprintf
-      "DEV_TRANSFER_BRIDGE count=%d considered=%d skipped=%d failed=%d failures=[%s]"
+      "DEV_TRANSFER_BRIDGE count=%d considered=%d skipped=%d failed=%d failures=[%s] irrelevant=%d unsupported=%d contributing=%d unused=%d"
       audit.dev_count audit.dev_considered audit.dev_skipped
       (List.length audit.dev_failures)
+      (dev_failure_entries audit.dev_failures)
+      audit.dev_irrelevant audit.dev_unsupported
+      audit.dev_contributing audit.dev_unused;
+    Printf.sprintf
+      "DEV_TRANSFER_UNSUPPORTED count=%d failures=[%s]"
+      (List.length audit.dev_unsupported_failures)
+      (dev_failure_entries audit.dev_unsupported_failures);
+    Printf.sprintf
+      "DEV_TRANSFER_CONTRIBUTION target=[%s] contributing=%d unused=%d transferred=[%s]"
+      (String.concat "," (List.map string_of_term audit.dev_target_atoms))
+      audit.dev_contributing audit.dev_unused
       (String.concat ";"
-         (List.map (fun (n, f) -> n ^ ":" ^ dev_failure_label f ^ ":" ^
-                                  dev_failure_detail f)
-            audit.dev_failures)) ];;
+         (List.map
+            (fun out ->
+               out.dev_outcome_id ^ ":" ^
+               (if out.dev_outcome_contribution = [] then "-"
+                else String.concat "," out.dev_outcome_contribution))
+            transferred_outcomes)) ];;
 
 let dev_print_audit audit =
   List.iter (fun s -> Printf.printf "%s\n%!" s) (dev_marker_lines audit);;
 
 (* Introduce every transferred equation.  No global state: the audit is a local
-   value. *)
+   value.  The goal-directed filter uses the goal conclusion as its target. *)
 let DEV_TRANSFER_ALL : tactic =
   fun (asms, concl) ->
-    let audit = dev_transfer_audit (List.map snd asms) in
+    let audit = dev_transfer_audit ~target:concl (List.map snd asms) in
     MAP_EVERY (fun th -> TRY (fun g -> ASSUME_TAC th g))
               audit.dev_transferred (asms, concl);;
 
 (* Introduce every transferred equation and print the typed marker line. *)
 let DEV_TRANSFER_ALL_REPORT : tactic =
   fun (asms, concl) ->
-    let audit = dev_transfer_audit (List.map snd asms) in
+    let audit = dev_transfer_audit ~target:concl (List.map snd asms) in
     dev_print_audit audit;
     MAP_EVERY (fun th -> TRY (fun g -> ASSUME_TAC th g))
               audit.dev_transferred (asms, concl);;
