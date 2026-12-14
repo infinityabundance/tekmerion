@@ -77,8 +77,20 @@
 (*     facts are real-arithmetic equations whose shape is outside the        *)
 (*     grammar and retain the typed label/detail.                             *)
 (*   * Certified contribution: every transferred fact records which target    *)
-(*     atoms or other equations it can feed (`dev_outcome_contribution`), and *)
+(*     atoms or other equations it can feed (`dev_outcome_contribution`), and  *)
 (*     the audit counts contributing versus unused facts.                     *)
+(*                                                                           *)
+(* ------------------------------------------------------------------------- *)
+(* XCII.612 -- live parity with the v1 transfer contract                      *)
+(* ------------------------------------------------------------------------- *)
+(*                                                                           *)
+(* The goal-directed closure is an analysis/selection aid, not permission to   *)
+(* drop a grammar-valid equation from the transfer.  The two tactics pass      *)
+(* `~transfer_outside_closure:true` so every grammar candidate is transferred  *)
+(* (the v1 count is preserved), while the closure still classifies relevance   *)
+(* and reports contributions; facts outside the closure are marked             *)
+(* `outside-closure` and counted as unused.  Direct `dev_transfer_audit        *)
+(* ~target` callers keep the minimal-closure selection by default.            *)
 (* ========================================================================= *)
 
 open Hol_lib;;
@@ -425,7 +437,7 @@ let dev_empty_audit =
    without becoming failures.  `budget` bounds the number of candidates
    examined and the closure size (a blow-up guard). *)
 let dev_transfer_audit ?(budget = 100000) ?(max_monomials = 4096)
-    ?(name = "h") ?target ths =
+    ?(name = "h") ?target ?(transfer_outside_closure = false) ths =
   let total = List.length ths in
   let th_arr = Array.of_list ths in
   let tm_arr = Array.map concl th_arr in
@@ -466,9 +478,29 @@ let dev_transfer_audit ?(budget = 100000) ?(max_monomials = 4096)
       let tag = name ^ ":" ^ id in
       let supported = supported_arr.(i) in
       let in_cl = in_closure_arr.(i) in
+      let attempt () =
+        match
+          (try Ok (dev_transfer_th ~max_monomials th)
+           with
+           | (Dev_not_an_equation _ | Dev_non_integral_atom _
+              | Dev_shape_unsupported _ | Dev_budget_exceeded _
+              | Dev_proof_failed _) as f -> Error f
+           | e -> Error (Dev_proof_failed (tm, Printexc.to_string e)))
+        with
+        | Ok th' ->
+            status_arr.(i) <- "transferred";
+            transferred_rev := (i, th') :: !transferred_rev
+        | Error f ->
+            status_arr.(i) <- "failed";
+            failure_arr.(i) <- Some f;
+            failures_rev := (tag, f) :: !failures_rev
+      in
       if not in_cl then begin
-        status_arr.(i) <- "irrelevant";
-        contrib_arr.(i) <- ["outside-closure"]
+        if transfer_outside_closure && supported then attempt ()
+        else begin
+          status_arr.(i) <- "irrelevant";
+          contrib_arr.(i) <- ["outside-closure"]
+        end
       end else if not supported then begin
         if dev_is_real_equation tm then begin
           let f =
@@ -489,23 +521,7 @@ let dev_transfer_audit ?(budget = 100000) ?(max_monomials = 4096)
           status_arr.(i) <- "irrelevant";
           contrib_arr.(i) <- ["not-candidate"]
         end
-      end else begin
-        match
-          (try Ok (dev_transfer_th ~max_monomials th)
-           with
-           | (Dev_not_an_equation _ | Dev_non_integral_atom _
-              | Dev_shape_unsupported _ | Dev_budget_exceeded _
-              | Dev_proof_failed _) as f -> Error f
-           | e -> Error (Dev_proof_failed (tm, Printexc.to_string e)))
-        with
-        | Ok th' ->
-            status_arr.(i) <- "transferred";
-            transferred_rev := (i, th') :: !transferred_rev
-        | Error f ->
-            status_arr.(i) <- "failed";
-            failure_arr.(i) <- Some f;
-            failures_rev := (tag, f) :: !failures_rev
-      end
+      end else attempt ()
     done;
     let transferred_pairs = List.rev !transferred_rev in
     let transferred = List.map snd transferred_pairs in
@@ -516,6 +532,7 @@ let dev_transfer_audit ?(budget = 100000) ?(max_monomials = 4096)
          let contrib =
            match target with
            | None -> ["untargeted"]
+           | Some _ when not in_closure_arr.(i) -> ["outside-closure"]
            | Some _ ->
                (match dev_lhs_atom tm with
                 | None -> []
@@ -538,7 +555,8 @@ let dev_transfer_audit ?(budget = 100000) ?(max_monomials = 4096)
          match target with
          | None -> ()
          | Some _ ->
-             if contrib = ["unused"] then incr unused else incr contributing)
+             if contrib = ["unused"] || contrib = ["outside-closure"]
+             then incr unused else incr contributing)
       transferred_pairs;
     let irrelevant_count = ref 0 and unsupported_count = ref 0 in
     for i = 0 to total - 1 do
@@ -626,14 +644,16 @@ let dev_print_audit audit =
    value.  The goal-directed filter uses the goal conclusion as its target. *)
 let DEV_TRANSFER_ALL : tactic =
   fun (asms, concl) ->
-    let audit = dev_transfer_audit ~target:concl (List.map snd asms) in
+    let audit = dev_transfer_audit ~target:concl
+        ~transfer_outside_closure:true (List.map snd asms) in
     MAP_EVERY (fun th -> TRY (fun g -> ASSUME_TAC th g))
               audit.dev_transferred (asms, concl);;
 
 (* Introduce every transferred equation and print the typed marker line. *)
 let DEV_TRANSFER_ALL_REPORT : tactic =
   fun (asms, concl) ->
-    let audit = dev_transfer_audit ~target:concl (List.map snd asms) in
+    let audit = dev_transfer_audit ~target:concl
+        ~transfer_outside_closure:true (List.map snd asms) in
     dev_print_audit audit;
     MAP_EVERY (fun th -> TRY (fun g -> ASSUME_TAC th g))
               audit.dev_transferred (asms, concl);;

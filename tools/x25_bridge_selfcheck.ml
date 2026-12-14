@@ -186,6 +186,19 @@ check "grammar_valid_outside_closure_is_irrelevant"
    outG3.dev_outcome_in_closure = false);;
 check "goal_audit_contributing"
   (audit_goal.dev_contributing = 2 && audit_goal.dev_unused = 0);;
+
+(* XCII.612: the live tactics keep the grammar-complete transfer set while the
+   closure still reports the outside-closure fact as outside/unused. *)
+let audit_goal_all =
+  dev_transfer_audit ~target:targetG ~transfer_outside_closure:true
+    [hG3; hG1; hG2];;
+let outG3all = outcome_for (dev_fact_id (concl hG3)) audit_goal_all;;
+check "outside_closure_transfer_keeps_count"
+  (audit_goal_all.dev_count = 3 && audit_goal_all.dev_irrelevant = 0 &&
+   outG3all.dev_outcome_status = "transferred" &&
+   outG3all.dev_outcome_in_closure = false &&
+   outG3all.dev_outcome_contribution = ["outside-closure"] &&
+   audit_goal_all.dev_unused = 1);;
 check "contribution_record_present"
   (List.for_all
      (fun out ->

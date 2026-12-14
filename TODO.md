@@ -22712,13 +22712,20 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   the identical XCII.607 statement (hyp=0). Varlen `c1_n4/c1_n6/c1_n8` captures remain admitted;
   montmul n=5–9 refused at route selection (`montgomery-word-limb-count` etc., distinct from the
   telescope). Generator byte-identical (`rendered_len=164265`); receipt `xcii611-parametric-telescope.md`.
-- [ ] **T11.104.2 (P0)** **Re-run bridge v2 before anything depends on it.** The XCII.606 bridge v2
+- [x] **T11.104.2 (P0)** **Re-run bridge v2 before anything depends on it.** The XCII.606 bridge v2
   refactor was only exercised by a 44-assertion self-check on synthetic hypotheses; the live
   captures were not re-run and the v1 counts were not re-measured. Re-run the bridge on all three
   families and record the counts: mod (expected 18/18), ARM demont (expected 16/16), ARM madd
   (expected 100/100).
   *Acceptance:* three live capture/audit runs with observed counts; any drop is a v2 regression
   to fix, not to explain away.
+
+  **Done (2026-12-14, XCII.612).** The live re-run caught a real v2 regression: mod transferred
+  16 not 18 (the goal-directed closure excluded two grammar-valid accumulator equations). Fixed by
+  adding `transfer_outside_closure` to `dev_transfer_audit` (tactics keep the grammar-complete
+  transfer set while the closure classifies/reports; self-check now 45 checks, 0 fail). After the
+  fix: mod **18/18**, demont **16/16**, madd **100/100**, `failed=0` everywhere; the mod capture is
+  ADMITTED with empty residual. Receipt `xcii612-bridge-v2-live.md`.
 - [ ] **T11.104.3 (P0)** **The always-red test.** `evidence_lifecycle`'s
   `regenerated_dimensions_reproduce_the_hand_guided_row` has failed in both recent receipts labelled
   "known pre-existing". A test that is always red teaches you to ignore red. Either fix it, or mark
