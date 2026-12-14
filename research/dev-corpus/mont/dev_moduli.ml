@@ -21,3 +21,42 @@ let p_dev_sfx_n6 = new_definition `p_dev_sfx_n6 = 394020061963944792122790401001
 let p_dev_sfx_n7 = new_definition `p_dev_sfx_n7 = 726838724295606890549323807888004534353641360687318060281490199180639288113397923326191050713763225278395521439640200294589580611420159`;;
 let p_dev_sfx_n8 = new_definition `p_dev_sfx_n8 = 13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186485710571386882645320592307488627988889599`;;
 let p_dev_sfx_n9 = new_definition `p_dev_sfx_n9 = 247330401473104534060502521019647190035131349101211839914063056092897225106531867170316401061243044989597671426016139339351365034306750869685179154935267190277661751131504639`;;
+
+(* T11.101.11: the generic double-sum product lemma.  Proved once here so
+   every montmul corpus width shares the product-assembly instance.  The
+   num form is the deliverable; the real form is the one the corpus goal
+   (which is real-valued) rewrites with. *)
+let NSUM_MUL_NSUM = prove(
+  `!s (f:A->num) t (g:B->num).
+      nsum s f * nsum t g = nsum s (\i. nsum t (\j. f i * g j))`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[GSYM NSUM_RMUL] THEN
+  MATCH_MP_TAC NSUM_EQ THEN
+  REWRITE_TAC[NSUM_LMUL]);;
+let NSUM_MUL_NSUM_WEIGHTED = prove(
+  `!s t (f:num->num) (g:num->num) B.
+      nsum s (\i. B EXP i * f i) * nsum t (\j. B EXP j * g j) =
+      nsum s (\i. nsum t (\j. f i * g j * B EXP (i + j)))`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[GSYM NSUM_RMUL] THEN
+  MATCH_MP_TAC NSUM_EQ THEN REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM NSUM_LMUL] THEN
+  MATCH_MP_TAC NSUM_EQ THEN REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM EXP_ADD; MULT_AC]);;
+let SUM_MUL_SUM = prove(
+  `!s (f:A->real) t (g:B->real).
+      sum s f * sum t g = sum s (\i. sum t (\j. f i * g j))`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[GSYM SUM_RMUL] THEN
+  MATCH_MP_TAC SUM_EQ THEN
+  REWRITE_TAC[SUM_LMUL]);;
+let SUM_MUL_SUM_WEIGHTED = prove(
+  `!s t (f:num->real) (g:num->real) B.
+      sum s (\i. B pow i * f i) * sum t (\j. B pow j * g j) =
+      sum s (\i. sum t (\j. f i * g j * B pow (i + j)))`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[GSYM SUM_RMUL] THEN
+  MATCH_MP_TAC SUM_EQ THEN REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM SUM_LMUL] THEN
+  MATCH_MP_TAC SUM_EQ THEN REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM REAL_POW_ADD; REAL_MUL_AC]);;

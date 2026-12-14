@@ -291,6 +291,55 @@ def render_dev_moduli(specs) -> str:
             f"let {spec['name']} = new_definition `{spec['name']} = {spec['modulus']}`;;"
         )
     lines.append("")
+    lines.append(
+        "(* T11.101.11: the generic double-sum product lemma.  Proved once here so\n"
+        "   every montmul corpus width shares the product-assembly instance.  The\n"
+        "   num form is the deliverable; the real form is the one the corpus goal\n"
+        "   (which is real-valued) rewrites with. *)"
+    )
+    lines.append(
+        "let NSUM_MUL_NSUM = prove(\n"
+        "  `!s (f:A->num) t (g:B->num).\n"
+        "      nsum s f * nsum t g = nsum s (\\i. nsum t (\\j. f i * g j))`,\n"
+        "  REPEAT GEN_TAC THEN\n"
+        "  REWRITE_TAC[GSYM NSUM_RMUL] THEN\n"
+        "  MATCH_MP_TAC NSUM_EQ THEN\n"
+        "  REWRITE_TAC[NSUM_LMUL]);;"
+    )
+    lines.append(
+        "let NSUM_MUL_NSUM_WEIGHTED = prove(\n"
+        "  `!s t (f:num->num) (g:num->num) B.\n"
+        "      nsum s (\\i. B EXP i * f i) * nsum t (\\j. B EXP j * g j) =\n"
+        "      nsum s (\\i. nsum t (\\j. f i * g j * B EXP (i + j)))`,\n"
+        "  REPEAT GEN_TAC THEN\n"
+        "  REWRITE_TAC[GSYM NSUM_RMUL] THEN\n"
+        "  MATCH_MP_TAC NSUM_EQ THEN REPEAT STRIP_TAC THEN\n"
+        "  REWRITE_TAC[GSYM NSUM_LMUL] THEN\n"
+        "  MATCH_MP_TAC NSUM_EQ THEN REPEAT STRIP_TAC THEN\n"
+        "  REWRITE_TAC[GSYM EXP_ADD; MULT_AC]);;"
+    )
+    lines.append(
+        "let SUM_MUL_SUM = prove(\n"
+        "  `!s (f:A->real) t (g:B->real).\n"
+        "      sum s f * sum t g = sum s (\\i. sum t (\\j. f i * g j))`,\n"
+        "  REPEAT GEN_TAC THEN\n"
+        "  REWRITE_TAC[GSYM SUM_RMUL] THEN\n"
+        "  MATCH_MP_TAC SUM_EQ THEN\n"
+        "  REWRITE_TAC[SUM_LMUL]);;"
+    )
+    lines.append(
+        "let SUM_MUL_SUM_WEIGHTED = prove(\n"
+        "  `!s t (f:num->real) (g:num->real) B.\n"
+        "      sum s (\\i. B pow i * f i) * sum t (\\j. B pow j * g j) =\n"
+        "      sum s (\\i. sum t (\\j. f i * g j * B pow (i + j)))`,\n"
+        "  REPEAT GEN_TAC THEN\n"
+        "  REWRITE_TAC[GSYM SUM_RMUL] THEN\n"
+        "  MATCH_MP_TAC SUM_EQ THEN REPEAT STRIP_TAC THEN\n"
+        "  REWRITE_TAC[GSYM SUM_LMUL] THEN\n"
+        "  MATCH_MP_TAC SUM_EQ THEN REPEAT STRIP_TAC THEN\n"
+        "  REWRITE_TAC[GSYM REAL_POW_ADD; REAL_MUL_AC]);;"
+    )
+    lines.append("")
     return "\n".join(lines)
 
 
