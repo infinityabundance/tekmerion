@@ -22578,11 +22578,14 @@ captured here.
   *Acceptance:* AGENTS.md carries `7b. Evidence blobs stay under 8 MB`.
 
   **Done (2026-12-14).** Added as §7b.
-- [ ] **T11.103.3 (P0)** **Anchor `research/axis-a/sealed-reserve.json` with OpenTimestamps now.**
+- [x] **T11.103.3 (P0)** **Anchor `research/axis-a/sealed-reserve.json` with OpenTimestamps now.**
   A reviewer wants proof the reserve was fixed *before* any result came from it; the deterministic
   seed proves reproducibility, not date. Commit an `.ots` stamp for the manifest (and its digest).
   *Acceptance:* a committed `.ots` file that verifies against the manifest bytes (`ots verify`), or
   the exact reason it cannot be produced.
+
+  **Done (2026-12-14).** `research/axis-a/sealed-reserve.json.ots` (875 B) committed; `ots info`
+  records the pending calendar attestations (Bitcoin confirmation pending).
 - [ ] **T11.103.4 (P0)** **Close the montmul carry residual at width 4, then run widths 5–9 on the
   same `NSUM_MUL_NSUM` product-assembly lemma** (the double-sum lemma has no width parameter, so
   this is where the constructor shows whether it is really width-general).
@@ -22617,10 +22620,14 @@ captured here.
   routine-specific construction logic.
   *Acceptance:* at least one reusable primitive extracted and tested; the hand-authored line count
   recorded by `tools/hand_choices.py` goes down.
-- [ ] **T11.103.9 (P0)** **Hugging Face revision consistency.** The review saw the HF file tree at
+- [x] **T11.103.9 (P0)** **Hugging Face revision consistency.** The review saw the HF file tree at
   `b08fb64` (0.2.0) while the docs described 0.5.0. Keep the HF mirror's tree/sha in step with the
   live release after every `staging` advance.
   *Acceptance:* HF API `sha` equals the mirror commit and the README states the current version.
+
+  **Done (2026-12-14).** HF mirror synced: `main` `bb3d4bf` (card commit on top of `912b0ff`),
+  `staging` `b3f57f5`, 31 tags, wip branch deleted; HF API `sha` = `bb3d4bf…`; README on HF shows
+  0.5.2 and the 128/144 table.
 - [ ] **T11.103.10 (P0)** **First preregistered sealed run against the 40-target reserve**, after the
   montmul carry closure is frozen.
   *Acceptance:* preregistered protocol, every preflight gate passing under the recorded rules,
