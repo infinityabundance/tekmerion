@@ -119,3 +119,196 @@ let DEV_WORDADD_SPLIT = prove(
           (CONJUNCT1 DIVISION_SIMP)) THEN
   REWRITE_TAC[MULT_SYM] THEN ARITH_TAC);;
 
+(* XCII.607: the weighted carry-chain telescope, built mechanically.
+   Given n carry equations `a_i + B * k_i = b_i + prev_i` (with prev_0 the
+   incoming carry and prev_i = k_{i-1}), scale equation i by B^i, add, and
+   cancel the common internal carry terms.  The only decision procedure used
+   is `NUM_REDUCE_CONV` on the ground numeral arithmetic `i + 1`; the weighted
+   combination is formed by `AP_TERM`/`MK_COMB`, distribution and associativity,
+   and the common summands are removed by `NUM_CANCEL_CONV`.  No monolithic
+   `ARITH_TAC`/`REAL_ARITH`/`MESON_TAC` is applied to the expanded goal. *)
+let DEV_EXP_MUL = prove(
+  `!B (m:num). (B EXP m) * B = B EXP (m + 1)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[EXP_ADD; EXP_1]);;
+
+let dev_add_tm = `(+) : num -> num -> num` ;;
+let dev_mul_tm = `(*) : num -> num -> num` ;;
+let dev_exp_tm = `(EXP) : num -> num -> num` ;;
+let dev_eq_tm = `(=) : num -> num -> bool` ;;
+let dev_mk_add a b = mk_binop dev_add_tm a b ;;
+let dev_mk_mul a b = mk_binop dev_mul_tm a b ;;
+let dev_mk_exp a b = mk_binop dev_exp_tm a b ;;
+let dev_mk_eq a b = mk_binop dev_eq_tm a b ;;
+let dev_pow B i = dev_mk_exp B (mk_small_numeral i) ;;
+
+let dev_powstep B i =
+  let th = SPECL [B; mk_small_numeral i] DEV_EXP_MUL in
+  let numeq = EQT_ELIM
+    (NUM_REDUCE_CONV
+       (dev_mk_eq (dev_mk_add (mk_small_numeral i) (mk_small_numeral 1))
+                  (mk_small_numeral (i + 1)))) in
+  REWRITE_RULE[numeq] th ;;
+
+let dev_scale_eq B i th =
+  let p = dev_pow B i in
+  let scaled = AP_TERM (mk_comb(dev_mul_tm, p)) th in
+  let scaled = REWRITE_RULE [LEFT_ADD_DISTRIB; MULT_ASSOC] scaled in
+  let scaled = REWRITE_RULE [dev_powstep B i] scaled in
+  REWRITE_RULE [EXP_1] scaled ;;
+
+let dev_add_eq th1 th2 =
+  MK_COMB (AP_TERM dev_add_tm th1, th2) ;;
+
+(* Mechanically combine a contiguous carry chain.  Equation i has the shape
+   `lhs_i + B * carry_i = rhs_i + prev_i`, with `prev_0` the incoming carry and
+   `prev_i = carry_{i-1}` for i > 0.  Returns the telescoped equation with the
+   final carry `carry_{n-1}` and incoming carry `prev_0` retained. *)
+let dev_weighted_carry_chain B eqs =
+  let decompose th =
+    let l, r = dest_eq (concl th) in
+    let li, lmul = dest_binop dev_add_tm l in
+    let bi, ci = dest_binop dev_mul_tm lmul in
+    if bi <> B then failwith "carry: base mismatch";
+    let ri, prev = dest_binop dev_add_tm r in
+    (li, ci, ri, prev) in
+  match eqs with
+  | [] -> failwith "carry: no equations"
+  | e0 :: rest0 ->
+      let (_, c0, _, _) = decompose e0 in
+      let rec loop cur i prev_carry rest =
+        match rest with
+        | [] -> cur
+        | ei :: tl ->
+            let (_, ci, _, previ) = decompose ei in
+            if previ <> prev_carry then failwith "carry: chain discontinuity";
+            let si = dev_scale_eq B i ei in
+            let comb = dev_add_eq cur si in
+            let cur' = CONV_RULE NUM_CANCEL_CONV comb in
+            loop cur' (i + 1) ci tl in
+      loop e0 1 c0 rest0 ;;
+
+let DEV_WEIGHTED_CARRY_TELESCOPE =
+  let B = `B:num` in
+  let ant =
+    `(v0:num) + (B:num) * (c0:num) = (u0:num) + (c:num) /\
+     (v1:num) + (B:num) * (c1:num) = (u1:num) + (c0:num) /\
+     (v2:num) + (B:num) * (c2:num) = (u2:num) + (c1:num) /\
+     (v3:num) + (B:num) * (c3:num) = (u3:num) + (c2:num)` in
+  let target =
+    `(v0:num) + (B:num) * (v1:num) + ((B:num) EXP 2) * (v2:num)
+       + ((B:num) EXP 3) * (v3:num) + ((B:num) EXP 4) * (c3:num)
+     = (u0:num) + (B:num) * (u1:num) + ((B:num) EXP 2) * (u2:num)
+       + ((B:num) EXP 3) * (u3:num) + (c:num)` in
+  let h = ASSUME ant in
+  let eq0 = CONJUNCT1 h in
+  let h1 = CONJUNCT2 h in
+  let eq1 = CONJUNCT1 h1 in
+  let h2 = CONJUNCT2 h1 in
+  let eq2 = CONJUNCT1 h2 in
+  let eq3 = CONJUNCT2 h2 in
+  let res = dev_weighted_carry_chain B [eq0; eq1; eq2; eq3] in
+  let lcur, rcur = dest_eq (concl res) in
+  let ltgt, rtgt = dest_eq target in
+  let lth = AC ADD_AC (dev_mk_eq ltgt lcur) in
+  let rth = AC ADD_AC (dev_mk_eq rcur rtgt) in
+  let eth = TRANS lth (TRANS res rth) in
+  let imp = DISCH ant eth in
+  let vlist = List.map (fun s -> mk_var(s,`:num`))
+    ["B";"v0";"v1";"v2";"v3";"u0";"u1";"u2";"u3";"c";"c0";"c1";"c2";"c3"] in
+  GENL vlist imp ;;
+
+(* XCII.607: terminal-carry condition.  The bounds below are the weighted-sum
+   bounds the fold-2 bridge supplies (F1 < E and w1 + c10 < E in XCII.598
+   section 18.1), not the weaker limb bounds.  The literal limb-only form with
+   `c < B` is not valid: e.g. for B = 2, v_i = 0, u_i = 1, c = 1 and
+   c0 = c1 = c2 = c3 = 1 satisfy every hypothesis yet c3 = 1.  The extra
+   headroom in `u0 + B*u1 + B^2*u2 + B^3*u3 + c` can reach B^4. *)
+let DEV_EXP4_POS =
+  let B = `B:num` in
+  let h = ASSUME `1 < (B:num)` in
+  let hpos = MP (SPEC B (ARITH_RULE `!B:num. 1 < B ==> 0 < B`)) h in
+  let hne = EQ_MP (SPEC B LT_NZ) hpos in
+  let neq40 = NUM_REDUCE_CONV
+    (dev_mk_eq (mk_small_numeral 4) (mk_small_numeral 0)) in
+  let eql = REWRITE_RULE[neq40; OR_CLAUSES]
+    (SPECL [mk_small_numeral 4; B] EXP_LT_0) in
+  let hpos4 = EQ_MP (SYM eql) hne in
+  GEN B (DISCH `1 < (B:num)` hpos4) ;;
+
+let DEV_CARRY_ZERO_MULT =
+  let E = `E:num` and c = `c:num` in
+  let h = ASSUME `0 < (E:num) /\ (E:num) * (c:num) < (E:num)` in
+  let hlt = CONJUNCT2 h in
+  let eq = REWRITE_RULE[MULT_CLAUSES]
+    (SPECL [E; c; mk_small_numeral 1] LT_MULT_LCANCEL) in
+  let lt1 = CONJUNCT2 (EQ_MP eq hlt) in
+  let hz = MP (SPEC c (ARITH_RULE `!c:num. c < 1 ==> c = 0`)) lt1 in
+  GENL [E; c]
+    (DISCH `0 < (E:num) /\ (E:num) * (c:num) < (E:num)` hz) ;;
+
+let DEV_CARRY_ZERO_BOUND =
+  let E = `E:num` and V = `V:num` and W = `W:num` and c = `c:num` in
+  let x = dev_mk_mul E c in
+  let ant =
+    `0 < (E:num) /\ (V:num) < (E:num) /\ (W:num) < (E:num) /\
+     (V:num) + (E:num) * (c:num) = (W:num)` in
+  let h = ASSUME ant in
+  let hE = CONJUNCT1 h in
+  let r1 = CONJUNCT2 h in
+  let hV = CONJUNCT1 r1 in
+  let r2 = CONJUNCT2 r1 in
+  let hW = CONJUNCT1 r2 in
+  let heq = CONJUNCT2 r2 in
+  let hle = MP (SPECL [V; x; W]
+    (ARITH_RULE `!v x w:num. v + x = w ==> x <= w`)) heq in
+  let hlt = MP (SPECL [x; W; E] LET_TRANS) (CONJ hle hW) in
+  let hz = MP (SPECL [E; c] DEV_CARRY_ZERO_MULT) (CONJ hE hlt) in
+  GENL [E; V; W; c] (DISCH ant hz) ;;
+
+let DEV_TERMINAL_CARRY_ZERO =
+  let B = `B:num` in
+  let ant =
+    `1 < (B:num) /\
+     ((v0:num) + (B:num) * (v1:num) + ((B:num) EXP 2) * (v2:num)
+        + ((B:num) EXP 3) * (v3:num)) < ((B:num) EXP 4) /\
+     ((u0:num) + (B:num) * (u1:num) + ((B:num) EXP 2) * (u2:num)
+        + ((B:num) EXP 3) * (u3:num) + (c:num)) < ((B:num) EXP 4) /\
+     (v0:num) + (B:num) * (c0:num) = (u0:num) + (c:num) /\
+     (v1:num) + (B:num) * (c1:num) = (u1:num) + (c0:num) /\
+     (v2:num) + (B:num) * (c2:num) = (u2:num) + (c1:num) /\
+     (v3:num) + (B:num) * (c3:num) = (u3:num) + (c2:num)` in
+  let tel_tm =
+    `((v0:num) + (B:num) * (v1:num) + ((B:num) EXP 2) * (v2:num)
+        + ((B:num) EXP 3) * (v3:num)) + (((B:num) EXP 4) * (c3:num))
+     = (u0:num) + (B:num) * (u1:num) + ((B:num) EXP 2) * (u2:num)
+        + ((B:num) EXP 3) * (u3:num) + (c:num)` in
+  let h = ASSUME ant in
+  let hB = CONJUNCT1 h in
+  let r1 = CONJUNCT2 h in
+  let hV = CONJUNCT1 r1 in
+  let r2 = CONJUNCT2 r1 in
+  let hW = CONJUNCT1 r2 in
+  let r3 = CONJUNCT2 r2 in
+  let eq0 = CONJUNCT1 r3 in
+  let r4 = CONJUNCT2 r3 in
+  let eq1 = CONJUNCT1 r4 in
+  let r5 = CONJUNCT2 r4 in
+  let eq2 = CONJUNCT1 r5 in
+  let eq3 = CONJUNCT2 r5 in
+  let tel = dev_weighted_carry_chain B [eq0; eq1; eq2; eq3] in
+  let lcur, rcur = dest_eq (concl tel) in
+  let ltgt, rtgt = dest_eq tel_tm in
+  let lth = AC ADD_AC (dev_mk_eq ltgt lcur) in
+  let rth = AC ADD_AC (dev_mk_eq rcur rtgt) in
+  let tel_eq = TRANS lth (TRANS tel rth) in
+  let (vt, eterm) = dest_binop dev_add_tm ltgt in
+  let (et, c3t) = dest_binop dev_mul_tm eterm in
+  let wt = rtgt in
+  let hEpos = MP (SPEC B DEV_EXP4_POS) hB in
+  let prem = CONJ hEpos (CONJ hV (CONJ hW tel_eq)) in
+  let hz = MP (SPECL [et; vt; wt; c3t] DEV_CARRY_ZERO_BOUND) prem in
+  let imp = DISCH ant hz in
+  let vlist = List.map (fun s -> mk_var(s,`:num`))
+    ["B";"v0";"v1";"v2";"v3";"u0";"u1";"u2";"u3";"c";"c0";"c1";"c2";"c3"] in
+  GENL vlist imp ;;
+

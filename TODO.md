@@ -22505,15 +22505,25 @@ existing components are composed in one live construction (see T11.102.14).
   that turns `A^T λ = e` into a kernel-checked close.
   *Acceptance:* a non-test path that solves for the combination and drives a real proof obligation to
   `hyp=0`, with the trace recorded; or the precise reason a given residual is outside its scope.
-- [ ] **T11.102.3 (P0)** **Certify the weighted carry-chain composition** for the fold-2 telescope:
+- [x] **T11.102.3 (P0)** **Certify the weighted carry-chain composition** for the fold-2 telescope:
   from `v_i + B*c_i = u_i + c_{i-1}` (i = 0..3, `c_{-1} = c`), construct the `1, B, B^2, B^3`
   combination, let the intermediate carries cancel, and certify
   `Σ B^i v_i + B^4 c_3 = Σ B^i u_i + c`.
   *Acceptance:* a kernel-checked lemma built from small equality/congruence and cancellation steps;
   explicitly **not** one monolithic `ARITH_TAC`/`REAL_ARITH`/`MESON_TAC` on the expanded goal.
-- [ ] **T11.102.4 (P0)** Prove the **terminal-carry condition** for the same telescope separately, from
+
+  **Done (2026-12-14, XCII.607).** `DEV_WEIGHTED_CARRY_TELESCOPE` (`hyp=0`, length 301) in
+  `research/dev-corpus/mod/dev_moduli_mod.ml` (and its generator `tools/dev_corpus_mod.py`), proved by
+  the OCaml helper `dev_weighted_carry_chain` scaling each equation by `B^i`, adding and cancelling
+  carries; no ARITH_TAC/REAL_ARITH/REAL_RING/MESON_TAC on any expanded goal.
+- [x] **T11.102.4 (P0)** Prove the **terminal-carry condition** for the same telescope separately, from
   the range constraints, rather than as part of the expanded arithmetic.
   *Acceptance:* a kernel-checked range lemma feeding T11.102.3, or the exact missing premise.
+
+  **Done (2026-12-14, XCII.607).** `DEV_TERMINAL_CARRY_ZERO` (`hyp=0`, length 336). The literal
+  limb-only bound form is **false** (counterexamples recorded); the proved form uses the weighted-sum
+  bounds the fold-2 bridge supplies (`Σ B^i v_i < B^4`, `Σ B^i u_i + c < B^4`), fed by
+  `DEV_EXP4_POS`, `DEV_CARRY_ZERO_MULT`, `DEV_CARRY_ZERO_BOUND`.
 - [ ] **T11.102.5 (P0)** **Close the variable-length modular reduction development corpus** using
   T11.102.3/4 — starting at L=4, then L=5, 6, 8.
   *Acceptance:* `status=checked`, `hyp=0`, `frees=0` on the corpus rows (kernel run, capped).
