@@ -94,8 +94,24 @@ class HfMirrorMapTests(unittest.TestCase):
 
     @unittest.skipUnless(os.path.isdir(MIRROR), "HF mirror clone is absent")
     def test_generation_is_deterministic(self):
-        first = hm.serialize(hm.build_map(str(ROOT), MIRROR))
-        second = hm.serialize(hm.build_map(str(ROOT), MIRROR))
+        document = json.loads(MAP_PATH.read_text(encoding="utf-8"))
+        mapped = document["mapped_through"]
+        first = hm.serialize(
+            hm.build_map(
+                str(ROOT),
+                MIRROR,
+                anchor_canonical=mapped["canonical"],
+                anchor_hf=mapped["hf"],
+            )
+        )
+        second = hm.serialize(
+            hm.build_map(
+                str(ROOT),
+                MIRROR,
+                anchor_canonical=mapped["canonical"],
+                anchor_hf=mapped["hf"],
+            )
+        )
         self.assertEqual(first, second)
         self.assertEqual(first, MAP_PATH.read_text(encoding="utf-8"))
 
@@ -113,15 +129,15 @@ class HfMirrorMapTests(unittest.TestCase):
             self.assertRegex(pair["canonical"], r"^[0-9a-f]{40}$")
             self.assertRegex(pair["hf"], r"^[0-9a-f]{40}$")
         self.assertEqual(
-            document["current_heads"]["staging"]["canonical"],
+            document["mapped_through"]["canonical"],
             pairs[-1]["canonical"],
         )
         self.assertEqual(
-            document["current_heads"]["staging"]["hf"],
+            document["mapped_through"]["hf"],
             pairs[-1]["hf"],
         )
         self.assertTrue(
-            document["current_heads"]["main"]["tree_equals_filtered_canonical_tree"]
+            document["main_mapping"]["tree_equals_filtered_canonical_tree"]
         )
 
     def test_count_mismatch_is_refused(self):
@@ -166,7 +182,7 @@ class HfMirrorMapTests(unittest.TestCase):
                 document["pairs"][0]["canonical"], document["pairs"][0]["hf"]
             )
             self.assertTrue(
-                document["current_heads"]["main"]["tree_equals_filtered_canonical_tree"]
+                document["main_mapping"]["tree_equals_filtered_canonical_tree"]
             )
 
     @unittest.skipUnless(os.path.isdir(MIRROR), "HF mirror clone is absent")
