@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Unit tests for the XCII.655 cmadd mutation generator helpers.
+
+Run: ``python3 research/experiments/xcii655/test_generator.py``
+"""
+
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve()
+REPO = HERE.parents[3]
+sys.path.insert(0, str(HERE.parent))
+import generate_cmadd_variants as gv  # noqa: E402
+
+
+class CmaddGeneratorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.original_source = gv.ORIGINAL_SRC.read_text()
+        cls.frozen_query = gv.FROZEN_QUERY.read_text()
+
+    def test_frozen_layout_tokens(self):
+        self.assertEqual(gv.parse_frozen_layout(self.frozen_query), (0x80, 0x7E))
+
+    def test_generated_original_query_is_identical(self):
+        self.assertEqual(
+            gv.generate_cmadd_query(self.frozen_query, 0x80, 0x7E),
+            self.frozen_query,
+        )
+
+    def test_generated_query_changes_only_layout_numerals(self):
+        query = gv.generate_cmadd_query(self.frozen_query, 0x81, 0x7F)
+        changed = [
+            (a, b)
+            for a, b in zip(self.frozen_query.splitlines(), query.splitlines())
+            if a != b
+        ]
+        self.assertEqual(len(changed), 2)
+        self.assertEqual(gv.parse_frozen_layout(query), (0x81, 0x7F))
+        # Entry pc + 0x1 is untouched, and so is every non-layout line.
+        self.assertIn("read RIP s = word(pc + 0x1)", query)
+        self.assertNotIn("word(pc + 0x7e)", query)
+        self.assertIn("word(pc + 0x7f)", query)
+
+    def test_register_permutations_are_five_sound_non_identity(self):
+        specs = list(gv.register_permutation_specs(self.original_source, 6551))
+        self.assertEqual(len(specs), 5)
+        original_lines = self.original_source.splitlines()
+        for spec in specs:
+            meta = spec["meta"]
+            roles = meta["role_map"]
+            self.assertNotEqual(roles, gv.ORIGINAL_FREE)
+            self.assertEqual(sorted(roles.values()), sorted(gv.FREE_REGS))
+            self.assertEqual(set(roles), set(gv.FREE_ROLES))
+            for reg in roles.values():
+                self.assertNotIn(reg, gv.FIXED_ABI.values())
+            self.assertEqual(
+                meta["alias_map"]["ishort"], gv.ALIAS32[roles["i"]])
+            self.assertEqual(
+                meta["alias_map"]["hshort"], gv.ALIAS32[roles["h"]])
+            changed_lines = {c["line"] for c in meta["changed_define_lines"]}
+            mutated_lines = spec["source"].splitlines()
+            self.assertEqual(len(mutated_lines), len(original_lines))
+            changed_actual = {
+                i + 1
+                for i, (a, b) in enumerate(zip(original_lines, mutated_lines))
+                if a != b
+            }
+            self.assertEqual(changed_actual, changed_lines)
+            for lineno in changed_lines:
+                self.assertRegex(
+                    mutated_lines[lineno - 1], r"^#define (i|h|r|hshort|ishort) ")
+            # Fixed ABI role defines remain literal.
+            for role, reg in gv.FIXED_ABI.items():
+                self.assertIn(f"#define {role} {reg}", spec["source"])
+
+    def test_identity_register_assignment_refused(self):
+        with self.assertRaises(RuntimeError):
+            gv.rewrite_cmadd_source(self.original_source, dict(gv.ORIGINAL_FREE))
+
+    def test_substitution_helper_finds_xor_site(self):
+        import subprocess
+        proc = subprocess.run(
+            ["/usr/bin/gcc", "-E", f"-I{gv.INCLUDE}", str(gv.ORIGINAL_SRC)],
+            capture_output=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        items = gv.am.parse(gv.am.clean_preprocessed(proc.stdout.decode()))
+        sites = gv.am.substitution_sites(items)
+        self.assertEqual(len(sites), 1)
+        self.assertEqual(sites[0]["kind"], "xor_to_mov")
+        self.assertEqual(sites[0]["original"].strip(), "xor r11, r11")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

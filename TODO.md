@@ -23386,13 +23386,25 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   wall-clock elapsed is not recoverable from stored logs. Historical receipts
   untouched; historical freeze_match cells unchanged (no sanctioned in-place refresh).
 
-- [ ] **T11.106.5 (P0) Run the held-out cmadd mutation generality test.**
+- [x] **T11.106.5 (P0) Run the held-out cmadd mutation generality test.**
   Using the existing madd held-out mutation tooling, generate variants for
   `x86.bignum_cmadd` (register renaming, instruction substitution, instruction
   scheduling), freeze the engine, run once jailed/capped, and report pass rates
   per class and total. Do not touch benchmark coverage. *Acceptance:* per-class
   counts and kernel-checked/refused/failed totals recorded in a receipt and the
   exposure/generality record; no synthesis claim beyond the measured result.
+
+  **Done (2026-12-15, XCII.655).** Fresh held-out seeds 6551/6552/6553 produced
+  18 distinct cmadd variants (5 register permutations, 12 schedule reorderings,
+  1 dead-flag substitution); frozen release engine (`emit_x86 be426c57…`,
+  Cargo.lock `3ff8a775…`) emitted **18/18** answers (249,701 B each). Sequential
+  sealed kernel checks: **2/18** checked (`schedule_reordering` 001 and 011:
+  status=checked, hyp=0, frees=0, mask=1,2,3, bound to variant object;
+  adjudicator expected `ObjectMismatch`); 16/18 left residual goals with no
+  verdict; register 0/5, schedule 2/12, substitution 0/1. No caps/timeouts.
+  Automatic footer: `kernel_sessions=73 elapsed_s=4063.584`. Honest weak/negative
+  generality signal: the cmadd template is not register-renaming robust and
+  closes only 2/12 held-out schedules. No coverage/synthesis claim.
 
 - [ ] **T11.106.6 (P0) Settle mirror provenance once and for all.**
   Fix the XCII.631 contradiction (section 2 says "no history was force-deleted"
