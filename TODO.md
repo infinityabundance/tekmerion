@@ -22975,6 +22975,18 @@ and cross-referenced items stay open.
   becomes actionable information. *Acceptance:* the finder returns the exact witness and a typed
   classification on a real out-of-span system (the captured montmul n=4 179/180 system or a faithful
   replay), with tests and no change to in-span certificates or emitted answers.
+
+  **Done (2026-12-15, XCII.630).** `linear_certificate.rs` now has `ObstructionWitness` (exact
+  rational `v` with `A v = 0`, `e^T v != 0`, independently checkable via `satisfies`),
+  `ObstructionClass` (missing machine-state relation, insufficient carry representation, missing
+  accumulator bound, dependency lost at composition, nonlinear/outside fragment, unclassified),
+  `ObstructionContext`, `Obstruction`, `ObstructionRefusal` (budget vs outside-fragment), and
+  `find_obstruction*` entry points using the existing budgets. `defect.rs` adds the typed residual
+  bridge (`obstruction_for_residual`, `AlgebraicResidual::obstruction`, refusing polynomial/`Z[B]`
+  relations explicitly). Deterministic classification rule recorded in receipt. New
+  `tests/obstruction_witness.rs` 6 passed; `--lib linear_certificate` 30 passed; `--lib arith` 379
+  passed; clippy clean; non-regression `total=30 diff=0`; census refreshed (identity columns only);
+  dashboard/CLAIMS regenerated and `--check` OK. Receipt `xcii630-obstruction-witness.md`.
 - [ ] **T11.105.5 (P0) Close the Montgomery multiplication abstraction gap using the parametric
   terminal-carry lemma.** Apply `DEV_WC_TEL_N` / `DEV_TERMINAL_CARRY_ZERO_N` to the montmul corpus at
   widths 4–9; if the widths close this yields a width-general Montgomery multiplication constructor

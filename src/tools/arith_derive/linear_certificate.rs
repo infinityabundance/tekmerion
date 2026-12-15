@@ -988,6 +988,472 @@ pub fn find_certificate(facts: &[LinearForm], target: &LinearForm) -> Certificat
         .unwrap_or_else(Certificate::from_budget)
 }
 
+// ---------------------------------------------------------------------------
+// Obstruction witnesses (T11.105.4)
+// ---------------------------------------------------------------------------
+//
+// When the target `e` is not in the row span of the fact matrix `A`, the
+// certificate search only reports `rank_with_target > rank_facts`.  The
+// obstruction API turns that negative answer into an exact rational witness
+// `v` in the right nullspace of `A` (`A v = 0`) with `e^T v != 0`, plus a typed
+// classification derived only from evidence the data actually carries.
+
+/// An exact rational obstruction witness `v` for an out-of-span target.
+///
+/// Rows are the facts (and the target) over the columns `atoms + constant`.
+/// The witness holds the nonzero atom coordinates in sorted atom order and the
+/// constant-column coordinate separately (zero unless a form carried a nonzero
+/// constant).  It satisfies, exactly over QQ,
+///
+/// ```text
+///     fact_i · v = 0   for every fact i,
+///     target · v = target_dot != 0.
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[must_use]
+pub struct ObstructionWitness {
+    /// The nonzero atom entries of `v`, sorted by atom name.
+    pub vector: Vec<(String, Fraction)>,
+    /// The constant-column entry of `v` (zero unless a form had a constant).
+    pub constant: Fraction,
+    /// The exact nonzero inner product `e^T v`.
+    pub target_dot: Fraction,
+    /// Elimination update steps used to construct the witness.
+    pub eliminations: u64,
+    /// Fill-in entries created while constructing the witness.
+    pub fill_in: u64,
+}
+
+impl ObstructionWitness {
+    /// The coordinate of `atom` in `v` (zero when absent).
+    pub fn coordinate(&self, atom: &str) -> Fraction {
+        self.vector
+            .iter()
+            .find(|(name, _)| name == atom)
+            .map(|(_, coefficient)| coefficient.clone())
+            .unwrap_or_default()
+    }
+
+    /// The exact inner product of a linear form's row with `v`.
+    pub fn dot(&self, form: &LinearForm) -> Fraction {
+        let mut total = form.constant().mul(&self.constant);
+        for (atom, coefficient) in &self.vector {
+            total = total.add(&form.coefficient(atom).mul(coefficient));
+        }
+        total
+    }
+
+    /// Independently check `A v = 0` for every fact and `e^T v != 0`.
+    pub fn satisfies(&self, facts: &[LinearForm], target: &LinearForm) -> bool {
+        !self.target_dot.is_zero()
+            && self.target_dot == self.dot(target)
+            && facts.iter().all(|fact| self.dot(fact).is_zero())
+    }
+
+    /// The atom names carrying a nonzero coordinate, in sorted order.
+    pub fn support(&self) -> Vec<&str> {
+        self.vector.iter().map(|(atom, _)| atom.as_str()).collect()
+    }
+
+    /// A stable text rendering of the witness.
+    pub fn render(&self) -> String {
+        let mut parts: Vec<String> = self
+            .vector
+            .iter()
+            .map(|(atom, coefficient)| format!("{} * {atom}", render_fraction(coefficient)))
+            .collect();
+        if !self.constant.is_zero() {
+            parts.push(format!("{} * 1", render_fraction(&self.constant)));
+        }
+        if parts.is_empty() {
+            parts.push("0".to_string());
+        }
+        format!(
+            "v = {}; e^T v = {}",
+            parts.join(" + "),
+            render_fraction(&self.target_dot)
+        )
+    }
+}
+
+fn render_fraction(value: &Fraction) -> String {
+    if value.denominator().is_one() {
+        format!("{}", value.numerator())
+    } else {
+        format!("{}/{}", value.numerator(), value.denominator())
+    }
+}
+
+/// The actionable class of a linear obstruction.
+///
+/// The linear data alone does not know routine semantics, so classification
+/// uses only: a caller's explicit context, the structural fact that a witness
+/// atom is absent from every fact, and documented atom-name tokens for the
+/// decoded arithmetic vocabulary.  When no such evidence exists the result is
+/// [`ObstructionClass::Unclassified`], never a guess.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ObstructionClass {
+    /// A witness atom occurs in the target but in no fact: a machine-state
+    /// relation needed to constrain it is missing from the fact matrix.
+    MissingMachineStateRelation,
+    /// A witness atom is a carry/borrow/bit-value atom, so the carried value is
+    /// not represented linearly across the target.
+    InsufficientCarryRepresentation,
+    /// A witness atom is a product/accumulator/overflow word atom, so a word
+    /// or accumulator bound (or the word's defining relation) is missing.
+    MissingAccumulatorBound,
+    /// The caller tagged a witness atom as lost at phase composition, or it
+    /// carries state-version/phase markers (`@0`, `@1`, `phase`, `stage`).
+    DependencyLostAtComposition,
+    /// Explicitly outside the linear fragment (nonlinear/residual boundary or
+    /// caller-declared), not a linear-information gap.
+    NonlinearOrOutsideFragment,
+    /// Linear insufficiency with no deterministic semantic evidence; the
+    /// witness is still valid, but the category is not guessed.
+    Unclassified,
+}
+
+/// Caller-supplied semantic context for obstruction classification.
+///
+/// It is intentionally explicit: nothing is inferred beyond the documented
+/// rules in [`classify_obstruction`].
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ObstructionContext {
+    /// True when the caller has established that the obligation is nonlinear or
+    /// otherwise outside the linear fragment.
+    pub nonlinear: bool,
+    /// Per-atom class tags supplied by the caller.  A tag is consulted only
+    /// when that atom has a nonzero coordinate in the witness vector.
+    pub atom_classes: BTreeMap<String, ObstructionClass>,
+}
+
+impl ObstructionContext {
+    /// Tag `atom` with an explicit class.
+    pub fn with_atom_class(mut self, atom: &str, class: ObstructionClass) -> ObstructionContext {
+        self.atom_classes.insert(atom.to_string(), class);
+        self
+    }
+
+    /// Mark the obligation as nonlinear / outside the linear fragment.
+    pub fn outside_linear_fragment(mut self) -> ObstructionContext {
+        self.nonlinear = true;
+        self
+    }
+}
+
+/// A certified obstruction: exact witness plus its deterministic class.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[must_use]
+pub struct Obstruction {
+    /// The exact rational witness `v`.
+    pub witness: ObstructionWitness,
+    /// The deterministic class selected by [`classify_obstruction`].
+    pub class: ObstructionClass,
+    /// The rule and evidence that selected `class` (stable diagnostic text).
+    pub rule: String,
+}
+
+/// Why an obstruction could not be returned.
+///
+/// A budget stop is NOT out-of-span: `Ok(None)` means in span, while
+/// `Err(ObstructionRefusal::Budget(_))` means the search stopped without
+/// deciding.  `OutsideLinearFragment` is the typed boundary for a polynomial/
+/// `Z[B]` relation that cannot be represented over QQ.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ObstructionRefusal {
+    /// A certificate budget stopped witness construction.
+    Budget(BudgetExceeded),
+    /// The source relation lies outside the rational linear-form fragment.
+    OutsideLinearFragment { detail: String },
+}
+
+impl ObstructionRefusal {
+    /// The obstruction class a non-budget refusal names, when it names one.
+    pub fn class(&self) -> Option<ObstructionClass> {
+        match self {
+            ObstructionRefusal::Budget(_) => None,
+            ObstructionRefusal::OutsideLinearFragment { .. } => {
+                Some(ObstructionClass::NonlinearOrOutsideFragment)
+            }
+        }
+    }
+}
+
+impl std::fmt::Display for ObstructionRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ObstructionRefusal::Budget(err) => {
+                write!(f, "obstruction search exceeded budget {:?}", err)
+            }
+            ObstructionRefusal::OutsideLinearFragment { detail } => {
+                write!(f, "relation is outside the linear fragment: {detail}")
+            }
+        }
+    }
+}
+
+/// Compute an exact rational obstruction witness with explicit budgets.
+///
+/// Returns `Ok(None)` when `target` is in the row span of `facts` (equivalently
+/// no `v` with `A v = 0` and `e^T v != 0` exists), `Ok(Some(witness))` when it
+/// is not, and `Err(ObstructionRefusal::Budget(_))` when a budget stopped the
+/// count.  The system solved is `A v = 0`, `e^T v = 1`; the free-variables-zero
+/// solution is an exact witness with `target_dot == 1`.
+///
+/// The atom, row, coefficient-bit, elimination and fill-in ceilings match
+/// [`find_certificate_with_budgets`] (the atom order is the same, including the
+/// constant column when any form carries a constant).
+pub fn obstruction_witness_with_budgets(
+    facts: &[LinearForm],
+    target: &LinearForm,
+    budgets: &Budgets,
+) -> Result<Option<ObstructionWitness>, ObstructionRefusal> {
+    let mut all: Vec<&LinearForm> = facts.iter().collect();
+    all.push(target);
+    let (atoms, include_const) = LinearForm::ordered_atoms(&all);
+    let width = atoms.len() + usize::from(include_const);
+    if atoms.len() as u64 > budgets.max_atoms {
+        return Err(ObstructionRefusal::Budget(BudgetExceeded {
+            kind: BudgetKind::MaxAtoms,
+            limit: budgets.max_atoms,
+            observed: atoms.len() as u64,
+        }));
+    }
+    if facts.len() as u64 > budgets.max_rows {
+        return Err(ObstructionRefusal::Budget(BudgetExceeded {
+            kind: BudgetKind::MaxRows,
+            limit: budgets.max_rows,
+            observed: facts.len() as u64,
+        }));
+    }
+    if width as u64 > budgets.max_rows {
+        return Err(ObstructionRefusal::Budget(BudgetExceeded {
+            kind: BudgetKind::MaxRows,
+            limit: budgets.max_rows,
+            observed: width as u64,
+        }));
+    }
+    let atom_index: BTreeMap<String, usize> = atoms
+        .iter()
+        .enumerate()
+        .map(|(index, atom)| (atom.clone(), index))
+        .collect();
+    let mut matrix: Vec<SparseRow> = facts
+        .iter()
+        .map(|fact| sparse_row(fact, &atom_index, include_const, atoms.len()))
+        .collect();
+    let mut rhs: Vec<Fraction> = vec![Fraction::zero(); facts.len()];
+    matrix.push(sparse_row(target, &atom_index, include_const, atoms.len()));
+    rhs.push(Fraction::one());
+    let mut work = EliminationWork::default();
+    let solution = match solve_linear_sparse(matrix, rhs, width, budgets, &mut work) {
+        Ok(solution) => solution,
+        Err(err) => return Err(ObstructionRefusal::Budget(err)),
+    };
+    let Some(solution) = solution else {
+        return Ok(None);
+    };
+    let mut vector: Vec<(String, Fraction)> = Vec::new();
+    for (index, atom) in atoms.iter().enumerate() {
+        let coefficient = solution[index].clone();
+        if !coefficient.is_zero() {
+            vector.push((atom.clone(), coefficient));
+        }
+    }
+    let constant = if include_const {
+        solution[atoms.len()].clone()
+    } else {
+        Fraction::zero()
+    };
+    let mut target_dot = target.constant().mul(&constant);
+    for (atom, coefficient) in &vector {
+        target_dot = target_dot.add(&target.coefficient(atom).mul(coefficient));
+    }
+    if target_dot.is_zero() {
+        // The exact solver cannot produce this for an inconsistent system; treat
+        // a zero dot as an in-span result rather than fabricating a witness.
+        return Ok(None);
+    }
+    let witness = ObstructionWitness {
+        vector,
+        constant,
+        target_dot,
+        eliminations: work.eliminations,
+        fill_in: work.fill_in,
+    };
+    debug_assert!(
+        witness.satisfies(facts, target),
+        "obstruction witness must satisfy A v = 0 and e^T v != 0 exactly"
+    );
+    Ok(Some(witness))
+}
+
+fn obstruction_class_priority(class: ObstructionClass) -> u8 {
+    match class {
+        ObstructionClass::NonlinearOrOutsideFragment => 0,
+        ObstructionClass::DependencyLostAtComposition => 1,
+        ObstructionClass::MissingAccumulatorBound => 2,
+        ObstructionClass::InsufficientCarryRepresentation => 3,
+        ObstructionClass::MissingMachineStateRelation => 4,
+        ObstructionClass::Unclassified => 5,
+    }
+}
+
+fn contains_any_token(atom: &str, tokens: &[&str]) -> bool {
+    let lower = atom.to_ascii_lowercase();
+    tokens.iter().any(|token| lower.contains(token))
+}
+
+/// Deterministically classify an obstruction witness.
+///
+/// # Rules (evaluated in this order)
+///
+/// 0. `context.nonlinear` selects `NonlinearOrOutsideFragment`.
+/// 1. Explicit per-atom tags in `context.atom_classes` for atoms in the witness
+///    support.  If several tagged support atoms disagree, the class with the
+///    highest fixed priority wins
+///    (`NonlinearOrOutsideFragment` > `DependencyLostAtComposition` >
+///    `MissingAccumulatorBound` > `InsufficientCarryRepresentation` >
+///    `MissingMachineStateRelation`), then the lexicographically smallest atom.
+/// 2. `MissingMachineStateRelation`: a support atom has a nonzero coefficient in
+///    `target` and a zero coefficient in every fact.
+/// 3. `InsufficientCarryRepresentation`: a support atom name contains `bitval`,
+///    `carry`, or `borrow` (case-insensitive substring).
+/// 4. `MissingAccumulatorBound`: a support atom name contains `prod`, `mul`,
+///    `accum`, `acc_`, or `overflow` (case-insensitive substring).
+/// 5. `DependencyLostAtComposition`: a support atom name contains `@0`, `@1`,
+///    `phase`, or `stage` (case-insensitive substring).
+/// 6. Otherwise `Unclassified`: linear insufficiency without semantic evidence.
+///
+/// The rule text returned alongside the class names the matching rule and atom
+/// so a caller can audit the decision.
+pub fn classify_obstruction(
+    witness: &ObstructionWitness,
+    facts: &[LinearForm],
+    target: &LinearForm,
+    context: &ObstructionContext,
+) -> (ObstructionClass, String) {
+    if context.nonlinear {
+        return (
+            ObstructionClass::NonlinearOrOutsideFragment,
+            "context:outside_linear_fragment".to_string(),
+        );
+    }
+    let mut support: Vec<&str> = witness
+        .vector
+        .iter()
+        .map(|(atom, _)| atom.as_str())
+        .collect();
+    support.sort();
+    support.dedup();
+
+    // Rule 1: explicit caller tags on support atoms.
+    let mut tagged: Option<(ObstructionClass, &str)> = None;
+    for atom in &support {
+        if let Some(class) = context.atom_classes.get(*atom) {
+            let better = match tagged {
+                None => true,
+                Some((current, current_atom)) => {
+                    obstruction_class_priority(*class) < obstruction_class_priority(current)
+                        || (obstruction_class_priority(*class)
+                            == obstruction_class_priority(current)
+                            && *atom < current_atom)
+                }
+            };
+            if better {
+                tagged = Some((*class, atom));
+            }
+        }
+    }
+    if let Some((class, atom)) = tagged {
+        return (class, format!("context:atom:{atom}"));
+    }
+
+    // Rule 2: a support atom constrained by no fact but needed by the target.
+    for atom in &support {
+        let in_target = !target.coefficient(atom).is_zero();
+        let in_some_fact = facts.iter().any(|fact| !fact.coefficient(atom).is_zero());
+        if in_target && !in_some_fact {
+            return (
+                ObstructionClass::MissingMachineStateRelation,
+                format!("structural:atom-absent-from-facts:{atom}"),
+            );
+        }
+    }
+
+    // Rules 3-5: documented decoded-vocabulary tokens on the witness support.
+    for (class, rule, tokens) in [
+        (
+            ObstructionClass::InsufficientCarryRepresentation,
+            "name:carry-token",
+            &["bitval", "carry", "borrow"][..],
+        ),
+        (
+            ObstructionClass::MissingAccumulatorBound,
+            "name:accumulator-token",
+            &["prod", "mul", "accum", "acc_", "overflow"][..],
+        ),
+        (
+            ObstructionClass::DependencyLostAtComposition,
+            "name:composition-token",
+            &["@0", "@1", "phase", "stage"][..],
+        ),
+    ] {
+        if let Some(atom) = support.iter().find(|atom| contains_any_token(atom, tokens)) {
+            return (class, format!("{rule}:{atom}"));
+        }
+    }
+
+    (
+        ObstructionClass::Unclassified,
+        "linear-insufficiency:no-matching-support-evidence".to_string(),
+    )
+}
+
+/// Find an obstruction with explicit budgets and classification context.
+///
+/// `Ok(None)` means the target is in span; `Ok(Some(_))` means it is out of
+/// span with a certified witness and class; `Err(Budget(_))` is a typed budget
+/// stop, distinct from both.
+pub fn find_obstruction_with_budgets(
+    facts: &[LinearForm],
+    target: &LinearForm,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<Obstruction>, ObstructionRefusal> {
+    let Some(witness) = obstruction_witness_with_budgets(facts, target, budgets)? else {
+        return Ok(None);
+    };
+    let (class, rule) = classify_obstruction(&witness, facts, target, context);
+    Ok(Some(Obstruction {
+        witness,
+        class,
+        rule,
+    }))
+}
+
+/// Find an obstruction with the default budgets and classification context.
+pub fn find_obstruction(
+    facts: &[LinearForm],
+    target: &LinearForm,
+) -> Result<Option<Obstruction>, ObstructionRefusal> {
+    find_obstruction_with_budgets(
+        facts,
+        target,
+        &ObstructionContext::default(),
+        &Budgets::default(),
+    )
+}
+
+/// Find an obstruction with default budgets and an explicit context.
+pub fn find_obstruction_with_context(
+    facts: &[LinearForm],
+    target: &LinearForm,
+    context: &ObstructionContext,
+) -> Result<Option<Obstruction>, ObstructionRefusal> {
+    find_obstruction_with_budgets(facts, target, context, &Budgets::default())
+}
+
 /// Render `sum_i mu_i * (fact_i)` as an infix HOL ring expression.
 ///
 /// `facts` are the HOL text of each fact's `lhs - rhs` (or any linear form).
@@ -1859,6 +2325,283 @@ mod tests {
         assert_eq!(
             cert.lambda.expect("integer"),
             vec![ExactInt::from_i64(3), ExactInt::from_i64(4)]
+        );
+    }
+
+    fn assert_exact_witness(
+        witness: &ObstructionWitness,
+        facts: &[LinearForm],
+        target: &LinearForm,
+    ) {
+        assert!(
+            !witness.target_dot.is_zero(),
+            "target dot must be nonzero: {}",
+            witness.render()
+        );
+        assert_eq!(
+            witness.target_dot,
+            witness.dot(target),
+            "target dot must match the returned vector"
+        );
+        for (index, fact) in facts.iter().enumerate() {
+            assert!(
+                witness.dot(fact).is_zero(),
+                "fact {index} is not orthogonal to the witness: {}",
+                witness.render()
+            );
+        }
+        assert!(witness.satisfies(facts, target));
+        let mut previous: Option<&str> = None;
+        for (atom, coefficient) in &witness.vector {
+            assert!(!coefficient.is_zero(), "vector entries are nonzero");
+            if let Some(prev) = previous {
+                assert!(prev < atom.as_str(), "witness support is sorted and unique");
+            }
+            previous = Some(atom.as_str());
+        }
+    }
+
+    #[test]
+    fn an_in_span_target_yields_no_obstruction_and_keeps_the_certificate() {
+        let (facts, target, _t, _c) = fold_facts(4);
+        let before = find_certificate(&facts, &target);
+        assert!(before.in_span());
+        let obstruction = find_obstruction(&facts, &target).expect("no budget stop");
+        assert!(
+            obstruction.is_none(),
+            "an in-span target must have no obstruction"
+        );
+        let after = find_certificate(&facts, &target);
+        assert_eq!(after.rank_facts, before.rank_facts);
+        assert_eq!(after.rank_with_target, before.rank_with_target);
+        assert_eq!(after.lambda, before.lambda);
+        assert_eq!(after.denominator, before.denominator);
+        assert_eq!(after.eliminations, before.eliminations);
+        assert_eq!(after.fill_in, before.fill_in);
+        assert!(after.in_span());
+        // The synthetic in-span fixture also has no obstruction.
+        let facts = vec![fact(&[("x", rat(2))]), fact(&[("x", rat(1))])];
+        let target = fact(&[("x", rat(1))]);
+        assert!(find_obstruction(&facts, &target).unwrap().is_none());
+        assert!(find_certificate(&facts, &target).in_span());
+    }
+
+    #[test]
+    fn an_out_of_span_target_yields_a_missing_state_relation_witness() {
+        let facts = vec![fact(&[("x", rat(2))]), fact(&[("x", rat(1))])];
+        let target = fact(&[("y", rat(1))]);
+        let cert = find_certificate(&facts, &target);
+        assert!(!cert.in_span());
+        let obstruction = find_obstruction(&facts, &target)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_exact_witness(&obstruction.witness, &facts, &target);
+        assert_eq!(obstruction.witness.coordinate("y"), rat(1));
+        assert_eq!(obstruction.witness.target_dot, rat(1));
+        assert_eq!(
+            obstruction.class,
+            ObstructionClass::MissingMachineStateRelation
+        );
+        assert_eq!(obstruction.rule, "structural:atom-absent-from-facts:y");
+    }
+
+    #[test]
+    fn dropping_the_terminal_carry_atom_yields_an_exact_obstruction_witness() {
+        let (facts, mut target, _t, _c) = fold_facts(4);
+        target.atom("z7", big(pow2(256)));
+        let cert = find_certificate(&facts, &target);
+        assert!(!cert.in_span());
+        let obstruction = find_obstruction(&facts, &target)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_exact_witness(&obstruction.witness, &facts, &target);
+        assert_eq!(obstruction.witness.target_dot, Fraction::one());
+        assert!(!obstruction.witness.vector.is_empty());
+        println!(
+            "fold terminal-carry obstruction: class={:?} rule={} {}",
+            obstruction.class,
+            obstruction.rule,
+            obstruction.witness.render()
+        );
+    }
+
+    #[test]
+    fn the_shift_fixture_before_the_shift_fact_has_an_exact_witness() {
+        let k = pow2(32);
+        let t = pow2(64);
+        let lsl = fact(&[("shl", rat(1)), ("lo", big(k.neg()))]);
+        let target = fact(&[("shl", rat(1)), ("x", big(k.neg())), ("hi", big(k.mul(&t)))]);
+        assert!(!find_certificate(std::slice::from_ref(&lsl), &target).in_span());
+        let obstruction = find_obstruction(std::slice::from_ref(&lsl), &target)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_exact_witness(&obstruction.witness, &[lsl], &target);
+        assert_eq!(
+            obstruction.class,
+            ObstructionClass::MissingMachineStateRelation
+        );
+    }
+
+    #[test]
+    fn a_carry_atom_witness_is_classified_as_insufficient_carry_representation() {
+        let carry = "bitval carry_s23";
+        let facts = vec![fact(&[(carry, rat(1)), ("s23", rat(1))])];
+        let target = fact(&[(carry, rat(1)), ("s23", rat(-1))]);
+        let obstruction = find_obstruction(&facts, &target)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_exact_witness(&obstruction.witness, &facts, &target);
+        assert_eq!(
+            obstruction.class,
+            ObstructionClass::InsufficientCarryRepresentation
+        );
+        assert_eq!(obstruction.rule, format!("name:carry-token:{carry}"));
+        assert_eq!(
+            obstruction.witness.coordinate(carry),
+            Fraction::new(ExactInt::one(), ExactInt::from_i64(2)).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_product_atom_witness_is_classified_as_a_missing_accumulator_bound() {
+        let prod = "prod_0_0";
+        let facts = vec![fact(&[(prod, rat(1)), ("w", rat(1))])];
+        let target = fact(&[(prod, rat(1)), ("w", rat(-1))]);
+        let obstruction = find_obstruction(&facts, &target)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_exact_witness(&obstruction.witness, &facts, &target);
+        assert_eq!(obstruction.class, ObstructionClass::MissingAccumulatorBound);
+        assert_eq!(obstruction.rule, format!("name:accumulator-token:{prod}"));
+    }
+
+    #[test]
+    fn an_obstruction_without_semantic_evidence_stays_unclassified() {
+        let facts = vec![fact(&[("u", rat(1)), ("v", rat(1))])];
+        let target = fact(&[("u", rat(1)), ("v", rat(-1))]);
+        let obstruction = find_obstruction(&facts, &target)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_exact_witness(&obstruction.witness, &facts, &target);
+        assert_eq!(obstruction.class, ObstructionClass::Unclassified);
+        assert_eq!(
+            obstruction.rule,
+            "linear-insufficiency:no-matching-support-evidence"
+        );
+    }
+
+    #[test]
+    fn explicit_context_distinguishes_composition_and_nonlinear_categories() {
+        let facts = vec![fact(&[("u", rat(1)), ("v", rat(1))])];
+        let target = fact(&[("u", rat(1)), ("v", rat(-1))]);
+        let context = ObstructionContext::default()
+            .with_atom_class("v", ObstructionClass::DependencyLostAtComposition);
+        let obstruction = find_obstruction_with_context(&facts, &target, &context)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_eq!(
+            obstruction.class,
+            ObstructionClass::DependencyLostAtComposition
+        );
+        assert_eq!(obstruction.rule, "context:atom:v");
+
+        let nonlinear = ObstructionContext::default().outside_linear_fragment();
+        let obstruction = find_obstruction_with_context(&facts, &target, &nonlinear)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_eq!(
+            obstruction.class,
+            ObstructionClass::NonlinearOrOutsideFragment
+        );
+        assert_eq!(obstruction.rule, "context:outside_linear_fragment");
+
+        // A tag on an atom outside the witness support is ignored.
+        let irrelevant = ObstructionContext::default()
+            .with_atom_class("not_in_witness", ObstructionClass::MissingAccumulatorBound);
+        let obstruction = find_obstruction_with_context(&facts, &target, &irrelevant)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_eq!(obstruction.class, ObstructionClass::Unclassified);
+
+        // State-version markers name the composition class without a tag.
+        let versioned_facts = vec![fact(&[("x@1", rat(1)), ("z", rat(1))])];
+        let versioned_target = fact(&[("x@1", rat(1)), ("z", rat(-1))]);
+        let obstruction = find_obstruction(&versioned_facts, &versioned_target)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_exact_witness(&obstruction.witness, &versioned_facts, &versioned_target);
+        assert_eq!(
+            obstruction.class,
+            ObstructionClass::DependencyLostAtComposition
+        );
+    }
+
+    #[test]
+    fn a_budget_stop_is_a_typed_refusal_and_not_an_in_span_none() {
+        let facts = vec![fact(&[("x", rat(2))]), fact(&[("x", rat(1))])];
+        let target = fact(&[("y", rat(1))]);
+        let atom_budget = Budgets {
+            max_atoms: 1,
+            ..Budgets::unlimited()
+        };
+        match obstruction_witness_with_budgets(&facts, &target, &atom_budget) {
+            Err(ObstructionRefusal::Budget(err)) => {
+                assert_eq!(err.kind, BudgetKind::MaxAtoms);
+                assert_eq!(err.limit, 1);
+                assert_eq!(err.observed, 2);
+            }
+            other => panic!("expected MaxAtoms budget refusal, got {other:?}"),
+        }
+        let work_budget = Budgets {
+            max_eliminations: 0,
+            ..Budgets::unlimited()
+        };
+        match find_obstruction_with_budgets(
+            &facts,
+            &target,
+            &ObstructionContext::default(),
+            &work_budget,
+        ) {
+            Err(ObstructionRefusal::Budget(err)) => {
+                assert_eq!(err.kind, BudgetKind::MaxEliminations)
+            }
+            other => panic!("expected MaxEliminations budget refusal, got {other:?}"),
+        }
+        assert!(find_obstruction(&facts, &target).unwrap().is_some());
+    }
+
+    #[test]
+    fn the_montmul_system_without_the_net_top_rows_has_an_exact_missing_relation_witness() {
+        let n = 4;
+        let (facts, target) = montmul_system(n);
+        let retained: Vec<LinearForm> = facts
+            .into_iter()
+            .filter(|f| {
+                f.atoms().all(|a| {
+                    !(a.starts_with("acarry_") && a.ends_with(&format!("_{}", 2 * n - 1)))
+                        && !(a.starts_with("borrow_") && a.ends_with(&format!("_{}", 2 * n - 1)))
+                })
+            })
+            .collect();
+        let cert = find_certificate(&retained, &target);
+        assert!(!cert.in_span());
+        let obstruction = find_obstruction(&retained, &target)
+            .expect("no budget stop")
+            .expect("out of span");
+        assert_exact_witness(&obstruction.witness, &retained, &target);
+        println!(
+            "montmul dropped net-top obstruction: class={:?} rule={} support={:?}",
+            obstruction.class,
+            obstruction.rule,
+            obstruction.witness.support()
+        );
+        assert_eq!(
+            obstruction.class,
+            ObstructionClass::MissingMachineStateRelation
+        );
+        assert_eq!(
+            obstruction.rule,
+            "structural:atom-absent-from-facts:acarry_0_7"
         );
     }
 }

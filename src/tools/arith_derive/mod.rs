@@ -121,9 +121,12 @@ pub use library_fact::{
 };
 pub use lift::*;
 pub use linear_certificate::{
-    conclusion_lemma, find_certificate, find_certificate_with_budgets, render_combination,
-    render_conclusion_step, render_scaled_certificate, BudgetExceeded, BudgetKind, Budgets,
-    Certificate, Fraction, LinearForm,
+    classify_obstruction, conclusion_lemma, find_certificate, find_certificate_with_budgets,
+    find_obstruction, find_obstruction_with_budgets, find_obstruction_with_context,
+    obstruction_witness_with_budgets, render_combination, render_conclusion_step,
+    render_scaled_certificate, BudgetExceeded, BudgetKind, Budgets, Certificate, Fraction,
+    LinearForm, Obstruction, ObstructionClass, ObstructionContext, ObstructionRefusal,
+    ObstructionWitness,
 };
 pub use literal_word::*;
 pub use madd_library::{

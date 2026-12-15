@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 272 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 226 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `159b5db62ee101698cce0a1c01d8b102095d4093e4baa4c1f4791a3ac514aa5d` (128 rows); x86 `0eef4a17dc670425325f6971c6a177c5209cb6e2e52e119b376abb67c14430db` (144 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `43582332304905c8df657e1dad0d0f744ac334a0`; emitter_source_sha256 `2b9c052faf7b5078ae96785d03fec84bf56f4e0c949dfab738b4a96e89d16290` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `cb16ba0cce879c7d8bd2caef46bf12e617bad38c59cc5d4b3fc73b9c65456891` (128 rows); x86 `dc189e4b1c15501aa0b0861f5daea33648e861399e63923761c32d6ee46cc2a0` (144 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `87e7a352e203d5a767409fc7fa36a8f448fb94ce`; emitter_source_sha256 `899de6d803d0487de1f66f12497b6f9b3a52d2580efd5a5133d9fd5ca6676702` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1933 open items in `TODO.md` (112 in review-intake sections; 26 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1931 open items in `TODO.md` (110 in review-intake sections; 24 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -85,7 +85,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 6 | 5 | 1 | 0 | 0 | 6 |
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 4 | 3 | 1 | 0 | 0 | 4 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 8 | 3 | 5 | 0 | 0 | 8 |
-| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 8 | 5 | 3 | 0 | 0 | 8 |
+| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 6 | 3 | 3 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -177,14 +177,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 - **T11.105.1 (P0; [ ] todo)** Fix the sealed verdict wording once, in the adjudicator's own output. `tools/sealed_capture.sh:688` prints `sealed: ADMITTED: kernel rc=$kernel_rc, adjudicator rc=0` for every kernel verdict, so development-corpus kernel checks (nobody admitted them) keep being labelled "ADMITTED" in new receipts (the review flags the mod verdicts' sealed line). Change the emitted line to `CHECKED` for a kernel verdict and keep admission wording only where an admission actually happened; update the parsers/tests that match it (`tools/evidence_dimensions.py`, `tools/re_adjudicate.py`, `tests/`)
   - **Acceptance:** a fresh kernel verdict line says `CHECKED`; no new receipt can print `ADMITTED` for a development kernel check; parsers/tests updated and green.
   - **Latest progress:** **Done (2026-12-15, XCII.628).** `tools/sealed_capture.sh` now prints `sealed: CHECKED: kernel rc=…, adjudicator rc=0` for a successful kernel verdict. Historical `sealed: ADMITTED:` capture logs still parse identically: `tools/evidence_dimensions.py` accepts both (`SEALED_VERDICT_RE`) and its synthetic fixture now emits `CHECKED`, `tools/re_adjudicate.py` accepts both. New regression test `tests/test_sealed_verdict_wording.py` (4 tests) passes; `evidence_dimensions.py --self-test` 95 cases ok; `current_evidence.py --check` 272/0/0; `evidence_lifecycle` 25/25. Receipt `xcii628-sealed-checked-wording.md`.
-
-- **T11.105.2 (P0; [ ] todo)** Mark the superseded `All 150 variants are kernel-checked` claim in `CHANGELOG.md`. The corrected accounting (XCII.533) is 123 individually checked variants and 27 unverified transfers (the updated README distinguishes them). Append an explicit supersession
-  - **Acceptance:** the old claim is visibly marked superseded with the corrected counts and receipt pointer; the historical text is retained.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.105.3 (P0; [ ] todo)** Machine-generated research dashboard and canonical current CLAIMS metrics. `TODO.md` is 1.75 MB and `research/CLAIMS.md` still reports the older 256-task population. Add a generator (`tools/research_dashboard.py`) deriving from canonical sources (`research/axis-a/coverage-summary.json`, `current-emission.csv`, `evidence-dimensions.csv`, `construction-exposure.json`, `sealed-reserve.json`, open TODO blockers) a `research/DASHBOARD.md` and JSON with canonical current metrics, active mathematical blockers, dependency relationships and acceptance criteria. Refresh/derive the current-population numbers in `research/CLAIMS.md` from the ledger (historical receipts stay immutable, historical numbers stay revision-labelled), and add a freshness test/check. Record the five independent scientific objectives (coverage, generality, efficiency, soundness, assurance) and the review's priority ordering
-  - **Acceptance:** the dashboard regenerates deterministically from the canonical ledger; no hand-typed current counts; CLAIMS current metrics match 272/898; a check fails if either drifts.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.105.4 (P0; [ ] todo)** Obstruction-directed certificate discovery. When the target is outside the span, `find_certificate` must produce a concrete insufficiency witness `v` with `A v = 0` and `e^T v != 0` (exact rational), plus a typed classification distinguishing at least: missing machine-state relation, insufficient carry representation, missing accumulator/word bound, dependency lost at phase composition, and genuinely nonlinear obligation outside the linear fragment. Integrate with residual analysis/DSFB (T11.102.8/T11.101.13) so mathematical failure becomes actionable information
   - **Acceptance:** the finder returns the exact witness and a typed classification on a real out-of-span system (the captured montmul n=4 179/180 system or a faithful replay), with tests and no change to in-span certificates or emitted answers.

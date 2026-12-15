@@ -172,31 +172,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "43582332304905c8df657e1dad0d0f744ac334a0": 272
+      "87e7a352e203d5a767409fc7fa36a8f448fb94ce": 272
     },
     "emission_path": {
       "standard": 272
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "159b5db62ee101698cce0a1c01d8b102095d4093e4baa4c1f4791a3ac514aa5d",
+        "emitter_sha256": "cb16ba0cce879c7d8bd2caef46bf12e617bad38c59cc5d4b3fc73b9c65456891",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "0eef4a17dc670425325f6971c6a177c5209cb6e2e52e119b376abb67c14430db",
+        "emitter_sha256": "dc189e4b1c15501aa0b0861f5daea33648e861399e63923761c32d6ee46cc2a0",
         "rows": 144
       }
     },
     "emitter_bytes_sha256": {
-      "0eef4a17dc670425325f6971c6a177c5209cb6e2e52e119b376abb67c14430db": 144,
-      "159b5db62ee101698cce0a1c01d8b102095d4093e4baa4c1f4791a3ac514aa5d": 128
+      "cb16ba0cce879c7d8bd2caef46bf12e617bad38c59cc5d4b3fc73b9c65456891": 128,
+      "dc189e4b1c15501aa0b0861f5daea33648e861399e63923761c32d6ee46cc2a0": 144
     },
     "emitter_sha256": {
-      "0eef4a17dc670425325f6971c6a177c5209cb6e2e52e119b376abb67c14430db": 144,
-      "159b5db62ee101698cce0a1c01d8b102095d4093e4baa4c1f4791a3ac514aa5d": 128
+      "cb16ba0cce879c7d8bd2caef46bf12e617bad38c59cc5d4b3fc73b9c65456891": 128,
+      "dc189e4b1c15501aa0b0861f5daea33648e861399e63923761c32d6ee46cc2a0": 144
     },
     "emitter_source_sha256": {
-      "2b9c052faf7b5078ae96785d03fec84bf56f4e0c949dfab738b4a96e89d16290": 272
+      "899de6d803d0487de1f66f12497b6f9b3a52d2580efd5a5133d9fd5ca6676702": 272
     },
     "matches": {
       "no": 46,
@@ -690,30 +690,6 @@
         "title": "Fix the sealed verdict wording once, in the adjudicator's own output. `tools/sealed_capture.sh:688` prints `sealed: ADMITTED: kernel rc=$kernel_rc, adjudicator rc=0` for every kernel verdict, so development-corpus kernel checks (nobody admitted them) keep being labelled \"ADMITTED\" in new receipts (the review flags the mod verdicts' sealed line). Change the emitted line to `CHECKED` for a kernel verdict and keep admission wording only where an admission actually happened; update the parsers/tests that match it (`tools/evidence_dimensions.py`, `tools/re_adjudicate.py`, `tests/`)"
       },
       {
-        "acceptance": "the old claim is visibly marked superseded with the corrected counts and receipt pointer; the historical text is retained.",
-        "id": "T11.105.2",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Mark the superseded `All 150 variants are kernel-checked` claim in `CHANGELOG.md`. The corrected accounting (XCII.533) is 123 individually checked variants and 27 unverified transfers (the updated README distinguishes them). Append an explicit supersession"
-      },
-      {
-        "acceptance": "the dashboard regenerates deterministically from the canonical ledger; no hand-typed current counts; CLAIMS current metrics match 272/898; a check fails if either drifts.",
-        "id": "T11.105.3",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Machine-generated research dashboard and canonical current CLAIMS metrics. `TODO.md` is 1.75 MB and `research/CLAIMS.md` still reports the older 256-task population. Add a generator (`tools/research_dashboard.py`) deriving from canonical sources (`research/axis-a/coverage-summary.json`, `current-emission.csv`, `evidence-dimensions.csv`, `construction-exposure.json`, `sealed-reserve.json`, open TODO blockers) a `research/DASHBOARD.md` and JSON with canonical current metrics, active mathematical blockers, dependency relationships and acceptance criteria. Refresh/derive the current-population numbers in `research/CLAIMS.md` from the ledger (historical receipts stay immutable, historical numbers stay revision-labelled), and add a freshness test/check. Record the five independent scientific objectives (coverage, generality, efficiency, soundness, assurance) and the review's priority ordering"
-      },
-      {
         "acceptance": "the finder returns the exact witness and a typed classification on a real out-of-span system (the captured montmul n=4 179/180 system or a faithful replay), with tests and no change to in-span certificates or emitted answers.",
         "id": "T11.105.4",
         "latest_progress": null,
@@ -1119,13 +1095,13 @@
         "blocked": 0,
         "heading": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
         "in_progress": 0,
-        "open": 8,
-        "p0": 5,
+        "open": 6,
+        "p0": 3,
         "p1": 3,
-        "todo": 8
+        "todo": 6
       }
     ],
-    "open_items_in_review_intakes": 112,
+    "open_items_in_review_intakes": 110,
     "priority_ordering": {
       "items": [
         {
@@ -1230,6 +1206,6 @@
     },
     "source": "TODO.md",
     "total_items": 3243,
-    "total_open_items": 1933
+    "total_open_items": 1931
   }
 }

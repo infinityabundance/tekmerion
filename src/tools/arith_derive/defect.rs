@@ -11,6 +11,10 @@ use super::expr::{
     OverflowChannel, Quantity, RegionWrites, ValueTerm,
 };
 use super::lift::{CheckedTheoremId, ObligationId};
+use super::linear_certificate::{
+    find_obstruction_with_budgets, Budgets, Fraction, LinearForm, Obstruction, ObstructionContext,
+    ObstructionRefusal,
+};
 use super::sum::{
     sum_over_bound, DischargedObligation, FormalProposition, LoopBound, ObligationRefusal,
     PropositionDigest, PropositionSource, SemanticContextId, Summation, SummationRefusal,
@@ -783,6 +787,123 @@ impl AlgebraicResidual {
             )
         })
     }
+
+    /// Request an obstruction witness explaining why this reduced residual is
+    /// not a QQ-linear consequence of `facts` (T11.105.4).
+    ///
+    /// This is the production residual-analysis entry point for the
+    /// certificate obstruction API: it converts the fact set and residual to
+    /// [`LinearForm`]s when they lie in the rational linear fragment (degree-1
+    /// monomials, integer-constant coefficients) and refuses with
+    /// [`ObstructionRefusal::OutsideLinearFragment`] otherwise.  `Ok(None)`
+    /// means the residual is in the linear span; `Ok(Some(_))` carries the
+    /// exact witness `A v = 0`, `e^T v != 0` and its deterministic class.
+    pub fn obstruction(
+        &self,
+        facts: &CertifiedFactSet,
+        context: &ObstructionContext,
+        budgets: &Budgets,
+    ) -> Result<Option<Obstruction>, ObstructionRefusal> {
+        obstruction_for_residual(facts, self, context, budgets)
+    }
+}
+
+/// Convert a defect-module [`LinearEquation`] into a [`LinearForm`] over QQ.
+///
+/// The rational linear-certificate fragment contains only degree-1 monomials
+/// with integer-constant coefficients (`Z`).  A polynomial `Z[B]` coefficient
+/// (for example a carry weighted by `B`) or a degree >= 2 monomial is genuinely
+/// outside that fragment; this conversion refuses with
+/// [`ObstructionRefusal::OutsideLinearFragment`] instead of dropping the weight
+/// or linearising silently (T11.105.4).  Distinct quantities that render to the
+/// same atom name are also refused rather than merged.
+pub fn linear_form_of_relation(
+    relation: &LinearEquation,
+) -> Result<LinearForm, ObstructionRefusal> {
+    let mut form = LinearForm::zero();
+    let mut seen: BTreeMap<String, Quantity> = BTreeMap::new();
+    for (monomial, coefficient) in relation.terms() {
+        let Some(quantity) = monomial.as_quantity() else {
+            return Err(ObstructionRefusal::OutsideLinearFragment {
+                detail: format!(
+                    "monomial `{}` has degree {}; only degree-1 monomials are in the rational linear fragment",
+                    monomial.render(),
+                    monomial.degree(),
+                ),
+            });
+        };
+        let Some(constant) = coefficient.as_constant() else {
+            return Err(ObstructionRefusal::OutsideLinearFragment {
+                detail: format!(
+                    "the coefficient of `{}` is `{}`, not an integer constant; the linear certificate fragment has rational coefficients without `B` dependence",
+                    quantity.render(),
+                    coefficient.render(Base::Symbol),
+                ),
+            });
+        };
+        let atom = quantity.render();
+        if let Some(previous) = seen.get(&atom) {
+            if previous != quantity {
+                return Err(ObstructionRefusal::OutsideLinearFragment {
+                    detail: format!("distinct quantities render to the same atom name `{atom}`"),
+                });
+            }
+        } else {
+            seen.insert(atom.clone(), quantity.clone());
+        }
+        if !constant.is_zero() {
+            form.atom(&atom, Fraction::from_exact_int(constant));
+        }
+    }
+    Ok(form)
+}
+
+/// Request a linear obstruction witness for raw [`LinearEquation`]s.
+///
+/// Refuses with [`ObstructionRefusal::OutsideLinearFragment`] when any fact or
+/// the target is outside the QQ linear fragment (see
+/// [`linear_form_of_relation`]), and with [`ObstructionRefusal::Budget`] when a
+/// budget stops the search.
+pub fn obstruction_for_linear_equations(
+    facts: &[LinearEquation],
+    target: &LinearEquation,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<Obstruction>, ObstructionRefusal> {
+    let forms: Vec<LinearForm> = facts
+        .iter()
+        .map(linear_form_of_relation)
+        .collect::<Result<_, _>>()?;
+    let target_form = linear_form_of_relation(target)?;
+    find_obstruction_with_budgets(&forms, &target_form, context, budgets)
+}
+
+/// Request a linear obstruction witness for a certified fact set and a target
+/// equation (the residual-analysis bridge).
+pub fn obstruction_for_fact_set(
+    facts: &CertifiedFactSet,
+    target: &LinearEquation,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<Obstruction>, ObstructionRefusal> {
+    let forms: Vec<LinearForm> = facts
+        .facts()
+        .iter()
+        .map(|fact| linear_form_of_relation(&fact.relation))
+        .collect::<Result<_, _>>()?;
+    let target_form = linear_form_of_relation(target)?;
+    find_obstruction_with_budgets(&forms, &target_form, context, budgets)
+}
+
+/// Request an obstruction witness for an [`AlgebraicResidual`] against the
+/// certified fact set that produced it (T11.105.4).
+pub fn obstruction_for_residual(
+    facts: &CertifiedFactSet,
+    residual: &AlgebraicResidual,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<Obstruction>, ObstructionRefusal> {
+    obstruction_for_fact_set(facts, residual.relation(), context, budgets)
 }
 
 /// The literal `F(s') - F(s)` of `invariant` under `transition`: rename the
