@@ -272,3 +272,4 @@ x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT,.bench/s2n-bignum/x86/curve2
 x86.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT,.bench/s2n-bignum/x86/secp256k1/bignum_mod_n256k1_4.o,28ea75adf169843586386c16356d2201ec9d7b4bbad27a44ae77ce3c11e6334b,sha256sum .bench/s2n-bignum/x86/secp256k1/bignum_mod_n256k1_4.o
 x86.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT,.bench/s2n-bignum/x86/sm2/bignum_mod_nsm2_4.o,8c34f18bd6d3473c5aa34be92dea82c079f2a9efe9da7732c1a0644ba089d5e2,sha256sum .bench/s2n-bignum/x86/sm2/bignum_mod_nsm2_4.o
 x86.bignum_cmadd.BIGNUM_CMADD_CORRECT,.bench/s2n-bignum/x86/generic/bignum_cmadd.o,88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1,sha256sum .bench/s2n-bignum/x86/generic/bignum_cmadd.o
+x86.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT,.bench/s2n-bignum/x86/p256/bignum_demont_p256.o,16e211b5f27780a7cdfb321a50af2730453d7f8ab079851129b7285c5fbfb47d,sha256sum .bench/s2n-bignum/x86/p256/bignum_demont_p256.o

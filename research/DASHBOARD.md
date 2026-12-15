@@ -14,33 +14,33 @@ Every value below is derived from committed repository files by the generator; n
 
 | Metric | Value | Measurement rule | Source |
 | --- | --- | --- | --- |
-| Ledger accepted coverage (Counter 1) | 273 / 898 (30.40%) | `status = official_accepted` in `coverage.csv` (retrospective development acceptance) | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Unsupported tasks | 625 | `status = unsupported` rows in `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Ledger accepted coverage (Counter 1) | 274 / 898 (30.51%) | `status = official_accepted` in `coverage.csv` (retrospective development acceptance) | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Unsupported tasks | 624 | `status = unsupported` rows in `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
 | Recorded official failures / superseded | 0 / 0 | `official_failure` and `superseded` fields | `research/axis-a/coverage-summary.json` |
-| Accepted by architecture | ARM 128 / 463; x86 145 / 435 | `by_arch` accepted counts, cross-checked against `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Provenance (accepted rows) | 124 structural / 78 ported / 71 mixed | `provenance` column over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Construction (accepted rows) | 229 generated / 44 transplanted / 0 unrecorded | construction prefix over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Solver split (accepted rows) | 204 solver-free / 69 solver-assisted | `solver` column over accepted rows | `research/axis-a/coverage.csv` |
+| Accepted by architecture | ARM 128 / 463; x86 146 / 435 | `by_arch` accepted counts, cross-checked against `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Provenance (accepted rows) | 124 structural / 78 ported / 72 mixed | `provenance` column over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Construction (accepted rows) | 230 generated / 44 transplanted / 0 unrecorded | construction prefix over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Solver split (accepted rows) | 205 solver-free / 69 solver-assisted | `solver` column over accepted rows | `research/axis-a/coverage.csv` |
 
 ### Emission census and reproduction
 
 | Metric | Value | Measurement rule | Source |
 | --- | --- | --- | --- |
-| Emission census rows | 273 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
-| Current-emission reproduction | matches yes 227 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `423b096004d55850f58ee4684e76489d6dcf21cf6d00a15d42563e8478f48274` (128 rows); x86 `ba9738b0bd8057196b37ae773857e99194a22b424ab104d6801b7e1d3c8a91d2` (145 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `8d1205a2a16cd14238cc4d8ebf670776ed7a8034`; emitter_source_sha256 `83d31a8ded921485c6a20a81b7bd04989676ca7dfad73fef4820b054bf2bc144` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emission census rows | 274 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
+| Current-emission reproduction | matches yes 228 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
+| Emitter identity by architecture | arm `8231527fb57a2235f5d1cf605412de028ba7aef381dc27a5f82852f84ce935b5` (128 rows); x86 `605301686e1a724c3c2b29c4efc223e0c4418395c57a0053ad97d87f7884b242` (146 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `c498985b49d5375158f87f3bc9f1017532b3a686`; emitter_source_sha256 `83d31a8ded921485c6a20a81b7bd04989676ca7dfad73fef4820b054bf2bc144` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
 | Metric | Value | Measurement rule | Source |
 | --- | --- | --- | --- |
-| Evidence-dimension records | 273 | row count of `evidence-dimensions.csv` | `research/axis-a/evidence-dimensions.csv` |
-| Evidence admission / closure flags | historically_accepted yes 273; valid_proof yes 273; dependency_closed yes 273; artifact_bound yes 273; statement_bound yes 273; revoked no 273; currently_admissible yes 273 | per-column value counts over all evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Currently reproducible | yes 227 / no 46 / unknown 0 | `currently_reproducible` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Independently constructed | yes 0 / no 45 / unknown 228 | `independently_constructed` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Engine freeze match | yes 19 / no 221 / unknown 33 | `engine_freeze_match` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Evidence-record completeness | 240 / 273 fully complete rows; 33 gap rows; 246 gaps across 17 components | `summary.fully_complete_rows`, `gap_rows`, `gaps`, `components` | `research/axis-a/evidence-record-completeness.json` |
+| Evidence-dimension records | 274 | row count of `evidence-dimensions.csv` | `research/axis-a/evidence-dimensions.csv` |
+| Evidence admission / closure flags | historically_accepted yes 274; valid_proof yes 274; dependency_closed yes 274; artifact_bound yes 274; statement_bound yes 274; revoked no 274; currently_admissible yes 274 | per-column value counts over all evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Currently reproducible | yes 228 / no 46 / unknown 0 | `currently_reproducible` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Independently constructed | yes 0 / no 45 / unknown 229 | `independently_constructed` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Engine freeze match | yes 19 / no 222 / unknown 33 | `engine_freeze_match` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Evidence-record completeness | 241 / 274 fully complete rows; 33 gap rows; 246 gaps across 17 components | `summary.fully_complete_rows`, `gap_rows`, `gaps`, `components` | `research/axis-a/evidence-record-completeness.json` |
 | Gap classes | permanently-unrecorded 231, policy-superseded 15, recoverable-from-stored-bytes 0 | `summary.class_counts` over recorded gaps | `research/axis-a/evidence-record-completeness.json` |
 
 ### Exposure, disclosure and reserve
@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1911 open items in `TODO.md` (90 in review-intake sections; 5 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1905 open items in `TODO.md` (84 in review-intake sections; 2 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -81,20 +81,13 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.98 — Review intake, 2026-12-13 (post-`01d182a`, relational arithmetic and the sealed-zero) | 7 | 6 | 1 | 0 | 0 | 7 |
 | T11.99 — Review intake, 2026-12-13 (post-`eea8052`, blocking gates and the private corpus) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.100 — Review intake, 2026-12-13 (post-`255e264`, the certificate finder) | 10 | 4 | 5 | 0 | 0 | 10 |
-| T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation) | 3 | 2 | 1 | 0 | 0 | 3 |
-| T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 1 | 1 | 0 | 0 | 0 | 1 |
+| T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation) | 0 | 0 | 0 | 0 | 0 | 0 |
+| T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 1 | 0 | 1 | 0 | 0 | 1 |
-| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 2 | 0 | 2 | 0 | 0 | 2 |
-| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 1 | 0 | 1 | 0 | 0 | 1 |
+| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
+| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)
-
-- **T11.102.14 (P0; [ ] todo)** Process rule from this review: no new diagnostic subsystem until T11.102.2/3/5 compose in one live construction. New receipts record composition, not coverage of failure modes
-  - **Acceptance:** the next N receipts after this one contain a construction, not a census.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.102.2` (done), `T11.102.3` (done), `T11.102.5` (done)
 
 #### T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)
 
@@ -104,21 +97,10 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)
 
-- **T11.104.14 (P1; [ ] todo)** Continue systematically towards 898/898 (priority 9), attacking by missing reusable capability rather than one routine at a time (see the leverage table in the afternoon review)
-  - **Acceptance:** coverage ledger advances under one frozen revision.
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.104.16 (P1; [ ] todo)** Progressively remove the remaining hand-authored tactic text by extracting its mathematical responsibilities into typed components (restates T11.103.8 in the light of the afternoon review)
   - **Acceptance:** the hand-authored count goes down with tests; no regression in emitted answers.
   - **Latest progress:** None recorded in the open item.
   - **References:** `T11.103.8` (open)
-
-#### T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)
-
-- **T11.105.8 (P1; [ ] todo)** Cross-referenced priority continuation. Keep the review's priority order visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2 obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing components compose (T11.102.14)
-  - **Acceptance:** each item has a receipt/status.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.102.14` (open), `T11.102.5` (done), `T11.102.9` (done), `T11.104.11` (done), `T11.104.13` (done), `T11.104.14` (open), `T11.104.7` (done), `T11.105.4` (done), `T11.105.5` (done)
 
 ## Dependency relationships
 
@@ -126,19 +108,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
-| `T11.102.14` | `T11.102.2` | done |
-| `T11.102.14` | `T11.102.3` | done |
-| `T11.102.14` | `T11.102.5` | done |
 | `T11.104.16` | `T11.103.8` | open |
-| `T11.105.8` | `T11.102.14` | open |
-| `T11.105.8` | `T11.102.5` | done |
-| `T11.105.8` | `T11.102.9` | done |
-| `T11.105.8` | `T11.104.11` | done |
-| `T11.105.8` | `T11.104.13` | done |
-| `T11.105.8` | `T11.104.14` | open |
-| `T11.105.8` | `T11.104.7` | done |
-| `T11.105.8` | `T11.105.4` | done |
-| `T11.105.8` | `T11.105.5` | done |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 
@@ -170,7 +140,7 @@ Derived from open `TODO.md` item `T11.105.8`; the same ordering is visible in th
 - **3.** complete variable-length modular reduction — `T11.102.5` (done), `T11.102.9` (done)
 - **4.** complete `cmadd` phase composition — `T11.104.11` (done)
 - **5.** schedule-independent arithmetic normalisation — `T11.104.7` (done)
-- **6.** systematic expansion to 898/898 — `T11.104.14` (open)
+- **6.** systematic expansion to 898/898 — `T11.104.14` (done)
 - **Parallel:** executable checker soundness/refinement — `T11.104.13` (done)
 - **Rule:** No new diagnostic subsystem before existing components compose (T11.102.14).
 

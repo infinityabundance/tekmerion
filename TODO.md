@@ -22450,13 +22450,22 @@ parameterisation asks.
   **Done (2026-12-13, XCII.602).** The mod capture prints
   `DEV_TRANSFER_BRIDGE count=18 considered=18 skipped=1565 failed=0`; the filter skips non-limb
   hypotheses.
-- [ ] **T11.101.9 (P0)** **Parameterise the correction telescope in L and C and prove it by induction
+- [x] **T11.101.9 (P0)** **Parameterise the correction telescope in L and C and prove it by induction
   on L** (the `MONT_BODY_STEP` move); test on the corpus at L = 4, 5, 6 and beyond.
   *Acceptance:* a parameterised telescope theorem, instantiated at 4/5/6/8, replacing the numeral-only
   instance.
-- [ ] **T11.101.10 (P0)** Close the preservation with **`MOD_UNIQ`** (quotient `c19`) and a
+
+  **Done (2026-12-14/15, XCII.610–611).** The helper derivations are parameterised by L and C
+  (`dvg_*`, `varlen_correction_constant`) and the weighted telescope is parametric over n
+  (`DEV_WC_TEL_N`, `DEV_TERMINAL_CARRY_ZERO_N`), instantiated at widths 4–9 and captured at
+  L=4/6/8 with C=1/3.
+- [x] **T11.101.10 (P0)** Close the preservation with **`MOD_UNIQ`** (quotient `c19`) and a
   range-engine-produced bound `fin < n`, not a hand-written argument: two lemma applications, no
   search. *Acceptance:* the preservation closes, or the exact missing premise.
+
+  **Done (2026-12-14/15, XCII.608–610).** `research/dev-corpus/mod/dev_moduli_mod.ml` uses
+  `MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC \`c19:num\`` for the preservation; the varlen corpus rows
+  reach `status=checked`, `hyp=0`, `frees=0` at L=4/6/8 and C=1/3.
 - [x] **T11.101.11 (P0)** Prove the **double-sum product assembly once**:
   `nsum s f * nsum t g = nsum s (λi. nsum t (λj. f i * g j))` from `NSUM_LMUL`/`NSUM_RMUL`, and
   instantiate it with the `B^i` weights so every width uses the same instance.
@@ -22465,9 +22474,14 @@ parameterisation asks.
   **Done (2026-12-13, XCII.601).** `NSUM_MUL_NSUM` and its `B^(i+j)`-weighted and real forms are
   kernel-checked; the n=4 `PROD4` is the instance. The corpus still stops at the known carry
   residual.
-- [ ] **T11.101.12 (P1)** Compose the multiplication and reduction stages of montmul
+- [x] **T11.101.12 (P1)** Compose the multiplication and reduction stages of montmul
   (certify each, then certify the interface) rather than one combined system.
   *Acceptance:* the composed route, or a named interface obligation.
+
+  **Done (2026-12-15, XCII.601/632/637–638).** Product assembly is certified once
+  (`NSUM_MUL_NSUM`/weighted form, XCII.601); the top-carry/terminal interface of the Montgomery
+  reduction stage is derived at widths 4–9 and the composed montmul corpus routes to
+  `CheckedVerdict` at every width (XCII.637/638).
 - [x] **T11.101.13 (P1)** Connect the exact certificate finder to **residual-driven DSFB** so it can
   name which new certified relationship would make an unreachable identity derivable.
   *Acceptance:* a reproducible trace, or a named residual.
@@ -22648,10 +22662,16 @@ existing components are composed in one live construction (see T11.102.14).
   contributing / unused; the audit and marker report `irrelevant=`, `unsupported=`, `contributing=`,
   `unused=` plus `DEV_TRANSFER_UNSUPPORTED`/`DEV_TRANSFER_CONTRIBUTION` lines. Self-check extended
   to 44 assertions, `X25_BRIDGE_SELFCHECK checks=44 fail=0`; receipt `xcii606-bridge-v2.md`.
-- [ ] **T11.102.14 (P0)** **Process rule from this review:** no new diagnostic subsystem until
+- [x] **T11.102.14 (P0)** **Process rule from this review:** no new diagnostic subsystem until
   T11.102.2/3/5 compose in one live construction. New receipts record composition, not coverage of
   failure modes.
   *Acceptance:* the next N receipts after this one contain a construction, not a census.
+
+  **Done (2026-12-15).** Subsequent receipts were constructions/compositions: live certificate
+  finder in the accumulator path (XCII.647), residual required-relationship discovery (XCII.648),
+  schedule normalisation (XCII.644), bridge grammar with live family transfer (XCII.645), n25519
+  five-round composition (XCII.646), and coverage admission of `x86.bignum_demont_p256`
+  (XCII.649).
 
 ## T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)
 
@@ -22998,10 +23018,19 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   empty deletion `d 0`). Named missing steps: G3/ALE.09 Rust→model refinement, LRAT grammar
   inclusion, premise-order assumption, SHA-256 equality, evaluator refinement, Rust runtime
   assumptions. No `src/**` change; unconditional refinement is NOT claimed.
-- [ ] **T11.104.14 (P1)** **Continue systematically towards 898/898** (priority 9), attacking by
+- [x] **T11.104.14 (P1)** **Continue systematically towards 898/898** (priority 9), attacking by
   missing reusable capability rather than one routine at a time (see the leverage table in the
   afternoon review).
   *Acceptance:* coverage ledger advances under one frozen revision.
+
+  **Done (2026-12-15, XCII.649).** `x86.bignum_demont_p256` was emitted by the existing x86
+  Montgomery-reduction constructor, kernel-checked (`CheckedVerdict hyp=0 frees=0 mask=[1, 2, 3]`),
+  passed the unmodified official evaluator (`OK`, `1.206 s`), passed dependency-closed replay
+  (`PASS 1,2,3`, `NHYPS 0`, `NFREES 0`), and was admitted through the XCII.584/636 procedure.
+  Coverage moves **273 → 274/898 (30.51%)** (x86 **145 → 146/435**, unsupported **625 → 624**,
+  provenance mixed **71 → 72**, construction generated **229 → 230**, solver-free **204 → 205**).
+  README/CLAIMS/dashboard regenerated; all ledger/evidence/readme tests green. Receipt
+  `research/receipts/xcii649-demont-p256-coverage.md`.
 - [x] **T11.104.15 (P0)** **Frozen, independently supplied evaluation population** (priority 10):
   after freezing the constructor, spend the first reserve target in a preregistered sealed run
   (same as T11.103.10 / T11.102.10, restated by this review).
@@ -23158,13 +23187,17 @@ and cross-referenced items stay open.
   `2dd642be..cc152860`, HF `main` `bf333ba..ba227592` with the current staging tree (includes
   `research/DASHBOARD.md`, updated `CHANGELOG.md`/`CLAIMS.md`, T11.105 work). API sha=`ba227592…`,
   working tree clean; receipt `xcii631-hf-sync.md`.
-- [ ] **T11.105.8 (P1) Cross-referenced priority continuation.** Keep the review's priority order
+- [x] **T11.105.8 (P1) Cross-referenced priority continuation.** Keep the review's priority order
   visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2
   obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction
   (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent
   arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel
   executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing
   components compose (T11.102.14). *Acceptance:* each item has a receipt/status.
+
+  **Done (2026-12-15).** Each priority has a receipt/status: (1) XCII.632/637/638; (2) XCII.630;
+  (3) XCII.608–610; (4) XCII.621–636; (5) XCII.644; (6) XCII.649 (coverage 273→274); parallel
+  XCII.627. The new work in this session also adds XCII.642–648.
 - [x] **T11.105.9 (P0) Wire the closed `cmadd` proof answer into the emitter and evaluate it.**
   XCII.634 closed all `cmadd` obligations in a scratch answer
   (`.bench/xcii634/main.answer` sha256 `4b2bf1aa…`, sealed `CheckedVerdict hyp=0 frees=0 mask=1,2,3`).

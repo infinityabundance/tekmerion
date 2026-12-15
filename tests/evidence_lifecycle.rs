@@ -181,7 +181,7 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the committed construction record must validate; output:\n{generation_report}"
     );
     assert!(
-        generation_report.contains("independently_constructed: yes=0 no=45 unknown=228"),
+        generation_report.contains("independently_constructed: yes=0 no=45 unknown=229"),
         "the new rows' hand-guided construction must stay unknown in the \
          census; output:\n{generation_report}"
     );
@@ -192,8 +192,8 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
     // 227 rows reproduce; the 46 `no` are the 44 transplanted rows plus the two
     // generated madd rows with recorded supersession.
     assert!(
-        generation_report.contains("currently_reproducible: yes=227 no=46 unknown=0"),
-        "the reproducibility census must move with the 273-row population and \
+        generation_report.contains("currently_reproducible: yes=228 no=46 unknown=0"),
+        "the reproducibility census must move with the 274-row population and \
          the refreshed emitter source; output:\n{generation_report}"
     );
     assert_eq!(
@@ -202,14 +202,14 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the 256th row's known-emitter negative must stay no, not unknown"
     );
     assert!(
-        generation_report.contains("currently_admissible: yes=272 no=1 unknown=0"),
+        generation_report.contains("currently_admissible: yes=273 no=1 unknown=0"),
         "the 256th row's construction must be unbound (so it stays not \
          admissible) and the p256k1 demont row is bound; output:\n{generation_report}"
     );
     assert!(
         generation_report.contains(
-            "observation_denominator 240 admitted, 33 refused, of 273 \
-             (benchmark 240/273, extra 0/0)"
+            "observation_denominator 241 admitted, 33 refused, of 274 \
+             (benchmark 241/274, extra 0/0)"
         ),
         "the observation denominator must be reported exactly, split into the \
          benchmark population and the extra (non-benchmark) observations; \
