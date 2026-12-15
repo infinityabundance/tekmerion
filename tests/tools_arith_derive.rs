@@ -7085,26 +7085,32 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
         !answer.contains("read RDX s = word c"),
         "the clobbered RDX must not be an invariant conjunct: {answer}"
     );
-    // T11.91.4: the exit transformation is attached to the *exit* premise by
-    // identity, not to the first `ALL_TAC` (the initialisation premise).  The
-    // principal `THENL` is [boundary; initialisation; preservation; back-edge;
-    // exit], so the tail induction must sit in the final slot.
+    // T11.91.4 / XCII.621-635: the principal `THENL` is [boundary;
+    // initialisation; preservation; back-edge; exit].  The initialisation and
+    // preservation premises are now closed (XCII.621-625), the back edge is
+    // fail-closed and the exit route carries the tail induction last.
     assert!(
-        answer.contains("THENL [ ASM_ARITH_TAC ; ALL_TAC ; ALL_TAC ; (fun g -> try (X_GEN_TAC"),
-        "the back edge is the fourth premise: {answer}"
+        answer.contains("THENL [ ASM_ARITH_TAC ; (fun g -> try\n  (ASM_CASES_TAC `p < n`"),
+        "the principal initialisation is closed by the two-branch proof: {answer}"
     );
     assert!(
         answer.contains("CMADD_PBACK_FAIL"),
         "the principal back edge is fail-closed: {answer}"
     );
     assert!(
-        answer
-            .contains("ALL_TAC g)) ; (fun g -> try (ENSURES_WHILE_PADOWN_TAC `(p - MIN p n) - 1`"),
+        answer.contains(
+            "ALL_TAC g)) ;\n        SUBGOAL_THEN `2 <= p - MIN p n` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN\n ENSURES_WHILE_PADOWN_TAC `(p - MIN p n) - 1`"
+        ),
         "the exit branch is the last premise: {answer}"
     );
+    let pback = answer
+        .find("CMADD_PBACK_FAIL")
+        .expect("the principal back edge is present");
+    let after_pback = &answer[pback..];
     assert!(
-        !answer.contains("THENL [ ASM_ARITH_TAC ; (fun g -> try"),
-        "the exit transformation must not land on the initialisation premise: {answer}"
+        after_pback.contains("ENSURES_WHILE_PADOWN_TAC `(p - MIN p n) - 1`")
+            && after_pback.contains("CMADD_EXIT_ROUTE_REFUSED"),
+        "the exit transformation follows the back edge: {answer}"
     );
     // The exit branch is the decoded tail loop induction over the remaining
     // `p - MIN p n` limbs, with the carried identity as its invariant.
@@ -7127,8 +7133,19 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
     // the sealed load path), not loaded from `CMADD_TERMINAL`.  It is wrapped
     // fail-closed, so a refused terminal reverts rather than misapplies.
     assert!(
-        answer.contains("THENL [ ALL_TAC ; ALL_TAC ; ALL_TAC ; (fun g -> try (X_GEN_TAC"),
-        "the tail back edge is the fourth premise: {answer}"
+        answer.contains("THENL [ ASM_ARITH_TAC ; (fun g -> try (\n  CMADD_MARK \"R2_START\""),
+        "the tail initialisation and preservation are closed and the back edge is fourth: {answer}"
+    );
+    // XCII.632-634: the `MIN p n = 1` branch is closed by the exit-route split
+    // and the single-branch capture tactic.
+    assert!(
+        answer.contains("ASM_CASES_TAC `MIN p n = 1` THENL [ (fun g -> try ("),
+        "the `MIN p n = 1` case is closed: {answer}"
+    );
+    assert!(
+        answer.contains("CMADD_M1_CAPTURE_TAC `p = 1`")
+            && answer.contains("CMADD_M1_CAPTURE_TAC `n = 1`"),
+        "the single-branch equality is captured: {answer}"
     );
     assert!(
         answer.contains("CMADD_TBACK_FAIL"),
@@ -7172,10 +7189,27 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
         answer.contains("ASM_REWRITE_TAC[lowdigits; highdigits; GSYM BIGNUM_FROM_MEMORY_BYTES]"),
         "the terminal closes the bytes/bignum equality: {answer}"
     );
+    // The route tactic itself remains solver-free (`MESON` appears only in
+    // the committed arithmetic lemma proof in the prelude, not in the route).
+    let route_start = answer
+        .find("(fun g ->\n  try\n    (W64_GEN_TAC")
+        .expect("the emitted route tactic is present");
+    let route_end = route_start
+        + answer[route_start..]
+            .find(") g\n  with e ->")
+            .expect("the emitted route tactic terminates");
     assert_eq!(
-        answer.matches("MESON").count(),
+        answer[route_start..route_end].matches("MESON").count(),
         0,
-        "the emitted answer carries no MESON: {answer}"
+        "the emitted route tactic carries no MESON: {}",
+        &answer[route_start..route_end]
+    );
+    // XCII.635: the production emitter reproduces the verified kernel-checked
+    // artifact deterministically.
+    assert_eq!(
+        sha256_hex(answer.as_bytes()),
+        "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+        "the emitted cmadd answer must match the sealed verified artifact"
     );
 }
 

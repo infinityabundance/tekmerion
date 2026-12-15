@@ -51,6 +51,7 @@ mod accumulator;
 mod branch;
 mod certification;
 mod check;
+mod cmadd;
 mod coarsen;
 mod configs;
 mod construct;
@@ -97,6 +98,11 @@ pub use accumulator::*;
 pub use branch::*;
 pub use certification::*;
 pub use check::*;
+pub use cmadd::{
+    cmadd_assembled_answer_from_repo, cmadd_library_from_repo, cmadd_route_tactic_from_repo,
+    let_chain_from_script, CmaddRoles, CmaddTacticParams, CMADD_LIBRARY_SCRIPT,
+    CMADD_M1_LIBRARY_SCRIPT, CMADD_TACTIC_TEMPLATE,
+};
 pub use coarsen::*;
 pub use configs::*;
 pub use construct::*;

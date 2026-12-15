@@ -16653,132 +16653,70 @@ fn outer_loop_partial_tactic(
     ))
 }
 
-/// T11.89.22 follow-up: the verified zero-trip close for the `cmadd` shape.
-///
-/// The first pre-loop guard (the `test`/`je` before the principal head) jumps
-/// straight to the statement's exit when `MIN p n = 0`.  That path is
-/// straight-line, so it is simulated with `X86_STEPS_TAC`; the branch condition
-/// is symbolic (`if p < 0 ...` when `n = 0`, `if 0 < n ...` when `p = 0`), so the
-/// concrete `RIP` after the guard is asserted from the state assumptions before
-/// the target instruction is stepped.  The remaining digit identity closes from
-/// `a = 0`/`d = 0` (the zero-length source) and the destination bound, with the
-/// direct `MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND` (no `MESON`).  Returns
-/// `None` (fail closed) unless the decoded slice has the exact guard/target/exit
-/// structure.
-#[allow(clippy::too_many_arguments)]
-fn cmadd_zero_trip_close(
+/// XCII.635: read the statement roles of the decoded `cmadd` route from the
+/// parsed statement itself.  The five word variables come from `C_ARGUMENTS`,
+/// and the two remaining `num` variables are the destination `d` and the
+/// operand `a`; no routine or task name is consulted.
+fn cmadd_roles(spec: &Spec, query: &str) -> Result<arith_derive::CmaddRoles> {
+    let words = c_arguments(query).ok_or_else(|| {
+        EmitError::Other("the cmadd answer needs the C_ARGUMENTS word list".to_string())
+    })?;
+    if words.len() != 5 {
+        return other("the cmadd answer expects five argument words");
+    }
+    let word_vars: BTreeSet<String> = words.iter().cloned().collect();
+    let non_words: Vec<&String> = spec
+        .variables
+        .iter()
+        .filter(|v| !word_vars.contains(*v))
+        .collect();
+    if non_words.len() < 2 {
+        return other("the cmadd answer expects two bignum values");
+    }
+    Ok(arith_derive::CmaddRoles {
+        p: words[0].clone(),
+        z: words[1].clone(),
+        c: words[2].clone(),
+        n: words[3].clone(),
+        x: words[4].clone(),
+        d: non_words[0].clone(),
+        a: non_words[1].clone(),
+    })
+}
+
+/// The decoded target of the pre-loop guard branch (the zero-trip exit point
+/// asserted before the guard is stepped).  Declines rather than guessing when
+/// the decoded slice does not carry that branch/target pair.
+fn cmadd_guard_target(
     arch: &str,
-    exec: &str,
     plan: &shape::LoopPlan,
-    query: &str,
     steps: &[derive::Step],
-    p: &str,
-    z: &str,
-    n: &str,
-    d: &str,
-    a: &str,
-) -> Option<String> {
+) -> Option<i64> {
     if arch != "x86" {
         return None;
     }
-    let mut guard = None;
-    for (index, step) in steps.iter().enumerate().take(plan.head_step) {
-        if is_control_branch(&step.mnemonic) {
-            guard = Some(index);
-            break;
-        }
-    }
-    let guard = guard?;
-    let target_idx = branch_target_index(steps, guard, arch)?;
-    let target_off = steps.get(target_idx)?.address;
-    let exit_off = short_exit_offset(query)? as i64;
-    let exit_idx = steps.iter().position(|step| step.address == exit_off)?;
-    if exit_idx <= target_idx {
-        return None;
-    }
-    let post_steps = exit_idx - target_idx;
-    // The decoded slice may include the unexecuted prologue (`push`) before the
-    // statement's entry; the dynamic step count starts at the entry, so subtract
-    // the entry's position.
-    let entry = short_entry_offset(query)? as i64;
-    let first = steps.iter().position(|step| step.address >= entry)?;
-    if guard < first {
-        return None;
-    }
-    let zero_pre = guard + 1 - first;
-    let state = format!("s{zero_pre}");
-    let step_lo = zero_pre + 1;
-    let step_hi = zero_pre + post_steps;
-    let steps_tac = if post_steps == 1 {
-        format!("[{step_lo}]")
-    } else {
-        format!("({step_lo}--{step_hi})")
-    };
-    let init = "REWRITE_TAC(!simulation_precanon_thms) THEN ENSURES_INIT_TAC \"s0\" THEN ";
-    let pre = format!("X86_STEPS_TAC {exec} (1--{zero_pre}) THEN ");
-    let rip = format!("read RIP {state} = word (pc + 0x{target_off:x})");
-    let step_exit = format!(
-        "X86_STEPS_TAC {exec} {steps_tac} THEN ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[]"
-    );
-    let zero_rew = "[READ_COMPONENT_COMPOSE; READ_BYTES_TRIVIAL; ARITH_RULE `8 * 0 = 0`]";
-    let n_zero = format!(
-        "UNDISCH_THEN `{n} = 0` SUBST_ALL_TAC THEN {init}\
-         SUBGOAL_THEN `{a} = 0` ASSUME_TAC THENL \
-         [ RULE_ASSUM_TAC(REWRITE_RULE{zero_rew}) THEN ASM_REWRITE_TAC[] ; \
-           SUBGOAL_THEN `{d} < 2 EXP (64 * {p})` ASSUME_TAC THENL \
-           [ SUBGOAL_THEN `bignum_from_memory (word {z},{p}) s0 = {d}` \
-             (fun th -> REWRITE_TAC[GSYM th]) THENL \
-             [ RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN ASM_REWRITE_TAC[] ; \
-               MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND ] ; \
-             {pre}\
-             SUBGOAL_THEN `{rip}` ASSUME_TAC THENL \
-             [ ASM_SIMP_TAC[VAL_WORD_0; ARITH_RULE `({p}:num < 0) <=> F`] ; ALL_TAC ] THEN \
-             {step_exit} THEN \
-             ASM_SIMP_TAC[MULT_CLAUSES; ADD_CLAUSES; LOWDIGITS_SELF; HIGHDIGITS_ZERO] ] ]"
-    );
-    let p_zero = format!(
-        "UNDISCH_THEN `{p} = 0` SUBST_ALL_TAC THEN {init}\
-         SUBGOAL_THEN `{d} = 0` ASSUME_TAC THENL \
-         [ RULE_ASSUM_TAC(REWRITE_RULE{zero_rew}) THEN ASM_REWRITE_TAC[] ; \
-           {pre}\
-           SUBGOAL_THEN `{rip}` ASSUME_TAC THENL \
-           [ ASM_SIMP_TAC[VAL_WORD_0; ARITH_RULE `0 < {n} <=> ~({n} = 0)`] ; ALL_TAC ] THEN \
-           {step_exit} THEN \
-           ASM_SIMP_TAC[BIGNUM_FROM_MEMORY_TRIVIAL; LOWDIGITS_0; READ_COMPONENT_COMPOSE; READ_BYTES_TRIVIAL; ARITH_RULE `8 * 0 = 0`; ARITH_RULE `{n}:num <= 0 <=> {n} = 0`] ]"
-    );
-    Some(format!(
-        "ASM_CASES_TAC `{n} = 0` THENL [ {n_zero} ; \
-         ASM_CASES_TAC `{p} = 0` THENL [ {p_zero} ; ASM_ARITH_TAC ] ]"
-    ))
+    let guard = steps
+        .iter()
+        .enumerate()
+        .take(plan.head_step)
+        .find(|(_, step)| is_control_branch(&step.mnemonic))
+        .map(|(index, _)| index)?;
+    let target = branch_target_index(steps, guard, arch)?;
+    Some(steps.get(target)?.address)
 }
 
-/// T11.100.8: the loop back edge shared by the cmadd principal and tail loops is
-/// the single decoded `jne` from the loop test back to the head, taken while the
-/// down-counter is positive.  The invariant's `q` conjunct carries
-/// `read ZF s <=> read <counter> s = word 0`, so the taken branch resolves; the
-/// residual `word i = word 0` is refuted by `0 < i` once `GSYM VAL_EQ_0` exposes
-/// `i = 0`.  Wrapped fail-closed: a refused step reverts to the untouched goal.
-fn cmadd_back_edge_tactic(exec: &str, tag: &str) -> String {
-    format!(
-        "(fun g -> try \
-           (X_GEN_TAC `i:num` THEN STRIP_TAC THEN VAL_INT64_TAC `i:num` THEN \
-            X86_SIM_TAC {exec} (1--1) THEN ASM_SIMP_TAC[GSYM VAL_EQ_0]) g \
-         with e -> (print_string (\"{tag}: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))"
-    )
-}
-
-/// T11.89.22 follow-up: a cmadd-specific answer candidate that applies the
-/// decoded principal `ENSURES_WHILE_PADOWN_TAC` with the summed recurrence
-/// (the `sum_over_bound` summary over the verified stored-limb front) as its
-/// invariant.  The exit obligation it leaves is the tail + terminal join
-/// (`CMADD_TOTAL_FOLD` / `CMADD_TERMINAL`), not the principal induction.
+/// XCII.635: the complete `cmadd` answer tactic, built from the committed
+/// kernel-checked library scripts and the committed route template.
 ///
-/// The identifier roles are read from the statement: `C_ARGUMENTS [p;z;c;n;x]`
-/// gives the five word variables in order, and the remaining non-`pc` `num`
-/// variables are the two bignum values (`d` the destination, `a` the operand).
-/// The function is only called for the decoded sequential two-phase shape whose
-/// principal phase has an exposed stored-limb front and whose postcondition
-/// names `lowdigits`/`highdigits` (the scalar `z += c*x` family).
+/// The identifier roles are read from the statement (`C_ARGUMENTS [p;z;c;n;x]`
+/// and the two bignum values `d`/`a`); the offsets come from the decoded loop
+/// plan and the decoded pre-loop guard target; the execution-rule name comes
+/// from the statement/object.  The template's placeholders are filled from
+/// those values, so the route remains a function of the decoded shape and
+/// statement, never of the task or routine name.  Returns a typed error (fail
+/// closed) when the shape is not exactly one principal phase followed by one
+/// tail phase, when the guard target is not decoded, or when a committed
+/// script is missing or still carries an unexpanded placeholder.
 #[allow(clippy::too_many_arguments)]
 fn cmadd_principal_answer_tactic(
     arch: &str,
@@ -16787,168 +16725,19 @@ fn cmadd_principal_answer_tactic(
     plan: &shape::LoopPlan,
     query: &str,
     steps: &[derive::Step],
+    repo: &Path,
 ) -> Result<String> {
     if arch != "x86" {
         return other("the cmadd principal answer is x86-only");
     }
-    let words = c_arguments(query).ok_or_else(|| {
-        EmitError::Other("the cmadd principal answer needs the C_ARGUMENTS word list".to_string())
-    })?;
-    if words.len() != 5 {
-        return other("the cmadd principal answer expects five argument words");
+    let roles = cmadd_roles(spec, query)?;
+    if plan.phases.len() != 2 {
+        return other("the cmadd answer expects one principal and one tail phase");
     }
-    let word_vars: BTreeSet<String> = words.iter().cloned().collect();
-    let intro = generalise_short(spec, &word_vars);
-    let non_words: Vec<&String> = spec
-        .variables
-        .iter()
-        .filter(|v| !word_vars.contains(*v))
-        .collect();
-    if non_words.len() < 2 {
-        return other("the cmadd principal answer expects two bignum values");
-    }
-    let p = &words[0];
-    let z = &words[1];
-    let c = &words[2];
-    let n = &words[3];
-    let x = &words[4];
-    let d = non_words[0];
-    let a = non_words[1];
     let principal = plan
         .phases
         .get(plan.principal)
         .ok_or_else(|| EmitError::Other("the principal phase is not decoded".to_string()))?;
-    let head = principal.head_offset;
-    let test = principal.test_offset;
-    // The principal loop is the first `min(p,n)-1` limbs (the preamble handles
-    // limb 0); its invariant carries the summed recurrence after `count - i`
-    // processed limbs.  The body carries the machine carry flag into the next
-    // `adc`, so this is the `P` (paired) variant with a `p /\ q` invariant.
-    let invariant = format!(
-        "\\i s. (read RCX s = word i /\\ \
-         read RDI s = word ({p} - MIN {p} {n}) /\\ \
-         read RSI s = word {z} /\\ read R8 s = word {x} /\\ \
-         read R9 s = word {c} /\\ \
-         read R10 s = word (MIN {p} {n} - i) /\\ \
-         bignum_from_memory (word {z},{p}) s + \
-           2 EXP (64 * (MIN {p} {n} - i)) * (val (read R11 s) + bitval (read CF s)) \
-           = {d} + {c} * nsum {{j | j < MIN {p} {n} - i}} \
-               (\\j. 2 EXP (64 * j) * bigdigit {a} j)) /\\ \
-         ((read R10 s = word (MIN {p} {n} - i)) /\\ \
-          (read ZF s <=> read RCX s = word 0))"
-    );
-    // The `MIN p n = 0` zero-trip path is straight-line to the exit; close it
-    // from the decoded guard/target/exit structure when that structure matches,
-    // else leave the obligation untouched (`ALL_TAC`), fail-closed.
-    let zero_close = cmadd_zero_trip_close(arch, exec, plan, query, steps, p, z, n, d, a)
-        .unwrap_or_else(|| "ALL_TAC".to_string());
-    // T11.91.4: route the exit premise by identity.  The generated obligation
-    // context is the decoded `ENSURES_WHILE_PADOWN_TAC` contract; the selector
-    // refuses (rather than falling back to the first `ALL_TAC`) when the exit
-    // cannot be identified exactly once.
-    let obligations = arith_derive::padown_obligations(&format!("MIN {p} {n} - 1"));
-    let exit_tactic = match cmadd_exit_obligation_tactic(exec, plan, z, c, x, d, a) {
-        Ok(tactic) => tactic,
-        Err(error) => {
-            // Fail-closed at the branch: the goal is left untouched, and the
-            // reason is named in the route log rather than hidden.
-            println!("ROUTE_REASON reason=induction-exit-refused detail={error}");
-            "ALL_TAC".to_string()
-        }
-    };
-    let (exit_index, mut branches) = arith_derive::route_obligation(
-        &obligations,
-        &arith_derive::InductionObligation::Exit,
-        &exit_tactic,
-        "ALL_TAC",
-    )
-    .map_err(|error| {
-        EmitError::Other(format!(
-            "the cmadd exit obligation cannot be routed: {error}"
-        ))
-    })?;
-    // T11.100.8: the back edge is the single decoded `jne` from the loop test
-    // back to the head, taken while the down-counter is positive.  It is routed
-    // by identity as well, so it cannot land on the initialisation or
-    // preservation premise; the fail-closed wrapper reverts on refusal.
-    let back_edge_tactic = cmadd_back_edge_tactic(exec, "CMADD_PBACK_FAIL");
-    let (back_edge_index, _) = arith_derive::route_obligation(
-        &obligations,
-        &arith_derive::InductionObligation::BackEdge,
-        &back_edge_tactic,
-        "ALL_TAC",
-    )
-    .map_err(|error| {
-        EmitError::Other(format!(
-            "the cmadd back-edge obligation cannot be routed: {error}"
-        ))
-    })?;
-    branches[back_edge_index] = back_edge_tactic;
-    for (index, obligation) in obligations.iter().enumerate() {
-        if obligation.is_boundary() && index != exit_index && index != back_edge_index {
-            branches[index] = "ASM_ARITH_TAC".to_string();
-        }
-    }
-    debug_assert_eq!(branches[exit_index], exit_tactic);
-    let premises = format!("THENL [ {} ]", branches.join(" ; "));
-    Ok(format!(
-        "{intro} THEN \
-         REWRITE_TAC[NONOVERLAPPING_CLAUSES] THEN \
-         REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; fst {exec}] THEN \
-         DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN \
-         ASM_CASES_TAC `MIN {p} {n} = 0` THENL \
-         [ {zero_close}; \
-           ASM_CASES_TAC `MIN {p} {n} = 1` THENL \
-           [ ALL_TAC; \
-             SUBGOAL_THEN `0 < MIN {p} {n} - 1` ASSUME_TAC THENL \
-               [SIMPLE_ARITH_TAC; ALL_TAC] THEN \
-             ENSURES_WHILE_PADOWN_TAC `MIN {p} {n} - 1` `0` \
-               `pc + 0x{head:x}` `pc + 0x{test:x}` `{invariant}` THEN \
-             REPEAT CONJ_TAC {premises} ] ]"
-    ))
-}
-
-/// T11.91.4/T11.91.5: the exit obligation's transformation is the decoded tail
-/// loop induction (`ENSURES_WHILE_PADOWN_TAC`) over the remaining
-/// `p - MIN p n` limbs, attached **by identity** to the exit premise.
-///
-/// The tail stores `r11` at limb `MIN` and then propagates the carry through
-/// the remaining limbs; after `i` remaining iterations the carried identity is
-///
-/// ```text
-/// bignum_from_memory (word z,p) s + 2^(64*(p-i)) * bitval(read CF s) = d + c*a
-/// ```
-///
-/// which is exactly the decoded recurrence (not a shape invented for the
-/// tactic).  The tail loop keeps the terminal register `r11` zeroed after the
-/// first store (it is the carry-out register only through the exit `adc`), and
-/// its `dec`/`jne` test leaves `ZF` holding the `RDI = 0` branch condition; both
-/// are carried in the invariant so the exit premise is self-contained.
-///
-/// The tail's own **exit** premise is the terminal stored-limb / accumulator
-/// bridge.  It is discharged **inline** by [`cmadd_terminal_exit_tactic`] from
-/// the prelude lemmas `DIVMOD_UNIQ` and `BIGNUM_FROM_MEMORY_BOUND` (itself the
-/// `DIGITSUM_BOUND` digit bound), not by loading `CMADD_TERMINAL` from
-/// `tools/cmadd_principal_check.ml`: the module route would add `Library/words.ml`
-/// plus nine helper theorems to the sealed load path, while the two lemmas are
-/// already on it through `x25_prelude_x86`.
-///
-/// The whole branch is wrapped fail-closed: if the tail tactic cannot be applied
-/// the exit goal is left untouched and the typed refusal is printed.
-fn cmadd_exit_obligation_tactic(
-    exec: &str,
-    plan: &shape::LoopPlan,
-    z: &str,
-    c: &str,
-    x: &str,
-    d: &str,
-    a: &str,
-) -> Result<String> {
-    // The cmadd shape is exactly one principal loop followed by one
-    // carry-propagation tail; anything else is refused rather than guessed.
-    if plan.phases.len() != 2 {
-        return other("the cmadd exit route expects exactly one tail phase");
-    }
     let tail = plan
         .phases
         .iter()
@@ -16956,112 +16745,19 @@ fn cmadd_exit_obligation_tactic(
         .find(|(index, _)| *index != plan.principal)
         .map(|(_, phase)| phase)
         .ok_or_else(|| EmitError::Other("the cmadd tail phase is not decoded".to_string()))?;
-    let counter = &tail.counter;
-    let tail_head = tail.head_offset;
-    let tail_test = tail.test_offset;
-    let count = "(p - MIN p n) - 1";
-    // `p /\ (frame)` is the paired shape `ENSURES_WHILE_PADOWN_TAC` splits with
-    // `dest_conj`.  The terminal register value zeroed by the tail body
-    // (`read R11 = word 0`) and the exit branch condition (`ZF <=> RDI = 0`) are
-    // carried as facts so the terminal exit premise is self-contained: the tail
-    // `mov $0,r11; adc r11,(mem); dec rdi; jne` keeps `r11` at zero and leaves
-    // `ZF` reflecting the just-decremented counter at both the head and the test.
-    let invariant = format!(
-        "\\i s. (read {counter} s = word i /\\ \
-         read R10 s = word (p - i) /\\ \
-         read RSI s = word {z} /\\ read R8 s = word {x} /\\ \
-         read R9 s = word {c} /\\ \
-         bignum_from_memory (word {z},p) s + \
-           2 EXP (64 * (p - i)) * bitval (read CF s) \
-           = {d} + {c} * {a}) /\\ \
-         read R11 s = word 0 /\\ \
-         (read ZF s <=> (read {counter} s = word 0))"
-    );
-    // Route the tail's own premises by identity as well: the terminal exit bridge
-    // goes to the tail's `Exit` premise, not to whatever slot is last.
-    let tail_obligations = arith_derive::padown_obligations(count);
-    let terminal = cmadd_terminal_exit_tactic(exec, z, c, d, a);
-    let (tail_exit, mut tail_branches) = arith_derive::route_obligation(
-        &tail_obligations,
-        &arith_derive::InductionObligation::Exit,
-        &terminal,
-        "ALL_TAC",
-    )
-    .map_err(|error| {
-        EmitError::Other(format!(
-            "the cmadd tail exit obligation cannot be routed: {error}"
-        ))
+    let guard_target = cmadd_guard_target(arch, plan, steps).ok_or_else(|| {
+        EmitError::Other("the cmadd pre-loop guard target is not decoded".to_string())
     })?;
-    // T11.100.8: the tail back edge (test -> head) is routed by identity to the
-    // same fail-closed single-step tactic as the principal back edge.
-    let tail_back_edge_tactic = cmadd_back_edge_tactic(exec, "CMADD_TBACK_FAIL");
-    let (tail_back_edge, _) = arith_derive::route_obligation(
-        &tail_obligations,
-        &arith_derive::InductionObligation::BackEdge,
-        &tail_back_edge_tactic,
-        "ALL_TAC",
-    )
-    .map_err(|error| {
-        EmitError::Other(format!(
-            "the cmadd tail back-edge obligation cannot be routed: {error}"
-        ))
-    })?;
-    tail_branches[tail_back_edge] = tail_back_edge_tactic;
-    debug_assert_eq!(tail_branches[tail_exit], terminal);
-    Ok(format!(
-        "(fun g -> try \
-           (ENSURES_WHILE_PADOWN_TAC `{count}` `0` `pc + 0x{tail_head:x}` `pc + 0x{tail_test:x}` `{invariant}` THEN \
-            REPEAT CONJ_TAC THENL [ {} ]) g \
-         with e -> (print_string (\"CMADD_EXIT_ROUTE_REFUSED: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))",
-        tail_branches.join(" ; ")
-    ))
-}
-
-/// T11.91.5: the terminal stored-limb / accumulator bridge that closes the
-/// **tail's own exit** premise (test at `pc + 0x75`, postcondition at
-/// `pc + 0x7e`).  The exit runs `jne` (untaken: the test's `dec` left `ZF` set),
-/// `adc $0,r11` with `r11 = word 0`, and `mov r11,rax`, so `rax` becomes
-/// `word (bitval CF)`.  From the carried identity
-///
-/// ```text
-/// bignum_from_memory (word z,p) s + 2^(64*p) * bitval(read CF s) = d + c*a
-/// ```
-/// and `bignum_from_memory (word z,p) s < 2^(64*p)`, `DIVMOD_UNIQ` gives the
-/// quotient/remainder pair; unfolding `lowdigits`/`highdigits` then yields the
-/// postcondition.  The carry is ghost-captured as `carry:bool` so the `adc`
-/// step does not have to thread a flag that the step itself overwrites, and the
-/// `bignum_from_memory` remainder is expressed in the `read (memory :> bytes …)`
-/// form the simulator migrates across a step.  Every application is a prelude
-/// lemma already on the sealed load path (`DIVMOD_UNIQ`,
-/// `BIGNUM_FROM_MEMORY_BOUND`, `BIGNUM_FROM_MEMORY_BYTES`); `CMADD_TERMINAL`
-/// from `tools/cmadd_principal_check.ml` is not loaded.  The branch is wrapped
-/// fail-closed: a failed terminal leaves the exit premise untouched.
-fn cmadd_terminal_exit_tactic(exec: &str, z: &str, c: &str, d: &str, a: &str) -> String {
-    format!(
-        "(fun g -> try \
-           (GHOST_INTRO_TAC `carry:bool` `read CF` THEN \
-            REWRITE_TAC(!simulation_precanon_thms) THEN \
-            ENSURES_INIT_TAC \"s0\" THEN \
-            SUBGOAL_THEN `~read ZF s0 <=> F` ASSUME_TAC THENL [ASM_REWRITE_TAC[] THEN REWRITE_TAC[NOT_CLAUSES] THEN REFL_TAC; ALL_TAC] THEN \
-            SUBGOAL_THEN `read R11 s0 = word 0` ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN \
-            SUBGOAL_THEN `({d} + {c} * {a}) DIV (2 EXP (64 * p)) = bitval carry /\\ \
-                          ({d} + {c} * {a}) MOD (2 EXP (64 * p)) = bignum_from_memory (word {z},p) s0` \
-              STRIP_ASSUME_TAC THENL \
-              [ MATCH_MP_TAC DIVMOD_UNIQ THEN CONJ_TAC THENL \
-                  [ RULE_ASSUM_TAC(REWRITE_RULE[SUB_0]) THEN \
-                    REWRITE_TAC[BIGNUM_FROM_MEMORY_BYTES] THEN \
-                    MATCH_MP_TAC (NUM_RING `bb + nn * cc = dd ==> dd = cc * nn + bb`) THEN \
-                    ASM_REWRITE_TAC[] ; \
-                    MATCH_ACCEPT_TAC BIGNUM_FROM_MEMORY_BOUND ] ; \
-                ALL_TAC ] THEN \
-            RULE_ASSUM_TAC(REWRITE_RULE[BIGNUM_FROM_MEMORY_BYTES]) THEN \
-            X86_STEPS_TAC {exec} (1--3) THEN \
-            ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN \
-            REWRITE_TAC[VAL_WORD_SUB_EQ_0] THEN ASM_REWRITE_TAC[] THEN \
-            RULE_ASSUM_TAC(REWRITE_RULE[GSYM BIGNUM_FROM_MEMORY_BYTES]) THEN \
-            ASM_REWRITE_TAC[lowdigits; highdigits; GSYM BIGNUM_FROM_MEMORY_BYTES]) g \
-         with e -> (print_string (\"CMADD_TERMINAL_FAIL: \" ^ Printexc.to_string e ^ \"\\n\"); ALL_TAC g))"
-    )
+    let params = arith_derive::CmaddTacticParams {
+        roles: &roles,
+        exec,
+        principal_head: principal.head_offset,
+        principal_test: principal.test_offset,
+        tail_head: tail.head_offset,
+        tail_test: tail.test_offset,
+        guard_target,
+    };
+    arith_derive::cmadd_route_tactic_from_repo(repo, &params).map_err(EmitError::Other)
 }
 
 /// The kernel-checked fold `MULADD_FOLD_N` (XCII.317, `tools/muladd_check.ml`),
@@ -27729,7 +27425,9 @@ fn build_short(
                     && sequential_summaries.len() >= 2
                     && query.contains("highdigits")
                 {
-                    match cmadd_principal_answer_tactic(arch, &spec, &exec, &plan, &query, &steps) {
+                    match cmadd_principal_answer_tactic(
+                        arch, &spec, &exec, &plan, &query, &steps, repo,
+                    ) {
                         Ok(tactic) => {
                             println!(
                                 "ROUTE_REASON reason=cmadd-principal-answer bytes={}",
@@ -39048,7 +38746,17 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     // unknown-operation placeholder is not a proof (see XCII.275).
     ensure_no_unknown_operation(&info.tactic)?;
     let text = if args.mode == "answer" {
-        let mut text = assemble_judged_answer(&info.tactic, &info.task, repo)?;
+        let mut text = if info.tactic.contains("CMADD_M1_CAPTURE_TAC") {
+            // XCII.635: the complete cmadd route carries the committed
+            // XCII.621-634 libraries around the expanded route tactic.  The
+            // marker names the route template's capture helper; every other
+            // decoded shape takes the unchanged generic assembly.
+            let roles = cmadd_roles(&info.spec, &info.query)?;
+            arith_derive::cmadd_assembled_answer_from_repo(repo, &roles, &info.tactic)
+                .map_err(EmitError::Other)?
+        } else {
+            assemble_judged_answer(&info.tactic, &info.task, repo)?
+        };
         // XCII.438: the decoded variable-length `madd` candidate stops at the
         // total-conservation residual `P = P' + M`; the pass-carries closing is
         // appended for that decoded form only.  The closing is a compiled-in,

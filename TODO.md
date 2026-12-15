@@ -23037,7 +23037,7 @@ and cross-referenced items stay open.
   arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel
   executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing
   components compose (T11.102.14). *Acceptance:* each item has a receipt/status.
-- [ ] **T11.105.9 (P0) Wire the closed `cmadd` proof answer into the emitter and evaluate it.**
+- [x] **T11.105.9 (P0) Wire the closed `cmadd` proof answer into the emitter and evaluate it.**
   XCII.634 closed all `cmadd` obligations in a scratch answer
   (`.bench/xcii634/main.answer` sha256 `4b2bf1aa…`, sealed `CheckedVerdict hyp=0 frees=0 mask=1,2,3`).
   Move the construction into `src/tools/emit.rs` so the emitter reproduces the answer deterministically,
@@ -23045,3 +23045,19 @@ and cross-referenced items stay open.
   (`total=30 diff=0`), refresh the census, then run the official evaluator / sealed admission and
   record the ledger result if accepted (`x86.bignum_cmadd`). *Acceptance:* emitter-only answer +
   kernel`CheckedVerdict` and either a coverage-ledger increase or a precise refusal/residual.
+
+  **Done (2026-12-15, XCII.635).** Production emitter now emits the `cmadd` answer (249,701 B, sha256
+  `316f7887…`) via new `src/tools/arith_derive/cmadd.rs` + committed `tools/cmadd_library_check.ml`,
+  `cmadd_m1_library_check.ml`, `cmadd_tactic_template.ml`; sealed capture returns
+  `CheckedVerdict hyp=0 frees=0 mask=[1,2,3]` and the **unmodified official evaluator returns `OK`**
+  (`54.453 s`). Tests: lib arith 379, tools_arith_derive 177, tools_emit 18, evidence_lifecycle 25,
+  axis_a_ledger 7, clippy rc=0, non-regression `total=30 diff=0`; census refreshed (identity columns
+  only); dashboard/CLAIMS regenerated. Ledger admission not yet performed (requires XCII.584 cycle
+  files outside that brief); tracked as T11.105.10. Receipt `xcii635-cmadd-emitter.md`.
+- [ ] **T11.105.10 (P0) Admit the official-evaluator-OK `x86.bignum_cmadd` result to the coverage
+  ledger** through the XCII.584 procedure (no hand edits): add expected-statement/artifact-binding
+  rows, record the official OK CSV, generate the dependency-closed replay chunk and provenance/identity
+  audit, update observations/coverage/evidence rows and population constants via the sanctioned
+  tools/procedures, then regenerate the dashboard/CLAIMS. *Acceptance:* `coverage.csv` row
+  `official_accepted`, coverage summary 273/898, ledger/evidence tests green, dashboard refreshed; or
+  an exact named blocker.

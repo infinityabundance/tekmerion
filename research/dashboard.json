@@ -172,31 +172,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "87e7a352e203d5a767409fc7fa36a8f448fb94ce": 272
+      "88c8a34ec9ebe4fd2780e396c93bbfd3b9604e01": 272
     },
     "emission_path": {
       "standard": 272
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "cb16ba0cce879c7d8bd2caef46bf12e617bad38c59cc5d4b3fc73b9c65456891",
+        "emitter_sha256": "c1f8ac778e5b87e9395ea8f194d5a2d51daaacddff1a312a473390f5fa191f7a",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "dc189e4b1c15501aa0b0861f5daea33648e861399e63923761c32d6ee46cc2a0",
+        "emitter_sha256": "17dbf134ff275dd7db583e4e1833b08fff96e575353a64147c245ff5125ffe58",
         "rows": 144
       }
     },
     "emitter_bytes_sha256": {
-      "cb16ba0cce879c7d8bd2caef46bf12e617bad38c59cc5d4b3fc73b9c65456891": 128,
-      "dc189e4b1c15501aa0b0861f5daea33648e861399e63923761c32d6ee46cc2a0": 144
+      "17dbf134ff275dd7db583e4e1833b08fff96e575353a64147c245ff5125ffe58": 144,
+      "c1f8ac778e5b87e9395ea8f194d5a2d51daaacddff1a312a473390f5fa191f7a": 128
     },
     "emitter_sha256": {
-      "cb16ba0cce879c7d8bd2caef46bf12e617bad38c59cc5d4b3fc73b9c65456891": 128,
-      "dc189e4b1c15501aa0b0861f5daea33648e861399e63923761c32d6ee46cc2a0": 144
+      "17dbf134ff275dd7db583e4e1833b08fff96e575353a64147c245ff5125ffe58": 144,
+      "c1f8ac778e5b87e9395ea8f194d5a2d51daaacddff1a312a473390f5fa191f7a": 128
     },
     "emitter_source_sha256": {
-      "899de6d803d0487de1f66f12497b6f9b3a52d2580efd5a5133d9fd5ca6676702": 272
+      "771ad52b5a148db26195fd5699761abf6d32c767a921804e054637f4637e66a6": 272
     },
     "matches": {
       "no": 46,
@@ -608,24 +608,6 @@
         "title": "Wire `REDUCE_STEP_ARITH` into the n25519 route: instantiate the kernel-checked `REDUCE_STEP_ARITH` (XCII.618) over the five decoded reduction rounds via `MOD_STEP` and connect the x86 `mul`/`shld`/`sub`/`sbb`/masked add-back simulation to the emitted answer"
       },
       {
-        "acceptance": "the phase-composition obligations kernel-checked (or named residual).",
-        "id": "T11.104.11",
-        "latest_progress": "**Progress (2026-12-14, XCII.625):** residual stays 3. Both tail-initialisation prerequisites (`a < 2 EXP (64 * n)` and `val (read R11 s) + bitval (read CF s) < 2 EXP 64`) are proven by `CMADD_SNEXT_BOUND_HARD`/`CMADD_SNEXT_BOUND` (`hyps=0`, mask `1,2,3`) and carried in the principal invariant; remaining is the `p - MIN p n ∈ {0,1,>=2}` exit-route split and the tail loop `pc+78 → pc+107` initialisation. Receipt `xcii625-cmadd-tail-init.md`.",
-        "priority": "P1",
-        "progress_notes": [
-          "Progress (2026-12-14, XCII.621):** residual 6 → 5. Principal initialisation (`pc+1` → `pc+45`) kernel-closed on both branches in a scratch answer (`.bench/xcii621/pinit_close.answer`, run 26: 5 subgoals, kernel rc=0); 12 reusable bridge/store/keep-stepper lemmas kernel-checked (`hyps=0`, `mask=[1,2,3]`), including `CMADD_BYTES64_BRIDGE` and the limb-0 pointwise frame. Not yet wired into `src/tools/emit.rs`; remaining open: principal preservation (45→78), tail preservation, tail initialisation (`p - MIN p n = 0` split), tail boundary, `MIN p n = 1`. Receipt `xcii621-cmadd-kernel.md`.",
-          "**Progress (2026-12-14, XCII.622):** principal preservation (45→78) is blocked by a missing source-suffix memory conjunct in the emitted loop invariant (no relation between source memory at `word x` and `a`, so the loaded source limb cannot be identified with `bigdigit a j`; in-place `x = z` also overwrites earlier limbs). Six more helper lemmas kernel-checked (`hyps=0`, mask `1,2,3`); the repair answer did not reach the tactic run because the added cross-array non-overlap helper failed `tryfind`. Residual stays 5. Receipt `xcii622-cmadd-preservation.md`.",
-          "**Progress (2026-12-14, XCII.623):** residual 5 → 4. `CMADD_LIMBS_NONOVERLAPPING_CROSS` fixed, `CMADD_BIGNUM_NSUM` kernel-checked, source-suffix conjunct added to the principal invariant and discharged in principal initialisation and preservation; principal preservation (45→78) kernel-closed in a scratch answer (`.bench/xcii623/main.answer`, run 17: 4 subgoals, kernel rc=0). Remaining: tail preservation, tail initialisation, tail boundary, `MIN p n = 1`. Receipt `xcii623-cmadd-preservation-fix.md`.",
-          "**Progress (2026-12-14, XCII.624):** residual 4 → 3. Tail invariant repaired (`read R11 s = word 0` moved into the carried `p` part), `CMADD_TAIL_ALGEBRA` kernel-checked, and tail preservation (`pc+107` → `pc+117`) kernel-closed in a scratch answer (`.bench/xcii624/main.answer`, run 11: 3 subgoals, kernel rc=0). Remaining: tail initialisation (lacks `p - MIN p n ∈ {0,1}` guard split and carried `a < 2 EXP (64*n)` bound), tail boundary, `MIN p n = 1`. Receipt `xcii624-cmadd-tail.md`.",
-          "**Progress (2026-12-14, XCII.625):** residual stays 3. Both tail-initialisation prerequisites (`a < 2 EXP (64 * n)` and `val (read R11 s) + bitval (read CF s) < 2 EXP 64`) are proven by `CMADD_SNEXT_BOUND_HARD`/`CMADD_SNEXT_BOUND` (`hyps=0`, mask `1,2,3`) and carried in the principal invariant; remaining is the `p - MIN p n ∈ {0,1,>=2}` exit-route split and the tail loop `pc+78 → pc+107` initialisation. Receipt `xcii625-cmadd-tail-init.md`."
-        ],
-        "references": [],
-        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Kernel instantiation of `cmadd` phase composition (priority 6)"
-      },
-      {
         "acceptance": "coverage ledger advances under one frozen revision.",
         "id": "T11.104.14",
         "latest_progress": null,
@@ -692,9 +674,11 @@
       {
         "acceptance": "the finder returns the exact witness and a typed classification on a real out-of-span system (the captured montmul n=4 179/180 system or a faithful replay), with tests and no change to in-span certificates or emitted answers.",
         "id": "T11.105.4",
-        "latest_progress": null,
+        "latest_progress": "**Done (2026-12-15, XCII.630).** `linear_certificate.rs` now has `ObstructionWitness` (exact rational `v` with `A v = 0`, `e^T v != 0`, independently checkable via `satisfies`), `ObstructionClass` (missing machine-state relation, insufficient carry representation, missing accumulator bound, dependency lost at composition, nonlinear/outside fragment, unclassified), `ObstructionContext`, `Obstruction`, `ObstructionRefusal` (budget vs outside-fragment), and `find_obstruction*` entry points using the existing budgets. `defect.rs` adds the typed residual bridge (`obstruction_for_residual`, `AlgebraicResidual::obstruction`, refusing polynomial/`Z[B]` relations explicitly). Deterministic classification rule recorded in receipt. New `tests/obstruction_witness.rs` 6 passed; `--lib linear_certificate` 30 passed; `--lib arith` 379 passed; clippy clean; non-regression `total=30 diff=0`; census refreshed (identity columns only); dashboard/CLAIMS regenerated and `--check` OK. Receipt `xcii630-obstruction-witness.md`.",
         "priority": "P0",
-        "progress_notes": [],
+        "progress_notes": [
+          "**Done (2026-12-15, XCII.630).** `linear_certificate.rs` now has `ObstructionWitness` (exact rational `v` with `A v = 0`, `e^T v != 0`, independently checkable via `satisfies`), `ObstructionClass` (missing machine-state relation, insufficient carry representation, missing accumulator bound, dependency lost at composition, nonlinear/outside fragment, unclassified), `ObstructionContext`, `Obstruction`, `ObstructionRefusal` (budget vs outside-fragment), and `find_obstruction*` entry points using the existing budgets. `defect.rs` adds the typed residual bridge (`obstruction_for_residual`, `AlgebraicResidual::obstruction`, refusing polynomial/`Z[B]` relations explicitly). Deterministic classification rule recorded in receipt. New `tests/obstruction_witness.rs` 6 passed; `--lib linear_certificate` 30 passed; `--lib arith` 379 passed; clippy clean; non-regression `total=30 diff=0`; census refreshed (identity columns only); dashboard/CLAIMS regenerated and `--check` OK. Receipt `xcii630-obstruction-witness.md`."
+        ],
         "references": [
           {
             "to": "T11.101.13",
@@ -713,9 +697,11 @@
       {
         "acceptance": "per-width kernel verdict (`hyp=0`, `frees=0`) or named residual; frozen engine + preregistered reserve run if it closes.",
         "id": "T11.105.5",
-        "latest_progress": null,
+        "latest_progress": "**Progress (2026-12-15, XCII.632):** n=4 still did not close. A new route derived 56 sound auxiliary facts in-kernel (32 product-cell carry zeros, 4 pins, 4 low pairs, 7 boundary bits, 4 complement bits, 1 word-bitval identity) plus real parametric weighted-telescope/carry helper lemmas; the final `REAL_ARITH_TAC` fails specifically on 11 underived top-carry zero facts (`carry_s189,s190,s205,s206,s207,s220,s221,s222,s233,s234,s235`); rank pair 208/209, 219/219 when those 11 are supplied. Widths 5–9 not attempted (gate n=4). Receipt `xcii632-montmul-terminal-carry.md`.",
         "priority": "P0",
-        "progress_notes": [],
+        "progress_notes": [
+          "**Progress (2026-12-15, XCII.632):** n=4 still did not close. A new route derived 56 sound auxiliary facts in-kernel (32 product-cell carry zeros, 4 pins, 4 low pairs, 7 boundary bits, 4 complement bits, 1 word-bitval identity) plus real parametric weighted-telescope/carry helper lemmas; the final `REAL_ARITH_TAC` fails specifically on 11 underived top-carry zero facts (`carry_s189,s190,s205,s206,s207,s220,s221,s222,s233,s234,s235`); rank pair 208/209, 219/219 when those 11 are supplied. Widths 5–9 not attempted (gate n=4). Receipt `xcii632-montmul-terminal-carry.md`."
+        ],
         "references": [
           {
             "to": "T11.103.10",
@@ -744,18 +730,6 @@
         "title": "Aggressive Montgomery-family parameterisation. Extend the proven"
       },
       {
-        "acceptance": "HF `main` reports the current revision/tree and README shows the current metrics.",
-        "id": "T11.105.7",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Keep the public snapshot current. The review still sees HF revision `bf333ba` (0.5.2, 1,409 commits). Sync the Hugging Face mirror to the current staging commit including README, CHANGELOG and dashboard once the dashboard/changelog fixes land"
-      },
-      {
         "acceptance": "each item has a receipt/status.",
         "id": "T11.105.8",
         "latest_progress": null,
@@ -776,7 +750,7 @@
           },
           {
             "to": "T11.104.11",
-            "to_status": "open"
+            "to_status": "done"
           },
           {
             "to": "T11.104.13",
@@ -803,6 +777,18 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Cross-referenced priority continuation. Keep the review's priority order visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2 obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing components compose (T11.102.14)"
+      },
+      {
+        "acceptance": "emitter-only answer + kernel`CheckedVerdict` and either a coverage-ledger increase or a precise refusal/residual.",
+        "id": "T11.105.9",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Wire the closed `cmadd` proof answer into the emitter and evaluate it. XCII.634 closed all `cmadd` obligations in a scratch answer (`.bench/xcii634/main.answer` sha256 `4b2bf1aa…`, sealed `CheckedVerdict hyp=0 frees=0 mask=1,2,3`). Move the construction into `src/tools/emit.rs` so the emitter reproduces the answer deterministically, clean the scratch debug/marker wrappers, keep all other emitted answers byte-identical (`total=30 diff=0`), refresh the census, then run the official evaluator / sealed admission and record the ledger result if accepted (`x86.bignum_cmadd`)"
       }
     ],
     "current_window": [
@@ -900,7 +886,7 @@
       {
         "from": "T11.105.8",
         "to": "T11.104.11",
-        "to_status": "open"
+        "to_status": "done"
       },
       {
         "from": "T11.105.8",
@@ -1086,22 +1072,22 @@
         "blocked": 0,
         "heading": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
         "in_progress": 0,
-        "open": 8,
+        "open": 7,
         "p0": 3,
-        "p1": 5,
-        "todo": 8
+        "p1": 4,
+        "todo": 7
       },
       {
         "blocked": 0,
         "heading": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
         "in_progress": 0,
         "open": 6,
-        "p0": 3,
-        "p1": 3,
+        "p0": 4,
+        "p1": 2,
         "todo": 6
       }
     ],
-    "open_items_in_review_intakes": 110,
+    "open_items_in_review_intakes": 109,
     "priority_ordering": {
       "items": [
         {
@@ -1157,7 +1143,7 @@
           "references_status": [
             {
               "to": "T11.104.11",
-              "to_status": "open"
+              "to_status": "done"
             }
           ]
         },
@@ -1205,7 +1191,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md",
-    "total_items": 3243,
-    "total_open_items": 1931
+    "total_items": 3244,
+    "total_open_items": 1930
   }
 }
