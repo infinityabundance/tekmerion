@@ -22913,3 +22913,66 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   tests are `#[ignore = "expected-red until the next release/freeze refresh (2026-12-14): …"]`
   with assertions untouched. Full `cargo test --offline --no-fail-fast` exits 0 with 2 expected-red
   ignored tests; receipt `xcii614-red-suite.md`.
+
+## T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)
+
+Two assessments (15 December and the follow-up frontier assessment). Every explicit ask is captured here
+and cross-referenced items stay open.
+
+- [ ] **T11.105.1 (P0) Fix the sealed verdict wording once, in the adjudicator's own output.**
+  `tools/sealed_capture.sh:688` prints `sealed: ADMITTED: kernel rc=$kernel_rc, adjudicator rc=0` for
+  every kernel verdict, so development-corpus kernel checks (nobody admitted them) keep being labelled
+  "ADMITTED" in new receipts (the review flags the mod verdicts' sealed line). Change the emitted
+  line to `CHECKED` for a kernel verdict and keep admission wording only where an admission actually
+  happened; update the parsers/tests that match it (`tools/evidence_dimensions.py`, `tools/re_adjudicate.py`,
+  `tests/**`). *Acceptance:* a fresh kernel verdict line says `CHECKED`; no new receipt can print
+  `ADMITTED` for a development kernel check; parsers/tests updated and green.
+- [ ] **T11.105.2 (P0) Mark the superseded `All 150 variants are kernel-checked` claim in
+  `CHANGELOG.md`.** The corrected accounting (XCII.533) is 123 individually checked variants and 27
+  unverified transfers (the updated README distinguishes them). Append an explicit supersession note
+  at the old claim. *Acceptance:* the old claim is visibly marked superseded with the corrected counts
+  and receipt pointer; the historical text is retained.
+- [ ] **T11.105.3 (P0) Machine-generated research dashboard and canonical current CLAIMS metrics.**
+  `TODO.md` is 1.75 MB and `research/CLAIMS.md` still reports the older 256-task population. Add a
+  generator (`tools/research_dashboard.py`) deriving from canonical sources
+  (`research/axis-a/coverage-summary.json`, `current-emission.csv`, `evidence-dimensions.csv`,
+  `construction-exposure.json`, `sealed-reserve.json`, open TODO blockers) a
+  `research/DASHBOARD.md` and JSON with canonical current metrics, active mathematical blockers,
+  dependency relationships and acceptance criteria. Refresh/derive the current-population numbers in
+  `research/CLAIMS.md` from the ledger (historical receipts stay immutable, historical numbers stay
+  revision-labelled), and add a freshness test/check. Record the five independent scientific
+  objectives (coverage, generality, efficiency, soundness, assurance) and the review's priority
+  ordering. *Acceptance:* the dashboard regenerates deterministically from the canonical ledger; no
+  hand-typed current counts; CLAIMS current metrics match 272/898; a check fails if either drifts.
+- [ ] **T11.105.4 (P0) Obstruction-directed certificate discovery.** When the target is outside the
+  span, `find_certificate` must produce a concrete insufficiency witness `v` with `A v = 0` and
+  `e^T v != 0` (exact rational), plus a typed classification distinguishing at least: missing
+  machine-state relation, insufficient carry representation, missing accumulator/word bound,
+  dependency lost at phase composition, and genuinely nonlinear obligation outside the linear
+  fragment. Integrate with residual analysis/DSFB (T11.102.8/T11.101.13) so mathematical failure
+  becomes actionable information. *Acceptance:* the finder returns the exact witness and a typed
+  classification on a real out-of-span system (the captured montmul n=4 179/180 system or a faithful
+  replay), with tests and no change to in-span certificates or emitted answers.
+- [ ] **T11.105.5 (P0) Close the Montgomery multiplication abstraction gap using the parametric
+  terminal-carry lemma.** Apply `DEV_WC_TEL_N` / `DEV_TERMINAL_CARRY_ZERO_N` to the montmul corpus at
+  widths 4–9; if the widths close this yields a width-general Montgomery multiplication constructor
+  alongside the width-general mod constructor and the Montgomery reduction constructor (four
+  benchmark rows). Then freeze the engine and spend the first reserve targets in a preregistered
+  jailed run (T11.103.10/T11.104.15). *Acceptance:* per-width kernel verdict (`hyp=0`, `frees=0`) or
+  named residual; frozen engine + preregistered reserve run if it closes.
+- [ ] **T11.105.6 (P1) Aggressive Montgomery-family parameterisation.** Extend the proven mechanism
+  across arbitrary supported limb counts, different modulus families, ARM and x86 instruction
+  semantics, multiplication and squaring, Montgomery multiplication and reduction, and
+  variable-length modular arithmetic. *Acceptance:* a recorded capability matrix and at least one new
+  family/arch/width instance kernel-checked (or named residual per axis).
+- [ ] **T11.105.7 (P1) Keep the public snapshot current.** The review still sees HF revision
+  `bf333ba` (0.5.2, 1,409 commits). Sync the Hugging Face mirror to the current staging commit
+  including README, CHANGELOG and dashboard once the dashboard/changelog fixes land. *Acceptance:* HF
+  `main` reports the current revision/tree and README shows the current metrics.
+- [ ] **T11.105.8 (P1) Cross-referenced priority continuation.** Keep the review's priority order
+  visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2
+  obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction
+  (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent
+  arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel
+  executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing
+  components compose (T11.102.14). *Acceptance:* each item has a receipt/status.
