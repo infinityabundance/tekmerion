@@ -22843,6 +22843,11 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   3 subgoals, kernel rc=0). Remaining: tail initialisation (lacks `p - MIN p n ∈ {0,1}` guard
   split and carried `a < 2 EXP (64*n)` bound), tail boundary, `MIN p n = 1`. Receipt
   `xcii624-cmadd-tail.md`.
+  **Progress (2026-12-14, XCII.625):** residual stays 3. Both tail-initialisation prerequisites
+  (`a < 2 EXP (64 * n)` and `val (read R11 s) + bitval (read CF s) < 2 EXP 64`) are proven by
+  `CMADD_SNEXT_BOUND_HARD`/`CMADD_SNEXT_BOUND` (`hyps=0`, mask `1,2,3`) and carried in the principal
+  invariant; remaining is the `p - MIN p n ∈ {0,1,>=2}` exit-route split and the tail loop
+  `pc+78 → pc+107` initialisation. Receipt `xcii625-cmadd-tail-init.md`.
 - [x] **T11.104.12 (P1)** **Eliminate the remaining `madd` evidence-admission discrepancy**
   (priority 7): the accepted-identity audit names a different answer than the sealed capture;
   resolve it or record why it cannot be resolved.
