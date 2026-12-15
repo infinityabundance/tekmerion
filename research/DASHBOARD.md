@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1926 open items in `TODO.md` (105 in review-intake sections; 19 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1925 open items in `TODO.md` (104 in review-intake sections; 18 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -84,7 +84,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation) | 4 | 2 | 2 | 0 | 0 | 4 |
 | T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 6 | 5 | 1 | 0 | 0 | 6 |
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 4 | 3 | 1 | 0 | 0 | 4 |
-| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 6 | 2 | 4 | 0 | 0 | 6 |
+| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 5 | 1 | 4 | 0 | 0 | 5 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 3 | 2 | 1 | 0 | 0 | 3 |
 
 ### Current P0/P1 blockers (last four review intakes)
@@ -137,10 +137,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **References:** `T11.102` (not found), `T11.102.14` (open), `T11.102.2` (open)
 
 #### T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)
-
-- **T11.104.8 (P0; [ ] todo)** Expand the shared word-to-integer bridge (priority 3) beyond the current grammar as new families need it
-  - **Acceptance:** a family that could not use v2 now transfers through it, with a live run.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.104.9 (P1; [ ] todo)** Complete the remaining Montgomery families (priority 4)
   - **Acceptance:** remaining dev-corpus/benchmark-eligible Montgomery rows close or named residual.

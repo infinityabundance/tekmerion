@@ -9,10 +9,10 @@
 (*   2. the dependency filter selects only `&(val _) = linear` candidates    *)
 (*      and skips nums, bounds and non-equations;                            *)
 (*   3. the parser transfers each accepted shape and a product atom;         *)
-(*   4. the grammar boundary is typed: `&2 pow 64` is ShapeUnsupported,      *)
-(*      `--&N` (no space) is not a linear atom, `(val w):real` on the left   *)
-(*      is NonIntegralAtom, a non-equation is NotAnEquation, and an          *)
-(*      over-tight budget is BudgetExceeded;                                 *)
+(*   4. the grammar boundary is typed: exact numeral powers (`&2 pow 64`,   *)
+(*      `&(2 EXP 64)`, `&N pow M`) transfer and emit the exact numeral; a     *)
+(*      non-numeral power, `--&N` (no space), `(val w):real` on the left, a   *)
+(*      non-equation, and an over-tight budget remain typed failures;         *)
 (*   5. a clean audit has zero failures and the marker reports the count;    *)
 (*   6. XCII.606: goal-directed closure selects a minimal subset; the parse   *)
 (*      budget fires during parsing; identities are stable across reordering *)
@@ -111,6 +111,46 @@ check "product_conclusion"
   (concl (List.hd audit_p.dev_transferred) =
    `val (m:int64) = val (x:int64) * val (y:int64)`);;
 
+(* XCII.645: exact numeral powers are numeral atoms and linearize to their
+   evaluated `num` value. *)
+let hPow64 = ASSUME
+  `&(val (wp:int64)) =
+      &2 pow 64 * &(val (xp:int64)) + &(val (yp:int64))`;;
+check "candidate_accepts_pow64" (dev_candidate (concl hPow64));;
+let audit_pow64 = dev_transfer_audit [hPow64];;
+show_audit "pow64" audit_pow64;;
+check "pow64_transfers"
+  (audit_pow64.dev_count = 1 && audit_pow64.dev_failures = []);;
+check "pow64_exact_num_conclusion"
+  (concl (List.hd audit_pow64.dev_transferred) =
+   `val (wp:int64) = 18446744073709551616 * val (xp:int64) + val (yp:int64)`);;
+
+let hPowGen = ASSUME
+  `&(val (wg:int64)) = &3 pow 4 * &(val (xg:int64)) + &1`;;
+let audit_pow_gen = dev_transfer_audit [hPowGen];;
+check "general_pow_transfers"
+  (audit_pow_gen.dev_count = 1 &&
+   concl (List.hd audit_pow_gen.dev_transferred) =
+   `val (wg:int64) = 81 * val (xg:int64) + 1`);;
+
+let hExp64 = ASSUME
+  `&(val (we:int64)) = &(2 EXP 64) * &(val (xe:int64))`;;
+let audit_exp64 = dev_transfer_audit [hExp64];;
+check "exp64_transfers"
+  (audit_exp64.dev_count = 1 &&
+   concl (List.hd audit_exp64.dev_transferred) =
+   `val (we:int64) = 18446744073709551616 * val (xe:int64)`);;
+
+let hPowNeg = ASSUME
+  `&(val (wn:int64)) =
+      --(&2 pow 64) * &(bitval (cn:bool)) + &(val (xn:int64))`;;
+let audit_pow_neg = dev_transfer_audit [hPowNeg];;
+check "negative_pow_factor_transfers"
+  (audit_pow_neg.dev_count = 1 &&
+   concl (List.hd audit_pow_neg.dev_transferred) =
+   `val (wn:int64) + 18446744073709551616 * bitval (cn:bool) =
+    val (xn:int64)`);;
+
 (* ------------------------------------------------------------------------- *)
 (* 4. The grammar boundary, with typed reasons.                              *)
 (* ------------------------------------------------------------------------- *)
@@ -126,9 +166,19 @@ let typed name f =
       Printf.printf "OK   %s\n%!" name
   | _ -> incr failures; Printf.printf "FAIL %s\n%!" name;;
 
-(* `&2 pow 64` is not in the grammar (the DESUM coefficient is `&N`). *)
-typed "pow_is_shape_unsupported" (fun () ->
-  dev_lin `&2 pow 64 * &(val (x:int64))` |> ignore);;
+(* A power of a non-numeral base/exponent stays outside the grammar. *)
+check "non_numeral_pow_base_is_shape_unsupported"
+  (try
+     ignore (dev_lin `&(val (x:int64)) pow 4`); false
+   with Dev_shape_unsupported _ -> true | _ -> false);;
+check "non_numeral_pow_product_is_shape_unsupported"
+  (try
+     ignore (dev_lin `&(val (x:int64)) pow 4 * &(val (y:int64))`); false
+   with Dev_shape_unsupported _ -> true | _ -> false);;
+check "variable_exp_is_shape_unsupported"
+  (try
+     ignore (dev_lin `&(2 EXP (n:num))`); false
+   with Dev_shape_unsupported _ -> true | _ -> false);;
 
 (* `--&N` with no space is a free variable, not `real_neg(real_of_num N)`;
    construct it without the lexer so the check is about the parser, not
@@ -146,6 +196,10 @@ typed "bound_is_not_equation" (fun () -> dev_transfer_th hBound |> ignore);;
 
 (* A budget of zero monomials fires BudgetExceeded. *)
 typed "budget_fires" (fun () -> dev_transfer_th ~max_monomials:0 hA |> ignore);;
+check "power_budget_fires"
+  (try
+     ignore (dev_transfer_th ~max_monomials:0 hPow64); false
+   with Dev_budget_exceeded n -> n = 0 | _ -> false);;
 
 (* The audit records a candidate that fails; here the budget is forced. *)
 let audit_budget = dev_transfer_audit ~max_monomials:0 [hA];;

@@ -556,18 +556,6 @@
         "title": "The prior review's P0 list still stands and is tracked in T11.102.2–8: integrate the certificate finder into live construction, certify the weighted carry-chain composition and terminal-carry lemma, close the variable-length corpus, apply to montmul and `cmadd`, and integrate residual-driven DSFB discovery. Do not start a new diagnostic subsystem before those compose (T11.102.14)"
       },
       {
-        "acceptance": "a family that could not use v2 now transfers through it, with a live run.",
-        "id": "T11.104.8",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Expand the shared word-to-integer bridge (priority 3) beyond the current grammar as new families need it"
-      },
-      {
         "acceptance": "remaining dev-corpus/benchmark-eligible Montgomery rows close or named residual.",
         "id": "T11.104.9",
         "latest_progress": null,
@@ -999,10 +987,10 @@
         "blocked": 0,
         "heading": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
         "in_progress": 0,
-        "open": 6,
-        "p0": 2,
+        "open": 5,
+        "p0": 1,
         "p1": 4,
-        "todo": 6
+        "todo": 5
       },
       {
         "blocked": 0,
@@ -1014,7 +1002,7 @@
         "todo": 3
       }
     ],
-    "open_items_in_review_intakes": 105,
+    "open_items_in_review_intakes": 104,
     "priority_ordering": {
       "items": [
         {
@@ -1119,6 +1107,6 @@
     },
     "source": "TODO.md",
     "total_items": 3249,
-    "total_open_items": 1926
+    "total_open_items": 1925
   }
 }

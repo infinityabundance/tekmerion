@@ -35,14 +35,23 @@
 (*     atom ::= &(val _)                                                     *)
 (*            | &(bitval _)                                                  *)
 (*            | &N               (a numeral, i.e. a constant)                *)
+(*            | &N pow M         (an exact numeral power; N and M numerals)  *)
+(*            | &(B EXP M)       (an exact numeral power; B and M numerals)  *)
 (*            | -- &N            (a negative numeral, as a factor)           *)
 (*                                                                           *)
+(* The numeral power atoms are evaluated exactly to a `num` during           *)
+(* linearization and emitted as `&(value)` (and `value` in the `num`         *)
+(* equation), so `&2 pow 64` and `&(2 EXP 64)` both linearize to `&` of     *)
+(* `18446744073709551616`, and a general `&N pow M` linearizes to `&(N^M)`. *)
+(* Only numeral bases and numeral exponents are accepted: `&(val x) pow 4`, *)
+(* `(r:real) pow 4`, and `&(2 EXP n)` for a variable `n` remain outside the *)
+(* grammar (`ShapeUnsupported`); a non-numeral real atom is still           *)
+(* `NonIntegralAtom`.  Power evaluation overflow (an exponent that cannot fit *)
+(* in an OCaml int) is also rejected as `ShapeUnsupported`, never silent.    *)
+(*                                                                           *)
 (* In particular:                                                           *)
-(*   * numerals must be written `&N`; a numeral power such as `&2 pow 64` is  *)
-(*     NOT accepted (rewrite it to `&18446744073709551616` first, which is    *)
-(*     exactly what `DESUM_RULE` does);                                       *)
 (*   * `--&N` with no space lexes as a free variable of type `num->real` in  *)
-(*     this HOL Light.  It is an opaque application, *outside* the grammar   *)
+(*     this HOL Light.  It is an opaque application, *outside* the grammar    *)
 (*     (the dependency filter skips it; the parser raises                  *)
 (*     `ShapeUnsupported`), so a Hypothesis written that way is never used.  *)
 (*     The real DESUM coefficient is `real_neg(real_of_num N)`, printed       *)
@@ -134,6 +143,8 @@ and dev_radd = `(+):real->real->real`
 and dev_rsub = `(-):real->real->real`
 and dev_rmul = `(*):real->real->real`
 and dev_rneg = `real_neg:real->real`
+and dev_rpow = mk_const("real_pow", [])
+and dev_nexp = mk_const("EXP", [])
 and dev_nadd = `(+):num->num->num`
 and dev_nmul = `(*):num->num->num`;;
 
@@ -146,17 +157,64 @@ let dev_rbinop tm =
 
 let dev_is_rofn tm = is_comb tm && rator tm = dev_rofn;;
 let dev_is_rneg tm = is_comb tm && rator tm = dev_rneg;;
+let dev_is_rpow tm =
+  is_comb tm && is_comb (rator tm) && rator (rator tm) = dev_rpow;;
+let dev_is_nexp tm =
+  is_comb tm && is_comb (rator tm) && rator (rator tm) = dev_nexp;;
 
 let dev_const_name tm = if is_const tm then fst (dest_const tm) else "";;
 
 let dev_is_val tm = is_comb tm && dev_const_name (rator tm) = "val";;
 let dev_is_bitval tm = is_comb tm && dev_const_name (rator tm) = "bitval";;
 
-(* `&(val _)`, `&(bitval _)`, or `&N`. *)
+(* Exact numeral power evaluation.  `Num.power_num` raises on an exponent that
+   does not fit an OCaml int; every failure is reported as `None` so the shape
+   checks reject it with a typed reason instead of guessing. *)
+let dev_num_pow_value b e =
+  try Some (Num.power_num b e) with _ -> None;;
+
+(* `&(B EXP M)` with both B and M numeral constants. *)
+let dev_num_exp_value tm =
+  if dev_is_nexp tm then
+    try
+      let b = dest_numeral (rand (rator tm))
+      and e = dest_numeral (rand tm) in
+      dev_num_pow_value b e
+    with _ -> None
+  else None;;
+
+(* `&N pow M` with base `&N` and exponent numeral. *)
+let dev_pow_numeral_value tm =
+  if dev_is_rpow tm then
+    let base = rand (rator tm) and ex = rand tm in
+    if dev_is_rofn base then
+      try
+        let b = dest_numeral (rand base) in
+        let e = dest_numeral ex in
+        dev_num_pow_value b e
+      with _ -> None
+    else None
+  else None;;
+
+(* Numeral value of a `&` atom: `&N`, `&(B EXP M)`, or `&N pow M` is handled
+   separately by `dev_pow_numeral_value`. *)
+let dev_rofn_numeral_value tm =
+  if dev_is_rofn tm then
+    let a = rand tm in
+    (try Some (dest_numeral a) with _ ->
+       match dev_num_exp_value a with
+       | Some n -> Some n
+       | None -> None)
+  else None;;
+
+(* `&(val _)`, `&(bitval _)`, `&N`, `&(B EXP M)`, or `&N pow M`. *)
 let dev_atom_kind tm =
-  dev_is_rofn tm &&
-  (let a = rand tm in
-   (is_comb a && (dev_is_val a || dev_is_bitval a)) || can dest_numeral a);;
+  if dev_is_rofn tm then
+    let a = rand tm in
+    (is_comb a && (dev_is_val a || dev_is_bitval a)) ||
+    (match dev_rofn_numeral_value tm with Some _ -> true | None -> false)
+  else
+    match dev_pow_numeral_value tm with Some _ -> true | None -> false;;
 
 (* A factor may be `&atom` or `real_neg` of an atom. *)
 let dev_factor_shape tm =
@@ -297,17 +355,31 @@ let dev_dependency_closure ?(budget = 100000) target ths =
 (* The linearization.                                                         *)
 (* ------------------------------------------------------------------------- *)
 
-let dev_dest_rofn tm =
-  if dev_is_rofn tm then rand tm
+let dev_atom_num_term tm =
+  if dev_is_rofn tm then
+    let a = rand tm in
+    if is_comb a && (dev_is_val a || dev_is_bitval a) then a
+    else if can dest_numeral a then mk_numeral (dest_numeral a)
+    else if dev_is_nexp a then
+      (match dev_num_exp_value a with
+       | Some n -> mk_numeral n
+       | None -> raise (Dev_shape_unsupported tm))
+    else raise (Dev_non_integral_atom tm)
+  else if dev_is_rpow tm then
+    (match dev_pow_numeral_value tm with
+     | Some n -> mk_numeral n
+     | None -> raise (Dev_shape_unsupported tm))
   else raise (Dev_non_integral_atom tm);;
+
+let dev_dest_rofn tm = dev_atom_num_term tm;;
 
 let dev_mk_nadd a b = mk_comb (mk_comb (dev_nadd, a), b);;
 let dev_mk_nmul a b = mk_comb (mk_comb (dev_nmul, a), b);;
 let dev_mk_nsum = function [] -> `0` | (h :: t) -> List.fold_left dev_mk_nadd h t;;
 
 let dev_factor tm =
-  if dev_is_rneg tm then (dev_dest_rofn (rand tm), false)
-  else (dev_dest_rofn tm, true);;
+  if dev_is_rneg tm then (dev_atom_num_term (rand tm), false)
+  else (dev_atom_num_term tm, true);;
 
 (* Incremental parser: each emitted monomial is charged immediately, so an
    over-budget term raises `BudgetExceeded` as soon as the bound is crossed
@@ -338,9 +410,10 @@ let dev_lin ?(max_monomials = max_int) tm =
     | None ->
         if dev_is_rneg t then
           let (p, n) = parse (rand t) in (n, p)
-        else if dev_is_rofn t then begin
+        else if dev_is_rofn t || dev_is_rpow t then begin
+          let a = dev_atom_num_term t in
           charge ();
-          ([rand t], [])
+          ([a], [])
         end else raise (Dev_shape_unsupported t)
   in
   parse tm;;
@@ -361,7 +434,10 @@ let DEV_TRANSFER_TAC () =
      let realeq = subst [l, `x:num`; r, `y:num`] `(&x:real) = (&y:real)` in
      (SUBGOAL_THEN realeq MP_TAC THENL
        [REWRITE_TAC[GSYM REAL_OF_NUM_ADD; GSYM REAL_OF_NUM_MUL] THEN
-        POP_ASSUM MP_TAC THEN REAL_ARITH_TAC;
+        POP_ASSUM MP_TAC THEN
+        REWRITE_TAC[REAL_OF_NUM_POW] THEN
+        CONV_TAC NUM_REDUCE_CONV THEN
+        REAL_ARITH_TAC;
         REWRITE_TAC[REAL_OF_NUM_EQ] THEN DISCH_TAC THEN ASM_REWRITE_TAC[]])
        (asms, concl));;
 

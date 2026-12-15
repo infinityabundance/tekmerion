@@ -22816,9 +22816,19 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   `tests/schedule_normalisation.rs`: 10 passed; `--lib arith` 379 passed; clippy rc=0; census /
   dashboard / `current_evidence --check` OK; non-regression `total=30 diff=0`. Receipt
   `research/receipts/xcii644-schedule-normalisation.md`.
-- [ ] **T11.104.8 (P0)** **Expand the shared word-to-integer bridge** (priority 3) beyond the current
+- [x] **T11.104.8 (P0)** **Expand the shared word-to-integer bridge** (priority 3) beyond the current
   grammar as new families need it.
   *Acceptance:* a family that could not use v2 now transfers through it, with a live run.
+
+  **Done (2026-12-15, XCII.645).** `research/dev-corpus/shared/x25_bridge.ml` now accepts
+  exact numeral-power atoms (`&N pow M`, `&(B EXP M)` including `&2 pow 64`) and evaluates them
+  to `&N` values during linearization, while still refusing non-numeral/variable powers with
+  typed reasons. New `tools/x25_bridge_family_probe.ml` live-runs the ARM special-form `sfs15_n5`
+  raw pre-`DESUM_RULE` accumulator facts: old bridge `count=0 considered=0 skipped=20
+  unsupported=20`; new bridge `count=20 considered=20 skipped=0 failed=0` (20/20 transferred).
+  Re-runs preserve x86 mod `c1_n4` 18/18 with `sealed: CHECKED`, ARM demont n4 16/16, and ARM
+  madd n4 100/100; selfcheck `checks=54 fail=0`. Receipt
+  `research/receipts/xcii645-bridge-power-grammar.md`.
 - [ ] **T11.104.9 (P1)** **Complete the remaining Montgomery families** (priority 4).
   *Acceptance:* remaining dev-corpus/benchmark-eligible Montgomery rows close or named residual.
 - [x] **T11.104.10 (P1)** **Close the `n25519` arithmetic residual** (priority 5).
