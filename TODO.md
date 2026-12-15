@@ -22858,6 +22858,12 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   `CMADD_SNEXT_BOUND_HARD`/`CMADD_SNEXT_BOUND` (`hyps=0`, mask `1,2,3`) and carried in the principal
   invariant; remaining is the `p - MIN p n ∈ {0,1,>=2}` exit-route split and the tail loop
   `pc+78 → pc+107` initialisation. Receipt `xcii625-cmadd-tail-init.md`.
+  **Progress (2026-12-15, XCII.633):** residual 3 → 1. The `p - MIN p n` exit-route split is
+  implemented; the `=0` and `=1` straight-line branches to `pc+126`, the `>=2` tail-loop
+  initialisation `pc+78 → pc+107`, and the tail boundary all kernel-close in the scratch answer
+  (`.bench/xcii633/main.answer`, run 19: 1 subgoal, kernel rc=0); eight new helpers
+  `hyps=0 mask=[1,2,3]`. Only the pre-existing `MIN p n = 1` (`pc+1 → pc+126`) obligation remains.
+  Receipt `xcii633-cmadd-tail-init-close.md`.
 - [x] **T11.104.12 (P1)** **Eliminate the remaining `madd` evidence-admission discrepancy**
   (priority 7): the accepted-identity audit names a different answer than the sealed capture;
   resolve it or record why it cannot be resolved.
