@@ -23429,7 +23429,7 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   and validated; hand-choices ledger regenerated. Known pre-existing census
   identity failure remains for the refresh task.
 
-- [ ] **T11.106.7 (P1) Verify and document the already-landed montmul / sealed status.**
+- [x] **T11.106.7 (P1) Verify and document the already-landed montmul / sealed status.**
   Confirm XCII.637/638 closed Montgomery multiplication widths 4–9 and that the
   signed telescopes and borrow lemmas now live in the shared library rather than
   git-ignored scratch (`research/dev-corpus/shared/dev_moduli.ml`), and record the
@@ -23437,6 +23437,19 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   (currently says "spent status not recorded" although `sealed-reserve-spent.json`
   exists). *Acceptance:* verification notes/receipt; dashboard generated value
   derives from the spend file; no hand edits to canonical ledger.
+
+  **Done (2026-12-15, XCII.657).** Promoted generic Montgomery
+  telescope/borrow/carry lemmas into committed `research/dev-corpus/shared/mont_telescopes.ml`
+  (plus committed `mont_help_extra.ml`, `mont_help_widths.ml`, deterministic
+  `gen_mont_help_widths.py`, `build_mont_help.sh`, load test, README); rebuilt
+  `Mont_help` compiles and kernel-evaluates from committed sources under 3G
+  (`MONT_HELP_LOAD_TEST_OK`), no `.bench` source inputs. Verified XCII.637/638:
+  widths 4–9 all `CheckedVerdict` hyp=0 frees=0 mask [1,2,3], top zeros
+  11/14/17/20/23/26 = 3n−1, width 9 under recorded 6G cap (3,274,308 kB).
+  Dashboard now derives reserve spend from `sealed-reserve-spent.json`
+  (36 active; spent 4; archived v1 40 sha `21a43ca7…`; run_label reserve1);
+  `research_dashboard.py --check` OK and 11 dashboard tests pass. Development
+  corpus only; no coverage claim.
 
 - [ ] **T11.106.8 (P1) Deep literature and internet research sweep.**
   Research and record current state of the art on (a) executable checker

@@ -43,6 +43,8 @@ COPY_FILES = [
     "research/axis-a/construction-exposure.json",
     "research/axis-a/disclosed-development-allowlist.json",
     "research/axis-a/sealed-reserve.json",
+    "research/axis-a/sealed-reserve-spent.json",
+    "research/sealed/reserve1/preregistration.json",
     "research/axis-a/bridge-dependencies.json",
     "research/axis-a/construction-records/hand-choices.csv",
     "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
@@ -149,6 +151,61 @@ class ResearchDashboardTests(unittest.TestCase):
             self.assertEqual(after_second, committed)
             check = run_script(tmp, "--check")
             self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_reserve_spend_status_is_derived(self):
+        m = rd.derive_metrics(ROOT)
+        res = m["reserve"]
+        spent = json.loads(
+            (ROOT / "research/axis-a/sealed-reserve-spent.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual(res["spent_status"], "recorded")
+        self.assertEqual(res["spent_count"], len(spent["spent"]))
+        self.assertEqual(res["spent_tasks"], sorted(spent["spent"]))
+        self.assertEqual(res["active_size"], spent["active_size"])
+        self.assertEqual(
+            res["active_task_list_sha256"], spent["active_task_list_sha256"]
+        )
+        self.assertEqual(res["archived_v1"], spent["archived_v1"])
+        self.assertEqual(res["archived_v1_sha256"], spent["archived_v1_sha256"])
+        self.assertEqual(res["archived_v1_ots"], spent["archived_v1_ots"])
+        self.assertEqual(
+            res["archived_v1_ots_sha256"], spent["archived_v1_ots_sha256"]
+        )
+        self.assertEqual(res["run_label"], spent["run_label"])
+        self.assertEqual(res["preregistration"], spent["preregistration"])
+        self.assertTrue(res["preregistration_present"])
+        self.assertIn("sealed-reserve.json", res["source"])
+        self.assertIn("sealed-reserve-spent.json", res["source"])
+        row = [r for r in rd._metric_rows(m) if r[0] == "Sealed evaluation reserve"][0]
+        self.assertIn("spent status recorded", row[1])
+        self.assertNotIn("not recorded", row[1])
+        self.assertIn(str(res["spent_count"]), row[1])
+        self.assertIn("sealed-reserve.json", row[3])
+        self.assertIn("sealed-reserve-spent.json", row[3])
+
+    def test_missing_spent_manifest_falls_back(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = make_temp_root(directory)
+            (tmp / "research/axis-a/sealed-reserve-spent.json").unlink()
+            res = rd.derive_metrics(tmp)["reserve"]
+            self.assertIn("not recorded", res["spent_status"])
+            self.assertEqual(res["spent_count"], 0)
+            self.assertEqual(res["sources"], ["research/axis-a/sealed-reserve.json"])
+
+    def test_malformed_spent_manifest_is_flagged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = make_temp_root(directory)
+            path = tmp / "research/axis-a/sealed-reserve-spent.json"
+            obj = json.loads(path.read_text(encoding="utf-8"))
+            obj["active_size"] = obj["active_size"] - 1
+            path.write_text(json.dumps(obj), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                rd.derive_metrics(tmp)
+            result = run_script(tmp, "--check")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("ERROR", result.stderr + result.stdout)
 
     def test_check_detects_dashboard_json_drift(self):
         with tempfile.TemporaryDirectory() as directory:

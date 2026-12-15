@@ -571,7 +571,9 @@ def derive_metrics(root: Path) -> dict:
         "source": "research/axis-a/disclosed-development-allowlist.json",
     }
 
-    reserve_json = load_json(root, "research/axis-a/sealed-reserve.json")
+    reserve_source = "research/axis-a/sealed-reserve.json"
+    spent_source = "research/axis-a/sealed-reserve-spent.json"
+    reserve_json = load_json(root, reserve_source)
     reserve_tasks = sorted(reserve_json["tasks"])
     recomputed_reserve_sha = hashlib.sha256(
         ("\n".join(reserve_tasks) + "\n").encode("utf-8")
@@ -593,9 +595,109 @@ def derive_metrics(root: Path) -> dict:
         "filter": reserve_json.get("filter"),
         "note": reserve_json.get("note"),
         "spent_status": "not recorded in the manifest; any spend requires a preregistered sealed run",
+        "spent_count": 0,
+        "spent_tasks": [],
+        "active_size": reserve_json.get("size"),
+        "active_task_list_sha256": reserve_json.get("sha256"),
+        "archived_v1": None,
+        "archived_v1_sha256": None,
+        "archived_v1_ots": None,
+        "archived_v1_ots_sha256": None,
+        "original_size": None,
+        "original_file_sha256": None,
+        "original_task_list_sha256": None,
+        "run_label": None,
+        "preregistration": None,
+        "preregistration_present": False,
+        "spent_source": None,
         "tasks": reserve_tasks,
-        "source": "research/axis-a/sealed-reserve.json",
+        "source": reserve_source,
+        "sources": [reserve_source],
     }
+    spent_path = root / spent_source
+    if spent_path.exists():
+        spent_json = json.loads(spent_path.read_text(encoding="utf-8"))
+        if not isinstance(spent_json, dict):
+            raise ValueError("sealed-reserve-spent manifest is not an object")
+        if spent_json.get("schema") != "tekmerion.sealed-reserve-spent/v1":
+            raise ValueError("sealed-reserve-spent schema is not tekmerion.sealed-reserve-spent/v1")
+        missing = [
+            key
+            for key in (
+                "spent",
+                "active_size",
+                "active_file_sha256",
+                "active_task_list_sha256",
+                "archived_v1",
+                "archived_v1_sha256",
+                "archived_v1_ots",
+                "archived_v1_ots_sha256",
+                "run_label",
+            )
+            if key not in spent_json
+        ]
+        if missing:
+            raise ValueError(
+                "sealed-reserve-spent missing required fields: " + ", ".join(missing)
+            )
+        spent_map = spent_json["spent"]
+        if not isinstance(spent_map, dict):
+            raise ValueError("sealed-reserve-spent spent field is not an object")
+        spent_tasks = sorted(spent_map)
+        active_size = spent_json["active_size"]
+        if active_size != reserve_json["size"]:
+            raise ValueError(
+                "sealed-reserve-spent active_size disagrees with active reserve size"
+            )
+        if spent_json["active_task_list_sha256"] != reserve_json["sha256"]:
+            raise ValueError(
+                "sealed-reserve-spent active_task_list_sha256 disagrees with active reserve sha256"
+            )
+        active_file_sha = hashlib.sha256(
+            (root / reserve_source).read_bytes()
+        ).hexdigest()
+        if spent_json["active_file_sha256"] != active_file_sha:
+            raise ValueError(
+                "sealed-reserve-spent active_file_sha256 disagrees with active reserve file"
+            )
+        overlap = sorted(set(spent_map) & set(reserve_tasks))
+        if overlap:
+            raise ValueError(
+                "sealed-reserve-spent spent ids are still in the active reserve: "
+                + ", ".join(overlap[:5])
+            )
+        original_size = spent_json.get("original_size")
+        if original_size is not None and original_size != active_size + len(spent_map):
+            raise ValueError(
+                "sealed-reserve-spent original_size disagrees with active_size + spent count"
+            )
+        preregistration = spent_json.get("preregistration")
+        if preregistration is not None and not isinstance(preregistration, str):
+            raise ValueError("sealed-reserve-spent preregistration is not a string path")
+        reserve.update(
+            {
+                "spent_status": "recorded",
+                "spent_count": len(spent_tasks),
+                "spent_tasks": spent_tasks,
+                "active_size": active_size,
+                "active_task_list_sha256": spent_json["active_task_list_sha256"],
+                "archived_v1": spent_json["archived_v1"],
+                "archived_v1_sha256": spent_json["archived_v1_sha256"],
+                "archived_v1_ots": spent_json["archived_v1_ots"],
+                "archived_v1_ots_sha256": spent_json["archived_v1_ots_sha256"],
+                "original_size": original_size,
+                "original_file_sha256": spent_json.get("original_file_sha256"),
+                "original_task_list_sha256": spent_json.get("original_task_list_sha256"),
+                "run_label": spent_json["run_label"],
+                "preregistration": preregistration,
+                "preregistration_present": bool(
+                    preregistration and (root / preregistration).is_file()
+                ),
+                "spent_source": spent_source,
+                "source": reserve_source + "; " + spent_source,
+                "sources": [reserve_source, spent_source],
+            }
+        )
 
     # --- Bridge dependencies and construction records ---------------------
     bridge_json = load_json(root, "research/axis-a/bridge-dependencies.json")
@@ -902,12 +1004,27 @@ def _metric_rows(m: dict) -> list[list[str]]:
         [
             "Sealed evaluation reserve",
             (
-                f"{res['size']} tasks; manifest sha256 `{res['sha256']}`; "
-                f"digest_matches_tasks={str(res['digest_matches_tasks']).lower()}; "
-                "spent status not recorded"
+                (
+                    f"{res['active_size']} active tasks; manifest sha256 `{res['active_task_list_sha256']}`; "
+                    f"digest_matches_tasks={str(res['digest_matches_tasks']).lower()}; "
+                    f"spent {res['spent_count']} (v1 {res['original_size']} tasks archived, "
+                    f"file sha256 `{res['archived_v1_sha256']}`); "
+                    f"run_label {res['run_label']}; spent status recorded"
+                )
+                if res["spent_status"] == "recorded"
+                else (
+                    f"{res['size']} tasks; manifest sha256 `{res['sha256']}`; "
+                    f"digest_matches_tasks={str(res['digest_matches_tasks']).lower()}; "
+                    "spent status not recorded"
+                )
             ),
-            "`size`, `tasks`, `sha256` recomputed over sorted task ids",
-            "`research/axis-a/sealed-reserve.json`",
+            (
+                "`size`, `tasks`, `sha256` recomputed over sorted task ids; "
+                "spent set and digests checked against `sealed-reserve-spent.json`"
+                if res["spent_status"] == "recorded"
+                else "`size`, `tasks`, `sha256` recomputed over sorted task ids"
+            ),
+            "`research/axis-a/sealed-reserve.json`; `research/axis-a/sealed-reserve-spent.json`",
         ],
         [
             "Bridge dependency rows",
@@ -979,11 +1096,27 @@ def render_dashboard(m: dict) -> str:
     if exp_ruling:
         lines.append(f"**Exposure ruling (`research/axis-a/construction-exposure.json`):** {exp_ruling}")
         lines.append("")
-    lines.append(
-        "**Reserve status.** The manifest defines a protected, development-excluded "
-        f"evaluation reserve of {res['size']} tasks (sha256 `{res['sha256']}`). "
-        "The manifest records no spend; any spend requires a preregistered sealed run."
-    )
+    if res["spent_status"] == "recorded":
+        prereg_note = ""
+        if not res["preregistration_present"]:
+            prereg_note = " (path not present in this tree)"
+        lines.append(
+            "**Reserve status.** The active protected, development-excluded evaluation "
+            f"reserve has {res['active_size']} tasks (manifest sha256 "
+            f"`{res['active_task_list_sha256']}`). {res['spent_count']} tasks were spent by "
+            f"the preregistered run `{res['run_label']}` (preregistration "
+            f"`{res['preregistration']}`{prereg_note}); the original v1 reserve "
+            f"({res['original_size']} tasks, file sha256 `{res['archived_v1_sha256']}`) is "
+            f"archived at `{res['archived_v1']}` with OTS proof `{res['archived_v1_ots']}` "
+            f"(sha256 `{res['archived_v1_ots_sha256']}`). Spent status source: "
+            f"`{res['spent_source']}`."
+        )
+    else:
+        lines.append(
+            "**Reserve status.** The manifest defines a protected, development-excluded "
+            f"evaluation reserve of {res['size']} tasks (sha256 `{res['sha256']}`). "
+            "The manifest records no spend; any spend requires a preregistered sealed run."
+        )
     lines.append("")
 
     lines.append("## Active mathematical blockers")

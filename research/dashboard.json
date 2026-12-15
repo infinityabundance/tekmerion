@@ -372,18 +372,42 @@
     }
   ],
   "reserve": {
+    "active_size": 36,
+    "active_task_list_sha256": "56312e98684d76c2304e0c94dbb0d9dbb2399938412c4d6d46aaad5f99ab59ac",
     "algorithm": "seed_sha256 = sha256(seed); rank each untouched id by sha256(seed_sha256 + '\\x00' + id); sort ascending by (rank, id); take the first 40; store the 40 ids sorted; sha256 = sha256(join(sorted(ids), '\\n') + '\\n')",
+    "archived_v1": "research/axis-a/sealed-reserve-v1.json",
+    "archived_v1_ots": "research/axis-a/sealed-reserve-v1.json.ots",
+    "archived_v1_ots_sha256": "80b6c9d2e2b87a431d08e639799e3e8423238ca0d460141a8a3af1adc6245304",
+    "archived_v1_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
     "digest_matches_tasks": true,
     "filter": "coverage row with status=unsupported; id not in the 82 disclosed (disclosed-development-allowlist.json spent + xcii591/emission-census.csv); id not in population 1, 2 or 3; id not in the existing construction-exposure ledger; id does not end with _CORE_CORRECT; id carries no default held-out marker (25519, secp256k1, p256k1, sm2); id is canonical under guard::parse_task_id; id is not named in research/receipts, research/experiments, tests or src",
     "generated_for": "T11.101.3; spent in T11.105.14 (xcii641 reserve1 run)",
     "note": "Protected, development-excluded evaluation reserve. The guard refuses every id here in every mode (develop, sealed-eval and spent), and tools/sealed_preflight.py fails if any id leaks into the disclosed allow-list, a spent manifest or a selected population. The original 40-task v1 reserve is archived byte-identically as research/axis-a/sealed-reserve-v1.json (file sha256 21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61, task-list sha256 d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8) with its OTS proof as research/axis-a/sealed-reserve-v1.json.ots (sha256 80b6c9d2e2b87a431d08e639799e3e8423238ca0d460141a8a3af1adc6245304). The 4 ids spent by the preregistered reserve1 jailed run (T11.105.14 / xcii641) are arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT, arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT, x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT, x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT; they are recorded in research/axis-a/sealed-reserve-spent.json and removed from this active list (36 remaining).",
+    "original_file_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+    "original_size": 40,
+    "original_task_list_sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8",
+    "preregistration": "research/sealed/reserve1/preregistration.json",
+    "preregistration_present": true,
+    "run_label": "reserve1 (xcii641 / T11.105.14)",
     "schema": "tekmerion.sealed-reserve.v1",
     "seed": "T11.101 reserve v1",
     "seed_sha256": "6802ea90bf98d40fb5f7d1da42d06128de8b26c37483e6311942d3d6edef3bb2",
     "sha256": "56312e98684d76c2304e0c94dbb0d9dbb2399938412c4d6d46aaad5f99ab59ac",
     "size": 36,
-    "source": "research/axis-a/sealed-reserve.json",
-    "spent_status": "not recorded in the manifest; any spend requires a preregistered sealed run",
+    "source": "research/axis-a/sealed-reserve.json; research/axis-a/sealed-reserve-spent.json",
+    "sources": [
+      "research/axis-a/sealed-reserve.json",
+      "research/axis-a/sealed-reserve-spent.json"
+    ],
+    "spent_count": 4,
+    "spent_source": "research/axis-a/sealed-reserve-spent.json",
+    "spent_status": "recorded",
+    "spent_tasks": [
+      "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+      "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+      "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+      "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+    ],
     "task_count": 36,
     "tasks": [
       "arm.bignum_modinv.BIGNUM_MODINV_CORRECT",
@@ -739,6 +763,6 @@
     },
     "source": "TODO.md",
     "total_items": 3259,
-    "total_open_items": 1911
+    "total_open_items": 1907
   }
 }
