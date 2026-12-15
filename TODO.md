@@ -22800,12 +22800,22 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   `tools_arith_derive` 177 passed, `evidence_lifecycle` 25 passed, `axis_a_ledger` 7 passed, clippy
   rc=0, 30-answer non-regression diff=0; census refreshed (identity columns only, 272 rows,
   emitted/audit/matches unchanged). Receipt `xcii626-relational-ir.md`.
-- [ ] **T11.104.7 (P0)** **Proof-producing schedule normalisation** (priority 2): make the canonical
+- [x] **T11.104.7 (P0)** **Proof-producing schedule normalisation** (priority 2): make the canonical
   representation invariant under valid topological reorderings of independent operations, with the
   reordering transformation carrying proof obligations (flags, memory aliasing, control flow,
   intermediate state observability).
   *Acceptance:* a normalisation pass with proof obligations; scheduling-generalisation rate
   improves or the obligation is named.
+
+  **Done (2026-12-15, XCII.644).** Added `src/tools/arith_derive/schedule.rs` with
+  `normalise_schedule(arch, &[Step]) -> Result<NormalisedSchedule, ScheduleRefusal>`,
+  `validate_reordering`, and typed `ScheduleObligation` classes for register RAW/WAR, WAW,
+  flag/carry dependency, memory aliasing, unknown memory, control flow, intermediate-state
+  observability, and unsupported semantics (fail closed). Independent x86/ARM operations share a
+  deterministic canonical normal form; conflicting pairs stay in order with the named obligation.
+  `tests/schedule_normalisation.rs`: 10 passed; `--lib arith` 379 passed; clippy rc=0; census /
+  dashboard / `current_evidence --check` OK; non-regression `total=30 diff=0`. Receipt
+  `research/receipts/xcii644-schedule-normalisation.md`.
 - [ ] **T11.104.8 (P0)** **Expand the shared word-to-integer bridge** (priority 3) beyond the current
   grammar as new families need it.
   *Acceptance:* a family that could not use v2 now transfers through it, with a live run.

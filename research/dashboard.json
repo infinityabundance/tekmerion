@@ -172,31 +172,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "32823469cf28bbc68a71316a4094b93609e25b90": 273
+      "c9e053d280533f3521eed545a2ea8fbf3251094b": 273
     },
     "emission_path": {
       "standard": 273
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "3b817cb462f7a0405f100f773ecaa1bacff4da1e74478f3f204c25f241d1258a",
+        "emitter_sha256": "962f78c69353b5a026e164f975e95bebe245659bda53e866a37de1bf490a8650",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "44f65ab4e26643317e9cd1b4873e1281152df89e29246757856d5bb5ea6f2b18",
+        "emitter_sha256": "9a63e7035787134f6c2b6edf05d2cae97fa6dc64fb647c7dca62885b9b8e326a",
         "rows": 145
       }
     },
     "emitter_bytes_sha256": {
-      "3b817cb462f7a0405f100f773ecaa1bacff4da1e74478f3f204c25f241d1258a": 128,
-      "44f65ab4e26643317e9cd1b4873e1281152df89e29246757856d5bb5ea6f2b18": 145
+      "962f78c69353b5a026e164f975e95bebe245659bda53e866a37de1bf490a8650": 128,
+      "9a63e7035787134f6c2b6edf05d2cae97fa6dc64fb647c7dca62885b9b8e326a": 145
     },
     "emitter_sha256": {
-      "3b817cb462f7a0405f100f773ecaa1bacff4da1e74478f3f204c25f241d1258a": 128,
-      "44f65ab4e26643317e9cd1b4873e1281152df89e29246757856d5bb5ea6f2b18": 145
+      "962f78c69353b5a026e164f975e95bebe245659bda53e866a37de1bf490a8650": 128,
+      "9a63e7035787134f6c2b6edf05d2cae97fa6dc64fb647c7dca62885b9b8e326a": 145
     },
     "emitter_source_sha256": {
-      "771ad52b5a148db26195fd5699761abf6d32c767a921804e054637f4637e66a6": 273
+      "27596a0da51da76eb279105c3fe5bbb7c98ba65c70c0ea6c8eb48bd243b7ad19": 273
     },
     "matches": {
       "no": 46,
@@ -556,18 +556,6 @@
         "title": "The prior review's P0 list still stands and is tracked in T11.102.2–8: integrate the certificate finder into live construction, certify the weighted carry-chain composition and terminal-carry lemma, close the variable-length corpus, apply to montmul and `cmadd`, and integrate residual-driven DSFB discovery. Do not start a new diagnostic subsystem before those compose (T11.102.14)"
       },
       {
-        "acceptance": "a normalisation pass with proof obligations; scheduling-generalisation rate improves or the obligation is named.",
-        "id": "T11.104.7",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Proof-producing schedule normalisation (priority 2): make the canonical representation invariant under valid topological reorderings of independent operations, with the reordering transformation carrying proof obligations (flags, memory aliasing, control flow, intermediate state observability)"
-      },
-      {
         "acceptance": "a family that could not use v2 now transfers through it, with a live run.",
         "id": "T11.104.8",
         "latest_progress": null,
@@ -691,18 +679,6 @@
         "title": "Obstruction-directed certificate discovery. When the target is outside the span, `find_certificate` must produce a concrete insufficiency witness `v` with `A v = 0` and `e^T v != 0` (exact rational), plus a typed classification distinguishing at least: missing machine-state relation, insufficient carry representation, missing accumulator/word bound, dependency lost at phase composition, and genuinely nonlinear obligation outside the linear fragment. Integrate with residual analysis/DSFB (T11.102.8/T11.101.13) so mathematical failure becomes actionable information"
       },
       {
-        "acceptance": "a recorded capability matrix and at least one new family/arch/width instance kernel-checked (or named residual per axis).",
-        "id": "T11.105.6",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Aggressive Montgomery-family parameterisation. Extend the proven"
-      },
-      {
         "acceptance": "each item has a receipt/status.",
         "id": "T11.105.8",
         "latest_progress": null,
@@ -735,7 +711,7 @@
           },
           {
             "to": "T11.104.7",
-            "to_status": "open"
+            "to_status": "done"
           },
           {
             "to": "T11.105.4",
@@ -750,18 +726,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Cross-referenced priority continuation. Keep the review's priority order visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2 obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing components compose (T11.102.14)"
-      },
-      {
-        "acceptance": "`PREFLIGHT OK`, jailed run CSV with per-target outcomes, receipt, reserve spend recorded; no blind/independent-synthesis claim.",
-        "id": "T11.105.14",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Execute the first preregistered jailed reserve run. With the tool fixes committed, archive the OTS-anchored reserve (`sealed-reserve-v1.json` + `.ots`), remove the 4 selected ids from the active reserve (36 remaining, recomputed digest), record the spend, refresh the engine freeze at the new immutable HEAD, run all preflight gates (blindness under the recorded public-reserve relaxation, freeze identity, jail selftest, digest pins, reserve), then run `tools/sealed_bench.py --jail` and report results per target (including null/refusals)"
       }
     ],
     "current_window": [
@@ -864,7 +828,7 @@
       {
         "from": "T11.105.8",
         "to": "T11.104.7",
-        "to_status": "open"
+        "to_status": "done"
       },
       {
         "from": "T11.105.8",
@@ -1035,22 +999,22 @@
         "blocked": 0,
         "heading": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
         "in_progress": 0,
-        "open": 7,
-        "p0": 3,
+        "open": 6,
+        "p0": 2,
         "p1": 4,
-        "todo": 7
+        "todo": 6
       },
       {
         "blocked": 0,
         "heading": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
         "in_progress": 0,
-        "open": 5,
-        "p0": 3,
-        "p1": 2,
-        "todo": 5
+        "open": 3,
+        "p0": 2,
+        "p1": 1,
+        "todo": 3
       }
     ],
-    "open_items_in_review_intakes": 108,
+    "open_items_in_review_intakes": 105,
     "priority_ordering": {
       "items": [
         {
@@ -1119,7 +1083,7 @@
           "references_status": [
             {
               "to": "T11.104.7",
-              "to_status": "open"
+              "to_status": "done"
             }
           ]
         },
@@ -1155,6 +1119,6 @@
     },
     "source": "TODO.md",
     "total_items": 3249,
-    "total_open_items": 1929
+    "total_open_items": 1926
   }
 }

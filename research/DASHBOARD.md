@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 273 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 227 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `3b817cb462f7a0405f100f773ecaa1bacff4da1e74478f3f204c25f241d1258a` (128 rows); x86 `44f65ab4e26643317e9cd1b4873e1281152df89e29246757856d5bb5ea6f2b18` (145 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `32823469cf28bbc68a71316a4094b93609e25b90`; emitter_source_sha256 `771ad52b5a148db26195fd5699761abf6d32c767a921804e054637f4637e66a6` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `962f78c69353b5a026e164f975e95bebe245659bda53e866a37de1bf490a8650` (128 rows); x86 `9a63e7035787134f6c2b6edf05d2cae97fa6dc64fb647c7dca62885b9b8e326a` (145 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `c9e053d280533f3521eed545a2ea8fbf3251094b`; emitter_source_sha256 `27596a0da51da76eb279105c3fe5bbb7c98ba65c70c0ea6c8eb48bd243b7ad19` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1929 open items in `TODO.md` (108 in review-intake sections; 22 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1926 open items in `TODO.md` (105 in review-intake sections; 19 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -84,8 +84,8 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation) | 4 | 2 | 2 | 0 | 0 | 4 |
 | T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 6 | 5 | 1 | 0 | 0 | 6 |
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 4 | 3 | 1 | 0 | 0 | 4 |
-| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 7 | 3 | 4 | 0 | 0 | 7 |
-| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 5 | 3 | 2 | 0 | 0 | 5 |
+| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 6 | 2 | 4 | 0 | 0 | 6 |
+| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 3 | 2 | 1 | 0 | 0 | 3 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -138,10 +138,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)
 
-- **T11.104.7 (P0; [ ] todo)** Proof-producing schedule normalisation (priority 2): make the canonical representation invariant under valid topological reorderings of independent operations, with the reordering transformation carrying proof obligations (flags, memory aliasing, control flow, intermediate state observability)
-  - **Acceptance:** a normalisation pass with proof obligations; scheduling-generalisation rate improves or the obligation is named.
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.104.8 (P0; [ ] todo)** Expand the shared word-to-integer bridge (priority 3) beyond the current grammar as new families need it
   - **Acceptance:** a family that could not use v2 now transfers through it, with a live run.
   - **Latest progress:** None recorded in the open item.
@@ -179,18 +175,10 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** **Done (2026-12-15, XCII.630).** `linear_certificate.rs` now has `ObstructionWitness` (exact rational `v` with `A v = 0`, `e^T v != 0`, independently checkable via `satisfies`), `ObstructionClass` (missing machine-state relation, insufficient carry representation, missing accumulator bound, dependency lost at composition, nonlinear/outside fragment, unclassified), `ObstructionContext`, `Obstruction`, `ObstructionRefusal` (budget vs outside-fragment), and `find_obstruction*` entry points using the existing budgets. `defect.rs` adds the typed residual bridge (`obstruction_for_residual`, `AlgebraicResidual::obstruction`, refusing polynomial/`Z[B]` relations explicitly). Deterministic classification rule recorded in receipt. New `tests/obstruction_witness.rs` 6 passed; `--lib linear_certificate` 30 passed; `--lib arith` 379 passed; clippy clean; non-regression `total=30 diff=0`; census re...
   - **References:** `T11.101.13` (open), `T11.102.8` (open)
 
-- **T11.105.6 (P1; [ ] todo)** Aggressive Montgomery-family parameterisation. Extend the proven
-  - **Acceptance:** a recorded capability matrix and at least one new family/arch/width instance kernel-checked (or named residual per axis).
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.105.8 (P1; [ ] todo)** Cross-referenced priority continuation. Keep the review's priority order visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2 obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing components compose (T11.102.14)
   - **Acceptance:** each item has a receipt/status.
   - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.102.14` (open), `T11.102.5` (done), `T11.102.9` (done), `T11.104.11` (done), `T11.104.13` (done), `T11.104.14` (open), `T11.104.7` (open), `T11.105.4` (open), `T11.105.5` (done)
-
-- **T11.105.14 (P0; [ ] todo)** Execute the first preregistered jailed reserve run. With the tool fixes committed, archive the OTS-anchored reserve (`sealed-reserve-v1.json` + `.ots`), remove the 4 selected ids from the active reserve (36 remaining, recomputed digest), record the spend, refresh the engine freeze at the new immutable HEAD, run all preflight gates (blindness under the recorded public-reserve relaxation, freeze identity, jail selftest, digest pins, reserve), then run `tools/sealed_bench.py --jail` and report results per target (including null/refusals)
-  - **Acceptance:** `PREFLIGHT OK`, jailed run CSV with per-target outcomes, receipt, reserve spend recorded; no blind/independent-synthesis claim.
-  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.102.14` (open), `T11.102.5` (done), `T11.102.9` (done), `T11.104.11` (done), `T11.104.13` (done), `T11.104.14` (open), `T11.104.7` (done), `T11.105.4` (open), `T11.105.5` (done)
 
 ## Dependency relationships
 
@@ -216,7 +204,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.105.8` | `T11.104.11` | done |
 | `T11.105.8` | `T11.104.13` | done |
 | `T11.105.8` | `T11.104.14` | open |
-| `T11.105.8` | `T11.104.7` | open |
+| `T11.105.8` | `T11.104.7` | done |
 | `T11.105.8` | `T11.105.4` | open |
 | `T11.105.8` | `T11.105.5` | done |
 
@@ -249,7 +237,7 @@ Derived from open `TODO.md` item `T11.105.8`; the same ordering is visible in th
 - **2.** obstruction-directed discovery — `T11.105.4` (open)
 - **3.** complete variable-length modular reduction — `T11.102.5` (done), `T11.102.9` (done)
 - **4.** complete `cmadd` phase composition — `T11.104.11` (done)
-- **5.** schedule-independent arithmetic normalisation — `T11.104.7` (open)
+- **5.** schedule-independent arithmetic normalisation — `T11.104.7` (done)
 - **6.** systematic expansion to 898/898 — `T11.104.14` (open)
 - **Parallel:** executable checker soundness/refinement — `T11.104.13` (done)
 - **Rule:** No new diagnostic subsystem before existing components compose (T11.102.14).

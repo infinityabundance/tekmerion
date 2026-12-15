@@ -87,6 +87,7 @@ pub mod range_engine;
 mod relational_ir;
 mod remainder;
 mod returned;
+mod schedule;
 mod sequential;
 mod signature;
 mod solve;
@@ -170,6 +171,7 @@ pub use range_engine::{
 pub use relational_ir::*;
 pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};
+pub use schedule::*;
 pub use sequential::*;
 pub use signature::*;
 pub use solve::*;
