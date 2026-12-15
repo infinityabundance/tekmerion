@@ -150,6 +150,36 @@ staging DASHBOARD head: b'# Tekmerion research dashboard (generated)'
 No history was force-deleted: HF `staging` fast-forwarded from `2dd642be` to
 `cc152860`, and HF `main` fast-forwarded from `bf333ba` to `ba227592`.
 
+## 2a. Follow-up correction (HF primary; tags removed; single author)
+
+The user clarified that the branch cleanup referred to Hugging Face and that
+Hugging Face is the primary push target (Gitea/Bitbucket secondary). A
+verification of HF showed `refs/heads` already had only `main` and `staging`,
+but 31 non-branch tags were present, including archived-branch tags
+(`archive/wip-*`). All HF tags were deleted so the mirror has exactly two refs:
+
+```text
+$ git ls-remote hf
+3f69d5c3f6f008cd9a91a5879f656cfc45f796ea	HEAD
+3f69d5c3f6f008cd9a91a5879f656cfc45f796ea	refs/heads/main
+94be21b70d77b299d84e4b2a1e8385720d7a8011	refs/heads/staging
+```
+
+The latest local commit (`718cdc2`, receipt + TODO) was synced: HF `staging`
+fast-forwarded `cc152860..94be21b7` and HF `main` carries the current staging
+tree (`3f69d5c3`).
+
+Author correction: the first two HF `main` snapshot commits had inherited the
+machine-global `infinityabundance` identity because `git commit-tree` was run in
+the temporary mirror without an identity override. Those two commits were
+dropped by rebuilding HF `main` from `bf333ba` with the single author/committer
+identity `Riaan de Beer <rdebeer.infinityabundance@gmail.com>` (which HF maps to
+user `riaandebeer`), and force-updating `main` to `3f69d5c3`. Recent commits on
+both HF branches now report author `riaandebeer` (API check: `main recent
+authors: {'riaandebeer'}`, `staging recent authors: {'riaandebeer'}`); all
+commits reachable in the rebuilt mirror carry that single identity. Local
+git tags are unchanged; only the HF mirror's non-branch refs were removed.
+
 ## 3. Files changed
 
 This receipt only (plus TODO marking T11.105.7 done in the orchestrator
