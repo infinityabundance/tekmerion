@@ -23000,7 +23000,7 @@ and cross-referenced items stay open.
   `tests/obstruction_witness.rs` 6 passed; `--lib linear_certificate` 30 passed; `--lib arith` 379
   passed; clippy clean; non-regression `total=30 diff=0`; census refreshed (identity columns only);
   dashboard/CLAIMS regenerated and `--check` OK. Receipt `xcii630-obstruction-witness.md`.
-- [ ] **T11.105.5 (P0) Close the Montgomery multiplication abstraction gap using the parametric
+- [x] **T11.105.5 (P0) Close the Montgomery multiplication abstraction gap using the parametric
   terminal-carry lemma.** Apply `DEV_WC_TEL_N` / `DEV_TERMINAL_CARRY_ZERO_N` to the montmul corpus at
   widths 4–9; if the widths close this yields a width-general Montgomery multiplication constructor
   alongside the width-general mod constructor and the Montgomery reduction constructor (four
@@ -23021,6 +23021,12 @@ and cross-referenced items stay open.
   derivation (0/26 derived); recorded as capped per AGENTS §7a; a follow-up 6G rerun is required and
   must be an explicit brief decision. Non-regression `total=30 diff=0`. Receipt
   `xcii637-montmul-top-carry.md`.
+  **Done (2026-12-15, XCII.638).** Width 9 closes with `CheckedVerdict` (`hyp=0`, `frees=0`,
+  `mask=[1,2,3]`, residual 0) under the explicitly recorded 6G single-proof cap (pre-run available
+  83G; peak 3,274,308 kB; the 6G cap did not fire) with all 26 top-carry zeros derived. All six
+  widths 4–9 now kernel-check with `CheckedVerdict`, providing the width-general Montgomery
+  multiplication constructor on the development corpus (not benchmark coverage). Non-regression
+  `total=30 diff=0`. Receipt `xcii638-montmul-width9.md`.
 - [ ] **T11.105.6 (P1) Aggressive Montgomery-family parameterisation.** Extend the proven mechanism
   across arbitrary supported limb counts, different modulus families, ARM and x86 instruction
   semantics, multiplication and squaring, Montgomery multiplication and reduction, and
@@ -23078,7 +23084,7 @@ and cross-referenced items stay open.
   test_dependency_closure 10; dashboard/CLAIMS regenerated and `--check` OK; `research_dashboard.py`
   freshness prose patterns and its test are now derived from the canonical ledger (not hardcoded).
   Receipts `xcii636-cmadd-coverage.md`, `xcii636-cmadd-replay.md`, `xcii636-official-eval-cmadd.csv`.
-- [ ] **T11.105.11 (P0) Finish montmul width 9 under an explicitly raised 6G cap.** XCII.637 closed
+- [x] **T11.105.11 (P0) Finish montmul width 9 under an explicitly raised 6G cap.** XCII.637 closed
   widths 4–8 and width 9 hit the 3G cap (`rc=134`, peak 2,879,128 kB) before top-carry derivation.
   AGENTS §7a allows an explicit cap decision recorded in the brief: rerun width 9 alone with
   `tools/cap.sh --timeout 1800 6G -- ...` (check `free -g` ≥ 3× cap first), record the cap line and
