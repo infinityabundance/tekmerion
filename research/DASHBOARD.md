@@ -14,33 +14,33 @@ Every value below is derived from committed repository files by the generator; n
 
 | Metric | Value | Measurement rule | Source |
 | --- | --- | --- | --- |
-| Ledger accepted coverage (Counter 1) | 272 / 898 (30.29%) | `status = official_accepted` in `coverage.csv` (retrospective development acceptance) | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Unsupported tasks | 626 | `status = unsupported` rows in `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Ledger accepted coverage (Counter 1) | 273 / 898 (30.40%) | `status = official_accepted` in `coverage.csv` (retrospective development acceptance) | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Unsupported tasks | 625 | `status = unsupported` rows in `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
 | Recorded official failures / superseded | 0 / 0 | `official_failure` and `superseded` fields | `research/axis-a/coverage-summary.json` |
-| Accepted by architecture | ARM 128 / 463; x86 144 / 435 | `by_arch` accepted counts, cross-checked against `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Provenance (accepted rows) | 123 structural / 78 ported / 71 mixed | `provenance` column over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Construction (accepted rows) | 228 generated / 44 transplanted / 0 unrecorded | construction prefix over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Solver split (accepted rows) | 203 solver-free / 69 solver-assisted | `solver` column over accepted rows | `research/axis-a/coverage.csv` |
+| Accepted by architecture | ARM 128 / 463; x86 145 / 435 | `by_arch` accepted counts, cross-checked against `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Provenance (accepted rows) | 124 structural / 78 ported / 71 mixed | `provenance` column over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Construction (accepted rows) | 229 generated / 44 transplanted / 0 unrecorded | construction prefix over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Solver split (accepted rows) | 204 solver-free / 69 solver-assisted | `solver` column over accepted rows | `research/axis-a/coverage.csv` |
 
 ### Emission census and reproduction
 
 | Metric | Value | Measurement rule | Source |
 | --- | --- | --- | --- |
-| Emission census rows | 272 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
-| Current-emission reproduction | matches yes 226 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `c1f8ac778e5b87e9395ea8f194d5a2d51daaacddff1a312a473390f5fa191f7a` (128 rows); x86 `17dbf134ff275dd7db583e4e1833b08fff96e575353a64147c245ff5125ffe58` (144 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `88c8a34ec9ebe4fd2780e396c93bbfd3b9604e01`; emitter_source_sha256 `771ad52b5a148db26195fd5699761abf6d32c767a921804e054637f4637e66a6` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emission census rows | 273 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
+| Current-emission reproduction | matches yes 227 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
+| Emitter identity by architecture | arm `3b817cb462f7a0405f100f773ecaa1bacff4da1e74478f3f204c25f241d1258a` (128 rows); x86 `44f65ab4e26643317e9cd1b4873e1281152df89e29246757856d5bb5ea6f2b18` (145 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `32823469cf28bbc68a71316a4094b93609e25b90`; emitter_source_sha256 `771ad52b5a148db26195fd5699761abf6d32c767a921804e054637f4637e66a6` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
 | Metric | Value | Measurement rule | Source |
 | --- | --- | --- | --- |
-| Evidence-dimension records | 272 | row count of `evidence-dimensions.csv` | `research/axis-a/evidence-dimensions.csv` |
-| Evidence admission / closure flags | historically_accepted yes 272; valid_proof yes 272; dependency_closed yes 272; artifact_bound yes 272; statement_bound yes 272; revoked no 272; currently_admissible yes 272 | per-column value counts over all evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Currently reproducible | yes 226 / no 46 / unknown 0 | `currently_reproducible` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Independently constructed | yes 0 / no 45 / unknown 227 | `independently_constructed` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Engine freeze match | yes 19 / no 220 / unknown 33 | `engine_freeze_match` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Evidence-record completeness | 239 / 272 fully complete rows; 33 gap rows; 246 gaps across 17 components | `summary.fully_complete_rows`, `gap_rows`, `gaps`, `components` | `research/axis-a/evidence-record-completeness.json` |
+| Evidence-dimension records | 273 | row count of `evidence-dimensions.csv` | `research/axis-a/evidence-dimensions.csv` |
+| Evidence admission / closure flags | historically_accepted yes 273; valid_proof yes 273; dependency_closed yes 273; artifact_bound yes 273; statement_bound yes 273; revoked no 273; currently_admissible yes 273 | per-column value counts over all evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Currently reproducible | yes 227 / no 46 / unknown 0 | `currently_reproducible` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Independently constructed | yes 0 / no 45 / unknown 228 | `independently_constructed` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Engine freeze match | yes 19 / no 221 / unknown 33 | `engine_freeze_match` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Evidence-record completeness | 240 / 273 fully complete rows; 33 gap rows; 246 gaps across 17 components | `summary.fully_complete_rows`, `gap_rows`, `gaps`, `components` | `research/axis-a/evidence-record-completeness.json` |
 | Gap classes | permanently-unrecorded 231, policy-superseded 15, recoverable-from-stored-bytes 0 | `summary.class_counts` over recorded gaps | `research/axis-a/evidence-record-completeness.json` |
 
 ### Exposure, disclosure and reserve
@@ -193,8 +193,8 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
   - **References:** `T11.102.14` (open), `T11.102.5` (done), `T11.102.9` (done), `T11.104.11` (done), `T11.104.13` (done), `T11.104.14` (open), `T11.104.7` (open), `T11.105.4` (open), `T11.105.5` (open)
 
-- **T11.105.9 (P0; [ ] todo)** Wire the closed `cmadd` proof answer into the emitter and evaluate it. XCII.634 closed all `cmadd` obligations in a scratch answer (`.bench/xcii634/main.answer` sha256 `4b2bf1aa…`, sealed `CheckedVerdict hyp=0 frees=0 mask=1,2,3`). Move the construction into `src/tools/emit.rs` so the emitter reproduces the answer deterministically, clean the scratch debug/marker wrappers, keep all other emitted answers byte-identical (`total=30 diff=0`), refresh the census, then run the official evaluator / sealed admission and record the ledger result if accepted (`x86.bignum_cmadd`)
-  - **Acceptance:** emitter-only answer + kernel`CheckedVerdict` and either a coverage-ledger increase or a precise refusal/residual.
+- **T11.105.10 (P0; [ ] todo)** Admit the official-evaluator-OK `x86.bignum_cmadd` result to the coverage ledger through the XCII.584 procedure (no hand edits): add expected-statement/artifact-binding rows, record the official OK CSV, generate the dependency-closed replay chunk and provenance/identity audit, update observations/coverage/evidence rows and population constants via the sanctioned tools/procedures, then regenerate the dashboard/CLAIMS
+  - **Acceptance:** `coverage.csv` row `official_accepted`, coverage summary 273/898, ledger/evidence tests green, dashboard refreshed; or an exact named blocker.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships

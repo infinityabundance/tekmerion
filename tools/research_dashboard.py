@@ -1241,32 +1241,53 @@ def check_outputs(root: Path, m: dict) -> list[str]:
                     "canonical sources"
                 )
             outside = claims_text[: match.start()] + claims_text[match.end():]
+            accepted = m["coverage"]["accepted"]
+            total = m["coverage"]["total"]
+            unsupported = m["coverage"]["unsupported"]
+            indep = m["evidence"]["counts"].get("independently_constructed", {})
+            indep_no = indep.get("no", 0)
+            indep_unknown = indep.get("unknown", 0)
+            matches = m["emission"]["matches"]
+            repro_yes = matches.get("yes", 0)
+            repro_no = matches.get("no", 0)
+            completeness = m["evidence"]["record_completeness"]
+            complete_rows = completeness["fully_complete_rows"]
+            completeness_rows = completeness["rows"]
             required_patterns = [
-                (r"272\s*/\s*898", "current ledger accepted count 272/898"),
-                (r"\b626\b", "current unsupported count 626"),
                 (
-                    r"yes\s*=\s*0\s*,\s*no\s*=\s*45\s*,\s*unknown\s*=\s*227",
-                    "current independently_constructed counts (0/45/227)",
+                    rf"{accepted}\s*/\s*{total}",
+                    f"current ledger accepted count {accepted}/{total}",
                 ),
                 (
-                    r"226\s+yes\s*/\s*46\s*no",
-                    "current reproducibility counts (226 yes / 46 no)",
-                ),
-                (r"239\s*/\s*272", "current evidence-record completeness 239/272"),
-                (
-                    r"\| i \|[^\n]*272 / 898[^\n]*626",
-                    "summary row (i) current 272/898 and 626",
+                    rf"\b{unsupported}\b",
+                    f"current unsupported count {unsupported}",
                 ),
                 (
-                    r"\| iii \|[^\n]*yes = 0, no = 45, unknown = 227",
+                    rf"yes\s*=\s*0\s*,\s*no\s*=\s*{indep_no}\s*,\s*unknown\s*=\s*{indep_unknown}",
+                    f"current independently_constructed counts (0/{indep_no}/{indep_unknown})",
+                ),
+                (
+                    rf"{repro_yes}\s+yes\s*/\s*{repro_no}\s+no",
+                    f"current reproducibility counts ({repro_yes} yes / {repro_no} no)",
+                ),
+                (
+                    rf"{complete_rows}\s*/\s*{completeness_rows}",
+                    f"current evidence-record completeness {complete_rows}/{completeness_rows}",
+                ),
+                (
+                    rf"\| i \|[^\n]*{accepted} / {total}[^\n]*{unsupported}",
+                    f"summary row (i) current {accepted}/{total} and {unsupported}",
+                ),
+                (
+                    rf"\| iii \|[^\n]*yes = 0, no = {indep_no}, unknown = {indep_unknown}",
                     "summary row (iii) current independence counts",
                 ),
                 (
-                    r"\| Accepted coverage \|[^\n]*272 / 898",
+                    rf"\| Accepted coverage \|[^\n]*{accepted} / {total}",
                     "generalisation table current accepted coverage",
                 ),
                 (
-                    r"\| Exact reproducibility \|[^\n]*226 yes / 46 no",
+                    rf"\| Exact reproducibility \|[^\n]*{repro_yes} yes / {repro_no} no",
                     "generalisation table current reproducibility",
                 ),
             ]

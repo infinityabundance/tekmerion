@@ -23061,3 +23061,13 @@ and cross-referenced items stay open.
   tools/procedures, then regenerate the dashboard/CLAIMS. *Acceptance:* `coverage.csv` row
   `official_accepted`, coverage summary 273/898, ledger/evidence tests green, dashboard refreshed; or
   an exact named blocker.
+
+  **Done (2026-12-15, XCII.636).** `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT` admitted through the
+  XCII.584 path: binding rows, official eval CSV/LEDGER (`PROFILE … 54.453 OK`), dependency-closed
+  replay (`X58_TASK … PASS 1,2,3`, `NHYPS 0`, `NFREES 0`, 12G/3600s no cap fired), provenance/identity
+  audits, observations, evidence fold and ledger flip. Coverage **272 → 273/898** (30.40%),
+  unsupported 625, x86 145/435, generated 229 / transplanted 44, solver-free 204 / solver-assisted 69;
+  tests: axis_a_ledger 7, evidence_lifecycle 25, readme_release_identity 3, xcii218_sealed_targets 5,
+  test_dependency_closure 10; dashboard/CLAIMS regenerated and `--check` OK; `research_dashboard.py`
+  freshness prose patterns and its test are now derived from the canonical ledger (not hardcoded).
+  Receipts `xcii636-cmadd-coverage.md`, `xcii636-cmadd-replay.md`, `xcii636-official-eval-cmadd.csv`.

@@ -486,7 +486,7 @@
 "x86.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT","x86","cdiv","exact","unsupported","","",""
 "x86.bignum_cld.BIGNUM_CLD_CORRECT","x86","cld","","official_accepted","solver-free","mixed","generated:research/receipts/xcii55-scan-witnesses.md"
 "x86.bignum_clz.BIGNUM_CLZ_CORRECT","x86","clz","","official_accepted","solver-free","ported","generated:research/receipts/xcii55-scan-witnesses.md"
-"x86.bignum_cmadd.BIGNUM_CMADD_CORRECT","x86","cmadd","","unsupported","","",""
+"x86.bignum_cmadd.BIGNUM_CMADD_CORRECT","x86","cmadd","","official_accepted","solver-free","structural","generated:research/receipts/xcii635-cmadd-emitter.md"
 "x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT","x86","cmnegadd","","unsupported","","",""
 "x86.bignum_cmod.BIGNUM_CMOD_CORRECT","x86","cmod","","unsupported","","",""
 "x86.bignum_cmul.BIGNUM_CMUL_CORRECT","x86","cmul","","unsupported","","",""

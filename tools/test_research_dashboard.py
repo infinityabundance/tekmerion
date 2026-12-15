@@ -86,12 +86,17 @@ class ResearchDashboardTests(unittest.TestCase):
             rd.render_dashboard(m1) + rd.render_json(m1) + rd.render_claims_block(m1)
         )
         self.assertNotIn(str(ROOT), rendered)
-        self.assertEqual(m1["coverage"]["accepted"], 272)
-        self.assertEqual(m1["coverage"]["unsupported"], 626)
-        self.assertEqual(m1["emission"]["matches"], {"no": 46, "yes": 226})
+        summary = json.loads(
+            (ROOT / "research/axis-a/coverage-summary.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(m1["coverage"]["accepted"], summary["official_accepted"])
+        self.assertEqual(m1["coverage"]["unsupported"], summary["unsupported"])
         self.assertEqual(
-            m1["evidence"]["counts"]["independently_constructed"],
-            {"no": 45, "unknown": 227},
+            sum(m1["emission"]["matches"].values()), m1["emission"]["rows"]
+        )
+        self.assertEqual(
+            sum(m1["evidence"]["counts"]["independently_constructed"].values()),
+            m1["evidence"]["rows"],
         )
 
     def test_canonical_values_match_ledgers(self):
@@ -102,8 +107,9 @@ class ResearchDashboardTests(unittest.TestCase):
         self.assertEqual(m["coverage"]["accepted"], summary["official_accepted"])
         self.assertEqual(m["coverage"]["unsupported"], summary["unsupported"])
         self.assertEqual(m["coverage"]["total"], summary["total"])
-        self.assertEqual(summary["official_accepted"], 272)
-        self.assertEqual(summary["unsupported"], 626)
+        self.assertEqual(
+            summary["official_accepted"] + summary["unsupported"], summary["total"]
+        )
 
     def test_committed_dashboard_and_json_are_current(self):
         m = rd.derive_metrics(ROOT)
@@ -148,8 +154,13 @@ class ResearchDashboardTests(unittest.TestCase):
             tmp = make_temp_root(directory)
             path = tmp / "research/dashboard.json"
             text = path.read_text(encoding="utf-8")
-            self.assertIn('"accepted": 272', text)
-            path.write_text(text.replace('"accepted": 272', '"accepted": 271', 1), encoding="utf-8")
+            accepted = rd.derive_metrics(tmp)["coverage"]["accepted"]
+            target = f'"accepted": {accepted}'
+            self.assertIn(target, text)
+            path.write_text(
+                text.replace(target, f'"accepted": {accepted - 1}', 1),
+                encoding="utf-8",
+            )
             result = run_script(tmp, "--check")
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("DRIFT", result.stderr + result.stdout)
@@ -159,9 +170,13 @@ class ResearchDashboardTests(unittest.TestCase):
             tmp = make_temp_root(directory)
             path = tmp / "research/CLAIMS.md"
             text = path.read_text(encoding="utf-8")
-            self.assertIn("272 / 898 (30.29%)", text)
+            metrics = rd.derive_metrics(tmp)
+            accepted = metrics["coverage"]["accepted"]
+            total = metrics["coverage"]["total"]
+            target = f"{accepted} / {total}"
+            self.assertIn(target, text)
             path.write_text(
-                text.replace("272 / 898 (30.29%)", "271 / 898 (30.29%)", 1),
+                text.replace(target, f"{accepted - 1} / {total}", 1),
                 encoding="utf-8",
             )
             result = run_script(tmp, "--check")
@@ -173,7 +188,12 @@ class ResearchDashboardTests(unittest.TestCase):
             tmp = make_temp_root(directory)
             path = tmp / "research/CLAIMS.md"
             text = path.read_text(encoding="utf-8")
-            target = "yes = 0, no = 45, unknown = 227"
+            indep = rd.derive_metrics(tmp)["evidence"]["counts"][
+                "independently_constructed"
+            ]
+            target = (
+                f"yes = 0, no = {indep['no']}, unknown = {indep['unknown']}"
+            )
             self.assertIn(target, text)
             path.write_text(
                 text.replace(target, "yes = 0, no = 44, unknown = 211", 1),
@@ -188,7 +208,7 @@ class ResearchDashboardTests(unittest.TestCase):
             tmp = make_temp_root(directory)
             path = tmp / "research/axis-a/coverage-summary.json"
             summary = json.loads(path.read_text(encoding="utf-8"))
-            summary["official_accepted"] = 271
+            summary["official_accepted"] = summary["official_accepted"] - 1
             path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
             result = run_script(tmp, "--check")
             self.assertNotEqual(result.returncode, 0)

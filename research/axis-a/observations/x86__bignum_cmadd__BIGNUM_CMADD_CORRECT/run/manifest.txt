@@ -1,0 +1,24 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_CORE_EXEC_RULE
+exec_ctor_mode=explicit
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/generic/bignum_cmadd.o sha256=88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1
+statement=/mnt/1tb_kingston/Tekmerion/.bench/xcii522/cmadd.statement.txt sha256=662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8
+expected_statement_source=sealed-manifest (conclusion derived in capture)
+expected_object_sha256=88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=22a40e2246c9826b55b84ee0626733654fce5855fe8738a06df2e8b423ebf7dd
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_cmadd.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/xcii635/emitted3.answer sha256=316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/xcii635/sealed_emitted3/answer.fed sha256=316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4
+===END MANIFEST===
+sealed_manifest=/mnt/1tb_kingston/Tekmerion/.bench/xcii635/cmadd-sealed-manifest.json sha256=c3fcc968e9eace5a3d8ffd9ac5d6110b4a5f11b9a2187ec92e6adb7bf9c3017c
+sealed_manifest_statement_sha256=662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8
+expected_statement_sha256=ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e

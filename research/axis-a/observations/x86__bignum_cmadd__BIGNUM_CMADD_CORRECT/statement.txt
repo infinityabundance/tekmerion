@@ -1,0 +1,18 @@
+`!p z d c n x a pc.
+        nonoverlapping (word pc,0x80) (z,8 * val p) /\
+        (x = z \/ nonoverlapping(x,8 * val n) (z,8 * val p))
+        ==> ensures x86
+             (\s. bytes_loaded s (word pc) (BUTLAST bignum_cmadd_tmc) /\
+                  read RIP s = word(pc + 0x1) /\
+                  C_ARGUMENTS [p;z;c;n;x] s /\
+                  bignum_from_memory(z,val p) s = d /\
+                  bignum_from_memory(x,val n) s = a)
+             (\s. read RIP s = word(pc + 0x7e) /\
+                  bignum_from_memory (z,val p) s =
+                  lowdigits (d + val c * a) (val p) /\
+                  (val n <= val p
+                   ==> C_RETURN s = word(highdigits (d + val c * a) (val p))))
+             (MAYCHANGE [RIP; RAX; RDI; RCX; RDX; R9; R10; R11; RBX] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+              MAYCHANGE [memory :> bignum(z,val p)])
+`

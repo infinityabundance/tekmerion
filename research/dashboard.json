@@ -46,8 +46,8 @@
     }
   ],
   "coverage": {
-    "accepted": 272,
-    "accepted_fraction": "30.29%",
+    "accepted": 273,
+    "accepted_fraction": "30.40%",
     "by_arch": {
       "arm": {
         "accepted": 128,
@@ -56,31 +56,31 @@
         "unsupported": 335
       },
       "x86": {
-        "accepted": 144,
+        "accepted": 145,
         "official_failure": 0,
         "superseded": 0,
-        "unsupported": 291
+        "unsupported": 290
       }
     },
     "construction": {
-      "generated": 228,
+      "generated": 229,
       "transplanted": 44,
       "unrecorded": 0
     },
     "corpus": "s2n-bignum-bench v1.1 functional_correctness",
     "derived_by_arch_accepted": {
       "arm": 128,
-      "x86": 144
+      "x86": 145
     },
     "official_failure": 0,
     "provenance": {
       "mixed": 71,
       "ported": 78,
-      "structural": 123
+      "structural": 124
     },
     "solver": {
       "solver-assisted": 69,
-      "solver-free": 203
+      "solver-free": 204
     },
     "sources": [
       "research/axis-a/coverage-summary.json",
@@ -88,7 +88,7 @@
     ],
     "superseded": 0,
     "total": 898,
-    "unsupported": 626
+    "unsupported": 625
   },
   "disclosed": {
     "decision": "XCII.591 disclosed development allow-list. These are unsupported benchmark rows from XCII.578's emission census, every one in an op family that already has accepted coverage. They contain a held-out marker, so develop mode refuses them as policy; this manifest discloses them for a development-only emission/capture measurement and makes no sealed claim about any row. Provenance and results: research/receipts/xcii591-disclosed-dev.md. The other 13 of the 82 have non-canonical ids (BIGNUM_A* / x86 _WINDOWS) that the spent grammar cannot represent; they are measured object-driven against their canonical object ids and listed in .bench/xcii591/nonrepresentable.json.",
@@ -172,74 +172,74 @@
   },
   "emission": {
     "compiler_revision": {
-      "88c8a34ec9ebe4fd2780e396c93bbfd3b9604e01": 272
+      "32823469cf28bbc68a71316a4094b93609e25b90": 273
     },
     "emission_path": {
-      "standard": 272
+      "standard": 273
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "c1f8ac778e5b87e9395ea8f194d5a2d51daaacddff1a312a473390f5fa191f7a",
+        "emitter_sha256": "3b817cb462f7a0405f100f773ecaa1bacff4da1e74478f3f204c25f241d1258a",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "17dbf134ff275dd7db583e4e1833b08fff96e575353a64147c245ff5125ffe58",
-        "rows": 144
+        "emitter_sha256": "44f65ab4e26643317e9cd1b4873e1281152df89e29246757856d5bb5ea6f2b18",
+        "rows": 145
       }
     },
     "emitter_bytes_sha256": {
-      "17dbf134ff275dd7db583e4e1833b08fff96e575353a64147c245ff5125ffe58": 144,
-      "c1f8ac778e5b87e9395ea8f194d5a2d51daaacddff1a312a473390f5fa191f7a": 128
+      "3b817cb462f7a0405f100f773ecaa1bacff4da1e74478f3f204c25f241d1258a": 128,
+      "44f65ab4e26643317e9cd1b4873e1281152df89e29246757856d5bb5ea6f2b18": 145
     },
     "emitter_sha256": {
-      "17dbf134ff275dd7db583e4e1833b08fff96e575353a64147c245ff5125ffe58": 144,
-      "c1f8ac778e5b87e9395ea8f194d5a2d51daaacddff1a312a473390f5fa191f7a": 128
+      "3b817cb462f7a0405f100f773ecaa1bacff4da1e74478f3f204c25f241d1258a": 128,
+      "44f65ab4e26643317e9cd1b4873e1281152df89e29246757856d5bb5ea6f2b18": 145
     },
     "emitter_source_sha256": {
-      "771ad52b5a148db26195fd5699761abf6d32c767a921804e054637f4637e66a6": 272
+      "771ad52b5a148db26195fd5699761abf6d32c767a921804e054637f4637e66a6": 273
     },
     "matches": {
       "no": 46,
-      "yes": 226
+      "yes": 227
     },
-    "rows": 272,
+    "rows": 273,
     "source": "research/axis-a/current-emission.csv"
   },
   "evidence": {
     "counts": {
       "artifact_bound": {
-        "yes": 272
+        "yes": 273
       },
       "currently_admissible": {
-        "yes": 272
+        "yes": 273
       },
       "currently_reproducible": {
         "no": 46,
-        "yes": 226
+        "yes": 227
       },
       "dependency_closed": {
-        "yes": 272
+        "yes": 273
       },
       "engine_freeze_match": {
-        "no": 220,
+        "no": 221,
         "unknown": 33,
         "yes": 19
       },
       "historically_accepted": {
-        "yes": 272
+        "yes": 273
       },
       "independently_constructed": {
         "no": 45,
-        "unknown": 227
+        "unknown": 228
       },
       "revoked": {
-        "no": 272
+        "no": 273
       },
       "statement_bound": {
-        "yes": 272
+        "yes": 273
       },
       "valid_proof": {
-        "yes": 272
+        "yes": 273
       }
     },
     "record_completeness": {
@@ -249,7 +249,7 @@
         "recoverable-from-stored-bytes": 0
       },
       "components": 17,
-      "fully_complete_rows": 239,
+      "fully_complete_rows": 240,
       "gap_counts_by_component": {
         "artifact": 0,
         "certificate": 15,
@@ -276,11 +276,11 @@
       },
       "gaps": 246,
       "metric": "evidence-record completeness",
-      "rows": 272,
+      "rows": 273,
       "schema": "tekmerion.evidence-record-completeness/1",
       "source": "research/axis-a/evidence-record-completeness.json"
     },
-    "rows": 272,
+    "rows": 273,
     "sources": [
       "research/axis-a/evidence-dimensions.csv",
       "research/axis-a/evidence-record-completeness.json"
@@ -779,8 +779,8 @@
         "title": "Cross-referenced priority continuation. Keep the review's priority order visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2 obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing components compose (T11.102.14)"
       },
       {
-        "acceptance": "emitter-only answer + kernel`CheckedVerdict` and either a coverage-ledger increase or a precise refusal/residual.",
-        "id": "T11.105.9",
+        "acceptance": "`coverage.csv` row `official_accepted`, coverage summary 273/898, ledger/evidence tests green, dashboard refreshed; or an exact named blocker.",
+        "id": "T11.105.10",
         "latest_progress": null,
         "priority": "P0",
         "progress_notes": [],
@@ -788,7 +788,7 @@
         "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
         "status": "todo",
         "status_marker": "[ ]",
-        "title": "Wire the closed `cmadd` proof answer into the emitter and evaluate it. XCII.634 closed all `cmadd` obligations in a scratch answer (`.bench/xcii634/main.answer` sha256 `4b2bf1aa…`, sealed `CheckedVerdict hyp=0 frees=0 mask=1,2,3`). Move the construction into `src/tools/emit.rs` so the emitter reproduces the answer deterministically, clean the scratch debug/marker wrappers, keep all other emitted answers byte-identical (`total=30 diff=0`), refresh the census, then run the official evaluator / sealed admission and record the ledger result if accepted (`x86.bignum_cmadd`)"
+        "title": "Admit the official-evaluator-OK `x86.bignum_cmadd` result to the coverage ledger through the XCII.584 procedure (no hand edits): add expected-statement/artifact-binding rows, record the official OK CSV, generate the dependency-closed replay chunk and provenance/identity audit, update observations/coverage/evidence rows and population constants via the sanctioned tools/procedures, then regenerate the dashboard/CLAIMS"
       }
     ],
     "current_window": [
@@ -1191,7 +1191,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md",
-    "total_items": 3244,
+    "total_items": 3245,
     "total_open_items": 1930
   }
 }

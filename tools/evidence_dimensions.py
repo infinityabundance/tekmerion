@@ -532,6 +532,7 @@ VERDICT_RECEIPTS = [
     "xcii594-official-eval-x86-m25519-4.csv",
     "xcii594-official-eval-x86-n256k1-4.csv",
     "xcii594-official-eval-x86-nsm2-4.csv",
+    "xcii636-official-eval-cmadd.csv",
     "xcii17-official-eval-montgomery.csv",
     "xcii18-official-eval-amontmul.csv",
     "xcii19-official-eval-x86-montgomery.csv",
