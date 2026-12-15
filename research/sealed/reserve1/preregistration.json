@@ -1,0 +1,208 @@
+{
+  "addendum": {
+    "preflight": {
+      "command": "python3 tools/sealed_preflight.py --preregistration research/sealed/reserve1/preregistration.json --manifest research/sealed/reserve1/harness-manifest-jail.json --guards research/sealed/reserve1/guard-manifest.json --freeze research/sealed/reserve1/frozen.json --receipts-at 90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82 --stamp research/sealed/reserve1/preflight-stamp.json",
+      "exit_code": 2,
+      "failures": [
+        "blindness: selected task id(s) named: arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT,arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT,x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT,x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+        "jail_selftest: jail selftest rc=1"
+      ],
+      "note": "Preflight ran while the temporary 36-task active reserve was in effect, so its reserve check recorded reserve=36 selected=4 leaks=0. The blindness gate failed because the public reserve receipt research/receipts/xcii599-reserve.md names all 40 reserve ids at the immutable commit 90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82; sealed_preflight.py has no reserve-aware task-id relaxation. The jail_selftest gate failed because tools/sealed_jail.sh does not stage research/axis-a/sealed-reserve.json into the jail stub and guard.rs now requires it in sealed-eval mode (fail closed).",
+      "ok": false,
+      "stamp": "research/sealed/reserve1/preflight-stamp.json"
+    },
+    "reason": "blocked at preflight; sealed_bench.py not invoked; reserve spend reverted",
+    "run_performed": false,
+    "spend_reverted": {
+      "removed_after_revert": [
+        "research/axis-a/sealed-reserve-v1.json",
+        "research/axis-a/sealed-reserve-v1.json.ots",
+        "research/axis-a/sealed-reserve-spent.json"
+      ],
+      "restored_active_file_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+      "restored_active_size": 40,
+      "restored_active_task_list_sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8",
+      "temporary_active_file_sha256": "0073317ebc60dea68581f301b09b7054bb24774e0ed12e447f89afd501734a90",
+      "temporary_active_size": 36,
+      "temporary_active_task_list_sha256": "56312e98684d76c2304e0c94dbb0d9dbb2399938412c4d6d46aaad5f99ab59ac"
+    }
+  },
+  "blindness_check": {
+    "corpus": "research/receipts/**",
+    "exit_code": 1,
+    "finding": "Not blind. The reserve is publicly enumerated in research/axis-a/sealed-reserve.json and research/axis-a/sealed-reserve.md, and research/receipts/xcii599-reserve.md lists all 40 reserved ids, so all 4 selected task ids and all 4 selected op tokens are named under research/receipts/**. This is a protected, development-excluded evaluation reserve run, not a blind/independent-synthesis claim.",
+    "needles": "the 4 selected task ids and the 4 selected op tokens",
+    "result_line": "RECEIPT_NAMES_SELECTED ['amontmul', 'arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT', 'arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT', 'cmul', 'deamont', 'emontredc', 'x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT', 'x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT']",
+    "saved_output": "research/sealed/reserve1/blindness-check-prefreeze.txt",
+    "script": "research/sealed/reserve1/select_reserve1.py",
+    "selected_ops_named": [
+      "amontmul",
+      "cmul",
+      "deamont",
+      "emontredc"
+    ],
+    "selected_task_ids_named": [
+      "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+      "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+      "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+      "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+    ],
+    "task_id_relaxation_note": "T11.105.13 / xcii640: the 4 selected task ids are covered by an explicit task-id-level relaxation (kind publicly-enumerated-reserve) because the 40 reserve ids are publicly enumerated in research/receipts/xcii599-reserve.md and research/axis-a/sealed-reserve.json. This is a protected, development-excluded reserve run, not a blind/independent-synthesis claim."
+  },
+  "digests": {
+    "active_reserve_file_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+    "active_reserve_task_list_sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8",
+    "freeze_attestation_sha256": "6c77601bfa6e0ba2c73e832990ba1d9b62260d50ad909e68bd49b080ac7c0b27",
+    "frozen_json_sha256": "285eec14061b0a08ac2473a9b1443cec9ec045464b37059faea3cecfdd252a4c",
+    "guard_manifest_sha256": "abc7d99a51660e361c7a50b385711f0c5985fd1e557d2aa9bf06d58e48291b03",
+    "harness_manifest_jail_sha256": "08c4e5c2a656265c96826f818f0821cbc6f32c17902bcd443fff9e192e9fc1eb",
+    "harness_manifest_sha256": "850cec605ae9052e141a18e61247b55c270713786ce29562b6c2d70b315aee8b",
+    "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+    "queries_sha256": "1d33ac13407c1e8b28c0572188a38b8a5cd94659e2d17b7caa0353c840219296",
+    "reserve_v1_file_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+    "reserve_v1_task_list_sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8",
+    "targets_sha256": "856b5451ffc068bc287a28d8793db742039335a4647a37fa428af1d1b7e4fdb4"
+  },
+  "engine_build": {
+    "command": "REPRO_WORKDIR=/mnt/1tb_kingston/Tekmerion/.bench/xcii639/repro-build tools/repro_build.sh",
+    "emitters": {
+      "arm": {
+        "bytes": 5864040,
+        "path": "target/release/emit",
+        "sha256": "faa272584d2351d042d319a75f27014f645eacbf9dd49c3bdbd8d532d163df72"
+      },
+      "x86": {
+        "bytes": 5955968,
+        "path": "target/release/emit_x86",
+        "sha256": "86af029e6c9c66dff9a1b3febad8ea0d08cf58e4a88cabb7c1703b33c9142c85"
+      }
+    },
+    "guard_build": "tools/cap.sh --timeout 1800 8G -- cargo build --locked --offline --release --bin guard",
+    "result": "repro_build: RESULT REPRODUCIBLE (all emitters byte-identical)"
+  },
+  "freeze_identity": {
+    "attestation": {
+      "emitters": {
+        "arm": "faa272584d2351d042d319a75f27014f645eacbf9dd49c3bdbd8d532d163df72",
+        "x86": "86af029e6c9c66dff9a1b3febad8ea0d08cf58e4a88cabb7c1703b33c9142c85"
+      },
+      "path": "research/sealed/reserve1/freeze-attestation.json",
+      "sha256": "6c77601bfa6e0ba2c73e832990ba1d9b62260d50ad909e68bd49b080ac7c0b27",
+      "tools_tree_digest": "d68c8356784d8b46acb0270ff632f24d21165d396ee18ffec4c500432dfb9cb4",
+      "verify_line": "ATTESTATION_VERIFIED path=research/sealed/reserve1/freeze-attestation.json freeze_tag=90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82 source_commit=90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82 tools_tree_digest=d68c8356784d8b46acb0270ff632f24d21165d396ee18ffec4c500432dfb9cb4 emitters=arm,x86"
+    },
+    "commit": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
+    "freeze_tag": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
+    "kind": "commit-sha",
+    "note": "immutable commit SHA at dispatch (branch staging, no tag created)"
+  },
+  "frozen_descriptor_note": "tools/freeze_sealed_engine.py pins the shared research/sealed/targets.json (digest prefix 4437f90f) as its manifest_sha256; it also records the current Cargo.lock digest (2e996d2f...) and the reproduced release emitter digests. The reserve1 harness manifest is pinned separately in digests.harness_manifest_jail_sha256.",
+  "generated_for": "xcii639 / T11.105.12",
+  "harness_repo_root": "/mnt/1tb_kingston/Tekmerion",
+  "preflight_fixes": {
+    "blindness_task_id_relaxation": {
+      "kind": "publicly-enumerated-reserve",
+      "note": "Task-id-level relaxation recorded in relaxations; the reserve is publicly enumerated by design (research/receipts/xcii599-reserve.md, research/axis-a/sealed-reserve.json). No blind/independent-synthesis claim is made.",
+      "task_ids": [
+        "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+        "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+        "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+        "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+      ]
+    },
+    "jail_staging": "tools/sealed_jail.sh stages research/axis-a/sealed-reserve.json into the read-only /repo stub in sealed mode.",
+    "task": "T11.105.13 / xcii640"
+  },
+  "record_rule": {
+    "preregistration_selection_written_before_any_engine_run": true,
+    "receipt_written_after_run": true
+  },
+  "relaxations": [
+    {
+      "kind": "public-reserve-enumeration-op-relaxation",
+      "ops": [
+        "amontmul",
+        "cmul",
+        "deamont",
+        "emontredc"
+      ],
+      "reason": "The selected op tokens are already named in research/receipts/** because the reserve is publicly enumerated by design (xcii599-reserve.md). The selected task ids are likewise named there; no claim of blindness is made."
+    },
+    {
+      "kind": "publicly-enumerated-reserve",
+      "reason": "The 40 reserve ids are publicly enumerated in research/receipts/xcii599-reserve.md and research/axis-a/sealed-reserve.json, so the 4 selected task ids are already named under research/receipts/**. This task-id-level relaxation covers exactly those 4 preregistered ids. This is a protected, development-excluded reserve run, NOT a blind/independent-synthesis claim.",
+      "tasks": [
+        "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+        "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+        "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+        "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+      ]
+    }
+  ],
+  "reserve": {
+    "note": "At selection time this was the original 40-task protected, development-excluded evaluation reserve (v1), file sha256 21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61. A temporary v1 archive (research/axis-a/sealed-reserve-v1.json with .ots alongside) and a 36-task active list plus research/axis-a/sealed-reserve-spent.json were created for preflight; because preflight failed, the spend was reverted and the active reserve restored byte-identically to v1 (the archive/spent files were removed). See addendum.",
+    "schema": "tekmerion.sealed-reserve.v1",
+    "seed": "T11.101 reserve v1",
+    "seed_sha256": "6802ea90bf98d40fb5f7d1da42d06128de8b26c37483e6311942d3d6edef3bb2",
+    "size": 40,
+    "source": "research/axis-a/sealed-reserve.json",
+    "source_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+    "task_list_sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8"
+  },
+  "reserve_spend": {
+    "archive": "research/axis-a/sealed-reserve-v1.json",
+    "archive_ots": "research/axis-a/sealed-reserve-v1.json.ots",
+    "planned_active_size": 36,
+    "planned_spent_ids": [
+      "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+      "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+      "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+      "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+    ],
+    "spent_record": "research/axis-a/sealed-reserve-spent.json"
+  },
+  "schema": "tekmerion-sealed-reserve1-preregistration/v1",
+  "selected_task_ids": [
+    "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+    "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+    "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+    "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+  ],
+  "selection_rule": {
+    "ordering": "original reserve task list is sorted; first 2 arm.* and first 2 x86.*; manifest sorted by task id",
+    "per_arch": {
+      "arm": 2,
+      "x86": 2
+    },
+    "rule": "Read the sorted task list of research/axis-a/sealed-reserve.json (the original 40-task protected, development-excluded evaluation reserve, v1). Take the first two ids prefixed 'arm.' and the first two ids prefixed 'x86.' (4 targets, 2 per architecture). Sort the four by task id.",
+    "selector": "research/sealed/reserve1/select_reserve1.py",
+    "written_before_any_engine_run": true
+  },
+  "status": "preflight-fixes-applied-pending-followup-run",
+  "targets": [
+    {
+      "arch": "arm",
+      "family": "p256",
+      "op": "deamont",
+      "task": "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "family": "",
+      "op": "emontredc",
+      "task": "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "",
+      "op": "amontmul",
+      "task": "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "family": "p256",
+      "op": "cmul",
+      "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+    }
+  ]
+}

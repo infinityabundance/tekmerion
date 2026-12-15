@@ -1,0 +1,3 @@
+RECEIPT_NAMES_SELECTED ['amontmul', 'arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT', 'arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT', 'cmul', 'deamont', 'emontredc', 'x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT', 'x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT']
+selected_task_ids_named ['arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT', 'arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT', 'x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT', 'x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT']
+selected_ops_named ['amontmul', 'cmul', 'deamont', 'emontredc']

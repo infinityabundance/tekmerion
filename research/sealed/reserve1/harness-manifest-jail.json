@@ -1,0 +1,59 @@
+{
+  "protocol": "tekmerion-sealed",
+  "version": 1,
+  "synthetic": false,
+  "generated_by": "tools/make_sealed_manifest.py",
+  "source_targets": "research/sealed/reserve1/targets.json",
+  "source_queries": "research/sealed/reserve1/queries.json",
+  "tasks": [
+    {
+      "task": "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/p256/bignum_deamont_p256.o",
+      "object_sha256": "5252abeae24eff5fff9f2ebef8059cefdb5c535bd6947258b4248abdc3575fda",
+      "statement_path": "queries/arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT.txt",
+      "statement_sha256": "6f32ed0d5cf7e03d9e025a75efe3b01fca0ba13ba02101f59e4c920323948169",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/arm/proofs/bignum_deamont_p256.ml",
+      "validation_proof_sha256": "272937b1432315d87198c4c9920bd1a5b4efe80bd143e54130de3db449109ad9"
+    },
+    {
+      "task": "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+      "arch": "arm",
+      "object_path": "../../../.bench/s2n-bignum/arm/generic/bignum_emontredc.o",
+      "object_sha256": "80138400d867501958afaa0569b8875b85cd908dbb866ad5faa3ac31546dd459",
+      "statement_path": "queries/arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT.txt",
+      "statement_sha256": "07724caff2e2601592df4cbbecf95bb40698d5af75ff2d223f4176475e30bee0",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/arm/proofs/bignum_emontredc.ml",
+      "validation_proof_sha256": "ddcee8370ed54fb3ea9c431b436bb697a1cf47435a35a4dd487bbf8a602b8301"
+    },
+    {
+      "task": "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/generic/bignum_amontmul.o",
+      "object_sha256": "ad828d0138d3307dbc8eedca10edf3dfa59079a5e7d20ef41aa48a95fd1f097c",
+      "statement_path": "queries/x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT.txt",
+      "statement_sha256": "bf7e1eb6f93c803e5644f40a42be98236936aa1552dbd19a4640bd7416f32bea",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/x86/proofs/bignum_amontmul.ml",
+      "validation_proof_sha256": "44c54d0296e512f84696e0c45d49e8397ad5434b348839b04f7a0cdbf4455dbe"
+    },
+    {
+      "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/p256/bignum_cmul_p256.o",
+      "object_sha256": "b316e5eb453989728fe801bd267f38dc9bd46b1fb332173d83407bdb6a729ca3",
+      "statement_path": "queries/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.txt",
+      "statement_sha256": "bf0975adffd9097a3eb3c1510dab49f397f0938151701101cf7a41c54cf9655b",
+      "status": "valid",
+      "validation_proof_path": "../../../.bench/s2n-bignum/x86/proofs/bignum_cmul_p256.ml",
+      "validation_proof_sha256": "b456dcadc1e3b35d71f169a6c3a42a7d6f11eb7dad6cbae92b28e4695074c512"
+    }
+  ],
+  "sealed_guard": {
+    "manifest": "guard-manifest.json",
+    "freeze_tag": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
+    "freeze_attestation": "freeze-attestation.json"
+  }
+}

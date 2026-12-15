@@ -1,0 +1,19 @@
+`!k z m w a n pc.
+        nonoverlapping (word pc,0x90) (z,8 * 2 * val k) /\
+        nonoverlapping (m,8 * val k) (z,8 * 2 * val k)
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_emontredc_mc /\
+                  read PC s = word pc /\
+                  C_ARGUMENTS [k; z; m; w] s /\
+                  bignum_from_memory (z,2 * val k) s = a /\
+                  bignum_from_memory (m,val k) s = n)
+             (\s. read PC s = word(pc + 0x8c) /\
+                  ((n * val w + 1 == 0) (mod (2 EXP 64))
+                   ==> n * bignum_from_memory (z,val k) s + a =
+                       2 EXP (64 * val k) *
+                       (2 EXP (64 * val k) * val(C_RETURN s) +
+                        bignum_from_memory
+                          (word_add z (word(8 * val k)),val k) s)))
+             (MAYCHANGE [PC; X0; X1; X4; X5; X6; X7; X8; X9; X10; X11] ,,
+              MAYCHANGE [memory :> bytes(z,8 * 2 * val k)] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`

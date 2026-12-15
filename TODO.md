@@ -23067,7 +23067,7 @@ and cross-referenced items stay open.
   axis_a_ledger 7, clippy rc=0, non-regression `total=30 diff=0`; census refreshed (identity columns
   only); dashboard/CLAIMS regenerated. Ledger admission not yet performed (requires XCII.584 cycle
   files outside that brief); tracked as T11.105.10. Receipt `xcii635-cmadd-emitter.md`.
-- [ ] **T11.105.10 (P0) Admit the official-evaluator-OK `x86.bignum_cmadd` result to the coverage
+- [x] **T11.105.10 (P0) Admit the official-evaluator-OK `x86.bignum_cmadd` result to the coverage
   ledger** through the XCII.584 procedure (no hand edits): add expected-statement/artifact-binding
   rows, record the official OK CSV, generate the dependency-closed replay chunk and provenance/identity
   audit, update observations/coverage/evidence rows and population constants via the sanctioned
@@ -23092,3 +23092,31 @@ and cross-referenced items stay open.
   and spend the first reserve targets in a preregistered jailed run (T11.105.8 / T11.103.10).
   *Acceptance:* n=9 `CheckedVerdict` at capped 6G (or a named residual with the exact cap line and goal),
   followed by the freeze + reserve preregistration if all widths close.
+- [x] **T11.105.12 (P0) First preregistered reserve run attempt.** Select 4 reserve targets (first 2
+  ARM + first 2 x86 from the sorted reserve), preregister before running, archive the OTS-anchored
+  reserve, freeze the engine at an immutable commit, pass all preflight gates, and run jailed.
+  *Acceptance:* a preregistered jailed run with preflight gates passing; results reported as they
+  come out.
+  **Done with blocker (2026-12-15, XCII.639).** Selection (`arm.bignum_deamont_p256`,
+  `arm.bignum_emontredc`, `x86.bignum_amontmul`, `x86.bignum_cmul_p256`), queries, manifests and fresh
+  freeze at `90a6d86…` produced under `research/sealed/reserve1/`; **preflight failed** on `blindness`
+  (public `xcii599-reserve.md` enumerates all 40 ids; no task-id relaxation existed) and
+  `jail_selftest` (jail stub did not stage the mandatory reserve manifest). Bench was NOT run; the
+  temporary reserve spend was reverted; receipt `xcii639-reserve-run.md`.
+- [x] **T11.105.13 (P0) Fix the two preflight blockers from XCII.639.** Stage the active reserve
+  manifest into the sealed jail stub; support a preregistered task-id-level relaxation for the
+  publicly enumerated reserve (honest non-blind). *Acceptance:* jail selftest rc=0, preflight
+  blindness OK under the recorded relaxation, tests green.
+  **Done (2026-12-15, XCII.640).** `tools/sealed_jail.sh` stages `research/axis-a/sealed-reserve.json`
+  read-only in sealed mode (jail selftest rc=0, listed task reaches construction);
+  `tools/sealed_preflight.py` supports `tasks`/`task_ids` in relaxations with strict validation;
+  4 new tests in `tests/test_sealed_preflight.py` (18/18 OK); reserve1 preregistration records the
+  `publicly-enumerated-reserve` task relaxation (no blind claim). Receipt `xcii640-preflight-fixes.md`.
+- [ ] **T11.105.14 (P0) Execute the first preregistered jailed reserve run.** With the tool fixes
+  committed, archive the OTS-anchored reserve (`sealed-reserve-v1.json` + `.ots`), remove the 4
+  selected ids from the active reserve (36 remaining, recomputed digest), record the spend, refresh
+  the engine freeze at the new immutable HEAD, run all preflight gates (blindness under the recorded
+  public-reserve relaxation, freeze identity, jail selftest, digest pins, reserve), then run
+  `tools/sealed_bench.py --jail` and report results per target (including null/refusals).
+  *Acceptance:* `PREFLIGHT OK`, jailed run CSV with per-target outcomes, receipt, reserve spend
+  recorded; no blind/independent-synthesis claim.

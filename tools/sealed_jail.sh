@@ -32,7 +32,10 @@
 #         ``<repo>/.bench/s2n-bignum`` root, so the object is presented at the
 #         jail-internal path rather than its host path.  Only that one file is
 #         staged; no sibling or ``proofs/`` entry is ever copied;
-#       - the extracted query, copied to ``/repo/.bench/sealed-query/``.
+#       - the extracted query, copied to ``/repo/.bench/sealed-query/``;
+#       - in sealed mode only, the tracked protected evaluation reserve manifest
+#         ``research/axis-a/sealed-reserve.json`` at the same repo-relative path
+#         (the guard requires it fail-closed in ``sealed-eval`` mode).
 #     The emitter runs with cwd=/repo, so ``repo_root()`` resolves to the stub.
 #   * the caller's work directory, bound writable at its own absolute path.
 #
@@ -170,6 +173,18 @@ stage_sealed() {
     || die "cannot stage the freeze attestation"
 }
 
+# Stage the active reserve manifest at the path guard::default_reserve_path
+# resolves relative to /repo. It is mandatory in sealed-eval mode (fail closed).
+STAGED_RESERVE="/repo/research/axis-a/sealed-reserve.json"
+stage_reserve() {
+  local reserve
+  reserve="$(real "$repo/research/axis-a/sealed-reserve.json")" \
+    || die "reserve manifest not found: research/axis-a/sealed-reserve.json"
+  mkdir -p "$stub/research/axis-a" || die "cannot stage reserve dir"
+  cp -f "$reserve" "$stub/research/axis-a/sealed-reserve.json" \
+    || die "cannot stage the reserve manifest"
+}
+
 # ---------------------------------------------------------------------------
 # Runtime binds shared by both modes.
 # ---------------------------------------------------------------------------
@@ -299,6 +314,7 @@ emit_mode() {
       die "TEKMERION_JAIL_SEALED_MANIFEST and TEKMERION_JAIL_FREEZE_ATTESTATION must both be set"
     fi
     stage_sealed "$sealed_manifest" "$sealed_attestation"
+    stage_reserve
     sealed_args=(
       --sealed-eval
       --sealed-manifest "$STAGED_SEALED_MANIFEST"

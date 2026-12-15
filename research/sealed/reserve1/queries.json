@@ -1,0 +1,55 @@
+{
+  "counts": {
+    "absent": 0,
+    "extracted": 4,
+    "targets": 4
+  },
+  "generated_by": "tools/extract_sealed_queries.py",
+  "manifest_sha256": "856b5451ffc068bc287a28d8793db742039335a4647a37fa428af1d1b7e4fdb4",
+  "manifest_sha256_prefix": "856b5451",
+  "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+  "rule": "The query is never taken from the proof. A query is recorded from an already-retrieved benchmark artefact under .bench/*/<task>/query.txt when one exists. With --query-from-problems, and only when no retrieved artefact exists, it is taken verbatim from the 'query' field of the benchmark dataset .bench/problems.json (a benchmark artefact, not the human proof script) and recorded as source 'problems.json#query' with the SHA-256 of the exact bytes taken. The upstream .ml proof is only hashed, never opened, parsed, or reconstructed from. When neither source exists the status is 'absent'.",
+  "schema": "sealed-query-separation/v1",
+  "targets": [
+    {
+      "arch": "arm",
+      "bytes": 629,
+      "query": "research/sealed/reserve1/queries/arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT.txt",
+      "reason": null,
+      "sha256": "6f32ed0d5cf7e03d9e025a75efe3b01fca0ba13ba02101f59e4c920323948169",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "bytes": 1015,
+      "query": "research/sealed/reserve1/queries/arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT.txt",
+      "reason": null,
+      "sha256": "07724caff2e2601592df4cbbecf95bb40698d5af75ff2d223f4176475e30bee0",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": 1119,
+      "query": "research/sealed/reserve1/queries/x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT.txt",
+      "reason": null,
+      "sha256": "bf7e1eb6f93c803e5644f40a42be98236936aa1552dbd19a4640bd7416f32bea",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": 639,
+      "query": "research/sealed/reserve1/queries/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.txt",
+      "reason": null,
+      "sha256": "bf0975adffd9097a3eb3c1510dab49f397f0938151701101cf7a41c54cf9655b",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+    }
+  ]
+}

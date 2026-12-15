@@ -9,9 +9,13 @@ Checks (one output line each, then a final verdict)
 ---------------------------------------------------
 1. ``blindness``      Re-run the receipt-name check under the *preregistered*
                       rule.  If the preregistration records an op-level
-                      relaxation, naming selected op tokens is permitted and
-                      only selected task ids must be absent from
-                      ``research/receipts/**``.  If no relaxation is recorded,
+                      relaxation, naming selected op tokens is permitted.
+                      A named selected task id is permitted only when that
+                      exact id is covered by a recorded task-id relaxation
+                      (an entry with a non-empty ``kind`` and a valid
+                      ``tasks``/``task_ids`` list of non-empty strings).
+                      Malformed relaxation entries are ignored, never treated
+                      as covering anything.  If no op relaxation is recorded,
                       a named selected op token fails too.
 2. ``freeze_identity``The freeze ref must be an immutable commit SHA or a tag
                       that resolves to a commit.  ``staging``, ``main``,
@@ -187,6 +191,43 @@ def relaxation_recorded(prereg: dict) -> bool:
     return any(
         isinstance(entry, dict) and entry.get("ops") for entry in relaxations
     )
+
+
+def task_relaxation_entries(prereg: dict) -> list[dict]:
+    """Valid task-id-level relaxation entries recorded in the preregistration.
+
+    An entry qualifies only when it is an object with a non-empty string
+    ``kind`` and a ``tasks`` (or ``task_ids``) list whose every element is a
+    non-empty string.  Anything malformed is ignored outright: a broken entry
+    must never relax a task id (fail closed).
+    """
+    entries: list[dict] = []
+    relaxations = prereg.get("relaxations")
+    if not isinstance(relaxations, list):
+        return entries
+    for entry in relaxations:
+        if not isinstance(entry, dict):
+            continue
+        kind = entry.get("kind")
+        if not isinstance(kind, str) or not kind.strip():
+            continue
+        raw = entry.get("tasks")
+        if raw is None:
+            raw = entry.get("task_ids")
+        if not isinstance(raw, list) or not raw:
+            continue
+        if not all(isinstance(task, str) and task.strip() for task in raw):
+            continue
+        entries.append({"kind": kind, "tasks": sorted(set(raw))})
+    return entries
+
+
+def relaxation_tasks(prereg: dict) -> set[str]:
+    """Task ids covered by a recorded task-id-level relaxation."""
+    relaxed: set[str] = set()
+    for entry in task_relaxation_entries(prereg):
+        relaxed.update(entry["tasks"])
+    return relaxed
 
 
 # ---------------------------------------------------------------------------
@@ -389,10 +430,17 @@ def check_blindness(
     named_ops = sorted(op for op in ops if named(op))
     relaxed = relaxation_recorded(prereg)
     relaxed_set = sorted(relaxation_ops(prereg, prereg_path))
+    task_entries = task_relaxation_entries(prereg)
+    relaxed_tasks_set = relaxation_tasks(prereg)
+    relaxed_task_ids = sorted(relaxed_tasks_set)
+    relaxed_named_tasks = sorted(t for t in named_tasks if t in relaxed_tasks_set)
+    unrelaxed_named_tasks = sorted(t for t in named_tasks if t not in relaxed_tasks_set)
 
     failures: list[str] = []
-    if named_tasks:
-        failures.append("selected task id(s) named: " + ",".join(named_tasks))
+    if unrelaxed_named_tasks:
+        failures.append(
+            "selected task id(s) named: " + ",".join(unrelaxed_named_tasks)
+        )
     if not relaxed and named_ops:
         failures.append("selected op token(s) named without a recorded relaxation: " + ",".join(named_ops))
 
@@ -401,15 +449,28 @@ def check_blindness(
         "corpus": corpus,
         "ops_source": ops_source,
         "selected_task_ids_named": named_tasks,
+        "selected_task_ids_relaxed": relaxed_named_tasks,
+        "selected_task_ids_unrelaxed": unrelaxed_named_tasks,
         "selected_ops_named": named_ops,
         "relaxation_recorded": relaxed,
         "relaxed_ops": relaxed_set,
+        "relaxed_task_ids": relaxed_task_ids,
+        "task_relaxation_entries": task_entries,
         "failures": failures,
     }
     summary = (
-        "selected_tasks_named=[{}] op_tokens_named=[{}] relaxation_recorded={} "
+        "selected_tasks_named=[{}] op_tokens_named=[{}] "
+        "unrelaxed_tasks_named=[{}] relaxation_recorded={} "
+        "relaxed_task_ids=[{}] relaxed_ops=[{}] relaxation_kinds=[{}] "
         "corpus={}".format(
-            ",".join(named_tasks), ",".join(named_ops), str(relaxed).lower(), corpus
+            ",".join(named_tasks),
+            ",".join(named_ops),
+            ",".join(unrelaxed_named_tasks),
+            str(relaxed).lower(),
+            ",".join(relaxed_task_ids),
+            ",".join(relaxed_set),
+            ",".join(entry["kind"] for entry in task_entries),
+            corpus,
         )
     )
     return not failures, detail, summary

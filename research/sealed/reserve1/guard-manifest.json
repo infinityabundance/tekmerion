@@ -1,0 +1,11 @@
+{
+  "freeze_commit": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
+  "freeze_tag": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
+  "note": "xcii639 / T11.105.12 reserve1: first preregistered jailed run against the protected, development-excluded evaluation reserve. Freeze identity is the immutable commit SHA 90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82 (not a branch). sealed_ids are the 4 reserve1 targets selected by the first-2-arm/first-2-x86 rule.",
+  "sealed_ids": [
+    "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+    "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+    "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+    "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+  ]
+}

@@ -268,6 +268,68 @@ class PreflightTests(unittest.TestCase):
             self.assertIn("selected task id", result.stdout)
             self.assertIn(TASK, result.stdout)
 
+    def test_task_id_relaxation_permits_named_selected_task_id(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Fixture(Path(td), relaxation=True, receipts_text=f"ran {TASK}\n")
+            fixture.prereg_data["relaxations"].append(
+                {"kind": "publicly-enumerated-reserve", "tasks": [TASK]}
+            )
+            fixture._write_prereg()
+            result = fixture.run_preflight()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("PREFLIGHT OK", result.stdout)
+            self.assertIn("blindness OK", result.stdout)
+            self.assertIn("relaxed_task_ids=[" + TASK + "]", result.stdout)
+            self.assertIn("relaxation_kinds=[publicly-enumerated-reserve]", result.stdout)
+
+    def test_task_ids_key_relaxation_permits_named_selected_task_id(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Fixture(Path(td), relaxation=True, receipts_text=f"ran {TASK}\n")
+            fixture.prereg_data["relaxations"].append(
+                {"kind": "publicly-enumerated-reserve", "task_ids": [TASK]}
+            )
+            fixture._write_prereg()
+            result = fixture.run_preflight()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("PREFLIGHT OK", result.stdout)
+            self.assertIn("relaxed_task_ids=[" + TASK + "]", result.stdout)
+
+    def test_task_id_relaxation_for_other_id_does_not_cover_named_task(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Fixture(Path(td), relaxation=True, receipts_text=f"ran {TASK}\n")
+            fixture.prereg_data["relaxations"].append(
+                {
+                    "kind": "publicly-enumerated-reserve",
+                    "tasks": ["arm.bignum_other.BIGNUM_OTHER_CORRECT"],
+                }
+            )
+            fixture._write_prereg()
+            result = fixture.run_preflight()
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("PREFLIGHT FAIL", result.stdout)
+            self.assertIn("selected task id", result.stdout)
+            self.assertIn(TASK, result.stdout)
+
+    def test_malformed_task_id_relaxation_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fixture = Fixture(Path(td), relaxation=True, receipts_text=f"ran {TASK}\n")
+            fixture.prereg_data["relaxations"].extend(
+                [
+                    "not-an-object",
+                    {"kind": "publicly-enumerated-reserve", "tasks": "not-a-list"},
+                    {"kind": "", "tasks": [TASK]},
+                    {"kind": "publicly-enumerated-reserve", "tasks": [TASK, 123]},
+                    {"kind": "publicly-enumerated-reserve", "tasks": []},
+                ]
+            )
+            fixture._write_prereg()
+            result = fixture.run_preflight()
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("PREFLIGHT FAIL", result.stdout)
+            self.assertIn("selected task id", result.stdout)
+            self.assertIn(TASK, result.stdout)
+            self.assertIn("relaxed_task_ids=[]", result.stdout)
+
     def test_unrecorded_relaxation_fails_on_op_token(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             fixture = Fixture(Path(td), relaxation=False, receipts_text=f"notes on {OP}\n")

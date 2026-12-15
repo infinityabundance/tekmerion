@@ -1,0 +1,65 @@
+{
+  "generated_by": "research/sealed/reserve1/select_reserve1.py",
+  "population": "reserve1",
+  "reserve_v1_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+  "reserve_v1_task_list_sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8",
+  "selection_rule": {
+    "ordering": "targets sorted by task id",
+    "per_arch": {
+      "arm": 2,
+      "x86": 2
+    },
+    "rule": "Read the sorted task list of research/axis-a/sealed-reserve.json (v1 40-task list). Take the first two ids prefixed arm. and the first two ids prefixed x86. (4 targets, 2 per architecture). Sort the four by task id.",
+    "source": "research/axis-a/sealed-reserve-v1.json (original 40-task reserve, byte-identical to the pre-spend active reserve)"
+  },
+  "targets": [
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "p256",
+      "object": ".bench/s2n-bignum/arm/p256/bignum_deamont_p256.o",
+      "object_sha256": "5252abeae24eff5fff9f2ebef8059cefdb5c535bd6947258b4248abdc3575fda",
+      "op": "deamont",
+      "receipt_mentions": 3,
+      "spec": ".bench/s2n-bignum/arm/proofs/bignum_deamont_p256.ml",
+      "spec_sha256": "272937b1432315d87198c4c9920bd1a5b4efe80bd143e54130de3db449109ad9",
+      "task": "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/arm/generic/bignum_emontredc.o",
+      "object_sha256": "80138400d867501958afaa0569b8875b85cd908dbb866ad5faa3ac31546dd459",
+      "op": "emontredc",
+      "receipt_mentions": 3,
+      "spec": ".bench/s2n-bignum/arm/proofs/bignum_emontredc.ml",
+      "spec_sha256": "ddcee8370ed54fb3ea9c431b436bb697a1cf47435a35a4dd487bbf8a602b8301",
+      "task": "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "",
+      "object": ".bench/s2n-bignum/x86/generic/bignum_amontmul.o",
+      "object_sha256": "ad828d0138d3307dbc8eedca10edf3dfa59079a5e7d20ef41aa48a95fd1f097c",
+      "op": "amontmul",
+      "receipt_mentions": 21,
+      "spec": ".bench/s2n-bignum/x86/proofs/bignum_amontmul.ml",
+      "spec_sha256": "44c54d0296e512f84696e0c45d49e8397ad5434b348839b04f7a0cdbf4455dbe",
+      "task": "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "excluded_reason": null,
+      "family": "p256",
+      "object": ".bench/s2n-bignum/x86/p256/bignum_cmul_p256.o",
+      "object_sha256": "b316e5eb453989728fe801bd267f38dc9bd46b1fb332173d83407bdb6a729ca3",
+      "op": "cmul",
+      "receipt_mentions": 17,
+      "spec": ".bench/s2n-bignum/x86/proofs/bignum_cmul_p256.ml",
+      "spec_sha256": "b456dcadc1e3b35d71f169a6c3a42a7d6f11eb7dad6cbae92b28e4695074c512",
+      "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+    }
+  ]
+}
