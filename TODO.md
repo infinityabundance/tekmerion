@@ -22837,6 +22837,12 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   kernel-closed in a scratch answer (`.bench/xcii623/main.answer`, run 17: 4 subgoals, kernel rc=0).
   Remaining: tail preservation, tail initialisation, tail boundary, `MIN p n = 1`. Receipt
   `xcii623-cmadd-preservation-fix.md`.
+  **Progress (2026-12-14, XCII.624):** residual 4 → 3. Tail invariant repaired (`read R11 s = word 0`
+  moved into the carried `p` part), `CMADD_TAIL_ALGEBRA` kernel-checked, and tail preservation
+  (`pc+107` → `pc+117`) kernel-closed in a scratch answer (`.bench/xcii624/main.answer`, run 11:
+  3 subgoals, kernel rc=0). Remaining: tail initialisation (lacks `p - MIN p n ∈ {0,1}` guard
+  split and carried `a < 2 EXP (64*n)` bound), tail boundary, `MIN p n = 1`. Receipt
+  `xcii624-cmadd-tail.md`.
 - [x] **T11.104.12 (P1)** **Eliminate the remaining `madd` evidence-admission discrepancy**
   (priority 7): the accepted-identity audit names a different answer than the sealed capture;
   resolve it or record why it cannot be resolved.
