@@ -23364,7 +23364,7 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   because T11.106.2 changed `emit.rs`/`postcond.rs` after the last emission census
   (tracked for the census refresh in T11.106.4/9).
 
-- [ ] **T11.106.4 (P0) Refreeze the engine and instrument session budgets.**
+- [x] **T11.106.4 (P0) Refreeze the engine and instrument session budgets.**
   The sealed freeze's `Cargo.lock` digest no longer matches the current lockfile
   (`engine_freeze_match=no`). Rebuild release binaries, refreeze at an immutable
   commit via `tools/freeze_sealed_engine.py`, and record matching digests. Extend
@@ -23372,6 +23372,19 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   automatically and write them into each receipt (and backfill counts/time for
   XCII.632/637/638 if logs permit). *Acceptance:* fresh freeze matches current
   `Cargo.lock`; harness emits `kernel_sessions=<n> elapsed_s=<n>`; tests green.
+
+  **Done (2026-12-15, XCII.654 / XCII.654b).** Rebuilt release binaries under
+  `tools/cap.sh 12G` and regenerated `research/sealed/frozen.json` deterministically
+  (Cargo.lock `3ff8a775…`, tekmerion 0.5.3, emit `f76ed0e5…` 5,986,712 B, emit_x86
+  `be426c57…` 6,078,632 B); artifact store refreshed (1.7 MB xz blobs <8 MiB),
+  `frozen_artifact.py verify` OK; unignored freeze tests: 5 passed / 0 failed.
+  `tools/cap.sh` now appends `elapsed_s=` and optional `TEKMERION_CAP_LEDGER` JSONL;
+  `tools/session_budget.py` writes an idempotent receipt footer
+  (`kernel_sessions=… elapsed_s=…`), 14 unit tests OK, cap group-kill control PASS.
+  Erratum XCII.654b records derivable historical session counts (XCII.632: 25
+  persisted; XCII.637: 36 known distinct; XCII.638: 3 + silenced link) and states
+  wall-clock elapsed is not recoverable from stored logs. Historical receipts
+  untouched; historical freeze_match cells unchanged (no sanctioned in-place refresh).
 
 - [ ] **T11.106.5 (P0) Run the held-out cmadd mutation generality test.**
   Using the existing madd held-out mutation tooling, generate variants for

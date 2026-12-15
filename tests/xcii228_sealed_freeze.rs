@@ -115,12 +115,7 @@ fn combined(out: &std::process::Output) -> String {
     text
 }
 
-// Expected-red (2026-12-14): research/sealed/frozen.json pins the 0.5.1 release
-// engine and Cargo.lock, so regenerating at the current tree necessarily differs.
-// Waits on the next release/freeze refresh (tools/freeze_sealed_engine.py plus
-// the artifact store) to re-mint the descriptor as a recorded decision.
 #[test]
-#[ignore = "expected-red until the next release/freeze refresh (2026-12-14): frozen.json pins the 0.5.1 engine and Cargo.lock"]
 fn the_freeze_is_deterministic() {
     let dir = temp_dir("determinism");
     let script = repo().join("tools/freeze_sealed_engine.py");
@@ -374,11 +369,7 @@ fn queries_are_never_taken_from_the_proof() {
     assert_eq!(number(counts, "absent") as usize, absent, "counts.absent");
 }
 
-// Expected-red (2026-12-14): the content-addressed store holds the digests from
-// an earlier freeze, not the 0.5.1 descriptor's engine digests. Waits on the
-// next release/freeze refresh, when the new engine artifacts are stored.
 #[test]
-#[ignore = "expected-red until the next release/freeze refresh (2026-12-14): artifact store lacks the current descriptor's engine digests"]
 fn the_frozen_artifacts_are_preserved_by_content_id() {
     // T11.65.15: a digest pins bytes, but only the content-addressed store under
     // research/sealed/artifacts/ keeps them runnable across a rebuild. The check

@@ -33,7 +33,11 @@
 #
 # REPORTING
 #   A single summary line is printed on stderr:
-#     cap.sh: group=<pgid> rc=<rc> sampled_group_peak_rss_kb=<n> max_process_vmhwm_kb=<n>
+#     cap.sh: group=<pgid> rc=<rc> sampled_group_peak_rss_kb=<n> max_process_vmhwm_kb=<n> elapsed_s=<s>
+#   The prefix through `max_process_vmhwm_kb=<n>` is unchanged, so existing
+#   parsers (for example tools/re_adjudicate.py) still match it. `elapsed_s` is
+#   the wall time of this invocation from wrapper start to child completion,
+#   formatted to three decimal places.
 #   `sampled_group_peak_rss_kb` is the maximum, over samples (0.5 s), of the sum
 #   of RSS for processes whose PGID is <pgid>. It can miss a short peak. The
 #   per-process `VmHWM` high-water mark is exact for processes observed alive.
@@ -41,11 +45,24 @@
 #   direct child's `ru_maxrss`, not the tree's, so it is never treated as tree
 #   accounting.
 #
+#   If the caller sets TEKMERION_CAP_LEDGER=<file>, one JSONL record is appended
+#   for this invocation (parent directories are created):
+#     {"elapsed_s":<s>,"epoch_s":<s>,"group":<pgid|null>,"max_process_vmhwm_kb":<n>,"rc":<rc>,"sampled_group_peak_rss_kb":<n>}
+#   The path is caller-supplied and no command text or environment is recorded.
+#   tools/session_budget.py reads such a ledger and emits the session count and
+#   elapsed total for a receipt.
+#
 # Enforcement is RLIMIT_AS via `ulimit -v`. Fail-closed: bad arguments or a
 # missing mechanism exit non-zero and run nothing. A raised cap is a decision,
 # recorded in the brief that asks for it -- never a convenience.
 
 set -u
+
+start_ns=$(date +%s%N 2>/dev/null || true)
+case "${start_ns:-}" in
+  ''|*[!0-9]*) start_ns="" ;;
+  *) ;;
+esac
 
 usage() {
   echo "usage: tools/cap.sh [--timeout <secs>] <MEM> -- <command> [args...]" >&2
@@ -247,6 +264,34 @@ peak=0
 hwm=0
 [ -s "$peakfile" ] && peak="$(cat "$peakfile")"
 [ -s "$hwmfile" ] && hwm="$(cat "$hwmfile")"
-echo "cap.sh: group=${pgid:-none} rc=${rc} sampled_group_peak_rss_kb=${peak:-0} max_process_vmhwm_kb=${hwm:-0}" >&2
+
+end_ns=$(date +%s%N 2>/dev/null || true)
+if [ -n "$start_ns" ]; then
+  case "${end_ns:-}" in
+    ''|*[!0-9]*) elapsed_s="0.000" ;;
+    *)
+      elapsed_ns=$((end_ns - start_ns))
+      [ "$elapsed_ns" -ge 0 ] || elapsed_ns=0
+      elapsed_s="$((elapsed_ns / 1000000000)).$(printf '%03d' $(((elapsed_ns % 1000000000) / 1000000)))"
+      ;;
+  esac
+else
+  elapsed_s="0.000"
+fi
+echo "cap.sh: group=${pgid:-none} rc=${rc} sampled_group_peak_rss_kb=${peak:-0} max_process_vmhwm_kb=${hwm:-0} elapsed_s=${elapsed_s}" >&2
+
+if [ -n "${TEKMERION_CAP_LEDGER:-}" ]; then
+  ledger="$TEKMERION_CAP_LEDGER"
+  ledger_dir="$(dirname "$ledger")"
+  if mkdir -p "$ledger_dir" 2>/dev/null; then
+    epoch_s="$(date +%s)"
+    group_field="${pgid:-null}"
+    printf '{"elapsed_s":%s,"epoch_s":%s,"group":%s,"max_process_vmhwm_kb":%s,"rc":%s,"sampled_group_peak_rss_kb":%s}\n' \
+      "$elapsed_s" "$epoch_s" "$group_field" "${hwm:-0}" "$rc" "${peak:-0}" \
+      >> "$ledger" 2>/dev/null || echo "cap.sh: cannot append to ledger $ledger" >&2
+  else
+    echo "cap.sh: cannot create ledger directory $ledger_dir" >&2
+  fi
+fi
 
 exit "$rc"
