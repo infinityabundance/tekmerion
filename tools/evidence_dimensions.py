@@ -5294,10 +5294,13 @@ VERDICT_LINE_RE = re.compile(r"^===VERDICT=== (.+)$", re.MULTILINE)
 # bytes that produced it), so the certificate digest is parsed from this event
 # and bound to the record (T11.61.2).
 CHECKED_VERDICT_RE = re.compile(r"^CheckedVerdict (.+)$", re.MULTILINE)
-ADMITTED_RE = re.compile(
-    r"^sealed: ADMITTED: kernel rc=(-?\d+), adjudicator rc=(-?\d+)$",
+# Historical capture logs printed `sealed: ADMITTED:`; from T11.105.1 a fresh
+# kernel verdict prints `sealed: CHECKED:`.  Both forms parse identically.
+SEALED_VERDICT_RE = re.compile(
+    r"^sealed: (?:ADMITTED|CHECKED): kernel rc=(-?\d+), adjudicator rc=(-?\d+)$",
     re.MULTILINE,
 )
+ADMITTED_RE = SEALED_VERDICT_RE
 CHECKED_VERDICT_FIELDS = {
     "theorem": re.compile(r"\btheorem=(\S+)"),
     "conclusion_sha256": re.compile(r"\bconclusion_sha256=([0-9a-fA-F]{64})\b"),
@@ -5404,10 +5407,10 @@ def parse_adjudication_event(text: str):
         found = pattern.search(line)
         if found:
             parsed[name] = found.group(1)
-    admitted = ADMITTED_RE.findall(text)
-    if admitted:
-        parsed["kernel_exit"] = int(admitted[-1][0])
-        parsed["adjudicator_exit"] = int(admitted[-1][1])
+    verdicts = SEALED_VERDICT_RE.findall(text)
+    if verdicts:
+        parsed["kernel_exit"] = int(verdicts[-1][0])
+        parsed["adjudicator_exit"] = int(verdicts[-1][1])
     for name in (
         "task",
         "kernel",
@@ -7513,7 +7516,7 @@ def self_test() -> int:
             f"conclusion_sha256={statement_term} answer_sha256={cert_sha} "
             f"object_sha256={obj_sha} hyp=0 frees=0 mask=[1, 2, 3] "
             f"source={task}\n"
-            "sealed: ADMITTED: kernel rc=0, adjudicator rc=0\n"
+            "sealed: CHECKED: kernel rc=0, adjudicator rc=0\n"
         )
         capture_path = os.path.join(root, "capture.log.gz")
         with open(capture_path, "wb") as handle:
@@ -7681,6 +7684,23 @@ def self_test() -> int:
                 "a record whose adjudication event binds its certificate is admitted",
                 problems == [],
             )
+
+            # T11.105.1: the historical `sealed: ADMITTED:` line and the new
+            # `sealed: CHECKED:` line parse to the same exit codes.
+            for label, banner in (
+                ("ADMITTED", "sealed: ADMITTED: kernel rc=0, adjudicator rc=0\n"),
+                ("CHECKED", "sealed: CHECKED: kernel rc=0, adjudicator rc=0\n"),
+            ):
+                parsed_banner = parse_adjudication_event(
+                    "CheckedVerdict theorem=T_CORRECT source=arm.test.T_CORRECT\n"
+                    + banner
+                )
+                check(
+                    f"the {label} sealed verdict line parses its exit codes",
+                    parsed_banner is not None
+                    and parsed_banner.get("kernel_exit") == 0
+                    and parsed_banner.get("adjudicator_exit") == 0,
+                )
 
             # T11.96.1: exposure is required and validated.  A non-benchmark
             # record without it is refused; an invalid value is refused too.

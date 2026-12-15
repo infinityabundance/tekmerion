@@ -81,7 +81,15 @@ PEAK_RE = re.compile(
     r"cap\.sh: group=\S+ rc=\S+ sampled_group_peak_rss_kb=(\d+) "
     r"max_process_vmhwm_kb=(\d+)"
 )
+# Historical capture logs printed `sealed: ADMITTED:` on success; from
+# T11.105.1 a kernel verdict prints `sealed: CHECKED:`.  Accept both.
 ADMITTED_LINE = "sealed: ADMITTED:"
+CHECKED_LINE = "sealed: CHECKED:"
+
+
+def has_verdict_line(capture_log: str) -> bool:
+    """True when the capture log carries a successful kernel-verdict line."""
+    return ADMITTED_LINE in capture_log or CHECKED_LINE in capture_log
 
 # Targets whose specification statement names a mathematical constant that the
 # frozen prelude does not define.  The constant is an approved general
@@ -507,7 +515,7 @@ def capture_task(task: str, args, inputs, out_dir: str) -> dict:
         )
     with open(capture_log_path, "r", encoding="utf-8", errors="replace") as handle:
         capture_log = handle.read()
-    if ADMITTED_LINE not in capture_log:
+    if not has_verdict_line(capture_log):
         persist_capture_evidence(obs_dir, workdir, capture_log_path)
         return refuse("capture-log-without-admission-line")
     with open(capture_log_path + ".gz", "wb") as handle:

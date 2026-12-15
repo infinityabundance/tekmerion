@@ -685,4 +685,7 @@ if [ "$adj_rc" -ne 0 ]; then
   echo "sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=$adj_rc, kernel rc=$kernel_rc)" >&2
   exit 5
 fi
-echo "sealed: ADMITTED: kernel rc=$kernel_rc, adjudicator rc=0"
+# A zero adjudicator exit is a checked kernel verdict, not an admission.  The
+# sealed line says CHECKED; historical capture logs printed `sealed: ADMITTED:`
+# and parsers accept both forms.
+echo "sealed: CHECKED: kernel rc=$kernel_rc, adjudicator rc=0"

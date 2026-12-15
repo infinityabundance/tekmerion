@@ -22927,6 +22927,14 @@ and cross-referenced items stay open.
   happened; update the parsers/tests that match it (`tools/evidence_dimensions.py`, `tools/re_adjudicate.py`,
   `tests/**`). *Acceptance:* a fresh kernel verdict line says `CHECKED`; no new receipt can print
   `ADMITTED` for a development kernel check; parsers/tests updated and green.
+
+  **Done (2026-12-15, XCII.628).** `tools/sealed_capture.sh` now prints
+  `sealed: CHECKED: kernel rc=…, adjudicator rc=0` for a successful kernel verdict. Historical
+  `sealed: ADMITTED:` capture logs still parse identically: `tools/evidence_dimensions.py` accepts
+  both (`SEALED_VERDICT_RE`) and its synthetic fixture now emits `CHECKED`, `tools/re_adjudicate.py`
+  accepts both. New regression test `tests/test_sealed_verdict_wording.py` (4 tests) passes;
+  `evidence_dimensions.py --self-test` 95 cases ok; `current_evidence.py --check` 272/0/0;
+  `evidence_lifecycle` 25/25. Receipt `xcii628-sealed-checked-wording.md`.
 - [ ] **T11.105.2 (P0) Mark the superseded `All 150 variants are kernel-checked` claim in
   `CHANGELOG.md`.** The corrected accounting (XCII.533) is 123 individually checked variants and 27
   unverified transfers (the updated README distinguishes them). Append an explicit supersession note
