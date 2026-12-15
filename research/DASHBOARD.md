@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 274 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 228 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `87c2a2a5af9e70cf43b69a15f5d06c69887382a42dc7acacce14f5441ca76c95` (128 rows); x86 `321c8c95903f8b8d91cac9d72847ee05a2ff52e705fdcba9bad7d283b1ebba6d` (146 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `39985de0b0c788e2decbdb52ae9b95558cb3f72a`; emitter_source_sha256 `92f938e11bfde3590d0948f22732ecffc3a630b1be0c9497c18e172c599e3469` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `dc0074fb8505a9897d5eee0af799a258f114a17ca2e32fa7684b8afec2a2d580` (128 rows); x86 `5c9470065cca79991a4a41e2704532f2bad3d5fc733c45a771dc90d7b7cdd9a2` (146 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `cd52c9ae79fd036e941b256c2dca1f13b85e3a71`; emitter_source_sha256 `89ac1d2dee56300feb0faaa3ce8f395d935c3830defe8a3ec0e7b1de7327da1c` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1907 open items in `TODO.md` (83 in review-intake sections; 1 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1905 open items in `TODO.md` (83 in review-intake sections; 1 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 

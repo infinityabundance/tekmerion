@@ -5,6 +5,101 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [0.5.4] - 2026-12-15
+
+Release of the checker-language alignment, typed `cmadd` route gate and honest construction
+record, held-out `cmadd` mutation measurement, engine refreeze with automatic harness
+accounting, provenance/mirror decisions, shared Montgomery telescope library, reserve-spend
+dashboard status, and a bounded literature sweep. Coverage is unchanged at
+**274/898 (30.51%) = 230 generated + 44 transplanted** (ARM 128/463, x86 146/435;
+provenance **124 structural / 78 ported / 72 mixed**; solver **205 solver-free / 69
+solver-assisted**), with **624 unsupported** and **0 failures/superseded**; the separate
+documented official-evaluator `OK` counter is **273/274**. No new coverage rows were admitted,
+no new proof row was sealed, no formal Rust-checker refinement is claimed, and the held-out
+`cmadd` mutation result is a weak **2/18** kernel-checked generality signal. Every coverage row
+remains development-exposed. Receipts `XCII.651`–`XCII.659`.
+
+### Checker alignment and cmadd route honesty
+
+- **Rust↔Lean checker language divergences closed (XCII.651).** The Rust native checker now
+  rejects a forward premise reference (`R-N28: dangling step reference`), a trailing LRAT
+  space (`empty field`), and an empty LRAT deletion `d 0` (`empty deletion list`) exactly as
+  the Lean model does; `tests/xcii627_refinement.rs` is re-run with the three XCII.627
+  divergences at zero and valid backward-reference / non-empty-deletion controls still
+  accepted. **Limit:** the executable Rust⇒Lean refinement remains **conditional on
+  assumptions A1–A11 and G3**; no Lean theorem or G3 proof was added, and bidirectional
+  equivalence is not claimed (Rust remains stricter on repeated identical literals).
+- **`cmadd` route gated on the typed `highdigits` closure shape (XCII.652).** The raw
+  `query.contains("highdigits")` route gate was replaced by `parse_highdigits_closure` in
+  `src/tools/postcond.rs` and `cmadd_typed_closure_gate` in `src/tools/emit.rs`, binding the
+  destination, count, bound, value, lowdigits and return-word expressions plus the guard to
+  the parsed statement roles and failing closed with a structural reason. The emitted
+  `cmadd` answer `316f7887…` (249,701 B) is byte-identical; perturbed or token-only queries
+  are refused.
+- **`cmadd` construction record and exposure investigation (XCII.653).** The committed record
+  is `method=templated`, `independently_constructed=false`, `emitter_reproduces=true`, with
+  **4 routine-specific hand-authored texts** and **4 decisions** (exit split, `a` bound, carry
+  bound, `n=1` capture), 3 historical premises + 1 terminal fact, and exposure
+  `development-exposed`. The exposure investigation found all **444** sealed manifest/log files
+  record `upstream_proof=…bignum_cmadd.ml reachable=no read=no`, with no contrary read event.
+  **Limit:** absence of a recorded read is not proof that the human proof was never consulted—
+  the manifests cover the sealed capture environment, not interactive development access, and
+  no agent/session file-access logs exist; no sealed or synthesis claim is made.
+- **Held-out `cmadd` mutation generality is weak (XCII.655).** Across 18 distinct held-out
+  same-algorithm mutations (5 register permutations, 12 schedule reorderings, 1 instruction
+  substitution) the frozen emitter emitted **18/18** variants, but the sealed kernel checked
+  only **2/18** (`register 0/5`, `schedule 2/12`, `substitution 0/1`); the other 16 reached the
+  kernel (rc=0) and left residual goals. **Limit:** this is a weak generality/robustness signal
+  for the templated route, not benchmark coverage, blind synthesis or independent construction.
+
+### Sealed engine, harness and evidence
+
+- **Sealed engine refrozen at 0.5.4 and automatic session/wall-time accounting
+  (XCII.654/XCII.654b).** The release `emit`/`emit_x86` binaries and `Cargo.lock` are pinned in
+  `research/sealed/frozen.json` and retained in the content-addressed store; `tools/cap.sh`
+  appends `elapsed_s=` and can write a JSONL invocation ledger, and `tools/session_budget.py`
+  writes the automatic `kernel_sessions/elapsed_s/max_session_s/nonzero_rc` receipt footer.
+  **Erratum (XCII.654b):** the historical XCII.632/637/638 session counts are recovered as
+  **lower bounds** and their per-session elapsed time is **not recoverable** from stored logs;
+  no historical receipt was rewritten.
+- **Shared committed Montgomery telescope library and montmul widths 4–9 closure (XCII.657).**
+  The width-parametric Montgomery telescope/carry helpers are committed under
+  `research/dev-corpus/shared/mont_telescopes.ml` and `research/dev-corpus/mont/`, rebuilt and
+  kernel-load-tested from committed sources only; the XCII.637/638 montmul widths 4–9
+  closure is verified and recorded (all `3n−1` top-carry zeros, n=4..9). **Limit:**
+  development-corpus library only; not benchmark coverage, not a sealed result and no
+  synthesis/generality claim. The dashboard also derives reserve-spend status from
+  `research/axis-a/sealed-reserve-spent.json` (4 spent, 36 active; archived 40-task v1).
+
+### Provenance, governance and literature
+
+- **Canonical-history and mirror-provenance decisions (XCII.656).** The unrewritten local /
+  Gitea graph is canonical; Hugging Face is the primary public publishing surface and a
+  deterministic rewritten mirror mapped to canonical commits by
+  `research/hf-mirror-map.json` (**1,470 pairs**, with `.ots` anchor pending calendar
+  attestations—no blockchain anchor is claimed yet); the canonical history is never rewritten,
+  and agent involvement is recorded in construction records. **Limit:** the map is a snapshot
+  and the OpenTimestamps proof was pending attestation at stamp time.
+- **Reserve-spend status and dashboard derivation (XCII.657).** The generated dashboard and
+  `dashboard.json` now validate and report the recorded reserve spend from the spend file
+  (first preregistered run remains **0 proved / 4 refused**, active reserve 36 tasks), failing
+  closed on malformed input.
+- **Bounded literature sweep with 15 verified sources (XCII.658).** Three verified primary
+  sources per axis (plus an extra in two axes; access date 2026-12-15) establish prior art for
+  verified certificate checkers, machine-code arithmetic proofs/synthesis, equivalence/e-graph
+  work, and preregistered/contamination-aware evaluation. **Limit:** no independent benchmark
+  run and no frontier-superiority claim; standard mathematics (Farkas, nullspace witnesses,
+  MUS/abduction) is not claimed as novel.
+
+### Release preparation
+
+- **Consistent 0.5.4 release candidate and refreshed census (XCII.659).** The emitted env set now
+  declares `TEKMERION_CERT_TRACE` (read by `emit.rs`), fixing the config source-match test; the
+  274-row emission census and evidence-dimensions reproducibility cells were refreshed after the
+  XCII.652 source edits (only identity columns moved; `matches` stays yes 228 / no 46; no
+  accepted answer changed); version/docs/dashboard were updated, and the release build was
+  refrozen. No coverage cell moved and no crates.io publication is claimed in this entry.
+
 ## [0.5.3] - 2026-12-15
 
 Release of two further official-evaluator-`OK` ledger rows, the shared word-to-integer

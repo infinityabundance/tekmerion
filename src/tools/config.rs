@@ -40,6 +40,7 @@ pub const ENV_VARS: &[&str] = &[
     "TEKMERION_BREAK_CERT",
     "TEKMERION_BREAK_P3",
     "TEKMERION_BREAK_ZT",
+    "TEKMERION_CERT_TRACE",
     "TEKMERION_DEPENDENCY_ASSEMBLY",
     "TEKMERION_DEPENDENCY_NONEMPTY",
     "TEKMERION_DSFB_BASELINE",
@@ -80,6 +81,7 @@ pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_BREAK_CERT",
     "TEKMERION_BREAK_P3",
     "TEKMERION_BREAK_ZT",
+    "TEKMERION_CERT_TRACE",
     "TEKMERION_DEPENDENCY_ASSEMBLY",
     "TEKMERION_DEPENDENCY_NONEMPTY",
     "TEKMERION_DSFB_BASELINE",
@@ -519,6 +521,7 @@ mod tests {
         env.insert("TEKMERION_BREAK_CERT".to_string(), None);
         env.insert("TEKMERION_BREAK_P3".to_string(), None);
         env.insert("TEKMERION_BREAK_ZT".to_string(), None);
+        env.insert("TEKMERION_CERT_TRACE".to_string(), None);
         env.insert("TEKMERION_DEPENDENCY_ASSEMBLY".to_string(), None);
         env.insert("TEKMERION_DEPENDENCY_NONEMPTY".to_string(), None);
         env.insert("TEKMERION_DSFB_BASELINE".to_string(), None);

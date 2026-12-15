@@ -19,9 +19,9 @@ Tekmerion constructs proofs for real arithmetic routines, exploits the structure
 
 [Crates.io](https://crates.io/crates/tekmerion) · [Quickstart](#quickstart) · [Results](#results) · [Trust boundary](#trust-boundary) · [Research](#research)
 
-> **Research software.** The release described here is `0.5.3` (tag `v0.5.3`), prepared on the `staging` development branch as of 15 December 2026. Abstract certificate soundness has been proved in Lean; refinement to the executing Rust checker remains open. No safety certification or production qualification is claimed.
+> **Research software.** The release described here is `0.5.4` (tag `v0.5.4`), prepared on the `staging` development branch as of 15 December 2026. Abstract certificate soundness has been proved in Lean; the three XCII.627 language divergences between the executing Rust checker and the Lean model are fixed (XCII.651), while the executable refinement remains conditional on assumptions A1–A11 and G3. No safety certification or production qualification is claimed.
 
-The published release is `0.5.3` ([crates.io](https://crates.io/crates/tekmerion/0.5.3)). `main` holds the published history; `staging` is ahead of it.
+The published release is `0.5.4` ([crates.io](https://crates.io/crates/tekmerion/0.5.4)). `main` holds the published history; `staging` is ahead of it.
 
 ## Why Tekmerion
 
@@ -37,7 +37,7 @@ Three design principles govern the work:
 
 ## Current milestone
 
-The current coverage ledger is **274 / 898 (30.51%) accepted** — ARM **128 / 463**, x86 **146 / 435** — with **624 unsupported**, **0 failures** and **0 superseded** (`research/axis-a/coverage-summary.json`). Provenance is **124 structural / 78 ported / 72 mixed**; construction is **230 generated / 44 transplanted**; solver **205 solver-free / 69 solver-assisted**. **Counter 1 — ledger accepted rows = 274/898** (`status = official_accepted`); **Counter 2 — documented official-evaluator `OK` runs = 273/274**, the remaining 1 being the sealed 256th row `x86.bignum_madd`. The two most recent accepted rows are x86 `bignum_cmadd` (XCII.635/XCII.636: a 249,701-byte emitter answer `316f7887…` sealed `CHECKED` with `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`, unmodified official evaluator `OK` and dependency-closed replay `PASS 1,2,3`) and x86 `bignum_demont_p256` (XCII.649: a 1,970-byte answer `1cf34f3b…`, official evaluator `OK`, replay `PASS 1,2,3`, `NHYPS 0`, `NFREES 0`). The earlier ARM Montgomery reduction rows and the development-corpus Montgomery work (montmul widths 4–9 kernel-checked, ARM `sfs15`/`sfs32` 6/6 kernel-checked) remain development-exposed; none is a sealed independent-synthesis result. Keep the splits explicit: the HOL Light kernel is the authority; the emitter is an untrusted constructor; and **checked** means a sealed kernel verdict. Honest caveats: the Rust checker refinement remains open (XCII.627 records three divergences between the executing Rust checker and the Lean model); only the first preregistered reserve run has been done and it produced **0 proved / 4 refused** (XCII.641); the `cmadd` emitter route is templated; and the `PASS_CLOSE_TACTIC` routine-specific text is down to 394 lines (XCII.650) while the remaining typed glue rewrite (T11.104.16) is open. A `bound-observation/v1` record was reconstructed from the historical sealed `madd` capture and **record-level** strict admission runs (`--admit-observation` → `admitted 1`), but the global fold/table still refuses on a stale `xcii329` engine binding and `certificate-no-recorded-emission-row`, so `evidence_key`/table admission remains outstanding (XCII.473). The sibling's strict admission is separately refused by object binding.
+The current coverage ledger is **274 / 898 (30.51%) accepted** — ARM **128 / 463**, x86 **146 / 435** — with **624 unsupported**, **0 failures** and **0 superseded** (`research/axis-a/coverage-summary.json`). Provenance is **124 structural / 78 ported / 72 mixed**; construction is **230 generated / 44 transplanted**; solver **205 solver-free / 69 solver-assisted**. **Counter 1 — ledger accepted rows = 274/898** (`status = official_accepted`); **Counter 2 — documented official-evaluator `OK` runs = 273/274**, the remaining 1 being the sealed 256th row `x86.bignum_madd`. The two most recent accepted rows are x86 `bignum_cmadd` (XCII.635/XCII.636: a 249,701-byte emitter answer `316f7887…` sealed `CHECKED` with `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`, unmodified official evaluator `OK` and dependency-closed replay `PASS 1,2,3`) and x86 `bignum_demont_p256` (XCII.649: a 1,970-byte answer `1cf34f3b…`, official evaluator `OK`, replay `PASS 1,2,3`, `NHYPS 0`, `NFREES 0`). The earlier ARM Montgomery reduction rows and the development-corpus Montgomery work (montmul widths 4–9 kernel-checked, ARM `sfs15`/`sfs32` 6/6 kernel-checked) remain development-exposed; none is a sealed independent-synthesis result. Keep the splits explicit: the HOL Light kernel is the authority; the emitter is an untrusted constructor; and **checked** means a sealed kernel verdict. Honest caveats: the three XCII.627 language divergences between the executing Rust checker and the Lean model (forward premise reference, trailing LRAT space, empty `d 0`) are fixed and re-run to zero (XCII.651), but the executable Rust⇒Lean refinement remains conditional on assumptions A1–A11 and G3; only the first preregistered reserve run has been done and it produced **0 proved / 4 refused** (XCII.641); the `cmadd` emitter route is templated, its construction record reports 4 routine-specific hand-authored texts and 4 decisions with an exposure investigation (`reachable=no read=no` in 444 manifests; absence-of-logs limitation, XCII.653), and the held-out mutation test emits 18/18 variants but kernel-checks only **2/18** (register 0/5, schedule 2/12, substitution 0/1), a weak generality signal (XCII.655); and the `PASS_CLOSE_TACTIC` routine-specific text is down to 394 lines (XCII.650) while the remaining typed glue rewrite (T11.104.16) is open. A `bound-observation/v1` record was reconstructed from the historical sealed `madd` capture and **record-level** strict admission runs (`--admit-observation` → `admitted 1`), but the global fold/table still refuses on a stale `xcii329` engine binding and `certificate-no-recorded-emission-row`, so `evidence_key`/table admission remains outstanding (XCII.473). The sibling's strict admission is separately refused by object binding.
 
 **The sealed 256th row — x86 `bignum_madd` (emitter-only, sealed `checked`).** `emit_x86` now emits the whole answer itself, with no spliced text. The emitted answer is `ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, **169177 B**. Its sealed `CheckedVerdict` has `hyp=0`, `frees=0` and `axiom_mask=[1,2,3]`, with term/conclusion digest `00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f` and object `2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80`; kernel `rc=0`, adjudicator `rc=0` (XCII.438, independently re-run in XCII.440). It is **checked**. A record-level strict admission now succeeds: a `bound-observation/v1` record reconstructed from the historical sealed capture re-hashes every component and `--admit-observation` returns `admitted 1` (XCII.473). It is **not** table-admitted: the accepted-identity audit names a different answer (`1e78c583…`) than the sealed capture checked (`ac6c4c0e…`), so the fold reports `certificate-no-recorded-emission-row` and production table generation is additionally blocked by an unrelated stale `xcii329` engine binding; `evidence_key` stays `unknown`.
 
@@ -45,13 +45,13 @@ The current coverage ledger is **274 / 898 (30.51%) accepted** — ARM **128 / 4
 
 **Portable evidence.** The committed bundle [`research/evidence/x86.bignum_madd/`](research/evidence/x86.bignum_madd/) holds the answer, verdict, object, statement, compressed transcript, `MANIFEST.json` and README, so a clean checkout can re-check the bytes without `.bench/`. `object.o` is tracked (the global `*.o` ignore no longer excludes evidence bundles), and `--check-bundle` now binds each role — answer, object, statement, verdict and decompressed transcript — to the manifest's anchor digest (XCII.454); the committed bundle passes with `files 6`, and five tampering controls are refused by name. The transcript is **30672 B** compressed from **792705 B**. The historical capture's adjudicator (`54a47815…`, 136,705,944 B) is preserved as a tracked 14,837,688-byte `.xz` (`research/evidence/x86.bignum_madd/historical/adjudicate-54a47815.xz`) and restored by `tools/restore_historical_adjudicator.sh`, which refuses unless the restored bytes hash to `54a47815…`; the uncompressed 136 MB binary is git-ignored and not tracked.
 
-**Honest template count.** `tools/hand_choices.py` reports **1 routine-specific hand-authored text** (`PASS_CLOSE_TACTIC`, 394 lines, keyed on `VarArith::Madd`; 14 reusable primitives are extracted into `pass_close_primitives.rs`, XCII.650) and **0 still-hand-supplied historical items**; the 18 historical items underneath are 13 derived and 5 no longer needed. The row is **templated**, not discovered, and `independently_constructed` is **false**. This is not "zero hand choices".
+**Honest template count.** `tools/hand_choices.py` reports **1 routine-specific hand-authored text** (`PASS_CLOSE_TACTIC`, 394 lines, keyed on `VarArith::Madd`; 14 reusable primitives are extracted into `pass_close_primitives.rs`, XCII.650) and **0 still-hand-supplied historical items**; the 18 historical items underneath are 13 derived and 5 no longer needed. The row is **templated**, not discovered, and `independently_constructed` is **false**. This is not "zero hand choices". The x86 `bignum_cmadd` construction record separately reports **4** routine-specific hand-authored texts and **4** decisions (`method=templated`, `independently_constructed=false`), with exposure `development-exposed` and the 444-manifest exposure investigation (XCII.653); its held-out mutation test emits 18/18 variants and kernel-checks only 2/18 (XCII.655).
 
 **Coverage ledger** (`research/axis-a/coverage-summary.json`, fields `total`, `official_accepted`, `unsupported`, `by_arch`, `provenance`, `construction`; solver split counted from the per-row `solver` column of `research/axis-a/coverage.csv`): **Counter 1 — ledger accepted rows: 274/898** (`status = official_accepted` in `coverage.csv`, retrospective functional-correctness acceptance in development mode; ARM 128 / 463; x86 146 / 435), **0 failures**, **624 unsupported**; provenance **124 structural / 78 ported / 72 mixed**; construction **230 generated / 44 transplanted**; solver **205 solver-free / 69 solver-assisted**. **Counter 2 — documented official-evaluator `OK` runs: 273/274** accepted rows rest on an unmodified official-evaluator `OK` receipt (the 255 prior rows plus 18 post-256 rows admitted through official-eval `OK` + dependency-closed replay: XCII.564 2, XCII.569 1, XCII.571 1, XCII.584 1, XCII.592 4, XCII.593 1, XCII.594 6, XCII.636 1, XCII.649 1); the remaining **1/274** — the 256th row, `x86.bignum_madd` — is admitted by a sealed kernel-checked `CheckedVerdict` (XCII.403/XCII.438/XCII.440), not a new official-evaluator run.
 
 **Architecture in one line:** structure before search, evidence before authority, identity before admission.
 
-**Next experiments, in order:** obstruction-directed carry-bound discovery and the remaining Montgomery/montmul constructor gaps (the XCII.630 obstruction-witness and XCII.648 minimal-relationship APIs are the first step; the x86 `lg`/`adx` reduction family and the n25519 instruction-level close remain refused); schedule-independent construction (the XCII.644 normalisation covers the typed relational IR, but emitted answers still read text-keyed routes); the Rust checker refinement (three divergences recorded in XCII.627); and the sealed independent evaluation (the 40-task protected reserve exists and its first preregistered run is spent at 0 proved / 4 refused; a fresh reserve is required for a sealed claim). A current-identity audit entry binding the emitted `madd` answer `ac6c4c0e…` to the current artifact plus a refresh of the stale `xcii329` engine binding would let the fold ingest the record and move `evidence_key`/table admission forward (XCII.473). The blind holdout follows these.
+**Next experiments, in order:** obstruction-directed carry-bound discovery and the remaining Montgomery/montmul constructor gaps (the XCII.630 obstruction-witness and XCII.648 minimal-relationship APIs are the first step; the x86 `lg`/`adx` reduction family and the n25519 instruction-level close remain refused); schedule-independent construction (the XCII.644 normalisation covers the typed relational IR, but emitted answers still read text-keyed routes); the Rust checker refinement (the three XCII.627 language divergences are fixed and re-run to zero in XCII.651, but the executable refinement remains conditional on A1–A11/G3); the held-out `cmadd` generality gap (2/18 kernel-checked mutations, XCII.655); and the sealed independent evaluation (the 40-task protected reserve exists and its first preregistered run is spent at 0 proved / 4 refused; a fresh reserve is required for a sealed claim). A current-identity audit entry binding the emitted `madd` answer `ac6c4c0e…` to the current artifact plus a refresh of the stale `xcii329` engine binding would let the fold ingest the record and move `evidence_key`/table admission forward (XCII.473). The blind holdout follows these.
 
 ### Reproduce the x86 madd result
 
@@ -80,6 +80,53 @@ python3 tools/evidence_dimensions.py --check-construction-record \
 python3 tools/evidence_dimensions.py --check-bundle \
   research/evidence/x86.bignum_madd research/evidence/x86.bignum_madd/MANIFEST.json
 ```
+
+## What has been demonstrated through 0.5.4
+
+Between `v0.5.3` and the `v0.5.4` release the following landed. The ledger is unchanged
+(**274 / 898** accepted, **230 generated + 44 transplanted**, **124 structural / 78 ported /
+72 mixed**, **205 solver-free / 69 solver-assisted**; documented official-evaluator `OK` counter
+**273/274**), and no new coverage row or proof row was added. Each item states its limit.
+
+- **Rust↔Lean checker language divergences closed (XCII.651).** The Rust native checker now
+  rejects a forward premise reference, a trailing LRAT space, and an empty LRAT deletion
+  `d 0`, matching the Lean model; the three XCII.627 divergences are re-run to zero with valid
+  controls still accepted. **Limit:** executable Rust⇒Lean refinement remains conditional on
+  assumptions A1–A11 and G3; bidirectional equivalence is not claimed (Rust remains stricter
+  on repeated identical literals).
+- **Typed `cmadd` route gate (XCII.652).** The route is selected by the parsed `highdigits`
+  closure shape and role binding rather than raw `highdigits` substring containment; perturbed
+  or token-only queries are refused with a structural reason, and the emitted answer
+  `316f7887…` (249,701 B) is unchanged.
+- **`cmadd` construction record and exposure investigation (XCII.653).** The record is
+  `method=templated`, `independently_constructed=false`, with **4 routine-specific
+  hand-authored texts** and **4 decisions**, exposure `development-exposed`; all **444**
+  sealed manifest/log files record `reachable=no read=no` for the upstream proof. **Limit:**
+  absence of recorded reads is not proof of no consultation (sealed-capture scope, no
+  interactive-access logs); templated, not synthesis.
+- **Held-out `cmadd` mutation generality is weak (XCII.655).** 18/18 mutated objects emitted,
+  only **2/18** kernel-checked (register 0/5, schedule 2/12, substitution 0/1); 16/18 left
+  residual goals. **Limit:** a weak generality signal for the templated route, not coverage or
+  independent construction.
+- **Refrozen sealed engine and automatic harness accounting (XCII.654/XCII.654b).** Release
+  binaries pinned in `research/sealed/frozen.json` and the artifact store; `cap.sh` emits
+  `elapsed_s` and optional JSONL ledger, and `session_budget.py` writes the automatic session/
+  wall-time footer. **Limit:** the historical XCII.632/637/638 session counts are lower bounds
+  and their elapsed time is not recoverable (XCII.654b).
+- **Provenance decisions and mirror provenance (XCII.656).** Canonical history is the
+  unrewritten local/Gitea graph; Hugging Face is a deterministic rewritten mirror with a
+  1,470-pair map (`research/hf-mirror-map.json`) and an OpenTimestamps proof that carried
+  pending attestations at stamp time; construction records carry agent involvement. **Limit:**
+  no blockchain anchor claimed yet.
+- **Shared committed Montgomery telescope library and widths 4–9 closure record (XCII.657).**
+  The telescope/carry helpers are committed and rebuilt from committed sources; montmul widths
+  4–9 closure is recorded from XCII.637/638. **Limit:** development corpus only, not benchmark
+  coverage or synthesis. Dashboard reserve-spend status is derived from the spend file
+  (4 spent, 36 active; **0 proved / 4 refused** in the first preregistered run).
+- **Bounded literature sweep with 15 verified sources (XCII.658).** Prior art is verified for
+  checker refinement, machine-code arithmetic proofs/synthesis, equivalence/e-graphs and
+  preregistered/contamination-aware evaluation. **Limit:** no independent benchmark run, no
+  frontier-superiority claim, and standard mathematics is not claimed as novel.
 
 ## What has been demonstrated through 0.5.3
 
@@ -466,7 +513,7 @@ See the [reassembly example](examples/reassembly.rs), [assurance charter](resear
 
 ## Quickstart
 
-Use the development branch for the experiments and formalisation described above. For the release described here, use the `v0.5.3` tag or the [crate](https://crates.io/crates/tekmerion). `main` holds the published history; `v0.5.3` is the current release tag, and `staging` is ahead of it.
+Use the development branch for the experiments and formalisation described above. For the release described here, use the `v0.5.4` tag or the [crate](https://crates.io/crates/tekmerion). `main` holds the published history; `v0.5.4` is the current release tag, and `staging` is ahead of it.
 
 ```sh
 git clone https://gitea.com/riaandebeer/tekmerion.git
