@@ -23505,3 +23505,32 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   normalisation (XCII.644); n25519 rounds (XCII.646); certificate live call site
   (XCII.647); required relationships (XCII.648); demont p256 coverage row
   (XCII.649); pass-close primitives (XCII.650).
+
+## T11.107 — Generality and compiler hardening after 0.5.4 (2026-12-15, XCII.661+)
+
+The 0.5.4 held-out cmadd mutation sweep exposed a concrete weakness:
+the templated route emitted 18/18 mutated objects but only 2/18 kernel-checked
+(register renaming 0/5, schedule reordering 2/12, substitution 0/1). The next
+work attacks the root cause (hard-coded local registers and order-sensitive
+tactic structure) rather than adding a new diagnostic subsystem.
+
+- [ ] **T11.107.1 (P0) Make the cmadd route register-role-parametric.**
+  Decode the free local roles (`i` index, `h` accumulator/carry, `r` borrow
+  temp) from the decoded object rather than assuming `R10`/`R11`/`RBX`; carry
+  them in the typed route parameters and substitute them into the committed
+  tactic template with fail-closed checks. Preserve the original emitted answer
+  byte-for-byte (`316f7887…`). Add tests for original and renamed objects, then
+  re-run the five XCII.655 register-permutation variants through the emitter
+  and sealed kernel, recording the new pass rate. *Acceptance:* original answer
+  unchanged; register-renamed variants close (or a precise named residual), with
+  receipt and no coverage claim.
+
+- [ ] **T11.107.2 (P0) Remove order-sensitivity from the cmadd route where the
+  semantics allow it.** Investigate the XCII.655 schedule-reordering
+  (`PRES_FAIL: EQ_MISS`, 2/12 checked) and instruction-substitution
+  (`tryfind` on `xor` → `mov h,0`) failures. Normalise or decode the sound
+  schedule steps / zeroing idiom into the typed route instead of matching one
+  syntactic sequence; re-run the 18-variant held-out population once under the
+  frozen engine and report the new pass rate honestly. *Acceptance:* named
+  failure modes fixed or precisely reduced; no regression on the original;
+  receipt with exact counts and limits.
