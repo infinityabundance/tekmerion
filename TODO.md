@@ -23302,7 +23302,7 @@ user's publishing instructions to the single queue. Already-satisfied asks are
 recorded as checked with their receipt pointers; open asks are delegated one at a
 time under AGENTS.md and pushed to `staging` before and after each brief.
 
-- [ ] **T11.106.1 (P0) Close the three Rust↔Lean executable-checker divergences.**
+- [x] **T11.106.1 (P0) Close the three Rust↔Lean executable-checker divergences.**
   XCII.627 found three concrete witnesses where the Rust checker accepts and the
   Lean model rejects: a forward premise reference (Kahn topological order), an LRAT
   line with trailing whitespace, and an empty deletion (`d 0`). Make the Rust
@@ -23311,6 +23311,15 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   *Acceptance:* all three witnesses now reject in Rust; refinement tests green;
   receipt and `research/CLAIMS.md` status updated honestly (refinement remains
   conditional on A1–A11 / G3 unless discharged).
+
+  **Done (2026-12-15, XCII.651).** `src/native/lrat.rs` rejects trailing-space
+  fields and empty deletion lists; `src/native/check.rs` enforces prefix order
+  (`premise id < step id`) after rule application. `tests/xcii627_refinement.rs`
+  now asserts REJECT for all three witnesses plus valid backward/non-empty
+  controls (`2 passed`). Native suites 71+7+14+7 and ledger tests pass; clippy rc=0.
+  Pre-existing unrelated lib failure `declared_binary_vars_match_the_source`
+  (`TEKMERION_CERT_TRACE` undeclared) is reported and tracked separately.
+  Refinement remains conditional on A1–A11 / G3; three known divergences are zero.
 
 - [ ] **T11.106.2 (P0) Replace the cmadd `query.contains("highdigits")` string gate.**
   Route selection in `src/tools/emit.rs` still gates the cmadd route on raw query

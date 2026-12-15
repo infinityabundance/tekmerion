@@ -11,17 +11,19 @@
 //!    assumptions the model uses in that comparison: premises precede their
 //!    conclusions in id order, and the LRAT payload is canonical (no trailing
 //!    spaces, no empty deletion record).
-//! 2. Three inputs that the Rust checker accepts but the Lean `Ale04.checkStr`
-//!    rejects are constructed and pinned as boundary witnesses. They are
-//!    defects of the refinement statement as currently worded, not wins: the
-//!    refinement obligation must either exclude them (assumptions) or the Rust
-//!    checker / Lean model must be aligned (named missing steps in
-//!    `research/receipts/xcii627-rust-refinement.md`).
+//! 2. Three inputs that the Rust checker used to accept while the Lean
+//!    `Ale04.checkStr` rejects them (forward premise reference, LRAT trailing
+//!    space, empty LRAT deletion `d 0`) are now pinned as **rejections** in Rust
+//!    too. They were the three known divergences of
+//!    `research/receipts/xcii627-rust-refinement.md`; see
+//!    `research/receipts/xcii651-rust-checker-alignment.md`.
 
 use std::fs;
 use std::path::Path;
 
-use tekmerion::native::{check, check_lrat, Blob, BlobKind, Certificate, Rule, Step, Term};
+use tekmerion::native::{
+    check, check_lrat, Blob, BlobKind, Certificate, Cnf, Error, LratError, Rule, Step, Term,
+};
 
 fn fixture_text(name: &str) -> String {
     fs::read_to_string(
@@ -182,33 +184,40 @@ fn committed_fixtures_match_the_lean_check_str_statements() {
 }
 
 #[test]
-fn boundary_witnesses_accepted_by_rust_rejected_by_lean_model() {
-    // (a) Forward reference: step 1 names premise 2. Rust builds a Kahn
-    // topological order [2, 1] and accepts; `Ale04.checkedB` checks the step
-    // list in ascending id order and requires the premise in the prefix.
+fn boundary_witnesses_rejected_by_rust_and_lean_model() {
+    // (a) Forward reference: step 1 names premise 2. This is structurally an
+    // acyclic certificate, but Lean `Ale04.checkedB` checks steps in ascending
+    // id order and requires premises to be in the checked prefix, so Rust must
+    // reject it too.
     let x = Term::var(8, "x").expect("var");
     let eqxx = Term::eq(x.clone(), x).expect("eq");
     let forward = Certificate::new(
         1,
-        vec![Step::sym(1, 2, eqxx.clone()), Step::refl(2, eqxx)],
+        vec![Step::sym(1, 2, eqxx.clone()), Step::refl(2, eqxx.clone())],
         vec![],
     )
     .expect("acyclic forward reference is structurally valid");
+    let err = check(&forward).expect_err("Rust must reject the forward premise reference");
+    assert!(matches!(err, Error::DanglingRef(2)), "got {err}");
+    println!("forward reference (rust): REJECT: {err}");
+
+    // Valid backward-reference controls remain accepted.
+    let backward = Certificate::new(
+        2,
+        vec![Step::refl(1, eqxx.clone()), Step::sym(2, 1, eqxx.clone())],
+        vec![],
+    )
+    .expect("backward reference is structurally valid");
     assert_eq!(
-        check(&forward)
-            .expect("Rust accepts the acyclic forward reference")
+        check(&backward)
+            .expect("backward premise reference is accepted")
             .proposition()
             .render(),
         "(eq bv8 (var bv8 x) (var bv8 x))"
     );
-    assert!(forward
-        .steps()
-        .iter()
-        .any(|s| s.premises().iter().any(|p| *p >= s.id())));
 
-    // (b) LRAT trailing space after the final hint terminator. Rust's token
-    // splitter accepts `...0 \n`; `G2.parseFile`'s `fieldsOn SP` rejects the
-    // empty trailing field.
+    // (b) LRAT trailing space after the final hint terminator. `G2.parseFile`'s
+    // `fieldsOn SP` rejects the empty trailing field, so Rust rejects it too.
     let base = fixture_text("add_comm_8.cert");
     let cert = Certificate::parse(&base).expect("fixture parses");
     let trailing = rewrite_lrat(&cert, |s| {
@@ -222,22 +231,43 @@ fn boundary_witnesses_accepted_by_rust_rejected_by_lean_model() {
         }
         out
     });
-    assert!(check(&Certificate::parse(&trailing).expect("Rust parses")).is_ok());
+    let err = check(&Certificate::parse(&trailing).expect("Rust parses the container"))
+        .expect_err("Rust must reject an LRAT line with trailing space");
+    assert!(
+        matches!(err, Error::Lrat(LratError::Malformed { line: 1, .. })),
+        "got {err}"
+    );
+    println!("lrat trailing space (rust): REJECT: {err}");
 
-    // (c) Empty deletion record `d 0`. Rust's `parse_ids` returns an empty list
-    // and treats it as a no-op deletion; `G2.parseDel` refuses an empty list.
+    // (c) Empty deletion record `d 0`. `G2.parseDel` refuses an empty list, so
+    // Rust does too.
     let empty_del = rewrite_lrat(&cert, |s| format!("d 0\n{s}"));
-    assert!(check(&Certificate::parse(&empty_del).expect("Rust parses")).is_ok());
+    let err = check(&Certificate::parse(&empty_del).expect("Rust parses the container"))
+        .expect_err("Rust must reject an empty LRAT deletion list");
+    assert!(
+        matches!(err, Error::Lrat(LratError::Malformed { line: 1, .. })),
+        "got {err}"
+    );
+    println!("lrat empty deletion (rust): REJECT: {err}");
 
     // Direct LRAT witnesses on the one-clause CNF `[[]]` (the bitblast of `true`).
     let cnf = tekmerion::native::bitblast(&Term::Bool(true)).expect("bitblast true");
     assert!(check_lrat(&cnf, "2 0 1 0\n").is_ok());
+    let err = check_lrat(&cnf, "2 0 1 0 \n").expect_err("trailing space rejected");
     assert!(
-        check_lrat(&cnf, "2 0 1 0 \n").is_ok(),
-        "trailing space accepted"
+        matches!(err, LratError::Malformed { line: 1, .. }),
+        "got {err}"
     );
+    let err = check_lrat(&cnf, "d 0\n2 0 1 0\n").expect_err("empty deletion rejected");
     assert!(
-        check_lrat(&cnf, "d 0\n2 0 1 0\n").is_ok(),
-        "empty deletion accepted"
+        matches!(err, LratError::Malformed { line: 1, .. }),
+        "got {err}"
     );
+
+    // A non-empty deletion list is still valid: deleting the unused clause 1
+    // leaves the refutation intact.
+    let deletion_cnf = Cnf::parse_dimacs(b"p cnf 2 3\n1 2 0\n-1 2 0\n-2 0\n").expect("small CNF");
+    assert!(check_lrat(&deletion_cnf, "4 1 0 3 1 0\nd 1 0\n5 0 4 3 2 0\n").is_ok());
+
+    // No known Rust-accepted / Lean-rejected divergence remains in this file.
 }

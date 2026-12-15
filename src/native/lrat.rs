@@ -256,6 +256,16 @@ fn token(s: &str, line: usize) -> Result<(&str, &str), LratError> {
             detail: "missing field",
         });
     }
+    // `G2.fieldsOn SP` rejects leading, trailing and doubled separators. The
+    // streaming splitter catches a leading/doubled space at `i == 0` below; a
+    // trailing space would otherwise be indistinguishable from the end of the
+    // last field, so reject it here.
+    if s.ends_with(' ') {
+        return Err(LratError::Malformed {
+            line,
+            detail: "empty field",
+        });
+    }
     match s.find(' ') {
         Some(i) => {
             if i == 0 {
@@ -277,6 +287,12 @@ fn parse_ids(s: &str, line: usize) -> Result<Vec<u64>, LratError> {
         let (tok, next) = token(rest, line)?;
         let v = parse_u64(tok, line)?;
         if v == 0 {
+            if out.is_empty() {
+                return Err(LratError::Malformed {
+                    line,
+                    detail: "empty deletion list",
+                });
+            }
             if !next.is_empty() {
                 return Err(LratError::Malformed {
                     line,

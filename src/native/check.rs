@@ -82,6 +82,17 @@ pub fn check(cert: &Certificate) -> Result<Theorem, Error> {
     for id in order {
         let step = cert.step(id).ok_or(Error::DanglingRef(id))?;
         let prop = apply_rule(cert, step, &proved)?;
+        // Lean `Ale04.checkedB` checks steps in ascending id order and requires
+        // every premise to name a step in the already-checked prefix. Step ids
+        // are unique and ascending, so this is exactly `premise id < step id`.
+        // The Kahn order above would otherwise resolve an acyclic forward
+        // reference that Lean rejects. The ordering check runs after rule
+        // application to leave existing rule diagnostics unchanged.
+        for &p in step.premises() {
+            if p >= id {
+                return Err(Error::DanglingRef(p));
+            }
+        }
         proved.insert(id, prop);
     }
     let prop = proved
