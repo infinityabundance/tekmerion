@@ -16684,14 +16684,62 @@ fn cmadd_roles(spec: &Spec, query: &str) -> Result<arith_derive::CmaddRoles> {
     })
 }
 
+/// XCII.652: the fail-closed typed gate for the `cmadd` answer route.
+///
+/// The query must already classify as the variable-length `madd` conclusion and
+/// carry the parsed closure shape: a `lowdigits` write to the destination
+/// count, conjoined with a `val bound <= val count ==> C_RETURN s =
+/// word(highdigits ...)` guard over the same combined expression.  The shape
+/// roles are then bound to the statement roles read from `C_ARGUMENTS` and the
+/// quantifier (never from a task id or routine name).  A raw occurrence of a
+/// token anywhere in the statement is neither necessary nor sufficient.
+fn cmadd_typed_closure_gate(
+    spec: &Spec,
+    query: &str,
+) -> std::result::Result<postcond::HighdigitsClosureShape, String> {
+    let (result, count) = match &spec.conclusion {
+        Conclusion::VariableArith {
+            form: VarArith::Madd,
+            result,
+            count,
+            ..
+        } => (result.as_str(), count.as_str()),
+        _ => return Err("the parsed conclusion is not the variable-length madd shape".to_string()),
+    };
+    let shape = postcond::parse_highdigits_closure(query)
+        .map_err(|error| format!("the typed highdigits closure shape does not parse: {error}"))?;
+    if shape.destination != result || shape.count != count {
+        return Err(format!(
+            "the typed closure destination/count `{}`/`val {}` disagree with the parsed madd destination `{}`/`val {}`",
+            shape.destination, shape.count, result, count
+        ));
+    }
+    let roles = cmadd_roles(spec, query).map_err(|error| error.to_string())?;
+    if shape.destination != roles.z || shape.count != roles.p || shape.bound != roles.n {
+        return Err(format!(
+            "the typed closure roles (destination `{}`, count `{}`, bound `{}`) disagree with the statement roles (z `{}`, p `{}`, n `{}`)",
+            shape.destination, shape.count, shape.bound, roles.z, roles.p, roles.n
+        ));
+    }
+    let expected_value_text = format!("{} + val {} * {}", roles.d, roles.c, roles.a);
+    let expected_value = postcond::parse(&expected_value_text).map_err(|error| {
+        format!(
+            "the role-bound combined expression `{expected_value_text}` does not parse: {error}"
+        )
+    })?;
+    if shape.value.canonical_text() != expected_value.canonical_text() {
+        return Err(format!(
+            "the typed closure combined expression `{}` differs from the role-bound `{expected_value_text}`",
+            shape.value.canonical_text()
+        ));
+    }
+    Ok(shape)
+}
+
 /// The decoded target of the pre-loop guard branch (the zero-trip exit point
 /// asserted before the guard is stepped).  Declines rather than guessing when
 /// the decoded slice does not carry that branch/target pair.
-fn cmadd_guard_target(
-    arch: &str,
-    plan: &shape::LoopPlan,
-    steps: &[derive::Step],
-) -> Option<i64> {
+fn cmadd_guard_target(arch: &str, plan: &shape::LoopPlan, steps: &[derive::Step]) -> Option<i64> {
     if arch != "x86" {
         return None;
     }
@@ -27430,23 +27478,40 @@ fn build_short(
                 // emit the decoded principal loop induction with the summed
                 // relation as its invariant.  The exit obligation it leaves is
                 // the tail + terminal join, which remains the named residual.
+                // XCII.652: the route is gated on the parsed typed closure
+                // shape, not on a raw token occurring in the query.
                 if answer_tactic.is_none()
                     && plan.nested.is_empty()
                     && sequential_summaries.len() >= 2
-                    && query.contains("highdigits")
-                {
-                    match cmadd_principal_answer_tactic(
-                        arch, &spec, &exec, &plan, &query, &steps, repo,
-                    ) {
-                        Ok(tactic) => {
-                            println!(
-                                "ROUTE_REASON reason=cmadd-principal-answer bytes={}",
-                                tactic.len()
-                            );
-                            answer_tactic = Some(tactic);
+                    && matches!(
+                        &spec.conclusion,
+                        Conclusion::VariableArith {
+                            form: VarArith::Madd,
+                            ..
                         }
-                        Err(error) => inner_detail
-                            .push(format!("the cmadd principal answer refuses: {error}")),
+                    )
+                {
+                    match cmadd_typed_closure_gate(&spec, &query) {
+                        Ok(_shape) => {
+                            match cmadd_principal_answer_tactic(
+                                arch, &spec, &exec, &plan, &query, &steps, repo,
+                            ) {
+                                Ok(tactic) => {
+                                    println!(
+                                        "ROUTE_REASON reason=cmadd-principal-answer bytes={}",
+                                        tactic.len()
+                                    );
+                                    answer_tactic = Some(tactic);
+                                }
+                                Err(error) => inner_detail
+                                    .push(format!("the cmadd principal answer refuses: {error}")),
+                            }
+                        }
+                        Err(reason) => {
+                            println!("ROUTE_REASON reason=cmadd-shape-refused detail={reason}");
+                            inner_detail
+                                .push(format!("the cmadd typed shape gate refuses: {reason}"));
+                        }
                     }
                 }
                 // The phases whose recurrence could not be summed over its own
@@ -41889,6 +41954,211 @@ mod madd_shape_tests {
         assert!(
             !source.contains(retired_predicate),
             "the retired Boolean Madd predicate is still called"
+        );
+    }
+}
+
+#[cfg(test)]
+mod cmadd_typed_gate_tests {
+    use super::*;
+
+    /// A cmadd-shaped statement with the given roles, combined expression and
+    /// guard.  The roles are exactly the ones `cmadd_roles` reads: five
+    /// `C_ARGUMENTS` words then two bignum values.
+    #[allow(clippy::too_many_arguments)]
+    fn cmadd_like_query(
+        p: &str,
+        z: &str,
+        c: &str,
+        n: &str,
+        x: &str,
+        d: &str,
+        a: &str,
+        low: &str,
+        high: &str,
+        guard: &str,
+    ) -> String {
+        format!(
+            "!{p} {z} {d} {c} {n} {x} {a} pc. \
+             nonoverlapping (word pc,0x80) ({z},8 * val {p}) /\\ \
+             ({x} = {z} \\/ nonoverlapping({x},8 * val {n}) ({z},8 * val {p})) \
+             ==> ensures x86 \
+             (\\s. bytes_loaded s (word pc) (BUTLAST bignum_cmadd_tmc) /\\ \
+                  read RIP s = word(pc + 0x1) /\\ \
+                  C_ARGUMENTS [{p};{z};{c};{n};{x}] s /\\ \
+                  bignum_from_memory({z},val {p}) s = {d} /\\ \
+                  bignum_from_memory({x},val {n}) s = {a}) \
+             (\\s. read RIP s = word(pc + 0x7e) /\\ \
+                  bignum_from_memory ({z},val {p}) s = \
+                  lowdigits ({low}) (val {p}) /\\ \
+                  ({guard} ==> C_RETURN s = word(highdigits ({high}) (val {p})))) \
+             (MAYCHANGE [RIP] ,, MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,, \
+              MAYCHANGE [memory :> bignum({z},val {p})])"
+        )
+    }
+
+    fn cmadd_query(low: &str, high: &str, guard: &str) -> String {
+        cmadd_like_query("p", "z", "c", "n", "x", "d", "a", low, high, guard)
+    }
+
+    #[test]
+    fn the_cmadd_gate_accepts_the_parsed_closure_shape() {
+        let q = cmadd_query("d + val c * a", "d + val c * a", "val n <= val p");
+        let (spec, _) = parse_short_spec(&q).expect("the cmadd statement parses");
+        assert!(matches!(
+            &spec.conclusion,
+            Conclusion::VariableArith {
+                form: VarArith::Madd,
+                result,
+                count,
+                ..
+            } if result == "z" && count == "p"
+        ));
+        let shape = cmadd_typed_closure_gate(&spec, &q).expect("the typed gate admits cmadd");
+        assert_eq!(shape.destination, "z");
+        assert_eq!(shape.count, "p");
+        assert_eq!(shape.bound, "n");
+
+        // A consistent renaming of every role still binds to the statement
+        // roles, and a commutative reordering is the same parsed expression.
+        let renamed = cmadd_like_query(
+            "q",
+            "dst",
+            "mulc",
+            "lim",
+            "src",
+            "acc",
+            "srca",
+            "acc + val mulc * srca",
+            "val mulc * srca + acc",
+            "val lim <= val q",
+        );
+        let (spec, _) = parse_short_spec(&renamed).expect("the renamed statement parses");
+        let shape = cmadd_typed_closure_gate(&spec, &renamed)
+            .expect("the typed gate admits a consistent renaming");
+        assert_eq!(shape.destination, "dst");
+        assert_eq!(shape.count, "q");
+        assert_eq!(shape.bound, "lim");
+    }
+
+    #[test]
+    fn a_highdigits_substring_without_the_typed_shape_is_not_admitted() {
+        // The token is present as a bare word, but the return is not the typed
+        // `word(highdigits <same expression> <same count>)` closure.
+        let q = cmadd_query("d + val c * a", "highdigits", "val n <= val p");
+        let (spec, _) = parse_short_spec(&q).expect("the madd conclusion still parses");
+        let err = cmadd_typed_closure_gate(&spec, &q)
+            .expect_err("a token mention must not pass the typed gate");
+        assert!(
+            err.contains("not `word(highdigits ...)`") || err.contains("highdigits"),
+            "unexpected refusal: {err}"
+        );
+
+        // A non-madd conclusion that contains the token (the muladd10 shape)
+        // is refused before the typed closure is consulted.
+        let muladd = r#"`!k z d n pc. nonoverlapping (word pc,0x40) (z,8 * val k)
+             ==> ensures arm (\s. read PC s = word pc /\
+                  C_ARGUMENTS [k;z;d] s /\
+                  bignum_from_memory (z,val k) s = n)
+             (\s. read PC s = word (pc + 0x3c) /\
+                  bignum_from_memory(z,val k) s =
+                  lowdigits (10 * n + val d) (val k) /\
+                  C_RETURN s = word(highdigits (10 * n + val d) (val k)))
+             (MAYCHANGE [PC])"#;
+        let (spec, _) = parse_short_spec(muladd).expect("muladd10 parses");
+        assert!(matches!(
+            spec.conclusion,
+            Conclusion::VariableArith {
+                form: VarArith::MulAddConst,
+                ..
+            }
+        ));
+        let err = cmadd_typed_closure_gate(&spec, muladd)
+            .expect_err("a non-madd conclusion must not enter the cmadd route");
+        assert!(
+            err.contains("not the variable-length madd shape"),
+            "unexpected refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn a_perturbed_typed_closure_is_refused_with_a_structural_reason() {
+        let mismatched = cmadd_query("d + val c * a", "d + val c * b", "val n <= val p");
+        let (spec, _) = parse_short_spec(&mismatched).expect("perturbed statement parses as madd");
+        let err = cmadd_typed_closure_gate(&spec, &mismatched)
+            .expect_err("mismatched low/high expressions must be refused");
+        assert!(
+            err.contains("differs from the `lowdigits` value"),
+            "unexpected refusal: {err}"
+        );
+
+        let unguarded = r#"`!p z d c n x a pc.
+             nonoverlapping (word pc,0x80) (z,8 * val p) ==> ensures x86
+             (\s. read RIP s = word(pc + 0x1) /\
+                  C_ARGUMENTS [p;z;c;n;x] s /\
+                  bignum_from_memory(z,val p) s = d)
+             (\s. read RIP s = word(pc + 0x7e) /\
+                  bignum_from_memory (z,val p) s = lowdigits (d + val c * a) (val p) /\
+                  C_RETURN s = word(highdigits (d + val c * a) (val p)))
+             (MAYCHANGE [RIP])"#;
+        let (spec, _) = parse_short_spec(unguarded).expect("unguarded statement parses as madd");
+        let err = cmadd_typed_closure_gate(&spec, unguarded)
+            .expect_err("a missing conditional guard must be refused");
+        assert!(err.contains("guarded"), "unexpected refusal: {err}");
+
+        let equality = cmadd_query("d + val c * a", "d + val c * a", "val p = val n");
+        let (spec, _) =
+            parse_short_spec(&equality).expect("equality-guard statement parses as madd");
+        let err = cmadd_typed_closure_gate(&spec, &equality)
+            .expect_err("a non-order guard must be refused");
+        assert!(err.contains("<="), "unexpected refusal: {err}");
+    }
+
+    #[test]
+    fn existing_non_cmadd_madd_statements_do_not_enter_the_cmadd_route() {
+        // A plain variable-length madd statement (no highdigits closure) still
+        // classifies as `VarArith::Madd`, but the typed gate refuses the cmadd
+        // route rather than entering it.
+        let q = r#"!p m n z x y a b c pc.
+             nonoverlapping (z,8 * val p) [(x,8 * val m); (y,8 * val n)]
+             ==> ensures arm
+             (\s. bignum_from_memory(x,val m) s = a /\
+                  bignum_from_memory(y,val n) s = b /\
+                  bignum_from_memory(z,val p) s = c)
+             (\s. read PC s = word (pc + 0x90) /\
+                  bignum_from_memory(z,val p) s = lowdigits (a * b + c) (val p) /\
+                  (val m + val n <= val p ==>
+                      2 EXP (64 * val p) * val(C_RETURN s) +
+                      bignum_from_memory(z,val p) s = a * b + c))
+             (MAYCHANGE [PC])"#;
+        let (spec, _) = parse_short_spec(q).expect("the madd statement parses");
+        assert!(matches!(
+            &spec.conclusion,
+            Conclusion::VariableArith {
+                form: VarArith::Madd,
+                ..
+            }
+        ));
+        let err = cmadd_typed_closure_gate(&spec, q)
+            .expect_err("a plain madd statement must not enter the cmadd route");
+        assert!(err.contains("closure shape"), "unexpected refusal: {err}");
+    }
+
+    #[test]
+    fn the_cmadd_gate_no_longer_uses_a_raw_highdigits_substring_test() {
+        // Assemble the retired expression from pieces so this test's own source
+        // does not contain the literal it forbids.
+        let retired = concat!("query.contains(\"high", "digits\")");
+        let source =
+            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/tools/emit.rs"))
+                .expect("read src/tools/emit.rs");
+        assert!(
+            !source.contains(retired),
+            "the cmadd route still gates on a raw highdigits substring"
+        );
+        assert!(
+            source.contains("cmadd_typed_closure_gate(&spec, &query)"),
+            "the cmadd route is not gated on the typed closure shape"
         );
     }
 }

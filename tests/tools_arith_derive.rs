@@ -7213,6 +7213,88 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
     );
 }
 
+// XCII.652: the cmadd route is gated on the parsed typed closure shape, not on
+// a raw token in the query.  A statement that merely mentions `highdigits`, or
+// whose typed closure is perturbed (mismatched expression, missing or non-order
+// guard), must not enter the cmadd answer route.
+#[test]
+fn the_cmadd_route_refuses_a_token_only_or_perturbed_typed_closure() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let object = root.join(".bench/s2n-bignum/x86/generic/bignum_cmadd.o");
+    let query = root.join(".bench/xcii449/cmadd.query");
+    if !object.is_file() || !query.is_file() {
+        return;
+    }
+    let base = std::fs::read_to_string(&query).expect("the cmadd query reads");
+    let pid = std::process::id();
+    let cases = [
+        (
+            "token-only",
+            base.replace(
+                "word(highdigits (d + val c * a) (val p))",
+                "word(highdigits)",
+            ),
+            "conditional return",
+        ),
+        (
+            "mismatched-expression",
+            base.replace("highdigits (d + val c * a)", "highdigits (d + val c * b)"),
+            "differs from the `lowdigits` value",
+        ),
+        (
+            "missing-guard",
+            base.replace("==> C_RETURN", "/\\ C_RETURN"),
+            "not guarded",
+        ),
+        (
+            "non-order-guard",
+            base.replace("val n <= val p", "val p = val n"),
+            "<=",
+        ),
+    ];
+    for (name, text, expected_reason) in cases {
+        assert_ne!(text, base, "perturbation {name} changed nothing");
+        let qpath = std::env::temp_dir().join(format!("tekmerion-xcii652-{name}-{pid}.query"));
+        let out = std::env::temp_dir().join(format!("tekmerion-xcii652-{name}-{pid}.answer"));
+        let _ = std::fs::remove_file(&out);
+        std::fs::write(&qpath, text).expect("the perturbed query is written");
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_emit_x86"))
+            .arg("--object")
+            .arg(&object)
+            .arg("--query")
+            .arg(&qpath)
+            .args([
+                "--task",
+                "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+                "--mode",
+                "answer",
+                "--out",
+            ])
+            .arg(&out)
+            .output()
+            .expect("the emit_x86 binary runs");
+        let combined = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let _ = std::fs::remove_file(&qpath);
+        let _ = std::fs::remove_file(&out);
+        assert!(
+            !output.status.success(),
+            "{name}: a perturbed typed closure must be refused: {combined}"
+        );
+        assert!(
+            !combined.contains("reason=cmadd-principal-answer"),
+            "{name}: the cmadd principal answer route must not be entered: {combined}"
+        );
+        assert!(
+            combined.contains("cmadd-shape-refused") && combined.contains(expected_reason),
+            "{name}: the typed gate refusal reason is missing ({expected_reason:?}): {combined}"
+        );
+    }
+}
+
 // T11.89.3: an x86 `lea` is a 64-bit modular addition of its address
 // expression, not a load.  Every decoded form lowers to a typed `AddressAdd`
 // with a versioned destination and versioned base/index reads, and no carry.

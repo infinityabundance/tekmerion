@@ -23321,12 +23321,20 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   (`TEKMERION_CERT_TRACE` undeclared) is reported and tracked separately.
   Refinement remains conditional on A1–A11 / G3; three known divergences are zero.
 
-- [ ] **T11.106.2 (P0) Replace the cmadd `query.contains("highdigits")` string gate.**
+- [x] **T11.106.2 (P0) Replace the cmadd `query.contains("highdigits")` string gate.**
   Route selection in `src/tools/emit.rs` still gates the cmadd route on raw query
   string containment. Gate on the decoded typed postcondition shape (the `postcond`
   representation) with fail-closed refusal, no task/routine name keying. *Acceptance:*
   string gate removed; typed-shape tests include match/refusal; emitted cmadd answer
   byte-identical (`316f7887…`); all other emitted answers unchanged.
+
+  **Done (2026-12-15, XCII.652).** Added typed
+  `postcond::HighdigitsClosureShape` / `parse_highdigits_closure` and
+  `cmadd_typed_closure_gate` requiring `Conclusion::VariableArith { form:
+  VarArith::Madd }` plus role-bound lowdigits/conditional-highdigits closure and
+  count guard. Removed the raw containment test; added 9 unit tests and a live
+  refusal perturbation test. Tests: tools_arith_derive 178, tools_emit 18, lib
+  tools::emit 249, clippy rc=0; emitted cmadd answer sha256 `316f7887…`, 249,701 B.
 
 - [ ] **T11.106.3 (P0) Author the honest `cmadd` construction record and resolve exposure.**
   Create `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json`

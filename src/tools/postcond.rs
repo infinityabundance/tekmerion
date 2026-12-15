@@ -683,6 +683,458 @@ fn no_lowdigits_error() -> ParseError {
     }
 }
 
+/// A typed postcondition shape for a length-parametric multiply-accumulate
+/// closure whose postcondition is written as
+///
+/// ```text
+/// bignum_from_memory (<dest>, val <count>) s = lowdigits V (val <count>) /\
+///   (val <bound> <= val <count> ==>
+///      C_RETURN s = word(highdigits V (val <count>)))
+/// ```
+///
+/// `V` is a parsed arithmetic expression (for the `cmadd` family,
+/// `d + val c * a`).  The low- and high-digit terms must carry the same
+/// expression (up to commutativity of `+`/`*`) and the same count as the write
+/// destination, and the return must be guarded by `val <bound> <= val <count>`.
+/// This is a parsed shape, not a substring test: a statement that merely
+/// mentions `highdigits` elsewhere does not produce this shape.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HighdigitsClosureShape {
+    /// The destination pointer from the `bignum_from_memory (<dest>, …)` write.
+    pub destination: String,
+    /// The limb-count variable shared by the destination and digit applications.
+    pub count: String,
+    /// The bound variable on the left of the `val <bound> <= val <count>` guard.
+    pub bound: String,
+    /// The combined expression shared by `lowdigits` and `highdigits`.
+    pub value: ArithmeticExpr,
+    /// The parsed `lowdigits (V) (val <count>)` write value.
+    pub lowdigits: ArithmeticExpr,
+    /// The parsed conditional return `word(highdigits (V) (val <count>))`.
+    pub return_word: ArithmeticExpr,
+}
+
+fn closure_parse_error(position: usize, message: impl Into<String>) -> ParseError {
+    ParseError {
+        position,
+        message: message.into(),
+    }
+}
+
+/// The index of the `)` matching the `(` at `open`, or `None` if unbalanced.
+fn balanced_close(text: &str, open: usize) -> Option<usize> {
+    if text.as_bytes().get(open) != Some(&b'(') {
+        return None;
+    }
+    let mut depth = 0usize;
+    for (offset, byte) in text.as_bytes()[open..].iter().enumerate() {
+        match *byte {
+            b'(' => depth += 1,
+            b')' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(open + offset);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The nearest unmatched `(` before byte `before`.
+fn enclosing_open(text: &str, before: usize) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let mut depth = 0usize;
+    let mut index = before.min(bytes.len());
+    while index > 0 {
+        index -= 1;
+        match bytes[index] {
+            b')' => depth += 1,
+            b'(' => {
+                if depth == 0 {
+                    return Some(index);
+                }
+                depth -= 1;
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn strip_outer_parens(mut text: &str) -> &str {
+    loop {
+        let trimmed = text.trim();
+        if trimmed.starts_with('(') && balanced_close(trimmed, 0) == Some(trimmed.len() - 1) {
+            text = &trimmed[1..trimmed.len() - 1];
+        } else {
+            return trimmed;
+        }
+    }
+}
+
+/// Split a guard at its single top-level `<=` relation.  A bare `<`, `>`, `=`,
+/// or a second `<=` is not this relation and returns `None`.
+fn split_top_level_le(guard: &str) -> Option<(&str, &str)> {
+    let bytes = guard.as_bytes();
+    let mut depth = 0usize;
+    let mut found = None;
+    let mut index = 0usize;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'(' => {
+                depth += 1;
+                index += 1;
+            }
+            b')' => {
+                depth = depth.checked_sub(1)?;
+                index += 1;
+            }
+            b'<' if depth == 0 && bytes.get(index + 1) == Some(&b'=') => {
+                if found.is_some() {
+                    return None;
+                }
+                found = Some(index);
+                index += 2;
+            }
+            b'<' | b'>' | b'=' if depth == 0 => return None,
+            _ => index += 1,
+        }
+    }
+    let at = found?;
+    let left = guard[..at].trim();
+    let right = guard[at + 2..].trim();
+    if left.is_empty() || right.is_empty() {
+        return None;
+    }
+    Some((left, right))
+}
+
+fn is_identifier(text: &str) -> bool {
+    let mut chars = text.chars();
+    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Parse the typed `lowdigits`/`highdigits` closure shape from a full
+/// postcondition statement, or return a structural refusal naming the missing
+/// or mismatched part.
+///
+/// The parser requires, in order: a `bignum_from_memory (<dest>, val <count>)`
+/// write of `lowdigits (V) (val <count>)`, conjoined directly with a guarded
+/// return `(val <bound> <= val <count> ==> C_RETURN s = word(highdigits (V)
+/// (val <count>)))`.  The two occurrences of `V` must parse to the same
+/// expression (up to commutativity) and all three counts must name the same
+/// expression.  No identifier spelling is fixed: renaming every variable
+/// consistently still produces the shape.
+pub fn parse_highdigits_closure(postcondition: &str) -> Result<HighdigitsClosureShape, ParseError> {
+    let flat = flatten_whitespace(postcondition);
+    const WRITE_MARK: &str = "= lowdigits (";
+    let at = flat.find(WRITE_MARK).ok_or_else(|| {
+        closure_parse_error(0, "no `= lowdigits (...)` write in the postcondition")
+    })?;
+    let anchor = "bignum_from_memory";
+    let head = flat[..at].rfind(anchor).ok_or_else(|| {
+        closure_parse_error(
+            at,
+            "the lowdigits write is not anchored at `bignum_from_memory (<dest>, val <count>)`",
+        )
+    })?;
+    let region = flat[head + anchor.len()..at].trim();
+    let region = region.strip_prefix('(').ok_or_else(|| {
+        closure_parse_error(head, "the lowdigits destination is not parenthesised")
+    })?;
+    let close = region
+        .find(')')
+        .ok_or_else(|| closure_parse_error(head, "the lowdigits destination is unbalanced"))?;
+    let inside = &region[..close];
+    let anchor_tail = region[close + 1..].trim();
+    if anchor_tail != "s" {
+        return Err(closure_parse_error(
+            head,
+            format!("the lowdigits destination does not end in `s =`: found `{anchor_tail}`"),
+        ));
+    }
+    let (dest_part, count_part) = inside.split_once(',').ok_or_else(|| {
+        closure_parse_error(
+            head,
+            "the lowdigits destination lacks a `(<dest>, val <count>)` pair",
+        )
+    })?;
+    let destination = dest_part.trim();
+    if !is_identifier(destination) {
+        return Err(closure_parse_error(
+            head,
+            format!("the lowdigits destination `{destination}` is not an identifier"),
+        ));
+    }
+    let destination_count_text = count_part.trim();
+    let destination_count = parse(destination_count_text).map_err(|error| {
+        closure_parse_error(
+            head,
+            format!(
+                "the destination limb count `{destination_count_text}` does not parse: {}",
+                error.message
+            ),
+        )
+    })?;
+    let count = match &destination_count {
+        ArithmeticExpr::Val(inner) => match inner.as_ref() {
+            ArithmeticExpr::Var(name) => name.clone(),
+            _ => {
+                return Err(closure_parse_error(
+                    head,
+                    "the destination limb count is not `val <ident>`",
+                ))
+            }
+        },
+        _ => {
+            return Err(closure_parse_error(
+                head,
+                "the destination limb count is not `val <ident>`",
+            ))
+        }
+    };
+    let open = at + WRITE_MARK.len() - 1;
+    let ld_close = balanced_close(&flat, open).ok_or_else(|| {
+        closure_parse_error(open, "the `lowdigits (...)` value argument is unbalanced")
+    })?;
+    let value_text = &flat[open + 1..ld_close];
+    let value = parse(value_text).map_err(|error| {
+        closure_parse_error(
+            open,
+            format!(
+                "the `lowdigits` value `{value_text}` does not parse: {}",
+                error.message
+            ),
+        )
+    })?;
+    let count_slice = &flat[ld_close + 1..];
+    let count_trim = count_slice.trim_start();
+    let count_text = take_primary(count_trim).ok_or_else(|| {
+        closure_parse_error(
+            ld_close + 1,
+            "the `lowdigits` application has no limb count",
+        )
+    })?;
+    let lowdigits_count = parse(count_text).map_err(|error| {
+        closure_parse_error(
+            ld_close + 1,
+            format!(
+                "the `lowdigits` count `{count_text}` does not parse: {}",
+                error.message
+            ),
+        )
+    })?;
+    if lowdigits_count.canonical_text() != destination_count.canonical_text() {
+        return Err(closure_parse_error(
+            ld_close + 1,
+            format!(
+                "the `lowdigits` count `{count_text}` does not match the destination limb count `{destination_count_text}`"
+            ),
+        ));
+    }
+    let lowdigits = ArithmeticExpr::LowDigits {
+        value: Box::new(value.clone()),
+        count: Box::new(lowdigits_count),
+    };
+    let count_end = (ld_close + 1) + (count_slice.len() - count_trim.len()) + count_text.len();
+    let ret_marker = "C_RETURN s =";
+    let ret_at = flat[count_end..]
+        .find(ret_marker)
+        .map(|rel| count_end + rel)
+        .ok_or_else(|| {
+            closure_parse_error(
+                count_end,
+                "no conditional `C_RETURN s = ...` follows the lowdigits write",
+            )
+        })?;
+    let arrow = flat[count_end..ret_at]
+        .rfind("==>")
+        .map(|rel| count_end + rel)
+        .ok_or_else(|| {
+            closure_parse_error(
+                ret_at,
+                "the `C_RETURN` is not guarded by a conditional implication",
+            )
+        })?;
+    if !flat[arrow + "==>".len()..ret_at].trim().is_empty() {
+        return Err(closure_parse_error(
+            ret_at,
+            "the implication does not directly guard the `C_RETURN`",
+        ));
+    }
+    let guard_open = enclosing_open(&flat, arrow).ok_or_else(|| {
+        closure_parse_error(
+            arrow,
+            "the guarded `C_RETURN` is not enclosed in parentheses",
+        )
+    })?;
+    if guard_open < count_end {
+        return Err(closure_parse_error(
+            arrow,
+            "the guarded `C_RETURN` is not a post-lowdigits conjunct",
+        ));
+    }
+    let between = flat[count_end..guard_open].trim();
+    if between != "/\\" {
+        return Err(closure_parse_error(
+            guard_open,
+            format!(
+                "the conditional `C_RETURN` is not conjoined directly after the lowdigits write (found `{between}`)"
+            ),
+        ));
+    }
+    let guard_text = strip_outer_parens(&flat[guard_open + 1..arrow]);
+    let (lhs, rhs) = split_top_level_le(guard_text).ok_or_else(|| {
+        closure_parse_error(
+            guard_open,
+            format!(
+                "the return guard `{guard_text}` is not a `val <bound> <= val <count>` relation"
+            ),
+        )
+    })?;
+    let lhs_expr = parse(lhs).map_err(|error| {
+        closure_parse_error(
+            guard_open,
+            format!(
+                "the return guard left side `{lhs}` does not parse: {}",
+                error.message
+            ),
+        )
+    })?;
+    let rhs_expr = parse(rhs).map_err(|error| {
+        closure_parse_error(
+            guard_open,
+            format!(
+                "the return guard right side `{rhs}` does not parse: {}",
+                error.message
+            ),
+        )
+    })?;
+    if rhs_expr.canonical_text() != destination_count.canonical_text() {
+        return Err(closure_parse_error(
+            guard_open,
+            format!(
+                "the return guard right side `{rhs}` is not the destination limb count `{destination_count_text}`"
+            ),
+        ));
+    }
+    let bound = match &lhs_expr {
+        ArithmeticExpr::Val(inner) => match inner.as_ref() {
+            ArithmeticExpr::Var(name) => name.clone(),
+            _ => {
+                return Err(closure_parse_error(
+                    guard_open,
+                    format!("the return guard left side `{lhs}` is not `val <bound>`"),
+                ))
+            }
+        },
+        _ => {
+            return Err(closure_parse_error(
+                guard_open,
+                format!("the return guard left side `{lhs}` is not `val <bound>`"),
+            ))
+        }
+    };
+    if bound == count {
+        return Err(closure_parse_error(
+            guard_open,
+            format!(
+                "the return guard bound `{bound}` is not distinct from the limb count `{count}`"
+            ),
+        ));
+    }
+    let after_ret = flat[ret_at + ret_marker.len()..].trim_start();
+    let word_rest = after_ret.strip_prefix("word").ok_or_else(|| {
+        closure_parse_error(
+            ret_at,
+            format!("the conditional return is not `word(highdigits ...)`: found `{after_ret}`"),
+        )
+    })?;
+    let word_trim = word_rest.trim_start();
+    if !word_trim.starts_with('(') {
+        return Err(closure_parse_error(
+            ret_at,
+            format!("the conditional return is not `word(highdigits ...)`: found `{after_ret}`"),
+        ));
+    }
+    let paren_index = after_ret.len() - word_trim.len();
+    let word_close = balanced_close(after_ret, paren_index).ok_or_else(|| {
+        closure_parse_error(ret_at, "the conditional `word(...)` return is unbalanced")
+    })?;
+    let word_text = &after_ret[..=word_close];
+    let return_word = parse(word_text).map_err(|error| {
+        closure_parse_error(
+            ret_at,
+            format!(
+                "the conditional return `{word_text}` does not parse: {}",
+                error.message
+            ),
+        )
+    })?;
+    let trailing = after_ret[word_close + 1..].trim_start();
+    if !trailing.starts_with(')') {
+        return Err(closure_parse_error(
+            ret_at,
+            format!(
+                "the conditional `word(...)` return is not the whole guarded term: found trailing `{trailing}`"
+            ),
+        ));
+    }
+    let (high_value, high_count) = match &return_word {
+        ArithmeticExpr::Word(inner) => match inner.as_ref() {
+            ArithmeticExpr::HighDigits { value, count } => (value.as_ref(), count.as_ref()),
+            other => {
+                return Err(closure_parse_error(
+                    ret_at,
+                    format!(
+                        "the conditional return is not `word(highdigits ...)`: found `{}`",
+                        other.canonical_text()
+                    ),
+                ))
+            }
+        },
+        other => {
+            return Err(closure_parse_error(
+                ret_at,
+                format!(
+                    "the conditional return is not `word(highdigits ...)`: found `{}`",
+                    other.canonical_text()
+                ),
+            ))
+        }
+    };
+    if high_value.canonical_text() != value.canonical_text() {
+        return Err(closure_parse_error(
+            ret_at,
+            format!(
+                "the `highdigits` value `{}` differs from the `lowdigits` value `{}`",
+                high_value.canonical_text(),
+                value.canonical_text()
+            ),
+        ));
+    }
+    if high_count.canonical_text() != destination_count.canonical_text() {
+        return Err(closure_parse_error(
+            ret_at,
+            format!(
+                "the `highdigits` count `{}` does not match the destination limb count `{destination_count_text}`",
+                high_count.canonical_text()
+            ),
+        ));
+    }
+    Ok(HighdigitsClosureShape {
+        destination: destination.to_string(),
+        count,
+        bound,
+        value,
+        lowdigits,
+        return_word,
+    })
+}
+
 // ---------------------------------------------------------------------------
 // Derived forms: shape key and canonical text
 // ---------------------------------------------------------------------------
@@ -2336,5 +2788,111 @@ mod tests {
         // An unbalanced argument is not silently guessed.
         assert_eq!(lowdigits_argument("lowdigits (a * b + c (val p)"), None);
         assert!(parse_lowdigits_application("a * b + c").is_err());
+    }
+
+    fn cmadd_closure_postcondition(
+        lowdigits_value: &str,
+        highdigits_value: &str,
+        guard: &str,
+    ) -> String {
+        format!(
+            "(\\s. read RIP s = word(pc + 0x7e) /\\ \
+             bignum_from_memory (z,val p) s = lowdigits ({lowdigits_value}) (val p) /\\ \
+             ({guard} ==>
+              C_RETURN s = word(highdigits ({highdigits_value}) (val p))))"
+        )
+    }
+
+    #[test]
+    fn highdigits_closure_parses_the_cmadd_shape_and_a_consistent_renaming() {
+        let q = cmadd_closure_postcondition("d + val c * a", "d + val c * a", "val n <= val p");
+        let shape = parse_highdigits_closure(&q).expect("the cmadd shape parses");
+        assert_eq!(shape.destination, "z");
+        assert_eq!(shape.count, "p");
+        assert_eq!(shape.bound, "n");
+        assert_eq!(
+            shape.value.canonical_text(),
+            parse("d + val c * a").expect("parses").canonical_text()
+        );
+        assert!(matches!(shape.lowdigits, ArithmeticExpr::LowDigits { .. }));
+        assert!(matches!(shape.return_word, ArithmeticExpr::Word(_)));
+
+        // Renaming every role consistently and reordering the commutative
+        // operands still produces the same typed shape.
+        let renamed = r#"(\s. read RIP s = word(pc + 0x7e) /\
+             bignum_from_memory (dst,val q) s = lowdigits (acc + val mul * src) (val q) /\
+             (val lim <= val q ==> C_RETURN s = word(highdigits (val mul * src + acc) (val q))))"#;
+        let shape = parse_highdigits_closure(renamed).expect("renamed shape parses");
+        assert_eq!(shape.destination, "dst");
+        assert_eq!(shape.count, "q");
+        assert_eq!(shape.bound, "lim");
+        assert_eq!(
+            shape.value.canonical_text(),
+            parse("acc + val mul * src")
+                .expect("parses")
+                .canonical_text()
+        );
+    }
+
+    #[test]
+    fn highdigits_closure_rejects_a_token_mention_without_the_typed_shape() {
+        // The token appears, but there is no `lowdigits` write closure.
+        let err = parse_highdigits_closure("C_RETURN s = word(highdigits (d + val c * a) (val p))")
+            .expect_err("a bare highdigits return is not the closure shape");
+        assert!(err.message.contains("lowdigits"), "unexpected error: {err}");
+
+        // A lowdigits write whose body mentions highdigits but is not the
+        // guarded closure is refused as well.
+        let q = "(\\s. bignum_from_memory (z,val p) s = \
+                 lowdigits (d + val c * a) (val p) + highdigits d p)";
+        let err =
+            parse_highdigits_closure(q).expect_err("an unguarded mention is not the closure shape");
+        assert!(err.message.contains("C_RETURN"), "unexpected error: {err}");
+    }
+
+    #[test]
+    fn highdigits_closure_rejects_a_mismatched_expression_or_count() {
+        let q = cmadd_closure_postcondition("d + val c * a", "d + val c * b", "val n <= val p");
+        let err = parse_highdigits_closure(&q)
+            .expect_err("different low/high expressions must be refused");
+        assert!(
+            err.message.contains("highdigits") && err.message.contains("differs"),
+            "unexpected error: {err}"
+        );
+
+        let q = "(\\s. bignum_from_memory (z,val p) s = \
+                 lowdigits (d + val c * a) (val q) /\
+                 (val n <= val p ==> C_RETURN s = word(highdigits (d + val c * a) (val q))))";
+        let err = parse_highdigits_closure(q)
+            .expect_err("a lowdigits count differing from the destination must be refused");
+        assert!(
+            err.message.contains("does not match"),
+            "unexpected error: {err}"
+        );
+    }
+
+    #[test]
+    fn highdigits_closure_rejects_a_missing_or_wrong_guard() {
+        let unguarded = "(\\s. bignum_from_memory (z,val p) s = \
+             lowdigits (d + val c * a) (val p) /\
+             C_RETURN s = word(highdigits (d + val c * a) (val p)))";
+        let err =
+            parse_highdigits_closure(unguarded).expect_err("an unguarded return must be refused");
+        assert!(err.message.contains("guarded"), "unexpected error: {err}");
+
+        let equality_guard =
+            cmadd_closure_postcondition("d + val c * a", "d + val c * a", "val p = val n");
+        let err = parse_highdigits_closure(&equality_guard)
+            .expect_err("an equality guard is not the count relation");
+        assert!(err.message.contains("<="), "unexpected error: {err}");
+
+        let reversed =
+            cmadd_closure_postcondition("d + val c * a", "d + val c * a", "val p <= val n");
+        let err = parse_highdigits_closure(&reversed)
+            .expect_err("the count must be the right-hand side of the guard");
+        assert!(
+            err.message.contains("destination limb count"),
+            "unexpected error: {err}"
+        );
     }
 }
