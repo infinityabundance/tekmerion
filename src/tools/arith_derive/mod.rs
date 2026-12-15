@@ -83,6 +83,7 @@ mod pass_conservation;
 mod positional;
 mod range;
 pub mod range_engine;
+mod relational_ir;
 mod remainder;
 mod returned;
 mod sequential;
@@ -157,6 +158,7 @@ pub use range_engine::{
     RangeEngine, RangeObligation as EngineRangeObligation, RangeSubject, RefusalKind,
     X86MaddBounds, GO_ADX_LIMBS,
 };
+pub use relational_ir::*;
 pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};
 pub use sequential::*;

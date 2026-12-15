@@ -53,6 +53,10 @@ use tekmerion::tools::arith_derive::{
 use tekmerion::tools::arith_derive::{
     EngineBound, EngineRangeObligation, Poly, RangeAnswer, RangeEngine, RangeSubject,
 };
+use tekmerion::tools::arith_derive::{
+    EntryCancellation, InversePrecondition, RelationalRelation, SymbolicWeight, WeightedLimbSum,
+    WeightedSumGhost,
+};
 use tekmerion::tools::derive::{Form, Step};
 use tekmerion::tools::disasm::parse_disassembly;
 use tekmerion::tools::emit::shape::analyze_loop;
@@ -7520,4 +7524,71 @@ fn the_induction_proof_state_identifies_the_exit_by_content() {
         identify_obligation(&context, &misrouted),
         Err(ObligationRouteError::Unsupported { .. })
     ));
+}
+
+#[test]
+fn the_relational_ir_is_used_by_weighted_sum_and_montgomery_constructors() {
+    let ghost = WeightedSumGhost::for_decoded("j", "K", Quantity::value("d"))
+        .expect("a unit-step weighted sum");
+    let definition_ir = ghost.definition_ir();
+    assert!(matches!(definition_ir, RelationalRelation::WeightedSum(_)));
+    assert_eq!(definition_ir.kind(), "weighted-limb-sum");
+    assert_eq!(
+        ghost.definition(),
+        definition_ir
+            .to_linear_equation()
+            .expect("the weighted limb sum lowers")
+    );
+    assert_eq!(definition_ir.render(), "Q_j_d = Σ_{j < K} B^j * d");
+    let lifted =
+        WeightedLimbSum::from_linear_equation(&ghost.definition(), SymbolicWeight::symbolic("j"))
+            .expect("the definition lifts back to the IR");
+    assert_eq!(RelationalRelation::WeightedSum(lifted), definition_ir);
+
+    let q = |name: &str| Quantity::value(name);
+    let pre = InversePrecondition::admit(q("n0"), q("w"));
+    let cancellation = EntryCancellation::derive(
+        &pre,
+        q("z0"),
+        q("q"),
+        q("u"),
+        q("low"),
+        q("high"),
+        q("t_entry"),
+    );
+    let product_ir = cancellation.product_split_ir();
+    assert!(matches!(
+        product_ir,
+        RelationalRelation::ProductAccumulator(_)
+    ));
+    assert_eq!(
+        cancellation.product_split,
+        product_ir
+            .to_linear_equation()
+            .expect("the product split lowers")
+    );
+    let low_ir = cancellation.low_word_ir();
+    assert!(matches!(low_ir, RelationalRelation::Carry(_)));
+    assert_eq!(
+        cancellation.low_word,
+        low_ir.to_linear_equation().expect("the low word lowers")
+    );
+    let composition =
+        cancellation.first_limb_composition(q("Z"), q("Y"), q("n"), q("Z_hi"), q("n_hi"));
+    let accumulator_ir = composition.accumulator_split_ir();
+    assert!(matches!(accumulator_ir, RelationalRelation::Carry(_)));
+    assert_eq!(
+        composition.accumulator_split,
+        accumulator_ir
+            .to_linear_equation()
+            .expect("the accumulator split lowers")
+    );
+    let modulus_ir = composition.modulus_split_ir();
+    assert!(matches!(modulus_ir, RelationalRelation::Carry(_)));
+    assert_eq!(
+        composition.modulus_split,
+        modulus_ir
+            .to_linear_equation()
+            .expect("the modulus split lowers")
+    );
 }

@@ -33,10 +33,11 @@
 use super::coarsen::CoarseDefinition;
 use super::expr::{
     fresh_binder, BasePoly, IndexVar, IndexedExpr, LinearEquation, Monomial, Quantity,
-    RegionWrites, ValueTerm,
+    RegionWrites, SymbolicWeight, ValueTerm,
 };
 use super::fold::{LoopInvariance, RegionDefinitions};
 use super::ghost::ExponentialGhost;
+use super::relational_ir::{RelationalRelation, WeightedLimbSum};
 
 /// The ghost atom `Q = Σ_{i<bound} B^i q_i`.
 ///
@@ -286,17 +287,29 @@ impl WeightedSumGhost {
         })
     }
 
+    /// The definition `Q = B^initial_index · Σ_{i<bound} B^i q_i` as the
+    /// canonical weighted-limb-sum relational IR (T11.104.6).
+    pub fn definition_ir(&self) -> RelationalRelation {
+        RelationalRelation::WeightedSum(WeightedLimbSum {
+            total: self.quantity(),
+            limb: self.atom.clone(),
+            index: self.index.clone(),
+            bound: self.prefix_length.clone(),
+            weight: SymbolicWeight::symbolic(self.index.clone()),
+            initial_offset: self.initial_index as usize,
+            base_bits: self.base_bits,
+        })
+    }
+
     /// The definition `Q - B^initial_index · Σ_{i<prefix_length} B^i q_i = 0`,
     /// exactly.
     ///
     /// For a zero-based counter the `B^initial_index` factor is `1` (the plain
     /// positional sum).
     pub fn definition(&self) -> LinearEquation {
-        let mut relation = LinearEquation::zero();
-        relation.add_term(self.quantity(), BasePoly::constant(1));
-        let scale = BasePoly::base_pow(self.initial_index as usize);
-        relation.add_term(self.sum_term(), scale.neg());
-        relation
+        self.definition_ir()
+            .to_linear_equation()
+            .expect("a decoded weighted-sum ghost is a valid weighted limb sum")
     }
 
     /// The step `Q' - Q - W*q = 0` for the matching exponential ghost `W`.

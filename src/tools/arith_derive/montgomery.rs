@@ -89,10 +89,13 @@ use super::certification::{
 };
 use super::check::{CertificateEquation, EliminationCertificate};
 use super::exact_int::ExactInt;
-use super::expr::{Base, BasePoly, LinearEquation, Monomial, ProductTerm, Quantity};
+use super::expr::{Base, BasePoly, LinearEquation, Monomial, ProductTerm, Quantity, LIMB_BITS};
 use super::fold::LabelledRelation;
 use super::library_fact::{
     LibraryFact, MONT_ENTRY_CARRY, MONT_INVERSE_PRECONDITION, MONT_PROLOGUE_FOLD,
+};
+use super::relational_ir::{
+    CarryRecurrence, ProductAccumulator, ProductOperands, RelationalRelation,
 };
 use super::remainder::Derivation;
 use super::weighted_sum::WeightedSumGhost;
@@ -117,6 +120,89 @@ fn render(relation: &LinearEquation) -> String {
         .map(|(monomial, _)| monomial.clone())
         .collect();
     relation.render_monomials_with(Base::Symbol, &order)
+}
+
+fn lower_relation(relation: RelationalRelation) -> LinearEquation {
+    relation
+        .to_linear_equation()
+        .expect("a decoded Montgomery relation is a valid relational-IR value")
+}
+
+fn truncation_relation(
+    z0: &Quantity,
+    inverse: &Quantity,
+    multiplier: &Quantity,
+    high_word: &Quantity,
+) -> RelationalRelation {
+    RelationalRelation::ProductAccumulator(ProductAccumulator {
+        base_bits: LIMB_BITS,
+        high: high_word.clone(),
+        low: multiplier.clone(),
+        products: vec![ProductOperands::new(z0.clone(), inverse.clone())],
+        addends: Vec::new(),
+    })
+}
+
+fn product_split_relation(
+    multiplier: &Quantity,
+    modulus_limb: &Quantity,
+    low: &Quantity,
+    high: &Quantity,
+) -> RelationalRelation {
+    RelationalRelation::ProductAccumulator(ProductAccumulator {
+        base_bits: LIMB_BITS,
+        high: high.clone(),
+        low: low.clone(),
+        products: vec![ProductOperands::new(
+            multiplier.clone(),
+            modulus_limb.clone(),
+        )],
+        addends: Vec::new(),
+    })
+}
+
+fn low_word_relation(z0: &Quantity, low: &Quantity, low_carry: &Quantity) -> RelationalRelation {
+    RelationalRelation::Carry(CarryRecurrence {
+        base_bits: LIMB_BITS,
+        result: Some(z0.clone()),
+        side_terms: vec![low.clone()],
+        next_carry: low_carry.clone(),
+        carry_positive: false,
+        sources: Vec::new(),
+        previous_carry: None,
+    })
+}
+
+fn accumulator_split_relation(
+    accumulator: &Quantity,
+    z0: &Quantity,
+    accumulator_high: &Quantity,
+) -> RelationalRelation {
+    RelationalRelation::Carry(CarryRecurrence {
+        base_bits: LIMB_BITS,
+        result: Some(accumulator.clone()),
+        side_terms: Vec::new(),
+        next_carry: accumulator_high.clone(),
+        carry_positive: false,
+        sources: vec![z0.clone()],
+        previous_carry: None,
+    })
+}
+
+fn modulus_split_relation(
+    modulus: &Quantity,
+    modulus_limb: &Quantity,
+    modulus_high: &Quantity,
+) -> RelationalRelation {
+    RelationalRelation::Carry(CarryRecurrence {
+        base_bits: LIMB_BITS,
+        result: Some(modulus.clone()),
+        side_terms: Vec::new(),
+        next_carry: modulus_high.clone(),
+        carry_positive: false,
+        sources: vec![modulus_limb.clone()],
+        previous_carry: None,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -263,17 +349,21 @@ impl EntryCancellation {
         high: Quantity,
         low_carry: Quantity,
     ) -> EntryCancellation {
-        // `z0·w − q − B·u = 0`.
-        let mut truncation = LinearEquation::zero();
-        truncation.add_monomial(Monomial::product(&z0, &pre.inverse), one());
-        truncation.add_term(multiplier.clone(), neg_one());
-        truncation.add_term(high_word.clone(), base().neg());
+        // `z0·w − q − B·u = 0` as `B·u + q = z0·w`.
+        let truncation = lower_relation(truncation_relation(
+            &z0,
+            &pre.inverse,
+            &multiplier,
+            &high_word,
+        ));
 
-        // `q·n0 − low − B·high = 0`.
-        let mut product_split = LinearEquation::zero();
-        product_split.add_monomial(Monomial::product(&multiplier, &pre.modulus_limb), one());
-        product_split.add_term(low.clone(), neg_one());
-        product_split.add_term(high.clone(), base().neg());
+        // `q·n0 − low − B·high = 0` as `B·high + low = q·n0`.
+        let product_split = lower_relation(product_split_relation(
+            &multiplier,
+            &pre.modulus_limb,
+            &low,
+            &high,
+        ));
 
         // `z0 + z0·w·n0 − B·(z0·C_inv) = 0`.
         let scaled_precondition = pre.scaled_entry(&z0);
@@ -300,10 +390,9 @@ impl EntryCancellation {
         carry_definition.add_term(high.clone(), one());
         carry_definition.add_term(entry_carry.clone(), neg_one());
 
-        // `z0 + low − B·t = 0`, derived by elimination.
-        let low_word = vanishing
-            .add(&product_split.scale(&neg_one()))
-            .add(&carry_definition.scale(&base().neg()));
+        // `z0 + low − B·t = 0` as `z0 + low = B·t`.  `check` still replays
+        // the exact elimination above and requires it to agree.
+        let low_word = lower_relation(low_word_relation(&z0, &low, &low_carry));
 
         EntryCancellation {
             fact: MONT_ENTRY_CARRY,
@@ -324,6 +413,18 @@ impl EntryCancellation {
             low_word,
             carry_definition,
         }
+    }
+
+    /// The `mul`/`umulh` product split `B·high + low = q·n0` as the canonical
+    /// product-accumulator relational IR (T11.104.6).
+    pub fn product_split_ir(&self) -> RelationalRelation {
+        product_split_relation(&self.multiplier, &self.modulus_limb, &self.low, &self.high)
+    }
+
+    /// The low-word vanishing `z0 + low = B·t` as the canonical carry-recurrence
+    /// relational IR (T11.104.6).
+    pub fn low_word_ir(&self) -> RelationalRelation {
+        low_word_relation(&self.z0, &self.low, &self.low_carry)
     }
 
     /// The decoded entry pair `c0 + x10@0` (the sum the recurrence carries).
@@ -472,17 +573,15 @@ impl FirstLimbComposition {
         let q = cancellation.multiplier.clone();
         let e = cancellation.entry_carry.clone();
 
-        // `Z − z0 − B·Z_hi = 0`.
-        let mut accumulator_split = LinearEquation::zero();
-        accumulator_split.add_term(accumulator.clone(), one());
-        accumulator_split.add_term(z0.clone(), neg_one());
-        accumulator_split.add_term(accumulator_high.clone(), base().neg());
+        // `Z − z0 − B·Z_hi = 0` as `Z = z0 + B·Z_hi`.
+        let accumulator_split = lower_relation(accumulator_split_relation(
+            &accumulator,
+            &z0,
+            &accumulator_high,
+        ));
 
-        // `n − n0 − B·n_hi = 0`.
-        let mut modulus_split = LinearEquation::zero();
-        modulus_split.add_term(modulus.clone(), one());
-        modulus_split.add_term(n0.clone(), neg_one());
-        modulus_split.add_term(modulus_high.clone(), base().neg());
+        // `n − n0 − B·n_hi = 0` as `n = n0 + B·n_hi`.
+        let modulus_split = lower_relation(modulus_split_relation(&modulus, &n0, &modulus_high));
 
         // `Y − e − Z_hi − q·n_hi = 0`.
         let mut quotient_definition = LinearEquation::zero();
@@ -512,6 +611,18 @@ impl FirstLimbComposition {
             quotient_definition,
             composition,
         }
+    }
+
+    /// The accumulator split `Z = z0 + B·Z_hi` as the canonical
+    /// carry-recurrence relational IR (T11.104.6).
+    pub fn accumulator_split_ir(&self) -> RelationalRelation {
+        accumulator_split_relation(&self.accumulator, &self.z0, &self.accumulator_high)
+    }
+
+    /// The modulus split `n = n0 + B·n_hi` as the canonical carry-recurrence
+    /// relational IR (T11.104.6).
+    pub fn modulus_split_ir(&self) -> RelationalRelation {
+        modulus_split_relation(&self.modulus, &self.modulus_limb, &self.modulus_high)
     }
 
     /// Replay `composition = accumulator_split + q·modulus_split

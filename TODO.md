@@ -22785,11 +22785,21 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   New test `readme_coverage_ledger_matches_summary_and_csv` asserts the README table/provenance/
   construction/solver counts equal the ledger (readme_release_identity 3/3 pass); receipt
   `xcii616-readme-ledger-numbers.md`.
-- [ ] **T11.104.6 (P0)** **Canonical relational arithmetic intermediate representation** (review
+- [x] **T11.104.6 (P0)** **Canonical relational arithmetic intermediate representation** (review
   priority 1): instruction sequences lowered into semantic arithmetic relations (weighted limb
   sums, carry/borrow recurrences, modular congruences, multiplication accumulators, memory-frame
   conditions, loop invariants) independent of instruction syntax.
   *Acceptance:* a typed IR used by at least two constructors/families, with a test.
+
+  **Done (2026-12-14, XCII.626).** New `src/tools/arith_derive/relational_ir.rs` with typed
+  `WeightedLimbSum`, `CarryRecurrence`, `ModularCongruence`, `ProductAccumulator`,
+  `MemoryFrameCondition`, `LoopInvariant` and exact lowering/lifting to `LinearEquation`. Used in
+  production by two families: `WeightedSumGhost::definition_ir()` in `weighted_sum.rs` and the
+  `EntryCancellation`/`FirstLimbComposition` product/carry relations in `montgomery.rs`; new
+  integration tests in `tests/tools_arith_derive.rs`. `cargo test --offline --lib arith` 369 passed,
+  `tools_arith_derive` 177 passed, `evidence_lifecycle` 25 passed, `axis_a_ledger` 7 passed, clippy
+  rc=0, 30-answer non-regression diff=0; census refreshed (identity columns only, 272 rows,
+  emitted/audit/matches unchanged). Receipt `xcii626-relational-ir.md`.
 - [ ] **T11.104.7 (P0)** **Proof-producing schedule normalisation** (priority 2): make the canonical
   representation invariant under valid topological reorderings of independent operations, with the
   reordering transformation carrying proof obligations (flags, memory aliasing, control flow,
