@@ -172,31 +172,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "37ad821e88b873c0b770dad64ac709980aca75ad": 273
+      "8d1205a2a16cd14238cc4d8ebf670776ed7a8034": 273
     },
     "emission_path": {
       "standard": 273
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "829dc38d50b93e61b61f4d544019366109378a3f090055a94e97e64312bed293",
+        "emitter_sha256": "423b096004d55850f58ee4684e76489d6dcf21cf6d00a15d42563e8478f48274",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "194e1d977c90ac78cee3f55c2d9490f0cef718332045bb7fb56aa0a0a4d7e770",
+        "emitter_sha256": "ba9738b0bd8057196b37ae773857e99194a22b424ab104d6801b7e1d3c8a91d2",
         "rows": 145
       }
     },
     "emitter_bytes_sha256": {
-      "194e1d977c90ac78cee3f55c2d9490f0cef718332045bb7fb56aa0a0a4d7e770": 145,
-      "829dc38d50b93e61b61f4d544019366109378a3f090055a94e97e64312bed293": 128
+      "423b096004d55850f58ee4684e76489d6dcf21cf6d00a15d42563e8478f48274": 128,
+      "ba9738b0bd8057196b37ae773857e99194a22b424ab104d6801b7e1d3c8a91d2": 145
     },
     "emitter_sha256": {
-      "194e1d977c90ac78cee3f55c2d9490f0cef718332045bb7fb56aa0a0a4d7e770": 145,
-      "829dc38d50b93e61b61f4d544019366109378a3f090055a94e97e64312bed293": 128
+      "423b096004d55850f58ee4684e76489d6dcf21cf6d00a15d42563e8478f48274": 128,
+      "ba9738b0bd8057196b37ae773857e99194a22b424ab104d6801b7e1d3c8a91d2": 145
     },
     "emitter_source_sha256": {
-      "a05b2b67dc11b72af27f43b3ae2670b09f8b2291694abec758782654e95e2b07": 273
+      "83d31a8ded921485c6a20a81b7bd04989676ca7dfad73fef4820b054bf2bc144": 273
     },
     "matches": {
       "no": 46,
@@ -403,23 +403,6 @@
   "todo": {
     "current_blockers": [
       {
-        "acceptance": "a reproducible trace on a real residual, or a named residual where it cannot be done.",
-        "id": "T11.102.8",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [
-          {
-            "to": "T11.101.13",
-            "to_status": "open"
-          }
-        ],
-        "section": "T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Residual-driven constraint discovery through DSFB (extends T11.101.13): from a residual, name the minimal set of new certified relationships that would make it derivable"
-      },
-      {
         "acceptance": "the next N receipts after this one contain a construction, not a census.",
         "id": "T11.102.14",
         "latest_progress": null,
@@ -455,31 +438,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Extract reusable mathematical primitives from the 712-line hand-authored `madd` tactic (`PASS_CLOSE_TACTIC`, keyed on `VarArith::Madd`) instead of retaining routine-specific construction logic"
-      },
-      {
-        "acceptance": "as in T11.102.",
-        "id": "T11.103.11",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [
-          {
-            "to": "T11.102",
-            "to_status": "not found"
-          },
-          {
-            "to": "T11.102.14",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.102.2",
-            "to_status": "done"
-          }
-        ],
-        "section": "T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "The prior review's P0 list still stands and is tracked in T11.102.2–8: integrate the certificate finder into live construction, certify the weighted carry-chain composition and terminal-carry lemma, close the variable-length corpus, apply to montmul and `cmadd`, and integrate residual-driven DSFB discovery. Do not start a new diagnostic subsystem before those compose (T11.102.14)"
       },
       {
         "acceptance": "coverage ledger advances under one frozen revision.",
@@ -568,11 +526,6 @@
     ],
     "dependency_edges": [
       {
-        "from": "T11.102.8",
-        "to": "T11.101.13",
-        "to_status": "open"
-      },
-      {
         "from": "T11.102.14",
         "to": "T11.102.2",
         "to_status": "done"
@@ -585,21 +538,6 @@
       {
         "from": "T11.102.14",
         "to": "T11.102.5",
-        "to_status": "done"
-      },
-      {
-        "from": "T11.103.11",
-        "to": "T11.102",
-        "to_status": "not found"
-      },
-      {
-        "from": "T11.103.11",
-        "to": "T11.102.14",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.103.11",
-        "to": "T11.102.2",
         "to_status": "done"
       },
       {
@@ -784,28 +722,28 @@
         "blocked": 0,
         "heading": "T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation)",
         "in_progress": 0,
-        "open": 4,
+        "open": 3,
         "p0": 2,
-        "p1": 2,
-        "todo": 4
+        "p1": 1,
+        "todo": 3
       },
       {
         "blocked": 0,
         "heading": "T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)",
         "in_progress": 0,
-        "open": 2,
-        "p0": 2,
+        "open": 1,
+        "p0": 1,
         "p1": 0,
-        "todo": 2
+        "todo": 1
       },
       {
         "blocked": 0,
         "heading": "T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)",
         "in_progress": 0,
-        "open": 2,
-        "p0": 1,
+        "open": 1,
+        "p0": 0,
         "p1": 1,
-        "todo": 2
+        "todo": 1
       },
       {
         "blocked": 0,
@@ -826,7 +764,7 @@
         "todo": 1
       }
     ],
-    "open_items_in_review_intakes": 93,
+    "open_items_in_review_intakes": 90,
     "priority_ordering": {
       "items": [
         {
@@ -931,6 +869,6 @@
     },
     "source": "TODO.md",
     "total_items": 3249,
-    "total_open_items": 1914
+    "total_open_items": 1911
   }
 }

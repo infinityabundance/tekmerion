@@ -53,7 +53,7 @@
 //! positive denominator; there is no floating point and no width limit, so a
 //! certificate cannot accept an identity that only holds modulo a word.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::exact_int::ExactInt;
 
@@ -1454,6 +1454,273 @@ pub fn find_obstruction_with_context(
     find_obstruction_with_budgets(facts, target, context, &Budgets::default())
 }
 
+// ---------------------------------------------------------------------------
+// Residual-driven constraint discovery (T11.102.8 / T11.101.13)
+// ---------------------------------------------------------------------------
+//
+// An out-of-span target is not just a refusal: the witness `v` names the
+// directions the existing facts fail to constrain.  Adding the unit relation
+// `atom = 0` for a support atom kills that witness coordinate and strictly
+// raises the fact rank, so repeating from the new obstruction terminates.  A
+// deterministic deletion pass then reduces the discovered set to an
+// inclusion-minimal one whose addition makes the target derivable.
+
+/// A single new certified relationship candidate proposed to close a linear
+/// obstruction.  The candidate is a simple unit relation over the existing
+/// atom vocabulary: `atom = 0` (or the constant-unit relation `1 = 0` when the
+/// obstruction witness is constant-only).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RequiredRelationship {
+    /// The atom pinned to zero, when this is an atom unit relation.
+    pub atom: Option<String>,
+    /// The relation itself, as the linear form `lhs - rhs = 0`.
+    pub relation: LinearForm,
+}
+
+impl RequiredRelationship {
+    /// The support atom pinned to zero, when this is an atom unit relation.
+    pub fn atom(&self) -> Option<&str> {
+        self.atom.as_deref()
+    }
+
+    /// The deterministic rendering of the candidate (`atom = 0` or `1 = 0`).
+    pub fn render(&self) -> String {
+        match &self.atom {
+            Some(atom) => format!("{atom} = 0"),
+            None => "1 = 0".to_string(),
+        }
+    }
+}
+
+/// One witness-driven step of required-relationship discovery.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RequiredRelationshipStep {
+    /// 1-based discovery step.
+    pub step: usize,
+    /// The exact obstruction witness at this step (before adding the relation).
+    pub witness: ObstructionWitness,
+    /// The atom selected from the witness support (`None` for the constant unit).
+    pub chosen_atom: Option<String>,
+    /// The relationship added at this step.
+    pub relationship: RequiredRelationship,
+    /// Number of facts after adding the relationship at this step.
+    pub facts_after: usize,
+    /// Whether this discovered relationship survived inclusion-minimal
+    /// reduction.
+    pub retained_after_minimisation: bool,
+}
+
+/// A deterministic, inclusion-minimal set of new certified relationships whose
+/// addition makes the target derivable from the facts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[must_use]
+pub struct RequiredRelationships {
+    /// The exact obstruction of the original facts/target (witness/class/rule).
+    pub obstruction: Obstruction,
+    /// The inclusion-minimal new relationships, in deterministic discovery order.
+    pub relationships: Vec<RequiredRelationship>,
+    /// The witness-driven discovery trace (before minimisation).
+    pub trace: Vec<RequiredRelationshipStep>,
+    /// Verified: the augmented system derives the target and removing any
+    /// single relationship leaves the target out of span.
+    pub is_minimal: bool,
+}
+
+impl RequiredRelationships {
+    /// The candidate relations in deterministic discovery order.
+    pub fn relations(&self) -> impl Iterator<Item = &LinearForm> {
+        self.relationships
+            .iter()
+            .map(|relationship| &relationship.relation)
+    }
+}
+
+fn atom_unit_relationship(atom: &str) -> RequiredRelationship {
+    let mut relation = LinearForm::zero();
+    relation.atom(atom, Fraction::one());
+    RequiredRelationship {
+        atom: Some(atom.to_string()),
+        relation,
+    }
+}
+
+fn constant_unit_relationship() -> RequiredRelationship {
+    RequiredRelationship {
+        atom: None,
+        relation: LinearForm::zero().with_constant(Fraction::one()),
+    }
+}
+
+/// Exact yes/no span check used by discovery and minimality verification.
+fn target_in_linear_span(
+    facts: &[LinearForm],
+    target: &LinearForm,
+    budgets: &Budgets,
+) -> Result<bool, ObstructionRefusal> {
+    match find_certificate_with_budgets(facts, target, budgets) {
+        Ok(certificate) => Ok(certificate.in_span()),
+        Err(err) => Err(ObstructionRefusal::Budget(err)),
+    }
+}
+
+/// Discover the minimal set of new certified relationships that makes
+/// `target` derivable from `facts`, with explicit budgets and classification
+/// context.
+///
+/// `Ok(None)` means the target is already in the span of `facts`.  Otherwise
+/// the result carries the exact initial [`Obstruction`] and an
+/// inclusion-minimal set of unit relationships `atom = 0` (chosen
+/// deterministically from the sorted witness support, one per discovery step,
+/// then reduced by a deterministic deletion pass).  A budget stop propagates
+/// as [`ObstructionRefusal::Budget`].
+pub fn required_relationships_with_context_and_budgets(
+    facts: &[LinearForm],
+    target: &LinearForm,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<RequiredRelationships>, ObstructionRefusal> {
+    let Some(initial_obstruction) = find_obstruction_with_budgets(facts, target, context, budgets)?
+    else {
+        return Ok(None);
+    };
+
+    let mut augmented_facts: Vec<LinearForm> = facts.to_vec();
+    let mut relationships: Vec<RequiredRelationship> = Vec::new();
+    let mut added_atoms: BTreeSet<String> = BTreeSet::new();
+    let mut added_constant = false;
+    let mut trace: Vec<RequiredRelationshipStep> = Vec::new();
+    let mut pending_obstruction = Some(initial_obstruction.clone());
+    let mut step = 0usize;
+
+    loop {
+        let obstruction = match pending_obstruction.take() {
+            Some(obstruction) => obstruction,
+            None => {
+                match find_obstruction_with_budgets(&augmented_facts, target, context, budgets)? {
+                    Some(obstruction) => obstruction,
+                    None => break,
+                }
+            }
+        };
+        let mut support: Vec<String> = obstruction
+            .witness
+            .support()
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+        support.sort();
+        support.dedup();
+        let next_atom = support.into_iter().find(|atom| !added_atoms.contains(atom));
+        let relationship = if let Some(atom) = next_atom {
+            added_atoms.insert(atom.clone());
+            atom_unit_relationship(&atom)
+        } else if !obstruction.witness.constant.is_zero() && !added_constant {
+            added_constant = true;
+            constant_unit_relationship()
+        } else {
+            // Unreachable for a valid obstruction witness: a nonzero witness
+            // must carry either a support atom not yet added or a nonzero
+            // constant coordinate.  Stop rather than loop or panic; the
+            // verification below records `is_minimal = false`.
+            break;
+        };
+        step += 1;
+        augmented_facts.push(relationship.relation.clone());
+        trace.push(RequiredRelationshipStep {
+            step,
+            witness: obstruction.witness,
+            chosen_atom: relationship.atom.clone(),
+            relationship: relationship.clone(),
+            facts_after: augmented_facts.len(),
+            retained_after_minimisation: true,
+        });
+        relationships.push(relationship);
+    }
+
+    // Deterministic deletion pass: remove any relation whose removal keeps the
+    // target in span.  Monotonicity of the span makes one pass inclusion-minimal.
+    let mut index = 0usize;
+    while index < relationships.len() {
+        let mut trial: Vec<LinearForm> = facts.to_vec();
+        for (other, relationship) in relationships.iter().enumerate() {
+            if other != index {
+                trial.push(relationship.relation.clone());
+            }
+        }
+        if target_in_linear_span(&trial, target, budgets)? {
+            relationships.remove(index);
+        } else {
+            index += 1;
+        }
+    }
+
+    // Verify minimality from scratch and record retention in the trace.
+    let mut augmented: Vec<LinearForm> = facts.to_vec();
+    augmented.extend(relationships.iter().map(|r| r.relation.clone()));
+    let augmented_in_span = target_in_linear_span(&augmented, target, budgets)?;
+    let mut is_minimal = augmented_in_span;
+    if is_minimal {
+        for removal in 0..relationships.len() {
+            let mut without: Vec<LinearForm> = facts.to_vec();
+            for (other, relationship) in relationships.iter().enumerate() {
+                if other != removal {
+                    without.push(relationship.relation.clone());
+                }
+            }
+            if target_in_linear_span(&without, target, budgets)? {
+                is_minimal = false;
+                break;
+            }
+        }
+    }
+    for step_record in &mut trace {
+        step_record.retained_after_minimisation = relationships
+            .iter()
+            .any(|relationship| relationship == &step_record.relationship);
+    }
+
+    Ok(Some(RequiredRelationships {
+        obstruction: initial_obstruction,
+        relationships,
+        trace,
+        is_minimal,
+    }))
+}
+
+/// Discover the minimal set of new certified relationships that makes
+/// `target` derivable from `facts`, with explicit budgets.
+pub fn required_relationships_with_budgets(
+    facts: &[LinearForm],
+    target: &LinearForm,
+    budgets: &Budgets,
+) -> Result<Option<RequiredRelationships>, ObstructionRefusal> {
+    required_relationships_with_context_and_budgets(
+        facts,
+        target,
+        &ObstructionContext::default(),
+        budgets,
+    )
+}
+
+/// Discover the minimal set of new certified relationships that makes
+/// `target` derivable from `facts`, with default budgets and explicit context.
+pub fn required_relationships_with_context(
+    facts: &[LinearForm],
+    target: &LinearForm,
+    context: &ObstructionContext,
+) -> Result<Option<RequiredRelationships>, ObstructionRefusal> {
+    required_relationships_with_context_and_budgets(facts, target, context, &Budgets::default())
+}
+
+/// Discover the minimal set of new certified relationships that makes
+/// `target` derivable from `facts`, with the default budgets.
+pub fn required_relationships(
+    facts: &[LinearForm],
+    target: &LinearForm,
+) -> Result<Option<RequiredRelationships>, ObstructionRefusal> {
+    required_relationships_with_budgets(facts, target, &Budgets::default())
+}
+
 /// Render `sum_i mu_i * (fact_i)` as an infix HOL ring expression.
 ///
 /// `facts` are the HOL text of each fact's `lhs - rhs` (or any linear form).
@@ -2603,5 +2870,76 @@ mod tests {
             obstruction.rule,
             "structural:atom-absent-from-facts:acarry_0_7"
         );
+
+        let required = required_relationships(&retained, &target)
+            .expect("no budget stop")
+            .expect("the dropped net-top rows leave the target out of span");
+        println!(
+            "montmul required: count={} class={:?} rule={} is_minimal={}",
+            required.relationships.len(),
+            required.obstruction.class,
+            required.obstruction.rule,
+            required.is_minimal,
+        );
+        println!(
+            "montmul initial witness: {}",
+            required.obstruction.witness.render()
+        );
+        println!(
+            "montmul required atoms: {:?}",
+            required
+                .relationships
+                .iter()
+                .map(|relationship| relationship.render())
+                .collect::<Vec<_>>()
+        );
+        for step in &required.trace {
+            println!(
+                "montmul trace step={} support={:?} chosen={:?} relation={} facts_after={} retained={}",
+                step.step,
+                step.witness.support(),
+                step.chosen_atom,
+                step.relationship.render(),
+                step.facts_after,
+                step.retained_after_minimisation,
+            );
+        }
+        assert!(!required.relationships.is_empty());
+        assert!(required.is_minimal, "required set must be minimal");
+        assert_eq!(
+            required.obstruction.class,
+            ObstructionClass::MissingMachineStateRelation
+        );
+        assert_eq!(
+            required.obstruction.rule,
+            "structural:atom-absent-from-facts:acarry_0_7"
+        );
+
+        let mut augmented = retained.clone();
+        augmented.extend(required.relationships.iter().map(|r| r.relation.clone()));
+        let augmented_cert = find_certificate(&augmented, &target);
+        println!("montmul augmented in_span={}", augmented_cert.in_span());
+        assert!(augmented_cert.in_span());
+
+        for (removal, relationship) in required.relationships.iter().enumerate() {
+            let mut without = retained.clone();
+            for (other, kept) in required.relationships.iter().enumerate() {
+                if other != removal {
+                    without.push(kept.relation.clone());
+                }
+            }
+            let cert = find_certificate(&without, &target);
+            println!(
+                "montmul removal index={removal} relation={} in_span={}",
+                relationship.render(),
+                cert.in_span(),
+            );
+            assert!(
+                !cert.in_span(),
+                "removing {} must leave the target out of span",
+                relationship.render()
+            );
+        }
+        println!("montmul all single removals out of span: yes");
     }
 }

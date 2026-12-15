@@ -131,9 +131,11 @@ pub use linear_certificate::{
     classify_obstruction, conclusion_lemma, find_certificate, find_certificate_with_budgets,
     find_obstruction, find_obstruction_with_budgets, find_obstruction_with_context,
     obstruction_witness_with_budgets, render_combination, render_conclusion_step,
-    render_scaled_certificate, BudgetExceeded, BudgetKind, Budgets, Certificate, Fraction,
-    LinearForm, Obstruction, ObstructionClass, ObstructionContext, ObstructionRefusal,
-    ObstructionWitness,
+    render_scaled_certificate, required_relationships, required_relationships_with_budgets,
+    required_relationships_with_context, required_relationships_with_context_and_budgets,
+    BudgetExceeded, BudgetKind, Budgets, Certificate, Fraction, LinearForm, Obstruction,
+    ObstructionClass, ObstructionContext, ObstructionRefusal, ObstructionWitness,
+    RequiredRelationship, RequiredRelationshipStep, RequiredRelationships,
 };
 pub use literal_word::*;
 pub use madd_library::{

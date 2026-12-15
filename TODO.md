@@ -22468,9 +22468,14 @@ parameterisation asks.
 - [ ] **T11.101.12 (P1)** Compose the multiplication and reduction stages of montmul
   (certify each, then certify the interface) rather than one combined system.
   *Acceptance:* the composed route, or a named interface obligation.
-- [ ] **T11.101.13 (P1)** Connect the exact certificate finder to **residual-driven DSFB** so it can
+- [x] **T11.101.13 (P1)** Connect the exact certificate finder to **residual-driven DSFB** so it can
   name which new certified relationship would make an unreachable identity derivable.
   *Acceptance:* a reproducible trace, or a named residual.
+
+  **Done (2026-12-15, XCII.648).** The residual→requirements API and the `defect.rs`
+  `AlgebraicResidual::required_relationships` bridge produce the exact 19-relationship
+  inclusion-minimal completion for the real montmul n=4 obstruction with a reproducible trace;
+  see T11.102.8 and `research/receipts/xcii648-required-relationships.md`.
 - [x] **T11.101.14 (P1)** Address the transfer-module review points: scope the global counter per
   obligation, record typed failure reasons, select hypotheses by dependency rather than scanning all,
   and define the supported arithmetic grammar explicitly.
@@ -22575,9 +22580,20 @@ existing components are composed in one live construction (see T11.102.14).
   `316f7887…`), the sealed capture returned `CheckedVerdict hyp=0 frees=0 mask=[1, 2, 3]`, the
   unmodified official evaluator returned `OK`, and the ledger row was admitted in XCII.636
   (coverage 273/898).
-- [ ] **T11.102.8 (P0)** **Residual-driven constraint discovery through DSFB** (extends T11.101.13):
+- [x] **T11.102.8 (P0)** **Residual-driven constraint discovery through DSFB** (extends T11.101.13):
   from a residual, name the minimal set of new certified relationships that would make it derivable.
   *Acceptance:* a reproducible trace on a real residual, or a named residual where it cannot be done.
+
+  **Done (2026-12-15, XCII.648).** `linear_certificate.rs` now provides
+  `required_relationships_with_context_and_budgets` (and default/context wrappers), returning the
+  exact obstruction plus a deterministic inclusion-minimal set of unit relationships `atom = 0`
+  that make the target derivable, with a reproducible discovery trace and verified `is_minimal`.
+  `defect.rs` adds `AlgebraicResidual::required_relationships` and the fact-set/residual bridges.
+  Real montmul width-4 replay (net-top rows removed): 39 discovery steps, **19 minimal required
+  relationships** (`acarry_0_7 = 0` … `borrow_3_6 = 0`), augmented in-span yes, all 19 single
+  removals out-of-span. Tests `required_relationships` 6 passed; `--lib arith` 382 passed;
+  `obstruction_witness` 6 passed; clippy rc=0; census identity-only; non-regression `total=30
+  diff=0`. Receipt `research/receipts/xcii648-required-relationships.md`.
 - [x] **T11.102.9 (P1)** Generalise across **architectures, widths and correction constants** — the
   parameterisation of T11.101.9 carried to the new construction.
   *Acceptance:* the same mechanism instantiated at more than one width and both correction constants.
@@ -22741,12 +22757,17 @@ captured here.
   preregistered and spent (36 remain), preflight passed all gates, and the jailed run reported
   0 proved / 4 refused / 0 crashed with typed refusal reasons (a null result, no blind claim).
   Receipts `xcii639-reserve-run.md`, `xcii640-preflight-fixes.md`, `xcii641-reserve-run.md`.
-- [ ] **T11.103.11 (P0)** The prior review's P0 list still stands and is tracked in T11.102.2–8:
+- [x] **T11.103.11 (P0)** The prior review's P0 list still stands and is tracked in T11.102.2–8:
   integrate the certificate finder into live construction, certify the weighted carry-chain
   composition and terminal-carry lemma, close the variable-length corpus, apply to montmul and
   `cmadd`, and integrate residual-driven DSFB discovery. Do not start a new diagnostic subsystem
   before those compose (T11.102.14).
   *Acceptance:* as in T11.102.
+
+  **Done (2026-12-15).** All listed T11.102 items now have receipts: finder live call site
+  (XCII.647), weighted telescope/terminal carry (XCII.607/611), varlen corpus and c3 rows
+  (XCII.608–610), montmul widths 4–9 (XCII.632–638), cmadd closure/evaluator/ledger (XCII.621–636),
+  and residual-driven required-relationship discovery (XCII.648).
 
 ## T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)
 

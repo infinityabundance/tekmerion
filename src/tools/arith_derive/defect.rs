@@ -12,8 +12,9 @@ use super::expr::{
 };
 use super::lift::{CheckedTheoremId, ObligationId};
 use super::linear_certificate::{
-    find_obstruction_with_budgets, Budgets, Fraction, LinearForm, Obstruction, ObstructionContext,
-    ObstructionRefusal,
+    find_obstruction_with_budgets, required_relationships_with_context_and_budgets, Budgets,
+    Fraction, LinearForm, Obstruction, ObstructionContext, ObstructionRefusal,
+    RequiredRelationships,
 };
 use super::sum::{
     sum_over_bound, DischargedObligation, FormalProposition, LoopBound, ObligationRefusal,
@@ -806,6 +807,27 @@ impl AlgebraicResidual {
     ) -> Result<Option<Obstruction>, ObstructionRefusal> {
         obstruction_for_residual(facts, self, context, budgets)
     }
+
+    /// Discover the minimal set of new certified relationships that would make
+    /// this residual a QQ-linear consequence of `facts` (T11.102.8 /
+    /// T11.101.13).
+    ///
+    /// This is the residual-driven constraint-discovery bridge: it converts the
+    /// fact set and residual to [`LinearForm`]s via
+    /// [`linear_form_of_relation`] and calls the exact linear API.  Outside the
+    /// rational linear fragment it refuses with
+    /// [`ObstructionRefusal::OutsideLinearFragment`]; a budget stop propagates
+    /// as [`ObstructionRefusal::Budget`].  `Ok(None)` means the residual is
+    /// already in span; otherwise the result carries the exact obstruction and
+    /// an inclusion-minimal set of unit relationships `atom = 0`.
+    pub fn required_relationships(
+        &self,
+        facts: &CertifiedFactSet,
+        context: &ObstructionContext,
+        budgets: &Budgets,
+    ) -> Result<Option<RequiredRelationships>, ObstructionRefusal> {
+        required_relationships_for_residual(facts, self, context, budgets)
+    }
 }
 
 /// Convert a defect-module [`LinearEquation`] into a [`LinearForm`] over QQ.
@@ -904,6 +926,40 @@ pub fn obstruction_for_residual(
     budgets: &Budgets,
 ) -> Result<Option<Obstruction>, ObstructionRefusal> {
     obstruction_for_fact_set(facts, residual.relation(), context, budgets)
+}
+
+/// Request the minimal set of new certified relationships that would make
+/// `target` a QQ-linear consequence of `facts` (T11.102.8).
+///
+/// Refuses with [`ObstructionRefusal::OutsideLinearFragment`] when any fact or
+/// the target is outside the rational linear fragment (see
+/// [`linear_form_of_relation`]), and with [`ObstructionRefusal::Budget`] when a
+/// budget stops the search.
+pub fn required_relationships_for_fact_set(
+    facts: &CertifiedFactSet,
+    target: &LinearEquation,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<RequiredRelationships>, ObstructionRefusal> {
+    let forms: Vec<LinearForm> = facts
+        .facts()
+        .iter()
+        .map(|fact| linear_form_of_relation(&fact.relation))
+        .collect::<Result<_, _>>()?;
+    let target_form = linear_form_of_relation(target)?;
+    required_relationships_with_context_and_budgets(&forms, &target_form, context, budgets)
+}
+
+/// Request the minimal set of new certified relationships for an
+/// [`AlgebraicResidual`] against the certified fact set that produced it
+/// (T11.102.8 / T11.101.13).
+pub fn required_relationships_for_residual(
+    facts: &CertifiedFactSet,
+    residual: &AlgebraicResidual,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<RequiredRelationships>, ObstructionRefusal> {
+    required_relationships_for_fact_set(facts, residual.relation(), context, budgets)
 }
 
 /// The literal `F(s') - F(s)` of `invariant` under `transition`: rename the

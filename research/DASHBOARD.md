@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 273 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 227 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `829dc38d50b93e61b61f4d544019366109378a3f090055a94e97e64312bed293` (128 rows); x86 `194e1d977c90ac78cee3f55c2d9490f0cef718332045bb7fb56aa0a0a4d7e770` (145 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `37ad821e88b873c0b770dad64ac709980aca75ad`; emitter_source_sha256 `a05b2b67dc11b72af27f43b3ae2670b09f8b2291694abec758782654e95e2b07` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `423b096004d55850f58ee4684e76489d6dcf21cf6d00a15d42563e8478f48274` (128 rows); x86 `ba9738b0bd8057196b37ae773857e99194a22b424ab104d6801b7e1d3c8a91d2` (145 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `8d1205a2a16cd14238cc4d8ebf670776ed7a8034`; emitter_source_sha256 `83d31a8ded921485c6a20a81b7bd04989676ca7dfad73fef4820b054bf2bc144` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1914 open items in `TODO.md` (93 in review-intake sections; 7 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1911 open items in `TODO.md` (90 in review-intake sections; 5 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -81,20 +81,15 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.98 — Review intake, 2026-12-13 (post-`01d182a`, relational arithmetic and the sealed-zero) | 7 | 6 | 1 | 0 | 0 | 7 |
 | T11.99 — Review intake, 2026-12-13 (post-`eea8052`, blocking gates and the private corpus) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.100 — Review intake, 2026-12-13 (post-`255e264`, the certificate finder) | 10 | 4 | 5 | 0 | 0 | 10 |
-| T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation) | 4 | 2 | 2 | 0 | 0 | 4 |
-| T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 2 | 2 | 0 | 0 | 0 | 2 |
-| T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 2 | 1 | 1 | 0 | 0 | 2 |
+| T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation) | 3 | 2 | 1 | 0 | 0 | 3 |
+| T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 1 | 1 | 0 | 0 | 0 | 1 |
+| T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 2 | 0 | 2 | 0 | 0 | 2 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 1 | 0 | 1 | 0 | 0 | 1 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
 #### T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)
-
-- **T11.102.8 (P0; [ ] todo)** Residual-driven constraint discovery through DSFB (extends T11.101.13): from a residual, name the minimal set of new certified relationships that would make it derivable
-  - **Acceptance:** a reproducible trace on a real residual, or a named residual where it cannot be done.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.101.13` (open)
 
 - **T11.102.14 (P0; [ ] todo)** Process rule from this review: no new diagnostic subsystem until T11.102.2/3/5 compose in one live construction. New receipts record composition, not coverage of failure modes
   - **Acceptance:** the next N receipts after this one contain a construction, not a census.
@@ -106,11 +101,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 - **T11.103.8 (P1; [ ] todo)** Extract reusable mathematical primitives from the 712-line hand-authored `madd` tactic (`PASS_CLOSE_TACTIC`, keyed on `VarArith::Madd`) instead of retaining routine-specific construction logic
   - **Acceptance:** at least one reusable primitive extracted and tested; the hand-authored line count recorded by `tools/hand_choices.py` goes down.
   - **Latest progress:** None recorded in the open item.
-
-- **T11.103.11 (P0; [ ] todo)** The prior review's P0 list still stands and is tracked in T11.102.2–8: integrate the certificate finder into live construction, certify the weighted carry-chain composition and terminal-carry lemma, close the variable-length corpus, apply to montmul and `cmadd`, and integrate residual-driven DSFB discovery. Do not start a new diagnostic subsystem before those compose (T11.102.14)
-  - **Acceptance:** as in T11.102.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.102` (not found), `T11.102.14` (open), `T11.102.2` (done)
 
 #### T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)
 
@@ -136,13 +126,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
-| `T11.102.8` | `T11.101.13` | open |
 | `T11.102.14` | `T11.102.2` | done |
 | `T11.102.14` | `T11.102.3` | done |
 | `T11.102.14` | `T11.102.5` | done |
-| `T11.103.11` | `T11.102` | not found |
-| `T11.103.11` | `T11.102.14` | open |
-| `T11.103.11` | `T11.102.2` | done |
 | `T11.104.16` | `T11.103.8` | open |
 | `T11.105.8` | `T11.102.14` | open |
 | `T11.105.8` | `T11.102.5` | done |
