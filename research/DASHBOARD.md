@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1925 open items in `TODO.md` (104 in review-intake sections; 18 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1923 open items in `TODO.md` (102 in review-intake sections; 16 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -84,7 +84,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation) | 4 | 2 | 2 | 0 | 0 | 4 |
 | T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 6 | 5 | 1 | 0 | 0 | 6 |
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 4 | 3 | 1 | 0 | 0 | 4 |
-| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 5 | 1 | 4 | 0 | 0 | 5 |
+| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 3 | 1 | 2 | 0 | 0 | 3 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 3 | 2 | 1 | 0 | 0 | 3 |
 
 ### Current P0/P1 blockers (last four review intakes)
@@ -137,14 +137,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **References:** `T11.102` (not found), `T11.102.14` (open), `T11.102.2` (open)
 
 #### T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)
-
-- **T11.104.9 (P1; [ ] todo)** Complete the remaining Montgomery families (priority 4)
-  - **Acceptance:** remaining dev-corpus/benchmark-eligible Montgomery rows close or named residual.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.104.18 (P1; [ ] todo)** Wire `REDUCE_STEP_ARITH` into the n25519 route: instantiate the kernel-checked `REDUCE_STEP_ARITH` (XCII.618) over the five decoded reduction rounds via `MOD_STEP` and connect the x86 `mul`/`shld`/`sub`/`sbb`/masked add-back simulation to the emitted answer
-  - **Acceptance:** one `madd_n25519` sibling reaches a sealed `CheckedVerdict`, or the exact remaining instruction-level lemma is named with a receipt.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.104.14 (P1; [ ] todo)** Continue systematically towards 898/898 (priority 9), attacking by missing reusable capability rather than one routine at a time (see the leverage table in the afternoon review)
   - **Acceptance:** coverage ledger advances under one frozen revision.

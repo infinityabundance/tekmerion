@@ -22829,8 +22829,17 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   Re-runs preserve x86 mod `c1_n4` 18/18 with `sealed: CHECKED`, ARM demont n4 16/16, and ARM
   madd n4 100/100; selfcheck `checks=54 fail=0`. Receipt
   `research/receipts/xcii645-bridge-power-grammar.md`.
-- [ ] **T11.104.9 (P1)** **Complete the remaining Montgomery families** (priority 4).
+- [x] **T11.104.9 (P1)** **Complete the remaining Montgomery families** (priority 4).
   *Acceptance:* remaining dev-corpus/benchmark-eligible Montgomery rows close or named residual.
+
+  **Done (2026-12-15, XCII.642–643).** ARM special-form `sfs15`/`sfs32` (n5–7, **6/6**) now
+  kernel-check (`CheckedVerdict`, `hyp=0`, `frees=0`, `mask=[1, 2, 3]`, independently
+  re-verified by the orchestrator on `sfs15_n5`), joining ARM `dev` n4–9 and the
+  width-general montmul constructor (XCII.637–638). The remaining x86 `demont` coding styles
+  are named residuals with verbatim refusals: `lg` n4 and `adx` n4 `Failure("NO_TAC")`
+  (XCII.642), `sf` n4 quotient identity (XCII.587). Receipts
+  `research/receipts/xcii642-mont-family-x86.md` and
+  `research/receipts/xcii643-mont-family-arm-sfs.md`.
 - [x] **T11.104.10 (P1)** **Close the `n25519` arithmetic residual** (priority 5).
   *Acceptance:* the `n25519` residual closes, or the exact missing premise is recorded.
 
@@ -22841,11 +22850,21 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   rc=0, peak 130 MB). The remaining n25519 residual is now strictly instruction-level / five-round
   application: tracked in T11.77.24 and follow-up T11.104.18; no sealed verdict and no coverage
   change.
-- [ ] **T11.104.18 (P1)** **Wire `REDUCE_STEP_ARITH` into the n25519 route**: instantiate the
+- [x] **T11.104.18 (P1)** **Wire `REDUCE_STEP_ARITH` into the n25519 route**: instantiate the
   kernel-checked `REDUCE_STEP_ARITH` (XCII.618) over the five decoded reduction rounds via `MOD_STEP`
   and connect the x86 `mul`/`shld`/`sub`/`sbb`/masked add-back simulation to the emitted answer.
   *Acceptance:* one `madd_n25519` sibling reaches a sealed `CheckedVerdict`, or the exact remaining
   instruction-level lemma is named with a receipt.
+
+  **Done (2026-12-15, XCII.646).** `tools/n25519_reduce_check.ml` now kernel-checks the
+  five-round composition (`FIVE_ROUND_ARITH`, `FIVE_ROUND_ARITH_25519`), the general split round
+  and conditional-subtract lemmas, and the decoded shift/multiply/borrow/add-back/top-restore
+  arithmetic (`TAIL_MUL_ARITH`, `BORROW_ADD_ARITH`, `TOP_RESTORE_ARITH`, `REDUCE0_SHIFT_SPLIT`,
+  `REDUCE_SHIFT_SPLIT_*`); 30 theorem masks all report `axioms=1,2,3`, hypotheses 0. The
+  orchestrator re-ran the module end-to-end (`rc=0`, peak 140 MB). `src/**` untouched; no
+  sibling verdict is claimed. Exact remaining instruction-level lemmas are named:
+  `SHLD_SHRD_DECODE`, `SUB_SBB_BORROW_CHAIN`, `MADD_LIMB_LOOP` with the `NatMulAddMod` plug
+  point in `build_x86_with_spec`. Receipt `research/receipts/xcii646-n25519-five-round.md`.
 - [x] **T11.104.11 (P1)** **Kernel instantiation of `cmadd` phase composition** (priority 6).
   *Acceptance:* the phase-composition obligations kernel-checked (or named residual).
   Progress (2026-12-14, XCII.621):** residual 6 → 5. Principal initialisation
