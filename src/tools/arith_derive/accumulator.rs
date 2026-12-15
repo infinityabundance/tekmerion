@@ -30,10 +30,15 @@
 //! the receipt `research/receipts/xcii229-accumulator-certificate.md` for the
 //! honest scope.
 
+use super::defect::linear_form_of_relation;
+use super::exact_int::ExactInt;
 use super::expr::{BasePoly, LinearEquation, Quantity};
 use super::inverse::SearchBudget;
+use super::linear_certificate::{
+    find_certificate_with_budgets, BudgetExceeded, Budgets, ObstructionRefusal,
+};
 use super::remainder::MaddRelations;
-use super::solve::{solve_complete, SolveReport, SolveStatus};
+use super::solve::{solve_complete, SolvePath, SolveReport, SolveStatus};
 
 /// One named component equation of the accumulator conservation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,6 +74,46 @@ pub enum AccumulatorRefusal {
     NotSolvable(String),
 }
 
+/// Why the exact rational linear-certificate finder could not supply the
+/// accumulator coefficients and the [`solve_complete`] fallback must run.
+///
+/// Every variant is a typed fallback reason, not an error in the certificate:
+/// the accumulator construction still succeeds through `solve_complete`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LinearCertificateRefusal {
+    /// A component or the target lies outside the rational linear fragment
+    /// (a degree >= 2 monomial, a `Z[B]` coefficient, or an atom-name clash).
+    OutsideLinearFragment { detail: String },
+    /// The finder stopped on an explicit budget before certifying the system.
+    BudgetExceeded(BudgetExceeded),
+    /// The target is not in the rational span of the component equations.
+    OutOfSpan {
+        rank_facts: usize,
+        rank_with_target: usize,
+    },
+    /// A rational solution exists but its common denominator is not 1, so the
+    /// certificate is scaled rather than an integral `lambda`.
+    NonUnitDenominator { denominator: String },
+    /// The finder returned in span without a materialised integer certificate.
+    Uncertified {
+        rank_facts: usize,
+        rank_with_target: usize,
+    },
+    /// The finder's lambda vector does not have one coefficient per component.
+    ShapeMismatch { expected: usize, found: usize },
+}
+
+/// The coefficient vector produced by the exact linear-certificate finder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinearCertificateSolution {
+    /// The integral `lambda` coefficients, one per component in component order.
+    pub coefficients: Vec<BasePoly>,
+    /// Elimination update steps the finder processed.
+    pub eliminations: u64,
+    /// Sparse fill-in entries the finder created.
+    pub fill_in: u64,
+}
+
 impl AccumulatorCertificate {
     /// Replay `Σ coefficients · components` and require it to equal `target`.
     ///
@@ -76,27 +121,139 @@ impl AccumulatorCertificate {
     /// returns; it is public so a caller (or a test) can re-derive the identity
     /// from the certificate alone, not from the emitted text.
     pub fn check(&self) -> Result<(), String> {
-        if self.components.len() != self.coefficients.len() {
-            return Err(format!(
-                "the certificate has {} components but {} coefficients",
-                self.components.len(),
-                self.coefficients.len()
-            ));
-        }
-        let mut combined = LinearEquation::zero();
-        for (component, coefficient) in self.components.iter().zip(&self.coefficients) {
-            combined = combined.add(&component.equation.scale(coefficient));
-        }
-        if combined.same_as(&self.target) {
-            Ok(())
-        } else {
-            Err(format!(
-                "the certificate does not replay: the combination is `{}` but the target is `{}`",
-                render(&combined),
-                render(&self.target)
-            ))
+        replay_accumulator_combination(&self.components, &self.coefficients, &self.target)
+    }
+
+    /// Whether the coefficients came from the exact linear-certificate finder
+    /// (`find_certificate_with_budgets`) rather than the `solve_complete`
+    /// fallback.
+    pub fn certificate_finder_used(&self) -> bool {
+        self.report.path == SolvePath::LinearCertificate
+    }
+
+    /// The typed path that produced the coefficients.
+    pub fn provenance(&self) -> SolvePath {
+        self.report.path
+    }
+}
+
+/// Replay `Σ coefficients · components` against `target`.
+fn replay_accumulator_combination(
+    components: &[AccumulatorComponent],
+    coefficients: &[BasePoly],
+    target: &LinearEquation,
+) -> Result<(), String> {
+    if components.len() != coefficients.len() {
+        return Err(format!(
+            "the certificate has {} components but {} coefficients",
+            components.len(),
+            coefficients.len()
+        ));
+    }
+    let mut combined = LinearEquation::zero();
+    for (component, coefficient) in components.iter().zip(coefficients) {
+        combined = combined.add(&component.equation.scale(coefficient));
+    }
+    if combined.same_as(target) {
+        Ok(())
+    } else {
+        Err(format!(
+            "the certificate does not replay: the combination is `{}` but the target is `{}`",
+            render(&combined),
+            render(target)
+        ))
+    }
+}
+
+/// Convert an [`ExactInt`] constant to a [`BasePoly`] constant.
+fn base_poly_constant(value: &ExactInt) -> BasePoly {
+    if value.is_zero() {
+        BasePoly::zero()
+    } else {
+        BasePoly::from_exact_coeffs(vec![value.clone()])
+    }
+}
+
+/// Convert a linear-fragment refusal from [`linear_form_of_relation`].
+fn linear_refusal(refusal: ObstructionRefusal) -> LinearCertificateRefusal {
+    match refusal {
+        ObstructionRefusal::Budget(err) => LinearCertificateRefusal::BudgetExceeded(err),
+        ObstructionRefusal::OutsideLinearFragment { detail } => {
+            LinearCertificateRefusal::OutsideLinearFragment { detail }
         }
     }
+}
+
+/// Run the exact rational linear-certificate finder on the accumulator
+/// component equations and the target.
+///
+/// The component equations and the target are converted with
+/// [`linear_form_of_relation`], so a `Z[B]` coefficient or degree >= 2 monomial
+/// is a typed [`LinearCertificateRefusal::OutsideLinearFragment`] rather than a
+/// silent drop.  When the finder certifies the target with a denominator of 1
+/// (an integral `lambda`), its exact coefficients are returned in component
+/// order.  Any other outcome is a typed refusal and leaves the caller to fall
+/// back to [`solve_complete`].
+pub fn linear_certificate_coefficients(
+    components: &[AccumulatorComponent],
+    target: &LinearEquation,
+    budgets: &Budgets,
+) -> Result<LinearCertificateSolution, LinearCertificateRefusal> {
+    let forms: Vec<super::linear_certificate::LinearForm> = components
+        .iter()
+        .map(|component| linear_form_of_relation(&component.equation).map_err(linear_refusal))
+        .collect::<Result<_, _>>()?;
+    let target_form = linear_form_of_relation(target).map_err(linear_refusal)?;
+    let certificate = find_certificate_with_budgets(&forms, &target_form, budgets)
+        .map_err(LinearCertificateRefusal::BudgetExceeded)?;
+    if let Some(exceeded) = certificate.budget_exceeded {
+        return Err(LinearCertificateRefusal::BudgetExceeded(exceeded));
+    }
+    if !certificate.in_span() {
+        return Err(LinearCertificateRefusal::OutOfSpan {
+            rank_facts: certificate.rank_facts,
+            rank_with_target: certificate.rank_with_target,
+        });
+    }
+    if !certificate.is_certified() {
+        return Err(LinearCertificateRefusal::Uncertified {
+            rank_facts: certificate.rank_facts,
+            rank_with_target: certificate.rank_with_target,
+        });
+    }
+    if !certificate.is_unscaled() {
+        return Err(LinearCertificateRefusal::NonUnitDenominator {
+            denominator: certificate.denominator.to_string(),
+        });
+    }
+    if let Some(rational) = &certificate.rational_lambda {
+        if let Some(non_integral) = rational.iter().find(|fraction| !fraction.is_integer()) {
+            return Err(LinearCertificateRefusal::NonUnitDenominator {
+                denominator: format!(
+                    "{}/{}",
+                    non_integral.numerator(),
+                    non_integral.denominator()
+                ),
+            });
+        }
+    }
+    let Some(lambda) = certificate.lambda else {
+        return Err(LinearCertificateRefusal::Uncertified {
+            rank_facts: certificate.rank_facts,
+            rank_with_target: certificate.rank_with_target,
+        });
+    };
+    if lambda.len() != components.len() {
+        return Err(LinearCertificateRefusal::ShapeMismatch {
+            expected: components.len(),
+            found: lambda.len(),
+        });
+    }
+    Ok(LinearCertificateSolution {
+        coefficients: lambda.iter().map(base_poly_constant).collect(),
+        eliminations: certificate.eliminations,
+        fill_in: certificate.fill_in,
+    })
 }
 
 /// Build the accumulator certificate from the decoded `madd` relations.
@@ -197,18 +354,13 @@ pub fn accumulator_certificate(
             equation: append,
         },
     ];
-    let columns: Vec<LinearEquation> = components
-        .iter()
-        .map(|component| component.equation.clone())
-        .collect();
-    let report = solve_complete(&target, &columns, &SearchBudget::unlimited());
-    if report.status != SolveStatus::Solved {
-        return Err(AccumulatorRefusal::NotSolvable(format!(
-            "the solver did not solve the target conservation: {:?}",
-            report
-        )));
-    }
-
+    // Production path: the exact rational linear-certificate finder.  When the
+    // component system is in the rational linear fragment and the finder
+    // certifies it with denominator 1 (an integral lambda), its exact lambda
+    // vector drives the certificate.  Otherwise (outside fragment, budget stop,
+    // non-unit denominator, or a failed replay) fall back to solve_complete and
+    // preserve its result.
+    let report = accumulator_solve_report(&components, &target)?;
     let certificate = AccumulatorCertificate {
         components,
         coefficients: report.coefficients.clone(),
@@ -219,6 +371,44 @@ pub fn accumulator_certificate(
         .check()
         .map_err(AccumulatorRefusal::NotSolvable)?;
     Ok(certificate)
+}
+
+/// Produce the accumulator solve report from the components and target.
+///
+/// This is the single production decision between the exact rational
+/// linear-certificate finder and the `solve_complete` fallback.  If the finder
+/// certifies the system in the rational linear fragment with denominator 1 and
+/// the combination replays, the report records
+/// [`SolvePath::LinearCertificate`] and its coefficients are the finder's exact
+/// `lambda` in component order.  Otherwise the existing [`solve_complete`] path
+/// runs and its report/coefficients are preserved unchanged.
+pub fn accumulator_solve_report(
+    components: &[AccumulatorComponent],
+    target: &LinearEquation,
+) -> Result<SolveReport, AccumulatorRefusal> {
+    if let Ok(solution) = linear_certificate_coefficients(components, target, &Budgets::default()) {
+        if replay_accumulator_combination(components, &solution.coefficients, target).is_ok() {
+            return Ok(SolveReport {
+                status: SolveStatus::Solved,
+                path: SolvePath::LinearCertificate,
+                coefficients: solution.coefficients,
+                certificate: None,
+                steps: solution.eliminations.min(usize::MAX as u64) as usize,
+            });
+        }
+    }
+    let columns: Vec<LinearEquation> = components
+        .iter()
+        .map(|component| component.equation.clone())
+        .collect();
+    let report = solve_complete(target, &columns, &SearchBudget::unlimited());
+    if report.status != SolveStatus::Solved {
+        return Err(AccumulatorRefusal::NotSolvable(format!(
+            "the solver did not solve the target conservation: {:?}",
+            report
+        )));
+    }
+    Ok(report)
 }
 
 /// Render a relation over its own support, for diagnostics.
@@ -288,5 +478,133 @@ mod tests {
             report,
         };
         certificate.check().expect("the combination replays");
+    }
+
+    /// The production accumulator system (the decoded relations' three
+    /// components and target) is solved by the exact linear certificate finder
+    /// in the rational linear fragment and its integral lambda is (1, 1, -1).
+    #[test]
+    fn the_linear_certificate_finder_solves_the_production_system() {
+        let (a, z, s_pre, s_post, c, p, a_post) = production_symbols();
+        let (components, target) = production_components(&a, &z, &s_pre, &s_post, &c, &p, &a_post);
+        let solution = linear_certificate_coefficients(&components, &target, &Budgets::default())
+            .expect("the production accumulator system is in the rational linear fragment");
+        assert_eq!(
+            solution.coefficients,
+            vec![
+                BasePoly::constant(1),
+                BasePoly::constant(1),
+                BasePoly::constant(-1),
+            ]
+        );
+        replay_accumulator_combination(&components, &solution.coefficients, &target)
+            .expect("the finder's combination replays");
+    }
+
+    /// A non-unit rational system (here `2*x = 1`, whose integral certificate
+    /// has denominator 2) is refused with a typed non-unit denominator so the
+    /// caller can fall back to solve_complete.
+    #[test]
+    fn a_non_unit_denominator_is_refused_for_fallback() {
+        let mut component = LinearEquation::zero();
+        component.add_term(Quantity::value("x"), BasePoly::constant(2));
+        let mut target = LinearEquation::zero();
+        target.add_term(Quantity::value("x"), BasePoly::constant(1));
+        let components = vec![AccumulatorComponent {
+            label: "single".to_string(),
+            equation: component,
+        }];
+        match linear_certificate_coefficients(&components, &target, &Budgets::default()) {
+            Err(LinearCertificateRefusal::NonUnitDenominator { denominator }) => {
+                assert_eq!(denominator, "2");
+            }
+            other => panic!("a non-unit rational must be refused: {other:?}"),
+        }
+    }
+
+    /// A component with a `Z[B]` coefficient is outside the rational linear
+    /// fragment; the finder refuses it formally so the fallback path runs.
+    #[test]
+    fn an_outside_fragment_component_is_refused_for_fallback() {
+        let mut component = LinearEquation::zero();
+        component.add_term(Quantity::value("x"), BasePoly::base_pow(1));
+        let mut target = LinearEquation::zero();
+        target.add_term(Quantity::value("x"), BasePoly::base_pow(1));
+        let components = vec![AccumulatorComponent {
+            label: "weighted".to_string(),
+            equation: component,
+        }];
+        match linear_certificate_coefficients(&components, &target, &Budgets::default()) {
+            Err(LinearCertificateRefusal::OutsideLinearFragment { .. }) => {}
+            other => panic!("a B-weighted coefficient must be outside the fragment: {other:?}"),
+        }
+    }
+
+    fn production_symbols() -> (
+        Quantity,
+        Quantity,
+        Quantity,
+        Quantity,
+        Quantity,
+        Quantity,
+        Quantity,
+    ) {
+        (
+            Quantity::value("A"),
+            Quantity::value("Z_k"),
+            Quantity::value("S_k"),
+            Quantity::value("S_{k+1}"),
+            Quantity::value("C_k"),
+            Quantity::value("P"),
+            Quantity::value("A'"),
+        )
+    }
+
+    fn production_components(
+        a: &Quantity,
+        z: &Quantity,
+        s_pre: &Quantity,
+        s_post: &Quantity,
+        c: &Quantity,
+        p: &Quantity,
+        a_post: &Quantity,
+    ) -> (Vec<AccumulatorComponent>, LinearEquation) {
+        let one = BasePoly::constant(1);
+        let neg_one = BasePoly::constant(-1);
+        let mut pre_state = LinearEquation::zero();
+        pre_state.add_term(a.clone(), one.clone());
+        pre_state.add_term(c.clone(), neg_one.clone());
+        pre_state.add_term(z.clone(), neg_one.clone());
+        pre_state.add_term(s_pre.clone(), neg_one.clone());
+        let mut carry = LinearEquation::zero();
+        carry.add_term(a_post.clone(), one.clone());
+        carry.add_term(a.clone(), neg_one.clone());
+        carry.add_term(p.clone(), neg_one.clone());
+        let mut append = LinearEquation::zero();
+        append.add_term(s_post.clone(), one.clone());
+        append.add_term(s_pre.clone(), neg_one.clone());
+        append.add_term(p.clone(), neg_one.clone());
+        let mut target = LinearEquation::zero();
+        target.add_term(a_post.clone(), one);
+        target.add_term(c.clone(), neg_one.clone());
+        target.add_term(z.clone(), neg_one.clone());
+        target.add_term(s_post.clone(), neg_one);
+        (
+            vec![
+                AccumulatorComponent {
+                    label: "pre-state".to_string(),
+                    equation: pre_state,
+                },
+                AccumulatorComponent {
+                    label: "carry".to_string(),
+                    equation: carry,
+                },
+                AccumulatorComponent {
+                    label: "append".to_string(),
+                    equation: append,
+                },
+            ],
+            target,
+        )
     }
 }

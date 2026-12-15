@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 273 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 227 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `962f78c69353b5a026e164f975e95bebe245659bda53e866a37de1bf490a8650` (128 rows); x86 `9a63e7035787134f6c2b6edf05d2cae97fa6dc64fb647c7dca62885b9b8e326a` (145 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `c9e053d280533f3521eed545a2ea8fbf3251094b`; emitter_source_sha256 `27596a0da51da76eb279105c3fe5bbb7c98ba65c70c0ea6c8eb48bd243b7ad19` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `829dc38d50b93e61b61f4d544019366109378a3f090055a94e97e64312bed293` (128 rows); x86 `194e1d977c90ac78cee3f55c2d9490f0cef718332045bb7fb56aa0a0a4d7e770` (145 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `37ad821e88b873c0b770dad64ac709980aca75ad`; emitter_source_sha256 `a05b2b67dc11b72af27f43b3ae2670b09f8b2291694abec758782654e95e2b07` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1923 open items in `TODO.md` (102 in review-intake sections; 16 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1914 open items in `TODO.md` (93 in review-intake sections; 7 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -82,70 +82,41 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.99 — Review intake, 2026-12-13 (post-`eea8052`, blocking gates and the private corpus) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.100 — Review intake, 2026-12-13 (post-`255e264`, the certificate finder) | 10 | 4 | 5 | 0 | 0 | 10 |
 | T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation) | 4 | 2 | 2 | 0 | 0 | 4 |
-| T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 6 | 5 | 1 | 0 | 0 | 6 |
-| T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 4 | 3 | 1 | 0 | 0 | 4 |
-| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 3 | 1 | 2 | 0 | 0 | 3 |
-| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 3 | 2 | 1 | 0 | 0 | 3 |
+| T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 2 | 2 | 0 | 0 | 0 | 2 |
+| T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 2 | 1 | 1 | 0 | 0 | 2 |
+| T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 2 | 0 | 2 | 0 | 0 | 2 |
+| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 1 | 0 | 1 | 0 | 0 | 1 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
 #### T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)
-
-- **T11.102.2 (P0; [ ] todo)** Integrate the exact certificate finder into live proof construction. It is implemented and tested but nothing outside `arith_derive` calls it. Give it a production call site that turns `A^T λ = e` into a kernel-checked close
-  - **Acceptance:** a non-test path that solves for the combination and drives a real proof obligation to `hyp=0`, with the trace recorded; or the precise reason a given residual is outside its scope.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.102.6 (P0; [ ] todo)** Apply the same construction to Montgomery multiplication: product assembly is certified (XCII.601); the carry and terminal correction relationships are not
-  - **Acceptance:** the multiplication stage closes, or the named interface obligation between the multiplication and reduction stages.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.102.7 (P0; [ ] todo)** Apply the same construction to `cmadd`, which still holds obligations around the loop and terminal state
-  - **Acceptance:** a reduction in the residual count with each closure kernel-checked, or the named blocking premise.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.102.8 (P0; [ ] todo)** Residual-driven constraint discovery through DSFB (extends T11.101.13): from a residual, name the minimal set of new certified relationships that would make it derivable
   - **Acceptance:** a reproducible trace on a real residual, or a named residual where it cannot be done.
   - **Latest progress:** None recorded in the open item.
   - **References:** `T11.101.13` (open)
 
-- **T11.102.10 (P1; [ ] todo)** Evaluate against the protected reserve, and only after the constructor is frozen
-  - **Acceptance:** a preregistered run whose preflight gates all pass; results reported as they come out.
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.102.14 (P0; [ ] todo)** Process rule from this review: no new diagnostic subsystem until T11.102.2/3/5 compose in one live construction. New receipts record composition, not coverage of failure modes
   - **Acceptance:** the next N receipts after this one contain a construction, not a census.
   - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.102.2` (open), `T11.102.3` (done), `T11.102.5` (done)
+  - **References:** `T11.102.2` (done), `T11.102.3` (done), `T11.102.5` (done)
 
 #### T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)
-
-- **T11.103.4 (P0; [ ] todo)** Close the montmul carry residual at width 4, then run widths 5–9 on the same `NSUM_MUL_NSUM` product-assembly lemma (the double-sum lemma has no width parameter, so this is where the constructor shows whether it is really width-general)
-  - **Acceptance:** each width either kernel-checked (`hyp=0`, `frees=0`) or with the named residual; the corpus result recorded per width.
-  - **Latest progress:** **Progress (2026-12-14, XCII.619):** a bounded attempt did not settle width 4; the XCII.601 residual is unchanged (`=FAIL`, `hyp=0` not reached), no sound route derivation of the eleven top carries, widths 5–9 not attempted. Scratch-only kernel-checked bounds/carry helpers are recorded in `.bench/xcii619/gen4/helpers.ml`; not committed to the helper module. Receipt `xcii619-montmul-carry.md`.
 
 - **T11.103.8 (P1; [ ] todo)** Extract reusable mathematical primitives from the 712-line hand-authored `madd` tactic (`PASS_CLOSE_TACTIC`, keyed on `VarArith::Madd`) instead of retaining routine-specific construction logic
   - **Acceptance:** at least one reusable primitive extracted and tested; the hand-authored line count recorded by `tools/hand_choices.py` goes down.
   - **Latest progress:** None recorded in the open item.
 
-- **T11.103.10 (P0; [ ] todo)** First preregistered sealed run against the 40-target reserve, after the montmul carry closure is frozen
-  - **Acceptance:** preregistered protocol, every preflight gate passing under the recorded rules, results reported as they came out (including a null).
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.103.11 (P0; [ ] todo)** The prior review's P0 list still stands and is tracked in T11.102.2–8: integrate the certificate finder into live construction, certify the weighted carry-chain composition and terminal-carry lemma, close the variable-length corpus, apply to montmul and `cmadd`, and integrate residual-driven DSFB discovery. Do not start a new diagnostic subsystem before those compose (T11.102.14)
   - **Acceptance:** as in T11.102.
   - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.102` (not found), `T11.102.14` (open), `T11.102.2` (open)
+  - **References:** `T11.102` (not found), `T11.102.14` (open), `T11.102.2` (done)
 
 #### T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)
 
 - **T11.104.14 (P1; [ ] todo)** Continue systematically towards 898/898 (priority 9), attacking by missing reusable capability rather than one routine at a time (see the leverage table in the afternoon review)
   - **Acceptance:** coverage ledger advances under one frozen revision.
   - **Latest progress:** None recorded in the open item.
-
-- **T11.104.15 (P0; [ ] todo)** Frozen, independently supplied evaluation population (priority 10): after freezing the constructor, spend the first reserve target in a preregistered sealed run (same as T11.103.10 / T11.102.10, restated by this review)
-  - **Acceptance:** preregistered run, all gates passing, results reported as they come out.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.102.10` (open), `T11.103.10` (open)
 
 - **T11.104.16 (P1; [ ] todo)** Progressively remove the remaining hand-authored tactic text by extracting its mathematical responsibilities into typed components (restates T11.103.8 in the light of the afternoon review)
   - **Acceptance:** the hand-authored count goes down with tests; no regression in emitted answers.
@@ -154,19 +125,10 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)
 
-- **T11.105.1 (P0; [ ] todo)** Fix the sealed verdict wording once, in the adjudicator's own output. `tools/sealed_capture.sh:688` prints `sealed: ADMITTED: kernel rc=$kernel_rc, adjudicator rc=0` for every kernel verdict, so development-corpus kernel checks (nobody admitted them) keep being labelled "ADMITTED" in new receipts (the review flags the mod verdicts' sealed line). Change the emitted line to `CHECKED` for a kernel verdict and keep admission wording only where an admission actually happened; update the parsers/tests that match it (`tools/evidence_dimensions.py`, `tools/re_adjudicate.py`, `tests/`)
-  - **Acceptance:** a fresh kernel verdict line says `CHECKED`; no new receipt can print `ADMITTED` for a development kernel check; parsers/tests updated and green.
-  - **Latest progress:** **Done (2026-12-15, XCII.628).** `tools/sealed_capture.sh` now prints `sealed: CHECKED: kernel rc=…, adjudicator rc=0` for a successful kernel verdict. Historical `sealed: ADMITTED:` capture logs still parse identically: `tools/evidence_dimensions.py` accepts both (`SEALED_VERDICT_RE`) and its synthetic fixture now emits `CHECKED`, `tools/re_adjudicate.py` accepts both. New regression test `tests/test_sealed_verdict_wording.py` (4 tests) passes; `evidence_dimensions.py --self-test` 95 cases ok; `current_evidence.py --check` 272/0/0; `evidence_lifecycle` 25/25. Receipt `xcii628-sealed-checked-wording.md`.
-
-- **T11.105.4 (P0; [ ] todo)** Obstruction-directed certificate discovery. When the target is outside the span, `find_certificate` must produce a concrete insufficiency witness `v` with `A v = 0` and `e^T v != 0` (exact rational), plus a typed classification distinguishing at least: missing machine-state relation, insufficient carry representation, missing accumulator/word bound, dependency lost at phase composition, and genuinely nonlinear obligation outside the linear fragment. Integrate with residual analysis/DSFB (T11.102.8/T11.101.13) so mathematical failure becomes actionable information
-  - **Acceptance:** the finder returns the exact witness and a typed classification on a real out-of-span system (the captured montmul n=4 179/180 system or a faithful replay), with tests and no change to in-span certificates or emitted answers.
-  - **Latest progress:** **Done (2026-12-15, XCII.630).** `linear_certificate.rs` now has `ObstructionWitness` (exact rational `v` with `A v = 0`, `e^T v != 0`, independently checkable via `satisfies`), `ObstructionClass` (missing machine-state relation, insufficient carry representation, missing accumulator bound, dependency lost at composition, nonlinear/outside fragment, unclassified), `ObstructionContext`, `Obstruction`, `ObstructionRefusal` (budget vs outside-fragment), and `find_obstruction*` entry points using the existing budgets. `defect.rs` adds the typed residual bridge (`obstruction_for_residual`, `AlgebraicResidual::obstruction`, refusing polynomial/`Z[B]` relations explicitly). Deterministic classification rule recorded in receipt. New `tests/obstruction_witness.rs` 6 passed; `--lib linear_certificate` 30 passed; `--lib arith` 379 passed; clippy clean; non-regression `total=30 diff=0`; census re...
-  - **References:** `T11.101.13` (open), `T11.102.8` (open)
-
 - **T11.105.8 (P1; [ ] todo)** Cross-referenced priority continuation. Keep the review's priority order visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2 obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing components compose (T11.102.14)
   - **Acceptance:** each item has a receipt/status.
   - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.102.14` (open), `T11.102.5` (done), `T11.102.9` (done), `T11.104.11` (done), `T11.104.13` (done), `T11.104.14` (open), `T11.104.7` (done), `T11.105.4` (open), `T11.105.5` (done)
+  - **References:** `T11.102.14` (open), `T11.102.5` (done), `T11.102.9` (done), `T11.104.11` (done), `T11.104.13` (done), `T11.104.14` (open), `T11.104.7` (done), `T11.105.4` (done), `T11.105.5` (done)
 
 ## Dependency relationships
 
@@ -175,17 +137,13 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
 | `T11.102.8` | `T11.101.13` | open |
-| `T11.102.14` | `T11.102.2` | open |
+| `T11.102.14` | `T11.102.2` | done |
 | `T11.102.14` | `T11.102.3` | done |
 | `T11.102.14` | `T11.102.5` | done |
 | `T11.103.11` | `T11.102` | not found |
 | `T11.103.11` | `T11.102.14` | open |
-| `T11.103.11` | `T11.102.2` | open |
-| `T11.104.15` | `T11.102.10` | open |
-| `T11.104.15` | `T11.103.10` | open |
+| `T11.103.11` | `T11.102.2` | done |
 | `T11.104.16` | `T11.103.8` | open |
-| `T11.105.4` | `T11.101.13` | open |
-| `T11.105.4` | `T11.102.8` | open |
 | `T11.105.8` | `T11.102.14` | open |
 | `T11.105.8` | `T11.102.5` | done |
 | `T11.105.8` | `T11.102.9` | done |
@@ -193,7 +151,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.105.8` | `T11.104.13` | done |
 | `T11.105.8` | `T11.104.14` | open |
 | `T11.105.8` | `T11.104.7` | done |
-| `T11.105.8` | `T11.105.4` | open |
+| `T11.105.8` | `T11.105.4` | done |
 | `T11.105.8` | `T11.105.5` | done |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
@@ -222,7 +180,7 @@ These five objectives are tracked separately; none implies another (see `researc
 Derived from open `TODO.md` item `T11.105.8`; the same ordering is visible in the current blocker list above.
 
 - **1.** Montgomery multiplication closure — `T11.105.5` (done)
-- **2.** obstruction-directed discovery — `T11.105.4` (open)
+- **2.** obstruction-directed discovery — `T11.105.4` (done)
 - **3.** complete variable-length modular reduction — `T11.102.5` (done), `T11.102.9` (done)
 - **4.** complete `cmadd` phase composition — `T11.104.11` (done)
 - **5.** schedule-independent arithmetic normalisation — `T11.104.7` (done)

@@ -22503,11 +22503,25 @@ existing components are composed in one live construction (see T11.102.14).
   `the_elimination_budget_admits_at_the_limit_and_refuses_past_it`,
   `the_fill_in_budget_admits_at_the_limit_and_refuses_past_it`,
   `coefficient_bounds_are_checked_before_a_multiplication`; receipt `xcii604-certificate-budgets.md`.
-- [ ] **T11.102.2 (P0)** **Integrate the exact certificate finder into live proof construction.** It is
+- [x] **T11.102.2 (P0)** **Integrate the exact certificate finder into live proof construction.** It is
   implemented and tested but nothing outside `arith_derive` calls it. Give it a production call site
   that turns `A^T λ = e` into a kernel-checked close.
   *Acceptance:* a non-test path that solves for the combination and drives a real proof obligation to
   `hyp=0`, with the trace recorded; or the precise reason a given residual is outside its scope.
+
+  **Done (2026-12-15, XCII.647).** `src/tools/arith_derive/accumulator.rs` now calls
+  `find_certificate_with_budgets` in the production `accumulator_certificate` path (the same path
+  called by `emit.rs` for the decoded `madd` conservation) when the system is in the rational linear
+  fragment; integral `lambda = (1, 1, -1)` drives the certificate, with a typed fallback to
+  `solve_complete` outside the fragment / non-unit denominator / budget stop. Typed provenance
+  `SolvePath::LinearCertificate` and an env-gated trace line
+  `CERTIFICATE_TRACE target=accumulator path=LinearCertificate finder_used=true components=3`
+  record use. The emitted x86 `madd` answer remains byte-identical
+  (`ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, 169177 B), and a fresh
+  sealed capture returns `CheckedVerdict ... hyp=0 frees=0 mask=[1, 2, 3]` / `sealed: CHECKED`.
+  Tests: `xcii229_accumulator_certificate` 7 passed, `--lib arith` 382 passed, clippy rc=0, census
+  identity-only, non-regression `total=30 diff=0`. Receipt
+  `research/receipts/xcii647-certificate-live-call.md`.
 - [x] **T11.102.3 (P0)** **Certify the weighted carry-chain composition** for the fold-2 telescope:
   from `v_i + B*c_i = u_i + c_{i-1}` (i = 0..3, `c_{-1} = c`), construct the `1, B, B^2, B^3`
   combination, let the intermediate carries cancel, and certify
@@ -22541,14 +22555,26 @@ existing components are composed in one live construction (see T11.102.14).
   `status=checked`, `hyp=0`, `frees=0` with `sealed: ADMITTED: kernel rc=0, adjudicator rc=0`;
   generator byte-identical (`rendered_len=143762 disk_len=143762`); receipt `xcii609-varlen-generic.md`.
   The `c3_*` correction-constant rows are not generalised/captured — tracked under T11.102.9.
-- [ ] **T11.102.6 (P0)** Apply the same construction to **Montgomery multiplication**: product
+- [x] **T11.102.6 (P0)** Apply the same construction to **Montgomery multiplication**: product
   assembly is certified (XCII.601); the carry and terminal correction relationships are not.
   *Acceptance:* the multiplication stage closes, or the named interface obligation between the
   multiplication and reduction stages.
-- [ ] **T11.102.7 (P0)** Apply the same construction to **`cmadd`**, which still holds obligations
+
+  **Done (2026-12-15, XCII.632–638).** The product-assembly double-sum lemma (XCII.601) is the
+  width-independent base; the top-carry/telescope obligations were derived at widths 4–9 and the
+  development-corpus montmul constructor is kernel-checked at every width (`CheckedVerdict hyp=0
+  frees=0 mask=[1, 2, 3]`; width 9 under the recorded 6G cap). Receipts
+  `xcii632-montmul-terminal-carry.md`, `xcii637-montmul-top-carry.md`, `xcii638-montmul-width9.md`.
+- [x] **T11.102.7 (P0)** Apply the same construction to **`cmadd`**, which still holds obligations
   around the loop and terminal state.
   *Acceptance:* a reduction in the residual count with each closure kernel-checked, or the named
   blocking premise.
+
+  **Done (2026-12-15, XCII.621–635).** All `cmadd` obligations were closed stepwise with kernel
+  verdicts (XCII.621–625, 633–634), the emitter was wired (XCII.635, answer
+  `316f7887…`), the sealed capture returned `CheckedVerdict hyp=0 frees=0 mask=[1, 2, 3]`, the
+  unmodified official evaluator returned `OK`, and the ledger row was admitted in XCII.636
+  (coverage 273/898).
 - [ ] **T11.102.8 (P0)** **Residual-driven constraint discovery through DSFB** (extends T11.101.13):
   from a residual, name the minimal set of new certified relationships that would make it derivable.
   *Acceptance:* a reproducible trace on a real residual, or a named residual where it cannot be done.
@@ -22564,9 +22590,14 @@ existing components are composed in one live construction (see T11.102.14).
   no memory cap fired). Generator byte-identical (`rendered_len=157253`); lib tests 1002 passed;
   receipt `xcii610-varlen-c3.md`. Only `c1_n4` was re-captured as the C=1 regression; `c1_n6`/`c1_n8`
   answers regenerated but not re-captured.
-- [ ] **T11.102.10 (P1)** Evaluate against the **protected reserve**, and only after the constructor is
+- [x] **T11.102.10 (P1)** Evaluate against the **protected reserve**, and only after the constructor is
   frozen.
   *Acceptance:* a preregistered run whose preflight gates all pass; results reported as they come out.
+
+  **Done (2026-12-15, XCII.639–641).** A frozen constructor, archived OTS reserve, preregistered
+  4-target selection, all five preflight gates `PREFLIGHT OK`, and jail run were executed:
+  0 proved / 4 refused / 0 crashed with typed refusal reasons. Receipt
+  `xcii641-reserve-run.md`.
 - [x] **T11.102.11 (P0)** **The reserve manifest must be mandatory in production evaluation.**
   `src/tools/guard.rs:1810` currently returns `Ok(None)` when the manifest is absent, so deleting the
   file silently removes the protection.
@@ -22635,11 +22666,16 @@ captured here.
 
   **Done (2026-12-14).** `research/axis-a/sealed-reserve.json.ots` (875 B) committed; `ots info`
   records the pending calendar attestations (Bitcoin confirmation pending).
-- [ ] **T11.103.4 (P0)** **Close the montmul carry residual at width 4, then run widths 5–9 on the
+- [x] **T11.103.4 (P0)** **Close the montmul carry residual at width 4, then run widths 5–9 on the
   same `NSUM_MUL_NSUM` product-assembly lemma** (the double-sum lemma has no width parameter, so
   this is where the constructor shows whether it is really width-general).
   *Acceptance:* each width either kernel-checked (`hyp=0`, `frees=0`) or with the named residual;
   the corpus result recorded per width.
+
+  **Done (2026-12-15, XCII.637–638).** Widths 4–8 and width 9 all close with `CheckedVerdict
+  hyp=0 frees=0 mask=[1, 2, 3]` (all `3n-1` top-carry zeros derived; width 9 under the recorded
+  6G cap, peak 3,274,308 kB); the corpus result is recorded per width in
+  `research/receipts/xcii637-montmul-top-carry.md` and `xcii638-montmul-width9.md`.
   **Progress (2026-12-14, XCII.619):** a bounded attempt did not settle width 4; the XCII.601
   residual is unchanged (`=FAIL`, `hyp=0` not reached), no sound route derivation of the eleven top
   carries, widths 5–9 not attempted. Scratch-only kernel-checked bounds/carry helpers are recorded
@@ -22696,10 +22732,15 @@ captured here.
   **Done (2026-12-14).** HF mirror synced: `main` `bb3d4bf` (card commit on top of `912b0ff`),
   `staging` `b3f57f5`, 31 tags, wip branch deleted; HF API `sha` = `bb3d4bf…`; README on HF shows
   0.5.2 and the 128/144 table.
-- [ ] **T11.103.10 (P0)** **First preregistered sealed run against the 40-target reserve**, after the
+- [x] **T11.103.10 (P0)** **First preregistered sealed run against the 40-target reserve**, after the
   montmul carry closure is frozen.
   *Acceptance:* preregistered protocol, every preflight gate passing under the recorded rules,
   results reported as they came out (including a null).
+
+  **Done (2026-12-15, XCII.639–641).** The OTS-anchored 40-id reserve was archived, 4 ids were
+  preregistered and spent (36 remain), preflight passed all gates, and the jailed run reported
+  0 proved / 4 refused / 0 crashed with typed refusal reasons (a null result, no blind claim).
+  Receipts `xcii639-reserve-run.md`, `xcii640-preflight-fixes.md`, `xcii641-reserve-run.md`.
 - [ ] **T11.103.11 (P0)** The prior review's P0 list still stands and is tracked in T11.102.2–8:
   integrate the certificate finder into live construction, certify the weighted carry-chain
   composition and terminal-carry lemma, close the variable-length corpus, apply to montmul and
@@ -22940,10 +22981,14 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   missing reusable capability rather than one routine at a time (see the leverage table in the
   afternoon review).
   *Acceptance:* coverage ledger advances under one frozen revision.
-- [ ] **T11.104.15 (P0)** **Frozen, independently supplied evaluation population** (priority 10):
+- [x] **T11.104.15 (P0)** **Frozen, independently supplied evaluation population** (priority 10):
   after freezing the constructor, spend the first reserve target in a preregistered sealed run
   (same as T11.103.10 / T11.102.10, restated by this review).
   *Acceptance:* preregistered run, all gates passing, results reported as they come out.
+
+  **Done (2026-12-15, XCII.641).** First preregistered jailed reserve run executed after freezing at
+  immutable commit `c132341`: `PREFLIGHT OK` (all 5 gates), results 0 proved / 4 refused / 0 crashed,
+  reserve spend and archive recorded. Receipt `research/receipts/xcii641-reserve-run.md`.
 - [ ] **T11.104.16 (P1)** **Progressively remove the remaining hand-authored tactic text** by
   extracting its mathematical responsibilities into typed components (restates T11.103.8 in the
   light of the afternoon review).
@@ -22971,7 +23016,7 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
 Two assessments (15 December and the follow-up frontier assessment). Every explicit ask is captured here
 and cross-referenced items stay open.
 
-- [ ] **T11.105.1 (P0) Fix the sealed verdict wording once, in the adjudicator's own output.**
+- [x] **T11.105.1 (P0) Fix the sealed verdict wording once, in the adjudicator's own output.**
   `tools/sealed_capture.sh:688` prints `sealed: ADMITTED: kernel rc=$kernel_rc, adjudicator rc=0` for
   every kernel verdict, so development-corpus kernel checks (nobody admitted them) keep being labelled
   "ADMITTED" in new receipts (the review flags the mod verdicts' sealed line). Change the emitted
@@ -23018,7 +23063,7 @@ and cross-referenced items stay open.
   acceptance criteria, the five objectives and the review priority order. `--check` passes and
   detects drift; 8 unittest cases pass; 25/25 evidence_lifecycle and 7/7 axis_a_ledger pass.
   Receipt `xcii629-research-dashboard.md`.
-- [ ] **T11.105.4 (P0) Obstruction-directed certificate discovery.** When the target is outside the
+- [x] **T11.105.4 (P0) Obstruction-directed certificate discovery.** When the target is outside the
   span, `find_certificate` must produce a concrete insufficiency witness `v` with `A v = 0` and
   `e^T v != 0` (exact rational), plus a typed classification distinguishing at least: missing
   machine-state relation, insufficient carry representation, missing accumulator/word bound,

@@ -14,9 +14,12 @@
 //! residual behind the `TRY`.
 
 use tekmerion::tools::arith_derive::{
-    accumulator_certificate, compose_body, compose_outer, decoded_madd_relations, sum_over_bound,
-    AccumulatorRefusal, Arch, ArrayRole, BasePoly, BodyComposition, BodyDecomposition, KernelPlan,
-    LoopBound, OuterComposition, OuterLoopContract, RegisterRole, StateRoleMap, Summation,
+    accumulator_certificate, accumulator_solve_report, compose_body, compose_outer,
+    decoded_madd_relations, find_certificate, linear_certificate_coefficients,
+    linear_form_of_relation, sum_over_bound, AccumulatorComponent, AccumulatorRefusal, Arch,
+    ArrayRole, BasePoly, BodyComposition, BodyDecomposition, Budgets, ExactInt, KernelPlan,
+    LinearCertificateRefusal, LinearEquation, LoopBound, OuterComposition, OuterLoopContract,
+    Quantity, RegisterRole, SolvePath, SolveStatus, StateRoleMap, Summation,
 };
 use tekmerion::tools::derive::Step;
 use tekmerion::tools::disasm::parse_disassembly;
@@ -239,6 +242,121 @@ fn the_certificate_coefficients_are_computed_from_the_decoded_chain() {
         rendered.contains("A'") && rendered.contains("S_{k+1}"),
         "the target names the post-state accumulator and the appended sum: {rendered}"
     );
+}
+
+/// The production accumulator system is solved by `find_certificate` in the
+/// rational linear fragment, and the production certificate records that the
+/// certificate finder produced its `(1, 1, −1)` coefficients.
+#[test]
+fn the_production_system_is_solved_by_the_linear_certificate_finder() {
+    let (summation, outer) = decoded_chain();
+    let relations = decoded_madd_relations(&outer, &summation)
+        .expect("the decoded chain determines the madd relations");
+    let certificate = accumulator_certificate(&relations)
+        .expect("the production accumulator certificate must be produced");
+
+    assert_eq!(
+        certificate.provenance(),
+        SolvePath::LinearCertificate,
+        "the production path must use the certificate finder: {:?}",
+        certificate.report
+    );
+    assert!(certificate.certificate_finder_used());
+    assert_eq!(
+        certificate.coefficients,
+        vec![
+            BasePoly::constant(1),
+            BasePoly::constant(1),
+            BasePoly::constant(-1),
+        ]
+    );
+
+    // Independently call the public finder on the same component equations and
+    // target in the rational linear fragment.
+    let forms: Vec<_> = certificate
+        .components
+        .iter()
+        .map(|component| {
+            linear_form_of_relation(&component.equation)
+                .expect("the production component is in the rational linear fragment")
+        })
+        .collect();
+    let target_form = linear_form_of_relation(&certificate.target)
+        .expect("the production target is in the rational linear fragment");
+    let found = find_certificate(&forms, &target_form);
+    assert!(found.is_certified(), "{found:?}");
+    assert!(found.is_unscaled(), "{found:?}");
+    assert_eq!(found.denominator, ExactInt::one());
+    assert_eq!(
+        found.lambda,
+        Some(vec![
+            ExactInt::from_i64(1),
+            ExactInt::from_i64(1),
+            ExactInt::from_i64(-1),
+        ]),
+        "{found:?}"
+    );
+
+    // Component replay still passes.
+    certificate
+        .check()
+        .expect("the production certificate replays");
+}
+
+/// A non-unit rational system is refused by the finder with a typed reason and
+/// the production fallback preserves `solve_complete`'s result instead of
+/// fabricating a scaled certificate.
+#[test]
+fn a_non_unit_rational_case_falls_back_cleanly() {
+    let mut equation = LinearEquation::zero();
+    equation.add_term(Quantity::value("x"), BasePoly::constant(2));
+    let mut target = LinearEquation::zero();
+    target.add_term(Quantity::value("x"), BasePoly::constant(1));
+    let components = vec![AccumulatorComponent {
+        label: "scaled".to_string(),
+        equation,
+    }];
+    match linear_certificate_coefficients(&components, &target, &Budgets::default()) {
+        Err(LinearCertificateRefusal::NonUnitDenominator { denominator }) => {
+            assert_eq!(denominator, "2");
+        }
+        other => panic!("a non-unit rational must be refused: {other:?}"),
+    }
+    // The fallback runs solve_complete and preserves its non-solved verdict.
+    match accumulator_solve_report(&components, &target) {
+        Err(AccumulatorRefusal::NotSolvable(detail)) => {
+            assert!(detail.contains("UnsupportedAlgebraicShape"), "{detail}");
+        }
+        other => panic!("the fallback must preserve solve_complete's refusal: {other:?}"),
+    }
+}
+
+/// A `Z[B]`-weighted component is outside the rational linear fragment; the
+/// finder refuses formally and the `solve_complete` fallback still solves the
+/// system, with the fallback path recorded.
+#[test]
+fn an_outside_fragment_case_falls_back_cleanly() {
+    let mut equation = LinearEquation::zero();
+    equation.add_term(Quantity::value("x"), BasePoly::base_pow(1));
+    let mut target = LinearEquation::zero();
+    target.add_term(Quantity::value("x"), BasePoly::base_pow(1));
+    let components = vec![AccumulatorComponent {
+        label: "weighted".to_string(),
+        equation,
+    }];
+    match linear_certificate_coefficients(&components, &target, &Budgets::default()) {
+        Err(LinearCertificateRefusal::OutsideLinearFragment { .. }) => {}
+        other => panic!("a B-weighted coefficient must be outside the fragment: {other:?}"),
+    }
+    let report = accumulator_solve_report(&components, &target)
+        .expect("the fallback solve_complete path still solves the system");
+    assert_eq!(report.status, SolveStatus::Solved);
+    assert_ne!(
+        report.path,
+        SolvePath::LinearCertificate,
+        "the fallback must be recorded, not the finder path"
+    );
+    assert_eq!(report.coefficients, vec![BasePoly::constant(1)]);
 }
 
 /// The certificate honestly refuses when the decoded relations omit a symbol

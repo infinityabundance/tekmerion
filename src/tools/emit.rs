@@ -18411,6 +18411,16 @@ fn accumulator_driver(
     let Ok(certificate) = arith_derive::accumulator_certificate(&relations) else {
         return template(false);
     };
+    // Trace hook only: gated on an env var and written to stderr, so the
+    // default stdout and the emitted answer bytes are unchanged.
+    if std::env::var_os("TEKMERION_CERT_TRACE").is_some() {
+        eprintln!(
+            "CERTIFICATE_TRACE target=accumulator path={:?} finder_used={} components={}",
+            certificate.provenance(),
+            certificate.certificate_finder_used(),
+            certificate.components.len()
+        );
+    }
     if certificate.coefficients != expected {
         return template(false);
     }

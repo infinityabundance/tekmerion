@@ -303,7 +303,7 @@ fn the_accumulator_identity_has_constant_coefficients() {
     assert!(
         matches!(
             report.path,
-            SolvePath::Greedy | SolvePath::GreedyThenBareiss
+            SolvePath::Greedy | SolvePath::GreedyThenBareiss | SolvePath::LinearCertificate
         ),
         "unexpected solve path: {report:?}"
     );

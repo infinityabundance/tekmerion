@@ -98,6 +98,11 @@ pub enum SolvePath {
     Bareiss,
     /// Greedy ran first and failed; Bareiss then produced the outcome.
     GreedyThenBareiss,
+    /// The exact rational linear-certificate finder
+    /// ([`super::linear_certificate::find_certificate_with_budgets`]) produced
+    /// the coefficients.  [`solve_complete`] itself never returns this path; a
+    /// caller that delegates to the finder records it on the report it builds.
+    LinearCertificate,
 }
 
 /// A separating-functional obstruction certificate.
