@@ -7,32 +7,27 @@
     "remote": "https://gitea.com/riaandebeer/tekmerion.git",
     "role": "canonical unrewritten history; receipts and evidence cite these hashes",
     "staging_ref": "refs/heads/staging",
-    "main_ref": "refs/heads/main",
-    "staging": "c894bb0453af83f9f7546cb8ebca48c372d5432f",
-    "main": "63b139e1ba3cb55061f3380886135f22b8dac44c"
+    "main_ref": "refs/heads/main"
   },
   "hf_mirror": {
     "remote": "https://huggingface.co/riaandebeer/tekmerion",
     "role": "primary public publishing surface; deterministic rewritten mirror",
     "staging_ref": "refs/heads/staging",
     "main_ref": "refs/remotes/hf/main",
-    "staging": "14303b7291edef3b5f2aee53e046db5491e1e000",
-    "main": "311614bde397b411b02b4ecd71784a9017a17c90",
     "main_is_snapshot": true
   },
-  "current_heads": {
-    "staging": {
-      "canonical": "c894bb0453af83f9f7546cb8ebca48c372d5432f",
-      "hf": "14303b7291edef3b5f2aee53e046db5491e1e000",
-      "mapping_basis": "one-to-one by position in `git rev-list --reverse` order (both histories have 1470 commits)"
-    },
-    "main": {
-      "canonical": "63b139e1ba3cb55061f3380886135f22b8dac44c",
-      "hf": "311614bde397b411b02b4ecd71784a9017a17c90",
-      "mapping_basis": "HF main is a snapshot commit outside the staging one-to-one map; its tree equals the HF filtered tree of the mirror staging commit mapped from canonical main, verified by tree hash equality",
-      "hf_staging_equivalent": "56d7b274f331ccf90d72d4cb15f695a4d03a7090",
-      "tree_equals_filtered_canonical_tree": true
-    }
+  "mapped_through": {
+    "canonical": "2269f8c28efaaab2ce1ed98fec160f713662d468",
+    "hf": "f678fd5a76e35c254264789b02e37bd4d70a1588",
+    "position": 1474,
+    "note": "pairs map the prefix through this commit; --check still verifies all later commits one-to-one by subject/parent chain, allowing a trailing map-update metadata commit without a self-referential hash"
+  },
+  "main_mapping": {
+    "canonical_main_ref": "refs/heads/main",
+    "mirror_main_ref": "refs/remotes/hf/main",
+    "mapping_basis": "HF main is a snapshot commit outside the staging one-to-one map; its tree equals the HF filtered tree of the mirror staging commit mapped from canonical main, verified by tree hash equality at check time",
+    "tree_equals_filtered_canonical_tree": true,
+    "main_is_snapshot": true
   },
   "generated_by": "tools/hf_mirror_map.py",
   "regenerate": "python3 tools/hf_mirror_map.py",
@@ -44,12 +39,12 @@
     "Co-authored-by trailers stripped"
   ],
   "notes": [
-    "Every pair is one-to-one by position in `git rev-list --reverse` order; the two staging histories have equal counts (1470).",
+    "Every pair is one-to-one by position in `git rev-list --reverse` order; the two staging histories have equal counts and their tail commits are checked structurally even when trailing the mapped anchor.",
     "Commit subjects match one-to-one and parent chains align; mirror commit bodies may differ where Co-authored-by trailers were stripped.",
     "Mirror commits have normalised author/committer identity, normalised message bodies with trailers stripped, and LFS/removed-blob filters applied, so their hashes differ from canonical hashes by design.",
     "Canonical history is never rewritten; rewrites happen only on the HF mirror and are recorded/mapped here (decision record research/decisions/0001-canonical-history-and-mirror-provenance.md)."
   ],
-  "pairs_count": 1470,
+  "pairs_count": 1475,
   "pairs": [
     {
       "canonical": "3b453ca445cd87872ba7ec5b3f7d3130fb749ecd",
@@ -5930,6 +5925,26 @@
     {
       "canonical": "c894bb0453af83f9f7546cb8ebca48c372d5432f",
       "hf": "14303b7291edef3b5f2aee53e046db5491e1e000"
+    },
+    {
+      "canonical": "4709c6d529d21211c2e5ef6396a57a413ff9a48c",
+      "hf": "5d9819eef4398b58aa28b0a14d7ba34facc22288"
+    },
+    {
+      "canonical": "16c3f94561ea826f0d30fc1f426319017b66bf37",
+      "hf": "aef3a6f2ee8cfcb74892591dc2c99143add89668"
+    },
+    {
+      "canonical": "cd52c9ae79fd036e941b256c2dca1f13b85e3a71",
+      "hf": "b896ffa65e4376572ea4aa179ac0b95244a1755b"
+    },
+    {
+      "canonical": "e8e44892f3f81e9c74feaa95d5186d4d91e743db",
+      "hf": "0ceff6b104fa07c704a93bd283b53dba37313540"
+    },
+    {
+      "canonical": "2269f8c28efaaab2ce1ed98fec160f713662d468",
+      "hf": "f678fd5a76e35c254264789b02e37bd4d70a1588"
     }
   ]
 }

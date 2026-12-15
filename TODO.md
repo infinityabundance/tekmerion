@@ -23471,7 +23471,7 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   standard math/techniques not claimed novel; no frontier-superiority claim;
   unverified items (IsaSAT/GRAT/Vale/STOKE/LFSC) explicitly omitted.
 
-- [ ] **T11.106.9 (P0) Update documentation, release and publish.**
+- [x] **T11.106.9 (P0) Update documentation, release and publish.**
   Regenerate dashboard/CLAIMS/current-emission/README/CHANGELOG, bump version if
   warranted, merge `staging` to `main`, tag the release, sync Hugging Face as the
   primary surface with only `main` and `staging` and single author
@@ -23479,6 +23479,20 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   are available. *Acceptance:* HF API reports only two branches and the current
   tree; crate published (or exact credential blocker recorded); `main` and
   `staging` pushed; docs consistent with canonical ledger.
+
+  **Done (2026-12-15, XCII.659 / XCII.660).** Version **0.5.4** prepared, suite green
+  (full `cargo test` all targets pass; provenance profile audit refreshed through its
+  generator; clippy rc=0), census refreshed (identity columns only, 274 rows; matches
+  yes 228 / no 46), README/CHANGELOG/dashboard/CLAIMS updated, release engine rebuilt
+  and refrozen. Canonical release commit `e8e4489` tagged annotated `v0.5.4`, merged
+  to `main`; **crate `tekmerion 0.5.4` published on crates.io** (`Published tekmerion
+  v0.5.4 at registry crates-io`). Pushed to Gitea/Bitbucket secondary; Hugging Face
+  primary synced with exactly `main` (snapshot `a386552a`, Release 0.5.4) and
+  `staging` (`0ceff6b1`), single author `riaandebeer`. Map tool anchored
+  (`2269f8c` → HF `f678fd5a`, 1475 pairs) and re-stamped (`.ots` sha `0b0187c5…`),
+  7 map tests pass. Coverage unchanged at **274/898 (30.51%)**; no new row or
+  synthesis claim; Rust refinement remains conditional on A1–A11/G3. Post-release
+  metadata commits after the tag are limited to the map/tool/receipt/docs sync.
 
 - [x] **T11.106.10 (P1) Already-landed prompt asks verified in-tree.**
   Branch cleanup (HF/Gitea/Bitbucket exactly `main` + `staging`, XCII.631);
