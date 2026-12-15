@@ -23032,6 +23032,12 @@ and cross-referenced items stay open.
   semantics, multiplication and squaring, Montgomery multiplication and reduction, and
   variable-length modular arithmetic. *Acceptance:* a recorded capability matrix and at least one new
   family/arch/width instance kernel-checked (or named residual per axis).
+
+  **Progress (2026-12-15, XCII.642).** First new-axis attempts: x86 `lg` n4 and `adx` n4 both
+  refused with `Failure("NO_TAC")` at the tactic stage (1 unchanged residual goal each, no
+  `CheckedVerdict`, no cap fired; peak ~308 MB). Capability matrix and verbatim outputs in
+  `research/receipts/xcii642-mont-family-x86.md`; widths 5–9 not attempted after the shared
+  early residual. Next axis: ARM special-form `sfs15`/`sfs32` families.
 - [x] **T11.105.7 (P1) Keep the public snapshot current.** The review still sees HF revision
   `bf333ba` (0.5.2, 1,409 commits). Sync the Hugging Face mirror to the current staging commit
   including README, CHANGELOG and dashboard once the dashboard/changelog fixes land. *Acceptance:* HF
