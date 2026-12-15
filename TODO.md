@@ -22831,6 +22831,12 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   `x = z` also overwrites earlier limbs). Six more helper lemmas kernel-checked (`hyps=0`, mask
   `1,2,3`); the repair answer did not reach the tactic run because the added cross-array non-overlap
   helper failed `tryfind`. Residual stays 5. Receipt `xcii622-cmadd-preservation.md`.
+  **Progress (2026-12-14, XCII.623):** residual 5 → 4. `CMADD_LIMBS_NONOVERLAPPING_CROSS`
+  fixed, `CMADD_BIGNUM_NSUM` kernel-checked, source-suffix conjunct added to the principal invariant and
+  discharged in principal initialisation and preservation; principal preservation (45→78)
+  kernel-closed in a scratch answer (`.bench/xcii623/main.answer`, run 17: 4 subgoals, kernel rc=0).
+  Remaining: tail preservation, tail initialisation, tail boundary, `MIN p n = 1`. Receipt
+  `xcii623-cmadd-preservation-fix.md`.
 - [x] **T11.104.12 (P1)** **Eliminate the remaining `madd` evidence-admission discrepancy**
   (priority 7): the accepted-identity audit names a different answer than the sealed capture;
   resolve it or record why it cannot be resolved.
