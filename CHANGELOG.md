@@ -164,11 +164,30 @@ no row for it and were outside XCII.571's write scope, so the canonical fold rep
   refactor, the zero-trip carrier and the branch normalisation); no schedule variant remains
   unclosed; instruction substitution (`xor r,r`↔`mov r,0`, `lea`→adds) is **50/50** emitted after the
   `lea` normalisation, the two-operand address build, the xor-only entry fix and the pointer-fact
-  derivation, and **50/50 are kernel-checked**. **All 150 variants are kernel-checked.** Five
+  derivation, and **50/50 are kernel-checked**. **All 150 variants are kernel-checked.**
+  **[SUPERSEDED — see the supersession note below: 123 individually checked variants and 27
+  unverified transfers.]** Five
   semantic controls per operator pass. **Scheduling, not register renaming, is the step that separates a template from a
   method.** The manifest pins `pass_close.rs` (`27ffd799…`) and the sweep-era emitter
   (`1f7170b5…`). Receipts `xcii464-register-mutations.md`, `xcii482-loop-identity-transfer.md`,
   `xcii483-schedule-independent-close.md`, `xcii510-copy-propagation.md`.
+
+  > **Supersession note (T11.105.2, 2026-12-15; documentation correction, no new research
+  > result).** The sentence “**All 150 variants are kernel-checked.**” above and the
+  > schedule-reordering “50/50 are kernel-checked” statement are **superseded**. The corrected
+  > accounting for the XCII.464 development population is **123 variants with a per-variant
+  > kernel verdict** and **27 schedule-reordering variants that are unverified transfers** of
+  > the standard answer `ac6c4c0e…` (recorded as `emitted-unchecked (transferred)`): register
+  > permutation 50 checked, schedule reordering 23 checked + 27 transferred, instruction
+  > substitution 50 checked. Measurement rule (XCII.542 verdict-transfer reconciliation): a
+  > variant counts as checked only when a transcript binds `status=checked`, `hyp=0`,
+  > `frees=0`, `axiom_mask=1,2,3` to that variant's own `object_sha256`; the 27 schedule rows
+  > had no per-variant verdict transcript and carried the standard-answer digest. Revision:
+  > XCII.464 development manifest of 150 variants, reconciled in XCII.542. The separate
+  > XCII.533 held-out seed is a two-phase blend of **125/150** checked at revision `12db16a`
+  > and must not be merged with the 123/150 development count. Receipts
+  > `research/receipts/xcii542-verdict-transfer.md` and
+  > `research/receipts/xcii533-heldout-seed.md`; current wording in `README.md`.
 
 ### Development tooling
 

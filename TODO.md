@@ -22935,12 +22935,17 @@ and cross-referenced items stay open.
   accepts both. New regression test `tests/test_sealed_verdict_wording.py` (4 tests) passes;
   `evidence_dimensions.py --self-test` 95 cases ok; `current_evidence.py --check` 272/0/0;
   `evidence_lifecycle` 25/25. Receipt `xcii628-sealed-checked-wording.md`.
-- [ ] **T11.105.2 (P0) Mark the superseded `All 150 variants are kernel-checked` claim in
+- [x] **T11.105.2 (P0) Mark the superseded `All 150 variants are kernel-checked` claim in
   `CHANGELOG.md`.** The corrected accounting (XCII.533) is 123 individually checked variants and 27
   unverified transfers (the updated README distinguishes them). Append an explicit supersession note
   at the old claim. *Acceptance:* the old claim is visibly marked superseded with the corrected counts
   and receipt pointer; the historical text is retained.
-- [ ] **T11.105.3 (P0) Machine-generated research dashboard and canonical current CLAIMS metrics.**
+
+  **Done (2026-12-15, XCII.629).** `CHANGELOG.md` now marks the old claim `[SUPERSEDED]` with a
+  blockquote supersession note: 123 variants with per-variant kernel verdicts and 27 unverified
+  schedule transfers (register permutation 50, schedule 23 checked + 27 transferred, substitution
+  50); XCII.542/XCI.533 distinction recorded; historical text retained. No research result claimed.
+- [x] **T11.105.3 (P0) Machine-generated research dashboard and canonical current CLAIMS metrics.**
   `TODO.md` is 1.75 MB and `research/CLAIMS.md` still reports the older 256-task population. Add a
   generator (`tools/research_dashboard.py`) deriving from canonical sources
   (`research/axis-a/coverage-summary.json`, `current-emission.csv`, `evidence-dimensions.csv`,
@@ -22952,6 +22957,15 @@ and cross-referenced items stay open.
   objectives (coverage, generality, efficiency, soundness, assurance) and the review's priority
   ordering. *Acceptance:* the dashboard regenerates deterministically from the canonical ledger; no
   hand-typed current counts; CLAIMS current metrics match 272/898; a check fails if either drifts.
+
+  **Done (2026-12-15, XCII.629).** `tools/research_dashboard.py` deterministically generates
+  `research/DASHBOARD.md` + `research/dashboard.json` from the ledger/census/evidence/exposure/TODO
+  sources, and inserts a generated current-metrics block at the top of `research/CLAIMS.md` (now
+  272/898, 626 unsupported, ARM 128/463, x86 144/435, etc., historical 256 statements
+  revision-labelled). Includes active P0/P1 blockers (26), cross-reference dependency edges (25),
+  acceptance criteria, the five objectives and the review priority order. `--check` passes and
+  detects drift; 8 unittest cases pass; 25/25 evidence_lifecycle and 7/7 axis_a_ledger pass.
+  Receipt `xcii629-research-dashboard.md`.
 - [ ] **T11.105.4 (P0) Obstruction-directed certificate discovery.** When the target is outside the
   span, `find_certificate` must produce a concrete insufficiency witness `v` with `A v = 0` and
   `e^T v != 0` (exact rational), plus a typed classification distinguishing at least: missing

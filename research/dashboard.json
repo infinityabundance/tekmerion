@@ -1,0 +1,1235 @@
+{
+  "bridge_dependencies": {
+    "aggregate": {
+      "accepted_count": 166,
+      "accepted_sum_kept_bytes": 563981,
+      "accepted_sum_kept_phrases": 858,
+      "accepted_sum_total_bytes": 51666338,
+      "accepted_sum_total_phrases": 57436,
+      "distinct_kept_names": 278,
+      "nonzero_kept_count": 4,
+      "refused_count": 44,
+      "task_count": 210,
+      "total_bytes": 311243,
+      "total_phrases": 346
+    },
+    "schema": "tekmerion.bridge-dependencies.v1",
+    "source": {
+      "bridge": "tools/bridge.ml",
+      "coverage": "research/axis-a/coverage.csv",
+      "heldout": "research/axis-a/heldout-reemission.json",
+      "rows": "generated"
+    },
+    "source_file": "research/axis-a/bridge-dependencies.json",
+    "task_count": 210,
+    "task_rows_with_kept_names": 4,
+    "task_rows_with_refusal": 44
+  },
+  "construction_records": [
+    {
+      "emitter_reproduces": true,
+      "evidence_count": 6,
+      "evidence_paths": [
+        "research/receipts/xcii403-madd-closure.md",
+        "tools/x86_madd_exit.capture.ml",
+        "research/receipts/xcii401-madd-carrier.md",
+        "research/receipts/xcii405-madd-emitter.md",
+        "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/bound-observation.json",
+        "research/receipts/xcii438-emitter-closing.md"
+      ],
+      "hand_choices_count": 1,
+      "independently_constructed": false,
+      "method": "hand-guided",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
+      "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    }
+  ],
+  "coverage": {
+    "accepted": 272,
+    "accepted_fraction": "30.29%",
+    "by_arch": {
+      "arm": {
+        "accepted": 128,
+        "official_failure": 0,
+        "superseded": 0,
+        "unsupported": 335
+      },
+      "x86": {
+        "accepted": 144,
+        "official_failure": 0,
+        "superseded": 0,
+        "unsupported": 291
+      }
+    },
+    "construction": {
+      "generated": 228,
+      "transplanted": 44,
+      "unrecorded": 0
+    },
+    "corpus": "s2n-bignum-bench v1.1 functional_correctness",
+    "derived_by_arch_accepted": {
+      "arm": 128,
+      "x86": 144
+    },
+    "official_failure": 0,
+    "provenance": {
+      "mixed": 71,
+      "ported": 78,
+      "structural": 123
+    },
+    "solver": {
+      "solver-assisted": 69,
+      "solver-free": 203
+    },
+    "sources": [
+      "research/axis-a/coverage-summary.json",
+      "research/axis-a/coverage.csv"
+    ],
+    "superseded": 0,
+    "total": 898,
+    "unsupported": 626
+  },
+  "disclosed": {
+    "decision": "XCII.591 disclosed development allow-list. These are unsupported benchmark rows from XCII.578's emission census, every one in an op family that already has accepted coverage. They contain a held-out marker, so develop mode refuses them as policy; this manifest discloses them for a development-only emission/capture measurement and makes no sealed claim about any row. Provenance and results: research/receipts/xcii591-disclosed-dev.md. The other 13 of the 82 have non-canonical ids (BIGNUM_A* / x86 _WINDOWS) that the spent grammar cannot represent; they are measured object-driven against their canonical object ids and listed in .bench/xcii591/nonrepresentable.json.",
+    "grammar_blocked_count": 13,
+    "note": "None of the 82 is a population-3 selected task or a *_CORE_CORRECT task (checked against research/sealed/population3/targets.json and .bench/problems.json). Proof text for every id stays unreadable.",
+    "permanent": true,
+    "source": "research/axis-a/disclosed-development-allowlist.json",
+    "spent_manifest_count": 69,
+    "spent_tasks": [
+      "arm.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT",
+      "arm.bignum_madd_n25519_alt.BIGNUM_MADD_N25519_ALT_CORRECT",
+      "arm.bignum_mod_m25519.BIGNUM_MOD_M25519_CORRECT",
+      "arm.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT",
+      "arm.bignum_mod_n25519.BIGNUM_MOD_N25519_CORRECT",
+      "arm.bignum_mod_n25519_4.BIGNUM_MOD_N25519_4_CORRECT",
+      "arm.bignum_mod_n256k1.BIGNUM_MOD_N256K1_CORRECT",
+      "arm.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT",
+      "arm.bignum_mod_nsm2.BIGNUM_MOD_NSM2_CORRECT",
+      "arm.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT",
+      "arm.bignum_mod_p25519_4.BIGNUM_MOD_P25519_4_CORRECT",
+      "arm.bignum_mod_p256k1.BIGNUM_MOD_P256K1_CORRECT",
+      "arm.bignum_mod_p256k1_4.BIGNUM_MOD_P256K1_4_CORRECT",
+      "arm.bignum_mod_sm2.BIGNUM_MOD_SM2_CORRECT",
+      "arm.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT",
+      "arm.bignum_montmul_p256k1.BIGNUM_MONTMUL_P256K1_CORRECT",
+      "arm.bignum_montmul_p256k1_alt.BIGNUM_MONTMUL_P256K1_ALT_CORRECT",
+      "arm.bignum_montmul_sm2.BIGNUM_MONTMUL_SM2_CORRECT",
+      "arm.bignum_montmul_sm2_alt.BIGNUM_MONTMUL_SM2_ALT_CORRECT",
+      "arm.bignum_montsqr_p256k1.BIGNUM_MONTSQR_P256K1_CORRECT",
+      "arm.bignum_montsqr_p256k1_alt.BIGNUM_MONTSQR_P256K1_ALT_CORRECT",
+      "arm.bignum_montsqr_sm2.BIGNUM_MONTSQR_SM2_CORRECT",
+      "arm.bignum_montsqr_sm2_alt.BIGNUM_MONTSQR_SM2_ALT_CORRECT",
+      "arm.bignum_mul_p25519.BIGNUM_MUL_P25519_CORRECT",
+      "arm.bignum_mul_p25519_alt.BIGNUM_MUL_P25519_ALT_CORRECT",
+      "arm.bignum_mul_p256k1.BIGNUM_MUL_P256K1_CORRECT",
+      "arm.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT",
+      "arm.bignum_optneg_p256k1.BIGNUM_OPTNEG_P256K1_CORRECT",
+      "arm.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+      "arm.bignum_sqr_p25519.BIGNUM_SQR_P25519_CORRECT",
+      "arm.bignum_sqr_p25519_alt.BIGNUM_SQR_P25519_ALT_CORRECT",
+      "arm.bignum_sqr_p256k1.BIGNUM_SQR_P256K1_CORRECT",
+      "x86.bignum_demont_p256k1.BIGNUM_DEMONT_P256K1_CORRECT",
+      "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT",
+      "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT",
+      "x86.bignum_madd_n25519_alt.BIGNUM_MADD_N25519_ALT_CORRECT",
+      "x86.bignum_mod_m25519.BIGNUM_MOD_M25519_CORRECT",
+      "x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT",
+      "x86.bignum_mod_n25519.BIGNUM_MOD_N25519_CORRECT",
+      "x86.bignum_mod_n25519_4.BIGNUM_MOD_N25519_4_CORRECT",
+      "x86.bignum_mod_n256k1.BIGNUM_MOD_N256K1_CORRECT",
+      "x86.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT",
+      "x86.bignum_mod_nsm2.BIGNUM_MOD_NSM2_CORRECT",
+      "x86.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT",
+      "x86.bignum_mod_nsm2_alt.BIGNUM_MOD_NSM2_ALT_CORRECT",
+      "x86.bignum_mod_p25519_4.BIGNUM_MOD_P25519_4_CORRECT",
+      "x86.bignum_mod_p256k1.BIGNUM_MOD_P256K1_CORRECT",
+      "x86.bignum_mod_p256k1_4.BIGNUM_MOD_P256K1_4_CORRECT",
+      "x86.bignum_mod_sm2.BIGNUM_MOD_SM2_CORRECT",
+      "x86.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT",
+      "x86.bignum_montmul_p256k1.BIGNUM_MONTMUL_P256K1_CORRECT",
+      "x86.bignum_montmul_p256k1_alt.BIGNUM_MONTMUL_P256K1_ALT_CORRECT",
+      "x86.bignum_montmul_sm2.BIGNUM_MONTMUL_SM2_CORRECT",
+      "x86.bignum_montmul_sm2_alt.BIGNUM_MONTMUL_SM2_ALT_CORRECT",
+      "x86.bignum_montsqr_p256k1.BIGNUM_MONTSQR_P256K1_CORRECT",
+      "x86.bignum_montsqr_p256k1_alt.BIGNUM_MONTSQR_P256K1_ALT_CORRECT",
+      "x86.bignum_montsqr_sm2.BIGNUM_MONTSQR_SM2_CORRECT",
+      "x86.bignum_montsqr_sm2_alt.BIGNUM_MONTSQR_SM2_ALT_CORRECT",
+      "x86.bignum_mul_p25519.BIGNUM_MUL_P25519_CORRECT",
+      "x86.bignum_mul_p25519_alt.BIGNUM_MUL_P25519_ALT_CORRECT",
+      "x86.bignum_mul_p256k1.BIGNUM_MUL_P256K1_CORRECT",
+      "x86.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT",
+      "x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT",
+      "x86.bignum_optneg_p256k1.BIGNUM_OPTNEG_P256K1_CORRECT",
+      "x86.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT",
+      "x86.bignum_sqr_p25519.BIGNUM_SQR_P25519_CORRECT",
+      "x86.bignum_sqr_p25519_alt.BIGNUM_SQR_P25519_ALT_CORRECT",
+      "x86.bignum_sqr_p256k1.BIGNUM_SQR_P256K1_CORRECT",
+      "x86.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT"
+    ],
+    "total_disclosed": 82
+  },
+  "emission": {
+    "compiler_revision": {
+      "43582332304905c8df657e1dad0d0f744ac334a0": 272
+    },
+    "emission_path": {
+      "standard": 272
+    },
+    "emitter_by_arch": {
+      "arm": {
+        "emitter_sha256": "159b5db62ee101698cce0a1c01d8b102095d4093e4baa4c1f4791a3ac514aa5d",
+        "rows": 128
+      },
+      "x86": {
+        "emitter_sha256": "0eef4a17dc670425325f6971c6a177c5209cb6e2e52e119b376abb67c14430db",
+        "rows": 144
+      }
+    },
+    "emitter_bytes_sha256": {
+      "0eef4a17dc670425325f6971c6a177c5209cb6e2e52e119b376abb67c14430db": 144,
+      "159b5db62ee101698cce0a1c01d8b102095d4093e4baa4c1f4791a3ac514aa5d": 128
+    },
+    "emitter_sha256": {
+      "0eef4a17dc670425325f6971c6a177c5209cb6e2e52e119b376abb67c14430db": 144,
+      "159b5db62ee101698cce0a1c01d8b102095d4093e4baa4c1f4791a3ac514aa5d": 128
+    },
+    "emitter_source_sha256": {
+      "2b9c052faf7b5078ae96785d03fec84bf56f4e0c949dfab738b4a96e89d16290": 272
+    },
+    "matches": {
+      "no": 46,
+      "yes": 226
+    },
+    "rows": 272,
+    "source": "research/axis-a/current-emission.csv"
+  },
+  "evidence": {
+    "counts": {
+      "artifact_bound": {
+        "yes": 272
+      },
+      "currently_admissible": {
+        "yes": 272
+      },
+      "currently_reproducible": {
+        "no": 46,
+        "yes": 226
+      },
+      "dependency_closed": {
+        "yes": 272
+      },
+      "engine_freeze_match": {
+        "no": 220,
+        "unknown": 33,
+        "yes": 19
+      },
+      "historically_accepted": {
+        "yes": 272
+      },
+      "independently_constructed": {
+        "no": 45,
+        "unknown": 227
+      },
+      "revoked": {
+        "no": 272
+      },
+      "statement_bound": {
+        "yes": 272
+      },
+      "valid_proof": {
+        "yes": 272
+      }
+    },
+    "record_completeness": {
+      "class_counts": {
+        "permanently-unrecorded": 231,
+        "policy-superseded": 15,
+        "recoverable-from-stored-bytes": 0
+      },
+      "components": 17,
+      "fully_complete_rows": 239,
+      "gap_counts_by_component": {
+        "artifact": 0,
+        "certificate": 15,
+        "configuration": 33,
+        "construction_key": 33,
+        "dependencies": 0,
+        "engine": 33,
+        "kernel": 33,
+        "ledger": 0,
+        "observation": 0,
+        "observation_key": 33,
+        "proof_key": 33,
+        "semantics": 0,
+        "statement": 0,
+        "target_manifest": 0,
+        "task": 0,
+        "transcript": 33,
+        "verdict": 0
+      },
+      "gap_rows": 33,
+      "gap_rows_by_schedule_batch": {
+        "1": 15,
+        "2": 18
+      },
+      "gaps": 246,
+      "metric": "evidence-record completeness",
+      "rows": 272,
+      "schema": "tekmerion.evidence-record-completeness/1",
+      "source": "research/axis-a/evidence-record-completeness.json"
+    },
+    "rows": 272,
+    "sources": [
+      "research/axis-a/evidence-dimensions.csv",
+      "research/axis-a/evidence-record-completeness.json"
+    ]
+  },
+  "exposure": {
+    "disclosure": {
+      "census": "research/experiments/xcii591/emission-census.csv",
+      "count": 82,
+      "grammar_blocked_count": 13,
+      "permanent": true,
+      "rule": "Disclosure is permanent and automatic: an id named in the disclosure manifest (or its grammar-blocked 13 in the XCII.591 census) is development-exposed forever and is removed from every future sealed population.",
+      "source": "research/axis-a/disclosed-development-allowlist.json"
+    },
+    "generated_for": "T11.101.1",
+    "ruling": "No target in this ledger is candidate-clean. The four ARM fixed-modulus demont census targets and arm.bignum_demont_p384 are development-exposed. arm.bignum_demont_p384 was emitted repeatedly during harness diagnosis before the population-3 run, so it is development-exposed regardless of the kernel outcome (the kernel run on the emitted answer did not close). The four x86 demont census targets remain unknown and must not be described as clean. The XCII.554 CheckedVerdict for arm.bignum_demont_p256 demonstrates the evidence path; it does not change the exposure class.",
+    "schema": "tekmerion.construction-exposure.v1",
+    "source": "research/axis-a/construction-exposure.json",
+    "source_receipt": "research/receipts/xcii552-montgomery-constructor.md",
+    "summary": {
+      "candidate-clean": 0,
+      "development-exposed": 87,
+      "human_proof_consulted_no": 0,
+      "human_proof_consulted_unknown": 87,
+      "human_proof_consulted_yes": 4,
+      "kernel_checked": 1,
+      "total": 91,
+      "unknown": 4
+    }
+  },
+  "generated_by": "tools/research_dashboard.py",
+  "kind": "documentation-summary-revision-not-new-research-result",
+  "objectives": [
+    {
+      "key": "coverage",
+      "name": "Coverage",
+      "pointer": "research/axis-a/coverage-summary.json; research/CLAIMS.md §(i)",
+      "question": "How much of the pinned public functional-correctness corpus is answered and accepted under a named measurement rule?"
+    },
+    {
+      "key": "generality",
+      "name": "Generality",
+      "pointer": "research/CLAIMS.md §(iv); research/axis-a/construction-exposure.json",
+      "question": "Does the frozen constructor transfer to unseen families, widths, schedules and architectures without per-target fitting?"
+    },
+    {
+      "key": "efficiency",
+      "name": "Efficiency",
+      "pointer": "README.md Results; research/CLAIMS.md generalisation metrics",
+      "question": "What is the proof-checking and evidence-size cost relative to the human reference at matched scope?"
+    },
+    {
+      "key": "soundness",
+      "name": "Soundness",
+      "pointer": "research/CLAIMS.md §(ii); T11.104.13 / T11.105.4",
+      "question": "Is construction connected to a trusted kernel and is the checker's own soundness/refinement established?"
+    },
+    {
+      "key": "assurance",
+      "name": "Assurance",
+      "pointer": "research/axis-a/evidence-dimensions.csv; research/CLAIMS.md §(iii)",
+      "question": "Is evidence dependency-closed, independently constructed and bound to current artifacts and disclosure state?"
+    }
+  ],
+  "reserve": {
+    "algorithm": "seed_sha256 = sha256(seed); rank each untouched id by sha256(seed_sha256 + '\\x00' + id); sort ascending by (rank, id); take the first 40; store the 40 ids sorted; sha256 = sha256(join(sorted(ids), '\\n') + '\\n')",
+    "digest_matches_tasks": true,
+    "filter": "coverage row with status=unsupported; id not in the 82 disclosed (disclosed-development-allowlist.json spent + xcii591/emission-census.csv); id not in population 1, 2 or 3; id not in the existing construction-exposure ledger; id does not end with _CORE_CORRECT; id carries no default held-out marker (25519, secp256k1, p256k1, sm2); id is canonical under guard::parse_task_id; id is not named in research/receipts, research/experiments, tests or src",
+    "generated_for": "T11.101.3",
+    "note": "Protected, development-excluded evaluation reserve. The guard refuses every id here in every mode (develop, sealed-eval and spent), and tools/sealed_preflight.py fails if any id leaks into the disclosed allow-list, a spent manifest or a selected population.",
+    "schema": "tekmerion.sealed-reserve.v1",
+    "seed": "T11.101 reserve v1",
+    "seed_sha256": "6802ea90bf98d40fb5f7d1da42d06128de8b26c37483e6311942d3d6edef3bb2",
+    "sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8",
+    "size": 40,
+    "source": "research/axis-a/sealed-reserve.json",
+    "spent_status": "not recorded in the manifest; any spend requires a preregistered sealed run",
+    "task_count": 40,
+    "tasks": [
+      "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+      "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+      "arm.bignum_modinv.BIGNUM_MODINV_CORRECT",
+      "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+      "arm.mldsa_intt.MLDSA_INTT_CORRECT",
+      "arm.mlkem_basemul_k3.MLKEM_BASEMUL_K3_CORRECT",
+      "arm.mlkem_intt.MLKEM_INTT_CORRECT",
+      "arm.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+      "arm.p256_montjadd_alt.P256_MONTJADD_ALT_CORRECT",
+      "arm.p256_montjmixadd_alt.P256_MONTJMIXADD_ALT_CORRECT",
+      "arm.p256_montjscalarmul.P256_MONTJSCALARMUL_CORRECT",
+      "arm.p256_montjscalarmul_alt.P256_MONTJSCALARMUL_ALT_CORRECT",
+      "arm.p256_scalarmul.P256_SCALARMUL_CORRECT",
+      "arm.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+      "arm.p384_montjscalarmul.P384_MONTJSCALARMUL_CORRECT",
+      "arm.p521_jscalarmul.P521_JSCALARMUL_CORRECT",
+      "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+      "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+      "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+      "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+      "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+      "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+      "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
+      "x86.bignum_emontredc_8n.BIGNUM_EMONTREDC_8N_CORRECT",
+      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "x86.mldsa_pointwise_acc_l7.MLDSA_POINTWISE_ACC_L7_CORRECT",
+      "x86.mldsa_reduce.MLDSA_REDUCE_CORRECT",
+      "x86.mlkem_intt.MLKEM_INTT_CORRECT",
+      "x86.mlkem_ntt.MLKEM_NTT_CORRECT",
+      "x86.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+      "x86.mlkem_unpack.MLKEM_UNPACK_CORRECT",
+      "x86.p256_montjadd.P256_MONTJADD_CORRECT",
+      "x86.p256_montjmixadd.P256_MONTJMIXADD_CORRECT",
+      "x86.p256_scalarmul_alt.P256_SCALARMUL_ALT_CORRECT",
+      "x86.p256_scalarmulbase.P256_SCALARMULBASE_CORRECT",
+      "x86.p256_scalarmulbase_alt.P256_SCALARMULBASE_ALT_CORRECT",
+      "x86.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+      "x86.p521_jadd.P521_JADD_CORRECT",
+      "x86.p521_jscalarmul_alt.P521_JSCALARMUL_ALT_CORRECT"
+    ]
+  },
+  "schema": "tekmerion.research-dashboard.v1",
+  "scope_statement": "This is a documentation and summary revision generated from committed canonical repository sources. It is not a new research result: it runs no kernel proof, adds no accepted task, changes no coverage/evidence/construction metric, and does not modify historical receipts.",
+  "todo": {
+    "current_blockers": [
+      {
+        "acceptance": "a non-test path that solves for the combination and drives a real proof obligation to `hyp=0`, with the trace recorded; or the precise reason a given residual is outside its scope.",
+        "id": "T11.102.2",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Integrate the exact certificate finder into live proof construction. It is implemented and tested but nothing outside `arith_derive` calls it. Give it a production call site that turns `A^T λ = e` into a kernel-checked close"
+      },
+      {
+        "acceptance": "the multiplication stage closes, or the named interface obligation between the multiplication and reduction stages.",
+        "id": "T11.102.6",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Apply the same construction to Montgomery multiplication: product assembly is certified (XCII.601); the carry and terminal correction relationships are not"
+      },
+      {
+        "acceptance": "a reduction in the residual count with each closure kernel-checked, or the named blocking premise.",
+        "id": "T11.102.7",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Apply the same construction to `cmadd`, which still holds obligations around the loop and terminal state"
+      },
+      {
+        "acceptance": "a reproducible trace on a real residual, or a named residual where it cannot be done.",
+        "id": "T11.102.8",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [
+          {
+            "to": "T11.101.13",
+            "to_status": "open"
+          }
+        ],
+        "section": "T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Residual-driven constraint discovery through DSFB (extends T11.101.13): from a residual, name the minimal set of new certified relationships that would make it derivable"
+      },
+      {
+        "acceptance": "a preregistered run whose preflight gates all pass; results reported as they come out.",
+        "id": "T11.102.10",
+        "latest_progress": null,
+        "priority": "P1",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Evaluate against the protected reserve, and only after the constructor is frozen"
+      },
+      {
+        "acceptance": "the next N receipts after this one contain a construction, not a census.",
+        "id": "T11.102.14",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [
+          {
+            "to": "T11.102.2",
+            "to_status": "open"
+          },
+          {
+            "to": "T11.102.3",
+            "to_status": "done"
+          },
+          {
+            "to": "T11.102.5",
+            "to_status": "done"
+          }
+        ],
+        "section": "T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Process rule from this review: no new diagnostic subsystem until T11.102.2/3/5 compose in one live construction. New receipts record composition, not coverage of failure modes"
+      },
+      {
+        "acceptance": "each width either kernel-checked (`hyp=0`, `frees=0`) or with the named residual; the corpus result recorded per width.",
+        "id": "T11.103.4",
+        "latest_progress": "**Progress (2026-12-14, XCII.619):** a bounded attempt did not settle width 4; the XCII.601 residual is unchanged (`=FAIL`, `hyp=0` not reached), no sound route derivation of the eleven top carries, widths 5–9 not attempted. Scratch-only kernel-checked bounds/carry helpers are recorded in `.bench/xcii619/gen4/helpers.ml`; not committed to the helper module. Receipt `xcii619-montmul-carry.md`.",
+        "priority": "P0",
+        "progress_notes": [
+          "**Progress (2026-12-14, XCII.619):** a bounded attempt did not settle width 4; the XCII.601 residual is unchanged (`=FAIL`, `hyp=0` not reached), no sound route derivation of the eleven top carries, widths 5–9 not attempted. Scratch-only kernel-checked bounds/carry helpers are recorded in `.bench/xcii619/gen4/helpers.ml`; not committed to the helper module. Receipt `xcii619-montmul-carry.md`."
+        ],
+        "references": [],
+        "section": "T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Close the montmul carry residual at width 4, then run widths 5–9 on the same `NSUM_MUL_NSUM` product-assembly lemma (the double-sum lemma has no width parameter, so this is where the constructor shows whether it is really width-general)"
+      },
+      {
+        "acceptance": "at least one reusable primitive extracted and tested; the hand-authored line count recorded by `tools/hand_choices.py` goes down.",
+        "id": "T11.103.8",
+        "latest_progress": null,
+        "priority": "P1",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Extract reusable mathematical primitives from the 712-line hand-authored `madd` tactic (`PASS_CLOSE_TACTIC`, keyed on `VarArith::Madd`) instead of retaining routine-specific construction logic"
+      },
+      {
+        "acceptance": "preregistered protocol, every preflight gate passing under the recorded rules, results reported as they came out (including a null).",
+        "id": "T11.103.10",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "First preregistered sealed run against the 40-target reserve, after the montmul carry closure is frozen"
+      },
+      {
+        "acceptance": "as in T11.102.",
+        "id": "T11.103.11",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [
+          {
+            "to": "T11.102",
+            "to_status": "not found"
+          },
+          {
+            "to": "T11.102.14",
+            "to_status": "open"
+          },
+          {
+            "to": "T11.102.2",
+            "to_status": "open"
+          }
+        ],
+        "section": "T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "The prior review's P0 list still stands and is tracked in T11.102.2–8: integrate the certificate finder into live construction, certify the weighted carry-chain composition and terminal-carry lemma, close the variable-length corpus, apply to montmul and `cmadd`, and integrate residual-driven DSFB discovery. Do not start a new diagnostic subsystem before those compose (T11.102.14)"
+      },
+      {
+        "acceptance": "a normalisation pass with proof obligations; scheduling-generalisation rate improves or the obligation is named.",
+        "id": "T11.104.7",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Proof-producing schedule normalisation (priority 2): make the canonical representation invariant under valid topological reorderings of independent operations, with the reordering transformation carrying proof obligations (flags, memory aliasing, control flow, intermediate state observability)"
+      },
+      {
+        "acceptance": "a family that could not use v2 now transfers through it, with a live run.",
+        "id": "T11.104.8",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Expand the shared word-to-integer bridge (priority 3) beyond the current grammar as new families need it"
+      },
+      {
+        "acceptance": "remaining dev-corpus/benchmark-eligible Montgomery rows close or named residual.",
+        "id": "T11.104.9",
+        "latest_progress": null,
+        "priority": "P1",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Complete the remaining Montgomery families (priority 4)"
+      },
+      {
+        "acceptance": "one `madd_n25519` sibling reaches a sealed `CheckedVerdict`, or the exact remaining instruction-level lemma is named with a receipt.",
+        "id": "T11.104.18",
+        "latest_progress": null,
+        "priority": "P1",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Wire `REDUCE_STEP_ARITH` into the n25519 route: instantiate the kernel-checked `REDUCE_STEP_ARITH` (XCII.618) over the five decoded reduction rounds via `MOD_STEP` and connect the x86 `mul`/`shld`/`sub`/`sbb`/masked add-back simulation to the emitted answer"
+      },
+      {
+        "acceptance": "the phase-composition obligations kernel-checked (or named residual).",
+        "id": "T11.104.11",
+        "latest_progress": "**Progress (2026-12-14, XCII.625):** residual stays 3. Both tail-initialisation prerequisites (`a < 2 EXP (64 * n)` and `val (read R11 s) + bitval (read CF s) < 2 EXP 64`) are proven by `CMADD_SNEXT_BOUND_HARD`/`CMADD_SNEXT_BOUND` (`hyps=0`, mask `1,2,3`) and carried in the principal invariant; remaining is the `p - MIN p n ∈ {0,1,>=2}` exit-route split and the tail loop `pc+78 → pc+107` initialisation. Receipt `xcii625-cmadd-tail-init.md`.",
+        "priority": "P1",
+        "progress_notes": [
+          "Progress (2026-12-14, XCII.621):** residual 6 → 5. Principal initialisation (`pc+1` → `pc+45`) kernel-closed on both branches in a scratch answer (`.bench/xcii621/pinit_close.answer`, run 26: 5 subgoals, kernel rc=0); 12 reusable bridge/store/keep-stepper lemmas kernel-checked (`hyps=0`, `mask=[1,2,3]`), including `CMADD_BYTES64_BRIDGE` and the limb-0 pointwise frame. Not yet wired into `src/tools/emit.rs`; remaining open: principal preservation (45→78), tail preservation, tail initialisation (`p - MIN p n = 0` split), tail boundary, `MIN p n = 1`. Receipt `xcii621-cmadd-kernel.md`.",
+          "**Progress (2026-12-14, XCII.622):** principal preservation (45→78) is blocked by a missing source-suffix memory conjunct in the emitted loop invariant (no relation between source memory at `word x` and `a`, so the loaded source limb cannot be identified with `bigdigit a j`; in-place `x = z` also overwrites earlier limbs). Six more helper lemmas kernel-checked (`hyps=0`, mask `1,2,3`); the repair answer did not reach the tactic run because the added cross-array non-overlap helper failed `tryfind`. Residual stays 5. Receipt `xcii622-cmadd-preservation.md`.",
+          "**Progress (2026-12-14, XCII.623):** residual 5 → 4. `CMADD_LIMBS_NONOVERLAPPING_CROSS` fixed, `CMADD_BIGNUM_NSUM` kernel-checked, source-suffix conjunct added to the principal invariant and discharged in principal initialisation and preservation; principal preservation (45→78) kernel-closed in a scratch answer (`.bench/xcii623/main.answer`, run 17: 4 subgoals, kernel rc=0). Remaining: tail preservation, tail initialisation, tail boundary, `MIN p n = 1`. Receipt `xcii623-cmadd-preservation-fix.md`.",
+          "**Progress (2026-12-14, XCII.624):** residual 4 → 3. Tail invariant repaired (`read R11 s = word 0` moved into the carried `p` part), `CMADD_TAIL_ALGEBRA` kernel-checked, and tail preservation (`pc+107` → `pc+117`) kernel-closed in a scratch answer (`.bench/xcii624/main.answer`, run 11: 3 subgoals, kernel rc=0). Remaining: tail initialisation (lacks `p - MIN p n ∈ {0,1}` guard split and carried `a < 2 EXP (64*n)` bound), tail boundary, `MIN p n = 1`. Receipt `xcii624-cmadd-tail.md`.",
+          "**Progress (2026-12-14, XCII.625):** residual stays 3. Both tail-initialisation prerequisites (`a < 2 EXP (64 * n)` and `val (read R11 s) + bitval (read CF s) < 2 EXP 64`) are proven by `CMADD_SNEXT_BOUND_HARD`/`CMADD_SNEXT_BOUND` (`hyps=0`, mask `1,2,3`) and carried in the principal invariant; remaining is the `p - MIN p n ∈ {0,1,>=2}` exit-route split and the tail loop `pc+78 → pc+107` initialisation. Receipt `xcii625-cmadd-tail-init.md`."
+        ],
+        "references": [],
+        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Kernel instantiation of `cmadd` phase composition (priority 6)"
+      },
+      {
+        "acceptance": "coverage ledger advances under one frozen revision.",
+        "id": "T11.104.14",
+        "latest_progress": null,
+        "priority": "P1",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Continue systematically towards 898/898 (priority 9), attacking by missing reusable capability rather than one routine at a time (see the leverage table in the afternoon review)"
+      },
+      {
+        "acceptance": "preregistered run, all gates passing, results reported as they come out.",
+        "id": "T11.104.15",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [
+          {
+            "to": "T11.102.10",
+            "to_status": "open"
+          },
+          {
+            "to": "T11.103.10",
+            "to_status": "open"
+          }
+        ],
+        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Frozen, independently supplied evaluation population (priority 10): after freezing the constructor, spend the first reserve target in a preregistered sealed run (same as T11.103.10 / T11.102.10, restated by this review)"
+      },
+      {
+        "acceptance": "the hand-authored count goes down with tests; no regression in emitted answers.",
+        "id": "T11.104.16",
+        "latest_progress": null,
+        "priority": "P1",
+        "progress_notes": [],
+        "references": [
+          {
+            "to": "T11.103.8",
+            "to_status": "open"
+          }
+        ],
+        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Progressively remove the remaining hand-authored tactic text by extracting its mathematical responsibilities into typed components (restates T11.103.8 in the light of the afternoon review)"
+      },
+      {
+        "acceptance": "a fresh kernel verdict line says `CHECKED`; no new receipt can print `ADMITTED` for a development kernel check; parsers/tests updated and green.",
+        "id": "T11.105.1",
+        "latest_progress": "**Done (2026-12-15, XCII.628).** `tools/sealed_capture.sh` now prints `sealed: CHECKED: kernel rc=…, adjudicator rc=0` for a successful kernel verdict. Historical `sealed: ADMITTED:` capture logs still parse identically: `tools/evidence_dimensions.py` accepts both (`SEALED_VERDICT_RE`) and its synthetic fixture now emits `CHECKED`, `tools/re_adjudicate.py` accepts both. New regression test `tests/test_sealed_verdict_wording.py` (4 tests) passes; `evidence_dimensions.py --self-test` 95 cases ok; `current_evidence.py --check` 272/0/0; `evidence_lifecycle` 25/25. Receipt `xcii628-sealed-checked-wording.md`.",
+        "priority": "P0",
+        "progress_notes": [
+          "**Done (2026-12-15, XCII.628).** `tools/sealed_capture.sh` now prints `sealed: CHECKED: kernel rc=…, adjudicator rc=0` for a successful kernel verdict. Historical `sealed: ADMITTED:` capture logs still parse identically: `tools/evidence_dimensions.py` accepts both (`SEALED_VERDICT_RE`) and its synthetic fixture now emits `CHECKED`, `tools/re_adjudicate.py` accepts both. New regression test `tests/test_sealed_verdict_wording.py` (4 tests) passes; `evidence_dimensions.py --self-test` 95 cases ok; `current_evidence.py --check` 272/0/0; `evidence_lifecycle` 25/25. Receipt `xcii628-sealed-checked-wording.md`."
+        ],
+        "references": [],
+        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Fix the sealed verdict wording once, in the adjudicator's own output. `tools/sealed_capture.sh:688` prints `sealed: ADMITTED: kernel rc=$kernel_rc, adjudicator rc=0` for every kernel verdict, so development-corpus kernel checks (nobody admitted them) keep being labelled \"ADMITTED\" in new receipts (the review flags the mod verdicts' sealed line). Change the emitted line to `CHECKED` for a kernel verdict and keep admission wording only where an admission actually happened; update the parsers/tests that match it (`tools/evidence_dimensions.py`, `tools/re_adjudicate.py`, `tests/`)"
+      },
+      {
+        "acceptance": "the old claim is visibly marked superseded with the corrected counts and receipt pointer; the historical text is retained.",
+        "id": "T11.105.2",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Mark the superseded `All 150 variants are kernel-checked` claim in `CHANGELOG.md`. The corrected accounting (XCII.533) is 123 individually checked variants and 27 unverified transfers (the updated README distinguishes them). Append an explicit supersession"
+      },
+      {
+        "acceptance": "the dashboard regenerates deterministically from the canonical ledger; no hand-typed current counts; CLAIMS current metrics match 272/898; a check fails if either drifts.",
+        "id": "T11.105.3",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Machine-generated research dashboard and canonical current CLAIMS metrics. `TODO.md` is 1.75 MB and `research/CLAIMS.md` still reports the older 256-task population. Add a generator (`tools/research_dashboard.py`) deriving from canonical sources (`research/axis-a/coverage-summary.json`, `current-emission.csv`, `evidence-dimensions.csv`, `construction-exposure.json`, `sealed-reserve.json`, open TODO blockers) a `research/DASHBOARD.md` and JSON with canonical current metrics, active mathematical blockers, dependency relationships and acceptance criteria. Refresh/derive the current-population numbers in `research/CLAIMS.md` from the ledger (historical receipts stay immutable, historical numbers stay revision-labelled), and add a freshness test/check. Record the five independent scientific objectives (coverage, generality, efficiency, soundness, assurance) and the review's priority ordering"
+      },
+      {
+        "acceptance": "the finder returns the exact witness and a typed classification on a real out-of-span system (the captured montmul n=4 179/180 system or a faithful replay), with tests and no change to in-span certificates or emitted answers.",
+        "id": "T11.105.4",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [
+          {
+            "to": "T11.101.13",
+            "to_status": "open"
+          },
+          {
+            "to": "T11.102.8",
+            "to_status": "open"
+          }
+        ],
+        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Obstruction-directed certificate discovery. When the target is outside the span, `find_certificate` must produce a concrete insufficiency witness `v` with `A v = 0` and `e^T v != 0` (exact rational), plus a typed classification distinguishing at least: missing machine-state relation, insufficient carry representation, missing accumulator/word bound, dependency lost at phase composition, and genuinely nonlinear obligation outside the linear fragment. Integrate with residual analysis/DSFB (T11.102.8/T11.101.13) so mathematical failure becomes actionable information"
+      },
+      {
+        "acceptance": "per-width kernel verdict (`hyp=0`, `frees=0`) or named residual; frozen engine + preregistered reserve run if it closes.",
+        "id": "T11.105.5",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [
+          {
+            "to": "T11.103.10",
+            "to_status": "open"
+          },
+          {
+            "to": "T11.104.15",
+            "to_status": "open"
+          }
+        ],
+        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Close the Montgomery multiplication abstraction gap using the parametric terminal-carry lemma. Apply `DEV_WC_TEL_N` / `DEV_TERMINAL_CARRY_ZERO_N` to the montmul corpus at widths 4–9; if the widths close this yields a width-general Montgomery multiplication constructor alongside the width-general mod constructor and the Montgomery reduction constructor (four benchmark rows). Then freeze the engine and spend the first reserve targets in a preregistered jailed run (T11.103.10/T11.104.15)"
+      },
+      {
+        "acceptance": "a recorded capability matrix and at least one new family/arch/width instance kernel-checked (or named residual per axis).",
+        "id": "T11.105.6",
+        "latest_progress": null,
+        "priority": "P1",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Aggressive Montgomery-family parameterisation. Extend the proven"
+      },
+      {
+        "acceptance": "HF `main` reports the current revision/tree and README shows the current metrics.",
+        "id": "T11.105.7",
+        "latest_progress": null,
+        "priority": "P1",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Keep the public snapshot current. The review still sees HF revision `bf333ba` (0.5.2, 1,409 commits). Sync the Hugging Face mirror to the current staging commit including README, CHANGELOG and dashboard once the dashboard/changelog fixes land"
+      },
+      {
+        "acceptance": "each item has a receipt/status.",
+        "id": "T11.105.8",
+        "latest_progress": null,
+        "priority": "P1",
+        "progress_notes": [],
+        "references": [
+          {
+            "to": "T11.102.14",
+            "to_status": "open"
+          },
+          {
+            "to": "T11.102.5",
+            "to_status": "done"
+          },
+          {
+            "to": "T11.102.9",
+            "to_status": "done"
+          },
+          {
+            "to": "T11.104.11",
+            "to_status": "open"
+          },
+          {
+            "to": "T11.104.13",
+            "to_status": "done"
+          },
+          {
+            "to": "T11.104.14",
+            "to_status": "open"
+          },
+          {
+            "to": "T11.104.7",
+            "to_status": "open"
+          },
+          {
+            "to": "T11.105.4",
+            "to_status": "open"
+          },
+          {
+            "to": "T11.105.5",
+            "to_status": "open"
+          }
+        ],
+        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Cross-referenced priority continuation. Keep the review's priority order visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2 obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing components compose (T11.102.14)"
+      }
+    ],
+    "current_window": [
+      "T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)",
+      "T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)",
+      "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
+      "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)"
+    ],
+    "dependency_edges": [
+      {
+        "from": "T11.102.8",
+        "to": "T11.101.13",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.102.14",
+        "to": "T11.102.2",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.102.14",
+        "to": "T11.102.3",
+        "to_status": "done"
+      },
+      {
+        "from": "T11.102.14",
+        "to": "T11.102.5",
+        "to_status": "done"
+      },
+      {
+        "from": "T11.103.11",
+        "to": "T11.102",
+        "to_status": "not found"
+      },
+      {
+        "from": "T11.103.11",
+        "to": "T11.102.14",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.103.11",
+        "to": "T11.102.2",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.104.15",
+        "to": "T11.102.10",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.104.15",
+        "to": "T11.103.10",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.104.16",
+        "to": "T11.103.8",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.105.4",
+        "to": "T11.101.13",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.105.4",
+        "to": "T11.102.8",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.105.5",
+        "to": "T11.103.10",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.105.5",
+        "to": "T11.104.15",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.105.8",
+        "to": "T11.102.14",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.105.8",
+        "to": "T11.102.5",
+        "to_status": "done"
+      },
+      {
+        "from": "T11.105.8",
+        "to": "T11.102.9",
+        "to_status": "done"
+      },
+      {
+        "from": "T11.105.8",
+        "to": "T11.104.11",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.105.8",
+        "to": "T11.104.13",
+        "to_status": "done"
+      },
+      {
+        "from": "T11.105.8",
+        "to": "T11.104.14",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.105.8",
+        "to": "T11.104.7",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.105.8",
+        "to": "T11.105.4",
+        "to_status": "open"
+      },
+      {
+        "from": "T11.105.8",
+        "to": "T11.105.5",
+        "to_status": "open"
+      }
+    ],
+    "intake_summaries": [
+      {
+        "blocked": 0,
+        "heading": "T11.87 — Review intake, 2026-12-10 (post-`5698b62`)",
+        "in_progress": 1,
+        "open": 2,
+        "p0": 1,
+        "p1": 1,
+        "todo": 1
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.88 — Review intake, 2026-12-10 (post-`5698b62` “productive evening”)",
+        "in_progress": 0,
+        "open": 3,
+        "p0": 1,
+        "p1": 2,
+        "todo": 3
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.89 — Review intake, 2026-12-11 (post-`a4650a5` and post-`1f2f9ef`)",
+        "in_progress": 1,
+        "open": 1,
+        "p0": 0,
+        "p1": 1,
+        "todo": 0
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.90 — Review intake, 2026-12-11 (post-`76bdf1f`)",
+        "in_progress": 0,
+        "open": 0,
+        "p0": 0,
+        "p1": 0,
+        "todo": 0
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.91 — Review intake, 2026-12-12 (post-`a4be32c`)",
+        "in_progress": 1,
+        "open": 7,
+        "p0": 4,
+        "p1": 2,
+        "todo": 6
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.92 — Review intake, 2026-12-12 (post-`88f4d74`, held-out seed)",
+        "in_progress": 1,
+        "open": 4,
+        "p0": 1,
+        "p1": 3,
+        "todo": 3
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.93 — Review intake, 2026-12-12 (post-`5a996c7`, held-out and sealed architecture)",
+        "in_progress": 0,
+        "open": 16,
+        "p0": 9,
+        "p1": 6,
+        "todo": 16
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.94 — Review intake, 2026-12-12 (post-`1ce08bc`, constructor census and answer versioning)",
+        "in_progress": 0,
+        "open": 10,
+        "p0": 6,
+        "p1": 3,
+        "todo": 10
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.95 — Review intake, 2026-12-12 (post-`4af2e68`, Montgomery exposure and evidence binding)",
+        "in_progress": 0,
+        "open": 7,
+        "p0": 3,
+        "p1": 4,
+        "todo": 7
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.96 — Review intake, 2026-12-12 (post-`1608c89`, observation hygiene and coverage gate)",
+        "in_progress": 0,
+        "open": 7,
+        "p0": 3,
+        "p1": 3,
+        "todo": 7
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.97 — Review intake, 2026-12-12/13 (post-`4af2e68` and post-`1608c89`, mathematical transfer and exposure)",
+        "in_progress": 0,
+        "open": 7,
+        "p0": 5,
+        "p1": 2,
+        "todo": 7
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.98 — Review intake, 2026-12-13 (post-`01d182a`, relational arithmetic and the sealed-zero)",
+        "in_progress": 0,
+        "open": 7,
+        "p0": 6,
+        "p1": 1,
+        "todo": 7
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.99 — Review intake, 2026-12-13 (post-`eea8052`, blocking gates and the private corpus)",
+        "in_progress": 0,
+        "open": 1,
+        "p0": 0,
+        "p1": 1,
+        "todo": 1
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.100 — Review intake, 2026-12-13 (post-`255e264`, the certificate finder)",
+        "in_progress": 0,
+        "open": 10,
+        "p0": 4,
+        "p1": 5,
+        "todo": 10
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation)",
+        "in_progress": 0,
+        "open": 4,
+        "p0": 2,
+        "p1": 2,
+        "todo": 4
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602)",
+        "in_progress": 0,
+        "open": 6,
+        "p0": 5,
+        "p1": 1,
+        "todo": 6
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)",
+        "in_progress": 0,
+        "open": 4,
+        "p0": 3,
+        "p1": 1,
+        "todo": 4
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
+        "in_progress": 0,
+        "open": 8,
+        "p0": 3,
+        "p1": 5,
+        "todo": 8
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
+        "in_progress": 0,
+        "open": 8,
+        "p0": 5,
+        "p1": 3,
+        "todo": 8
+      }
+    ],
+    "open_items_in_review_intakes": 112,
+    "priority_ordering": {
+      "items": [
+        {
+          "label": "Montgomery multiplication closure",
+          "rank": "1",
+          "references": [
+            "T11.105.5"
+          ],
+          "references_status": [
+            {
+              "to": "T11.105.5",
+              "to_status": "open"
+            }
+          ]
+        },
+        {
+          "label": "obstruction-directed discovery",
+          "rank": "2",
+          "references": [
+            "T11.105.4"
+          ],
+          "references_status": [
+            {
+              "to": "T11.105.4",
+              "to_status": "open"
+            }
+          ]
+        },
+        {
+          "label": "complete variable-length modular reduction",
+          "rank": "3",
+          "references": [
+            "T11.102.5",
+            "T11.102.9"
+          ],
+          "references_status": [
+            {
+              "to": "T11.102.5",
+              "to_status": "done"
+            },
+            {
+              "to": "T11.102.9",
+              "to_status": "done"
+            }
+          ]
+        },
+        {
+          "label": "complete `cmadd` phase composition",
+          "rank": "4",
+          "references": [
+            "T11.104.11"
+          ],
+          "references_status": [
+            {
+              "to": "T11.104.11",
+              "to_status": "open"
+            }
+          ]
+        },
+        {
+          "label": "schedule-independent arithmetic normalisation",
+          "rank": "5",
+          "references": [
+            "T11.104.7"
+          ],
+          "references_status": [
+            {
+              "to": "T11.104.7",
+              "to_status": "open"
+            }
+          ]
+        },
+        {
+          "label": "systematic expansion to 898/898",
+          "rank": "6",
+          "references": [
+            "T11.104.14"
+          ],
+          "references_status": [
+            {
+              "to": "T11.104.14",
+              "to_status": "open"
+            }
+          ]
+        },
+        {
+          "label": "executable checker soundness/refinement",
+          "rank": "parallel",
+          "references": [
+            "T11.104.13"
+          ],
+          "references_status": [
+            {
+              "to": "T11.104.13",
+              "to_status": "done"
+            }
+          ]
+        }
+      ],
+      "rule": "No new diagnostic subsystem before existing components compose (T11.102.14).",
+      "source_item": "T11.105.8"
+    },
+    "source": "TODO.md",
+    "total_items": 3243,
+    "total_open_items": 1933
+  }
+}
