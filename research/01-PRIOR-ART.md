@@ -220,3 +220,131 @@ the same objection and should answer it the same way — by external adjudicatio
 - The claim that Metamath Zero checks `set.mm` in <200 ms, and hol2dk's ~4 min. Taken from
   the brief; not independently measured.
 - Any 2026 paper's internal numbers beyond its abstract, unless quoted above.
+
+---
+
+## 2026-12-15 literature sweep (XCII.658)
+
+Bounded read-only sweep (access date 2026-12-15; arXiv API and official GitHub raw
+README/SOUNDNESS/metadata only; no heavy compute). Full verified table, fetched
+evidence, design consequences, and limitations are in
+`research/receipts/xcii658-literature-sweep.md`. Sources below are grouped by the
+four requested axes; every URL was fetched in this sweep.
+
+### (a) Executable checker refinement / verified certificate checkers
+
+- **`cake_lpr` / `cake_lsr`** (`tanyongkiam/cake_lpr` repo,
+  https://github.com/tanyongkiam/cake_lpr). Fetched README: repo is "LPR proof
+  checking with CakeML"; `cake_lsr` implements LSR proof checking with CakeML and
+  its toolchains, and CakeML "manages its own memory in a formally verified way";
+  README notes the final `cake_lpr` release on 1 Nov 2026 and continued
+  `cake_lsr` development. Verified LRAT/LPR/LSR checking in CakeML is prior art.
+- **LeanSAT / `bv_decide`** (`leanprover/leansat` repo,
+  https://github.com/leanprover/leansat). Fetched README: package merged into Lean
+  4 core as `Std.Tactic.BVDecide`; provides "a verified LRAT certificate checker"
+  and `bv_decide` "verifies the generated LRAT UNSAT proof" from a SAT solver
+  (e.g. CaDiCaL). Verified LRAT-backed bitvector checking in Lean is prior art.
+- **TinyLRAT** — Guy Katz, *Succinct Certificates for Boolean Unsatisfiability:
+  Tiny LRAT Proofs using STARKs*, arXiv:2612.12743v1 (2026-12-08),
+  https://arxiv.org/abs/2612.12743. Fetched arXiv API record: title/author/date;
+  abstract turns an LRAT proof into a succinct STARK certificate and compares
+  checking time with `cake_lpr`. Recent proof-certificate direction, not a
+  Tekmerion novelty claim.
+
+### (b) Machine-code arithmetic proof compilation / certificates
+
+- **s2n-bignum** (`awslabs/s2n-bignum` repo,
+  https://github.com/awslabs/s2n-bignum; `SOUNDNESS.md` at
+  https://github.com/awslabs/s2n-bignum/blob/main/SOUNDNESS.md). Fetched README:
+  routines are pure machine code and "each function is accompanied by a
+  machine-checked formal proof in HOL-Light" based on a formal machine model;
+  fetched `SOUNDNESS.md`: the byte sequence proved is checked against the actual
+  object file, and the document maps the remaining assumptions/gaps. Machine-code
+  arithmetic proof in HOL Light is prior art.
+- **Fiat-Crypto** (`mit-plv/fiat-crypto` repo,
+  https://github.com/mit-plv/fiat-crypto). Fetched README title: *Fiat-Crypto:
+  Synthesizing Correct-by-Construction Code for Cryptographic Primitives*;
+  requires Coq/Rocq and synthesizes correct-by-construction cryptographic
+  arithmetic code. Prior art for verified arithmetic-code synthesis.
+- **Jasmin** — Santiago Arranz-Olmos, Gilles Barthe, Lionel Blatter, Benjamin
+  Grégoire, Vincent Laporte, Paolo Torrini, *KEM-IND-CCA-Preserving Compilation
+  of Jasmin's ML-KEM*, arXiv:2511.11292v2 (2025-11-14),
+  https://arxiv.org/abs/2511.11292. Fetched arXiv API title/authors/date; abstract:
+  preservation proof for the Jasmin compiler fully mechanized in Rocq with
+  interaction-tree semantics and a relational Hoare logic. Prior art for verified
+  crypto compilation.
+- **Alethe** — Hans-Jörg Schurr, Mathias Fleury, Haniel Barbosa, Pascal Fontaine,
+  *Alethe: Towards a Generic SMT Proof Format (extended abstract)*,
+  arXiv:2107.02354v1 (2021-07-06), https://arxiv.org/abs/2107.02354. Fetched
+  arXiv API title/authors/date; abstract reviews the veriT proof format and a
+  generic SMT proof format for multiple solvers. Prior art for proof-certificate
+  interchange.
+- Standard mathematics (Farkas/nullspace linear certificates, minimal
+  unsatisfiable subsets/abduction/premise selection) is not claimed as novel and
+  no new mathematical claim is made here.
+
+### (c) Schedule-independent semantics / equivalence
+
+- **Alive2** (`AliveToolkit/alive2` repo, https://github.com/AliveToolkit/alive2).
+  Fetched README: libraries for Alive2 IR, symbolic executor, LLVM→Alive2 IR
+  converter, refinement check/optimization verifier, translation-validation
+  tools; links the PLDI 2021 paper. Prior art for refinement/translation
+  validation.
+- **Souper** — Raimondas Sasnauskas, Yang Chen, Peter Collingbourne, Jeroen
+  Ketema, Gratian Lup, Jubi Taneja, John Regehr, *Souper: A Synthesizing
+  Superoptimizer*, arXiv:1711.04422v2 (2017-11-13),
+  https://arxiv.org/abs/1711.04422. Fetched arXiv API title/authors/date; abstract
+  describes a synthesizing superoptimizer for LLVM IR (and Microsoft VC++ IR).
+  Prior art for SMT-guided synthesis/rewrite discovery.
+- **egg** — Max Willsey, Chandrakana Nandi, Yisu Remy Wang, Oliver Flatt, Zachary
+  Tatlock, Pavel Panchekha, *egg: Fast and Extensible Equality Saturation*,
+  arXiv:2004.03082v3 (2020-04-07), https://arxiv.org/abs/2004.03082. Fetched
+  arXiv API title/authors/date; abstract describes e-graphs and equality
+  saturation for rewrite-driven compiler optimization/synthesis. Prior art for
+  equality saturation/e-graph extraction.
+- **Lean e-graphs** — Marcus Rossel, Andrés Goens, *Bridging Syntax and Semantics
+  of Lean Expressions in E-Graphs*, arXiv:2405.10188v1 (2024-05-16),
+  https://arxiv.org/abs/2405.10188. Fetched arXiv API title/authors/date; abstract
+  implements equality saturation for equational reasoning in Lean, discusses
+  bound variables/definitional equality, and relies on Lean's kernel for
+  soundness. Prior art for Lean-side equality saturation/canonicalisation.
+
+### (d) Preregistered/sealed evaluation / contamination-aware benchmarks
+
+- **LeanDojo** — Kaiyu Yang, Aidan M. Swope, Alex Gu, Rahul Chalamala, Peiyang
+  Song, Shixing Yu, Saad Godil, Ryan Prenger, Anima Anandkumar, *LeanDojo:
+  Theorem Proving with Retrieval-Augmented Language Models*, arXiv:2306.15626v2
+  (2023-06-27), https://arxiv.org/abs/2306.15626. Fetched arXiv API
+  title/authors/date; abstract: open-source Lean benchmark of 98,734 theorems with
+  a split requiring generalization to novel premises. Prior art for
+  contamination-aware theorem-prover benchmarks/splits.
+- **Registered Reports in Software Engineering** — Neil A. Ernst, Maria Teresa
+  Baldassarre, arXiv:2302.03649v1 (2023-02-07),
+  https://arxiv.org/abs/2302.03649. Fetched arXiv API title/authors/date;
+  abstract: protocol-first review before results, introduced at MSR 2020 and now
+  established in SE venues. Prior art for preregistration.
+- **NeurIPS 2019 reproducibility program** — Joelle Pineau, Philippe
+  Vincent-Lamarre, Koustuv Sinha, Vincent Larivière, Alina Beygelzimer, Florence
+  d'Alché-Buc, Emily Fox, Hugo Larochelle, *Improving Reproducibility in Machine
+  Learning Research (A Report from the NeurIPS 2019 Reproducibility Program)*,
+  arXiv:2003.12206v4 (2020-03-27), https://arxiv.org/abs/2003.12206. Fetched
+  arXiv API title/authors/date; abstract includes the Machine Learning
+  Reproducibility checklist in the program. Prior art for reproducibility
+  checklists/held-out evaluation governance.
+- **OpenTimestamps Client** (`opentimestamps/opentimestamps-client` repo,
+  https://github.com/opentimestamps/opentimestamps-client). Fetched README:
+  command-line tool to create and validate timestamp proofs with OpenTimestamps
+  using Bitcoin as a timestamp notary; also timestamps PGP-signed Git commits and
+  files. Prior art for timestamp/precommitment infrastructure.
+
+**Honest comparison.** None of the above is a Tekmerion novelty. Verified LRAT
+checking (cake_lpr/LeanSAT), machine-code arithmetic proof and crypto compilation
+(s2n-bignum/HOL Light, Fiat-Crypto, Jasmin), SMT proof formats (Alethe),
+translation validation/superoptimization/equality saturation (Alive2, Souper, egg,
+Lean e-graphs), and preregistration/reproducibility/contamination-aware split and
+timestamp practice (Registered Reports, NeurIPS checklist, LeanDojo,
+OpenTimestamps) are prior art. Tekmerion's claimed differentiation is the
+integration/evidence lifecycle/compiler context, with no new math claim and no
+frontier-superiority claim. Sources mentioned in the axis brief but not fetched
+this sweep (IsaSAT/GRAT, Vale, STOKE, LFSC, publisher pages) are intentionally
+omitted rather than cited from memory.

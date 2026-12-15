@@ -265,3 +265,44 @@ completeness and refinement (Giacobazzi–Ranzato–Scozzari), counterexample-gu
 refinement (CEGAR), granularity-aware encodings (ABE), and cost-aware extraction
 after equality saturation (egg) are all prior art. The components are not new; only
 the claimed composition is, and it is not established to beat any prior method.
+
+---
+
+## 2026-12-15 novelty boundary note (XCII.658)
+
+This note adds a boundary clarification only; it does not delete or alter the
+existing entries above and adds no new mathematical claim.
+
+- **Standard mathematics and established mechanisms are prior art.** Linear
+  certificates / Farkas' lemma / nullspace duality (including rational witnesses
+  of the form `A v = 0`, `e^T v != 0`), minimal unsatisfiable subsets (MUS),
+  abduction, and premise selection are standard mathematics/algorithms. LRAT/LPR
+  proof checking and verified checkers are prior art (e.g. `cake_lpr`/`cake_lsr`
+  and LeanSAT/`bv_decide` documented in
+  `research/receipts/xcii658-literature-sweep.md`), as are equality
+  saturation/e-graphs (egg and Lean e-graph work),
+  SMT-guided synthesis (Souper), translation validation/refinement checking
+  (Alive2), verified machine-code arithmetic and crypto synthesis/compilation
+  (s2n-bignum/HOL Light, Fiat-Crypto, Jasmin), generic SMT proof formats (Alethe),
+  and preregistration / reproducibility checklists / contamination-aware
+  theorem-prover splits / timestamping (Registered Reports in SE, NeurIPS
+  reproducibility program, LeanDojo, OpenTimestamps). None is claimed as novel.
+- **Terminology alignment.** The obstruction-witness and required-relationship
+  machinery in `research/receipts/xcii630-obstruction-witness.md` and
+  `research/receipts/xcii648-required-relationships.md` should be described using
+  standard linear-certificate and MUS/abduction terminology. Its inclusion-
+  minimality check is standard MUS-style minimization, not a new mathematical
+  result.
+- **Tekmerion's claimed differentiation is integration / evidence lifecycle /
+  compiler context.** That means exact residual-driven certificate discovery and
+  repair inside the machine-code compiler/evidence pipeline, digest binding and
+  revocation/admission semantics, mutation/held-out controls, and sealed-reserve
+  evaluation discipline (see the local receipts named above and
+  `xcii655-cmadd-heldout-mutations.md`, `xcii627-rust-refinement.md`,
+  `xcii641-reserve-run.md`). This is a composition/integration hypothesis, not a
+  new theorem about Farkas/nullspace duality, MUS, LRAT, equality saturation, or
+  preregistration.
+- **No frontier-superiority claim.** No fetched source is claimed to be
+  outperformed; comparisons are structural/positional only. Full verified source
+  table, evidence lines, design consequences, and limitations are in
+  `research/receipts/xcii658-literature-sweep.md`.

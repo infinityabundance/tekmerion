@@ -23451,7 +23451,7 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   `research_dashboard.py --check` OK and 11 dashboard tests pass. Development
   corpus only; no coverage claim.
 
-- [ ] **T11.106.8 (P1) Deep literature and internet research sweep.**
+- [x] **T11.106.8 (P1) Deep literature and internet research sweep.**
   Research and record current state of the art on (a) executable checker
   refinement (Lean/Coq/Rust, cake_lpr, LRAT/DRAT checkers), (b) machine-code
   arithmetic proof compilation / certificate discovery, (c) schedule-independent
@@ -23460,6 +23460,16 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   with cited sources and a receipt; identify concrete design consequences for
   Tekmerion. *Acceptance:* receipt with sources/URLs and explicit takeaways; no
   unsupported frontier claim.
+
+  **Done (2026-12-15, XCII.658).** Verified 15 primary sources (arXiv API/repos)
+  and appended dated sections to `research/01-PRIOR-ART.md` and
+  `research/04-NOVELTY-REGISTER.md`; receipt `xcii658-literature-sweep.md` covers
+  verified LRAT/LPR checkers (cake_lpr/LeanSAT/TinyLRAT), arithmetic proof stacks
+  (s2n-bignum, Fiat-Crypto, Jasmin/Alethe), schedule/equivalence (Alive2, Souper,
+  egg, Lean e-graphs) and evaluation discipline (Registered Reports, NeurIPS
+  reproducibility, LeanDojo, OpenTimestamps). 10 concrete design consequences;
+  standard math/techniques not claimed novel; no frontier-superiority claim;
+  unverified items (IsaSAT/GRAT/Vale/STOKE/LFSC) explicitly omitted.
 
 - [ ] **T11.106.9 (P0) Update documentation, release and publish.**
   Regenerate dashboard/CLAIMS/current-emission/README/CHANGELOG, bump version if
