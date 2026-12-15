@@ -22826,7 +22826,7 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   and connect the x86 `mul`/`shld`/`sub`/`sbb`/masked add-back simulation to the emitted answer.
   *Acceptance:* one `madd_n25519` sibling reaches a sealed `CheckedVerdict`, or the exact remaining
   instruction-level lemma is named with a receipt.
-- [ ] **T11.104.11 (P1)** **Kernel instantiation of `cmadd` phase composition** (priority 6).
+- [x] **T11.104.11 (P1)** **Kernel instantiation of `cmadd` phase composition** (priority 6).
   *Acceptance:* the phase-composition obligations kernel-checked (or named residual).
   Progress (2026-12-14, XCII.621):** residual 6 → 5. Principal initialisation
   (`pc+1` → `pc+45`) kernel-closed on both branches in a scratch answer
@@ -22864,6 +22864,13 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   (`.bench/xcii633/main.answer`, run 19: 1 subgoal, kernel rc=0); eight new helpers
   `hyps=0 mask=[1,2,3]`. Only the pre-existing `MIN p n = 1` (`pc+1 → pc+126`) obligation remains.
   Receipt `xcii633-cmadd-tail-init-close.md`.
+  **Done (2026-12-15, XCII.634).** Last obligation (`MIN p n = 1`, `pc+1 → pc+126`) kernel-closed in
+  the scratch answer; residual **1 → 0** (`===CLOSED===`) and a sealed capture returned
+  `CheckedVerdict theorem=BIGNUM_CMADD_CORRECT conclusion_sha256=ee62603c… answer_sha256=4b2bf1aa…
+  object_sha256=88cf174a… hyp=0 frees=0 mask=[1,2,3]` (kernel rc=0, adjudicator rc=0). The quoted
+  `ADMITTED` line in the scratch transcript comes from the legacy git-ignored `.bench/xcii522/capture.sh`
+  copy; the production `tools/sealed_capture.sh` already prints `CHECKED` (XCII.628). Not yet wired
+  into `src/tools/emit.rs` / official evaluator (T11.105.9). Receipt `xcii634-cmadd-min-case.md`.
 - [x] **T11.104.12 (P1)** **Eliminate the remaining `madd` evidence-admission discrepancy**
   (priority 7): the accepted-identity audit names a different answer than the sealed capture;
   resolve it or record why it cannot be resolved.
@@ -23030,3 +23037,11 @@ and cross-referenced items stay open.
   arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel
   executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing
   components compose (T11.102.14). *Acceptance:* each item has a receipt/status.
+- [ ] **T11.105.9 (P0) Wire the closed `cmadd` proof answer into the emitter and evaluate it.**
+  XCII.634 closed all `cmadd` obligations in a scratch answer
+  (`.bench/xcii634/main.answer` sha256 `4b2bf1aa…`, sealed `CheckedVerdict hyp=0 frees=0 mask=1,2,3`).
+  Move the construction into `src/tools/emit.rs` so the emitter reproduces the answer deterministically,
+  clean the scratch debug/marker wrappers, keep all other emitted answers byte-identical
+  (`total=30 diff=0`), refresh the census, then run the official evaluator / sealed admission and
+  record the ledger result if accepted (`x86.bignum_cmadd`). *Acceptance:* emitter-only answer +
+  kernel`CheckedVerdict` and either a coverage-ledger increase or a precise refusal/residual.
