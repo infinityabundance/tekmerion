@@ -378,10 +378,14 @@ evidence that carries the table.  Each of the historical items is classified
 `derived`, `no_longer_needed` or `still_hand_supplied`, and a `derived` item
 must name an emitted lemma/fact that occurs in the answer text.  T11.77.1 /
 XCII.442 adds `hand_choices.hand_authored_texts`: the emitter's hand-authored
-sources, derived from the answer and the committed source (the 712-line
+sources, derived from the answer and the committed source (the
 `PASS_CLOSE_TACTIC` for the decoded `VarArith::Madd` form), with its shape
 selectors, `WORD_P64`, `lhand`/`rand`, `w`→`bw` and `nsum` decisions recorded
-as `kind=decision` entries.  `hand_choices.count` is recomputed as the number
+as `kind=decision` entries.  T11.103.8 / T11.104.16 extracts the routine-
+independent arithmetic lemmas into `pass_close_primitives.rs`; the routine-
+specific wrapper's cited region shrinks to its remaining lines, and the
+reusable primitives are recorded separately with `routine_specific=false` so
+they are documented honestly without being counted as routine-specific text.  `hand_choices.count` is recomputed as the number
 of routine-specific, non-independently-derived texts used by the emitter plus
 the number of `still_hand_supplied` items; a zero count with such a text
 present is refused (`hand-authored-text-uncounted:<name>`).  The original
@@ -470,9 +474,18 @@ HAND_AUTHORED_TEXT_FLAGS = (
     "used_by_emitter",
 )
 PASS_CLOSE_SOURCE = "src/tools/arith_derive/pass_close.rs"
-PASS_CLOSE_LINES = 791
-PASS_CLOSE_LINE_START = 29
-PASS_CLOSE_LINE_END = 652
+# File lines in pass_close.rs after T11.103.8 / T11.104.16 extracted the
+# routine-independent lemmas into PASS_CLOSE_PRIMITIVES_SOURCE.  The cited
+# routine-specific text region is PASS_CLOSE_LINE_START..PASS_CLOSE_LINE_END
+# and its line count is the difference (394 lines), down from the pre-extraction
+# 791-line file / 624-line region.
+PASS_CLOSE_LINES = 598
+PASS_CLOSE_LINE_START = 67
+PASS_CLOSE_LINE_END = 460
+PASS_CLOSE_PRIMITIVES_SOURCE = "src/tools/arith_derive/pass_close_primitives.rs"
+PASS_CLOSE_PRIMITIVES_SOURCE_LINES = 583
+PASS_CLOSE_PRIMITIVES_LINE_START = 23
+PASS_CLOSE_PRIMITIVES_LINE_END = 363
 PASS_CLOSE_EMIT_CONDITION = (
     "src/tools/emit.rs:34360-34367 "
     "(Conclusion::VariableArith { form: VarArith::Madd, .. })"
@@ -2728,24 +2741,40 @@ def _hand_authored_text_inventory(answer_text: str) -> list[dict]:
     splices it only for the decoded `VarArith::Madd` form (T11.77.1).  The
     emitted answer carries the closing's markers, so the inventory is
     evidence-driven: if the closing is absent from the answer, no entry is
-    emitted.  The source line count is pinned to the receipted 712 lines; a
+    emitted.  The source line counts are pinned to the committed sources; a
     changed source refuses until the inventory is re-receipted.
+
+    T11.103.8 / T11.104.16: the routine-independent arithmetic lemmas live in
+    `pass_close_primitives.rs`.  `PASS_CLOSE_TACTIC` records only the remaining
+    routine-specific wrapper region (lines PASS_CLOSE_LINE_START..END), and the
+    extracted primitives are a separate `kind=text` entry with
+    `routine_specific=false`: they are documented honestly, are not claimed to
+    be independently derived, and do not add to the routine-specific count.
     """
-    source_path = os.path.join(ROOT, PASS_CLOSE_SOURCE)
-    if not os.path.isfile(source_path):
-        raise ValueError(f"hand-authored-text-source-missing:{PASS_CLOSE_SOURCE}")
-    with open(source_path, "rb") as handle:
-        lines = sum(1 for _ in handle)
-    if lines != PASS_CLOSE_LINES:
-        raise ValueError(
-            "hand-authored-text-source-lines-mismatch:"
-            f"{PASS_CLOSE_SOURCE}:{lines}!={PASS_CLOSE_LINES}"
-        )
+    for source, expected_lines, label in (
+        (PASS_CLOSE_SOURCE, PASS_CLOSE_LINES, "hand-authored-text-source"),
+        (
+            PASS_CLOSE_PRIMITIVES_SOURCE,
+            PASS_CLOSE_PRIMITIVES_SOURCE_LINES,
+            "hand-authored-primitives-source",
+        ),
+    ):
+        source_path = os.path.join(ROOT, source)
+        if not os.path.isfile(source_path):
+            raise ValueError(f"{label}-missing:{source}")
+        with open(source_path, "rb") as handle:
+            lines = sum(1 for _ in handle)
+        if lines != expected_lines:
+            raise ValueError(
+                f"{label}-lines-mismatch:{source}:{lines}!={expected_lines}"
+            )
     if "MADD_PASS_CARRIES" not in answer_text or "findshape" not in answer_text:
         return []
 
     def decision(
         name: str,
+        source: str,
+        part_of: str,
         line_start: int,
         line_end: int,
         evidence: str,
@@ -2753,8 +2782,8 @@ def _hand_authored_text_inventory(answer_text: str) -> list[dict]:
         return {
             "name": name,
             "kind": "decision",
-            "part_of": "PASS_CLOSE_TACTIC",
-            "source": PASS_CLOSE_SOURCE,
+            "part_of": part_of,
+            "source": source,
             "lines": line_end - line_start + 1,
             "line_start": line_start,
             "line_end": line_end,
@@ -2771,7 +2800,7 @@ def _hand_authored_text_inventory(answer_text: str) -> list[dict]:
             "name": "PASS_CLOSE_TACTIC",
             "kind": "text",
             "source": PASS_CLOSE_SOURCE,
-            "lines": lines,
+            "lines": PASS_CLOSE_LINE_END - PASS_CLOSE_LINE_START + 1,
             "line_start": PASS_CLOSE_LINE_START,
             "line_end": PASS_CLOSE_LINE_END,
             "keyed_on": "VarArith::Madd",
@@ -2781,23 +2810,50 @@ def _hand_authored_text_inventory(answer_text: str) -> list[dict]:
             "emit_condition": PASS_CLOSE_EMIT_CONDITION,
             "evidence": [PASS_CLOSE_SOURCE, PASS_CLOSE_EMIT_CONDITION],
         },
+        {
+            "name": "PASS_CLOSE_PRIMITIVES",
+            "kind": "text",
+            "source": PASS_CLOSE_PRIMITIVES_SOURCE,
+            "lines": (
+                PASS_CLOSE_PRIMITIVES_LINE_END
+                - PASS_CLOSE_PRIMITIVES_LINE_START
+                + 1
+            ),
+            "line_start": PASS_CLOSE_PRIMITIVES_LINE_START,
+            "line_end": PASS_CLOSE_PRIMITIVES_LINE_END,
+            "keyed_on": "reusable",
+            "routine_specific": False,
+            "independently_derived": False,
+            "used_by_emitter": True,
+            "emit_condition": PASS_CLOSE_EMIT_CONDITION,
+            "evidence": [
+                PASS_CLOSE_PRIMITIVES_SOURCE,
+                PASS_CLOSE_EMIT_CONDITION,
+            ],
+        },
         decision(
             "PASS_CLOSE_SHAPE_SELECTORS",
-            303,
-            356,
-            f"{PASS_CLOSE_SOURCE}:303-356 (findshape and the shape predicates)",
+            PASS_CLOSE_SOURCE,
+            "PASS_CLOSE_TACTIC",
+            110,
+            163,
+            f"{PASS_CLOSE_SOURCE}:110-163 (findshape and the shape predicates)",
         ),
         decision(
             "PASS_CLOSE_WORD_P64",
-            253,
-            259,
-            f"{PASS_CLOSE_SOURCE}:253-259 (WORD_P64)",
+            PASS_CLOSE_PRIMITIVES_SOURCE,
+            "PASS_CLOSE_PRIMITIVES",
+            350,
+            363,
+            f"{PASS_CLOSE_PRIMITIVES_SOURCE}:350-363 (WORD_P64 primitive)",
         ),
         decision(
             "PASS_CLOSE_LHAND_RAND",
-            294,
-            299,
-            f"{PASS_CLOSE_SOURCE}:294-299 (lhand/rand term extraction)",
+            PASS_CLOSE_SOURCE,
+            "PASS_CLOSE_TACTIC",
+            101,
+            106,
+            f"{PASS_CLOSE_SOURCE}:101-106 (lhand/rand term extraction)",
         ),
         {
             "name": "PASS_CLOSE_W_TO_BW_RENAME",
@@ -2811,14 +2867,16 @@ def _hand_authored_text_inventory(answer_text: str) -> list[dict]:
             "used_by_emitter": True,
             "emit_condition": PASS_CLOSE_EMIT_CONDITION,
             "evidence": [
-                f"{PASS_CLOSE_SOURCE}:256,462 (goal variable w; read base bw)"
+                f"{PASS_CLOSE_SOURCE}:67,269 (goal variable w; read base bw)"
             ],
         },
         decision(
             "PASS_CLOSE_NSUM_BRIDGE",
-            493,
-            502,
-            f"{PASS_CLOSE_SOURCE}:493-502 (nsum bridge)",
+            PASS_CLOSE_SOURCE,
+            "PASS_CLOSE_TACTIC",
+            300,
+            309,
+            f"{PASS_CLOSE_SOURCE}:300-309 (nsum bridge)",
         ),
     ]
 

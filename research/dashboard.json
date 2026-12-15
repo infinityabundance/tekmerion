@@ -172,31 +172,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "c498985b49d5375158f87f3bc9f1017532b3a686": 274
+      "e60cef430d71ef5d6348029ad292329c1a889645": 274
     },
     "emission_path": {
       "standard": 274
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "8231527fb57a2235f5d1cf605412de028ba7aef381dc27a5f82852f84ce935b5",
+        "emitter_sha256": "67d4af6cdad42a4373563c4df281838e78ee1c8e7ae1c5b92a7f279d69d1b9d6",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "605301686e1a724c3c2b29c4efc223e0c4418395c57a0053ad97d87f7884b242",
+        "emitter_sha256": "355e21910856107933ff7fe1afe866635194d4acb3f9d02ae40a002b3b25b049",
         "rows": 146
       }
     },
     "emitter_bytes_sha256": {
-      "605301686e1a724c3c2b29c4efc223e0c4418395c57a0053ad97d87f7884b242": 146,
-      "8231527fb57a2235f5d1cf605412de028ba7aef381dc27a5f82852f84ce935b5": 128
+      "355e21910856107933ff7fe1afe866635194d4acb3f9d02ae40a002b3b25b049": 146,
+      "67d4af6cdad42a4373563c4df281838e78ee1c8e7ae1c5b92a7f279d69d1b9d6": 128
     },
     "emitter_sha256": {
-      "605301686e1a724c3c2b29c4efc223e0c4418395c57a0053ad97d87f7884b242": 146,
-      "8231527fb57a2235f5d1cf605412de028ba7aef381dc27a5f82852f84ce935b5": 128
+      "355e21910856107933ff7fe1afe866635194d4acb3f9d02ae40a002b3b25b049": 146,
+      "67d4af6cdad42a4373563c4df281838e78ee1c8e7ae1c5b92a7f279d69d1b9d6": 128
     },
     "emitter_source_sha256": {
-      "83d31a8ded921485c6a20a81b7bd04989676ca7dfad73fef4820b054bf2bc144": 274
+      "98ccf4feb846e995bac6c90de419a0c3f077d79babea1eba19d41c4fac9ec3a7": 274
     },
     "matches": {
       "no": 46,
@@ -403,27 +403,17 @@
   "todo": {
     "current_blockers": [
       {
-        "acceptance": "at least one reusable primitive extracted and tested; the hand-authored line count recorded by `tools/hand_choices.py` goes down.",
-        "id": "T11.103.8",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Extract reusable mathematical primitives from the 712-line hand-authored `madd` tactic (`PASS_CLOSE_TACTIC`, keyed on `VarArith::Madd`) instead of retaining routine-specific construction logic"
-      },
-      {
         "acceptance": "the hand-authored count goes down with tests; no regression in emitted answers.",
         "id": "T11.104.16",
-        "latest_progress": null,
+        "latest_progress": "**Progress (2026-12-15, XCII.650).** Extracted the 14 reusable arithmetic lemmas into `pass_close_primitives.rs`, lowering the recorded `PASS_CLOSE_TACTIC` from **791 to 394 lines** with the emitted answer byte-identical. The remaining 394 lines are the routine-specific shape selector/driver glue; the routine-specific hand-authored text count is still 1, so this item stays open for a typed rewrite of that glue.",
         "priority": "P1",
-        "progress_notes": [],
+        "progress_notes": [
+          "**Progress (2026-12-15, XCII.650).** Extracted the 14 reusable arithmetic lemmas into `pass_close_primitives.rs`, lowering the recorded `PASS_CLOSE_TACTIC` from **791 to 394 lines** with the emitted answer byte-identical. The remaining 394 lines are the routine-specific shape selector/driver glue; the routine-specific hand-authored text count is still 1, so this item stays open for a typed rewrite of that glue."
+        ],
         "references": [
           {
             "to": "T11.103.8",
-            "to_status": "open"
+            "to_status": "done"
           }
         ],
         "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
@@ -442,7 +432,7 @@
       {
         "from": "T11.104.16",
         "to": "T11.103.8",
-        "to_status": "open"
+        "to_status": "done"
       }
     ],
     "intake_summaries": [
@@ -594,10 +584,10 @@
         "blocked": 0,
         "heading": "T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)",
         "in_progress": 0,
-        "open": 1,
+        "open": 0,
         "p0": 0,
-        "p1": 1,
-        "todo": 1
+        "p1": 0,
+        "todo": 0
       },
       {
         "blocked": 0,
@@ -618,7 +608,7 @@
         "todo": 0
       }
     ],
-    "open_items_in_review_intakes": 84,
+    "open_items_in_review_intakes": 83,
     "priority_ordering": {
       "items": [
         {
@@ -723,6 +713,6 @@
     },
     "source": "TODO.md",
     "total_items": 3249,
-    "total_open_items": 1905
+    "total_open_items": 1904
   }
 }

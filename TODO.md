@@ -22755,11 +22755,22 @@ captured here.
   not-checked=27, xcii533 accepted 150/150 checked=125 not-checked=25, zero fallbacks). 24 unittest
   cases in `tools/test_variant_target_manifest.py` pass. `src/tools/verdict.rs` was not weakened.
   Receipt `research/receipts/xcii617-variant-target-manifests.md`.
-- [ ] **T11.103.8 (P1)** **Extract reusable mathematical primitives from the 712-line hand-authored
+- [x] **T11.103.8 (P1)** **Extract reusable mathematical primitives from the 712-line hand-authored
   `madd` tactic** (`PASS_CLOSE_TACTIC`, keyed on `VarArith::Madd`) instead of retaining
   routine-specific construction logic.
   *Acceptance:* at least one reusable primitive extracted and tested; the hand-authored line count
   recorded by `tools/hand_choices.py` goes down.
+
+  **Done (2026-12-15, XCII.650).** Extracted 14 reusable mathematical lemmas
+  (`MADD_PASS_CARRIES`, `MOD_DIV_ID`, `MOD_DIV_SPLIT`, `PARTIAL_SUM_BOUND`, `CARRY2/3/M`,
+  `TOTAL_EQ`, `CS6_ZERO`, `P_TOTAL_BOUND`, `SPLIT_GENERIC`, `MIN_LE_L`, `MIN_LE_R`, `WORD_P64`)
+  into typed `src/tools/arith_derive/pass_close_primitives.rs` with `PassClosePrimitive`,
+  `render_bindings`, and tests. `PASS_CLOSE_TACTIC` now assembles from those primitives; the
+  emitted x86 `madd` answer remains byte-identical
+  (`ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927`, 169177 B).
+  `tools/hand_choices.py` line count falls **791 → 394** lines; tests `pass_close` 7 passed,
+  `--lib arith` 386 passed, `evidence_lifecycle` 25, `tools_emit` 18, non-regression `total=30
+  diff=0`. Receipt `research/receipts/xcii650-pass-close-primitives.md`.
 - [x] **T11.103.9 (P0)** **Hugging Face revision consistency.** The review saw the HF file tree at
   `b08fb64` (0.2.0) while the docs described 0.5.0. Keep the HF mirror's tree/sha in step with the
   live release after every `staging` advance.
@@ -23043,6 +23054,12 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   extracting its mathematical responsibilities into typed components (restates T11.103.8 in the
   light of the afternoon review).
   *Acceptance:* the hand-authored count goes down with tests; no regression in emitted answers.
+
+  **Progress (2026-12-15, XCII.650).** Extracted the 14 reusable arithmetic lemmas into
+  `pass_close_primitives.rs`, lowering the recorded `PASS_CLOSE_TACTIC` from **791 to 394 lines**
+  with the emitted answer byte-identical. The remaining 394 lines are the routine-specific shape
+  selector/driver glue; the routine-specific hand-authored text count is still 1, so this item
+  stays open for a typed rewrite of that glue.
 - [x] **T11.104.17 (P0)** **Clear the remaining red suite targets now visible** (they were hidden
   behind the `evidence_lifecycle` failure because cargo stops at the first failing target):
   `portability_scan` (`tools/dependency_closure.py` contains an absolute `/mnt/` path),

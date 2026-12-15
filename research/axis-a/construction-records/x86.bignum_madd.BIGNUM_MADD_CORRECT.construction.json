@@ -439,9 +439,9 @@
         "name": "PASS_CLOSE_TACTIC",
         "kind": "text",
         "source": "src/tools/arith_derive/pass_close.rs",
-        "lines": 791,
-        "line_start": 29,
-        "line_end": 652,
+        "lines": 394,
+        "line_start": 67,
+        "line_end": 460,
         "keyed_on": "VarArith::Madd",
         "routine_specific": true,
         "independently_derived": false,
@@ -453,37 +453,54 @@
         ]
       },
       {
+        "name": "PASS_CLOSE_PRIMITIVES",
+        "kind": "text",
+        "source": "src/tools/arith_derive/pass_close_primitives.rs",
+        "lines": 341,
+        "line_start": 23,
+        "line_end": 363,
+        "keyed_on": "reusable",
+        "routine_specific": false,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "evidence": [
+          "src/tools/arith_derive/pass_close_primitives.rs",
+          "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })"
+        ]
+      },
+      {
         "name": "PASS_CLOSE_SHAPE_SELECTORS",
         "kind": "decision",
         "part_of": "PASS_CLOSE_TACTIC",
         "source": "src/tools/arith_derive/pass_close.rs",
         "lines": 54,
-        "line_start": 303,
-        "line_end": 356,
+        "line_start": 110,
+        "line_end": 163,
         "keyed_on": "VarArith::Madd",
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
         "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
-          "src/tools/arith_derive/pass_close.rs:303-356 (findshape and the shape predicates)"
+          "src/tools/arith_derive/pass_close.rs:110-163 (findshape and the shape predicates)"
         ]
       },
       {
         "name": "PASS_CLOSE_WORD_P64",
         "kind": "decision",
-        "part_of": "PASS_CLOSE_TACTIC",
-        "source": "src/tools/arith_derive/pass_close.rs",
-        "lines": 7,
-        "line_start": 253,
-        "line_end": 259,
+        "part_of": "PASS_CLOSE_PRIMITIVES",
+        "source": "src/tools/arith_derive/pass_close_primitives.rs",
+        "lines": 14,
+        "line_start": 350,
+        "line_end": 363,
         "keyed_on": "VarArith::Madd",
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
         "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
-          "src/tools/arith_derive/pass_close.rs:253-259 (WORD_P64)"
+          "src/tools/arith_derive/pass_close_primitives.rs:350-363 (WORD_P64 primitive)"
         ]
       },
       {
@@ -492,15 +509,15 @@
         "part_of": "PASS_CLOSE_TACTIC",
         "source": "src/tools/arith_derive/pass_close.rs",
         "lines": 6,
-        "line_start": 294,
-        "line_end": 299,
+        "line_start": 101,
+        "line_end": 106,
         "keyed_on": "VarArith::Madd",
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
         "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
-          "src/tools/arith_derive/pass_close.rs:294-299 (lhand/rand term extraction)"
+          "src/tools/arith_derive/pass_close.rs:101-106 (lhand/rand term extraction)"
         ]
       },
       {
@@ -515,7 +532,7 @@
         "used_by_emitter": true,
         "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
-          "src/tools/arith_derive/pass_close.rs:256,462 (goal variable w; read base bw)"
+          "src/tools/arith_derive/pass_close.rs:67,269 (goal variable w; read base bw)"
         ]
       },
       {
@@ -524,15 +541,15 @@
         "part_of": "PASS_CLOSE_TACTIC",
         "source": "src/tools/arith_derive/pass_close.rs",
         "lines": 10,
-        "line_start": 493,
-        "line_end": 502,
+        "line_start": 300,
+        "line_end": 309,
         "keyed_on": "VarArith::Madd",
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
         "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
-          "src/tools/arith_derive/pass_close.rs:493-502 (nsum bridge)"
+          "src/tools/arith_derive/pass_close.rs:300-309 (nsum bridge)"
         ]
       }
     ]
@@ -567,7 +584,7 @@
     "still_hand_supplied": 0,
     "hand_authored_texts": 1,
     "count": 1,
-    "recomputed_at": "2026-12-11",
+    "recomputed_at": "2026-12-15",
     "recomputed_by": "T11.72.7 / XCII.439 + T11.77.1 / XCII.442 recompute agent session"
   },
   "evidence_bundle": {

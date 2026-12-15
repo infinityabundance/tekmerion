@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 274 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 228 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `8231527fb57a2235f5d1cf605412de028ba7aef381dc27a5f82852f84ce935b5` (128 rows); x86 `605301686e1a724c3c2b29c4efc223e0c4418395c57a0053ad97d87f7884b242` (146 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `c498985b49d5375158f87f3bc9f1017532b3a686`; emitter_source_sha256 `83d31a8ded921485c6a20a81b7bd04989676ca7dfad73fef4820b054bf2bc144` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `67d4af6cdad42a4373563c4df281838e78ee1c8e7ae1c5b92a7f279d69d1b9d6` (128 rows); x86 `355e21910856107933ff7fe1afe866635194d4acb3f9d02ae40a002b3b25b049` (146 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `e60cef430d71ef5d6348029ad292329c1a889645`; emitter_source_sha256 `98ccf4feb846e995bac6c90de419a0c3f077d79babea1eba19d41c4fac9ec3a7` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1905 open items in `TODO.md` (84 in review-intake sections; 2 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1904 open items in `TODO.md` (83 in review-intake sections; 1 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -83,24 +83,18 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.100 — Review intake, 2026-12-13 (post-`255e264`, the certificate finder) | 10 | 4 | 5 | 0 | 0 | 10 |
 | T11.101 — Review intake, 2026-12-13/14 (post-`e5b26f4`, disclosure, reserve, parameterisation) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 1 | 0 | 1 | 0 | 0 | 1 |
+| T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
-#### T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring)
-
-- **T11.103.8 (P1; [ ] todo)** Extract reusable mathematical primitives from the 712-line hand-authored `madd` tactic (`PASS_CLOSE_TACTIC`, keyed on `VarArith::Madd`) instead of retaining routine-specific construction logic
-  - **Acceptance:** at least one reusable primitive extracted and tested; the hand-authored line count recorded by `tools/hand_choices.py` goes down.
-  - **Latest progress:** None recorded in the open item.
-
 #### T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)
 
 - **T11.104.16 (P1; [ ] todo)** Progressively remove the remaining hand-authored tactic text by extracting its mathematical responsibilities into typed components (restates T11.103.8 in the light of the afternoon review)
   - **Acceptance:** the hand-authored count goes down with tests; no regression in emitted answers.
-  - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.103.8` (open)
+  - **Latest progress:** **Progress (2026-12-15, XCII.650).** Extracted the 14 reusable arithmetic lemmas into `pass_close_primitives.rs`, lowering the recorded `PASS_CLOSE_TACTIC` from **791 to 394 lines** with the emitted answer byte-identical. The remaining 394 lines are the routine-specific shape selector/driver glue; the routine-specific hand-authored text count is still 1, so this item stays open for a typed rewrite of that glue.
+  - **References:** `T11.103.8` (done)
 
 ## Dependency relationships
 
@@ -108,7 +102,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
-| `T11.104.16` | `T11.103.8` | open |
+| `T11.104.16` | `T11.103.8` | done |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 
