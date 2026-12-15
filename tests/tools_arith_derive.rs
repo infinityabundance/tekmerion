@@ -7425,6 +7425,7 @@ fn the_cmadd_register_roles_and_expansion_refuse_ambiguous_or_missing_roles() {
         tail_head: 0x6b,
         tail_test: 0x75,
         guard_target: 0x7e,
+        code_span: 128,
     };
     let expanded = cmadd_route_tactic_from_repo(root, &params)
         .expect("the committed template expands with valid roles");
@@ -7563,6 +7564,29 @@ fn xcii655_cmadd_register_permutations_emit_with_their_decoded_roles() {
             answer.contains(&format!("read {r} s4 = word_neg")),
             "variant {index}: the decoded borrow temporary {r} is not in the r role"
         );
+        let expected_span: usize = if index == "000" { 128 } else { 127 };
+        if expected_span == 128 {
+            assert!(
+                answer.contains(" CMADD_NO_BOUND) THEN") && !answer.contains("CMADD_NO_BOUND_SPAN"),
+                "variant {index}: the 128-byte route must use the committed bound lemma"
+            );
+        } else {
+            assert!(
+                answer.contains("let CMADD_NO_BOUND_SPAN = prove\n"),
+                "variant {index}: the span-specific bound helper is missing"
+            );
+            assert!(
+                answer.contains(&format!(
+                    "nonoverlapping_modulo (2 EXP 64) (pc,{expected_span}) (z,8 * p)"
+                )),
+                "variant {index}: the helper does not carry the decoded code span"
+            );
+            assert!(
+                answer.contains(" CMADD_NO_BOUND_SPAN) THEN")
+                    && !answer.contains(" CMADD_NO_BOUND) THEN"),
+                "variant {index}: the tactic must call the span-specific bound lemma"
+            );
+        }
         if i != "R10" {
             assert!(
                 !answer.contains("SUBGOAL_THEN `read R10 s0 = word p` ASSUME_TAC"),
@@ -7582,6 +7606,151 @@ fn xcii655_cmadd_register_permutations_emit_with_their_decoded_roles() {
             );
         }
     }
+}
+
+// T11.107.3: the cmadd nonoverlapping code-span bound follows the decoded
+// statement span (`Spec.code_bytes`).  The original 128-byte path keeps the
+// committed `CMADD_NO_BOUND` lemma and emits no helper phrase; a smaller span
+// swaps in a proved span-specific `CMADD_NO_BOUND_SPAN` helper; zero and absurd
+// spans fail closed.
+#[test]
+fn the_cmadd_code_span_bound_follows_the_decoded_statement_span() {
+    use tekmerion::tools::arith_derive::{
+        cmadd_assembled_answer_from_repo, cmadd_route_tactic_from_repo, cmadd_span_bound_lemma,
+        CmaddRegisterRoles, CmaddRoles, CmaddTacticParams, CMADD_MAX_CODE_SPAN,
+    };
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let statement = CmaddRoles {
+        p: "p".to_string(),
+        z: "z".to_string(),
+        c: "c".to_string(),
+        n: "n".to_string(),
+        x: "x".to_string(),
+        d: "d".to_string(),
+        a: "a".to_string(),
+    };
+    let registers = CmaddRegisterRoles {
+        i: "R10".to_string(),
+        h: "R11".to_string(),
+        r: "RBX".to_string(),
+    };
+    let params_128 = CmaddTacticParams {
+        roles: &statement,
+        registers: &registers,
+        exec: "CMADD_EXEC",
+        principal_head: 0x2d,
+        principal_test: 0x4e,
+        tail_head: 0x6b,
+        tail_test: 0x75,
+        guard_target: 0x7e,
+        code_span: 128,
+    };
+    let params_127 = CmaddTacticParams {
+        code_span: 127,
+        ..params_128
+    };
+
+    let expanded_128 = cmadd_route_tactic_from_repo(root, &params_128)
+        .expect("the 128-byte template expansion succeeds");
+    assert!(
+        expanded_128.contains(" CMADD_NO_BOUND) THEN")
+            && !expanded_128.contains("CMADD_NO_BOUND_SPAN"),
+        "the 128-byte expansion must keep the committed bounds lemma"
+    );
+    assert!(
+        expanded_128.contains("read RIP s10 = word (pc + 78)")
+            && expanded_128.contains("read RIP s3 = word (pc + 117)"),
+        "the original test offsets expand to the same decimal numerals"
+    );
+    let shifted_params = CmaddTacticParams {
+        principal_test: 0x4d,
+        tail_test: 0x74,
+        ..params_128
+    };
+    let shifted_expanded =
+        cmadd_route_tactic_from_repo(root, &shifted_params).expect("shifted test offsets expand");
+    assert!(
+        shifted_expanded.contains("read RIP s10 = word (pc + 77)")
+            && shifted_expanded.contains("read RIP s3 = word (pc + 116)")
+            && !shifted_expanded.contains("read RIP s10 = word (pc + 78)")
+            && !shifted_expanded.contains("read RIP s3 = word (pc + 117)"),
+        "the two RIP checkpoints must follow the decoded test offsets"
+    );
+    let expanded_127 = cmadd_route_tactic_from_repo(root, &params_127)
+        .expect("the 127-byte template expansion succeeds");
+    assert!(
+        expanded_127.contains(" CMADD_NO_BOUND_SPAN) THEN")
+            && !expanded_127.contains(" CMADD_NO_BOUND) THEN")
+            && !expanded_127.contains("@@CMADD_"),
+        "the 127-byte expansion must call the span-specific bounds lemma"
+    );
+
+    let helper = cmadd_span_bound_lemma(127).expect("the 127-byte helper is generated");
+    assert!(helper.starts_with("let CMADD_NO_BOUND_SPAN = prove\n ("));
+    assert!(helper.contains("nonoverlapping_modulo (2 EXP 64) (pc,127) (z,8 * p)"));
+    assert!(helper.contains("SUBGOAL_THEN `127 + 8 * p <= 2 EXP 64`"));
+    assert!(helper.contains("[`2 EXP 64`; `pc:num`; `127`; `z:num`; `8 * p`]"));
+    assert!(helper.contains("NONOVERLAPPING_IMP_SMALL_2"));
+    assert!(helper.ends_with("]) in\n"));
+
+    let assembled_128 = cmadd_assembled_answer_from_repo(root, &statement, &expanded_128, 128)
+        .expect("the 128-byte answer assembles");
+    assert!(
+        !assembled_128.contains("CMADD_NO_BOUND_SPAN"),
+        "the 128-byte answer must not emit the span helper"
+    );
+    let assembled_127 = cmadd_assembled_answer_from_repo(root, &statement, &expanded_127, 127)
+        .expect("the 127-byte answer assembles");
+    assert!(
+        assembled_127.contains(&helper),
+        "the 127-byte answer must carry the proved span helper in the outer let chain"
+    );
+    assert!(
+        assembled_127.contains("nonoverlapping_modulo (2 EXP 64) (pc,127) (z,8 * p)")
+            && !assembled_127.contains(" CMADD_NO_BOUND) THEN"),
+        "the 127-byte answer must use the span-specific bound"
+    );
+    assert_eq!(
+        assembled_127.len(),
+        assembled_128.len() + 12 * "CMADD_NO_BOUND_SPAN".len() - 12 * "CMADD_NO_BOUND".len()
+            + helper.len(),
+        "the helper is the only added fragment beyond the bound-name substitution"
+    );
+
+    for (span, expected) in [
+        (0usize, "code span is zero"),
+        (CMADD_MAX_CODE_SPAN + 1, "exceeds the accepted maximum"),
+    ] {
+        let bad_params = CmaddTacticParams {
+            code_span: span,
+            ..params_128
+        };
+        let err = cmadd_route_tactic_from_repo(root, &bad_params)
+            .expect_err("an invalid code span must refuse template expansion");
+        assert!(
+            err.contains(expected),
+            "unexpected refusal for {span}: {err}"
+        );
+        let err = cmadd_assembled_answer_from_repo(root, &statement, &expanded_128, span)
+            .expect_err("an invalid code span must refuse answer assembly");
+        assert!(
+            err.contains(expected),
+            "unexpected assembly refusal for {span}: {err}"
+        );
+        let err = cmadd_span_bound_lemma(span)
+            .expect_err("an invalid code span must refuse helper generation");
+        assert!(
+            err.contains(expected),
+            "unexpected helper refusal for {span}: {err}"
+        );
+    }
+    let err = cmadd_assembled_answer_from_repo(root, &statement, &expanded_128, 127)
+        .expect_err("a span-128 tactic must not be assembled as span 127");
+    assert!(err.contains("does not match"), "unexpected refusal: {err}");
+    let err = cmadd_assembled_answer_from_repo(root, &statement, &expanded_127, 128)
+        .expect_err("a span-127 tactic must not be assembled as span 128");
+    assert!(err.contains("does not match"), "unexpected refusal: {err}");
 }
 
 // T11.89.3: an x86 `lea` is a 64-bit modular addition of its address

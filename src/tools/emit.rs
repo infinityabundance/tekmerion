@@ -9215,6 +9215,12 @@ fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
         let ty = if pointers.contains(v) { "int64" } else { "num" };
         var_types.insert(v.clone(), ty.to_string());
     }
+    // T11.107.3: carry the statement's declared nonoverlapping code span so
+    // the cmadd route can choose the matching bounds lemma.  A symbolic or
+    // absent span stays 0 and is refused fail-closed where it is required.
+    let code_bytes = parse_nonoverlapping(query)
+        .map(|no| no.code_bytes)
+        .unwrap_or(0);
     Some((
         Spec {
             variables,
@@ -9223,7 +9229,7 @@ fn parse_short_spec(query: &str) -> Option<(Spec, usize)> {
             digits: 0,
             limb_bits: 64,
             bits: 0,
-            code_bytes: 0,
+            code_bytes,
             guard: Vec::new(),
             conclusion,
             var_types,
@@ -16807,6 +16813,7 @@ fn cmadd_principal_answer_tactic(
         tail_head: tail.head_offset,
         tail_test: tail.test_offset,
         guard_target,
+        code_span: spec.code_bytes,
     };
     arith_derive::cmadd_route_tactic_from_repo(repo, &params).map_err(EmitError::Other)
 }
@@ -38830,8 +38837,13 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
             // marker names the route template's capture helper; every other
             // decoded shape takes the unchanged generic assembly.
             let roles = cmadd_roles(&info.spec, &info.query)?;
-            arith_derive::cmadd_assembled_answer_from_repo(repo, &roles, &info.tactic)
-                .map_err(EmitError::Other)?
+            arith_derive::cmadd_assembled_answer_from_repo(
+                repo,
+                &roles,
+                &info.tactic,
+                info.spec.code_bytes,
+            )
+            .map_err(EmitError::Other)?
         } else {
             assemble_judged_answer(&info.tactic, &info.task, repo)?
         };

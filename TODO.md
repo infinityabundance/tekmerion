@@ -23534,12 +23534,20 @@ tactic structure) rather than adding a new diagnostic subsystem.
   `CMADD_NO_BOUND` hard-codes span `128` while the shorter variants assume
   `(pc,127)`. Tracked as T11.107.3.
 
-- [ ] **T11.107.3 (P0) Generalize the cmadd code-span bound without changing
+- [x] **T11.107.3 (P0) Generalize the cmadd code-span bound without changing
   the original answer.** For decoded spans other than 128, emit a span-specific
   bound lemma (or theorem) replacing `CMADD_NO_BOUND`; keep the original
   `span=128` expansion byte-identical (`316f7887…`). Re-run the four remaining
   register variants through the kernel and report the new pass rate. *Acceptance:*
   original answer byte-identical; variants close or a new named residual; receipt.
+
+  **Done (2026-12-15, XCII.662).** Added span-specific `CMADD_NO_BOUND_SPAN`
+  proof (using `NONOVERLAPPING_IMP_SMALL_2`, mask 1,2,3) for spans ≠ 128 and
+  decimal checkpoint placeholders for the two literal `read RIP` offsets; span
+  128 expansion remains byte-identical (`316f7887…`, 249,701 B). Kernel re-run:
+  **5/5 register-permutation variants checked** (000–004; hyp=0 frees=0 mask
+  1,2,3; expected admission refusals ObjectMismatch/ConclusionMismatch recorded).
+  Tests 182+18+249 pass; clippy rc=0; construction record valid; no coverage claim.
 
 - [ ] **T11.107.2 (P0) Remove order-sensitivity from the cmadd route where the
   semantics allow it.** Investigate the XCII.655 schedule-reordering

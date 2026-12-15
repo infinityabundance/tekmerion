@@ -102,9 +102,9 @@ pub use certification::*;
 pub use check::*;
 pub use cmadd::{
     cmadd_assembled_answer_from_repo, cmadd_library_from_repo, cmadd_register_roles,
-    cmadd_route_tactic_from_repo, let_chain_from_script, CmaddRegisterRoles, CmaddRoles,
-    CmaddTacticParams, CMADD_FIXED_ABI_REGS, CMADD_LIBRARY_SCRIPT, CMADD_M1_LIBRARY_SCRIPT,
-    CMADD_TACTIC_TEMPLATE,
+    cmadd_route_tactic_from_repo, cmadd_span_bound_lemma, let_chain_from_script,
+    CmaddRegisterRoles, CmaddRoles, CmaddTacticParams, CMADD_FIXED_ABI_REGS, CMADD_LIBRARY_SCRIPT,
+    CMADD_M1_LIBRARY_SCRIPT, CMADD_MAX_CODE_SPAN, CMADD_TACTIC_TEMPLATE,
 };
 pub use coarsen::*;
 pub use configs::*;

@@ -37,6 +37,10 @@ pub const CMADD_LIBRARY_SCRIPT: &str = "tools/cmadd_library_check.ml";
 pub const CMADD_M1_LIBRARY_SCRIPT: &str = "tools/cmadd_m1_library_check.ml";
 /// The route tactic template with `@@CMADD_*@@` placeholders.
 pub const CMADD_TACTIC_TEMPLATE: &str = "tools/cmadd_tactic_template.ml";
+/// Upper bound on an accepted decoded code span for the cmadd route.  A span
+/// outside `(0, CMADD_MAX_CODE_SPAN]` is refused fail-closed instead of
+/// emitting an unproved numeral into the answer.
+pub const CMADD_MAX_CODE_SPAN: usize = 1 << 30;
 
 /// The statement roles the `cmadd` route binds.  They are read from the parsed
 /// statement (`C_ARGUMENTS` for the five word variables and the two remaining
@@ -115,6 +119,10 @@ pub struct CmaddTacticParams<'a> {
     /// Address of the decoder's pre-loop guard target (the zero-trip exit
     /// point asserted before the guard's conditional branch is stepped).
     pub guard_target: i64,
+    /// Decoded statement code span (`Spec.code_bytes`) used by the
+    /// nonoverlapping bound lemma.  Must be positive and within the accepted
+    /// bound; the original 128-byte route keeps `CMADD_NO_BOUND` byte-for-byte.
+    pub code_span: usize,
 }
 
 fn cmadd_x86_reg(operand: &str) -> Option<String> {
@@ -522,6 +530,46 @@ fn hex_offset(name: &str, value: i64) -> Result<String, String> {
     Ok(format!("{value:x}"))
 }
 
+fn cmadd_code_span(code_span: usize) -> Result<usize, String> {
+    if code_span == 0 {
+        return Err(
+            "the cmadd code span is zero or unavailable; a concrete statement nonoverlapping span is required"
+                .to_string(),
+        );
+    }
+    if code_span > CMADD_MAX_CODE_SPAN {
+        return Err(format!(
+            "the cmadd code span {code_span} exceeds the accepted maximum {CMADD_MAX_CODE_SPAN}"
+        ));
+    }
+    Ok(code_span)
+}
+
+/// The span-specific nonoverlapping bound phrase for a decoded span other than
+/// 128.  It is inserted into the answer's outer `let ... in` chain so the
+/// expanded route tactic can use `CMADD_NO_BOUND_SPAN` in place of the
+/// committed `CMADD_NO_BOUND` (which hard-codes span 128).  The proof mirrors
+/// the committed lemma and uses the same prelude theorem
+/// `NONOVERLAPPING_IMP_SMALL_2`.
+pub fn cmadd_span_bound_lemma(code_span: usize) -> Result<String, String> {
+    let span = cmadd_code_span(code_span)?;
+    let text = r#"let CMADD_NO_BOUND_SPAN = prove
+ (`!pc z p:num.
+     nonoverlapping_modulo (2 EXP 64) (pc,@SPAN@) (z,8 * p) /\ 0 < p
+     ==> 8 * p < 2 EXP 64`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `@SPAN@ + 8 * p <= 2 EXP 64` ASSUME_TAC THENL
+   [ MATCH_MP_TAC (ISPECL [`2 EXP 64`; `pc:num`; `@SPAN@`; `z:num`; `8 * p`] NONOVERLAPPING_IMP_SMALL_2) THEN
+     REPEAT CONJ_TAC THENL
+      [ FIRST_ASSUM ACCEPT_TAC ;
+        CONV_TAC NUM_REDUCE_CONV ;
+        CONV_TAC NUM_REDUCE_CONV ;
+        ASM_ARITH_TAC ] ;
+     ASM_ARITH_TAC ]) in
+"#;
+    Ok(text.replace("@SPAN@", &span.to_string()))
+}
+
 /// Expand the committed route template with the decoded roles, execution
 /// constant and control-flow offsets.
 pub fn cmadd_route_tactic_from_repo(
@@ -529,9 +577,15 @@ pub fn cmadd_route_tactic_from_repo(
     params: &CmaddTacticParams<'_>,
 ) -> Result<String, String> {
     let template = read_script(repo, CMADD_TACTIC_TEMPLATE)?;
+    let span = cmadd_code_span(params.code_span)?;
     let roles = params.roles;
     let registers = params.registers;
     registers.validate()?;
+    let bound_lemma = if span == 128 {
+        "CMADD_NO_BOUND"
+    } else {
+        "CMADD_NO_BOUND_SPAN"
+    };
     let replacements = [
         ("@@CMADD_P@@", roles.p.as_str()),
         ("@@CMADD_Z@@", roles.z.as_str()),
@@ -543,6 +597,7 @@ pub fn cmadd_route_tactic_from_repo(
         ("@@CMADD_I@@", registers.i.as_str()),
         ("@@CMADD_H@@", registers.h.as_str()),
         ("@@CMADD_R@@", registers.r.as_str()),
+        ("@@CMADD_NO_BOUND@@", bound_lemma),
     ];
     for (placeholder, _) in replacements {
         if !template.contains(placeholder) {
@@ -561,6 +616,11 @@ pub fn cmadd_route_tactic_from_repo(
     let tail_head = hex_offset("tail head", params.tail_head)?;
     let tail_test = hex_offset("tail test", params.tail_test)?;
     let guard_target = hex_offset("guard target", params.guard_target)?;
+    // The template's two `read RIP` checkpoints state the decoded test offsets
+    // as decimal numerals; keep them decoded rather than literal so shortened
+    // variants match while the original expands to the same bytes (117 / 78).
+    let test_dec = params.principal_test.to_string();
+    let tail_test_dec = params.tail_test.to_string();
     let dynamic = [
         ("@@CMADD_EXEC@@", exec),
         ("@@CMADD_HEAD@@", head.as_str()),
@@ -568,6 +628,8 @@ pub fn cmadd_route_tactic_from_repo(
         ("@@CMADD_TAIL_HEAD@@", tail_head.as_str()),
         ("@@CMADD_TAIL_TEST@@", tail_test.as_str()),
         ("@@CMADD_TRIP@@", guard_target.as_str()),
+        ("@@CMADD_TEST_DEC@@", test_dec.as_str()),
+        ("@@CMADD_TAIL_TEST_DEC@@", tail_test_dec.as_str()),
     ];
     for (placeholder, value) in dynamic {
         text = text.replace(placeholder, value);
@@ -595,13 +657,16 @@ pub fn cmadd_route_tactic_from_repo(
 /// (fun g -> try (<tactic>) g with ...)
 /// )
 ///
-/// )
+/// A decoded span other than 128 inserts the proved span-specific
+/// `CMADD_NO_BOUND_SPAN` phrase between the m1 library and the register lists.
 /// ```
 pub fn cmadd_assembled_answer_from_repo(
     repo: &Path,
     roles: &CmaddRoles,
     tactic: &str,
+    code_span: usize,
 ) -> Result<String, String> {
+    let span = cmadd_code_span(code_span)?;
     let library = cmadd_library_from_repo(repo, CMADD_LIBRARY_SCRIPT)?;
     let m1 = cmadd_library_from_repo(repo, CMADD_M1_LIBRARY_SCRIPT)?;
     // The template is fully expanded by cmadd_route_tactic_from_repo; refuse a
@@ -609,6 +674,22 @@ pub fn cmadd_assembled_answer_from_repo(
     if tactic.contains("@@CMADD_") {
         return Err("the cmadd tactic still contains an unexpanded placeholder".to_string());
     }
+    // The span-128 path uses the committed library lemma and emits nothing
+    // extra; any other span gets its own proved bound lemma in scope of the
+    // tactic.  Refuse a tactic that does not match the selected bound name.
+    let span_lemma = if span == 128 {
+        if tactic.contains("CMADD_NO_BOUND_SPAN") || !tactic.contains("CMADD_NO_BOUND)") {
+            return Err("the cmadd tactic does not match the span-128 bound lemma".to_string());
+        }
+        String::new()
+    } else {
+        if !tactic.contains("CMADD_NO_BOUND_SPAN)") || tactic.contains("CMADD_NO_BOUND)") {
+            return Err(format!(
+                "the cmadd tactic does not match the span-{span} bound lemma"
+            ));
+        }
+        cmadd_span_bound_lemma(span)?
+    };
     let registers = format!(
         "let CMADD_R0_REGS = CMADD_REGS @ [`(memory :> bytes (word {z},8 * {p}))`] in\n\
          let CMADD_R1_REGS = CMADD_REGS @\n  \
@@ -626,6 +707,7 @@ pub fn cmadd_assembled_answer_from_repo(
     out.push_str(&library);
     out.push_str("(\n\n");
     out.push_str(&m1);
+    out.push_str(&span_lemma);
     out.push_str(&registers);
     out.push_str("let bridge_notes_enabled = ref false\nin\n");
     out.push_str("(fun g ->\n  try\n    (");
