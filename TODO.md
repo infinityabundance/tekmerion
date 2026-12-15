@@ -22871,9 +22871,19 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   and replay identities were not rewritten. 5 new tests in
   `tests/test_current_evidence_certificate_join.py` pass; `evidence_lifecycle` 25/25 and
   `axis_a_ledger` pass; receipt `xcii620-madd-evidence-admission.md`.
-- [ ] **T11.104.13 (P1)** **Executable Rust refinement** (priority 8): connect the Lean model's
+- [x] **T11.104.13 (P1)** **Executable Rust refinement** (priority 8): connect the Lean model's
   abstract certificate soundness to the executing Rust checker.
   *Acceptance:* a refinement obligation with a proof or a named missing step.
+
+  **Done (2026-12-14, XCII.627).** Refinement obligation stated in
+  `research/receipts/xcii627-rust-refinement.md`: Lean model theorems verified with Lean 4.29.1
+  (`Cert.theorem1`, `Cert.checked_sound`, `Ale04.checkStr_sound`), mapping table Lean→Rust with
+  explicit assumptions, plus executable correspondence witness `tests/xcii627_refinement.rs`
+  (2 passing tests: committed fixtures match `Ale04.checkStr`; three concrete boundary inputs the
+  Rust checker accepts and the Lean model rejects: forward premise reference, LRAT trailing space,
+  empty deletion `d 0`). Named missing steps: G3/ALE.09 Rust→model refinement, LRAT grammar
+  inclusion, premise-order assumption, SHA-256 equality, evaluator refinement, Rust runtime
+  assumptions. No `src/**` change; unconditional refinement is NOT claimed.
 - [ ] **T11.104.14 (P1)** **Continue systematically towards 898/898** (priority 9), attacking by
   missing reusable capability rather than one routine at a time (see the leverage table in the
   afternoon review).
