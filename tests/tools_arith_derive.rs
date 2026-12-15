@@ -7211,6 +7211,11 @@ fn the_live_cmadd_route_sums_both_phases_through_the_verified_stored_limb_front(
         "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
         "the emitted cmadd answer must match the sealed verified artifact"
     );
+    assert_eq!(
+        answer.len(),
+        249701,
+        "the original answer size is unchanged"
+    );
 }
 
 // XCII.652: the cmadd route is gated on the parsed typed closure shape, not on
@@ -7292,6 +7297,290 @@ fn the_cmadd_route_refuses_a_token_only_or_perturbed_typed_closure() {
             combined.contains("cmadd-shape-refused") && combined.contains(expected_reason),
             "{name}: the typed gate refusal reason is missing ({expected_reason:?}): {combined}"
         );
+    }
+}
+
+// T11.107.1: the three free local register roles of the x86 cmadd route are
+// decoded structurally from the loop plan and step stream (never from a task
+// name or object path).  The five XCII.655 register permutations swap the
+// index/accumulator/borrow roles among {R10, R11, RBX}; expected maps are the
+// generator manifest's role_map entries.  Skips without the git-ignored
+// `.bench` artifacts.
+#[test]
+fn the_cmadd_register_roles_decode_from_the_original_and_xcii655_permuted_objects() {
+    use tekmerion::tools::arith_derive::{cmadd_register_roles, CmaddRegisterRoles};
+    use tekmerion::tools::disasm::disassemble;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let original = root.join(".bench/s2n-bignum/x86/generic/bignum_cmadd.o");
+    let staged_dir = root.join(".bench/s2n-bignum/x86/generic");
+    if !original.is_file() || !root.join(".bench/xcii655").is_dir() {
+        eprintln!("skipping cmadd role decode: .bench cmadd/XCII.655 artifacts are absent");
+        return;
+    }
+    let roles = |i: &str, h: &str, r: &str| CmaddRegisterRoles {
+        i: i.to_string(),
+        h: h.to_string(),
+        r: r.to_string(),
+    };
+    let mut cases = vec![("original".to_string(), original, roles("R10", "R11", "RBX"))];
+    let variants = [
+        ("000", "R11", "R10", "RBX"),
+        ("001", "RBX", "R10", "R11"),
+        ("002", "RBX", "R11", "R10"),
+        ("003", "R10", "RBX", "R11"),
+        ("004", "R11", "RBX", "R10"),
+    ];
+    for (index, i, h, r) in variants {
+        cases.push((
+            format!("register_permutation_{index}"),
+            staged_dir.join(format!(
+                "bignum_cmadd_xcii655_register_permutation_{index}.o"
+            )),
+            roles(i, h, r),
+        ));
+    }
+    for (name, path, expected) in cases {
+        assert!(
+            path.is_file(),
+            "{name}: decoded cmadd object is missing: {}",
+            path.display()
+        );
+        let steps = disassemble(&path, None, Some("x86"))
+            .unwrap_or_else(|error| panic!("{name}: disassemble: {error}"));
+        let plan = analyze_loop(&steps, "x86")
+            .unwrap_or_else(|error| panic!("{name}: analyze_loop: {error}"))
+            .unwrap_or_else(|| panic!("{name}: no loop plan decoded"));
+        let decoded = cmadd_register_roles("x86", &plan, &steps)
+            .unwrap_or_else(|error| panic!("{name}: register roles refused: {error}"));
+        assert_eq!(
+            decoded, expected,
+            "{name}: decoded register tuple differs from the generator role_map"
+        );
+    }
+}
+
+// T11.107.1: the structural decoder refuses an ambiguous or missing role, and
+// the template expansion refuses missing, duplicated or fixed-ABI roles and a
+// template missing a register placeholder.  The mutating branch uses the live
+// original object when present; the role/template cases are synthetic.
+#[test]
+fn the_cmadd_register_roles_and_expansion_refuse_ambiguous_or_missing_roles() {
+    use tekmerion::tools::arith_derive::{
+        cmadd_register_roles, cmadd_route_tactic_from_repo, CmaddRegisterRoles, CmaddRoles,
+        CmaddTacticParams,
+    };
+    use tekmerion::tools::disasm::disassemble;
+
+    let good = CmaddRegisterRoles {
+        i: "R10".to_string(),
+        h: "R11".to_string(),
+        r: "RBX".to_string(),
+    };
+    assert_eq!(good.validate(), Ok(()));
+    let duplicate = CmaddRegisterRoles {
+        i: "R10".to_string(),
+        h: "R10".to_string(),
+        r: "RBX".to_string(),
+    };
+    assert!(
+        duplicate.validate().unwrap_err().contains("collide"),
+        "duplicate free roles must be refused"
+    );
+    let missing = CmaddRegisterRoles {
+        i: String::new(),
+        h: "R11".to_string(),
+        r: "RBX".to_string(),
+    };
+    assert!(
+        missing.validate().unwrap_err().contains("empty"),
+        "an empty role must be refused"
+    );
+    let fixed = CmaddRegisterRoles {
+        i: "RCX".to_string(),
+        h: "R11".to_string(),
+        r: "RBX".to_string(),
+    };
+    assert!(
+        fixed.validate().unwrap_err().contains("fixed ABI"),
+        "a fixed-ABI register must be refused"
+    );
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let statement = CmaddRoles {
+        p: "p".to_string(),
+        z: "z".to_string(),
+        c: "c".to_string(),
+        n: "n".to_string(),
+        x: "x".to_string(),
+        d: "d".to_string(),
+        a: "a".to_string(),
+    };
+    let params = CmaddTacticParams {
+        roles: &statement,
+        registers: &good,
+        exec: "CMADD_EXEC",
+        principal_head: 0x2d,
+        principal_test: 0x4e,
+        tail_head: 0x6b,
+        tail_test: 0x75,
+        guard_target: 0x7e,
+    };
+    let expanded = cmadd_route_tactic_from_repo(root, &params)
+        .expect("the committed template expands with valid roles");
+    assert!(!expanded.contains("@@CMADD_"), "all placeholders expanded");
+    assert!(expanded.contains("SUBGOAL_THEN `read R10 s0 = word p`"));
+    assert!(expanded.contains("val (read R11 s0) + bitval"));
+    let bad_params = CmaddTacticParams {
+        registers: &duplicate,
+        ..params
+    };
+    let err = cmadd_route_tactic_from_repo(root, &bad_params)
+        .expect_err("duplicate roles must refuse template expansion");
+    assert!(err.contains("collide"), "unexpected refusal: {err}");
+
+    let scratch = std::env::temp_dir().join(format!(
+        "tekmerion-xcii661-missing-placeholder-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&scratch);
+    std::fs::create_dir_all(scratch.join("tools")).expect("scratch tools dir");
+    let template = std::fs::read_to_string(root.join("tools/cmadd_tactic_template.ml"))
+        .expect("the committed template reads");
+    let without_i = template.replace("@@CMADD_I@@", "R10");
+    assert_ne!(without_i, template);
+    std::fs::write(scratch.join("tools/cmadd_tactic_template.ml"), without_i)
+        .expect("scratch template writes");
+    let err = cmadd_route_tactic_from_repo(&scratch, &params)
+        .expect_err("a template missing a register placeholder must refuse");
+    assert!(
+        err.contains("missing placeholder @@CMADD_I@@"),
+        "unexpected refusal: {err}"
+    );
+    let _ = std::fs::remove_dir_all(&scratch);
+
+    let original = root.join(".bench/s2n-bignum/x86/generic/bignum_cmadd.o");
+    if !original.is_file() {
+        eprintln!("skipping mutated-step role refusal: .bench original object is absent");
+        return;
+    }
+    let steps = disassemble(&original, None, Some("x86")).expect("original object disassembles");
+    let plan = analyze_loop(&steps, "x86")
+        .expect("original loop plan decodes")
+        .expect("original has a loop");
+    let mut broken = steps.clone();
+    let sbb = broken
+        .iter_mut()
+        .find(|step| step.mnemonic == "sbb")
+        .expect("the original principal loop has an sbb");
+    sbb.operands[1] = "r11".to_string();
+    let err = cmadd_register_roles("x86", &plan, &broken)
+        .expect_err("a non-self sbb must not identify a borrow temporary");
+    assert!(
+        err.contains("sbb r, r") || err.contains("borrow"),
+        "unexpected refusal: {err}"
+    );
+}
+
+// T11.107.1: the XCII.655 register-permuted objects emit answers that use the
+// variant's own decoded i/h/r register names in the role-specific template
+// positions, not the original hard-coded local registers.  Skips without the
+// git-ignored `.bench/xcii655` artifacts.
+#[test]
+fn xcii655_cmadd_register_permutations_emit_with_their_decoded_roles() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join(".bench/xcii655").is_dir() {
+        eprintln!("skipping XCII.655 cmadd emission: .bench/xcii655 artifacts are absent");
+        return;
+    }
+    let pid = std::process::id();
+    let cases = [
+        ("000", "R11", "R10", "RBX"),
+        ("001", "RBX", "R10", "R11"),
+        ("002", "RBX", "R11", "R10"),
+        ("003", "R10", "RBX", "R11"),
+        ("004", "R11", "RBX", "R10"),
+    ];
+    for (index, i, h, r) in cases {
+        let object = root.join(format!(
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii655_register_permutation_{index}.o"
+        ));
+        let query = root.join(format!(
+            ".bench/xcii655/query/register_permutation_{index}.query"
+        ));
+        assert!(
+            object.is_file(),
+            "missing variant object {}",
+            object.display()
+        );
+        assert!(query.is_file(), "missing variant query {}", query.display());
+        let out = std::env::temp_dir().join(format!("tekmerion-xcii661-reg-{index}-{pid}.answer"));
+        let _ = std::fs::remove_file(&out);
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_emit_x86"))
+            .arg("--task")
+            .arg("x86.bignum_cmadd.BIGNUM_CMADD_CORRECT")
+            .arg("--query")
+            .arg(&query)
+            .arg("--object")
+            .arg(&object)
+            .args(["--mode", "answer", "--out"])
+            .arg(&out)
+            .output()
+            .expect("the emit_x86 binary runs");
+        let combined = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            output.status.success(),
+            "variant {index}: emitter failed: {combined}"
+        );
+        assert!(
+            combined.contains("reason=cmadd-principal-answer bytes="),
+            "variant {index}: this is not an answer-mode emission"
+        );
+        let answer = std::fs::read_to_string(&out).expect("the variant answer was written");
+        let _ = std::fs::remove_file(&out);
+        assert!(
+            !answer.contains("@@CMADD_"),
+            "variant {index}: placeholder remains"
+        );
+        assert_ne!(
+            sha256_hex(answer.as_bytes()),
+            "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+            "variant {index}: the answer must not be the original hard-coded answer"
+        );
+        assert!(
+            answer.contains(&format!("SUBGOAL_THEN `read {i} s0 = word p` ASSUME_TAC")),
+            "variant {index}: the decoded index register {i} is not in the index role"
+        );
+        assert!(
+            answer.contains(&format!("(val (read {h} s0) + bitval (read CF s0))")),
+            "variant {index}: the decoded accumulator {h} is not in the h role"
+        );
+        assert!(
+            answer.contains(&format!("read {r} s4 = word_neg")),
+            "variant {index}: the decoded borrow temporary {r} is not in the r role"
+        );
+        if i != "R10" {
+            assert!(
+                !answer.contains("SUBGOAL_THEN `read R10 s0 = word p` ASSUME_TAC"),
+                "variant {index}: stale hard-coded index R10 remains"
+            );
+        }
+        if h != "R11" {
+            assert!(
+                !answer.contains("(val (read R11 s0) + bitval (read CF s0))"),
+                "variant {index}: stale hard-coded accumulator R11 remains"
+            );
+        }
+        if r != "RBX" {
+            assert!(
+                !answer.contains("read RBX s4 = word_neg"),
+                "variant {index}: stale hard-coded borrow temporary RBX remains"
+            );
+        }
     }
 }
 

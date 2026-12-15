@@ -16796,8 +16796,11 @@ fn cmadd_principal_answer_tactic(
     let guard_target = cmadd_guard_target(arch, plan, steps).ok_or_else(|| {
         EmitError::Other("the cmadd pre-loop guard target is not decoded".to_string())
     })?;
+    let registers =
+        arith_derive::cmadd_register_roles(arch, plan, steps).map_err(EmitError::Other)?;
     let params = arith_derive::CmaddTacticParams {
         roles: &roles,
+        registers: &registers,
         exec,
         principal_head: principal.head_offset,
         principal_test: principal.test_offset,

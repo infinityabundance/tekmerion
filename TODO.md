@@ -23514,7 +23514,7 @@ the templated route emitted 18/18 mutated objects but only 2/18 kernel-checked
 work attacks the root cause (hard-coded local registers and order-sensitive
 tactic structure) rather than adding a new diagnostic subsystem.
 
-- [ ] **T11.107.1 (P0) Make the cmadd route register-role-parametric.**
+- [x] **T11.107.1 (P0) Make the cmadd route register-role-parametric.**
   Decode the free local roles (`i` index, `h` accumulator/carry, `r` borrow
   temp) from the decoded object rather than assuming `R10`/`R11`/`RBX`; carry
   them in the typed route parameters and substitute them into the committed
@@ -23525,6 +23525,22 @@ tactic structure) rather than adding a new diagnostic subsystem.
   unchanged; register-renamed variants close (or a precise named residual), with
   receipt and no coverage claim.
 
+  **Done (2026-12-15, XCII.661).** Decoded `i`/`h`/`r` structurally from
+  `LoopPlan` + decoded steps (`cmadd_register_roles`, no task/path keying),
+  substituted 153/18/2 placeholders in the template, original answer unchanged
+  (`316f7887…`, 249,701 B), tests 181+18+249 pass and clippy rc=0. Kernel
+  re-run of the five XCII.655 register variants: **1/5 checked** (variant 000
+  closes); variants 001–004 now reach one precise layout residual — committed
+  `CMADD_NO_BOUND` hard-codes span `128` while the shorter variants assume
+  `(pc,127)`. Tracked as T11.107.3.
+
+- [ ] **T11.107.3 (P0) Generalize the cmadd code-span bound without changing
+  the original answer.** For decoded spans other than 128, emit a span-specific
+  bound lemma (or theorem) replacing `CMADD_NO_BOUND`; keep the original
+  `span=128` expansion byte-identical (`316f7887…`). Re-run the four remaining
+  register variants through the kernel and report the new pass rate. *Acceptance:*
+  original answer byte-identical; variants close or a new named residual; receipt.
+
 - [ ] **T11.107.2 (P0) Remove order-sensitivity from the cmadd route where the
   semantics allow it.** Investigate the XCII.655 schedule-reordering
   (`PRES_FAIL: EQ_MISS`, 2/12 checked) and instruction-substitution
@@ -23534,3 +23550,6 @@ tactic structure) rather than adding a new diagnostic subsystem.
   frozen engine and report the new pass rate honestly. *Acceptance:* named
   failure modes fixed or precisely reduced; no regression on the original;
   receipt with exact counts and limits.
+
+  **Note:** T11.107.1 result already shows the substitution/schedule failure
+  mode remains separate; investigate after T11.107.3.

@@ -26,6 +26,8 @@
 //! and an absent or malformed script is a typed error rather than a partial
 //! answer.
 
+use crate::tools::derive::Step;
+use crate::tools::emit::shape::{LoopDirection, LoopPhase, LoopPlan};
 use std::fs;
 use std::path::Path;
 
@@ -50,10 +52,61 @@ pub struct CmaddRoles {
     pub a: String,
 }
 
+/// The free local register roles the `cmadd` route template binds.  The
+/// statement roles name the mathematical values; these name the three
+/// registers the decoded local shape uses for its index (`i`), carried
+/// accumulator (`h`) and borrow temporary (`r`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CmaddRegisterRoles {
+    pub i: String,
+    pub h: String,
+    pub r: String,
+}
+
+/// Registers fixed by the x86 calling convention, the statement bindings or
+/// the stack/instruction pointer.  A free local role must never bind one of
+/// these.
+pub const CMADD_FIXED_ABI_REGS: &[&str] = &[
+    "RAX", "RDI", "RSI", "RCX", "RDX", "R8", "R9", "RSP", "RBP", "RIP",
+];
+
+impl CmaddRegisterRoles {
+    /// Fail closed when a role is empty, malformed, collides with a fixed ABI
+    /// register, or collides with another free role.
+    pub fn validate(&self) -> Result<(), String> {
+        for (name, reg) in [("i", &self.i), ("h", &self.h), ("r", &self.r)] {
+            if reg.is_empty() {
+                return Err(format!("the cmadd register role `{name}` is empty"));
+            }
+            if !reg
+                .bytes()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+            {
+                return Err(format!(
+                    "the cmadd register role `{name}` is not a canonical HOL register name: {reg:?}"
+                ));
+            }
+            if CMADD_FIXED_ABI_REGS.contains(&reg.as_str()) {
+                return Err(format!(
+                    "the cmadd register role `{name}` collides with fixed ABI register {reg}"
+                ));
+            }
+        }
+        if self.i == self.h || self.i == self.r || self.h == self.r {
+            return Err(format!(
+                "the cmadd register roles collide: i={} h={} r={}",
+                self.i, self.h, self.r
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// The decoded names and offsets the route template needs.
 #[derive(Debug, Clone, Copy)]
 pub struct CmaddTacticParams<'a> {
     pub roles: &'a CmaddRoles,
+    pub registers: &'a CmaddRegisterRoles,
     pub exec: &'a str,
     pub principal_head: i64,
     pub principal_test: i64,
@@ -62,6 +115,336 @@ pub struct CmaddTacticParams<'a> {
     /// Address of the decoder's pre-loop guard target (the zero-trip exit
     /// point asserted before the guard's conditional branch is stepped).
     pub guard_target: i64,
+}
+
+fn cmadd_x86_reg(operand: &str) -> Option<String> {
+    let text = operand.trim().trim_start_matches('%');
+    if text.is_empty()
+        || text.contains('[')
+        || text.chars().any(char::is_whitespace)
+        || text.starts_with('#')
+        || text.starts_with('$')
+        || text.as_bytes()[0].is_ascii_digit()
+    {
+        return None;
+    }
+    let upper = text.to_ascii_uppercase();
+    let canonical = match upper.as_str() {
+        "AL" | "AH" | "AX" | "EAX" | "RAX" => "RAX",
+        "BL" | "BH" | "BX" | "EBX" | "RBX" => "RBX",
+        "CL" | "CH" | "CX" | "ECX" | "RCX" => "RCX",
+        "DL" | "DH" | "DX" | "EDX" | "RDX" => "RDX",
+        "SIL" | "SI" | "ESI" | "RSI" => "RSI",
+        "DIL" | "DI" | "EDI" | "RDI" => "RDI",
+        "SPL" | "SP" | "ESP" | "RSP" => "RSP",
+        "BPL" | "BP" | "EBP" | "RBP" => "RBP",
+        "EIP" | "IP" | "RIP" => "RIP",
+        _ => {
+            let rest = upper.strip_prefix('R')?;
+            let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if digits.is_empty() {
+                return None;
+            }
+            let suffix = &rest[digits.len()..];
+            if suffix.is_empty() || matches!(suffix, "D" | "W" | "B") {
+                return Some(format!("R{digits}"));
+            }
+            return None;
+        }
+    };
+    Some(canonical.to_string())
+}
+
+fn cmadd_x86_memory_indices(operand: &str) -> Vec<String> {
+    let mut indices = Vec::new();
+    let Some(open) = operand.find('[') else {
+        return indices;
+    };
+    let Some(close) = operand.rfind(']') else {
+        return indices;
+    };
+    if close <= open {
+        return indices;
+    }
+    for term in operand[open + 1..close].split('+') {
+        if let Some((reg, _)) = term.split_once('*') {
+            if let Some(reg) = cmadd_x86_reg(reg) {
+                if !indices.contains(&reg) {
+                    indices.push(reg);
+                }
+            }
+        }
+    }
+    indices
+}
+
+fn cmadd_phase_body<'a>(
+    steps: &'a [Step],
+    phase: &LoopPhase,
+    label: &str,
+) -> Result<&'a [Step], String> {
+    if phase.head_step >= phase.tail_step || phase.tail_step > steps.len() {
+        return Err(format!(
+            "the {label} cmadd phase does not name a valid body (head {} tail {} of {})",
+            phase.head_step,
+            phase.tail_step,
+            steps.len()
+        ));
+    }
+    Ok(&steps[phase.head_step..phase.tail_step])
+}
+
+fn cmadd_induction_updates(body: &[Step]) -> (Vec<String>, Vec<String>) {
+    let mut up = Vec::new();
+    let mut down = Vec::new();
+    for step in body {
+        let target = match step.mnemonic.as_str() {
+            "inc" | "incq" => &mut up,
+            "dec" | "decq" => &mut down,
+            _ => continue,
+        };
+        if let Some(reg) = step.operands.first().and_then(|op| cmadd_x86_reg(op)) {
+            if !target.contains(&reg) {
+                target.push(reg);
+            }
+        }
+    }
+    (up, down)
+}
+
+fn cmadd_phase_memory_indices(body: &[Step]) -> Vec<String> {
+    let mut indices = Vec::new();
+    for step in body {
+        for operand in &step.operands {
+            for reg in cmadd_x86_memory_indices(operand) {
+                if !indices.contains(&reg) {
+                    indices.push(reg);
+                }
+            }
+        }
+    }
+    indices
+}
+
+/// Decode the three free local register roles of the x86 `cmadd` route from
+/// the decoded loop plan and step stream, fail-closed on ambiguity.
+///
+/// * `i` is the secondary (upward) induction register shared by the principal
+///   and tail phases and used as the scaled memory index in both loop bodies;
+/// * `h` is the carried accumulator targeted by the principal `adc h, [mem]`,
+///   refreshed by `mov h, rdx`, added into `rax` and returned by `mov rax, h`;
+/// * `r` is the self-borrow register of the principal `sbb r, r`, consumed by
+///   `sub rdx, r`.
+///
+/// No task or routine name and no object path is consulted.
+pub fn cmadd_register_roles(
+    arch: &str,
+    plan: &LoopPlan,
+    steps: &[Step],
+) -> Result<CmaddRegisterRoles, String> {
+    if arch != "x86" {
+        return Err(format!(
+            "the cmadd register roles are x86-only, not {arch:?}"
+        ));
+    }
+    if plan.phases.len() != 2 {
+        return Err(format!(
+            "the cmadd register roles expect two decoded phases, found {}",
+            plan.phases.len()
+        ));
+    }
+    let principal = plan.phases.get(plan.principal).ok_or_else(|| {
+        format!(
+            "the principal phase index {} is out of range",
+            plan.principal
+        )
+    })?;
+    let tail_index = (0..plan.phases.len())
+        .find(|&idx| idx != plan.principal)
+        .ok_or_else(|| "the tail phase is not decoded".to_string())?;
+    let tail = &plan.phases[tail_index];
+    let principal_body = cmadd_phase_body(steps, principal, "principal")?;
+    let tail_body = cmadd_phase_body(steps, tail, "tail")?;
+
+    // i: the upward index register shared by both phases and used in their
+    // scaled memory operands.
+    let (i_reg, i_direction) = principal.secondary_counter.clone().ok_or_else(|| {
+        "the principal cmadd phase has no secondary induction register".to_string()
+    })?;
+    if i_direction != LoopDirection::Up {
+        return Err(format!(
+            "the principal cmadd index register {i_reg} moves {i_direction:?}, not up"
+        ));
+    }
+    if i_reg == principal.counter {
+        return Err(format!(
+            "the principal cmadd index register {i_reg} collides with the loop counter"
+        ));
+    }
+    let tail_uses_i = tail.counter == i_reg
+        || tail
+            .secondary_counter
+            .as_ref()
+            .map(|(reg, _)| reg == &i_reg)
+            .unwrap_or(false);
+    if !tail_uses_i {
+        return Err(format!(
+            "the tail cmadd phase does not advance the principal index register {i_reg}"
+        ));
+    }
+    let (principal_up, _) = cmadd_induction_updates(principal_body);
+    if principal_up != vec![i_reg.clone()] {
+        return Err(format!(
+            "the principal cmadd body advances upward registers {principal_up:?}, expected only [{i_reg}]"
+        ));
+    }
+    let (tail_up, _) = cmadd_induction_updates(tail_body);
+    if tail_up != vec![i_reg.clone()] {
+        return Err(format!(
+            "the tail cmadd body advances upward registers {tail_up:?}, expected only [{i_reg}]"
+        ));
+    }
+    let principal_indices = cmadd_phase_memory_indices(principal_body);
+    if principal_indices != vec![i_reg.clone()] {
+        return Err(format!(
+            "the principal cmadd body addresses memory through {principal_indices:?}, expected only [{i_reg}]"
+        ));
+    }
+    let tail_indices = cmadd_phase_memory_indices(tail_body);
+    if tail_indices != vec![i_reg.clone()] {
+        return Err(format!(
+            "the tail cmadd body addresses memory through {tail_indices:?}, expected only [{i_reg}]"
+        ));
+    }
+
+    // h: the accumulator of the principal multiply-accumulate body.
+    let mut adc_targets: Vec<String> = Vec::new();
+    let mut mov_from_rdx: Vec<String> = Vec::new();
+    let mut add_rax_sources: Vec<String> = Vec::new();
+    for step in principal_body {
+        let first = step.operands.first().and_then(|op| cmadd_x86_reg(op));
+        let second = step.operands.get(1).and_then(|op| cmadd_x86_reg(op));
+        match step.mnemonic.as_str() {
+            "adc" | "adcq" => {
+                if let Some(dest) = first {
+                    let memory_source = step
+                        .operands
+                        .get(1)
+                        .map(|op| op.contains('['))
+                        .unwrap_or(false);
+                    if memory_source && !adc_targets.contains(&dest) {
+                        adc_targets.push(dest);
+                    }
+                }
+            }
+            "mov" | "movq" => {
+                if let (Some(dest), Some("RDX")) = (first.as_deref(), second.as_deref()) {
+                    if !mov_from_rdx.contains(&dest.to_string()) {
+                        mov_from_rdx.push(dest.to_string());
+                    }
+                }
+            }
+            "add" | "addq" => {
+                if let (Some("RAX"), Some(src)) = (first.as_deref(), second.as_deref()) {
+                    if !add_rax_sources.contains(&src.to_string()) {
+                        add_rax_sources.push(src.to_string());
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    if adc_targets.len() != 1 {
+        return Err(format!(
+            "the principal cmadd body has {} `adc reg, [mem]` accumulator candidates: {adc_targets:?}",
+            adc_targets.len()
+        ));
+    }
+    let h = adc_targets.remove(0);
+    if mov_from_rdx != vec![h.clone()] {
+        return Err(format!(
+            "the principal cmadd body refreshes {mov_from_rdx:?} from RDX, expected only [{h}]"
+        ));
+    }
+    if add_rax_sources != vec![h.clone()] {
+        return Err(format!(
+            "the principal cmadd body adds {add_rax_sources:?} into RAX, expected only [{h}]"
+        ));
+    }
+    let mut returns_to_rax: Vec<String> = Vec::new();
+    for step in &steps[principal.tail_step..] {
+        if matches!(step.mnemonic.as_str(), "mov" | "movq") {
+            let first = step.operands.first().and_then(|op| cmadd_x86_reg(op));
+            let second = step.operands.get(1).and_then(|op| cmadd_x86_reg(op));
+            if let (Some("RAX"), Some(src)) = (first.as_deref(), second.as_deref()) {
+                if !returns_to_rax.contains(&src.to_string()) {
+                    returns_to_rax.push(src.to_string());
+                }
+            }
+        }
+    }
+    if returns_to_rax != vec![h.clone()] {
+        return Err(format!(
+            "the post-loop cmadd return moves {returns_to_rax:?} into RAX, expected only [{h}]"
+        ));
+    }
+    let carried = plan.carry.as_ref().ok_or_else(|| {
+        "the principal cmadd phase has no decoded carried register set".to_string()
+    })?;
+    if !carried.registers.iter().any(|reg| reg == &h) {
+        return Err(format!(
+            "the decoded principal carry registers {:?} do not include the accumulator {h}",
+            carried.registers
+        ));
+    }
+
+    // r: the self-borrow temporary materialised by `sbb r, r` and consumed by
+    // `sub rdx, r`.
+    let mut sbb_self: Vec<String> = Vec::new();
+    let mut sub_rdx_sources: Vec<String> = Vec::new();
+    for step in principal_body {
+        let first = step.operands.first().and_then(|op| cmadd_x86_reg(op));
+        let second = step.operands.get(1).and_then(|op| cmadd_x86_reg(op));
+        match step.mnemonic.as_str() {
+            "sbb" | "sbbq" => {
+                if let (Some(a), Some(b)) = (first.as_deref(), second.as_deref()) {
+                    if a == b && !sbb_self.contains(&a.to_string()) {
+                        sbb_self.push(a.to_string());
+                    }
+                }
+            }
+            "sub" | "subq" => {
+                if let (Some("RDX"), Some(src)) = (first.as_deref(), second.as_deref()) {
+                    if !sub_rdx_sources.contains(&src.to_string()) {
+                        sub_rdx_sources.push(src.to_string());
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    if sbb_self.len() != 1 {
+        return Err(format!(
+            "the principal cmadd body has {} `sbb r, r` borrow candidates: {sbb_self:?}",
+            sbb_self.len()
+        ));
+    }
+    let r = sbb_self.remove(0);
+    if sub_rdx_sources != vec![r.clone()] {
+        return Err(format!(
+            "the principal cmadd body subtracts {sub_rdx_sources:?} from RDX, expected only [{r}]"
+        ));
+    }
+    if !carried.registers.iter().any(|reg| reg == &r) {
+        return Err(format!(
+            "the decoded principal carry registers {:?} do not include the borrow temporary {r}",
+            carried.registers
+        ));
+    }
+
+    let roles = CmaddRegisterRoles { i: i_reg, h, r };
+    roles.validate()?;
+    Ok(roles)
 }
 
 /// Parse a committed script of `let ... ;;` phrases into the exact `let ... in`
@@ -147,6 +530,8 @@ pub fn cmadd_route_tactic_from_repo(
 ) -> Result<String, String> {
     let template = read_script(repo, CMADD_TACTIC_TEMPLATE)?;
     let roles = params.roles;
+    let registers = params.registers;
+    registers.validate()?;
     let replacements = [
         ("@@CMADD_P@@", roles.p.as_str()),
         ("@@CMADD_Z@@", roles.z.as_str()),
@@ -155,7 +540,17 @@ pub fn cmadd_route_tactic_from_repo(
         ("@@CMADD_X@@", roles.x.as_str()),
         ("@@CMADD_D@@", roles.d.as_str()),
         ("@@CMADD_A@@", roles.a.as_str()),
+        ("@@CMADD_I@@", registers.i.as_str()),
+        ("@@CMADD_H@@", registers.h.as_str()),
+        ("@@CMADD_R@@", registers.r.as_str()),
     ];
+    for (placeholder, _) in replacements {
+        if !template.contains(placeholder) {
+            return Err(format!(
+                "the cmadd route template is missing placeholder {placeholder}"
+            ));
+        }
+    }
     let mut text = template;
     for (placeholder, value) in replacements {
         text = text.replace(placeholder, value);
