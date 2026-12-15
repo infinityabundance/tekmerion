@@ -23027,17 +23027,21 @@ and cross-referenced items stay open.
   widths 4–9 now kernel-check with `CheckedVerdict`, providing the width-general Montgomery
   multiplication constructor on the development corpus (not benchmark coverage). Non-regression
   `total=30 diff=0`. Receipt `xcii638-montmul-width9.md`.
-- [ ] **T11.105.6 (P1) Aggressive Montgomery-family parameterisation.** Extend the proven mechanism
+- [x] **T11.105.6 (P1) Aggressive Montgomery-family parameterisation.** Extend the proven mechanism
   across arbitrary supported limb counts, different modulus families, ARM and x86 instruction
   semantics, multiplication and squaring, Montgomery multiplication and reduction, and
   variable-length modular arithmetic. *Acceptance:* a recorded capability matrix and at least one new
   family/arch/width instance kernel-checked (or named residual per axis).
 
-  **Progress (2026-12-15, XCII.642).** First new-axis attempts: x86 `lg` n4 and `adx` n4 both
-  refused with `Failure("NO_TAC")` at the tactic stage (1 unchanged residual goal each, no
-  `CheckedVerdict`, no cap fired; peak ~308 MB). Capability matrix and verbatim outputs in
-  `research/receipts/xcii642-mont-family-x86.md`; widths 5–9 not attempted after the shared
-  early residual. Next axis: ARM special-form `sfs15`/`sfs32` families.
+  **Done (2026-12-15, XCII.642–643).** Capability matrix recorded across the Montgomery dev
+  corpus. x86 `lg` n4 and `adx` n4 refuse with `Failure("NO_TAC")` (1 unchanged residual goal
+  each; no cap fired) and x86 `sf` n4 was previously refused on the quotient identity (XCII.587),
+  so the x86 demont families remain named residuals. The ARM special-form families are new
+  kernel-checked instances: **6/6** (`sfs15` n5–7 and `sfs32` n5–7) return `CheckedVerdict` with
+  `hyp=0`, `frees=0`, `mask=[1, 2, 3]`, `sealed: CHECKED`; independently re-verified by the
+  orchestrator on `sfs15_n5` (same verdict, peak 32 MB). Together with the existing ARM `dev`
+  n4–9, x86 `sf` n4 (refused), cmadd/montmul 4–9 and varlen-mod 4/6/8 rows, the matrix is in
+  `research/receipts/xcii643-mont-family-arm-sfs.md` and `xcii642-mont-family-x86.md`.
 - [x] **T11.105.7 (P1) Keep the public snapshot current.** The review still sees HF revision
   `bf333ba` (0.5.2, 1,409 commits). Sync the Hugging Face mirror to the current staging commit
   including README, CHANGELOG and dashboard once the dashboard/changelog fixes land. *Acceptance:* HF
