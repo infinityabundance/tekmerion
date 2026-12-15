@@ -5,6 +5,116 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [0.5.3] - 2026-12-15
+
+Release of two further official-evaluator-`OK` ledger rows, the shared word-to-integer
+arithmetic bridge, exact certificate / obstruction / required-relationship tooling,
+width-general development-corpus Montgomery checks, and proof-producing pass-close
+primitive extraction. Coverage is **274/898 (30.51%) = 230 generated + 44 transplanted**
+(ARM 128/463, x86 146/435; provenance **124 structural / 78 ported / 72 mixed**; solver
+**205 solver-free / 69 solver-assisted**), with **624 unsupported** and **0
+failures/superseded**. The separate documented official-evaluator `OK` counter is
+**273/274**: only the sealed 256th row `x86.bignum_madd` rests on a sealed
+`CheckedVerdict` rather than a new official-evaluator run. Every row added since
+`v0.5.2` is development-exposed; no sealed independent-synthesis result and no formal
+Rust-checker refinement are claimed. Receipts `XCII.599`–`XCII.650`.
+
+### Benchmark coverage
+
+- **x86 `bignum_cmadd` admitted (XCII.634–XCII.636).** The last `cmadd` obligation
+  (`MIN p n = 1`) closed in the kernel, the proof was wired into the production emitter,
+  and the emitted 249,701-byte answer (`316f7887…`) is sealed `CHECKED` (`hyp=0`,
+  `frees=0`, `axiom_mask=[1,2,3]`) and returns `OK` from the unmodified official
+  evaluator; dependency-closed replay is `PASS 1,2,3`, `NHYPS 0`, `NFREES 0`. Ledger
+  admission moves 272 → 273/898 (x86 144 → 145/435, unsupported 626 → 625). **Limit:**
+  the emitter route is templated, not independent synthesis; development-exposed.
+- **x86 `bignum_demont_p256` admitted (XCII.649).** The 1,970-byte answer (`1cf34f3b…`)
+  is `OK` under the unmodified official evaluator and `PASS 1,2,3`, `NHYPS 0`, `NFREES 0`
+  in the genuine stamped session; ledger moves 273 → 274/898 (x86 145 → 146/435,
+  unsupported 625 → 624), measured `mixed`, `generated`, solver-free,
+  `currently_admissible=yes`, `currently_reproducible=yes`, `dependency_closed=yes`.
+  **Limit:** development-exposed.
+- **Counters separated and README numbers reconciled (XCII.605, XCII.616).** The ledger
+  accepted counter and the documented official-evaluator `OK` counter are reported
+  separately, and current README coverage claims are derived from the canonical ledger
+  with historical populations labelled.
+
+### Arithmetic bridge and certificate discovery
+
+- **Shared word-to-integer bridge (XCII.602, XCII.606, XCII.612, XCII.645).**
+  `research/dev-corpus/shared/x25_bridge.ml` converts decoded add-with-carry and
+  subtract-with-borrow equations into natural-number conservation laws with typed
+  failures, a dependency filter, goal-directed facts, per-obligation counters and an
+  explicit grammar; it accepts exact numeral power atoms (`&N pow M`, `&(B EXP M)`).
+  Live transfer is mod **18/18**, ARM demont **16/16**, private madd **100/100**, and the
+  ARM `sfs15_n5` family moves from `considered=0 skipped=20` to **20/20**. **Limit:** a
+  development-corpus helper; no benchmark coverage row by itself.
+- **Exact certificate finder, obstruction witness and minimal relationships
+  (XCII.600, XCII.604, XCII.615, XCII.630, XCII.647, XCII.648).** Rational solutions
+  become denominator-cleared integer certificates `D*e = Σ μ_i f_i`; sparse elimination
+  has preventative bit checks and typed budgets (eliminations, fill-in, coefficient
+  bits, width 4–9 sweep); out-of-span targets yield an exact rational right-nullspace
+  obstruction witness; a deterministic deletion pass returns an inclusion-minimal set of
+  new `atom = 0` relationships that derives the target; the live accumulator path uses
+  the finder when it certifies integrally and replays. **Limit:** QQ linear fragment
+  only; outside it or over budget is a typed refusal.
+- **Canonical relational IR and schedule normalisation (XCII.626, XCII.644).** A typed
+  instruction-syntax-independent weighted-limb IR and proof-producing schedule
+  normalisation with register/flag/memory/control-flow obligations and a conservative
+  effect model. **Limit:** no emitted answer or coverage change; schedule-independent
+  construction is not established.
+
+### Development-corpus Montgomery and n25519
+
+- **Montgomery multiplication widths 4–9 kernel-checked (XCII.632, XCII.637, XCII.638).**
+  All six private ARM `montmul` widths 4–9 return sealed `CheckedVerdict` (`hyp=0`,
+  `frees=0`, `mask=[1,2,3]`) with all `3n−1` top-carry zeros derived; width 9 ran under a
+  recorded 6 G single-proof cap. **Limit:** private development corpus, not benchmark
+  coverage.
+- **ARM special-form reduction family 6/6, x86 reduction family refused (XCII.642,
+  XCII.643).** `sfs15`/`sfs32` at n=5,6,7 all return sealed `CheckedVerdict` (6/6); the
+  x86 `lg`/`adx` reduction-family representatives are `REFUSED` (`TacticException` /
+  `NO_TAC`). **Limit:** development corpus only; x86 family remains open.
+- **Variable-length modular reduction and carry telescopes (XCII.607–XCII.611).**
+  Dev-corpus `c1`/`c3` rows at L=4,6,8 kernel-check; weighted carry-chain telescope and
+  terminal-carry lemmas are parametric in `n`.
+- **n25519 arithmetic composition (XCII.618, XCII.646).** `REDUCE_STEP_ARITH` and its
+  25519 instance, the split-round lemma, five-round Horner composition
+  (`FIVE_ROUND_ARITH`/`FIVE_ROUND_ARITH_25519`), shift splits, tail multiply, borrow
+  add-back and top-bit restore kernel-check with mask `[1,2,3]` and no HOL hypotheses.
+  **Limit:** no emitter answer and no instruction-level x86 closure; both `madd_n25519`
+  siblings still refuse and no closure is claimed.
+- **`PASS_CLOSE_TACTIC` assembled from extracted primitives (XCII.650).** Fourteen
+  reusable primitives live in `pass_close_primitives.rs`; `PASS_CLOSE_TACTIC` drops from
+  791 to **394 lines** with the emitted x86 `madd` answer byte-identical. **Limit:**
+  routine-specific hand-authored text remains **1**; the remaining selectors / term
+  destructuring / `TOTAL_EQ` glue rewrite (T11.104.16) is open.
+
+### Evaluation integrity and evidence controls
+
+- **Reserve, disclosure and the first preregistered run (XCII.599, XCII.603, XCII.639–XCII.641).**
+  All 82 disclosed rows are recorded `development-exposed`; a 40-task protected,
+  development-excluded reserve is tracked and its absence is fail-closed in `sealed-eval`
+  and `spent` modes; after the preflight blockers were repaired, the first preregistered
+  jailed reserve run completed with **0 proved / 4 refused / 0 crashed** (no kernel check
+  run; `publicly-enumerated-reserve` relaxation recorded). **Limit:** only the first
+  reserve run exists; it produced no proof and no sealed claim.
+- **Sealed verdict wording, identity audit, variant manifests, dashboard and suite hygiene
+  (XCII.613, XCII.614, XCII.617, XCII.620, XCII.628, XCII.629).** Successful sealed captures
+  now print `sealed: CHECKED` while parsers accept historical `ADMITTED`; the audit names
+  both the replay-ledger and sealed-bundle identities for x86 `madd`; transformed variants
+  have bound target manifests; the research dashboard and generated CLAIMS metrics block
+  are drift-checked; red suite targets were repaired or explicitly dated-ignored; and a
+  supersession note corrects the historical “all 150 variants checked” accounting to
+  **123 per-variant checked + 27 unverified transfers**.
+- **Rust-checker refinement obligation with three counterexamples (XCII.627).** The Lean
+  model has a checked soundness theorem (`Ale04.checkStr_sound`) and matches the Rust
+  checker on committed fixtures, but the unconditional “Rust accepts ⇒ model accepts”
+  implication is false today; three concrete divergences (forward reference, trailing
+  space, `d 0`) are recorded and the refinement is stated under explicit assumptions
+  A2/A4/A6. **Limit:** executable refinement remains open; no formal Rust-checker
+  soundness is claimed.
+
 ## [0.5.2] - 2026-12-14
 
 Release of the certified Montgomery recurrence, the private development corpora, and the exact

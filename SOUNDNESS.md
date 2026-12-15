@@ -2,7 +2,7 @@
 
 - **Repository:** `/mnt/1tb_kingston/Tekmerion`
 - **Branch:** `staging`
-- **Date:** 2026-12-07
+- **Date:** 2026-12-15
 - **Status of this document:** an internal statement of the trust base, written to the standard
   AWS sets in `s2n-bignum/SOUNDNESS.md`. It is **not** an external audit, and it does not claim
   that Tekmerion has been independently reviewed.
@@ -62,8 +62,11 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
    conclusion is required. The constructor cannot mint a theorem.
 2. **Dependency closure.** The accepted artifact is replayed in the genuine pinned s2n-bignum
    session (no benchmark cheat prefix). Admission requires `PASS`, axiom mask `[1,2,3]`,
-   `nhyps = 0`, `nfrees = 0`. Current headline: **255/255 current-identity** (XCII.314/321;
-   `reused 82 / re_run 173`).
+   `nhyps = 0`, `nfrees = 0`. Current headline: **274/274** accepted rows carry
+   `dependency_closed = yes` in the current evidence dimensions. The historical XCII.25
+   genuine-session replay covers **255/255** of the prior accepted rows (XCII.314/321;
+   `reused 82 / re_run 173`); 18 post-256 rows were admitted through official-eval `OK` +
+   dependency-closed replay and the 256th (`x86.bignum_madd`) is a sealed `CheckedVerdict`.
 3. **Artifact binding.** The object the proof is about is identified by SHA-256 in an independent
    CSV, and the replay records the artifact digest.
 4. **Statement binding.** Where present, `expected-statements.csv` binds the canonical conclusion
@@ -77,8 +80,9 @@ Tekmerion proves. A defect in any of them is outside the boundary below.
 6. **Identity lifecycle.** Re-emissions that change an artifact's bytes are recorded as
    identity-rebinding events; the historical replay rows are preserved. The evidence table is
    rebound to the accepted identities in `xcii329-evidence-rebind.md` §14; after the XCII.364
-   repairs the current `currently_reproducible` split over the 255 rows is **211 yes / 44 no /
-   0 unknown** (`xcii364-evidence-repairs.md` §8.3).
+   repairs, the `currently_reproducible` split for the historical 255-row pass is **211 yes /
+   44 no / 0 unknown** (`xcii364-evidence-repairs.md` §8.3). On the current 274-row evidence
+   dimensions `currently_reproducible` is **228 yes / 46 no / 0 unknown**.
 
 ---
 
@@ -127,7 +131,7 @@ by this repository.
   and XCII.327 (an exposed task). Therefore the sealed `arm.bignum_muladd10` result is **cross-ISA
   transfer**, not blind discovery; Pilot A is exposure-disclosed, and Pilot B must use disjoint
   ops. Recorded in §14.
-- **Construction provenance.** 44 of the 255 accepted rows are transplanted; 211 are generated.
+- **Construction provenance.** 44 of the 274 accepted rows are transplanted; 230 are generated.
   Templates and ports are labelled as such; `generated` is not "synthesised from the
   specification".
 
@@ -154,7 +158,8 @@ this document.
 
 1. **Executable refinement.** Prove a concrete pure Rust checker fragment against its
    specification (T11.53.4 / T11.54.7.1). The abstract Lean theorems are not a theorem about the
-   executing binary.
+   executing binary. XCII.627 states the refinement under explicit assumptions A2/A4/A6 and
+   records three concrete Rust-vs-Lean divergences (forward reference, trailing space, `d 0`).
 2. **Obligation-local certificate adjudication.** The current ledger broadcasts one whole-answer
    observation to every record; local transcripts and local controls are required before a
    discovered-invariant count is meaningful (T11.54.2.2/.3).
