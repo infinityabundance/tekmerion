@@ -22994,6 +22994,13 @@ and cross-referenced items stay open.
   benchmark rows). Then freeze the engine and spend the first reserve targets in a preregistered
   jailed run (T11.103.10/T11.104.15). *Acceptance:* per-width kernel verdict (`hyp=0`, `frees=0`) or
   named residual; frozen engine + preregistered reserve run if it closes.
+  **Progress (2026-12-15, XCII.632):** n=4 still did not close. A new route derived 56 sound
+  auxiliary facts in-kernel (32 product-cell carry zeros, 4 pins, 4 low pairs, 7 boundary bits, 4
+  complement bits, 1 word-bitval identity) plus real parametric weighted-telescope/carry helper
+  lemmas; the final `REAL_ARITH_TAC` fails specifically on 11 underived top-carry zero facts
+  (`carry_s189,s190,s205,s206,s207,s220,s221,s222,s233,s234,s235`); rank pair 208/209, 219/219 when
+  those 11 are supplied. Widths 5–9 not attempted (gate n=4). Receipt
+  `xcii632-montmul-terminal-carry.md`.
 - [ ] **T11.105.6 (P1) Aggressive Montgomery-family parameterisation.** Extend the proven mechanism
   across arbitrary supported limb counts, different modulus families, ARM and x86 instruction
   semantics, multiplication and squaring, Montgomery multiplication and reduction, and
