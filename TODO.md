@@ -22999,10 +22999,17 @@ and cross-referenced items stay open.
   semantics, multiplication and squaring, Montgomery multiplication and reduction, and
   variable-length modular arithmetic. *Acceptance:* a recorded capability matrix and at least one new
   family/arch/width instance kernel-checked (or named residual per axis).
-- [ ] **T11.105.7 (P1) Keep the public snapshot current.** The review still sees HF revision
+- [x] **T11.105.7 (P1) Keep the public snapshot current.** The review still sees HF revision
   `bf333ba` (0.5.2, 1,409 commits). Sync the Hugging Face mirror to the current staging commit
   including README, CHANGELOG and dashboard once the dashboard/changelog fixes land. *Acceptance:* HF
   `main` reports the current revision/tree and README shows the current metrics.
+
+  **Done (2026-12-15, XCII.631).** Branches cleaned: Bitbucket extra branch deleted; HF, Gitea and
+  Bitbucket each have exactly `main` and `staging`. HF mirror rebuilt deterministically (reproduced
+  prior tip `2dd642be` exactly; current mirror staging `cc152860`), pushed fast-forward: HF `staging`
+  `2dd642be..cc152860`, HF `main` `bf333ba..ba227592` with the current staging tree (includes
+  `research/DASHBOARD.md`, updated `CHANGELOG.md`/`CLAIMS.md`, T11.105 work). API sha=`ba227592…`,
+  working tree clean; receipt `xcii631-hf-sync.md`.
 - [ ] **T11.105.8 (P1) Cross-referenced priority continuation.** Keep the review's priority order
   visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2
   obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction
