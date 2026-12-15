@@ -177,13 +177,13 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
     );
     let generation_report = text(&generation);
     assert!(
-        generation_report.contains("construction_records 1 invalid 0"),
+        generation_report.contains("construction_records 2 invalid 0"),
         "the committed construction record must validate; output:\n{generation_report}"
     );
     assert!(
-        generation_report.contains("independently_constructed: yes=0 no=45 unknown=229"),
-        "the new rows' hand-guided construction must stay unknown in the \
-         census; output:\n{generation_report}"
+        generation_report.contains("independently_constructed: yes=0 no=46 unknown=228"),
+        "the two construction records (hand-guided madd and templated cmadd) \
+         must select no; output:\n{generation_report}"
     );
     // XCII.584 addendum: the census refresh at 82b10d1 (post-dating the
     // p256k1 fold) regenerated research/axis-a/current-emission.csv at the
@@ -202,9 +202,9 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the 256th row's known-emitter negative must stay no, not unknown"
     );
     assert!(
-        generation_report.contains("currently_admissible: yes=273 no=1 unknown=0"),
-        "the 256th row's construction must be unbound (so it stays not \
-         admissible) and the p256k1 demont row is bound; output:\n{generation_report}"
+        generation_report.contains("currently_admissible: yes=272 no=2 unknown=0"),
+        "in historical mode without --bound-observations the two construction \
+         records (madd and cmadd) are unbound; output:\n{generation_report}"
     );
     assert!(
         generation_report.contains(
@@ -933,6 +933,52 @@ fn the_hand_guided_construction_record_is_valid() {
 }
 
 #[test]
+fn the_templated_cmadd_construction_record_is_valid() {
+    let record = repo().join(concat!(
+        "research/axis-a/construction-records/",
+        "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json"
+    ));
+    let out = run(&["--check-construction-record", &record.display().to_string()]);
+    let report = text(&out);
+    assert!(
+        out.status.success(),
+        "the templated cmadd construction record must validate; output:\n{report}"
+    );
+    assert!(report.contains("method templated"), "{report}");
+    assert!(report.contains("emitter_reproduces yes"), "{report}");
+    assert!(
+        report.contains("independently_constructed no construction-record:"),
+        "the templated record must select independence no; output:\n{report}"
+    );
+    assert!(report.contains("hand_choices_count 4"), "{report}");
+    assert!(
+        report.contains("hand_choices_items 4 derived=4 no_longer_needed=0 still_hand_supplied=0"),
+        "the four historical decisions must be reported; output:\n{report}"
+    );
+    assert!(
+        report.contains("hand_authored_texts 8 routine_specific=4"),
+        "the four routine-specific hand-authored texts and four decisions must be reported; output:\n{report}"
+    );
+    assert!(
+        report.contains(
+            "CMADD_TACTIC_TEMPLATE kind=text source=tools/cmadd_tactic_template.ml lines=3567"
+        ),
+        "the routine-specific route template must be counted; output:\n{report}"
+    );
+    for decision in [
+        "CMADD_EXIT_SPLIT",
+        "CMADD_INVARIANT_A_BOUND",
+        "CMADD_INVARIANT_CARRY_BOUND",
+        "CMADD_N1_CAPTURE",
+    ] {
+        assert!(
+            report.contains(&format!("{decision} kind=decision")),
+            "{decision} must be documented; output:\n{report}"
+        );
+    }
+}
+
+#[test]
 fn the_recompute_refuses_a_mismatched_verdict_and_succeeds_on_the_real_pair() {
     // T11.72.7 / XCII.439: the tool recomputes the record from a sealed
     // CheckedVerdict and an emitter answer.  The record is copied to a temp
@@ -1542,6 +1588,18 @@ print("schema: accepted (declared conditional)")
     assert!(
         ok,
         "the committed construction record must satisfy the schema; output:\n{report}"
+    );
+    assert!(report.contains("schema: accepted"), "{report}");
+
+    // The templated cmadd record is also a schema-valid record.
+    let cmadd = repo().join(concat!(
+        "research/axis-a/construction-records/",
+        "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json"
+    ));
+    let (ok, report) = check(&cmadd);
+    assert!(
+        ok,
+        "the templated cmadd construction record must satisfy the schema; output:\n{report}"
     );
     assert!(report.contains("schema: accepted"), "{report}");
 

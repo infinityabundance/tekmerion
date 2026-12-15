@@ -46,6 +46,7 @@ COPY_FILES = [
     "research/axis-a/bridge-dependencies.json",
     "research/axis-a/construction-records/hand-choices.csv",
     "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
+    "research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json",
     "research/axis-a/construction-records/schema.json",
     "TODO.md",
     "research/DASHBOARD.md",

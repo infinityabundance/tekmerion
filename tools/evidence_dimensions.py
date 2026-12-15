@@ -73,7 +73,7 @@ conjunction, not a label.  T11.16 corrects four schema defects:
                              `construction = transplanted:*` row is `no`.  A
                              validated construction record (T11.68.8) records
                              *how* the answer was built: `method = hand-guided`
-                             (or `emitter`/`transplanted`) is `no`, and a record
+                             (or `templated`/`emitter`/`transplanted`) is `no`, and a record
                              that claims independence still needs the verified
                              withholding record, so a record never promotes the
                              cell by itself.
@@ -349,8 +349,8 @@ proof was built.  Every record is validated: the schema id, the bound task,
 object, statement, certificate and conclusion, both candidate answers and the
 one the record binds, the hand-chosen premises and terminal stitch facts, and
 an evidence list whose files are re-hashed here.  A validated record with
-`method = hand-guided` derives `independently_constructed = no` and keeps it
-there; `emitter_reproduces = false` derives `currently_reproducible = no` when
+`method = hand-guided` or `method = templated` derives
+`independently_constructed = no` and keeps it there; `emitter_reproduces = false` derives `currently_reproducible = no` when
 the emission census has no row; and a record on a row additionally requires a
 recomputed bound observation for `currently_admissible`.  The flag
 `--check-construction-record PATH` validates one record and prints the two
@@ -455,6 +455,7 @@ HAND_CHOICES_LEDGER = os.path.join(CONSTRUCTION_RECORDS, "hand-choices.csv")
 CONSTRUCTION_RECORD_SCHEMA = "tekmerion.construction-record/1"
 CONSTRUCTION_METHODS = (
     "hand-guided",
+    "templated",
     "emitter",
     "transplanted",
     "independent-synthesis",
@@ -640,7 +641,7 @@ POLICY_NOTES = {
         "withholding record; a disclosed `transplanted:` construction is no, and "
         "a `generated` label with no withholding record is unknown.  A validated "
         "construction record records HOW the answer was built: method=hand-guided "
-        "(or emitter/transplanted) is no, and a record that claims independence "
+        "(or templated/emitter/transplanted) is no, and a record that claims independence "
         "still needs the verified withholding record.  The policy does not infer "
         "hand-guidance from a coverage row alone."
     ),

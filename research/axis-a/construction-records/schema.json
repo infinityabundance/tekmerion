@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "tekmerion.construction-record-schema/1",
   "title": "Tekmerion construction record",
-  "description": "An authenticated record of HOW an accepted answer was constructed. It is additive evidence, not a promotion: a record with method=hand-guided makes the construction method explicit and keeps independently_constructed=no. It never substitutes for a withholding protocol (independence) or an emission (current reproducibility). Schema id of a record: tekmerion.construction-record/1. The generator tools/evidence_dimensions.py validates every record, re-hashes every evidence file, and cross-checks object/statement/conclusion against research/axis-a/artifact-bindings.csv and expected-statements.csv.",
+  "description": "An authenticated record of HOW an accepted answer was constructed. It is additive evidence, not a promotion: a record with method=hand-guided or method=templated makes the construction method explicit and keeps independently_constructed=no. It never substitutes for a withholding protocol (independence) or an emission (current reproducibility). Schema id of a record: tekmerion.construction-record/1. The generator tools/evidence_dimensions.py validates every record, re-hashes every evidence file, and cross-checks object/statement/conclusion against research/axis-a/artifact-bindings.csv and expected-statements.csv.",
   "type": "object",
   "required": [
     "schema",
@@ -27,12 +27,12 @@
       "description": "The accepted task this record describes (the generator's task id)."
     },
     "method": {
-      "enum": ["hand-guided", "emitter", "transplanted", "independent-synthesis"],
-      "description": "How the answer was built. hand-guided: a human/agent chose the premises and the terminal stitch facts by hand; emitter: the live emitter produced it; transplanted: derived from a disclosed external proof; independent-synthesis: claimed independent construction, which still requires a verified withholding record."
+      "enum": ["hand-guided", "templated", "emitter", "transplanted", "independent-synthesis"],
+      "description": "How the answer was built. hand-guided: a human/agent chose the premises and the terminal stitch facts by hand; templated: a routine-specific, hand-authored emitter template (expanded with decoded statement roles/offsets and inlined hand-authored scripts) produces the answer; emitter: the live emitter produced it; transplanted: derived from a disclosed external proof; independent-synthesis: claimed independent construction, which still requires a verified withholding record."
     },
     "independently_constructed": {
       "type": "boolean",
-      "description": "The record's claim. false for hand-guided/emitter/transplanted. A true claim is accepted only for method=independent-synthesis AND a verified withholding record for the task; the generator refuses the promotion otherwise."
+      "description": "The record's claim. false for hand-guided/templated/emitter/transplanted. A true claim is accepted only for method=independent-synthesis AND a verified withholding record for the task; the generator refuses the promotion otherwise."
     },
     "emitter_reproduces": {
       "type": "boolean",
@@ -237,6 +237,36 @@
         "independently_constructed": {"type": "boolean"},
         "emitter_reproduced": {"type": "boolean"},
         "statement": {"type": "string", "description": "An explicit statement that this construction is not independently constructed and not emitter-reproduced."}
+      }
+    },
+    "exposure": {
+      "type": "object",
+      "description": "Optional construction-exposure determination carried by the record: the measured token-LCS coverage/classification, the human-proof consultation finding and its limits, the exposure class, and any canonical-ledger update blocker.",
+      "properties": {
+        "exposure_class": {
+          "enum": ["development-exposed", "candidate-clean", "unknown"]
+        },
+        "human_proof_consulted": {"type": "string"},
+        "reason": {"type": "string"},
+        "token_lcs": {"type": "object"},
+        "human_proof_consultation": {"type": "object"},
+        "canonical_ledger_update": {"type": "object"}
+      }
+    },
+    "agent_involvement": {
+      "type": "object",
+      "description": "Optional explicit record of human direction and agent/subagent assistance, including what is and is not preserved historically (no invented session ids or model names).",
+      "properties": {
+        "human_direction": {"type": "string"},
+        "subagent_or_agent_assistance": {"type": "string"},
+        "recorded_historically": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "not_recorded_historically": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
       }
     },
     "recorded_at": {"type": "string"},

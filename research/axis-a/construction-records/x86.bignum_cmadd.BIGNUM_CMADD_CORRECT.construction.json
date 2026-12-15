@@ -1,0 +1,416 @@
+{
+  "schema": "tekmerion.construction-record/1",
+  "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+  "method": "templated",
+  "independently_constructed": false,
+  "emitter_reproduces": true,
+  "object": {
+    "path": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+    "sha256": "88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1"
+  },
+  "statement": {
+    "source": ".bench/xcii522/cmadd.statement.txt (the benchmark .bench/problems.json query for the task, equal modulo whitespace/backticks)",
+    "frozen_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+    "expected_conclusion_sha256": "ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e"
+  },
+  "certificate": {
+    "answer_sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "answer_source": "the emitter-only answer research/axis-a/observations/x86__bignum_cmadd__BIGNUM_CMADD_CORRECT/answer.fed (sha256 316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4, 249701 bytes), sealed by the XCII.635 CheckedVerdict and accepted OK by the unmodified official evaluator (XCII.635/XCII.636)",
+    "conclusion_sha256": "ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e"
+  },
+  "sealed_verdict": {
+    "theorem": "BIGNUM_CMADD_CORRECT",
+    "status": "CHECKED",
+    "hyp": 0,
+    "frees": 0,
+    "axiom_mask": [
+      1,
+      2,
+      3
+    ],
+    "answer_sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "conclusion_sha256": "ee62603c9ea4f47772538e3a27f6f17fe114e7d5040efdc0cb7d23fe1cefa77e",
+    "object_sha256": "88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1",
+    "source": "research/receipts/xcii635-cmadd-emitter.md",
+    "kernel_rc": 0,
+    "adjudicator_rc": 0
+  },
+  "answer_binding": {
+    "harness_answer_sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "sealed_verdict_answer_sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "differ": false,
+    "binds": "sealed_verdict_answer_sha256",
+    "note": "The historical harness/replay answer and the sealed-capture emitter answer are the same bytes (XCII.636 §1: all three paths hash to 316f7887...); differ is false and the certificate binds the sealed verdict's answer.",
+    "emitter_answer_sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4"
+  },
+  "evidence": [
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii635-cmadd-emitter.md",
+      "sha256": "bc38742c038c4b08f74b78ffd19c3918aaca107e014285e4838d2ef979081c9a",
+      "role": "the XCII.635 production-emitter cmadd route, sealed CheckedVerdict (hyp=0 frees=0 mask=[1,2,3]) and unmodified official-evaluator OK"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii636-cmadd-coverage.md",
+      "sha256": "f1475312f4be29bb8e73f727ee23abc5f9c779b9043e34d9408267d299f025fb",
+      "role": "XCII.636 coverage admission, measured token-LCS provenance (structural, lcs_coverage=0.683333) and bound observation"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii621-cmadd-kernel.md",
+      "sha256": "fb217e01b5d25dc8d5e5332895dc38a35a6a236117a7452e937e4a8147b88feb",
+      "role": "XCII.621 kernel-checked cmadd bridge lemmas and principal initialisation"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii623-cmadd-preservation-fix.md",
+      "sha256": "92c3ae7b9e1cf877a452181cd86013393bd2847d43a2a1067d112078eb216252",
+      "role": "XCII.623 principal preservation and source-suffix invariant strengthening"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii625-cmadd-tail-init.md",
+      "sha256": "fdea9845156b695209231f858a21f39880e73cebb0945503f8ec4d700d57fc6d",
+      "role": "XCII.625 the two carried invariant strengthenings a < 2 EXP (64 * n) and val (read R11 s) + bitval (read CF s) < 2 EXP 64"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii633-cmadd-tail-init-close.md",
+      "sha256": "159388139ba4da3ee31b7763343765e8598268fe61090210b009c45c9d0f8608",
+      "role": "XCII.633 exit split p - MIN p n = 0 / = 1 / >= 2 and tail-initialisation closure"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii634-cmadd-min-case.md",
+      "sha256": "5c66eac45019d9b687e07724e8c80f5d4d3ef667c8690b1a0ace30ed9d9bb64e",
+      "role": "XCII.634 MIN p n = 1 closure and the CMADD_M1_CAPTURE_TAC capture tactic"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii636-cmadd-replay.md",
+      "sha256": "a0402e5211c9bbdc69187db7f79dcb69ad1da4eeafe48b256eb0f200a97ae182",
+      "role": "XCII.636 dependency-closed replay; records that the replay generator reads the upstream proof only for the pre-_CORRECT prefix and verbatim statement extraction, not to augment the answer"
+    },
+    {
+      "kind": "observation",
+      "path": "research/axis-a/observations/x86__bignum_cmadd__BIGNUM_CMADD_CORRECT/observation.json",
+      "sha256": "44c943fd97701c4b882b172ae73fde5caf57959dc1c4d8320b683336648f969a",
+      "role": "the bound observation; its exposure cell still records unknown (development-exposed determination is recorded here pending a canonical fold outside the allowed write set)"
+    },
+    {
+      "kind": "artifact",
+      "path": "research/axis-a/observations/x86__bignum_cmadd__BIGNUM_CMADD_CORRECT/answer.fed",
+      "sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+      "role": "the 249701-byte emitter answer certificate adjudicated CHECKED and evaluated OK"
+    },
+    {
+      "kind": "artifact",
+      "path": "tools/cmadd_tactic_template.ml",
+      "sha256": "456252e74ee8c0a6bf2fa86a895612829ab5f8971b8f7150203fe236ee98ac9f",
+      "role": "the routine-specific hand-authored route template counted in hand_choices"
+    },
+    {
+      "kind": "artifact",
+      "path": "tools/cmadd_library_check.ml",
+      "sha256": "c62331f5474270c33f814cc6db6d0174edb9de152ee84155490ef5df6787acd8",
+      "role": "the hand-authored cmadd library script inlined by the emitter"
+    },
+    {
+      "kind": "artifact",
+      "path": "tools/cmadd_m1_library_check.ml",
+      "sha256": "252d6e6a2235001c3f71a831dfa534b0adc33950bfe36d205d4c1a988b6594fc",
+      "role": "the hand-authored MIN p n = 1 helper and capture script inlined by the emitter"
+    },
+    {
+      "kind": "other",
+      "path": "src/tools/arith_derive/cmadd.rs",
+      "sha256": "96d51785715395bd4d7a1d4fed6261f0b70f08209c9afa59162419975e23aa25",
+      "role": "the emitter assembly module that parses the committed scripts, expands the template with decoded roles/offsets and assembles the answer"
+    }
+  ],
+  "hand_choices": {
+    "count": 4,
+    "summary": "The construction is templated: the production emitter expands the routine-specific hand-authored route template tools/cmadd_tactic_template.ml with the seven decoded statement roles, execution-rule name and five decoded offsets, and inlines the two hand-authored cmadd library scripts (tools/cmadd_library_check.ml and tools/cmadd_m1_library_check.ml) and the role-bound register lists/wrapper in src/tools/arith_derive/cmadd.rs. Four routine-specific hand-authored texts are used by the emitter and not independently derived, so the reported count is 4 (4 hand-authored texts + 0 still-hand-supplied historical items). The four historical decisions (the p - MIN p n = 0/=1/>=2 exit split, the a < 2^(64n) and val(read R11 s)+bitval(read CF s) < 2^64 invariant strengthenings, and the CMADD_M1_CAPTURE_TAC n=1 capture) are documented as kind=decision entries inside the template/library texts and as derived historical items carried by the emitted answer (markers present in answer.fed); they are not double-counted.",
+    "premises": [
+      "P0: exit split of the principal exit route on p - MIN p n = 0 / = 1 / >= 2 (XCII.633; tools/cmadd_tactic_template.ml:2,549,1209-1210)",
+      "P1: principal invariant strengthening a < 2 EXP (64 * n) carried from BIGNUM_FROM_MEMORY_BOUND (XCII.625; tools/cmadd_tactic_template.ml:219,475,2985)",
+      "P2: principal invariant strengthening val (read R11 s) + bitval (read CF s) < 2 EXP 64 (XCII.625; tools/cmadd_tactic_template.ml:371,476,2986; CMADD_SNEXT_BOUND_HARD/CMADD_SNEXT_BOUND tools/cmadd_library_check.ml:349-415)"
+    ],
+    "terminal_stitch_facts": [
+      "T0: MIN p n = 1 branch capture by CMADD_M1_CAPTURE_TAC into CMADD_M1_ONE, removed from asl before the first q1 step (XCII.634; tools/cmadd_m1_library_check.ml:128-133; used at tools/cmadd_tactic_template.ml:16,578,1241)"
+    ],
+    "chosen_by": {
+      "as_recorded": "The XCII.621-636 receipts and the cmadd commits record human direction by Riaan de Beer; no session identifier or agent model name is recorded. Mirror sync stripped Co-authored-by trailers (XCII.631), so agent/subagent attribution is not recoverable from git; the cmadd receipts do not record a session or agent identifier.",
+      "commit": "not a single commit: construction rounds c9d2c1d..3282346 and record-time HEAD b9aa0cc3b227fb04bb32f01e0e57e754d4efe757 on staging",
+      "author": "Riaan de Beer <rdebeer.infinityabundance@gmail.com>",
+      "date": "2026-12-15",
+      "session": "not preserved: no session identifier is recorded in the XCII.621-636 receipts or commit metadata; mirror trailers were stripped (research/receipts/xcii631-hf-sync.md:106-107)"
+    },
+    "chosen_at": "2026-12-15",
+    "count_basis": "hand_authored_texts (routine_specific, used_by_emitter, not independently_derived) + items (still_hand_supplied)",
+    "items": [
+      {
+        "id": "P0",
+        "kind": "premise",
+        "index": 0,
+        "choice": "P0: exit split of the principal exit route on p - MIN p n = 0 / = 1 / >= 2 (XCII.633; tools/cmadd_tactic_template.ml:2,549,1209-1210)",
+        "state": "derived",
+        "evidence": "carried by the hand-authored template and present in the emitted answer.fed (template markers R1_START, R2_START, CMADD_ROUTE0_LOW; tools/cmadd_tactic_template.ml:2,549,1209-1210)"
+      },
+      {
+        "id": "P1",
+        "kind": "premise",
+        "index": 1,
+        "choice": "P1: principal invariant strengthening a < 2 EXP (64 * n) carried from BIGNUM_FROM_MEMORY_BOUND (XCII.625; tools/cmadd_tactic_template.ml:219,475,2985)",
+        "state": "derived",
+        "evidence": "carried by the hand-authored template and present in the emitted answer.fed (marker BND_A; tools/cmadd_tactic_template.ml:219,475,2985)"
+      },
+      {
+        "id": "P2",
+        "kind": "premise",
+        "index": 2,
+        "choice": "P2: principal invariant strengthening val (read R11 s) + bitval (read CF s) < 2 EXP 64 (XCII.625; tools/cmadd_tactic_template.ml:371,476,2986; CMADD_SNEXT_BOUND_HARD/CMADD_SNEXT_BOUND tools/cmadd_library_check.ml:349-415)",
+        "state": "derived",
+        "evidence": "carried by the hand-authored template and present in the emitted answer.fed (markers BND_CARRY and CMADD_SNEXT_BOUND; tools/cmadd_tactic_template.ml:371,476,2986; tools/cmadd_library_check.ml:349-415)"
+      },
+      {
+        "id": "T0",
+        "kind": "terminal_stitch_fact",
+        "index": 0,
+        "choice": "T0: MIN p n = 1 branch capture by CMADD_M1_CAPTURE_TAC into CMADD_M1_ONE, removed from asl before the first q1 step (XCII.634; tools/cmadd_m1_library_check.ml:128-133; used at tools/cmadd_tactic_template.ml:16,578,1241)",
+        "state": "derived",
+        "evidence": "carried by the hand-authored template and m1 library and present in the emitted answer.fed (markers CMADD_M1_CAPTURE_TAC and CMADD_M1_ONE; tools/cmadd_m1_library_check.ml:128-133; tools/cmadd_tactic_template.ml:16,578,1241)"
+      }
+    ],
+    "migration": {
+      "schema": "tekmerion.construction-record/1+hand-choice-items",
+      "note": "The four historical decisions are retained in premises and terminal_stitch_facts as input. Each is classified derived because the emitter emits the hand-authored template containing it (markers present in answer.fed); the routine-specific hand-authored texts are counted in hand_authored_texts, and kind=decision entries document choices inside those texts without double-counting.",
+      "historical_count": 4,
+      "recomputed_count": 0,
+      "hand_authored_texts": 4,
+      "reported_count": 4,
+      "states": [
+        "derived",
+        "no_longer_needed",
+        "still_hand_supplied"
+      ]
+    },
+    "still_hand_supplied": 0,
+    "routine_specific_hand_authored_texts": 4,
+    "hand_authored_texts": [
+      {
+        "name": "CMADD_TACTIC_TEMPLATE",
+        "kind": "text",
+        "source": "tools/cmadd_tactic_template.ml",
+        "lines": 3567,
+        "line_start": 1,
+        "line_end": 3567,
+        "keyed_on": "x86 sequential two-phase cmadd route (cmadd-principal-answer)",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:27493-27507 (cmadd_typed_closure_gate -> cmadd_principal_answer_tactic) and src/tools/emit.rs:38823-38832 (answer contains CMADD_M1_CAPTURE_TAC -> cmadd_assembled_answer_from_repo); placeholder expansion in src/tools/arith_derive/cmadd.rs:144-184",
+        "evidence": [
+          "tools/cmadd_tactic_template.ml",
+          "src/tools/arith_derive/cmadd.rs:144-184",
+          "src/tools/emit.rs:27493-27507",
+          "src/tools/emit.rs:38823-38832",
+          "research/receipts/xcii635-cmadd-emitter.md"
+        ]
+      },
+      {
+        "name": "CMADD_LIBRARY_CHECK",
+        "kind": "text",
+        "source": "tools/cmadd_library_check.ml",
+        "lines": 539,
+        "line_start": 15,
+        "line_end": 553,
+        "keyed_on": "x86 sequential two-phase cmadd route (shared x86state lemmas, bytes/bytes64 bridge, frame/store rules, carry bounds)",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/arith_derive/cmadd.rs:33,130-133,210 (CMADD_LIBRARY_SCRIPT inlined for the cmadd route)",
+        "evidence": [
+          "tools/cmadd_library_check.ml",
+          "src/tools/arith_derive/cmadd.rs:32-37",
+          "src/tools/arith_derive/cmadd.rs:205-243",
+          "research/receipts/xcii635-cmadd-emitter.md"
+        ]
+      },
+      {
+        "name": "CMADD_M1_LIBRARY_CHECK",
+        "kind": "text",
+        "source": "tools/cmadd_m1_library_check.ml",
+        "lines": 126,
+        "line_start": 8,
+        "line_end": 133,
+        "keyed_on": "x86 sequential two-phase cmadd route (MIN p n = 1 helpers and capture tactic)",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/arith_derive/cmadd.rs:35,130-133,211 (CMADD_M1_LIBRARY_SCRIPT inlined for the cmadd route)",
+        "evidence": [
+          "tools/cmadd_m1_library_check.ml",
+          "src/tools/arith_derive/cmadd.rs:32-37",
+          "src/tools/arith_derive/cmadd.rs:205-243",
+          "research/receipts/xcii635-cmadd-emitter.md"
+        ]
+      },
+      {
+        "name": "CMADD_ANSWER_ASSEMBLY",
+        "kind": "text",
+        "source": "src/tools/arith_derive/cmadd.rs",
+        "lines": 39,
+        "line_start": 205,
+        "line_end": 243,
+        "keyed_on": "x86 sequential two-phase cmadd route (role-bound register lists and answer wrapper)",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:38823-38832 -> src/tools/arith_derive/cmadd.rs:205-243 (cmadd_assembled_answer_from_repo)",
+        "evidence": [
+          "src/tools/arith_derive/cmadd.rs:205-243",
+          "src/tools/emit.rs:38823-38832",
+          "research/receipts/xcii635-cmadd-emitter.md"
+        ]
+      },
+      {
+        "name": "CMADD_EXIT_SPLIT",
+        "kind": "decision",
+        "part_of": "CMADD_TACTIC_TEMPLATE",
+        "source": "tools/cmadd_tactic_template.ml",
+        "lines": 1,
+        "line_start": 2,
+        "line_end": 2,
+        "keyed_on": "x86 sequential two-phase cmadd route",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "same route as CMADD_TACTIC_TEMPLATE",
+        "evidence": [
+          "tools/cmadd_tactic_template.ml:2,549,1209-1210 (exit split p - MIN p n = 0 / = 1 / >= 2)",
+          "research/receipts/xcii633-cmadd-tail-init-close.md:3,172-174"
+        ]
+      },
+      {
+        "name": "CMADD_INVARIANT_A_BOUND",
+        "kind": "decision",
+        "part_of": "CMADD_TACTIC_TEMPLATE",
+        "source": "tools/cmadd_tactic_template.ml",
+        "lines": 1,
+        "line_start": 219,
+        "line_end": 219,
+        "keyed_on": "x86 sequential two-phase cmadd route",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "same route as CMADD_TACTIC_TEMPLATE",
+        "evidence": [
+          "tools/cmadd_tactic_template.ml:219,475,2985 (a < 2 EXP (64 * n))",
+          "research/receipts/xcii625-cmadd-tail-init.md:149-160"
+        ]
+      },
+      {
+        "name": "CMADD_INVARIANT_CARRY_BOUND",
+        "kind": "decision",
+        "part_of": "CMADD_TACTIC_TEMPLATE",
+        "source": "tools/cmadd_tactic_template.ml",
+        "lines": 1,
+        "line_start": 371,
+        "line_end": 371,
+        "keyed_on": "x86 sequential two-phase cmadd route",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "same route as CMADD_TACTIC_TEMPLATE",
+        "evidence": [
+          "tools/cmadd_tactic_template.ml:371,476,2986 (val (read R11 s) + bitval (read CF s) < 2 EXP 64)",
+          "tools/cmadd_library_check.ml:349-415 (CMADD_SNEXT_BOUND_HARD / CMADD_SNEXT_BOUND)",
+          "research/receipts/xcii625-cmadd-tail-init.md:149-160"
+        ]
+      },
+      {
+        "name": "CMADD_N1_CAPTURE",
+        "kind": "decision",
+        "part_of": "CMADD_M1_LIBRARY_CHECK",
+        "source": "tools/cmadd_m1_library_check.ml",
+        "lines": 6,
+        "line_start": 128,
+        "line_end": 133,
+        "keyed_on": "x86 sequential two-phase cmadd route (MIN p n = 1 branch)",
+        "routine_specific": true,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "cmadd route; CMADD_M1_LIBRARY_SCRIPT inlined at src/tools/arith_derive/cmadd.rs:211 and used at tools/cmadd_tactic_template.ml:16,578,1241",
+        "evidence": [
+          "tools/cmadd_m1_library_check.ml:122,128-133 (CMADD_M1_ONE and CMADD_M1_CAPTURE_TAC)",
+          "tools/cmadd_tactic_template.ml:16,578,1241 (capture calls)",
+          "research/receipts/xcii634-cmadd-min-case.md:68-82"
+        ]
+      }
+    ]
+  },
+  "exposure": {
+    "exposure_class": "development-exposed",
+    "human_proof_consulted": "not demonstrated by any read/open event found; no positive evidence that the human proof informed the construction, but no withholding protocol was in force, so the target is not candidate-clean",
+    "reason": "The construction was developed iteratively against the benchmark object (.bench/s2n-bignum/x86/generic/bignum_cmadd.o sha256 88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1) and benchmark query/statement (.bench/xcii522/cmadd.statement.txt sha256 662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8; the .bench/problems.json query) across the XCII.621-636 scratch/development rounds. It was not constructed under a withholding protocol and no sealed or independent-synthesis claim is made; under the conservative exposure discipline it is development-exposed, not candidate-clean and not sealed. The repository construction-exposure.json is the T11.101.1 Montgomery census ledger (91 targets, source research/receipts/xcii552-montgomery-constructor.md) and has no cmadd entry; it was deliberately not altered to avoid distorting that ledger's scope.",
+    "token_lcs": {
+      "answer": "research/axis-a/observations/x86__bignum_cmadd__BIGNUM_CMADD_CORRECT/answer.fed",
+      "human_proof": ".bench/s2n-bignum/x86/proofs/bignum_cmadd.ml",
+      "body": 120,
+      "token_run": 11,
+      "token_lcs": 82,
+      "token_coverage": 0.091667,
+      "lcs_coverage": 0.683333,
+      "cutoff": 0.88,
+      "classification": "structural",
+      "classification_source": "research/receipts/xcii636-cmadd-coverage.md §5; re-measured by .bench/verify-xcii65/measure.py",
+      "comparison": "far above arm.bignum_demont_p521's 0.137048 in research/receipts/xcii22-provenance-audit.json, but below the 0.88 cutoff; partial overlap includes shared tactic vocabulary and does not establish consultation or independent synthesis"
+    },
+    "human_proof_consultation": {
+      "finding": "No read/open event of the human proof was found in the construction logs or receipts. Every sealed-capture manifest/log checked records the upstream proof as unreachable and unread: upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_cmadd.ml reachable=no read=no. That line appears in 444 files across .bench/xcii621, xcii622, xcii623, xcii624, xcii625, xcii627, xcii631, xcii632, xcii633, xcii634, xcii635 and xcii636 (444 matching lines; 297 manifest files and 147 .log files). The XCII.636 dependency-closed replay generator reads the upstream proof module only to copy the pre-_CORRECT prefix and locate the statement verbatim; it inserts the adjudicated answer verbatim and never augments it (research/receipts/xcii636-cmadd-replay.md §2 lines 43-53).",
+      "manifest_line": "upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_cmadd.ml reachable=no read=no",
+      "where_checked": [
+        ".bench/xcii635/sealed_emitted3/manifest.txt:18",
+        ".bench/xcii635/sealed_emitted3.log:23152",
+        "all .bench/xcii621-636 manifests/logs matched by grep: 444 lines in 444 files (297 manifest files, 147 .log files; 150 distinct manifest directories)"
+      ],
+      "contrary_read_event_found": false,
+      "xcii636_replay_note": "The XCII.636 replay tooling did open .bench/s2n-bignum/x86/proofs/bignum_cmadd.ml to copy the pre-_CORRECT prefix and extract the statement; this is post-construction replay harness work and the answer was inserted verbatim without augmentation (XCII.636 replay receipt §2).",
+      "limits": [
+        "The sealed manifests assert the sealed capture environment only; they do not audit interactive development file access.",
+        "No agent/session file-access logs were found in the repository or .bench, so absence of a recorded read is not proof that the human proof was never consulted during development.",
+        "The upstream file exists on disk at .bench/s2n-bignum/x86/proofs/bignum_cmadd.ml (29,398 bytes), so reachable=no is a sealed-capture property, not workspace absence.",
+        "The four non-manifest references to the bignum_cmadd.ml basename in .bench/xcii635-636 are generated evaluator/harness paths and replay metadata, not read events of the human proof by the constructor."
+      ]
+    },
+    "canonical_ledger_update": {
+      "status": "not hand-edited; blocker recorded",
+      "blocker": "observation.json and bound-observation.json still record exposure=unknown and identity=sealed-capture-adjudication/unknown (both sha256 44c943fd97701c4b882b172ae73fde5caf57959dc1c4d8320b683336648f969a). Changing exposure to development-exposed would change observation.identity, observation.sha256, K_observation and the bound-observation sha embedded in the strict assessments of research/axis-a/evidence-dimensions.csv; the sanctioned regeneration would rewrite research/axis-a/evidence-dimensions.csv and research/axis-a/evidence-keys.csv, which are outside this task's write scope and whose cells must not be hand-edited. In addition, construction-exposure.json is the 91-target Montgomery census ledger and does not include cmadd, so inserting cmadd there would distort that ledger. The determination is therefore recorded here and in research/receipts/xcii653-cmadd-construction-record.md; no candidate-clean or sealed claim is made."
+    }
+  },
+  "agent_involvement": {
+    "human_direction": "Riaan de Beer (git author rdebeer.infinityabundance@gmail.com) directed the cmadd work; the XCII.621-636 receipts record the round-by-round construction decisions and the T11.105.9/T11.105.10/XCII.635-636 sealing, coverage and replay steps.",
+    "subagent_or_agent_assistance": "Historical receipts and git metadata do not preserve an agent session id or model name for XCII.621-636. Mirror sync stripped Co-authored-by trailers (research/receipts/xcii631-hf-sync.md:106-107), and the information-flow ledger research/axis-a/construction-exposure.md covers only the eight-target XCII.591 Montgomery census, not cmadd. No session id or model name is invented. This construction record was authored with agent assistance on 2026-12-15; that authoring session's identifier and model name are likewise not recorded in the repository.",
+    "recorded_historically": [
+      "Human author identity in git commits: Riaan de Beer <rdebeer.infinityabundance@gmail.com>, dates 2026-12-15 (commits c9d2c1d..3282346 and HEAD b9aa0cc).",
+      "Round-by-round construction receipts XCII.621-636 under research/receipts/ naming the decisions, kernel results and commands.",
+      "The provenance system records hand_choices (this record), construction-level method, and the provenance/construction/provenance-audit ledgers (research/receipts/xcii22-provenance-audit.json, coverage.csv construction=generated:...).",
+      "XCII.630-632 unrelated receipts state no subagent was spawned in those rounds; the XCII.621-625 and XCII.633-636 cmadd receipts contain no session or agent identifier."
+    ],
+    "not_recorded_historically": [
+      "Session identifier for the XCII.621-636 cmadd rounds.",
+      "Agent/subagent model name or distinct agent attribution per hand choice.",
+      "An information-flow ledger entry for cmadd: research/axis-a/construction-exposure.md and construction-exposure.json cover only the XCII.591 Montgomery census targets.",
+      "Co-authored-by trailers: stripped in the mirror identity rewrite (XCII.631)."
+    ]
+  },
+  "claims": {
+    "independently_constructed": false,
+    "emitter_reproduced": true,
+    "statement": "This construction is NOT independently constructed. It is a templated construction: the current emitter expands the committed routine-specific route template (tools/cmadd_tactic_template.ml) with decoded statement roles and offsets and inlines the committed hand-authored cmadd library scripts, reproducing the sealed CheckedVerdict answer (sha256 316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4) that the unmodified official evaluator accepted OK (XCII.635/XCII.636), so emitter_reproduced is true. Independence stays false, no withholding record exists, the target is development-exposed, and the measured token-LCS coverage 0.683333 is structural (< 0.88 cutoff), not independent synthesis."
+  },
+  "recorded_at": "2026-12-15",
+  "recorded_by": "T11.105 construction-record authoring session (XCII.653)"
+}

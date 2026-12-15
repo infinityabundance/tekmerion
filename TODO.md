@@ -23336,7 +23336,7 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   refusal perturbation test. Tests: tools_arith_derive 178, tools_emit 18, lib
   tools::emit 249, clippy rc=0; emitted cmadd answer sha256 `316f7887…`, 249,701 B.
 
-- [ ] **T11.106.3 (P0) Author the honest `cmadd` construction record and resolve exposure.**
+- [x] **T11.106.3 (P0) Author the honest `cmadd` construction record and resolve exposure.**
   Create `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json`
   with method/level `templated`, `independently_constructed=false`,
   `hand_choices.count >= 1` listing the exit split, the two invariant strengthenings,
@@ -23347,6 +23347,22 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   Update construction-exposure/evidence-dimension rows through sanctioned tools.
   *Acceptance:* `tools/hand_choices.py` accepts the record; exposure record no longer
   says unknown unless the check genuinely cannot be resolved; dashboard regenerated.
+
+  **Done (2026-12-15, XCII.653).** Added `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT`
+  construction record (`method=templated`, `independently_constructed=false`,
+  `emitter_reproduces=true`, 4 hand-authored texts: template, library, m1 library,
+  answer assembly; 4 decisions recorded: exit split, two invariant strengthenings,
+  n=1 capture; exposure `development-exposed`; token-LCS 0.683333 `structural`;
+  human-proof check found `reachable=no read=no` in 444 XCII.621–636
+  manifests/logs and no contrary read event, with absence-of-logs limitation;
+  `agent_involvement` and `chosen_by` record human direction and non-preserved
+  session/model history). Schema/hand_choices/evidence_dimensions extended for
+  `templated`; dashboard regenerated; `evidence_dimensions --check` and
+  `hand_choices.py` pass. Observation/ledger canonical exposure cell remains
+  `unknown` pending a sanctioned ledger-hash refresh (recorded blocker);
+  `tests/evidence_lifecycle` has a pre-existing-ish census identity failure
+  because T11.106.2 changed `emit.rs`/`postcond.rs` after the last emission census
+  (tracked for the census refresh in T11.106.4/9).
 
 - [ ] **T11.106.4 (P0) Refreeze the engine and instrument session budgets.**
   The sealed freeze's `Cargo.lock` digest no longer matches the current lockfile

@@ -28,6 +28,32 @@
   "construction_records": [
     {
       "emitter_reproduces": true,
+      "evidence_count": 14,
+      "evidence_paths": [
+        "research/receipts/xcii635-cmadd-emitter.md",
+        "research/receipts/xcii636-cmadd-coverage.md",
+        "research/receipts/xcii621-cmadd-kernel.md",
+        "research/receipts/xcii623-cmadd-preservation-fix.md",
+        "research/receipts/xcii625-cmadd-tail-init.md",
+        "research/receipts/xcii633-cmadd-tail-init-close.md",
+        "research/receipts/xcii634-cmadd-min-case.md",
+        "research/receipts/xcii636-cmadd-replay.md",
+        "research/axis-a/observations/x86__bignum_cmadd__BIGNUM_CMADD_CORRECT/observation.json",
+        "research/axis-a/observations/x86__bignum_cmadd__BIGNUM_CMADD_CORRECT/answer.fed",
+        "tools/cmadd_tactic_template.ml",
+        "tools/cmadd_library_check.ml",
+        "tools/cmadd_m1_library_check.ml",
+        "src/tools/arith_derive/cmadd.rs"
+      ],
+      "hand_choices_count": 4,
+      "independently_constructed": false,
+      "method": "templated",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json",
+      "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
       "evidence_count": 6,
       "evidence_paths": [
         "research/receipts/xcii403-madd-closure.md",
@@ -712,7 +738,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md",
-    "total_items": 3249,
-    "total_open_items": 1904
+    "total_items": 3259,
+    "total_open_items": 1911
   }
 }

@@ -28,7 +28,8 @@ the emitter applies.  The reported count is
      independently derived) + (still_hand_supplied historical items)
 
 so a routine-specific closing template is never hidden behind a zero item
-count.  A `kind=decision` entry documents a choice inside a text and carries
+count. The same rule applies to a `templated` construction record: a
+routine-specific route template is a hand-authored text and is counted.  A `kind=decision` entry documents a choice inside a text and carries
 `part_of`; it is never counted as a second text.  A record that claims zero
 while a routine-specific text is present is refused by name
 (`hand-authored-text-uncounted:<name>`), and an inventory entry with no
