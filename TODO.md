@@ -23294,3 +23294,107 @@ and cross-referenced items stay open.
   all exit 1 with typed refusal reasons, no answer emitted, no kernel verdict claimed). Dashboard/
   CLAIMS regenerated; honesty statement recorded (protected, publicly enumerated reserve; not blind).
   Receipt `xcii641-reserve-run.md`.
+
+## T11.106 — Full prompt reconciliation and remaining review obligations, 2026-12-15 (post-`v0.5.3`, XCII.651+)
+
+This intake adds every outstanding ask from the 2026-12-15 review threads and the
+user's publishing instructions to the single queue. Already-satisfied asks are
+recorded as checked with their receipt pointers; open asks are delegated one at a
+time under AGENTS.md and pushed to `staging` before and after each brief.
+
+- [ ] **T11.106.1 (P0) Close the three Rust↔Lean executable-checker divergences.**
+  XCII.627 found three concrete witnesses where the Rust checker accepts and the
+  Lean model rejects: a forward premise reference (Kahn topological order), an LRAT
+  line with trailing whitespace, and an empty deletion (`d 0`). Make the Rust
+  checker reject exactly what the model rejects (or prove the canonical order /
+  grammar equivalent), re-run the XCII.627 witnesses and record zero divergences.
+  *Acceptance:* all three witnesses now reject in Rust; refinement tests green;
+  receipt and `research/CLAIMS.md` status updated honestly (refinement remains
+  conditional on A1–A11 / G3 unless discharged).
+
+- [ ] **T11.106.2 (P0) Replace the cmadd `query.contains("highdigits")` string gate.**
+  Route selection in `src/tools/emit.rs` still gates the cmadd route on raw query
+  string containment. Gate on the decoded typed postcondition shape (the `postcond`
+  representation) with fail-closed refusal, no task/routine name keying. *Acceptance:*
+  string gate removed; typed-shape tests include match/refusal; emitted cmadd answer
+  byte-identical (`316f7887…`); all other emitted answers unchanged.
+
+- [ ] **T11.106.3 (P0) Author the honest `cmadd` construction record and resolve exposure.**
+  Create `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json`
+  with method/level `templated`, `independently_constructed=false`,
+  `hand_choices.count >= 1` listing the exit split, the two invariant strengthenings,
+  the `n=1` capture tactic and the routine-specific template; record token-LCS
+  coverage (`0.683`) and exposure class; check logs/receipts for whether the human
+  `bignum_cmadd.ml` proof was opened during the 61 runs and record the finding
+  either way; record agent involvement/session explicitly (not only trailers).
+  Update construction-exposure/evidence-dimension rows through sanctioned tools.
+  *Acceptance:* `tools/hand_choices.py` accepts the record; exposure record no longer
+  says unknown unless the check genuinely cannot be resolved; dashboard regenerated.
+
+- [ ] **T11.106.4 (P0) Refreeze the engine and instrument session budgets.**
+  The sealed freeze's `Cargo.lock` digest no longer matches the current lockfile
+  (`engine_freeze_match=no`). Rebuild release binaries, refreeze at an immutable
+  commit via `tools/freeze_sealed_engine.py`, and record matching digests. Extend
+  the capture/sealed harness to count kernel sessions and wall-clock seconds
+  automatically and write them into each receipt (and backfill counts/time for
+  XCII.632/637/638 if logs permit). *Acceptance:* fresh freeze matches current
+  `Cargo.lock`; harness emits `kernel_sessions=<n> elapsed_s=<n>`; tests green.
+
+- [ ] **T11.106.5 (P0) Run the held-out cmadd mutation generality test.**
+  Using the existing madd held-out mutation tooling, generate variants for
+  `x86.bignum_cmadd` (register renaming, instruction substitution, instruction
+  scheduling), freeze the engine, run once jailed/capped, and report pass rates
+  per class and total. Do not touch benchmark coverage. *Acceptance:* per-class
+  counts and kernel-checked/refused/failed totals recorded in a receipt and the
+  exposure/generality record; no synthesis claim beyond the measured result.
+
+- [ ] **T11.106.6 (P0) Settle mirror provenance once and for all.**
+  Fix the XCII.631 contradiction (section 2 says "no history was force-deleted"
+  while section 2a records a force-update). Write the three decisions in a
+  decision record: (1) name one canonical history (unrewritten Gitea/local commit
+  hashes, with the HF mirror mapping and OpenTimestamps anchor), noting HF remains
+  the primary publishing surface per user instruction; (2) never rewrite the
+  canonical history; (3) record agent involvement in construction records so
+  stripped `Co-authored-by:` trailers do not read as concealment. *Acceptance:*
+  contradiction corrected in a new receipt/erratum (historical receipt preserved),
+  decisions file committed, construction records carry agent/session fields.
+
+- [ ] **T11.106.7 (P1) Verify and document the already-landed montmul / sealed status.**
+  Confirm XCII.637/638 closed Montgomery multiplication widths 4–9 and that the
+  signed telescopes and borrow lemmas now live in the shared library rather than
+  git-ignored scratch (`research/dev-corpus/shared/dev_moduli.ml`), and record the
+  pointer. Reconcile the sealed-reserve spend status in the generated dashboard
+  (currently says "spent status not recorded" although `sealed-reserve-spent.json`
+  exists). *Acceptance:* verification notes/receipt; dashboard generated value
+  derives from the spend file; no hand edits to canonical ledger.
+
+- [ ] **T11.106.8 (P1) Deep literature and internet research sweep.**
+  Research and record current state of the art on (a) executable checker
+  refinement (Lean/Coq/Rust, cake_lpr, LRAT/DRAT checkers), (b) machine-code
+  arithmetic proof compilation / certificate discovery, (c) schedule-independent
+  semantics normalisation and equivalence checking, (d) preregistered sealed
+  evaluation practice. Update `research/01-PRIOR-ART.md` / novelty register only
+  with cited sources and a receipt; identify concrete design consequences for
+  Tekmerion. *Acceptance:* receipt with sources/URLs and explicit takeaways; no
+  unsupported frontier claim.
+
+- [ ] **T11.106.9 (P0) Update documentation, release and publish.**
+  Regenerate dashboard/CLAIMS/current-emission/README/CHANGELOG, bump version if
+  warranted, merge `staging` to `main`, tag the release, sync Hugging Face as the
+  primary surface with only `main` and `staging` and single author
+  `riaandebeer` (plus secondary mirrors), and publish to crates.io if credentials
+  are available. *Acceptance:* HF API reports only two branches and the current
+  tree; crate published (or exact credential blocker recorded); `main` and
+  `staging` pushed; docs consistent with canonical ledger.
+
+- [x] **T11.106.10 (P1) Already-landed prompt asks verified in-tree.**
+  Branch cleanup (HF/Gitea/Bitbucket exactly `main` + `staging`, XCII.631);
+  generated dashboard and ledger-backed `CLAIMS.md` current metrics (XCII.629/636);
+  `CHECKED` adjudicator wording with legacy parser compatibility (XCII.628/636);
+  obstruction witness + typed refusal (XCII.630); montmul widths 4–9
+  (XCII.637/638); reserve run executed with honest 0/4 result and spend record
+  (XCII.641); cmadd emitter/official-evaluator/ledger admission (XCII.635/636);
+  variable-length reduction and bridge transfers (XCII.608–610/645); schedule
+  normalisation (XCII.644); n25519 rounds (XCII.646); certificate live call site
+  (XCII.647); required relationships (XCII.648); demont p256 coverage row
+  (XCII.649); pass-close primitives (XCII.650).
