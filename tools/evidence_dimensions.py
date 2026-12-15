@@ -352,9 +352,11 @@ an evidence list whose files are re-hashed here.  A validated record with
 `method = hand-guided` or `method = templated` derives
 `independently_constructed = no` and keeps it there; `emitter_reproduces = false` derives `currently_reproducible = no` when
 the emission census has no row; and a record on a row additionally requires a
-recomputed bound observation for `currently_admissible`.  The flag
-`--check-construction-record PATH` validates one record and prints the two
-cells it selects.
+recomputed bound observation for `currently_admissible`.  An optional
+`agent_involvement` object is validated when present (string core fields,
+non-empty historical/not-historical lists, optional `session`/`model` strings;
+no invented identifiers).  The flag `--check-construction-record PATH`
+validates one record and prints the two cells it selects.
 
 T11.83.5 / T11.83.6.  `--check-bundle DIR MANIFEST` validates a tracked evidence
 bundle from the filesystem alone, with no construction record.  Each required
@@ -2314,6 +2316,33 @@ def validate_construction_record(record, record_path: str) -> list[str]:
     recomputation = record.get("recomputation")
     if recomputation is not None:
         _validate_recomputation(recomputation, choices, problems)
+
+    agent_involvement = record.get("agent_involvement")
+    if agent_involvement is not None:
+        if not isinstance(agent_involvement, dict):
+            problems.append("agent-involvement-not-an-object")
+        else:
+            for name in ("human_direction", "subagent_or_agent_assistance"):
+                value = agent_involvement.get(name)
+                if name not in agent_involvement:
+                    problems.append(f"agent-involvement-{name}-missing")
+                elif not isinstance(value, str) or not value.strip():
+                    problems.append(f"agent-involvement-{name}-malformed")
+            for name in ("recorded_historically", "not_recorded_historically"):
+                value = agent_involvement.get(name)
+                if not isinstance(value, list) or not value:
+                    problems.append(f"agent-involvement-{name}-missing-or-empty")
+                else:
+                    for index, item in enumerate(value):
+                        if not isinstance(item, str) or not item.strip():
+                            problems.append(
+                                f"agent-involvement-{name}[{index}]-malformed"
+                            )
+            for name in ("session", "model"):
+                if name in agent_involvement:
+                    value = agent_involvement[name]
+                    if not isinstance(value, str) or not value.strip():
+                        problems.append(f"agent-involvement-{name}-malformed")
 
     _validate_evidence_bundle(record, record_path, problems)
 

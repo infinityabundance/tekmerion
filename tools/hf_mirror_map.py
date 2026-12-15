@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""tools/hf_mirror_map.py — canonical -> Hugging Face mirror commit map.
+
+The canonical history is the unrewritten local/Gitea commit graph.  The
+Hugging Face repository is a deterministic rewritten mirror (excluded
+historical xz blob, LFS pointers, normalised identity, stripped
+Co-authored-by trailers), so its commit hashes differ.  This tool verifies
+that canonical `refs/heads/staging` and mirror `refs/heads/staging` have the
+same commit count, that both histories align one-to-one in
+`git rev-list --reverse` order (subjects and parent chains), and writes a
+deterministic JSON map (fixed key order, indent 2, no timestamps).
+
+Usage:
+
+    python3 tools/hf_mirror_map.py
+    python3 tools/hf_mirror_map.py --mirror /tmp/hf-rebuild2
+    python3 tools/hf_mirror_map.py --check research/hf-mirror-map.json
+
+`--check` regenerates the map in memory and compares it with the existing
+file; it also re-verifies every pair against the two repositories.  The
+mirror working clone is read-only here.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_OUTPUT = os.path.join(ROOT, "research", "hf-mirror-map.json")
+DEFAULT_MIRROR = "/tmp/hf-rebuild2"
+DEFAULT_CANONICAL_STAGING_REF = "refs/heads/staging"
+DEFAULT_MIRROR_STAGING_REF = "refs/heads/staging"
+DEFAULT_CANONICAL_MAIN_REF = "refs/heads/main"
+DEFAULT_MIRROR_MAIN_REF = "refs/remotes/hf/main"
+SCHEMA = "tekmerion.hf-mirror-map/1"
+DECISION_RECORD = "research/decisions/0001-canonical-history-and-mirror-provenance.md"
+
+
+class MapError(RuntimeError):
+    """A mapping invariant failed; no map is emitted."""
+
+
+def _git(repo: str, *args: str) -> str:
+    result = subprocess.run(
+        ["git", "--no-optional-locks", "-C", repo, *args],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise MapError(
+            f"git {' '.join(args)} failed in {repo}: "
+            f"{result.stderr.strip() or result.stdout.strip()}"
+        )
+    return result.stdout
+
+
+def rev_parse(repo: str, ref: str) -> str:
+    value = _git(repo, "rev-parse", "--verify", ref).strip()
+    if len(value) != 40:
+        raise MapError(f"unexpected object id for {ref} in {repo}: {value!r}")
+    return value
+
+
+def collect_commits(repo: str, ref: str) -> list[dict]:
+    """Return commits reachable from `ref` in deterministic rev-list order."""
+    hashes = _git(repo, "rev-list", "--reverse", ref).splitlines()
+    if not hashes:
+        raise MapError(f"no commits reachable from {ref} in {repo}")
+    log = _git(repo, "log", "--format=%H%x09%P%x09%s", ref)
+    metadata: dict[str, dict] = {}
+    for line in log.splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) != 3:
+            raise MapError(f"unparseable log line in {repo}: {line!r}")
+        commit, parents_text, subject = parts
+        metadata[commit] = {
+            "hash": commit,
+            "parents": parents_text.split() if parents_text else [],
+            "subject": subject,
+        }
+    commits = []
+    for commit in hashes:
+        meta = metadata.get(commit)
+        if meta is None:
+            raise MapError(f"missing metadata for {commit} in {repo}")
+        commits.append(meta)
+    return commits
+
+
+def build_map(
+    canonical_repo: str,
+    mirror_repo: str,
+    canonical_staging_ref: str = DEFAULT_CANONICAL_STAGING_REF,
+    mirror_staging_ref: str = DEFAULT_MIRROR_STAGING_REF,
+    canonical_main_ref: str = DEFAULT_CANONICAL_MAIN_REF,
+    mirror_main_ref: str = DEFAULT_MIRROR_MAIN_REF,
+) -> dict:
+    canonical = collect_commits(canonical_repo, canonical_staging_ref)
+    mirror = collect_commits(mirror_repo, mirror_staging_ref)
+    if len(canonical) != len(mirror):
+        raise MapError(
+            "commit count mismatch: "
+            f"canonical {canonical_staging_ref} has {len(canonical)} commits, "
+            f"mirror {mirror_staging_ref} has {len(mirror)} commits; refusing to guess a map"
+        )
+    canonical_index = {commit["hash"]: index for index, commit in enumerate(canonical)}
+    mirror_index = {commit["hash"]: index for index, commit in enumerate(mirror)}
+
+    for index, (left, right) in enumerate(zip(canonical, mirror)):
+        if left["subject"] != right["subject"]:
+            raise MapError(
+                f"subject mismatch at position {index}: "
+                f"canonical {left['hash']} {left['subject']!r} != "
+                f"mirror {right['hash']} {right['subject']!r}"
+            )
+        expected_parents = []
+        for parent in left["parents"]:
+            parent_index = canonical_index.get(parent)
+            if parent_index is None:
+                raise MapError(
+                    f"canonical parent {parent} of {left['hash']} is outside the staging map"
+                )
+            expected_parents.append(mirror[parent_index]["hash"])
+        if right["parents"] != expected_parents:
+            raise MapError(
+                f"parent-chain mismatch at position {index}: "
+                f"canonical {left['hash']} expects mirror parents {expected_parents}, "
+                f"mirror {right['hash']} has {right['parents']}"
+            )
+        for parent in right["parents"]:
+            if parent not in mirror_index:
+                raise MapError(
+                    f"mirror parent {parent} of {right['hash']} is outside the staging map"
+                )
+
+    pairs = [
+        {"canonical": left["hash"], "hf": right["hash"]}
+        for left, right in zip(canonical, mirror)
+    ]
+    canonical_staging = rev_parse(canonical_repo, canonical_staging_ref)
+    hf_staging = rev_parse(mirror_repo, mirror_staging_ref)
+    if canonical_staging != canonical[-1]["hash"] or hf_staging != mirror[-1]["hash"]:
+        raise MapError("rev-list tail does not equal the resolved staging head")
+    canonical_main = rev_parse(canonical_repo, canonical_main_ref)
+    hf_main = rev_parse(mirror_repo, mirror_main_ref)
+
+    main_index = canonical_index.get(canonical_main)
+    if main_index is None:
+        raise MapError(
+            f"canonical main {canonical_main} is not reachable from {canonical_staging_ref}"
+        )
+    hf_main_staging_equivalent = mirror[main_index]["hash"]
+    canonical_tree = rev_parse(mirror_repo, hf_main_staging_equivalent + "^{tree}")
+    hf_main_tree = rev_parse(mirror_repo, hf_main + "^{tree}")
+    tree_equals = canonical_tree == hf_main_tree
+    if not tree_equals:
+        raise MapError(
+            "HF main tree does not equal the filtered tree of canonical main: "
+            f"canonical {canonical_main} -> mirror staging {hf_main_staging_equivalent} "
+            f"tree {canonical_tree}, HF main {hf_main} tree {hf_main_tree}"
+        )
+
+    return {
+        "schema": SCHEMA,
+        "name": "tekmerion Hugging Face mirror commit map",
+        "description": (
+            "Deterministic one-to-one map from canonical (unrewritten) "
+            "staging commit hashes to Hugging Face mirror staging commit hashes. "
+            "The canonical history is the local and Gitea history with identical "
+            "hashes; Hugging Face is the primary public publishing surface and a "
+            "deterministic rewritten mirror. Receipts and evidence cite canonical "
+            "hashes; translate them to HF hashes through this map."
+        ),
+        "decision_record": DECISION_RECORD,
+        "canonical_history": {
+            "remote": "https://gitea.com/riaandebeer/tekmerion.git",
+            "role": "canonical unrewritten history; receipts and evidence cite these hashes",
+            "staging_ref": canonical_staging_ref,
+            "main_ref": canonical_main_ref,
+            "staging": canonical_staging,
+            "main": canonical_main,
+        },
+        "hf_mirror": {
+            "remote": "https://huggingface.co/riaandebeer/tekmerion",
+            "role": "primary public publishing surface; deterministic rewritten mirror",
+            "staging_ref": mirror_staging_ref,
+            "main_ref": mirror_main_ref,
+            "staging": hf_staging,
+            "main": hf_main,
+            "main_is_snapshot": True,
+        },
+        "current_heads": {
+            "staging": {
+                "canonical": canonical_staging,
+                "hf": hf_staging,
+                "mapping_basis": (
+                    "one-to-one by position in `git rev-list --reverse` order "
+                    f"(both histories have {len(pairs)} commits)"
+                ),
+            },
+            "main": {
+                "canonical": canonical_main,
+                "hf": hf_main,
+                "mapping_basis": (
+                    "HF main is a snapshot commit outside the staging one-to-one "
+                    "map; its tree equals the HF filtered tree of the mirror "
+                    "staging commit mapped from canonical main, verified by tree "
+                    "hash equality"
+                ),
+                "hf_staging_equivalent": hf_main_staging_equivalent,
+                "tree_equals_filtered_canonical_tree": tree_equals,
+            },
+        },
+        "generated_by": "tools/hf_mirror_map.py",
+        "regenerate": "python3 tools/hf_mirror_map.py",
+        "check": "python3 tools/hf_mirror_map.py --check research/hf-mirror-map.json",
+        "mirror_filters": [
+            "excluded historical blob research/evidence/x86.bignum_madd/historical/adjudicate-54a47815.xz",
+            "Git LFS pointers for *.gz, *.o, *.ots, *.bin, *.out, *.proof, *.xz and *.crate",
+            "author/committer identity normalised to Riaan de Beer <rdebeer.infinityabundance@gmail.com>",
+            "Co-authored-by trailers stripped",
+        ],
+        "notes": [
+            (
+                "Every pair is one-to-one by position in `git rev-list --reverse` "
+                f"order; the two staging histories have equal counts ({len(pairs)})."
+            ),
+            (
+                "Commit subjects match one-to-one and parent chains align; mirror "
+                "commit bodies may differ where Co-authored-by trailers were stripped."
+            ),
+            (
+                "Mirror commits have normalised author/committer identity, normalised "
+                "message bodies with trailers stripped, and LFS/removed-blob filters "
+                "applied, so their hashes differ from canonical hashes by design."
+            ),
+            (
+                "Canonical history is never rewritten; rewrites happen only on the "
+                "HF mirror and are recorded/mapped here (decision record "
+                f"{DECISION_RECORD})."
+            ),
+        ],
+        "pairs_count": len(pairs),
+        "pairs": pairs,
+    }
+
+
+def serialize(document: dict) -> str:
+    return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+
+
+def write_atomic(path: str, text: str) -> None:
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    handle, temp_path = tempfile.mkstemp(prefix=".hf-mirror-map.", dir=directory)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as stream:
+            stream.write(text)
+        os.chmod(temp_path, 0o644)
+        os.replace(temp_path, path)
+    finally:
+        if os.path.exists(temp_path):
+            os.unlink(temp_path)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--canonical", default=ROOT, help="canonical repository path")
+    parser.add_argument("--mirror", default=DEFAULT_MIRROR, help="HF mirror clone path")
+    parser.add_argument("--output", default=DEFAULT_OUTPUT, help="map output path")
+    parser.add_argument("--canonical-staging-ref", default=DEFAULT_CANONICAL_STAGING_REF)
+    parser.add_argument("--mirror-staging-ref", default=DEFAULT_MIRROR_STAGING_REF)
+    parser.add_argument("--canonical-main-ref", default=DEFAULT_CANONICAL_MAIN_REF)
+    parser.add_argument("--mirror-main-ref", default=DEFAULT_MIRROR_MAIN_REF)
+    parser.add_argument(
+        "--check",
+        metavar="PATH",
+        help="check an existing map instead of writing one",
+    )
+    args = parser.parse_args(argv)
+    try:
+        document = build_map(
+            args.canonical,
+            args.mirror,
+            canonical_staging_ref=args.canonical_staging_ref,
+            mirror_staging_ref=args.mirror_staging_ref,
+            canonical_main_ref=args.canonical_main_ref,
+            mirror_main_ref=args.mirror_main_ref,
+        )
+    except MapError as exc:
+        print(f"hf_mirror_map: FAIL: {exc}", file=sys.stderr)
+        return 2
+    text = serialize(document)
+    if args.check:
+        try:
+            with open(args.check, "r", encoding="utf-8") as stream:
+                existing_text = stream.read()
+        except OSError as exc:
+            print(f"hf_mirror_map: FAIL: cannot read {args.check}: {exc}", file=sys.stderr)
+            return 2
+        if existing_text != text:
+            try:
+                existing = json.loads(existing_text)
+            except json.JSONDecodeError as exc:
+                print(
+                    f"hf_mirror_map: FAIL: {args.check} is not valid JSON: {exc}",
+                    file=sys.stderr,
+                )
+                return 1
+            if existing != document:
+                print(
+                    f"hf_mirror_map: FAIL: {args.check} differs from the regenerated map",
+                    file=sys.stderr,
+                )
+                return 1
+            print(
+                f"hf_mirror_map: FAIL: {args.check} differs only in JSON formatting",
+                file=sys.stderr,
+            )
+            return 1
+        heads = document["current_heads"]
+        print(
+            f"hf_mirror_map: OK pairs={document['pairs_count']} "
+            f"canonical_staging={heads['staging']['canonical']} "
+            f"hf_staging={heads['staging']['hf']} "
+            f"canonical_main={heads['main']['canonical']} "
+            f"hf_main={heads['main']['hf']} "
+            f"tree_equals={str(heads['main']['tree_equals_filtered_canonical_tree']).lower()}"
+        )
+        return 0
+    write_atomic(args.output, text)
+    heads = document["current_heads"]
+    print(
+        f"hf_mirror_map: wrote {os.path.relpath(os.path.abspath(args.output), ROOT)} "
+        f"pairs={document['pairs_count']} "
+        f"canonical_staging={heads['staging']['canonical']} "
+        f"hf_staging={heads['staging']['hf']} "
+        f"canonical_main={heads['main']['canonical']} "
+        f"hf_main={heads['main']['hf']} "
+        f"tree_equals={str(heads['main']['tree_equals_filtered_canonical_tree']).lower()}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

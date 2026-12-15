@@ -23406,7 +23406,7 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   generality signal: the cmadd template is not register-renaming robust and
   closes only 2/12 held-out schedules. No coverage/synthesis claim.
 
-- [ ] **T11.106.6 (P0) Settle mirror provenance once and for all.**
+- [x] **T11.106.6 (P0) Settle mirror provenance once and for all.**
   Fix the XCII.631 contradiction (section 2 says "no history was force-deleted"
   while section 2a records a force-update). Write the three decisions in a
   decision record: (1) name one canonical history (unrewritten Gitea/local commit
@@ -23416,6 +23416,18 @@ time under AGENTS.md and pushed to `staging` before and after each brief.
   stripped `Co-authored-by:` trailers do not read as concealment. *Acceptance:*
   contradiction corrected in a new receipt/erratum (historical receipt preserved),
   decisions file committed, construction records carry agent/session fields.
+
+  **Done (2026-12-15, XCII.656).** Added
+  `research/decisions/0001-canonical-history-and-mirror-provenance.md` (canonical
+  unrewritten local/Gitea graph; HF primary public rewritten mirror mapped by
+  `research/hf-mirror-map.json`; never rewrite canonical; agent involvement in
+  construction records) and erratum `xcii656-provenance-decisions.md` correcting
+  XCII.631 §2/§2a without editing it. Published 1,470-pair canonical→HF map
+  (`tools/hf_mirror_map.py`, 7 tests OK, `--check` OK) anchored by
+  `research/hf-mirror-map.json.ots` (pending calendar attestations; verify after
+  confirmation). `agent_involvement` schema + both construction records updated
+  and validated; hand-choices ledger regenerated. Known pre-existing census
+  identity failure remains for the refresh task.
 
 - [ ] **T11.106.7 (P1) Verify and document the already-landed montmul / sealed status.**
   Confirm XCII.637/638 closed Montgomery multiplication widths 4–9 and that the

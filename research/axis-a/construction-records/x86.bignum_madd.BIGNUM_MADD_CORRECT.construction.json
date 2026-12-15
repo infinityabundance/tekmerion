@@ -554,6 +554,24 @@
       }
     ]
   },
+  "agent_involvement": {
+    "human_direction": "Riaan de Beer (publishing identity Riaan de Beer <rdebeer.infinityabundance@gmail.com>, HF API user riaandebeer; the historical closure commit a251ad7531a097599fc778e542cf19f3f9b4b928 records author infinityabundance <255699974+infinityabundance@users.noreply.github.com>, 2026-12-09T22:30:19Z) directed the x86 madd work; XCII.401/403/411/438/442 record the hand-guided premises and terminal stitch facts, the closure, the emitter-only reproduction and the hand-authored text inventory.",
+    "subagent_or_agent_assistance": "Historical receipts and git metadata do not preserve an agent session identifier or model name for the x86 madd closure (XCII.401/403/411/438/442). The mirror identity rewrite stripped Co-authored-by trailers (research/receipts/xcii631-hf-sync.md:106-107), and canonical git has only one Co-authored-by trailer, on f07e4c02406913391a29026f09516ff6ad38b82a (XCII.140 arm.bignum_madd emitter work), not on the x86 madd closure commit a251ad7531a097599fc778e542cf19f3f9b4b928. No session id or model name is invented. This agent_involvement block was added to the construction record with agent assistance on 2026-12-15; that authoring session's identifier and model are likewise not recorded in the repository.",
+    "session": "not preserved",
+    "model": "not preserved",
+    "recorded_historically": [
+      "Human author identity in the canonical commit that carries the closure: a251ad7531a097599fc778e542cf19f3f9b4b928, author infinityabundance <255699974+infinityabundance@users.noreply.github.com>, 2026-12-09T22:30:19Z (XCII.411 section 1; hand_choices.chosen_by).",
+      "Construction receipts XCII.401/403/405/411/438/442 under research/receipts/ naming the premises, closure, emitter-only reproduction and hand-authored text inventory.",
+      "Canonical staging history has one Co-authored-by trailer, on commit f07e4c02406913391a29026f09516ff6ad38b82a (XCII.140 arm.bignum_madd emitter work): Co-authored-by: Zed <zed@users.noreply.github.com>. It is not on the x86 madd closure commit a251ad7531a097599fc778e542cf19f3f9b4b928.",
+      "The construction record records method=hand-guided, hand_choices items and counts, and the provenance/evidence-dimensions ledgers (research/axis-a/construction-records/hand-choices.csv, research/axis-a/evidence-dimensions.csv; neither is hand-edited by this change)."
+    ],
+    "not_recorded_historically": [
+      "Session identifier for the x86 madd closure commit a251ad7531a097599fc778e542cf19f3f9b4b928; the receipts record the commit, author and date only (XCII.411 section 1).",
+      "Agent/subagent model name or distinct agent attribution per hand choice.",
+      "A Co-authored-by trailer on the x86 madd closure commit itself; canonical history has none there, and the single canonical trailer is on f07e4c02406913391a29026f09516ff6ad38b82a for arm.bignum_madd emitter work, not for this closure.",
+      "Co-authored-by trailers in the Hugging Face mirror: stripped by the mirror identity rewrite (research/receipts/xcii631-hf-sync.md:106-107). Stripped trailers on the mirror are not evidence of absence; the construction record answers who/what made the choices."
+    ]
+  },
   "claims": {
     "independently_constructed": false,
     "emitter_reproduced": true,

@@ -393,6 +393,8 @@
   "agent_involvement": {
     "human_direction": "Riaan de Beer (git author rdebeer.infinityabundance@gmail.com) directed the cmadd work; the XCII.621-636 receipts record the round-by-round construction decisions and the T11.105.9/T11.105.10/XCII.635-636 sealing, coverage and replay steps.",
     "subagent_or_agent_assistance": "Historical receipts and git metadata do not preserve an agent session id or model name for XCII.621-636. Mirror sync stripped Co-authored-by trailers (research/receipts/xcii631-hf-sync.md:106-107), and the information-flow ledger research/axis-a/construction-exposure.md covers only the eight-target XCII.591 Montgomery census, not cmadd. No session id or model name is invented. This construction record was authored with agent assistance on 2026-12-15; that authoring session's identifier and model name are likewise not recorded in the repository.",
+    "session": "not preserved",
+    "model": "not preserved",
     "recorded_historically": [
       "Human author identity in git commits: Riaan de Beer <rdebeer.infinityabundance@gmail.com>, dates 2026-12-15 (commits c9d2c1d..3282346 and HEAD b9aa0cc).",
       "Round-by-round construction receipts XCII.621-636 under research/receipts/ naming the decisions, kernel results and commands.",

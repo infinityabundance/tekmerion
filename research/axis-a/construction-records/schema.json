@@ -255,17 +255,35 @@
     },
     "agent_involvement": {
       "type": "object",
-      "description": "Optional explicit record of human direction and agent/subagent assistance, including what is and is not preserved historically (no invented session ids or model names).",
+      "description": "Optional explicit record of human direction and agent/subagent assistance, including what is and is not preserved historically (no invented session ids or model names). When present, the four core fields are required. Stripped Co-authored-by trailers on the HF mirror are not evidence of absence; the construction record must answer who and what made the choices.",
+      "required": [
+        "human_direction",
+        "subagent_or_agent_assistance",
+        "recorded_historically",
+        "not_recorded_historically"
+      ],
       "properties": {
-        "human_direction": {"type": "string"},
-        "subagent_or_agent_assistance": {"type": "string"},
+        "human_direction": {"type": "string", "minLength": 1},
+        "subagent_or_agent_assistance": {"type": "string", "minLength": 1},
         "recorded_historically": {
           "type": "array",
-          "items": {"type": "string"}
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
         },
         "not_recorded_historically": {
           "type": "array",
-          "items": {"type": "string"}
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "session": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional session identifier, recorded only when historically preserved; otherwise state 'not preserved' or 'not recorded' in subagent_or_agent_assistance or hand_choices.chosen_by.session. Never invent one."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional model name, recorded only when historically preserved; never invent one."
         }
       }
     },
