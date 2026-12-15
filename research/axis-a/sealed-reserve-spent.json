@@ -1,0 +1,23 @@
+{
+  "active_file_sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7",
+  "active_size": 36,
+  "active_task_list_sha256": "56312e98684d76c2304e0c94dbb0d9dbb2399938412c4d6d46aaad5f99ab59ac",
+  "archived_v1": "research/axis-a/sealed-reserve-v1.json",
+  "archived_v1_ots": "research/axis-a/sealed-reserve-v1.json.ots",
+  "archived_v1_ots_sha256": "80b6c9d2e2b87a431d08e639799e3e8423238ca0d460141a8a3af1adc6245304",
+  "archived_v1_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+  "generated_for": "xcii641 / T11.105.14 (reserve1 jailed reserve run)",
+  "note": "The disclosed-development-allowlist is separate and does not list these ids; sealed_preflight --spent-manifest checks that the active reserve is disjoint from both this spent set and the selected population.",
+  "original_file_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+  "original_size": 40,
+  "original_task_list_sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8",
+  "preregistration": "research/sealed/reserve1/preregistration.json",
+  "run_label": "reserve1 (xcii641 / T11.105.14)",
+  "schema": "tekmerion.sealed-reserve-spent/v1",
+  "spent": {
+    "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT": "Spent by the preregistered reserve1 jailed run (xcii641 / T11.105.14; research/sealed/reserve1/preregistration.json). Removed from the active 36-task reserve after archiving v1 byte-identically.",
+    "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT": "Spent by the preregistered reserve1 jailed run (xcii641 / T11.105.14; research/sealed/reserve1/preregistration.json). Removed from the active 36-task reserve after archiving v1 byte-identically.",
+    "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT": "Spent by the preregistered reserve1 jailed run (xcii641 / T11.105.14; research/sealed/reserve1/preregistration.json). Removed from the active 36-task reserve after archiving v1 byte-identically.",
+    "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT": "Spent by the preregistered reserve1 jailed run (xcii641 / T11.105.14; research/sealed/reserve1/preregistration.json). Removed from the active 36-task reserve after archiving v1 byte-identically."
+  }
+}

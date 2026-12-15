@@ -349,19 +349,17 @@
     "algorithm": "seed_sha256 = sha256(seed); rank each untouched id by sha256(seed_sha256 + '\\x00' + id); sort ascending by (rank, id); take the first 40; store the 40 ids sorted; sha256 = sha256(join(sorted(ids), '\\n') + '\\n')",
     "digest_matches_tasks": true,
     "filter": "coverage row with status=unsupported; id not in the 82 disclosed (disclosed-development-allowlist.json spent + xcii591/emission-census.csv); id not in population 1, 2 or 3; id not in the existing construction-exposure ledger; id does not end with _CORE_CORRECT; id carries no default held-out marker (25519, secp256k1, p256k1, sm2); id is canonical under guard::parse_task_id; id is not named in research/receipts, research/experiments, tests or src",
-    "generated_for": "T11.101.3",
-    "note": "Protected, development-excluded evaluation reserve. The guard refuses every id here in every mode (develop, sealed-eval and spent), and tools/sealed_preflight.py fails if any id leaks into the disclosed allow-list, a spent manifest or a selected population.",
+    "generated_for": "T11.101.3; spent in T11.105.14 (xcii641 reserve1 run)",
+    "note": "Protected, development-excluded evaluation reserve. The guard refuses every id here in every mode (develop, sealed-eval and spent), and tools/sealed_preflight.py fails if any id leaks into the disclosed allow-list, a spent manifest or a selected population. The original 40-task v1 reserve is archived byte-identically as research/axis-a/sealed-reserve-v1.json (file sha256 21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61, task-list sha256 d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8) with its OTS proof as research/axis-a/sealed-reserve-v1.json.ots (sha256 80b6c9d2e2b87a431d08e639799e3e8423238ca0d460141a8a3af1adc6245304). The 4 ids spent by the preregistered reserve1 jailed run (T11.105.14 / xcii641) are arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT, arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT, x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT, x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT; they are recorded in research/axis-a/sealed-reserve-spent.json and removed from this active list (36 remaining).",
     "schema": "tekmerion.sealed-reserve.v1",
     "seed": "T11.101 reserve v1",
     "seed_sha256": "6802ea90bf98d40fb5f7d1da42d06128de8b26c37483e6311942d3d6edef3bb2",
-    "sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8",
-    "size": 40,
+    "sha256": "56312e98684d76c2304e0c94dbb0d9dbb2399938412c4d6d46aaad5f99ab59ac",
+    "size": 36,
     "source": "research/axis-a/sealed-reserve.json",
     "spent_status": "not recorded in the manifest; any spend requires a preregistered sealed run",
-    "task_count": 40,
+    "task_count": 36,
     "tasks": [
-      "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
-      "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
       "arm.bignum_modinv.BIGNUM_MODINV_CORRECT",
       "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
@@ -377,8 +375,6 @@
       "arm.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
       "arm.p384_montjscalarmul.P384_MONTJSCALARMUL_CORRECT",
       "arm.p521_jscalarmul.P521_JSCALARMUL_CORRECT",
-      "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
-      "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
       "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
@@ -695,29 +691,6 @@
         "title": "Obstruction-directed certificate discovery. When the target is outside the span, `find_certificate` must produce a concrete insufficiency witness `v` with `A v = 0` and `e^T v != 0` (exact rational), plus a typed classification distinguishing at least: missing machine-state relation, insufficient carry representation, missing accumulator/word bound, dependency lost at phase composition, and genuinely nonlinear obligation outside the linear fragment. Integrate with residual analysis/DSFB (T11.102.8/T11.101.13) so mathematical failure becomes actionable information"
       },
       {
-        "acceptance": "per-width kernel verdict (`hyp=0`, `frees=0`) or named residual; frozen engine + preregistered reserve run if it closes.",
-        "id": "T11.105.5",
-        "latest_progress": "**Progress (2026-12-15, XCII.632):** n=4 still did not close. A new route derived 56 sound auxiliary facts in-kernel (32 product-cell carry zeros, 4 pins, 4 low pairs, 7 boundary bits, 4 complement bits, 1 word-bitval identity) plus real parametric weighted-telescope/carry helper lemmas; the final `REAL_ARITH_TAC` fails specifically on 11 underived top-carry zero facts (`carry_s189,s190,s205,s206,s207,s220,s221,s222,s233,s234,s235`); rank pair 208/209, 219/219 when those 11 are supplied. Widths 5–9 not attempted (gate n=4). Receipt `xcii632-montmul-terminal-carry.md`.",
-        "priority": "P0",
-        "progress_notes": [
-          "**Progress (2026-12-15, XCII.632):** n=4 still did not close. A new route derived 56 sound auxiliary facts in-kernel (32 product-cell carry zeros, 4 pins, 4 low pairs, 7 boundary bits, 4 complement bits, 1 word-bitval identity) plus real parametric weighted-telescope/carry helper lemmas; the final `REAL_ARITH_TAC` fails specifically on 11 underived top-carry zero facts (`carry_s189,s190,s205,s206,s207,s220,s221,s222,s233,s234,s235`); rank pair 208/209, 219/219 when those 11 are supplied. Widths 5–9 not attempted (gate n=4). Receipt `xcii632-montmul-terminal-carry.md`."
-        ],
-        "references": [
-          {
-            "to": "T11.103.10",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.104.15",
-            "to_status": "open"
-          }
-        ],
-        "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Close the Montgomery multiplication abstraction gap using the parametric terminal-carry lemma. Apply `DEV_WC_TEL_N` / `DEV_TERMINAL_CARRY_ZERO_N` to the montmul corpus at widths 4–9; if the widths close this yields a width-general Montgomery multiplication constructor alongside the width-general mod constructor and the Montgomery reduction constructor (four benchmark rows). Then freeze the engine and spend the first reserve targets in a preregistered jailed run (T11.103.10/T11.104.15)"
-      },
-      {
         "acceptance": "a recorded capability matrix and at least one new family/arch/width instance kernel-checked (or named residual per axis).",
         "id": "T11.105.6",
         "latest_progress": null,
@@ -770,7 +743,7 @@
           },
           {
             "to": "T11.105.5",
-            "to_status": "open"
+            "to_status": "done"
           }
         ],
         "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
@@ -779,8 +752,8 @@
         "title": "Cross-referenced priority continuation. Keep the review's priority order visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2 obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing components compose (T11.102.14)"
       },
       {
-        "acceptance": "`coverage.csv` row `official_accepted`, coverage summary 273/898, ledger/evidence tests green, dashboard refreshed; or an exact named blocker.",
-        "id": "T11.105.10",
+        "acceptance": "`PREFLIGHT OK`, jailed run CSV with per-target outcomes, receipt, reserve spend recorded; no blind/independent-synthesis claim.",
+        "id": "T11.105.14",
         "latest_progress": null,
         "priority": "P0",
         "progress_notes": [],
@@ -788,7 +761,7 @@
         "section": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
         "status": "todo",
         "status_marker": "[ ]",
-        "title": "Admit the official-evaluator-OK `x86.bignum_cmadd` result to the coverage ledger through the XCII.584 procedure (no hand edits): add expected-statement/artifact-binding rows, record the official OK CSV, generate the dependency-closed replay chunk and provenance/identity audit, update observations/coverage/evidence rows and population constants via the sanctioned tools/procedures, then regenerate the dashboard/CLAIMS"
+        "title": "Execute the first preregistered jailed reserve run. With the tool fixes committed, archive the OTS-anchored reserve (`sealed-reserve-v1.json` + `.ots`), remove the 4 selected ids from the active reserve (36 remaining, recomputed digest), record the spend, refresh the engine freeze at the new immutable HEAD, run all preflight gates (blindness under the recorded public-reserve relaxation, freeze identity, jail selftest, digest pins, reserve), then run `tools/sealed_bench.py --jail` and report results per target (including null/refusals)"
       }
     ],
     "current_window": [
@@ -859,16 +832,6 @@
         "to_status": "open"
       },
       {
-        "from": "T11.105.5",
-        "to": "T11.103.10",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.105.5",
-        "to": "T11.104.15",
-        "to_status": "open"
-      },
-      {
         "from": "T11.105.8",
         "to": "T11.102.14",
         "to_status": "open"
@@ -911,7 +874,7 @@
       {
         "from": "T11.105.8",
         "to": "T11.105.5",
-        "to_status": "open"
+        "to_status": "done"
       }
     ],
     "intake_summaries": [
@@ -1081,13 +1044,13 @@
         "blocked": 0,
         "heading": "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
         "in_progress": 0,
-        "open": 6,
-        "p0": 4,
+        "open": 5,
+        "p0": 3,
         "p1": 2,
-        "todo": 6
+        "todo": 5
       }
     ],
-    "open_items_in_review_intakes": 109,
+    "open_items_in_review_intakes": 108,
     "priority_ordering": {
       "items": [
         {
@@ -1099,7 +1062,7 @@
           "references_status": [
             {
               "to": "T11.105.5",
-              "to_status": "open"
+              "to_status": "done"
             }
           ]
         },
@@ -1191,7 +1154,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md",
-    "total_items": 3245,
-    "total_open_items": 1930
+    "total_items": 3249,
+    "total_open_items": 1929
   }
 }

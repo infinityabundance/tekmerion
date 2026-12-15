@@ -50,18 +50,18 @@ Every value below is derived from committed repository files by the generator; n
 | Construction-exposure ledger | 91 targets: 87 development-exposed / 0 candidate-clean / 4 unknown; kernel_checked 1 | `summary` fields, cross-checked against `targets` classes and kernel flag | `research/axis-a/construction-exposure.json` |
 | Human proof consulted | yes 4 / no 0 / unknown 87 | `summary.human_proof_consulted_*` fields | `research/axis-a/construction-exposure.json` |
 | Development disclosure | 82 total disclosed = 69 allow-listed + 13 grammar-blocked; permanent=true | `disclosure.count` and `grammar_blocked_count`, checked against the allow-list `spent` object | `research/axis-a/construction-exposure.json`; `research/axis-a/disclosed-development-allowlist.json` |
-| Sealed evaluation reserve | 40 tasks; manifest sha256 `d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8`; digest_matches_tasks=true; spent status not recorded | `size`, `tasks`, `sha256` recomputed over sorted task ids | `research/axis-a/sealed-reserve.json` |
+| Sealed evaluation reserve | 36 tasks; manifest sha256 `56312e98684d76c2304e0c94dbb0d9dbb2399938412c4d6d46aaad5f99ab59ac`; digest_matches_tasks=true; spent status not recorded | `size`, `tasks`, `sha256` recomputed over sorted task ids | `research/axis-a/sealed-reserve.json` |
 | Bridge dependency rows | 210 task rows; accepted_count 166; refused_count 44; distinct kept names 278 | `aggregate` fields, cross-checked against `tasks` row count | `research/axis-a/bridge-dependencies.json` |
 
 **Exposure ruling (`research/axis-a/construction-exposure.json`):** No target in this ledger is candidate-clean. The four ARM fixed-modulus demont census targets and arm.bignum_demont_p384 are development-exposed. arm.bignum_demont_p384 was emitted repeatedly during harness diagnosis before the population-3 run, so it is development-exposed regardless of the kernel outcome (the kernel run on the emitted answer did not close). The four x86 demont census targets remain unknown and must not be described as clean. The XCII.554 CheckedVerdict for arm.bignum_demont_p256 demonstrates the evidence path; it does not change the exposure class.
 
-**Reserve status.** The manifest defines a protected, development-excluded evaluation reserve of 40 tasks (sha256 `d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8`). The manifest records no spend; any spend requires a preregistered sealed run.
+**Reserve status.** The manifest defines a protected, development-excluded evaluation reserve of 36 tasks (sha256 `56312e98684d76c2304e0c94dbb0d9dbb2399938412c4d6d46aaad5f99ab59ac`). The manifest records no spend; any spend requires a preregistered sealed run.
 
 ## Active mathematical blockers
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1930 open items in `TODO.md` (109 in review-intake sections; 23 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1929 open items in `TODO.md` (108 in review-intake sections; 22 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -85,7 +85,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602) | 6 | 5 | 1 | 0 | 0 | 6 |
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 4 | 3 | 1 | 0 | 0 | 4 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 7 | 3 | 4 | 0 | 0 | 7 |
-| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 6 | 4 | 2 | 0 | 0 | 6 |
+| T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 5 | 3 | 2 | 0 | 0 | 5 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -179,11 +179,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** **Done (2026-12-15, XCII.630).** `linear_certificate.rs` now has `ObstructionWitness` (exact rational `v` with `A v = 0`, `e^T v != 0`, independently checkable via `satisfies`), `ObstructionClass` (missing machine-state relation, insufficient carry representation, missing accumulator bound, dependency lost at composition, nonlinear/outside fragment, unclassified), `ObstructionContext`, `Obstruction`, `ObstructionRefusal` (budget vs outside-fragment), and `find_obstruction*` entry points using the existing budgets. `defect.rs` adds the typed residual bridge (`obstruction_for_residual`, `AlgebraicResidual::obstruction`, refusing polynomial/`Z[B]` relations explicitly). Deterministic classification rule recorded in receipt. New `tests/obstruction_witness.rs` 6 passed; `--lib linear_certificate` 30 passed; `--lib arith` 379 passed; clippy clean; non-regression `total=30 diff=0`; census re...
   - **References:** `T11.101.13` (open), `T11.102.8` (open)
 
-- **T11.105.5 (P0; [ ] todo)** Close the Montgomery multiplication abstraction gap using the parametric terminal-carry lemma. Apply `DEV_WC_TEL_N` / `DEV_TERMINAL_CARRY_ZERO_N` to the montmul corpus at widths 4–9; if the widths close this yields a width-general Montgomery multiplication constructor alongside the width-general mod constructor and the Montgomery reduction constructor (four benchmark rows). Then freeze the engine and spend the first reserve targets in a preregistered jailed run (T11.103.10/T11.104.15)
-  - **Acceptance:** per-width kernel verdict (`hyp=0`, `frees=0`) or named residual; frozen engine + preregistered reserve run if it closes.
-  - **Latest progress:** **Progress (2026-12-15, XCII.632):** n=4 still did not close. A new route derived 56 sound auxiliary facts in-kernel (32 product-cell carry zeros, 4 pins, 4 low pairs, 7 boundary bits, 4 complement bits, 1 word-bitval identity) plus real parametric weighted-telescope/carry helper lemmas; the final `REAL_ARITH_TAC` fails specifically on 11 underived top-carry zero facts (`carry_s189,s190,s205,s206,s207,s220,s221,s222,s233,s234,s235`); rank pair 208/209, 219/219 when those 11 are supplied. Widths 5–9 not attempted (gate n=4). Receipt `xcii632-montmul-terminal-carry.md`.
-  - **References:** `T11.103.10` (open), `T11.104.15` (open)
-
 - **T11.105.6 (P1; [ ] todo)** Aggressive Montgomery-family parameterisation. Extend the proven
   - **Acceptance:** a recorded capability matrix and at least one new family/arch/width instance kernel-checked (or named residual per axis).
   - **Latest progress:** None recorded in the open item.
@@ -191,10 +186,10 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 - **T11.105.8 (P1; [ ] todo)** Cross-referenced priority continuation. Keep the review's priority order visible and work it one at a time: 1 Montgomery multiplication closure (T11.105.5); 2 obstruction-directed discovery (T11.105.4); 3 complete variable-length modular reduction (T11.102.5/9); 4 complete `cmadd` phase composition (T11.104.11); 5 schedule-independent arithmetic normalisation (T11.104.7); 6 systematic expansion to 898/898 (T11.104.14); parallel executable checker soundness/refinement (T11.104.13). No new diagnostic subsystem before existing components compose (T11.102.14)
   - **Acceptance:** each item has a receipt/status.
   - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.102.14` (open), `T11.102.5` (done), `T11.102.9` (done), `T11.104.11` (done), `T11.104.13` (done), `T11.104.14` (open), `T11.104.7` (open), `T11.105.4` (open), `T11.105.5` (open)
+  - **References:** `T11.102.14` (open), `T11.102.5` (done), `T11.102.9` (done), `T11.104.11` (done), `T11.104.13` (done), `T11.104.14` (open), `T11.104.7` (open), `T11.105.4` (open), `T11.105.5` (done)
 
-- **T11.105.10 (P0; [ ] todo)** Admit the official-evaluator-OK `x86.bignum_cmadd` result to the coverage ledger through the XCII.584 procedure (no hand edits): add expected-statement/artifact-binding rows, record the official OK CSV, generate the dependency-closed replay chunk and provenance/identity audit, update observations/coverage/evidence rows and population constants via the sanctioned tools/procedures, then regenerate the dashboard/CLAIMS
-  - **Acceptance:** `coverage.csv` row `official_accepted`, coverage summary 273/898, ledger/evidence tests green, dashboard refreshed; or an exact named blocker.
+- **T11.105.14 (P0; [ ] todo)** Execute the first preregistered jailed reserve run. With the tool fixes committed, archive the OTS-anchored reserve (`sealed-reserve-v1.json` + `.ots`), remove the 4 selected ids from the active reserve (36 remaining, recomputed digest), record the spend, refresh the engine freeze at the new immutable HEAD, run all preflight gates (blindness under the recorded public-reserve relaxation, freeze identity, jail selftest, digest pins, reserve), then run `tools/sealed_bench.py --jail` and report results per target (including null/refusals)
+  - **Acceptance:** `PREFLIGHT OK`, jailed run CSV with per-target outcomes, receipt, reserve spend recorded; no blind/independent-synthesis claim.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships
@@ -215,8 +210,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.104.16` | `T11.103.8` | open |
 | `T11.105.4` | `T11.101.13` | open |
 | `T11.105.4` | `T11.102.8` | open |
-| `T11.105.5` | `T11.103.10` | open |
-| `T11.105.5` | `T11.104.15` | open |
 | `T11.105.8` | `T11.102.14` | open |
 | `T11.105.8` | `T11.102.5` | done |
 | `T11.105.8` | `T11.102.9` | done |
@@ -225,7 +218,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.105.8` | `T11.104.14` | open |
 | `T11.105.8` | `T11.104.7` | open |
 | `T11.105.8` | `T11.105.4` | open |
-| `T11.105.8` | `T11.105.5` | open |
+| `T11.105.8` | `T11.105.5` | done |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 
@@ -252,7 +245,7 @@ These five objectives are tracked separately; none implies another (see `researc
 
 Derived from open `TODO.md` item `T11.105.8`; the same ordering is visible in the current blocker list above.
 
-- **1.** Montgomery multiplication closure — `T11.105.5` (open)
+- **1.** Montgomery multiplication closure — `T11.105.5` (done)
 - **2.** obstruction-directed discovery — `T11.105.4` (open)
 - **3.** complete variable-length modular reduction — `T11.102.5` (done), `T11.102.9` (done)
 - **4.** complete `cmadd` phase composition — `T11.104.11` (done)

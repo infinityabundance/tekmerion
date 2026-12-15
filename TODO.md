@@ -23112,7 +23112,7 @@ and cross-referenced items stay open.
   `tools/sealed_preflight.py` supports `tasks`/`task_ids` in relaxations with strict validation;
   4 new tests in `tests/test_sealed_preflight.py` (18/18 OK); reserve1 preregistration records the
   `publicly-enumerated-reserve` task relaxation (no blind claim). Receipt `xcii640-preflight-fixes.md`.
-- [ ] **T11.105.14 (P0) Execute the first preregistered jailed reserve run.** With the tool fixes
+- [x] **T11.105.14 (P0) Execute the first preregistered jailed reserve run.** With the tool fixes
   committed, archive the OTS-anchored reserve (`sealed-reserve-v1.json` + `.ots`), remove the 4
   selected ids from the active reserve (36 remaining, recomputed digest), record the spend, refresh
   the engine freeze at the new immutable HEAD, run all preflight gates (blindness under the recorded
@@ -23120,3 +23120,12 @@ and cross-referenced items stay open.
   `tools/sealed_bench.py --jail` and report results per target (including null/refusals).
   *Acceptance:* `PREFLIGHT OK`, jailed run CSV with per-target outcomes, receipt, reserve spend
   recorded; no blind/independent-synthesis claim.
+
+  **Done (2026-12-15, XCII.641).** Original OTS-anchored reserve archived byte-identically as
+  `research/axis-a/sealed-reserve-v1.json` + `.ots`; active reserve now 36 ids (task-list sha256
+  `56312e98…`), spend recorded in `sealed-reserve-spent.json`. Engine refrozen at immutable commit
+  `c132341…`; all 5 preflight gates `PREFLIGHT OK`; jailed run: **0 proved / 4 refused / 0 crashed**
+  (`arm.bignum_deamont_p256`, `arm.bignum_emontredc`, `x86.bignum_amontmul`, `x86.bignum_cmul_p256`;
+  all exit 1 with typed refusal reasons, no answer emitted, no kernel verdict claimed). Dashboard/
+  CLAIMS regenerated; honesty statement recorded (protected, publicly enumerated reserve; not blind).
+  Receipt `xcii641-reserve-run.md`.

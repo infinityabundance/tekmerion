@@ -1,11 +1,9 @@
 {
   "checks": {
     "blindness": {
-      "corpus": "git:90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
-      "failures": [
-        "selected task id(s) named: arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT,arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT,x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT,x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
-      ],
-      "ok": false,
+      "corpus": "git:c132341557ff25976e922e9b252c1f82b5a6abd1",
+      "failures": [],
+      "ok": true,
       "ops_source": "preregistration.targets",
       "relaxation_recorded": true,
       "relaxed_ops": [
@@ -13,6 +11,12 @@
         "cmul",
         "deamont",
         "emontredc"
+      ],
+      "relaxed_task_ids": [
+        "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+        "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+        "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+        "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
       ],
       "selected_ops_named": [
         "amontmul",
@@ -25,14 +29,32 @@
         "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
         "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
         "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+      ],
+      "selected_task_ids_relaxed": [
+        "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+        "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+        "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+        "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+      ],
+      "selected_task_ids_unrelaxed": [],
+      "task_relaxation_entries": [
+        {
+          "kind": "publicly-enumerated-reserve",
+          "tasks": [
+            "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
+            "arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT",
+            "x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT",
+            "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+          ]
+        }
       ]
     },
     "digest_pins": {
       "computed": {
-        "attestation": "6c77601bfa6e0ba2c73e832990ba1d9b62260d50ad909e68bd49b080ac7c0b27",
+        "attestation": "b7b390c920a7d56d86f18e6ac7e749329f08629db13138e5d6134c7478a88b89",
         "freeze": "285eec14061b0a08ac2473a9b1443cec9ec045464b37059faea3cecfdd252a4c",
-        "guard": "abc7d99a51660e361c7a50b385711f0c5985fd1e557d2aa9bf06d58e48291b03",
-        "manifest": "08c4e5c2a656265c96826f818f0821cbc6f32c17902bcd443fff9e192e9fc1eb"
+        "guard": "3d61b3aeea7dbe97ed26228428af3fd9826f0ad8327e32df4a5607d382530d19",
+        "manifest": "6d9b76b47051989e468baf936bd5cd19ac6263233c8035385b78fa5d6728f659"
       },
       "failures": [],
       "manifest_key": "harness_manifest_jail_sha256",
@@ -41,20 +63,20 @@
     "freeze_identity": {
       "attestation": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve1/freeze-attestation.json",
       "failures": [],
-      "freeze_commit": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
+      "freeze_commit": "c132341557ff25976e922e9b252c1f82b5a6abd1",
       "ok": true,
       "refs": [
         {
-          "value": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
+          "value": "c132341557ff25976e922e9b252c1f82b5a6abd1",
           "where": "guard_manifest.freeze_tag"
         },
         {
-          "value": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
+          "value": "c132341557ff25976e922e9b252c1f82b5a6abd1",
           "where": "manifest.sealed_guard.freeze_tag"
         }
       ],
-      "resolved_commit": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
-      "source_commit": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82"
+      "resolved_commit": "c132341557ff25976e922e9b252c1f82b5a6abd1",
+      "source_commit": "c132341557ff25976e922e9b252c1f82b5a6abd1"
     },
     "jail_selftest": {
       "command": [
@@ -65,17 +87,14 @@
         "--",
         "/mnt/1tb_kingston/Tekmerion/tools/sealed_jail_selftest.sh"
       ],
-      "failures": [
-        "jail selftest rc=1"
-      ],
-      "ok": false,
-      "rc": 1,
+      "ok": true,
+      "rc": 0,
       "tail": [
         "refused: sealed manifest digest 3fd63cdbdfe9feb2f7f2ec1b355a5f092e446d19faad7d378425edf020d45728 does not match the freeze attestation (0000000000000000000000000000000000000000000000000000000000000000)",
         "SEALED_GUARD ok tampered-emitter refused rc=1",
         "refused: emitter digest faa272584d2351d042d319a75f27014f645eacbf9dd49c3bdbd8d532d163df72 does not match the freeze attestation (0000000000000000000000000000000000000000000000000000000000000000)",
-        "SELFTEST_RESULT FAILED sealed-guard",
-        "cap.sh: group=3856520 rc=1 sampled_group_peak_rss_kb=17428 max_process_vmhwm_kb=6656"
+        "SELFTEST_RESULT denied=all object=readable sealed_guard=list+unlisted+manifest+emitter rc=0",
+        "cap.sh: group=3866831 rc=0 sampled_group_peak_rss_kb=17340 max_process_vmhwm_kb=6692"
       ]
     },
     "reserve": {
@@ -86,28 +105,26 @@
       "reserve_size": 36,
       "selected_count": 4,
       "spent_sources": {
-        "/mnt/1tb_kingston/Tekmerion/research/axis-a/disclosed-development-allowlist.json": 69
+        "/mnt/1tb_kingston/Tekmerion/research/axis-a/disclosed-development-allowlist.json": 69,
+        "/mnt/1tb_kingston/Tekmerion/research/axis-a/sealed-reserve-spent.json": 4
       }
     }
   },
   "digests": {
-    "freeze_attestation": "6c77601bfa6e0ba2c73e832990ba1d9b62260d50ad909e68bd49b080ac7c0b27",
+    "freeze_attestation": "b7b390c920a7d56d86f18e6ac7e749329f08629db13138e5d6134c7478a88b89",
     "frozen_json": "285eec14061b0a08ac2473a9b1443cec9ec045464b37059faea3cecfdd252a4c",
-    "guard_manifest": "abc7d99a51660e361c7a50b385711f0c5985fd1e557d2aa9bf06d58e48291b03",
-    "manifest": "08c4e5c2a656265c96826f818f0821cbc6f32c17902bcd443fff9e192e9fc1eb",
+    "guard_manifest": "3d61b3aeea7dbe97ed26228428af3fd9826f0ad8327e32df4a5607d382530d19",
+    "manifest": "6d9b76b47051989e468baf936bd5cd19ac6263233c8035385b78fa5d6728f659",
     "manifest_key": "harness_manifest_jail_sha256"
   },
-  "failures": [
-    "blindness: selected task id(s) named: arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT,arm.bignum_emontredc.BIGNUM_EMONTREDC_CORRECT,x86.bignum_amontmul.BIGNUM_AMONTMUL_CORRECT,x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
-    "jail_selftest: jail selftest rc=1"
-  ],
+  "failures": [],
   "freeze": "research/sealed/reserve1/frozen.json",
   "guards": "research/sealed/reserve1/guard-manifest.json",
   "manifest": "research/sealed/reserve1/harness-manifest-jail.json",
-  "ok": false,
+  "ok": true,
   "preregistration": "research/sealed/reserve1/preregistration.json",
   "protocol": "tekmerion-sealed-preflight",
-  "receipts_at": "90a6d8699e6bcc6bb3b997ad7eb8f9961cd0ea82",
+  "receipts_at": "c132341557ff25976e922e9b252c1f82b5a6abd1",
   "task": "T11.99.1",
   "version": 1
 }
