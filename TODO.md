@@ -22818,13 +22818,19 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   instruction-level lemma is named with a receipt.
 - [ ] **T11.104.11 (P1)** **Kernel instantiation of `cmadd` phase composition** (priority 6).
   *Acceptance:* the phase-composition obligations kernel-checked (or named residual).
-  **Progress (2026-12-14, XCII.621):** residual 6 → 5. Principal initialisation
+  Progress (2026-12-14, XCII.621):** residual 6 → 5. Principal initialisation
   (`pc+1` → `pc+45`) kernel-closed on both branches in a scratch answer
   (`.bench/xcii621/pinit_close.answer`, run 26: 5 subgoals, kernel rc=0); 12 reusable
   bridge/store/keep-stepper lemmas kernel-checked (`hyps=0`, `mask=[1,2,3]`), including
   `CMADD_BYTES64_BRIDGE` and the limb-0 pointwise frame. Not yet wired into `src/tools/emit.rs`;
   remaining open: principal preservation (45→78), tail preservation, tail initialisation
   (`p - MIN p n = 0` split), tail boundary, `MIN p n = 1`. Receipt `xcii621-cmadd-kernel.md`.
+  **Progress (2026-12-14, XCII.622):** principal preservation (45→78) is blocked by a missing
+  source-suffix memory conjunct in the emitted loop invariant (no relation between source memory at
+  `word x` and `a`, so the loaded source limb cannot be identified with `bigdigit a j`; in-place
+  `x = z` also overwrites earlier limbs). Six more helper lemmas kernel-checked (`hyps=0`, mask
+  `1,2,3`); the repair answer did not reach the tactic run because the added cross-array non-overlap
+  helper failed `tryfind`. Residual stays 5. Receipt `xcii622-cmadd-preservation.md`.
 - [x] **T11.104.12 (P1)** **Eliminate the remaining `madd` evidence-admission discrepancy**
   (priority 7): the accepted-identity audit names a different answer than the sealed capture;
   resolve it or record why it cannot be resolved.
