@@ -567,18 +567,6 @@
   "todo": {
     "current_blockers": [
       {
-        "acceptance": "a proved refinement theorem under the named assumptions, or a strictly smaller named missing step; zero known divergences.",
-        "id": "T11.108.2",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Complete the executable Rust-checker refinement beyond the three divergences. XCII.627 stated the conditional refinement and XCII.651 aligned Rust with the Lean model on forward premise refs, trailing LRAT whitespace and empty deletion. Formalise the remaining G3/ALE.09 step (or a verified canonical interchange parser + grammar inclusion) and re-check the witnesses"
-      },
-      {
         "acceptance": "`PREFLIGHT OK`, jailed CSV, spend record, receipt; no relaxation of blindness claims.",
         "id": "T11.108.5",
         "latest_progress": null,
@@ -589,6 +577,18 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record"
+      },
+      {
+        "acceptance": "a machine-checked refinement theorem with strictly fewer named assumptions, no sorry/extra axioms, receipt; no unconditional claim until all gaps close.",
+        "id": "T11.111.7",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Residual executable-refinement code-to-model and G3. Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret or verified-translate `src/native/logic.rs` evaluator against the Lean model in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3 obligations (byte/text encoding, certificate/LRAT grammar, premise order, bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime trust, I/O/statement binding, name/parser refinement, full Rust checker refinement)"
       }
     ],
     "current_window": [
@@ -774,10 +774,10 @@
         "blocked": 0,
         "heading": "T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)",
         "in_progress": 0,
-        "open": 3,
-        "p0": 1,
+        "open": 2,
+        "p0": 0,
         "p1": 1,
-        "todo": 3
+        "todo": 2
       },
       {
         "blocked": 0,
@@ -801,10 +801,10 @@
         "blocked": 0,
         "heading": "T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)",
         "in_progress": 0,
-        "open": 1,
-        "p0": 0,
+        "open": 2,
+        "p0": 1,
         "p1": 0,
-        "todo": 1
+        "todo": 2
       }
     ],
     "open_items_in_review_intakes": 87,
@@ -911,7 +911,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md",
-    "total_items": 3297,
+    "total_items": 3298,
     "total_open_items": 1908
   }
 }

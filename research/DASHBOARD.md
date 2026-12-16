@@ -87,21 +87,23 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 3 | 1 | 1 | 0 | 0 | 3 |
+| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 2 | 0 | 1 | 0 | 0 | 2 |
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 1 | 0 | 0 | 0 | 0 | 1 |
+| T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
 #### T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)
 
-- **T11.108.2 (P0; [ ] todo)** Complete the executable Rust-checker refinement beyond the three divergences. XCII.627 stated the conditional refinement and XCII.651 aligned Rust with the Lean model on forward premise refs, trailing LRAT whitespace and empty deletion. Formalise the remaining G3/ALE.09 step (or a verified canonical interchange parser + grammar inclusion) and re-check the witnesses
-  - **Acceptance:** a proved refinement theorem under the named assumptions, or a strictly smaller named missing step; zero known divergences.
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.108.5 (P1; [ ] todo)** Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record
   - **Acceptance:** `PREFLIGHT OK`, jailed CSV, spend record, receipt; no relaxation of blindness claims.
+  - **Latest progress:** None recorded in the open item.
+
+#### T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)
+
+- **T11.111.7 (P0; [ ] todo)** Residual executable-refinement code-to-model and G3. Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret or verified-translate `src/native/logic.rs` evaluator against the Lean model in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3 obligations (byte/text encoding, certificate/LRAT grammar, premise order, bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime trust, I/O/statement binding, name/parser refinement, full Rust checker refinement)
+  - **Acceptance:** a machine-checked refinement theorem with strictly fewer named assumptions, no sorry/extra axioms, receipt; no unconditional claim until all gaps close.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships

@@ -23722,14 +23722,20 @@ tracked below.
   and Rust suites green in the receipt. Receipt:
   `research/receipts/xcii668-p384-admission.md`.
 
-- [ ] **T11.108.2 (P0) Complete the executable Rust-checker refinement beyond
-  the three divergences.** XCII.627 stated the conditional refinement and
-  XCII.651 aligned Rust with the Lean model on forward premise refs, trailing
-  LRAT whitespace and empty deletion. Formalise the remaining G3/ALE.09 step
-  (or a verified canonical interchange parser + grammar inclusion) and
-  re-check the witnesses. *Acceptance:* a proved refinement theorem under the
-  named assumptions, or a strictly smaller named missing step; zero known
-  divergences.
+- [x] **T11.108.2 (P0) Complete the executable Rust-checker refinement beyond
+  the three divergences.** Done XCII.696 to the acceptance's smaller-missing-step
+  bar: new machine-checked `verification/tnps/EvalRefinement.lean` (588 lines,
+  Lean 4.29.1 core-only, no sorry/admit/custom axiom) proves the mask/wrapping
+  arithmetic (`maskRust_add`, `maskRust_sub`, `maskRust_eq_mod`, etc.) and the
+  structural evaluator correspondence between a faithful model of Rust
+  `Term::eval`/`eval_bits` (`RTerm/RValue/evalR/evalBits`) and `Tnps.eval`
+  (`evalR_corresponds`, `Tnps_eval_to_evalR`, `evalR_bool_true_iff`); compile
+  rc=0, `#print axioms` only `propext`/`Quot.sound` (no `sorryAx`). Remaining
+  explicit assumption `RustEvalRefinesModel` (actual Rust functions not
+  extracted) plus the other A1–A11/G3 items is now tracked as T11.111.7.
+  Zero known divergences (XCII.651); unconditional Rust⇒Lean refinement is
+  **not** claimed. Receipt
+  `research/receipts/xcii696-rust-refinement-progress.md`.
 
 - [x] **T11.108.3 (P1) Continue removing hand-authored tactic text** (T11.104.16
   restated). Done XCII.689: extracted `cmadd` answer assembly into typed
@@ -24196,6 +24202,17 @@ verified before this intake is `7f3d228` (XCII.684); coverage is 279/898
   `research/receipts/xcii690-shared-semantic-normaliser.md`. Decoded-transition
   certificate only, not a general translation validator; no coverage/synthesis
   claim.
+
+- [ ] **T11.111.7 (P0) Residual executable-refinement code-to-model and G3.**
+  Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret
+  or verified-translate `src/native/logic.rs` evaluator against the Lean model
+  in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3
+  obligations (byte/text encoding, certificate/LRAT grammar, premise order,
+  bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime
+  trust, I/O/statement binding, name/parser refinement, full Rust checker
+  refinement). *Acceptance:* a machine-checked refinement theorem with
+  strictly fewer named assumptions, no sorry/extra axioms, receipt; no
+  unconditional claim until all gaps close.
 
 - [ ] **T11.111.6 (Audit) Remaining prompt asks already tracked and open:**
   executable Rust↔Lean refinement beyond three divergences (T11.108.2);
