@@ -1,12 +1,12 @@
 {
  "engine_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
- "engine_sha256": "3452b0ab12ec2af148537293eea035c8149b217bac30e45aad9163d4443a4cb1",
+ "engine_sha256": "1a7d8bdf8a0466f47c4ba9c54e0d2e63d9ddd650b085852f67d6aeef48a6a0a1",
  "generated_by": "tools/current_evidence.py",
  "kernel_environment_sha256": "1e9f1b3901ced3a0c23b869542e4023ff4d0fa77c2a49d706ec320ca268506d4",
- "ledger_sha256": "3c528e19cf8ccb11870242d5e5b0378d2ba7d58f30c696c81ca5d44db4c78f93",
+ "ledger_sha256": "bbf11a0cbfe2ad9c1e20a017870ea966496c9940ea855f02f8c3d273007cb48c",
  "missing": [],
  "note": "answer_sha256 is the accepted/current identity after folding the validated identity-rebinding extensions over the base replay rows; it is not a fresh emission. Where a committed sealed evidence bundle exists, certificate_answer_sha256 names that bundle's answer digest (certificate_source) alongside answer_sha256, never substituted for it; certificate_matches_answer_sha256 records whether they agree",
- "replay_sha256": "3c528e19cf8ccb11870242d5e5b0378d2ba7d58f30c696c81ca5d44db4c78f93",
+ "replay_sha256": "bbf11a0cbfe2ad9c1e20a017870ea966496c9940ea855f02f8c3d273007cb48c",
  "schema": "tekmerion.current-identity-audit.v1",
  "source": "research/receipts/xcii25-dependency-closed-replay.json",
  "target_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
@@ -916,6 +916,18 @@
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT"
+  },
+  {
+   "answer_sha256": "b9e361d0afeb439df3974385b57ae6940f1b5afa682eb242b5bb42e2d73b7b12",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+  },
+  {
+   "answer_sha256": "c493b8ceffb70fa58030ca505dffa2b8c3560d104b21f3899fb241bb6ddd8488",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT"
   },
   {
    "answer_sha256": "cd7e26b005ea86c3601d752e5effaad61fc721523dacaecf9b8dd4b5133007ae",

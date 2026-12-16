@@ -1,0 +1,24 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_CORE_EXEC_RULE
+exec_ctor_mode=explicit
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/p384/bignum_demont_p384_alt.o sha256=6f38d0dad7a5f427999f98f10f88677241e8bfde770bc18311e6d613fb879014
+statement=/mnt/1tb_kingston/Tekmerion/research/sealed/population2/queries/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.txt sha256=7b2f4cd0dc1d80c99cec2e2fee3c70cdad82799807c57f7c211fb1bc4ae0a6f8
+expected_statement_source=sealed-manifest (conclusion derived in capture)
+expected_object_sha256=6f38d0dad7a5f427999f98f10f88677241e8bfde770bc18311e6d613fb879014
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=d05785436f7db844c257225a20cae80475eb2e3c80d280a2ed1926e6b51556f7
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_demont_p384_alt.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/xcii667/verify/p384_alt.answer sha256=c493b8ceffb70fa58030ca505dffa2b8c3560d104b21f3899fb241bb6ddd8488
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/xcii667/verify_sealed_p384_alt/answer.fed sha256=c493b8ceffb70fa58030ca505dffa2b8c3560d104b21f3899fb241bb6ddd8488
+===END MANIFEST===
+sealed_manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/population2/harness-manifest.json sha256=6d345fab10b63ec9092a089fcb64b6db2462663258aa887c8a76ebdc3ad48919
+sealed_manifest_statement_sha256=7b2f4cd0dc1d80c99cec2e2fee3c70cdad82799807c57f7c211fb1bc4ae0a6f8
+expected_statement_sha256=5b80e58423c62a7b24e8637857a089de0f1c6cb450fefadb55bbc0efad368508

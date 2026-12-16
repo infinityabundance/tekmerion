@@ -14,33 +14,33 @@ Every value below is derived from committed repository files by the generator; n
 
 | Metric | Value | Measurement rule | Source |
 | --- | --- | --- | --- |
-| Ledger accepted coverage (Counter 1) | 274 / 898 (30.51%) | `status = official_accepted` in `coverage.csv` (retrospective development acceptance) | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Unsupported tasks | 624 | `status = unsupported` rows in `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Ledger accepted coverage (Counter 1) | 276 / 898 (30.73%) | `status = official_accepted` in `coverage.csv` (retrospective development acceptance) | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Unsupported tasks | 622 | `status = unsupported` rows in `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
 | Recorded official failures / superseded | 0 / 0 | `official_failure` and `superseded` fields | `research/axis-a/coverage-summary.json` |
-| Accepted by architecture | ARM 128 / 463; x86 146 / 435 | `by_arch` accepted counts, cross-checked against `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Provenance (accepted rows) | 124 structural / 78 ported / 72 mixed | `provenance` column over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Construction (accepted rows) | 230 generated / 44 transplanted / 0 unrecorded | construction prefix over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
-| Solver split (accepted rows) | 205 solver-free / 69 solver-assisted | `solver` column over accepted rows | `research/axis-a/coverage.csv` |
+| Accepted by architecture | ARM 128 / 463; x86 148 / 435 | `by_arch` accepted counts, cross-checked against `coverage.csv` | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Provenance (accepted rows) | 126 structural / 78 ported / 72 mixed | `provenance` column over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Construction (accepted rows) | 232 generated / 44 transplanted / 0 unrecorded | construction prefix over accepted rows | `research/axis-a/coverage-summary.json`; `research/axis-a/coverage.csv` |
+| Solver split (accepted rows) | 207 solver-free / 69 solver-assisted | `solver` column over accepted rows | `research/axis-a/coverage.csv` |
 
 ### Emission census and reproduction
 
 | Metric | Value | Measurement rule | Source |
 | --- | --- | --- | --- |
-| Emission census rows | 274 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
-| Current-emission reproduction | matches yes 228 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `dc0074fb8505a9897d5eee0af799a258f114a17ca2e32fa7684b8afec2a2d580` (128 rows); x86 `5c9470065cca79991a4a41e2704532f2bad3d5fc733c45a771dc90d7b7cdd9a2` (146 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `cd52c9ae79fd036e941b256c2dca1f13b85e3a71`; emitter_source_sha256 `89ac1d2dee56300feb0faaa3ce8f395d935c3830defe8a3ec0e7b1de7327da1c` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emission census rows | 276 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
+| Current-emission reproduction | matches yes 230 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
+| Emitter identity by architecture | arm `4374647cf21f7466855bae383f3b979c38eccda76de1e841599da59a16c41c9b` (128 rows); x86 `1a58fd28d0f81e83de89ffc077eee4c45e39fef4d5b9bc7135c1d0d0f71cbfee` (148 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `de86d5fba48f1a280dd3979985e15b114fef319c`; emitter_source_sha256 `a708a28726d4c46aaaaa39d04fd702163d9c73c1c24f8af2285c3a7741e99733` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
 | Metric | Value | Measurement rule | Source |
 | --- | --- | --- | --- |
-| Evidence-dimension records | 274 | row count of `evidence-dimensions.csv` | `research/axis-a/evidence-dimensions.csv` |
-| Evidence admission / closure flags | historically_accepted yes 274; valid_proof yes 274; dependency_closed yes 274; artifact_bound yes 274; statement_bound yes 274; revoked no 274; currently_admissible yes 274 | per-column value counts over all evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Currently reproducible | yes 228 / no 46 / unknown 0 | `currently_reproducible` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Independently constructed | yes 0 / no 45 / unknown 229 | `independently_constructed` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Engine freeze match | yes 19 / no 222 / unknown 33 | `engine_freeze_match` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Evidence-record completeness | 241 / 274 fully complete rows; 33 gap rows; 246 gaps across 17 components | `summary.fully_complete_rows`, `gap_rows`, `gaps`, `components` | `research/axis-a/evidence-record-completeness.json` |
+| Evidence-dimension records | 276 | row count of `evidence-dimensions.csv` | `research/axis-a/evidence-dimensions.csv` |
+| Evidence admission / closure flags | historically_accepted yes 276; valid_proof yes 276; dependency_closed yes 276; artifact_bound yes 276; statement_bound yes 276; revoked no 276; currently_admissible yes 276 | per-column value counts over all evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Currently reproducible | yes 230 / no 46 / unknown 0 | `currently_reproducible` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Independently constructed | yes 0 / no 48 / unknown 228 | `independently_constructed` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Engine freeze match | yes 2 / no 241 / unknown 33 | `engine_freeze_match` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Evidence-record completeness | 243 / 276 fully complete rows; 33 gap rows; 246 gaps across 17 components | `summary.fully_complete_rows`, `gap_rows`, `gaps`, `components` | `research/axis-a/evidence-record-completeness.json` |
 | Gap classes | permanently-unrecorded 231, policy-superseded 15, recoverable-from-stored-bytes 0 | `summary.class_counts` over recorded gaps | `research/axis-a/evidence-record-completeness.json` |
 
 ### Exposure, disclosure and reserve
@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry); T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1912 open items in `TODO.md` (91 in review-intake sections; 7 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1911 open items in `TODO.md` (90 in review-intake sections; 6 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -86,7 +86,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 8 | 2 | 4 | 0 | 0 | 8 |
+| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 7 | 1 | 4 | 0 | 0 | 7 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -98,10 +98,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **References:** `T11.103.8` (done)
 
 #### T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)
-
-- **T11.108.9 (P0; [ ] todo)** Admit the closed x86 demont_p384 and p384_alt rows through the sanctioned official-evaluator / replay / evidence / ledger procedure (same as XCII.649), with honest construction records (exposure consulted/development-exposed, hand choices/provenance recorded), emission census and evidence-dimensions refresh, and dashboard/CLAIMS regeneration
-  - **Acceptance:** unmodified official evaluator OK, replay PASS mask 1,2,3, ledger coverage moves 274→276 (x86 146→148) if both pass, tests green, no hand edits to ledger cells.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.108.2 (P0; [ ] todo)** Complete the executable Rust-checker refinement beyond the three divergences. XCII.627 stated the conditional refinement and XCII.651 aligned Rust with the Lean model on forward premise refs, trailing LRAT whitespace and empty deletion. Formalise the remaining G3/ALE.09 step (or a verified canonical interchange parser + grammar inclusion) and re-check the witnesses
   - **Acceptance:** a proved refinement theorem under the named assumptions, or a strictly smaller named missing step; zero known divergences.
@@ -141,6 +137,8 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 ### Construction-record evidence dependencies
 
 - `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT` (`research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json`): method `templated`, independently_constructed=false, emitter_reproduces=true, hand_choices=4, evidence files (14): `research/receipts/xcii635-cmadd-emitter.md`, `research/receipts/xcii636-cmadd-coverage.md`, `research/receipts/xcii621-cmadd-kernel.md`, `research/receipts/xcii623-cmadd-preservation-fix.md`, `research/receipts/xcii625-cmadd-tail-init.md`, `research/receipts/xcii633-cmadd-tail-init-close.md`, `research/receipts/xcii634-cmadd-min-case.md`, `research/receipts/xcii636-cmadd-replay.md`, `research/axis-a/observations/x86__bignum_cmadd__BIGNUM_CMADD_CORRECT/observation.json`, `research/axis-a/observations/x86__bignum_cmadd__BIGNUM_CMADD_CORRECT/answer.fed`, `tools/cmadd_tactic_template.ml`, `tools/cmadd_library_check.ml`, `tools/cmadd_m1_library_check.ml`, `src/tools/arith_derive/cmadd.rs`.
+- `x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT` (`research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json`): method `emitter`, independently_constructed=false, emitter_reproduces=true, hand_choices=0, evidence files (7): `src/tools/emit.rs`, `research/receipts/xcii667-x86-demont-p384.md`, `research/sealed/population2/queries/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.txt`, `.bench/s2n-bignum/x86/p384/bignum_demont_p384.o`, `research/axis-a/observations/x86__bignum_demont_p384__BIGNUM_DEMONT_P384_CORRECT/answer.fed`, `research/axis-a/observations/x86__bignum_demont_p384__BIGNUM_DEMONT_P384_CORRECT/observation.json`, `research/axis-a/construction-exposure.json`.
+- `x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT` (`research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json`): method `emitter`, independently_constructed=false, emitter_reproduces=true, hand_choices=0, evidence files (7): `src/tools/emit.rs`, `research/receipts/xcii667-x86-demont-p384.md`, `research/sealed/population2/queries/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.txt`, `.bench/s2n-bignum/x86/p384/bignum_demont_p384_alt.o`, `research/axis-a/observations/x86__bignum_demont_p384_alt__BIGNUM_DEMONT_P384_ALT_CORRECT/answer.fed`, `research/axis-a/observations/x86__bignum_demont_p384_alt__BIGNUM_DEMONT_P384_ALT_CORRECT/observation.json`, `research/axis-a/construction-exposure.json`.
 - `x86.bignum_madd.BIGNUM_MADD_CORRECT` (`research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json`): method `hand-guided`, independently_constructed=false, emitter_reproduces=true, hand_choices=1, evidence files (6): `research/receipts/xcii403-madd-closure.md`, `tools/x86_madd_exit.capture.ml`, `research/receipts/xcii401-madd-carrier.md`, `research/receipts/xcii405-madd-emitter.md`, `research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/bound-observation.json`, `research/receipts/xcii438-emitter-closing.md`.
 
 ## Five independent scientific objectives

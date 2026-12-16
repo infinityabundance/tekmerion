@@ -18,7 +18,7 @@ evidence; neither edits an input.
     is never filled from a sibling row or from a different table: the component
     stays a named gap with the reason the table itself records.  The mode prints
 
-        evidence_record_complete N/274
+        evidence_record_complete N/276
         gaps G
         gap_rows R
         class recoverable-from-stored-bytes A
@@ -99,7 +99,7 @@ CURRENT_EMISSION = os.path.join(ROOT, "research", "axis-a", "current-emission.cs
 CAPTURE_ROOT = os.path.join(ROOT, ".bench", "x364", "capture")
 ADMISSION_TOOL = os.path.join(TOOLS, "evidence_dimensions.py")
 SUBSTITUTION_ROOT = "/tmp/tekmerion-substitution-control"
-ACCEPTED_ROWS = 274
+ACCEPTED_ROWS = 276
 
 METRIC = "evidence-record completeness"
 METRIC_SLUG = "evidence-record-completeness"
@@ -848,7 +848,7 @@ def _write_md(path: str, stats: dict, records: list[dict[str, str]]) -> None:
     lines.append("")
     lines.append(
         "The authoritative table is `research/axis-a/evidence-dimensions.csv` "
-        "(274 accepted rows). The per-row component values are the same task's "
+        "(276 accepted rows). The per-row component values are the same task's "
         "row in `research/axis-a/evidence-keys.csv`. Nothing is borrowed from a "
         "sibling row or a different table."
     )

@@ -49,6 +49,8 @@ COPY_FILES = [
     "research/axis-a/construction-records/hand-choices.csv",
     "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
     "research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json",
+    "research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json",
+    "research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json",
     "research/axis-a/construction-records/schema.json",
     "TODO.md",
     "research/DASHBOARD.md",

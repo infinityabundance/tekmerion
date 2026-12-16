@@ -23694,7 +23694,7 @@ tracked below.
   consulted/development-exposed; no coverage claim yet (admission tracked as
   T11.108.9). Receipt `research/receipts/xcii667-x86-demont-p384.md`.
 
-- [ ] **T11.108.9 (P0) Admit the closed x86 demont_p384 and p384_alt rows**
+- [x] **T11.108.9 (P0) Admit the closed x86 demont_p384 and p384_alt rows**
   through the sanctioned official-evaluator / replay / evidence / ledger
   procedure (same as XCII.649), with honest construction records (exposure
   consulted/development-exposed, hand choices/provenance recorded), emission
@@ -23702,6 +23702,20 @@ tracked below.
   *Acceptance:* unmodified official evaluator OK, replay PASS mask 1,2,3,
   ledger coverage moves 274→276 (x86 146→148) if both pass, tests green, no
   hand edits to ledger cells.
+
+  **Done (2026-12-16, XCII.668).** Refrozen engine/artifacts, refreshed the
+  276-row emission census and evidence dimensions, ran the unmodified official
+  evaluator: both targets `OK` (`6.997 s` / `7.614 s`); dependency-closed replay
+  `PASS 1,2,3`, `NHYPS 0`, `NFREES 0`; measured provenance `structural` for
+  both. Ledger **274 → 276 / 898 (30.73%)** (x86 **146 → 148 / 435**,
+  unsupported **624 → 622**, generated 230 → 232, structural 124 → 126,
+  solver-free 205 → 207; Counter 2 official-evaluator OK 273/274 → 275/276).
+  Construction records added and validated (`method=emitter`,
+  `independently_constructed=no`, exposure `development-exposed`, human proof
+  consulted yes; hand-choices 5 across 4 records). README current metrics
+  reconciled and `readme_release_identity` 3/3 passes; ledger/evidence Python
+  and Rust suites green in the receipt. Receipt:
+  `research/receipts/xcii668-p384-admission.md`.
 
 - [ ] **T11.108.2 (P0) Complete the executable Rust-checker refinement beyond
   the three divergences.** XCII.627 stated the conditional refinement and

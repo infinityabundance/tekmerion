@@ -1,0 +1,256 @@
+{
+  "schema": "tekmerion.construction-record/1",
+  "task": "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT",
+  "method": "emitter",
+  "independently_constructed": false,
+  "emitter_reproduces": true,
+  "object": {
+    "path": ".bench/s2n-bignum/x86/p384/bignum_demont_p384_alt.o",
+    "sha256": "6f38d0dad7a5f427999f98f10f88677241e8bfde770bc18311e6d613fb879014"
+  },
+  "statement": {
+    "source": "research/sealed/population2/queries/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.txt (the benchmark .bench/problems.json query for the task, equal modulo whitespace/backticks)",
+    "frozen_sha256": "7b2f4cd0dc1d80c99cec2e2fee3c70cdad82799807c57f7c211fb1bc4ae0a6f8",
+    "expected_conclusion_sha256": "5b80e58423c62a7b24e8637857a089de0f1c6cb450fefadb55bbc0efad368508"
+  },
+  "certificate": {
+    "answer_sha256": "c493b8ceffb70fa58030ca505dffa2b8c3560d104b21f3899fb241bb6ddd8488",
+    "answer_source": "the emitter answer research/axis-a/observations/x86__bignum_demont_p384_alt__BIGNUM_DEMONT_P384_ALT_CORRECT/answer.fed (sha256 c493b8ceffb70fa58030ca505dffa2b8c3560d104b21f3899fb241bb6ddd8488, 4318 bytes; identical to .bench/xcii667/verify/p384_alt.answer and .bench/xcii668/p384_alt.answer), reproduced byte-for-byte by the current debug and release emit_x86 and accepted OK by the unmodified official evaluator in XCII.668",
+    "conclusion_sha256": "5b80e58423c62a7b24e8637857a089de0f1c6cb450fefadb55bbc0efad368508"
+  },
+  "sealed_verdict": {
+    "theorem": "BIGNUM_DEMONT_P384_ALT_CORRECT",
+    "status": "CHECKED",
+    "hyp": 0,
+    "frees": 0,
+    "axiom_mask": [
+      1,
+      2,
+      3
+    ],
+    "answer_sha256": "c493b8ceffb70fa58030ca505dffa2b8c3560d104b21f3899fb241bb6ddd8488",
+    "conclusion_sha256": "5b80e58423c62a7b24e8637857a089de0f1c6cb450fefadb55bbc0efad368508",
+    "object_sha256": "6f38d0dad7a5f427999f98f10f88677241e8bfde770bc18311e6d613fb879014",
+    "source": "research/receipts/xcii667-x86-demont-p384.md and orchestrator capture .bench/xcii667/verify_sealed_p384_alt (log .bench/xcii667/verify/p384_alt.sealed.out)",
+    "kernel_rc": 0,
+    "adjudicator_rc": 0
+  },
+  "answer_binding": {
+    "harness_answer_sha256": "c493b8ceffb70fa58030ca505dffa2b8c3560d104b21f3899fb241bb6ddd8488",
+    "sealed_verdict_answer_sha256": "c493b8ceffb70fa58030ca505dffa2b8c3560d104b21f3899fb241bb6ddd8488",
+    "emitter_answer_sha256": "c493b8ceffb70fa58030ca505dffa2b8c3560d104b21f3899fb241bb6ddd8488",
+    "differ": false,
+    "binds": "sealed_verdict_answer_sha256",
+    "note": "The dependency-closed replay answer, the sealed-capture answer.fed and the current emitter answer are the same bytes; differ is false and the certificate binds the sealed verdict's answer."
+  },
+  "evidence": [
+    {
+      "kind": "other",
+      "path": "src/tools/emit.rs",
+      "sha256": "c9f849d20e2d34e294ca38893d74a9fa8cecfccda9e4e69fcaf76c0d9f042df0",
+      "role": "the general decoded x86 Montgomery-reduction shift-cancel constructor (XCII.667)"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii667-x86-demont-p384.md",
+      "sha256": "e5fa757d5b85b7b22baf87eec24a0f21bd72dc6cd8b738096ca2e8161843da9f",
+      "role": "XCII.667: the decoded shift-cancel production change, the read-only human-proof inspection and the sealed kernel checks"
+    },
+    {
+      "kind": "artifact",
+      "path": "research/sealed/population2/queries/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.txt",
+      "sha256": "7b2f4cd0dc1d80c99cec2e2fee3c70cdad82799807c57f7c211fb1bc4ae0a6f8",
+      "role": "the frozen specification statement (benchmark query)"
+    },
+    {
+      "kind": "artifact",
+      "path": ".bench/s2n-bignum/x86/p384/bignum_demont_p384_alt.o",
+      "sha256": "6f38d0dad7a5f427999f98f10f88677241e8bfde770bc18311e6d613fb879014",
+      "role": "the compiled object bytes checked by the sealed kernel and the replay"
+    },
+    {
+      "kind": "artifact",
+      "path": "research/axis-a/observations/x86__bignum_demont_p384_alt__BIGNUM_DEMONT_P384_ALT_CORRECT/answer.fed",
+      "sha256": "c493b8ceffb70fa58030ca505dffa2b8c3560d104b21f3899fb241bb6ddd8488",
+      "role": "the emitter answer certificate (sealed capture and official evaluator OK)"
+    },
+    {
+      "kind": "observation",
+      "path": "research/axis-a/observations/x86__bignum_demont_p384_alt__BIGNUM_DEMONT_P384_ALT_CORRECT/observation.json",
+      "sha256": "5c6cd2f1d128e57065dbd038474342855b548442f75ebcfe7c7ecf608a07de5e",
+      "role": "the bound observation binding this capture to the ledger"
+    },
+    {
+      "kind": "other",
+      "path": "research/axis-a/construction-exposure.json",
+      "sha256": "e65c42f74726b49d9011bc3cb5259a12479af2cb9bdeeeb86a24bc53197bc0a5",
+      "role": "the construction-exposure ledger recording the x86 demont census targets and the ruling that the x86 demont targets are not clean"
+    }
+  ],
+  "hand_choices": {
+    "count": 0,
+    "still_hand_supplied": 0,
+    "routine_specific_hand_authored_texts": 0,
+    "count_basis": "routine_specific kind=text hand-authored entries used by the emitter and not independently derived + still_hand_supplied historical items",
+    "summary": "The emitted proof is from the general decoded x86 Montgomery-reduction constructor (method=emitter), with generic parameterised lemmas added by hand in XCII.667 (swlemma, trivsublemma, mmlemma, mmlemma_comm and the bound close in src/tools/emit.rs). Those three hand-added source texts are general, keyed on the decoded MontShiftCancel shape rather than on a task or modulus, so routine_specific=false and they contribute 0 to the count; they are recorded for transparency. All six historical construction items are derived from the decoded instruction stream and emitted, so still_hand_supplied=0. count = 0 + 0. The mathematical lemma identities match those of the human proof, which was read read-only during diagnosis (XCII.667 §2); the target is development-exposed/consulted, NOT clean or sealed, and no independent-synthesis claim is made.",
+    "hand_authored_texts": [
+      {
+        "name": "MONT_SHIFT_CANCEL_LEMMAS",
+        "kind": "text",
+        "source": "src/tools/emit.rs",
+        "lines": 51,
+        "line_start": 4627,
+        "line_end": 4677,
+        "keyed_on": "MontReductionPlan.shift_cancel (decoded s, factor 2^s+1, cancel_const C)",
+        "routine_specific": false,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:5303-5311 (mont_reduction_tactic prepends mont_shift_cancel_lemmas when plan.shift_cancel is Some)",
+        "evidence": [
+          "src/tools/emit.rs:4627-4677 (mont_shift_cancel_lemmas)",
+          "src/tools/emit.rs:5303-5311 (mont_reduction_tactic)",
+          "research/receipts/xcii667-x86-demont-p384.md §3"
+        ]
+      },
+      {
+        "name": "MONT_SHIFT_CANCEL_SIMULATION",
+        "kind": "text",
+        "source": "src/tools/emit.rs",
+        "lines": 21,
+        "line_start": 4679,
+        "line_end": 4699,
+        "keyed_on": "MontReductionPlan.shift_cancel",
+        "routine_specific": false,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:4683-4699 (mont_reduction_simulation shift_cancel branch)",
+        "evidence": [
+          "src/tools/emit.rs:4679-4699 (mont_reduction_simulation)",
+          "research/receipts/xcii667-x86-demont-p384.md §3"
+        ]
+      },
+      {
+        "name": "MONT_SHIFT_CANCEL_CLOSE",
+        "kind": "text",
+        "source": "src/tools/emit.rs",
+        "lines": 19,
+        "line_start": 4812,
+        "line_end": 4830,
+        "keyed_on": "MontReductionPlan.shift_cancel",
+        "routine_specific": false,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:4832-4858 (mont_reduction_close selects mont_shift_cancel_close when plan.shift_cancel is Some)",
+        "evidence": [
+          "src/tools/emit.rs:4812-4830 (mont_shift_cancel_close)",
+          "src/tools/emit.rs:4832-4858 (mont_reduction_close)",
+          "research/receipts/xcii667-x86-demont-p384.md §3"
+        ]
+      }
+    ],
+    "premises": [
+      "decoded shift-add factor: a homogeneous mov; shl s; add triple implies word_add (word_shl x s) x = word((2^s + 1) * val x); decoded s=32, factor=4294967297",
+      "decoded product cancel constant: a mul/mulx immediate C with ((2^s + 1) * C) MOD 2^64 = 1; decoded C=18446744069414584321",
+      "bound-and-congruence close: DECARRY_RULE then BOUNDER_TAC[] and REAL_INTEGER_TAC over the TAUT implication",
+      "statement-footprint compatibility gate: query MAYCHANGE registers must name only decoded same-slice writes plus ABI argument registers (keeps the six generated sf-corpus emissions unchanged)"
+    ],
+    "terminal_stitch_facts": [
+      "per-step simulation: X86_STEPS_TAC ... [n] with swlemma/trivsublemma and word_sub/word_neg rewrites, ACCUMULATE_ARITH_TAC, WORD_NEG_NEG and the two mmlemma assumption passes",
+      "the emitted close is the general constructor's TAUT wrapper, not MESON and not a task-specific branch; the answer contains no task id, modulus literal or CHEAT_TAC"
+    ],
+    "items": [
+      {
+        "id": "P0",
+        "kind": "premise",
+        "index": 0,
+        "choice": "decoded shift-add factor: a homogeneous mov; shl s; add triple implies word_add (word_shl x s) x = word((2^s + 1) * val x); decoded s=32, factor=4294967297",
+        "state": "derived",
+        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4430-4606); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
+      },
+      {
+        "id": "P1",
+        "kind": "premise",
+        "index": 1,
+        "choice": "decoded product cancel constant: a mul/mulx immediate C with ((2^s + 1) * C) MOD 2^64 = 1; decoded C=18446744069414584321",
+        "state": "derived",
+        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4430-4606); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
+      },
+      {
+        "id": "P2",
+        "kind": "premise",
+        "index": 2,
+        "choice": "bound-and-congruence close: DECARRY_RULE then BOUNDER_TAC[] and REAL_INTEGER_TAC over the TAUT implication",
+        "state": "derived",
+        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4430-4606); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
+      },
+      {
+        "id": "P3",
+        "kind": "premise",
+        "index": 3,
+        "choice": "statement-footprint compatibility gate: query MAYCHANGE registers must name only decoded same-slice writes plus ABI argument registers (keeps the six generated sf-corpus emissions unchanged)",
+        "state": "derived",
+        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4430-4606); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
+      },
+      {
+        "id": "T0",
+        "kind": "terminal_stitch_fact",
+        "index": 0,
+        "choice": "per-step simulation: X86_STEPS_TAC ... [n] with swlemma/trivsublemma and word_sub/word_neg rewrites, ACCUMULATE_ARITH_TAC, WORD_NEG_NEG and the two mmlemma assumption passes",
+        "state": "derived",
+        "evidence": "emitted by mont_reduction_simulation (src/tools/emit.rs:4683-4699) and mont_shift_cancel_close (src/tools/emit.rs:4816-4830) from the decoded plan; no task-id or modulus-literal branch"
+      },
+      {
+        "id": "T1",
+        "kind": "terminal_stitch_fact",
+        "index": 1,
+        "choice": "the emitted close is the general constructor's TAUT wrapper, not MESON and not a task-specific branch; the answer contains no task id, modulus literal or CHEAT_TAC",
+        "state": "derived",
+        "evidence": "emitted by mont_reduction_simulation (src/tools/emit.rs:4683-4699) and mont_shift_cancel_close (src/tools/emit.rs:4816-4830) from the decoded plan; no task-id or modulus-literal branch"
+      }
+    ],
+    "chosen_by": {
+      "as_recorded": "The XCII.667 receipt records the decoded-shape construction and its read-only inspection of the human proofs; it does not record a distinct session identifier. The source change is commit de86d5f (T11.108.1) by Riaan de Beer <rdebeer.infinityabundance@gmail.com>, 2026-12-16T03:32:31Z; the construction choices recorded here are those of that XCII.667 change.",
+      "commit": "de86d5fba48f1a280dd3979985e15b114fef319c",
+      "author": "Riaan de Beer <rdebeer.infinityabundance@gmail.com>",
+      "date": "2026-12-16T03:32:31Z",
+      "session": "not recorded: the XCII.667 receipt records the commit, not a distinct session identifier"
+    },
+    "chosen_at": "2026-12-16"
+  },
+  "exposure": {
+    "exposure_class": "development-exposed",
+    "human_proof_consulted": "yes",
+    "reason": "XCII.667 §2 (research/receipts/xcii667-x86-demont-p384.md lines 126-142) states that both human proof files .bench/s2n-bignum/x86/proofs/bignum_demont_p384.ml and .bench/s2n-bignum/x86/proofs/bignum_demont_p384_alt.ml were read read-only during diagnosis, that they were never placed on any proof load path, and that the p384 pair is consulted/development-exposed with no sealed coverage claim. Under the construction-exposure rule a receipt that the human proof was read makes the target development-exposed, not clean and not sealed.",
+    "token_lcs": {
+      "body": 529,
+      "token_run": 162,
+      "token_lcs": 379,
+      "token_coverage": 0.306238,
+      "lcs_coverage": 0.716446,
+      "answer": "research/axis-a/observations/x86__bignum_demont_p384_alt__BIGNUM_DEMONT_P384_ALT_CORRECT/answer.fed",
+      "human_proof": ".bench/s2n-bignum/x86/proofs/bignum_demont_p384_alt.ml",
+      "cutoff": 0.88,
+      "classification": "structural",
+      "classification_source": "measured by .bench/verify-xcii65/measure.py in XCII.668 and appended to research/receipts/xcii22-provenance-audit.json"
+    },
+    "human_proof_consultation": {
+      "finding": "yes: both human proof files were read read-only during diagnosis",
+      "receipt": "research/receipts/xcii667-x86-demont-p384.md §2 (lines 126-142)",
+      "files": [
+        ".bench/s2n-bignum/x86/proofs/bignum_demont_p384.ml",
+        ".bench/s2n-bignum/x86/proofs/bignum_demont_p384_alt.ml"
+      ],
+      "limits": [
+        "The sealed captures record the upstream proof reachable=no read=no for the capture path, but that is a capture-environment property; the XCII.667 diagnosis explicitly read the hand proofs read-only.",
+        "The construction is therefore development-exposed/consulted; no blind-evaluation, sealed-synthesis or independent-synthesis claim is made."
+      ]
+    }
+  },
+  "claims": {
+    "independently_constructed": false,
+    "emitter_reproduced": true,
+    "statement": "This construction is NOT independently constructed. The live production emitter reproduces the sealed CheckedVerdict answer byte-for-byte and the unmodified official evaluator accepted it OK (XCII.668), but the answer comes from the general decoded x86 Montgomery-reduction shift-cancel constructor whose generic lemmas were added by hand in XCII.667, the human proof files were read read-only during diagnosis (development-exposed/consulted), and no withholding record exists."
+  },
+  "recorded_at": "2026-12-16",
+  "recorded_by": "XCII.668 admission (T11.108.9)"
+}

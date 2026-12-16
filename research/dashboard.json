@@ -54,6 +54,44 @@
     },
     {
       "emitter_reproduces": true,
+      "evidence_count": 7,
+      "evidence_paths": [
+        "src/tools/emit.rs",
+        "research/receipts/xcii667-x86-demont-p384.md",
+        "research/sealed/population2/queries/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.txt",
+        ".bench/s2n-bignum/x86/p384/bignum_demont_p384.o",
+        "research/axis-a/observations/x86__bignum_demont_p384__BIGNUM_DEMONT_P384_CORRECT/answer.fed",
+        "research/axis-a/observations/x86__bignum_demont_p384__BIGNUM_DEMONT_P384_CORRECT/observation.json",
+        "research/axis-a/construction-exposure.json"
+      ],
+      "hand_choices_count": 0,
+      "independently_constructed": false,
+      "method": "emitter",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json",
+      "task": "x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
+      "evidence_count": 7,
+      "evidence_paths": [
+        "src/tools/emit.rs",
+        "research/receipts/xcii667-x86-demont-p384.md",
+        "research/sealed/population2/queries/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.txt",
+        ".bench/s2n-bignum/x86/p384/bignum_demont_p384_alt.o",
+        "research/axis-a/observations/x86__bignum_demont_p384_alt__BIGNUM_DEMONT_P384_ALT_CORRECT/answer.fed",
+        "research/axis-a/observations/x86__bignum_demont_p384_alt__BIGNUM_DEMONT_P384_ALT_CORRECT/observation.json",
+        "research/axis-a/construction-exposure.json"
+      ],
+      "hand_choices_count": 0,
+      "independently_constructed": false,
+      "method": "emitter",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json",
+      "task": "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
       "evidence_count": 6,
       "evidence_paths": [
         "research/receipts/xcii403-madd-closure.md",
@@ -72,8 +110,8 @@
     }
   ],
   "coverage": {
-    "accepted": 274,
-    "accepted_fraction": "30.51%",
+    "accepted": 276,
+    "accepted_fraction": "30.73%",
     "by_arch": {
       "arm": {
         "accepted": 128,
@@ -82,31 +120,31 @@
         "unsupported": 335
       },
       "x86": {
-        "accepted": 146,
+        "accepted": 148,
         "official_failure": 0,
         "superseded": 0,
-        "unsupported": 289
+        "unsupported": 287
       }
     },
     "construction": {
-      "generated": 230,
+      "generated": 232,
       "transplanted": 44,
       "unrecorded": 0
     },
     "corpus": "s2n-bignum-bench v1.1 functional_correctness",
     "derived_by_arch_accepted": {
       "arm": 128,
-      "x86": 146
+      "x86": 148
     },
     "official_failure": 0,
     "provenance": {
       "mixed": 72,
       "ported": 78,
-      "structural": 124
+      "structural": 126
     },
     "solver": {
       "solver-assisted": 69,
-      "solver-free": 205
+      "solver-free": 207
     },
     "sources": [
       "research/axis-a/coverage-summary.json",
@@ -114,7 +152,7 @@
     ],
     "superseded": 0,
     "total": 898,
-    "unsupported": 624
+    "unsupported": 622
   },
   "disclosed": {
     "decision": "XCII.591 disclosed development allow-list. These are unsupported benchmark rows from XCII.578's emission census, every one in an op family that already has accepted coverage. They contain a held-out marker, so develop mode refuses them as policy; this manifest discloses them for a development-only emission/capture measurement and makes no sealed claim about any row. Provenance and results: research/receipts/xcii591-disclosed-dev.md. The other 13 of the 82 have non-canonical ids (BIGNUM_A* / x86 _WINDOWS) that the spent grammar cannot represent; they are measured object-driven against their canonical object ids and listed in .bench/xcii591/nonrepresentable.json.",
@@ -198,74 +236,74 @@
   },
   "emission": {
     "compiler_revision": {
-      "cd52c9ae79fd036e941b256c2dca1f13b85e3a71": 274
+      "de86d5fba48f1a280dd3979985e15b114fef319c": 276
     },
     "emission_path": {
-      "standard": 274
+      "standard": 276
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "dc0074fb8505a9897d5eee0af799a258f114a17ca2e32fa7684b8afec2a2d580",
+        "emitter_sha256": "4374647cf21f7466855bae383f3b979c38eccda76de1e841599da59a16c41c9b",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "5c9470065cca79991a4a41e2704532f2bad3d5fc733c45a771dc90d7b7cdd9a2",
-        "rows": 146
+        "emitter_sha256": "1a58fd28d0f81e83de89ffc077eee4c45e39fef4d5b9bc7135c1d0d0f71cbfee",
+        "rows": 148
       }
     },
     "emitter_bytes_sha256": {
-      "5c9470065cca79991a4a41e2704532f2bad3d5fc733c45a771dc90d7b7cdd9a2": 146,
-      "dc0074fb8505a9897d5eee0af799a258f114a17ca2e32fa7684b8afec2a2d580": 128
+      "1a58fd28d0f81e83de89ffc077eee4c45e39fef4d5b9bc7135c1d0d0f71cbfee": 148,
+      "4374647cf21f7466855bae383f3b979c38eccda76de1e841599da59a16c41c9b": 128
     },
     "emitter_sha256": {
-      "5c9470065cca79991a4a41e2704532f2bad3d5fc733c45a771dc90d7b7cdd9a2": 146,
-      "dc0074fb8505a9897d5eee0af799a258f114a17ca2e32fa7684b8afec2a2d580": 128
+      "1a58fd28d0f81e83de89ffc077eee4c45e39fef4d5b9bc7135c1d0d0f71cbfee": 148,
+      "4374647cf21f7466855bae383f3b979c38eccda76de1e841599da59a16c41c9b": 128
     },
     "emitter_source_sha256": {
-      "89ac1d2dee56300feb0faaa3ce8f395d935c3830defe8a3ec0e7b1de7327da1c": 274
+      "a708a28726d4c46aaaaa39d04fd702163d9c73c1c24f8af2285c3a7741e99733": 276
     },
     "matches": {
       "no": 46,
-      "yes": 228
+      "yes": 230
     },
-    "rows": 274,
+    "rows": 276,
     "source": "research/axis-a/current-emission.csv"
   },
   "evidence": {
     "counts": {
       "artifact_bound": {
-        "yes": 274
+        "yes": 276
       },
       "currently_admissible": {
-        "yes": 274
+        "yes": 276
       },
       "currently_reproducible": {
         "no": 46,
-        "yes": 228
+        "yes": 230
       },
       "dependency_closed": {
-        "yes": 274
+        "yes": 276
       },
       "engine_freeze_match": {
-        "no": 222,
+        "no": 241,
         "unknown": 33,
-        "yes": 19
+        "yes": 2
       },
       "historically_accepted": {
-        "yes": 274
+        "yes": 276
       },
       "independently_constructed": {
-        "no": 45,
-        "unknown": 229
+        "no": 48,
+        "unknown": 228
       },
       "revoked": {
-        "no": 274
+        "no": 276
       },
       "statement_bound": {
-        "yes": 274
+        "yes": 276
       },
       "valid_proof": {
-        "yes": 274
+        "yes": 276
       }
     },
     "record_completeness": {
@@ -275,7 +313,7 @@
         "recoverable-from-stored-bytes": 0
       },
       "components": 17,
-      "fully_complete_rows": 241,
+      "fully_complete_rows": 243,
       "gap_counts_by_component": {
         "artifact": 0,
         "certificate": 15,
@@ -302,11 +340,11 @@
       },
       "gaps": 246,
       "metric": "evidence-record completeness",
-      "rows": 274,
+      "rows": 276,
       "schema": "tekmerion.evidence-record-completeness/1",
       "source": "research/axis-a/evidence-record-completeness.json"
     },
-    "rows": 274,
+    "rows": 276,
     "sources": [
       "research/axis-a/evidence-dimensions.csv",
       "research/axis-a/evidence-record-completeness.json"
@@ -470,18 +508,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Progressively remove the remaining hand-authored tactic text by extracting its mathematical responsibilities into typed components (restates T11.103.8 in the light of the afternoon review)"
-      },
-      {
-        "acceptance": "unmodified official evaluator OK, replay PASS mask 1,2,3, ledger coverage moves 274→276 (x86 146→148) if both pass, tests green, no hand edits to ledger cells.",
-        "id": "T11.108.9",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Admit the closed x86 demont_p384 and p384_alt rows through the sanctioned official-evaluator / replay / evidence / ledger procedure (same as XCII.649), with honest construction records (exposure consulted/development-exposed, hand choices/provenance recorded), emission census and evidence-dimensions refresh, and dashboard/CLAIMS regeneration"
       },
       {
         "acceptance": "a proved refinement theorem under the named assumptions, or a strictly smaller named missing step; zero known divergences.",
@@ -743,13 +769,13 @@
         "blocked": 0,
         "heading": "T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)",
         "in_progress": 0,
-        "open": 8,
-        "p0": 2,
+        "open": 7,
+        "p0": 1,
         "p1": 4,
-        "todo": 8
+        "todo": 7
       }
     ],
-    "open_items_in_review_intakes": 91,
+    "open_items_in_review_intakes": 90,
     "priority_ordering": {
       "items": [
         {
@@ -854,6 +880,6 @@
     },
     "source": "TODO.md",
     "total_items": 3274,
-    "total_open_items": 1912
+    "total_open_items": 1911
   }
 }
