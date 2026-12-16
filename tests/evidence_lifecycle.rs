@@ -37,8 +37,46 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{Mutex, MutexGuard};
 
 use sha2::{Digest, Sha256};
+
+static PROOF_ACCESS_LOCK: Mutex<()> = Mutex::new(());
+
+/// Serializes every generator/proof-reading command in this test binary and
+/// restores the default-deny lock on drop (including on panic).
+struct ProofAccessLock {
+    _guard: MutexGuard<'static, ()>,
+    relock: bool,
+}
+
+impl ProofAccessLock {
+    fn acquire() -> ProofAccessLock {
+        ProofAccessLock {
+            _guard: PROOF_ACCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
+            relock: false,
+        }
+    }
+
+    fn acquire_for_unlock() -> ProofAccessLock {
+        ProofAccessLock {
+            _guard: PROOF_ACCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
+            relock: true,
+        }
+    }
+}
+
+impl Drop for ProofAccessLock {
+    fn drop(&mut self) {
+        if self.relock {
+            let _ = Command::new("python3")
+                .arg(proof_access())
+                .arg("relock")
+                .current_dir(repo())
+                .output();
+        }
+    }
+}
 
 fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -49,6 +87,7 @@ fn generator() -> PathBuf {
 }
 
 fn run(args: &[&str]) -> std::process::Output {
+    let _lock = ProofAccessLock::acquire();
     Command::new("python3")
         .arg(generator())
         .args(args)
@@ -62,6 +101,7 @@ fn proof_access() -> PathBuf {
 }
 
 fn assert_locked() {
+    let _lock = ProofAccessLock::acquire();
     let status = Command::new("python3")
         .arg(proof_access())
         .arg("status")
@@ -81,6 +121,7 @@ fn assert_locked() {
 /// digest from the default-deny locked tree).  The tree is re-locked before
 /// this returns.
 fn run_unlocked(dir: &Path, reason: &str, args: &[&str]) -> std::process::Output {
+    let _lock = ProofAccessLock::acquire_for_unlock();
     let log = dir.join("proof-consultations.jsonl");
     Command::new("python3")
         .arg(proof_access())
@@ -111,6 +152,7 @@ fn hand_choices_tool() -> PathBuf {
 }
 
 fn run_hand_choices(args: &[&str]) -> std::process::Output {
+    let _lock = ProofAccessLock::acquire();
     Command::new("python3")
         .arg(hand_choices_tool())
         .args(args)

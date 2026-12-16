@@ -9,6 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Mutex, MutexGuard};
 
 use tekmerion::tools::fcdist::{bench_classify, mask_source, render};
 
@@ -42,8 +43,34 @@ fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
+static PROOF_ACCESS_LOCK: Mutex<()> = Mutex::new(());
+
 fn proof_access() -> PathBuf {
     manifest_dir().join("tools/proof_access.py")
+}
+
+/// Serializes proof access in this test binary and restores the default-deny
+/// lock on drop, including when a test panics while unlocked.
+struct ProofAccessGuard {
+    _guard: MutexGuard<'static, ()>,
+}
+
+impl ProofAccessGuard {
+    fn acquire() -> ProofAccessGuard {
+        ProofAccessGuard {
+            _guard: PROOF_ACCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
+        }
+    }
+}
+
+impl Drop for ProofAccessGuard {
+    fn drop(&mut self) {
+        let _ = Command::new("python3")
+            .arg(proof_access())
+            .arg("relock")
+            .current_dir(manifest_dir())
+            .output();
+    }
 }
 
 fn assert_locked() {
@@ -240,6 +267,7 @@ fn pinned_checkout_matches_the_recorded_python_report() {
         return;
     }
 
+    let _access = ProofAccessGuard::acquire();
     let log_dir = Tmp::new("unlock-log");
     let log = log_dir.path().join("proof-consultations.jsonl");
     let human_out = run_fcdist_unlocked(

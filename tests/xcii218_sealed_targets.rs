@@ -21,7 +21,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use sha2::{Digest, Sha256};
 
@@ -29,6 +29,30 @@ static UNLOCK_LOCK: Mutex<()> = Mutex::new(());
 
 fn proof_access() -> PathBuf {
     repo().join("tools/proof_access.py")
+}
+
+/// Serializes proof access in this test binary and restores the default-deny
+/// lock on drop, including when a test panics while unlocked.
+struct UnlockGuard {
+    _guard: MutexGuard<'static, ()>,
+}
+
+impl UnlockGuard {
+    fn acquire() -> UnlockGuard {
+        UnlockGuard {
+            _guard: UNLOCK_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
+        }
+    }
+}
+
+impl Drop for UnlockGuard {
+    fn drop(&mut self) {
+        let _ = Command::new("python3")
+            .arg(proof_access())
+            .arg("relock")
+            .current_dir(repo())
+            .output();
+    }
 }
 
 fn assert_locked() {
@@ -324,7 +348,7 @@ fn the_script_is_deterministic() {
     let first = dir.join("first.json");
     let second = dir.join("second.json");
     let log = dir.join("proof-consultations.jsonl");
-    let _guard = UNLOCK_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = UnlockGuard::acquire();
 
     for out in [&first, &second] {
         let output = selector_unlocked(&log, out);
@@ -342,7 +366,6 @@ fn the_script_is_deterministic() {
         assert!(record.contains("\"human_proof_access\":true"));
         assert!(record.contains("\"operator\":\"test-suite\""));
     }
-    drop(_guard);
     assert_locked();
 
     let first_bytes = fs::read(&first).expect("first manifest");
@@ -389,7 +412,7 @@ fn every_hashed_object_exists_and_rehashes() {
     let dir = temp_dir("spec-digests");
     let log = dir.join("proof-consultations.jsonl");
     let paths: Vec<PathBuf> = specs.iter().map(|(_, path, _)| path.clone()).collect();
-    let _guard = UNLOCK_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = UnlockGuard::acquire();
     let output = sha256_specs_unlocked(&log, &paths);
     assert!(
         output.status.success(),
@@ -402,7 +425,6 @@ fn every_hashed_object_exists_and_rehashes() {
     assert_eq!(records.len(), 1, "one exposure record is required");
     assert!(records[0].contains("\"human_proof_access\":true"));
     assert!(records[0].contains("\"operator\":\"test-suite\""));
-    drop(_guard);
     assert_locked();
 
     let mut digests: HashMap<PathBuf, String> = HashMap::new();

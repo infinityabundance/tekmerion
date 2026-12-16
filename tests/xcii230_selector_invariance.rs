@@ -18,6 +18,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{Mutex, MutexGuard};
 
 use sha2::{Digest, Sha256};
 
@@ -63,8 +64,34 @@ fn script() -> PathBuf {
     repo().join("tools/select_sealed_targets.py")
 }
 
+static PROOF_ACCESS_LOCK: Mutex<()> = Mutex::new(());
+
 fn proof_access() -> PathBuf {
     repo().join("tools/proof_access.py")
+}
+
+/// Serializes proof access in this test binary and restores the default-deny
+/// lock on drop, including when a test panics while unlocked.
+struct ProofAccessGuard {
+    _guard: MutexGuard<'static, ()>,
+}
+
+impl ProofAccessGuard {
+    fn acquire() -> ProofAccessGuard {
+        ProofAccessGuard {
+            _guard: PROOF_ACCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
+        }
+    }
+}
+
+impl Drop for ProofAccessGuard {
+    fn drop(&mut self) {
+        let _ = Command::new("python3")
+            .arg(proof_access())
+            .arg("relock")
+            .current_dir(repo())
+            .output();
+    }
 }
 
 fn assert_locked() {
@@ -188,6 +215,7 @@ fn recheck_passes_and_generation_reproduces_the_frozen_manifest() {
         "plain --recheck did not report the selection unchanged"
     );
 
+    let _guard = ProofAccessGuard::acquire();
     let dir = temp_dir("regenerate");
     let regenerated = dir.join("targets.json");
     let log = dir.join("proof-consultations.jsonl");

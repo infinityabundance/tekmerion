@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{Mutex, MutexGuard};
 
 use tekmerion::tools::derive::{self, Form, InstructionSemantics, Step};
 use tekmerion::tools::{disasm, emit, guard};
@@ -257,8 +258,42 @@ fn human_union(proof: &Path) -> Vec<usize> {
     out.into_iter().collect()
 }
 
+static PROOF_ACCESS_LOCK: Mutex<()> = Mutex::new(());
+
 fn proof_access() -> PathBuf {
     repo().join("tools/proof_access.py")
+}
+
+/// Serializes proof access in this test binary and restores the default-deny
+/// lock on drop, including when a test panics while unlocked.
+struct ProofAccessGuard {
+    _guard: MutexGuard<'static, ()>,
+}
+
+impl ProofAccessGuard {
+    fn acquire() -> ProofAccessGuard {
+        ProofAccessGuard {
+            _guard: PROOF_ACCESS_LOCK.lock().unwrap_or_else(|e| e.into_inner()),
+        }
+    }
+}
+
+impl Drop for ProofAccessGuard {
+    fn drop(&mut self) {
+        let out = Command::new("python3")
+            .arg(proof_access())
+            .arg("relock")
+            .current_dir(repo())
+            .output();
+        if let Ok(out) = out {
+            if !out.status.success() {
+                eprintln!(
+                    "proof_access relock failed: {}",
+                    String::from_utf8_lossy(&out.stderr)
+                );
+            }
+        }
+    }
 }
 
 fn assert_locked() {
@@ -279,10 +314,12 @@ fn assert_locked() {
 /// Logged temporary unlock with a temporary exposure log; Drop always re-locks.
 struct ProofUnlock {
     log: PathBuf,
+    _access: ProofAccessGuard,
 }
 
 impl ProofUnlock {
     fn acquire(dir: &Path, reason: &str) -> ProofUnlock {
+        let access = ProofAccessGuard::acquire();
         let log = dir.join("proof-consultations.jsonl");
         let _ = fs::remove_file(&log);
         let out = Command::new("python3")
@@ -308,25 +345,15 @@ impl ProofUnlock {
         assert_eq!(records.len(), 1, "one exposure record is required");
         assert!(records[0].contains("\"human_proof_access\":true"));
         assert!(records[0].contains("\"operator\":\"test-suite\""));
-        ProofUnlock { log }
+        ProofUnlock {
+            log,
+            _access: access,
+        }
     }
 }
 
 impl Drop for ProofUnlock {
     fn drop(&mut self) {
-        let out = Command::new("python3")
-            .arg(proof_access())
-            .arg("relock")
-            .current_dir(repo())
-            .output();
-        if let Ok(out) = out {
-            if !out.status.success() {
-                eprintln!(
-                    "proof_access relock failed: {}",
-                    String::from_utf8_lossy(&out.stderr)
-                );
-            }
-        }
         let _ = fs::remove_file(&self.log);
     }
 }

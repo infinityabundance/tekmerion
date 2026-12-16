@@ -16,6 +16,10 @@ use super::linear_certificate::{
     Fraction, LinearForm, Obstruction, ObstructionContext, ObstructionRefusal,
     RequiredRelationships,
 };
+use super::relationship_discovery::{
+    discover_relationships_with_candidates, DiscoveredRelationships, MachineSemantics,
+    RelationshipCandidate,
+};
 use super::sum::{
     sum_over_bound, DischargedObligation, FormalProposition, LoopBound, ObligationRefusal,
     PropositionDigest, PropositionSource, SemanticContextId, Summation, SummationRefusal,
@@ -828,6 +832,26 @@ impl AlgebraicResidual {
     ) -> Result<Option<RequiredRelationships>, ObstructionRefusal> {
         required_relationships_for_residual(facts, self, context, budgets)
     }
+
+    /// Discover typed relationships from `candidates` that make this residual
+    /// a QQ-linear consequence of `facts`, verifying every candidate exactly
+    /// against the supplied [`MachineSemantics`] before adoption (T11.111.2).
+    ///
+    /// Outside the rational linear fragment this refuses with
+    /// [`ObstructionRefusal::OutsideLinearFragment`].  Candidate classes outside
+    /// the linear fragment are recorded with typed refusals rather than being
+    /// linearised.  Existing [`AlgebraicResidual::required_relationships`]
+    /// behaviour is unchanged.
+    pub fn discover_relationships(
+        &self,
+        facts: &CertifiedFactSet,
+        candidates: &[RelationshipCandidate],
+        semantics: &MachineSemantics,
+        context: &ObstructionContext,
+        budgets: &Budgets,
+    ) -> Result<Option<DiscoveredRelationships>, ObstructionRefusal> {
+        discover_relationships_for_residual(facts, self, candidates, semantics, context, budgets)
+    }
 }
 
 /// Convert a defect-module [`LinearEquation`] into a [`LinearForm`] over QQ.
@@ -960,6 +984,59 @@ pub fn required_relationships_for_residual(
     budgets: &Budgets,
 ) -> Result<Option<RequiredRelationships>, ObstructionRefusal> {
     required_relationships_for_fact_set(facts, residual.relation(), context, budgets)
+}
+
+/// Request typed obstruction-directed relationship discovery for a target
+/// equation against a certified fact set (T11.111.2).
+///
+/// Refuses with [`ObstructionRefusal::OutsideLinearFragment`] when any fact or
+/// the target is outside the rational linear fragment, and propagates budget
+/// stops as [`ObstructionRefusal::Budget`].  Candidates are verified exactly
+/// against `semantics` before adoption; non-adopted candidates carry typed
+/// refusal or not-selected records.
+pub fn discover_relationships_for_fact_set(
+    facts: &CertifiedFactSet,
+    target: &LinearEquation,
+    candidates: &[RelationshipCandidate],
+    semantics: &MachineSemantics,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<DiscoveredRelationships>, ObstructionRefusal> {
+    let forms: Vec<LinearForm> = facts
+        .facts()
+        .iter()
+        .map(|fact| linear_form_of_relation(&fact.relation))
+        .collect::<Result<_, _>>()?;
+    let target_form = linear_form_of_relation(target)?;
+    discover_relationships_with_candidates(
+        &forms,
+        &target_form,
+        candidates,
+        semantics,
+        context,
+        budgets,
+    )
+}
+
+/// Request typed obstruction-directed relationship discovery for an
+/// [`AlgebraicResidual`] against the certified fact set that produced it
+/// (T11.111.2).
+pub fn discover_relationships_for_residual(
+    facts: &CertifiedFactSet,
+    residual: &AlgebraicResidual,
+    candidates: &[RelationshipCandidate],
+    semantics: &MachineSemantics,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<DiscoveredRelationships>, ObstructionRefusal> {
+    discover_relationships_for_fact_set(
+        facts,
+        residual.relation(),
+        candidates,
+        semantics,
+        context,
+        budgets,
+    )
 }
 
 /// The literal `F(s') - F(s)` of `invariant` under `transition`: rename the

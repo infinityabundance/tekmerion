@@ -86,6 +86,7 @@ mod positional;
 mod range;
 pub mod range_engine;
 mod relational_ir;
+mod relationship_discovery;
 mod remainder;
 mod returned;
 mod schedule;
@@ -175,6 +176,14 @@ pub use range_engine::{
     X86MaddBounds, GO_ADX_LIMBS,
 };
 pub use relational_ir::*;
+pub use relationship_discovery::{
+    discover_relationships, discover_relationships_with_budgets,
+    discover_relationships_with_candidates, discover_relationships_with_verifier,
+    AdoptedRelationship, CandidateDecisionRecord, CandidateDisposition, CandidateOutcome,
+    CandidateStatus, DiscoveredRelationships, MachineSemantics, RecurrenceStep,
+    RelationshipCandidate, RelationshipClass, RelationshipDiscoveryStep, RelationshipRefusal,
+    RelationshipVerifier, VerificationEvidence, VerificationOutcome,
+};
 pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};
 pub use schedule::*;
