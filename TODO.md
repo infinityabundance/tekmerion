@@ -23831,10 +23831,21 @@ tracked below.
   rewriting historical receipts. *Acceptance:* recoverable gaps recorded; no
   hand edits to ledger cells.
 
-- [ ] **T11.108.8 (P1) Release 0.5.5 after the XCII.661–666 changes.** Refresh
+- [x] **T11.108.8 (P1) Release 0.5.5 after the XCII.661–666 changes.** Refresh
   the emission census / evidence dimensions, construction-record hashes,
   provenance profiles, freeze artifacts, full test suite and clippy, update
   README/CHANGELOG version and crates.io, merge to `main`, tag, publish, and
   update the HF `main` snapshot (no HF tags; only `main`/`staging`).
   *Acceptance:* tests green, crate published, HF main tree equals canonical
   release tree.
+
+  **Done (2026-12-16, XCII.673/XCII.674).** Version `0.5.4 → 0.5.5` in
+  `Cargo.toml`/`Cargo.lock`; release rebuilt/refrozen (`frozen.json` sha
+  `f216c584…`, emit `b58f61b7…`, emit_x86 `f57db65b…`, artifacts stored/verified),
+  276-row census/evidence refreshed, docs/dashboard/CLAIMS updated, full suite
+  2,499 passed / 0 failed / 9 ignored and clippy rc=0. Committed release
+  `a7088dd`, fast-forward merged to `main`, annotated tag `v0.5.5`, published to
+  crates.io (`cargo publish` rc=0, 759 files, 24.8 MiB). Gitea/Bitbucket `main`
+  + tag pushed; HF `staging` `736d26de` and HF `main` snapshot `67e661a8` have
+  tree `895af3a5`, exactly `main`/`staging` and zero HF tags. Receipt
+  `research/receipts/xcii674-release-0.5.5.md`.

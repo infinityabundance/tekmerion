@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry); T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1910 open items in `TODO.md` (89 in review-intake sections; 5 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1909 open items in `TODO.md` (88 in review-intake sections; 4 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -86,7 +86,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 6 | 1 | 3 | 0 | 0 | 6 |
+| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 5 | 1 | 2 | 0 | 0 | 5 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -110,10 +110,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.108.5 (P1; [ ] todo)** Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record
   - **Acceptance:** `PREFLIGHT OK`, jailed CSV, spend record, receipt; no relaxation of blindness claims.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.108.8 (P1; [ ] todo)** Release 0.5.5 after the XCII.661–666 changes. Refresh the emission census / evidence dimensions, construction-record hashes, provenance profiles, freeze artifacts, full test suite and clippy, update README/CHANGELOG version and crates.io, merge to `main`, tag, publish, and update the HF `main` snapshot (no HF tags; only `main`/`staging`)
-  - **Acceptance:** tests green, crate published, HF main tree equals canonical release tree.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships
