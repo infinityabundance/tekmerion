@@ -487,6 +487,61 @@ def derive_metrics(root: Path) -> dict:
         root, "research/axis-a/evidence-record-completeness.json"
     )
     cs = completeness_json["summary"]
+    gap_plan = completeness_json.get("gap_plan", [])
+    if not isinstance(gap_plan, list):
+        raise ValueError("evidence-record-completeness gap_plan is not a list")
+    if len(gap_plan) != cs["gap_rows"]:
+        raise ValueError(
+            "evidence-record-completeness gap_plan rows disagree with summary.gap_rows"
+        )
+    plan_gap_class_counts = Counter()
+    plan_components = Counter()
+    plan_batches = Counter()
+    row_class_counts = {
+        "permanently-unrecorded": 0,
+        "policy-superseded": 0,
+        "recoverable-from-stored-bytes": 0,
+    }
+    rows_with_permanent_and_superseded = 0
+    for entry in gap_plan:
+        components = entry.get("components") or []
+        row_classes = set()
+        for comp in components:
+            cls = comp.get("classification")
+            plan_gap_class_counts[cls] += 1
+            plan_components[comp.get("component")] += 1
+            row_classes.add(cls)
+        for name in row_class_counts:
+            if name in row_classes:
+                row_class_counts[name] += 1
+        if (
+            "permanently-unrecorded" in row_classes
+            and "policy-superseded" in row_classes
+        ):
+            rows_with_permanent_and_superseded += 1
+        plan_batches[str(entry.get("schedule_batch"))] += 1
+    if set(plan_gap_class_counts) - set(cs["class_counts"]) or any(
+        plan_gap_class_counts.get(name, 0) != count
+        for name, count in cs["class_counts"].items()
+    ):
+        raise ValueError(
+            "evidence-record-completeness gap_plan classes disagree with summary.class_counts"
+        )
+    expected_components = {
+        name: count
+        for name, count in cs["gap_counts_by_component"].items()
+        if count
+    }
+    if dict(plan_components) != expected_components:
+        raise ValueError(
+            "evidence-record-completeness gap_plan components disagree with summary.gap_counts_by_component"
+        )
+    if dict(plan_batches) != {
+        str(name): count for name, count in cs["gap_rows_by_schedule_batch"].items()
+    }:
+        raise ValueError(
+            "evidence-record-completeness gap_plan batches disagree with summary.gap_rows_by_schedule_batch"
+        )
     completeness = {
         "schema": completeness_json.get("schema"),
         "metric": completeness_json.get("metric"),
@@ -498,6 +553,10 @@ def derive_metrics(root: Path) -> dict:
         "class_counts": cs["class_counts"],
         "gap_counts_by_component": cs["gap_counts_by_component"],
         "gap_rows_by_schedule_batch": cs["gap_rows_by_schedule_batch"],
+        "incomplete_rows": len(gap_plan),
+        "incomplete_row_classes": row_class_counts,
+        "rows_with_permanent_and_superseded": rows_with_permanent_and_superseded,
+        "incomplete_rows_by_schedule_batch": dict(sorted(plan_batches.items())),
         "source": "research/axis-a/evidence-record-completeness.json",
     }
     evidence = {
@@ -973,6 +1032,25 @@ def _metric_rows(m: dict) -> list[list[str]]:
             "`research/axis-a/evidence-record-completeness.json`",
         ],
         [
+            "Incomplete accepted rows",
+            (
+                f"{cs['incomplete_rows']} / {cs['rows']} accepted rows: "
+                f"permanently-unrecorded {cs['incomplete_row_classes']['permanently-unrecorded']}, "
+                f"policy-superseded {cs['incomplete_row_classes']['policy-superseded']}, "
+                f"recoverable-from-stored-bytes {cs['incomplete_row_classes']['recoverable-from-stored-bytes']} "
+                f"(rows with both permanent and superseded gaps: {cs['rows_with_permanent_and_superseded']}; "
+                f"batch 1: {cs['incomplete_rows_by_schedule_batch'].get('1', 0)}, "
+                f"batch 2: {cs['incomplete_rows_by_schedule_batch'].get('2', 0)}); "
+                f"all {cs['incomplete_rows']} rows are accepted/admissible but their historical evidence records are not complete"
+            ),
+            (
+                "`gap_plan` row/component classes, cross-checked against `summary` "
+                "(`gap_rows`, `class_counts`, `gap_counts_by_component`, "
+                "`gap_rows_by_schedule_batch`)"
+            ),
+            "`research/axis-a/evidence-record-completeness.json`",
+        ],
+        [
             "Construction-exposure ledger",
             (
                 f"{exp['total']} targets: {exp['development-exposed']} development-exposed / "
@@ -1087,11 +1165,11 @@ def render_dashboard(m: dict) -> str:
     lines.append("")
     lines.append("### Evidence dimensions and completeness")
     lines.append("")
-    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[11:18]))
+    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[11:19]))
     lines.append("")
     lines.append("### Exposure, disclosure and reserve")
     lines.append("")
-    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[18:]))
+    lines.extend(_table(["Metric", "Value", "Measurement rule", "Source"], _metric_rows(m)[19:]))
     lines.append("")
     if exp_ruling:
         lines.append(f"**Exposure ruling (`research/axis-a/construction-exposure.json`):** {exp_ruling}")

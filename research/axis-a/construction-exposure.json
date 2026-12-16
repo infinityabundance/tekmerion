@@ -1078,5 +1078,29 @@
     "grammar_blocked_count": 13,
     "permanent": true,
     "rule": "Disclosure is permanent and automatic: an id named in the disclosure manifest (or its grammar-blocked 13 in the XCII.591 census) is development-exposed forever and is removed from every future sealed population."
-  }
+  },
+  "constructors": [
+    {
+      "constructor": "MontShiftCancel",
+      "decoder": "decode_mont_shift_cancel",
+      "source": "src/tools/emit.rs",
+      "targets": [
+        "x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
+        "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT"
+      ],
+      "human_proof_consulted": "yes",
+      "exposure_class": "development-exposed",
+      "evidence": [
+        {
+          "section": "\u00a72",
+          "lines": "126-142",
+          "quote": "I read both human proof files read-only:\n\n- `.bench/s2n-bignum/x86/proofs/bignum_demont_p384.ml`\n- `.bench/s2n-bignum/x86/proofs/bignum_demont_p384_alt.ml`",
+          "reading": "The decoded shift-cancel decoder (MontShiftCancel / decode_mont_shift_cancel) was built while both p384 human proof files were read read-only, and the emitted lemma identities match those hand proofs. The decoder and its construction are therefore development-exposed/consulted."
+        }
+      ],
+      "receipt": "research/receipts/xcii667-x86-demont-p384.md",
+      "receipt_pointer": "\u00a72 lines 126-142",
+      "note": "Additive constructor-level record added by XCII.677 (T11.109.5). The tekmerion.construction-exposure.v1 schema defines targets/classes/summary/ruling/disclosure only; this constructors section is not part of that schema, does not alter any existing target entry or class, and is not read by tools/research_dashboard.py. XCII.667 is the last constructor developed with human-proof consultation; research/decisions/0002-constructor-development-without-human-proofs.md records the standing rule against future human-proof consultation."
+    }
+  ]
 }

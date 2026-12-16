@@ -339,8 +339,19 @@
         "2": 18
       },
       "gaps": 246,
+      "incomplete_row_classes": {
+        "permanently-unrecorded": 33,
+        "policy-superseded": 15,
+        "recoverable-from-stored-bytes": 0
+      },
+      "incomplete_rows": 33,
+      "incomplete_rows_by_schedule_batch": {
+        "1": 15,
+        "2": 18
+      },
       "metric": "evidence-record completeness",
       "rows": 276,
+      "rows_with_permanent_and_superseded": 15,
       "schema": "tekmerion.evidence-record-completeness/1",
       "source": "research/axis-a/evidence-record-completeness.json"
     },

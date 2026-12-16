@@ -83,7 +83,7 @@
     {
       "kind": "other",
       "path": "research/axis-a/construction-exposure.json",
-      "sha256": "e65c42f74726b49d9011bc3cb5259a12479af2cb9bdeeeb86a24bc53197bc0a5",
+      "sha256": "5d26d2e006f540004b0390db682df8716f857ce5b697e3b4bdce6c98caf17221",
       "role": "the construction-exposure ledger recording the x86 demont census targets and the ruling that the x86 demont targets are not clean"
     }
   ],
@@ -220,7 +220,7 @@
   "exposure": {
     "exposure_class": "development-exposed",
     "human_proof_consulted": "yes",
-    "reason": "XCII.667 §2 (research/receipts/xcii667-x86-demont-p384.md lines 126-142) states that both human proof files .bench/s2n-bignum/x86/proofs/bignum_demont_p384.ml and .bench/s2n-bignum/x86/proofs/bignum_demont_p384_alt.ml were read read-only during diagnosis, that they were never placed on any proof load path, and that the p384 pair is consulted/development-exposed with no sealed coverage claim. Under the construction-exposure rule a receipt that the human proof was read makes the target development-exposed, not clean and not sealed.",
+    "reason": "XCII.667 §2 (research/receipts/xcii667-x86-demont-p384.md lines 126-142) states that both human proof files .bench/s2n-bignum/x86/proofs/bignum_demont_p384.ml and .bench/s2n-bignum/x86/proofs/bignum_demont_p384_alt.ml were read read-only during diagnosis, that they were never placed on any proof load path, and that the p384 pair is consulted/development-exposed with no sealed coverage claim. The decoded shift-cancel decoder (MontShiftCancel / decode_mont_shift_cancel) was built with that human-proof consultation. Under the construction-exposure rule a receipt that the human proof was read makes the target development-exposed, not clean and not sealed.",
     "token_lcs": {
       "body": 529,
       "token_run": 162,
@@ -243,7 +243,9 @@
       "limits": [
         "The sealed captures record the upstream proof reachable=no read=no for the capture path, but that is a capture-environment property; the XCII.667 diagnosis explicitly read the hand proofs read-only.",
         "The construction is therefore development-exposed/consulted; no blind-evaluation, sealed-synthesis or independent-synthesis claim is made."
-      ]
+      ],
+      "decoder": "MontShiftCancel / decode_mont_shift_cancel was built with human-proof consultation: both p384 human proof files were read read-only during diagnosis (XCII.667 §2).",
+      "standing_rule": "research/decisions/0002-constructor-development-without-human-proofs.md: constructors are developed only from failure output, the private corpus and mutated objects, never from human proofs; XCII.667 is the last consulted case."
     }
   },
   "claims": {

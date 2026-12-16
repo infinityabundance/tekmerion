@@ -18,6 +18,15 @@ row `x86.bignum_madd` is outside it). The two new ledger rows (XCII.668) are
 **development-exposed** and their construction records record **`human_proof_consulted=yes`**.
 All mutation sweeps are development-exposed robustness results under templated/decoded
 routes, not independent synthesis, blind evaluation or a new coverage claim beyond 276/898.
+The fresh held-out cmadd evidence is schedule reordering only (XCII.664 11/12 before the
+XCII.665 fix; XCII.666 20/20 after it, through 12 distinct proof answer files); register
+permutations and substitution are development-exposed results from the XCII.655 exhaustive
+sets. For x86 madd, XCII.672 Part B re-checks 16/16 and Part C separately checks 20/20 fresh
+objects (seed 6721) through 5 distinct canonical proof answer files; 36/36 is only the sum of
+the 16 re-checks and 20 fresh objects. Incomplete accepted evidence records are a separate
+visible class: 33 of 276 accepted rows (246 gaps: 231 permanently-unrecorded, 15
+policy-superseded, 0 recoverable; 15 rows in batch 1 with a superseded certificate, 18 in
+batch 2 permanently-unrecorded only) remain accepted/admissible but are not complete records.
 Receipts `XCII.661`–`XCII.673`.
 
 ### `cmadd` genericity and fresh-seed sweeps
@@ -28,14 +37,21 @@ Receipts `XCII.661`–`XCII.673`.
   moved-load fix. The original emitted answer `316f7887…` (249,701 B) is byte-identical. On
   the XCII.655 held-out population the kernel-checked count moves **2/18 → 18/18** (register
   5/5, schedule 12/12, substitution 1/1; `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`,
-  object-bound). **Limit:** the emitter route remains **templated** with **4 routine-specific
-  hand-authored texts and 4 decisions**, and the variants are development-exposed; this is
-  mutation robustness, not synthesis or benchmark coverage.
-- **Fresh-seed `cmadd` schedule population (XCII.666).** 20 distinct new schedule-reordering
-  objects (seed 6662) were emitted **20/20** and kernel-checked **20/20** (`hyp=0`,
-  `frees=0`, `axiom_mask=[1,2,3]`, verdict object bound; inner kernel rc=0, expected outer
-  adjudicator `ObjectMismatch` rc=5). **Limit:** development-exposed mutation sweep under the
-  templated route.
+  object-bound). Only schedule reordering is fresh held-out evidence: register permutations
+  5/5 and substitution 1/1 are development-exposed results from the exhaustive sets used in
+  XCII.655, not fresh held-out operators. **Limit:** the emitter route remains **templated**
+  with **4 routine-specific hand-authored texts and 4 decisions**, and the variants are
+  development-exposed; this is mutation robustness, not synthesis or benchmark coverage.
+- **Fresh-seed `cmadd` schedule population (XCII.664/XCII.666).** Fresh held-out cmadd
+  evidence is **schedule reordering only**: XCII.664 checked **11/12** before the XCII.665
+  moved-load fix, and XCII.666 checked **20/20** after it (20 distinct new schedule-reordering
+  objects, seed 6662, emitted **20/20** and kernel-checked **20/20**; `hyp=0`, `frees=0`,
+  `axiom_mask=[1,2,3]`, verdict object bound; inner kernel rc=0, expected outer adjudicator
+  `ObjectMismatch` rc=5). The 20 fresh objects were checked through **12 distinct proof
+  answer files** (groups 5/3/2/2). Register permutations 5/5 and substitution 1/1 were
+  skipped as duplicates of the XCII.655 exhaustive sets and are development results, not
+  fresh held-out operators. **Limit:** development-exposed mutation sweep under the templated
+  route.
 
 ### x86 `bignum_demont_p384` and `bignum_demont_p384_alt` (+2 coverage)
 
@@ -50,7 +66,10 @@ Receipts `XCII.661`–`XCII.673`.
   `currently_reproducible=yes`, `dependency_closed=yes`. **Limit:** both rows are
   **development-exposed**, and their construction records record **`human_proof_consulted=yes`**
   (the human proof was read read-only during diagnosis; `method=emitter`,
-  `independently_constructed=false`); not clean, sealed or independent synthesis.
+  `independently_constructed=false`); the decoded shift-cancel decoder was built with that
+  consultation, and decision 0002 records the standing rule that future constructors never
+  consult human proofs (XCII.667 is the last consulted case). Not clean, sealed or independent
+  synthesis.
 
 ### x86 `bignum_madd` schedule robustness
 
@@ -58,12 +77,15 @@ Receipts `XCII.661`–`XCII.673`.
   (XCII.669–XCII.672).** XCII.669 verified the XCII.464 schedule population (47 variants, 26
   checked before the fix); XCII.670 added decoded schedule-order normalisation and fixed the
   failing order variants; XCII.671 stopped at the resource gate with no command run and is
-  recorded as blocked. XCII.672 rebuilt and refroze the release engine and emitted and
-  kernel-checked **36/36** remaining/fresh schedule variants (Part B 16/16 re-checked plus
-  Part C 20/20 fresh; `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`, object-bound; outer
-  adjudicator `ObjectMismatch` rc=5 expected, inner kernel rc=0). The original `madd` answer
-  `ac6c4c0e…` (169,177 B) is unchanged. **Limit:** development-exposed mutation robustness,
-  not benchmark coverage, synthesis or a blind evaluation.
+  recorded as blocked. XCII.672 rebuilt and refroze the release engine, re-checked **16/16**
+  previously passing XCII.669 variants (Part B, not fresh), and separately checked a fresh
+  post-fix schedule population **20/20** (Part C, seed 6721; `hyp=0`, `frees=0`,
+  `axiom_mask=[1,2,3]`, object-bound; outer adjudicator `ObjectMismatch` rc=5 expected, inner
+  kernel rc=0). The 20 fresh objects produced **5 distinct canonical proof answer files**
+  (groups 8/4/3/3/2). **36/36** is only the sum of 16 Part B re-checks + 20 fresh objects, not
+  a fresh-seed claim. The original `madd` answer `ac6c4c0e…` (169,177 B) is unchanged.
+  **Limit:** development-exposed mutation robustness, not benchmark coverage, synthesis or a
+  blind evaluation.
 
 ### Release preparation
 
