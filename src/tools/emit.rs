@@ -13838,7 +13838,7 @@ fn is_register_copy_step(step: &derive::Step) -> bool {
         && step
             .operands
             .iter()
-            .all(|op| derive::is_general_register(op.trim().trim_start_matches('%')))
+            .all(|op| arith_derive::decode_general_register_operand(op).is_some())
 }
 
 /// Whether the decoded outer loop's flag test is followed by a pure register
@@ -14061,13 +14061,11 @@ fn delayed_prologue_zeroing_xor(steps: &[derive::Step], outer_head: &str, branch
         return false;
     }
     let is_self_xor = |step: &derive::Step| -> bool {
-        if !step.mnemonic.eq_ignore_ascii_case("xor") || step.operands.len() != 2 {
-            return false;
-        }
-        let register = |op: &str| op.trim().trim_start_matches('%').to_ascii_lowercase();
-        let left = register(&step.operands[0]);
-        let right = register(&step.operands[1]);
-        left == right && derive::is_general_register(&left)
+        matches!(
+            arith_derive::decode_zeroing_step(step),
+            Ok(Some(effect))
+                if effect.idiom == arith_derive::ZeroingIdiom::SelfXor
+        )
     };
     let Some(zeroing) = (start..end).rev().find(|&i| is_self_xor(&steps[i])) else {
         return false;
@@ -14091,12 +14089,11 @@ fn branch_zero_order(steps: &[derive::Step], branch: usize) -> bool {
     let prologue = &steps[..branch.min(steps.len())];
     let register = |op: &str| op.trim().trim_start_matches('%').to_ascii_lowercase();
     let self_xor = |step: &derive::Step| -> Option<String> {
-        if step.mnemonic.eq_ignore_ascii_case("xor") && step.operands.len() == 2 {
-            let left = register(&step.operands[0]);
-            let right = register(&step.operands[1]);
-            (left == right && derive::is_general_register(&left)).then_some(left)
-        } else {
-            None
+        match arith_derive::decode_zeroing_step(step) {
+            Ok(Some(effect)) if effect.idiom == arith_derive::ZeroingIdiom::SelfXor => {
+                Some(effect.target_operand)
+            }
+            _ => None,
         }
     };
     // The guard's zero is the loop head's self-`xor` (the last one in the

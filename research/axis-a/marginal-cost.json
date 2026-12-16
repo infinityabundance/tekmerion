@@ -3641,11 +3641,11 @@
       "exposure_class": "development-exposed",
       "family": "",
       "hand_authored_decisions": 4,
-      "hand_choice_count": 4,
+      "hand_choice_count": 2,
       "independently_constructed": false,
       "op": "cmadd",
       "provenance": "structural",
-      "routine_specific_hand_authored_texts": 4,
+      "routine_specific_hand_authored_texts": 2,
       "solver": "solver-free",
       "status": "official_accepted",
       "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT"
@@ -6984,14 +6984,14 @@
         "hand_authored_decisions": 4,
         "hand_authored_text_entries_total": 4,
         "hand_authored_texts_total": 0,
-        "hand_choice_count": 4,
+        "hand_choice_count": 2,
         "human_proof_consulted": "not demonstrated by any read/open event found; no positive evidence that the human proof informed the construction, but no withholding protocol was in force, so the target is not candidate-clean",
         "independently_constructed": false,
         "method": "templated",
         "record_path": "research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json",
         "routine_specific_hand_authored_decisions": 4,
-        "routine_specific_hand_authored_text_source_lines": 4291,
-        "routine_specific_hand_authored_texts": 4,
+        "routine_specific_hand_authored_text_source_lines": 4106,
+        "routine_specific_hand_authored_texts": 2,
         "still_hand_supplied": 0,
         "task": "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT"
       },
@@ -7108,7 +7108,7 @@
       },
       "hand_authored_decisions": 9,
       "hand_authored_text_entries_total": 19,
-      "hand_choice_count": 5,
+      "hand_choice_count": 3,
       "hand_choices_ledger": {
         "ledger_reconciliation": {
           "problems": [],
@@ -7118,8 +7118,8 @@
         "path": "research/axis-a/construction-records/hand-choices.csv",
         "present": true,
         "rows": 7,
-        "sum_count": 5,
-        "sum_routine_specific_hand_authored_texts": 5,
+        "sum_count": 3,
+        "sum_routine_specific_hand_authored_texts": 3,
         "sum_still_hand_supplied": 0
       },
       "independently_constructed": {
@@ -7132,8 +7132,8 @@
       },
       "record_count": 7,
       "routine_specific_hand_authored_decisions": 9,
-      "routine_specific_hand_authored_text_source_lines": 4685,
-      "routine_specific_hand_authored_texts": 5,
+      "routine_specific_hand_authored_text_source_lines": 4500,
+      "routine_specific_hand_authored_texts": 3,
       "still_hand_supplied": 0,
       "tasks": [
         "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
@@ -7154,7 +7154,7 @@
     },
     "path": "research/axis-a/current-emission.csv",
     "rows": 279,
-    "sha256": "f855c3fba1bf972faca2baacdab5bb8f4701701c4621ae4f74cf552bbade05b5",
+    "sha256": "bfb4a1945dcd011906d936516568aeedf468145f1da5076c0d29755bd54875f6",
     "tasks_equal_accepted_set": true
   },
   "current_summary": {
@@ -7276,12 +7276,12 @@
     "construction_receipts_without_measured_footer": 48,
     "coverage_rows": 898,
     "measured_sessions_total": {
-      "elapsed_s": "76814.452",
-      "kernel_sessions": 1704,
+      "elapsed_s": "77736.128",
+      "kernel_sessions": 1745,
       "max_session_s": "249.287",
-      "nonzero_rc": 390
+      "nonzero_rc": 393
     },
-    "receipts_with_measured_footer": 21,
+    "receipts_with_measured_footer": 22,
     "skipped_marker_blocks": 2,
     "statuses": {
       "official_accepted": 279,
@@ -7316,7 +7316,7 @@
         "hand-choices-ledger",
         "hand-choices-ledger-snapshot"
       ],
-      "sha256": "4f5ec83d56291c7c1eaac270c9e35d40c223da3d60e9f28e0430271e9a89ba2c"
+      "sha256": "e620671ac49f3b9a72cfcc2a143e5c7d336640519e8c14ff5b95e17e2fb6abdc"
     },
     {
       "commit": null,
@@ -7326,7 +7326,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "7c3c366742b8e0537c043e891ae089c3fe9344f336de50785692e5ac58dbb14c"
+      "sha256": "4b36dc1ece5eae62cf6435658e1ff9a9db3272f79dec797a715a83b47bfe7c27"
     },
     {
       "commit": null,
@@ -7404,7 +7404,7 @@
       "roles": [
         "current-emission-census"
       ],
-      "sha256": "f855c3fba1bf972faca2baacdab5bb8f4701701c4621ae4f74cf552bbade05b5"
+      "sha256": "bfb4a1945dcd011906d936516568aeedf468145f1da5076c0d29755bd54875f6"
     },
     {
       "commit": null,
@@ -7648,6 +7648,15 @@
         "measured-receipt-footer"
       ],
       "sha256": "1891915cd3725fcb36bfdadd91b5b350c008ce4a893f02e826e436b5bd108fe8"
+    },
+    {
+      "commit": null,
+      "path": "research/receipts/xcii689-typed-cmadd-operators.md",
+      "ref": "HEAD",
+      "roles": [
+        "measured-receipt-footer"
+      ],
+      "sha256": "8463785362059c545ebdbc9691770e1ad3f5f7963cace8b7abc06f2b0d5bd3de"
     },
     {
       "commit": null,
@@ -8212,7 +8221,7 @@
     "construction_records_missing_exposure_class": 1,
     "historical_session_time_note": "tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b).",
     "new_mathematical_primitives_note": "Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists.",
-    "receipts_with_measured_footer": 21,
+    "receipts_with_measured_footer": 22,
     "skipped_marker_blocks": 2,
     "windows_total": 9,
     "windows_with_construction_linked_measured_receipt": [
@@ -8773,6 +8782,29 @@
         "path": "research/receipts/xcii687-obstruction-relationship-classes.md",
         "recorded_footer": null,
         "sha256": "1891915cd3725fcb36bfdadd91b5b350c008ce4a893f02e826e436b5bd108fe8",
+        "status": "measured",
+        "window": "v0.5.6..HEAD"
+      },
+      {
+        "accepted_rows_referencing": [],
+        "components": [
+          {
+            "elapsed_s": "921.676",
+            "kernel_sessions": 41,
+            "label": null,
+            "max_session_s": "239.600",
+            "nonzero_rc": 3
+          }
+        ],
+        "correction_receipt": null,
+        "elapsed_s": "921.676",
+        "introduced_commit": "ebf2cc3e89ba966c3c9005c1fef40b45fed2a3f5",
+        "kernel_sessions": 41,
+        "max_session_s": "239.600",
+        "nonzero_rc": 3,
+        "path": "research/receipts/xcii689-typed-cmadd-operators.md",
+        "recorded_footer": null,
+        "sha256": "8463785362059c545ebdbc9691770e1ad3f5f7963cace8b7abc06f2b0d5bd3de",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }
@@ -10747,13 +10779,13 @@
         },
         "hand_authored_decisions": 9,
         "hand_authored_text_entries_total": 19,
-        "hand_choice_count": 5,
+        "hand_choice_count": 3,
         "hand_choices_ledger": {
           "path": "research/axis-a/construction-records/hand-choices.csv",
           "present": true,
           "rows": 7,
-          "sum_count": 5,
-          "sum_routine_specific_hand_authored_texts": 5,
+          "sum_count": 3,
+          "sum_routine_specific_hand_authored_texts": 3,
           "sum_still_hand_supplied": 0
         },
         "independently_constructed": {
@@ -10766,8 +10798,8 @@
         },
         "record_count": 7,
         "routine_specific_hand_authored_decisions": 9,
-        "routine_specific_hand_authored_text_source_lines": 4685,
-        "routine_specific_hand_authored_texts": 5,
+        "routine_specific_hand_authored_text_source_lines": 4500,
+        "routine_specific_hand_authored_texts": 3,
         "still_hand_supplied": 0,
         "tasks": [
           "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
@@ -12145,12 +12177,12 @@
       "added_by_family": {},
       "added_by_op": {},
       "all_measured_receipts_in_window": {
-        "elapsed_s": "773.085",
-        "kernel_sessions": 60,
+        "elapsed_s": "1694.761",
+        "kernel_sessions": 101,
         "marginal_elapsed_s_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": "773.085",
+          "numerator": "1694.761",
           "numerator_field": "measured_elapsed_s",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
@@ -12159,19 +12191,20 @@
         "marginal_kernel_sessions_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": 60,
+          "numerator": 101,
           "numerator_field": "measured_kernel_sessions",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
           "value": null
         },
-        "max_session_s": "239.088",
-        "measured_receipt_count": 2,
+        "max_session_s": "239.600",
+        "measured_receipt_count": 3,
         "measured_receipts": [
           "research/receipts/xcii686-release-0.5.6.md",
-          "research/receipts/xcii687-obstruction-relationship-classes.md"
+          "research/receipts/xcii687-obstruction-relationship-classes.md",
+          "research/receipts/xcii689-typed-cmadd-operators.md"
         ],
-        "nonzero_rc": 8,
+        "nonzero_rc": 11,
         "reason": "sum over receipts introduced in the window that carry a parseable footer; receipts without a footer and earlier unrecorded sessions are not counted",
         "status": "measured-partial"
       },
@@ -12211,11 +12244,11 @@
         "deltas": {
           "hand_authored_decisions": 0,
           "hand_authored_text_entries_total": 0,
-          "hand_choice_count": 0,
+          "hand_choice_count": -2,
           "record_count": 0,
           "routine_specific_hand_authored_decisions": 0,
-          "routine_specific_hand_authored_text_source_lines": 0,
-          "routine_specific_hand_authored_texts": 0,
+          "routine_specific_hand_authored_text_source_lines": -185,
+          "routine_specific_hand_authored_texts": -2,
           "still_hand_supplied": 0
         },
         "removed_record_tasks": []

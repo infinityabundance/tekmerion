@@ -31,6 +31,7 @@
 //! error rather than a partial answer.
 
 use super::cmadd_primitives::{render_bindings as render_cmadd_bindings, CmaddPrimitive};
+use super::state_transition;
 use super::structured_answer;
 use crate::tools::derive::Step;
 use crate::tools::emit::shape::{LoopDirection, LoopPhase, LoopPlan};
@@ -502,12 +503,6 @@ fn cmadd_op_is_memory(operand: &str) -> bool {
     operand.contains('[') && operand.contains(']')
 }
 
-fn cmadd_op_is_zero(operand: &str) -> bool {
-    let text = operand.trim();
-    let digits = text.strip_prefix("0x").unwrap_or(text);
-    !digits.is_empty() && digits.bytes().all(|b| b == b'0')
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CmaddPreambleRole {
     Cmp,
@@ -532,6 +527,11 @@ fn cmadd_classify_preamble(
 ) -> Option<CmaddPreambleRole> {
     let ops = &step.operands;
     let reg = |index: usize| ops.get(index).and_then(|op| cmadd_op_reg(op));
+    if let Ok(Some(zeroing)) = state_transition::decode_zeroing_step(step) {
+        if zeroing.target.eq_ignore_ascii_case(registers.h.as_str()) {
+            return Some(CmaddPreambleRole::ZeroH);
+        }
+    }
     match step.mnemonic.as_str() {
         "cmp" if ops.len() == 2 => Some(CmaddPreambleRole::Cmp),
         "cmovb" if ops.len() == 2 => Some(CmaddPreambleRole::Cmovb),
@@ -541,20 +541,6 @@ fn cmadd_classify_preamble(
                 && reg(1).as_deref() == Some("RCX") =>
         {
             Some(CmaddPreambleRole::Sub)
-        }
-        "xor"
-            if ops.len() == 2
-                && reg(0).as_deref() == Some(registers.h.as_str())
-                && reg(1).as_deref() == Some(registers.h.as_str()) =>
-        {
-            Some(CmaddPreambleRole::ZeroH)
-        }
-        "mov" | "movq"
-            if ops.len() == 2
-                && reg(0).as_deref() == Some(registers.h.as_str())
-                && cmadd_op_is_zero(&ops[1]) =>
-        {
-            Some(CmaddPreambleRole::ZeroH)
         }
         "test" if ops.len() == 2 => Some(CmaddPreambleRole::Test),
         "je" | "jz" if ops.len() == 1 => Some(CmaddPreambleRole::Branch),

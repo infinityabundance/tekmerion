@@ -94,6 +94,7 @@ mod schedule;
 mod sequential;
 mod signature;
 mod solve;
+mod state_transition;
 mod structured_answer;
 mod sum;
 mod weighted_sum;
@@ -195,6 +196,12 @@ pub use schedule::*;
 pub use sequential::*;
 pub use signature::*;
 pub use solve::*;
+pub use state_transition::{
+    compose_transitions, decode_general_register_operand, decode_register_copy_step,
+    decode_step_transition, decode_zeroing_step, CertifiedTransition, DecodedOperand,
+    DecodedOperation, TransitionDischarge, RegisterCopyEffect, StateAtom, StateRole, SymbolicTerm,
+    TransitionCertificate, TransitionRefusal, TransitionRelation, ZeroingEffect, ZeroingIdiom,
+};
 pub use structured_answer::{
     BridgeBinding, ExceptionHandler, RoleBoundRegisterLists, SpanBoundOperator, StructuredAnswer,
     COMMITTED_LIBRARY_SPAN,

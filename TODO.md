@@ -24136,15 +24136,23 @@ verified before this intake is `7f3d228` (XCII.684); coverage is 279/898
   either an admitted row with full evidence, or a named, tested constructor
   refusal at the exact missing relation; receipt.
 
-- [ ] **T11.111.5 (P1) Cross-algorithm proof-producing semantic normalisation
-  and certified state-transition calculus.** Extract the common decoded
-  order/state machinery behind the cmadd and madd schedule-robustness results
-  into a reusable proof-producing semantic normaliser, and specify the
-  state-transition form `S_{i+1} = F(S_i, I_i)` with per-transition certified
-  relationships (carries, limb weights, products, memory, modular residues).
-  *Acceptance:* at least one shared component with proof obligations and tests
-  used by two arithmetic families; emitted answers remain byte-identical; no
-  claim of a general translation validator.
+- [x] **T11.111.5 (P1) Cross-algorithm proof-producing semantic normalisation
+  and certified state-transition calculus.** Done XCII.690: new
+  `src/tools/arith_derive/state_transition.rs` with typed `StateAtom`/
+  `StateRole`, `DecodedOperation`, `TransitionRelation` laws/obligations,
+  typed refusals (`UnsupportedArchitecture`, `UnsupportedSemantics`,
+  `AmbiguousOperand`, `AmbiguousZeroing`, `NonLinearTerm`,
+  `EffectRelationMismatch`, `ControlFlow`), shared zeroing/register decoders
+  and `compose_transitions` certificate. Live shared call sites: madd
+  `emit.rs` (`is_register_copy_step`, `delayed_prologue_zeroing_xor`,
+  `branch_zero_order`) and cmadd `cmadd.rs` preamble zeroing classifier.
+  Tests `tests/state_transition.rs` 2/2 + module 4, focused 33, default
+  parallel full Rust suite 2,529 passed / 0 failed / 9 ignored, clippy rc=0,
+  Python 117/117; cmadd `316f7887…`, madd `ac6c4c0e…`, 30/30 baseline
+  `diff=0`; census refresh identity-only (279 rows, matches 233/46). Receipt
+  `research/receipts/xcii690-shared-semantic-normaliser.md`. Decoded-transition
+  certificate only, not a general translation validator; no coverage/synthesis
+  claim.
 
 - [ ] **T11.111.6 (Audit) Remaining prompt asks already tracked and open:**
   executable Rust↔Lean refinement beyond three divergences (T11.108.2);

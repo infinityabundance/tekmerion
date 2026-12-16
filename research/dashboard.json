@@ -301,31 +301,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "aa31a8d2cbac225f246880941546723252579211": 279
+      "ebf2cc3e89ba966c3c9005c1fef40b45fed2a3f5": 279
     },
     "emission_path": {
       "standard": 279
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "5edfd7581baf24a40e58ea7cac2f8ff5098315f40a4b3119a970ff6ef13c9029",
+        "emitter_sha256": "2809c192d3fd07109baa1b0e7c444c328a81ce5773929b6b9f90ee16c15c937a",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "fd840d47bb2d76354267fe792006067e15af91d1eae90dc81db42a7e9639ceaa",
+        "emitter_sha256": "df4ee4f00744d25d6a8a2589013629bad05c25d8706255bc9034cdf3c257e178",
         "rows": 151
       }
     },
     "emitter_bytes_sha256": {
-      "5edfd7581baf24a40e58ea7cac2f8ff5098315f40a4b3119a970ff6ef13c9029": 128,
-      "fd840d47bb2d76354267fe792006067e15af91d1eae90dc81db42a7e9639ceaa": 151
+      "2809c192d3fd07109baa1b0e7c444c328a81ce5773929b6b9f90ee16c15c937a": 128,
+      "df4ee4f00744d25d6a8a2589013629bad05c25d8706255bc9034cdf3c257e178": 151
     },
     "emitter_sha256": {
-      "5edfd7581baf24a40e58ea7cac2f8ff5098315f40a4b3119a970ff6ef13c9029": 128,
-      "fd840d47bb2d76354267fe792006067e15af91d1eae90dc81db42a7e9639ceaa": 151
+      "2809c192d3fd07109baa1b0e7c444c328a81ce5773929b6b9f90ee16c15c937a": 128,
+      "df4ee4f00744d25d6a8a2589013629bad05c25d8706255bc9034cdf3c257e178": 151
     },
     "emitter_source_sha256": {
-      "baa273cf27c9bb38eafb14b1bc996ad79e7e1ffa05972b32c9cde4e4b07636e3": 279
+      "d90187ba71982a8ebb2eab7304cad7fea8357b2dc6ccd9046a6e3aed84639dfa": 279
     },
     "matches": {
       "no": 46,
@@ -613,18 +613,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Transfer the width-general Montgomery multiplication constructor into production benchmark constructors. The development corpus montmul widths 4–9 are kernel-checked (XCII.632–638) and the shared library is committed; move the"
-      },
-      {
-        "acceptance": "at least one shared component with proof obligations and tests used by two arithmetic families; emitted answers remain byte-identical; no claim of a general translation validator.",
-        "id": "T11.111.5",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Cross-algorithm proof-producing semantic normalisation and certified state-transition calculus. Extract the common decoded order/state machinery behind the cmadd and madd schedule-robustness results into a reusable proof-producing semantic normaliser, and specify the state-transition form `S_{i+1} = F(S_i, I_i)` with per-transition certified relationships (carries, limb weights, products, memory, modular residues)"
       }
     ],
     "current_window": [
@@ -837,13 +825,13 @@
         "blocked": 0,
         "heading": "T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)",
         "in_progress": 0,
-        "open": 3,
+        "open": 2,
         "p0": 1,
-        "p1": 1,
-        "todo": 3
+        "p1": 0,
+        "todo": 2
       }
     ],
-    "open_items_in_review_intakes": 91,
+    "open_items_in_review_intakes": 90,
     "priority_ordering": {
       "items": [
         {
@@ -948,6 +936,6 @@
     },
     "source": "TODO.md",
     "total_items": 3297,
-    "total_open_items": 1912
+    "total_open_items": 1911
   }
 }

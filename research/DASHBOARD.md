@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `5edfd7581baf24a40e58ea7cac2f8ff5098315f40a4b3119a970ff6ef13c9029` (128 rows); x86 `fd840d47bb2d76354267fe792006067e15af91d1eae90dc81db42a7e9639ceaa` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `aa31a8d2cbac225f246880941546723252579211`; emitter_source_sha256 `baa273cf27c9bb38eafb14b1bc996ad79e7e1ffa05972b32c9cde4e4b07636e3` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `2809c192d3fd07109baa1b0e7c444c328a81ce5773929b6b9f90ee16c15c937a` (128 rows); x86 `df4ee4f00744d25d6a8a2589013629bad05c25d8706255bc9034cdf3c257e178` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `ebf2cc3e89ba966c3c9005c1fef40b45fed2a3f5`; emitter_source_sha256 `d90187ba71982a8ebb2eab7304cad7fea8357b2dc6ccd9046a6e3aed84639dfa` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline); T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1912 open items in `TODO.md` (91 in review-intake sections; 5 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1911 open items in `TODO.md` (90 in review-intake sections; 4 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -90,7 +90,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 3 | 1 | 1 | 0 | 0 | 3 |
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 2 | 0 | 1 | 0 | 0 | 2 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 3 | 1 | 1 | 0 | 0 | 3 |
+| T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -114,10 +114,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.111.4 (P0; [ ] todo)** Transfer the width-general Montgomery multiplication constructor into production benchmark constructors. The development corpus montmul widths 4–9 are kernel-checked (XCII.632–638) and the shared library is committed; move the
   - **Acceptance:** either an admitted row with full evidence, or a named, tested constructor refusal at the exact missing relation; receipt.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.111.5 (P1; [ ] todo)** Cross-algorithm proof-producing semantic normalisation and certified state-transition calculus. Extract the common decoded order/state machinery behind the cmadd and madd schedule-robustness results into a reusable proof-producing semantic normaliser, and specify the state-transition form `S_{i+1} = F(S_i, I_i)` with per-transition certified relationships (carries, limb weights, products, memory, modular residues)
-  - **Acceptance:** at least one shared component with proof obligations and tests used by two arithmetic families; emitted answers remain byte-identical; no claim of a general translation validator.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships
