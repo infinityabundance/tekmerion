@@ -1,0 +1,45 @@
+{
+  "counts": {
+    "absent": 0,
+    "extracted": 3,
+    "targets": 3
+  },
+  "generated_by": "tools/extract_sealed_queries.py",
+  "manifest_sha256": "b779ebeeded81270e8987c38718202dd180e1ceeee38a9c78496bb409f36a3f9",
+  "manifest_sha256_prefix": "b779ebee",
+  "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+  "rule": "The query is never taken from the proof. A query is recorded from an already-retrieved benchmark artefact under .bench/*/<task>/query.txt when one exists. With --query-from-problems, and only when no retrieved artefact exists, it is taken verbatim from the 'query' field of the benchmark dataset .bench/problems.json (a benchmark artefact, not the human proof script) and recorded as source 'problems.json#query' with the SHA-256 of the exact bytes taken. The upstream .ml proof is only hashed, never opened, parsed, or reconstructed from. When neither source exists the status is 'absent'.",
+  "schema": "sealed-query-separation/v1",
+  "targets": [
+    {
+      "arch": "x86",
+      "bytes": 648,
+      "query": "research/sealed/reserve2/queries/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.txt",
+      "reason": null,
+      "sha256": "2bb79fe4e3975c596ed13645b73dc6085bebb7af67f0828a2e7f9b9f7ac34c9b",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": 689,
+      "query": "research/sealed/reserve2/queries/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.txt",
+      "reason": null,
+      "sha256": "0868d8fb0886a2e4868d52c55f85d72918824da0bc29f0c43a8c9df4c6562f94",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "bytes": 693,
+      "query": "research/sealed/reserve2/queries/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.txt",
+      "reason": null,
+      "sha256": "71bd6b58827fbee8677f64a335478aa7d2b92891c101ae7f831d551338e221fe",
+      "source": "problems.json#query",
+      "status": "extracted",
+      "task": "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+    }
+  ]
+}

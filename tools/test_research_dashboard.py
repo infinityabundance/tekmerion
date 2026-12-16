@@ -45,6 +45,7 @@ COPY_FILES = [
     "research/axis-a/sealed-reserve.json",
     "research/axis-a/sealed-reserve-spent.json",
     "research/sealed/reserve1/preregistration.json",
+    "research/sealed/reserve2/preregistration.json",
     "research/axis-a/bridge-dependencies.json",
     "research/axis-a/construction-records/hand-choices.csv",
     "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",

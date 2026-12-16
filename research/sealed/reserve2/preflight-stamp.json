@@ -1,0 +1,120 @@
+{
+  "checks": {
+    "blindness": {
+      "corpus": "git:84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+      "failures": [],
+      "ok": true,
+      "ops_source": "preregistration.targets",
+      "relaxation_recorded": true,
+      "relaxed_ops": [
+        "deamont"
+      ],
+      "relaxed_task_ids": [
+        "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+        "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+        "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+      ],
+      "selected_ops_named": [
+        "deamont"
+      ],
+      "selected_task_ids_named": [
+        "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+        "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+        "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+      ],
+      "selected_task_ids_relaxed": [
+        "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+        "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+        "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+      ],
+      "selected_task_ids_unrelaxed": [],
+      "task_relaxation_entries": [
+        {
+          "kind": "publicly-enumerated-reserve",
+          "tasks": [
+            "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+            "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+            "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+          ]
+        }
+      ]
+    },
+    "digest_pins": {
+      "computed": {
+        "attestation": "33f7f594fa11eebf4fa841bd7773c3c963f9765d451a81edc0e976168770896e",
+        "freeze": "f216c5840a916138c8d777ae6b34d5c4d94e4f831dda5c72098700803ff73e22",
+        "guard": "c2bc77b8c66925a59c33027b80b75e0a609124b7225a4cf5c3eead6fb37aac5e",
+        "manifest": "5c4fb5a0b24bb0603b26924cafdb3cd0aeab97ef65993e307b88f5af90e3c225"
+      },
+      "failures": [],
+      "manifest_key": "harness_manifest_jail_sha256",
+      "ok": true
+    },
+    "freeze_identity": {
+      "attestation": "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve2/freeze-attestation.json",
+      "failures": [],
+      "freeze_commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+      "ok": true,
+      "refs": [
+        {
+          "value": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+          "where": "guard_manifest.freeze_tag"
+        },
+        {
+          "value": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+          "where": "manifest.sealed_guard.freeze_tag"
+        }
+      ],
+      "resolved_commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+      "source_commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4"
+    },
+    "jail_selftest": {
+      "command": [
+        "/mnt/1tb_kingston/Tekmerion/tools/cap.sh",
+        "--timeout",
+        "300",
+        "8G",
+        "--",
+        "/mnt/1tb_kingston/Tekmerion/tools/sealed_jail_selftest.sh"
+      ],
+      "ok": true,
+      "rc": 0,
+      "tail": [
+        "refused: sealed manifest digest 3fd63cdbdfe9feb2f7f2ec1b355a5f092e446d19faad7d378425edf020d45728 does not match the freeze attestation (0000000000000000000000000000000000000000000000000000000000000000)",
+        "SEALED_GUARD ok tampered-emitter refused rc=1",
+        "refused: emitter digest b58f61b7e34fbe245b540dc61e424aba1c713f494b9cfde5efcd81afa8896edc does not match the freeze attestation (0000000000000000000000000000000000000000000000000000000000000000)",
+        "SELFTEST_RESULT denied=all object=readable sealed_guard=list+unlisted+manifest+emitter rc=0",
+        "cap.sh: group=2971171 rc=0 sampled_group_peak_rss_kb=17328 max_process_vmhwm_kb=6624 elapsed_s=0.209"
+      ]
+    },
+    "reserve": {
+      "failures": [],
+      "leaks": {},
+      "ok": true,
+      "reserve_path": "/mnt/1tb_kingston/Tekmerion/research/axis-a/sealed-reserve.json",
+      "reserve_size": 33,
+      "selected_count": 3,
+      "spent_sources": {
+        "/mnt/1tb_kingston/Tekmerion/research/axis-a/disclosed-development-allowlist.json": 69,
+        "/mnt/1tb_kingston/Tekmerion/research/axis-a/sealed-reserve-spent.json": 7
+      }
+    }
+  },
+  "digests": {
+    "freeze_attestation": "33f7f594fa11eebf4fa841bd7773c3c963f9765d451a81edc0e976168770896e",
+    "frozen_json": "f216c5840a916138c8d777ae6b34d5c4d94e4f831dda5c72098700803ff73e22",
+    "guard_manifest": "c2bc77b8c66925a59c33027b80b75e0a609124b7225a4cf5c3eead6fb37aac5e",
+    "manifest": "5c4fb5a0b24bb0603b26924cafdb3cd0aeab97ef65993e307b88f5af90e3c225",
+    "manifest_key": "harness_manifest_jail_sha256"
+  },
+  "failures": [],
+  "freeze": "research/sealed/reserve2/frozen.json",
+  "guards": "research/sealed/reserve2/guard-manifest.json",
+  "manifest": "research/sealed/reserve2/harness-manifest-jail.json",
+  "ok": true,
+  "preregistration": "research/sealed/reserve2/preregistration.json",
+  "protocol": "tekmerion-sealed-preflight",
+  "receipts_at": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+  "task": "T11.99.1",
+  "version": 1
+}

@@ -23863,7 +23863,7 @@ tracked below.
 Every explicit ask from the 15–16 December review batch is captured here. Items
 already closed are marked with their receipts (XCII.661–675). Open asks:
 
-- [ ] **T11.109.1 (P0) Static reserve classification and next preregistered
+- [x] **T11.109.1 (P0) Static reserve classification and next preregistered
   reserve evaluation.** Classify all 36 remaining reserve ids by operation
   family and public query shape alone (never reading a human proof, emitting
   nothing); record the classification and the coverage of the frozen
@@ -23874,6 +23874,34 @@ already closed are marked with their receipts (XCII.661–675). Open asks:
   spend/results honestly. *Acceptance:* classification report; anchored
   preregistration predating preflight; `PREFLIGHT OK`; jailed results; spend
   record; receipt; no relaxation of blindness claims.
+
+  **Done (2026-12-16, XCII.678–680).** Static public-query-shape classification
+  of all 36 active ids (no human proof opened, audit hook, no emission): 3 in
+  scope (`x86.bignum_deamont_p256_alt`, `x86.bignum_deamont_p384`,
+  `x86.bignum_deamont_p384_alt`, fixed-width x86 de-Montgomery shape), 33 out of
+  scope. Selection rule fixed before any engine run; preregistration
+  `research/sealed/reserve2/preregistration.json` sha `2e41e7e8…` OTS-stamped
+  before spend/preflight (mtime order documented), active 36-task reserve
+  archived byte-identically as `sealed-reserve-v2.json` + `.ots`; 3 ids spent,
+  active reserve 33 ids (file sha `656c65d9…`), spent record 7 cumulative ids.
+  `sealed_preflight.py` **`PREFLIGHT OK`** (reserve=33 selected=3 leaks=0);
+  single jailed run **3/3 emitted** (`proved at emitter`; 0 refused, 0
+  crashed), result CSV sha `11373215…`. Follow-up sealed kernel checks by the
+  orchestrator: all three answers leave `===RESIDUAL===` with
+  `Failure("DISCH_TAC")` (adjudicator rc=1, kernel rc=0) — **0 kernel
+  verdicts, 0 coverage rows**; named residual tracked as T11.109.9. Receipts
+  `xcii678-reserve-classification.md`, `xcii679-reserve2-run.md`,
+  `xcii680-reserve2-kernel-check.md`.
+
+- [ ] **T11.109.9 (P0) Close the x86 deamont `DISCH_TAC` residual.** The three
+  reserve2 x86 `deamont` answers emitted by the frozen Montgomery-reduction
+  constructor fail at `DISCH_TAC` in the kernel. Diagnose the decoded deamont
+  object/statement shape (without reading human proofs; use failure output and
+  obstruction witnesses) and extend the constructor generally; re-run the three
+  spent reserve targets as development diagnostics (they are already spent) and
+  report kernel outcomes honestly. *Acceptance:* kernel `status=checked` for
+  one or more or a precise named missing relation; no coverage claim until
+  official evaluator/admissibility; receipt.
 
 - [ ] **T11.109.2 (P1) Widen the held-out cmadd operator populations.** The
   fresh held-out evidence is schedule reordering only (20/20); register

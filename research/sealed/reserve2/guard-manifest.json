@@ -1,0 +1,10 @@
+{
+  "freeze_commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+  "freeze_tag": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+  "note": "xcii679 / T11.109.1 reserve2: preregistered jailed run against the protected, development-excluded evaluation reserve. Freeze identity is the immutable commit SHA 84b59dba7e3a9e0da6092d7e91d288789f340dd4 (not a branch). sealed_ids are the 3 in-scope x86 deamont targets selected by public query-shape classification.",
+  "sealed_ids": [
+    "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+    "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+    "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+  ]
+}
