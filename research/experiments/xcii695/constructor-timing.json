@@ -1,0 +1,49 @@
+{
+  "experiment": "XCII.695",
+  "method": "time.perf_counter_ns around generate_tactic(n); timing is host-dependent",
+  "repeats_per_width": 201,
+  "widths": {
+    "4": {
+      "bytes": 54416,
+      "max_ns": 951,
+      "mean_ns": 139.7,
+      "median_ns": 130,
+      "min_ns": 120
+    },
+    "5": {
+      "bytes": 56618,
+      "max_ns": 2883632,
+      "mean_ns": 528068.7,
+      "median_ns": 511535,
+      "min_ns": 505083
+    },
+    "6": {
+      "bytes": 58749,
+      "max_ns": 931349,
+      "mean_ns": 559210.8,
+      "median_ns": 545138,
+      "min_ns": 537614
+    },
+    "7": {
+      "bytes": 61130,
+      "max_ns": 938732,
+      "mean_ns": 610900.2,
+      "median_ns": 586835,
+      "min_ns": 577057
+    },
+    "8": {
+      "bytes": 63761,
+      "max_ns": 956475,
+      "mean_ns": 649201.0,
+      "median_ns": 623164,
+      "min_ns": 611461
+    },
+    "9": {
+      "bytes": 66809,
+      "max_ns": 1106615,
+      "mean_ns": 739121.3,
+      "median_ns": 710626,
+      "min_ns": 697702
+    }
+  }
+}

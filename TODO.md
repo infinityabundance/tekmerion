@@ -24043,11 +24043,23 @@ incomplete evidence rows an explicit class (`xcii677-evidence-gap-visibility.md`
   does not assume every accepted row has a complete record. *Acceptance:*
   generated visibility plus explanation; no historical receipt edits.
 
-- [ ] **T11.109.8 (P2) Montgomery proof-construction scaling.** Investigate the
-  memory/time curve of width-general Montgomery proof construction (currently
-  near-cubic; width 9 ~3.27 GB) and identify the next certificate/tactic
-  optimisation that reduces per-width cost before RSA-sized widths. *Acceptance:*
-  measured scaling note or concrete optimisation with before/after evidence.
+- [x] **T11.109.8 (P2) Montgomery proof-construction scaling.** Done
+  XCII.695: tracked deterministic width-general constructor committed under
+  `research/dev-corpus/mont/` (`gen_tactics.py`, `gen_layout.py`,
+  `montmul_n4_base.tactic`, `test_constructor.py` 7/7) regenerating all widths
+  4–9 byte-identically to the six kernel-checked answer sha256s, no `.bench`
+  runtime input. Measured scaling (`research/experiments/xcii695/scaling.*`):
+  peak RSS 330,388→3,274,308 kB, log-log slope 2.828396 (R² 0.986621);
+  local exponents 1.977/2.651/3.015/3.329/3.905; answer bytes 54,416→66,809
+  (slope 0.2486), derived terms 67→242 (slope 1.584). Concrete generic
+  `--variant opt` (lazy boundary scan, early split lists, count-only
+  checklists, POP_ASSUM_LIST, phase GC) kernel-checked widths 4–6 with same
+  conclusion sha and `hyp=0/frees=0/mask=1,2,3`: width 5 **513,564→465,024 kB
+  (−9.45%)**, width 6 **832,748→706,480 kB (−15.16%)**, width 4 330,388→
+  350,876 kB (+6.2% near helper-load floor; fresh baseline 361,844→350,876
+  −3.03%). Widths 7–9 opt not run; no reduction claim there. Python 117/117,
+  receipt_lint 0, proof tree locked/exposure 0. Receipt
+  `research/receipts/xcii695-montmul-scaling.md`.
 
 ## T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement)
 

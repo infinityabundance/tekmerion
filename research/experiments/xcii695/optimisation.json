@@ -1,0 +1,731 @@
+{
+  "comparisons": [
+    {
+      "fresh_committed_lib_baseline_peak_rss_kb": 361844,
+      "fresh_delta_kb": -10968,
+      "fresh_delta_pct": -3.03,
+      "historical_baseline_cap": "3G",
+      "historical_baseline_peak_rss_kb": 330388,
+      "historical_baseline_source": "research/receipts/xcii638-montmul-width9.md",
+      "historical_delta_kb": 20488,
+      "historical_delta_pct": 6.2,
+      "n": 4,
+      "opt_answer_sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce",
+      "opt_conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
+      "opt_elapsed_s": 649.701,
+      "opt_frees": "0",
+      "opt_hyp": "0",
+      "opt_peak_rss_kb": 350876,
+      "opt_rc": 0
+    },
+    {
+      "fresh_committed_lib_baseline_peak_rss_kb": 509376,
+      "fresh_delta_kb": -44352,
+      "fresh_delta_pct": -8.71,
+      "historical_baseline_cap": "3G",
+      "historical_baseline_peak_rss_kb": 513564,
+      "historical_baseline_source": "research/receipts/xcii638-montmul-width9.md",
+      "historical_delta_kb": -48540,
+      "historical_delta_pct": -9.45,
+      "n": 5,
+      "opt_answer_sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f",
+      "opt_conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
+      "opt_elapsed_s": 660.293,
+      "opt_frees": "0",
+      "opt_hyp": "0",
+      "opt_peak_rss_kb": 465024,
+      "opt_rc": 0
+    },
+    {
+      "fresh_committed_lib_baseline_peak_rss_kb": null,
+      "fresh_delta_kb": null,
+      "fresh_delta_pct": null,
+      "historical_baseline_cap": "3G",
+      "historical_baseline_peak_rss_kb": 832748,
+      "historical_baseline_source": "research/receipts/xcii638-montmul-width9.md",
+      "historical_delta_kb": -126268,
+      "historical_delta_pct": -15.16,
+      "n": 6,
+      "opt_answer_sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af",
+      "opt_conclusion_sha256": "dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e",
+      "opt_elapsed_s": 694.705,
+      "opt_frees": "0",
+      "opt_hyp": "0",
+      "opt_peak_rss_kb": 706480,
+      "opt_rc": 0
+    }
+  ],
+  "experiment": "XCII.695",
+  "historical_baseline": {
+    "4": {
+      "answer_sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
+      "cap": "3G",
+      "n": 4,
+      "peak_rss_kb": 330388,
+      "source": "research/receipts/xcii638-montmul-width9.md"
+    },
+    "5": {
+      "answer_sha256": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
+      "cap": "3G",
+      "n": 5,
+      "peak_rss_kb": 513564,
+      "source": "research/receipts/xcii638-montmul-width9.md"
+    },
+    "6": {
+      "answer_sha256": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
+      "cap": "3G",
+      "n": 6,
+      "peak_rss_kb": 832748,
+      "source": "research/receipts/xcii638-montmul-width9.md"
+    }
+  },
+  "limits": [
+    "Kernel checks were run for the opt variant at widths 4, 5 and 6 only; widths 7, 8 and 9 were not run (no memory/time budget), so the width-9 3.27 GB point is not yet shown improved.",
+    "Historical baseline peaks for widths 4..6 come from committed receipts XCII.637/XCII.638 (scratch helper build); the fresh committed-library baseline profile logs exist only for widths 4 and 5. Width 4 is near the ~350-362 MB helper-module load floor, so its delta is small and the historical 330,388 kB figure used an earlier scratch helper build.",
+    "Instrumented `profile`/`opt_profile` logs add /proc polling and heap probes; peak differences between instrumented and unprofiled runs are a few MB (width 4: fresh base profile 361,844 kB vs unprofiled opt 350,876 kB).",
+    "Each sealed capture spends ~623 s just evaluating the committed mont_help module (load-test peak 362,000 kB); the actual proof phase is ~25-70 s of the ~650-695 s elapsed time. Peak RSS still includes the helper-load major-heap high-water in both baseline and opt.",
+    "The diagnostic at width 5 measured only 26,092 term nodes across the 397 hypothesis theorems, while live words jumped from 27.1M at tactic_entry to 51.4M at derive_start; the dominant retained proof state is therefore the outer symbolic-execution proof state/continuation and its goal/heap high-water, not the hypothesis equation terms themselves. The opt variant prunes what it can inside derive_tac and forces major collection at phase boundaries.",
+    "The opt variant is a deterministic generator variant behind `--variant opt`; the committed base answers (widths 4..9, including the n=4 template) are unchanged and their sha256 tests still pass."
+  ],
+  "optimisation": "phase-local proof-state pruning + lazy boundary scan + early split_ths/count-only checklist + POP_ASSUM_LIST + Gc.full_major at phase boundaries",
+  "runs": {
+    "base_profile_n4": {
+      "bytes": 824617,
+      "cap_fields": {
+        "elapsed_s": 646.254,
+        "group": 4008387,
+        "max_process_vmhwm_kb": 361844,
+        "rc": 0,
+        "sampled_group_peak_rss_kb": 361844
+      },
+      "cap_line": "cap.sh: group=4008387 rc=0 sampled_group_peak_rss_kb=361844 max_process_vmhwm_kb=361844 elapsed_s=646.254",
+      "kind": "fresh_committed_lib_profile",
+      "markers": {
+        "BNDS": 7,
+        "CELL_DERIVED": 32,
+        "COMPS": 4,
+        "DERIVED_TOTAL": 67,
+        "FINAL_HYPS": 15,
+        "LOWS": 8,
+        "PINS": 4,
+        "TOP_ZEROS": 11,
+        "WVBS": 1
+      },
+      "n": 4,
+      "path": ".bench/xcii695/profile_n4.run.out",
+      "present": true,
+      "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+      "sha256": "63c0643bd9de4804d96450689455ba84daeb1ad0d5802be636d4943d9d5c2242",
+      "variant": "profile",
+      "verdict": {
+        "answer_sha256": "bcc0e10feb308c77c4e9e41785c642ec7f6c44c4bc95492006e8d1f9a2f1ebf8",
+        "conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
+        "frees": "0",
+        "hyp": "0",
+        "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=bcc0e10feb308c77c4e9e41785c642ec7f6c44c4bc95492006e8d1f9a2f1ebf8 object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+        "mask": "[1,",
+        "source": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+        "theorem": "BIGNUM_MONTMUL_DEV_N4_CORRECT"
+      }
+    },
+    "base_profile_n5": {
+      "bytes": 836493,
+      "cap_fields": {
+        "elapsed_s": 654.759,
+        "group": 4020775,
+        "max_process_vmhwm_kb": 509376,
+        "rc": 0,
+        "sampled_group_peak_rss_kb": 509376
+      },
+      "cap_line": "cap.sh: group=4020775 rc=0 sampled_group_peak_rss_kb=509376 max_process_vmhwm_kb=509376 elapsed_s=654.759",
+      "kind": "fresh_committed_lib_profile",
+      "markers": {
+        "BNDS": 9,
+        "CELL_DERIVED": 50,
+        "COMPS": 5,
+        "DERIVED_TOTAL": 94,
+        "FINAL_HYPS": 18,
+        "LOWS": 10,
+        "PINS": 5,
+        "TOP_ZEROS": 14,
+        "WVBS": 1
+      },
+      "n": 5,
+      "path": ".bench/xcii695/profile_n5.run.out",
+      "present": true,
+      "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+      "sha256": "df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf",
+      "variant": "profile",
+      "verdict": {
+        "answer_sha256": "4d79be273d8917c500f4feef4bba2d59bb4ab8a51143ef9a86acdf49e4202deb",
+        "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
+        "frees": "0",
+        "hyp": "0",
+        "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=4d79be273d8917c500f4feef4bba2d59bb4ab8a51143ef9a86acdf49e4202deb object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+        "mask": "[1,",
+        "source": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+        "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT"
+      }
+    },
+    "opt_n4": {
+      "bytes": 803628,
+      "cap_fields": {
+        "elapsed_s": 649.701,
+        "group": 4072132,
+        "max_process_vmhwm_kb": 350876,
+        "rc": 0,
+        "sampled_group_peak_rss_kb": 350876
+      },
+      "cap_line": "cap.sh: group=4072132 rc=0 sampled_group_peak_rss_kb=350876 max_process_vmhwm_kb=350876 elapsed_s=649.701",
+      "kind": "opt_unprofiled",
+      "markers": {
+        "BNDS": 7,
+        "CELL_DERIVED": 32,
+        "COMPS": 4,
+        "DERIVED_TOTAL": 67,
+        "FINAL_HYPS": 15,
+        "LOWS": 8,
+        "PINS": 4,
+        "TOP_ZEROS": 11,
+        "WVBS": 1
+      },
+      "n": 4,
+      "path": ".bench/xcii695/opt_n4.run.out",
+      "present": true,
+      "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+      "sha256": "df9baff75806cac97c4a405647abcc218818222a20767aa62bfc75005db07448",
+      "variant": "opt",
+      "verdict": {
+        "answer_sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce",
+        "conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
+        "frees": "0",
+        "hyp": "0",
+        "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+        "mask": "[1,",
+        "source": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+        "theorem": "BIGNUM_MONTMUL_DEV_N4_CORRECT"
+      }
+    },
+    "opt_n5": {
+      "bytes": 809750,
+      "cap_fields": {
+        "elapsed_s": 660.293,
+        "group": 4084442,
+        "max_process_vmhwm_kb": 465024,
+        "rc": 0,
+        "sampled_group_peak_rss_kb": 465024
+      },
+      "cap_line": "cap.sh: group=4084442 rc=0 sampled_group_peak_rss_kb=465024 max_process_vmhwm_kb=465024 elapsed_s=660.293",
+      "kind": "opt_unprofiled",
+      "markers": {
+        "BNDS": 9,
+        "CELL_DERIVED": 50,
+        "COMPS": 5,
+        "DERIVED_TOTAL": 94,
+        "FINAL_HYPS": 18,
+        "LOWS": 10,
+        "PINS": 5,
+        "TOP_ZEROS": 14,
+        "WVBS": 1
+      },
+      "n": 5,
+      "path": ".bench/xcii695/opt_n5.run.out",
+      "present": true,
+      "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+      "sha256": "600461639be8da306aefcc7f365038bdd220dccb8e90a9100113f7869cf430cf",
+      "variant": "opt",
+      "verdict": {
+        "answer_sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f",
+        "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
+        "frees": "0",
+        "hyp": "0",
+        "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+        "mask": "[1,",
+        "source": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+        "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT"
+      }
+    },
+    "opt_n6": {
+      "bytes": 816903,
+      "cap_fields": {
+        "elapsed_s": 694.705,
+        "group": 4059036,
+        "max_process_vmhwm_kb": 706480,
+        "rc": 0,
+        "sampled_group_peak_rss_kb": 706480
+      },
+      "cap_line": "cap.sh: group=4059036 rc=0 sampled_group_peak_rss_kb=706480 max_process_vmhwm_kb=706480 elapsed_s=694.705",
+      "kind": "opt_unprofiled",
+      "markers": {
+        "BNDS": 11,
+        "CELL_DERIVED": 72,
+        "COMPS": 6,
+        "DERIVED_TOTAL": 125,
+        "FINAL_HYPS": 21,
+        "LOWS": 12,
+        "PINS": 6,
+        "TOP_ZEROS": 17,
+        "WVBS": 1
+      },
+      "n": 6,
+      "path": ".bench/xcii695/opt_n6.run.out",
+      "present": true,
+      "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+      "sha256": "7199eb8daffbadc272d57f394431743e94cd62e199ac6d29babab96bc15582a3",
+      "variant": "opt",
+      "verdict": {
+        "answer_sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af",
+        "conclusion_sha256": "dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e",
+        "frees": "0",
+        "hyp": "0",
+        "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N6_CORRECT conclusion_sha256=dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e answer_sha256=ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af object_sha256=4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
+        "mask": "[1,",
+        "source": "arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
+        "theorem": "BIGNUM_MONTMUL_DEV_N6_CORRECT"
+      }
+    },
+    "opt_profile_n5": {
+      "bytes": 836725,
+      "cap_fields": {
+        "elapsed_s": 655.727,
+        "group": 4046629,
+        "max_process_vmhwm_kb": 464172,
+        "rc": 0,
+        "sampled_group_peak_rss_kb": 464172
+      },
+      "cap_line": "cap.sh: group=4046629 rc=0 sampled_group_peak_rss_kb=464172 max_process_vmhwm_kb=464172 elapsed_s=655.727",
+      "kind": "opt_profile",
+      "markers": {
+        "BNDS": 9,
+        "CELL_DERIVED": 50,
+        "COMPS": 5,
+        "DERIVED_TOTAL": 94,
+        "FINAL_HYPS": 18,
+        "LOWS": 10,
+        "PINS": 5,
+        "TOP_ZEROS": 14,
+        "WVBS": 1
+      },
+      "n": 5,
+      "path": ".bench/xcii695/opt_profile_n5.run.out",
+      "present": true,
+      "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+      "sha256": "a757b1368e6504fa367eaf9d5c23213a92c6a0152c7b10322169f5459a2eb7c5",
+      "variant": "opt_profile",
+      "verdict": {
+        "answer_sha256": "a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b",
+        "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
+        "frees": "0",
+        "hyp": "0",
+        "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+        "mask": "[1,",
+        "source": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+        "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT"
+      }
+    }
+  },
+  "sources": [
+    {
+      "bytes": 24527,
+      "path": "research/receipts/xcii637-montmul-top-carry.md",
+      "present": true,
+      "role": "committed receipt xcii637",
+      "sha256": "1149904706b4d740fdca27b6d8fc540a30dfc3aa8f141f85418185f48e380757"
+    },
+    {
+      "bytes": 11529,
+      "path": "research/receipts/xcii638-montmul-width9.md",
+      "present": true,
+      "role": "committed receipt xcii638",
+      "sha256": "8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf"
+    },
+    {
+      "bytes": 39120,
+      "path": "research/dev-corpus/mont/gen_tactics.py",
+      "present": true,
+      "role": "tracked constructor (opt/profile variants)",
+      "sha256": "44aa704d9286386ace9893e4813891058825e632c8e49ff7effda672d9807c3d"
+    },
+    {
+      "bytes": 54762,
+      "path": ".bench/xcii695/opt/montmul_n4.tactic",
+      "present": true,
+      "role": "stored opt answer n=4",
+      "sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce"
+    },
+    {
+      "bytes": 56964,
+      "path": ".bench/xcii695/opt/montmul_n5.tactic",
+      "present": true,
+      "role": "stored opt answer n=5",
+      "sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f"
+    },
+    {
+      "bytes": 59095,
+      "path": ".bench/xcii695/opt/montmul_n6.tactic",
+      "present": true,
+      "role": "stored opt answer n=6",
+      "sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af"
+    },
+    {
+      "bytes": 824617,
+      "path": ".bench/xcii695/profile_n4.run.out",
+      "present": true,
+      "role": "base_profile_n4 run log",
+      "sha256": "63c0643bd9de4804d96450689455ba84daeb1ad0d5802be636d4943d9d5c2242"
+    },
+    {
+      "bytes": 836493,
+      "path": ".bench/xcii695/profile_n5.run.out",
+      "present": true,
+      "role": "base_profile_n5 run log",
+      "sha256": "df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf"
+    },
+    {
+      "bytes": 836725,
+      "path": ".bench/xcii695/opt_profile_n5.run.out",
+      "present": true,
+      "role": "opt_profile_n5 run log",
+      "sha256": "a757b1368e6504fa367eaf9d5c23213a92c6a0152c7b10322169f5459a2eb7c5"
+    },
+    {
+      "bytes": 803628,
+      "path": ".bench/xcii695/opt_n4.run.out",
+      "present": true,
+      "role": "opt_n4 run log",
+      "sha256": "df9baff75806cac97c4a405647abcc218818222a20767aa62bfc75005db07448"
+    },
+    {
+      "bytes": 809750,
+      "path": ".bench/xcii695/opt_n5.run.out",
+      "present": true,
+      "role": "opt_n5 run log",
+      "sha256": "600461639be8da306aefcc7f365038bdd220dccb8e90a9100113f7869cf430cf"
+    },
+    {
+      "bytes": 816903,
+      "path": ".bench/xcii695/opt_n6.run.out",
+      "present": true,
+      "role": "opt_n6 run log",
+      "sha256": "7199eb8daffbadc272d57f394431743e94cd62e199ac6d29babab96bc15582a3"
+    },
+    {
+      "bytes": 836493,
+      "path": ".bench/xcii695/profile_n5.run.out",
+      "present": true,
+      "role": "profile_n5 diagnostic log",
+      "sha256": "df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf"
+    },
+    {
+      "bytes": 836774,
+      "path": ".bench/xcii695/diag_n5.run.out",
+      "present": true,
+      "role": "diag_n5 diagnostic log",
+      "sha256": "f1c3f8c06c35e72b4eb28930fc941c09b08b01b176efe8731dfbd1dee085c814"
+    },
+    {
+      "bytes": 786075,
+      "path": ".bench/xcii695/build_mont_help.out",
+      "present": true,
+      "role": "committed helper build/load-test log",
+      "sha256": "eaa9fc8b969814353bb868c6af59a55e520438688e1b274efbb7e81be061bdb3"
+    }
+  ],
+  "task": "T11.109.8",
+  "variants": {
+    "4": {
+      "matches_generator": true,
+      "n": 4,
+      "opt_bytes": 54762,
+      "opt_profile_bytes": 56901,
+      "opt_profile_sha256": "9dfe0f01075a5c8a41ff7e6829dd3befdabe2c45f8723e12ececdf0ee9bdf49e",
+      "opt_sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce"
+    },
+    "5": {
+      "matches_generator": true,
+      "n": 5,
+      "opt_bytes": 56964,
+      "opt_profile_bytes": 59103,
+      "opt_profile_sha256": "a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b",
+      "opt_sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f"
+    },
+    "6": {
+      "matches_generator": true,
+      "n": 6,
+      "opt_bytes": 59095,
+      "opt_profile_bytes": 61234,
+      "opt_profile_sha256": "6582c09f80c5f79ddf6100829591a942a740d12d61e642753b024fe850a03509",
+      "opt_sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af"
+    }
+  },
+  "width5_phase_profile": {
+    "phases": [
+      {
+        "base": null,
+        "opt": {
+          "heap_words": 29499479,
+          "live_words": 26887040,
+          "top_heap_words": 44387835,
+          "vmhwm_kb": 360588
+        },
+        "tag": "tactic_entry"
+      },
+      {
+        "base": {
+          "heap_words": 54427603,
+          "live_words": 52831083,
+          "top_heap_words": 56868347,
+          "vmhwm_kb": 458112
+        },
+        "delta_live_words": -1161354,
+        "delta_vmhwm_kb": 6060,
+        "opt": {
+          "heap_words": 54071251,
+          "live_words": 51669729,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "derive_start"
+      },
+      {
+        "base": {
+          "heap_words": 54439891,
+          "live_words": 52846304,
+          "top_heap_words": 56868347,
+          "vmhwm_kb": 458176
+        },
+        "opt": null,
+        "tag": "after_nths"
+      },
+      {
+        "base": {
+          "heap_words": 54558675,
+          "live_words": 53241583,
+          "top_heap_words": 56868347,
+          "vmhwm_kb": 458176
+        },
+        "delta_live_words": -1177377,
+        "delta_vmhwm_kb": 5996,
+        "opt": {
+          "heap_words": 54169555,
+          "live_words": 52064206,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_splits"
+      },
+      {
+        "base": {
+          "heap_words": 54611923,
+          "live_words": 53367852,
+          "top_heap_words": 56868347,
+          "vmhwm_kb": 458176
+        },
+        "delta_live_words": -1193111,
+        "delta_vmhwm_kb": 5996,
+        "opt": {
+          "heap_words": 54214611,
+          "live_words": 52174741,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_cells"
+      },
+      {
+        "base": {
+          "heap_words": 54673363,
+          "live_words": 53494221,
+          "top_heap_words": 56868347,
+          "vmhwm_kb": 458176
+        },
+        "delta_live_words": -1205919,
+        "delta_vmhwm_kb": 5996,
+        "opt": {
+          "heap_words": 54267859,
+          "live_words": 52288302,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_pins"
+      },
+      {
+        "base": {
+          "heap_words": 54681555,
+          "live_words": 53519467,
+          "top_heap_words": 56868347,
+          "vmhwm_kb": 458176
+        },
+        "delta_live_words": -1205648,
+        "delta_vmhwm_kb": 5996,
+        "opt": {
+          "heap_words": 54276051,
+          "live_words": 52313819,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_lows"
+      },
+      {
+        "base": {
+          "heap_words": 54788051,
+          "live_words": 53630959,
+          "top_heap_words": 56868347,
+          "vmhwm_kb": 458176
+        },
+        "delta_live_words": -28919882,
+        "delta_vmhwm_kb": 5996,
+        "opt": {
+          "heap_words": 41983955,
+          "live_words": 24711077,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_bnds"
+      },
+      {
+        "base": {
+          "heap_words": 55807955,
+          "live_words": 54811023,
+          "top_heap_words": 57806331,
+          "vmhwm_kb": 465504
+        },
+        "delta_live_words": -28934933,
+        "delta_vmhwm_kb": -1332,
+        "opt": {
+          "heap_words": 42004435,
+          "live_words": 25876090,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "before_rounds"
+      },
+      {
+        "base": {
+          "heap_words": 55807955,
+          "live_words": 54811023,
+          "top_heap_words": 57806331,
+          "vmhwm_kb": 465504
+        },
+        "delta_live_words": -28934933,
+        "delta_vmhwm_kb": -1332,
+        "opt": {
+          "heap_words": 42004435,
+          "live_words": 25876090,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_round_data"
+      },
+      {
+        "base": {
+          "heap_words": 61272019,
+          "live_words": 58718673,
+          "top_heap_words": 63270395,
+          "vmhwm_kb": 508192
+        },
+        "delta_live_words": -33987145,
+        "delta_vmhwm_kb": -44020,
+        "opt": {
+          "heap_words": 41975763,
+          "live_words": 24731528,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_rounds"
+      },
+      {
+        "base": {
+          "heap_words": 61308883,
+          "live_words": 58437131,
+          "top_heap_words": 63385083,
+          "vmhwm_kb": 509088
+        },
+        "delta_live_words": -33329023,
+        "delta_vmhwm_kb": -44916,
+        "opt": {
+          "heap_words": 41975763,
+          "live_words": 25108108,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_pcells"
+      },
+      {
+        "base": {
+          "heap_words": 60497875,
+          "live_words": 57203908,
+          "top_heap_words": 63385083,
+          "vmhwm_kb": 509088
+        },
+        "delta_live_words": -31472648,
+        "delta_vmhwm_kb": -44916,
+        "opt": {
+          "heap_words": 41975763,
+          "live_words": 25731260,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_rows"
+      },
+      {
+        "base": {
+          "heap_words": 60698579,
+          "live_words": 58289155,
+          "top_heap_words": 63385083,
+          "vmhwm_kb": 509088
+        },
+        "delta_live_words": -30967212,
+        "delta_vmhwm_kb": -44916,
+        "opt": {
+          "heap_words": 41975763,
+          "live_words": 27321943,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_prod"
+      },
+      {
+        "base": {
+          "heap_words": 58556371,
+          "live_words": 56451181,
+          "top_heap_words": 63385083,
+          "vmhwm_kb": 509088
+        },
+        "delta_live_words": -27824481,
+        "delta_vmhwm_kb": -44916,
+        "opt": {
+          "heap_words": 42049491,
+          "live_words": 28626700,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "after_final_prove"
+      },
+      {
+        "base": {
+          "heap_words": 58556371,
+          "live_words": 55507746,
+          "top_heap_words": 63385083,
+          "vmhwm_kb": 509088
+        },
+        "delta_live_words": -26358901,
+        "delta_vmhwm_kb": -44916,
+        "opt": {
+          "heap_words": 42233811,
+          "live_words": 29148845,
+          "top_heap_words": 57638395,
+          "vmhwm_kb": 464172
+        },
+        "tag": "correction_done"
+      }
+    ],
+    "summary": {
+      "base_profile_peak_rss_kb": 509376,
+      "base_top_heap_words": 63385083,
+      "delta_kb": -45204,
+      "delta_pct": -8.87,
+      "opt_profile_peak_rss_kb": 464172,
+      "opt_top_heap_words": 57638395
+    }
+  }
+}

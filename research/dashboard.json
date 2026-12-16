@@ -783,10 +783,10 @@
         "blocked": 0,
         "heading": "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
         "in_progress": 0,
-        "open": 1,
+        "open": 0,
         "p0": 0,
         "p1": 0,
-        "todo": 1
+        "todo": 0
       },
       {
         "blocked": 0,
@@ -807,7 +807,7 @@
         "todo": 1
       }
     ],
-    "open_items_in_review_intakes": 88,
+    "open_items_in_review_intakes": 87,
     "priority_ordering": {
       "items": [
         {
@@ -912,6 +912,6 @@
     },
     "source": "TODO.md",
     "total_items": 3297,
-    "total_open_items": 1909
+    "total_open_items": 1908
   }
 }
