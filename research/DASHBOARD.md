@@ -61,7 +61,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry); T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1911 open items in `TODO.md` (90 in review-intake sections; 6 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1910 open items in `TODO.md` (89 in review-intake sections; 5 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -86,7 +86,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 7 | 2 | 3 | 0 | 0 | 7 |
+| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 6 | 1 | 3 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -107,10 +107,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** count decreases; tests and regression emissions green.
   - **Latest progress:** None recorded in the open item.
   - **References:** `T11.104.16` (open)
-
-- **T11.108.11 (P0; [ ] todo)** Rebuilt/refrozen fresh-seed x86 madd schedule population. Rebuild and refreeze the release engine with XCII.670, refresh census/evidence artifacts as needed, re-run the 16 not-re-run XCII.669 variants (verdicts only) and generate/check a genuinely new madd schedule population (new seeds, dedupe against XCII.464/533/534/548/669) under the frozen engine
-  - **Acceptance:** frozen engine digest recorded; full fresh per-variant table; original answers unchanged; receipt; no coverage/synthesis claim.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.108.5 (P1; [ ] todo)** Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record
   - **Acceptance:** `PREFLIGHT OK`, jailed CSV, spend record, receipt; no relaxation of blindness claims.

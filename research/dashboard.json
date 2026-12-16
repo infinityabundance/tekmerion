@@ -539,18 +539,6 @@
         "title": "Continue removing hand-authored tactic text (T11.104.16 restated). Extract typed construction operators from the remaining `PASS_CLOSE_TACTIC` driver glue and/or the cmadd template/library texts; the hand-authored count must go down with tests and byte-identical emitted answers"
       },
       {
-        "acceptance": "frozen engine digest recorded; full fresh per-variant table; original answers unchanged; receipt; no coverage/synthesis claim.",
-        "id": "T11.108.11",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Rebuilt/refrozen fresh-seed x86 madd schedule population. Rebuild and refreeze the release engine with XCII.670, refresh census/evidence artifacts as needed, re-run the 16 not-re-run XCII.669 variants (verdicts only) and generate/check a genuinely new madd schedule population (new seeds, dedupe against XCII.464/533/534/548/669) under the frozen engine"
-      },
-      {
         "acceptance": "`PREFLIGHT OK`, jailed CSV, spend record, receipt; no relaxation of blindness claims.",
         "id": "T11.108.5",
         "latest_progress": null,
@@ -769,13 +757,13 @@
         "blocked": 0,
         "heading": "T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)",
         "in_progress": 0,
-        "open": 7,
-        "p0": 2,
+        "open": 6,
+        "p0": 1,
         "p1": 3,
-        "todo": 7
+        "todo": 6
       }
     ],
-    "open_items_in_review_intakes": 90,
+    "open_items_in_review_intakes": 89,
     "priority_ordering": {
       "items": [
         {
@@ -880,6 +868,6 @@
     },
     "source": "TODO.md",
     "total_items": 3276,
-    "total_open_items": 1911
+    "total_open_items": 1910
   }
 }

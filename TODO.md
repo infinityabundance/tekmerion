@@ -23783,13 +23783,34 @@ tracked below.
   max_session_s=135.357 nonzero_rc=51`. Receipt
   `research/receipts/xcii670-madd-schedule-order.md`.
 
-- [ ] **T11.108.11 (P0) Rebuilt/refrozen fresh-seed x86 madd schedule population.**
+- [x] **T11.108.11 (P0) Rebuilt/refrozen fresh-seed x86 madd schedule population.**
   Rebuild and refreeze the release engine with XCII.670, refresh census/evidence
   artifacts as needed, re-run the 16 not-re-run XCII.669 variants (verdicts only)
   and generate/check a genuinely new madd schedule population (new seeds, dedupe
   against XCII.464/533/534/548/669) under the frozen engine. *Acceptance:*
   frozen engine digest recorded; full fresh per-variant table; original answers
   unchanged; receipt; no coverage/synthesis claim.
+
+  **Done (2026-12-16, XCII.672).** The first attempt (XCII.671) stopped at the
+  resource gate (available 24G < 3×12G); its blocked receipt is preserved. The
+  retry ran under an explicitly chosen **8G cap** (mem_guard allow at start;
+  available hovered 22–24G; one chunk-2 pre-check returned refuse at 23G but a
+  non-guarded shell line started that 5-variant chunk anyway — cap stayed 8G, no
+  OOM, all rc=0; disclosure recorded in the receipt). Rebuilt/refrozen engine
+  (`frozen.json` sha `ee004a74…`; `emit_x86` sha `03b9d109…`, `emit` sha
+  `ccb9dbc8…`, `Cargo.lock` sha `259430ec…`; new artifacts 1.76/1.75 MB, verify
+  ok, freeze test 5/5). Original madd `ac6c4c0e…`/169,177 B and cmadd
+  `316f7887…`/249,701 B unchanged. **Part B: 16/16** previously not-re-run
+  XCII.669 variants checked (answers match XCII.669). **Part C: 20/20** fresh
+  seed 6721 schedule variants checked (20 distinct, deduped against 481 prior
+  digests; 16 duplicates skipped) — all `status=checked theorem=BIGNUM_MADD_CORRECT
+  hyp=0 frees=0 axiom_mask=1,2,3`, object-bound, 0 failures. Overall **36/36
+  (100%)**. One fresh variant (000) independently re-run by the orchestrator
+  under a 4G verification cap (host available 22G < 24G for 8G): checked verdict
+  bound to object `64571167…`, answer equals `ac6c4c0e…`. Session footer
+  `kernel_sessions=185 elapsed_s=9139.175 max_session_s=128.103 nonzero_rc=36`.
+  No coverage/synthesis claim; seeds 672x development-exposed. Receipt
+  `research/receipts/xcii672-madd-fresh-seed.md`.
 
 - [ ] **T11.108.5 (P1) Next preregistered sealed reserve evaluation.** After
   the constructor improvements are frozen, preregister and run another small

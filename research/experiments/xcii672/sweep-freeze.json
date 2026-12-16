@@ -1,0 +1,196 @@
+{
+  "schema": "tekmerion-sweep-freeze/2",
+  "experiment": "XCII.672",
+  "task": "T11.108.11",
+  "generator_path": "research/experiments/xcii672/generate_madd_variants.py",
+  "generator_sha256": "7fc453277db6d2e811f02a2e9c2b622dbc4a294fc733bd5a1bf4ea1cdf782c00",
+  "population_manifest_path": "research/experiments/xcii672/generator-manifest.json",
+  "population_manifest_sha256": "714dd56468e5423ba876da680fb19d5ee36382895dc680c87a12a8677d0f775f",
+  "variant_manifest_path": "research/experiments/xcii672/variant-manifest.json",
+  "frozen_json_path": "research/sealed/frozen.json",
+  "frozen_json_sha256": "ee004a74038838e1ec1607fcff094369f333964e4fdc35e4520f197f45997c15",
+  "engine_profile": "release",
+  "emitter_sha256": "03b9d10944e2147f328b7b9617ad0a6fbdbcb9826d6992d25af2b16efc6f6446",
+  "emitter_bytes": 6155664,
+  "emit_sha256": "ccb9dbc85188b3d5038bd36dbff156190951243b9ced3261924e306df3ba02e3",
+  "emit_bytes": 6062144,
+  "cargo_lock_sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+  "cargo_lock_bytes": 2392,
+  "git_revision": "58032b289b674ddf2b88dad4b2007745b93d8f6c",
+  "seeds": {
+    "schedule_reordering": 6721,
+    "reorder_window": 3,
+    "fresh_seed_note": "distinct from prior madd seeds {464, 4641, 4661, 5331, 5332, 5333, 5334, 5335, 5336, 6692} (XCII.533 also 5333; XCII.534/548 use 5334; XCII.548 uses 5335/5336; XCII.669 uses 6692) and cmadd seeds {6551, 6552, 6553, 6641, 6642, 6643, 6661, 6662, 6663}",
+    "prior_madd_seeds": [
+      464,
+      4641,
+      4661,
+      5331,
+      5332,
+      5333,
+      5334,
+      5335,
+      5336,
+      6692
+    ],
+    "prior_cmadd_seeds": [
+      6551,
+      6552,
+      6553,
+      6641,
+      6642,
+      6643,
+      6661,
+      6662,
+      6663
+    ]
+  },
+  "identity": {
+    "emitter_sha256": "03b9d10944e2147f328b7b9617ad0a6fbdbcb9826d6992d25af2b16efc6f6446",
+    "emit_sha256": "ccb9dbc85188b3d5038bd36dbff156190951243b9ced3261924e306df3ba02e3",
+    "cargo_lock_sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+    "frozen_json_sha256": "ee004a74038838e1ec1607fcff094369f333964e4fdc35e4520f197f45997c15",
+    "git_revision": "58032b289b674ddf2b88dad4b2007745b93d8f6c",
+    "generator_sha256": "7fc453277db6d2e811f02a2e9c2b622dbc4a294fc733bd5a1bf4ea1cdf782c00",
+    "population_manifest_sha256": "714dd56468e5423ba876da680fb19d5ee36382895dc680c87a12a8677d0f775f",
+    "seeds": {
+      "schedule_reordering": 6721,
+      "reorder_window": 3,
+      "fresh_seed_note": "distinct from prior madd seeds {464, 4641, 4661, 5331, 5332, 5333, 5334, 5335, 5336, 6692} (XCII.533 also 5333; XCII.534/548 use 5334; XCII.548 uses 5335/5336; XCII.669 uses 6692) and cmadd seeds {6551, 6552, 6553, 6641, 6642, 6643, 6661, 6662, 6663}",
+      "prior_madd_seeds": [
+        464,
+        4641,
+        4661,
+        5331,
+        5332,
+        5333,
+        5334,
+        5335,
+        5336,
+        6692
+      ],
+      "prior_cmadd_seeds": [
+        6551,
+        6552,
+        6553,
+        6641,
+        6642,
+        6643,
+        6661,
+        6662,
+        6663
+      ]
+    },
+    "kernel": {
+      "hol_entry": {
+        ".bench/hol-light-stamp3/hol.sh": "acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e"
+      },
+      "library_digests": {
+        ".bench/hol-light-stamp3/hol_lib.cmxa": "789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970",
+        ".bench/xcii34/gen/x25_defs.cmi": "8002e8e6d68d4eabb4d5fee37d698e072ddbf81004c99c1b75fc68656e8e8e62",
+        ".bench/xcii34/gen/x25_defs.cmx": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405",
+        ".bench/xcii34/gen/x25_defs.ml": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8",
+        ".bench/xcii34/gen/x25_defs.o": "fbb49e2d4412645f1733a66e3ff72afe173153b630890684f56f86b374910436",
+        ".bench/xcii34/gen/x25_prelude_arm.cmi": "85a3bee8dad0afe29252cfec18fbbe68e3d7549e03556ee0f76c6cc1f259734b",
+        ".bench/xcii34/gen/x25_prelude_arm.cmx": "77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f",
+        ".bench/xcii34/gen/x25_prelude_arm.o": "47cd1bd25526b592b4b6b10cce78ea25f0c1e5886ffc5ab878671ad84f9e6853",
+        ".bench/xcii34/gen/x25_prelude_x86.cmi": "cb9f66706664e556c9d382a20e95d7cca452bc1a817a16e4886a7bbfb17455e0",
+        ".bench/xcii34/gen/x25_prelude_x86.cmx": "8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484",
+        ".bench/xcii34/gen/x25_prelude_x86.o": "1d456d4e40171f03d0b7c951b8f291a9c2c3571b0488c1b487527a12cfde799c"
+      },
+      "kernel_library_digests": {
+        "tools/madd_prelude_check.ml": "6e313ea217eb122c68622dff36a0662c6edc8bdc01bdfdb4fb0ba7a83b86be55",
+        "tools/madd_prelude_x86_check.ml": "bac8852cca75ba2c9af2231a01f0d0953adef8a68319382fe95354b8c89cff41",
+        "tools/montredc_check.ml": "49e7cd907ac65d2f27baf47431d649677cb866c42a9e05af0febf4c002d7df3f",
+        "tools/mul_forms_check.ml": "f4605ede8290130428b87c7cbb412f0b85f488f675d582adac9ea6f6b89b071a",
+        "tools/muladd_check.ml": "9e7540b0422a86061507920191678f4d89dcde0440e98cb40794b50d74047329",
+        "tools/telescope_check.ml": "25426df657536303ffff17e2fbc288a499b27516175ecd6f204487131e494517"
+      }
+    },
+    "configuration": {},
+    "budgets": {
+      "cap": "8G",
+      "timeout": "900",
+      "emit_timeout": "300"
+    }
+  },
+  "live_freeze_before": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "ee004a74038838e1ec1607fcff094369f333964e4fdc35e4520f197f45997c15",
+    "git_revision": "58032b289b674ddf2b88dad4b2007745b93d8f6c",
+    "checks": [
+      {
+        "label": "emit_x86",
+        "path": "target/release/emit_x86",
+        "expected_sha256": "03b9d10944e2147f328b7b9617ad0a6fbdbcb9826d6992d25af2b16efc6f6446",
+        "live_sha256": "03b9d10944e2147f328b7b9617ad0a6fbdbcb9826d6992d25af2b16efc6f6446",
+        "expected_bytes": 6155664,
+        "live_bytes": 6155664,
+        "match": true
+      },
+      {
+        "label": "emit",
+        "path": "target/release/emit",
+        "expected_sha256": "ccb9dbc85188b3d5038bd36dbff156190951243b9ced3261924e306df3ba02e3",
+        "live_sha256": "ccb9dbc85188b3d5038bd36dbff156190951243b9ced3261924e306df3ba02e3",
+        "expected_bytes": 6062144,
+        "live_bytes": 6062144,
+        "match": true
+      },
+      {
+        "label": "Cargo.lock",
+        "path": "Cargo.lock",
+        "expected_sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+        "live_sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+        "expected_bytes": 2392,
+        "live_bytes": 2392,
+        "match": true
+      }
+    ],
+    "match": true
+  },
+  "live_freeze_after": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "ee004a74038838e1ec1607fcff094369f333964e4fdc35e4520f197f45997c15",
+    "git_revision": "58032b289b674ddf2b88dad4b2007745b93d8f6c",
+    "checks": [
+      {
+        "label": "emit_x86",
+        "path": "target/release/emit_x86",
+        "expected_sha256": "03b9d10944e2147f328b7b9617ad0a6fbdbcb9826d6992d25af2b16efc6f6446",
+        "live_sha256": "03b9d10944e2147f328b7b9617ad0a6fbdbcb9826d6992d25af2b16efc6f6446",
+        "expected_bytes": 6155664,
+        "live_bytes": 6155664,
+        "match": true
+      },
+      {
+        "label": "emit",
+        "path": "target/release/emit",
+        "expected_sha256": "ccb9dbc85188b3d5038bd36dbff156190951243b9ced3261924e306df3ba02e3",
+        "live_sha256": "ccb9dbc85188b3d5038bd36dbff156190951243b9ced3261924e306df3ba02e3",
+        "expected_bytes": 6062144,
+        "live_bytes": 6062144,
+        "match": true
+      },
+      {
+        "label": "Cargo.lock",
+        "path": "Cargo.lock",
+        "expected_sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+        "live_sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+        "expected_bytes": 2392,
+        "live_bytes": 2392,
+        "match": true
+      }
+    ],
+    "match": true
+  },
+  "freeze_unchanged": true,
+  "ledger": {
+    "path": ".bench/xcii672/sessions.jsonl",
+    "records_before": 165,
+    "records_after": 185,
+    "records_added_by_invocation": 20
+  },
+  "records_in_ledger": 185,
+  "stop": "completed all 20 variants"
+}
