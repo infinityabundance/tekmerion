@@ -1,0 +1,81 @@
+{
+  "experiment": "XCII.692",
+  "purpose": "pre-run engine freeze record for T11.109.2 follow-up fresh-seed register-role/frame independent cmadd register_permutation population",
+  "recorded_at_utc": "2026-12-16T17:59:46Z",
+  "git_revision": "150ee719041690fc3d26bd0f7e4a6535bde691cd",
+  "branch": "staging",
+  "build": {
+    "command": "CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 cargo build --release --offline",
+    "wrapper": "tools/cap.sh --timeout 3600 6G -- cargo build --release --offline",
+    "ledger": ".bench/xcii692/sessions.jsonl",
+    "rc": 0,
+    "cap_line": "cap.sh: group=3879542 rc=0 sampled_group_peak_rss_kb=3001444 max_process_vmhwm_kb=2264080 elapsed_s=71.522"
+  },
+  "release_binaries": {
+    "emit": {
+      "path": "target/release/emit",
+      "bytes": 6114096,
+      "sha256": "65b56bafbbcac3acdd3e5c2cc4d3b185d85db22e15ea082ffe17684bf5789fc0"
+    },
+    "emit_x86": {
+      "path": "target/release/emit_x86",
+      "bytes": 6250568,
+      "sha256": "74c8c699cbb15f24f59e1f4fd2edab1b3fca53bcfc86cdca456fc66b826a023e"
+    }
+  },
+  "cargo_lock": {
+    "path": "Cargo.lock",
+    "bytes": 2392,
+    "sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1"
+  },
+  "frozen_json": {
+    "path": "research/sealed/frozen.json",
+    "bytes": 5663,
+    "sha256": "420c538d321763b9046a969223902787b0227e26d3cdb1128d7cfef18f755c08"
+  },
+  "freeze_determinism": {
+    "runs": 2,
+    "byte_identical": true,
+    "run1_sha256": "420c538d321763b9046a969223902787b0227e26d3cdb1128d7cfef18f755c08",
+    "run2_sha256": "420c538d321763b9046a969223902787b0227e26d3cdb1128d7cfef18f755c08"
+  },
+  "frozen_engine_profile": "release",
+  "artifact_blobs": {
+    "emit": {
+      "path": "research/sealed/artifacts/sha256/65b56bafbbcac3acdd3e5c2cc4d3b185d85db22e15ea082ffe17684bf5789fc0.xz",
+      "bytes": 1762228,
+      "sha256": "eba5bd4b8a4074a5176ec1802fa411c6c11073c128063d1df2e431153ce2ded5",
+      "uncompressed_sha256": "65b56bafbbcac3acdd3e5c2cc4d3b185d85db22e15ea082ffe17684bf5789fc0"
+    },
+    "emit_x86": {
+      "path": "research/sealed/artifacts/sha256/74c8c699cbb15f24f59e1f4fd2edab1b3fca53bcfc86cdca456fc66b826a023e.xz",
+      "bytes": 1786968,
+      "sha256": "4f3f610ea262a938e4111a8daf0b79b90357f42ba82ee956ee8df031790dfe0f",
+      "uncompressed_sha256": "74c8c699cbb15f24f59e1f4fd2edab1b3fca53bcfc86cdca456fc66b826a023e"
+    }
+  },
+  "artifact_store_verify": "verify=ok artifacts=2 store=research/sealed/artifacts",
+  "baseline_original_answer": {
+    "command": "target/release/emit_x86 --task x86.bignum_cmadd.BIGNUM_CMADD_CORRECT --query .bench/xcii522/cmadd.statement.txt --object .bench/s2n-bignum/x86/generic/bignum_cmadd.o --mode answer --out .bench/xcii692/baseline_original.answer",
+    "sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "bytes": 249701
+  },
+  "baseline_madd_answer_sha256": "ac6c4c0ed89f6988a3a00245e19ddac55f641138b5bcc53dad856d311b9ca927",
+  "baseline_nonregression": "total=30 diff=0",
+  "statement_adaptation": {
+    "query": "variant query adapts post-push entry offset (pc+1 -> pc+2 for 2-byte push r12-r15), code span, exit label, and conservatively widens MAYCHANGE register clobbers; all other terms unchanged and round-trip checked",
+    "frozen_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8"
+  },
+  "generator_manifest": {
+    "path": "research/experiments/xcii692/generator-manifest.json",
+    "bytes": 143842,
+    "sha256": "947ff706c33b9f2335588f3a5ed4d9ae82849f9b604a39bd789359c8394a2847"
+  },
+  "resource_before": {
+    "file": ".bench/xcii692/resource_before.txt",
+    "mem_guard": "mem_guard: available_gb=29 full_avg10=0.00 class=custom class_cap_gb=8 recommended_gb=9 chosen_gb=8 verdict=allow reason=ok"
+  },
+  "cap_per_proof": "8G",
+  "timeout_per_variant": 900,
+  "note": "Live release binaries and Cargo.lock are re-verified against research/sealed/frozen.json before and after generation and before and after the sealed kernel sweep."
+}

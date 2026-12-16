@@ -30,6 +30,7 @@
 //! and an absent or malformed script or an unexpanded placeholder is a typed
 //! error rather than a partial answer.
 
+use super::cmadd_frame::CmaddKeptReadFrame;
 use super::cmadd_primitives::{render_bindings as render_cmadd_bindings, CmaddPrimitive};
 use super::state_transition;
 use super::structured_answer;
@@ -132,6 +133,10 @@ impl CmaddRegisterRoles {
                     "the cmadd register role `{name}` collides with fixed ABI register {reg}"
                 ));
             }
+            // Fail closed on a name that passes the ASCII shape check but is
+            // not a supported canonical x86-64 general register (for example
+            // a hypothetical `R16` or a non-register name).
+            super::cmadd_frame::CmaddFrameRegister::parse_hol_name(reg)?;
         }
         if self.i == self.h || self.i == self.r || self.h == self.r {
             return Err(format!(
@@ -1060,6 +1065,45 @@ pub fn cmadd_library_from_repo(repo: &Path, rel: &str) -> Result<String, String>
     let_chain_from_script(&source)
 }
 
+/// Inline the library script with the committed `CMADD_REGS` phrase replaced
+/// by the typed decoded kept-read frame (XCII.692).
+///
+/// Exactly one top-level `let CMADD_REGS = [...] ;;` phrase must exist; an
+/// absent or duplicated phrase is a typed refusal.  For the original role
+/// assignment the rendered phrase is byte-identical to the committed line, so
+/// the original answer remains unchanged.
+pub fn cmadd_library_with_frame_from_repo(
+    repo: &Path,
+    frame: &CmaddKeptReadFrame,
+) -> Result<String, String> {
+    let source = read_script(repo, CMADD_LIBRARY_SCRIPT)?;
+    let rendered = frame.render_definition()?;
+    let mut out = String::with_capacity(source.len());
+    let mut replaced = 0usize;
+    for line in source.split_inclusive('\n') {
+        let (body, ending) = if let Some(body) = line.strip_suffix("\r\n") {
+            (body, "\r\n")
+        } else if let Some(body) = line.strip_suffix('\n') {
+            (body, "\n")
+        } else {
+            (line, "")
+        };
+        if body.starts_with("let CMADD_REGS = ") && body.ends_with(";;") {
+            out.push_str(&rendered);
+            out.push_str(ending);
+            replaced += 1;
+        } else {
+            out.push_str(line);
+        }
+    }
+    if replaced != 1 {
+        return Err(format!(
+            "the cmadd library script must define CMADD_REGS exactly once, found {replaced}"
+        ));
+    }
+    let_chain_from_script(&out)
+}
+
 fn hex_offset(name: &str, value: i64) -> Result<String, String> {
     if value < 0 {
         return Err(format!("{name} offset is negative: {value}"));
@@ -1323,8 +1367,64 @@ pub fn cmadd_assembled_answer_from_repo(
     tactic: &str,
     code_span: usize,
 ) -> Result<String, String> {
+    // Compatibility entry point for callers that hold only the expanded
+    // tactic.  The production emitter passes the decoded frame explicitly via
+    // `cmadd_assembled_answer_with_frame_from_repo`; here the register tokens
+    // in the expanded tactic determine the frame (byte-identical for the
+    // original roles, and widened for tactics that use other roles).
+    match CmaddKeptReadFrame::from_tactic_tokens(tactic) {
+        Ok(frame) => assemble_cmadd_answer(repo, roles, &frame, tactic, code_span),
+        Err(_) => {
+            // Tactic-shaped validation errors (e.g. an unexpanded placeholder)
+            // must still be reported by the structured assembly, not masked by
+            // a frame-token refusal: keep the committed library and let the
+            // structured answer validate the tactic.
+            let span = cmadd_code_span(code_span)?;
+            let library = cmadd_library_from_repo(repo, CMADD_LIBRARY_SCRIPT)?;
+            assemble_cmadd_parts(library, roles, tactic, span)
+        }
+    }
+}
+
+/// Assemble the complete judged `cmadd` answer using a typed decoded
+/// kept-read frame instead of the library's fixed `CMADD_REGS` list.
+///
+/// The registers are validated and the frame must contain every role register;
+/// the library's committed `CMADD_REGS` phrase is replaced from the frame.  All
+/// other parts of the answer (helper library, register lists, span bound,
+/// wrapper) are unchanged, so the original assignment keeps the exact
+/// committed bytes.
+pub fn cmadd_assembled_answer_with_frame_from_repo(
+    repo: &Path,
+    roles: &CmaddRoles,
+    registers: &CmaddRegisterRoles,
+    frame: &CmaddKeptReadFrame,
+    tactic: &str,
+    code_span: usize,
+) -> Result<String, String> {
+    registers.validate()?;
+    frame.validate_for(registers)?;
+    assemble_cmadd_answer(repo, roles, frame, tactic, code_span)
+}
+
+fn assemble_cmadd_answer(
+    repo: &Path,
+    roles: &CmaddRoles,
+    frame: &CmaddKeptReadFrame,
+    tactic: &str,
+    code_span: usize,
+) -> Result<String, String> {
     let span = cmadd_code_span(code_span)?;
-    let library = cmadd_library_from_repo(repo, CMADD_LIBRARY_SCRIPT)?;
+    let library = cmadd_library_with_frame_from_repo(repo, frame)?;
+    assemble_cmadd_parts(library, roles, tactic, span)
+}
+
+fn assemble_cmadd_parts(
+    library: String,
+    roles: &CmaddRoles,
+    tactic: &str,
+    span: usize,
+) -> Result<String, String> {
     let helper_library = cmadd_m1_library()?;
     let span_bound = structured_answer::SpanBoundOperator::select(span, cmadd_span_bound_lemma)?;
     let register_lists = structured_answer::RoleBoundRegisterLists::from_roles(roles);

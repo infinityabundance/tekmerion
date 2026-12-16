@@ -125,7 +125,7 @@
     {
       "kind": "other",
       "path": "src/tools/arith_derive/cmadd.rs",
-      "sha256": "f8fe844884caa8da624f59613b49dd9ddf5500e23a60f53bb5f90654ffc20841",
+      "sha256": "459a53a85c9637fe381ee2edf99cfc8aba25e66c9309cfc34de3a22536ec7b3c",
       "role": "the emitter assembly module that parses the committed outer library, expands the template with decoded roles/offsets, composes the typed m1 library from cmadd_primitives.rs and delegates the structured answer to structured_answer.rs (XCII.689)"
     },
     {

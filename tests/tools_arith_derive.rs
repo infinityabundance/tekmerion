@@ -8184,6 +8184,149 @@ fn the_typed_cmadd_operators_reproduce_the_committed_answer() {
     assert!(err.contains("does not match"), "{err}");
 }
 
+// XCII.692: the kept-read frame is derived from the decoded roles and decoded
+// instruction operands/effects.  The original roles reproduce the committed
+// answer byte for byte; widened roles using R12-R15 widen the frame generically;
+// missing role registers and unsupported registers fail closed.
+#[test]
+fn the_cmadd_kept_read_frame_is_derived_and_widens_for_r12_r15() {
+    use tekmerion::tools::arith_derive::{
+        cmadd_assembled_answer_from_repo, cmadd_assembled_answer_with_frame_from_repo,
+        cmadd_register_roles, cmadd_route_tactic_from_repo, CmaddKeptReadFrame, CmaddRegisterRoles,
+        CmaddRoles, CmaddTacticParams,
+    };
+    use tekmerion::tools::disasm::disassemble;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let statement = CmaddRoles {
+        p: "p".to_string(),
+        z: "z".to_string(),
+        c: "c".to_string(),
+        n: "n".to_string(),
+        x: "x".to_string(),
+        d: "d".to_string(),
+        a: "a".to_string(),
+    };
+    let order = cmadd_original_order();
+    let registers = CmaddRegisterRoles {
+        i: "R10".to_string(),
+        h: "R11".to_string(),
+        r: "RBX".to_string(),
+    };
+    let original = root.join(".bench/s2n-bignum/x86/generic/bignum_cmadd.o");
+    let frame = if original.is_file() {
+        let steps = disassemble(&original, None, Some("x86")).expect("original disassembles");
+        let plan = analyze_loop(&steps, "x86")
+            .expect("original loop plan decodes")
+            .expect("original has a loop");
+        let decoded = cmadd_register_roles("x86", &plan, &steps).expect("original roles decode");
+        assert_eq!(decoded, registers);
+        let frame = CmaddKeptReadFrame::from_decoded(&decoded, &steps)
+            .expect("original typed frame decodes");
+        assert_eq!(
+            frame.render_definition().unwrap(),
+            "let CMADD_REGS = [`RAX`; `RBX`; `RCX`; `RDX`; `RDI`; `RSI`; `R8`; `R9`; `R10`; `R11`; `CF`; `ZF`];;"
+        );
+        frame
+    } else {
+        eprintln!("using synthetic original frame: .bench original object is absent");
+        CmaddKeptReadFrame::new(&[
+            "RAX", "RBX", "RCX", "RDX", "RDI", "RSI", "R8", "R9", "R10", "R11",
+        ])
+        .expect("synthetic original frame")
+    };
+    let params = CmaddTacticParams {
+        roles: &statement,
+        registers: &registers,
+        exec: "BIGNUM_CMADD_EXEC",
+        principal_head: 0x2d,
+        principal_test: 0x4e,
+        tail_head: 0x6b,
+        tail_test: 0x75,
+        guard_target: 0x7b,
+        code_span: 128,
+        order: &order,
+    };
+    let expanded = cmadd_route_tactic_from_repo(root, &params)
+        .expect("the committed template expands with original roles");
+    let assembled = cmadd_assembled_answer_with_frame_from_repo(
+        root, &statement, &registers, &frame, &expanded, 128,
+    )
+    .expect("the typed frame assembles the original answer");
+    assert_eq!(assembled.len(), 249701);
+    assert_eq!(
+        sha256_hex(assembled.as_bytes()),
+        "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4"
+    );
+    assert!(assembled.contains(
+        "let CMADD_REGS = [`RAX`; `RBX`; `RCX`; `RDX`; `RDI`; `RSI`; `R8`; `R9`; `R10`; `R11`; `CF`; `ZF`] in"
+    ));
+
+    // The compatibility 4-argument assembly derives the same frame from the
+    // expanded tactic and stays byte-identical for the original roles.
+    let legacy = cmadd_assembled_answer_from_repo(root, &statement, &expanded, 128)
+        .expect("the compatibility assembly succeeds");
+    assert_eq!(legacy.as_bytes(), assembled.as_bytes());
+
+    // A widened assignment using R13 updates the frame from the typed roles;
+    // the template itself already binds the role registers.  The frame must
+    // include every role register and refuse a frame that omits one.
+    let widened_registers = CmaddRegisterRoles {
+        i: "R10".to_string(),
+        h: "R13".to_string(),
+        r: "R11".to_string(),
+    };
+    let widened_params = CmaddTacticParams {
+        registers: &widened_registers,
+        ..params
+    };
+    let widened_tactic = cmadd_route_tactic_from_repo(root, &widened_params)
+        .expect("the template expands with a widened assignment");
+    assert!(widened_tactic.contains("read R13 s0"));
+    let widened_frame = CmaddKeptReadFrame::new(&[
+        "RAX", "RCX", "RDX", "RDI", "RSI", "R8", "R9", "R10", "R11", "R13",
+    ])
+    .expect("widened frame constructs");
+    let widened_answer = cmadd_assembled_answer_with_frame_from_repo(
+        root,
+        &statement,
+        &widened_registers,
+        &widened_frame,
+        &widened_tactic,
+        128,
+    )
+    .expect("the widened frame assembles");
+    assert!(widened_answer.contains(
+        "let CMADD_REGS = [`RAX`; `RCX`; `RDX`; `RDI`; `RSI`; `R8`; `R9`; `R10`; `R11`; `R13`; `CF`; `ZF`] in"
+    ));
+    assert!(!widened_answer.contains("@@CMADD_"));
+    // The widened answer differs from the original only by the frame/role
+    // expansion, not by an unexpanded placeholder or a missing role.
+    assert_ne!(widened_answer.as_bytes(), assembled.as_bytes());
+
+    let missing_role_frame =
+        CmaddKeptReadFrame::new(&["RAX", "R10", "R11"]).expect("partial frame constructs");
+    let err = cmadd_assembled_answer_with_frame_from_repo(
+        root,
+        &statement,
+        &widened_registers,
+        &missing_role_frame,
+        &widened_tactic,
+        128,
+    )
+    .expect_err("a frame missing the h role must refuse assembly");
+    assert!(err.contains("omits"), "unexpected refusal: {err}");
+    let unsupported = CmaddRegisterRoles {
+        i: "R16".to_string(),
+        h: "R11".to_string(),
+        r: "RBX".to_string(),
+    };
+    assert!(unsupported
+        .validate()
+        .expect_err("R16 is not a supported x86 register")
+        .contains("unsupported"));
+}
+
 // T11.89.3: an x86 `lea` is a 64-bit modular addition of its address
 // expression, not a load.  Every decoded form lowers to a typed `AddressAdd`
 // with a versioned destination and versioned base/index reads, and no carry.

@@ -40151,6 +40151,59 @@ fn answer_substituted_address(info: &X86Info, object: Option<&Path>, repo: &Path
     Ok(arith_derive::decoded_two_operand_address(&steps) || arith_derive::has_zeroing_move(&steps))
 }
 
+/// XCII.692: decode the free role registers and the typed kept-read frame
+/// from the object the answer is assembled for.  The frame is derived from the
+/// decoded roles and decoded instruction operands/effects, never from a fixed
+/// register list; any decode or unsupported-register failure is fail-closed.
+fn cmadd_decoded_roles_and_frame(
+    info: &X86Info,
+    object: Option<&Path>,
+    repo: &Path,
+) -> Result<(
+    arith_derive::CmaddRegisterRoles,
+    arith_derive::CmaddKeptReadFrame,
+)> {
+    let path = match object {
+        Some(path) => path.to_path_buf(),
+        None => {
+            let relative = PathBuf::from(&info.objrel);
+            if relative.is_absolute() {
+                relative
+            } else {
+                s2n(repo).join(relative)
+            }
+        }
+    };
+    let base = word_object_basename(&info.query).ok_or_else(|| {
+        EmitError::Other("the cmadd kept-read frame needs the execution constant".to_string())
+    })?;
+    let entry = if base.ends_with("_windows") {
+        short_entry_offset(&info.query).unwrap_or(0)
+    } else {
+        0
+    };
+    let decoded = disasm::disassemble(&path, None, Some("x86")).map_err(EmitError::Other)?;
+    let steps = if entry > 0 {
+        disasm::enter_at(decoded, entry as i64).map_err(EmitError::Other)?
+    } else {
+        decoded
+    };
+    let plan = shape::analyze_loop(&steps, "x86")
+        .map_err(|reason| {
+            EmitError::Other(format!(
+                "the cmadd kept-read frame cannot decode a loop plan: {reason}"
+            ))
+        })?
+        .ok_or_else(|| {
+            EmitError::Other("the cmadd kept-read frame requires a decoded loop plan".to_string())
+        })?;
+    let registers =
+        arith_derive::cmadd_register_roles("x86", &plan, &steps).map_err(EmitError::Other)?;
+    let frame = arith_derive::CmaddKeptReadFrame::from_decoded(&registers, &steps)
+        .map_err(EmitError::Other)?;
+    Ok((registers, frame))
+}
+
 fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     // `--mode partial` is opt-in inside the construction (`TEKMERION_PARTIAL`);
     // make the mode itself authoritative so the documented partial command emits
@@ -40217,9 +40270,13 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
             // marker names the route template's capture helper; every other
             // decoded shape takes the unchanged generic assembly.
             let roles = cmadd_roles(&info.spec, &info.query)?;
-            arith_derive::cmadd_assembled_answer_from_repo(
+            let (registers, frame) =
+                cmadd_decoded_roles_and_frame(&info, args.object.as_deref(), repo)?;
+            arith_derive::cmadd_assembled_answer_with_frame_from_repo(
                 repo,
                 &roles,
+                &registers,
+                &frame,
                 &info.tactic,
                 info.spec.code_bytes,
             )

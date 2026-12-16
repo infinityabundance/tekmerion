@@ -52,6 +52,7 @@ mod branch;
 mod certification;
 mod check;
 mod cmadd;
+mod cmadd_frame;
 mod cmadd_primitives;
 mod coarsen;
 mod configs;
@@ -105,12 +106,14 @@ pub use branch::*;
 pub use certification::*;
 pub use check::*;
 pub use cmadd::{
-    cmadd_assembled_answer_from_repo, cmadd_library_from_repo, cmadd_m1_library, cmadd_order_roles,
-    cmadd_register_roles, cmadd_route_tactic_from_repo, cmadd_span_bound_lemma,
+    cmadd_assembled_answer_from_repo, cmadd_assembled_answer_with_frame_from_repo,
+    cmadd_library_from_repo, cmadd_library_with_frame_from_repo, cmadd_m1_library,
+    cmadd_order_roles, cmadd_register_roles, cmadd_route_tactic_from_repo, cmadd_span_bound_lemma,
     let_chain_from_script, CmaddOrderRoles, CmaddRegisterRoles, CmaddRoles, CmaddTacticParams,
     CMADD_FIXED_ABI_REGS, CMADD_LIBRARY_SCRIPT, CMADD_M1_LIBRARY_SCRIPT, CMADD_MAX_CODE_SPAN,
     CMADD_TACTIC_TEMPLATE,
 };
+pub use cmadd_frame::{CmaddFrameRegister, CmaddKeptReadFrame};
 pub use cmadd_primitives::{
     render_bindings as render_cmadd_bindings, CaptureOperator, CmaddPrimitive,
 };
@@ -199,8 +202,9 @@ pub use solve::*;
 pub use state_transition::{
     compose_transitions, decode_general_register_operand, decode_register_copy_step,
     decode_step_transition, decode_zeroing_step, CertifiedTransition, DecodedOperand,
-    DecodedOperation, TransitionDischarge, RegisterCopyEffect, StateAtom, StateRole, SymbolicTerm,
-    TransitionCertificate, TransitionRefusal, TransitionRelation, ZeroingEffect, ZeroingIdiom,
+    DecodedOperation, RegisterCopyEffect, StateAtom, StateRole, SymbolicTerm,
+    TransitionCertificate, TransitionDischarge, TransitionRefusal, TransitionRelation,
+    ZeroingEffect, ZeroingIdiom,
 };
 pub use structured_answer::{
     BridgeBinding, ExceptionHandler, RoleBoundRegisterLists, SpanBoundOperator, StructuredAnswer,
