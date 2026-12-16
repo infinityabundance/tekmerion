@@ -925,6 +925,78 @@ fn cmadd_s_state(step: usize) -> String {
     format!("s{step}")
 }
 
+/// The destination-limb memory component read by the principal `adc` and
+/// written by the principal `store`.  It is built from the decoded statement
+/// roles, matching the operand expression the template already uses for every
+/// destination-limb access.
+fn cmadd_body_memory_component(roles: &CmaddRoles) -> String {
+    format!(
+        "`(memory :> bytes64 (word_add (word {z}) (word (8 * (MIN {p} {n} - (i + 1))))))`",
+        z = roles.z,
+        p = roles.p,
+        n = roles.n
+    )
+}
+
+/// Normalize destination-limb reads at the pre-`adc` states back to the
+/// body-entry state `s0` using the sound read-preservation equalities emitted
+/// by `X86_STEP_KEEP_TAC`.  The equalities are found in the goal context by
+/// shape, never by label or assumption order; if no direct `s_k = s_0` rule is
+/// present the rewrite simply leaves the term unchanged and the canonical
+/// lookup fails closed.
+fn cmadd_body_read_normalization(roles: &CmaddRoles, adc_h: usize) -> String {
+    let component = format!(
+        "(memory :> bytes64 (word_add (word {z}) (word (8 * (MIN {p} {n} - (i + 1))))))",
+        z = roles.z,
+        p = roles.p,
+        n = roles.n
+    );
+    let reads = (0..adc_h)
+        .map(|state| format!("`read {component} s{state}`"))
+        .collect::<Vec<_>>()
+        .join("; ");
+    format!(
+        "(fun g ->\n  let (asl, _) = g in\n  let reads = [{reads}] in\n  let nreads = List.length reads in\n  let idx t =\n    let rec go k = function\n      | [] -> nreads\n      | x :: xs -> if aconv t x then k else go (k + 1) xs in\n    go 0 reads in\n  let rules =\n    List.map snd (List.filter (fun (_, th) ->\n      try\n        let (l, r) = dest_eq (concl th) in\n        let a = idx l and b = idx r in\n        a < nreads && b < nreads && b = 0 && a > 0\n      with _ -> false) asl) in\n  let rule th = try REWRITE_RULE rules th with _ -> th in\n  (RULE_ASSUM_TAC rule THEN CONV_TAC (REWRITE_CONV rules)) g)"
+    )
+}
+
+/// The principal-body stepping tactic.  For the canonical schedule (and any
+/// schedule whose `adc` is the first body instruction) this is exactly the
+/// original batched `X86_VSTEPS_KEEP_TAC` call, so the canonical emitted answer
+/// stays byte-identical.  If a schedule reordering moves the `adc` later, the
+/// instructions before it still cannot write the destination limb (the store
+/// is ordered after the `add`/`sub`/`sbb`/`adc` chain), so the destination-limb
+/// read at the `adc` input state is equal to the body-entry `s0` read the
+/// template's canonical lookups expect.  Stepping each pre-`adc` instruction
+/// with that memory component in the preservation list makes
+/// `X86_STEP_KEEP_TAC` emit the sound read-preservation equation, and the
+/// post-step pass rewrites the stale `read ... s_k` terms in the stepped
+/// assumptions and goal to `s0` so the existing exact lookups see the same
+/// canonical state reads as the original schedule.  If the component is not
+/// orthogonal to a write, the conversion fails closed.
+fn cmadd_body_steps(order: &CmaddOrderRoles, roles: &CmaddRoles) -> String {
+    if order.body_adc_h <= 1 {
+        return "X86_VSTEPS_KEEP_TAC @@CMADD_EXEC@@ CMADD_REGS (1--10)".to_string();
+    }
+    let memory = cmadd_body_memory_component(roles);
+    let mut steps = String::new();
+    for step in 1..=10 {
+        if step > 1 {
+            steps.push_str(" THEN\n ");
+        }
+        if step < order.body_adc_h {
+            steps.push_str(&format!(
+                "X86_STEP_KEEP_TAC @@CMADD_EXEC@@ \"s{step}\" (CMADD_REGS @ [{memory}])"
+            ));
+        } else {
+            steps.push_str(&format!(
+                "X86_STEP_KEEP_TAC @@CMADD_EXEC@@ \"s{step}\" CMADD_REGS"
+            ));
+        }
+    }
+    steps
+}
+
 /// Parse a committed script of `let ... ;;` phrases into the exact `let ... in`
 /// chain the answer needs.
 ///
@@ -1108,9 +1180,20 @@ pub fn cmadd_route_tactic_from_repo(
     } else {
         "VAL_WORD_0; WORD_SUB_REFL; WORD_ZX_1; VAL_WORD_1".to_string()
     };
-    let order_replacements: [(&str, String); 15] = [
+    let body_steps = cmadd_body_steps(order, roles);
+    let body_norm = if order.body_adc_h <= 1 {
+        String::new()
+    } else {
+        format!(
+            "{} THEN\n ",
+            cmadd_body_read_normalization(roles, order.body_adc_h)
+        )
+    };
+    let order_replacements: [(&str, String); 17] = [
         ("@@CMADD_PINIT_FINAL_REWRITE@@", pinit_final_rewrite),
         ("@@CMADD_M1_ZF_SIM@@", m1_zf_sim),
+        ("@@CMADD_BODY_STEPS@@", body_steps),
+        ("@@CMADD_BODY_NORM@@", body_norm),
         (
             "@@CMADD_M1_DEC_STATE@@",
             cmadd_m1_state(order.preamble_dec_counter),

@@ -23599,7 +23599,7 @@ tactic structure) rather than adding a new diagnostic subsystem.
   further fresh seed is required after the residual is fixed. Receipt:
   `research/receipts/xcii664-cmadd-fresh-seed.md`.
 
-- [ ] **T11.107.5 (P0) Fix the `schedule_reordering/001` cmadd residual.** The
+- [x] **T11.107.5 (P0) Fix the `schedule_reordering/001` cmadd residual.** The
   moved `mov rax, [r8+8*r10]` (2→0) in the principal loop leaves `EQ_MISS` in
   the invariant-preservation step; diagnose the decoded order role, extend the
   route fail-closed while keeping the original answer byte-identical
@@ -23608,3 +23608,29 @@ tactic structure) rather than adding a new diagnostic subsystem.
   (distinct seeds, deduped against XCII.655 and XCII.664) under a rebuilt and
   refrozen engine. *Acceptance:* residual named or closed; regression preserved;
   new fresh-seed table and receipt; no coverage claim.
+
+  **Done (2026-12-16, XCII.665; fresh-seed follow-up tracked as T11.107.6).**
+  Root cause: with the load first, the principal `adc` reads the destination
+  limb at `s1` and the exact `aconv` lookup expected `s0`. Fix in
+  `src/tools/arith_derive/cmadd.rs` + `tools/cmadd_tactic_template.ml`: for
+  late-`adc` schedules, `cmadd_body_steps` keeps the destination-limb memory
+  component across pre-`adc` steps (sound read-preservation equations from
+  `X86_STEP_KEEP_TAC`) and `cmadd_body_read_normalization` rewrites stale
+  `read ... s_k` terms to `s0` by shape; canonical/`adc`-first expansion stays
+  byte-identical. Verified: original answer `316f7887…` / 249,701 B unchanged;
+  variant 001 answer `6ad025f8…` / 251,056 B now returns
+  `===VERDICT=== status=checked theorem=BIGNUM_CMADD_CORRECT … hyp=0 frees=0
+  axiom_mask=1,2,3 object_sha256=08eda8bd…` (independently re-run by the
+  orchestrator, rc=0 kernel, expected `ObjectMismatch`); full XCII.655
+  regression **18/18** checked with unchanged answer hashes. Tests
+  `tools_arith_derive` 184, `tools_emit` 18, `tools::emit` 249 pass; clippy
+  rc=0. Construction-record evidence hashes/line refs refreshed and validated
+  (`hand_choices_count=4`). Receipt: `research/receipts/xcii665-cmadd-moved-load.md`.
+
+- [ ] **T11.107.6 (P0) New fresh-seed cmadd mutation population after XCII.665.**
+  Rebuild and refreeze the release engine with the XCII.665 fix, then generate a
+  genuinely new population (new seeds distinct from 655x/664x, deduped against
+  both XCII.655 and XCII.664 manifests), emit once per variant and run sealed
+  kernel checks sequentially. *Acceptance:* frozen engine digest recorded; full
+  per-variant verdict/residual table; honest pass rates; receipt; no coverage or
+  synthesis claim.

@@ -7907,6 +7907,84 @@ fn xcii663_cmadd_order_roles_decode_zeroing_and_reordered_objects() {
     }
 }
 
+// T11.107.5: when a schedule reordering moves the principal `adc` away from the
+// first body step, the destination-limb memory component is preserved across
+// the preceding steps and stale reads are normalized to `s0`; canonical and
+// `adc`-first schedules keep the original batched stepping bytes.
+#[test]
+fn xcii665_cmadd_late_adc_preserves_destination_limb_steps() {
+    use tekmerion::tools::arith_derive::{
+        cmadd_route_tactic_from_repo, CmaddRegisterRoles, CmaddRoles, CmaddTacticParams,
+    };
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let statement = CmaddRoles {
+        p: "p".to_string(),
+        z: "z".to_string(),
+        c: "c".to_string(),
+        n: "n".to_string(),
+        x: "x".to_string(),
+        d: "d".to_string(),
+        a: "a".to_string(),
+    };
+    let registers = CmaddRegisterRoles {
+        i: "R10".to_string(),
+        h: "R11".to_string(),
+        r: "RBX".to_string(),
+    };
+    let params_for = |order| CmaddTacticParams {
+        roles: &statement,
+        registers: &registers,
+        exec: "CMADD_EXEC",
+        principal_head: 0x2d,
+        principal_test: 0x4e,
+        tail_head: 0x6b,
+        tail_test: 0x75,
+        guard_target: 0x7e,
+        code_span: 128,
+        order,
+    };
+
+    let canonical_order = cmadd_original_order();
+    let canonical =
+        cmadd_route_tactic_from_repo(root, &params_for(&canonical_order)).expect("canonical");
+    assert!(
+        canonical.contains("X86_VSTEPS_KEEP_TAC CMADD_EXEC CMADD_REGS (1--10) THEN")
+            && !canonical.contains("RULE_ASSUM_TAC rule")
+            && !canonical.contains(
+                "X86_STEP_KEEP_TAC CMADD_EXEC \"s1\" (CMADD_REGS @ [`(memory :> bytes64 (word_add (word z)"
+            )
+    );
+
+    let mut load_before_adc = canonical_order.clone();
+    load_before_adc.body_load_rax = 1;
+    load_before_adc.body_adc_h = 2;
+    load_before_adc.body_sbb = 3;
+    let expanded = cmadd_route_tactic_from_repo(root, &params_for(&load_before_adc))
+        .expect("late-adc body expands");
+    assert!(
+        expanded.contains(
+            "X86_STEP_KEEP_TAC CMADD_EXEC \"s1\" (CMADD_REGS @ [`(memory :> bytes64 (word_add (word z) (word (8 * (MIN p n - (i + 1))))))`]) THEN"
+        ) && expanded.contains("X86_STEP_KEEP_TAC CMADD_EXEC \"s2\" CMADD_REGS THEN")
+            && expanded.contains("RULE_ASSUM_TAC rule THEN CONV_TAC (REWRITE_CONV rules)")
+            && !expanded.contains("@@CMADD_")
+    );
+
+    let mut load_with_adc_first = canonical_order.clone();
+    load_with_adc_first.body_load_rax = 2;
+    load_with_adc_first.body_sbb = 3;
+    let expanded_first =
+        cmadd_route_tactic_from_repo(root, &params_for(&load_with_adc_first))
+            .expect("adc-first reorder expands");
+    assert!(
+        expanded_first.contains("X86_VSTEPS_KEEP_TAC CMADD_EXEC CMADD_REGS (1--10) THEN")
+            && !expanded_first.contains("RULE_ASSUM_TAC rule")
+            && !expanded_first.contains(
+                "X86_STEP_KEEP_TAC CMADD_EXEC \"s1\" (CMADD_REGS @ [`(memory :> bytes64 (word_add (word z)"
+            )
+    );
+}
+
 // T11.107.3: the cmadd nonoverlapping code-span bound follows the decoded
 // statement span (`Spec.code_bytes`).  The original 128-byte path keeps the
 // committed `CMADD_NO_BOUND` lemma and emits no helper phrase; a smaller span

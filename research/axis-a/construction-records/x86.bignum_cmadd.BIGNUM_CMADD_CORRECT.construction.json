@@ -107,7 +107,7 @@
     {
       "kind": "artifact",
       "path": "tools/cmadd_tactic_template.ml",
-      "sha256": "8db363ad91a628b1eebb4d00f0db9ed628624b506daf25702c24f15888982d6e",
+      "sha256": "b1c7391becbac3f70964692104fb1ddd22b8e51d2402b1aafdb76e38a477d1b2",
       "role": "the routine-specific hand-authored route template counted in hand_choices"
     },
     {
@@ -125,7 +125,7 @@
     {
       "kind": "other",
       "path": "src/tools/arith_derive/cmadd.rs",
-      "sha256": "98e331309db50c4b459895a683faf98f9178ef69ed2c3a2154e3681598f004af",
+      "sha256": "88ba7044611ff978263f05b0c950b2af16ca8bd4b491115cc5b10e61ac4757b4",
       "role": "the emitter assembly module that parses the committed scripts, expands the template with decoded roles/offsets and assembles the answer"
     }
   ],
@@ -210,10 +210,10 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:27509-27511 (cmadd_typed_closure_gate -> cmadd_principal_answer_tactic) and src/tools/emit.rs:38843-38848 (answer contains CMADD_M1_CAPTURE_TAC -> cmadd_assembled_answer_from_repo); register-role decoding in src/tools/arith_derive/cmadd.rs:278-487, order-role decoding in src/tools/arith_derive/cmadd.rs:665-915, placeholder expansion in src/tools/arith_derive/cmadd.rs:1045-1225, code-span bound lemma in src/tools/arith_derive/cmadd.rs:1024-1044",
+        "emit_condition": "src/tools/emit.rs:27509-27511 (cmadd_typed_closure_gate -> cmadd_principal_answer_tactic) and src/tools/emit.rs:38843-38848 (answer contains CMADD_M1_CAPTURE_TAC -> cmadd_assembled_answer_from_repo); register-role decoding in src/tools/arith_derive/cmadd.rs:278-487, order-role decoding in src/tools/arith_derive/cmadd.rs:665-915, placeholder expansion in src/tools/arith_derive/cmadd.rs:1117-1308, code-span bound lemma in src/tools/arith_derive/cmadd.rs:1096-1116",
         "evidence": [
           "tools/cmadd_tactic_template.ml",
-          "src/tools/arith_derive/cmadd.rs:278-487,665-915,1045-1225",
+          "src/tools/arith_derive/cmadd.rs:278-487,665-915,1117-1308",
           "src/tools/emit.rs:27509-27511",
           "src/tools/emit.rs:38843-38848",
           "research/receipts/xcii635-cmadd-emitter.md"
@@ -230,11 +230,11 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/arith_derive/cmadd.rs:35,991-994,1234 (CMADD_LIBRARY_SCRIPT inlined for the cmadd route)",
+        "emit_condition": "src/tools/arith_derive/cmadd.rs:35,1063-1074,1317-1318 (CMADD_LIBRARY_SCRIPT inlined for the cmadd route)",
         "evidence": [
           "tools/cmadd_library_check.ml",
           "src/tools/arith_derive/cmadd.rs:34-43",
-          "src/tools/arith_derive/cmadd.rs:1227-1285",
+          "src/tools/arith_derive/cmadd.rs:1310-1368",
           "research/receipts/xcii635-cmadd-emitter.md"
         ]
       },
@@ -249,11 +249,11 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/arith_derive/cmadd.rs:37,991-994,1235 (CMADD_M1_LIBRARY_SCRIPT inlined for the cmadd route)",
+        "emit_condition": "src/tools/arith_derive/cmadd.rs:37,1063-1074,1318 (CMADD_M1_LIBRARY_SCRIPT inlined for the cmadd route)",
         "evidence": [
           "tools/cmadd_m1_library_check.ml",
           "src/tools/arith_derive/cmadd.rs:34-43",
-          "src/tools/arith_derive/cmadd.rs:1227-1285",
+          "src/tools/arith_derive/cmadd.rs:1310-1368",
           "research/receipts/xcii635-cmadd-emitter.md"
         ]
       },
@@ -268,9 +268,9 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:38843-38848 -> src/tools/arith_derive/cmadd.rs:1227-1285 (cmadd_assembled_answer_from_repo)",
+        "emit_condition": "src/tools/emit.rs:38843-38848 -> src/tools/arith_derive/cmadd.rs:1310-1368 (cmadd_assembled_answer_from_repo)",
         "evidence": [
-          "src/tools/arith_derive/cmadd.rs:1227-1285",
+          "src/tools/arith_derive/cmadd.rs:1310-1368",
           "src/tools/emit.rs:38843-38848",
           "research/receipts/xcii635-cmadd-emitter.md"
         ]
@@ -342,7 +342,7 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "cmadd route; CMADD_M1_LIBRARY_SCRIPT inlined at src/tools/arith_derive/cmadd.rs:1235 and used at tools/cmadd_tactic_template.ml:16,578,1241",
+        "emit_condition": "cmadd route; CMADD_M1_LIBRARY_SCRIPT inlined at src/tools/arith_derive/cmadd.rs:1318 and used at tools/cmadd_tactic_template.ml:16,578,1241",
         "evidence": [
           "tools/cmadd_m1_library_check.ml:122,128-133 (CMADD_M1_ONE and CMADD_M1_CAPTURE_TAC)",
           "tools/cmadd_tactic_template.ml:16,578,1241 (capture calls)",

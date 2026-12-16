@@ -1,3 +1,3 @@
 task,emitter_reproduces,count,historical_premises,historical_terminal_stitch_facts,derived,no_longer_needed,still_hand_supplied,routine_specific_hand_authored_texts,item_count,record_sha256
-x86.bignum_cmadd.BIGNUM_CMADD_CORRECT,true,4,3,1,4,0,0,4,4,191cd38d0510fbfc5bdf2089b9dc1d2d694498af866b842b8aea0e67be29f7a4
+x86.bignum_cmadd.BIGNUM_CMADD_CORRECT,true,4,3,1,4,0,0,4,4,b99acd9e1eed44425f16b152cffd4f30efa6e1c9951c3f470c0c0d102a3d7df1
 x86.bignum_madd.BIGNUM_MADD_CORRECT,true,1,12,6,13,5,0,1,18,5ab4af32855bb6578bacb79deb97e6218124d2c5273f4aa017b6de3232a290f8
