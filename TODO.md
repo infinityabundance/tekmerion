@@ -24149,15 +24149,23 @@ verified before this intake is `7f3d228` (XCII.684); coverage is 279/898
   suite 117/117, `--check` ok, receipt_lint 0 offenders. Receipt
   `research/receipts/xcii688-marginal-cost-metric.md`. No hand-typed numbers.
 
-- [ ] **T11.111.4 (P0) Transfer the width-general Montgomery multiplication
-  constructor into production benchmark constructors.** The development corpus
-  montmul widths 4–9 are kernel-checked (XCII.632–638) and the shared library is
-  committed; move the mechanism into the production emitter/constructor path for
-  a benchmark Montgomery multiplication row (or produce an exact shape-tested
-  blocker), with unmodified official evaluator + replay + ledger admission if a
-  row passes, and no human-proof consultation (decision 0002). *Acceptance:*
-  either an admitted row with full evidence, or a named, tested constructor
-  refusal at the exact missing relation; receipt.
+- [x] **T11.111.4 (P0) Transfer the width-general Montgomery multiplication
+  constructor into production benchmark constructors.** Done XCII.694 as
+  outcome **(B)** (named, tested refusal classification; no admitted row):
+  `research/experiments/xcii694/classify_montmul_rows.py` + 9 tests
+  deterministically classify all **80** unsupported production rows with
+  `op in {montmul,montsqr,amontmul,amontsqr}` (ARM 58 / x86 22) from public
+  queries+objects and the frozen emitter: 0 emit, 8 held-out policy refusals
+  (`guard-held-out:sm2`), 72 named structural/parse/close refusals across 12
+  tokens; 12 decoded plans all `montgomery-karatsuba` refused as
+  `montgomery-core-theorem-cheated`; 68 never reach a `MontPlan`; no dev-shape
+  match (`dev_shape_matches=0`, `same_shape_kernel_constructor_true=0`). Next
+  constructor needs Karatsuba product split/sign-magnitude lift, modulus-constant
+  propagation/`n'` rotation, typed `NatAMontSqr` close, or variable-length
+  dynamic-modulus induction. No source hack, no kernel run, no coverage claim;
+  outputs `classification.json`/`.csv`, checks `check=ok rows=80`, Python
+  117/117, receipt_lint 0, proof tree locked/exposure 0. Receipt
+  `research/receipts/xcii694-montmul-production-transfer.md`.
 
 - [x] **T11.111.5 (P1) Cross-algorithm proof-producing semantic normalisation
   and certified state-transition calculus.** Done XCII.690: new

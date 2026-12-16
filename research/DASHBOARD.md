@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline); T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1910 open items in `TODO.md` (89 in review-intake sections; 3 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1909 open items in `TODO.md` (88 in review-intake sections; 2 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -90,7 +90,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 3 | 1 | 1 | 0 | 0 | 3 |
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 1 | 0 | 0 | 0 | 0 | 1 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
+| T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 1 | 0 | 0 | 0 | 0 | 1 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -102,12 +102,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.108.5 (P1; [ ] todo)** Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record
   - **Acceptance:** `PREFLIGHT OK`, jailed CSV, spend record, receipt; no relaxation of blindness claims.
-  - **Latest progress:** None recorded in the open item.
-
-#### T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)
-
-- **T11.111.4 (P0; [ ] todo)** Transfer the width-general Montgomery multiplication constructor into production benchmark constructors. The development corpus montmul widths 4–9 are kernel-checked (XCII.632–638) and the shared library is committed; move the
-  - **Acceptance:** either an admitted row with full evidence, or a named, tested constructor refusal at the exact missing relation; receipt.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships

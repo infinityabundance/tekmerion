@@ -589,18 +589,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record"
-      },
-      {
-        "acceptance": "either an admitted row with full evidence, or a named, tested constructor refusal at the exact missing relation; receipt.",
-        "id": "T11.111.4",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Transfer the width-general Montgomery multiplication constructor into production benchmark constructors. The development corpus montmul widths 4–9 are kernel-checked (XCII.632–638) and the shared library is committed; move the"
       }
     ],
     "current_window": [
@@ -813,13 +801,13 @@
         "blocked": 0,
         "heading": "T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)",
         "in_progress": 0,
-        "open": 2,
-        "p0": 1,
+        "open": 1,
+        "p0": 0,
         "p1": 0,
-        "todo": 2
+        "todo": 1
       }
     ],
-    "open_items_in_review_intakes": 89,
+    "open_items_in_review_intakes": 88,
     "priority_ordering": {
       "items": [
         {
@@ -924,6 +912,6 @@
     },
     "source": "TODO.md",
     "total_items": 3297,
-    "total_open_items": 1910
+    "total_open_items": 1909
   }
 }
