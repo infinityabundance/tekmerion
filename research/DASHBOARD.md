@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry); T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline); T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1916 open items in `TODO.md` (95 in review-intake sections; 11 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1911 open items in `TODO.md` (90 in review-intake sections; 6 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -88,7 +88,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 4 | 1 | 2 | 0 | 0 | 4 |
-| T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 8 | 4 | 3 | 0 | 0 | 8 |
+| T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 3 | 1 | 1 | 0 | 0 | 3 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -116,32 +116,12 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)
 
-- **T11.109.9 (P0; [ ] todo)** Close the x86 deamont `DISCH_TAC` residual. The three reserve2 x86 `deamont` answers emitted by the frozen Montgomery-reduction constructor fail at `DISCH_TAC` in the kernel. Diagnose the decoded deamont object/statement shape (without reading human proofs; use failure output and obstruction witnesses) and extend the constructor generally; re-run the three spent reserve targets as development diagnostics (they are already spent) and report kernel outcomes honestly
-  - **Acceptance:** kernel `status=checked` for one or more or a precise named missing relation; no coverage claim until official evaluator/admissibility; receipt.
+- **T11.109.10 (P0; [ ] todo)** Admit the three closed x86 deamont reserve2 rows. Run the unmodified official evaluator and dependency-closed replay for `x86.bignum_deamont_p256_alt`, `x86.bignum_deamont_p384` and `x86.bignum_deamont_p384_alt` through the sanctioned XCII.668/649 procedure, with honest construction records (development-exposed, human proof not consulted, reserve2 spent diagnostics), census/evidence refresh and dashboard/CLAIMS regeneration
+  - **Acceptance:** official evaluator OK, replay PASS mask 1,2,3; ledger moves 276→279 if all pass; tests green; no hand edits to ledger cells.
   - **Latest progress:** None recorded in the open item.
 
 - **T11.109.2 (P1; [ ] todo)** Widen the held-out cmadd operator populations. The fresh held-out evidence is schedule reordering only (20/20); register permutations 5/5 and substitution 1/1 are development-exposed because the exhaustive sets were used in XCII.655. Widen register permutation to all allocatable registers and substitution to a larger catalogue of equivalent forms (`lea`/`add`, `xor`/`mov 0`, `sub`/`neg`+`add`, `test`/`and`), generate fresh-seed populations, and report kernel-checked rates under a frozen engine
   - **Acceptance:** fresh per-operator populations and verdict table; no coverage or synthesis claim.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.109.3 (P0; [ ] todo)** Record the montmul width 4–8 verdict lines and memory scaling. XCII.637/638 receipts give full verdict fields only for width 9; extract and record the verbatim `===VERDICT===` lines (object-bound) for all widths 4–9 and the measured peak-memory curve,
-  - **Acceptance:** receipt with verbatim verdict lines and memory table; scaling follow-up item.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.109.4 (P0; [ ] todo)** Fill the two literature-sweep gaps. Record, with a verified primary source, the s2n-bignum-bench baseline result (reported as 0 of the 864 functional-correctness tasks solved by the original baselines; check v1.1/newer results), and the October Anthropic/Theorem RISC-V assembly verification work (239 entry points across 123 libraries checked in Rocq, including its stated gaps: specification validity, trusted base, x86/ARM coverage, provenance). Add to `research/01-PRIOR-ART.md` and `research/04-NOVELTY-REGISTER.md` with URLs/dates and no unverified claim
-  - **Acceptance:** verified-source receipt and register updates.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.109.5 (P0; [ ] todo)** Exposure ledger and constructor-development policy. Record that the XCII.667 shift-cancel decoder was designed with the human p384 proofs open (built-with-consultation), add the standing rule that constructors are developed only from failure output, private corpus and mutated objects, never from human proofs, and update the construction/exposure ledgers accordingly through sanctioned tooling
-  - **Acceptance:** decision record; exposure/construct record updates; validator/checks green.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.109.6 (P1; [ ] todo)** Correct the held-out claims and answer-form accounting. Scope the cmadd held-out claim to reordering; state 20 objects through 12 distinct proof answer files (groups 5/3/2/2). For x86 madd, report the fresh post-fix result separately as 20/20 (not summed with the 16 Part B rechecks) and state 20 objects through 5 distinct canonical proof forms (groups 8/4/3/3/2). Update current README/CHANGELOG/CLAIMS wording and receipts addenda without rewriting historical receipts
-  - **Acceptance:** docs and current claims corrected; tests/dashboard green.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.109.7 (P1; [ ] todo)** Make incomplete evidence records visible as a separate class. The 33 accepted rows with incomplete historical evidence records (246 gaps across 17 components; 231 permanently-unrecorded, 15 policy-superseded, 0 recoverable from stored bytes) must be stated explicitly with their reason classes in the current dashboard/CLAIMS/README so a reader does not assume every accepted row has a complete record
-  - **Acceptance:** generated visibility plus explanation; no historical receipt edits.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships

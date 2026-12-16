@@ -562,8 +562,8 @@
         "title": "Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record"
       },
       {
-        "acceptance": "kernel `status=checked` for one or more or a precise named missing relation; no coverage claim until official evaluator/admissibility; receipt.",
-        "id": "T11.109.9",
+        "acceptance": "official evaluator OK, replay PASS mask 1,2,3; ledger moves 276→279 if all pass; tests green; no hand edits to ledger cells.",
+        "id": "T11.109.10",
         "latest_progress": null,
         "priority": "P0",
         "progress_notes": [],
@@ -571,7 +571,7 @@
         "section": "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
         "status": "todo",
         "status_marker": "[ ]",
-        "title": "Close the x86 deamont `DISCH_TAC` residual. The three reserve2 x86 `deamont` answers emitted by the frozen Montgomery-reduction constructor fail at `DISCH_TAC` in the kernel. Diagnose the decoded deamont object/statement shape (without reading human proofs; use failure output and obstruction witnesses) and extend the constructor generally; re-run the three spent reserve targets as development diagnostics (they are already spent) and report kernel outcomes honestly"
+        "title": "Admit the three closed x86 deamont reserve2 rows. Run the unmodified official evaluator and dependency-closed replay for `x86.bignum_deamont_p256_alt`, `x86.bignum_deamont_p384` and `x86.bignum_deamont_p384_alt` through the sanctioned XCII.668/649 procedure, with honest construction records (development-exposed, human proof not consulted, reserve2 spent diagnostics), census/evidence refresh and dashboard/CLAIMS regeneration"
       },
       {
         "acceptance": "fresh per-operator populations and verdict table; no coverage or synthesis claim.",
@@ -584,66 +584,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Widen the held-out cmadd operator populations. The fresh held-out evidence is schedule reordering only (20/20); register permutations 5/5 and substitution 1/1 are development-exposed because the exhaustive sets were used in XCII.655. Widen register permutation to all allocatable registers and substitution to a larger catalogue of equivalent forms (`lea`/`add`, `xor`/`mov 0`, `sub`/`neg`+`add`, `test`/`and`), generate fresh-seed populations, and report kernel-checked rates under a frozen engine"
-      },
-      {
-        "acceptance": "receipt with verbatim verdict lines and memory table; scaling follow-up item.",
-        "id": "T11.109.3",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Record the montmul width 4–8 verdict lines and memory scaling. XCII.637/638 receipts give full verdict fields only for width 9; extract and record the verbatim `===VERDICT===` lines (object-bound) for all widths 4–9 and the measured peak-memory curve,"
-      },
-      {
-        "acceptance": "verified-source receipt and register updates.",
-        "id": "T11.109.4",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Fill the two literature-sweep gaps. Record, with a verified primary source, the s2n-bignum-bench baseline result (reported as 0 of the 864 functional-correctness tasks solved by the original baselines; check v1.1/newer results), and the October Anthropic/Theorem RISC-V assembly verification work (239 entry points across 123 libraries checked in Rocq, including its stated gaps: specification validity, trusted base, x86/ARM coverage, provenance). Add to `research/01-PRIOR-ART.md` and `research/04-NOVELTY-REGISTER.md` with URLs/dates and no unverified claim"
-      },
-      {
-        "acceptance": "decision record; exposure/construct record updates; validator/checks green.",
-        "id": "T11.109.5",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Exposure ledger and constructor-development policy. Record that the XCII.667 shift-cancel decoder was designed with the human p384 proofs open (built-with-consultation), add the standing rule that constructors are developed only from failure output, private corpus and mutated objects, never from human proofs, and update the construction/exposure ledgers accordingly through sanctioned tooling"
-      },
-      {
-        "acceptance": "docs and current claims corrected; tests/dashboard green.",
-        "id": "T11.109.6",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Correct the held-out claims and answer-form accounting. Scope the cmadd held-out claim to reordering; state 20 objects through 12 distinct proof answer files (groups 5/3/2/2). For x86 madd, report the fresh post-fix result separately as 20/20 (not summed with the 16 Part B rechecks) and state 20 objects through 5 distinct canonical proof forms (groups 8/4/3/3/2). Update current README/CHANGELOG/CLAIMS wording and receipts addenda without rewriting historical receipts"
-      },
-      {
-        "acceptance": "generated visibility plus explanation; no historical receipt edits.",
-        "id": "T11.109.7",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Make incomplete evidence records visible as a separate class. The 33 accepted rows with incomplete historical evidence records (246 gaps across 17 components; 231 permanently-unrecorded, 15 policy-superseded, 0 recoverable from stored bytes) must be stated explicitly with their reason classes in the current dashboard/CLAIMS/README so a reader does not assume every accepted row has a complete record"
       }
     ],
     "current_window": [
@@ -849,13 +789,13 @@
         "blocked": 0,
         "heading": "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
         "in_progress": 0,
-        "open": 8,
-        "p0": 4,
-        "p1": 3,
-        "todo": 8
+        "open": 3,
+        "p0": 1,
+        "p1": 1,
+        "todo": 3
       }
     ],
-    "open_items_in_review_intakes": 95,
+    "open_items_in_review_intakes": 90,
     "priority_ordering": {
       "items": [
         {
@@ -959,7 +899,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md",
-    "total_items": 3285,
-    "total_open_items": 1916
+    "total_items": 3286,
+    "total_open_items": 1911
   }
 }

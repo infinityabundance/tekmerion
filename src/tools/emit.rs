@@ -3844,6 +3844,11 @@ struct MontReductionPlan {
     /// `--mode partial` candidate answers keep their byte-for-byte goldens while
     /// the judged answer is the certified recurrence.
     use_recurrence: bool,
+    /// Whether the parsed postcondition carries no `operand < modulus` guard.
+    /// A guarded statement keeps the historical guarded close (byte-identical);
+    /// an unguarded one cannot discharge `DISCH_TAC` or `operand < modulus`, so
+    /// the constructor uses the structurally decoded unguarded close instead.
+    unguarded: bool,
 }
 
 /// A decoded x86 shift-add fold whose product low word cancels the
@@ -4581,9 +4586,12 @@ fn plan_mont_reduction(
             steps.get(executed).map(|s| s.mnemonic.clone())
         ));
     }
-    let input = parse_spec(query)
-        .ok()
-        .and_then(|spec| spec.inputs.into_iter().next());
+    let parsed_spec = parse_spec(query).ok();
+    let unguarded = parsed_spec
+        .as_ref()
+        .map(|spec| spec.guard.is_empty())
+        .unwrap_or(false);
+    let input = parsed_spec.and_then(|spec| spec.inputs.into_iter().next());
     let (input_pointer, input_digits) = input
         .map(|i| (i.pointer, i.digits))
         .unwrap_or_else(|| ("x".to_string(), limbs));
@@ -4621,6 +4629,7 @@ fn plan_mont_reduction(
         x86_neg,
         x86_cmov,
         use_recurrence,
+        unguarded,
     })
 }
 
@@ -4829,7 +4838,36 @@ CONJ_TAC THENL [BOUNDER_TAC[]; REAL_INTEGER_TAC]"
     )
 }
 
+/// The unguarded x86 Montgomery-reduction close.  The decoded statement has no
+/// `operand < modulus` premise, so neither the historical `DISCH_TAC` nor the
+/// guarded close's `UNDISCH_TAC` is available.  The unguarded shape is read from
+/// the decoded plan (a `cmov` final select versus the mask/carry correction
+/// chain); the modulus, factor exponent and operand are substituted from the
+/// parsed query, never from a task id or literal.
+fn mont_reduction_close_unguarded(plan: &MontReductionPlan) -> String {
+    let m = &plan.modulus;
+    let f = plan.factor_bits.to_string();
+    let a = &plan.operand;
+    if plan.x86_cmov > 0 {
+        return MONT_UNGUARDED_CONDITIONAL_TACTIC
+            .replace("@M@", m)
+            .replace("@F@", &f)
+            .replace("@A@", a);
+    }
+    let b = format!("(t < {m} /\\ (2 EXP {f} * t == {a}) (mod {m}))");
+    let q = format!("(t = (inverse_mod {m} (2 EXP {f}) * {a}) MOD {m})");
+    MONT_UNGUARDED_MASK_TACTIC
+        .replace("@B@", &b)
+        .replace("@Q@", &q)
+        .replace("@M@", m)
+        .replace("@F@", &f)
+        .replace("@A@", a)
+}
+
 fn mont_reduction_close(plan: &MontReductionPlan) -> String {
+    if plan.unguarded && plan.arch == "x86" {
+        return mont_reduction_close_unguarded(plan);
+    }
     if let Some(fold) = &plan.shift_fold {
         return mont_shift_fold_close(plan, fold);
     }
@@ -5299,6 +5337,689 @@ fn mont_pin_proofs(pins: &[MontPin]) -> String {
     )
 }
 
+/// The unguarded x86 mask-carry close (final conditional subtraction decoded as
+/// an add-c carry chain).  The tactic derives the two final-correction
+/// identities from the decoded accumulator equations, proves the output bound,
+/// and reduces the congruence to the pre-correction value before the existing
+/// `DECARRY_RULE`/`REAL_INTEGER_TAC` congruence machinery.  The modulus, factor
+/// exponent and operand are substituted from the parsed query.
+const MONT_UNGUARDED_MASK_TACTIC: &str = r###"(let mask_val = prove
+ (`(!p x:int64. &(val(word_and x (word_neg (word(bitval p))))):real = &(val x) * &(bitval p)) /\
+   (!p x:int64. &(val(word_and (word_neg (word(bitval p))) x)):real = &(val x) * &(bitval p))`,
+  REPEAT STRIP_TAC THEN BOOL_CASES_TAC `p:bool` THEN
+  ASM_REWRITE_TAC[WORD_AND_MASK; COND_CLAUSES; VAL_WORD_0;
+                  BITVAL_CLAUSES; REAL_MUL_RZERO; REAL_MUL_RID]) in
+let one_real = `&1:real` in
+let zero_real = `&0:real` in
+let valc = `val:int64->num` in
+let bitvalc = `bitval:bool->num` in
+let ron = `real_of_num:num->real` in
+let rop_add = `(+):real->real->real` in
+let rop_mul = `(*):real->real->real` in
+let rop_sub = `(-):real->real->real` in
+let rop_div = `(/):real->real->real` in
+let rop_lt = `(<):real->real->bool` in
+let rop_le = `(<=):real->real->bool` in
+let is_named n t = is_comb t && is_const (rator t) &&
+  fst(dest_const (rator t)) = n in
+let is_val_app t = is_named "val" t in
+let is_bitval_app t = is_named "bitval" t in
+let valword_conv tm =
+  if is_named "val" tm && frees (rand tm) = [] then
+    let th = REWRITE_CONV[VAL_WORD; DIMINDEX_64] tm in
+    CONV_RULE (RAND_CONV NUM_REDUCE_CONV) th
+  else REFL tm in
+let ground_conv tm =
+  if frees tm <> [] then REFL tm
+  else if type_of tm = `:real` then
+    (try REAL_RAT_REDUCE_CONV tm with _ -> REFL tm)
+  else if type_of tm = `:num` then
+    (try NUM_REDUCE_CONV tm with _ -> REFL tm)
+  else REFL tm in
+let base_conv tm =
+  let th = (try valword_conv tm with _ -> REFL tm) in
+  let tm' = rhs (concl th) in
+  let th2 = (try ground_conv tm' with _ -> REFL tm') in
+  TRANS th th2 in
+let norm_conv = DEPTH_CONV (CHANGED_CONV base_conv) in
+let reduce_ground t = rand (concl (norm_conv t)) in
+let gadd a b = reduce_ground (mk_binop rop_add a b) in
+let gmul a b = reduce_ground (mk_binop rop_mul a b) in
+let norm_eq th =
+  let th1 = REWRITE_RULE[mask_val] th in
+  let th2 = CONV_RULE norm_conv th1 in
+  REWRITE_RULE[REAL_MUL_LID; REAL_MUL_RID; REAL_ADD_LID; REAL_ADD_RID;
+               REAL_MUL_LZERO; REAL_MUL_RZERO] th2 in
+let rec split_add t =
+  if is_binop rop_add t then
+    let (x,y) = dest_binop rop_add t in split_add x @ split_add y
+  else [t] in
+let mk_rsum ts =
+  match ts with
+  | [] -> zero_real
+  | t::rest -> List.fold_left (fun acc x -> mk_binop rop_add acc x) t rest in
+let rec contains_tm tm target =
+  if aconv tm target then true
+  else if is_comb tm then
+    contains_tm (rator tm) target || contains_tm (rand tm) target
+  else false in
+let contains_val_word th w =
+  contains_tm (concl th) (mk_comb(valc, w)) in
+let is_real_eq_th th =
+  (try is_eq (concl th) && type_of (lhand (concl th)) = `:real`
+   with _ -> false) in
+let bitval_var_of_real t =
+  if is_comb t && is_named "real_of_num" t then
+    let a = rand t in
+    if is_bitval_app a then Some (rand a) else None
+  else None in
+let val_word_exact t =
+  if is_comb t && is_named "real_of_num" t then
+    let a = rand t in
+    if is_val_app a then Some (rand a) else None
+  else None in
+let parse_bitval_term t =
+  match bitval_var_of_real t with
+  | Some b -> (one_real, b, t)
+  | None ->
+      if is_binop rop_mul t then
+        let (x,y) = dest_binop rop_mul t in
+        (match bitval_var_of_real x with
+         | Some b when frees y = [] -> (y, b, t)
+         | _ ->
+             (match bitval_var_of_real y with
+              | Some b when frees x = [] -> (x, b, t)
+              | _ -> failwith "not_bitval_term"))
+      else failwith "not_bitval_term" in
+let rec val_atoms t =
+  if is_val_app t then
+    let arg = rand t in
+    if is_cond arg then
+      let (_,(x,y)) = dest_cond arg in
+      mk_comb(rator t, x) :: mk_comb(rator t, y) ::
+        (val_atoms x @ val_atoms y)
+    else t :: val_atoms arg
+  else if is_comb t then val_atoms (rator t) @ val_atoms (rand t)
+  else [] in
+let uniq l = rev_itlist (fun t acc ->
+  if exists (aconv t) acc then acc else t::acc) l [] in
+let lterm_val_word t =
+  match uniq (val_atoms t) with
+  | [va] -> Some (rand va)
+  | _ -> None in
+let rec repl_val t oldw neww =
+  if is_comb t && is_named "val" t && aconv (rand t) oldw then
+    mk_comb(rator t, neww)
+  else if is_comb t then
+    mk_comb(repl_val (rator t) oldw neww, repl_val (rand t) oldw neww)
+  else t in
+let lterm_weight t =
+  if val_word_exact t <> None then one_real
+  else if is_binop rop_mul t then
+    let (x,y) = dest_binop rop_mul t in
+    if lterm_val_word x = None then x
+    else if lterm_val_word y = None then y
+    else failwith "lterm_weight"
+  else failwith "lterm_weight" in
+let bitval_real bv = mk_comb(ron, mk_comb(bitvalc, bv)) in
+let parse_out_raw th target_out =
+  let c = concl th in
+  let (lhs0,rhs0) = dest_eq c in
+  let lts = split_add lhs0 and rts = split_add rhs0 in
+  let lhs_has_out = exists (fun t -> match val_word_exact t with
+      Some w -> aconv w target_out | None -> false) lts in
+  let (lts,rts,th) =
+    if lhs_has_out then (lts,rts,th) else (rts,lts,SYM th) in
+  let vl = List.filter (fun t -> match val_word_exact t with
+      Some w -> aconv w target_out | None -> false) lts in
+  if List.length vl <> 1 then failwith "out_lhs_val";
+  let lhs_others = List.filter (fun t -> not (aconv t (hd vl))) lts in
+  if List.length lhs_others <> 1 then failwith "out_lhs_carry";
+  let (coeff_out, cvar_out, _) = parse_bitval_term (hd lhs_others) in
+  let vus = List.filter (fun t -> val_word_exact t <> None) rts in
+  if List.length vus <> 1 then failwith "out_rhs_val";
+  let u_word = match val_word_exact (hd vus) with Some w -> w | None -> failwith "" in
+  let rhs_others = List.filter (fun t -> not (aconv t (hd vus))) rts in
+  let bits = ref [] and consts = ref [] in
+  List.iter (fun t ->
+    (try let (co,var,tm) = parse_bitval_term t in bits := (co,var,tm) :: !bits
+     with _ ->
+       if frees t = [] then consts := t :: !consts
+       else failwith "out_rhs_term")) rhs_others;
+  (u_word, coeff_out, cvar_out, List.rev !bits, List.rev !consts, th) in
+let parse_add_raw th u_word =
+  let c = concl th in
+  let (lhs0,rhs0) = dest_eq c in
+  let side_has_u ts u =
+    List.length (List.filter (fun t ->
+      match val_word_exact t with Some w -> aconv w u | None -> false) ts) = 1 in
+  let (side_u, side_res, th) =
+    if side_has_u (split_add rhs0) u_word then
+      (split_add rhs0, split_add lhs0, th)
+    else if side_has_u (split_add lhs0) u_word then
+      (split_add lhs0, split_add rhs0, SYM th)
+    else failwith "add_no_u" in
+  let vus = List.filter (fun t -> match val_word_exact t with
+      Some w -> aconv w u_word | None -> false) side_u in
+  if List.length vus <> 1 then failwith "add_u_count";
+  let u_terms = List.filter (fun t -> not (aconv t (hd vus))) side_u in
+  let consts = ref [] and prev = ref None in
+  List.iter (fun t ->
+    (try
+      let (co,var,tm) = parse_bitval_term t in
+      if not (aconv (reduce_ground co) one_real) then failwith "add_prev_coeff";
+      if !prev <> None then failwith "add_two_prev";
+      prev := Some (var, tm)
+    with Failure s when s = "not_bitval_term" ->
+      if frees t = [] then consts := t :: !consts
+      else failwith "add_u_term")
+    ) u_terms;
+  if List.length side_res <> 2 then failwith "add_res_arity";
+  let vs = List.filter (fun t -> val_word_exact t <> None) side_res in
+  if List.length vs <> 1 then failwith "add_res_val";
+  let result_w = match val_word_exact (hd vs) with Some w -> w | None -> failwith "" in
+  let resid = List.filter (fun t -> not (aconv t (hd vs))) side_res in
+  if List.length resid <> 1 then failwith "add_res_carry";
+  let (coeff_out, cvar_out, _) = parse_bitval_term (hd resid) in
+  (u_word, result_w, coeff_out, cvar_out, !prev, List.rev !consts, th) in
+let low_rule = prove
+ (`!x y z:real. x + y = z ==> y = z - x`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN ASM_REAL_ARITH_TAC) in
+let rec bitval_apps t =
+  if is_bitval_app t then [t]
+  else if is_comb t then bitval_apps (rator t) @ bitval_apps (rand t)
+  else [] in
+let rec cond_atoms t =
+  if is_cond t then
+    let (c,(x,y)) = dest_cond t in
+    c :: (cond_atoms x @ cond_atoms y)
+  else if is_comb t then cond_atoms (rator t) @ cond_atoms (rand t)
+  else [] in
+let flatmap f l = List.concat (List.map f l) in
+let case_eqs_for conds asl2 =
+  List.fold_right (fun c acc ->
+    let negc = mk_neg c in
+    let found =
+      try Some (hd (List.filter (fun (_,th) -> concl th = c) asl2))
+      with Failure _ ->
+        (try Some (hd (List.filter (fun (_,th) -> concl th = negc) asl2))
+         with Failure _ -> None) in
+    match found with
+    | None -> acc
+    | Some (_,th) ->
+        if concl th = c then EQT_INTRO th :: acc else EQF_INTRO th :: acc)
+    conds [] in
+let select_for s asl =
+  let in_s t = exists (aconv t) s in
+  let sel0 = List.filter (fun (_,th) ->
+      is_real_eq_th th &&
+      exists in_s (val_atoms (lhand (concl th)))) asl in
+  let rec close_sel sel =
+    let labels = List.map fst sel in
+    let bts = uniq (flatmap (fun (_,th) -> bitval_apps (concl th)) sel) in
+    let extra = List.filter (fun (lab,th) ->
+        not (List.mem lab labels) && is_real_eq_th th &&
+        let lbts = bitval_apps (lhand (concl th)) in
+        exists (fun bt -> exists (aconv bt) bts) lbts) asl in
+    if extra = [] then sel else close_sel (sel @ extra) in
+  close_sel sel0 in
+let find_norm_real_eqs asl pred =
+  List.filter (fun (_,th) -> is_real_eq_th th && pred th) asl in
+let chain_state = ref None in
+let lt_tac g =
+  let (asl,w) = g in
+  let (goal_lhs, p_real) = dest_binop rop_lt w in
+  let lterms = split_add goal_lhs in
+  let info_list = List.mapi (fun i t ->
+    match lterm_val_word t with
+    | Some ow -> (ow, reduce_ground (lterm_weight t), t)
+    | None -> failwith "goal_limb") lterms in
+  let nlimb = List.length info_list in
+  if nlimb = 0 then failwith "goal_limbs_zero";
+  let out_words = List.map (fun (ow,wt,t) -> ow) info_list in
+  let weights = List.map (fun (ow,wt,t) -> wt) info_list in
+  let parse_out_word ow =
+    let cands = find_norm_real_eqs asl (fun th -> contains_val_word th ow) in
+    let parsed = List.map (fun (_,th) ->
+      (try let thn = norm_eq th in Some (parse_out_raw thn ow)
+       with _ -> None)) cands in
+    List.filter_map (fun x -> x) parsed in
+  let out_raw0 = parse_out_word (List.nth out_words 0) in
+  let limb0_cands = List.filter (fun (_,_,_,bits,consts,_) ->
+      List.length bits = 1 && consts = []) out_raw0 in
+  if List.length limb0_cands <> 1 then failwith "out_limb0_ambig";
+  let (_,_,_,bits0,_,th0) = hd limb0_cands in
+  let (c0, bvar, _) = hd bits0 in
+  let bval = bitval_real bvar in
+  let out_infos = List.mapi (fun i ow ->
+      if i = 0 then
+        let (uword, co, cvar, bits, consts, th) = hd limb0_cands in
+        (ow, List.nth weights i, uword, co, cvar, Some c0, None, th)
+      else
+        let cands = parse_out_word ow in
+        let good = List.filter (fun (uword,co,cvar,bits,consts,th) ->
+          consts = [] &&
+          let bbits = List.filter (fun (_,v,_) -> aconv v bvar) bits in
+          let obits = List.filter (fun (_,v,_) -> not (aconv v bvar)) bits in
+          List.length bbits <= 1 && List.length obits <= 1 &&
+          (match obits with
+           | [] -> true
+           | [(c,v,_)] -> aconv (reduce_ground c) one_real
+           | _ -> false)) cands in
+        if List.length good <> 1 then failwith "out_limb_ambig";
+        let (uword, co, cvar, bits, _, th) = hd good in
+        let bbits = List.filter (fun (_,v,_) -> aconv v bvar) bits in
+        let obits = List.filter (fun (_,v,_) -> not (aconv v bvar)) bits in
+        let mask = match bbits with
+          | [] -> None
+          | [(coef,_,_)] -> Some coef
+          | _ -> failwith "mask_count" in
+        let prev = match obits with
+          | [] -> None
+          | [(c,v,tm)] -> Some (v, tm)
+          | _ -> failwith "prev_count" in
+        (ow, List.nth weights i, uword, co, cvar, mask, prev, th)
+    ) out_words in
+  let parse_add_word uword =
+    let cands = find_norm_real_eqs asl (fun th -> contains_val_word th uword) in
+    let parsed = List.map (fun (_,th) ->
+      (try let thn = norm_eq th in Some (parse_add_raw thn uword)
+       with _ -> None)) cands in
+    List.filter_map (fun x -> x) parsed in
+  let add_chain = ref [] in
+  let expected = ref bvar in
+  let ok = ref true in
+  for i = nlimb - 1 downto 0 do
+    let ow = List.nth out_words i in
+    let uword = let (_,_,uw,_,_,_,_,_) = List.nth out_infos i in uw in
+    let cands = parse_add_word uword in
+    let good = List.filter (fun (u_word,result_w,co,cvar,prev,consts,th) ->
+      aconv u_word uword && aconv cvar !expected) cands in
+    if List.length good <> 1 then begin
+      ok := false
+    end else begin
+      let (_,result_w,co,cvar,prev,consts,th) = hd good in
+      add_chain := (i, result_w, co, cvar, prev, consts, th) :: !add_chain;
+      (match prev with Some (pv,_) -> expected := pv | None -> ())
+    end
+  done;
+  if not !ok then failwith "add_chain";
+  let add_list = !add_chain in
+  if List.length add_list <> nlimb then failwith "add_len";
+  (* Build E1/E2 terms *)
+  let lterm_arr = Array.of_list lterms in
+  let out_arr = Array.of_list out_infos in
+  let add_arr = Array.of_list add_list in
+  let u_exprs = Array.init nlimb (fun i ->
+    let (ow,wt,uw,_,_,_,_,_) = out_arr.(i) in
+    repl_val lterm_arr.(i) ow uw) in
+  let u_expr = mk_rsum (Array.to_list u_exprs) in
+  let c_coeffs = Array.init nlimb (fun i ->
+    let (_,wt,_,_,_,mask,_,_) = out_arr.(i) in
+    match mask with None -> zero_real | Some co -> gmul wt co) in
+  let c_term = Array.fold_left gadd zero_real c_coeffs in
+  let (_,wt_last,_,co_last,cvar_last,_,_,_) = out_arr.(nlimb-1) in
+  let pow2_out = gmul wt_last co_last in
+  let c_last_val = bitval_real cvar_last in
+  let e1_lhs = mk_binop rop_add goal_lhs (mk_binop rop_mul pow2_out c_last_val) in
+  let e1_rhs = mk_binop rop_add u_expr (mk_binop rop_mul c_term bval) in
+  let e1_tm = mk_eq(e1_lhs, e1_rhs) in
+  let e1_eq_ths = List.map (fun i ->
+    let (_,_,_,_,_,_,_,th) = out_arr.(i) in th) (List.init nlimb (fun i -> i)) in
+  let derive_eq eq_ths target =
+    let conjs = end_itlist (fun a b -> CONJ a b) eq_ths in
+    let imp_tm = mk_imp(concl conjs, target) in
+    let imp_th = prove(imp_tm, fun gg ->
+      DISCH_THEN(fun th ->
+        EVERY (List.map MP_TAC (CONJUNCTS th)) THEN
+        REAL_ARITH_TAC) gg) in
+    MP imp_th conjs in
+  let e1_th = derive_eq e1_eq_ths e1_tm in
+  let w_expr = mk_rsum (Array.to_list (Array.init nlimb (fun i ->
+    let (ow,_,_,_,_,_,_,_) = out_arr.(i) in
+    let (_,result_w,_,_,_,_,_) = add_arr.(i) in
+    repl_val lterm_arr.(i) ow result_w))) in
+  let madd = Array.fold_left gadd zero_real (Array.init nlimb (fun i ->
+    let (_,wt,_,_,_,_,_,_) = out_arr.(i) in
+    let (_,_,_,_,_,consts,_) = add_arr.(i) in
+    gmul wt (mk_rsum consts))) in
+  let (_,wt_last_a,_,_,_,_,_,_) = out_arr.(nlimb-1) in
+  let (_,_,co_last_a,_,_,_,_) = add_arr.(nlimb-1) in
+  let pow2_add = gmul wt_last_a co_last_a in
+  let e2_lhs = mk_binop rop_add w_expr (mk_binop rop_mul pow2_add bval) in
+  let e2_rhs = mk_binop rop_add u_expr madd in
+  let e2_tm = mk_eq(e2_lhs, e2_rhs) in
+  let e2_eq_ths = List.map (fun i ->
+    let (_,_,_,_,_,_,th) = add_arr.(i) in th) (List.init nlimb (fun i -> i)) in
+  if not (aconv madd c_term) then
+    failwith ("Madd_ne_C: " ^ string_of_term madd ^ " vs " ^ string_of_term c_term);
+  if not (aconv pow2_out pow2_add) then failwith "pow2_mismatch";
+  let pow2_expected = reduce_ground (mk_comb(mk_comb(`(pow):real->num->real`, `&2:real`), mk_small_numeral @F@)) in
+  if not (aconv pow2_out pow2_expected) then
+    failwith ("pow2_bad: " ^ string_of_term pow2_out ^ " vs " ^ string_of_term pow2_expected);
+  let e2_th = derive_eq e2_eq_ths e2_tm in
+  (* ground relations *)
+  let p_num = rand p_real in
+  if not (is_comb p_real && is_named "real_of_num" p_real) then failwith "p_real_not_num";
+  if not (is_comb c_term && is_named "real_of_num" c_term) then failwith "C_not_num";
+  let c_plus_p = prove(mk_eq(mk_binop rop_add c_term p_real, pow2_out),
+    REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN
+    REWRITE_TAC[@M@] THEN CONV_TAC NUM_REDUCE_CONV) in
+  let c_lt_p = prove(mk_binop rop_lt c_term p_real,
+    REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN
+    REWRITE_TAC[@M@] THEN CONV_TAC NUM_REDUCE_CONV) in
+  let c_nonneg = prove(mk_binop rop_le zero_real c_term,
+    REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN CONV_TAC NUM_REDUCE_CONV) in
+  let mk_bound_lt expr =
+    prove(mk_binop rop_lt expr pow2_out, BOUNDER_TAC[]) in
+  let mk_bound_nonneg expr =
+    prove(mk_binop rop_le zero_real expr, BOUNDER_TAC[]) in
+  let t_lt = mk_bound_lt goal_lhs in
+  let u_lt = mk_bound_lt u_expr in
+  let w_lt = mk_bound_lt w_expr in
+  let w_nonneg = mk_bound_nonneg w_expr in
+  let arith_lemma = prove(
+    `!T U W C P2 P:real. !(bb:bool) (cc:bool).
+       T + P2 * &(bitval cc) = U + C * &(bitval bb)
+       ==> W + P2 * &(bitval bb) = U + C
+       ==> C + P = P2 ==> C < P ==> &0 <= C
+       ==> T < P2 ==> U < P2 ==> W < P2 ==> &0 <= W
+       ==> T < P`,
+    REPEAT GEN_TAC THEN BOOL_CASES_TAC `bb:bool` THEN
+    BOOL_CASES_TAC `cc:bool` THEN
+    ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN REPEAT STRIP_TAC THEN
+    ASM_REAL_ARITH_TAC) in
+  let inst = ISPECL [goal_lhs; u_expr; w_expr; c_term; pow2_out; p_real;
+                     bvar; cvar_last] arith_lemma in
+  let th = MP inst e1_th in
+  let th = MP th e2_th in
+  let th = MP th c_plus_p in
+  let th = MP th c_lt_p in
+  let th = MP th c_nonneg in
+  let th = MP th t_lt in
+  let th = MP th u_lt in
+  let th = MP th w_lt in
+  let th = MP th w_nonneg in
+  let t_nonneg = prove(mk_binop rop_le zero_real goal_lhs, BOUNDER_TAC[]) in
+  let bit_eq_lemma = prove(
+    `!T U W C P2 P:real. !(bb:bool) (cc:bool).
+       T + P2 * &(bitval cc) = U + C * &(bitval bb)
+       ==> W + P2 * &(bitval bb) = U + C
+       ==> C + P = P2 ==> C < P ==> &0 <= C
+       ==> T < P2 ==> U < P2 ==> W < P2 ==> &0 <= W ==> &0 <= T
+       ==> &(bitval cc) = &(bitval bb)`,
+    REPEAT GEN_TAC THEN BOOL_CASES_TAC `bb:bool` THEN
+    BOOL_CASES_TAC `cc:bool` THEN
+    ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN REPEAT STRIP_TAC THEN
+    ASM_REAL_ARITH_TAC) in
+  let binst = ISPECL [goal_lhs; u_expr; w_expr; c_term; pow2_out; p_real;
+                      bvar; cvar_last] bit_eq_lemma in
+  let bth = MP binst e1_th in
+  let bth = MP bth e2_th in
+  let bth = MP bth c_plus_p in
+  let bth = MP bth c_lt_p in
+  let bth = MP bth c_nonneg in
+  let bth = MP bth t_lt in
+  let bth = MP bth u_lt in
+  let bth = MP bth w_lt in
+  let bth = MP bth w_nonneg in
+  let bth = MP bth t_nonneg in
+  let tadd_lemma = prove(
+    `!(tt:real) (uu:real) (pp:real) (p22:real) (cc:real). !(bb:bool).
+       tt + p22 * &(bitval bb) = uu + cc * &(bitval bb)
+       ==> cc + pp = p22
+       ==> tt + pp * &(bitval bb) = uu`,
+    REPEAT GEN_TAC THEN BOOL_CASES_TAC `bb:bool` THEN
+    ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN STRIP_TAC THEN
+    ASM_REAL_ARITH_TAC) in
+  let e1_bc = REWRITE_RULE[bth] e1_th in
+  let tadd_inst = ISPECL [goal_lhs; u_expr; p_real; pow2_out; c_term; bvar]
+    tadd_lemma in
+  let tadd = MP tadd_inst e1_bc in
+  let tadd = MP tadd c_plus_p in
+  let p_num_real = reduce_ground (mk_binop rop_sub pow2_out c_term) in
+  let p_eq_pnum = prove(mk_eq(p_real, p_num_real),
+    REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN
+    REWRITE_TAC[@M@] THEN CONV_TAC NUM_REDUCE_CONV) in
+  let tadd_th = REWRITE_RULE[p_eq_pnum] tadd in
+  let p_nonzero = prove(mk_neg(mk_eq(p_num_real, zero_real)),
+    REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN CONV_TAC NUM_REDUCE_CONV) in
+  chain_state := Some (goal_lhs, u_expr, bvar, p_num_real, p_nonzero, tadd_th);
+  ACCEPT_TAC th g in
+let cong_tac g =
+  let (t_goal, u_expr, bvar, p_num_real, p_nonzero, tadd_th) =
+    match !chain_state with
+    | Some x -> x
+    | None -> failwith "no_chain_state" in
+  let drop_cong_lemma = prove(
+    `!(tv:real) (uv:real) (av:real) (pv:real) (p2v:real). !(bb:bool).
+       integer(p2v) ==> ~(pv = &0)
+       ==> tv + pv * &(bitval bb) = uv
+       ==> (integer((p2v * tv - av) / pv) <=> integer((p2v * uv - av) / pv))`,
+    REPEAT GEN_TAC THEN REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN `(p2v * uv - av) / pv =
+                  (p2v * tv - av) / pv + p2v * &(bitval bb)`
+      (fun th -> REWRITE_TAC[th]) THENL
+    [ UNDISCH_TAC `~(pv:real = &0)` THEN
+      UNDISCH_TAC `tv + pv * &(bitval bb) = uv` THEN
+      CONV_TAC REAL_FIELD;
+      SUBGOAL_THEN `integer(p2v * &(bitval bb))` ASSUME_TAC THENL
+      [ MATCH_MP_TAC INTEGER_MUL THEN CONJ_TAC THENL
+        [ FIRST_ASSUM ACCEPT_TAC;
+          MATCH_ACCEPT_TAC (SPEC `bitval(bb:bool)` (CONJUNCT1 INTEGER_CLOSED)) ];
+        ASM_SIMP_TAC[INTEGER_ADD_EQ] ] ]) in
+  let all_conds = uniq (cond_atoms (snd g)) in
+  let swap_to_u gg2 =
+    let (asl2,w2) = gg2 in
+    match w2 with
+    | Comb(Const("integer",_), arg) ->
+        let (numer, denom) = dest_binop rop_div arg in
+        let (p2t, a_term) = dest_binop rop_sub numer in
+        let (p2_term, t_term) = dest_binop rop_mul p2t in
+        if not (aconv t_term t_goal) then failwith "cong_t_mismatch";
+        if not (aconv denom p_num_real) then failwith "cong_p_mismatch";
+        let p2_int = prove(mk_comb(`integer:real->bool`, p2_term),
+          REWRITE_TAC[REAL_OF_NUM_CLAUSES] THEN
+          REWRITE_TAC[INTEGER_CLOSED]) in
+        let inst = ISPECL [t_term; u_expr; a_term; denom; p2_term; bvar]
+          drop_cong_lemma in
+        let iff = MP inst p2_int in
+        let iff = MP iff p_nonzero in
+        let iff = MP iff tadd_th in
+        (REWRITE_TAC[iff] THEN
+         ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+         DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+         REAL_INTEGER_TAC) gg2
+    | _ -> failwith "cong_goal_shape" in
+  let after_rw gg =
+    (EXPAND_TAC "@A@" THEN
+     REWRITE_TAC[REAL_CONGRUENCE; GSYM REAL_OF_NUM_CLAUSES; @M@] THEN
+     CONV_TAC(ONCE_DEPTH_CONV REAL_RAT_EQ_CONV) THEN REWRITE_TAC[] THEN
+     CONV_TAC NUM_REDUCE_CONV THEN ASM_REWRITE_TAC[] THEN
+     swap_to_u) gg in
+  let rec split cs =
+    match cs with
+    | [] -> after_rw
+    | c::rest -> ASM_CASES_TAC c THEN split rest in
+  split all_conds g in
+let body =
+  MATCH_MP_TAC(TAUT `(((@B@) ==> (@Q@)) /\ (@B@)) ==> (@Q@)`) THEN
+  CONJ_TAC THENL
+  [ STRIP_TAC THEN CONV_TAC SYM_CONV THEN REWRITE_TAC[MOD_UNIQUE] THEN
+    CONJ_TAC THENL
+    [ ASM_REWRITE_TAC[];
+      FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP(NUMBER_RULE
+       `(e * t == a) (mod p)
+        ==> (e * i == 1) (mod p) ==> (i * a == t) (mod p)`)) THEN
+      REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN
+      REWRITE_TAC[@M@] THEN CONV_TAC NUM_REDUCE_CONV];
+    ALL_TAC ] THEN
+  CONJ_TAC THENL
+  [ REWRITE_TAC[REAL_CONGRUENCE; GSYM REAL_OF_NUM_CLAUSES] THEN lt_tac;
+    cong_tac ] in
+body)
+"###;
+
+/// The unguarded x86 conditional-select close (`cmov` final selection).  The
+/// selected branch is decoded from the condition assumptions and the bound and
+/// congruence are discharged from the accumulator equations; no guard premise
+/// is assumed.  The modulus, factor exponent and operand are substituted from
+/// the parsed query.
+const MONT_UNGUARDED_CONDITIONAL_TACTIC: &str = r###"(let mask_val = prove
+ (`(!p x:int64. &(val(word_and x (word_neg (word(bitval p))))):real = &(val x) * &(bitval p)) /\
+   (!p x:int64. &(val(word_and (word_neg (word(bitval p))) x)):real = &(val x) * &(bitval p))`,
+  REPEAT STRIP_TAC THEN BOOL_CASES_TAC `p:bool` THEN
+  ASM_REWRITE_TAC[WORD_AND_MASK; COND_CLAUSES; VAL_WORD_0;
+                  BITVAL_CLAUSES; REAL_MUL_RZERO; REAL_MUL_RID]) in
+let vub_gen = prove
+ (`&(val(a:N word)):real <= &2 pow dimindex(:N) - &1`,
+  REWRITE_TAC[REAL_LE_SUB_LADD; REAL_OF_NUM_CLAUSES] THEN
+  REWRITE_TAC[ARITH_RULE `a + 1 <= b <=> a < b`; VAL_BOUND]) in
+let bub = prove(`!b. &(bitval b):real <= &1`,
+  REWRITE_TAC[REAL_OF_NUM_LE; BITVAL_BOUND]) in
+let mk_vub a =
+  let th = ISPEC a (GEN_ALL vub_gen) in
+  CONV_RULE (RAND_CONV
+    (LAND_CONV (RAND_CONV (!word_SIZE_CONV) THENC REAL_RAT_POW_CONV) THENC
+     REAL_RAT_SUB_CONV)) th in
+let low_rule = prove
+ (`!x y z:real. x + y = z ==> y = z - x`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN ASM_REAL_ARITH_TAC) in
+let is_named n t = is_comb t && is_const (rator t) &&
+  fst(dest_const (rator t)) = n in
+let is_val_app t = is_named "val" t in
+let is_bitval_app t = is_named "bitval" t in
+let rec val_atoms t =
+  if is_val_app t then
+    let arg = rand t in
+    if is_cond arg then
+      let (_,(x,y)) = dest_cond arg in
+      mk_comb(rator t, x) :: mk_comb(rator t, y) ::
+        (val_atoms x @ val_atoms y)
+    else t :: val_atoms arg
+  else if is_comb t then val_atoms (rator t) @ val_atoms (rand t)
+  else [] in
+let rec cond_atoms t =
+  if is_cond t then
+    let (c,(x,y)) = dest_cond t in
+    c :: (cond_atoms x @ cond_atoms y)
+  else if is_comb t then cond_atoms (rator t) @ cond_atoms (rand t)
+  else [] in
+let rec bitval_apps t =
+  if is_bitval_app t then [t]
+  else if is_comb t then bitval_apps (rator t) @ bitval_apps (rand t)
+  else [] in
+let uniq l = rev_itlist (fun t acc ->
+  if exists (aconv t) acc then acc else t::acc) l [] in
+let flatmap f l = List.concat (List.map f l) in
+let is_real_eq_th th =
+  try is_eq (concl th) && type_of (lhand (concl th)) = `:real`
+  with _ -> false in
+let select_for s asl =
+  let in_s t = exists (aconv t) s in
+  let sel0 = List.filter (fun (_,th) ->
+      is_real_eq_th th &&
+      exists in_s (val_atoms (lhand (concl th)))) asl in
+  let rec close_sel sel =
+    let labels = List.map fst sel in
+    let bts = uniq (flatmap (fun (_,th) -> bitval_apps (concl th)) sel) in
+    let extra = List.filter (fun (lab,th) ->
+        not (List.mem lab labels) && is_real_eq_th th &&
+        let lbts = bitval_apps (lhand (concl th)) in
+        exists (fun bt -> exists (aconv bt) bts) lbts) asl in
+    if extra = [] then sel else close_sel (sel @ extra) in
+  close_sel sel0 in
+let case_eqs_for conds asl2 =
+  List.fold_right (fun c acc ->
+    let negc = mk_neg c in
+    let found =
+      try Some (hd (List.filter (fun (_,th) -> concl th = c) asl2))
+      with Failure _ ->
+        (try Some (hd (List.filter (fun (_,th) -> concl th = negc) asl2))
+         with Failure _ -> None) in
+    match found with
+    | None -> acc
+    | Some (_,th) ->
+        if concl th = c then EQT_INTRO th :: acc else EQF_INTRO th :: acc)
+    conds [] in
+let bounds_for w sel =
+  let thms = flatmap (fun (_,th) -> [concl th]) sel in
+  let vterms = uniq (val_atoms w @ flatmap val_atoms thms) in
+  let bterms = uniq (bitval_apps w @ flatmap bitval_apps thms) in
+  List.map (fun t -> CONJ (SPEC t REAL_POS) (mk_vub (rand t))) vterms @
+  List.map (fun t -> CONJ (SPEC t REAL_POS) (SPEC (rand t) bub)) bterms in
+let lt_tac g =
+  let (asl,w) = g in
+  let s_vals = uniq (val_atoms w) in
+  let sel = select_for s_vals asl in
+  let bounds = bounds_for w sel in
+  let all_ths = List.map snd sel @ bounds in
+  let conds = uniq (cond_atoms w) in
+  let finish g =
+    let (asl2,_) = g in
+    let case_eqs = case_eqs_for conds asl2 in
+    let mps = List.map (fun th -> MP_TAC th) all_ths in
+    EVERY (mps @ [
+      REWRITE_TAC (case_eqs @ [COND_CLAUSES; BITVAL_CLAUSES]);
+      REWRITE_TAC [mask_val; VAL_WORD_BITVAL];
+      REWRITE_TAC [VAL_WORD; DIMINDEX_64; REAL_OF_NUM_POW];
+      CONV_TAC NUM_REDUCE_CONV;
+      REAL_ARITH_TAC ]) g in
+  let rec split_all cs =
+    match cs with
+    | [] -> finish
+    | c::rest -> ASM_CASES_TAC c THEN split_all rest in
+  (split_all conds) g in
+let cong_tac g =
+  let all_conds = uniq (cond_atoms (snd g)) in
+  let after_rw gg =
+    let (asl2,w) = gg in
+    let ceqs = case_eqs_for all_conds asl2 in
+    let s_vals = uniq (val_atoms w) in
+    let sel = select_for s_vals asl2 in
+    let low_rws =
+      List.fold_right (fun (_,th) acc ->
+        let th' = REWRITE_RULE (ceqs @ [BITVAL_CLAUSES; mask_val;
+                   VAL_WORD_BITVAL; VAL_WORD; DIMINDEX_64]) th in
+        let rw = MATCH_MP low_rule th' in
+        rw :: acc) sel [] in
+    (EXPAND_TAC "@A@" THEN
+     REWRITE_TAC[REAL_CONGRUENCE; GSYM REAL_OF_NUM_CLAUSES; @M@] THEN
+     CONV_TAC(ONCE_DEPTH_CONV REAL_RAT_EQ_CONV) THEN REWRITE_TAC[] THEN
+     ONCE_REWRITE_TAC[REAL_ARITH `a:real <= b + c <=> a - c <= b`] THEN
+     CONV_TAC NUM_REDUCE_CONV THEN
+     REWRITE_TAC low_rws THEN
+     REWRITE_TAC[mask_val; VAL_WORD_BITVAL] THEN
+     REWRITE_TAC[VAL_WORD; DIMINDEX_64; REAL_OF_NUM_POW] THEN
+     CONV_TAC NUM_REDUCE_CONV THEN
+     ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DECARRY_RULE) THEN
+     DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+     REAL_INTEGER_TAC) gg in
+  let rec split cs =
+    match cs with
+    | [] -> (fun gg ->
+        let (asl2,_) = gg in
+        let ceqs = case_eqs_for all_conds asl2 in
+        (REWRITE_TAC (ceqs @ [COND_CLAUSES; BITVAL_CLAUSES;
+           mask_val; VAL_WORD_BITVAL; VAL_WORD; DIMINDEX_64]) THEN after_rw) gg)
+    | c::rest -> ASM_CASES_TAC c THEN split rest in
+  split all_conds g in
+MATCH_MP_TAC(TAUT `(((t < @M@ /\ (2 EXP @F@ * t == @A@) (mod @M@)) ==> (t = (inverse_mod @M@ (2 EXP @F@) * @A@) MOD @M@)) /\ (t < @M@ /\ (2 EXP @F@ * t == @A@) (mod @M@))) ==> (t = (inverse_mod @M@ (2 EXP @F@) * @A@) MOD @M@)`) THEN
+CONJ_TAC THENL
+[ STRIP_TAC THEN CONV_TAC SYM_CONV THEN REWRITE_TAC[MOD_UNIQUE] THEN
+  CONJ_TAC THENL
+   [ASM_REWRITE_TAC[];
+    FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP(NUMBER_RULE
+     `(e * t == a) (mod p)
+      ==> (e * i == 1) (mod p) ==> (i * a == t) (mod p)`)) THEN
+    REWRITE_TAC[INVERSE_MOD_RMUL_EQ; COPRIME_REXP; COPRIME_2] THEN
+    REWRITE_TAC[@M@] THEN CONV_TAC NUM_REDUCE_CONV];
+  ALL_TAC ] THEN
+CONJ_TAC THENL
+[ REWRITE_TAC[REAL_CONGRUENCE; GSYM REAL_OF_NUM_CLAUSES; @M@] THEN
+  lt_tac;
+  cong_tac ])"###;
+
 /// The full emitted tactic for a decoded straight-line de-Montgomery fold.
 fn mont_reduction_tactic(plan: &MontReductionPlan, exec: &str) -> String {
     let a = &plan.operand;
@@ -5309,6 +6030,11 @@ fn mont_reduction_tactic(plan: &MontReductionPlan, exec: &str) -> String {
         .as_ref()
         .map(mont_shift_cancel_lemmas)
         .unwrap_or_default();
+    let fin = if plan.unguarded && plan.arch == "x86" {
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n"
+    } else {
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN DISCH_TAC THEN\n"
+    };
     format!(
         "{prefix}MAP_EVERY X_GEN_TAC [`z:int64`; `x:int64`; `{a}:num`; `pc:num`] THEN\n\
 REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES] THEN\n\
@@ -5316,8 +6042,7 @@ DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN\n\
 ENSURES_INIT_TAC \"s0\" THEN\n\
 BIGNUM_DIGITIZE_TAC \"x_\" `bignum_from_memory ({ptr},{digits}) s0` THEN\n\
 {sim} THEN\n\
-ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN DISCH_TAC THEN\n\
-CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
+{fin}CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
 {close}",
         sim = mont_reduction_simulation(plan, exec),
         close = mont_reduction_close(plan),
@@ -41815,6 +42540,7 @@ mod constructive_shape_tests {
             witness_words: None,
             shift_cancel: None,
             use_recurrence: false,
+            unguarded: false,
         };
         let tactic = mont_reduction_tactic(&plan, "BIGNUM_DEMONT_P256_EXEC");
         assert!(
@@ -41850,6 +42576,7 @@ mod constructive_shape_tests {
             witness_words: None,
             shift_cancel: None,
             use_recurrence: false,
+            unguarded: false,
         };
         let neg = base(7, 0);
         let sim = mont_reduction_simulation(&neg, "BIGNUM_DEMONT_P256_ALT_EXEC");
@@ -41899,6 +42626,7 @@ mod constructive_shape_tests {
             witness_words: None,
             shift_cancel: None,
             use_recurrence: false,
+            unguarded: false,
         };
         let bulk_plan = plan("x86", 0, 0);
         assert!(mont_x86_bulk_route(&bulk_plan));
@@ -42066,6 +42794,7 @@ mod constructive_shape_tests {
                 cancel_const: 18_446_744_069_414_584_321,
             }),
             use_recurrence: false,
+            unguarded: false,
         };
         let tactic = mont_reduction_tactic(&plan, "BIGNUM_DEMONT_EXEC");
         assert!(tactic.contains("let swlemma = WORD_RULE"), "{tactic}");

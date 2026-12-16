@@ -23893,7 +23893,7 @@ already closed are marked with their receipts (XCII.661–675). Open asks:
   `xcii678-reserve-classification.md`, `xcii679-reserve2-run.md`,
   `xcii680-reserve2-kernel-check.md`.
 
-- [ ] **T11.109.9 (P0) Close the x86 deamont `DISCH_TAC` residual.** The three
+- [x] **T11.109.9 (P0) Close the x86 deamont `DISCH_TAC` residual.** The three
   reserve2 x86 `deamont` answers emitted by the frozen Montgomery-reduction
   constructor fail at `DISCH_TAC` in the kernel. Diagnose the decoded deamont
   object/statement shape (without reading human proofs; use failure output and
@@ -23902,6 +23902,40 @@ already closed are marked with their receipts (XCII.661–675). Open asks:
   report kernel outcomes honestly. *Acceptance:* kernel `status=checked` for
   one or more or a precise named missing relation; no coverage claim until
   official evaluator/admissibility; receipt.
+
+  **Done (2026-12-16, XCII.681).** Root cause: the deamont statements are
+  unconditional (`z = ... MOD p`, no `a < p ==> ...` guard) while the
+  constructor emitted `DISCH_TAC` and a guarded close. Added decoded
+  `MontReductionPlan::unguarded` from the parsed query and generic unguarded
+  x86 closes (mask/carry and `cmov` variants) parameterised by decoded modulus,
+  factor and operand; guarded/ARM paths unchanged. All three spent reserve2
+  targets now return `===VERDICT=== status=checked` (`hyp=0 frees=0
+  axiom_mask=1,2,3`, object-bound, `===CLOSED===`, `sealed: CHECKED`): p256_alt
+  answer `45fb3622…`/7,323 B, p384 `2a78216c…`/25,817 B, p384_alt
+  `acab67c3…`/25,821 B. Original madd/cmadd and stored demont answers unchanged;
+  30/30 baseline emissions MATCH; tests 18/184/260 pass, clippy clean. No human
+  proof was read. Admission tracked as T11.109.10. Receipt
+  `research/receipts/xcii681-x86-deamont-dis-ch-tac.md`.
+
+**Completed review-intake follow-ups (2026-12-16):** T11.109.3 recorded the
+width 4–8 montmul verdict lines and memory curve in
+`xcii677-montmul-verdicts.md`; T11.109.4 filled the benchmark-baseline and
+Rocq-verification literature gaps in `xcii676-literature-gaps.md`; T11.109.5
+recorded the shift-cancel decoder as built-with-consultation in the exposure
+ledger and added decision 0002 (constructors developed without human proofs);
+T11.109.6 corrected the held-out/reordering and answer-form accounting in
+README/CHANGELOG (`xcii677-claim-corrections.md`); T11.109.7 made the 33
+incomplete evidence rows an explicit class (`xcii677-evidence-gap-visibility.md`).
+
+- [ ] **T11.109.10 (P0) Admit the three closed x86 deamont reserve2 rows.**
+  Run the unmodified official evaluator and dependency-closed replay for
+  `x86.bignum_deamont_p256_alt`, `x86.bignum_deamont_p384` and
+  `x86.bignum_deamont_p384_alt` through the sanctioned XCII.668/649 procedure,
+  with honest construction records (development-exposed, human proof not
+  consulted, reserve2 spent diagnostics), census/evidence refresh and
+  dashboard/CLAIMS regeneration. *Acceptance:* official evaluator OK, replay
+  PASS mask 1,2,3; ledger moves 276→279 if all pass; tests green; no hand edits
+  to ledger cells.
 
 - [ ] **T11.109.2 (P1) Widen the held-out cmadd operator populations.** The
   fresh held-out evidence is schedule reordering only (20/20); register
@@ -23913,7 +23947,7 @@ already closed are marked with their receipts (XCII.661–675). Open asks:
   *Acceptance:* fresh per-operator populations and verdict table; no coverage or
   synthesis claim.
 
-- [ ] **T11.109.3 (P0) Record the montmul width 4–8 verdict lines and memory
+- [x] **T11.109.3 (P0) Record the montmul width 4–8 verdict lines and memory
   scaling.** XCII.637/638 receipts give full verdict fields only for width 9;
   extract and record the verbatim `===VERDICT===` lines (object-bound) for all
   widths 4–9 and the measured peak-memory curve, note the cubic growth risk for
@@ -23921,7 +23955,7 @@ already closed are marked with their receipts (XCII.661–675). Open asks:
   (certificate/tactic scaling rather than uncapped tactic search). *Acceptance:*
   receipt with verbatim verdict lines and memory table; scaling follow-up item.
 
-- [ ] **T11.109.4 (P0) Fill the two literature-sweep gaps.** Record, with a
+- [x] **T11.109.4 (P0) Fill the two literature-sweep gaps.** Record, with a
   verified primary source, the s2n-bignum-bench baseline result (reported as 0
   of the 864 functional-correctness tasks solved by the original baselines; check
   v1.1/newer results), and the October Anthropic/Theorem RISC-V assembly
@@ -23931,7 +23965,7 @@ already closed are marked with their receipts (XCII.661–675). Open asks:
   `research/04-NOVELTY-REGISTER.md` with URLs/dates and no unverified claim.
   *Acceptance:* verified-source receipt and register updates.
 
-- [ ] **T11.109.5 (P0) Exposure ledger and constructor-development policy.** Record
+- [x] **T11.109.5 (P0) Exposure ledger and constructor-development policy.** Record
   that the XCII.667 shift-cancel decoder was designed with the human p384 proofs
   open (built-with-consultation), add the standing rule that constructors are
   developed only from failure output, private corpus and mutated objects, never
@@ -23939,7 +23973,7 @@ already closed are marked with their receipts (XCII.661–675). Open asks:
   through sanctioned tooling. *Acceptance:* decision record; exposure/construct
   record updates; validator/checks green.
 
-- [ ] **T11.109.6 (P1) Correct the held-out claims and answer-form accounting.**
+- [x] **T11.109.6 (P1) Correct the held-out claims and answer-form accounting.**
   Scope the cmadd held-out claim to reordering; state 20 objects through 12
   distinct proof answer files (groups 5/3/2/2). For x86 madd, report the fresh
   post-fix result separately as **20/20** (not summed with the 16 Part B
@@ -23948,7 +23982,7 @@ already closed are marked with their receipts (XCII.661–675). Open asks:
   addenda without rewriting historical receipts. *Acceptance:* docs and current
   claims corrected; tests/dashboard green.
 
-- [ ] **T11.109.7 (P1) Make incomplete evidence records visible as a separate
+- [x] **T11.109.7 (P1) Make incomplete evidence records visible as a separate
   class.** The 33 accepted rows with incomplete historical evidence records
   (246 gaps across 17 components; 231 permanently-unrecorded, 15
   policy-superseded, 0 recoverable from stored bytes) must be stated explicitly
