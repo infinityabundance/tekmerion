@@ -24080,18 +24080,23 @@ verified before this intake is `7f3d228` (XCII.684); coverage is 279/898
   main+tag pushed. Receipts `xcii685-release-0.5.6-prep.md`,
   `xcii686-release-0.5.6.md`.
 
-- [ ] **T11.111.2 (P0) Extend obstruction-directed relationship discovery
-  beyond `x_i = 0`.** XCII.630/XCI.648 discover missing unit relationships
-  (`atom = 0`) from an exact obstruction witness `v`. Add typed candidate
-  classes — equality (`x = y`), affine conservation (`a x + b y = c`), bounds
-  (`l ≤ x ≤ u`), congruence (`x ≡ y (mod m)`), product decomposition
-  (`x y = l + B h`), and inductive recurrence (`s_{i+1} = F(s_i, d_i)`) — with
-  exact verification against the machine semantics/invariants before adoption,
-  obstruction-directed ranking (`r^T v ≠ 0`), a proof-producing derivation or an
-  explicit typed refusal for every non-adopted candidate, a development-corpus
-  instance (e.g. montmul), and tests. *Acceptance:* implemented API + tests +
-  receipt; no conjectured relationship treated as established; no coverage or
-  synthesis claim unless separately admitted.
+- [x] **T11.111.2 (P0) Extend obstruction-directed relationship discovery
+  beyond `x_i = 0`.** Done XCII.687: new
+  `src/tools/arith_derive/relationship_discovery.rs` adds typed
+  `RelationshipClass` (Unit, Equality, AffineConservation, Bounds, Congruence,
+  ProductDecomposition, InductiveRecurrence), typed refusal reasons
+  (`NeedsNonnegativityWitness`, `NeedsQuotientWitness`, `NonlinearTerm`,
+  `UncertifiedRecurrence`, `UnsupportedClass`, `NotEntailed`,
+  `FalseUnderFacts`), an exact `MachineSemantics` verifier and
+  obstruction-directed ranking (`r^T v != 0`), iterative discovery and
+  inclusion-minimal deletion; additive `defect.rs` bridges. Tests
+  `tests/obstruction_relationships.rs` 14/14 (incl. montmul-derived dev-corpus
+  demo digest `8482f5c5…`), focused 210/210, full Rust suite 2,513 passed / 0
+  failed / 9 ignored, clippy rc=0, Python 110/110; census refresh identity-only
+  (279 rows, matches 233/46 unchanged). Race fix for proof-access test unlocks
+  makes the default parallel suite deterministic. Receipt
+  `research/receipts/xcii687-obstruction-relationship-classes.md`. No coverage
+  or synthesis claim.
 
 - [ ] **T11.111.3 (P1) Measure the marginal engineering cost per accepted
   theorem.** From committed receipts/experiments compute a deterministic,
