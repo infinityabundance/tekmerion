@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 276 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 230 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `4374647cf21f7466855bae383f3b979c38eccda76de1e841599da59a16c41c9b` (128 rows); x86 `1a58fd28d0f81e83de89ffc077eee4c45e39fef4d5b9bc7135c1d0d0f71cbfee` (148 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `de86d5fba48f1a280dd3979985e15b114fef319c`; emitter_source_sha256 `a708a28726d4c46aaaaa39d04fd702163d9c73c1c24f8af2285c3a7741e99733` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `dfb89043cbe2f511ba55f67e7c2ebf6dfcf6d9ba4a75a592b5873bb94caf1c81` (128 rows); x86 `9469523cee9268243344060b067bf59a2fec01e5828fa48d88721a3591bdf3ca` (148 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `b0626e7c8df232e274a430653853f944a6f450ab`; emitter_source_sha256 `a36e36b7921cec1b0e1050379f2c5e258b7825dfbf7c3e51d2729838b577dc55` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 

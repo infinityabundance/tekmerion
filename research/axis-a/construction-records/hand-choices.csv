@@ -1,5 +1,5 @@
 task,emitter_reproduces,count,historical_premises,historical_terminal_stitch_facts,derived,no_longer_needed,still_hand_supplied,routine_specific_hand_authored_texts,item_count,record_sha256
-x86.bignum_cmadd.BIGNUM_CMADD_CORRECT,true,4,3,1,4,0,0,4,4,a586fd6d4d2056859fda57f1c4cc7939ed17a18450408cf602280876ac61ad8e
-x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT,true,0,4,2,6,0,0,0,6,6eb8e7ed0f9b5a4cf003d77ad7db2ab659e45626c42c2100b1741347084a9afb
-x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT,true,0,4,2,6,0,0,0,6,0f56b1bf43308b0a0725fcc052ebbbb94586c9cbdea3ad0af085e524f0c9f6cc
-x86.bignum_madd.BIGNUM_MADD_CORRECT,true,1,12,6,13,5,0,1,18,5ab4af32855bb6578bacb79deb97e6218124d2c5273f4aa017b6de3232a290f8
+x86.bignum_cmadd.BIGNUM_CMADD_CORRECT,true,4,3,1,4,0,0,4,4,7c3c366742b8e0537c043e891ae089c3fe9344f336de50785692e5ac58dbb14c
+x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT,true,0,4,2,6,0,0,0,6,d183600edbd4445d7d52c90307983c53c0778b42c0633be7a824551966124e5c
+x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT,true,0,4,2,6,0,0,0,6,bea5555fcb824aef4ee93473a1ac624cf6a8d412fb59d5c22966514a8b1f096d
+x86.bignum_madd.BIGNUM_MADD_CORRECT,true,1,12,6,13,5,0,1,18,a053d127e683d40588a02e5150176c126c9957a26579078f47872584d183af02

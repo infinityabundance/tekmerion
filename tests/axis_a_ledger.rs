@@ -915,7 +915,7 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // The README must carry the generated headline, not the raw measured class.
     let readme = fs::read_to_string(repo().join("README.md")).expect("README.md");
     assert!(
-        readme.contains("122 / 898"),
-        "README must state the generated structural headline (122 / 898)"
+        readme.contains("124 / 898"),
+        "README must state the generated structural headline (124 / 898)"
     );
 }

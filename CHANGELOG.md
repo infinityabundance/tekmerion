@@ -5,6 +5,77 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [0.5.5] - 2026-12-16
+
+Release of the `cmadd` register/span/order genericity work and fresh-seed schedule sweep,
+the decoded x86 `bignum_demont_p384` / `bignum_demont_p384_alt` construction and official
+admissions, and the x86 `bignum_madd` schedule verification/fix with a rebuilt-refrozen
+fresh-seed sweep. Coverage is **276/898 (30.73%) = 232 generated + 44 transplanted** (ARM
+128/463, x86 148/435; provenance **126 structural / 78 ported / 72 mixed**; solver **207
+solver-free / 69 solver-assisted**), with **622 unsupported** and **0 failures/superseded**;
+the separate documented official-evaluator `OK` counter is **275/276** (only the sealed 256th
+row `x86.bignum_madd` is outside it). The two new ledger rows (XCII.668) are
+**development-exposed** and their construction records record **`human_proof_consulted=yes`**.
+All mutation sweeps are development-exposed robustness results under templated/decoded
+routes, not independent synthesis, blind evaluation or a new coverage claim beyond 276/898.
+Receipts `XCII.661`–`XCII.673`.
+
+### `cmadd` genericity and fresh-seed sweeps
+
+- **Register/span/order parametric `cmadd` route (XCII.661–XCII.665).** The route is now
+  register-role parametric, decodes the statement's nonoverlapping code span into a proved
+  span-specific bound helper, and canonicalises schedule order including the XCII.665
+  moved-load fix. The original emitted answer `316f7887…` (249,701 B) is byte-identical. On
+  the XCII.655 held-out population the kernel-checked count moves **2/18 → 18/18** (register
+  5/5, schedule 12/12, substitution 1/1; `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`,
+  object-bound). **Limit:** the emitter route remains **templated** with **4 routine-specific
+  hand-authored texts and 4 decisions**, and the variants are development-exposed; this is
+  mutation robustness, not synthesis or benchmark coverage.
+- **Fresh-seed `cmadd` schedule population (XCII.666).** 20 distinct new schedule-reordering
+  objects (seed 6662) were emitted **20/20** and kernel-checked **20/20** (`hyp=0`,
+  `frees=0`, `axiom_mask=[1,2,3]`, verdict object bound; inner kernel rc=0, expected outer
+  adjudicator `ObjectMismatch` rc=5). **Limit:** development-exposed mutation sweep under the
+  templated route.
+
+### x86 `bignum_demont_p384` and `bignum_demont_p384_alt` (+2 coverage)
+
+- **Decoded shift-cancel construction and official admission (XCII.667/XCII.668).** A decoded
+  shift-cancel production construction (no task-id or modulus-literal branch) emits
+  `b9e361d0…` (4,314 B) for `x86.bignum_demont_p384` and `c493b8ce…` (4,318 B) for
+  `x86.bignum_demont_p384_alt`. Both are sealed `CHECKED` (`hyp=0`, `frees=0`,
+  `axiom_mask=[1,2,3]`), return `OK` from the unmodified official evaluator (6.997 s /
+  7.614 s), and replay `PASS 1,2,3`, `NHYPS 0`, `NFREES 0`. The ledger moves **274 → 276/898**
+  (x86 **146 → 148/435**, unsupported **624 → 622**); both rows are `official_accepted`,
+  solver-free, measured `structural`, `generated`, `currently_admissible=yes`,
+  `currently_reproducible=yes`, `dependency_closed=yes`. **Limit:** both rows are
+  **development-exposed**, and their construction records record **`human_proof_consulted=yes`**
+  (the human proof was read read-only during diagnosis; `method=emitter`,
+  `independently_constructed=false`); not clean, sealed or independent synthesis.
+
+### x86 `bignum_madd` schedule robustness
+
+- **Verification, decoded order fix and rebuilt-refrozen fresh-seed sweep
+  (XCII.669–XCII.672).** XCII.669 verified the XCII.464 schedule population (47 variants, 26
+  checked before the fix); XCII.670 added decoded schedule-order normalisation and fixed the
+  failing order variants; XCII.671 stopped at the resource gate with no command run and is
+  recorded as blocked. XCII.672 rebuilt and refroze the release engine and emitted and
+  kernel-checked **36/36** remaining/fresh schedule variants (Part B 16/16 re-checked plus
+  Part C 20/20 fresh; `hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`, object-bound; outer
+  adjudicator `ObjectMismatch` rc=5 expected, inner kernel rc=0). The original `madd` answer
+  `ac6c4c0e…` (169,177 B) is unchanged. **Limit:** development-exposed mutation robustness,
+  not benchmark coverage, synthesis or a blind evaluation.
+
+### Release preparation
+
+- **0.5.5 release preparation, refreeze and refreshed census (XCII.673).** `Cargo.toml`/
+  `Cargo.lock` bumped to 0.5.5; release binaries rebuilt and refrozen deterministically with
+  content-addressed artifacts; the 276-row emission census refreshed (`matches` yes 230 /
+  no 46, unchanged; only identity columns moved, plus `--develop` on the two p384 commands),
+  evidence dimensions unchanged (0), the p384 construction-record stale
+  `src/tools/emit.rs` evidence hash refreshed and the derived `hand-choices.csv` ledger
+  regenerated through the tool; README/CHANGELOG/dashboard/CLAIMS updated. No coverage cell
+  moved beyond XCII.668 and no commit, tag, merge or publication is claimed in this entry.
+
 ## [0.5.4] - 2026-12-15
 
 Release of the checker-language alignment, typed `cmadd` route gate and honest construction
