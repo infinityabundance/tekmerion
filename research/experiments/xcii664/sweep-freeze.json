@@ -1,0 +1,58 @@
+{
+  "experiment": "XCII.664",
+  "purpose": "pre-run engine freeze record for T11.107.4 fresh-seed held-out cmadd evaluation",
+  "recorded_at_utc": "2026-12-16T00:16:13Z",
+  "git_revision": "82b220f3b49b942d25270b2b3c0cfba95fa8f896",
+  "branch": "staging",
+  "build": {
+    "command": "cargo build --release --offline",
+    "wrapper": "tools/cap.sh --timeout 3600 12G -- cargo build --release --offline",
+    "rc": 0,
+    "cap_line": "cap.sh: group=883388 rc=0 sampled_group_peak_rss_kb=3095732 max_process_vmhwm_kb=2193180 elapsed_s=70.951"
+  },
+  "release_binaries": {
+    "emit": {
+      "path": "target/release/emit",
+      "bytes": 6035680,
+      "sha256": "9dc24b3080e23e1ba495324284727002aad4a2c551950b740f0c493c72eb3082"
+    },
+    "emit_x86": {
+      "path": "target/release/emit_x86",
+      "bytes": 6129200,
+      "sha256": "358f5c764b2e410db9fa5d7d0e010d072ab3d74aebd44b1886d29bf3db324864"
+    }
+  },
+  "cargo_lock": {
+    "path": "Cargo.lock",
+    "bytes": 2392,
+    "sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d"
+  },
+  "frozen_json": {
+    "path": "research/sealed/frozen.json",
+    "bytes": 5663,
+    "sha256": "e681ce072db3335e959dcd9b8282b4924ea47df0c953b428d1eda192e9840615"
+  },
+  "freeze_determinism": {
+    "runs": 2,
+    "byte_identical": true,
+    "run_sha256": "e681ce072db3335e959dcd9b8282b4924ea47df0c953b428d1eda192e9840615"
+  },
+  "frozen_engine_profile": "release",
+  "artifact_blobs": {
+    "emit": {
+      "path": "research/sealed/artifacts/sha256/9dc24b3080e23e1ba495324284727002aad4a2c551950b740f0c493c72eb3082.xz",
+      "bytes": 1740992,
+      "sha256": "9dc24b3080e23e1ba495324284727002aad4a2c551950b740f0c493c72eb3082"
+    },
+    "emit_x86": {
+      "path": "research/sealed/artifacts/sha256/358f5c764b2e410db9fa5d7d0e010d072ab3d74aebd44b1886d29bf3db324864.xz",
+      "bytes": 1753528,
+      "sha256": "358f5c764b2e410db9fa5d7d0e010d072ab3d74aebd44b1886d29bf3db324864"
+    }
+  },
+  "artifact_store_verify": "verify=ok artifacts=2 store=research/sealed/artifacts",
+  "resource_before": {
+    "file": ".bench/xcii664/resource_before.txt"
+  },
+  "note": "Live release binaries and Cargo.lock are re-verified against research/sealed/frozen.json before and after generation and before and after the sealed kernel sweep."
+}

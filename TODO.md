@@ -23571,7 +23571,7 @@ tactic structure) rather than adding a new diagnostic subsystem.
   orchestrator re-check of substitution variant confirmed the verdict. No
   coverage or synthesis claim.
 
-- [ ] **T11.107.4 (P0) Fresh-seed held-out cmadd mutation evaluation under a
+- [x] **T11.107.4 (P0) Fresh-seed held-out cmadd mutation evaluation under a
   newly frozen engine.** Rebuild and freeze the release engine containing the
   XCII.661–663 register/span/order fixes, then generate a fresh held-out cmadd
   mutation population (new schedule seed(s), deduplicated against XCII.655) and
@@ -23580,3 +23580,31 @@ tactic structure) rather than adding a new diagnostic subsystem.
   generalize beyond the population used for development. *Acceptance:* frozen
   engine digest recorded; full result table with verdict/residual per variant;
   honest pass rates and limits; receipt.
+
+  **Done (2026-12-16, XCII.664).** Rebuilt and froze the release engine
+  (`research/sealed/frozen.json` sha `e681ce07…`; `emit_x86` sha `358f5c76…`,
+  `emit` sha `9dc24b30…`, `Cargo.lock` sha `259430ec…`, artifact blobs 1.74/1.75
+  MB), verified determinism and store/verify. Fresh seeds 6641/6642/6643: the two
+  exhaustive controls (5 register permutations, 1 substitution) reproduced
+  XCII.655 digests and were skipped; seed 6642 selected 12 distinct schedule
+  variants with zero overlap against XCII.655 or the original. Emission 12/12
+  rc=0; sequential sealed kernel sweep **11/12 checked** (schedule reordering
+  11/12; all `status=checked hyp=0 frees=0 mask=1,2,3`, object-bound; expected
+  `ObjectMismatch` admission refusals). Named residual: `schedule_reordering/001`
+  (move `mov rax, [r8+8*r10]` 2→0, object `08eda8bd…`) leaves 1 subgoal,
+  `CMADD_PRES_FAIL: Failure("EQ_MISS")` in the principal-loop invariant, no
+  verdict (`MissingVerdict`). Session footer: `kernel_sessions=54
+  elapsed_s=3035.037 max_session_s=124.481 nonzero_rc=12`. No coverage or
+  synthesis claim; seed 6642 is now development-exposed for any fix, so a
+  further fresh seed is required after the residual is fixed. Receipt:
+  `research/receipts/xcii664-cmadd-fresh-seed.md`.
+
+- [ ] **T11.107.5 (P0) Fix the `schedule_reordering/001` cmadd residual.** The
+  moved `mov rax, [r8+8*r10]` (2→0) in the principal loop leaves `EQ_MISS` in
+  the invariant-preservation step; diagnose the decoded order role, extend the
+  route fail-closed while keeping the original answer byte-identical
+  (`316f7887…`, 249,701 B), re-check the failing variant, re-run the XCII.655
+  18/18 population as a regression, then run a **new** fresh-seed population
+  (distinct seeds, deduped against XCII.655 and XCII.664) under a rebuilt and
+  refrozen engine. *Acceptance:* residual named or closed; regression preserved;
+  new fresh-seed table and receipt; no coverage claim.

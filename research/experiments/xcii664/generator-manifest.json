@@ -1,0 +1,2001 @@
+{
+  "experiment": "XCII.664",
+  "task": "XCII.664 fresh-seed held-out out-of-sample mutation test for x86.bignum_cmadd.BIGNUM_CMADD_CORRECT under the post-XCII.661--663 frozen engine (emission only)",
+  "generator": "research/experiments/xcii664/generate_cmadd_variants.py",
+  "generator_sha256": "4a07cfbd8be0a36888312fe3e2fe9249a527b251e2fd111ca3a393799c9120f3",
+  "operators_order": [
+    "register_permutation",
+    "schedule_reordering",
+    "instruction_substitution"
+  ],
+  "seeds": {
+    "register_permutation": 6641,
+    "schedule_reordering": 6642,
+    "instruction_substitution": 6643,
+    "reorder_window": 3,
+    "fresh_seed_note": "distinct from madd dev seeds {464, 4641, 4661}, XCII.533/534 seeds {5331, 5332, 5333, 5334}, and XCII.655 cmadd seeds {6551, 6552, 6553}"
+  },
+  "targets": {
+    "register_permutation": "all 5 non-identity permutations",
+    "schedule_reordering": 12,
+    "instruction_substitution": "all sound substitutions"
+  },
+  "fixed_abi": {
+    "p": "rdi",
+    "z": "rsi",
+    "c": "r9",
+    "n": "rcx",
+    "x": "r8"
+  },
+  "free_roles": {
+    "roles": [
+      "i",
+      "h",
+      "r"
+    ],
+    "original_registers": {
+      "i": "r10",
+      "h": "r11",
+      "r": "rbx"
+    },
+    "register_pool": [
+      "r10",
+      "r11",
+      "rbx"
+    ],
+    "aliases_32bit": {
+      "r10": "r10d",
+      "r11": "r11d",
+      "rbx": "ebx"
+    }
+  },
+  "provenance": {
+    "original_source": ".bench/s2n-bignum/x86/generic/bignum_cmadd.S",
+    "original_source_sha256": "01ac6659eab10b656c00859cd14ccd699d525aca3d06e7210913845973904abf",
+    "original_object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+    "original_object_sha256": "88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1",
+    "frozen_query": ".bench/xcii522/cmadd.statement.txt",
+    "frozen_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+    "include_dir": ".bench/s2n-bignum/include",
+    "emitter": "target/release/emit_x86",
+    "emitter_sha256": "358f5c764b2e410db9fa5d7d0e010d072ab3d74aebd44b1886d29bf3db324864",
+    "emitter_bytes": 6129200,
+    "emit_x86_cli": "emit_x86 --task x86.bignum_cmadd.BIGNUM_CMADD_CORRECT --query <query> --object <object> --mode answer --out <out>",
+    "emitter_cli_note": "same --task invocation as the sealed original (research/receipts/xcii635-cmadd-emitter.md and tests/tools_arith_derive.rs); --theorem/--op not needed",
+    "preprocessed_plain": ".bench/xcii664/pre/original.clean.S",
+    "preprocessed_sha256": "98ff77b00883b60453a83fa3e9272d6de1585f7c35f0f27cb278f66078af750a",
+    "preprocessed_assembles_byte_identical": true
+  },
+  "freeze_before": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "e681ce072db3335e959dcd9b8282b4924ea47df0c953b428d1eda192e9840615",
+    "git_revision": "82b220f3b49b942d25270b2b3c0cfba95fa8f896",
+    "checks": [
+      {
+        "label": "emit_x86",
+        "path": "target/release/emit_x86",
+        "expected_sha256": "358f5c764b2e410db9fa5d7d0e010d072ab3d74aebd44b1886d29bf3db324864",
+        "live_sha256": "358f5c764b2e410db9fa5d7d0e010d072ab3d74aebd44b1886d29bf3db324864",
+        "expected_bytes": 6129200,
+        "live_bytes": 6129200,
+        "match": true
+      },
+      {
+        "label": "emit",
+        "path": "target/release/emit",
+        "expected_sha256": "9dc24b3080e23e1ba495324284727002aad4a2c551950b740f0c493c72eb3082",
+        "live_sha256": "9dc24b3080e23e1ba495324284727002aad4a2c551950b740f0c493c72eb3082",
+        "expected_bytes": 6035680,
+        "live_bytes": 6035680,
+        "match": true
+      },
+      {
+        "label": "Cargo.lock",
+        "path": "Cargo.lock",
+        "expected_sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+        "live_sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+        "expected_bytes": 2392,
+        "live_bytes": 2392,
+        "match": true
+      }
+    ],
+    "match": true
+  },
+  "freeze_after": {
+    "frozen_json": "research/sealed/frozen.json",
+    "frozen_json_sha256": "e681ce072db3335e959dcd9b8282b4924ea47df0c953b428d1eda192e9840615",
+    "git_revision": "82b220f3b49b942d25270b2b3c0cfba95fa8f896",
+    "checks": [
+      {
+        "label": "emit_x86",
+        "path": "target/release/emit_x86",
+        "expected_sha256": "358f5c764b2e410db9fa5d7d0e010d072ab3d74aebd44b1886d29bf3db324864",
+        "live_sha256": "358f5c764b2e410db9fa5d7d0e010d072ab3d74aebd44b1886d29bf3db324864",
+        "expected_bytes": 6129200,
+        "live_bytes": 6129200,
+        "match": true
+      },
+      {
+        "label": "emit",
+        "path": "target/release/emit",
+        "expected_sha256": "9dc24b3080e23e1ba495324284727002aad4a2c551950b740f0c493c72eb3082",
+        "live_sha256": "9dc24b3080e23e1ba495324284727002aad4a2c551950b740f0c493c72eb3082",
+        "expected_bytes": 6035680,
+        "live_bytes": 6035680,
+        "match": true
+      },
+      {
+        "label": "Cargo.lock",
+        "path": "Cargo.lock",
+        "expected_sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+        "live_sha256": "259430eca758326ad2b105c10596a3a0097d7b1b84cd382d2c5150475fa89a2d",
+        "expected_bytes": 2392,
+        "live_bytes": 2392,
+        "match": true
+      }
+    ],
+    "match": true
+  },
+  "freeze_identical_before_after": true,
+  "layout_derivation": {
+    "endbr64_bytes_stripped": 4,
+    "original_ret_full_offset": "0x83",
+    "original_ret_stripped_offset": "0x7f",
+    "original_text_size": "0x84",
+    "span_delta": "span = ret_stripped + 1",
+    "exit_delta": "exit = ret_stripped - 1",
+    "frozen_span": "0x80",
+    "frozen_exit": "0x7e",
+    "entry_token_unchanged": "pc + 0x1",
+    "verified_on_original": true,
+    "original_generated_query_equals_frozen": true
+  },
+  "baseline_original": {
+    "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+    "object_sha256": "88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1",
+    "query": ".bench/xcii522/cmadd.statement.txt",
+    "query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+    "emitter_command": [
+      "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+      "--task",
+      "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+      "--query",
+      ".bench/xcii522/cmadd.statement.txt",
+      "--object",
+      ".bench/s2n-bignum/x86/generic/bignum_cmadd.o",
+      "--mode",
+      "answer",
+      "--out",
+      ".bench/xcii664/answer/original.answer"
+    ],
+    "rc": 0,
+    "answer": ".bench/xcii664/answer/original.answer",
+    "answer_sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "answer_bytes": 249701
+  },
+  "substitution_sites": [
+    {
+      "id": "xor_to_mov:12",
+      "kind": "xor_to_mov",
+      "index": 12,
+      "original": "xor r11, r11",
+      "replacement": [
+        "mov r11, 0"
+      ],
+      "reg": "r11"
+    }
+  ],
+  "operators": {
+    "register_permutation": {
+      "description": "all non-identity permutations of free roles i,h,r over {r10,r11,rbx} with matching 32-bit aliases (fixed ABI roles untouched)",
+      "target": null,
+      "candidates_generated": 5,
+      "candidates_consumed": 5,
+      "attempts": 5,
+      "assembled_ok": 5,
+      "distinct_selected": 0,
+      "skipped_total": 5,
+      "duplicates_skipped": [
+        {
+          "candidate_index": 0,
+          "object_sha256": "f1d4b44379913436c86beb9b8449cf26073b3fa45452d948ce1d3aa67e749815",
+          "kind": "prior-xcii655",
+          "meta": {
+            "operator": "register_permutation",
+            "role_map": {
+              "i": "r11",
+              "h": "rbx",
+              "r": "r10"
+            },
+            "fixed_abi": {
+              "p": "rdi",
+              "z": "rsi",
+              "c": "r9",
+              "n": "rcx",
+              "x": "r8"
+            },
+            "alias_map": {
+              "hshort": "ebx",
+              "ishort": "r11d"
+            },
+            "changed_define_lines": [
+              {
+                "line": 37,
+                "name": "i",
+                "old": "r10",
+                "new": "r11",
+                "text": "#define i r11"
+              },
+              {
+                "line": 38,
+                "name": "h",
+                "old": "r11",
+                "new": "rbx",
+                "text": "#define h rbx"
+              },
+              {
+                "line": 40,
+                "name": "r",
+                "old": "rbx",
+                "new": "r10",
+                "text": "#define r r10"
+              },
+              {
+                "line": 42,
+                "name": "hshort",
+                "old": "r11d",
+                "new": "ebx",
+                "text": "#define hshort ebx"
+              },
+              {
+                "line": 43,
+                "name": "ishort",
+                "old": "r10d",
+                "new": "r11d",
+                "text": "#define ishort r11d"
+              }
+            ],
+            "changed_define_line_count": 5,
+            "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_rbx_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h rbx\n \n-#define r rbx\n+#define r r10\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort ebx\n+#define ishort r11d\n \n \n \n"
+          }
+        },
+        {
+          "candidate_index": 1,
+          "object_sha256": "c58e0315c71e815f592a94fa0215901e11e0c001682a067ff6ef86cd512b20b6",
+          "kind": "prior-xcii655",
+          "meta": {
+            "operator": "register_permutation",
+            "role_map": {
+              "i": "rbx",
+              "h": "r10",
+              "r": "r11"
+            },
+            "fixed_abi": {
+              "p": "rdi",
+              "z": "rsi",
+              "c": "r9",
+              "n": "rcx",
+              "x": "r8"
+            },
+            "alias_map": {
+              "hshort": "r10d",
+              "ishort": "ebx"
+            },
+            "changed_define_lines": [
+              {
+                "line": 37,
+                "name": "i",
+                "old": "r10",
+                "new": "rbx",
+                "text": "#define i rbx"
+              },
+              {
+                "line": 38,
+                "name": "h",
+                "old": "r11",
+                "new": "r10",
+                "text": "#define h r10"
+              },
+              {
+                "line": 40,
+                "name": "r",
+                "old": "rbx",
+                "new": "r11",
+                "text": "#define r r11"
+              },
+              {
+                "line": 42,
+                "name": "hshort",
+                "old": "r11d",
+                "new": "r10d",
+                "text": "#define hshort r10d"
+              },
+              {
+                "line": 43,
+                "name": "ishort",
+                "old": "r10d",
+                "new": "ebx",
+                "text": "#define ishort ebx"
+              }
+            ],
+            "changed_define_line_count": 5,
+            "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_rbx_r10_r11.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i rbx\n+#define h r10\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort ebx\n \n \n \n"
+          }
+        },
+        {
+          "candidate_index": 2,
+          "object_sha256": "9b60132d2d5603c44581dfd9e817113d93cbb6f716179694c4aba493d1d5fe9d",
+          "kind": "prior-xcii655",
+          "meta": {
+            "operator": "register_permutation",
+            "role_map": {
+              "i": "r11",
+              "h": "r10",
+              "r": "rbx"
+            },
+            "fixed_abi": {
+              "p": "rdi",
+              "z": "rsi",
+              "c": "r9",
+              "n": "rcx",
+              "x": "r8"
+            },
+            "alias_map": {
+              "hshort": "r10d",
+              "ishort": "r11d"
+            },
+            "changed_define_lines": [
+              {
+                "line": 37,
+                "name": "i",
+                "old": "r10",
+                "new": "r11",
+                "text": "#define i r11"
+              },
+              {
+                "line": 38,
+                "name": "h",
+                "old": "r11",
+                "new": "r10",
+                "text": "#define h r10"
+              },
+              {
+                "line": 42,
+                "name": "hshort",
+                "old": "r11d",
+                "new": "r10d",
+                "text": "#define hshort r10d"
+              },
+              {
+                "line": 43,
+                "name": "ishort",
+                "old": "r10d",
+                "new": "r11d",
+                "text": "#define ishort r11d"
+              }
+            ],
+            "changed_define_line_count": 4,
+            "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r11_r10_rbx.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n-#define h r11\n+#define i r11\n+#define h r10\n \n #define r rbx\n \n-#define hshort r11d\n-#define ishort r10d\n+#define hshort r10d\n+#define ishort r11d\n \n \n \n"
+          }
+        },
+        {
+          "candidate_index": 3,
+          "object_sha256": "edb074c2edace6cbfc431fba6ac54b8178dfa5ada8899c45ce36c0f67869bcab",
+          "kind": "prior-xcii655",
+          "meta": {
+            "operator": "register_permutation",
+            "role_map": {
+              "i": "rbx",
+              "h": "r11",
+              "r": "r10"
+            },
+            "fixed_abi": {
+              "p": "rdi",
+              "z": "rsi",
+              "c": "r9",
+              "n": "rcx",
+              "x": "r8"
+            },
+            "alias_map": {
+              "hshort": "r11d",
+              "ishort": "ebx"
+            },
+            "changed_define_lines": [
+              {
+                "line": 37,
+                "name": "i",
+                "old": "r10",
+                "new": "rbx",
+                "text": "#define i rbx"
+              },
+              {
+                "line": 40,
+                "name": "r",
+                "old": "rbx",
+                "new": "r10",
+                "text": "#define r r10"
+              },
+              {
+                "line": 43,
+                "name": "ishort",
+                "old": "r10d",
+                "new": "ebx",
+                "text": "#define ishort ebx"
+              }
+            ],
+            "changed_define_line_count": 3,
+            "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_rbx_r11_r10.S\n@@ -34,13 +34,13 @@\n #define n rcx\n #define x r8\n \n-#define i r10\n+#define i rbx\n #define h r11\n \n-#define r rbx\n+#define r r10\n \n #define hshort r11d\n-#define ishort r10d\n+#define ishort ebx\n \n \n \n"
+          }
+        },
+        {
+          "candidate_index": 4,
+          "object_sha256": "37cbf45dd65653732983b87f36a027ddc9e41b409f0eccad0117ac7214a59f75",
+          "kind": "prior-xcii655",
+          "meta": {
+            "operator": "register_permutation",
+            "role_map": {
+              "i": "r10",
+              "h": "rbx",
+              "r": "r11"
+            },
+            "fixed_abi": {
+              "p": "rdi",
+              "z": "rsi",
+              "c": "r9",
+              "n": "rcx",
+              "x": "r8"
+            },
+            "alias_map": {
+              "hshort": "ebx",
+              "ishort": "r10d"
+            },
+            "changed_define_lines": [
+              {
+                "line": 38,
+                "name": "h",
+                "old": "r11",
+                "new": "rbx",
+                "text": "#define h rbx"
+              },
+              {
+                "line": 40,
+                "name": "r",
+                "old": "rbx",
+                "new": "r11",
+                "text": "#define r r11"
+              },
+              {
+                "line": 42,
+                "name": "hshort",
+                "old": "r11d",
+                "new": "ebx",
+                "text": "#define hshort ebx"
+              }
+            ],
+            "changed_define_line_count": 3,
+            "source_diff": "--- bignum_cmadd.S\n+++ bignum_cmadd_reg_r10_rbx_r11.S\n@@ -35,11 +35,11 @@\n #define x r8\n \n #define i r10\n-#define h r11\n+#define h rbx\n \n-#define r rbx\n+#define r r11\n \n-#define hshort r11d\n+#define hshort ebx\n #define ishort r10d\n \n \n"
+          }
+        }
+      ],
+      "assemble_failures": [],
+      "source_checks_failures": [],
+      "layout_failures": [],
+      "control_flow_failures": [],
+      "emitted": 0,
+      "refused": 0,
+      "emission_pass_rate": {
+        "emitted_over_total": "0/0",
+        "percent": 0.0
+      },
+      "refusal_class_counts": {},
+      "distinct_answer_hashes": 0,
+      "duplicate_answer_groups": {},
+      "variants": []
+    },
+    "schedule_reordering": {
+      "description": "asm_mutations.generate_reorders with conservative independence checker, window 3, fresh held-out seed, object-digest dedupe against the original object and the XCII.655 manifest",
+      "target": 12,
+      "candidates_generated": 200,
+      "candidates_consumed": 24,
+      "attempts": 24,
+      "assembled_ok": 24,
+      "distinct_selected": 12,
+      "skipped_total": 12,
+      "duplicates_skipped": [
+        {
+          "candidate_index": 0,
+          "object_sha256": "b130b29b7b7528bf821cfcfd8cce10dcfc3e85b3fb5601d9fca89a96f8617d64",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 15,
+                "from": 5,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -16,9 +16,9 @@\n         mov r9, rdx\n         mov rax, [r8]\n         mul r9\n+        mov r10d, 1\n         add [rsi], rax\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n"
+          }
+        },
+        {
+          "candidate_index": 1,
+          "object_sha256": "a85d9146eacaa10d046fff0c1d7173beb8f6c4a2ab1481139c9fea59d1841d4f",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 15,
+                "from": 3,
+                "to": 5,
+                "instruction": "add [rsi], rax"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -16,9 +16,9 @@\n         mov r9, rdx\n         mov rax, [r8]\n         mul r9\n-        add [rsi], rax\n         mov r11, rdx\n         mov r10d, 1\n+        add [rsi], rax\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n"
+          }
+        },
+        {
+          "candidate_index": 2,
+          "object_sha256": "d301245bc97a8674dbc28d02e76f9ca7f1998debc87efab3842e60d673839b6e",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 7,
+                "to": 8,
+                "instruction": "mov r11, rdx"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -29,8 +29,8 @@\n         sub rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n+        inc r10\n         mov r11, rdx\n-        inc r10\n         dec rcx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n"
+          }
+        },
+        {
+          "candidate_index": 5,
+          "object_sha256": "33041e95f500058c433747c14e978a107a77de7d9a4af48bae1914bf5ae2d056",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 15,
+                "from": 6,
+                "to": 4,
+                "instruction": "dec rcx"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -17,9 +17,9 @@\n         mov rax, [r8]\n         mul r9\n         add [rsi], rax\n+        dec rcx\n         mov r11, rdx\n         mov r10d, 1\n-        dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n         adc r11, [rsi+8*r10]\n"
+          }
+        },
+        {
+          "candidate_index": 6,
+          "object_sha256": "03775790faec7674f38aadea18d99e559a9c77792e134ac800c802b1d19d42db",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 15,
+                "from": 3,
+                "to": 4,
+                "instruction": "add [rsi], rax"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -16,8 +16,8 @@\n         mov r9, rdx\n         mov rax, [r8]\n         mul r9\n+        mov r11, rdx\n         add [rsi], rax\n-        mov r11, rdx\n         mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n"
+          }
+        },
+        {
+          "candidate_index": 8,
+          "object_sha256": "5b20d4ee1ced540f1496b9381dd7d634fc1b54e2bc6ad5f813e5b4697a3a042f",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 7,
+                "to": 9,
+                "instruction": "mov r11, rdx"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -29,9 +29,9 @@\n         sub rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n-        mov r11, rdx\n         inc r10\n         dec rcx\n+        mov r11, rdx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n         adc r11, 0\n"
+          }
+        },
+        {
+          "candidate_index": 10,
+          "object_sha256": "da8b3b807f215bcd7ce79632ff5867c768a7843cc1cbf49366f7bec088c92aa2",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 6,
+                "to": 7,
+                "instruction": "mov [rsi+8*r10], rax"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -28,8 +28,8 @@\n         mul r9\n         sub rdx, rbx\n         add rax, r11\n+        mov r11, rdx\n         mov [rsi+8*r10], rax\n-        mov r11, rdx\n         inc r10\n         dec rcx\n         jnz Lbignum_cmadd_loop\n"
+          }
+        },
+        {
+          "candidate_index": 11,
+          "object_sha256": "d13a7fe7796a3ef2f25047b7396224b915dd02e9b9c909069c85d8a78f645206",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 40,
+                "from": 1,
+                "to": 2,
+                "instruction": "mov r11d, 0"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -39,8 +39,8 @@\n         test rdi, rdi\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n+        inc r10\n         mov r11d, 0\n-        inc r10\n         dec rdi\n         jz Lbignum_cmadd_highend\n Lbignum_cmadd_tloop:\n"
+          }
+        },
+        {
+          "candidate_index": 12,
+          "object_sha256": "6b677efd4bce43244bdbf27f6cbe188c7c965b9a851f8bedc2f1a89d8604821a",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 1,
+                "to": 2,
+                "instruction": "sbb rbx, rbx"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -23,8 +23,8 @@\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n         adc r11, [rsi+8*r10]\n+        mov rax, [r8+8*r10]\n         sbb rbx, rbx\n-        mov rax, [r8+8*r10]\n         mul r9\n         sub rdx, rbx\n         add rax, r11\n"
+          }
+        },
+        {
+          "candidate_index": 13,
+          "object_sha256": "3c40545f1c602ab12a9086bc45c26bf301f7f1ffa80fc59475bef5e1c9019be6",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 15,
+                "from": 0,
+                "to": 1,
+                "instruction": "mov r9, rdx"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -13,8 +13,8 @@\n         xor r11, r11\n         test rcx, rcx\n         jz Lbignum_cmadd_end\n+        mov rax, [r8]\n         mov r9, rdx\n-        mov rax, [r8]\n         mul r9\n         add [rsi], rax\n         mov r11, rdx\n"
+          }
+        },
+        {
+          "candidate_index": 14,
+          "object_sha256": "934a9a185395936ca5ed2e235ea1b0a794bc152bc50cc5a086e6c24e9321cc50",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 40,
+                "from": 1,
+                "to": 3,
+                "instruction": "mov r11d, 0"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -39,9 +39,9 @@\n         test rdi, rdi\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n-        mov r11d, 0\n         inc r10\n         dec rdi\n+        mov r11d, 0\n         jz Lbignum_cmadd_highend\n Lbignum_cmadd_tloop:\n         adc [rsi+8*r10], r11\n"
+          }
+        },
+        {
+          "candidate_index": 15,
+          "object_sha256": "63cdb24c00ce3260b538875f0a8933197c9632bb2a6677fece055979cf2b9f01",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 15,
+                "from": 4,
+                "to": 6,
+                "instruction": "mov r11, rdx"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -17,9 +17,9 @@\n         mov rax, [r8]\n         mul r9\n         add [rsi], rax\n-        mov r11, rdx\n         mov r10d, 1\n         dec rcx\n+        mov r11, rdx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n         adc r11, [rsi+8*r10]\n"
+          }
+        }
+      ],
+      "assemble_failures": [],
+      "source_checks_failures": [],
+      "layout_failures": [],
+      "control_flow_failures": [],
+      "emitted": 12,
+      "refused": 0,
+      "emission_pass_rate": {
+        "emitted_over_total": "12/12",
+        "percent": 100.0
+      },
+      "refusal_class_counts": {},
+      "distinct_answer_hashes": 8,
+      "duplicate_answer_groups": {
+        "af93857e6607b6cb98cb20810f178fd619859c8fc1dbd298faea2dc4533c7bcb": [
+          2,
+          3
+        ],
+        "16a1a17d80fe535b34e561a700d1a3ebebe87da8989df99d9e7fa2127ac93d83": [
+          5,
+          6
+        ],
+        "2f3693cc962256cfc80639396504c464413dd135c8fc43f33ccea38abbd54d57": [
+          7,
+          8,
+          9
+        ]
+      },
+      "variants": [
+        {
+          "operator": "schedule_reordering",
+          "index": 0,
+          "candidate_index": 3,
+          "attempt": 3,
+          "source": ".bench/xcii664/src/schedule_reordering_000.S",
+          "source_sha256": "43047beca10bee0b1374c2e7fd2557ea4cb8157f59c41c5e63ef48036e1542e2",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_000.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_000.o",
+          "object_sha256": "f2e70fa4abb04fa14a5dd88732de5c3e05b085c6179d644bfb999051f9f25810",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_000.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_000.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_000.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_000.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_000.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_000.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=219734",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=219734 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_000.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=250755",
+          "answer": ".bench/xcii664/answer/schedule_reordering_000.generated.answer",
+          "answer_sha256": "9a8e300eb7ca669a58f330c3184e37f792c6b1d769b9dc2217d77f839402f052",
+          "answer_bytes": 250755,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 15,
+                "from": 5,
+                "to": 6,
+                "instruction": "mov r10d, 1"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -18,8 +18,8 @@\n         mul r9\n         add [rsi], rax\n         mov r11, rdx\n+        dec rcx\n         mov r10d, 1\n-        dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n         adc r11, [rsi+8*r10]\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 1,
+          "candidate_index": 4,
+          "attempt": 4,
+          "source": ".bench/xcii664/src/schedule_reordering_001.S",
+          "source_sha256": "a441814c03d0ed59cdae9d32d8d21594ff21cf031bd11f9bc461c0c25a58d346",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_001.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_001.o",
+          "object_sha256": "08eda8bdc68861844f094756a2d4e23c151de61ca8a80133e8f0074635706560",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_001.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_001.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_001.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_001.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_001.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_001.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=218680",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=218680 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_001.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=249701",
+          "answer": ".bench/xcii664/answer/schedule_reordering_001.generated.answer",
+          "answer_sha256": "38eac32f382efcd71407151c7097079aac85f55f96a9962c84e98353850555e9",
+          "answer_bytes": 249701,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 2,
+                "to": 0,
+                "instruction": "mov rax, [r8+8*r10]"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -22,9 +22,9 @@\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n+        mov rax, [r8+8*r10]\n         adc r11, [rsi+8*r10]\n         sbb rbx, rbx\n-        mov rax, [r8+8*r10]\n         mul r9\n         sub rdx, rbx\n         add rax, r11\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 2,
+          "candidate_index": 7,
+          "attempt": 7,
+          "source": ".bench/xcii664/src/schedule_reordering_002.S",
+          "source_sha256": "d26803628f3b68e35b14f5a78e92414875e245972aeb396c9af0891bce643bff",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_002.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_002.o",
+          "object_sha256": "c18552ac579b19e49dcc7b55f15f56945ea1bfd4d8b22bf3c39ed1f334d135cd",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_002.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_002.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_002.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_002.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_002.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_002.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=219302",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=219302 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_002.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=250323",
+          "answer": ".bench/xcii664/answer/schedule_reordering_002.generated.answer",
+          "answer_sha256": "af93857e6607b6cb98cb20810f178fd619859c8fc1dbd298faea2dc4533c7bcb",
+          "answer_bytes": 250323,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 15,
+                "from": 5,
+                "to": 2,
+                "instruction": "mov r10d, 1"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -15,10 +15,10 @@\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n         mov rax, [r8]\n+        mov r10d, 1\n         mul r9\n         add [rsi], rax\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 3,
+          "candidate_index": 9,
+          "attempt": 9,
+          "source": ".bench/xcii664/src/schedule_reordering_003.S",
+          "source_sha256": "ac9e6c251b038096f53f335565aa1572b6b4a8c258760a3a1715b22e0e5787e3",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_003.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_003.o",
+          "object_sha256": "7e2434b3e3f52a3f0d332a7c2dd5ca63a75db4ca906ada123d3f83d453194ecc",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_003.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_003.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_003.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_003.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_003.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_003.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=219302",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=219302 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_003.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=250323",
+          "answer": ".bench/xcii664/answer/schedule_reordering_003.generated.answer",
+          "answer_sha256": "af93857e6607b6cb98cb20810f178fd619859c8fc1dbd298faea2dc4533c7bcb",
+          "answer_bytes": 250323,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "single",
+            "operations": [
+              {
+                "run_start": 15,
+                "from": 4,
+                "to": 5,
+                "instruction": "mov r11, rdx"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -17,8 +17,8 @@\n         mov rax, [r8]\n         mul r9\n         add [rsi], rax\n+        mov r10d, 1\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 4,
+          "candidate_index": 16,
+          "attempt": 16,
+          "source": ".bench/xcii664/src/schedule_reordering_004.S",
+          "source_sha256": "65352457f15508dec9f6607b85584afe9e52007b6259ceef518ba6c13ef03f03",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_004.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_004.o",
+          "object_sha256": "b7252b74fa38b377f0dd1b968d6b4f26b00b2d5d1b82fbff9a2ec9fd6f728a42",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_004.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_004.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_004.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_004.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_004.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_004.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=219302",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=219302 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_004.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=250323",
+          "answer": ".bench/xcii664/answer/schedule_reordering_004.generated.answer",
+          "answer_sha256": "5480231a97c082dbb402cf008819e8e006b826df69b23a488887411c96004b3c",
+          "answer_bytes": 250323,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "walk",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 7,
+                "to": 6,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 5,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -16,9 +16,9 @@\n         mov r9, rdx\n         mov rax, [r8]\n         mul r9\n+        mov r10d, 1\n         add [rsi], rax\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n@@ -28,8 +28,8 @@\n         mul r9\n         sub rdx, rbx\n         add rax, r11\n+        mov r11, rdx\n         mov [rsi+8*r10], rax\n-        mov r11, rdx\n         inc r10\n         dec rcx\n         jnz Lbignum_cmadd_loop\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 5,
+          "candidate_index": 17,
+          "attempt": 17,
+          "source": ".bench/xcii664/src/schedule_reordering_005.S",
+          "source_sha256": "843a650f93571e3c39baafb4fa162162b09ff9f6230c3b7c42e50d37feece76c",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_005.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_005.o",
+          "object_sha256": "bf87f10cc932e19130a8829413d67b92f31a71519599e195ae57be14bacff43a",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_005.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_005.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_005.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_005.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_005.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_005.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=219302",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=219302 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_005.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=250323",
+          "answer": ".bench/xcii664/answer/schedule_reordering_005.generated.answer",
+          "answer_sha256": "16a1a17d80fe535b34e561a700d1a3ebebe87da8989df99d9e7fa2127ac93d83",
+          "answer_bytes": 250323,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "walk",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 7,
+                "to": 6,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 5,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 6,
+                "to": 8,
+                "instruction": "mov r11, rdx"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -16,9 +16,9 @@\n         mov r9, rdx\n         mov rax, [r8]\n         mul r9\n+        mov r10d, 1\n         add [rsi], rax\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n@@ -29,8 +29,8 @@\n         sub rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n+        inc r10\n         mov r11, rdx\n-        inc r10\n         dec rcx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 6,
+          "candidate_index": 18,
+          "attempt": 18,
+          "source": ".bench/xcii664/src/schedule_reordering_006.S",
+          "source_sha256": "b6f84aad0645afa2a086f9157a1716db5e936bed1a79cc7665987b785c9700b1",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_006.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_006.o",
+          "object_sha256": "d09a353c578231594839b2852bb33c4c4f8fb5b437d90b180387f9f987c2c59b",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_006.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_006.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_006.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_006.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_006.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_006.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=219302",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=219302 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_006.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=250323",
+          "answer": ".bench/xcii664/answer/schedule_reordering_006.generated.answer",
+          "answer_sha256": "16a1a17d80fe535b34e561a700d1a3ebebe87da8989df99d9e7fa2127ac93d83",
+          "answer_bytes": 250323,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "walk",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 7,
+                "to": 6,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 5,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 6,
+                "to": 8,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 3,
+                "to": 4,
+                "instruction": "mov r10d, 1"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -17,8 +17,8 @@\n         mov rax, [r8]\n         mul r9\n         add [rsi], rax\n+        mov r10d, 1\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n@@ -29,8 +29,8 @@\n         sub rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n+        inc r10\n         mov r11, rdx\n-        inc r10\n         dec rcx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 7,
+          "candidate_index": 19,
+          "attempt": 19,
+          "source": ".bench/xcii664/src/schedule_reordering_007.S",
+          "source_sha256": "197b6aa7fd90d42a8e3ebc5f7acb1c023a3e315d224e832ef15c54dc3d065b7b",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_007.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_007.o",
+          "object_sha256": "0afcd60d5bf099df396ddc0084d664f32305d1d0adbbe2a11cc8a090d73d5ef2",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_007.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_007.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_007.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_007.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_007.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_007.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=219302",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=219302 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_007.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=250323",
+          "answer": ".bench/xcii664/answer/schedule_reordering_007.generated.answer",
+          "answer_sha256": "2f3693cc962256cfc80639396504c464413dd135c8fc43f33ccea38abbd54d57",
+          "answer_bytes": 250323,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "walk",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 7,
+                "to": 6,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 5,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 6,
+                "to": 8,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 3,
+                "to": 4,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 8,
+                "to": 9,
+                "instruction": "mov r11, rdx"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -17,8 +17,8 @@\n         mov rax, [r8]\n         mul r9\n         add [rsi], rax\n+        mov r10d, 1\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n@@ -29,9 +29,9 @@\n         sub rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n-        mov r11, rdx\n         inc r10\n         dec rcx\n+        mov r11, rdx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n         adc r11, 0\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 8,
+          "candidate_index": 20,
+          "attempt": 20,
+          "source": ".bench/xcii664/src/schedule_reordering_008.S",
+          "source_sha256": "31d41e97c0c37b838c01524f1f0d0ce1730ec08396923c54514addd547796ec0",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_008.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_008.o",
+          "object_sha256": "22d1ba32383aa8526b02e6fc353885863d60fb09598eb317f22e63f8891e1cd3",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_008.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_008.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_008.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_008.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_008.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_008.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=219302",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=219302 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_008.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=250323",
+          "answer": ".bench/xcii664/answer/schedule_reordering_008.generated.answer",
+          "answer_sha256": "2f3693cc962256cfc80639396504c464413dd135c8fc43f33ccea38abbd54d57",
+          "answer_bytes": 250323,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "walk",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 7,
+                "to": 6,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 5,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 6,
+                "to": 8,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 3,
+                "to": 4,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 8,
+                "to": 9,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 4,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -16,9 +16,9 @@\n         mov r9, rdx\n         mov rax, [r8]\n         mul r9\n+        mov r10d, 1\n         add [rsi], rax\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n@@ -29,9 +29,9 @@\n         sub rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n-        mov r11, rdx\n         inc r10\n         dec rcx\n+        mov r11, rdx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n         adc r11, 0\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 9,
+          "candidate_index": 21,
+          "attempt": 21,
+          "source": ".bench/xcii664/src/schedule_reordering_009.S",
+          "source_sha256": "a0ccd49034704efe6c5c37f9c9bd899acc8502d2fe5118b7efb45dfb069c0e55",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_009.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_009.o",
+          "object_sha256": "1bbb981c5f850f8d4fae82ca7e836515942f940521f43da0658f561e93cb70a8",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_009.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_009.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_009.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_009.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_009.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_009.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=219302",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=219302 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_009.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=250323",
+          "answer": ".bench/xcii664/answer/schedule_reordering_009.generated.answer",
+          "answer_sha256": "2f3693cc962256cfc80639396504c464413dd135c8fc43f33ccea38abbd54d57",
+          "answer_bytes": 250323,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "walk",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 7,
+                "to": 6,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 5,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 6,
+                "to": 8,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 3,
+                "to": 4,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 8,
+                "to": 9,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 4,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 15,
+                "from": 3,
+                "to": 2,
+                "instruction": "mov r10d, 1"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -15,10 +15,10 @@\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n         mov rax, [r8]\n+        mov r10d, 1\n         mul r9\n         add [rsi], rax\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n@@ -29,9 +29,9 @@\n         sub rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n-        mov r11, rdx\n         inc r10\n         dec rcx\n+        mov r11, rdx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n         adc r11, 0\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 10,
+          "candidate_index": 22,
+          "attempt": 22,
+          "source": ".bench/xcii664/src/schedule_reordering_010.S",
+          "source_sha256": "691e99b87122620d90d4d2f8d9f24922fec883dd6beaf057c97cd3e66b195a21",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_010.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_010.o",
+          "object_sha256": "3cf91816cf39bf2cf7f715deaa642b8b6a271413c2a6ee2c61da84ddd472977b",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_010.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_010.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_010.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_010.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_010.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_010.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=219302",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=219302 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_010.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=250323",
+          "answer": ".bench/xcii664/answer/schedule_reordering_010.generated.answer",
+          "answer_sha256": "6fe6062a0f95e3bf872178ca8e02ef258c75c835dd461d3543f6f837b267e399",
+          "answer_bytes": 250323,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "walk",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 7,
+                "to": 6,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 5,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 6,
+                "to": 8,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 3,
+                "to": 4,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 8,
+                "to": 9,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 4,
+                "to": 3,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 15,
+                "from": 3,
+                "to": 2,
+                "instruction": "mov r10d, 1"
+              },
+              {
+                "run_start": 24,
+                "from": 9,
+                "to": 7,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 24,
+                "from": 7,
+                "to": 9,
+                "instruction": "mov r11, rdx"
+              },
+              {
+                "run_start": 15,
+                "from": 0,
+                "to": 2,
+                "instruction": "mov r9, rdx"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -13,12 +13,12 @@\n         xor r11, r11\n         test rcx, rcx\n         jz Lbignum_cmadd_end\n+        mov rax, [r8]\n+        mov r10d, 1\n         mov r9, rdx\n-        mov rax, [r8]\n         mul r9\n         add [rsi], rax\n         mov r11, rdx\n-        mov r10d, 1\n         dec rcx\n         jz Lbignum_cmadd_hightail\n Lbignum_cmadd_loop:\n@@ -29,9 +29,9 @@\n         sub rdx, rbx\n         add rax, r11\n         mov [rsi+8*r10], rax\n-        mov r11, rdx\n         inc r10\n         dec rcx\n+        mov r11, rdx\n         jnz Lbignum_cmadd_loop\n Lbignum_cmadd_hightail:\n         adc r11, 0\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        },
+        {
+          "operator": "schedule_reordering",
+          "index": 11,
+          "candidate_index": 23,
+          "attempt": 23,
+          "source": ".bench/xcii664/src/schedule_reordering_011.S",
+          "source_sha256": "ccdbe8db68eee25c0301530989ebc375071667bf5be899fb1085831693eae694",
+          "local_object": ".bench/xcii664/obj/schedule_reordering_011.o",
+          "object": ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_011.o",
+          "object_sha256": "43ef2eae15a07446f4ef818d14d54e92cafdff554a0aca50b4d153f6597a3339",
+          "object_bytes": 1480,
+          "text_size": "0x84",
+          "ret_full_offset": "0x83",
+          "ret_stripped_offset": "0x7f",
+          "derived_code_span": "0x80",
+          "derived_exit_label": "0x7e",
+          "layout_changed": false,
+          "generated_query": ".bench/xcii664/query/schedule_reordering_011.query",
+          "generated_query_sha256": "662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8",
+          "generated_query_equals_frozen": true,
+          "emitter_command": [
+            "/mnt/1tb_kingston/Tekmerion/target/release/emit_x86",
+            "--task",
+            "x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "--query",
+            ".bench/xcii664/query/schedule_reordering_011.query",
+            "--object",
+            ".bench/s2n-bignum/x86/generic/bignum_cmadd_xcii664_schedule_reordering_011.o",
+            "--mode",
+            "answer",
+            "--out",
+            ".bench/xcii664/answer/schedule_reordering_011.generated.answer"
+          ],
+          "emitter_rc": 0,
+          "emitter_stdout": ".bench/xcii664/logs/schedule_reordering_011.generated.out",
+          "emitter_stderr": ".bench/xcii664/logs/schedule_reordering_011.generated.err",
+          "route_lines": [
+            "ROUTE_REASON reason=deferred-op task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT",
+            "ROUTE_REASON reason=variable-arith form=madd phases=2 direction=down counter=RCX head=0x2d test=0x4e ret=0x7f",
+            "ROUTE_REASON reason=principal-loop principal=0 head=0x2d tail=0x4e test=0x4e counter=RCX direction=down carry=RDX:sub([\"R11\", \"RBX\", \"RDX\"]) nested=[]",
+            "ROUTE_REASON reason=phase-detail idx=0 head=0x2d tail=0x4e test=0x4e counter=RCX dir=down loads=2 base=Some(1)",
+            "ROUTE_REASON reason=phase-detail idx=1 head=0x6b tail=0x75 test=0x75 counter=RDI dir=down loads=0 base=Some(1)",
+            "ROUTE_REASON reason=multitail-exits form=madd stated=0x7e decoded=0x7f",
+            "ROUTE_REASON reason=x86-exit-epilogue exit=0x7e ret=0x7f len=0x1 steps=2",
+            "ROUTE_REASON reason=stored-limb-front location=mem[rsi+r10*8] loaded=qword ptr [rsi+r10*8] stored=rax@2",
+            "ROUTE_REASON reason=sequential-summary index=0 counter=RCX bound=N0 relation=2 EXP 64*mem[rsi+r10*8]@N0 + 2 EXP 64^3*nsum {k | k < N0} (\\k. c2 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. c3 k) + 2 EXP 64^2*nsum {k | k < N0} (\\k. rdx k) = 2 EXP 64*mem[rsi+r10*8]@0 + 2 EXP 64*nsum {k | k < N0} (\\k. (rax k * r9 k)) + 2 EXP 64*nsum {k | k < N0} (\\k. c0 k) + 2 EXP 64*nsum {k | k < N0} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-summary index=1 counter=RDI bound=N1 relation=mem[rsi@0+r10@0*8]@N1 + 2 EXP 64*nsum {k | k < N1} (\\k. c1 k) = mem[rsi@0+r10@0*8]@0 + nsum {k | k < N1} (\\k. c0 k) + nsum {k | k < N1} (\\k. r11 k)",
+            "ROUTE_REASON reason=sequential-phase index=0 counter=RCX relation=2 EXP 64*rax@2 + 2 EXP 64^2*rdx@2 + 2 EXP 64^3*c2 + 2 EXP 64^2*c3 = 2 EXP 64*rax@0*r9@0 + 2 EXP 64*r11@0 + 2 EXP 64*qword ptr [rsi+r10*8] + 2 EXP 64*c0",
+            "ROUTE_REASON reason=sequential-phase index=1 counter=RDI relation=mem[rsi@0+r10@0*8]@1 + 2 EXP 64*c1 = mem[rsi@0+r10@0*8]@0 + r11@0 + c0",
+            "ROUTE_REASON reason=sequential-handoff from=0 to=1 bindings=[accumulator:r11->r11@0 (64 bits); carry:c3->c0 (64 bits); stored-limb:mem[rsi + r10*8]->mem[rsi + r10*8] (64 bits)]",
+            "ROUTE_REASON reason=sequential-assembly order=[0,1] handoffs=1",
+            "ROUTE_REASON reason=sequential-summed count=2 phases=[0:RCX:N0,1:RDI:N1]",
+            "ROUTE_REASON reason=cmadd-principal-answer bytes=218680",
+            "ROUTE_REASON reason=madd-close form=madd emitted=full-candidate bytes=218680 outer_composed=false summed=[]"
+          ],
+          "wrote": "wrote /mnt/1tb_kingston/Tekmerion/.bench/xcii664/answer/schedule_reordering_011.generated.answer mode=answer task=x86.bignum_cmadd.BIGNUM_CMADD_CORRECT entry=0 last=41 neg=false accumulate=[] bytes=249701",
+          "answer": ".bench/xcii664/answer/schedule_reordering_011.generated.answer",
+          "answer_sha256": "35592c7a0657bf1dd16f2436518e37844b18f78c0ae9d53d3190f1a7103a667c",
+          "answer_bytes": 249701,
+          "refusal_class": null,
+          "refusal_text": null,
+          "metadata": {
+            "kind": "walk",
+            "operations": [
+              {
+                "run_start": 24,
+                "from": 6,
+                "to": 7,
+                "instruction": "mov [rsi+8*r10], rax"
+              },
+              {
+                "run_start": 40,
+                "from": 2,
+                "to": 1,
+                "instruction": "inc r10"
+              }
+            ],
+            "operator": "schedule_reordering",
+            "window": 3,
+            "seed": 6642,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_reordered.S\n@@ -28,8 +28,8 @@\n         mul r9\n         sub rdx, rbx\n         add rax, r11\n+        mov r11, rdx\n         mov [rsi+8*r10], rax\n-        mov r11, rdx\n         inc r10\n         dec rcx\n         jnz Lbignum_cmadd_loop\n@@ -39,8 +39,8 @@\n         test rdi, rdi\n         jz Lbignum_cmadd_end\n         add [rsi+8*r10], r11\n+        inc r10\n         mov r11d, 0\n-        inc r10\n         dec rdi\n         jz Lbignum_cmadd_highend\n Lbignum_cmadd_tloop:\n"
+          },
+          "labels_and_targets_preserved": true,
+          "object_control_flow_preserved": true
+        }
+      ]
+    },
+    "instruction_substitution": {
+      "description": "asm_mutations.generate_substitutions with forward dead-flag guard (all sound substitutions found)",
+      "target": null,
+      "candidates_generated": 1,
+      "candidates_consumed": 1,
+      "attempts": 1,
+      "assembled_ok": 1,
+      "distinct_selected": 0,
+      "skipped_total": 1,
+      "duplicates_skipped": [
+        {
+          "candidate_index": 0,
+          "object_sha256": "49998f56365b2a4958a689ffd541090ab77b381333ec08339944f9dceed5e95a",
+          "kind": "prior-xcii655",
+          "meta": {
+            "kind": "substitution",
+            "mask": 1,
+            "sites": [
+              {
+                "id": "xor_to_mov:12",
+                "kind": "xor_to_mov",
+                "index": 12,
+                "original": "xor r11, r11",
+                "replacement": [
+                  "mov r11, 0"
+                ],
+                "reg": "r11"
+              }
+            ],
+            "kinds": [
+              "xor_to_mov"
+            ],
+            "operator": "instruction_substitution",
+            "seed": 6643,
+            "source_diff": "--- bignum_cmadd.clean.S\n+++ bignum_cmadd_substituted.S\n@@ -10,7 +10,7 @@\n         cmp rdi, rcx\n         cmovc rcx, rdi\n         sub rdi, rcx\n-        xor r11, r11\n+        mov r11, 0\n         test rcx, rcx\n         jz Lbignum_cmadd_end\n         mov r9, rdx\n"
+          }
+        }
+      ],
+      "assemble_failures": [],
+      "source_checks_failures": [],
+      "layout_failures": [],
+      "control_flow_failures": [],
+      "emitted": 0,
+      "refused": 0,
+      "emission_pass_rate": {
+        "emitted_over_total": "0/0",
+        "percent": 0.0
+      },
+      "refusal_class_counts": {},
+      "distinct_answer_hashes": 0,
+      "duplicate_answer_groups": {},
+      "variants": []
+    }
+  },
+  "dedupe": {
+    "global_initial_digest": "88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1",
+    "prior_manifest": "research/experiments/xcii655/generator-manifest.json",
+    "prior_manifest_sha256": "7b6f076ebbc53c45893f02f2aa2574fe19b7a0b7b210d3441f5ae0a8ddc2b941",
+    "prior_digests_count": 18,
+    "prior_digests": [
+      "03775790faec7674f38aadea18d99e559a9c77792e134ac800c802b1d19d42db",
+      "33041e95f500058c433747c14e978a107a77de7d9a4af48bae1914bf5ae2d056",
+      "37cbf45dd65653732983b87f36a027ddc9e41b409f0eccad0117ac7214a59f75",
+      "3c40545f1c602ab12a9086bc45c26bf301f7f1ffa80fc59475bef5e1c9019be6",
+      "49998f56365b2a4958a689ffd541090ab77b381333ec08339944f9dceed5e95a",
+      "5b20d4ee1ced540f1496b9381dd7d634fc1b54e2bc6ad5f813e5b4697a3a042f",
+      "63cdb24c00ce3260b538875f0a8933197c9632bb2a6677fece055979cf2b9f01",
+      "6b677efd4bce43244bdbf27f6cbe188c7c965b9a851f8bedc2f1a89d8604821a",
+      "934a9a185395936ca5ed2e235ea1b0a794bc152bc50cc5a086e6c24e9321cc50",
+      "9b60132d2d5603c44581dfd9e817113d93cbb6f716179694c4aba493d1d5fe9d",
+      "a85d9146eacaa10d046fff0c1d7173beb8f6c4a2ab1481139c9fea59d1841d4f",
+      "b130b29b7b7528bf821cfcfd8cce10dcfc3e85b3fb5601d9fca89a96f8617d64",
+      "c58e0315c71e815f592a94fa0215901e11e0c001682a067ff6ef86cd512b20b6",
+      "d13a7fe7796a3ef2f25047b7396224b915dd02e9b9c909069c85d8a78f645206",
+      "d301245bc97a8674dbc28d02e76f9ca7f1998debc87efab3842e60d673839b6e",
+      "da8b3b807f215bcd7ce79632ff5867c768a7843cc1cbf49366f7bec088c92aa2",
+      "edb074c2edace6cbfc431fba6ac54b8178dfa5ada8899c45ce36c0f67869bcab",
+      "f1d4b44379913436c86beb9b8449cf26073b3fa45452d948ce1d3aa67e749815"
+    ],
+    "total_selected": 12,
+    "distinct_object_digests": 12,
+    "all_distinct": true,
+    "original_not_in_variants": true,
+    "prior_overlap_selected": 0,
+    "duplicates_skipped_by_kind": {
+      "original": 0,
+      "prior-xcii655": 18,
+      "previously-selected-this-run": 0
+    }
+  },
+  "kernel_verdict": "NOT RUN here -- emission only; the sequential sealed kernel sweep is run by run_sweep.py"
+}
