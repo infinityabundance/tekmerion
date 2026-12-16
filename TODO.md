@@ -23627,10 +23627,28 @@ tactic structure) rather than adding a new diagnostic subsystem.
   rc=0. Construction-record evidence hashes/line refs refreshed and validated
   (`hand_choices_count=4`). Receipt: `research/receipts/xcii665-cmadd-moved-load.md`.
 
-- [ ] **T11.107.6 (P0) New fresh-seed cmadd mutation population after XCII.665.**
+- [x] **T11.107.6 (P0) New fresh-seed cmadd mutation population after XCII.665.**
   Rebuild and refreeze the release engine with the XCII.665 fix, then generate a
   genuinely new population (new seeds distinct from 655x/664x, deduped against
   both XCII.655 and XCII.664 manifests), emit once per variant and run sealed
   kernel checks sequentially. *Acceptance:* frozen engine digest recorded; full
   per-variant verdict/residual table; honest pass rates; receipt; no coverage or
   synthesis claim.
+
+  **Done (2026-12-16, XCII.666).** Rebuilt and refrozen release engine
+  (`frozen.json` sha `84ad7d6a…`; `emit` sha `db816b70…`, `emit_x86` sha
+  `02ea0280…`, `Cargo.lock` sha `259430ec…`; new artifact blobs 1.74/1.76 MB,
+  verify ok, freeze test 5/5, freeze unchanged across the run). Fresh seeds
+  6661/6662/6663: controls (5 register permutations, 1 substitution) duplicated
+  XCII.655 and were skipped; seed 6662 yielded **20 distinct fresh schedule
+  variants** after dedupe against XCII.655 and XCII.664 (16 duplicates skipped).
+  Emission 20/20 rc=0; sequential sealed kernel sweep **20/20 checked** (all
+  `status=checked theorem=BIGNUM_CMADD_CORRECT hyp=0 frees=0 axiom_mask=1,2,3`,
+  bound to each variant object, expected `ObjectMismatch` outer rc=5, 0 residual
+  goals, 0 caps/timeouts). One variant (008) includes the `mov rax, [r8+8*r10]`
+  2→0 move and closed; independently re-run by the orchestrator with the same
+  checked verdict and answer hash `abd4e3b5…`. Baseline original answer remains
+  `316f7887…` / 249,701 B. Session footer: `kernel_sessions=85
+  elapsed_s=4942.769 max_session_s=124.780 nonzero_rc=21`. No coverage or
+  synthesis claim; seeds 666x are now development-exposed. Receipt:
+  `research/receipts/xcii666-cmadd-fresh-seed-after-fix.md`.
