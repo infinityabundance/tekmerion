@@ -7276,12 +7276,12 @@
     "construction_receipts_without_measured_footer": 48,
     "coverage_rows": 898,
     "measured_sessions_total": {
-      "elapsed_s": "90993.728",
-      "kernel_sessions": 2064,
+      "elapsed_s": "90997.532",
+      "kernel_sessions": 2067,
       "max_session_s": "694.705",
       "nonzero_rc": 441
     },
-    "receipts_with_measured_footer": 27,
+    "receipts_with_measured_footer": 28,
     "skipped_marker_blocks": 2,
     "statuses": {
       "official_accepted": 279,
@@ -7702,6 +7702,15 @@
         "measured-receipt-footer"
       ],
       "sha256": "ac26386fb15f53938403e234f68cc3fb2093bf0de3d75bfd138ca7a396c3e8d5"
+    },
+    {
+      "commit": null,
+      "path": "research/receipts/xcii696-rust-refinement-progress.md",
+      "ref": "HEAD",
+      "roles": [
+        "measured-receipt-footer"
+      ],
+      "sha256": "868722faec8b489acf11c4765adcf1dfd827f232e73ec42474f8c24fda20794a"
     },
     {
       "commit": null,
@@ -8266,7 +8275,7 @@
     "construction_records_missing_exposure_class": 1,
     "historical_session_time_note": "tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b).",
     "new_mathematical_primitives_note": "Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists.",
-    "receipts_with_measured_footer": 27,
+    "receipts_with_measured_footer": 28,
     "skipped_marker_blocks": 2,
     "windows_total": 9,
     "windows_with_construction_linked_measured_receipt": [
@@ -8965,6 +8974,29 @@
         "path": "research/receipts/xcii695-montmul-scaling.md",
         "recorded_footer": null,
         "sha256": "ac26386fb15f53938403e234f68cc3fb2093bf0de3d75bfd138ca7a396c3e8d5",
+        "status": "measured",
+        "window": "v0.5.6..HEAD"
+      },
+      {
+        "accepted_rows_referencing": [],
+        "components": [
+          {
+            "elapsed_s": "3.804",
+            "kernel_sessions": 3,
+            "label": null,
+            "max_session_s": "1.997",
+            "nonzero_rc": 0
+          }
+        ],
+        "correction_receipt": null,
+        "elapsed_s": "3.804",
+        "introduced_commit": "e206363a68a54182b7c6d7ed5842b7c63c38c34c",
+        "kernel_sessions": 3,
+        "max_session_s": "1.997",
+        "nonzero_rc": 0,
+        "path": "research/receipts/xcii696-rust-refinement-progress.md",
+        "recorded_footer": null,
+        "sha256": "868722faec8b489acf11c4765adcf1dfd827f232e73ec42474f8c24fda20794a",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }
@@ -12337,12 +12369,12 @@
       "added_by_family": {},
       "added_by_op": {},
       "all_measured_receipts_in_window": {
-        "elapsed_s": "14952.361",
-        "kernel_sessions": 420,
+        "elapsed_s": "14956.165",
+        "kernel_sessions": 423,
         "marginal_elapsed_s_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": "14952.361",
+          "numerator": "14956.165",
           "numerator_field": "measured_elapsed_s",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
@@ -12351,14 +12383,14 @@
         "marginal_kernel_sessions_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": 420,
+          "numerator": 423,
           "numerator_field": "measured_kernel_sessions",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
           "value": null
         },
         "max_session_s": "694.705",
-        "measured_receipt_count": 8,
+        "measured_receipt_count": 9,
         "measured_receipts": [
           "research/receipts/xcii686-release-0.5.6.md",
           "research/receipts/xcii687-obstruction-relationship-classes.md",
@@ -12367,7 +12399,8 @@
           "research/receipts/xcii691-cmadd-widened-operators.md",
           "research/receipts/xcii692-cmadd-register-frame.md",
           "research/receipts/xcii694-montmul-production-transfer.md",
-          "research/receipts/xcii695-montmul-scaling.md"
+          "research/receipts/xcii695-montmul-scaling.md",
+          "research/receipts/xcii696-rust-refinement-progress.md"
         ],
         "nonzero_rc": 59,
         "reason": "sum over receipts introduced in the window that carry a parseable footer; receipts without a footer and earlier unrecorded sessions are not counted",
