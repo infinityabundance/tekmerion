@@ -7276,12 +7276,12 @@
     "construction_receipts_without_measured_footer": 48,
     "coverage_rows": 898,
     "measured_sessions_total": {
-      "elapsed_s": "85716.231",
-      "kernel_sessions": 1996,
-      "max_session_s": "249.287",
-      "nonzero_rc": 434
+      "elapsed_s": "90993.728",
+      "kernel_sessions": 2064,
+      "max_session_s": "694.705",
+      "nonzero_rc": 441
     },
-    "receipts_with_measured_footer": 26,
+    "receipts_with_measured_footer": 27,
     "skipped_marker_blocks": 2,
     "statuses": {
       "official_accepted": 279,
@@ -7693,6 +7693,15 @@
         "measured-receipt-footer"
       ],
       "sha256": "4cf5ab796fbf3e52e81bf98d82234912795084a6836b5b53c7df28aeb3a518fa"
+    },
+    {
+      "commit": null,
+      "path": "research/receipts/xcii695-montmul-scaling.md",
+      "ref": "HEAD",
+      "roles": [
+        "measured-receipt-footer"
+      ],
+      "sha256": "ac26386fb15f53938403e234f68cc3fb2093bf0de3d75bfd138ca7a396c3e8d5"
     },
     {
       "commit": null,
@@ -8257,7 +8266,7 @@
     "construction_records_missing_exposure_class": 1,
     "historical_session_time_note": "tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b).",
     "new_mathematical_primitives_note": "Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists.",
-    "receipts_with_measured_footer": 26,
+    "receipts_with_measured_footer": 27,
     "skipped_marker_blocks": 2,
     "windows_total": 9,
     "windows_with_construction_linked_measured_receipt": [
@@ -8933,6 +8942,29 @@
         "path": "research/receipts/xcii694-montmul-production-transfer.md",
         "recorded_footer": null,
         "sha256": "4cf5ab796fbf3e52e81bf98d82234912795084a6836b5b53c7df28aeb3a518fa",
+        "status": "measured",
+        "window": "v0.5.6..HEAD"
+      },
+      {
+        "accepted_rows_referencing": [],
+        "components": [
+          {
+            "elapsed_s": "5277.497",
+            "kernel_sessions": 68,
+            "label": null,
+            "max_session_s": "694.705",
+            "nonzero_rc": 7
+          }
+        ],
+        "correction_receipt": null,
+        "elapsed_s": "5277.497",
+        "introduced_commit": "da80387244c4ed0c739fc89c8969211193ba413b",
+        "kernel_sessions": 68,
+        "max_session_s": "694.705",
+        "nonzero_rc": 7,
+        "path": "research/receipts/xcii695-montmul-scaling.md",
+        "recorded_footer": null,
+        "sha256": "ac26386fb15f53938403e234f68cc3fb2093bf0de3d75bfd138ca7a396c3e8d5",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }
@@ -12305,12 +12337,12 @@
       "added_by_family": {},
       "added_by_op": {},
       "all_measured_receipts_in_window": {
-        "elapsed_s": "9674.864",
-        "kernel_sessions": 352,
+        "elapsed_s": "14952.361",
+        "kernel_sessions": 420,
         "marginal_elapsed_s_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": "9674.864",
+          "numerator": "14952.361",
           "numerator_field": "measured_elapsed_s",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
@@ -12319,14 +12351,14 @@
         "marginal_kernel_sessions_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": 352,
+          "numerator": 420,
           "numerator_field": "measured_kernel_sessions",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
           "value": null
         },
-        "max_session_s": "244.570",
-        "measured_receipt_count": 7,
+        "max_session_s": "694.705",
+        "measured_receipt_count": 8,
         "measured_receipts": [
           "research/receipts/xcii686-release-0.5.6.md",
           "research/receipts/xcii687-obstruction-relationship-classes.md",
@@ -12334,9 +12366,10 @@
           "research/receipts/xcii690-shared-semantic-normaliser.md",
           "research/receipts/xcii691-cmadd-widened-operators.md",
           "research/receipts/xcii692-cmadd-register-frame.md",
-          "research/receipts/xcii694-montmul-production-transfer.md"
+          "research/receipts/xcii694-montmul-production-transfer.md",
+          "research/receipts/xcii695-montmul-scaling.md"
         ],
-        "nonzero_rc": 52,
+        "nonzero_rc": 59,
         "reason": "sum over receipts introduced in the window that carry a parseable footer; receipts without a footer and earlier unrecorded sessions are not counted",
         "status": "measured-partial"
       },
