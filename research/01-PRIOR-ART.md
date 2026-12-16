@@ -513,3 +513,114 @@ claimed; Tekmerion's only plausible differentiation remains the composition of
 exact residual/proof construction with its evidence lifecycle, decoded
 order-role handling and admission/revocation discipline — an integration
 hypothesis, with no frontier-superiority claim.
+
+---
+
+## 2026-12-16 — gap fill after 0.5.5 (XCII.676)
+
+This section appends two literature-gap verifications; it does not alter any
+prior entry and adds no new mathematical, empirical, or frontier-superiority
+claim. Full URLs, fetched evidence, access failures, conflicts and limits are in
+`research/receipts/xcii676-literature-gaps.md`.
+
+### (a) s2n-bignum-bench baselines and v1.1 results (verified 2026-12-16)
+
+- **Primary records.** arXiv:2603.14628v2 (Balaji Rao, John Harrison, Soonho
+  Kong, Juneyoung Lee, Carlo Lipizzi; submitted 2026-03-15, revised 2026-04-19;
+  workshop paper at AIPV 2026), https://arxiv.org/abs/2603.14628; NeurIPS 2026
+  poster 139651 (authors shown on the page: Balaji Rao, Soonho Kong, Juneyoung
+  Lee, Carlo Lipizzi; session 2026-12-09),
+  https://neurips.cc/virtual/2026/poster/139651; leaderboard repo
+  https://github.com/kings-crown/s2n-bignum-leaderboard (fetched 2026-12-16).
+  The poster page is a conference artefact, not a peer-reviewed proceedings
+  statement.
+- **Baseline result (0/864).** The NeurIPS poster abstract states: "None of
+  the original baselines solves any of the 864 functional-correctness tasks."
+  The leaderboard's legacy-2,301 inline rows corroborate 0 solved on
+  `functional_correctness_arm` (0/439) and `functional_correctness_x86` (0/425)
+  for all six legacy entries. This 0/864 statement is poster-abstract-only; the
+  fetched arXiv v2 PDF does not contain it.
+- **Version counts and relation to the pinned 898-task corpus.** The leaderboard
+  README table gives legacy (2,301) FC = 439 ARM + 425 x86 = **864**, and
+  current v1.1 (2,622) FC = 463 ARM + 435 x86 = **898**. A local read-only count
+  of `.bench/problems.json` gives 2,622 total with the same categories and FC
+  = 898. Tekmerion's pinned 898-task corpus is therefore the **v1.1/current
+  functional-correctness subset**, not the legacy 864 subset. The arXiv v2
+  paper reports a third snapshot: 2,284 total, FC 859 (437 ARM + 422 x86),
+  GPT-5.3-Codex 101/2,284 (4.4%, medium) and 121/2,284 (5.3%, high), with 0 OK
+  on both FC categories. Do not mix 2,284/2,301/2,622 or 859/864/898.
+- **Newer v1.1 results.** The poster abstract reports the first five
+  functional-correctness successes on v1.1 (2,622 tasks), by Grok 4.6, all
+  among the smallest tasks. The public leaderboard inline data fetched
+  2026-12-16 has only three current-version entries, all at 0 FC (0/898), and
+  no Grok 4.6 entry; `results.json` referenced by the README is absent from the
+  default branch (raw fetch HTTP 404). Record the poster's five-success line as
+  poster-abstract-only and not corroborated by the leaderboard data fetched.
+- **What this means for Tekmerion.** These are external baselines on
+  s2n-bignum-bench revisions; no comparison or superiority claim is made here.
+  Any Tekmerion comparison must carry the exact revision, total and FC
+  denominator, and whether the figure comes from the poster abstract, the arXiv
+  paper, or leaderboard data.
+
+### (b) Anthropic + Theorem October 2026 RISC-V assembly verification (verified 2026-12-16)
+
+- **Primary source.** Anthropic Frontier Red Team with Theorem, *LLMs are
+  making formal software verification feasible at a much larger scale*,
+  published 2026-10-22 (metadata modified 2026-11-20),
+  https://www.anthropic.com/research/formal-verification. First-party
+  institutional announcement, **not peer-reviewed**; an italic footnote-style
+  line lists 16 names (recorded in the receipt). Linked public artifacts:
+  https://github.com/theorem-labs/oss-verify-proofs (repo created 2026-10-22;
+  release 2026.12.2, 2026-12-13; fetch-date commit `a0df729`) and
+  https://github.com/theorem-labs/rocq-linux-process-semantics (fetched
+  2026-12-16).
+- **Verified campaign claim.** The post states that Claude patched bugs and
+  proved "there are no crashes on any input (up to 64 MB) for 239 entry points
+  across 123 different OSS-Fuzz libraries", on compiled RISC-V binaries, with
+  about 180 million lines of Rocq, a typical proof about 600,000 lines, and
+  binaries with median length 18,000 RISC-V instructions; the proofs use
+  Theorem's RISC-V instruction and Linux process semantics (LPS).
+- **Stated gaps (primary post and linked docs).**
+  - *Specification validity:* "'Formally verified' does not mean 'bug-free'"; a
+    proof checker cannot tell whether the spec matches reality; ASan does not
+    detect all memory-safety bugs, not all entry points of each library were
+    verified, whole libraries and callers are not covered. The 239-entry-point
+    campaign proves ASan-inclusive crash-freedom under a single-threaded,
+    static, fixed-memory RISC-V/Linux model. A separate reported experiment
+    proves the Linux kernel zlib implementation implements RFC 1950 on the
+    x86-compiled binary (functional correctness), so "no functional
+    correctness" is not a characterization of the whole programme; constant
+    time is not addressed.
+  - *Trusted base:* RISC-V and Linux-process formal models, exact theorem
+    statements and the Rocq checker (post also notes trusting hardware, OS and
+    the OCaml compiler). The artifact docs list Rocq 9.2.0, allowed axioms, LPS
+    at a pinned commit, ELF-to-image tools, `oft check`'s wrapper/assumption
+    audit, and state the compiler, build and binary-to-source relation are not
+    in the trusted base; LPS `SCOPE.md` says the model is "best effort, not
+    complete" and lists assumptions and open soundness gaps.
+  - *x86/ARM coverage:* proofs are about single-threaded static RISC-V binaries
+    linked against musl, not the x86 or ARM builds most users run, nor glibc
+    dynamic linking; the x86 zlib experiment used Claude-generated, heavily
+    tested x86 semantics whose perfection the authors say they cannot be sure
+    of. The proof repo states proofs are about static riscv64 binaries built
+    with clang 20.1.8 against musl, not source and not x86-64 builds.
+  - *Provenance / release:* a subset of proofs is published; proofs that may
+    reveal unpatched bugs are withheld; some proofs were adapted from Anthropic
+    proofs under Apache-2.0/MIT; build records carry upstream commit, recipe,
+    compiler, flags, binary SHA-256s and are rebuilt by a release gate; the
+    announcement acknowledges a bug-patching loop and reward-hacking controls.
+- **Artifact count difference.** At fetch (2026-12-16) the public repo README
+  and `index/PROOFS.md` report **104 entry points in 34 libraries** with proofs
+  and **20,759 statements (795 proved, 58 known false, 9 suspected false, 478
+  blocked by the model, 19,419 open; 306 halts statements)**. This differs from
+  the October campaign's 239/123; the counts have different scopes and dates,
+  and no reconciliation is claimed.
+- **What Tekmerion is and is not.** Tekmerion is not novel in
+  machine-code-level formal verification, binary-level proof, proof-checker
+  checking, provenance/hash pinning, or trusted-base enumeration; these are
+  established prior art. Anthropic/Theorem is a different target and pipeline
+  (OSS-Fuzz entry points, RISC-V/LPS/Linux model, campaign-scale automated
+  proof generation and bug patching), while Tekmerion targets exact
+  residual-driven certificate construction/repair for named s2n-bignum
+  object-code slices inside its evidence lifecycle. No frontier-superiority
+  claim is made.

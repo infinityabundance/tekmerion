@@ -339,3 +339,24 @@ checker identity/digest binding and admission/revocation semantics, frozen-engin
 and held-out/sealed-reserve discipline inside the machine-code evidence
 lifecycle. This remains a composition hypothesis, is not established to beat any
 prior system, and carries no frontier-superiority claim.
+
+---
+
+## 2026-12-16 — gap fill after 0.5.5 (XCII.676)
+
+This section records two gap-fill sources and their boundary; it does not alter
+existing entries and adds no mathematical or frontier-superiority claim. Full
+URLs, access evidence, conflicts and limits are in
+`research/receipts/xcii676-literature-gaps.md`.
+
+| Capability / claim area | Verified prior art (2026-12-16) | Boundary for Tekmerion |
+|---|---|---|
+| External benchmark baselines on s2n-bignum-bench | NeurIPS 2026 poster 139651 (conference poster abstract, not proceedings): 0/864 functional-correctness for all original baselines on the legacy 2,301-task revision; v1.1 (2,622; FC = 463 ARM + 435 x86 = 898) first five FC successes (Grok 4.6, all smallest tasks), poster-only. Leaderboard README: legacy 2,301 FC 439+425=864; current 2,622 FC 463+435=898; inline rows corroborate 0/864 legacy and show 0/898 for three current entries, with no Grok entry; `results.json` absent (HTTP 404). arXiv:2603.14628v2 (AIPV 2026 workshop): 2,284 total, FC 859 (437+422), GPT-5.3-Codex 4.4%/5.3%. | Tekmerion's pinned 898-task corpus is the **v1.1/current** FC subset, not legacy 864 (local `.bench/problems.json`: 2,622 total, FC 898). No comparison or superiority claim; any comparison must state revision, denominator, and source type. The poster-only Grok/v1.1 line is not leaderboard-corroborated here. |
+| Machine-code-level verification at scale (RISC-V/assembly, Rocq) | Anthropic Frontier Red Team with Theorem (2026-10-22, first-party announcement, not peer-reviewed; https://www.anthropic.com/research/formal-verification): 239 entry points across 123 OSS-Fuzz libraries, no crashes for any input <64 MB on compiled RISC-V binaries, ~180M lines Rocq, ~600k lines/typical proof, median 18k-instruction binary; LPS + Rocq. Public artifact `theorem-labs/oss-verify-proofs` (2026-12-16) reports 104 entry points in 34 libraries proved, 20,759 statements (795 proved). | Established prior art for machine-code verification, automated proof generation at scale, proof-checker checking, and bug-finding/patching pipelines. Tekmerion cannot claim these as novel. Anthropic/Theorem scope differs (OSS-Fuzz entry points under RV64GC/LPS/Linux, crash-freedom campaign; separate x86 zlib RFC 1950 functional proof); Tekmerion targets residual-driven proof construction/repair for named s2n-bignum object-code slices in its evidence lifecycle. No frontier-superiority claim. |
+| Trusted base / provenance / semantic-model limits | Anthropic/Theorem stated gaps: specification validity ("formally verified does not mean bug-free"; ASan incomplete; not all entry points; callers excluded), trusted base (Rocq kernel/axioms, RISC-V/Linux models/LPS, ELF-image tools, `oft check`, statement text; hardware/OS/OCaml also), x86/ARM+glibc coverage gap, provenance via build records + SHA-256 + release gate + weekly recheck, LPS SCOPE assumptions/soundness gaps, release subset/withholding and reward-hacking controls. | Trusted-base enumeration, binary SHA-256 pinning, build/provenance records, model-version pinning, and checker-identity discipline are prior art. Tekmerion's frozen-engine digests/admission/revocation should be claimed only as integration inside its evidence lifecycle, not as novel provenance/checker practice. Specification-relative correctness and model assumptions must be stated honestly; no absolute bug-freedom claim. |
+| Constant-time / functional-correctness framing | Anthropic/Theorem post does not address constant time (absence, not exclusion) and reports a separate x86 zlib functional-correctness experiment; fuzz specs can encode functional laws. | Do not attribute "no functional correctness" or "no constant time" to Anthropic/Theorem; the 239-entry-point campaign is crash-freedom under the stated model. Tekmerion's relational/constant-time work remains compared against XCII.675 sources (ct-verif, relational Hoare logic, etc.), not against this post. |
+
+**No new mathematical claim, no frontier-superiority claim.** Sources are
+external prior art/reference baselines; Tekmerion's only candidate distinction
+remains the integration hypothesis in XCII.658/XCII.675 and the existing
+register entries above.
