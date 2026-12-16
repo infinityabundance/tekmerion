@@ -348,3 +348,168 @@ integration/evidence lifecycle/compiler context, with no new math claim and no
 frontier-superiority claim. Sources mentioned in the axis brief but not fetched
 this sweep (IsaSAT/GRAT, Vale, STOKE, LFSC, publisher pages) are intentionally
 omitted rather than cited from memory.
+
+---
+
+## 2026-12-16 — frontier sweep after 0.5.5 (XCII.675)
+
+This section extends the 2026-12-15 note above; it does not delete or alter any
+prior entry. Fifteen **new** primary sources were fetched and verified on
+2026-12-16 (arXiv API/abs pages, Crossref DOI metadata, official GitHub
+API/READMEs, official USENIX/Springer/HAL/DeepMind pages). Full URLs, authors,
+dates, fetched evidence, access failures, omitted items, design consequences
+and limits are in `research/receipts/xcii675-literature-sweep.md`. Sources
+already recorded in XCII.658 remain prior art and are not duplicated here. No
+new mathematical claim is made and no frontier-superiority claim is made.
+
+### (a) Proof-producing schedule normalisation / semantics-preserving reordering / translation validation
+
+- **Tristan & Leroy, POPL 2008** — *Formal verification of translation
+  validators: A case study on instruction scheduling optimizations*,
+  DOI 10.1145/1328438.1328444,
+  https://doi.org/10.1145/1328438.1328444 (HAL full text:
+  https://inria.hal.science/inria-00289540v1). Two translation validators with
+  Coq proofs of correctness for **list scheduling** and **trace scheduling**;
+  a posteriori validation inside a verified-compiler context. Prior art for
+  proof-producing/verified scheduling validation.
+- **Alive2, PLDI 2021** — Nuno P. Lopes, Juneyoung Lee, Chung-Kil Hur,
+  Zhengyang Liu, John Regehr, *Alive2: bounded translation validation for
+  LLVM*, DOI 10.1145/3453483.3454030,
+  https://doi.org/10.1145/3453483.3454030; repo
+  https://github.com/AliveToolkit/alive2. Bounded SMT-based translation
+  validation / refinement checking for LLVM IR transformations (repo provides
+  `alive-tv`, refinement check, TV plugins).
+- **Trivet, arXiv:2609.19583v1 (2026-09-17)** — Chunhao Liao, Hongxu Xu,
+  Xintong Zhou, Yizhou Zhang, Chengnian Sun, *LLVM Translation Validation
+  Automated with Large Language Models and Lean*,
+  https://arxiv.org/abs/2609.19583. Combines LLMs and Lean for automated LLVM
+  translation validation; generates proof scaffolds, discharges deterministic
+  obligations, delegates transformation-specific obligations to LLMs, and
+  produces refinement proofs or counterexample-based refutations with successful
+  verdicts checked by the Lean kernel.
+- **R2C2, arXiv:2611.18036v1 (2026-11-13)** — Eunsu Kim, Sukyoung Ryu,
+  Jaemin Hong, *C-to-Rust Translation Validation at the LLVM IR Level via
+  AI-Assisted Refinement Proof*, https://arxiv.org/abs/2611.18036. Proves in
+  Rocq that a Rust program refines a C program at LLVM IR through a chain of
+  refinement relations and a common data-representation abstraction; AI-assisted
+  proof construction checked by Rocq.
+
+**Takeaway (a).** Translation validation, Coq/Lean/Rocq-checked refinement
+proofs, and verified scheduling validators are established prior art. Tekmerion's
+`normalise_schedule` (XCII.644) and decoded order-role / state-canonicalisation
+(`cmadd_order_roles`, `xcii670-madd-schedule-order.md`) are **proof construction
+for a named routine/object slice**, not general translation validation; no
+semantics-preserving-reordering or general TV novelty is claimed.
+
+### (b) Executable checker refinement and certificate checking
+
+- **Carcara, TACAS 2023** — Bruno Andreotti, Hanna Lachnitt, Haniel Barbosa,
+  *Carcara: An Efficient Proof Checker and Elaborator for SMT Proofs in the
+  Alethe Format*, DOI 10.1007/978-3-031-30823-9_19,
+  https://doi.org/10.1007/978-3-031-30823-9_19; repo
+  https://github.com/ufmg-smite/carcara. Rust proof checker and elaborator for
+  Alethe SMT proofs; can compile to WebAssembly (repo README). Executable
+  checker/elaborator prior art (no soundness proof for the Rust implementation
+  verified here).
+- **DRAT-trim, arXiv:1610.06229v1 (2016-10-19)** — Marijn J. H. Heule, *The DRAT
+  format and DRAT-trim checker*, https://arxiv.org/abs/1610.06229. Primary
+  description of the DRAT clausal proof format and the DRAT-trim checker.
+- **Zero-Trust Formal Methods, arXiv:2611.28704v1 (2026-11-21)** — Tobias
+  Philipp, *Zero-Trust Formal Methods: AI Agents Build Verified Checkers for
+  Untrusted Solvers*, https://arxiv.org/abs/2611.28704. Trusts neither agents
+  nor solvers by default; solver answers count only when a verified checker
+  accepts a certificate; agents generate Isabelle/HOL specifications, soundness
+  proofs and reference checkers, then Verus-verified Rust checkers, with frozen
+  specifications and a trust manifest. (Its reported defects in checkers/solvers
+  are the authors' claims, not re-verified here.)
+- **Keel, arXiv:2611.11117v1 (2026-11-08)** — Yalu Cai, Tung-Che Chang, Santosh
+  Nagarakatte, *Keel: A Verified In-Kernel Proof Checker for Proof Carrying BPF*,
+  https://arxiv.org/abs/2611.11117. Pure-functional checker in Lean with
+  soundness against bit-vector semantics, an EmbC implementation proved to refine
+  the specification without UB or leaks, and linear time/memory bounds. Strong
+  prior art for executable checker refinement.
+
+**Takeaway (b).** Verified checkers, certificate formats/elaborators, grammar
+inclusion and checker refinement (including Lean-to-C/Rust formulations) are
+prior art. Tekmerion's Rust↔Lean refinement remains conditional on A1–A11 with
+G3 / ALE.09 open (XCII.627, XCII.651); it is an engineering/refinement obligation,
+not a novel checker concept.
+
+### (c) Machine-code arithmetic verification and proof compilation
+
+- **Bedrock2** (`mit-plv/bedrock2`, https://github.com/mit-plv/bedrock2).
+  Verified low-level programming language and compiler targeting RISC-V, with a
+  program logic and an umbrella end-to-end theorem over the bedrock2 compiler,
+  RISC-V specification, and pipelined Kami processor (repo README verified
+  2026-12-16). Prior art for verified low-level compilation to machine code.
+- **sail-x86, arXiv:2611.40606v1 (2026-11-30)** — Rui Ueyama, Takahiro Shinagawa,
+  *sail-x86: Formalizing x86-64 for Full-System Execution and Machine-Code
+  Verification*, https://arxiv.org/abs/2611.40606. Executable formal x86-64
+  specification in Sail covering 96% (4,043/4,218) of Intel-manual instructions
+  plus paging, exceptions and virtualization; validated by LLM-assisted
+  translation, review, differential testing and full-system execution. Prior
+  art for machine-code ISA semantics and machine-code verification.
+- **Vale, USENIX Security 2017** — Barry Bond, Chris Hawblitzel, Manos
+  Kapritsos, K. Rustan M. Leino, Jacob R. Lorch, Bryan Parno, Ashay Rane,
+  Srinath Setty, Laure Thompson, *Vale: Verifying High-Performance Cryptographic
+  Assembly Code*, https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/bond;
+  repo https://github.com/project-everest/vale. Annotated assembly to AST with
+  SMT-checked proofs, first-class proof-term AST, proven-correct taint analysis
+  for side channels; verifies SHA-256 (x86/ARM), Poly1305 (x64), AES-CBC (x86).
+  Distinguished Paper Award.
+- **AlphaProof Code (primary technical report, 2026-11-10; not peer-reviewed)** —
+  Swarat Chaudhuri, Andrew Ferraiuolo, Anton Kovsharov, Tej Chajed, Sam
+  Schlesinger, Karn Seth, Jonathan Katz, Charles Sutton, Pushmeet Kohli (Google
+  DeepMind; Google), *AlphaProof Code: Verifying Signal's Security at the
+  Machine-Code Level*, https://google-deepmind.github.io/code-verification/;
+  code https://github.com/google-deepmind/code-verification. Describes a
+  multi-agent framework with an AArch64 formal semantics, Lean specifications,
+  and proofs accepted only if Lean's kernel checks them against the approved
+  specification, applied to `libsignal` at the machine-code level. Treated as a
+  non-peer-reviewed primary report; its volume figures are not relied on here
+  (the page fetched 2026-12-16 differs from the 2026-11-22 historical receipt).
+
+**Takeaway (c).** Verified low-level compilation, executable ISA specifications,
+verified assembly languages, and machine-code-level verification of real
+cryptographic code are prior art (alongside XCII.658's s2n-bignum/HOL Light,
+Fiat-Crypto, Jasmin). Tekmerion cannot claim machine-code verification or proof
+compilation as novel; its target is certifying/repairing existing object-code
+artifacts inside its evidence lifecycle.
+
+### (d) Relational and constant-time verification
+
+- **ct-verif, USENIX Security 2016** — Jose Bacelar Almeida, Manuel Barbosa,
+  Gilles Barthe, François Dupressoir, Michael Emmi, *Verifying Constant-Time
+  Implementations*,
+  https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/almeida.
+  Automated constant-time verification of real-world code, including benign
+  local policy violations; prototype `ct-verif` using SMACK and Boogie on
+  optimized LLVM implementations, evaluated on NaCl, OpenSSL, FourQ and others.
+  (The `imdea-software/ct-verif` repo path returned 404 and was not verified.)
+- **Relational Hoare Logic for Realistically Modelled Machine Code,
+  arXiv:2505.14348v1 (2025-05-20)** — Denis Mazzucato, Abdalrhman Mohamed,
+  Juneyoung Lee, Clark Barrett, Jim Grundy, John Harrison, Corina S. Pasareanu,
+  https://arxiv.org/abs/2505.14348. Hoare-style low-level relational logic
+  linking multiple execution traces within one specification; demonstrated on
+  s2n-bignum for constant-time discipline and equivalence between optimized and
+  verification-friendly routines; formalized in HOL Light.
+- **Smooth, Integrated Proofs of Cryptographic Constant Time for Nondeterministic
+  Programs and Compilers, arXiv:2504.15550v1 (2025-04-22)** — Owen Conoly, Andres
+  Erbsen, Adam Chlipala, https://arxiv.org/abs/2504.15550. Omnisemantics and
+  single-copy assertions specify constant-time/non-leakage for nondeterministic
+  programs; proves data-leak-free execution of core cryptographic routines
+  compiled from Bedrock2 C to RISC-V machine code in Coq.
+
+**Takeaway (d).** Relational Hoare logic, product/two-run reasoning, and
+constant-time non-interference verification are prior art, including at the
+machine-code level for s2n-bignum and through compiler correctness. Tekmerion's
+`relational_ir.rs` (XCII.626) is arithmetic-relation IR, not a relational program
+logic or side-channel model; any relational/constant-time extension must be
+positioned against these systems and claim no new RHL/constant-time theory.
+
+**Overall takeaway.** All mechanisms verified in this sweep are standard
+mathematics/engineering or established prior art. No new mathematical result is
+claimed; Tekmerion's only plausible differentiation remains the composition of
+exact residual/proof construction with its evidence lifecycle, decoded
+order-role handling and admission/revocation discipline — an integration
+hypothesis, with no frontier-superiority claim.

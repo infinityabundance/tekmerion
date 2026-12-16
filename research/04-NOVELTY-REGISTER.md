@@ -306,3 +306,36 @@ existing entries above and adds no new mathematical claim.
   outperformed; comparisons are structural/positional only. Full verified source
   table, evidence lines, design consequences, and limitations are in
   `research/receipts/xcii658-literature-sweep.md`.
+
+---
+
+## 2026-12-16 — capability-to-prior-art mapping after 0.5.5 (XCII.675)
+
+This section adds a positional mapping only; it does not delete or alter existing
+entries and adds no new mathematical or empirical claim. Fifteen new primary
+sources were fetched and verified on 2026-12-16; full URLs, authors, dates,
+evidence and limits are in `research/receipts/xcii675-literature-sweep.md`.
+**Mathematical facts and standard techniques are not novel. No frontier-
+superiority claim is made.** Existing XCII.658 prior art remains in force.
+
+| Verified capability | Prior art verified this sweep (and in XCII.658) | What remains distinctive vs standard |
+|---|---|---|
+| Proof-producing schedule normalisation / semantics-preserving instruction reordering / translation validation | Tristan & Leroy POPL 2008 (Coq-verified translation validators for list and trace scheduling); Alive2 PLDI 2021 (bounded SMT LLVM translation validation); Trivet arXiv:2609.19583 (LLM+Lean checkable LLVM TV); R2C2 arXiv:2611.18036 (Rocq refinement proof at LLVM IR); existing XCII.658: Souper, egg, Lean e-graphs, Alive2 repo | **Standard:** translation validation, verified scheduling validators, refinement proofs, SMT/e-graph rewriting. **Distinctive only if integration holds:** Tekmerion's `normalise_schedule` (XCII.644) emits typed obligations/discharged-swap witnesses and decoded order-role/state canonicalisation (`cmadd_order_roles`, XCII.670) constructs proofs for a **named routine/object slice** inside its evidence lifecycle. This is not general translation validation and claims no new schedule-equivalence theory. |
+| Executable checker refinement and certificate checking | Carcara TACAS 2023 (Alethe checker/elaborator in Rust); DRAT-trim arXiv:1610.06229; Zero-Trust Formal Methods arXiv:2611.28704 (Isabelle/HOL soundness + Verus-verified Rust checkers for untrusted solvers); Keel arXiv:2611.11117 (Lean checker soundness + EmbC refinement + complexity bounds); existing XCII.658: `cake_lpr`/`cake_lsr`, LeanSAT/`bv_decide`, TinyLRAT, Alethe | **Standard:** proof formats, elaborators, verified checkers, grammar inclusion, and executable refinement to target languages. Tekmerion's Rust↔Lean refinement remains conditional on **A1–A11** with **G3 / ALE.09 open** (`xcii627-rust-refinement.md`, `xcii651-rust-checker-alignment.md`); this is an open refinement obligation, not a novel checker concept. Distinctive only as digest-bound checker identity/revocation integration and canonical interchange discipline, not as verified checking itself. |
+| Machine-code arithmetic verification and proof compilation | Bedrock2 repo (verified low-level compiler targeting RISC-V and end-to-end processor theorem); sail-x86 arXiv:2611.40606 (Sail executable x86-64 semantics and machine-code verification); Vale USENIX Security 2017 (verified assembly via SMT, side-channel taint analysis); AlphaProof Code 2026-11-10 primary technical report (AArch64 machine-code Lean proofs of libsignal; **not peer-reviewed**); existing XCII.658: s2n-bignum/HOL Light, Fiat-Crypto, Jasmin | **Standard:** verified low-level compilation, formal ISA specifications, verified assembly languages, machine-code arithmetic proof, and machine-level verification of real cryptographic code. Tekmerion cannot claim these as novel. Distinctive only as certifying/repairing **existing object-code artifacts** and managing frozen-engine digests, admission/revocation and held-out evaluation; no verified-compiler or new ISA-model claim. |
+| Relational and constant-time verification | ct-verif USENIX Security 2016 (automated constant-time verification of LLVM implementations via SMACK/Boogie); Relational Hoare Logic for Realistically Modelled Machine Code arXiv:2505.14348 (HOL Light, s2n-bignum constant-time and optimized/verification-friendly equivalence); Smooth Integrated Proofs arXiv:2504.15550 (omnisemantics constant-time from Bedrock2 C to RISC-V, Coq) | **Standard:** relational Hoare logic, product/two-run reasoning, constant-time non-interference, machine-code relational verification, and compiler preservation proofs. Tekmerion's `relational_ir.rs` (XCII.626) is arithmetic-relation IR, not a relational program logic or side-channel model; no relational/constant-time kernel-checked Tekmerion result exists yet (T11.108.6 open). Any extension must compare against these and claims no new RHL/constant-time theory. |
+
+**Standard mathematics and established mechanisms are prior art.** Translation
+validation, proof-producing scheduling validation, DRAT/LRAT/Alethe proof
+checking and elaboration, verified checkers and executable refinement, Sail ISA
+specifications, verified assembly languages, omnisemantics, relational Hoare
+logic, product-program verification and constant-time non-interference are all
+prior art. None is claimed as novel, and no new mathematical fact is asserted.
+
+**Scope of any novelty claim.** As in the 2026-11-22 register and the 2026-12-15
+XCII.658 note, novelty is claimed at most for the **integration** of exact
+residual-driven proof construction, decoded order-role/state canonicalisation,
+checker identity/digest binding and admission/revocation semantics, frozen-engine
+and held-out/sealed-reserve discipline inside the machine-code evidence
+lifecycle. This remains a composition hypothesis, is not established to beat any
+prior system, and carries no frontier-superiority claim.
