@@ -472,8 +472,8 @@
         "title": "Progressively remove the remaining hand-authored tactic text by extracting its mathematical responsibilities into typed components (restates T11.103.8 in the light of the afternoon review)"
       },
       {
-        "acceptance": "kernel `status=checked hyp=0 frees=0 mask=1,2,3` on one or both targets (or a named missing relation with a faithful obstruction witness); receipt; no coverage claim until official evaluator + admissibility.",
-        "id": "T11.108.1",
+        "acceptance": "unmodified official evaluator OK, replay PASS mask 1,2,3, ledger coverage moves 274→276 (x86 146→148) if both pass, tests green, no hand edits to ledger cells.",
+        "id": "T11.108.9",
         "latest_progress": null,
         "priority": "P0",
         "progress_notes": [],
@@ -481,7 +481,7 @@
         "section": "T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)",
         "status": "todo",
         "status_marker": "[ ]",
-        "title": "Close the x86 `bignum_demont_p384` / `bignum_demont_p384_alt` Montgomery-reduction residual with the live certificate/obstruction machinery. Both benchmark rows are in the sealed manifest/expected statements and already emit (unchanged `f244e12f…` / `56af1627…`) but leave the final Montgomery-reduction equation open. Diagnose the residual (obstruction witness / exact `find_certificate` trace / bridge on the accumulator sums) and close it in the production constructor if possible, preserving all 30 prior emissions and the original `cmadd`/`madd` answers"
+        "title": "Admit the closed x86 demont_p384 and p384_alt rows through the sanctioned official-evaluator / replay / evidence / ledger procedure (same as XCII.649), with honest construction records (exposure consulted/development-exposed, hand choices/provenance recorded), emission census and evidence-dimensions refresh, and dashboard/CLAIMS regeneration"
       },
       {
         "acceptance": "a proved refinement theorem under the named assumptions, or a strictly smaller named missing step; zero known divergences.",
@@ -853,7 +853,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md",
-    "total_items": 3273,
+    "total_items": 3274,
     "total_open_items": 1912
   }
 }

@@ -210,12 +210,12 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:27509-27511 (cmadd_typed_closure_gate -> cmadd_principal_answer_tactic) and src/tools/emit.rs:38843-38848 (answer contains CMADD_M1_CAPTURE_TAC -> cmadd_assembled_answer_from_repo); register-role decoding in src/tools/arith_derive/cmadd.rs:278-487, order-role decoding in src/tools/arith_derive/cmadd.rs:665-915, placeholder expansion in src/tools/arith_derive/cmadd.rs:1117-1308, code-span bound lemma in src/tools/arith_derive/cmadd.rs:1096-1116",
+        "emit_condition": "src/tools/emit.rs:27844-27846 (cmadd_typed_closure_gate -> cmadd_principal_answer_tactic) and src/tools/emit.rs:39174-39180 (answer contains CMADD_M1_CAPTURE_TAC -> cmadd_assembled_answer_from_repo); register-role decoding in src/tools/arith_derive/cmadd.rs:278-487, order-role decoding in src/tools/arith_derive/cmadd.rs:665-915, placeholder expansion in src/tools/arith_derive/cmadd.rs:1117-1308, code-span bound lemma in src/tools/arith_derive/cmadd.rs:1096-1116",
         "evidence": [
           "tools/cmadd_tactic_template.ml",
           "src/tools/arith_derive/cmadd.rs:278-487,665-915,1117-1308",
-          "src/tools/emit.rs:27509-27511",
-          "src/tools/emit.rs:38843-38848",
+          "src/tools/emit.rs:27844-27846",
+          "src/tools/emit.rs:39174-39180",
           "research/receipts/xcii635-cmadd-emitter.md"
         ]
       },
@@ -268,10 +268,10 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:38843-38848 -> src/tools/arith_derive/cmadd.rs:1310-1368 (cmadd_assembled_answer_from_repo)",
+        "emit_condition": "src/tools/emit.rs:39174-39180 -> src/tools/arith_derive/cmadd.rs:1310-1368 (cmadd_assembled_answer_from_repo)",
         "evidence": [
           "src/tools/arith_derive/cmadd.rs:1310-1368",
-          "src/tools/emit.rs:38843-38848",
+          "src/tools/emit.rs:39174-39180",
           "research/receipts/xcii635-cmadd-emitter.md"
         ]
       },

@@ -99,8 +99,8 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)
 
-- **T11.108.1 (P0; [ ] todo)** Close the x86 `bignum_demont_p384` / `bignum_demont_p384_alt` Montgomery-reduction residual with the live certificate/obstruction machinery. Both benchmark rows are in the sealed manifest/expected statements and already emit (unchanged `f244e12f…` / `56af1627…`) but leave the final Montgomery-reduction equation open. Diagnose the residual (obstruction witness / exact `find_certificate` trace / bridge on the accumulator sums) and close it in the production constructor if possible, preserving all 30 prior emissions and the original `cmadd`/`madd` answers
-  - **Acceptance:** kernel `status=checked hyp=0 frees=0 mask=1,2,3` on one or both targets (or a named missing relation with a faithful obstruction witness); receipt; no coverage claim until official evaluator + admissibility.
+- **T11.108.9 (P0; [ ] todo)** Admit the closed x86 demont_p384 and p384_alt rows through the sanctioned official-evaluator / replay / evidence / ledger procedure (same as XCII.649), with honest construction records (exposure consulted/development-exposed, hand choices/provenance recorded), emission census and evidence-dimensions refresh, and dashboard/CLAIMS regeneration
+  - **Acceptance:** unmodified official evaluator OK, replay PASS mask 1,2,3, ledger coverage moves 274→276 (x86 146→148) if both pass, tests green, no hand edits to ledger cells.
   - **Latest progress:** None recorded in the open item.
 
 - **T11.108.2 (P0; [ ] todo)** Complete the executable Rust-checker refinement beyond the three divergences. XCII.627 stated the conditional refinement and XCII.651 aligned Rust with the Lean model on forward premise refs, trailing LRAT whitespace and empty deletion. Formalise the remaining G3/ALE.09 step (or a verified canonical interchange parser + grammar inclusion) and re-check the witnesses

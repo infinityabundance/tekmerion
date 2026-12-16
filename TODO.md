@@ -23665,7 +23665,7 @@ XCII.649), session/wall-time accounting (done XCII.654b), mirror provenance
 (done XCII.656), and the generated dashboard (done XCII.629). The open asks are
 tracked below.
 
-- [ ] **T11.108.1 (P0) Close the x86 `bignum_demont_p384` /
+- [x] **T11.108.1 (P0) Close the x86 `bignum_demont_p384` /
   `bignum_demont_p384_alt` Montgomery-reduction residual with the live
   certificate/obstruction machinery.** Both benchmark rows are in the sealed
   manifest/expected statements and already emit (unchanged `f244e12f…` /
@@ -23676,6 +23676,32 @@ tracked below.
   *Acceptance:* kernel `status=checked hyp=0 frees=0 mask=1,2,3` on one or both
   targets (or a named missing relation with a faithful obstruction witness);
   receipt; no coverage claim until official evaluator + admissibility.
+
+  **Done (2026-12-16, XCII.667).** Exact rank analysis over the residual
+  hypotheses gave a faithful obstruction witness (support `carry_s108..s115`,
+  `sum_s108`, `target_dot=2^384`); the missing relation is the decoded shift-add
+  identity `(2^s+1)` plus product low-word cancellation from
+  `((2^s+1)*C) MOD 2^64 = 1`. Added a decoded `MontShiftCancel` shape gate in
+  `src/tools/emit.rs` (no task/modulus literals; statement-footprint gate keeps
+  dev-corpus emissions byte-identical) and generic parameterised lemmas
+  (`swlemma`/`trivsublemma`/`mmlemma`) in the x86 Montgomery-reduction
+  constructor; new test `tests/xcii667_demont_p384.rs`. Answers now
+  `b9e361d0…` / 4,314 B (p384) and `c493b8ce…` / 4,318 B (p384_alt); all 30
+  prior emissions unchanged (`total=30 diff=0`), tests/clippy green. Sealed
+  kernel verdicts (independently re-run by the orchestrator): both
+  `status=checked ... hyp=0 frees=0 axiom_mask=1,2,3`, `===CLOSED===`, adjudicator
+  rc=0, 63.3 s each. Human proofs were read read-only, so both targets are
+  consulted/development-exposed; no coverage claim yet (admission tracked as
+  T11.108.9). Receipt `research/receipts/xcii667-x86-demont-p384.md`.
+
+- [ ] **T11.108.9 (P0) Admit the closed x86 demont_p384 and p384_alt rows**
+  through the sanctioned official-evaluator / replay / evidence / ledger
+  procedure (same as XCII.649), with honest construction records (exposure
+  consulted/development-exposed, hand choices/provenance recorded), emission
+  census and evidence-dimensions refresh, and dashboard/CLAIMS regeneration.
+  *Acceptance:* unmodified official evaluator OK, replay PASS mask 1,2,3,
+  ledger coverage moves 274→276 (x86 146→148) if both pass, tests green, no
+  hand edits to ledger cells.
 
 - [ ] **T11.108.2 (P0) Complete the executable Rust-checker refinement beyond
   the three divergences.** XCII.627 stated the conditional refinement and
