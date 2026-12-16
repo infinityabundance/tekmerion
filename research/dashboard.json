@@ -301,7 +301,7 @@
   },
   "emission": {
     "compiler_revision": {
-      "ebf2cc3e89ba966c3c9005c1fef40b45fed2a3f5": 279
+      "ce6376a1f3dea3ad92c703b938ae02bf1da473a1": 279
     },
     "emission_path": {
       "standard": 279
@@ -591,18 +591,6 @@
         "title": "Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record"
       },
       {
-        "acceptance": "fresh per-operator populations and verdict table; no coverage or synthesis claim.",
-        "id": "T11.109.2",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Widen the held-out cmadd operator populations. The fresh held-out evidence is schedule reordering only (20/20); register permutations 5/5 and substitution 1/1 are development-exposed because the exhaustive sets were used in XCII.655. Widen register permutation to all allocatable registers and substitution to a larger catalogue of equivalent forms (`lea`/`add`, `xor`/`mov 0`, `sub`/`neg`+`add`, `test`/`and`), generate fresh-seed populations, and report kernel-checked rates under a frozen engine"
-      },
-      {
         "acceptance": "either an admitted row with full evidence, or a named, tested constructor refusal at the exact missing relation; receipt.",
         "id": "T11.111.4",
         "latest_progress": null,
@@ -807,10 +795,10 @@
         "blocked": 0,
         "heading": "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
         "in_progress": 0,
-        "open": 2,
+        "open": 1,
         "p0": 0,
-        "p1": 1,
-        "todo": 2
+        "p1": 0,
+        "todo": 1
       },
       {
         "blocked": 0,
@@ -831,7 +819,7 @@
         "todo": 2
       }
     ],
-    "open_items_in_review_intakes": 90,
+    "open_items_in_review_intakes": 89,
     "priority_ordering": {
       "items": [
         {
@@ -936,6 +924,6 @@
     },
     "source": "TODO.md",
     "total_items": 3297,
-    "total_open_items": 1911
+    "total_open_items": 1910
   }
 }

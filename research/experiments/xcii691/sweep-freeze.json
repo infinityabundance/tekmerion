@@ -1,0 +1,69 @@
+{
+  "experiment": "XCII.691",
+  "purpose": "pre-run engine freeze record for T11.109.2 widened fresh-seed held-out cmadd register_permutation and instruction_substitution populations",
+  "recorded_at_utc": "2026-12-16T16:46:15Z",
+  "git_revision": "ce6376a1f3dea3ad92c703b938ae02bf1da473a1",
+  "branch": "staging",
+  "build": {
+    "command": "CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 cargo build --release --offline",
+    "wrapper": "tools/cap.sh --timeout 3600 6G -- cargo build --release --offline",
+    "ledger": ".bench/xcii691/sessions.jsonl",
+    "rc": 0,
+    "cap_line": "cap.sh: group=3695799 rc=0 sampled_group_peak_rss_kb=2931956 max_process_vmhwm_kb=2250196 elapsed_s=71.262"
+  },
+  "release_binaries": {
+    "emit": {
+      "path": "target/release/emit",
+      "bytes": 6110904,
+      "sha256": "95e99942ae17c4d32c04fdaad71220674b731f7236383fe5c7c7c93ff3330c23"
+    },
+    "emit_x86": {
+      "path": "target/release/emit_x86",
+      "bytes": 6223864,
+      "sha256": "ce956482a7c5d2f76b12eb4bce0908f69e718d3dcc2621bd1ed84a4b299b6f2b"
+    }
+  },
+  "cargo_lock": {
+    "path": "Cargo.lock",
+    "bytes": 2392,
+    "sha256": "1df1d98ace4ace5772ccd69bc71c708f55b18936e26519cb91efd58cab4d00e1"
+  },
+  "frozen_json": {
+    "path": "research/sealed/frozen.json",
+    "bytes": 5663,
+    "sha256": "2d85ce5e4afdabfe08062eaab84b2115b2891da899d29b8481d86866aaec9472"
+  },
+  "freeze_determinism": {
+    "runs": 2,
+    "byte_identical": true,
+    "run1_sha256": "2d85ce5e4afdabfe08062eaab84b2115b2891da899d29b8481d86866aaec9472",
+    "run2_sha256": "2d85ce5e4afdabfe08062eaab84b2115b2891da899d29b8481d86866aaec9472"
+  },
+  "frozen_engine_profile": "release",
+  "artifact_blobs": {
+    "emit": {
+      "path": "research/sealed/artifacts/sha256/95e99942ae17c4d32c04fdaad71220674b731f7236383fe5c7c7c93ff3330c23.xz",
+      "bytes": 1761584,
+      "sha256": "7e32dd8b71a30bada6abe651d693160f8ab9411b4e853635d3cedad4fd1346d9",
+      "uncompressed_sha256": "95e99942ae17c4d32c04fdaad71220674b731f7236383fe5c7c7c93ff3330c23"
+    },
+    "emit_x86": {
+      "path": "research/sealed/artifacts/sha256/ce956482a7c5d2f76b12eb4bce0908f69e718d3dcc2621bd1ed84a4b299b6f2b.xz",
+      "bytes": 1779876,
+      "sha256": "ebe3d6b448fe6da9075f022dee60146057b947da44a18245dfaddb34608a52f1",
+      "uncompressed_sha256": "ce956482a7c5d2f76b12eb4bce0908f69e718d3dcc2621bd1ed84a4b299b6f2b"
+    }
+  },
+  "artifact_store_verify": "verify=ok artifacts=2 store=research/sealed/artifacts",
+  "baseline_original_answer": {
+    "command": "target/release/emit_x86 --task x86.bignum_cmadd.BIGNUM_CMADD_CORRECT --query .bench/xcii522/cmadd.statement.txt --object .bench/s2n-bignum/x86/generic/bignum_cmadd.o --mode answer --out .bench/xcii691/baseline_original.answer",
+    "sha256": "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+    "bytes": 249701
+  },
+  "resource_before": {
+    "file": ".bench/xcii691/resource_before.txt"
+  },
+  "cap_per_proof": "8G",
+  "timeout_per_variant": 900,
+  "note": "Live release binaries and Cargo.lock are re-verified against research/sealed/frozen.json before and after generation and before and after the sealed kernel sweep."
+}

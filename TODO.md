@@ -23967,15 +23967,24 @@ incomplete evidence rows an explicit class (`xcii677-evidence-gap-visibility.md`
   `readme_release_identity` 3/3 passed after admission; receipt
   `research/receipts/xcii682-deamont-admission.md`.
 
-- [ ] **T11.109.2 (P1) Widen the held-out cmadd operator populations.** The
-  fresh held-out evidence is schedule reordering only (20/20); register
-  permutations 5/5 and substitution 1/1 are development-exposed because the
-  exhaustive sets were used in XCII.655. Widen register permutation to all
-  allocatable registers and substitution to a larger catalogue of equivalent
-  forms (`lea`/`add`, `xor`/`mov 0`, `sub`/`neg`+`add`, `test`/`and`), generate
-  fresh-seed populations, and report kernel-checked rates under a frozen engine.
-  *Acceptance:* fresh per-operator populations and verdict table; no coverage or
-  synthesis claim.
+- [x] **T11.109.2 (P1) Widen the held-out cmadd operator populations.** Done
+  XCII.691 (experiment `research/experiments/xcii691/`): fresh seeds 6911/6912;
+  decoded allocatable register pool `{rbx,r10,r11,r12,r13,r14,r15}` with ABI
+  save-slot rebinding; expanded substitution catalogue
+  (`lea_add_arithmetic`, `zeroing_idiom`, `sub_neg_add`, `test_and`;
+  13 sound candidates, 7 typed refusals); dedupe against 28 manifests / 555
+  prior object digests; 8 register + 8 substitution objects assembled. Frozen
+  engine rebuilt/refrozen at `ce6376a` (`emit 95e99942…`, `emit_x86 ce956482…`,
+  deterministic freeze `2d85ce5e…`); census identity-only (279 rows, matches
+  233/46). Fresh verdicts: register permutation **emitted 8/8, kernel-checked
+  0/8** (all `TacticException Failure("tryfind")`; fixed template
+  `CMADD_REGS`/`MAYCHANGE` frame lacks `r12–r15`); substitution **emitted 3/8,
+  kernel-checked 2/8** (1 residual; 5 not-emitted at close). No cap fired; all
+  16 attempted once; 8 register distinct answers, substitution 2 answer hashes
+  (groups 1+2). Honest negative generality result; seeds 6911/6912 now
+  development-exposed; no coverage/synthesis claim. Generator tests 15/15,
+  receipt_lint 0 offenders, proof tree locked/exposure 0. Receipt
+  `research/receipts/xcii691-cmadd-widened-operators.md`.
 
 - [x] **T11.109.3 (P0) Record the montmul width 4–8 verdict lines and memory
   scaling.** XCII.637/638 receipts give full verdict fields only for width 9;
