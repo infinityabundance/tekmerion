@@ -23732,12 +23732,36 @@ tracked below.
   hand-authored count must go down with tests and byte-identical emitted
   answers. *Acceptance:* count decreases; tests and regression emissions green.
 
-- [ ] **T11.108.4 (P1) Extend held-out schedule robustness beyond cmadd.**
+- [x] **T11.108.4 (P1) Extend held-out schedule robustness beyond cmadd.**
   Re-run/verify the x86 `bignum_madd` schedule population (including the 27
   previously unverified transfer rows from XCII.542) or another family through
   the schedule normalisation / order-role machinery, reporting per-variant
   kernel verdicts under a frozen engine. *Acceptance:* fresh per-variant
   verdict table; named residual for any failure; no coverage claim.
+
+  **Done (2026-12-16, XCII.669).** Frozen engine unchanged
+  (`emit_x86` `546e88a4…`, baseline madd answer `ac6c4c0e…` / 169,177 B).
+  Part A: 27/27 previously transferred XCII.464 schedule rows available and
+  emitted (all answers identical to standard); per-variant kernel checks
+  **9/27 checked** (`001,003,007,008,011,012,013,014,022`), 18/27
+  tactic-failed. Part B: fresh seed 6692, deduped against 461 prior madd object
+  digests, **20 distinct** fresh schedule objects selected; **17/20 checked**,
+  3 tactic-failed (`006,016,017`). Overall **26/47 checked (55.32%)**; failure
+  classes `Failure("dest_eq")` 14 and `Failure("hd")` 7. Session footer
+  `kernel_sessions=237 elapsed_s=11813.431 max_session_s=129.224
+  nonzero_rc=47` (47 kernel checks summed 5905.948 s). One fresh checked
+  variant (000) independently re-run by the orchestrator with verdict bound to
+  object `097540a5…`. No coverage/synthesis claim; seeds 669x development-
+  exposed. Receipt `research/receipts/xcii669-madd-schedule-verification.md`.
+
+- [ ] **T11.108.10 (P0) Generalise the x86 `bignum_madd` close to schedule
+  reorderings.** XCII.669 leaves 21/47 schedule variants on
+  `TacticException(Failure("dest_eq"))` or `Failure("hd")`; diagnose and fix
+  at the decoded order-role / state-canonicalisation level (as XCII.663/665 did
+  for cmadd), preserving the original madd answer `ac6c4c0e…` and prior
+  emissions, then re-run a fresh-seed madd schedule population under a rebuilt
+  frozen engine. *Acceptance:* failures reduced or named with exact residual;
+  original answer unchanged; fresh per-variant table; receipt.
 
 - [ ] **T11.108.5 (P1) Next preregistered sealed reserve evaluation.** After
   the constructor improvements are frozen, preregister and run another small

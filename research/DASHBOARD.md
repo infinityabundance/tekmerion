@@ -86,7 +86,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 7 | 1 | 4 | 0 | 0 | 7 |
+| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 7 | 2 | 3 | 0 | 0 | 7 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -108,8 +108,8 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
   - **References:** `T11.104.16` (open)
 
-- **T11.108.4 (P1; [ ] todo)** Extend held-out schedule robustness beyond cmadd. Re-run/verify the x86 `bignum_madd` schedule population (including the 27 previously unverified transfer rows from XCII.542) or another family through the schedule normalisation / order-role machinery, reporting per-variant kernel verdicts under a frozen engine
-  - **Acceptance:** fresh per-variant verdict table; named residual for any failure; no coverage claim.
+- **T11.108.10 (P0; [ ] todo)** Generalise the x86 `bignum_madd` close to schedule reorderings. XCII.669 leaves 21/47 schedule variants on `TacticException(Failure("dest_eq"))` or `Failure("hd")`; diagnose and fix at the decoded order-role / state-canonicalisation level (as XCII.663/665 did for cmadd), preserving the original madd answer `ac6c4c0e…` and prior emissions, then re-run a fresh-seed madd schedule population under a rebuilt frozen engine
+  - **Acceptance:** failures reduced or named with exact residual; original answer unchanged; fresh per-variant table; receipt.
   - **Latest progress:** None recorded in the open item.
 
 - **T11.108.5 (P1; [ ] todo)** Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record
