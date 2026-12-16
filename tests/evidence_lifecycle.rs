@@ -177,13 +177,13 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
     );
     let generation_report = text(&generation);
     assert!(
-        generation_report.contains("construction_records 4 invalid 0"),
-        "the committed construction record must validate; output:\n{generation_report}"
+        generation_report.contains("construction_records 7 invalid 0"),
+        "the committed construction records must validate; output:\n{generation_report}"
     );
     assert!(
-        generation_report.contains("independently_constructed: yes=0 no=48 unknown=228"),
-        "the four construction records (madd, cmadd and the two p384 emitter \
-         records) must select no; output:\n{generation_report}"
+        generation_report.contains("independently_constructed: yes=0 no=51 unknown=228"),
+        "the seven construction records (madd, cmadd, the two p384 demont \
+         records and the three deamont reserve2 records) must select no; output:\n{generation_report}"
     );
     // XCII.584 addendum: the census refresh at 82b10d1 (post-dating the
     // p256k1 fold) regenerated research/axis-a/current-emission.csv at the
@@ -192,8 +192,8 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
     // 227 rows reproduce; the 46 `no` are the 44 transplanted rows plus the two
     // generated madd rows with recorded supersession.
     assert!(
-        generation_report.contains("currently_reproducible: yes=230 no=46 unknown=0"),
-        "the reproducibility census must move with the 276-row population and \
+        generation_report.contains("currently_reproducible: yes=233 no=46 unknown=0"),
+        "the reproducibility census must move with the 279-row population and \
          the refreshed emitter source; output:\n{generation_report}"
     );
     assert_eq!(
@@ -202,14 +202,14 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the 256th row's known-emitter negative must stay no, not unknown"
     );
     assert!(
-        generation_report.contains("currently_admissible: yes=272 no=4 unknown=0"),
-        "in historical mode without --bound-observations the four construction \
-         records (madd, cmadd and the two p384 records) are unbound; output:\n{generation_report}"
+        generation_report.contains("currently_admissible: yes=272 no=7 unknown=0"),
+        "in historical mode without --bound-observations the seven construction \
+         records are unbound; output:\n{generation_report}"
     );
     assert!(
         generation_report.contains(
-            "observation_denominator 243 admitted, 33 refused, of 276 \
-             (benchmark 243/276, extra 0/0)"
+            "observation_denominator 246 admitted, 33 refused, of 279 \
+             (benchmark 246/279, extra 0/0)"
         ),
         "the observation denominator must be reported exactly, split into the \
          benchmark population and the extra (non-benchmark) observations; \

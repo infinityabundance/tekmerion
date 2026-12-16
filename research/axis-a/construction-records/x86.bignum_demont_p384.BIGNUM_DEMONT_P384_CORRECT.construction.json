@@ -47,7 +47,7 @@
     {
       "kind": "other",
       "path": "src/tools/emit.rs",
-      "sha256": "a6a3de87617ce92a760ad4f45d1ff824563266e7a85186e72bc992bc0c8b83f2",
+      "sha256": "d8eaebc6966aefc52b4feed1e0d23eab30b90a217ca739bee0e052117ccf7431",
       "role": "the general decoded x86 Montgomery-reduction shift-cancel constructor (XCII.667)"
     },
     {
@@ -98,17 +98,17 @@
         "name": "MONT_SHIFT_CANCEL_LEMMAS",
         "kind": "text",
         "source": "src/tools/emit.rs",
-        "lines": 51,
-        "line_start": 4627,
-        "line_end": 4677,
+        "lines": 45,
+        "line_start": 4642,
+        "line_end": 4686,
         "keyed_on": "MontReductionPlan.shift_cancel (decoded s, factor 2^s+1, cancel_const C)",
         "routine_specific": false,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:5303-5311 (mont_reduction_tactic prepends mont_shift_cancel_lemmas when plan.shift_cancel is Some)",
+        "emit_condition": "src/tools/emit.rs:6028-6032 (mont_reduction_tactic prepends mont_shift_cancel_lemmas when plan.shift_cancel is Some)",
         "evidence": [
-          "src/tools/emit.rs:4627-4677 (mont_shift_cancel_lemmas)",
-          "src/tools/emit.rs:5303-5311 (mont_reduction_tactic)",
+          "src/tools/emit.rs:4642-4686 (mont_shift_cancel_lemmas)",
+          "src/tools/emit.rs:6028-6032 (mont_reduction_tactic)",
           "research/receipts/xcii667-x86-demont-p384.md §3"
         ]
       },
@@ -116,16 +116,17 @@
         "name": "MONT_SHIFT_CANCEL_SIMULATION",
         "kind": "text",
         "source": "src/tools/emit.rs",
-        "lines": 21,
-        "line_start": 4679,
-        "line_end": 4699,
+        "lines": 15,
+        "line_start": 4694,
+        "line_end": 4708,
         "keyed_on": "MontReductionPlan.shift_cancel",
         "routine_specific": false,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:4683-4699 (mont_reduction_simulation shift_cancel branch)",
+        "emit_condition": "src/tools/emit.rs:4694-4708 (mont_reduction_simulation shift_cancel branch)",
         "evidence": [
-          "src/tools/emit.rs:4679-4699 (mont_reduction_simulation)",
+          "src/tools/emit.rs:4692-4729 (mont_reduction_simulation)",
+          "src/tools/emit.rs:4694-4708 (shift_cancel branch)",
           "research/receipts/xcii667-x86-demont-p384.md §3"
         ]
       },
@@ -133,17 +134,17 @@
         "name": "MONT_SHIFT_CANCEL_CLOSE",
         "kind": "text",
         "source": "src/tools/emit.rs",
-        "lines": 19,
-        "line_start": 4812,
-        "line_end": 4830,
+        "lines": 15,
+        "line_start": 4825,
+        "line_end": 4839,
         "keyed_on": "MontReductionPlan.shift_cancel",
         "routine_specific": false,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:4832-4858 (mont_reduction_close selects mont_shift_cancel_close when plan.shift_cancel is Some)",
+        "emit_condition": "src/tools/emit.rs:4895 (mont_reduction_close selects mont_shift_cancel_close when plan.shift_cancel is Some)",
         "evidence": [
-          "src/tools/emit.rs:4812-4830 (mont_shift_cancel_close)",
-          "src/tools/emit.rs:4832-4858 (mont_reduction_close)",
+          "src/tools/emit.rs:4825-4839 (mont_shift_cancel_close)",
+          "src/tools/emit.rs:4895 (mont_reduction_close)",
           "research/receipts/xcii667-x86-demont-p384.md §3"
         ]
       }
@@ -165,7 +166,7 @@
         "index": 0,
         "choice": "decoded shift-add factor: a homogeneous mov; shl s; add triple implies word_add (word_shl x s) x = word((2^s + 1) * val x); decoded s=32, factor=4294967297",
         "state": "derived",
-        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4430-4606); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
+        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4435-4510); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
       },
       {
         "id": "P1",
@@ -173,7 +174,7 @@
         "index": 1,
         "choice": "decoded product cancel constant: a mul/mulx immediate C with ((2^s + 1) * C) MOD 2^64 = 1; decoded C=18446744069414584321",
         "state": "derived",
-        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4430-4606); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
+        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4435-4510); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
       },
       {
         "id": "P2",
@@ -181,7 +182,7 @@
         "index": 2,
         "choice": "bound-and-congruence close: DECARRY_RULE then BOUNDER_TAC[] and REAL_INTEGER_TAC over the TAUT implication",
         "state": "derived",
-        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4430-4606); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
+        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4435-4510); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
       },
       {
         "id": "P3",
@@ -189,7 +190,7 @@
         "index": 3,
         "choice": "statement-footprint compatibility gate: query MAYCHANGE registers must name only decoded same-slice writes plus ABI argument registers (keeps the six generated sf-corpus emissions unchanged)",
         "state": "derived",
-        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4430-4606); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
+        "evidence": "decoded from the object instruction stream by decode_mont_shift_cancel (src/tools/emit.rs:4435-4510); emitted answer carries the parameterised swlemma/mmlemma/mmlemma_comm and the bound close"
       },
       {
         "id": "T0",
@@ -197,7 +198,7 @@
         "index": 0,
         "choice": "per-step simulation: X86_STEPS_TAC ... [n] with swlemma/trivsublemma and word_sub/word_neg rewrites, ACCUMULATE_ARITH_TAC, WORD_NEG_NEG and the two mmlemma assumption passes",
         "state": "derived",
-        "evidence": "emitted by mont_reduction_simulation (src/tools/emit.rs:4683-4699) and mont_shift_cancel_close (src/tools/emit.rs:4816-4830) from the decoded plan; no task-id or modulus-literal branch"
+        "evidence": "emitted by mont_reduction_simulation (src/tools/emit.rs:4692-4729) and mont_shift_cancel_close (src/tools/emit.rs:4825-4839) from the decoded plan; no task-id or modulus-literal branch"
       },
       {
         "id": "T1",
@@ -205,7 +206,7 @@
         "index": 1,
         "choice": "the emitted close is the general constructor's TAUT wrapper, not MESON and not a task-specific branch; the answer contains no task id, modulus literal or CHEAT_TAC",
         "state": "derived",
-        "evidence": "emitted by mont_reduction_simulation (src/tools/emit.rs:4683-4699) and mont_shift_cancel_close (src/tools/emit.rs:4816-4830) from the decoded plan; no task-id or modulus-literal branch"
+        "evidence": "emitted by mont_reduction_simulation (src/tools/emit.rs:4692-4729) and mont_shift_cancel_close (src/tools/emit.rs:4825-4839) from the decoded plan; no task-id or modulus-literal branch"
       }
     ],
     "chosen_by": {

@@ -1,0 +1,4 @@
+Problem,Verdict
+x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT,OK
+x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT,OK
+x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT,OK

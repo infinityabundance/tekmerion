@@ -54,9 +54,9 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    // 276 = the 274 prior rows plus the XCII.668 x86 demont_p384 and p384_alt
-    // closes (official OK + dependency-closed PASS).
-    assert_eq!(ledger_ok.len(), 276, "exactly 276 official_accepted rows");
+    // 279 = the 276 prior rows plus the XCII.682 x86 deamont reserve2
+    // p256_alt, p384 and p384_alt closes (official OK + dependency-closed PASS).
+    assert_eq!(ledger_ok.len(), 279, "exactly 279 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     // XCII.81 superseded the two `bignum_madd` rows; XCII.246 re-admitted the
@@ -98,6 +98,7 @@ fn accepted_count_matches_the_verdict_csvs() {
         "research/receipts/xcii636-official-eval-cmadd.csv",
         "research/receipts/xcii649-official-eval-demont-p256.csv",
         "research/receipts/xcii668-official-eval-demont-p384.csv",
+        "research/receipts/xcii682-official-eval-demont-reserve2.csv",
         "research/receipts/xcii17-official-eval-montgomery.csv",
         "research/receipts/xcii18-official-eval-amontmul.csv",
         "research/receipts/xcii19-official-eval-x86-montgomery.csv",
@@ -133,8 +134,8 @@ fn accepted_count_matches_the_verdict_csvs() {
     }
     assert_eq!(
         csv_ok.len(),
-        276,
-        "the verdict CSVs have 276 OK rows in total (XCII.668 adds the x86 demont_p384 and p384_alt closes)"
+        279,
+        "the verdict CSVs have 279 OK rows in total (XCII.682 adds the x86 deamont reserve2 p256_alt, p384 and p384_alt closes)"
     );
     // XCII.403 reinstated x86.bignum_madd (sealed CheckedVerdict), so the
     // superseded set is now empty; the historical XCII.81 event remains in
@@ -176,9 +177,10 @@ fn machine_readable_summary_agrees() {
     // XCII.591 development-exposed closes (265), XCII.593 adds the one
     // remaining XCII.591 development-exposed close (266), and XCII.594 adds the
     // six group-moduli closes (272), XCII.636 adds the x86 cmadd close
-    // (273), XCII.649 adds the x86 demont_p256 close (274), and XCII.668 adds
-    // the x86 demont_p384 and p384_alt closes (276).
-    let accepted = 276.0;
+    // (273), XCII.649 adds the x86 demont_p256 close (274), XCII.668 adds
+    // the x86 demont_p384 and p384_alt closes (276), and XCII.682 adds the
+    // x86 deamont reserve2 p256_alt, p384 and p384_alt closes (279).
+    let accepted = 279.0;
     let failed = 0.0;
     let superseded = 0.0;
     assert_eq!(num("total"), total, "summary total");
@@ -517,6 +519,11 @@ fn every_accepted_task_carries_a_solver_label() {
             // (the applied tactic invokes no CSAT_PROVE/BRIDGE_FINISH).
             "x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
             "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT",
+            // XCII.682: the x86 deamont reserve2 closes are solver-free (the
+            // applied tactic invokes no CSAT_PROVE/BRIDGE_FINISH).
+            "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+            "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+            "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -551,8 +558,8 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        276,
-        "all 276 accepted rows are labelled"
+        279,
+        "all 279 accepted rows are labelled"
     );
 }
 
@@ -648,14 +655,18 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // population 272 -> 273.  XCII.668 adds x86 bignum_demont_p384 and
     // bignum_demont_p384_alt, which measure lcs_coverage 0.701323 (token_lcs
     // 371 / body 529) and 0.716446 (token_lcs 379 / body 529), i.e.
-    // structural: structural 123 -> 125, population 273 -> 275.
-    assert_eq!(counts.get("structural"), Some(&125), "structural count");
+    // structural: structural 123 -> 125, population 273 -> 275.  XCII.682 adds
+    // x86 bignum_deamont_p256_alt, bignum_deamont_p384 and
+    // bignum_deamont_p384_alt, which measure lcs_coverage 0.151390 (token_lcs
+    // 147 / body 971), 0.502222 (226 / 450) and 0.520000 (234 / 450), i.e.
+    // structural: structural 125 -> 128, population 275 -> 278.
+    assert_eq!(counts.get("structural"), Some(&128), "structural count");
     assert_eq!(counts.get("ported"), Some(&78), "ported count");
     assert_eq!(counts.get("mixed"), Some(&72), "mixed count");
     assert_eq!(
         counts.values().sum::<usize>(),
-        275,
-        "all 275 rows of the measured population are counted"
+        278,
+        "all 278 rows of the measured population are counted"
     );
 
     // The ledger's provenance column and the machine-readable audit must agree
@@ -880,8 +891,10 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // close, `generated:` by the XCII.649 emitter route: 228 -> 229,
     // population 272 -> 273.  XCII.668 adds the x86 demont_p384 and p384_alt
     // closes, both `generated:` by the XCII.667 emitter route: 229 -> 231,
-    // population 273 -> 275.
-    assert_eq!(generated, 231, "generated construction count");
+    // population 273 -> 275.  XCII.682 adds the three x86 deamont reserve2
+    // closes, all `generated:` by the XCII.681 emitter route: 231 -> 234,
+    // population 275 -> 278.
+    assert_eq!(generated, 234, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,
@@ -889,8 +902,8 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     );
     assert_eq!(
         generated + transplanted + unrecorded,
-        275,
-        "the construction census is the prior 255-row population plus the eighteen demont/optneg/moduli/cmadd/demont_p256 rows and the two XCII.668 demont_p384 rows"
+        278,
+        "the construction census is the prior 255-row population plus the eighteen demont/optneg/moduli/cmadd/demont_p256 rows, the two XCII.668 demont_p384 rows and the three XCII.682 deamont reserve2 rows"
     );
 
     // The README's structural headline is the *generated* text-structural set.
@@ -900,10 +913,11 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // autonomous headline is the measured structural count minus that port.
     // XCII.594's three generated x86 group-moduli closes move it 118 -> 121;
     // XCII.636's generated x86 cmadd close moves it 121 -> 122; XCII.668's
-    // two generated x86 demont_p384 closes move it 122 -> 124.
+    // two generated x86 demont_p384 closes move it 122 -> 124; XCII.682's
+    // three generated x86 deamont reserve2 closes move it 124 -> 127.
     // This assertion is what keeps a port from inflating the structural claim.
     assert_eq!(
-        structural_generated, 124,
+        structural_generated, 127,
         "generated text-structural answers (the README headline)"
     );
     assert_eq!(
@@ -915,7 +929,7 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // The README must carry the generated headline, not the raw measured class.
     let readme = fs::read_to_string(repo().join("README.md")).expect("README.md");
     assert!(
-        readme.contains("124 / 898"),
-        "README must state the generated structural headline (124 / 898)"
+        readme.contains("127 / 898"),
+        "README must state the generated structural headline (127 / 898)"
     );
 }

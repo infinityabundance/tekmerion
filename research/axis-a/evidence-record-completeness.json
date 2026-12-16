@@ -1855,7 +1855,7 @@
    "recoverable-from-stored-bytes": 0
   },
   "components": 17,
-  "fully_complete_rows": 243,
+  "fully_complete_rows": 246,
   "gap_counts_by_component": {
    "artifact": 0,
    "certificate": 15,
@@ -1881,6 +1881,6 @@
    "2": 18
   },
   "gaps": 246,
-  "rows": 276
+  "rows": 279
  }
 }

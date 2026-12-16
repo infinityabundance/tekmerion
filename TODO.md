@@ -23927,7 +23927,7 @@ T11.109.6 corrected the held-out/reordering and answer-form accounting in
 README/CHANGELOG (`xcii677-claim-corrections.md`); T11.109.7 made the 33
 incomplete evidence rows an explicit class (`xcii677-evidence-gap-visibility.md`).
 
-- [ ] **T11.109.10 (P0) Admit the three closed x86 deamont reserve2 rows.**
+- [x] **T11.109.10 (P0) Admit the three closed x86 deamont reserve2 rows.**
   Run the unmodified official evaluator and dependency-closed replay for
   `x86.bignum_deamont_p256_alt`, `x86.bignum_deamont_p384` and
   `x86.bignum_deamont_p384_alt` through the sanctioned XCII.668/649 procedure,
@@ -23936,6 +23936,21 @@ incomplete evidence rows an explicit class (`xcii677-evidence-gap-visibility.md`
   dashboard/CLAIMS regeneration. *Acceptance:* official evaluator OK, replay
   PASS mask 1,2,3; ledger moves 276→279 if all pass; tests green; no hand edits
   to ledger cells.
+
+  **Done (2026-12-16, XCII.682).** Engine refrozen (`frozen.json` sha
+  `3d4d749b…`, new artifacts stored/verified), census refreshed to 279 rows,
+  official evaluator **OK** for all three (`2.709 s` / `9.494 s` / `10.032 s`),
+  dependency-closed replay `PASS 1,2,3`, `NHYPS 0`, `NFREES 0`. Ledger
+  **276 → 279 / 898 (31.07%)** (x86 **148 → 151 / 435**, unsupported **622 →
+  619**, provenance 129 structural / 78 ported / 72 mixed, construction 235
+  generated / 44 transplanted, solver 210 solver-free / 69 solver-assisted;
+  official-evaluator counter 278/279). Three honest construction records added
+  (`method=emitter`, `independently_constructed=no`, `exposure_class=
+  development-exposed`, `human_proof_consulted=no`; reserve2 spent diagnostics,
+  not blind/sealed, no human proof read). `hand_choices.py`: 5 across 7 records;
+  current README metrics updated; `axis_a_ledger` 7/7 and
+  `readme_release_identity` 3/3 passed after admission; receipt
+  `research/receipts/xcii682-deamont-admission.md`.
 
 - [ ] **T11.109.2 (P1) Widen the held-out cmadd operator populations.** The
   fresh held-out evidence is schedule reordering only (20/20); register

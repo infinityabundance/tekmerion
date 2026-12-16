@@ -551,6 +551,7 @@ VERDICT_RECEIPTS = [
     "xcii636-official-eval-cmadd.csv",
     "xcii649-official-eval-demont-p256.csv",
     "xcii668-official-eval-demont-p384.csv",
+    "xcii682-official-eval-demont-reserve2.csv",
     "xcii17-official-eval-montgomery.csv",
     "xcii18-official-eval-amontmul.csv",
     "xcii19-official-eval-x86-montgomery.csv",

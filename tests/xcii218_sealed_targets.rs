@@ -5,7 +5,7 @@
 //!
 //! 1. the manifest parses and has 12 targets (6 ARM + 6 x86, ≥6 distinct ops,
 //!    no duplicate `(op, family)` pair);
-//! 2. no sealed target is one of the 276 retrospective `official_accepted`
+//! 2. no sealed target is one of the 279 retrospective `official_accepted`
 //!    answers (the 266 prior rows plus the six XCII.594 group-moduli closes,
 //!    the XCII.636 cmadd close and the XCII.649 demont_p256 close);
 //! 3. every selected op is outside the receipt-derived touched set (and `madd`
@@ -206,11 +206,11 @@ fn no_sealed_target_is_in_the_256() {
         }
         status.insert(task.clone(), state.clone());
     }
-    // 276 = the 274 prior rows plus the XCII.668 x86 demont_p384 and p384_alt
-    // closes (official OK + dependency-closed PASS); the 256th was
-    // x86.bignum_madd, reinstated by the sealed CheckedVerdict in
+    // 279 = the 276 prior rows plus the XCII.682 x86 deamont reserve2
+    // p256_alt, p384 and p384_alt closes (official OK + dependency-closed PASS);
+    // the 256th was x86.bignum_madd, reinstated by the sealed CheckedVerdict in
     // research/receipts/xcii403-madd-closure.md.
-    assert_eq!(accepted, 276, "the retrospective official set is 276 rows");
+    assert_eq!(accepted, 279, "the retrospective official set is 279 rows");
 
     for target in as_array(&manifest(), "targets") {
         let task = as_str(target, "task");
@@ -219,7 +219,7 @@ fn no_sealed_target_is_in_the_256() {
             .unwrap_or_else(|| panic!("sealed target {task} is not a coverage.csv row"));
         assert_ne!(
             state, "official_accepted",
-            "sealed target {task} is one of the 276 retrospective answers"
+            "sealed target {task} is one of the 279 retrospective answers"
         );
     }
 }

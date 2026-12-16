@@ -1,0 +1,277 @@
+{
+  "schema": "tekmerion.construction-record/1",
+  "task": "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
+  "method": "emitter",
+  "independently_constructed": false,
+  "emitter_reproduces": true,
+  "object": {
+    "path": ".bench/s2n-bignum/x86/p384/bignum_deamont_p384_alt.o",
+    "sha256": "d3ecfcc9c3b98b8886e76d7ad09dfd2de09a6af86c2a26add2212626b82b6707"
+  },
+  "statement": {
+    "source": "research/sealed/reserve2/queries/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.txt (the frozen reserve2 specification statement from research/sealed/reserve2/harness-manifest.json; equals the benchmark .bench/problems.json query modulo whitespace and surrounding backticks)",
+    "frozen_sha256": "71bd6b58827fbee8677f64a335478aa7d2b92891c101ae7f831d551338e221fe",
+    "expected_conclusion_sha256": "5e3c34696a5e0b6ee1e726b2483907f8b6f2f26b6ca7772859cd42b320c9c0dc"
+  },
+  "certificate": {
+    "answer_sha256": "acab67c3b97f72087d6547423c9bf0c0b6e7e48168d685ad4eaf096fd354dcd0",
+    "answer_source": "the emitter answer research/axis-a/observations/x86__bignum_deamont_p384_alt__BIGNUM_DEAMONT_P384_ALT_CORRECT/answer.fed (sha256 acab67c3b97f72087d6547423c9bf0c0b6e7e48168d685ad4eaf096fd354dcd0, 25821 bytes; identical to .bench/xcii681/after_p384_alt.answer and .bench/xcii682/p384_alt.answer), reproduced byte-for-byte by the current debug and release emit_x86 and accepted OK by the unmodified official evaluator in XCII.682",
+    "conclusion_sha256": "5e3c34696a5e0b6ee1e726b2483907f8b6f2f26b6ca7772859cd42b320c9c0dc"
+  },
+  "sealed_verdict": {
+    "theorem": "BIGNUM_DEAMONT_P384_ALT_CORRECT",
+    "status": "CHECKED",
+    "hyp": 0,
+    "frees": 0,
+    "axiom_mask": [
+      1,
+      2,
+      3
+    ],
+    "answer_sha256": "acab67c3b97f72087d6547423c9bf0c0b6e7e48168d685ad4eaf096fd354dcd0",
+    "conclusion_sha256": "5e3c34696a5e0b6ee1e726b2483907f8b6f2f26b6ca7772859cd42b320c9c0dc",
+    "object_sha256": "d3ecfcc9c3b98b8886e76d7ad09dfd2de09a6af86c2a26add2212626b82b6707",
+    "source": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md and capture .bench/xcii681/sealed_p384_alt (log .bench/xcii681/sealed_p384_alt_run.log)",
+    "kernel_rc": 0,
+    "adjudicator_rc": 0
+  },
+  "answer_binding": {
+    "harness_answer_sha256": "acab67c3b97f72087d6547423c9bf0c0b6e7e48168d685ad4eaf096fd354dcd0",
+    "sealed_verdict_answer_sha256": "acab67c3b97f72087d6547423c9bf0c0b6e7e48168d685ad4eaf096fd354dcd0",
+    "emitter_answer_sha256": "acab67c3b97f72087d6547423c9bf0c0b6e7e48168d685ad4eaf096fd354dcd0",
+    "differ": false,
+    "binds": "sealed_verdict_answer_sha256",
+    "note": "The dependency-closed replay answer, the sealed-capture answer.fed, the official-evaluator answer.txt and the current emitter answer are the same bytes; differ is false and the certificate binds the sealed verdict's answer."
+  },
+  "evidence": [
+    {
+      "kind": "other",
+      "path": "src/tools/emit.rs",
+      "sha256": "d8eaebc6966aefc52b4feed1e0d23eab30b90a217ca739bee0e052117ccf7431",
+      "role": "the general decoded x86 Montgomery-reduction constructor including the XCII.681 unguarded mask/carry and conditional-select closes (no task-id or modulus-literal branch)"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+      "sha256": "ac1d9f0c213be0b03534216f5bc7a7af159da33d124b7363cc2c1430996819cf",
+      "role": "XCII.681: the unguarded production change, the sealed kernel checks, and the record that no human proof was read"
+    },
+    {
+      "kind": "artifact",
+      "path": "research/sealed/reserve2/queries/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.txt",
+      "sha256": "71bd6b58827fbee8677f64a335478aa7d2b92891c101ae7f831d551338e221fe",
+      "role": "the frozen reserve2 specification statement (benchmark query)"
+    },
+    {
+      "kind": "artifact",
+      "path": ".bench/s2n-bignum/x86/p384/bignum_deamont_p384_alt.o",
+      "sha256": "d3ecfcc9c3b98b8886e76d7ad09dfd2de09a6af86c2a26add2212626b82b6707",
+      "role": "the compiled object bytes checked by the sealed kernel and the replay"
+    },
+    {
+      "kind": "artifact",
+      "path": "research/axis-a/observations/x86__bignum_deamont_p384_alt__BIGNUM_DEAMONT_P384_ALT_CORRECT/answer.fed",
+      "sha256": "acab67c3b97f72087d6547423c9bf0c0b6e7e48168d685ad4eaf096fd354dcd0",
+      "role": "the emitter answer certificate (sealed capture and official evaluator OK)"
+    },
+    {
+      "kind": "observation",
+      "path": "research/axis-a/observations/x86__bignum_deamont_p384_alt__BIGNUM_DEAMONT_P384_ALT_CORRECT/observation.json",
+      "sha256": "84985c271894bc5d6aebeefcc70e15cca13312cd5c3fa9dab9e7a55788edc513",
+      "role": "the bound observation binding this capture to the ledger"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/xcii682-official-eval-demont-reserve2.csv",
+      "sha256": "911f7cc36a806360590e6feea69e63f013421ceed0ad477090fdf80cea34f1f9",
+      "role": "the frozen official-evaluator verdict receipt (OK for all three targets)"
+    },
+    {
+      "kind": "other",
+      "path": "research/axis-a/sealed-reserve-spent.json",
+      "sha256": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3",
+      "role": "the reserve2 spent map: these targets remain spent and are not returned to the active reserve"
+    },
+    {
+      "kind": "other",
+      "path": "research/axis-a/construction-exposure.json",
+      "sha256": "5d26d2e006f540004b0390db682df8716f857ce5b697e3b4bdce6c98caf17221",
+      "role": "the construction-exposure ledger (no target in the ledger is candidate-clean; these reserve2 targets are development-exposed and recorded as such in this record)"
+    }
+  ],
+  "hand_choices": {
+    "count": 0,
+    "still_hand_supplied": 0,
+    "routine_specific_hand_authored_texts": 0,
+    "count_basis": "routine_specific kind=text hand-authored entries used by the emitter and not independently derived + still_hand_supplied historical items",
+    "summary": "The emitted proof is from the general decoded x86 Montgomery-reduction constructor (method=emitter, src/tools/emit.rs sha256 d8eaebc6966aefc52b4feed1e0d23eab30b90a217ca739bee0e052117ccf7431), whose generic unguarded close template(s) for this decoded shape are MONT_UNGUARDED_MASK_TACTIC, MONT_SHIFT_CANCEL_LEMMAS, MONT_SHIFT_CANCEL_SIMULATION. Those templates are parameterised by the decoded plan and parsed query (modulus p_384, factor exponent 384, operand a) with no task id, modulus-literal or register-literal branch, so routine_specific=false and they contribute 0 to the count; they are recorded for transparency. All six historical construction items are derived from the decoded instruction stream and parsed query, so still_hand_supplied=0. count = 0 + 0. No human proof file was opened or read during the XCII.681 construction (decision 0002); the provenance token-LCS measurement was performed mechanically by the sanctioned tool for ledger classification, not as a construction input. The target is a spent reserve2 development diagnostic and is development-exposed, NOT clean or sealed, and no independent-synthesis claim is made.",
+    "hand_authored_texts": [
+      {
+        "name": "MONT_UNGUARDED_MASK_TACTIC",
+        "kind": "text",
+        "source": "src/tools/emit.rs",
+        "lines": 516,
+        "line_start": 5346,
+        "line_end": 5861,
+        "keyed_on": "MontReductionPlan.unguarded && plan.arch == \"x86\" && plan.x86_cmov == 0 (decoded mask/carry correction chain; @B@/@Q@/@M@/@F@/@A@ substituted from the parsed query and decoded plan)",
+        "routine_specific": false,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:4847-4865 (mont_reduction_close_unguarded selects MONT_UNGUARDED_MASK_TACTIC when plan.x86_cmov == 0); src/tools/emit.rs:6024-6050 (mont_reduction_tactic unguarded dispatch)",
+        "evidence": [
+          "src/tools/emit.rs:5346-5861 (MONT_UNGUARDED_MASK_TACTIC)",
+          "src/tools/emit.rs:4847-4865 (mont_reduction_close_unguarded)",
+          "src/tools/emit.rs:6024-6050 (mont_reduction_tactic)",
+          "research/receipts/xcii681-x86-deamont-dis-ch-tac.md §2"
+        ]
+      },
+      {
+        "name": "MONT_SHIFT_CANCEL_LEMMAS",
+        "kind": "text",
+        "source": "src/tools/emit.rs",
+        "lines": 45,
+        "line_start": 4642,
+        "line_end": 4686,
+        "keyed_on": "MontReductionPlan.shift_cancel (decoded s, factor 2^s+1, cancel_const C)",
+        "routine_specific": false,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:6028-6032 (mont_reduction_tactic prepends mont_shift_cancel_lemmas when plan.shift_cancel is Some)",
+        "evidence": [
+          "src/tools/emit.rs:4642-4686 (mont_shift_cancel_lemmas)",
+          "src/tools/emit.rs:6028-6032 (mont_reduction_tactic)",
+          "research/receipts/xcii667-x86-demont-p384.md §3",
+          "research/receipts/xcii681-x86-deamont-dis-ch-tac.md §2"
+        ]
+      },
+      {
+        "name": "MONT_SHIFT_CANCEL_SIMULATION",
+        "kind": "text",
+        "source": "src/tools/emit.rs",
+        "lines": 15,
+        "line_start": 4694,
+        "line_end": 4708,
+        "keyed_on": "MontReductionPlan.shift_cancel (decoded s, factor 2^s+1, cancel_const C)",
+        "routine_specific": false,
+        "independently_derived": false,
+        "used_by_emitter": true,
+        "emit_condition": "src/tools/emit.rs:4694-4708 (mont_reduction_simulation shift_cancel branch, called from src/tools/emit.rs:6047)",
+        "evidence": [
+          "src/tools/emit.rs:4692-4729 (mont_reduction_simulation)",
+          "src/tools/emit.rs:4694-4708 (shift_cancel branch)",
+          "research/receipts/xcii681-x86-deamont-dis-ch-tac.md §2"
+        ]
+      }
+    ],
+    "premises": [
+      "unguarded statement: parse_spec classifies the public query as Constructive(MontgomeryReduction { guard: empty }); plan.unguarded=true and no DISCH_TAC or UNDISCH_TAC guard premise is assumed",
+      "parsed query parameters: modulus p_384, factor exponent 384, operand a, 6 words; substituted as @M@/@F@/@A@ with no task id, modulus-literal or register-literal branch",
+      "decoded mask/carry and shift-cancel shape: plan.x86_cmov == 0 selects MONT_UNGUARDED_MASK_TACTIC and decode_mont_shift_cancel supplies s, factor 2^s+1 and cancel_const C for the generic shift-cancel lemmas and simulation branch",
+      "two final-correction identities derived from the decoded accumulator equations; output bound proved and congruence reduced to the pre-correction value before DECARRY_RULE/REAL_INTEGER_TAC"
+    ],
+    "terminal_stitch_facts": [
+      "emitted close is the general constructor's unguarded wrapper (no DISCH_TAC; CONV_TAC LAND_CONV BIGNUM_EXPAND_CONV then the decoded close), not a task-specific branch; the answer contains no task id, modulus literal or CHEAT_TAC",
+      "per-step simulation uses the decoded shift-cancel branch with swlemma/trivsublemma/mmlemma/mmlemma_comm from the decoded s/factor C, X86_STEPS_TAC ... [n], ACCUMULATE_ARITH_TAC and WORD_NEG_NEG"
+    ],
+    "items": [
+      {
+        "id": "P0",
+        "kind": "premise",
+        "index": 0,
+        "choice": "unguarded statement: parse_spec classifies the public query as Constructive(MontgomeryReduction { guard: empty }); plan.unguarded=true and no DISCH_TAC or UNDISCH_TAC guard premise is assumed",
+        "state": "derived",
+        "evidence": "decoded from the object instruction stream and parsed query by plan_mont_reduction / decode_mont_shift_cancel (src/tools/emit.rs:4435-4510, 4513-4633) and the XCII.681 unguarded close dispatch (src/tools/emit.rs:4847-4865, 5346-5861, 5868-6021)"
+      },
+      {
+        "id": "P1",
+        "kind": "premise",
+        "index": 1,
+        "choice": "parsed query parameters: modulus p_384, factor exponent 384, operand a, 6 words; substituted as @M@/@F@/@A@ with no task id, modulus-literal or register-literal branch",
+        "state": "derived",
+        "evidence": "decoded from the object instruction stream and parsed query by plan_mont_reduction / decode_mont_shift_cancel (src/tools/emit.rs:4435-4510, 4513-4633) and the XCII.681 unguarded close dispatch (src/tools/emit.rs:4847-4865, 5346-5861, 5868-6021)"
+      },
+      {
+        "id": "P2",
+        "kind": "premise",
+        "index": 2,
+        "choice": "decoded mask/carry and shift-cancel shape: plan.x86_cmov == 0 selects MONT_UNGUARDED_MASK_TACTIC and decode_mont_shift_cancel supplies s, factor 2^s+1 and cancel_const C for the generic shift-cancel lemmas and simulation branch",
+        "state": "derived",
+        "evidence": "decoded from the object instruction stream and parsed query by plan_mont_reduction / decode_mont_shift_cancel (src/tools/emit.rs:4435-4510, 4513-4633) and the XCII.681 unguarded close dispatch (src/tools/emit.rs:4847-4865, 5346-5861, 5868-6021)"
+      },
+      {
+        "id": "P3",
+        "kind": "premise",
+        "index": 3,
+        "choice": "two final-correction identities derived from the decoded accumulator equations; output bound proved and congruence reduced to the pre-correction value before DECARRY_RULE/REAL_INTEGER_TAC",
+        "state": "derived",
+        "evidence": "decoded from the object instruction stream and parsed query by plan_mont_reduction / decode_mont_shift_cancel (src/tools/emit.rs:4435-4510, 4513-4633) and the XCII.681 unguarded close dispatch (src/tools/emit.rs:4847-4865, 5346-5861, 5868-6021)"
+      },
+      {
+        "id": "T0",
+        "kind": "terminal_stitch_fact",
+        "index": 0,
+        "choice": "emitted close is the general constructor's unguarded wrapper (no DISCH_TAC; CONV_TAC LAND_CONV BIGNUM_EXPAND_CONV then the decoded close), not a task-specific branch; the answer contains no task id, modulus literal or CHEAT_TAC",
+        "state": "derived",
+        "evidence": "emitted by mont_reduction_simulation and mont_reduction_close_unguarded (src/tools/emit.rs:4692-4729, 4847-4865, 6024-6050) from the decoded plan; no task-id or modulus-literal branch"
+      },
+      {
+        "id": "T1",
+        "kind": "terminal_stitch_fact",
+        "index": 1,
+        "choice": "per-step simulation uses the decoded shift-cancel branch with swlemma/trivsublemma/mmlemma/mmlemma_comm from the decoded s/factor C, X86_STEPS_TAC ... [n], ACCUMULATE_ARITH_TAC and WORD_NEG_NEG",
+        "state": "derived",
+        "evidence": "emitted by mont_reduction_simulation and mont_reduction_close_unguarded (src/tools/emit.rs:4692-4729, 4847-4865, 6024-6050) from the decoded plan; no task-id or modulus-literal branch"
+      }
+    ],
+    "chosen_by": {
+      "as_recorded": "The XCII.681 receipt (research/receipts/xcii681-x86-deamont-dis-ch-tac.md) records the generic unguarded construction and states no human proof file was opened or read; it does not record a distinct session identifier. The source change is commit 9241fb9 (T11.109.9) by Riaan de Beer <rdebeer.infinityabundance@gmail.com>, 2026-12-16T13:49:47Z.",
+      "commit": "9241fb96483aff99da95ffb7f768991c7efb1937",
+      "author": "Riaan de Beer <rdebeer.infinityabundance@gmail.com>",
+      "date": "2026-12-16T13:49:47Z",
+      "session": "not recorded: the XCII.681 receipt records the commit, not a distinct session identifier"
+    },
+    "chosen_at": "2026-12-16"
+  },
+  "exposure": {
+    "exposure_class": "development-exposed",
+    "human_proof_consulted": "no",
+    "reason": "XCII.681 §10 (research/receipts/xcii681-x86-deamont-dis-ch-tac.md) records that no human proof file was opened or read during the unguarded construction (decision 0002). The target is development-exposed because it is a spent reserve2 target (research/axis-a/sealed-reserve-spent.json; XCII.679/680/681) used as a public development diagnostic and publicly enumerated; it is not blind or sealed. The provenance token-LCS measurement was performed mechanically by the sanctioned measure.py tool for ledger classification after construction and is not a construction input.",
+    "token_lcs": {
+      "body": 450,
+      "token_run": 109,
+      "token_lcs": 234,
+      "token_coverage": 0.242222,
+      "lcs_coverage": 0.52,
+      "answer": "research/axis-a/observations/x86__bignum_deamont_p384_alt__BIGNUM_DEAMONT_P384_ALT_CORRECT/answer.fed",
+      "human_proof": ".bench/s2n-bignum/x86/proofs/bignum_deamont_p384_alt.ml",
+      "cutoff": 0.88,
+      "classification": "structural",
+      "classification_source": "measured by .bench/verify-xcii65/measure.py in XCII.682 and appended to research/receipts/xcii22-provenance-audit.json"
+    },
+    "human_proof_consultation": {
+      "finding": "no: no human proof file was opened or read during the XCII.681 construction (decision 0002)",
+      "receipt": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md §10",
+      "files": [],
+      "provenance_measurement_reference": ".bench/s2n-bignum/x86/proofs/bignum_deamont_p384_alt.ml",
+      "limits": [
+        "The sealed capture manifest records the upstream proof reachable=no read=no for the capture path, and XCII.681 §10 records that no human proof file was read during construction.",
+        "The provenance measurement compares answer tokens with the upstream proof mechanically to classify the ledger provenance; it is not a construction consultation.",
+        "The target is development-exposed/consulted in the reserve ledger sense as a publicly enumerated spent reserve2 target; no blind-evaluation, sealed-synthesis or independent-synthesis claim is made."
+      ],
+      "standing_rule": "research/decisions/0002-constructor-development-without-human-proofs.md: constructors are developed only from failure output, the private corpus and mutated objects, never from human proofs; XCII.667 is the last consulted case. XCII.681 did not open or read a human proof."
+    },
+    "reserve_context": {
+      "spent": true,
+      "spent_map": "research/axis-a/sealed-reserve-spent.json",
+      "active_reserve": "research/axis-a/sealed-reserve.json",
+      "note": "Remains spent; not returned to the active reserve. The three reserve2 targets were spent by the preregistered reserve2 jailed run (XCII.679) and used as development diagnostics in XCII.681."
+    }
+  },
+  "claims": {
+    "independently_constructed": false,
+    "emitter_reproduced": true,
+    "statement": "This construction is NOT independently constructed. The live production emitter reproduces the sealed CheckedVerdict answer byte-for-byte and the unmodified official evaluator accepted it OK (XCII.682), but the answer comes from the general decoded x86 Montgomery-reduction constructor in src/tools/emit.rs (XCII.681) whose generic unguarded close templates are hand-authored (general, keyed on the decoded shape), the target is a spent reserve2 development diagnostic (development-exposed, publicly enumerated), no human proof was read (decision 0002), and no withholding record exists."
+  },
+  "recorded_at": "2026-12-16",
+  "recorded_by": "XCII.682 admission (T11.109.10)"
+}

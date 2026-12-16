@@ -7662,6 +7662,84 @@
    "rerun": true,
    "rerun_receipt": "research/receipts/xcii668-p384-admission.md",
    "construction": "generated:research/receipts/xcii668-p384-admission.md"
+  },
+  {
+   "task": "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 2.713189,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x682deamontp256alt",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_deamont_p256_alt.ml",
+   "benchmark_template": "ml_files/x86/bignum_deamont_p256_alt.ml",
+   "answer_sha256": "45fb36228b4f1b49a816267edc1c1f1ad0f40b3e5627c5f76051272e23ad77a2",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii682-deamont-admission.md",
+   "construction": "generated:research/receipts/xcii682-deamont-admission.md"
+  },
+  {
+   "task": "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 9.550762,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x682deamontp384",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_deamont_p384.ml",
+   "benchmark_template": "ml_files/x86/bignum_deamont_p384.ml",
+   "answer_sha256": "2a78216c56acd5267e1ad0d12e1cd0d686f58f3d00960a3ed4ce483e8df79491",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii682-deamont-admission.md",
+   "construction": "generated:research/receipts/xcii682-deamont-admission.md"
+  },
+  {
+   "task": "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
+   "arch": "x86",
+   "status": "PASS",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "extra_axiom_ids": [],
+   "nhyps": 0,
+   "nfrees": 0,
+   "session_registry_size": 3,
+   "session_axioms_count": 3,
+   "wall_s_task_local": 10.347362,
+   "estimate_xcii21_prove_s": null,
+   "chunk": "x682deamontp384alt",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_deamont_p384_alt.ml",
+   "benchmark_template": "ml_files/x86/bignum_deamont_p384_alt.ml",
+   "answer_sha256": "acab67c3b97f72087d6547423c9bf0c0b6e7e48168d685ad4eaf096fd354dcd0",
+   "identity": "re-run-current",
+   "rerun": true,
+   "rerun_receipt": "research/receipts/xcii682-deamont-admission.md",
+   "construction": "generated:research/receipts/xcii682-deamont-admission.md"
   }
  ],
  "supersedes": {
@@ -13699,5 +13777,141 @@
    }
   ],
   "note": "Two replay-evidence PASS rows added (mask [1,2,3], nhyps 0, nfrees 0, registry 3 / axioms 3 in the genuine stamp3 session; one chunk per task, run sequentially). The rows are the dependency-closed half of the x86 demont_p384 and p384_alt admission; the coverage flip and fold are recorded in research/receipts/xcii668-p384-admission.md. The top-level foundational_closure headline describes the admitted population and is unchanged by this append."
+ },
+ "xcii682_extension": {
+  "receipt": "research/receipts/xcii682-deamont-admission.md",
+  "repo_branch": "staging",
+  "repo_head": "9241fb9",
+  "question": "Do the adjudicated x86 deamont reserve2 answers (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT, x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT and x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT), which returned sealed kernel CHECKED verdicts (hyp=0 frees=0 mask=[1,2,3]) in XCII.681 and which the unmodified official evaluator returned OK (XCII.682), also close in the genuine stamped s2n-bignum session?",
+  "tasks": 3,
+  "closed": 3,
+  "passes": 3,
+  "answer_source": "the adjudicated answer bytes fed to the sealed capture and the official evaluator: .bench/xcii682/p256_alt.answer (sha256 45fb3622...), .bench/xcii682/p384.answer (sha256 2a78216c...) and .bench/xcii682/p384_alt.answer (sha256 acab67c3...); byte-identical to .bench/xcii681/after_*.answer and reproduced byte-for-byte by the rebuilt debug and release emit_x86; the digests are re-asserted by the generator before substitution",
+  "session_control": {
+   "registry": 3,
+   "axioms": 3,
+   "refl_mask": [],
+   "injected_axiom_mask": [
+    4
+   ]
+  },
+  "method": "XCII.34 harness (gen_x682.py following gen_x668.py / gen_x649.py / gen_x636.py / gen_x584.py / gen_x569.py / gen_x565.py / gen_x245.py): each adjudicated answer is inserted verbatim as the binding `x682_tac`, replacing the _CORRECT proof tactic in the defining upstream file by mechanical text substitution (statement kept from the located block; digest-gated); genuine inlined X25 prelude/defs; stamp3 per-theorem axiom mask. The pre-block prefix keeps only the ELF byte definition, define_trimmed and *_EXEC rule; the upstream proof-local lemmas swlemma/mmlemma/trivsublemma are stripped where present because the answer defines its own local bindings. The answer is bound to a `let` and handed to `prove` rather than inlined beside the statement. The benchmark's cheated ml_files corpus is never loaded.",
+  "masks": {
+   "distinct": [
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   "all_standard": true
+  },
+  "chunks": [
+   {
+    "chunk": "x682deamontp256alt",
+    "arch": "x86",
+    "tasks": 1,
+    "task_local_wall_s": 2.713189,
+    "free_g_before": 39,
+    "cap_line": "cap.sh: group=3278956 rc=0 sampled_group_peak_rss_kb=313068 max_process_vmhwm_kb=313068 elapsed_s=57.326"
+   },
+   {
+    "chunk": "x682deamontp384",
+    "arch": "x86",
+    "tasks": 1,
+    "task_local_wall_s": 9.550762,
+    "free_g_before": 39,
+    "cap_line": "cap.sh: group=3280268 rc=0 sampled_group_peak_rss_kb=392680 max_process_vmhwm_kb=392680 elapsed_s=64.020"
+   },
+   {
+    "chunk": "x682deamontp384alt",
+    "arch": "x86",
+    "tasks": 1,
+    "task_local_wall_s": 10.347362,
+    "free_g_before": 39,
+    "cap_line": "cap.sh: group=3281701 rc=0 sampled_group_peak_rss_kb=394116 max_process_vmhwm_kb=394116 elapsed_s=64.728"
+   }
+  ],
+  "rows": [
+   {
+    "task": "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+    "arch": "x86",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 2.713189,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x682deamontp256alt",
+    "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_deamont_p256_alt.ml",
+    "benchmark_template": "ml_files/x86/bignum_deamont_p256_alt.ml",
+    "answer_sha256": "45fb36228b4f1b49a816267edc1c1f1ad0f40b3e5627c5f76051272e23ad77a2",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii682-deamont-admission.md",
+    "construction": "generated:research/receipts/xcii682-deamont-admission.md"
+   },
+   {
+    "task": "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+    "arch": "x86",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 9.550762,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x682deamontp384",
+    "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_deamont_p384.ml",
+    "benchmark_template": "ml_files/x86/bignum_deamont_p384.ml",
+    "answer_sha256": "2a78216c56acd5267e1ad0d12e1cd0d686f58f3d00960a3ed4ce483e8df79491",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii682-deamont-admission.md",
+    "construction": "generated:research/receipts/xcii682-deamont-admission.md"
+   },
+   {
+    "task": "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
+    "arch": "x86",
+    "status": "PASS",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "extra_axiom_ids": [],
+    "nhyps": 0,
+    "nfrees": 0,
+    "session_registry_size": 3,
+    "session_axioms_count": 3,
+    "wall_s_task_local": 10.347362,
+    "estimate_xcii21_prove_s": null,
+    "chunk": "x682deamontp384alt",
+    "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_deamont_p384_alt.ml",
+    "benchmark_template": "ml_files/x86/bignum_deamont_p384_alt.ml",
+    "answer_sha256": "acab67c3b97f72087d6547423c9bf0c0b6e7e48168d685ad4eaf096fd354dcd0",
+    "identity": "re-run-current",
+    "rerun": true,
+    "rerun_receipt": "research/receipts/xcii682-deamont-admission.md",
+    "construction": "generated:research/receipts/xcii682-deamont-admission.md"
+   }
+  ],
+  "note": "Three replay-evidence PASS rows added (mask [1,2,3], nhyps 0, nfrees 0, registry 3 / axioms 3 in the genuine stamp3 session; one chunk per task, run sequentially). The rows are the dependency-closed half of the x86 deamont reserve2 admission; the coverage flip and fold are recorded in research/receipts/xcii682-deamont-admission.md. The top-level foundational_closure headline describes the admitted population and is unchanged by this append."
  }
 }

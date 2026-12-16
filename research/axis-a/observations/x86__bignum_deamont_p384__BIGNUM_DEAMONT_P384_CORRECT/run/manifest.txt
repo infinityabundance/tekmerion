@@ -1,0 +1,24 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_CORE_EXEC_RULE
+exec_ctor_mode=explicit
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/p384/bignum_deamont_p384.o sha256=8c1a5a4c036aa2ecfbc68091249e113312e8cfebec061dedfba9b123c678cccc
+statement=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve2/queries/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.txt sha256=0868d8fb0886a2e4868d52c55f85d72918824da0bc29f0c43a8c9df4c6562f94
+expected_statement_source=sealed-manifest (conclusion derived in capture)
+expected_object_sha256=8c1a5a4c036aa2ecfbc68091249e113312e8cfebec061dedfba9b123c678cccc
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=c07afa437bcd3a93e8bdd7c8cf493c6a318f3f1d3459878870d0a73d4b22e50b
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_deamont_p384.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/xcii681/after_p384.answer sha256=2a78216c56acd5267e1ad0d12e1cd0d686f58f3d00960a3ed4ce483e8df79491
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/xcii681/sealed_p384/answer.fed sha256=2a78216c56acd5267e1ad0d12e1cd0d686f58f3d00960a3ed4ce483e8df79491
+===END MANIFEST===
+sealed_manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve2/harness-manifest.json sha256=c69221d87e2d314b3ca0adc02d99e8d85828770b40d5253eea9df610e1d95049
+sealed_manifest_statement_sha256=0868d8fb0886a2e4868d52c55f85d72918824da0bc29f0c43a8c9df4c6562f94
+expected_statement_sha256=cdb201a841bfa085ff3d47101d54ce4ec61a42a7060e0a93f87b1a98182283da

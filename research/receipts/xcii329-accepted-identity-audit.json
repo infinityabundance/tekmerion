@@ -1,12 +1,12 @@
 {
  "engine_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
- "engine_sha256": "1a7d8bdf8a0466f47c4ba9c54e0d2e63d9ddd650b085852f67d6aeef48a6a0a1",
+ "engine_sha256": "59c087669950ca62381036fc1153d0c3cd5f9e1fc5cf0d6c501c7e190d7390cb",
  "generated_by": "tools/current_evidence.py",
  "kernel_environment_sha256": "1e9f1b3901ced3a0c23b869542e4023ff4d0fa77c2a49d706ec320ca268506d4",
- "ledger_sha256": "bbf11a0cbfe2ad9c1e20a017870ea966496c9940ea855f02f8c3d273007cb48c",
+ "ledger_sha256": "0bfb34c55827992b3faa5dff5a7d9d62feaa0236d2bcef97aff6f79565730c35",
  "missing": [],
  "note": "answer_sha256 is the accepted/current identity after folding the validated identity-rebinding extensions over the base replay rows; it is not a fresh emission. Where a committed sealed evidence bundle exists, certificate_answer_sha256 names that bundle's answer digest (certificate_source) alongside answer_sha256, never substituted for it; certificate_matches_answer_sha256 records whether they agree",
- "replay_sha256": "bbf11a0cbfe2ad9c1e20a017870ea966496c9940ea855f02f8c3d273007cb48c",
+ "replay_sha256": "0bfb34c55827992b3faa5dff5a7d9d62feaa0236d2bcef97aff6f79565730c35",
  "schema": "tekmerion.current-identity-audit.v1",
  "source": "research/receipts/xcii25-dependency-closed-replay.json",
  "target_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
@@ -904,6 +904,24 @@
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "x86.bignum_ctz.BIGNUM_CTZ_CORRECT"
+  },
+  {
+   "answer_sha256": "45fb36228b4f1b49a816267edc1c1f1ad0f40b3e5627c5f76051272e23ad77a2",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT"
+  },
+  {
+   "answer_sha256": "2a78216c56acd5267e1ad0d12e1cd0d686f58f3d00960a3ed4ce483e8df79491",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT"
+  },
+  {
+   "answer_sha256": "acab67c3b97f72087d6547423c9bf0c0b6e7e48168d685ad4eaf096fd354dcd0",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
   },
   {
    "answer_sha256": "1cf34f3be7fb804bb793fdba493c71ed262106482f821aa60bb39b695149fdf3",
