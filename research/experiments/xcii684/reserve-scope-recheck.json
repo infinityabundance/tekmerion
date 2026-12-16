@@ -1,0 +1,420 @@
+{
+  "counts": {
+    "by_class": {
+      "constant_multiply_mod": 2,
+      "curve_group_point_scalar": 16,
+      "forward_montgomery_conversion": 3,
+      "modular_inverse": 1,
+      "post_quantum_mldsa": 3,
+      "post_quantum_mlkem": 7,
+      "variable_length_montgomery_reduction": 1
+    },
+    "in_scope": 0,
+    "out_of_scope": 33,
+    "total": 33,
+    "witness_absent": 33,
+    "witness_present": 0
+  },
+  "generated_by": "research/experiments/xcii684/recheck_reserve_scope.py",
+  "generated_for": "T11.110.1 (XCII.684) mechanical shape-tested reserve rule",
+  "in_scope_ids_sorted": [],
+  "inputs": {
+    "classifier": {
+      "file_sha256": "e161650a2dfb01f120ea69d4ac2d0ecba9fb1a7c85c739c98c54db84fd7b84a7",
+      "path": "research/experiments/xcii678/classify_reserve.py"
+    },
+    "reserve": {
+      "file_sha256": "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b",
+      "path": "research/axis-a/sealed-reserve.json",
+      "size": 33,
+      "task_list_sha256": "a75e896a59444f12fd27d9e76e78db370a78d8b9e8a44b8cb753b4276173a77a"
+    },
+    "witnesses": {
+      "file_sha256": "bc4579d12b08f58bfeec26bc5b272c743c15deb5abad86e60356050ddabc1ebb",
+      "path": "research/axis-a/reserve-shape-witnesses.json",
+      "schema": "tekmerion.reserve-shape-witnesses/v1"
+    }
+  },
+  "method": "Re-run the XCII.678 public-query-shape classifier on the current active reserve (research/axis-a/sealed-reserve.json) with the proof-open audit guard installed, then apply tools/reserve_scope.py against research/axis-a/reserve-shape-witnesses.json. A row is in scope only if its typed query shape has a valid kernel-checked witness in the canonical witness document; no human proof was opened or read.",
+  "rows": [
+    {
+      "arch": "arm",
+      "family": "",
+      "in_scope": false,
+      "op": "modinv",
+      "reason": "No kernel-checked success of the bignum-array modular-inverse typed query shape exists in canonical records: coverage.csv has 0 official_accepted bignum_modinv rows. The two official_accepted word_negmodinv rows (arm.word_negmodinv, x86.word_negmodinv) are a different typed query shape: single-word arithmetic modulo 2 EXP 64 (ODD(val a) ==> val a * val(C_RETURN) + 1 == 0 (mod 2 EXP 64)), not bignum_from_memory arrays with coprime(a,b) and dynamic val k. No bignum_modinv witness.",
+      "shape_class": "modular_inverse",
+      "task": "arm.bignum_modinv.BIGNUM_MODINV_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "p384",
+      "in_scope": false,
+      "op": "tomont",
+      "reason": "No kernel-checked success of the forward-Montgomery-conversion typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted tomont rows; the 223 checked observation transcripts contain no forward-Montgomery target; receipt ===VERDICT=== status=checked theorem names include no tomont target; research/dev-corpus/mont is inverse_mod de-Montgomery, not forward tomont. Recognised shape alone is not a witness.",
+      "shape_class": "forward_montgomery_conversion",
+      "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "p521",
+      "in_scope": false,
+      "op": "tomont",
+      "reason": "No kernel-checked success of the forward-Montgomery-conversion typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted tomont rows; the 223 checked observation transcripts contain no forward-Montgomery target; receipt ===VERDICT=== status=checked theorem names include no tomont target; research/dev-corpus/mont is inverse_mod de-Montgomery, not forward tomont. Recognised shape alone is not a witness.",
+      "shape_class": "forward_montgomery_conversion",
+      "task": "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "intt",
+      "in_scope": false,
+      "op": "mldsa",
+      "reason": "No kernel-checked success of this ML-DSA typed query shape exists in canonical records: coverage.csv has 0 official_accepted mldsa rows; no mldsa target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "shape_class": "post_quantum_mldsa",
+      "task": "arm.mldsa_intt.MLDSA_INTT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "basemul_k3",
+      "in_scope": false,
+      "op": "mlkem",
+      "reason": "No kernel-checked success of this ML-KEM typed query shape exists in canonical records: coverage.csv has 0 official_accepted mlkem rows; no mlkem target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "shape_class": "post_quantum_mlkem",
+      "task": "arm.mlkem_basemul_k3.MLKEM_BASEMUL_K3_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "intt",
+      "in_scope": false,
+      "op": "mlkem",
+      "reason": "No kernel-checked success of this ML-KEM typed query shape exists in canonical records: coverage.csv has 0 official_accepted mlkem rows; no mlkem target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "shape_class": "post_quantum_mlkem",
+      "task": "arm.mlkem_intt.MLKEM_INTT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "tobytes",
+      "in_scope": false,
+      "op": "mlkem",
+      "reason": "No kernel-checked success of this ML-KEM typed query shape exists in canonical records: coverage.csv has 0 official_accepted mlkem rows; no mlkem target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "shape_class": "post_quantum_mlkem",
+      "task": "arm.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "montjadd_alt",
+      "in_scope": false,
+      "op": "p256",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p256_montjadd_alt.P256_MONTJADD_ALT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "montjmixadd_alt",
+      "in_scope": false,
+      "op": "p256",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p256_montjmixadd_alt.P256_MONTJMIXADD_ALT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "montjscalarmul",
+      "in_scope": false,
+      "op": "p256",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p256_montjscalarmul.P256_MONTJSCALARMUL_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "montjscalarmul_alt",
+      "in_scope": false,
+      "op": "p256",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p256_montjscalarmul_alt.P256_MONTJSCALARMUL_ALT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "scalarmul",
+      "in_scope": false,
+      "op": "p256",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p256_scalarmul.P256_SCALARMUL_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "montjadd_alt",
+      "in_scope": false,
+      "op": "p384",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "montjscalarmul",
+      "in_scope": false,
+      "op": "p384",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p384_montjscalarmul.P384_MONTJSCALARMUL_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "arm",
+      "family": "jscalarmul",
+      "in_scope": false,
+      "op": "p521",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "arm.p521_jscalarmul.P521_JSCALARMUL_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "p384",
+      "in_scope": false,
+      "op": "cmul",
+      "reason": "No kernel-checked success of the constant-multiply-mod typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted cmul rows; no cmul target appears among the checked observation transcripts or receipt verdict lines; the dev corpus contains no constant-multiply-mod routine. Recognised shape alone is not a witness.",
+      "shape_class": "constant_multiply_mod",
+      "task": "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "p521",
+      "in_scope": false,
+      "op": "cmul",
+      "reason": "No kernel-checked success of the constant-multiply-mod typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted cmul rows; no cmul target appears among the checked observation transcripts or receipt verdict lines; the dev corpus contains no constant-multiply-mod routine. Recognised shape alone is not a witness.",
+      "shape_class": "constant_multiply_mod",
+      "task": "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "8n",
+      "in_scope": false,
+      "op": "emontredc",
+      "reason": "No kernel-checked success of this variable-length Montgomery-reduction typed query shape exists in canonical records: coverage.csv has 0 official_accepted emontredc rows and no emontredc target appears among checked observations or receipt verdict lines. The private dev-corpus variable-length mod routines (BIGNUM_MOD_VARLEN_DEV_C1_N4/N6/N8 and C3_N4/N6/N8) have status=checked in XCII.608/609/610, but their typed query is digit-serial variable-length modulus reduction (x MOD n), not the Montgomery-reduction emontredc shape with 2 EXP (64 * val k); they are not same-shape witnesses.",
+      "shape_class": "variable_length_montgomery_reduction",
+      "task": "x86.bignum_emontredc_8n.BIGNUM_EMONTREDC_8N_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "p384",
+      "in_scope": false,
+      "op": "tomont",
+      "reason": "No kernel-checked success of the forward-Montgomery-conversion typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted tomont rows; the 223 checked observation transcripts contain no forward-Montgomery target; receipt ===VERDICT=== status=checked theorem names include no tomont target; research/dev-corpus/mont is inverse_mod de-Montgomery, not forward tomont. Recognised shape alone is not a witness.",
+      "shape_class": "forward_montgomery_conversion",
+      "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "pointwise_acc_l7",
+      "in_scope": false,
+      "op": "mldsa",
+      "reason": "No kernel-checked success of this ML-DSA typed query shape exists in canonical records: coverage.csv has 0 official_accepted mldsa rows; no mldsa target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "shape_class": "post_quantum_mldsa",
+      "task": "x86.mldsa_pointwise_acc_l7.MLDSA_POINTWISE_ACC_L7_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "reduce",
+      "in_scope": false,
+      "op": "mldsa",
+      "reason": "No kernel-checked success of this ML-DSA typed query shape exists in canonical records: coverage.csv has 0 official_accepted mldsa rows; no mldsa target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "shape_class": "post_quantum_mldsa",
+      "task": "x86.mldsa_reduce.MLDSA_REDUCE_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "intt",
+      "in_scope": false,
+      "op": "mlkem",
+      "reason": "No kernel-checked success of this ML-KEM typed query shape exists in canonical records: coverage.csv has 0 official_accepted mlkem rows; no mlkem target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "shape_class": "post_quantum_mlkem",
+      "task": "x86.mlkem_intt.MLKEM_INTT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "ntt",
+      "in_scope": false,
+      "op": "mlkem",
+      "reason": "No kernel-checked success of this ML-KEM typed query shape exists in canonical records: coverage.csv has 0 official_accepted mlkem rows; no mlkem target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "shape_class": "post_quantum_mlkem",
+      "task": "x86.mlkem_ntt.MLKEM_NTT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "tobytes",
+      "in_scope": false,
+      "op": "mlkem",
+      "reason": "No kernel-checked success of this ML-KEM typed query shape exists in canonical records: coverage.csv has 0 official_accepted mlkem rows; no mlkem target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "shape_class": "post_quantum_mlkem",
+      "task": "x86.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "unpack",
+      "in_scope": false,
+      "op": "mlkem",
+      "reason": "No kernel-checked success of this ML-KEM typed query shape exists in canonical records: coverage.csv has 0 official_accepted mlkem rows; no mlkem target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "shape_class": "post_quantum_mlkem",
+      "task": "x86.mlkem_unpack.MLKEM_UNPACK_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "montjadd",
+      "in_scope": false,
+      "op": "p256",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p256_montjadd.P256_MONTJADD_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "montjmixadd",
+      "in_scope": false,
+      "op": "p256",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p256_montjmixadd.P256_MONTJMIXADD_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "scalarmul_alt",
+      "in_scope": false,
+      "op": "p256",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p256_scalarmul_alt.P256_SCALARMUL_ALT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "scalarmulbase",
+      "in_scope": false,
+      "op": "p256",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p256_scalarmulbase.P256_SCALARMULBASE_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "scalarmulbase_alt",
+      "in_scope": false,
+      "op": "p256",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p256_scalarmulbase_alt.P256_SCALARMULBASE_ALT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "montjadd_alt",
+      "in_scope": false,
+      "op": "p384",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "jadd",
+      "in_scope": false,
+      "op": "p521",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p521_jadd.P521_JADD_CORRECT",
+      "witness_present": false
+    },
+    {
+      "arch": "x86",
+      "family": "jscalarmul_alt",
+      "in_scope": false,
+      "op": "p521",
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "shape_class": "curve_group_point_scalar",
+      "task": "x86.p521_jscalarmul_alt.P521_JSCALARMUL_ALT_CORRECT",
+      "witness_present": false
+    }
+  ],
+  "rule": "A reserve id is in scope only if the frozen constructor has a kernel-checked success on at least one exposed target or private/dev-corpus routine of the same typed query shape, verified fail-closed against the cited verdict receipt.",
+  "schema": "tekmerion.xcii684.reserve-scope-recheck/v1",
+  "scope_classes": {
+    "constant_multiply_mod": {
+      "arches": [],
+      "reason": "No kernel-checked success of the constant-multiply-mod typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted cmul rows; no cmul target appears among the checked observation transcripts or receipt verdict lines; the dev corpus contains no constant-multiply-mod routine. Recognised shape alone is not a witness.",
+      "valid_witness_count": 0,
+      "witness_present": false
+    },
+    "curve_group_point_scalar": {
+      "arches": [],
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+      "valid_witness_count": 0,
+      "witness_present": false
+    },
+    "forward_montgomery_conversion": {
+      "arches": [],
+      "reason": "No kernel-checked success of the forward-Montgomery-conversion typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted tomont rows; the 223 checked observation transcripts contain no forward-Montgomery target; receipt ===VERDICT=== status=checked theorem names include no tomont target; research/dev-corpus/mont is inverse_mod de-Montgomery, not forward tomont. Recognised shape alone is not a witness.",
+      "valid_witness_count": 0,
+      "witness_present": false
+    },
+    "modular_inverse": {
+      "arches": [],
+      "reason": "No kernel-checked success of the bignum-array modular-inverse typed query shape exists in canonical records: coverage.csv has 0 official_accepted bignum_modinv rows. The two official_accepted word_negmodinv rows (arm.word_negmodinv, x86.word_negmodinv) are a different typed query shape: single-word arithmetic modulo 2 EXP 64 (ODD(val a) ==> val a * val(C_RETURN) + 1 == 0 (mod 2 EXP 64)), not bignum_from_memory arrays with coprime(a,b) and dynamic val k. No bignum_modinv witness.",
+      "valid_witness_count": 0,
+      "witness_present": false
+    },
+    "post_quantum_mldsa": {
+      "arches": [],
+      "reason": "No kernel-checked success of this ML-DSA typed query shape exists in canonical records: coverage.csv has 0 official_accepted mldsa rows; no mldsa target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "valid_witness_count": 0,
+      "witness_present": false
+    },
+    "post_quantum_mlkem": {
+      "arches": [],
+      "reason": "No kernel-checked success of this ML-KEM typed query shape exists in canonical records: coverage.csv has 0 official_accepted mlkem rows; no mlkem target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+      "valid_witness_count": 0,
+      "witness_present": false
+    },
+    "variable_length_montgomery_reduction": {
+      "arches": [],
+      "reason": "No kernel-checked success of this variable-length Montgomery-reduction typed query shape exists in canonical records: coverage.csv has 0 official_accepted emontredc rows and no emontredc target appears among checked observations or receipt verdict lines. The private dev-corpus variable-length mod routines (BIGNUM_MOD_VARLEN_DEV_C1_N4/N6/N8 and C3_N4/N6/N8) have status=checked in XCII.608/609/610, but their typed query is digit-serial variable-length modulus reduction (x MOD n), not the Montgomery-reduction emontredc shape with 2 EXP (64 * val k); they are not same-shape witnesses.",
+      "valid_witness_count": 0,
+      "witness_present": false
+    }
+  },
+  "selected_ids": [],
+  "spend_permitted": false,
+  "spend_statement": "no reserve spend is permitted until a frozen constructor has a kernel-checked witness for a remaining typed query shape; no spend is made"
+}

@@ -34,6 +34,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "tools", "select_sealed_targets.py")
+PROOF_ACCESS = os.path.join(ROOT, "tools", "proof_access.py")
 FROZEN = os.path.join(ROOT, "research", "sealed", "targets.json")
 FROZEN_SHA256 = "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605"
 
@@ -53,6 +54,39 @@ def sha256(path: str) -> str:
 def run_selector(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, SCRIPT, *args],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+
+def run_selector_unlocked(
+    log_path: str, *args: str
+) -> subprocess.CompletedProcess:
+    """Run the selector through the logged proof-access unlock.
+
+    The default selector hashes the upstream proof-spec files to reproduce the
+    frozen manifest.  Those trees are locked by default (T11.110.4), so the
+    test uses the sanctioned ``unlock-run`` path with a temporary exposure log
+    and asserts the record was written; the tree is re-locked before return.
+    """
+    return subprocess.run(
+        [
+            sys.executable,
+            PROOF_ACCESS,
+            "--log",
+            log_path,
+            "unlock-run",
+            "--reason",
+            "unit test: default selector reproduces the frozen manifest",
+            "--operator",
+            "test-suite",
+            "--",
+            sys.executable,
+            SCRIPT,
+            *args,
+        ],
         cwd=ROOT,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -81,13 +115,28 @@ class DefaultSelectionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             first = os.path.join(tmp, "first.json")
             second = os.path.join(tmp, "second.json")
+            log_path = os.path.join(tmp, "proof-consultations.jsonl")
             for out in (first, second):
-                completed = run_selector("--out", out)
+                completed = run_selector_unlocked(log_path, "--out", out)
                 self.assertEqual(
                     completed.returncode,
                     0,
                     f"selector failed:\n{completed.stdout}\n{completed.stderr}",
                 )
+            with open(log_path, encoding="utf-8") as handle:
+                records = [json.loads(line) for line in handle if line.strip()]
+            self.assertEqual(len(records), 2)
+            for record in records:
+                self.assertTrue(record["human_proof_access"])
+                self.assertEqual(record["operator"], "test-suite")
+            status = subprocess.run(
+                [sys.executable, PROOF_ACCESS, "status"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(status.returncode, 0, status.stderr)
+            self.assertTrue(json.loads(status.stdout)["locked"])
             self.assertEqual(sha256(first), FROZEN_SHA256)
             self.assertEqual(sha256(second), FROZEN_SHA256)
             with open(first, "rb") as a, open(second, "rb") as b:

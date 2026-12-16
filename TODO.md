@@ -24017,44 +24017,43 @@ This review inspected through XCII.680; since then XCII.681/682 fixed the
 `DISCH_TAC` residual and admitted the three deamont targets (ledger 279/898,
 x86 151/435). Explicit remaining asks:
 
-- [ ] **T11.110.1 (P0) Enforce the shape-tested reserve selection rule
+- [x] **T11.110.1 (P0) Enforce the shape-tested reserve selection rule
   mechanically.** A reserve id is in scope only if the frozen constructor has a
   kernel-checked success on at least one exposed target or private/dev-corpus
-  routine of the same typed query shape (not merely a recognised shape). Add a
-  shared mechanical checker used by `select_reserve*.py`, re-classify the
-  remaining 33 active reserve ids under the new rule, and record the in-scope
-  count (expected 0 until a new shape has a kernel-checked witness). Tests must
-  refuse a shape with no kernel-checked witness. *Acceptance:* tool + tests +
-  reclassification report/receipt; no reserve spend if none qualify.
+  routine of the same typed query shape (not merely a recognised shape). Done XCII.684:
+  `tools/reserve_scope.py` fail-closed witness validator and
+  `research/axis-a/reserve-shape-witnesses.json` canonical table;
+  `research/sealed/reserve3/select_reserve3.py` gated future selector;
+  recheck of the 33 active reserve ids gives `witness_present=0`, `in_scope=0`,
+  `spend_permitted=false` (no spend). Tests: `tests/test_reserve_scope.py` 6/6.
+  Receipts `research/receipts/xcii684-reserve-shape-rule.md`,
+  `research/experiments/xcii684/reserve-scope-recheck.json`.
 
-- [ ] **T11.110.2 (P0) Rename `proved` to `emitted` in sealed_bench results and
-  add a separate kernel-verdict column.** `tools/sealed_bench.py` currently
-  labels an emitted answer `proved` in `observed_outcome`/CSV. Rename the result
-  field/column to `emitted` (with `refused`/`crashed`), add an explicit
-  `kernel_verdict` column (not-run/checked/residual/refused) sourced from actual
-  kernel captures, update tests/docs/preflight expectations, and produce a
-  normalized reserve2 results file preserving the historical original and
-  recording the mapping (`proved` = emitted; kernel residual in XCII.680).
-  *Acceptance:* future sealed results cannot print `proved` for an emitter-only
-  outcome; tests green; historical receipt immutability noted.
+- [x] **T11.110.2 (P0) Rename `proved` to `emitted` in sealed_bench results and
+  add a separate kernel-verdict column.** Done `021bf30` (XCII.683):
+  `tools/sealed_bench.py` emits `emitted` and a separate `kernel_verdict`
+  column; normalized reserve2 companion
+  `research/sealed/reserve2/sealed-results-normalized.csv` preserves the
+  historical CSV; tests green. Receipt
+  `research/receipts/xcii683-sealed-results-schema.md`.
 
-- [ ] **T11.110.3 (P1) Correct the XCII.680 session-count line.** The footer
-  said `kernel_sessions=4`; the actual `verify_sessions.jsonl` contains 15 capped
-  ledger entries (3 refused binding attempts at rc=4 plus 3 kernel captures ×
-  4 nested sessions each, rc=5 outer / rc=0 inner). Record the correction in a
-  new receipt (historical receipt untouched) and explain the count. *Acceptance:*
-  errata line with exact ledger accounting.
+- [x] **T11.110.3 (P1) Correct the XCII.680 session-count line.** Done
+  `021bf30` (XCII.683): `xcii683-reserve2-ledger-erratum.md` records the actual
+  ledger (`kernel_sessions=15 elapsed_s=356.592 max_session_s=61.217
+  nonzero_rc=6`, 9 rc=0, 3 rc=4 binding refusals, 3 rc=5 outer wrappers);
+  historical `xcii680` receipt untouched.
 
-- [ ] **T11.110.4 (P0) Make human-proof consultation impossible by default in
-  development.** Deny `.bench/s2n-bignum/*/proofs` access in development
-  sessions (like the jail does for sealed runs) via a lock/sandbox mechanism,
-  and require an explicit unlock that writes an exposure record automatically
-  (timestamp, commit, paths, reason) before access; breaking the rule must leave
-  a trace. Update decision 0002 and tooling/tests. *Acceptance:* default-denied
-  proof access with explicit logged unlock; tests green; no human proof file
-  accessed without a record.
+- [x] **T11.110.4 (P0) Make human-proof consultation impossible by default in
+  development.** Done XCII.684: `tools/proof_access.py` locks the proof roots
+  (mode `000`, 1393 files/7 dirs) and every `unlock-run`/`unlock` appends a
+  mandatory JSONL exposure record before lifting permissions and auto-relocks;
+  decision 0002 addendum appended; `tests/test_proof_access.py` 6/6; the two
+  tests needing proof bytes use a logged `unlock-run` adapter with a temporary
+  log; full Python suite 110/110, tree locked after. Receipt
+  `research/receipts/xcii684-proof-access-lock.md`.
 
-- [ ] **T11.110.5 (P2) Upgrade/confirm pending OpenTimestamps attestations.**
-  Run `ots upgrade`/`ots verify` for the reserve2 preregistration and reserve
-  archive when calendar confirmations are available; record pending/confirmed
-  status honestly. *Acceptance:* status receipt; no unconfirmed claim.
+- [x] **T11.110.5 (P2) Upgrade/confirm pending OpenTimestamps attestations.**
+  Done `021bf30` (XCII.683): `ots upgrade` succeeded on scratch copies but
+  `ots verify` failed with no Bitcoin node, so both proofs remain
+  pending/unverified; originals untouched. Receipt
+  `research/receipts/xcii683-ots-status.md`.

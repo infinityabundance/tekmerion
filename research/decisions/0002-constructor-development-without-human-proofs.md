@@ -87,3 +87,43 @@ mutated objects, never from human proofs.**
 - `research/receipts/xcii630-obstruction-witness.md` and
   `research/receipts/xcii648-required-relationships.md` — failure/obstruction
   witness substitutes.
+
+## Addendum — 2026-12-16 (T11.110.4 / XCII.684): mechanical default-deny proof access
+
+The standing rule above is now mechanically enforced in development by
+`tools/proof_access.py` and the receipt
+`research/receipts/xcii684-proof-access-lock.md`. The human-proof trees
+`.bench/s2n-bignum/arm/proofs`, `.bench/s2n-bignum/x86/proofs` and
+`.bench/ml_files` are set to filesystem mode `000` by default; as the running
+user owns them, `open` and path `stat` fail with `PermissionError` rather than
+succeeding silently. The repository proof roots were left in this locked state.
+
+Consultation is possible only through an explicit, logged unlock:
+
+- `python3 tools/proof_access.py unlock-run --reason <text> --operator <id> -- <command...>`
+  temporarily restores the recorded access modes, runs the command, and
+  re-locks in a `finally` block even when the command fails;
+- `python3 tools/proof_access.py unlock --reason <text> --operator <id>` is the
+  explicit persistent unlock path and `relock` restores the default lock;
+- before any permission is relaxed, the tool automatically appends a JSONL
+  exposure record to `research/axis-a/proof-consultations.jsonl` with UTC
+  timestamp, current git HEAD, reason, operator, root and paths opened, the
+  command when present, and `human_proof_access: true`. No proof file content
+  is written to the record. If the record cannot be written, the tool fails
+  closed and does not unlock. Missing reason or operator refuses.
+
+`status` reports the lock state and metadata counts without reading proof
+content. Lock state/manifest lives in `.bench/proof-access-state.json`
+(git-ignored). No unlock was performed while establishing this enforcement, so
+`research/axis-a/proof-consultations.jsonl` has zero exposure records.
+
+Limits recorded honestly: this is owner-level filesystem permission, not an
+OS-level mandatory access control. A deliberate `chmod` back, root, another
+user with ownership, a copy outside the locked roots, or the s2n-bignum git
+object database is not prevented by these modes; such an override must still be
+treated as an explicit logged unlock under this decision. Two existing tools
+that read or hash proof files (`tools/select_sealed_targets.py` and
+`tools/dependency_closure.py` semantics digest) fail under the default lock by
+design and require an explicit `proof_access.py unlock-run` adapter; their
+failures are recorded in the XCII.684 receipt rather than silently disabling
+the lock.

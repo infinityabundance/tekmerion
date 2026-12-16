@@ -1,0 +1,167 @@
+{
+  "schema": "tekmerion.reserve-shape-witnesses/v1",
+  "generated_for": "T11.110.1 (XCII.684) mechanical shape-tested reserve rule",
+  "rule": "A reserve id is in scope only if at least one kernel-checked witness (verdict status=checked with a cited receipt and digest) exists for the same typed query shape on an exposed target or a private/dev-corpus routine. A recognised shape without such a witness is out of scope. Merely emitted answers or recognised statement shapes are not witnesses.",
+  "witness_verification": {
+    "required_fields": [
+      "task",
+      "theorem",
+      "source_class",
+      "arch",
+      "verdict",
+      "verdict_line",
+      "verdict_receipt",
+      "verdict_receipt_sha256"
+    ],
+    "allowed_source_classes": [
+      "exposed",
+      "private_dev_corpus"
+    ],
+    "required_verdict": "checked",
+    "fail_closed": "Cited receipt must exist, match the recorded sha256, and contain the exact cited ===VERDICT=== status=checked line with the theorem. Missing, emitted-only, residual-only, or non-checked witnesses are rejected."
+  },
+  "classes": {
+    "fixed_width_x86_demont_inverse_mod": {
+      "typed_query_shape": "x86 fixed-width fixed-word de-Montgomery reduction: bignum_from_memory (z,L) s = (inverse_mod p (2 EXP (64*L)) * a) MOD p",
+      "witnesses": [
+        {
+          "task": "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
+          "routine": "x86.bignum_deamont_p256_alt",
+          "theorem": "BIGNUM_DEAMONT_P256_ALT_CORRECT",
+          "source_class": "exposed",
+          "arch": "x86",
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_DEAMONT_P256_ALT_CORRECT conclusion_sha256=68e3e3d2e4976008ba8779b943157b87420b1837eb2fd5e13248a44138e9adcd hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=f1893ca2220a6f0c321c7f0a969cd4a6dae5242d18d1d6bab708922536275b8b",
+          "verdict_receipt": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+          "verdict_receipt_sha256": "ac1d9f0c213be0b03534216f5bc7a7af159da33d124b7363cc2c1430996819cf",
+          "admission_receipt": "research/receipts/xcii682-deamont-admission.md",
+          "admission_receipt_sha256": "6961009ae9df17221463f21e243e9087e48b168b29d85f399116dbe2905eab8f",
+          "evidence_pointer": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md section 4 (p256_alt, lines 126-141); research/receipts/xcii682-deamont-admission.md section 3 (official evaluator OK; admitted to coverage)"
+        },
+        {
+          "task": "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
+          "routine": "x86.bignum_deamont_p384",
+          "theorem": "BIGNUM_DEAMONT_P384_CORRECT",
+          "source_class": "exposed",
+          "arch": "x86",
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_DEAMONT_P384_CORRECT conclusion_sha256=cdb201a841bfa085ff3d47101d54ce4ec61a42a7060e0a93f87b1a98182283da hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=8c1a5a4c036aa2ecfbc68091249e113312e8cfebec061dedfba9b123c678cccc",
+          "verdict_receipt": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+          "verdict_receipt_sha256": "ac1d9f0c213be0b03534216f5bc7a7af159da33d124b7363cc2c1430996819cf",
+          "admission_receipt": "research/receipts/xcii682-deamont-admission.md",
+          "admission_receipt_sha256": "6961009ae9df17221463f21e243e9087e48b168b29d85f399116dbe2905eab8f",
+          "evidence_pointer": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md section 4 (p384, lines 143-158); research/receipts/xcii682-deamont-admission.md section 3 (official evaluator OK; admitted to coverage)"
+        },
+        {
+          "task": "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
+          "routine": "x86.bignum_deamont_p384_alt",
+          "theorem": "BIGNUM_DEAMONT_P384_ALT_CORRECT",
+          "source_class": "exposed",
+          "arch": "x86",
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_DEAMONT_P384_ALT_CORRECT conclusion_sha256=5e3c34696a5e0b6ee1e726b2483907f8b6f2f26b6ca7772859cd42b320c9c0dc hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=d3ecfcc9c3b98b8886e76d7ad09dfd2de09a6af86c2a26add2212626b82b6707",
+          "verdict_receipt": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+          "verdict_receipt_sha256": "ac1d9f0c213be0b03534216f5bc7a7af159da33d124b7363cc2c1430996819cf",
+          "admission_receipt": "research/receipts/xcii682-deamont-admission.md",
+          "admission_receipt_sha256": "6961009ae9df17221463f21e243e9087e48b168b29d85f399116dbe2905eab8f",
+          "evidence_pointer": "research/receipts/xcii681-x86-deamont-dis-ch-tac.md section 4 (p384_alt, lines 160-175); research/receipts/xcii682-deamont-admission.md section 3 (official evaluator OK; admitted to coverage)"
+        },
+        {
+          "task": "x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT",
+          "routine": "x86.bignum_demont_p384",
+          "theorem": "BIGNUM_DEMONT_P384_CORRECT",
+          "source_class": "exposed",
+          "arch": "x86",
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_DEMONT_P384_CORRECT conclusion_sha256=3076861984cccd58a196c3f6d071519af623affd8b8b00f668494dc598b5172b hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=e497548c3dab969f41a97e16261371eaeae1b230ad654c8e64eadd8b4e71b91f",
+          "verdict_receipt": "research/receipts/xcii668-p384-admission.md",
+          "verdict_receipt_sha256": "9973a3396f07f6c6bdeb48efb56d7ba6910996abc546efec2265c8cb6f959fd9",
+          "admission_receipt": "research/receipts/xcii668-p384-admission.md",
+          "admission_receipt_sha256": "9973a3396f07f6c6bdeb48efb56d7ba6910996abc546efec2265c8cb6f959fd9",
+          "evidence_pointer": "research/receipts/xcii668-p384-admission.md decisive capture-log lines (line 131); research/receipts/xcii667-x86-demont-p384.md (consulted/exposed construction)"
+        },
+        {
+          "task": "x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT",
+          "routine": "x86.bignum_demont_p384_alt",
+          "theorem": "BIGNUM_DEMONT_P384_ALT_CORRECT",
+          "source_class": "exposed",
+          "arch": "x86",
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_DEMONT_P384_ALT_CORRECT conclusion_sha256=5b80e58423c62a7b24e8637857a089de0f1c6cb450fefadb55bbc0efad368508 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=6f38d0dad7a5f427999f98f10f88677241e8bfde770bc18311e6d613fb879014",
+          "verdict_receipt": "research/receipts/xcii668-p384-admission.md",
+          "verdict_receipt_sha256": "9973a3396f07f6c6bdeb48efb56d7ba6910996abc546efec2265c8cb6f959fd9",
+          "admission_receipt": "research/receipts/xcii668-p384-admission.md",
+          "admission_receipt_sha256": "9973a3396f07f6c6bdeb48efb56d7ba6910996abc546efec2265c8cb6f959fd9",
+          "evidence_pointer": "research/receipts/xcii668-p384-admission.md decisive capture-log lines (line 138); research/receipts/xcii667-x86-demont-p384.md (consulted/exposed construction)"
+        },
+        {
+          "task": "x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT",
+          "routine": "x86.bignum_demont_p256_alt",
+          "theorem": "BIGNUM_DEMONT_P256_ALT_CORRECT",
+          "source_class": "exposed",
+          "arch": "x86",
+          "verdict": "checked",
+          "verdict_line": "===VERDICT=== status=checked theorem=BIGNUM_DEMONT_P256_ALT_CORRECT conclusion_sha256=daec79b7c6eb1de7b518fa2a9259bbc801f1c34d6fe393698d91c6528ce04578 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=09790b968619bd6ecae2966a9aa098aa9ff6c3bc1d7d96ff0ff884c91234e766",
+          "verdict_receipt": "research/receipts/xcii570-x86-montgomery.md",
+          "verdict_receipt_sha256": "84a656fa489e450813666c5f8671b939ae22f04f5ead0a9cc8d63f3ae4e3c0cc",
+          "admission_receipt": "research/receipts/xcii571-x86-coverage.md",
+          "admission_receipt_sha256": "d27ec2cbf0515b7dc8e3b5830a49fc41f38ce9b989dd2ae307c078c2dd5916db",
+          "evidence_pointer": "research/receipts/xcii570-x86-montgomery.md section 3.1 (kernel status=checked); research/receipts/xcii571-x86-coverage.md (official evaluator OK)"
+        }
+      ],
+      "reason": "Six exposed x86 fixed-width de-Montgomery targets have exact kernel-checked verdict lines in canonical receipts; three were admitted in XCII.682 after XCII.681 closure."
+    },
+    "forward_montgomery_conversion": {
+      "typed_query_shape": "forward Montgomery conversion: bignum_from_memory (z,L) s = (2 EXP N * a) MOD p",
+      "witnesses": [],
+      "reason": "No kernel-checked success of the forward-Montgomery-conversion typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted tomont rows; the 223 checked observation transcripts contain no forward-Montgomery target; receipt ===VERDICT=== status=checked theorem names include no tomont target; research/dev-corpus/mont is inverse_mod de-Montgomery, not forward tomont. Recognised shape alone is not a witness."
+    },
+    "constant_multiply_mod": {
+      "typed_query_shape": "constant multiply mod: bignum_from_memory (z,L) s = (val c * a) MOD p",
+      "witnesses": [],
+      "reason": "No kernel-checked success of the constant-multiply-mod typed query shape exists in canonical coverage, observations, receipts, or private dev-corpus records: coverage.csv has 0 official_accepted cmul rows; no cmul target appears among the checked observation transcripts or receipt verdict lines; the dev corpus contains no constant-multiply-mod routine. Recognised shape alone is not a witness."
+    },
+    "variable_length_montgomery_reduction": {
+      "typed_query_shape": "variable-length Montgomery reduction: bignum_from_memory (z,2*val k) s = (inverse_mod p (2 EXP (64 * val k)) * a) MOD p with val k",
+      "witnesses": [],
+      "reason": "No kernel-checked success of this variable-length Montgomery-reduction typed query shape exists in canonical records: coverage.csv has 0 official_accepted emontredc rows and no emontredc target appears among checked observations or receipt verdict lines. The private dev-corpus variable-length mod routines (BIGNUM_MOD_VARLEN_DEV_C1_N4/N6/N8 and C3_N4/N6/N8) have status=checked in XCII.608/609/610, but their typed query is digit-serial variable-length modulus reduction (x MOD n), not the Montgomery-reduction emontredc shape with 2 EXP (64 * val k); they are not same-shape witnesses."
+    },
+    "modular_inverse": {
+      "typed_query_shape": "bignum modular inverse: coprime(a,b) /\\ ODD b /\\ b != 1 ==> a * bignum_from_memory(z,val k) = 1 MOD b",
+      "witnesses": [],
+      "reason": "No kernel-checked success of the bignum-array modular-inverse typed query shape exists in canonical records: coverage.csv has 0 official_accepted bignum_modinv rows. The two official_accepted word_negmodinv rows (arm.word_negmodinv, x86.word_negmodinv) are a different typed query shape: single-word arithmetic modulo 2 EXP 64 (ODD(val a) ==> val a * val(C_RETURN) + 1 == 0 (mod 2 EXP 64)), not bignum_from_memory arrays with coprime(a,b) and dynamic val k. No bignum_modinv witness."
+    },
+    "curve_group_point_scalar": {
+      "typed_query_shape": "elliptic-curve group/point/scalar operations over p256/p384/p521 (group_mul/group_pow/group_carrier/represents_pN/affinepoint_pN/affinepointz_pN)",
+      "witnesses": [],
+      "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness."
+    },
+    "post_quantum_mlkem": {
+      "typed_query_shape": "post-quantum ML-KEM lattice operations (NTT/INTT/basemul/tobytes/unpack/wordlist)",
+      "witnesses": [],
+      "reason": "No kernel-checked success of this ML-KEM typed query shape exists in canonical records: coverage.csv has 0 official_accepted mlkem rows; no mlkem target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness."
+    },
+    "post_quantum_mldsa": {
+      "typed_query_shape": "post-quantum ML-DSA lattice operations (NTT/INTT/reduce/pointwise-accumulate)",
+      "witnesses": [],
+      "reason": "No kernel-checked success of this ML-DSA typed query shape exists in canonical records: coverage.csv has 0 official_accepted mldsa rows; no mldsa target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness."
+    },
+    "other_unrecognised": {
+      "typed_query_shape": "unrecognised public query shape",
+      "witnesses": [],
+      "reason": "No reserve id is in this class and no kernel-checked witness is recorded for an unrecognised shape."
+    }
+  },
+  "search_evidence": {
+    "canonical_records_checked": [
+      "research/axis-a/coverage.csv (898 rows; 279 official_accepted; accepted ops include no tomont, cmul, emontredc, bignum modinv, curve group/scalar, mlkem, or mldsa)",
+      "research/axis-a/observations/*/verdict.transcript.gz (223 observation transcripts contain ===VERDICT=== status=checked; none is a tomont, cmul, emontredc, bignum modinv, curve group/scalar, mlkem, or mldsa target)",
+      "research/axis-a/construction-records/*.construction.json (7 records: x86.bignum_cmadd, x86.bignum_madd, x86.bignum_demont_p384, x86.bignum_demont_p384_alt, x86.bignum_deamont_p256_alt, x86.bignum_deamont_p384, x86.bignum_deamont_p384_alt; none belongs to forward tomont, cmul, emontredc, bignum modinv, curve group/scalar, ML-KEM, or ML-DSA)",
+      "research/axis-a/expected-statements.csv (searches for tomont, cmul, emontredc, modinv, group_carrier/represents_p256, mlkem, mldsa match only the two word_negmodinv rows; no same-shape bignum modinv or other reserve-shape target)",
+      "research/receipts/*.md (all ===VERDICT=== status=checked theorem names extracted: demont/deamont/montmul/montsqr/madd/cmadd/mod_varlen/add/sub/iszero/muladd10/triple/optneg and dev corpus demont/monmul/mod_varlen; no tomont, cmul, emontredc, bignum modinv, curve group/scalar, mlkem, or mldsa checked verdict)",
+      "research/dev-corpus/mont and research/dev-corpus/mod manifests and receipts XCII.582, XCII.587, XCII.588, XCII.608, XCII.609, XCII.610, XCII.643",
+      "research/receipts/xcii599-reserve.md, xcii678-reserve-classification.md, and research/experiments/xcii678/reserve-classification.json"
+    ],
+    "note": "No human proof file was opened or read while building this witness file; proof-tree metadata was not needed for Task A."
+  }
+}

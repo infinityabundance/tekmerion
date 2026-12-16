@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import dependency_closure as dc  # noqa: E402
 
 TOOL = os.path.join(ROOT, "tools", "dependency_closure.py")
+PROOF_ACCESS = os.path.join(ROOT, "tools", "proof_access.py")
 DIMENSIONS = os.path.join(ROOT, "research", "axis-a", "evidence-dimensions.csv")
 KEYS = os.path.join(ROOT, "research", "axis-a", "evidence-keys.csv")
 COMMITTED_CSV = os.path.join(
@@ -426,7 +427,48 @@ class SubstitutionControlTests(unittest.TestCase):
                 f"because {OBSERVATION} is absent"
             )
         before = file_sha256(OBSERVATION)
-        result = run_tool("--substitution-control", ADMITTED_TASK)
+        # The baseline observation binds a proof-semantics digest read from the
+        # locked human-proof tree, so run the control through the sanctioned
+        # logged unlock with a temporary exposure log; the tree is re-locked
+        # before the subprocess returns.
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = os.path.join(tmp, "proof-consultations.jsonl")
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    PROOF_ACCESS,
+                    "--log",
+                    log_path,
+                    "unlock-run",
+                    "--reason",
+                    "unit test: substitution control baseline evidence recomputation",
+                    "--operator",
+                    "test-suite",
+                    "--",
+                    sys.executable,
+                    TOOL,
+                    "--substitution-control",
+                    ADMITTED_TASK,
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            with open(log_path, encoding="utf-8") as handle:
+                records = [json.loads(line) for line in handle if line.strip()]
+            self.assertEqual(len(records), 1)
+            self.assertTrue(records[0]["human_proof_access"])
+            self.assertEqual(records[0]["operator"], "test-suite")
+        status = subprocess.run(
+            [sys.executable, PROOF_ACCESS, "status"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(status.returncode, 0, status.stderr)
+        self.assertTrue(json.loads(status.stdout)["locked"])
         # A required control passes only when the substitution is refused.
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         match = re.search(
