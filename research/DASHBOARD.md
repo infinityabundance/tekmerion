@@ -60,9 +60,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry); T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline); T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline); T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1910 open items in `TODO.md` (89 in review-intake sections; 4 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1916 open items in `TODO.md` (95 in review-intake sections; 9 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -90,6 +90,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 4 | 1 | 2 | 0 | 0 | 4 |
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 2 | 0 | 1 | 0 | 0 | 2 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
+| T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 6 | 3 | 2 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -112,6 +113,28 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.109.2 (P1; [ ] todo)** Widen the held-out cmadd operator populations. The fresh held-out evidence is schedule reordering only (20/20); register permutations 5/5 and substitution 1/1 are development-exposed because the exhaustive sets were used in XCII.655. Widen register permutation to all allocatable registers and substitution to a larger catalogue of equivalent forms (`lea`/`add`, `xor`/`mov 0`, `sub`/`neg`+`add`, `test`/`and`), generate fresh-seed populations, and report kernel-checked rates under a frozen engine
   - **Acceptance:** fresh per-operator populations and verdict table; no coverage or synthesis claim.
+  - **Latest progress:** None recorded in the open item.
+
+#### T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)
+
+- **T11.111.1 (P0; [ ] todo)** Release 0.5.6: update stale docs/README/CHANGELOG, merge staging to main, sync Hugging Face (primary, only main+staging, zero tags), push secondary mirrors, tag and publish to crates.io. Include the post-0.5.5 work through XCII.684 (reserve2 close/admission 279/898, sealed results `emitted`/`kernel_verdict` schema, ledger erratum, OTS
+  - **Acceptance:** version bump 0.5.5 → 0.5.6, green suites, deterministic refreeze, clean `cargo publish` `Published tekmerion v0.5.6 at registry crates-io`, HF refs exactly `refs/heads/main` and `refs/heads/staging`, annotated tag, receipts.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.111.2 (P0; [ ] todo)** Extend obstruction-directed relationship discovery beyond `x_i = 0`. XCII.630/XCI.648 discover missing unit relationships (`atom = 0`) from an exact obstruction witness `v`. Add typed candidate classes — equality (`x = y`), affine conservation (`a x + b y = c`), bounds (`l ≤ x ≤ u`), congruence (`x ≡ y (mod m)`), product decomposition (`x y = l + B h`), and inductive recurrence (`s_{i+1} = F(s_i, d_i)`) — with exact verification against the machine semantics/invariants before adoption, obstruction-directed ranking (`r^T v ≠ 0`), a proof-producing derivation or an explicit typed refusal for every non-adopted candidate, a development-corpus instance (e.g. montmul), and tests
+  - **Acceptance:** implemented API + tests + receipt; no conjectured relationship treated as established; no coverage or synthesis claim unless separately admitted.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.111.3 (P1; [ ] todo)** Measure the marginal engineering cost per accepted theorem. From committed receipts/experiments compute a deterministic, receipt-backed metric (new mathematical primitives, routine-specific decisions, kernel sessions, elapsed construction time per accepted row/family) so the compiler-vs-library trajectory is quantitative
+  - **Acceptance:** tool, generated table/JSON, receipt; no hand-typed numbers.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.111.4 (P0; [ ] todo)** Transfer the width-general Montgomery multiplication constructor into production benchmark constructors. The development corpus montmul widths 4–9 are kernel-checked (XCII.632–638) and the shared library is committed; move the
+  - **Acceptance:** either an admitted row with full evidence, or a named, tested constructor refusal at the exact missing relation; receipt.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.111.5 (P1; [ ] todo)** Cross-algorithm proof-producing semantic normalisation and certified state-transition calculus. Extract the common decoded order/state machinery behind the cmadd and madd schedule-robustness results into a reusable proof-producing semantic normaliser, and specify the state-transition form `S_{i+1} = F(S_i, I_i)` with per-transition certified relationships (carries, limb weights, products, memory, modular residues)
+  - **Acceptance:** at least one shared component with proof obligations and tests used by two arithmetic families; emitted answers remain byte-identical; no claim of a general translation validator.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships

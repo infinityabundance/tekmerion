@@ -24057,3 +24057,79 @@ x86 151/435). Explicit remaining asks:
   `ots verify` failed with no Bitcoin node, so both proofs remain
   pending/unverified; originals untouched. Receipt
   `research/receipts/xcii683-ots-status.md`.
+
+## T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)
+
+This intake reconciles every remaining ask in the 2026-12-16 review prompt
+threads with the queue and adds the release request. Already-satisfied asks are
+pointed at their receipts; the remaining asks are tracked here or in the named
+open items and worked one at a time under AGENTS.md. The latest review state
+verified before this intake is `7f3d228` (XCII.684); coverage is 279/898
+(31.07%), ARM 128/463, x86 151/435, unsupported 619.
+
+- [ ] **T11.111.1 (P0) Release 0.5.6: update stale docs/README/CHANGELOG,
+  merge staging to main, sync Hugging Face (primary, only main+staging, zero
+  tags), push secondary mirrors, tag and publish to crates.io.** Include the
+  post-0.5.5 work through XCII.684 (reserve2 close/admission 279/898, sealed
+  results `emitted`/`kernel_verdict` schema, ledger erratum, OTS status,
+  shape-tested reserve scope with 0/33 in scope, default-deny proof access with
+  logged unlock), refresh census/evidence/freeze artifacts, and update every
+  stale README section (reserve2 second run and its kernel closure, 7 spent/33
+  protected, proof-access policy, current metrics). *Acceptance:* version bump
+  0.5.5 → 0.5.6, green suites, deterministic refreeze, clean `cargo publish`
+  `Published tekmerion v0.5.6 at registry crates-io`, HF refs exactly
+  `refs/heads/main` and `refs/heads/staging`, annotated tag, receipts.
+
+- [ ] **T11.111.2 (P0) Extend obstruction-directed relationship discovery
+  beyond `x_i = 0`.** XCII.630/XCI.648 discover missing unit relationships
+  (`atom = 0`) from an exact obstruction witness `v`. Add typed candidate
+  classes — equality (`x = y`), affine conservation (`a x + b y = c`), bounds
+  (`l ≤ x ≤ u`), congruence (`x ≡ y (mod m)`), product decomposition
+  (`x y = l + B h`), and inductive recurrence (`s_{i+1} = F(s_i, d_i)`) — with
+  exact verification against the machine semantics/invariants before adoption,
+  obstruction-directed ranking (`r^T v ≠ 0`), a proof-producing derivation or an
+  explicit typed refusal for every non-adopted candidate, a development-corpus
+  instance (e.g. montmul), and tests. *Acceptance:* implemented API + tests +
+  receipt; no conjectured relationship treated as established; no coverage or
+  synthesis claim unless separately admitted.
+
+- [ ] **T11.111.3 (P1) Measure the marginal engineering cost per accepted
+  theorem.** From committed receipts/experiments compute a deterministic,
+  receipt-backed metric (new mathematical primitives, routine-specific
+  decisions, kernel sessions, elapsed construction time per accepted row/family)
+  so the compiler-vs-library trajectory is quantitative. *Acceptance:* tool,
+  generated table/JSON, receipt; no hand-typed numbers.
+
+- [ ] **T11.111.4 (P0) Transfer the width-general Montgomery multiplication
+  constructor into production benchmark constructors.** The development corpus
+  montmul widths 4–9 are kernel-checked (XCII.632–638) and the shared library is
+  committed; move the mechanism into the production emitter/constructor path for
+  a benchmark Montgomery multiplication row (or produce an exact shape-tested
+  blocker), with unmodified official evaluator + replay + ledger admission if a
+  row passes, and no human-proof consultation (decision 0002). *Acceptance:*
+  either an admitted row with full evidence, or a named, tested constructor
+  refusal at the exact missing relation; receipt.
+
+- [ ] **T11.111.5 (P1) Cross-algorithm proof-producing semantic normalisation
+  and certified state-transition calculus.** Extract the common decoded
+  order/state machinery behind the cmadd and madd schedule-robustness results
+  into a reusable proof-producing semantic normaliser, and specify the
+  state-transition form `S_{i+1} = F(S_i, I_i)` with per-transition certified
+  relationships (carries, limb weights, products, memory, modular residues).
+  *Acceptance:* at least one shared component with proof obligations and tests
+  used by two arithmetic families; emitted answers remain byte-identical; no
+  claim of a general translation validator.
+
+- [ ] **T11.111.6 (Audit) Remaining prompt asks already tracked and open:**
+  executable Rust↔Lean refinement beyond three divergences (T11.108.2);
+  remove remaining hand-authored tactic text (T11.108.3 / T11.104.16); next
+  preregistered reserve only after constructor witnesses (T11.108.5, currently
+  0/33 in scope); relational/constant-time extension (T11.108.6); widened
+  held-out cmadd register/substitution populations (T11.109.2); Montgomery
+  construction scaling/memory (T11.109.8). Verified complete: three deamont
+  residuals closed and admitted (XCII.681/682); reserve shape rule (XCII.684);
+  `emitted`/`kernel_verdict` schema (XCII.683); session erratum (XCII.683);
+  OTS status (XCII.683); proof-access default deny (XCII.684); literature gaps
+  (XCII.676); held-out claim/answer-form corrections (XCII.677); evidence-gap
+  visibility (XCII.677); exposure policy decision 0002 (XCII.677/684); madd
+  fresh-seed 20/20 and normalisation transfer (XCII.670–672).
