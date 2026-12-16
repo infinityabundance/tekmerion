@@ -23825,11 +23825,19 @@ tracked below.
   named constructor/IR design plus one kernel-checked development-corpus
   instance or exact blocker.
 
-- [ ] **T11.108.7 (P2) Evidence-record gaps.** The 33 incomplete evidence
+- [x] **T11.108.7 (P2) Evidence-record gaps.** The 33 incomplete evidence
   records are classified permanently-unrecorded/policy-superseded; re-check for
   any recoverable gap and record it through the sanctioned tooling without
   rewriting historical receipts. *Acceptance:* recoverable gaps recorded; no
   hand edits to ledger cells.
+
+  **Done (2026-12-16, audit of XCII.673/XCII.675 canonical state).** The
+  regenerated `research/axis-a/evidence-record-completeness.json` reports 276
+  rows, 243 fully complete, 33 gap rows (246 gaps across 17 components);
+  `class_counts` = `permanently-unrecorded: 231`, `policy-superseded: 15`,
+  `recoverable-from-stored-bytes: 0`. There is no recoverable stored-bytes gap to
+  record; historical receipts remain untouched and the generated completeness
+  files are current (XCII.668/673). No hand edits to ledger cells.
 
 - [x] **T11.108.8 (P1) Release 0.5.5 after the XCII.661–666 changes.** Refresh
   the emission census / evidence dimensions, construction-record hashes,

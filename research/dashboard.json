@@ -745,13 +745,13 @@
         "blocked": 0,
         "heading": "T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)",
         "in_progress": 0,
-        "open": 5,
+        "open": 4,
         "p0": 1,
         "p1": 2,
-        "todo": 5
+        "todo": 4
       }
     ],
-    "open_items_in_review_intakes": 88,
+    "open_items_in_review_intakes": 87,
     "priority_ordering": {
       "items": [
         {
@@ -856,6 +856,6 @@
     },
     "source": "TODO.md",
     "total_items": 3276,
-    "total_open_items": 1909
+    "total_open_items": 1908
   }
 }
