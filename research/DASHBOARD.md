@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline); T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1914 open items in `TODO.md` (93 in review-intake sections; 7 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1913 open items in `TODO.md` (92 in review-intake sections; 6 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -90,7 +90,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 4 | 1 | 2 | 0 | 0 | 4 |
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 2 | 0 | 1 | 0 | 0 | 2 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 4 | 1 | 2 | 0 | 0 | 4 |
+| T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 3 | 1 | 1 | 0 | 0 | 3 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -116,10 +116,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)
-
-- **T11.111.3 (P1; [ ] todo)** Measure the marginal engineering cost per accepted theorem. From committed receipts/experiments compute a deterministic, receipt-backed metric (new mathematical primitives, routine-specific decisions, kernel sessions, elapsed construction time per accepted row/family) so the compiler-vs-library trajectory is quantitative
-  - **Acceptance:** tool, generated table/JSON, receipt; no hand-typed numbers.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.111.4 (P0; [ ] todo)** Transfer the width-general Montgomery multiplication constructor into production benchmark constructors. The development corpus montmul widths 4–9 are kernel-checked (XCII.632–638) and the shared library is committed; move the
   - **Acceptance:** either an admitted row with full evidence, or a named, tested constructor refusal at the exact missing relation; receipt.

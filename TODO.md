@@ -24098,12 +24098,18 @@ verified before this intake is `7f3d228` (XCII.684); coverage is 279/898
   `research/receipts/xcii687-obstruction-relationship-classes.md`. No coverage
   or synthesis claim.
 
-- [ ] **T11.111.3 (P1) Measure the marginal engineering cost per accepted
-  theorem.** From committed receipts/experiments compute a deterministic,
-  receipt-backed metric (new mathematical primitives, routine-specific
-  decisions, kernel sessions, elapsed construction time per accepted row/family)
-  so the compiler-vs-library trajectory is quantitative. *Acceptance:* tool,
-  generated table/JSON, receipt; no hand-typed numbers.
+- [x] **T11.111.3 (P1) Measure the marginal engineering cost per accepted
+  theorem.** Done XCII.688: `tools/marginal_cost.py` + 7 tests generates
+  `research/axis-a/marginal-cost.json`/`.md` deterministically from committed
+  files only (git tags/windows, coverage deltas, construction-linked measured
+  sessions/elapsed, hand-authored texts/decisions, narrow named-primitive
+  inventories, explicit missing-data accounting). Current summary:
+  accepted=279/898, windows=9, measured_receipts=21,
+  measured_kernel_sessions=1704, measured_elapsed_s=76814.452,
+  construction_linked_rows=5, unmeasured_rows=274, construction_records=7;
+  missing fields explicitly `not-recorded` (footers start XCII.654). Python
+  suite 117/117, `--check` ok, receipt_lint 0 offenders. Receipt
+  `research/receipts/xcii688-marginal-cost-metric.md`. No hand-typed numbers.
 
 - [ ] **T11.111.4 (P0) Transfer the width-general Montgomery multiplication
   constructor into production benchmark constructors.** The development corpus

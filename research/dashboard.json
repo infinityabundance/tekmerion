@@ -618,18 +618,6 @@
         "title": "Widen the held-out cmadd operator populations. The fresh held-out evidence is schedule reordering only (20/20); register permutations 5/5 and substitution 1/1 are development-exposed because the exhaustive sets were used in XCII.655. Widen register permutation to all allocatable registers and substitution to a larger catalogue of equivalent forms (`lea`/`add`, `xor`/`mov 0`, `sub`/`neg`+`add`, `test`/`and`), generate fresh-seed populations, and report kernel-checked rates under a frozen engine"
       },
       {
-        "acceptance": "tool, generated table/JSON, receipt; no hand-typed numbers.",
-        "id": "T11.111.3",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Measure the marginal engineering cost per accepted theorem. From committed receipts/experiments compute a deterministic, receipt-backed metric (new mathematical primitives, routine-specific decisions, kernel sessions, elapsed construction time per accepted row/family) so the compiler-vs-library trajectory is quantitative"
-      },
-      {
         "acceptance": "either an admitted row with full evidence, or a named, tested constructor refusal at the exact missing relation; receipt.",
         "id": "T11.111.4",
         "latest_progress": null,
@@ -870,13 +858,13 @@
         "blocked": 0,
         "heading": "T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)",
         "in_progress": 0,
-        "open": 4,
+        "open": 3,
         "p0": 1,
-        "p1": 2,
-        "todo": 4
+        "p1": 1,
+        "todo": 3
       }
     ],
-    "open_items_in_review_intakes": 93,
+    "open_items_in_review_intakes": 92,
     "priority_ordering": {
       "items": [
         {
@@ -981,6 +969,6 @@
     },
     "source": "TODO.md",
     "total_items": 3297,
-    "total_open_items": 1914
+    "total_open_items": 1913
   }
 }
