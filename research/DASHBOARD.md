@@ -60,9 +60,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry); T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline); T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry); T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline); T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1910 open items in `TODO.md` (89 in review-intake sections; 5 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1915 open items in `TODO.md` (94 in review-intake sections; 8 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -89,15 +89,9 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 4 | 1 | 2 | 0 | 0 | 4 |
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 2 | 0 | 1 | 0 | 0 | 2 |
+| T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 5 | 3 | 1 | 0 | 0 | 5 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)
-
-- **T11.104.16 (P1; [ ] todo)** Progressively remove the remaining hand-authored tactic text by extracting its mathematical responsibilities into typed components (restates T11.103.8 in the light of the afternoon review)
-  - **Acceptance:** the hand-authored count goes down with tests; no regression in emitted answers.
-  - **Latest progress:** **Progress (2026-12-15, XCII.650).** Extracted the 14 reusable arithmetic lemmas into `pass_close_primitives.rs`, lowering the recorded `PASS_CLOSE_TACTIC` from **791 to 394 lines** with the emitted answer byte-identical. The remaining 394 lines are the routine-specific shape selector/driver glue; the routine-specific hand-authored text count is still 1, so this item stays open for a typed rewrite of that glue.
-  - **References:** `T11.103.8` (done)
 
 #### T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)
 
@@ -120,13 +114,30 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Acceptance:** fresh per-operator populations and verdict table; no coverage or synthesis claim.
   - **Latest progress:** None recorded in the open item.
 
+#### T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement)
+
+- **T11.110.1 (P0; [ ] todo)** Enforce the shape-tested reserve selection rule mechanically. A reserve id is in scope only if the frozen constructor has a kernel-checked success on at least one exposed target or private/dev-corpus routine of the same typed query shape (not merely a recognised shape). Add a shared mechanical checker used by `select_reserve*.py`, re-classify the remaining 33 active reserve ids under the new rule, and record the in-scope count (expected 0 until a new shape has a kernel-checked witness). Tests must refuse a shape with no kernel-checked witness
+  - **Acceptance:** tool + tests + reclassification report/receipt; no reserve spend if none qualify.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.110.2 (P0; [ ] todo)** Rename `proved` to `emitted` in sealed_bench results and add a separate kernel-verdict column. `tools/sealed_bench.py` currently labels an emitted answer `proved` in `observed_outcome`/CSV. Rename the result field/column to `emitted` (with `refused`/`crashed`), add an explicit `kernel_verdict` column (not-run/checked/residual/refused) sourced from actual kernel captures, update tests/docs/preflight expectations, and produce a normalized reserve2 results file preserving the historical original and recording the mapping (`proved` = emitted; kernel residual in XCII.680)
+  - **Acceptance:** future sealed results cannot print `proved` for an emitter-only outcome; tests green; historical receipt immutability noted.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.110.3 (P1; [ ] todo)** Correct the XCII.680 session-count line. The footer said `kernel_sessions=4`; the actual `verify_sessions.jsonl` contains 15 capped ledger entries (3 refused binding attempts at rc=4 plus 3 kernel captures × 4 nested sessions each, rc=5 outer / rc=0 inner). Record the correction in a new receipt (historical receipt untouched) and explain the count
+  - **Acceptance:** errata line with exact ledger accounting.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.110.4 (P0; [ ] todo)** Make human-proof consultation impossible by default in development. Deny `.bench/s2n-bignum/*/proofs` access in development sessions (like the jail does for sealed runs) via a lock/sandbox
+  - **Acceptance:** default-denied proof access with explicit logged unlock; tests green; no human proof file accessed without a record.
+  - **Latest progress:** None recorded in the open item.
+
 ## Dependency relationships
 
 ### Cross-references from current open items
 
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
-| `T11.104.16` | `T11.103.8` | done |
 | `T11.108.3` | `T11.104.16` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)

@@ -565,25 +565,6 @@
   "todo": {
     "current_blockers": [
       {
-        "acceptance": "the hand-authored count goes down with tests; no regression in emitted answers.",
-        "id": "T11.104.16",
-        "latest_progress": "**Progress (2026-12-15, XCII.650).** Extracted the 14 reusable arithmetic lemmas into `pass_close_primitives.rs`, lowering the recorded `PASS_CLOSE_TACTIC` from **791 to 394 lines** with the emitted answer byte-identical. The remaining 394 lines are the routine-specific shape selector/driver glue; the routine-specific hand-authored text count is still 1, so this item stays open for a typed rewrite of that glue.",
-        "priority": "P1",
-        "progress_notes": [
-          "**Progress (2026-12-15, XCII.650).** Extracted the 14 reusable arithmetic lemmas into `pass_close_primitives.rs`, lowering the recorded `PASS_CLOSE_TACTIC` from **791 to 394 lines** with the emitted answer byte-identical. The remaining 394 lines are the routine-specific shape selector/driver glue; the routine-specific hand-authored text count is still 1, so this item stays open for a typed rewrite of that glue."
-        ],
-        "references": [
-          {
-            "to": "T11.103.8",
-            "to_status": "done"
-          }
-        ],
-        "section": "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Progressively remove the remaining hand-authored tactic text by extracting its mathematical responsibilities into typed components (restates T11.103.8 in the light of the afternoon review)"
-      },
-      {
         "acceptance": "a proved refinement theorem under the named assumptions, or a strictly smaller named missing step; zero known divergences.",
         "id": "T11.108.2",
         "latest_progress": null,
@@ -635,20 +616,63 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Widen the held-out cmadd operator populations. The fresh held-out evidence is schedule reordering only (20/20); register permutations 5/5 and substitution 1/1 are development-exposed because the exhaustive sets were used in XCII.655. Widen register permutation to all allocatable registers and substitution to a larger catalogue of equivalent forms (`lea`/`add`, `xor`/`mov 0`, `sub`/`neg`+`add`, `test`/`and`), generate fresh-seed populations, and report kernel-checked rates under a frozen engine"
+      },
+      {
+        "acceptance": "tool + tests + reclassification report/receipt; no reserve spend if none qualify.",
+        "id": "T11.110.1",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Enforce the shape-tested reserve selection rule mechanically. A reserve id is in scope only if the frozen constructor has a kernel-checked success on at least one exposed target or private/dev-corpus routine of the same typed query shape (not merely a recognised shape). Add a shared mechanical checker used by `select_reserve*.py`, re-classify the remaining 33 active reserve ids under the new rule, and record the in-scope count (expected 0 until a new shape has a kernel-checked witness). Tests must refuse a shape with no kernel-checked witness"
+      },
+      {
+        "acceptance": "future sealed results cannot print `proved` for an emitter-only outcome; tests green; historical receipt immutability noted.",
+        "id": "T11.110.2",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Rename `proved` to `emitted` in sealed_bench results and add a separate kernel-verdict column. `tools/sealed_bench.py` currently labels an emitted answer `proved` in `observed_outcome`/CSV. Rename the result field/column to `emitted` (with `refused`/`crashed`), add an explicit `kernel_verdict` column (not-run/checked/residual/refused) sourced from actual kernel captures, update tests/docs/preflight expectations, and produce a normalized reserve2 results file preserving the historical original and recording the mapping (`proved` = emitted; kernel residual in XCII.680)"
+      },
+      {
+        "acceptance": "errata line with exact ledger accounting.",
+        "id": "T11.110.3",
+        "latest_progress": null,
+        "priority": "P1",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Correct the XCII.680 session-count line. The footer said `kernel_sessions=4`; the actual `verify_sessions.jsonl` contains 15 capped ledger entries (3 refused binding attempts at rc=4 plus 3 kernel captures × 4 nested sessions each, rc=5 outer / rc=0 inner). Record the correction in a new receipt (historical receipt untouched) and explain the count"
+      },
+      {
+        "acceptance": "default-denied proof access with explicit logged unlock; tests green; no human proof file accessed without a record.",
+        "id": "T11.110.4",
+        "latest_progress": null,
+        "priority": "P0",
+        "progress_notes": [],
+        "references": [],
+        "section": "T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement)",
+        "status": "todo",
+        "status_marker": "[ ]",
+        "title": "Make human-proof consultation impossible by default in development. Deny `.bench/s2n-bignum/*/proofs` access in development sessions (like the jail does for sealed runs) via a lock/sandbox"
       }
     ],
     "current_window": [
-      "T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test)",
       "T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry)",
       "T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)",
-      "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)"
+      "T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)",
+      "T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement)"
     ],
     "dependency_edges": [
-      {
-        "from": "T11.104.16",
-        "to": "T11.103.8",
-        "to_status": "done"
-      },
       {
         "from": "T11.108.3",
         "to": "T11.104.16",
@@ -844,9 +868,18 @@
         "p0": 0,
         "p1": 1,
         "todo": 2
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement)",
+        "in_progress": 0,
+        "open": 5,
+        "p0": 3,
+        "p1": 1,
+        "todo": 5
       }
     ],
-    "open_items_in_review_intakes": 89,
+    "open_items_in_review_intakes": 94,
     "priority_ordering": {
       "items": [
         {
@@ -950,7 +983,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md",
-    "total_items": 3286,
-    "total_open_items": 1910
+    "total_items": 3291,
+    "total_open_items": 1915
   }
 }

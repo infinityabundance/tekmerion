@@ -24010,3 +24010,51 @@ incomplete evidence rows an explicit class (`xcii677-evidence-gap-visibility.md`
   near-cubic; width 9 ~3.27 GB) and identify the next certificate/tactic
   optimisation that reduces per-width cost before RSA-sized widths. *Acceptance:*
   measured scaling note or concrete optimisation with before/after evidence.
+
+## T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement)
+
+This review inspected through XCII.680; since then XCII.681/682 fixed the
+`DISCH_TAC` residual and admitted the three deamont targets (ledger 279/898,
+x86 151/435). Explicit remaining asks:
+
+- [ ] **T11.110.1 (P0) Enforce the shape-tested reserve selection rule
+  mechanically.** A reserve id is in scope only if the frozen constructor has a
+  kernel-checked success on at least one exposed target or private/dev-corpus
+  routine of the same typed query shape (not merely a recognised shape). Add a
+  shared mechanical checker used by `select_reserve*.py`, re-classify the
+  remaining 33 active reserve ids under the new rule, and record the in-scope
+  count (expected 0 until a new shape has a kernel-checked witness). Tests must
+  refuse a shape with no kernel-checked witness. *Acceptance:* tool + tests +
+  reclassification report/receipt; no reserve spend if none qualify.
+
+- [ ] **T11.110.2 (P0) Rename `proved` to `emitted` in sealed_bench results and
+  add a separate kernel-verdict column.** `tools/sealed_bench.py` currently
+  labels an emitted answer `proved` in `observed_outcome`/CSV. Rename the result
+  field/column to `emitted` (with `refused`/`crashed`), add an explicit
+  `kernel_verdict` column (not-run/checked/residual/refused) sourced from actual
+  kernel captures, update tests/docs/preflight expectations, and produce a
+  normalized reserve2 results file preserving the historical original and
+  recording the mapping (`proved` = emitted; kernel residual in XCII.680).
+  *Acceptance:* future sealed results cannot print `proved` for an emitter-only
+  outcome; tests green; historical receipt immutability noted.
+
+- [ ] **T11.110.3 (P1) Correct the XCII.680 session-count line.** The footer
+  said `kernel_sessions=4`; the actual `verify_sessions.jsonl` contains 15 capped
+  ledger entries (3 refused binding attempts at rc=4 plus 3 kernel captures ×
+  4 nested sessions each, rc=5 outer / rc=0 inner). Record the correction in a
+  new receipt (historical receipt untouched) and explain the count. *Acceptance:*
+  errata line with exact ledger accounting.
+
+- [ ] **T11.110.4 (P0) Make human-proof consultation impossible by default in
+  development.** Deny `.bench/s2n-bignum/*/proofs` access in development
+  sessions (like the jail does for sealed runs) via a lock/sandbox mechanism,
+  and require an explicit unlock that writes an exposure record automatically
+  (timestamp, commit, paths, reason) before access; breaking the rule must leave
+  a trace. Update decision 0002 and tooling/tests. *Acceptance:* default-denied
+  proof access with explicit logged unlock; tests green; no human proof file
+  accessed without a record.
+
+- [ ] **T11.110.5 (P2) Upgrade/confirm pending OpenTimestamps attestations.**
+  Run `ots upgrade`/`ots verify` for the reserve2 preregistration and reserve
+  archive when calendar confirmations are available; record pending/confirmed
+  status honestly. *Acceptance:* status receipt; no unconfirmed claim.
