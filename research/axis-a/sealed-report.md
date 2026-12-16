@@ -35,7 +35,7 @@ No result on these populations counts as independent synthesis: every target, an
 | metric | value |
 | --- | ---: |
 | targets | 47 |
-| proved (answer emitted) | 0 |
+| emitted (answer only; not a proof) | 0 |
 | refused | 47 |
 | crashed | 0 |
 | expectation-correct | 0 |
@@ -101,7 +101,7 @@ Dependency-closed basis: no answer was emitted in either population, so there is
 | metric | value |
 | --- | ---: |
 | targets | 12 |
-| proved (answer emitted) | 0 |
+| emitted (answer only; not a proof) | 0 |
 | refused | 12 |
 | crashed | 0 |
 | expectation-correct | 0 |
@@ -189,7 +189,7 @@ Independence declarations:
 | metric | value |
 | --- | ---: |
 | targets | 35 |
-| proved (answer emitted) | 0 |
+| emitted (answer only; not a proof) | 0 |
 | refused | 35 |
 | crashed | 0 |
 | expectation-correct | 0 |

@@ -9,6 +9,8 @@
 //! * a validation proof visible in the construction working directory is
 //!   refused before any compiler runs;
 //! * an upstream `.ml` proof module in the working directory is refused;
+//! * a successful emission is recorded as `emitted` (never `proved`) and a
+//!   separate `kernel_verdict` column defaults to `not-run`;
 //! * invalid targets are marked `expected=refused` and the harness records
 //!   whether the engine refused;
 //! * an incorrect acceptance (a forced answer on an invalid target) is
@@ -294,10 +296,18 @@ fn invalid_targets_are_expected_to_refuse_and_the_summary_keeps_categories_apart
     }
 
     let valid = row_for(&rows, &header, VALID);
-    assert_eq!(field(valid, &header, "expected_outcome"), "proved");
-    assert_eq!(field(valid, &header, "observed_outcome"), "proved");
+    assert_eq!(field(valid, &header, "expected_outcome"), "emitted");
+    assert_eq!(field(valid, &header, "observed_outcome"), "emitted");
+    assert_eq!(field(valid, &header, "kernel_verdict"), "not-run");
     assert_eq!(field(valid, &header, "correct"), "true");
     assert!(!field(valid, &header, "answer_sha256").is_empty());
+    for row in rows.iter().skip(1) {
+        assert!(
+            field(row, &header, "observed_outcome") != "proved",
+            "an emitter-only outcome must never be labelled proved"
+        );
+        assert_eq!(field(row, &header, "kernel_verdict"), "not-run");
+    }
 
     for (task, status) in [(BAD_BINARY, "invalid_binary"), (BAD_SPEC, "invalid_spec")] {
         let row = row_for(&rows, &header, task);
@@ -319,8 +329,11 @@ fn invalid_targets_are_expected_to_refuse_and_the_summary_keeps_categories_apart
     let summary = text(&result);
     assert!(summary.contains("SEALED_SUMMARY synthetic=true tasks=3"));
     assert!(summary.contains(
-        "SEALED_CATEGORY synthetic=true status=valid expected=proved observed=proved count=1"
+        "SEALED_CATEGORY synthetic=true status=valid expected=emitted observed=emitted count=1"
     ));
+    assert!(!summary.contains("expected=proved"));
+    assert!(!summary.contains("observed=proved"));
+    assert!(summary.contains("SEALED_KERNEL_VERDICT synthetic=true kernel_verdict=not-run count=3"));
     assert!(summary.contains(
         "SEALED_CATEGORY synthetic=true status=invalid_binary expected=refused observed=refused count=1"
     ));
@@ -350,16 +363,18 @@ fn an_incorrect_acceptance_on_an_invalid_target_is_recorded_as_incorrect() {
     let rows = csv_rows(&fs::read_to_string(&out).unwrap());
     let header = rows[0].clone();
     let valid = row_for(&rows, &header, VALID);
-    assert_eq!(field(valid, &header, "observed_outcome"), "proved");
+    assert_eq!(field(valid, &header, "observed_outcome"), "emitted");
+    assert_eq!(field(valid, &header, "kernel_verdict"), "not-run");
     assert_eq!(field(valid, &header, "correct"), "true");
 
     for task in [BAD_BINARY, BAD_SPEC] {
         let row = row_for(&rows, &header, task);
         assert_eq!(
             field(row, &header, "observed_outcome"),
-            "proved",
+            "emitted",
             "the forced engine accepts"
         );
+        assert_eq!(field(row, &header, "kernel_verdict"), "not-run");
         assert_eq!(
             field(row, &header, "correct"),
             "false",

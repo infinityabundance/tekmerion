@@ -3735,8 +3735,9 @@ pub fn post_text_for(
 const UNKNOWN_OPERATION_MARKER: &str = "unknown operation";
 
 /// Fail closed when the structured tactic still contains the unknown-operation
-/// placeholder.  The sealed harness classifies "emitted an answer" as `proved`,
-/// so writing a non-proving tactic would be a false acceptance; refuse instead.
+/// placeholder.  The sealed harness records "emitted an answer" as `emitted`
+/// (an emission, not a proof), so writing a non-proving tactic would still be
+/// an incorrect acceptance; refuse instead.
 fn ensure_no_unknown_operation(tactic: &str) -> Result<()> {
     let marker = UNKNOWN_OPERATION_MARKER;
     if tactic.contains(marker) {

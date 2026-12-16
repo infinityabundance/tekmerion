@@ -139,6 +139,7 @@
       },
       "dependency_closed": 0,
       "dependency_closed_basis": "no answer was emitted, so there is no certificate to dependency-close",
+      "emitted": 0,
       "expectation_correct": 0,
       "independence": {
         "checked_theorem": false,
@@ -152,7 +153,6 @@
         "route_selection_independence": false,
         "strict_blind_population": false
       },
-      "proved": 0,
       "refusal_classes_by_stage": {
         "close": 4,
         "parse": 0,
@@ -662,6 +662,7 @@
       },
       "dependency_closed": 0,
       "dependency_closed_basis": "no answer was emitted, so there is no certificate to dependency-close",
+      "emitted": 0,
       "expectation_correct": 0,
       "independence": {
         "checked_theorem": false,
@@ -675,7 +676,6 @@
         "route_selection_independence": false,
         "strict_blind_population": false
       },
-      "proved": 0,
       "refusal_classes_by_stage": {
         "close": 1,
         "parse": 0,
@@ -972,6 +972,7 @@
     },
     "dependency_closed": 0,
     "dependency_closed_basis": "no answer was emitted in either population, so there is no certificate to dependency-close",
+    "emitted": 0,
     "expectation_correct": 0,
     "independence": {
       "checked_theorem": false,
@@ -985,7 +986,6 @@
       "route_selection_independence": false,
       "strict_blind_population": false
     },
-    "proved": 0,
     "refusal_classes_by_stage": {
       "close": 5,
       "parse": 0,

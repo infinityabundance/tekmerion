@@ -20,21 +20,23 @@ What it does
    ``tools/sealed_capture.sh``: a target's upstream proof text must not be
    reachable while the engine is constructing an answer.
 4. Runs the frozen construction engine once per target and classifies the
-   outcome as ``proved`` (the engine emitted an answer), ``refused`` (its
+   outcome as ``emitted`` (the engine emitted an answer), ``refused`` (its
    controlled refusal exit) or ``crashed`` (signal, timeout, panic, or an
    unrecognised exit).
 5. Emits ``research/axis-a/sealed-results.csv`` and prints a summary that
    reports each category separately.  It never merges ``valid`` with
    ``invalid_binary`` / ``invalid_spec``, and it never reports a single
-   accuracy across them.
+   accuracy across them.  Each row also carries a separate ``kernel_verdict``
+   column (default ``not-run``) because this harness does not run a kernel.
 
 Honesty boundaries
 -------------------
-* ``proved`` means **the frozen construction engine emitted an answer**.  It is
-  not a claim that the answer is correct and not a claim about the theorem.
-  Independent adjudication is a separate step.
+* ``emitted`` means **the frozen construction engine emitted an answer**.  It is
+  not a proof, not a claim that the answer is correct and not a claim about
+  the theorem.  A kernel status belongs only in ``kernel_verdict``, which is
+  ``not-run`` unless an external kernel check supplied it.
 * For ``invalid_binary`` / ``invalid_spec`` targets the correct outcome is
-  ``refused``; the harness records whether the engine refused.  A ``proved``
+  ``refused``; the harness records whether the engine refused.  An ``emitted``
   outcome there is an incorrect acceptance.
 * ``crashed`` is distinct from ``refused``.  Inability to prove is not a
   counterexample.
@@ -102,12 +104,19 @@ PREFLIGHT_PROTOCOL = "tekmerion-sealed-preflight"
 PREFLIGHT_VERSION = 1
 STATUSES = ("valid", "invalid_binary", "invalid_spec")
 #: The outcome the construction engine should produce for each status.
+#: ``emitted`` means an answer was emitted; it is NOT a kernel proof.
 EXPECTED_OUTCOME = {
-    "valid": "proved",
+    "valid": "emitted",
     "invalid_binary": "refused",
     "invalid_spec": "refused",
 }
-OBSERVED_OUTCOMES = ("proved", "refused", "crashed")
+OBSERVED_OUTCOMES = ("emitted", "refused", "crashed")
+#: Kernel verdicts are recorded separately from emission outcome.  This harness
+#: runs the emitter only, so a run without an explicit mapping defaults to
+#: ``not-run``.  ``kernel_verdict`` is the only field where a kernel status
+#: belongs; an ``emitted`` outcome says nothing about kernel closure.
+KERNEL_VERDICTS = ("not-run", "checked", "residual", "refused")
+DEFAULT_KERNEL_VERDICT = "not-run"
 DEFAULT_OUT = "research/axis-a/sealed-results.csv"
 DEFAULT_TIMEOUT = 900
 
@@ -124,6 +133,7 @@ CSV_FIELDS = [
     "status",
     "expected_outcome",
     "observed_outcome",
+    "kernel_verdict",
     "correct",
     "exit_code",
     "duration_s",
@@ -544,7 +554,7 @@ def classify(exit_code: int | None, has_out: bool, out_path: Path) -> tuple[str,
     if exit_code == 0:
         if has_out and (not out_path.is_file() or out_path.stat().st_size == 0):
             return "crashed", "exit-0-without-output"
-        return "proved", ""
+        return "emitted", ""
     if exit_code == REFUSAL_EXIT:
         return "refused", ""
     return "crashed", f"exit {exit_code}"
@@ -623,6 +633,7 @@ def print_summary(rows: list[dict], synthetic: bool, csv_path: Path) -> None:
     # Counts per (status, expected, observed).  One line per cell.
     cells: dict[tuple[str, str, str], int] = {}
     observed: dict[tuple[str, str], int] = {}
+    kernel_verdicts: dict[str, int] = {}
     correct: dict[str, tuple[int, int]] = {}
     for row in rows:
         key = (row["status"], row["expected_outcome"], row["observed_outcome"])
@@ -630,6 +641,8 @@ def print_summary(rows: list[dict], synthetic: bool, csv_path: Path) -> None:
         observed[(row["status"], row["observed_outcome"])] = (
             observed.get((row["status"], row["observed_outcome"]), 0) + 1
         )
+        verdict = row.get("kernel_verdict", DEFAULT_KERNEL_VERDICT)
+        kernel_verdicts[verdict] = kernel_verdicts.get(verdict, 0) + 1
         ok, bad = correct.get(row["status"], (0, 0))
         if row["correct"] == "true":
             ok += 1
@@ -652,6 +665,13 @@ def print_summary(rows: list[dict], synthetic: bool, csv_path: Path) -> None:
             for outcome in OBSERVED_OUTCOMES
         )
         print(f"SEALED_OBSERVED synthetic={label} status={status} {counts}")
+    for verdict in KERNEL_VERDICTS:
+        count = kernel_verdicts.get(verdict, 0)
+        if count:
+            print(
+                f"SEALED_KERNEL_VERDICT synthetic={label} "
+                f"kernel_verdict={verdict} count={count}"
+            )
     for status in STATUSES:
         ok, bad = correct.get(status, (0, 0))
         print(
@@ -716,7 +736,38 @@ def build_parser() -> argparse.ArgumentParser:
         help="wrap each engine run in tools/cap.sh with this memory cap (e.g. 12G); "
         "recommended for any real proof build",
     )
+    parser.add_argument(
+        "--kernel-verdicts",
+        default=None,
+        help="optional JSON object mapping task id to a kernel_verdict "
+        f"({', '.join(KERNEL_VERDICTS)}); tasks not listed default to "
+        f"{DEFAULT_KERNEL_VERDICT!r}",
+    )
     return parser
+
+
+def load_kernel_verdicts(path: Path) -> dict[str, str]:
+    """Read and validate an optional task -> kernel_verdict mapping."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise HarnessError(2, f"cannot read --kernel-verdicts file: {error}")
+    except json.JSONDecodeError as error:
+        raise HarnessError(2, f"--kernel-verdicts is not valid JSON: {error}")
+    if not isinstance(data, dict):
+        raise HarnessError(2, "--kernel-verdicts must be a JSON object mapping task id to verdict")
+    verdicts: dict[str, str] = {}
+    for task_id, verdict in data.items():
+        if not isinstance(task_id, str) or not task_id:
+            raise HarnessError(2, f"invalid task id in --kernel-verdicts: {task_id!r}")
+        if not isinstance(verdict, str) or verdict not in KERNEL_VERDICTS:
+            raise HarnessError(
+                2,
+                f"--kernel-verdicts[{task_id!r}]={verdict!r} is not one of "
+                f"{', '.join(KERNEL_VERDICTS)}",
+            )
+        verdicts[task_id] = verdict
+    return verdicts
 
 
 def main(argv: list[str]) -> int:
@@ -804,6 +855,18 @@ def main(argv: list[str]) -> int:
     # Verify every digest before running anything.
     verified = [verify_target(task, base_dir) for task in tasks]
 
+    kernel_verdicts: dict[str, str] = {}
+    if args.kernel_verdicts:
+        kernel_verdicts = load_kernel_verdicts(Path(args.kernel_verdicts))
+        manifest_tasks = {task["task"] for task in tasks}
+        unknown = sorted(set(kernel_verdicts) - manifest_tasks)
+        if unknown:
+            raise HarnessError(
+                2,
+                "--kernel-verdicts names task(s) absent from the manifest: "
+                + ", ".join(unknown),
+            )
+
     workdir = Path(args.workdir) if args.workdir else Path(
         tempfile.mkdtemp(prefix="sealed-bench-")
     )
@@ -863,6 +926,9 @@ def main(argv: list[str]) -> int:
                 "status": task["status"],
                 "expected_outcome": expected,
                 "observed_outcome": observed,
+                "kernel_verdict": kernel_verdicts.get(
+                    task["task"], DEFAULT_KERNEL_VERDICT
+                ),
                 "correct": "true" if observed == expected else "false",
                 "exit_code": "" if exit_code is None else str(exit_code),
                 "duration_s": f"{duration:.3f}",

@@ -69,6 +69,12 @@ def run_report(root: Path, json_out: Path, md_out: Path) -> subprocess.Completed
 
 
 class SealedReportTests(unittest.TestCase):
+    def test_legacy_proved_is_an_alias_for_emitted(self) -> None:
+        self.assertEqual(sealed_report.canonical_outcome("proved"), "emitted")
+        self.assertEqual(sealed_report.canonical_outcome("emitted"), "emitted")
+        self.assertEqual(sealed_report.canonical_outcome("refused"), "refused")
+        self.assertEqual(sealed_report.canonical_outcome("crashed"), "crashed")
+
     def test_determinism(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
@@ -83,7 +89,7 @@ class SealedReportTests(unittest.TestCase):
             data = json.loads(first_json.read_text(encoding="utf-8"))
             self.assertEqual(data["data_errors"], [])
 
-    def test_proved_without_answer_is_a_data_error(self) -> None:
+    def test_emitted_without_answer_is_a_data_error(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "repo"
             for rel in INPUTS:
@@ -97,7 +103,7 @@ class SealedReportTests(unittest.TestCase):
                 fieldnames = list(rows[0].keys())
             target = "arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT"
             mutated = next(row for row in rows if row["task"] == target)
-            mutated["observed_outcome"] = "proved"
+            mutated["observed_outcome"] = "emitted"
             mutated["correct"] = "true"
             mutated["answer_sha256"] = ""
             with pilot.open("w", encoding="utf-8", newline="") as fh:
@@ -128,7 +134,7 @@ class SealedReportTests(unittest.TestCase):
                     rows = list(csv.DictReader(fh))
 
                 self.assertEqual(pop["targets"], len(rows), name)
-                self.assertEqual(pop["proved"] + pop["refused"] + pop["crashed"], len(rows), name)
+                self.assertEqual(pop["emitted"] + pop["refused"] + pop["crashed"], len(rows), name)
                 self.assertEqual(
                     pop["expectation_correct"],
                     sum(row["correct"] == "true" for row in rows),
@@ -156,7 +162,7 @@ class SealedReportTests(unittest.TestCase):
             names = list(POPULATION_RESULTS)
             for key in (
                 "targets",
-                "proved",
+                "emitted",
                 "refused",
                 "crashed",
                 "expectation_correct",

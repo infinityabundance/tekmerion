@@ -8,10 +8,12 @@ Reads only recorded files under the repository root and writes:
 
 Every number is derived from the records.  No timestamp, no environment data
 and no unordered container is written, so a rerun on unchanged inputs is
-byte-identical.  A recorded inconsistency (for example, a row whose
-observed_outcome is ``proved`` but whose answer digest is empty) is a hard
-data error: the tool prints the offending row and exits non-zero instead of
-smoothing it away.
+byte-identical.  The canonical emission outcome is ``emitted`` (an answer was
+emitted; not a proof).  Historical CSVs that spell the same outcome ``proved``
+are read as legacy aliases for ``emitted`` internally.  A recorded
+inconsistency (for example, a row whose observed_outcome is ``emitted`` but
+whose answer digest is empty) is a hard data error: the tool prints the
+offending row and exits non-zero instead of smoothing it away.
 """
 
 from __future__ import annotations
@@ -108,6 +110,18 @@ SOURCES = (
 
 
 OBJECT_PATH_RE = re.compile(r'(?:/[^\s"]+)+\.o')
+
+#: Canonical emission outcomes.  ``emitted`` is an answer emission, not a
+#: kernel proof.  Historical result CSVs used ``proved`` for the same event;
+#: that spelling is accepted only as a legacy input alias and normalised here.
+CANONICAL_OUTCOMES = ("emitted", "refused", "crashed")
+LEGACY_OUTCOME_ALIASES = {"proved": "emitted"}
+
+
+def canonical_outcome(value: str) -> str:
+    """Return the canonical emission outcome, accepting the legacy alias."""
+    raw = (value or "").strip()
+    return LEGACY_OUTCOME_ALIASES.get(raw, raw)
 
 
 def normalize_reason(reason: str, task: str) -> str:
@@ -268,14 +282,18 @@ def validate_population(
             errors.append(f"{rel}: row {line} duplicate task: {task}")
         seen_tasks.add(task)
 
-        outcome = (row.get("observed_outcome") or "").strip()
-        expected = (row.get("expected_outcome") or "").strip()
+        raw_outcome = (row.get("observed_outcome") or "").strip()
+        outcome = canonical_outcome(raw_outcome)
+        raw_expected = (row.get("expected_outcome") or "").strip()
+        expected = canonical_outcome(raw_expected)
         correct_raw = (row.get("correct") or "").strip().lower()
         if correct_raw not in {"true", "false"}:
             errors.append(f"{rel}: row {line} task {task}: correct must be true/false, got {correct_raw!r}")
         is_correct = correct_raw == "true"
-        if outcome not in {"proved", "refused", "crashed"}:
-            errors.append(f"{rel}: row {line} task {task}: unknown observed_outcome {outcome!r}")
+        if outcome not in CANONICAL_OUTCOMES:
+            errors.append(f"{rel}: row {line} task {task}: unknown observed_outcome {raw_outcome!r}")
+        if expected not in CANONICAL_OUTCOMES:
+            errors.append(f"{rel}: row {line} task {task}: unknown expected_outcome {raw_expected!r}")
         if is_correct != (outcome == expected):
             errors.append(
                 f"{rel}: row {line} task {task}: correct={correct_raw} disagrees with "
@@ -283,12 +301,12 @@ def validate_population(
             )
 
         digest = (row.get("answer_sha256") or "").strip()
-        if outcome == "proved" and not digest:
+        if outcome == "emitted" and not digest:
             errors.append(
-                f"{rel}: row {line} task {task}: DATA ERROR: observed 'proved' but "
+                f"{rel}: row {line} task {task}: DATA ERROR: observed 'emitted' but "
                 "answer_sha256 is empty (not smoothed)"
             )
-        if digest and outcome != "proved":
+        if digest and outcome != "emitted":
             errors.append(
                 f"{rel}: row {line} task {task}: answer_sha256 is present but "
                 f"observed_outcome={outcome!r}"
@@ -355,8 +373,8 @@ def aggregate_population(
     coverage: dict[str, dict],
     errors: list[str],
 ) -> dict:
-    counts = Counter((row.get("observed_outcome") or "").strip() for row in rows)
-    proved = counts.get("proved", 0)
+    counts = Counter(canonical_outcome(row.get("observed_outcome") or "") for row in rows)
+    emitted = counts.get("emitted", 0)
     refused = counts.get("refused", 0)
     crashed = counts.get("crashed", 0)
 
@@ -371,7 +389,7 @@ def aggregate_population(
 
     for row in rows:
         task = row["task"]
-        outcome = (row.get("observed_outcome") or "").strip()
+        outcome = canonical_outcome(row.get("observed_outcome") or "")
         digest = (row.get("answer_sha256") or "").strip()
         if digest:
             answer_bearing_targets += 1
@@ -433,7 +451,7 @@ def aggregate_population(
         key = family or "(none)"
         family_to_arches[key].add(arch)
         family_targets[key] += 1
-        outcome = (row.get("observed_outcome") or "").strip()
+        outcome = canonical_outcome(row.get("observed_outcome") or "")
         entry = census.get(task, {})
         if outcome == "refused" and entry and entry.get("stage") in REFUSAL_STAGES:
             family_to_stages[key][entry["stage"]] += 1
@@ -463,11 +481,11 @@ def aggregate_population(
         "results": pop["results"],
         "census": pop["census"],
         "targets": len(rows),
-        "proved": proved,
+        "emitted": emitted,
         "refused": refused,
         "crashed": crashed,
         "expectation_correct": expectation_correct,
-        "single_attempt_success": proved,
+        "single_attempt_success": emitted,
         "budget_constrained_success": None,
         "budget_constrained_success_basis": (
             "not recorded: each target was exercised once at the recorded 8G cap; "
@@ -616,7 +634,7 @@ def total_report(populations: dict[str, dict]) -> dict:
     answer_bearing = sum(p["answer_bearing_targets"] for p in populations.values())
     return {
         "targets": sum(p["targets"] for p in populations.values()),
-        "proved": sum(p["proved"] for p in populations.values()),
+        "emitted": sum(p["emitted"] for p in populations.values()),
         "refused": sum(p["refused"] for p in populations.values()),
         "crashed": sum(p["crashed"] for p in populations.values()),
         "expectation_correct": sum(p["expectation_correct"] for p in populations.values()),
@@ -876,7 +894,7 @@ def render_markdown(report: dict) -> str:
     lines.append("| --- | ---: |")
     for key, label in (
         ("targets", "targets"),
-        ("proved", "proved (answer emitted)"),
+        ("emitted", "emitted (answer only; not a proof)"),
         ("refused", "refused"),
         ("crashed", "crashed"),
         ("expectation_correct", "expectation-correct"),
@@ -951,7 +969,7 @@ def render_markdown(report: dict) -> str:
         lines.append("| --- | ---: |")
         for key, label in (
             ("targets", "targets"),
-            ("proved", "proved (answer emitted)"),
+            ("emitted", "emitted (answer only; not a proof)"),
             ("refused", "refused"),
             ("crashed", "crashed"),
             ("expectation_correct", "expectation-correct"),
@@ -1106,7 +1124,7 @@ def main(argv: list[str] | None = None) -> int:
     t = report["total"]
     print(
         f"sealed_report: populations={len(report['populations'])} targets={t['targets']} "
-        f"proved={t['proved']} refused={t['refused']} crashed={t['crashed']} "
+        f"emitted={t['emitted']} refused={t['refused']} crashed={t['crashed']} "
         f"expectation_correct={t['expectation_correct']}"
     )
     print(f"sealed_report: generated_from={report['generated_from']}")
