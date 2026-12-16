@@ -107,7 +107,7 @@
     {
       "kind": "artifact",
       "path": "tools/cmadd_tactic_template.ml",
-      "sha256": "ff4ea0139c6b73d2ded2bd03f8f672fcae6eaf4cba033dfd4f098173516620e1",
+      "sha256": "8db363ad91a628b1eebb4d00f0db9ed628624b506daf25702c24f15888982d6e",
       "role": "the routine-specific hand-authored route template counted in hand_choices"
     },
     {
@@ -125,13 +125,13 @@
     {
       "kind": "other",
       "path": "src/tools/arith_derive/cmadd.rs",
-      "sha256": "8b2c91e8aa381dd14fae9ff10ba9ed4ed002a994e4052e01f5f05ad5af4b21ab",
+      "sha256": "98e331309db50c4b459895a683faf98f9178ef69ed2c3a2154e3681598f004af",
       "role": "the emitter assembly module that parses the committed scripts, expands the template with decoded roles/offsets and assembles the answer"
     }
   ],
   "hand_choices": {
     "count": 4,
-    "summary": "The construction is templated: the production emitter expands the routine-specific hand-authored route template tools/cmadd_tactic_template.ml with the seven decoded statement roles, three decoded register roles (i/h/r), execution-rule name and five decoded offsets, and inlines the two hand-authored cmadd library scripts (tools/cmadd_library_check.ml and tools/cmadd_m1_library_check.ml) and the role-bound register lists/wrapper in src/tools/arith_derive/cmadd.rs. Four routine-specific hand-authored texts are used by the emitter and not independently derived, so the reported count is 4 (4 hand-authored texts + 0 still-hand-supplied historical items). The four historical decisions (the p - MIN p n = 0/=1/>=2 exit split, the a < 2^(64n) and val(read R11 s)+bitval(read CF s) < 2^64 invariant strengthenings, and the CMADD_M1_CAPTURE_TAC n=1 capture) are documented as kind=decision entries inside the template/library texts and as derived historical items carried by the emitted answer (markers present in answer.fed); they are not double-counted.",
+    "summary": "The construction is templated: the production emitter expands the routine-specific hand-authored route template tools/cmadd_tactic_template.ml with the seven decoded statement roles, three decoded register roles (i/h/r), decoded instruction-order roles (preamble/principal-body positions; both `xor h,h` and `mov h,0` zeroing idioms are accepted), execution-rule name and five decoded offsets, and inlines the two hand-authored cmadd library scripts (tools/cmadd_library_check.ml and tools/cmadd_m1_library_check.ml) and the role-bound register lists/wrapper in src/tools/arith_derive/cmadd.rs. Four routine-specific hand-authored texts are used by the emitter and not independently derived, so the reported count is 4 (4 hand-authored texts + 0 still-hand-supplied historical items). The four historical decisions (the p - MIN p n = 0/=1/>=2 exit split, the a < 2^(64n) and val(read R11 s)+bitval(read CF s) < 2^64 invariant strengthenings, and the CMADD_M1_CAPTURE_TAC n=1 capture) are documented as kind=decision entries inside the template/library texts and as derived historical items carried by the emitted answer (markers present in answer.fed); they are not double-counted.",
     "premises": [
       "P0: exit split of the principal exit route on p - MIN p n = 0 / = 1 / >= 2 (XCII.633; tools/cmadd_tactic_template.ml:2,549,1209-1210)",
       "P1: principal invariant strengthening a < 2 EXP (64 * n) carried from BIGNUM_FROM_MEMORY_BOUND (XCII.625; tools/cmadd_tactic_template.ml:219,475,2985)",
@@ -210,12 +210,12 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:27504-27519 (cmadd_typed_closure_gate -> cmadd_principal_answer_tactic) and src/tools/emit.rs:38834-38846 (answer contains CMADD_M1_CAPTURE_TAC -> cmadd_assembled_answer_from_repo); register-role decoding in src/tools/arith_derive/cmadd.rs:248-455, placeholder expansion in src/tools/arith_derive/cmadd.rs:575-640, code-span bound lemma in src/tools/arith_derive/cmadd.rs:533-571",
+        "emit_condition": "src/tools/emit.rs:27509-27511 (cmadd_typed_closure_gate -> cmadd_principal_answer_tactic) and src/tools/emit.rs:38843-38848 (answer contains CMADD_M1_CAPTURE_TAC -> cmadd_assembled_answer_from_repo); register-role decoding in src/tools/arith_derive/cmadd.rs:278-487, order-role decoding in src/tools/arith_derive/cmadd.rs:665-915, placeholder expansion in src/tools/arith_derive/cmadd.rs:1045-1225, code-span bound lemma in src/tools/arith_derive/cmadd.rs:1024-1044",
         "evidence": [
           "tools/cmadd_tactic_template.ml",
-          "src/tools/arith_derive/cmadd.rs:248-455,575-640",
-          "src/tools/emit.rs:27504-27519",
-          "src/tools/emit.rs:38834-38846",
+          "src/tools/arith_derive/cmadd.rs:278-487,665-915,1045-1225",
+          "src/tools/emit.rs:27509-27511",
+          "src/tools/emit.rs:38843-38848",
           "research/receipts/xcii635-cmadd-emitter.md"
         ]
       },
@@ -230,11 +230,11 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/arith_derive/cmadd.rs:35,521-524,670 (CMADD_LIBRARY_SCRIPT inlined for the cmadd route)",
+        "emit_condition": "src/tools/arith_derive/cmadd.rs:35,991-994,1234 (CMADD_LIBRARY_SCRIPT inlined for the cmadd route)",
         "evidence": [
           "tools/cmadd_library_check.ml",
           "src/tools/arith_derive/cmadd.rs:34-43",
-          "src/tools/arith_derive/cmadd.rs:663-721",
+          "src/tools/arith_derive/cmadd.rs:1227-1285",
           "research/receipts/xcii635-cmadd-emitter.md"
         ]
       },
@@ -249,11 +249,11 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/arith_derive/cmadd.rs:37,521-524,671 (CMADD_M1_LIBRARY_SCRIPT inlined for the cmadd route)",
+        "emit_condition": "src/tools/arith_derive/cmadd.rs:37,991-994,1235 (CMADD_M1_LIBRARY_SCRIPT inlined for the cmadd route)",
         "evidence": [
           "tools/cmadd_m1_library_check.ml",
           "src/tools/arith_derive/cmadd.rs:34-43",
-          "src/tools/arith_derive/cmadd.rs:663-721",
+          "src/tools/arith_derive/cmadd.rs:1227-1285",
           "research/receipts/xcii635-cmadd-emitter.md"
         ]
       },
@@ -262,16 +262,16 @@
         "kind": "text",
         "source": "src/tools/arith_derive/cmadd.rs",
         "lines": 59,
-        "line_start": 663,
-        "line_end": 721,
+        "line_start": 1227,
+        "line_end": 1285,
         "keyed_on": "x86 sequential two-phase cmadd route (role-bound register lists and answer wrapper)",
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:38834-38846 -> src/tools/arith_derive/cmadd.rs:663-721 (cmadd_assembled_answer_from_repo)",
+        "emit_condition": "src/tools/emit.rs:38843-38848 -> src/tools/arith_derive/cmadd.rs:1227-1285 (cmadd_assembled_answer_from_repo)",
         "evidence": [
-          "src/tools/arith_derive/cmadd.rs:663-721",
-          "src/tools/emit.rs:38834-38846",
+          "src/tools/arith_derive/cmadd.rs:1227-1285",
+          "src/tools/emit.rs:38843-38848",
           "research/receipts/xcii635-cmadd-emitter.md"
         ]
       },
@@ -342,7 +342,7 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "cmadd route; CMADD_M1_LIBRARY_SCRIPT inlined at src/tools/arith_derive/cmadd.rs:671 and used at tools/cmadd_tactic_template.ml:16,578,1241",
+        "emit_condition": "cmadd route; CMADD_M1_LIBRARY_SCRIPT inlined at src/tools/arith_derive/cmadd.rs:1235 and used at tools/cmadd_tactic_template.ml:16,578,1241",
         "evidence": [
           "tools/cmadd_m1_library_check.ml:122,128-133 (CMADD_M1_ONE and CMADD_M1_CAPTURE_TAC)",
           "tools/cmadd_tactic_template.ml:16,578,1241 (capture calls)",

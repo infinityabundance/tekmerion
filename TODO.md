@@ -23549,7 +23549,7 @@ tactic structure) rather than adding a new diagnostic subsystem.
   1,2,3; expected admission refusals ObjectMismatch/ConclusionMismatch recorded).
   Tests 182+18+249 pass; clippy rc=0; construction record valid; no coverage claim.
 
-- [ ] **T11.107.2 (P0) Remove order-sensitivity from the cmadd route where the
+- [x] **T11.107.2 (P0) Remove order-sensitivity from the cmadd route where the
   semantics allow it.** Investigate the XCII.655 schedule-reordering
   (`PRES_FAIL: EQ_MISS`, 2/12 checked) and instruction-substitution
   (`tryfind` on `xor` → `mov h,0`) failures. Normalise or decode the sound
@@ -23559,5 +23559,14 @@ tactic structure) rather than adding a new diagnostic subsystem.
   failure modes fixed or precisely reduced; no regression on the original;
   receipt with exact counts and limits.
 
-  **Note:** T11.107.1 result already shows the substitution/schedule failure
-  mode remains separate; investigate after T11.107.3.
+  **Done (2026-12-15, XCII.663).** Added decoded `CmaddOrderRoles` /
+  `cmadd_order_roles` (fail-closed) covering both `xor h,h` and `mov h,0`
+  zeroing idioms, parameterised preamble/body/M1/PINIT state and checkpoint
+  tokens in the template while preserving the original answer bytes
+  (`316f7887…`). Re-ran the full 18-variant held-out population sequentially:
+  **18/18 kernel-checked** — register 5/5, schedule 12/12, substitution 1/1
+  (`status=checked hyp=0 frees=0 mask=1,2,3`, bound to variant objects; expected
+  admission refusals ObjectMismatch/ConclusionMismatch recorded separately).
+  Tests 183+18+249 pass; clippy rc=0; construction record valid; independent
+  orchestrator re-check of substitution variant confirmed the verdict. No
+  coverage or synthesis claim.

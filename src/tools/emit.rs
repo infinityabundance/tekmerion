@@ -16804,6 +16804,8 @@ fn cmadd_principal_answer_tactic(
     })?;
     let registers =
         arith_derive::cmadd_register_roles(arch, plan, steps).map_err(EmitError::Other)?;
+    let order =
+        arith_derive::cmadd_order_roles(arch, plan, steps, &registers).map_err(EmitError::Other)?;
     let params = arith_derive::CmaddTacticParams {
         roles: &roles,
         registers: &registers,
@@ -16814,6 +16816,7 @@ fn cmadd_principal_answer_tactic(
         tail_test: tail.test_offset,
         guard_target,
         code_span: spec.code_bytes,
+        order: &order,
     };
     arith_derive::cmadd_route_tactic_from_repo(repo, &params).map_err(EmitError::Other)
 }

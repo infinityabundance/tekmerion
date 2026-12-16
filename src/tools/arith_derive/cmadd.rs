@@ -67,6 +67,33 @@ pub struct CmaddRegisterRoles {
     pub r: String,
 }
 
+/// The decoded instruction-order roles of the `cmadd` preamble and principal
+/// loop body.  Each field is the 1-based position of that instruction in the
+/// decoded sequence the route template steps: the preamble has 14 instructions
+/// (the entry `push` is skipped by the statement's `pc + 1` entry) and the
+/// principal loop body has 10.  The template names its simulation states by
+/// these positions; deriving the roles from the decoded steps lets schedule
+/// reordering move an instruction without breaking a hard-coded state index.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CmaddOrderRoles {
+    pub preamble_load_rax: usize,
+    pub preamble_mul: usize,
+    pub preamble_add_mem: usize,
+    pub preamble_mov_h: usize,
+    pub preamble_mov_i: usize,
+    pub preamble_dec_counter: usize,
+    pub body_adc_h: usize,
+    pub body_sbb: usize,
+    pub body_load_rax: usize,
+    pub body_mul: usize,
+    pub body_sub_rdx: usize,
+    pub body_add_rax_h: usize,
+    pub body_store: usize,
+    pub body_mov_h: usize,
+    pub body_inc_i: usize,
+    pub body_dec_counter: usize,
+}
+
 /// Registers fixed by the x86 calling convention, the statement bindings or
 /// the stack/instruction pointer.  A free local role must never bind one of
 /// these.
@@ -123,6 +150,9 @@ pub struct CmaddTacticParams<'a> {
     /// nonoverlapping bound lemma.  Must be positive and within the accepted
     /// bound; the original 128-byte route keeps `CMADD_NO_BOUND` byte-for-byte.
     pub code_span: usize,
+    /// Decoded positions of the preamble and principal-body instructions whose
+    /// simulation states the route template asserts about.
+    pub order: &'a CmaddOrderRoles,
 }
 
 fn cmadd_x86_reg(operand: &str) -> Option<String> {
@@ -455,6 +485,446 @@ pub fn cmadd_register_roles(
     Ok(roles)
 }
 
+fn cmadd_op_reg(operand: &str) -> Option<String> {
+    cmadd_x86_reg(operand)
+}
+
+fn cmadd_op_is_memory(operand: &str) -> bool {
+    operand.contains('[') && operand.contains(']')
+}
+
+fn cmadd_op_is_zero(operand: &str) -> bool {
+    let text = operand.trim();
+    let digits = text.strip_prefix("0x").unwrap_or(text);
+    !digits.is_empty() && digits.bytes().all(|b| b == b'0')
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CmaddPreambleRole {
+    Cmp,
+    Cmovb,
+    Sub,
+    ZeroH,
+    Test,
+    Branch,
+    MovR9,
+    LoadRax,
+    Mul,
+    AddMem,
+    MovH,
+    MovI,
+    DecCounter,
+}
+
+fn cmadd_classify_preamble(
+    step: &Step,
+    registers: &CmaddRegisterRoles,
+    counter: &str,
+) -> Option<CmaddPreambleRole> {
+    let ops = &step.operands;
+    let reg = |index: usize| ops.get(index).and_then(|op| cmadd_op_reg(op));
+    match step.mnemonic.as_str() {
+        "cmp" if ops.len() == 2 => Some(CmaddPreambleRole::Cmp),
+        "cmovb" if ops.len() == 2 => Some(CmaddPreambleRole::Cmovb),
+        "sub"
+            if ops.len() == 2
+                && reg(0).as_deref() == Some("RDI")
+                && reg(1).as_deref() == Some("RCX") =>
+        {
+            Some(CmaddPreambleRole::Sub)
+        }
+        "xor"
+            if ops.len() == 2
+                && reg(0).as_deref() == Some(registers.h.as_str())
+                && reg(1).as_deref() == Some(registers.h.as_str()) =>
+        {
+            Some(CmaddPreambleRole::ZeroH)
+        }
+        "mov" | "movq"
+            if ops.len() == 2
+                && reg(0).as_deref() == Some(registers.h.as_str())
+                && cmadd_op_is_zero(&ops[1]) =>
+        {
+            Some(CmaddPreambleRole::ZeroH)
+        }
+        "test" if ops.len() == 2 => Some(CmaddPreambleRole::Test),
+        "je" | "jz" if ops.len() == 1 => Some(CmaddPreambleRole::Branch),
+        "mov" | "movq" if ops.len() == 2 => {
+            let dest = reg(0)?;
+            if dest == "R9" && reg(1).as_deref() == Some("RDX") {
+                Some(CmaddPreambleRole::MovR9)
+            } else if dest == "RAX" && cmadd_op_is_memory(&ops[1]) {
+                Some(CmaddPreambleRole::LoadRax)
+            } else if dest == registers.h && reg(1).as_deref() == Some("RDX") {
+                Some(CmaddPreambleRole::MovH)
+            } else if dest == registers.i && !cmadd_op_is_memory(&ops[1]) && reg(1).is_none() {
+                Some(CmaddPreambleRole::MovI)
+            } else {
+                None
+            }
+        }
+        "mul" if ops.len() == 1 => Some(CmaddPreambleRole::Mul),
+        "add"
+            if ops.len() == 2
+                && cmadd_op_is_memory(&ops[0])
+                && reg(1).as_deref() == Some("RAX") =>
+        {
+            Some(CmaddPreambleRole::AddMem)
+        }
+        "dec" if ops.len() == 1 && reg(0).as_deref() == Some(counter) => {
+            Some(CmaddPreambleRole::DecCounter)
+        }
+        _ => None,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CmaddBodyRole {
+    AdcHMem,
+    SbbSelf,
+    LoadRax,
+    Mul,
+    SubRdx,
+    AddRaxH,
+    StoreMem,
+    MovH,
+    IncI,
+    DecCounter,
+}
+
+fn cmadd_classify_body(
+    step: &Step,
+    registers: &CmaddRegisterRoles,
+    counter: &str,
+) -> Option<CmaddBodyRole> {
+    let ops = &step.operands;
+    let reg = |index: usize| ops.get(index).and_then(|op| cmadd_op_reg(op));
+    match step.mnemonic.as_str() {
+        "adc" | "adcq"
+            if ops.len() == 2
+                && reg(0).as_deref() == Some(registers.h.as_str())
+                && cmadd_op_is_memory(&ops[1]) =>
+        {
+            Some(CmaddBodyRole::AdcHMem)
+        }
+        "sbb" | "sbbq"
+            if ops.len() == 2
+                && reg(0).as_deref() == Some(registers.r.as_str())
+                && reg(1).as_deref() == Some(registers.r.as_str()) =>
+        {
+            Some(CmaddBodyRole::SbbSelf)
+        }
+        "mov" | "movq" if ops.len() == 2 => {
+            let first = reg(0);
+            let second = reg(1);
+            if first.as_deref() == Some("RAX") && cmadd_op_is_memory(&ops[1]) {
+                Some(CmaddBodyRole::LoadRax)
+            } else if cmadd_op_is_memory(&ops[0]) && second.as_deref() == Some("RAX") {
+                Some(CmaddBodyRole::StoreMem)
+            } else if first.as_deref() == Some(registers.h.as_str())
+                && second.as_deref() == Some("RDX")
+            {
+                Some(CmaddBodyRole::MovH)
+            } else {
+                None
+            }
+        }
+        "mul" if ops.len() == 1 => Some(CmaddBodyRole::Mul),
+        "sub" | "subq"
+            if ops.len() == 2
+                && reg(0).as_deref() == Some("RDX")
+                && reg(1).as_deref() == Some(registers.r.as_str()) =>
+        {
+            Some(CmaddBodyRole::SubRdx)
+        }
+        "add" | "addq"
+            if ops.len() == 2
+                && reg(0).as_deref() == Some("RAX")
+                && reg(1).as_deref() == Some(registers.h.as_str()) =>
+        {
+            Some(CmaddBodyRole::AddRaxH)
+        }
+        "inc" if ops.len() == 1 && reg(0).as_deref() == Some(registers.i.as_str()) => {
+            Some(CmaddBodyRole::IncI)
+        }
+        "dec" if ops.len() == 1 && reg(0).as_deref() == Some(counter) => {
+            Some(CmaddBodyRole::DecCounter)
+        }
+        _ => None,
+    }
+}
+
+/// Decode the instruction-order roles of the `cmadd` preamble and principal
+/// loop body from the decoded step stream.  Fail closed on any instruction
+/// outside the supported role set, a duplicated/missing role, or an ordering
+/// the route template's state assertions cannot justify.
+///
+/// The zeroing idiom that clears the carried accumulator in the preamble is
+/// accepted in both decoded forms (`xor h,h` and `mov h,0`); the template does
+/// not match that instruction syntactically.
+pub fn cmadd_order_roles(
+    arch: &str,
+    plan: &LoopPlan,
+    steps: &[Step],
+    registers: &CmaddRegisterRoles,
+) -> Result<CmaddOrderRoles, String> {
+    if arch != "x86" {
+        return Err(format!("the cmadd order roles are x86-only, not {arch:?}"));
+    }
+    registers.validate()?;
+    if plan.phases.len() != 2 {
+        return Err(format!(
+            "the cmadd order roles expect two decoded phases, found {}",
+            plan.phases.len()
+        ));
+    }
+    let principal = plan.phases.get(plan.principal).ok_or_else(|| {
+        format!(
+            "the principal phase index {} is out of range",
+            plan.principal
+        )
+    })?;
+    let first =
+        match steps.first() {
+            Some(step) if step.mnemonic.starts_with("push") => step,
+            _ => return Err(
+                "the cmadd order roles expect the trimmed x86 object to start with its entry push"
+                    .to_string(),
+            ),
+        };
+    if first.address != 0 {
+        return Err(format!(
+            "the cmadd entry push is at address {}, expected 0",
+            first.address
+        ));
+    }
+    if principal.head_step != 15 {
+        return Err(format!(
+            "the cmadd preamble must have 14 simulated instructions before the loop head, found {}",
+            principal.head_step.saturating_sub(1)
+        ));
+    }
+    if principal.head_step >= principal.tail_step || principal.tail_step > steps.len() {
+        return Err(format!(
+            "the principal cmadd phase does not name a valid body (head {} tail {} of {})",
+            principal.head_step,
+            principal.tail_step,
+            steps.len()
+        ));
+    }
+    let preamble = &steps[1..principal.head_step];
+    let body = &steps[principal.head_step..principal.tail_step];
+    if preamble.len() != 14 {
+        return Err(format!(
+            "the cmadd preamble has {} decoded steps, expected 14",
+            preamble.len()
+        ));
+    }
+    if body.len() != 10 {
+        return Err(format!(
+            "the principal cmadd body has {} decoded steps, expected 10",
+            body.len()
+        ));
+    }
+    let mut roles = Vec::with_capacity(14);
+    for step in preamble {
+        let role =
+            cmadd_classify_preamble(step, registers, &principal.counter).ok_or_else(|| {
+                format!(
+                    "the cmadd preamble step at address 0x{:x} ({:?}) is not a supported role",
+                    step.address, step.mnemonic
+                )
+            })?;
+        roles.push(role);
+    }
+    let fixed_prefix = [
+        CmaddPreambleRole::Cmp,
+        CmaddPreambleRole::Cmovb,
+        CmaddPreambleRole::Sub,
+        CmaddPreambleRole::ZeroH,
+        CmaddPreambleRole::Test,
+        CmaddPreambleRole::Branch,
+    ];
+    if roles[..6] != fixed_prefix {
+        return Err(format!(
+            "the cmadd preamble does not start with the decoded guard prefix: {:?}",
+            &roles[..6]
+        ));
+    }
+    if roles[13] != CmaddPreambleRole::Branch {
+        return Err(format!(
+            "the cmadd preamble does not end with the decoded hightail branch: {:?}",
+            roles[13]
+        ));
+    }
+    let movable = [
+        CmaddPreambleRole::MovR9,
+        CmaddPreambleRole::LoadRax,
+        CmaddPreambleRole::Mul,
+        CmaddPreambleRole::AddMem,
+        CmaddPreambleRole::MovH,
+        CmaddPreambleRole::MovI,
+        CmaddPreambleRole::DecCounter,
+    ];
+    let mut seen = vec![false; movable.len()];
+    let mut position = |role: CmaddPreambleRole| -> Result<usize, String> {
+        let index = movable
+            .iter()
+            .position(|candidate| *candidate == role)
+            .ok_or_else(|| format!("unexpected movable cmadd preamble role {role:?}"))?;
+        if seen[index] {
+            return Err(format!("duplicate movable cmadd preamble role {role:?}"));
+        }
+        seen[index] = true;
+        let at = roles[6..13]
+            .iter()
+            .position(|candidate| *candidate == role)
+            .ok_or_else(|| format!("missing movable cmadd preamble role {role:?}"))?;
+        Ok(7 + at)
+    };
+    let _preamble_mov_r9 = position(CmaddPreambleRole::MovR9)?;
+    let preamble_load_rax = position(CmaddPreambleRole::LoadRax)?;
+    let preamble_mul = position(CmaddPreambleRole::Mul)?;
+    let preamble_add_mem = position(CmaddPreambleRole::AddMem)?;
+    let preamble_mov_h = position(CmaddPreambleRole::MovH)?;
+    let preamble_mov_i = position(CmaddPreambleRole::MovI)?;
+    let preamble_dec_counter = position(CmaddPreambleRole::DecCounter)?;
+    if preamble_add_mem < 10 {
+        return Err(format!(
+            "the cmadd preamble add-memory step {preamble_add_mem} is before the fixed memory-preservation checkpoint at step 10"
+        ));
+    }
+    // Check the movable window contains exactly these seven roles (no fixed
+    // prefix role slipped into it).
+    if seen.iter().any(|hit| !hit) {
+        return Err("the cmadd preamble is missing a movable role".to_string());
+    }
+    if preamble_load_rax >= preamble_mul
+        || preamble_mul >= preamble_add_mem
+        || preamble_mul >= preamble_mov_h
+        || preamble_add_mem <= preamble_load_rax
+    {
+        return Err(format!(
+            "the cmadd preamble order cannot be justified: load@{preamble_load_rax} mul@{preamble_mul} add@{preamble_add_mem} mov_h@{preamble_mov_h}"
+        ));
+    }
+    for (offset, role) in roles.iter().enumerate() {
+        let step = offset + 1;
+        if step > preamble_dec_counter
+            && !matches!(
+                role,
+                CmaddPreambleRole::Branch | CmaddPreambleRole::MovH | CmaddPreambleRole::MovI
+            )
+        {
+            return Err(format!(
+                "the cmadd preamble instruction {role:?} at step {step} follows the counter decrement at step {preamble_dec_counter}"
+            ));
+        }
+    }
+
+    let mut body_roles = Vec::with_capacity(10);
+    for step in body {
+        let role = cmadd_classify_body(step, registers, &principal.counter).ok_or_else(|| {
+            format!(
+                "the principal cmadd body step at address 0x{:x} ({:?}) is not a supported role",
+                step.address, step.mnemonic
+            )
+        })?;
+        body_roles.push(role);
+    }
+    let body_catalog = [
+        CmaddBodyRole::AdcHMem,
+        CmaddBodyRole::SbbSelf,
+        CmaddBodyRole::LoadRax,
+        CmaddBodyRole::Mul,
+        CmaddBodyRole::SubRdx,
+        CmaddBodyRole::AddRaxH,
+        CmaddBodyRole::StoreMem,
+        CmaddBodyRole::MovH,
+        CmaddBodyRole::IncI,
+        CmaddBodyRole::DecCounter,
+    ];
+    let body_position = |role: CmaddBodyRole| -> Result<usize, String> {
+        let mut found = body_roles
+            .iter()
+            .enumerate()
+            .filter(|(_, candidate)| **candidate == role)
+            .map(|(index, _)| index + 1);
+        let at = found
+            .next()
+            .ok_or_else(|| format!("missing principal cmadd body role {role:?}"))?;
+        if found.next().is_some() {
+            return Err(format!("duplicate principal cmadd body role {role:?}"));
+        }
+        Ok(at)
+    };
+    let body_adc_h = body_position(CmaddBodyRole::AdcHMem)?;
+    let body_sbb = body_position(CmaddBodyRole::SbbSelf)?;
+    let body_load_rax = body_position(CmaddBodyRole::LoadRax)?;
+    let body_mul = body_position(CmaddBodyRole::Mul)?;
+    let body_sub_rdx = body_position(CmaddBodyRole::SubRdx)?;
+    let body_add_rax_h = body_position(CmaddBodyRole::AddRaxH)?;
+    let body_store = body_position(CmaddBodyRole::StoreMem)?;
+    let body_mov_h = body_position(CmaddBodyRole::MovH)?;
+    let body_inc_i = body_position(CmaddBodyRole::IncI)?;
+    let body_dec_counter = body_position(CmaddBodyRole::DecCounter)?;
+    for role in body_catalog {
+        let _ = body_position(role)?;
+    }
+    if !(body_adc_h < body_sbb
+        && body_load_rax < body_mul
+        && body_mul < body_sub_rdx
+        && body_sbb < body_sub_rdx
+        && body_sub_rdx < body_add_rax_h
+        && body_add_rax_h < body_store
+        && body_sub_rdx < body_mov_h
+        && body_add_rax_h < body_mov_h
+        && body_inc_i < body_dec_counter)
+    {
+        return Err(format!(
+            "the principal cmadd body order cannot be justified: adc@{body_adc_h} sbb@{body_sbb} load@{body_load_rax} mul@{body_mul} sub@{body_sub_rdx} add@{body_add_rax_h} store@{body_store} mov_h@{body_mov_h} inc@{body_inc_i} dec@{body_dec_counter}"
+        ));
+    }
+    for (index, role) in body_roles.iter().enumerate() {
+        let step = index + 1;
+        if step > body_dec_counter && !matches!(role, CmaddBodyRole::MovH) {
+            return Err(format!(
+                "the principal cmadd instruction {role:?} at step {step} follows the counter decrement at step {body_dec_counter}"
+            ));
+        }
+    }
+    Ok(CmaddOrderRoles {
+        preamble_load_rax,
+        preamble_mul,
+        preamble_add_mem,
+        preamble_mov_h,
+        preamble_mov_i,
+        preamble_dec_counter,
+        body_adc_h,
+        body_sbb,
+        body_load_rax,
+        body_mul,
+        body_sub_rdx,
+        body_add_rax_h,
+        body_store,
+        body_mov_h,
+        body_inc_i,
+        body_dec_counter,
+    })
+}
+
+fn cmadd_m1_state(step: usize) -> String {
+    if step == 14 {
+        "s0".to_string()
+    } else {
+        format!("q{step}")
+    }
+}
+
+fn cmadd_s_state(step: usize) -> String {
+    format!("s{step}")
+}
+
 /// Parse a committed script of `let ... ;;` phrases into the exact `let ... in`
 /// chain the answer needs.
 ///
@@ -606,8 +1076,102 @@ pub fn cmadd_route_tactic_from_repo(
             ));
         }
     }
+    let order = params.order;
+    let canonical_preamble = order.preamble_load_rax == 8
+        && order.preamble_mul == 9
+        && order.preamble_add_mem == 10
+        && order.preamble_mov_h == 11
+        && order.preamble_mov_i == 12
+        && order.preamble_dec_counter == 13;
+    // With the canonical preamble order the PINIT final state has exactly the
+    // original assumption profile and `ASM_REWRITE_TAC[]` closes it.  When a
+    // schedule reordering moves a preamble instruction, x86 stepping updates
+    // every earlier state assumption into the new state, so the full
+    // assumption list carries hundreds of intermediate state equalities and
+    // rewriting with all of them diverges.  Restrict the rewrite rules to the
+    // final-state facts and labeled facts while leaving every assumption in
+    // the goal context for the rest of the proof.
+    let pinit_final_rewrite = if canonical_preamble {
+        "ASM_REWRITE_TAC[]".to_string()
+    } else {
+        r#"(fun (asl,w) ->
+   let old = List.map (fun i -> mk_var("s" ^ string_of_int i, `:x86state`)) [0;1;2;3;4;5;6;7;8;9;10;11;12;13] in
+   let keep (nm,th) =
+     let tm = concl th in
+     let has_old = List.exists (fun v -> vfree_in v tm) old in
+     nm <> "" || not has_old in
+   REWRITE_TAC (map snd (List.filter keep asl)) (asl,w))"#
+            .to_string()
+    };
+    let m1_zf_sim = if order.preamble_dec_counter == 13 {
+        String::new()
+    } else {
+        "VAL_WORD_0; WORD_SUB_REFL; WORD_ZX_1; VAL_WORD_1".to_string()
+    };
+    let order_replacements: [(&str, String); 15] = [
+        ("@@CMADD_PINIT_FINAL_REWRITE@@", pinit_final_rewrite),
+        ("@@CMADD_M1_ZF_SIM@@", m1_zf_sim),
+        (
+            "@@CMADD_M1_DEC_STATE@@",
+            cmadd_m1_state(order.preamble_dec_counter),
+        ),
+        (
+            "@@CMADD_SRC_X_Q@@",
+            cmadd_m1_state(order.preamble_load_rax - 1),
+        ),
+        (
+            // The template preserves the destination limb at the fixed
+            // preamble checkpoint step 10.  For any decoded add-memory step
+            // at or after it, HOL's state simplification canonicalises the
+            // pre-add destination read back to the boundary before step 10
+            // (the original add is at step 10, so this is byte-identical).
+            "@@CMADD_PRE_ADD_Q@@",
+            cmadd_m1_state(9),
+        ),
+        (
+            "@@CMADD_PRE_DEC_Q@@",
+            cmadd_m1_state(order.preamble_dec_counter - 1),
+        ),
+        (
+            "@@CMADD_SRC_X_S@@",
+            cmadd_s_state(order.preamble_load_rax - 1),
+        ),
+        ("@@CMADD_PRE_ADD_S@@", cmadd_s_state(9)),
+        (
+            "@@CMADD_BODY_SRC_X@@",
+            cmadd_s_state(order.body_load_rax - 1),
+        ),
+        ("@@CMADD_BODY_MUL_IN@@", cmadd_s_state(order.body_mul - 1)),
+        (
+            "@@CMADD_BODY_SUB_IN@@",
+            cmadd_s_state(order.body_sub_rdx - 1),
+        ),
+        (
+            "@@CMADD_BODY_ADD_IN@@",
+            cmadd_s_state(order.body_add_rax_h - 1),
+        ),
+        (
+            "@@CMADD_BODY_STORE_IN@@",
+            cmadd_s_state(order.body_store - 1),
+        ),
+        ("@@CMADD_BODY_STORE_OUT@@", cmadd_s_state(order.body_store)),
+        (
+            "@@CMADD_BODY_MOVH_IN@@",
+            cmadd_s_state(order.body_mov_h - 1),
+        ),
+    ];
+    for (placeholder, _) in &order_replacements {
+        if !template.contains(placeholder) {
+            return Err(format!(
+                "the cmadd route template is missing placeholder {placeholder}"
+            ));
+        }
+    }
     let mut text = template;
     for (placeholder, value) in replacements {
+        text = text.replace(placeholder, value);
+    }
+    for (placeholder, value) in &order_replacements {
         text = text.replace(placeholder, value);
     }
     let exec = params.exec;

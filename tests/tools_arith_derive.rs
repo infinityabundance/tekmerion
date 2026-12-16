@@ -7360,6 +7360,28 @@ fn the_cmadd_register_roles_decode_from_the_original_and_xcii655_permuted_object
     }
 }
 
+// T11.107.2: canonical decoded order of the original cmadd object.
+fn cmadd_original_order() -> tekmerion::tools::arith_derive::CmaddOrderRoles {
+    tekmerion::tools::arith_derive::CmaddOrderRoles {
+        preamble_load_rax: 8,
+        preamble_mul: 9,
+        preamble_add_mem: 10,
+        preamble_mov_h: 11,
+        preamble_mov_i: 12,
+        preamble_dec_counter: 13,
+        body_adc_h: 1,
+        body_sbb: 2,
+        body_load_rax: 3,
+        body_mul: 4,
+        body_sub_rdx: 5,
+        body_add_rax_h: 6,
+        body_store: 7,
+        body_mov_h: 8,
+        body_inc_i: 9,
+        body_dec_counter: 10,
+    }
+}
+
 // T11.107.1: the structural decoder refuses an ambiguous or missing role, and
 // the template expansion refuses missing, duplicated or fixed-ABI roles and a
 // template missing a register placeholder.  The mutating branch uses the live
@@ -7416,6 +7438,7 @@ fn the_cmadd_register_roles_and_expansion_refuse_ambiguous_or_missing_roles() {
         d: "d".to_string(),
         a: "a".to_string(),
     };
+    let order = cmadd_original_order();
     let params = CmaddTacticParams {
         roles: &statement,
         registers: &good,
@@ -7426,6 +7449,7 @@ fn the_cmadd_register_roles_and_expansion_refuse_ambiguous_or_missing_roles() {
         tail_test: 0x75,
         guard_target: 0x7e,
         code_span: 128,
+        order: &order,
     };
     let expanded = cmadd_route_tactic_from_repo(root, &params)
         .expect("the committed template expands with valid roles");
@@ -7608,6 +7632,281 @@ fn xcii655_cmadd_register_permutations_emit_with_their_decoded_roles() {
     }
 }
 
+// T11.107.4: decoded-order and zeroing-idiom handling for the cmadd route.
+// The instruction-order roles are derived from the decoded steps (not a fixed
+// state index), both `xor h,h` and `mov h,0` decode to the same ZeroH role,
+// the route template expands identically for canonical order and relocates its
+// checkpoints for reordered schedules, and unsupported orders fail closed.
+#[test]
+fn xcii663_cmadd_order_roles_decode_zeroing_and_reordered_objects() {
+    use tekmerion::tools::arith_derive::{
+        cmadd_order_roles, cmadd_register_roles, cmadd_route_tactic_from_repo, CmaddRegisterRoles,
+        CmaddRoles, CmaddTacticParams,
+    };
+    use tekmerion::tools::disasm::disassemble;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let original = root.join(".bench/s2n-bignum/x86/generic/bignum_cmadd.o");
+    if !original.is_file() || !root.join(".bench/xcii655").is_dir() {
+        eprintln!("skipping cmadd order decode: .bench cmadd/XCII.655 artifacts are absent");
+        return;
+    }
+    let staged_dir = root.join(".bench/s2n-bignum/x86/generic");
+    let registers = CmaddRegisterRoles {
+        i: "R10".to_string(),
+        h: "R11".to_string(),
+        r: "RBX".to_string(),
+    };
+    let decode = |path: &std::path::Path| -> (
+        Vec<tekmerion::tools::derive::Step>,
+        tekmerion::tools::emit::shape::LoopPlan,
+    ) {
+        let steps = disassemble(path, None, Some("x86"))
+            .unwrap_or_else(|error| panic!("disassemble {}: {error}", path.display()));
+        let plan = analyze_loop(&steps, "x86")
+            .unwrap_or_else(|error| panic!("analyze_loop {}: {error}", path.display()))
+            .unwrap_or_else(|| panic!("no loop plan in {}", path.display()));
+        (steps, plan)
+    };
+
+    let (original_steps, original_plan) = decode(&original);
+    let original_roles = cmadd_register_roles("x86", &original_plan, &original_steps)
+        .expect("original register roles decode");
+    assert_eq!(original_roles, registers);
+    assert_eq!(
+        cmadd_order_roles("x86", &original_plan, &original_steps, &original_roles)
+            .expect("original order decodes"),
+        cmadd_original_order()
+    );
+    assert_eq!(
+        original_steps[4].mnemonic, "xor",
+        "the original preamble clears h with xor h,h"
+    );
+
+    let substitution = staged_dir.join("bignum_cmadd_xcii655_instruction_substitution_000.o");
+    let (sub_steps, sub_plan) = decode(&substitution);
+    let sub_roles = cmadd_register_roles("x86", &sub_plan, &sub_steps)
+        .expect("substitution register roles decode");
+    assert_eq!(
+        cmadd_order_roles("x86", &sub_plan, &sub_steps, &sub_roles)
+            .expect("the mov h,0 zeroing idiom is accepted"),
+        cmadd_original_order()
+    );
+    assert_eq!(
+        sub_steps[4].mnemonic, "mov",
+        "the substituted preamble clears h with mov h,0"
+    );
+
+    type Adjust = fn(&mut tekmerion::tools::arith_derive::CmaddOrderRoles);
+    let schedule_cases: [(&str, Adjust); 12] = [
+        (
+            "000",
+            |o| {
+                o.body_mov_h = 10;
+                o.body_inc_i = 8;
+                o.body_dec_counter = 9;
+            },
+        ),
+        ("001", |_| {}),
+        (
+            "002",
+            |o| {
+                o.preamble_mov_i = 11;
+                o.preamble_dec_counter = 12;
+                o.preamble_mov_h = 13;
+            },
+        ),
+        (
+            "003",
+            |o| {
+                o.body_load_rax = 2;
+                o.body_sbb = 3;
+            },
+        ),
+        (
+            "004",
+            |o| {
+                o.preamble_mov_i = 10;
+                o.preamble_add_mem = 11;
+                o.preamble_mov_h = 12;
+            },
+        ),
+        (
+            "005",
+            |o| {
+                o.body_inc_i = 8;
+                o.body_mov_h = 9;
+            },
+        ),
+        (
+            "006",
+            |o| {
+                o.body_mov_h = 7;
+                o.body_store = 8;
+            },
+        ),
+        (
+            "007",
+            |o| {
+                o.preamble_mov_h = 10;
+                o.preamble_mov_i = 11;
+                o.preamble_add_mem = 12;
+            },
+        ),
+        (
+            "008",
+            |o| {
+                o.preamble_dec_counter = 11;
+                o.preamble_mov_h = 12;
+                o.preamble_mov_i = 13;
+            },
+        ),
+        ("009", |o| { o.preamble_load_rax = 7; }),
+        (
+            "010",
+            |o| {
+                o.preamble_mov_h = 10;
+                o.preamble_add_mem = 11;
+                o.preamble_mov_i = 12;
+            },
+        ),
+        ("011", |_| {}),
+    ];
+    for (index, adjust) in schedule_cases {
+        let path = staged_dir.join(format!(
+            "bignum_cmadd_xcii655_schedule_reordering_{index}.o"
+        ));
+        let (steps, plan) = decode(&path);
+        let roles = cmadd_register_roles("x86", &plan, &steps)
+            .unwrap_or_else(|error| panic!("variant {index}: register roles: {error}"));
+        assert_eq!(roles, registers, "variant {index}: register roles");
+        let decoded = cmadd_order_roles("x86", &plan, &steps, &roles)
+            .unwrap_or_else(|error| panic!("variant {index}: order roles: {error}"));
+        let mut expected = cmadd_original_order();
+        adjust(&mut expected);
+        assert_eq!(decoded, expected, "variant {index}: decoded order roles");
+    }
+
+    let statement = CmaddRoles {
+        p: "p".to_string(),
+        z: "z".to_string(),
+        c: "c".to_string(),
+        n: "n".to_string(),
+        x: "x".to_string(),
+        d: "d".to_string(),
+        a: "a".to_string(),
+    };
+    fn params_for<'a>(
+        statement: &'a CmaddRoles,
+        registers: &'a CmaddRegisterRoles,
+        order: &'a tekmerion::tools::arith_derive::CmaddOrderRoles,
+    ) -> CmaddTacticParams<'a> {
+        CmaddTacticParams {
+            roles: statement,
+            registers,
+            exec: "CMADD_EXEC",
+            principal_head: 0x2d,
+            principal_test: 0x4e,
+            tail_head: 0x6b,
+            tail_test: 0x75,
+            guard_target: 0x7e,
+            code_span: 128,
+            order,
+        }
+    }
+    let original_order = cmadd_original_order();
+    let canonical =
+        cmadd_route_tactic_from_repo(root, &params_for(&statement, &registers, &original_order))
+            .expect("canonical order expands");
+    assert!(
+        canonical.contains("CMADD_DBG_GOALS \"ZF_R0\" (ASM_REWRITE_TAC[])")
+            && canonical.contains("read ZF q13")
+            && canonical.contains("let rax3 = eq `read RAX s3 = read (memory :> bytes64")
+            && canonical.contains(")) s2` in"),
+        "the canonical order keeps the original checkpoints and empty M1 rewrite list"
+    );
+    let mut order_002 = original_order.clone();
+    order_002.preamble_mov_i = 11;
+    order_002.preamble_dec_counter = 12;
+    order_002.preamble_mov_h = 13;
+    let expanded_002 =
+        cmadd_route_tactic_from_repo(root, &params_for(&statement, &registers, &order_002))
+            .expect("reordered dec expands");
+    assert!(
+        expanded_002.contains("read ZF q12")
+            && expanded_002
+                .contains("ASM_REWRITE_TAC[VAL_WORD_0; WORD_SUB_REFL; WORD_ZX_1; VAL_WORD_1]")
+            && !expanded_002.contains("@@CMADD_"),
+        "the moved decrement uses its decoded ZF state and M1 eval lemmas"
+    );
+    let mut order_003 = original_order.clone();
+    order_003.body_load_rax = 2;
+    order_003.body_sbb = 3;
+    let expanded_003 =
+        cmadd_route_tactic_from_repo(root, &params_for(&statement, &registers, &order_003))
+            .expect("reordered body load expands");
+    assert!(
+        expanded_003.contains(
+            "let rax3 = eq `read RAX s3 = read (memory :> bytes64 (word_add (word x) (word (8 * (MIN p n - (i + 1)))))) s1` in"
+        ),
+        "the body load provenance is anchored at the decoded mul input state"
+    );
+
+    let mut bad = original_steps.clone();
+    bad.swap(9, 10);
+    let err = cmadd_order_roles("x86", &original_plan, &bad, &original_roles)
+        .expect_err("an add-memory before step 10 must refuse");
+    assert!(
+        err.contains("before the fixed memory-preservation checkpoint"),
+        "unexpected refusal: {err}"
+    );
+    let mut bad_body = original_steps.clone();
+    bad_body.swap(19, 20);
+    let err = cmadd_order_roles("x86", &original_plan, &bad_body, &original_roles)
+        .expect_err("a body with add before sub must refuse");
+    assert!(
+        err.contains("body order cannot be justified"),
+        "unexpected refusal: {err}"
+    );
+
+    let query = root.join(".bench/xcii522/cmadd.statement.txt");
+    if query.is_file() {
+        let out = std::env::temp_dir().join(format!(
+            "tekmerion-xcii663-original-{}.answer",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&out);
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_emit_x86"))
+            .arg("--task")
+            .arg("x86.bignum_cmadd.BIGNUM_CMADD_CORRECT")
+            .arg("--query")
+            .arg(&query)
+            .arg("--object")
+            .arg(&original)
+            .args(["--mode", "answer", "--out"])
+            .arg(&out)
+            .output()
+            .expect("the emit_x86 binary runs");
+        assert!(
+            output.status.success(),
+            "the original object still emits: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let answer = std::fs::read_to_string(&out).expect("the original answer was written");
+        let _ = std::fs::remove_file(&out);
+        assert_eq!(
+            sha256_hex(answer.as_bytes()),
+            "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4",
+            "the original answer must stay byte-identical"
+        );
+        assert_eq!(
+            answer.len(),
+            249701,
+            "the original answer size is unchanged"
+        );
+    }
+}
+
 // T11.107.3: the cmadd nonoverlapping code-span bound follows the decoded
 // statement span (`Spec.code_bytes`).  The original 128-byte path keeps the
 // committed `CMADD_NO_BOUND` lemma and emits no helper phrase; a smaller span
@@ -7635,6 +7934,7 @@ fn the_cmadd_code_span_bound_follows_the_decoded_statement_span() {
         h: "R11".to_string(),
         r: "RBX".to_string(),
     };
+    let order = cmadd_original_order();
     let params_128 = CmaddTacticParams {
         roles: &statement,
         registers: &registers,
@@ -7645,6 +7945,7 @@ fn the_cmadd_code_span_bound_follows_the_decoded_statement_span() {
         tail_test: 0x75,
         guard_target: 0x7e,
         code_span: 128,
+        order: &order,
     };
     let params_127 = CmaddTacticParams {
         code_span: 127,
