@@ -7154,7 +7154,7 @@
     },
     "path": "research/axis-a/current-emission.csv",
     "rows": 279,
-    "sha256": "77d6cbbe6a0511cdcf2ceeaa91b60a80212116084a9fcfbf31b650b53b4c6ed2",
+    "sha256": "a5a58f3ec7bec8e21279c2ed0ba9331a5d5ddd2211b69bb4399e6b24ecb26fe7",
     "tasks_equal_accepted_set": true
   },
   "current_summary": {
@@ -7276,12 +7276,12 @@
     "construction_receipts_without_measured_footer": 48,
     "coverage_rows": 898,
     "measured_sessions_total": {
-      "elapsed_s": "78411.542",
-      "kernel_sessions": 1788,
+      "elapsed_s": "80585.031",
+      "kernel_sessions": 1855,
       "max_session_s": "249.287",
-      "nonzero_rc": 400
+      "nonzero_rc": 413
     },
-    "receipts_with_measured_footer": 23,
+    "receipts_with_measured_footer": 24,
     "skipped_marker_blocks": 2,
     "statuses": {
       "official_accepted": 279,
@@ -7404,7 +7404,7 @@
       "roles": [
         "current-emission-census"
       ],
-      "sha256": "77d6cbbe6a0511cdcf2ceeaa91b60a80212116084a9fcfbf31b650b53b4c6ed2"
+      "sha256": "a5a58f3ec7bec8e21279c2ed0ba9331a5d5ddd2211b69bb4399e6b24ecb26fe7"
     },
     {
       "commit": null,
@@ -7666,6 +7666,15 @@
         "measured-receipt-footer"
       ],
       "sha256": "8e787e6855d0ad9730e92aab643c92f772efbc73ffa171a5e4f5a4bfc7de6d4d"
+    },
+    {
+      "commit": null,
+      "path": "research/receipts/xcii691-cmadd-widened-operators.md",
+      "ref": "HEAD",
+      "roles": [
+        "measured-receipt-footer"
+      ],
+      "sha256": "51ad4723a92040932562a3fba71f807fb69201732628a7b7cec2ae82127f7221"
     },
     {
       "commit": null,
@@ -8230,7 +8239,7 @@
     "construction_records_missing_exposure_class": 1,
     "historical_session_time_note": "tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b).",
     "new_mathematical_primitives_note": "Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists.",
-    "receipts_with_measured_footer": 23,
+    "receipts_with_measured_footer": 24,
     "skipped_marker_blocks": 2,
     "windows_total": 9,
     "windows_with_construction_linked_measured_receipt": [
@@ -8837,6 +8846,29 @@
         "path": "research/receipts/xcii690-shared-semantic-normaliser.md",
         "recorded_footer": null,
         "sha256": "8e787e6855d0ad9730e92aab643c92f772efbc73ffa171a5e4f5a4bfc7de6d4d",
+        "status": "measured",
+        "window": "v0.5.6..HEAD"
+      },
+      {
+        "accepted_rows_referencing": [],
+        "components": [
+          {
+            "elapsed_s": "2173.489",
+            "kernel_sessions": 67,
+            "label": null,
+            "max_session_s": "243.985",
+            "nonzero_rc": 13
+          }
+        ],
+        "correction_receipt": null,
+        "elapsed_s": "2173.489",
+        "introduced_commit": "2714fdfc0c7c484e52ac432970003cc453e4ac77",
+        "kernel_sessions": 67,
+        "max_session_s": "243.985",
+        "nonzero_rc": 13,
+        "path": "research/receipts/xcii691-cmadd-widened-operators.md",
+        "recorded_footer": null,
+        "sha256": "51ad4723a92040932562a3fba71f807fb69201732628a7b7cec2ae82127f7221",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }
@@ -12209,12 +12241,12 @@
       "added_by_family": {},
       "added_by_op": {},
       "all_measured_receipts_in_window": {
-        "elapsed_s": "2370.175",
-        "kernel_sessions": 144,
+        "elapsed_s": "4543.664",
+        "kernel_sessions": 211,
         "marginal_elapsed_s_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": "2370.175",
+          "numerator": "4543.664",
           "numerator_field": "measured_elapsed_s",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
@@ -12223,21 +12255,22 @@
         "marginal_kernel_sessions_per_additional_accepted_theorem": {
           "denominator": 0,
           "denominator_field": "accepted_delta",
-          "numerator": 144,
+          "numerator": 211,
           "numerator_field": "measured_kernel_sessions",
           "reason": "window accepted_delta <= 0; a per-additional-theorem ratio is not defined",
           "status": "no-positive-denominator",
           "value": null
         },
         "max_session_s": "244.255",
-        "measured_receipt_count": 4,
+        "measured_receipt_count": 5,
         "measured_receipts": [
           "research/receipts/xcii686-release-0.5.6.md",
           "research/receipts/xcii687-obstruction-relationship-classes.md",
           "research/receipts/xcii689-typed-cmadd-operators.md",
-          "research/receipts/xcii690-shared-semantic-normaliser.md"
+          "research/receipts/xcii690-shared-semantic-normaliser.md",
+          "research/receipts/xcii691-cmadd-widened-operators.md"
         ],
-        "nonzero_rc": 18,
+        "nonzero_rc": 31,
         "reason": "sum over receipts introduced in the window that carry a parseable footer; receipts without a footer and earlier unrecorded sessions are not counted",
         "status": "measured-partial"
       },
