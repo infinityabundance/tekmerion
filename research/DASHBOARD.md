@@ -59,9 +59,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.102 — Review intake, 2026-12-14 (post-`v0.5.2`, XCII.599–602); T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring); T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test); T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry); T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1904 open items in `TODO.md` (83 in review-intake sections; 1 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1912 open items in `TODO.md` (91 in review-intake sections; 7 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -86,6 +86,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
+| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 8 | 2 | 4 | 0 | 0 | 8 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -96,6 +97,33 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** **Progress (2026-12-15, XCII.650).** Extracted the 14 reusable arithmetic lemmas into `pass_close_primitives.rs`, lowering the recorded `PASS_CLOSE_TACTIC` from **791 to 394 lines** with the emitted answer byte-identical. The remaining 394 lines are the routine-specific shape selector/driver glue; the routine-specific hand-authored text count is still 1, so this item stays open for a typed rewrite of that glue.
   - **References:** `T11.103.8` (done)
 
+#### T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)
+
+- **T11.108.1 (P0; [ ] todo)** Close the x86 `bignum_demont_p384` / `bignum_demont_p384_alt` Montgomery-reduction residual with the live certificate/obstruction machinery. Both benchmark rows are in the sealed manifest/expected statements and already emit (unchanged `f244e12f…` / `56af1627…`) but leave the final Montgomery-reduction equation open. Diagnose the residual (obstruction witness / exact `find_certificate` trace / bridge on the accumulator sums) and close it in the production constructor if possible, preserving all 30 prior emissions and the original `cmadd`/`madd` answers
+  - **Acceptance:** kernel `status=checked hyp=0 frees=0 mask=1,2,3` on one or both targets (or a named missing relation with a faithful obstruction witness); receipt; no coverage claim until official evaluator + admissibility.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.108.2 (P0; [ ] todo)** Complete the executable Rust-checker refinement beyond the three divergences. XCII.627 stated the conditional refinement and XCII.651 aligned Rust with the Lean model on forward premise refs, trailing LRAT whitespace and empty deletion. Formalise the remaining G3/ALE.09 step (or a verified canonical interchange parser + grammar inclusion) and re-check the witnesses
+  - **Acceptance:** a proved refinement theorem under the named assumptions, or a strictly smaller named missing step; zero known divergences.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.108.3 (P1; [ ] todo)** Continue removing hand-authored tactic text (T11.104.16 restated). Extract typed construction operators from the remaining `PASS_CLOSE_TACTIC` driver glue and/or the cmadd template/library texts; the hand-authored count must go down with tests and byte-identical emitted answers
+  - **Acceptance:** count decreases; tests and regression emissions green.
+  - **Latest progress:** None recorded in the open item.
+  - **References:** `T11.104.16` (open)
+
+- **T11.108.4 (P1; [ ] todo)** Extend held-out schedule robustness beyond cmadd. Re-run/verify the x86 `bignum_madd` schedule population (including the 27 previously unverified transfer rows from XCII.542) or another family through the schedule normalisation / order-role machinery, reporting per-variant kernel verdicts under a frozen engine
+  - **Acceptance:** fresh per-variant verdict table; named residual for any failure; no coverage claim.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.108.5 (P1; [ ] todo)** Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record
+  - **Acceptance:** `PREFLIGHT OK`, jailed CSV, spend record, receipt; no relaxation of blindness claims.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.108.8 (P1; [ ] todo)** Release 0.5.5 after the XCII.661–666 changes. Refresh the emission census / evidence dimensions, construction-record hashes, provenance profiles, freeze artifacts, full test suite and clippy, update README/CHANGELOG version and crates.io, merge to `main`, tag, publish, and update the HF `main` snapshot (no HF tags; only `main`/`staging`)
+  - **Acceptance:** tests green, crate published, HF main tree equals canonical release tree.
+  - **Latest progress:** None recorded in the open item.
+
 ## Dependency relationships
 
 ### Cross-references from current open items
@@ -103,6 +131,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
 | `T11.104.16` | `T11.103.8` | done |
+| `T11.108.3` | `T11.104.16` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
 

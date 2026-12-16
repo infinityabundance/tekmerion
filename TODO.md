@@ -23652,3 +23652,76 @@ tactic structure) rather than adding a new diagnostic subsystem.
   elapsed_s=4942.769 max_session_s=124.780 nonzero_rc=21`. No coverage or
   synthesis claim; seeds 666x are now development-exposed. Receipt:
   `research/receipts/xcii666-cmadd-fresh-seed-after-fix.md`.
+
+## T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)
+
+The 15–16 December assessments and follow-up reviews ask for: cmadd emitter
+integration and honest construction record (done XCII.653/635/636), the three
+Rust↔Lean checker divergences (done XCII.651), Montgomery carry/telescope
+closure and shared-library promotion (done XCII.637/638/657), schedule
+generality on fresh held-out cmadd mutations (done XCII.663/665/666: 20/20
+fresh schedule variants checked), the x86 demont p256 admissibility rows (done
+XCII.649), session/wall-time accounting (done XCII.654b), mirror provenance
+(done XCII.656), and the generated dashboard (done XCII.629). The open asks are
+tracked below.
+
+- [ ] **T11.108.1 (P0) Close the x86 `bignum_demont_p384` /
+  `bignum_demont_p384_alt` Montgomery-reduction residual with the live
+  certificate/obstruction machinery.** Both benchmark rows are in the sealed
+  manifest/expected statements and already emit (unchanged `f244e12f…` /
+  `56af1627…`) but leave the final Montgomery-reduction equation open. Diagnose
+  the residual (obstruction witness / exact `find_certificate` trace / bridge on
+  the accumulator sums) and close it in the production constructor if possible,
+  preserving all 30 prior emissions and the original `cmadd`/`madd` answers.
+  *Acceptance:* kernel `status=checked hyp=0 frees=0 mask=1,2,3` on one or both
+  targets (or a named missing relation with a faithful obstruction witness);
+  receipt; no coverage claim until official evaluator + admissibility.
+
+- [ ] **T11.108.2 (P0) Complete the executable Rust-checker refinement beyond
+  the three divergences.** XCII.627 stated the conditional refinement and
+  XCII.651 aligned Rust with the Lean model on forward premise refs, trailing
+  LRAT whitespace and empty deletion. Formalise the remaining G3/ALE.09 step
+  (or a verified canonical interchange parser + grammar inclusion) and
+  re-check the witnesses. *Acceptance:* a proved refinement theorem under the
+  named assumptions, or a strictly smaller named missing step; zero known
+  divergences.
+
+- [ ] **T11.108.3 (P1) Continue removing hand-authored tactic text** (T11.104.16
+  restated). Extract typed construction operators from the remaining
+  `PASS_CLOSE_TACTIC` driver glue and/or the cmadd template/library texts; the
+  hand-authored count must go down with tests and byte-identical emitted
+  answers. *Acceptance:* count decreases; tests and regression emissions green.
+
+- [ ] **T11.108.4 (P1) Extend held-out schedule robustness beyond cmadd.**
+  Re-run/verify the x86 `bignum_madd` schedule population (including the 27
+  previously unverified transfer rows from XCII.542) or another family through
+  the schedule normalisation / order-role machinery, reporting per-variant
+  kernel verdicts under a frozen engine. *Acceptance:* fresh per-variant
+  verdict table; named residual for any failure; no coverage claim.
+
+- [ ] **T11.108.5 (P1) Next preregistered sealed reserve evaluation.** After
+  the constructor improvements are frozen, preregister and run another small
+  reserve slice under the existing jail/preflight rules; report proved/refused
+  honestly and update the reserve spend record. *Acceptance:* `PREFLIGHT OK`,
+  jailed CSV, spend record, receipt; no relaxation of blindness claims.
+
+- [ ] **T11.108.6 (P2) Extend from functional correctness to relational /
+  constant-time obligations.** Identify a first routine/component where the
+  current arithmetic and memory invariants can certify relational (two-run) or
+  constant-time behaviour without a new diagnostic subsystem. *Acceptance:* a
+  named constructor/IR design plus one kernel-checked development-corpus
+  instance or exact blocker.
+
+- [ ] **T11.108.7 (P2) Evidence-record gaps.** The 33 incomplete evidence
+  records are classified permanently-unrecorded/policy-superseded; re-check for
+  any recoverable gap and record it through the sanctioned tooling without
+  rewriting historical receipts. *Acceptance:* recoverable gaps recorded; no
+  hand edits to ledger cells.
+
+- [ ] **T11.108.8 (P1) Release 0.5.5 after the XCII.661–666 changes.** Refresh
+  the emission census / evidence dimensions, construction-record hashes,
+  provenance profiles, freeze artifacts, full test suite and clippy, update
+  README/CHANGELOG version and crates.io, merge to `main`, tag, publish, and
+  update the HF `main` snapshot (no HF tags; only `main`/`staging`).
+  *Acceptance:* tests green, crate published, HF main tree equals canonical
+  release tree.
