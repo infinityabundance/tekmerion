@@ -7,6 +7,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use tekmerion::tools::derive::{self, Form, InstructionSemantics, Step};
 use tekmerion::tools::{disasm, emit, guard};
@@ -256,6 +257,80 @@ fn human_union(proof: &Path) -> Vec<usize> {
     out.into_iter().collect()
 }
 
+fn proof_access() -> PathBuf {
+    repo().join("tools/proof_access.py")
+}
+
+fn assert_locked() {
+    let status = Command::new("python3")
+        .arg(proof_access())
+        .arg("status")
+        .current_dir(repo())
+        .output()
+        .unwrap_or_else(|e| panic!("running proof_access status: {e}"));
+    assert!(status.status.success(), "proof_access status failed");
+    assert!(
+        String::from_utf8_lossy(&status.stdout).contains("\"locked\": true"),
+        "the proof tree must be locked; status: {}",
+        String::from_utf8_lossy(&status.stdout)
+    );
+}
+
+/// Logged temporary unlock with a temporary exposure log; Drop always re-locks.
+struct ProofUnlock {
+    log: PathBuf,
+}
+
+impl ProofUnlock {
+    fn acquire(dir: &Path, reason: &str) -> ProofUnlock {
+        let log = dir.join("proof-consultations.jsonl");
+        let _ = fs::remove_file(&log);
+        let out = Command::new("python3")
+            .arg(proof_access())
+            .arg("--log")
+            .arg(&log)
+            .arg("unlock")
+            .arg("--reason")
+            .arg(reason)
+            .arg("--operator")
+            .arg("test-suite")
+            .current_dir(repo())
+            .output()
+            .unwrap_or_else(|e| panic!("running proof_access unlock: {e}"));
+        assert!(
+            out.status.success(),
+            "proof_access unlock failed: {}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let text = fs::read_to_string(&log).expect("read temporary exposure log");
+        let records: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+        assert_eq!(records.len(), 1, "one exposure record is required");
+        assert!(records[0].contains("\"human_proof_access\":true"));
+        assert!(records[0].contains("\"operator\":\"test-suite\""));
+        ProofUnlock { log }
+    }
+}
+
+impl Drop for ProofUnlock {
+    fn drop(&mut self) {
+        let out = Command::new("python3")
+            .arg(proof_access())
+            .arg("relock")
+            .current_dir(repo())
+            .output();
+        if let Ok(out) = out {
+            if !out.status.success() {
+                eprintln!(
+                    "proof_access relock failed: {}",
+                    String::from_utf8_lossy(&out.stderr)
+                );
+            }
+        }
+        let _ = fs::remove_file(&self.log);
+    }
+}
+
 #[test]
 fn real_object_derivation_matches_the_reference_lists() {
     if !s2n().join("arm/p256").is_dir() {
@@ -271,10 +346,30 @@ fn real_object_derivation_matches_the_reference_lists() {
             eprintln!("skipping: {} is absent", obj.display());
             return;
         }
-        let steps_list = disasm::disassemble(&obj, None, None).expect("disassembly");
-        let derived = derive::derive_accumulate(&steps_list);
-        let human = human_union(&s2n().join(format!("arm/proofs/bignum_{op}_p256.ml")));
+    }
+    let dir = std::env::temp_dir().join(format!(
+        "tekmerion-tools-derive-{}-proof",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create temporary exposure dir");
+    let results = {
+        let _unlock =
+            ProofUnlock::acquire(&dir, "unit test: step derivation reference list comparison");
+        let mut results = Vec::new();
+        for op in ["add", "sub", "neg"] {
+            let obj = s2n().join(format!("arm/p256/bignum_{op}_p256.o"));
+            let steps_list = disasm::disassemble(&obj, None, None).expect("disassembly");
+            let derived = derive::derive_accumulate(&steps_list);
+            let human = human_union(&s2n().join(format!("arm/proofs/bignum_{op}_p256.ml")));
+            results.push((op, derived, human));
+        }
+        results
+    };
+    assert_locked();
+    let _ = fs::remove_dir_all(&dir);
 
+    for (op, derived, human) in results {
         // Derived steps must all exist and be genuinely accumulating instructions.
         assert!(
             derived.iter().all(|n| human.contains(n)),

@@ -5,6 +5,87 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [0.5.6] - 2026-12-16
+
+Release of the x86 `bignum_deamont` reserve2 unguarded-close fix and official admissions, the
+sealed-results `emitted`/`kernel_verdict` schema with its ledger erratum and OTS status, the
+shape-tested reserve scope rule, and default-deny proof access with logged unlocks. Coverage is
+**279/898 (31.07%) = 235 generated + 44 transplanted** (ARM 128/463, x86 151/435; provenance
+**129 structural / 78 ported / 72 mixed**; solver **210 solver-free / 69 solver-assisted**), with
+**619 unsupported** and **0 failures/superseded**; the separate documented official-evaluator
+`OK` counter is **278/279** (only the sealed 256th row `x86.bignum_madd` is outside it). The
+ledger moves **276 → 279/898** (**x86 148 → 151/435**, unsupported **622 → 619**, generated
+**232 → 235**, structural **126 → 129**, solver-free **207 → 210**, official-evaluator `OK`
+**275 → 278**). All three new rows are **development-exposed** spent reserve2 diagnostics with
+`human_proof_consulted=no`, `method=emitter` and `independently_constructed=false`; no blind,
+sealed or independent-synthesis claim is made, and the executable Rust⇒Lean refinement remains
+conditional on A1–A11/G3. The **33 incomplete accepted evidence rows** remain a separate visible
+class. Receipts `XCII.675`–`XCII.685`.
+
+### x86 `bignum_deamont` reserve2 close and admission (+3 coverage)
+
+- **Reserve2 run, kernel residual and unguarded close (XCII.679–XCII.681).** Static public-shape
+  classification put 3 of 36 active reserve ids in scope (`x86.bignum_deamont_p256_alt`,
+  `x86.bignum_deamont_p384`, `x86.bignum_deamont_p384_alt`); the preregistration was anchored and
+  the jailed run emitted **3/3** answers (0 refused, 0 crashed). The sealed kernel check left
+  `===RESIDUAL===` on all three with `Failure("DISCH_TAC")` (**0/3** kernel verdicts). XCII.681
+  added `MontReductionPlan::unguarded` and generic unguarded x86 mask/carry and conditional-select
+  closes (no task-id, modulus-literal or register-literal branch; no human proof read), and all
+  three answers sealed `CHECKED` (`hyp=0`, `frees=0`, `axiom_mask=[1,2,3]`).
+- **Official-evaluator admission (XCII.682).** `45fb3622…` (7,323 B), `2a78216c…` (25,817 B) and
+  `acab67c3…` (25,821 B) return `OK` from the unmodified official evaluator (2.709 s / 9.494 s /
+  10.032 s) and `PASS 1,2,3`, `NHYPS 0`, `NFREES 0` in the dependency-closed replay. Ledger
+  **276 → 279/898**; all three rows are `official_accepted`, solver-free, measured `structural`,
+  `generated`, `currently_admissible=yes`, `currently_reproducible=yes`, `dependency_closed=yes`.
+  **Limit:** the targets were already spent by reserve2 and are development-exposed; not blind,
+  sealed or independent synthesis.
+
+### Sealed results schema, ledger erratum and OTS status
+
+- **`emitted` + separate `kernel_verdict` (XCII.683).** `tools/sealed_bench.py` renamed the
+  emitter-only outcome `proved` → `emitted` (never a proof) and added a separate `kernel_verdict`
+  column (`not-run`/`checked`/`residual`/`refused`); `tools/sealed_report.py` reads legacy
+  `proved` through an alias while new output uses `emitted`. The historical sealed-results CSVs
+  are byte-identical; a normalized reserve2 companion records all 3 rows `emitted` with
+  `kernel_verdict=residual`.
+- **Session-ledger erratum (XCII.683).** The hand-computed XCII.680 footer is corrected by a
+  separate erratum to the ledger truth: **15 sessions, 356.592 s, max 61.217 s, nonzero_rc 6**;
+  the historical receipt text is untouched.
+- **OTS status (XCII.683).** `ots upgrade` succeeded on scratch copies of the reserve2
+  preregistration and reserve archive proofs, but `ots verify` failed because this host has no
+  Bitcoin node; both remain **pending/unverified** and the originals are untouched. **Limit:** no
+  blockchain confirmation is claimed.
+
+### Shape-tested reserve scope and default-deny proof access
+
+- **Shape-tested reserve selection (XCII.684).** `research/axis-a/reserve-shape-witnesses.json`
+  and `tools/reserve_scope.py` require a kernel-checked same-shape witness on an exposed target
+  or private/dev-corpus routine; only `fixed_width_x86_demont_inverse_mod` has witnesses.
+  Rechecking the **33 active** reserve ids gives **0 in scope**, `spend_permitted=false` and no
+  spend; the new reserve3 selector refuses unwitnessed selection. Cumulative reserve spend is
+  **7** (reserve1 4 + reserve2 3), 33 active remain, and under the shape rule no remaining id is
+  selectable. **Limit:** witness validation checks cited receipt lines/digests, not a fresh HOL
+  run; no spend was made.
+- **Default-deny proof access (XCII.684).** `tools/proof_access.py` locked the human-proof roots
+  (`.bench/s2n-bignum/arm/proofs`, `.bench/s2n-bignum/x86/proofs`, `.bench/ml_files`) to mode 000
+  (**1,393 files / 7 directories**). Every persistent `unlock` or `unlock-run` requires a reason
+  and operator and appends a mandatory JSONL record to `research/axis-a/proof-consultations.jsonl`
+  before permissions are relaxed; `unlock-run` re-locks in a `finally` block. Decision `0002`
+  records a dated addendum; the two adapter-needing Python tests use a temporary exposure log.
+  The real tree is locked and the exposure log remains empty (0 records). **Limit:** owner-level
+  filesystem permissions, not mandatory access control; a deliberate `chmod` or copy outside the
+  roots is an override.
+
+### Release preparation
+
+- **0.5.6 release preparation, refreeze and refreshed census (XCII.685).** `Cargo.toml`/
+  `Cargo.lock` bumped to 0.5.6; release binaries rebuilt and refrozen deterministically with
+  content-addressed artifacts; the 279-row emission census refreshed (`matches` yes 233 / no 46,
+  unchanged; only identity columns moved); evidence dimensions unchanged (0); the five stale
+  `src/tools/emit.rs` evidence hashes in construction records refreshed and `hand-choices.csv`
+  regenerated through the tool; README/CHANGELOG/dashboard/CLAIMS updated. No coverage cell
+  moved beyond XCII.682 and no commit, tag, merge or publication is claimed in this entry.
+
 ## [0.5.5] - 2026-12-16
 
 Release of the `cmadd` register/span/order genericity work and fresh-seed schedule sweep,

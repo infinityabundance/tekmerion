@@ -16,7 +16,7 @@
 //!    manifest byte for byte (so the fix did not reselect).
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use sha2::{Digest, Sha256};
@@ -61,6 +61,48 @@ fn temp_dir(tag: &str) -> PathBuf {
 
 fn script() -> PathBuf {
     repo().join("tools/select_sealed_targets.py")
+}
+
+fn proof_access() -> PathBuf {
+    repo().join("tools/proof_access.py")
+}
+
+fn assert_locked() {
+    let status = Command::new("python3")
+        .arg(proof_access())
+        .arg("status")
+        .current_dir(repo())
+        .output()
+        .unwrap_or_else(|e| panic!("running proof_access status: {e}"));
+    assert!(status.status.success(), "proof_access status failed");
+    assert!(
+        String::from_utf8_lossy(&status.stdout).contains("\"locked\": true"),
+        "the proof tree must be locked; status: {}",
+        String::from_utf8_lossy(&status.stdout)
+    );
+}
+
+/// Run generation through the sanctioned logged `unlock-run` path with a
+/// temporary exposure log (the selector hashes the default-deny locked proof
+/// specs).  The tree is re-locked before this returns.
+fn generate_unlocked(log: &Path, out: &Path) -> std::process::Output {
+    Command::new("python3")
+        .arg(proof_access())
+        .arg("--log")
+        .arg(log)
+        .arg("unlock-run")
+        .arg("--reason")
+        .arg("unit test: selector generation reproduces the frozen manifest")
+        .arg("--operator")
+        .arg("test-suite")
+        .arg("--")
+        .arg("python3")
+        .arg(script())
+        .arg("--out")
+        .arg(out)
+        .current_dir(repo())
+        .output()
+        .unwrap_or_else(|e| panic!("running proof_access unlock-run: {e}"))
 }
 
 #[test]
@@ -148,19 +190,20 @@ fn recheck_passes_and_generation_reproduces_the_frozen_manifest() {
 
     let dir = temp_dir("regenerate");
     let regenerated = dir.join("targets.json");
-    let gen = Command::new("python3")
-        .arg(script())
-        .arg("--out")
-        .arg(&regenerated)
-        .current_dir(repo())
-        .output()
-        .unwrap_or_else(|e| panic!("run {}: {e}", script().display()));
+    let log = dir.join("proof-consultations.jsonl");
+    let gen = generate_unlocked(&log, &regenerated);
     assert!(
         gen.status.success(),
         "generation failed: {}\n{}",
         String::from_utf8_lossy(&gen.stdout),
         String::from_utf8_lossy(&gen.stderr)
     );
+    let log_text = fs::read_to_string(&log).expect("read temporary exposure log");
+    let records: Vec<&str> = log_text.lines().filter(|l| !l.trim().is_empty()).collect();
+    assert_eq!(records.len(), 1, "one exposure record is required");
+    assert!(records[0].contains("\"human_proof_access\":true"));
+    assert!(records[0].contains("\"operator\":\"test-suite\""));
+    assert_locked();
 
     let produced = fs::read(&regenerated).expect("read regenerated manifest");
     assert_eq!(

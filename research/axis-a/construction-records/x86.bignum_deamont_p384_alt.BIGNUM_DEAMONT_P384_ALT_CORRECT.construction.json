@@ -47,7 +47,7 @@
     {
       "kind": "other",
       "path": "src/tools/emit.rs",
-      "sha256": "d8eaebc6966aefc52b4feed1e0d23eab30b90a217ca739bee0e052117ccf7431",
+      "sha256": "0bbc464f25c42902d168325cef6612ef68d01e0f818737de22a2462af7d3d634",
       "role": "the general decoded x86 Montgomery-reduction constructor including the XCII.681 unguarded mask/carry and conditional-select closes (no task-id or modulus-literal branch)"
     },
     {
@@ -104,7 +104,7 @@
     "still_hand_supplied": 0,
     "routine_specific_hand_authored_texts": 0,
     "count_basis": "routine_specific kind=text hand-authored entries used by the emitter and not independently derived + still_hand_supplied historical items",
-    "summary": "The emitted proof is from the general decoded x86 Montgomery-reduction constructor (method=emitter, src/tools/emit.rs sha256 d8eaebc6966aefc52b4feed1e0d23eab30b90a217ca739bee0e052117ccf7431), whose generic unguarded close template(s) for this decoded shape are MONT_UNGUARDED_MASK_TACTIC, MONT_SHIFT_CANCEL_LEMMAS, MONT_SHIFT_CANCEL_SIMULATION. Those templates are parameterised by the decoded plan and parsed query (modulus p_384, factor exponent 384, operand a) with no task id, modulus-literal or register-literal branch, so routine_specific=false and they contribute 0 to the count; they are recorded for transparency. All six historical construction items are derived from the decoded instruction stream and parsed query, so still_hand_supplied=0. count = 0 + 0. No human proof file was opened or read during the XCII.681 construction (decision 0002); the provenance token-LCS measurement was performed mechanically by the sanctioned tool for ledger classification, not as a construction input. The target is a spent reserve2 development diagnostic and is development-exposed, NOT clean or sealed, and no independent-synthesis claim is made.",
+    "summary": "The emitted proof is from the general decoded x86 Montgomery-reduction constructor (method=emitter, src/tools/emit.rs sha256 0bbc464f25c42902d168325cef6612ef68d01e0f818737de22a2462af7d3d634), whose generic unguarded close template(s) for this decoded shape are MONT_UNGUARDED_MASK_TACTIC, MONT_SHIFT_CANCEL_LEMMAS, MONT_SHIFT_CANCEL_SIMULATION. Those templates are parameterised by the decoded plan and parsed query (modulus p_384, factor exponent 384, operand a) with no task id, modulus-literal or register-literal branch, so routine_specific=false and they contribute 0 to the count; they are recorded for transparency. All six historical construction items are derived from the decoded instruction stream and parsed query, so still_hand_supplied=0. count = 0 + 0. No human proof file was opened or read during the XCII.681 construction (decision 0002); the provenance token-LCS measurement was performed mechanically by the sanctioned tool for ledger classification, not as a construction input. The target is a spent reserve2 development diagnostic and is development-exposed, NOT clean or sealed, and no independent-synthesis claim is made.",
     "hand_authored_texts": [
       {
         "name": "MONT_UNGUARDED_MASK_TACTIC",

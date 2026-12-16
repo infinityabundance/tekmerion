@@ -7,6 +7,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use tekmerion::tools::fcdist::{bench_classify, mask_source, render};
@@ -39,6 +40,46 @@ impl Drop for Tmp {
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn proof_access() -> PathBuf {
+    manifest_dir().join("tools/proof_access.py")
+}
+
+fn assert_locked() {
+    let status = Command::new("python3")
+        .arg(proof_access())
+        .arg("status")
+        .current_dir(manifest_dir())
+        .output()
+        .unwrap_or_else(|e| panic!("running proof_access status: {e}"));
+    assert!(status.status.success(), "proof_access status failed");
+    assert!(
+        String::from_utf8_lossy(&status.stdout).contains("\"locked\": true"),
+        "the proof tree must be locked; status: {}",
+        String::from_utf8_lossy(&status.stdout)
+    );
+}
+
+/// Run the compiled fcdist binary through the sanctioned logged `unlock-run`
+/// path with a temporary exposure log (the real-checkout report reads the
+/// default-deny locked proof sources).  The tree is re-locked before return.
+fn run_fcdist_unlocked(log: &Path, args: &[&str]) -> std::process::Output {
+    Command::new("python3")
+        .arg(proof_access())
+        .arg("--log")
+        .arg(log)
+        .arg("unlock-run")
+        .arg("--reason")
+        .arg("unit test: pinned fcdist report comparison")
+        .arg("--operator")
+        .arg("test-suite")
+        .arg("--")
+        .arg(env!("CARGO_BIN_EXE_fcdist"))
+        .args(args)
+        .current_dir(manifest_dir())
+        .output()
+        .unwrap_or_else(|e| panic!("running proof_access unlock-run: {e}"))
 }
 
 const PROOFS: &str = "\
@@ -199,17 +240,54 @@ fn pinned_checkout_matches_the_recorded_python_report() {
         return;
     }
 
-    let human = render(checkout, Some(Path::new(".bench/problems.json")), false).unwrap();
+    let log_dir = Tmp::new("unlock-log");
+    let log = log_dir.path().join("proof-consultations.jsonl");
+    let human_out = run_fcdist_unlocked(
+        &log,
+        &[".bench/s2n-bignum", "--corpus", ".bench/problems.json"],
+    );
+    assert!(
+        human_out.status.success(),
+        "fcdist failed: {}\n{}",
+        String::from_utf8_lossy(&human_out.stdout),
+        String::from_utf8_lossy(&human_out.stderr)
+    );
+    let human = String::from_utf8_lossy(&human_out.stdout).into_owned();
+    let mut expected_records = 1;
     if !human.starts_with(&format!("s2n-bignum commit: {PINNED_COMMIT}")) {
         eprintln!("skipping: checkout is not at the pinned commit");
-        return;
-    }
-    let expected =
-        fs::read_to_string(manifest_dir().join("tests/fixtures/fcdist_report.txt")).unwrap();
-    assert_eq!(normalise(&human), expected, "human report differs");
+    } else {
+        let expected =
+            fs::read_to_string(manifest_dir().join("tests/fixtures/fcdist_report.txt")).unwrap();
+        assert_eq!(normalise(&human), expected, "human report differs");
 
-    let json = render(checkout, Some(Path::new(".bench/problems.json")), true).unwrap();
-    let expected_json =
-        fs::read_to_string(manifest_dir().join("tests/fixtures/fcdist_report.json")).unwrap();
-    assert_eq!(normalise(&json), expected_json, "JSON report differs");
+        let json_out = run_fcdist_unlocked(
+            &log,
+            &[
+                ".bench/s2n-bignum",
+                "--corpus",
+                ".bench/problems.json",
+                "--json",
+            ],
+        );
+        assert!(
+            json_out.status.success(),
+            "fcdist --json failed: {}\n{}",
+            String::from_utf8_lossy(&json_out.stdout),
+            String::from_utf8_lossy(&json_out.stderr)
+        );
+        expected_records = 2;
+        let json = String::from_utf8_lossy(&json_out.stdout).into_owned();
+        let expected_json =
+            fs::read_to_string(manifest_dir().join("tests/fixtures/fcdist_report.json")).unwrap();
+        assert_eq!(normalise(&json), expected_json, "JSON report differs");
+    }
+    let log_text = fs::read_to_string(&log).expect("read temporary exposure log");
+    let records: Vec<&str> = log_text.lines().filter(|l| !l.trim().is_empty()).collect();
+    assert_eq!(records.len(), expected_records, "exposure record count");
+    for record in records {
+        assert!(record.contains("\"human_proof_access\":true"));
+        assert!(record.contains("\"operator\":\"test-suite\""));
+    }
+    assert_locked();
 }

@@ -57,6 +57,49 @@ fn run(args: &[&str]) -> std::process::Output {
         .unwrap_or_else(|e| panic!("running python3 {} {args:?}: {e}", generator().display()))
 }
 
+fn proof_access() -> PathBuf {
+    repo().join("tools/proof_access.py")
+}
+
+fn assert_locked() {
+    let status = Command::new("python3")
+        .arg(proof_access())
+        .arg("status")
+        .current_dir(repo())
+        .output()
+        .unwrap_or_else(|e| panic!("running proof_access status: {e}"));
+    assert!(status.status.success(), "proof_access status failed");
+    assert!(
+        String::from_utf8_lossy(&status.stdout).contains("\"locked\": true"),
+        "the proof tree must be locked; status: {}",
+        String::from_utf8_lossy(&status.stdout)
+    );
+}
+
+/// Run the generator through the sanctioned logged `unlock-run` path with a
+/// temporary exposure log (the bound-observation check reads a proof-semantics
+/// digest from the default-deny locked tree).  The tree is re-locked before
+/// this returns.
+fn run_unlocked(dir: &Path, reason: &str, args: &[&str]) -> std::process::Output {
+    let log = dir.join("proof-consultations.jsonl");
+    Command::new("python3")
+        .arg(proof_access())
+        .arg("--log")
+        .arg(&log)
+        .arg("unlock-run")
+        .arg("--reason")
+        .arg(reason)
+        .arg("--operator")
+        .arg("test-suite")
+        .arg("--")
+        .arg("python3")
+        .arg(generator())
+        .args(args)
+        .current_dir(repo())
+        .output()
+        .unwrap_or_else(|e| panic!("running proof_access unlock-run: {e}"))
+}
+
 fn text(out: &std::process::Output) -> String {
     let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
     text.push_str(&String::from_utf8_lossy(&out.stderr));
@@ -541,12 +584,23 @@ fn a_genuine_promotion_with_a_bound_observation_passes() {
         "yes",
         &policy_cell(&entry),
     );
-    let out = run(&[
-        "--check-dimensions",
-        &regenerated.display().to_string(),
-        "--authoritative-dimensions",
-        &authoritative.display().to_string(),
-    ]);
+    let out = run_unlocked(
+        &dir,
+        "unit test: bound-observation promotion evidence check",
+        &[
+            "--check-dimensions",
+            &regenerated.display().to_string(),
+            "--authoritative-dimensions",
+            &authoritative.display().to_string(),
+        ],
+    );
+    let log = dir.join("proof-consultations.jsonl");
+    let log_text = fs::read_to_string(&log).expect("read temporary exposure log");
+    let records: Vec<&str> = log_text.lines().filter(|l| !l.trim().is_empty()).collect();
+    assert_eq!(records.len(), 1, "one exposure record is required");
+    assert!(records[0].contains("\"human_proof_access\":true"));
+    assert!(records[0].contains("\"operator\":\"test-suite\""));
+    assert_locked();
     let report = text(&out);
     assert!(
         out.status.success(),
