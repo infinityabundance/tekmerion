@@ -13207,6 +13207,148 @@ fn interleaved_shift_copy(steps: &[derive::Step], arch: &str, value_register: &s
     false
 }
 
+/// Whether the decoded post-store epilogue advances the stored pointer before a
+/// later accumulator promotion copy, all before the loop test compare.
+///
+/// On this scheduling shape the zero-trip simulation keeps the unreduced
+/// `word_add (word 0) (word (bitval ...))` carrier in the promoted high word
+/// (the pointer advance's flag write orders the retained step equations before
+/// the promotions), while the store-frame close states the canonical `bitval`
+/// parameter.  The predicate is a decoded shape only: the store is the unique
+/// base-only read-modify-write write, the pointer advance is an immediate `add`
+/// to that store's base register, the promotions are pure register `mov`s after
+/// the store, and the loop test is the compare that pairs with the first control
+/// branch after the store (`compare_frame` verifies the pair).  It names no
+/// routine, register letter, task or step count, and fails closed when any of
+/// those pieces does not decode.
+fn epilogue_pointer_before_promotion(
+    steps: &[derive::Step],
+    arch: &str,
+    value_register: &str,
+) -> bool {
+    if arch != "x86" {
+        return false;
+    }
+    let value = value_register.trim().trim_start_matches('%');
+    let Some(store) = steps.iter().position(|step| {
+        step.mnemonic.eq_ignore_ascii_case("add")
+            && step
+                .operands
+                .first()
+                .is_some_and(|op| op.contains('[') || op.contains('('))
+            && step.operands.get(1).is_some_and(|op| {
+                op.trim()
+                    .trim_start_matches('%')
+                    .eq_ignore_ascii_case(value)
+            })
+    }) else {
+        return false;
+    };
+    let Some(base) = steps[store].operands.first().and_then(|op| {
+        let mut registers: Vec<String> = Vec::new();
+        let mut token = String::new();
+        for ch in op.chars() {
+            if ch.is_ascii_alphanumeric() {
+                token.push(ch.to_ascii_lowercase());
+            } else if !token.is_empty() {
+                if derive::is_general_register(&token) {
+                    registers.push(std::mem::take(&mut token));
+                } else {
+                    token.clear();
+                }
+            }
+        }
+        if !token.is_empty() && derive::is_general_register(&token) {
+            registers.push(token);
+        }
+        (registers.len() == 1).then(|| registers.remove(0))
+    }) else {
+        return false;
+    };
+    let Some(branch) = (store + 1..steps.len()).find(|&i| is_control_branch(&steps[i].mnemonic))
+    else {
+        return false;
+    };
+    let Some(compare) = (store + 1..branch)
+        .rev()
+        .find(|&i| arith_derive::compare_frame(&steps[i], &steps[branch]).is_ok())
+    else {
+        return false;
+    };
+    let pointer_advance = |step: &derive::Step| -> bool {
+        step.mnemonic.eq_ignore_ascii_case("add")
+            && step.operands.len() == 2
+            && step.operands[0]
+                .trim()
+                .trim_start_matches('%')
+                .eq_ignore_ascii_case(&base)
+            && {
+                let immediate = step.operands[1]
+                    .trim()
+                    .trim_start_matches('$')
+                    .trim_start_matches('#');
+                match immediate.strip_prefix("0x") {
+                    Some(hex) => u64::from_str_radix(hex, 16).is_ok(),
+                    None => immediate.parse::<u64>().is_ok(),
+                }
+            }
+    };
+    let Some(advance) = (store + 1..compare).find(|&i| pointer_advance(&steps[i])) else {
+        return false;
+    };
+    // The advance must follow at least one of the store's zero-`adc` carry
+    // shifts and precede a later pure register promotion copy.
+    let is_zero_adc = |step: &derive::Step| -> bool {
+        step.mnemonic.eq_ignore_ascii_case("adc") && step.operands.len() == 2 && {
+            let src = step.operands[1].trim().trim_start_matches('$');
+            src == "0" || src == "0x0"
+        }
+    };
+    let shift_before = (store + 1..advance).any(|i| is_zero_adc(&steps[i]));
+    let copy_after = (advance + 1..compare).any(|i| is_register_copy_step(&steps[i]));
+    shift_before && copy_after
+}
+
+/// Whether the loop-head zeroing self-`xor` is scheduled after another step in
+/// the decoded outer-head prologue.
+///
+/// When the self-`xor` is the first step at the outer head, the keeping stepper
+/// folds its self-`xor` zero away; when another instruction (a register copy,
+/// etc.) precedes it, the zero-trip entry retains `word_xor x x` and the
+/// inner-initial accumulator conjunct needs `WORD_XOR_REFL` to reach `word 0`.
+/// The outer head address and the last self-`xor` before the guard are decoded
+/// from the step stream; no routine, register, task or step count is named, and
+/// a missing head or self-`xor` fails closed (returns false).
+fn delayed_prologue_zeroing_xor(steps: &[derive::Step], outer_head: &str, branch: usize) -> bool {
+    let outer_head = outer_head
+        .rsplit("0x")
+        .next()
+        .and_then(|h| i64::from_str_radix(h.trim(), 16).ok());
+    let Some(outer_head) = outer_head else {
+        return false;
+    };
+    let Some(start) = steps.iter().position(|s| s.address == outer_head) else {
+        return false;
+    };
+    let end = branch.min(steps.len());
+    if start >= end {
+        return false;
+    }
+    let is_self_xor = |step: &derive::Step| -> bool {
+        if !step.mnemonic.eq_ignore_ascii_case("xor") || step.operands.len() != 2 {
+            return false;
+        }
+        let register = |op: &str| op.trim().trim_start_matches('%').to_ascii_lowercase();
+        let left = register(&step.operands[0]);
+        let right = register(&step.operands[1]);
+        left == right && derive::is_general_register(&left)
+    };
+    let Some(zeroing) = (start..end).rev().find(|&i| is_self_xor(&steps[i])) else {
+        return false;
+    };
+    zeroing > start
+}
+
 /// XCII.516: whether the decoded inner-guard prologue schedules the zero-select
 /// `cmovb` strictly between the bound copy and the index copy.
 ///
@@ -13369,6 +13511,134 @@ mod xcii515_zero_trip_carrier_tests {
         ];
         assert!(!interleaved_shift_copy(&no_store, "x86", "r13"));
     }
+
+    fn with_loop_test(epilogue: &[derive::Step]) -> Vec<derive::Step> {
+        let mut steps = store_and(epilogue);
+        let base = steps.len();
+        steps.push(step(base, "cmp", &["r10", "rdi"]));
+        steps.push(step(base + 1, "jb", &["0x22"]));
+        steps
+    }
+
+    /// XCII.670: the pointer advance between the two promotion copies is the
+    /// canonical P1 epilogue whose carrier needs the `WORD_ADD_0`/`VAL_WORD_BITVAL`
+    /// re-derivation.
+    #[test]
+    fn a_pointer_advance_between_promotions_is_detected() {
+        let steps = with_loop_test(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "adc", &["r15", "0x0"]),
+            step(3, "mov", &["r14", "r13"]),
+            step(4, "add", &["rsi", "0x8"]),
+            step(5, "mov", &["r15", "r14"]),
+        ]);
+        assert!(epilogue_pointer_before_promotion(&steps, "x86", "r13"));
+    }
+
+    /// XCII.670: the pointer advance moved ahead of both promotion copies (P2).
+    #[test]
+    fn a_pointer_advance_before_both_promotions_is_detected() {
+        let steps = with_loop_test(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "adc", &["r15", "0x0"]),
+            step(3, "add", &["rsi", "0x8"]),
+            step(4, "mov", &["r14", "r13"]),
+            step(5, "mov", &["r15", "r14"]),
+        ]);
+        assert!(epilogue_pointer_before_promotion(&steps, "x86", "r13"));
+    }
+
+    /// The canonical `adc; adc; mov; mov; add` order is excluded, so the
+    /// standard answer bytes are unchanged.
+    #[test]
+    fn the_canonical_epilogue_is_excluded() {
+        let steps = with_loop_test(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "adc", &["r15", "0x0"]),
+            step(3, "mov", &["r14", "r13"]),
+            step(4, "mov", &["r15", "r14"]),
+            step(5, "add", &["rsi", "0x8"]),
+        ]);
+        assert!(!epilogue_pointer_before_promotion(&steps, "x86", "r13"));
+    }
+
+    /// A promotion copy after the loop-test compare is not in the pre-test
+    /// window, and a copy between the `adc` shifts is the interleaved shape.
+    #[test]
+    fn post_test_copies_and_interleaved_shifts_are_excluded() {
+        let post_test = vec![
+            step(0, "add", &["[rsi]", "r13"]),
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "adc", &["r15", "0x0"]),
+            step(3, "mov", &["r14", "r13"]),
+            step(4, "add", &["rsi", "0x8"]),
+            step(5, "cmp", &["r10", "rdi"]),
+            step(6, "mov", &["r15", "r14"]),
+            step(7, "jb", &["0x22"]),
+        ];
+        assert!(!epilogue_pointer_before_promotion(&post_test, "x86", "r13"));
+        let interleaved = with_loop_test(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "mov", &["r14", "r13"]),
+            step(3, "adc", &["r15", "0x0"]),
+            step(4, "mov", &["r15", "r14"]),
+            step(5, "add", &["rsi", "0x8"]),
+        ]);
+        assert!(!epilogue_pointer_before_promotion(
+            &interleaved,
+            "x86",
+            "r13"
+        ));
+    }
+
+    /// The interleaved-shift shape also has a promotion copy after the pointer
+    /// advance, but it already closes under the interleaved gate; the carrier
+    /// gate excludes it (`!interleaved_epilogue`) so its bytes stay unchanged.
+    #[test]
+    fn an_interleaved_shift_shape_is_detected_by_both_predicates() {
+        let steps = with_loop_test(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "mov", &["r14", "r13"]),
+            step(3, "adc", &["r15", "0x0"]),
+            step(4, "add", &["rsi", "0x8"]),
+            step(5, "mov", &["r15", "r14"]),
+        ]);
+        assert!(epilogue_pointer_before_promotion(&steps, "x86", "r13"));
+        assert!(interleaved_shift_copy(&steps, "x86", "r13"));
+    }
+
+    #[test]
+    fn the_pointer_predicate_fails_closed() {
+        let no_compare = store_and(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "adc", &["r15", "0x0"]),
+            step(3, "add", &["rsi", "0x8"]),
+            step(4, "mov", &["r15", "r14"]),
+        ]);
+        assert!(!epilogue_pointer_before_promotion(
+            &no_compare,
+            "x86",
+            "r13"
+        ));
+        let non_immediate = with_loop_test(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "adc", &["r15", "0x0"]),
+            step(3, "add", &["rsi", "r12"]),
+            step(4, "mov", &["r15", "r14"]),
+        ]);
+        assert!(!epilogue_pointer_before_promotion(
+            &non_immediate,
+            "x86",
+            "r13"
+        ));
+        let arm = with_loop_test(&[
+            step(1, "adc", &["r14", "0x0"]),
+            step(2, "adc", &["r15", "0x0"]),
+            step(3, "add", &["rsi", "0x8"]),
+            step(4, "mov", &["r15", "r14"]),
+        ]);
+        assert!(!epilogue_pointer_before_promotion(&arm, "arm", "r13"));
+    }
 }
 
 #[cfg(test)]
@@ -13437,6 +13707,41 @@ mod xcii516_zero_branch_order_tests {
             step(2, "jbe", &["0x6b"]),
         ];
         assert!(!branch_zero_order(&steps, 2));
+    }
+
+    fn located(i: usize, address: i64, mnemonic: &str, operands: &[&str]) -> derive::Step {
+        let mut s = step(i, mnemonic, operands);
+        s.address = address;
+        s
+    }
+
+    /// XCII.670: when a copy precedes the loop-head self-`xor`, the zeroing is
+    /// delayed and the inner-initial close needs `WORD_XOR_REFL`.
+    #[test]
+    fn a_delayed_zeroing_self_xor_is_detected() {
+        let steps = vec![
+            located(0, 0x22, "mov", &["rbx", "rbp"]),
+            located(1, 0x25, "xor", &["r15", "r15"]),
+            located(2, 0x28, "inc", &["r10"]),
+            located(3, 0x2f, "jbe", &["0x6b"]),
+        ];
+        assert!(delayed_prologue_zeroing_xor(&steps, "pc + 0x22", 3));
+    }
+
+    #[test]
+    fn a_leading_zeroing_self_xor_is_not_delayed() {
+        let steps = vec![
+            located(0, 0x22, "xor", &["r15", "r15"]),
+            located(1, 0x25, "inc", &["r10"]),
+            located(2, 0x2f, "jbe", &["0x6b"]),
+        ];
+        assert!(!delayed_prologue_zeroing_xor(&steps, "pc + 0x22", 2));
+        let no_xor = vec![
+            located(0, 0x22, "inc", &["r10"]),
+            located(1, 0x25, "jbe", &["0x6b"]),
+        ];
+        assert!(!delayed_prologue_zeroing_xor(&no_xor, "pc + 0x22", 1));
+        assert!(!delayed_prologue_zeroing_xor(&steps, "pc + 0x99", 2));
     }
 
     #[test]
@@ -21193,15 +21498,16 @@ pub fn inner_padown_close_checked_with_code_bytes(
             .ok()
             .map(|frame| (branch, frame))
     });
-    // XCII.516: on the schedules whose zero-select `cmovb` sits strictly between
-    // the bound copy and the index copy, the retained step equations reach the
-    // guard with the self-`xor` zero still spelled `word_xor x x` while the
-    // emitted numeric face uses the reduced `word 0`.  The flag reduction then
-    // needs `WORD_XOR_REFL`/`VAL_WORD_0` to reach the same term.  The gate is a
-    // decoded scheduling shape (the copy order) combined with the epilogue
-    // shape that exposes the symbolic carrier; it names no routine, register or
-    // step count, and is false on the standard and the already-checked
-    // schedules, so their bytes are unchanged.
+    // XCII.516/XCII.670: on the schedules whose zero-select `cmovb` sits strictly
+    // between the bound copy and the index copy, the retained step equations
+    // reach the guard with the self-`xor` zero still spelled `word_xor x x` while
+    // the emitted numeric face uses the reduced `word 0`.  The flag reduction
+    // then needs `WORD_XOR_REFL`/`VAL_WORD_0` to reach the same term.  The gate is
+    // the decoded scheduling shape alone (the copy order): the epilogue carrier
+    // shape is irrelevant to this spelling mismatch, and requiring it excluded
+    // the standard-epilogue schedules with the same copy order (XCII.670).  It
+    // names no routine, register or step count, and is false on the standard and
+    // already-checked schedules, so their bytes are unchanged.
     let x86_rmw = if decoded_arch(steps) == "x86" {
         arith_derive::decode_x86_rmw_footprint(
             steps,
@@ -21213,8 +21519,14 @@ pub fn inner_padown_close_checked_with_code_bytes(
     let interleaved_epilogue = x86_rmw
         .as_ref()
         .is_some_and(|rmw| interleaved_shift_copy(steps, decoded_arch(steps), &rmw.value_register));
-    let zero_branch_normalisation = padown_frame.as_ref().is_some_and(|(branch, _)| {
-        branch_zero_order(steps, *branch) && (reordered_outer || interleaved_epilogue)
+    let zero_branch_normalisation = padown_frame
+        .as_ref()
+        .is_some_and(|(branch, _)| branch_zero_order(steps, *branch));
+    let epilogue_pointer_reordered = x86_rmw.as_ref().is_some_and(|rmw| {
+        epilogue_pointer_before_promotion(steps, decoded_arch(steps), &rmw.value_register)
+    });
+    let delayed_zeroing_xor = padown_frame.as_ref().is_some_and(|(branch, _)| {
+        delayed_prologue_zeroing_xor(steps, &kernel.outer_head, *branch)
     });
     let frame_regs: Vec<String> = match &padown_frame {
         Some(_) => {
@@ -21779,6 +22091,11 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                REWRITE_TAC[GSYM WORD_ADD; WORD_ADD_ASSOC] THEN AP_TERM_TAC THEN ARITH_TAC ) ORELSE \
               ASM_REWRITE_TAC[])"
         );
+        let init_zero_rewrite = if delayed_zeroing_xor {
+            "WORD_XOR_REFL; "
+        } else {
+            ""
+        };
         if substituted_address {
             format!(
                 " THEN TRY (REPEAT CONJ_TAC THEN ( \
@@ -21796,7 +22113,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
             format!(
                 " THEN TRY (REPEAT CONJ_TAC THENL [ \
                ({bounds} THEN MATCH_MP_TAC INNER_INIT_WORD_ADD THEN ASM_REWRITE_TAC[]); \
-               (REWRITE_TAC[MOD_0; VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES; NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; NSUM_CLAUSES] THEN ARITH_TAC); \
+               (REWRITE_TAC[{init_zero_rewrite}MOD_0; VAL_WORD_0; MULT_CLAUSES; ADD_CLAUSES; NSUM_CLAUSES_NUMSEG_LT; SUB_REFL; NSUM_CLAUSES] THEN ARITH_TAC); \
                (REPEAT STRIP_TAC THEN UNDISCH_TAC `t < 0` THEN ARITH_TAC); \
                ({mid_bound}); \
                ({low_bound}); \
@@ -21805,6 +22122,7 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
                ({bounds} THEN MATCH_MP_TAC INNER_INIT_RBX THEN ASM_REWRITE_TAC[]) ])",
                 mid_bound = bound("h0", &mid_reg),
                 low_bound = bound("l0", &low_reg),
+                init_zero_rewrite = init_zero_rewrite,
             )
         }
     } else {
@@ -22981,12 +23299,11 @@ REWRITE_TAC[REAL_OF_NUM_LT] THEN
         // canonical `bitval`/`2 EXP 64` symbols the non-empty inner pass uses, so the
         // goal is re-derived into those symbols before the close.  The gate is the
         // decoded shape only (the trailing promotion copy and an interleaved shift
-        // copy); the reference and the already-closing schedules keep their exact
-        // bytes.
-        let zero_carrier_rewrite = if reordered_outer
-            && x86_rmw.as_ref().is_some_and(|rmw| {
-                interleaved_shift_copy(steps, decoded_arch(steps), &rmw.value_register)
-            })
+        // copy, or the pointer advance scheduled ahead of a promotion copy before
+        // the loop test); the reference and the already-closing schedules keep
+        // their exact bytes.
+        let zero_carrier_rewrite = if (reordered_outer && interleaved_epilogue)
+            || (epilogue_pointer_reordered && !interleaved_epilogue)
         {
             let limb: u128 = 1 << 64;
             format!(

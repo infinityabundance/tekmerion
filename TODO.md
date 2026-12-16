@@ -23754,7 +23754,7 @@ tracked below.
   object `097540a5…`. No coverage/synthesis claim; seeds 669x development-
   exposed. Receipt `research/receipts/xcii669-madd-schedule-verification.md`.
 
-- [ ] **T11.108.10 (P0) Generalise the x86 `bignum_madd` close to schedule
+- [x] **T11.108.10 (P0) Generalise the x86 `bignum_madd` close to schedule
   reorderings.** XCII.669 leaves 21/47 schedule variants on
   `TacticException(Failure("dest_eq"))` or `Failure("hd")`; diagnose and fix
   at the decoded order-role / state-canonicalisation level (as XCII.663/665 did
@@ -23762,6 +23762,34 @@ tracked below.
   emissions, then re-run a fresh-seed madd schedule population under a rebuilt
   frozen engine. *Acceptance:* failures reduced or named with exact residual;
   original answer unchanged; fresh per-variant table; receipt.
+
+  **Done (2026-12-16, XCII.670; fresh-seed validation tracked as T11.108.11).**
+  Root causes: `zero_branch_normalisation` over-gated by an unrelated epilogue
+  conjunct (14 `dest_eq` variants), epilogue pointer-advance ordering not covered
+  by `zero_carrier_rewrite` (7 `hd` variants), and a delayed loop-head self-`xor`
+  (variant 044). Fixed generically in `src/tools/emit.rs` via decoded predicates
+  `epilogue_pointer_before_promotion` / `delayed_prologue_zeroing_xor` and
+  extended zero-carrier gating; both fail closed and contain no task id,
+  register or schedule literal. **21/21 previously failing** variants now return
+  `===VERDICT=== status=checked theorem=BIGNUM_MADD_CORRECT` (`hyp=0 frees=0
+  axiom_mask=1,2,3`, object-bound, immediate `===CLOSED===`); 10/26 previously
+  passing re-checked and pass; 16 not re-run (byte-identical answers).
+  Original madd `ac6c4c0e…`/169,177 B and cmadd `316f7887…`/249,701 B unchanged;
+  30/30 baseline emissions MATCH (`diff=0`). One formerly failing fresh variant
+  (006, answer `6ba0584d…`/169,227 B) independently re-run by the orchestrator
+  with checked verdict bound to object `b6dafcca…`. Tests 18/184/260/386 pass,
+  clippy rc=0, hand_choices=5, construction-record refs refreshed and validated.
+  Session footer `kernel_sessions=195 elapsed_s=11403.049
+  max_session_s=135.357 nonzero_rc=51`. Receipt
+  `research/receipts/xcii670-madd-schedule-order.md`.
+
+- [ ] **T11.108.11 (P0) Rebuilt/refrozen fresh-seed x86 madd schedule population.**
+  Rebuild and refreeze the release engine with XCII.670, refresh census/evidence
+  artifacts as needed, re-run the 16 not-re-run XCII.669 variants (verdicts only)
+  and generate/check a genuinely new madd schedule population (new seeds, dedupe
+  against XCII.464/533/534/548/669) under the frozen engine. *Acceptance:*
+  frozen engine digest recorded; full fresh per-variant table; original answers
+  unchanged; receipt; no coverage/synthesis claim.
 
 - [ ] **T11.108.5 (P1) Next preregistered sealed reserve evaluation.** After
   the constructor improvements are frozen, preregister and run another small

@@ -446,10 +446,10 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "emit_condition": "src/tools/emit.rs:39509-39522 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
           "src/tools/arith_derive/pass_close.rs",
-          "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })"
+          "src/tools/emit.rs:39509-39522 (Conclusion::VariableArith { form: VarArith::Madd, .. })"
         ]
       },
       {
@@ -463,10 +463,10 @@
         "routine_specific": false,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "emit_condition": "src/tools/emit.rs:39509-39522 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
           "src/tools/arith_derive/pass_close_primitives.rs",
-          "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })"
+          "src/tools/emit.rs:39509-39522 (Conclusion::VariableArith { form: VarArith::Madd, .. })"
         ]
       },
       {
@@ -481,7 +481,7 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "emit_condition": "src/tools/emit.rs:39509-39522 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
           "src/tools/arith_derive/pass_close.rs:110-163 (findshape and the shape predicates)"
         ]
@@ -498,7 +498,7 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "emit_condition": "src/tools/emit.rs:39509-39522 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
           "src/tools/arith_derive/pass_close_primitives.rs:350-363 (WORD_P64 primitive)"
         ]
@@ -515,7 +515,7 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "emit_condition": "src/tools/emit.rs:39509-39522 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
           "src/tools/arith_derive/pass_close.rs:101-106 (lhand/rand term extraction)"
         ]
@@ -530,7 +530,7 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "emit_condition": "src/tools/emit.rs:39509-39522 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
           "src/tools/arith_derive/pass_close.rs:67,269 (goal variable w; read base bw)"
         ]
@@ -547,7 +547,7 @@
         "routine_specific": true,
         "independently_derived": false,
         "used_by_emitter": true,
-        "emit_condition": "src/tools/emit.rs:34360-34367 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
+        "emit_condition": "src/tools/emit.rs:39509-39522 (Conclusion::VariableArith { form: VarArith::Madd, .. })",
         "evidence": [
           "src/tools/arith_derive/pass_close.rs:300-309 (nsum bridge)"
         ]

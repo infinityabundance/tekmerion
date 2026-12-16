@@ -108,8 +108,8 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
   - **References:** `T11.104.16` (open)
 
-- **T11.108.10 (P0; [ ] todo)** Generalise the x86 `bignum_madd` close to schedule reorderings. XCII.669 leaves 21/47 schedule variants on `TacticException(Failure("dest_eq"))` or `Failure("hd")`; diagnose and fix at the decoded order-role / state-canonicalisation level (as XCII.663/665 did for cmadd), preserving the original madd answer `ac6c4c0e…` and prior emissions, then re-run a fresh-seed madd schedule population under a rebuilt frozen engine
-  - **Acceptance:** failures reduced or named with exact residual; original answer unchanged; fresh per-variant table; receipt.
+- **T11.108.11 (P0; [ ] todo)** Rebuilt/refrozen fresh-seed x86 madd schedule population. Rebuild and refreeze the release engine with XCII.670, refresh census/evidence artifacts as needed, re-run the 16 not-re-run XCII.669 variants (verdicts only) and generate/check a genuinely new madd schedule population (new seeds, dedupe against XCII.464/533/534/548/669) under the frozen engine
+  - **Acceptance:** frozen engine digest recorded; full fresh per-variant table; original answers unchanged; receipt; no coverage/synthesis claim.
   - **Latest progress:** None recorded in the open item.
 
 - **T11.108.5 (P1; [ ] todo)** Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record
