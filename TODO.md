@@ -23986,6 +23986,20 @@ incomplete evidence rows an explicit class (`xcii677-evidence-gap-visibility.md`
   receipt_lint 0 offenders, proof tree locked/exposure 0. Receipt
   `research/receipts/xcii691-cmadd-widened-operators.md`.
 
+  **Follow-up done (2026-12-16, XCII.692).** Fixed the root causes the widened
+  register sweep exposed: typed `cmadd_frame.rs` derives the kept-read frame
+  from decoded roles/effects (original answer `316f7887…` byte-identical), and
+  the query adaptation updates the post-push entry (`pc+2` for 2-byte
+  `push r12–r15`) and a sound `MAYCHANGE` superset; engine refrozen
+  (`emit 65b56baf…`, `emit_x86 74c8c699…`), census identity-only. Fresh seed
+  `6921` register population (8 distinct objects, deduped against 571 prior
+  digests incl. XCII.691): **emitted 8/8, kernel-checked 8/8** (`hyp=0`,
+  `frees=0`, `mask=1,2,3`, each bound to its object; 8 distinct answer hashes
+  size 1; 0 caps). Adjudicator `ConclusionMismatch` expected for adapted
+  statements. Focused 10, `tools_arith_derive` 186, default parallel full
+  suite green, Python 117/117; seed 6921 development-exposed, no coverage or
+  synthesis claim. Receipt `research/receipts/xcii692-cmadd-register-frame.md`.
+
 - [x] **T11.109.3 (P0) Record the montmul width 4–8 verdict lines and memory
   scaling.** XCII.637/638 receipts give full verdict fields only for width 9;
   extract and record the verbatim `===VERDICT===` lines (object-bound) for all
