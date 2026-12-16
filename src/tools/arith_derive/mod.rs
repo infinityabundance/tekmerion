@@ -52,6 +52,7 @@ mod branch;
 mod certification;
 mod check;
 mod cmadd;
+mod cmadd_primitives;
 mod coarsen;
 mod configs;
 mod construct;
@@ -93,6 +94,7 @@ mod schedule;
 mod sequential;
 mod signature;
 mod solve;
+mod structured_answer;
 mod sum;
 mod weighted_sum;
 
@@ -102,11 +104,14 @@ pub use branch::*;
 pub use certification::*;
 pub use check::*;
 pub use cmadd::{
-    cmadd_assembled_answer_from_repo, cmadd_library_from_repo, cmadd_order_roles,
+    cmadd_assembled_answer_from_repo, cmadd_library_from_repo, cmadd_m1_library, cmadd_order_roles,
     cmadd_register_roles, cmadd_route_tactic_from_repo, cmadd_span_bound_lemma,
     let_chain_from_script, CmaddOrderRoles, CmaddRegisterRoles, CmaddRoles, CmaddTacticParams,
     CMADD_FIXED_ABI_REGS, CMADD_LIBRARY_SCRIPT, CMADD_M1_LIBRARY_SCRIPT, CMADD_MAX_CODE_SPAN,
     CMADD_TACTIC_TEMPLATE,
+};
+pub use cmadd_primitives::{
+    render_bindings as render_cmadd_bindings, CaptureOperator, CmaddPrimitive,
 };
 pub use coarsen::*;
 pub use configs::*;
@@ -190,6 +195,10 @@ pub use schedule::*;
 pub use sequential::*;
 pub use signature::*;
 pub use solve::*;
+pub use structured_answer::{
+    BridgeBinding, ExceptionHandler, RoleBoundRegisterLists, SpanBoundOperator, StructuredAnswer,
+    COMMITTED_LIBRARY_SPAN,
+};
 pub use sum::*;
 pub use weighted_sum::*;
 

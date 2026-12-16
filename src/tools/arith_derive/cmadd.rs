@@ -1,31 +1,37 @@
-//! The in-answer `cmadd` proof construction (XCII.621-635).
+//! The in-answer `cmadd` proof construction (XCII.621-635, XCII.689).
 //!
 //! The decoded x86 `cmadd` shape (a principal multiply-accumulate loop followed
-//! by the carry-propagation tail) is proved from two committed HOL libraries
-//! and one route template under `tools/`:
+//! by the carry-propagation tail) is proved from one committed HOL library,
+//! one route template and typed construction primitives:
 //!
 //! * `tools/cmadd_library_check.ml` -- the shared x86state lemmas, the
 //!   `bytes`<->`bytes64` bridge, the pointwise frame/store rules and the
 //!   keep-stepper tactics (XCII.621-625);
-//! * `tools/cmadd_m1_library_check.ml` -- the arithmetic helpers, the
-//!   `MIN p n = 1` capture tactic and the register lists for the exit routes
-//!   (XCII.633-634);
+//! * `src/tools/arith_derive/cmadd_primitives.rs` -- the typed single-source
+//!   primitives for the `MIN p n = 1` arithmetic helpers, report phrases,
+//!   labeled helpers and parameterized capture operator (XCII.633-634,
+//!   XCII.689; `tools/cmadd_m1_library_check.ml` remains as a historical
+//!   pointer and is not read by the emitter);
 //! * `tools/cmadd_tactic_template.ml` -- the full route tactic.  It carries
 //!   placeholders for the seven statement roles (`p z c n x d a`), the
 //!   execution-rule name and the decoded control-flow offsets, so the emitter
 //!   fills it from the parsed statement rather than from a task name.
 //!
-//! As with `madd_library.rs`, no proof text is duplicated in Rust: the module
-//! parses the committed scripts into `let ... ;;` phrases and emits them as a
-//! `let ... in` chain in source order.  The library phrase parsing preserves
-//! the exact source bytes (including the blank line between the library and the
-//! bridge phrase), so reproducing the verified answer is byte-stable.
+//! As with `madd_library.rs`, the outer library is parsed from its committed
+//! script into `let ... ;;` phrases and emitted as a `let ... in` chain in
+//! source order, preserving the exact source bytes.  The m1 helper library is
+//! composed from the typed [`CmaddPrimitive`] primitives (no second copy of the
+//! text), and the answer assembly itself is delegated to the typed operators in
+//! `structured_answer.rs` (register lists, span-bound selection, bridge
+//! binding, exception handler and outer wrapper).
 //!
 //! The caller owns the fail-closed shape gate: it passes roles/offsets only
 //! after the decoded plan has matched the sequential two-phase `cmadd` shape,
-//! and an absent or malformed script is a typed error rather than a partial
-//! answer.
+//! and an absent or malformed script or an unexpanded placeholder is a typed
+//! error rather than a partial answer.
 
+use super::cmadd_primitives::{render_bindings as render_cmadd_bindings, CmaddPrimitive};
+use super::structured_answer;
 use crate::tools::derive::Step;
 use crate::tools::emit::shape::{LoopDirection, LoopPhase, LoopPlan};
 use std::fs;
@@ -33,7 +39,10 @@ use std::path::Path;
 
 /// The shared check script inlined as the outer `let ... in` chain.
 pub const CMADD_LIBRARY_SCRIPT: &str = "tools/cmadd_library_check.ml";
-/// The XCII.634 helper script inlined after the outer library.
+/// The historical path of the XCII.634 helper script.  The m1 helper library
+/// is now composed from the typed [`CmaddPrimitive`] single-source primitives
+/// in `cmadd_primitives.rs`; this constant is retained for the historical
+/// record and is not read by the emitter.
 pub const CMADD_M1_LIBRARY_SCRIPT: &str = "tools/cmadd_m1_library_check.ml";
 /// The route tactic template with `@@CMADD_*@@` placeholders.
 pub const CMADD_TACTIC_TEMPLATE: &str = "tools/cmadd_tactic_template.ml";
@@ -1123,7 +1132,7 @@ pub fn cmadd_route_tactic_from_repo(
     let roles = params.roles;
     let registers = params.registers;
     registers.validate()?;
-    let bound_lemma = if span == 128 {
+    let bound_lemma = if span == structured_answer::COMMITTED_LIBRARY_SPAN {
         "CMADD_NO_BOUND"
     } else {
         "CMADD_NO_BOUND_SPAN"
@@ -1287,7 +1296,16 @@ pub fn cmadd_route_tactic_from_repo(
     Ok(text)
 }
 
-/// Assemble the complete judged answer from the two committed libraries, the
+/// Compose the `cmadd` `MIN p n = 1` helper library from the typed primitive
+/// operators in `cmadd_primitives.rs`.
+///
+/// The primitives are the single source of the helper text; no committed
+/// script is read at emit time and no second copy of the proof text exists.
+pub fn cmadd_m1_library() -> Result<String, String> {
+    render_cmadd_bindings(CmaddPrimitive::ALL)
+}
+
+/// Assemble the complete judged answer from the two libraries, the
 /// role-bound register lists and the expanded route tactic.
 ///
 /// The layout matches the verified XCII.634 artifact byte for byte:
@@ -1304,9 +1322,15 @@ pub fn cmadd_route_tactic_from_repo(
 /// (fun g -> try (<tactic>) g with ...)
 /// )
 ///
-/// A decoded span other than 128 inserts the proved span-specific
-/// `CMADD_NO_BOUND_SPAN` phrase between the m1 library and the register lists.
+/// A decoded span other than [`structured_answer::COMMITTED_LIBRARY_SPAN`]
+/// inserts the proved span-specific `CMADD_NO_BOUND_SPAN` phrase between the
+/// m1 library and the register lists.
 /// ```
+///
+/// The assembly is delegated to the typed construction operators in
+/// [`super::structured_answer`] and the typed primitives in
+/// [`super::cmadd_primitives`].  Every refusal (unexpanded placeholder,
+/// mismatched span bound lemma, malformed role, empty part) is fail-closed.
 pub fn cmadd_assembled_answer_from_repo(
     repo: &Path,
     roles: &CmaddRoles,
@@ -1315,54 +1339,15 @@ pub fn cmadd_assembled_answer_from_repo(
 ) -> Result<String, String> {
     let span = cmadd_code_span(code_span)?;
     let library = cmadd_library_from_repo(repo, CMADD_LIBRARY_SCRIPT)?;
-    let m1 = cmadd_library_from_repo(repo, CMADD_M1_LIBRARY_SCRIPT)?;
-    // The template is fully expanded by cmadd_route_tactic_from_repo; refuse a
-    // stray placeholder rather than serialising a non-compiling answer.
-    if tactic.contains("@@CMADD_") {
-        return Err("the cmadd tactic still contains an unexpanded placeholder".to_string());
-    }
-    // The span-128 path uses the committed library lemma and emits nothing
-    // extra; any other span gets its own proved bound lemma in scope of the
-    // tactic.  Refuse a tactic that does not match the selected bound name.
-    let span_lemma = if span == 128 {
-        if tactic.contains("CMADD_NO_BOUND_SPAN") || !tactic.contains("CMADD_NO_BOUND)") {
-            return Err("the cmadd tactic does not match the span-128 bound lemma".to_string());
-        }
-        String::new()
-    } else {
-        if !tactic.contains("CMADD_NO_BOUND_SPAN)") || tactic.contains("CMADD_NO_BOUND)") {
-            return Err(format!(
-                "the cmadd tactic does not match the span-{span} bound lemma"
-            ));
-        }
-        cmadd_span_bound_lemma(span)?
-    };
-    let registers = format!(
-        "let CMADD_R0_REGS = CMADD_REGS @ [`(memory :> bytes (word {z},8 * {p}))`] in\n\
-         let CMADD_R1_REGS = CMADD_REGS @\n  \
-           [`(memory :> bytes (word {z},8 * ({n} + 1)))`;\n   \
-            `(memory :> bytes64 (word_add (word {z}) (word (8 * {n}))))`] in\n\
-         let CMADD_R2_REGS = CMADD_REGS @\n  \
-           [`(memory :> bytes (word {z},8 * {p}))`;\n   \
-            `(memory :> bytes64 (word_add (word {z}) (word (8 * {n}))))`] in\n",
-        z = roles.z,
-        p = roles.p,
-        n = roles.n
-    );
-    let mut out = String::new();
-    out.push_str("(\n");
-    out.push_str(&library);
-    out.push_str("(\n\n");
-    out.push_str(&m1);
-    out.push_str(&span_lemma);
-    out.push_str(&registers);
-    out.push_str("let bridge_notes_enabled = ref false\nin\n");
-    out.push_str("(fun g ->\n  try\n    (");
-    out.push_str(tactic);
-    out.push_str(
-        ") g\n  with e ->\n    \
-         Printf.printf \"ANSWER_EXCEPTION: %s\\n%!\" (Printexc.to_string e);\n    \
-         raise e)\n)\n\n)\n",
-    );
-    Ok(out)
+    let helper_library = cmadd_m1_library()?;
+    let span_bound = structured_answer::SpanBoundOperator::select(span, cmadd_span_bound_lemma)?;
+    let register_lists = structured_answer::RoleBoundRegisterLists::from_roles(roles);
+    structured_answer::StructuredAnswer::new(
+        library,
+        helper_library,
+        span_bound,
+        register_lists,
+        tactic,
+    )
+    .render()
 }

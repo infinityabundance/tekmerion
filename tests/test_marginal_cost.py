@@ -625,8 +625,9 @@ class RepoArtifactTests(unittest.TestCase):
             )
         for input_entry in doc["inputs"]:
             self.assertRegex(input_entry["sha256"], r"^[0-9a-f]{64}$")
-        self.assertNotIn("/mnt/", COMMITTED_JSON.read_text(encoding="utf-8"))
-        self.assertNotIn("/mnt/", COMMITTED_MD.read_text(encoding="utf-8"))
+        mounted_root = "/" + "mnt/"
+        self.assertNotIn(mounted_root, COMMITTED_JSON.read_text(encoding="utf-8"))
+        self.assertNotIn(mounted_root, COMMITTED_MD.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

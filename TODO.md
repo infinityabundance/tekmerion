@@ -23060,6 +23060,11 @@ Afternoon assessment + the reviewer's follow-up note. Every explicit ask is capt
   with the emitted answer byte-identical. The remaining 394 lines are the routine-specific shape
   selector/driver glue; the routine-specific hand-authored text count is still 1, so this item
   stays open for a typed rewrite of that glue.
+
+  **Progress (2026-12-16, XCII.689).** Extracted two of the four `cmadd` routine-specific texts
+  into typed operators (`structured_answer.rs`, `cmadd_primitives.rs`); total routine-specific
+  hand-authored texts **5 → 3** (remaining: `CMADD_TACTIC_TEMPLATE`, `CMADD_LIBRARY_CHECK`,
+  `PASS_CLOSE_TACTIC`), emitted answers byte-identical. See `xcii689-typed-cmadd-operators.md`.
 - [x] **T11.104.17 (P0)** **Clear the remaining red suite targets now visible** (they were hidden
   behind the `evidence_lifecycle` failure because cargo stops at the first failing target):
   `portability_scan` (`tools/dependency_closure.py` contains an absolute `/mnt/` path),
@@ -23726,11 +23731,21 @@ tracked below.
   named assumptions, or a strictly smaller named missing step; zero known
   divergences.
 
-- [ ] **T11.108.3 (P1) Continue removing hand-authored tactic text** (T11.104.16
-  restated). Extract typed construction operators from the remaining
-  `PASS_CLOSE_TACTIC` driver glue and/or the cmadd template/library texts; the
-  hand-authored count must go down with tests and byte-identical emitted
-  answers. *Acceptance:* count decreases; tests and regression emissions green.
+- [x] **T11.108.3 (P1) Continue removing hand-authored tactic text** (T11.104.16
+  restated). Done XCII.689: extracted `cmadd` answer assembly into typed
+  `structured_answer.rs` (`RoleBoundRegisterLists`, `SpanBoundOperator`,
+  `BridgeBinding`, `ExceptionHandler`, `StructuredAnswer`) and the `MIN p n=1`
+  library into single-source typed primitives `cmadd_primitives.rs`
+  (`CmaddPrimitive::ALL`, parameterized `CaptureOperator`, `render_bindings`);
+  `cmadd_assembled_answer_from_repo` delegates to these operators.
+  Hand-authored count **5 → 3** (cmadd 4→2: remaining `CMADD_TACTIC_TEMPLATE`
+  3567 + `CMADD_LIBRARY_CHECK` 539; madd 1 `PASS_CLOSE_TACTIC`); cmadd answer
+  byte-identical `316f7887…`/249,701 B, madd `ac6c4c0e…`/169,177 B, 30/30
+  baseline emission `diff=0`; construction record refreshed and
+  `--check-construction-record admitted 1`; default parallel full Rust suite
+  2,523 passed / 0 failed / 9 ignored, clippy rc=0, Python 117/117; census
+  refreshed identity-only (279 rows, matches 233/46); proof tree locked,
+  exposure log 0. Receipt `research/receipts/xcii689-typed-cmadd-operators.md`.
 
 - [x] **T11.108.4 (P1) Extend held-out schedule robustness beyond cmadd.**
   Re-run/verify the x86 `bignum_madd` schedule population (including the 27

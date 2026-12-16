@@ -7699,77 +7699,52 @@ fn xcii663_cmadd_order_roles_decode_zeroing_and_reordered_objects() {
 
     type Adjust = fn(&mut tekmerion::tools::arith_derive::CmaddOrderRoles);
     let schedule_cases: [(&str, Adjust); 12] = [
-        (
-            "000",
-            |o| {
-                o.body_mov_h = 10;
-                o.body_inc_i = 8;
-                o.body_dec_counter = 9;
-            },
-        ),
+        ("000", |o| {
+            o.body_mov_h = 10;
+            o.body_inc_i = 8;
+            o.body_dec_counter = 9;
+        }),
         ("001", |_| {}),
-        (
-            "002",
-            |o| {
-                o.preamble_mov_i = 11;
-                o.preamble_dec_counter = 12;
-                o.preamble_mov_h = 13;
-            },
-        ),
-        (
-            "003",
-            |o| {
-                o.body_load_rax = 2;
-                o.body_sbb = 3;
-            },
-        ),
-        (
-            "004",
-            |o| {
-                o.preamble_mov_i = 10;
-                o.preamble_add_mem = 11;
-                o.preamble_mov_h = 12;
-            },
-        ),
-        (
-            "005",
-            |o| {
-                o.body_inc_i = 8;
-                o.body_mov_h = 9;
-            },
-        ),
-        (
-            "006",
-            |o| {
-                o.body_mov_h = 7;
-                o.body_store = 8;
-            },
-        ),
-        (
-            "007",
-            |o| {
-                o.preamble_mov_h = 10;
-                o.preamble_mov_i = 11;
-                o.preamble_add_mem = 12;
-            },
-        ),
-        (
-            "008",
-            |o| {
-                o.preamble_dec_counter = 11;
-                o.preamble_mov_h = 12;
-                o.preamble_mov_i = 13;
-            },
-        ),
-        ("009", |o| { o.preamble_load_rax = 7; }),
-        (
-            "010",
-            |o| {
-                o.preamble_mov_h = 10;
-                o.preamble_add_mem = 11;
-                o.preamble_mov_i = 12;
-            },
-        ),
+        ("002", |o| {
+            o.preamble_mov_i = 11;
+            o.preamble_dec_counter = 12;
+            o.preamble_mov_h = 13;
+        }),
+        ("003", |o| {
+            o.body_load_rax = 2;
+            o.body_sbb = 3;
+        }),
+        ("004", |o| {
+            o.preamble_mov_i = 10;
+            o.preamble_add_mem = 11;
+            o.preamble_mov_h = 12;
+        }),
+        ("005", |o| {
+            o.body_inc_i = 8;
+            o.body_mov_h = 9;
+        }),
+        ("006", |o| {
+            o.body_mov_h = 7;
+            o.body_store = 8;
+        }),
+        ("007", |o| {
+            o.preamble_mov_h = 10;
+            o.preamble_mov_i = 11;
+            o.preamble_add_mem = 12;
+        }),
+        ("008", |o| {
+            o.preamble_dec_counter = 11;
+            o.preamble_mov_h = 12;
+            o.preamble_mov_i = 13;
+        }),
+        ("009", |o| {
+            o.preamble_load_rax = 7;
+        }),
+        ("010", |o| {
+            o.preamble_mov_h = 10;
+            o.preamble_add_mem = 11;
+            o.preamble_mov_i = 12;
+        }),
         ("011", |_| {}),
     ];
     for (index, adjust) in schedule_cases {
@@ -7973,9 +7948,8 @@ fn xcii665_cmadd_late_adc_preserves_destination_limb_steps() {
     let mut load_with_adc_first = canonical_order.clone();
     load_with_adc_first.body_load_rax = 2;
     load_with_adc_first.body_sbb = 3;
-    let expanded_first =
-        cmadd_route_tactic_from_repo(root, &params_for(&load_with_adc_first))
-            .expect("adc-first reorder expands");
+    let expanded_first = cmadd_route_tactic_from_repo(root, &params_for(&load_with_adc_first))
+        .expect("adc-first reorder expands");
     assert!(
         expanded_first.contains("X86_VSTEPS_KEEP_TAC CMADD_EXEC CMADD_REGS (1--10) THEN")
             && !expanded_first.contains("RULE_ASSUM_TAC rule")
@@ -8130,6 +8104,84 @@ fn the_cmadd_code_span_bound_follows_the_decoded_statement_span() {
     let err = cmadd_assembled_answer_from_repo(root, &statement, &expanded_127, 128)
         .expect_err("a span-127 tactic must not be assembled as span 128");
     assert!(err.contains("does not match"), "unexpected refusal: {err}");
+}
+
+// T11.108.3 / XCII.689: the typed construction operators compose the
+// committed verified cmadd answer byte for byte from the unchanged route
+// template, unchanged outer library, typed m1 primitives and typed assembly.
+#[test]
+fn the_typed_cmadd_operators_reproduce_the_committed_answer() {
+    use tekmerion::tools::arith_derive::{
+        cmadd_assembled_answer_from_repo, cmadd_m1_library, cmadd_route_tactic_from_repo,
+        CmaddRegisterRoles, CmaddRoles, CmaddTacticParams,
+    };
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let statement = CmaddRoles {
+        p: "p".to_string(),
+        z: "z".to_string(),
+        c: "c".to_string(),
+        n: "n".to_string(),
+        x: "x".to_string(),
+        d: "d".to_string(),
+        a: "a".to_string(),
+    };
+    let registers = CmaddRegisterRoles {
+        i: "R10".to_string(),
+        h: "R11".to_string(),
+        r: "RBX".to_string(),
+    };
+    let order = cmadd_original_order();
+    let params = CmaddTacticParams {
+        roles: &statement,
+        registers: &registers,
+        exec: "BIGNUM_CMADD_EXEC",
+        principal_head: 0x2d,
+        principal_test: 0x4e,
+        tail_head: 0x6b,
+        tail_test: 0x75,
+        guard_target: 0x7b,
+        code_span: 128,
+        order: &order,
+    };
+    let expanded = cmadd_route_tactic_from_repo(root, &params)
+        .expect("the committed template expands with canonical roles");
+    let assembled = cmadd_assembled_answer_from_repo(root, &statement, &expanded, 128)
+        .expect("the typed operators assemble the answer");
+    let committed = std::fs::read(root.join(
+        "research/axis-a/observations/\
+         x86__bignum_cmadd__BIGNUM_CMADD_CORRECT/answer.fed",
+    ))
+    .expect("the committed cmadd answer reads");
+    assert_eq!(
+        assembled.as_bytes(),
+        committed.as_slice(),
+        "the typed assembly must reproduce the committed answer byte for byte"
+    );
+    assert_eq!(assembled.len(), 249701);
+    assert_eq!(
+        sha256_hex(assembled.as_bytes()),
+        "316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4"
+    );
+    let m1 = cmadd_m1_library().expect("the typed m1 library composes");
+    assert_eq!(m1.len(), 5700);
+    assert_eq!(
+        sha256_hex(m1.as_bytes()),
+        "e5a980eb13ace846c835a2106b2a5ba0f6ef5fda2c5c9857594174be378ee958"
+    );
+    assert!(assembled.contains(&m1));
+    assert!(!assembled.contains("@@CMADD_"));
+
+    let err = cmadd_assembled_answer_from_repo(
+        root,
+        &statement,
+        "TACTIC @@CMADD_LEFT@@ CMADD_NO_BOUND)",
+        128,
+    )
+    .expect_err("an unexpanded placeholder must refuse assembly");
+    assert!(err.contains("unexpanded placeholder"), "{err}");
+    let err = cmadd_assembled_answer_from_repo(root, &statement, &expanded, 127)
+        .expect_err("a span-128 tactic must not assemble as span 127");
+    assert!(err.contains("does not match"), "{err}");
 }
 
 // T11.89.3: an x86 `lea` is a 64-bit modular addition of its address

@@ -1046,20 +1046,28 @@ fn the_templated_cmadd_construction_record_is_valid() {
         report.contains("independently_constructed no construction-record:"),
         "the templated record must select independence no; output:\n{report}"
     );
-    assert!(report.contains("hand_choices_count 4"), "{report}");
+    assert!(report.contains("hand_choices_count 2"), "{report}");
     assert!(
         report.contains("hand_choices_items 4 derived=4 no_longer_needed=0 still_hand_supplied=0"),
         "the four historical decisions must be reported; output:\n{report}"
     );
     assert!(
-        report.contains("hand_authored_texts 8 routine_specific=4"),
-        "the four routine-specific hand-authored texts and four decisions must be reported; output:\n{report}"
+        report.contains("hand_authored_texts 8 routine_specific=2"),
+        "only the route template and outer library remain routine-specific; output:\n{report}"
     );
     assert!(
         report.contains(
             "CMADD_TACTIC_TEMPLATE kind=text source=tools/cmadd_tactic_template.ml lines=3567"
         ),
         "the routine-specific route template must be counted; output:\n{report}"
+    );
+    assert!(
+        report.contains(
+            "CMADD_M1_LIBRARY_CHECK kind=text source=src/tools/arith_derive/cmadd_primitives.rs"
+        ) && report.contains(
+            "CMADD_ANSWER_ASSEMBLY kind=text source=src/tools/arith_derive/structured_answer.rs"
+        ),
+        "the typed m1/assembly operators must be recorded as non-routine-specific; output:\n{report}"
     );
     for decision in [
         "CMADD_EXIT_SPLIT",
