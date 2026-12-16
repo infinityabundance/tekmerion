@@ -24067,18 +24067,18 @@ open items and worked one at a time under AGENTS.md. The latest review state
 verified before this intake is `7f3d228` (XCII.684); coverage is 279/898
 (31.07%), ARM 128/463, x86 151/435, unsupported 619.
 
-- [ ] **T11.111.1 (P0) Release 0.5.6: update stale docs/README/CHANGELOG,
+- [x] **T11.111.1 (P0) Release 0.5.6: update stale docs/README/CHANGELOG,
   merge staging to main, sync Hugging Face (primary, only main+staging, zero
-  tags), push secondary mirrors, tag and publish to crates.io.** Include the
-  post-0.5.5 work through XCII.684 (reserve2 close/admission 279/898, sealed
-  results `emitted`/`kernel_verdict` schema, ledger erratum, OTS status,
-  shape-tested reserve scope with 0/33 in scope, default-deny proof access with
-  logged unlock), refresh census/evidence/freeze artifacts, and update every
-  stale README section (reserve2 second run and its kernel closure, 7 spent/33
-  protected, proof-access policy, current metrics). *Acceptance:* version bump
-  0.5.5 → 0.5.6, green suites, deterministic refreeze, clean `cargo publish`
-  `Published tekmerion v0.5.6 at registry crates-io`, HF refs exactly
-  `refs/heads/main` and `refs/heads/staging`, annotated tag, receipts.
+  tags), push secondary mirrors, tag and publish to crates.io.** Done
+  `39b19ef` / XCII.685–686: version 0.5.6, deterministic refreeze
+  (`emit 595dd2c5…`, `emit_x86 5e30f02b…`), 279-row census with unchanged
+  emissions/matches, README/CHANGELOG/dashboard/CLAIMS current, full Rust suite
+  2,499 passed / 0 failed / 9 ignored, clippy rc=0, Python 110/110. Merged
+  `staging` → `main` fast-forward, annotated tag `v0.5.6`, crate published on
+  crates.io (`Published tekmerion v0.5.6 at registry crates-io`), HF primary
+  `main` `ee5e93b7` + `staging` `43154cf0` only (zero tags), Gitea/Bitbucket
+  main+tag pushed. Receipts `xcii685-release-0.5.6-prep.md`,
+  `xcii686-release-0.5.6.md`.
 
 - [ ] **T11.111.2 (P0) Extend obstruction-directed relationship discovery
   beyond `x_i = 0`.** XCII.630/XCI.648 discover missing unit relationships

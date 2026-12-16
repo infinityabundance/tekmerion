@@ -618,18 +618,6 @@
         "title": "Widen the held-out cmadd operator populations. The fresh held-out evidence is schedule reordering only (20/20); register permutations 5/5 and substitution 1/1 are development-exposed because the exhaustive sets were used in XCII.655. Widen register permutation to all allocatable registers and substitution to a larger catalogue of equivalent forms (`lea`/`add`, `xor`/`mov 0`, `sub`/`neg`+`add`, `test`/`and`), generate fresh-seed populations, and report kernel-checked rates under a frozen engine"
       },
       {
-        "acceptance": "version bump 0.5.5 → 0.5.6, green suites, deterministic refreeze, clean `cargo publish` `Published tekmerion v0.5.6 at registry crates-io`, HF refs exactly `refs/heads/main` and `refs/heads/staging`, annotated tag, receipts.",
-        "id": "T11.111.1",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Release 0.5.6: update stale docs/README/CHANGELOG, merge staging to main, sync Hugging Face (primary, only main+staging, zero tags), push secondary mirrors, tag and publish to crates.io. Include the post-0.5.5 work through XCII.684 (reserve2 close/admission 279/898, sealed results `emitted`/`kernel_verdict` schema, ledger erratum, OTS"
-      },
-      {
         "acceptance": "implemented API + tests + receipt; no conjectured relationship treated as established; no coverage or synthesis claim unless separately admitted.",
         "id": "T11.111.2",
         "latest_progress": null,
@@ -894,13 +882,13 @@
         "blocked": 0,
         "heading": "T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)",
         "in_progress": 0,
-        "open": 6,
-        "p0": 3,
+        "open": 5,
+        "p0": 2,
         "p1": 2,
-        "todo": 6
+        "todo": 5
       }
     ],
-    "open_items_in_review_intakes": 95,
+    "open_items_in_review_intakes": 94,
     "priority_ordering": {
       "items": [
         {
@@ -1005,6 +993,6 @@
     },
     "source": "TODO.md",
     "total_items": 3297,
-    "total_open_items": 1916
+    "total_open_items": 1915
   }
 }
