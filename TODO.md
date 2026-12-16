@@ -23570,3 +23570,13 @@ tactic structure) rather than adding a new diagnostic subsystem.
   Tests 183+18+249 pass; clippy rc=0; construction record valid; independent
   orchestrator re-check of substitution variant confirmed the verdict. No
   coverage or synthesis claim.
+
+- [ ] **T11.107.4 (P0) Fresh-seed held-out cmadd mutation evaluation under a
+  newly frozen engine.** Rebuild and freeze the release engine containing the
+  XCII.661–663 register/span/order fixes, then generate a fresh held-out cmadd
+  mutation population (new schedule seed(s), deduplicated against XCII.655) and
+  run emission + sealed kernel checks once, sequentially. Report pass rates per
+  operator and overall; this is the out-of-sample test of whether the fixes
+  generalize beyond the population used for development. *Acceptance:* frozen
+  engine digest recorded; full result table with verdict/residual per variant;
+  honest pass rates and limits; receipt.
