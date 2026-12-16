@@ -17,9 +17,9 @@
     "main_is_snapshot": true
   },
   "mapped_through": {
-    "canonical": "2269f8c28efaaab2ce1ed98fec160f713662d468",
-    "hf": "f678fd5a76e35c254264789b02e37bd4d70a1588",
-    "position": 1474,
+    "canonical": "90d21a57f685ae7622fae6bcaf185b2daa54da44",
+    "hf": "8c4108312863ba48d1ddba5a7f50572e7d305b0c",
+    "position": 1516,
     "note": "pairs map the prefix through this commit; --check still verifies all later commits one-to-one by subject/parent chain, allowing a trailing map-update metadata commit without a self-referential hash"
   },
   "main_mapping": {
@@ -44,7 +44,7 @@
     "Mirror commits have normalised author/committer identity, normalised message bodies with trailers stripped, and LFS/removed-blob filters applied, so their hashes differ from canonical hashes by design.",
     "Canonical history is never rewritten; rewrites happen only on the HF mirror and are recorded/mapped here (decision record research/decisions/0001-canonical-history-and-mirror-provenance.md)."
   ],
-  "pairs_count": 1475,
+  "pairs_count": 1517,
   "pairs": [
     {
       "canonical": "3b453ca445cd87872ba7ec5b3f7d3130fb749ecd",
@@ -5945,6 +5945,174 @@
     {
       "canonical": "2269f8c28efaaab2ce1ed98fec160f713662d468",
       "hf": "f678fd5a76e35c254264789b02e37bd4d70a1588"
+    },
+    {
+      "canonical": "984f491be3da10dd3d83a096e1f68b38c687b414",
+      "hf": "b81ba56f8eec70da9040df18bedf019e73ff46f5"
+    },
+    {
+      "canonical": "a3cb03e0041f1877bcdaec6cfacf4bac1146ccdd",
+      "hf": "88ff14a448d237a74ae7b8873954468c0ae2d4e1"
+    },
+    {
+      "canonical": "a12db6afa879cb5d84f6eb3f59212954b3dcbfd0",
+      "hf": "f130d23b68e8e61bf23473bbbe04bb71f71e7cfe"
+    },
+    {
+      "canonical": "62f099ec7692d26d0ac1c726d91fa615b1d4da02",
+      "hf": "01b693b551a0f28601c0a55cb73e9d9eb8c34028"
+    },
+    {
+      "canonical": "d316e9032b7039614bb1b52049e264a5ead63f07",
+      "hf": "d91b4ff7427df8f283a7ac6ff91af1899961198c"
+    },
+    {
+      "canonical": "82b220f3b49b942d25270b2b3c0cfba95fa8f896",
+      "hf": "41c0610a7812acbe6576828b539671b5f10dc942"
+    },
+    {
+      "canonical": "bd47adfdb8e84654ffdb973f69b710d444422b30",
+      "hf": "fb1b44aa9732b4f59135f8cb439b8734cd286204"
+    },
+    {
+      "canonical": "31bb06f5f090bcb61e9db0a9f5d3cf48a4c5dd37",
+      "hf": "05deb448d14a0d6819330c18d8a833f41cef7ade"
+    },
+    {
+      "canonical": "fa4cf22058f07cd94ff3e507b2dc306c99ff69ec",
+      "hf": "ab85a1a7fc5a3add05f2a6a1886a88f416bee22d"
+    },
+    {
+      "canonical": "aab2f9a9a5c408dc2bb5b1169a6e040c912d7c2f",
+      "hf": "d364f5a36659f576ee7e79338ac9df0343fa7c61"
+    },
+    {
+      "canonical": "de86d5fba48f1a280dd3979985e15b114fef319c",
+      "hf": "87d3f3c6a152ab41d8b0c32ab28a172e399c899e"
+    },
+    {
+      "canonical": "89da0912335a70972d1f78300b516e3f65c7a5b4",
+      "hf": "75691bb1c00393c60d387c60cddb4b4125ef3592"
+    },
+    {
+      "canonical": "4a1536beb4a94751269283800f8d47ecb473687e",
+      "hf": "768afe892fb760546d8b7d0cfc7f1830d20ac9eb"
+    },
+    {
+      "canonical": "58032b289b674ddf2b88dad4b2007745b93d8f6c",
+      "hf": "3ca4bac846061764ce1be2ea2ead11d46710b7e9"
+    },
+    {
+      "canonical": "b0626e7c8df232e274a430653853f944a6f450ab",
+      "hf": "e97c29a0135a67f7dc13d79820a58e698fdc0ce0"
+    },
+    {
+      "canonical": "a7088dd3ac05bae40f6b8e06f364211a722dab45",
+      "hf": "736d26deb65cfab6bbdc60f13ef974a836a3e3d2"
+    },
+    {
+      "canonical": "f9436e38936ed62fb2145a0de654eab1a8efe114",
+      "hf": "06e5414b295670d2a57294ae7529b9191f641ae7"
+    },
+    {
+      "canonical": "e6ab6c40545771e0be81f0dc595334614ae07438",
+      "hf": "cbd037840bea0263b38fdda4cbdd972b2fad556d"
+    },
+    {
+      "canonical": "ad2698379d1cf982863217a787535448b39ab3e8",
+      "hf": "927f9b1d67e08997eec89743405deb46ab9f5e89"
+    },
+    {
+      "canonical": "2764a19d2273510f56387ec67768c2ceef1ac250",
+      "hf": "9c18b8a71ef9366519277d9127a350563905b157"
+    },
+    {
+      "canonical": "97f3699318da36fc16c55eebf952d273b51637ad",
+      "hf": "24422ee1af9106386b2816a1ad7f891b67ca6290"
+    },
+    {
+      "canonical": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
+      "hf": "348c01083477fc2634218fbca6b08cda1ff5c29b"
+    },
+    {
+      "canonical": "1c0d514927a8316fba6f9d6aac83de48e227e555",
+      "hf": "89ef9422c931d8c3e9571fd39f7df1db56e58292"
+    },
+    {
+      "canonical": "9241fb96483aff99da95ffb7f768991c7efb1937",
+      "hf": "ab48002587988c2583704f6a2e5e451e05366635"
+    },
+    {
+      "canonical": "af06842d3b425d2c98b9c52627e0b28a94d550be",
+      "hf": "939c038efbb30564bc0e17c1f66acb2943d026d2"
+    },
+    {
+      "canonical": "32490c044500857abd94b13739f0e10fd1ac0a8a",
+      "hf": "1fa3c11ba7fe37dd759632d99ad93d973ae95bc7"
+    },
+    {
+      "canonical": "021bf30a08beaa408012c0843c384944f1f68246",
+      "hf": "f0324b8ee15eba68d021554f4df8b7664b42ca36"
+    },
+    {
+      "canonical": "7f3d228f74bbbf9df53035e3b5e5f0c46ff67cd5",
+      "hf": "63a2cd6b2ec2e7b0ca3a0d075e1df251e79583ac"
+    },
+    {
+      "canonical": "7dfc8c8a6b0afdf4dfaccb29f5d28187094de119",
+      "hf": "d0302f136f88235a8403e2cd906d287da4ce7358"
+    },
+    {
+      "canonical": "39b19efd575d3767826b97c580d1e91e6c87b813",
+      "hf": "43154cf05c612264ff33ce2efb219d47c0209428"
+    },
+    {
+      "canonical": "f1d706c5a8ad9129b4bb890b308ac179f3cffdb8",
+      "hf": "0aa3ca3560b6f54057a427636dca6c5864972eaf"
+    },
+    {
+      "canonical": "50a3e028f15609c242746df193ff5d1831b65f66",
+      "hf": "967fa8775b517e9b1e9dbc0d46e1fd6346e4d304"
+    },
+    {
+      "canonical": "d14a17c4d20f6fa88a3f1c4b0f5bf562ad1534e8",
+      "hf": "ba730ce4ed0fa238eb7873bc19c21708ac3be141"
+    },
+    {
+      "canonical": "aa31a8d2cbac225f246880941546723252579211",
+      "hf": "18ab43052592d78d30980f58507125cbc5b37187"
+    },
+    {
+      "canonical": "ebf2cc3e89ba966c3c9005c1fef40b45fed2a3f5",
+      "hf": "96c0687826eb621cfb391d6b38a663d8658dea31"
+    },
+    {
+      "canonical": "8f1677bf0c89e16b8b547607c23e54b90b36db28",
+      "hf": "60afa75de1f99c0552c8886aa986490604ec65a3"
+    },
+    {
+      "canonical": "ce6376a1f3dea3ad92c703b938ae02bf1da473a1",
+      "hf": "ba4d751443c85537198b8bc0e5e02b095ef9fc11"
+    },
+    {
+      "canonical": "2714fdfc0c7c484e52ac432970003cc453e4ac77",
+      "hf": "1b5d50cd602ce81666f689a05abe732e757b057a"
+    },
+    {
+      "canonical": "150ee719041690fc3d26bd0f7e4a6535bde691cd",
+      "hf": "6f9e06c2f6d87f718b13ef386e4db321202da517"
+    },
+    {
+      "canonical": "b36c55aabc416caf9cde97bce2a536335fdf409a",
+      "hf": "ff467b583b7e3e4da061aa5be7684ba01e8fc28c"
+    },
+    {
+      "canonical": "87dd20c69347280819da9a332b50918574c8e26c",
+      "hf": "9dc13ab003bd6172c66b2cfdaf28e02208fe5925"
+    },
+    {
+      "canonical": "90d21a57f685ae7622fae6bcaf185b2daa54da44",
+      "hf": "8c4108312863ba48d1ddba5a7f50572e7d305b0c"
     }
   ]
 }
