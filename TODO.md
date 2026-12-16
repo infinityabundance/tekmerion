@@ -23857,3 +23857,79 @@ tracked below.
   + tag pushed; HF `staging` `736d26de` and HF `main` snapshot `67e661a8` have
   tree `895af3a5`, exactly `main`/`staging` and zero HF tags. Receipt
   `research/receipts/xcii674-release-0.5.5.md`.
+
+## T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections)
+
+Every explicit ask from the 15–16 December review batch is captured here. Items
+already closed are marked with their receipts (XCII.661–675). Open asks:
+
+- [ ] **T11.109.1 (P0) Static reserve classification and next preregistered
+  reserve evaluation.** Classify all 36 remaining reserve ids by operation
+  family and public query shape alone (never reading a human proof, emitting
+  nothing); record the classification and the coverage of the frozen
+  constructors. Fix the selection rule so a preregistered slice is drawn only
+  from ids the frozen constructors can actually attempt; hash and OpenTimestamps-
+  anchor the final preregistration *before* preflight so event order is
+  demonstrable. Then run the next jailed reserve evaluation and record the
+  spend/results honestly. *Acceptance:* classification report; anchored
+  preregistration predating preflight; `PREFLIGHT OK`; jailed results; spend
+  record; receipt; no relaxation of blindness claims.
+
+- [ ] **T11.109.2 (P1) Widen the held-out cmadd operator populations.** The
+  fresh held-out evidence is schedule reordering only (20/20); register
+  permutations 5/5 and substitution 1/1 are development-exposed because the
+  exhaustive sets were used in XCII.655. Widen register permutation to all
+  allocatable registers and substitution to a larger catalogue of equivalent
+  forms (`lea`/`add`, `xor`/`mov 0`, `sub`/`neg`+`add`, `test`/`and`), generate
+  fresh-seed populations, and report kernel-checked rates under a frozen engine.
+  *Acceptance:* fresh per-operator populations and verdict table; no coverage or
+  synthesis claim.
+
+- [ ] **T11.109.3 (P0) Record the montmul width 4–8 verdict lines and memory
+  scaling.** XCII.637/638 receipts give full verdict fields only for width 9;
+  extract and record the verbatim `===VERDICT===` lines (object-bound) for all
+  widths 4–9 and the measured peak-memory curve, note the cubic growth risk for
+  RSA-sized widths, and record the scaling problem in the research queue
+  (certificate/tactic scaling rather than uncapped tactic search). *Acceptance:*
+  receipt with verbatim verdict lines and memory table; scaling follow-up item.
+
+- [ ] **T11.109.4 (P0) Fill the two literature-sweep gaps.** Record, with a
+  verified primary source, the s2n-bignum-bench baseline result (reported as 0
+  of the 864 functional-correctness tasks solved by the original baselines; check
+  v1.1/newer results), and the October Anthropic/Theorem RISC-V assembly
+  verification work (239 entry points across 123 libraries checked in Rocq,
+  including its stated gaps: specification validity, trusted base, x86/ARM
+  coverage, provenance). Add to `research/01-PRIOR-ART.md` and
+  `research/04-NOVELTY-REGISTER.md` with URLs/dates and no unverified claim.
+  *Acceptance:* verified-source receipt and register updates.
+
+- [ ] **T11.109.5 (P0) Exposure ledger and constructor-development policy.** Record
+  that the XCII.667 shift-cancel decoder was designed with the human p384 proofs
+  open (built-with-consultation), add the standing rule that constructors are
+  developed only from failure output, private corpus and mutated objects, never
+  from human proofs, and update the construction/exposure ledgers accordingly
+  through sanctioned tooling. *Acceptance:* decision record; exposure/construct
+  record updates; validator/checks green.
+
+- [ ] **T11.109.6 (P1) Correct the held-out claims and answer-form accounting.**
+  Scope the cmadd held-out claim to reordering; state 20 objects through 12
+  distinct proof answer files (groups 5/3/2/2). For x86 madd, report the fresh
+  post-fix result separately as **20/20** (not summed with the 16 Part B
+  rechecks) and state 20 objects through 5 distinct canonical proof forms (groups
+  8/4/3/3/2). Update current README/CHANGELOG/CLAIMS wording and receipts
+  addenda without rewriting historical receipts. *Acceptance:* docs and current
+  claims corrected; tests/dashboard green.
+
+- [ ] **T11.109.7 (P1) Make incomplete evidence records visible as a separate
+  class.** The 33 accepted rows with incomplete historical evidence records
+  (246 gaps across 17 components; 231 permanently-unrecorded, 15
+  policy-superseded, 0 recoverable from stored bytes) must be stated explicitly
+  with their reason classes in the current dashboard/CLAIMS/README so a reader
+  does not assume every accepted row has a complete record. *Acceptance:*
+  generated visibility plus explanation; no historical receipt edits.
+
+- [ ] **T11.109.8 (P2) Montgomery proof-construction scaling.** Investigate the
+  memory/time curve of width-general Montgomery proof construction (currently
+  near-cubic; width 9 ~3.27 GB) and identify the next certificate/tactic
+  optimisation that reduces per-width cost before RSA-sized widths. *Acceptance:*
+  measured scaling note or concrete optimisation with before/after evidence.
