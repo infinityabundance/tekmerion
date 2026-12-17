@@ -28,7 +28,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `313dc79d4ed8d659321a62fc079720c73002b5613d542d7b7cb7cdcedca96cf3` |
 | `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `a053d127e683d40588a02e5150176c126c9957a26579078f47872584d183af02` |
 | `research/axis-a/coverage.csv` | HEAD | HEAD (unpinned commit) | current-coverage | `200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4` |
-| `research/axis-a/current-emission.csv` | HEAD | HEAD (unpinned commit) | current-emission-census | `5d38ed586f001807522c14a184150d87da270d1c8f236b984086b97154d6a39d` |
+| `research/axis-a/current-emission.csv` | HEAD | HEAD (unpinned commit) | current-emission-census | `760d40c5efc36490cb3e0fb8a2df75eccaf18bc795272d94dca706f17c5c1f4b` |
 | `research/axis-a/kernel-lemmas.json` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `656f14e7e8427d88263be109a876084111d0da81dac8464836c2d409b74ce510` |
 | `research/dev-corpus/shared/mont_telescopes.ml` | HEAD | HEAD (unpinned commit) | shared-library-file | `bd4dc20186602c88f2494a91d74c015c771ef6f1938416c2df1c5aaf24242e54` |
 | `research/dev-corpus/shared/x25_bridge.ml` | HEAD | HEAD (unpinned commit) | shared-library-file | `b1189d97d1033b0bf0dfaa2eaefedda40f5cfe39c0b5743dbea80ebed8c249b4` |
@@ -73,6 +73,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii706-montmul-preloaded-image.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `aaabaaa1163b3775dfdd9f930838c471fbed55216df230a693308466bf00caf6` |
 | `research/receipts/xcii708-rsa-compact-certificate-plan.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `10d1fca3cafd3d819071e727347645c3a92d5da1fde2394d730c32332d009f05` |
 | `research/receipts/xcii709-oom-editor-scope-cargo-guard.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `b7806fc6eaeaa11ad06eb28c4c2be3cfadd452acfdf0570c576375ecb908ada7` |
+| `research/receipts/xcii710-constant-time-loop-select.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `105fec08d1c1e4ec903c0f47098e5da73b3d78d0ea590cec4ce012569228f13b` |
 | `src/tools/arith_derive/pass_close_primitives.rs` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `753bd7ec21252e74fdc25771f59131759288041c99746c2cbd86ae3cb58d4c1c` |
 | `research/axis-a/coverage.csv` | v0.4.0 | fe74eabaab08bde749ae7d8da4c19edf51f025f7 | release-coverage-snapshot | `7baae2c9879a834a111a2489d56830943f6dea9ca5e1213d78cad49f4bb480b2` |
 | `research/axis-a/coverage.csv` | v0.4.1 | d9f3fc8d237031ba485e69fe5e6d5c6af4b1a191 | release-coverage-snapshot | `8f0bcfd738564149c635e8a942921e5e3d2cb84f73ed63a660d53e094177cba6` |
@@ -144,7 +145,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 - Construction receipts referenced: **50** (measured footer: **2**, without: **48**)
 - Accepted rows with measured construction receipt: **5**; without: **274**
 - Accepted rows with construction record: **7**; without: **272**
-- Measured receipt footers: **38**; skipped marker blocks: **2**; kernel sessions: **2319**; elapsed_s: **99421.104**; max_session_s: **901.026**; nonzero_rc: **469**
+- Measured receipt footers: **39**; skipped marker blocks: **2**; kernel sessions: **2355**; elapsed_s: **100095.220**; max_session_s: **901.026**; nonzero_rc: **473**
 - Current emission rows: **279**; matches: {"no": 46, "yes": 233}; tasks equal accepted set: **true**
 
 ## Release snapshots
@@ -174,7 +175,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | v0.5.3..v0.5.4 | 0 | 0 | 0 | {} | {} | 0 | 4 | 4 | 1 | 73 | 4063.584 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
 | v0.5.4..v0.5.5 | 2 | 2 | 0 | {'x86': 2} | {'demont': 2} | 0 | 0 | 0 | 12 | 1177 | 61837.547 | 588.500000 | 2 | 26 | 424.961 | 13.000000 |
 | v0.5.5..v0.5.6 | 3 | 3 | 0 | {'x86': 3} | {'deamont': 3} | 0 | 0 | 0 | 6 | 394 | 10140.236 | 131.333333 | 3 | 32 | 572.434 | 10.666667 |
-| v0.5.6..HEAD | 0 | 0 | 0 | {} | {} | 0 | -2 | 0 | 19 | 675 | 23379.737 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
+| v0.5.6..HEAD | 0 | 0 | 0 | {} | {} | 0 | -2 | 0 | 20 | 711 | 24053.853 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
 
 `not-recorded` means the window has no measured data; `null` in JSON carries the same meaning with a reason. Zero-session windows with no receipts are not recorded, not zero. Ratios divide by the window `accepted_delta` and are omitted when it is not positive.
 
@@ -247,6 +248,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii706-montmul-preloaded-image.md` | v0.5.6..HEAD | 53 | 2934.498 | 643.404 | 1 | measured | 0 |
 | `research/receipts/xcii708-rsa-compact-certificate-plan.md` | v0.5.6..HEAD | 34 | 765.162 | 240.020 | 3 | measured | 0 |
 | `research/receipts/xcii709-oom-editor-scope-cargo-guard.md` | v0.5.6..HEAD | 2 | 18.544 | 18.417 | 0 | measured | 0 |
+| `research/receipts/xcii710-constant-time-loop-select.md` | v0.5.6..HEAD | 36 | 674.116 | 100.081 | 4 | measured | 0 |
 
 Skipped marker blocks (never treated as measurements):
 
@@ -272,7 +274,7 @@ Applied footer corrections:
 | `construction_records_missing_exposure_class` | 1 |
 | `historical_session_time_note` | tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b). |
 | `new_mathematical_primitives_note` | Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists. |
-| `receipts_with_measured_footer` | 38 |
+| `receipts_with_measured_footer` | 39 |
 | `skipped_marker_blocks` | 2 |
 | `windows_total` | 9 |
 | `windows_with_construction_linked_measured_receipt` | ["v0.5.4..v0.5.5", "v0.5.5..v0.5.6"] |
