@@ -24261,18 +24261,22 @@ often; no human proofs.
   tools 66/66. Proof tree locked/exposure 0. Receipt
   `research/receipts/xcii698-oom-incident-and-guard.md`.
 
-- [ ] **T11.112.2 (P0) Extract unguarded Montgomery proof operations into typed
-  reusable primitives.** The ~683 added lines around
-  `MontReductionPlan::unguarded`, `MONT_UNGUARDED_MASK_TACTIC` and
-  `MONT_UNGUARDED_CONDITIONAL_TACTIC` in `src/tools/emit.rs` embed reusable
-  mathematics: mask identity `val(x & (-b)) = val(x)*b` for `b in {0,1}`,
-  conditional selection, weighted carry-chain reconstruction, expression
-  normalisation, correction-bound derivation. Extract them into typed,
-  proof-producing first-class operators with tests, no task/modulus/register
-  literal keys; preserve all emitted answers byte-identically (30/30 baseline,
-  deamont answers) and existing ledger; refresh derived census identity-only if
-  source changes. *Acceptance:* typed primitives + tests + byte-identical
-  emissions + receipt; no claim of new coverage.
+- [x] **T11.112.2 (P0) Extract unguarded Montgomery proof operations into typed
+  reusable primitives.** Done XCII.700: new
+  `src/tools/arith_derive/mont_unguarded_primitives.rs` (2,535 lines; 74 named
+  primitives — 66 Reusable / 8 TacticGlue — `MontUnguardedClass`, typed
+  `MontUnguardedPrimitive`/`MontUnguardedRecipe` 59 mask + 26 conditional steps,
+  `MontUnguardedBindings::from_decoded`), covering mask identity
+  `val(x & (-b)) = val(x)*b`, conditional selection, weighted carry-chain
+  reconstruction, expression normalisation, correction-bound and
+  quotient/congruence closure. `emit.rs` assembles both unguarded closes from
+  the typed recipes (`-701/+82` lines); module tests 11/11, emit tests 25/25,
+  `tools_arith_derive` 186/186, clippy rc=0, full Rust suite 2,560 passed / 0
+  failed / 9 ignored, Python 122/122. Deamont answers byte-identical
+  (`45fb3622…`/7,323 B, `2a78216c…`/25,817 B, `acab67c3…`/25,821 B), 30/30
+  baseline `diff=0`; census identity-only (279 rows, matches 233/46); proof
+  tree locked/exposure 0. Receipt
+  `research/receipts/xcii700-mont-unguarded-primitives.md`. No coverage claim.
 
 - [ ] **T11.112.3 (P0) Two complementary protected evaluation populations.**
   Design/preregister two distinct evaluation populations: (A) supported

@@ -47,7 +47,7 @@
     {
       "kind": "other",
       "path": "src/tools/emit.rs",
-      "sha256": "49ab2aa5537f38a2c967f2ea4c7b1b94234fab6f3b9832ba78265ee40a251965",
+      "sha256": "d2fe0861317dc218fd85f653416f6a060c55a5e2da005e42807980d216a4411d",
       "role": "the general decoded x86 Montgomery-reduction constructor including the XCII.681 unguarded mask/carry and conditional-select closes (no task-id or modulus-literal branch)"
     },
     {

@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `673f994d4e55183db13506e32e70bab7ed6fdde0aadf92fd28f130b2c7171acf` (128 rows); x86 `e006506a6c4d88c45ae73d77f8ba5ec22f2b5fd06371716ad4284622560229e2` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `ac67529c6bab2a409ca3e22f330351a9a2434cc0`; emitter_source_sha256 `c6b1410ed58b67e3554c9eafef1ddf2dcfc15ef841e589b1748e76c836db0924` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `51a2ffba850d68aed5592dfd8f22636c0af937311aa73c8802998901fa771771` (128 rows); x86 `c0d51b729bc61cf7a04f6341d83636fc4c65784a76ff3e7855eedbeaac05a0ed` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `bbb32ff9af4deef9ebf2d44105fe04e9357280b5`; emitter_source_sha256 `f3c47d7f640748dea3debde41a1d476cb1857ec56dc91d18c5793c90c7c9dbc3` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1914 open items in `TODO.md` (93 in review-intake sections; 7 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1913 open items in `TODO.md` (92 in review-intake sections; 6 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -91,7 +91,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
-| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 7 | 2 | 4 | 0 | 0 | 7 |
+| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 6 | 1 | 4 | 0 | 0 | 6 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -102,10 +102,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)
-
-- **T11.112.2 (P0; [ ] todo)** Extract unguarded Montgomery proof operations into typed reusable primitives. The ~683 added lines around `MontReductionPlan::unguarded`, `MONT_UNGUARDED_MASK_TACTIC` and `MONT_UNGUARDED_CONDITIONAL_TACTIC` in `src/tools/emit.rs` embed reusable mathematics: mask identity `val(x & (-b)) = val(x)*b` for `b in {0,1}`, conditional selection, weighted carry-chain reconstruction, expression normalisation, correction-bound derivation. Extract them into typed, proof-producing first-class operators with tests, no task/modulus/register literal keys; preserve all emitted answers byte-identically (30/30 baseline, deamont answers) and existing ledger; refresh derived census identity-only if source changes
-  - **Acceptance:** typed primitives + tests + byte-identical emissions + receipt; no claim of new coverage.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.112.3 (P0; [ ] todo)** Two complementary protected evaluation populations. Design/preregister two distinct evaluation populations: (A) supported specification shapes (reliability/implementation generalisation) and (B) previously unsupported shapes (mathematical discovery/algorithmic generalisation), preserving the remaining 33 protected reserve tasks and the shape-tested rule. Do not spend reserve ids until a kernel-checked same-shape witness exists; record the design and exact selection policy
   - **Acceptance:** design/preregistration document/script with tests; no spend without witnesses; honest limits.
