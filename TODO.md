@@ -24565,26 +24565,19 @@ with every heavy command capped, human proofs denied, and every push made to
 Gitea/Bitbucket then fast-forwarded to the HF Xet mirror.  No item may be
 marked done without a receipt and, where applicable, kernel/evaluator evidence.
 
-- [ ] **T11.114.1 (P0) Private-corpus forward Montgomery conversion (`tomont`)
-  constructor and Population A same-shape witness.** The 33 remaining reserve
-  targets are all in Population B (previously unsupported shapes); none is
-  spendable.  Build private/development-corpus `tomont` routine(s) from
-  committed synthetic sources using the `tools/dev_corpus_mont.py` and
-  `research/dev-corpus/mont/` conventions, without reading or touching any
-  benchmark proof.  Implement a generic decoded constructor for the forward
-  Montgomery conversion shape `z = (R * a) MOD p` (the three reserve queries
-  are `arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`,
-  `arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT`, and
-  `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`).  Kernel-check the private
-  routine(s) sequentially via `tools/sealed_capture.sh` under the required cap
-  and record the actual verdict.  Extend the reserve-population tooling so a
-  same-shape private-corpus kernel witness makes those three ids eligible in
-  Population A without spending them or reading benchmark proofs.  Report
-  honest eligibility counts; do not update coverage without sanctioned
-  admission.  *Acceptance:* typed generic route, private-corpus object/kernel
-  receipt with `hyps=0` verdict (or named blocker), updated witness registry
-  and tests, receipt, TODO mark, canonical commits pushed to Gitea/Bitbucket
-  and mirrored to HF.
+- [x] **T11.114.1 (P0) Private-corpus forward Montgomery conversion (`tomont`)
+  constructor and Population A same-shape witness.** Implemented the private
+  synthetic `tomont` corpus (`tools/dev_corpus_tomont.py`,
+  `research/dev-corpus/tomont/`; ARM widths 6/9 and x86 width 6), kernel-checked
+  all three private routines sequentially under 8G/900s caps (`hyp=0 frees=0`,
+  verdicts in receipt), added the typed generic
+  `Conclusion::NatForwardMont` parser and `BRIDGE_FWD_MONT_REF_TAC` route
+  (`tools/bridge_fwd_mont.ml`), recorded the three private witnesses in
+  `research/axis-a/reserve-shape-witnesses.json`, and added the frozen-v1-safe
+  deterministic `research/sealed/reserve-populations-v2.json` preregistration
+  (A=3 tomont ids, B=30, no spend; v1 registry unchanged). Full refreeze and
+  identity checks recorded. Receipt
+  `research/receipts/xcii715-tomont-private-witness.md`.
 
 - [ ] **T11.114.2 (P1) Private-corpus constant multiply mod (`cmul`) constructor
   and same-shape witness.** Build private synthetic fixed-width `cmul`

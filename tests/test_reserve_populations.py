@@ -581,6 +581,88 @@ class ReservePopulationFixtureTests(unittest.TestCase):
         self.assertIn("human_proof_consulted", reason)
 
 
+class ReservePopulationV2Tests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.fixture = Fixture(self.root)
+        self.v2_path = self.root / "research/sealed/reserve-populations-v2.json"
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def write_v2(self, preserve_existing: bool = False) -> dict:
+        existing = None
+        if preserve_existing and self.v2_path.is_file():
+            existing = json.loads(self.v2_path.read_text(encoding="utf-8"))
+        doc = rp.build_registry_v2(self.root, existing=existing)
+        self.v2_path.write_text(rp.canonical_text(doc), encoding="utf-8")
+        return doc
+
+    def test_v2_is_versioned_witness_backed_and_checks_without_spend(self) -> None:
+        # v1 stays frozen and byte-identical while v2 is a new preregistration.
+        v1 = self.fixture.build_and_write()
+        v1_bytes = self.fixture.registry_path.read_bytes()
+        witness = self.fixture.make_witness("shape_alpha", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness]})
+        doc = self.write_v2()
+        self.assertEqual(doc["schema"], rp.SCHEMA_V2)
+        self.assertEqual(doc["protocol_version"], "reserve-populations/v2")
+        self.assertEqual(doc["counts"]["total"], 33)
+        self.assertEqual(doc["counts"]["assigned_A"], 5)
+        self.assertEqual(doc["counts"]["assigned_B"], 28)
+        self.assertEqual(doc["counts"]["eligible_A"], 5)
+        self.assertEqual(doc["counts"]["eligible_B"], 0)
+        self.assertEqual(doc["counts"]["reserve_spent_this_operation"], 0)
+        expected_a = sorted(self.fixture.tasks[:5])
+        self.assertEqual(doc["partition"]["A"], expected_a)
+        self.assertEqual(self.fixture.registry_path.read_bytes(), v1_bytes)
+        checked = rp.verify_registry(self.root, self.v2_path)
+        self.assertEqual(checked["counts"]["eligible_A"], 5)
+        watched = [
+            self.fixture.reserve_path,
+            self.fixture.spent_path,
+            self.fixture.witnesses_path,
+            self.fixture.classification_path,
+            self.fixture.registry_path,
+            self.v2_path,
+        ]
+        before = {path: sha256_file(path) for path in watched}
+        selected = rp.select_population("A", root=self.root, registry_path=self.v2_path)
+        self.assertEqual(selected["eligible_ids_sorted"], expected_a)
+        self.assertEqual(selected["selected_task_ids"], expected_a[:4])
+        self.assertTrue(selected["spend_permitted"])
+        self.assertFalse(selected["spent"])
+        self.assertEqual({path: sha256_file(path) for path in watched}, before)
+        # A deterministic second v2 write reproduces byte-identical bytes.
+        self.write_v2(preserve_existing=True)
+        self.assertEqual(self.v2_path.read_text(encoding="utf-8"), rp.canonical_text(doc))
+
+    def test_v2_rejects_source_drift_and_unknown_schema(self) -> None:
+        witness = self.fixture.make_witness("shape_alpha", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness]})
+        self.write_v2()
+        rp.verify_registry(self.root, self.v2_path)
+        # Witness table changes after v2 freeze -> deterministic recomputation
+        # cannot match the frozen bytes; check fails closed.
+        other = self.fixture.make_witness("shape_beta", source_class="exposed")
+        self.fixture.write_witnesses({"shape_alpha": [witness], "shape_beta": [other]})
+        with self.assertRaises(rp.PopulationError):
+            rp.verify_registry(self.root, self.v2_path)
+        # A v1 path cannot be silently overwritten as v2.
+        self.fixture.registry_path.write_text(rp.canonical_text(self.fixture.build_and_write()), encoding="utf-8")
+        rc = rp.main(["--root", str(self.root), "--write", "--schema-version", "v2",
+                      "--registry", str(self.fixture.registry_path)])
+        self.assertEqual(rc, 1)
+        # An unknown schema in a registry file is refused, not silently rewritten.
+        bad = json.loads(self.v2_path.read_text(encoding="utf-8"))
+        bad["schema"] = "tekmerion.reserve-populations/v9"
+        self.v2_path.write_text(rp.canonical_text(bad), encoding="utf-8")
+        self.assertEqual(
+            rp.main(["--root", str(self.root), "--check", "--registry", str(self.v2_path)]), 1
+        )
+
+
 class CommittedReservePopulationTests(unittest.TestCase):
     def test_committed_registry_preserves_33_with_no_spend(self) -> None:
         reserve = json.loads(
@@ -605,6 +687,67 @@ class CommittedReservePopulationTests(unittest.TestCase):
         self.assertFalse(selected_a["spend_permitted"])
         with self.assertRaises(rp.SelectionRefused):
             rp.select_population("B", root=ROOT)
+
+    def test_committed_v2_registry_makes_three_tomont_ids_a_eligible_no_spend(self) -> None:
+        v1_path = ROOT / "research/sealed/reserve-populations.json"
+        v2_path = ROOT / "research/sealed/reserve-populations-v2.json"
+        self.assertTrue(v2_path.is_file())
+        v1_sha = sha256_file(v1_path)
+        v1 = json.loads(v1_path.read_text(encoding="utf-8"))
+        self.assertEqual(v1["schema"], rp.SCHEMA)
+        self.assertEqual(v1["counts"]["assigned_A"], 0)
+        self.assertEqual(v1["counts"]["assigned_B"], 33)
+        v2 = json.loads(v2_path.read_text(encoding="utf-8"))
+        self.assertEqual(v2["schema"], rp.SCHEMA_V2)
+        expected_a = sorted(
+            [
+                "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+                "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+                "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+            ]
+        )
+        self.assertEqual(v2["partition"]["A"], expected_a)
+        self.assertEqual(v2["counts"]["assigned_A"], 3)
+        self.assertEqual(v2["counts"]["assigned_B"], 30)
+        self.assertEqual(v2["counts"]["eligible_A"], 3)
+        self.assertEqual(v2["counts"]["eligible_B"], 0)
+        self.assertEqual(v2["counts"]["reserve_spent_this_operation"], 0)
+        self.assertFalse(v2["spend"]["reserve_spent"])
+        self.assertEqual(v2["spend"]["spent_this_operation"], 0)
+        for row in v2["rows"]:
+            if row["task"] in expected_a:
+                self.assertEqual(row["assigned_population"], "A")
+                self.assertTrue(row["eligibility"]["eligible"])
+                self.assertEqual(row["query_shape_class"], "forward_montgomery_conversion")
+            else:
+                self.assertEqual(row["assigned_population"], "B")
+                self.assertFalse(row["eligibility"]["eligible"])
+        checked = rp.verify_registry(ROOT, v2_path)
+        self.assertEqual(checked["counts"]["eligible_A"], 3)
+        watched = [
+            ROOT / "research/axis-a/sealed-reserve.json",
+            ROOT / "research/axis-a/sealed-reserve-spent.json",
+            ROOT / "research/axis-a/reserve-shape-witnesses.json",
+            ROOT / "research/experiments/xcii678/reserve-classification.json",
+            v1_path,
+            v2_path,
+        ]
+        before = {path: sha256_file(path) for path in watched}
+        selected = rp.select_population(
+            "A", root=ROOT, registry_path=v2_path
+        )
+        self.assertEqual(selected["eligible_ids_sorted"], expected_a)
+        # Three ids are below the cap of four; select mode still never spends.
+        self.assertEqual(selected["selected_task_ids"], expected_a)
+        self.assertFalse(selected["spent"])
+        self.assertEqual({path: sha256_file(path) for path in watched}, before)
+        self.assertEqual(sha256_file(v1_path), v1_sha)
+        self.assertEqual(sha256_file(v1_path), "3a891e75e509085c7819726b149a051100e027141abe7381dc9902c813fb0329")
+        spent = json.loads(
+            (ROOT / "research/axis-a/sealed-reserve-spent.json").read_text(encoding="utf-8")
+        )
+        for task in expected_a:
+            self.assertNotIn(task, spent["spent"])
 
 
 if __name__ == "__main__":
