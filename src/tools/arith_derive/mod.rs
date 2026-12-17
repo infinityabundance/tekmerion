@@ -49,6 +49,7 @@
 mod ablation;
 mod accumulator;
 mod branch;
+mod carry_graph;
 mod certification;
 mod check;
 mod cmadd;
@@ -105,6 +106,7 @@ mod weighted_sum;
 pub use ablation::*;
 pub use accumulator::*;
 pub use branch::*;
+pub use carry_graph::*;
 pub use certification::*;
 pub use check::*;
 pub use cmadd::{

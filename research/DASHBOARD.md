@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `4e6a3ffadb23fc746b60267fa8930b3e2b5661744f946937db6989f95aab987b` (128 rows); x86 `3d1179584712f43e342cb8dbdcc8591a0d6357617177da6edb4d6aa581b68b5d` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `c9d9572e3a3db0d9ea43a86dd272acb5c439cada`; emitter_source_sha256 `03fdfebfe49df37e5a50ef1af395672bc2d7546f86eac131db190f59424cc926` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `94598bf7417aa55dc3d5ddb036de95cd0432111de94e21d097e1d68676919b56` (128 rows); x86 `0bd6b0bd771736e0bf25fa68907494e3232d189e4aed1aa104286e7c0fb3c723` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `04a9bed5e7f361adc1ed63548f43817eeca85c94`; emitter_source_sha256 `a701f1ea76d2ae5e1c9e5df0331284cf53a6a5238517c29c0e07f98eadfbef56` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1909 open items in `TODO.md` (88 in review-intake sections; 2 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1908 open items in `TODO.md` (87 in review-intake sections; 1 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -91,7 +91,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
-| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 2 | 0 | 1 | 0 | 0 | 2 |
+| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 1 | 0 | 0 | 0 | 0 | 1 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -99,12 +99,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 - **T11.111.7 (P0; [ ] todo)** Residual executable-refinement code-to-model and G3. Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret or verified-translate `src/native/logic.rs` evaluator against the Lean model in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3 obligations (byte/text encoding, certificate/LRAT grammar, premise order, bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime trust, I/O/statement binding, name/parser refinement, full Rust checker refinement)
   - **Acceptance:** a machine-checked refinement theorem with strictly fewer named assumptions, no sorry/extra axioms, receipt; no unconditional claim until all gaps close.
-  - **Latest progress:** None recorded in the open item.
-
-#### T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)
-
-- **T11.112.8 (P1; [ ] todo)** `lg`/`adx` independent carry-chain dependency graph. The review's next Montgomery target: represent `ADCX`/`ADOX` independent carry chains through a certified arithmetic dependency graph, combine contributions only after each chain is certified, and apply to the remaining x86 `lg`/`adx` reduction family; also transfer newly extracted primitives to ARM constructors rather than growing separate libraries
-  - **Acceptance:** typed graph/obligations with tests and at least one concrete decoded/development instance or exact named blocker; no unsupported coverage claim.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships

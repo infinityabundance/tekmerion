@@ -393,8 +393,10 @@ fn modeled(mnemonic: &str) -> Option<FlagModel> {
         // Explicit carry-flag stores.
         "stc" | "clc" => FlagModel::new(None, CF_ZERO),
         "cmc" => FlagModel::new(None, CF_WRITTEN),
-        // Pure moves and address arithmetic: no flags.
-        "mov" | "movzx" | "movsx" | "movsxd" | "lea" => FlagModel::none(),
+        // Pure moves and address arithmetic: no flags.  `movabs` is the
+        // 64-bit immediate move form of `mov`; `not` writes its destination but
+        // leaves every status flag unchanged.
+        "mov" | "movabs" | "movzx" | "movsx" | "movsxd" | "lea" | "not" => FlagModel::none(),
         "push" | "pop" => FlagModel::none(),
         // Sign extension into RDX/RAX: no flags.
         "cdq" | "cqo" | "cwd" | "cdqe" | "cwde" | "cbw" => FlagModel::none(),

@@ -1,0 +1,54 @@
+
+.bench/s2n-bignum/x86/p256/bignum_demont_p256.o:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <bignum_demont_p256>:
+   0:	endbr64
+   4:	push   rbx
+   5:	mov    r8,QWORD PTR [rsi]
+   8:	mov    r9,QWORD PTR [rsi+0x8]
+   c:	mov    r10,QWORD PTR [rsi+0x10]
+  10:	mov    r11,QWORD PTR [rsi+0x18]
+  14:	xor    rbx,rbx
+  17:	xor    rsi,rsi
+  1a:	movabs rdx,0x100000000
+  24:	mulx   rcx,rax,r8
+  29:	adcx   r9,rax
+  2f:	adox   r10,rcx
+  35:	mulx   rcx,rax,r9
+  3a:	adcx   r10,rax
+  40:	adox   r11,rcx
+  46:	movabs rdx,0xffffffff00000001
+  50:	mulx   rcx,rax,r8
+  55:	adcx   r11,rax
+  5b:	adox   rbx,rcx
+  61:	mulx   rcx,rax,r9
+  66:	adcx   rbx,rax
+  6c:	adox   rsi,rcx
+  72:	mov    r8d,0x0
+  78:	adcx   rsi,r8
+  7e:	xor    r9,r9
+  81:	movabs rdx,0x100000000
+  8b:	mulx   rcx,rax,r10
+  90:	adcx   r11,rax
+  96:	adox   rbx,rcx
+  9c:	mulx   rcx,rax,r11
+  a1:	adcx   rbx,rax
+  a7:	adox   rsi,rcx
+  ad:	movabs rdx,0xffffffff00000001
+  b7:	mulx   rcx,rax,r10
+  bc:	adcx   rsi,rax
+  c2:	adox   r8,rcx
+  c8:	mulx   rcx,rax,r11
+  cd:	adcx   r8,rax
+  d3:	adox   r9,rcx
+  d9:	mov    r10d,0x0
+  df:	adcx   r9,r10
+  e5:	mov    QWORD PTR [rdi],rbx
+  e8:	mov    QWORD PTR [rdi+0x8],rsi
+  ec:	mov    QWORD PTR [rdi+0x10],r8
+  f0:	mov    QWORD PTR [rdi+0x18],r9
+  f4:	pop    rbx
+  f5:	ret

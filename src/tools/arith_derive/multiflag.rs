@@ -327,7 +327,7 @@ pub fn lift_flag_chains(body: &[Step]) -> Result<FlagLift, FlagRefusal> {
                 });
                 continue;
             }
-            "mov" => {
+            "mov" | "movabs" => {
                 let Some(destination) = step.operands.first() else {
                     return Err(FlagRefusal::UnsupportedShape { instruction });
                 };

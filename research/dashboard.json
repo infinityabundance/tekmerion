@@ -301,31 +301,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "c9d9572e3a3db0d9ea43a86dd272acb5c439cada": 279
+      "04a9bed5e7f361adc1ed63548f43817eeca85c94": 279
     },
     "emission_path": {
       "standard": 279
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "4e6a3ffadb23fc746b60267fa8930b3e2b5661744f946937db6989f95aab987b",
+        "emitter_sha256": "94598bf7417aa55dc3d5ddb036de95cd0432111de94e21d097e1d68676919b56",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "3d1179584712f43e342cb8dbdcc8591a0d6357617177da6edb4d6aa581b68b5d",
+        "emitter_sha256": "0bd6b0bd771736e0bf25fa68907494e3232d189e4aed1aa104286e7c0fb3c723",
         "rows": 151
       }
     },
     "emitter_bytes_sha256": {
-      "3d1179584712f43e342cb8dbdcc8591a0d6357617177da6edb4d6aa581b68b5d": 151,
-      "4e6a3ffadb23fc746b60267fa8930b3e2b5661744f946937db6989f95aab987b": 128
+      "0bd6b0bd771736e0bf25fa68907494e3232d189e4aed1aa104286e7c0fb3c723": 151,
+      "94598bf7417aa55dc3d5ddb036de95cd0432111de94e21d097e1d68676919b56": 128
     },
     "emitter_sha256": {
-      "3d1179584712f43e342cb8dbdcc8591a0d6357617177da6edb4d6aa581b68b5d": 151,
-      "4e6a3ffadb23fc746b60267fa8930b3e2b5661744f946937db6989f95aab987b": 128
+      "0bd6b0bd771736e0bf25fa68907494e3232d189e4aed1aa104286e7c0fb3c723": 151,
+      "94598bf7417aa55dc3d5ddb036de95cd0432111de94e21d097e1d68676919b56": 128
     },
     "emitter_source_sha256": {
-      "03fdfebfe49df37e5a50ef1af395672bc2d7546f86eac131db190f59424cc926": 279
+      "a701f1ea76d2ae5e1c9e5df0331284cf53a6a5238517c29c0e07f98eadfbef56": 279
     },
     "matches": {
       "no": 46,
@@ -577,18 +577,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Residual executable-refinement code-to-model and G3. Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret or verified-translate `src/native/logic.rs` evaluator against the Lean model in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3 obligations (byte/text encoding, certificate/LRAT grammar, premise order, bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime trust, I/O/statement binding, name/parser refinement, full Rust checker refinement)"
-      },
-      {
-        "acceptance": "typed graph/obligations with tests and at least one concrete decoded/development instance or exact named blocker; no unsupported coverage claim.",
-        "id": "T11.112.8",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "`lg`/`adx` independent carry-chain dependency graph. The review's next Montgomery target: represent `ADCX`/`ADOX` independent carry chains through a certified arithmetic dependency graph, combine contributions only after each chain is certified, and apply to the remaining x86 `lg`/`adx` reduction family; also transfer newly extracted primitives to ARM constructors rather than growing separate libraries"
       }
     ],
     "current_window": [
@@ -810,13 +798,13 @@
         "blocked": 0,
         "heading": "T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)",
         "in_progress": 0,
-        "open": 2,
+        "open": 1,
         "p0": 0,
-        "p1": 1,
-        "todo": 2
+        "p1": 0,
+        "todo": 1
       }
     ],
-    "open_items_in_review_intakes": 88,
+    "open_items_in_review_intakes": 87,
     "priority_ordering": {
       "items": [
         {
@@ -921,6 +909,6 @@
     },
     "source": "TODO.md",
     "total_items": 3307,
-    "total_open_items": 1909
+    "total_open_items": 1908
   }
 }

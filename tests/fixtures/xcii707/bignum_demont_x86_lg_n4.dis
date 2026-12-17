@@ -1,0 +1,52 @@
+
+research/dev-corpus/mont/bignum_demont_x86_lg_n4.o:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <bignum_demont_x86_lg_n4>:
+   0:	endbr64
+   4:	push   rbp
+   5:	mov    r8,QWORD PTR [rsi]
+   8:	mov    r9,QWORD PTR [rsi+0x8]
+   c:	mov    r10,QWORD PTR [rsi+0x10]
+  10:	mov    r11,QWORD PTR [rsi+0x18]
+  14:	movabs rsi,0x161f9add38e38e39
+  1e:	movabs rbp,0x100000009
+  28:	xor    rcx,rcx
+  2b:	mov    rax,r8
+  2e:	imul   rax,rsi
+  32:	mov    r8,rax
+  35:	mul    rbp
+  38:	neg    rcx
+  3b:	sbb    r9,rdx
+  3e:	sbb    rcx,rcx
+  41:	mov    rax,r9
+  44:	imul   rax,rsi
+  48:	mov    r9,rax
+  4b:	mul    rbp
+  4e:	neg    rcx
+  51:	sbb    r10,rdx
+  54:	sbb    rcx,rcx
+  57:	mov    rax,r10
+  5a:	imul   rax,rsi
+  5e:	mov    r10,rax
+  61:	mul    rbp
+  64:	neg    rcx
+  67:	sbb    r11,rdx
+  6a:	sbb    rcx,rcx
+  6d:	mov    rax,r11
+  70:	imul   rax,rsi
+  74:	mov    r11,rax
+  77:	mul    rbp
+  7a:	neg    rcx
+  7d:	sbb    r8,rdx
+  80:	sbb    r9,0x0
+  84:	sbb    r10,0x0
+  88:	sbb    r11,0x0
+  8c:	mov    QWORD PTR [rdi],r8
+  8f:	mov    QWORD PTR [rdi+0x8],r9
+  93:	mov    QWORD PTR [rdi+0x10],r10
+  97:	mov    QWORD PTR [rdi+0x18],r11
+  9b:	pop    rbp
+  9c:	ret

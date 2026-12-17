@@ -1,0 +1,32 @@
+
+research/dev-corpus/mont/bignum_demont_dev_n4.o:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+0000000000000000 <bignum_demont_dev_n4>:
+       0:      	ldp	x2, x3, [x1]
+       4:      	ldp	x4, x5, [x1, #0x10]
+       8:      	mov	x7, #0x8e39             // =36409
+       c:      	movk	x7, #0x38e3, lsl #16
+      10:      	movk	x7, #0x9add, lsl #32
+      14:      	movk	x7, #0x161f, lsl #48
+      18:      	mov	x8, #0x9                // =9
+      1c:      	orr	x8, x8, #0x100000000
+      20:      	mul	x2, x7, x2
+      24:      	umulh	x6, x2, x8
+      28:      	subs	x3, x3, x6
+      2c:      	mul	x3, x7, x3
+      30:      	umulh	x6, x3, x8
+      34:      	sbcs	x4, x4, x6
+      38:      	mul	x4, x7, x4
+      3c:      	umulh	x6, x4, x8
+      40:      	sbcs	x5, x5, x6
+      44:      	mul	x5, x7, x5
+      48:      	umulh	x6, x5, x8
+      4c:      	sbcs	x2, x2, x6
+      50:      	sbcs	x3, x3, xzr
+      54:      	sbcs	x4, x4, xzr
+      58:      	sbc	x5, x5, xzr
+      5c:      	stp	x2, x3, [x0]
+      60:      	stp	x4, x5, [x0, #0x10]
+      64:      	ret

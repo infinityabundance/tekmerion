@@ -24390,7 +24390,7 @@ often; no human proofs.
   human policy choice on the historical blob (canonical rewrite or HF
   exemption); direct sync remains blocked by preflight while it is reachable.
 
-- [ ] **T11.112.8 (P1) `lg`/`adx` independent carry-chain dependency graph.**
+- [x] **T11.112.8 (P1) `lg`/`adx` independent carry-chain dependency graph.**
   The review's next Montgomery target: represent `ADCX`/`ADOX` independent carry
   chains through a certified arithmetic dependency graph, combine contributions
   only after each chain is certified, and apply to the remaining x86 `lg`/`adx`
@@ -24398,6 +24398,23 @@ often; no human proofs.
   rather than growing separate libraries. *Acceptance:* typed graph/obligations
   with tests and at least one concrete decoded/development instance or exact
   named blocker; no unsupported coverage claim.
+  **Done XCII.707** (`research/receipts/xcii707-adx-carry-graph.md`;
+  experiment `research/experiments/xcii707/decoded-report.txt`): new
+  architecture-neutral `src/tools/arith_derive/carry_graph.rs` models typed
+  value/product/segment nodes, per-flag reaching versions and instruction
+  provenance, explicit `ChainState`/`ChainCertificate`/obligation rendering,
+  and combine refusing uncertified/clobbered/width-mismatched/missing-or-reused
+  destination chains; x86 adapter uses `lift_flag_chains` + authoritative
+  `x86_flag_model`, ARM adapter consumes the same certificate layer through
+  `derive::default_semantics` (no ARM-only copy). Concrete decoded evidence:
+  p256 demont (46 instructions, 8 `mulx`, 10 `adcx`, 8 `adox`) certifies 2 CF + 2 OF
+  chains and combines block-1 CF+OF into 4 exact `compose_flag_pair` links; ARM dev
+  n4 certifies one 7-segment carry chain. Named blockers for the remaining family:
+  dev `adx` has 4 `adcx` / 0 `adox` (single CF chain, so dual-chain
+  `classify_mulx_dual_carry` still refuses), `lg` has `imul`/`mul`/`sbb` with no
+  `mulx`/ADX chain, and the ARM constructor's guarded close has no unguarded
+  Montgomery instance to validate a production switch. Refreeze/identity evidence
+  re-run per XCII.702; no coverage or kernel-proof claim.
 
 - [ ] **T11.112.9 (P2) Structural certificate for RSA-sized widths and compiler
   bloat control.** Record the rising local exponent (3.9 between widths 8–9)
