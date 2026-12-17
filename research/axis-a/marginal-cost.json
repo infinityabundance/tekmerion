@@ -7154,7 +7154,7 @@
     },
     "path": "research/axis-a/current-emission.csv",
     "rows": 279,
-    "sha256": "a3c19e7b9dba46665a0e0e44b813eef1afaf052b8f9a74abb92d78879c098fff",
+    "sha256": "4ef606350d7d494c7dfa05bd2618fb64f4f15d597488c03adfb0c73d602b4370",
     "tasks_equal_accepted_set": true
   },
   "current_summary": {
@@ -7316,7 +7316,7 @@
         "hand-choices-ledger",
         "hand-choices-ledger-snapshot"
       ],
-      "sha256": "8689fb48c188064c22b6e5a231b17bb1a2ce9aa2b040c755a0b282b3a96729bb"
+      "sha256": "64a1bfc76e9b0574f3759eae938af20c989c1992d56869ece1650211cc5a93b7"
     },
     {
       "commit": null,
@@ -7326,7 +7326,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "5588fa673e92915633be3bae56105dc036c6ebe6b41a398f097dda7c6d2dc0f2"
+      "sha256": "21c1055d61a6108aa602f1177349f718efcd486748c90b8ccd50b59bb4dc9fd3"
     },
     {
       "commit": null,
@@ -7336,7 +7336,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "d9d6b62423b0309860647fc587cc0a555d532d0eabd320ef5b8e668dbf7f3cd5"
+      "sha256": "af540d07b840cc5bfa2038d64edb8d13889a3734e5717d6a615f31c28e322d3f"
     },
     {
       "commit": null,
@@ -7346,7 +7346,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "471325d97981a1d722a19e78a1a7a3aca2631e74aa24c618073509aad55acc96"
+      "sha256": "4e4c5378e76b1fe521b27a55be5259740333010712eafaf6d1261b99cbf50f9b"
     },
     {
       "commit": null,
@@ -7356,7 +7356,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "9eb95d335c1329ee30e6c8203f0a83c47e65bd9debaa66f71123fabc14aa3db5"
+      "sha256": "bb89775124a3e18402047d64301fc5e1e4c08aade8dfeb4f36184bdc3159c600"
     },
     {
       "commit": null,
@@ -7366,7 +7366,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "0eefe40a3a974092ac20152e8992a06b951f2e003b1c378cd798543b095a82c3"
+      "sha256": "b053b7fa2207d5521852ef9e369835a73cf6215327f40750b9081c7a7162a830"
     },
     {
       "commit": null,
@@ -7376,7 +7376,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "09835c10596332e8a4781f12d49211f46000509790ba6b86503e21d429ac2556"
+      "sha256": "313dc79d4ed8d659321a62fc079720c73002b5613d542d7b7cb7cdcedca96cf3"
     },
     {
       "commit": null,
@@ -7404,7 +7404,7 @@
       "roles": [
         "current-emission-census"
       ],
-      "sha256": "a3c19e7b9dba46665a0e0e44b813eef1afaf052b8f9a74abb92d78879c098fff"
+      "sha256": "4ef606350d7d494c7dfa05bd2618fb64f4f15d597488c03adfb0c73d602b4370"
     },
     {
       "commit": null,

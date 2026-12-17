@@ -425,10 +425,12 @@ cap.sh: group=596389 rc=0 sampled_group_peak_rss_kb=186688 max_process_vmhwm_kb=
 includes the open-item text; sizes 25,378 / 42,680 bytes, check OK).
 `python3 tools/marginal_cost.py` printed unchanged counts
 (`accepted=279/898 windows=9 measured_receipts=33 measured_kernel_sessions=2195 measured_elapsed_s=93690.011 construction_linked_rows=5 unmeasured_rows=274 construction_records=7`)
-and `--check` reported `check=ok`; its only diff against committed HEAD is the
-`current-emission.csv` hash (the receipt changed no counts), and it is committed
-as a separate derived-output commit. `python3 tools/receipt_lint.py` reported
-`0 offender(s), 12 corrected receipt(s)`. Final validation commands:
+and `--check` reported `check=ok`; because `marginal_cost` hashes committed HEAD
+content, it was regenerated after the main commit and committed separately
+(its output now records the new committed `current-emission.csv` and the
+refreshed construction-record/hand-choices hashes; counts are unchanged).
+`python3 tools/receipt_lint.py` reported `0 offender(s), 12 corrected receipt(s)`.
+Final validation commands:
 
 ```text
 $ python3 tools/marginal_cost.py --check
