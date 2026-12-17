@@ -8,12 +8,19 @@ This is a **development/reference interface** over existing assurance tools:
 * ``dev/failure_store/store.py`` — content-addressed failure evidence;
 * ``research/axis-a/supersessions.json`` + ``tools/supersession.py`` —
   machine-readable evidence supersession (a status record, not new evidence);
-* ``research/axis-a/coverage-summary.json`` — the read-only coverage census.
+* ``research/axis-a/coverage-summary.json`` — the read-only coverage census;
+* ``target/debug/refcheck`` — the shipped native certificate checker;
+* ``target/debug/adjudicate`` — the shipped verdict adjudicator;
+* ``target/debug/cegis`` — the existing N2 CEGIS exact-certificate-synthesis
+  pilot over fixed submitted helper-lemma goals;
+* ``target/debug/obligations`` — the shipped obligations registry summary.
 
-It is **not** a production server, not a network service, and not a new
-authority.  Every operation is read-only and idempotent.  A response can carry a
-*residual* and a *suggestion*, but a suggestion is labelled ``suggestion`` and
-is never ``admitted`` or ``checked``.
+It is **not** a production server, not a network service, not a live
+mathematical reasoning service, and not a new authority.  Every operation is
+read-only and idempotent.  A response can carry a *residual* and a *suggestion*,
+but a suggestion is labelled ``suggestion`` and is never ``admitted`` or
+``checked``.  ``certificate.synthesize`` exposes only the existing deterministic
+N2 CEGIS pilot over fixed submitted goals; it is not arbitrary theorem proving.
 
 Operations
 ----------
@@ -26,12 +33,19 @@ Operations
     failure.negative
     withholding.status
     coverage.summary
+    proof.check --cert FILE
+    proof.adjudicate --answer FILE --transcript FILE --exit-code N \
+        --theorem NAME --conclusion-sha256 HEX --object-sha256 HEX \
+        [--answer-digest HEX] [--source TASK]
+    certificate.synthesize
+    obstruction.analyze --claim FILE | --task TASK
+    verification.diagnostics
 
 Every response is one canonical JSON document with the envelope::
 
     {
       "schema": "tekmerion.api-response/1",
-      "api_version": "1.1.0",
+      "api_version": "1.2.0",
       "operation": "...",
       "ok": true,
       "status": "ok" | "not-established" | "refused" | "error",
@@ -47,18 +61,30 @@ output is always JSON; ``--pretty`` only changes the whitespace.
 Exit status (stable)
 --------------------
     0   success (claim ESTABLISHED, or a read returned its data)
-    1   claim assessment completed, result is not ESTABLISHED
+    1   claim assessment completed, result is not ESTABLISHED; a checked
+        certificate/verdict was not accepted
     2   invalid-input (malformed request, malformed JSON, ambiguous id)
-    3   not-found (missing claim file, event id, or store)
+    3   not-found (missing claim file, event id, store, or shipped binary)
     4   unknown-operation
-    5   refused (path traversal, absolute path, validator refusal)
+    5   refused (path traversal, absolute path, validator refusal, timeout,
+        or a shipped binary that failed to complete)
     70  internal (an unexpected defect; never a traceback)
 
 Path rules
 ----------
-Claim inputs are repository-relative.  Absolute paths and any ``..`` component
-are refused before the filesystem is touched, and the resolved path must stay
-inside the repository root.
+File inputs (claims, certificates, answers, transcripts) are repository-relative
+regular files.  Absolute paths and any ``..`` component are refused before the
+filesystem is touched, and the resolved path (following symlinks) must stay
+inside the repository root, so a symlink escape is refused.
+
+Shipped binary lookup
+---------------------
+``refcheck``, ``adjudicate``, ``cegis`` and ``obligations`` are looked up at
+``target/debug/<name>`` under ``--repo``.  For fixture tests only, an absolute
+or repo-relative executable path may be supplied with ``TEKMERION_REFCHECK``,
+``TEKMERION_ADJUDICATE``, ``TEKMERION_CEGIS`` or ``TEKMERION_OBLIGATIONS``.
+Every binary is invoked without a shell, in its own process group, with a
+bounded timeout and bounded captured output.
 
 Usage
 -----
@@ -71,6 +97,10 @@ Usage
     python3 tools/tekmerion_api.py failure.negative
     python3 tools/tekmerion_api.py withholding.status
     python3 tools/tekmerion_api.py coverage.summary
+    python3 tools/tekmerion_api.py proof.check --cert tests/fixtures/native/add_comm_8.cert
+    python3 tools/tekmerion_api.py certificate.synthesize
+    python3 tools/tekmerion_api.py obstruction.analyze --claim research/assessments/claims/variant-a-generalises.claim.json
+    python3 tools/tekmerion_api.py verification.diagnostics
 
 The tool uses only the Python 3 standard library.  No network, no cargo, no
 HOL.  It invokes the shipped authority tools as subprocesses and imports the
@@ -83,13 +113,15 @@ import csv
 import hashlib
 import importlib.util
 import json
+import os
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
-API_VERSION = "1.1.0"
+API_VERSION = "1.2.0"
 RESPONSE_SCHEMA = "tekmerion.api-response/1"
 
 TOOLS_DIR = Path(__file__).resolve().parent
@@ -117,20 +149,58 @@ ERROR_EXIT = {
 
 CLAIM_STATUSES = ("ESTABLISHED", "UNRESOLVED", "REFUTED", "STALE")
 
+VALUE_FLAGS = {
+    "--task",
+    "--claim",
+    "--id",
+    "--cert",
+    "--answer",
+    "--transcript",
+    "--exit-code",
+    "--theorem",
+    "--conclusion-sha256",
+    "--object-sha256",
+    "--answer-digest",
+    "--source",
+}
+
 TASK_PATTERN = re.compile(r"^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+$")
+HEX64_PATTERN = re.compile(r"^[0-9a-fA-F]{64}$")
+THEOREM_PATTERN = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
+
+MAX_BINARY_OUTPUT = 32768
+REFCHECK_TIMEOUT = 300
+ADJUDICATE_TIMEOUT = 120
+CEGIS_TIMEOUT = 120
+OBLIGATIONS_TIMEOUT = 120
+
+BINARY_ENV = {
+    "refcheck": "TEKMERION_REFCHECK",
+    "adjudicate": "TEKMERION_ADJUDICATE",
+    "cegis": "TEKMERION_CEGIS",
+    "obligations": "TEKMERION_OBLIGATIONS",
+}
 
 TRUST_BOUNDARY = {
     "kind": "reference-cli",
     "production_service": False,
+    "live_reasoning_service": False,
     "network": False,
     "mutates_repository": False,
     "authority": "existing-tools-only",
     "suggestions_are_evidence": False,
     "promotion": "none",
+    "synthesis_scope": (
+        "existing N2 CEGIS pilot over fixed submitted goals; not arbitrary "
+        "theorem proving"
+    ),
     "note": (
-        "Read-only reference interface. It reuses tools/claim_assessment.py, "
-        "tools/evidence_dimensions.py and dev/failure_store/store.py. A "
-        "suggestion returned by this API is never admitted or checked evidence."
+        "Read-only local reference CLI. It reuses tools/claim_assessment.py, "
+        "tools/evidence_dimensions.py, dev/failure_store/store.py and the "
+        "shipped target/debug binaries refcheck, adjudicate, cegis and "
+        "obligations as thin structured wrappers. A suggestion returned by "
+        "this API is never admitted or checked evidence, and this is not a "
+        "live mathematical reasoning service."
     ),
 }
 
@@ -173,6 +243,50 @@ OPERATIONS = {
     "withholding.status": {
         "arguments": [],
         "summary": "Return the withholding protocol status and validator output.",
+    },
+    "proof.check": {
+        "arguments": ["--cert FILE"],
+        "summary": (
+            "Run the shipped refcheck binary on one repository-relative "
+            "certificate and return the parsed stage diagnostic table and verdict."
+        ),
+    },
+    "proof.adjudicate": {
+        "arguments": [
+            "--answer FILE",
+            "--transcript FILE",
+            "--exit-code N",
+            "--theorem NAME",
+            "--conclusion-sha256 HEX",
+            "--object-sha256 HEX",
+            "[--answer-digest HEX]",
+            "[--source TASK]",
+        ],
+        "summary": (
+            "Run the shipped adjudicate binary on validated repository-relative "
+            "answer and transcript files and return the structured verdict or refusal."
+        ),
+    },
+    "certificate.synthesize": {
+        "arguments": [],
+        "summary": (
+            "Run the shipped N2 CEGIS pilot: exact certificate synthesis over fixed "
+            "submitted helper-lemma goals; not arbitrary theorem proving."
+        ),
+    },
+    "obstruction.analyze": {
+        "arguments": ["--claim FILE | --task TASK"],
+        "summary": (
+            "Expose existing obstruction/residual analysis from typed claim residuals, "
+            "failure-store events/negative knowledge and obligations context."
+        ),
+    },
+    "verification.diagnostics": {
+        "arguments": [],
+        "summary": (
+            "Return structured obligations counts/actionable ids and selected "
+            "consistency diagnostics from shipped read-only tools."
+        ),
     },
 }
 
@@ -448,6 +562,477 @@ SCHEMAS: dict[str, dict] = {
         },
         "additionalProperties": False,
     },
+    "proof-check-result": {
+        "$schema": _JSON_SCHEMA,
+        "$id": "tekmerion.api-proof-check/1",
+        "title": "Proof certificate check result",
+        "type": "object",
+        "required": [
+            "certificate",
+            "tool",
+            "verdict",
+            "accepted",
+            "returncode",
+            "stages",
+            "blobs",
+            "annotated_deletions",
+            "stdout",
+            "stderr",
+            "truncated",
+        ],
+        "properties": {
+            "certificate": {
+                "type": "object",
+                "required": ["path", "sha256", "size"],
+                "properties": {
+                    "path": {"type": "string"},
+                    "sha256": {"type": "string"},
+                    "size": {"type": "integer"},
+                },
+                "additionalProperties": False,
+            },
+            "tool": {
+                "type": "object",
+                "required": ["name", "path", "env_override"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "path": {"type": "string"},
+                    "env_override": {"type": ["string", "null"]},
+                },
+                "additionalProperties": False,
+            },
+            "verdict": {"type": "string"},
+            "accepted": {"type": "boolean"},
+            "returncode": {"type": "integer"},
+            "stages": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": [
+                        "stage",
+                        "step",
+                        "measure",
+                        "outcome",
+                        "detail",
+                        "ms",
+                    ],
+                    "properties": {
+                        "stage": {"type": "string"},
+                        "step": {"type": "string"},
+                        "measure": {"type": "string"},
+                        "outcome": {"type": "string"},
+                        "detail": {"type": "string"},
+                        "ms": {"type": ["number", "null"]},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "blobs": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": [
+                        "kind",
+                        "declared",
+                        "computed",
+                        "declared_len",
+                        "actual_len",
+                        "ok",
+                    ],
+                    "properties": {
+                        "kind": {"type": "string"},
+                        "declared": {"type": "string"},
+                        "computed": {"type": "string"},
+                        "declared_len": {"type": "integer"},
+                        "actual_len": {"type": "integer"},
+                        "ok": {"type": "boolean"},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "annotated_deletions": {"type": ["integer", "null"]},
+            "stdout": {"type": "string"},
+            "stderr": {"type": "string"},
+            "truncated": {"type": "boolean"},
+        },
+        "additionalProperties": False,
+    },
+    "proof-adjudicate-result": {
+        "$schema": _JSON_SCHEMA,
+        "$id": "tekmerion.api-proof-adjudicate/1",
+        "title": "Proof adjudication result",
+        "type": "object",
+        "required": [
+            "inputs",
+            "tool",
+            "returncode",
+            "admitted",
+            "verdict",
+            "rejection",
+            "stdout",
+            "stderr",
+            "truncated",
+        ],
+        "properties": {
+            "inputs": {
+                "type": "object",
+                "required": [
+                    "answer",
+                    "transcript",
+                    "theorem",
+                    "conclusion_sha256",
+                    "object_sha256",
+                    "exit_code",
+                ],
+                "properties": {
+                    "answer": {
+                        "type": "object",
+                        "required": ["path", "sha256", "size"],
+                        "properties": {
+                            "path": {"type": "string"},
+                            "sha256": {"type": "string"},
+                            "size": {"type": "integer"},
+                        },
+                        "additionalProperties": False,
+                    },
+                    "transcript": {
+                        "type": "object",
+                        "required": ["path", "sha256", "size"],
+                        "properties": {
+                            "path": {"type": "string"},
+                            "sha256": {"type": "string"},
+                            "size": {"type": "integer"},
+                        },
+                        "additionalProperties": False,
+                    },
+                    "theorem": {"type": "string"},
+                    "conclusion_sha256": {"type": "string"},
+                    "object_sha256": {"type": "string"},
+                    "exit_code": {"type": "integer"},
+                    "answer_digest": {"type": ["string", "null"]},
+                    "source": {"type": ["string", "null"]},
+                },
+                "additionalProperties": False,
+            },
+            "tool": {
+                "type": "object",
+                "required": ["name", "path", "env_override"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "path": {"type": "string"},
+                    "env_override": {"type": ["string", "null"]},
+                },
+                "additionalProperties": False,
+            },
+            "returncode": {"type": "integer"},
+            "admitted": {"type": "boolean"},
+            "verdict": {
+                "type": ["object", "null"],
+                "required": [
+                    "theorem",
+                    "conclusion_sha256",
+                    "answer_sha256",
+                    "object_sha256",
+                    "hyp",
+                    "frees",
+                    "mask",
+                    "source",
+                ],
+                "properties": {
+                    "theorem": {"type": "string"},
+                    "conclusion_sha256": {"type": "string"},
+                    "answer_sha256": {"type": "string"},
+                    "object_sha256": {"type": "string"},
+                    "hyp": {"type": "integer"},
+                    "frees": {"type": "integer"},
+                    "mask": {"type": "array", "items": {"type": "integer"}},
+                    "source": {"type": ["string", "null"]},
+                },
+                "additionalProperties": False,
+            },
+            "rejection": {"type": ["string", "null"]},
+            "stdout": {"type": "string"},
+            "stderr": {"type": "string"},
+            "truncated": {"type": "boolean"},
+        },
+        "additionalProperties": False,
+    },
+    "certificate-synthesis-result": {
+        "$schema": _JSON_SCHEMA,
+        "$id": "tekmerion.api-certificate-synthesis/1",
+        "title": "Exact certificate synthesis pilot result",
+        "type": "object",
+        "required": [
+            "capability",
+            "scope",
+            "tool",
+            "goals",
+            "reuse",
+            "solver_calls",
+            "budget",
+            "exhausted",
+            "reused",
+            "cadical",
+            "returncode",
+            "stdout",
+            "stderr",
+            "truncated",
+        ],
+        "properties": {
+            "capability": {"const": "exact-certificate-synthesis"},
+            "scope": {"type": "string"},
+            "tool": {
+                "type": "object",
+                "required": ["name", "path", "env_override"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "path": {"type": "string"},
+                    "env_override": {"type": ["string", "null"]},
+                },
+                "additionalProperties": False,
+            },
+            "goals": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": [
+                        "name",
+                        "proved",
+                        "lemmas_used",
+                        "certificate_digest",
+                        "checker_accept",
+                    ],
+                    "properties": {
+                        "name": {"type": "string"},
+                        "proved": {"type": "boolean"},
+                        "lemmas_used": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                        },
+                        "certificate_digest": {"type": ["string", "null"]},
+                        "checker_accept": {"type": "boolean"},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "reuse": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["lemma", "times_used", "goals"],
+                    "properties": {
+                        "lemma": {"type": "string"},
+                        "times_used": {"type": "integer"},
+                        "goals": {"type": "array", "items": {"type": "string"}},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "solver_calls": {"type": "integer"},
+            "budget": {"type": "integer"},
+            "exhausted": {"type": "boolean"},
+            "reused": {"type": "integer"},
+            "cadical": {"type": ["string", "null"]},
+            "returncode": {"type": "integer"},
+            "stdout": {"type": "string"},
+            "stderr": {"type": "string"},
+            "truncated": {"type": "boolean"},
+        },
+        "additionalProperties": False,
+    },
+    "obstruction-analysis-result": {
+        "$schema": _JSON_SCHEMA,
+        "$id": "tekmerion.api-obstruction-analysis/1",
+        "title": "Obstruction and residual analysis result",
+        "type": "object",
+        "required": [
+            "mode",
+            "subject",
+            "status",
+            "obstructions",
+            "suggestions",
+            "negative_knowledge",
+            "promotion",
+            "limits",
+            "notes",
+        ],
+        "properties": {
+            "mode": {"type": "string", "enum": ["claim", "task"]},
+            "subject": {
+                "type": "object",
+                "properties": {
+                    "claim": {"type": "object"},
+                    "task": {"type": ["string", "null"]},
+                    "claims": {"type": "array"},
+                    "coverage": {"type": ["object", "null"]},
+                    "obligation_context": {"type": ["object", "null"]},
+                },
+                "additionalProperties": False,
+            },
+            "status": {
+                "type": "string",
+                "enum": ["clear", "obstructed", "uncovered"],
+            },
+            "obstructions": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["class", "detail", "source", "suggestion"],
+                    "properties": {
+                        "class": {"type": "string"},
+                        "detail": {"type": "string"},
+                        "source": {"type": "string"},
+                        "suggestion": {"type": ["object", "null"]},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "suggestions": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": [
+                        "label",
+                        "kind",
+                        "action",
+                        "is_evidence",
+                        "admitted",
+                        "checked",
+                    ],
+                },
+            },
+            "negative_knowledge": {"type": "array"},
+            "promotion": {
+                "type": "object",
+                "required": [
+                    "suggestions_total",
+                    "suggestions_admitted",
+                    "suggestions_checked",
+                    "evidence_from_suggestions",
+                ],
+                "properties": {
+                    "suggestions_total": {"type": "integer"},
+                    "suggestions_admitted": {"type": "integer"},
+                    "suggestions_checked": {"type": "integer"},
+                    "evidence_from_suggestions": {"type": "boolean"},
+                },
+                "additionalProperties": False,
+            },
+            "limits": {"type": "array", "items": {"type": "string"}},
+            "notes": {"type": "array", "items": {"type": "string"}},
+        },
+        "additionalProperties": False,
+    },
+    "verification-diagnostics-result": {
+        "$schema": _JSON_SCHEMA,
+        "$id": "tekmerion.api-verification-diagnostics/1",
+        "title": "Structured verification diagnostics result",
+        "type": "object",
+        "required": ["obligations", "coverage", "checks", "status", "limits"],
+        "properties": {
+            "obligations": {
+                "type": "object",
+                "required": [
+                    "registry",
+                    "tool",
+                    "returncode",
+                    "dashboard_returncode",
+                    "summary",
+                    "dashboard",
+                    "stderr",
+                ],
+                "properties": {
+                    "registry": {"type": "string"},
+                    "tool": {
+                        "type": "object",
+                        "required": ["name", "path", "env_override"],
+                        "properties": {
+                            "name": {"type": "string"},
+                            "path": {"type": "string"},
+                            "env_override": {"type": ["string", "null"]},
+                        },
+                        "additionalProperties": False,
+                    },
+                    "returncode": {"type": "integer"},
+                    "dashboard_returncode": {"type": "integer"},
+                    "summary": {
+                        "type": "object",
+                        "required": [
+                            "counts",
+                            "actionable",
+                            "blocked_by",
+                            "satisfied",
+                        ],
+                        "properties": {
+                            "counts": {"type": "object"},
+                            "actionable": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                            },
+                            "blocked_by": {"type": "object"},
+                            "satisfied": {"type": "array", "items": {"type": "object"}},
+                        },
+                        "additionalProperties": False,
+                    },
+                    "dashboard": {
+                        "type": "object",
+                        "required": ["counts", "actionable", "critical", "blockers"],
+                        "properties": {
+                            "counts": {"type": "object"},
+                            "actionable": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                            },
+                            "critical": {"type": "array", "items": {"type": "object"}},
+                            "blockers": {"type": "object"},
+                        },
+                        "additionalProperties": False,
+                    },
+                    "stderr": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+            "coverage": {
+                "type": "object",
+                "required": ["path", "sha256", "summary", "consistency", "status"],
+                "properties": {
+                    "path": {"type": "string"},
+                    "sha256": {"type": "string"},
+                    "summary": {"type": "object"},
+                    "consistency": {"type": "object"},
+                    "status": {
+                        "type": "string",
+                        "enum": ["consistent", "inconsistent"],
+                    },
+                },
+                "additionalProperties": False,
+            },
+            "checks": {
+                "type": "object",
+                "required": [
+                    "obligations_summary_shape",
+                    "dashboard_shape",
+                    "actionable_matches_dashboard",
+                    "counts_match_dashboard",
+                    "coverage_consistent",
+                ],
+                "properties": {
+                    "obligations_summary_shape": {"type": "boolean"},
+                    "dashboard_shape": {"type": "boolean"},
+                    "actionable_matches_dashboard": {"type": "boolean"},
+                    "counts_match_dashboard": {"type": "boolean"},
+                    "coverage_consistent": {"type": "boolean"},
+                },
+                "additionalProperties": False,
+            },
+            "status": {
+                "type": "string",
+                "enum": ["consistent", "inconsistent"],
+            },
+            "limits": {"type": "array", "items": {"type": "string"}},
+        },
+        "additionalProperties": False,
+    },
 }
 
 SCHEMA_PATHS = {
@@ -459,6 +1044,11 @@ SCHEMA_PATHS = {
     "failure-result": "schemas/tekmerion.failure-result.v1.json",
     "withholding-status-result": "schemas/tekmerion.withholding-status-result.v1.json",
     "coverage-summary-result": "schemas/tekmerion.coverage-summary-result.v1.json",
+    "proof-check-result": "schemas/tekmerion.proof-check-result.v1.json",
+    "proof-adjudicate-result": "schemas/tekmerion.proof-adjudicate-result.v1.json",
+    "certificate-synthesis-result": "schemas/tekmerion.certificate-synthesis-result.v1.json",
+    "obstruction-analysis-result": "schemas/tekmerion.obstruction-analysis-result.v1.json",
+    "verification-diagnostics-result": "schemas/tekmerion.verification-diagnostics-result.v1.json",
 }
 
 
@@ -681,6 +1271,314 @@ def run_tool(argv: list[str], repo: Path) -> subprocess.CompletedProcess:
         raise ApiError("internal", "failed to run an authority tool", str(exc)) from exc
 
 
+def require_repo_file(raw: Any, repo: Path, what: str) -> Path:
+    """Resolve a repository-relative regular file, refusing escapes."""
+    path = safe_repo_path(raw, repo, what)
+    if not path.exists():
+        raise ApiError(
+            "not-found",
+            f"{what} file not found",
+            {"path": relative_to(repo, path)},
+        )
+    if not path.is_file():
+        raise ApiError(
+            "invalid-input",
+            f"{what} must name a regular file",
+            {"path": relative_to(repo, path)},
+        )
+    return path
+
+
+def bound_text(text: str, limit: int = MAX_BINARY_OUTPUT) -> tuple[str, bool]:
+    if len(text) <= limit:
+        return text, False
+    return text[:limit], True
+
+
+def resolve_binary(repo: Path, name: str) -> tuple[Path, str | None]:
+    """Locate a shipped binary under target/debug or the test env override."""
+    env_name = BINARY_ENV[name]
+    raw = os.environ.get(env_name, "").strip()
+    if raw:
+        candidate = Path(raw).expanduser()
+        if not candidate.is_absolute():
+            candidate = repo / candidate
+        override: str | None = raw
+    else:
+        candidate = repo / "target" / "debug" / name
+        override = None
+    try:
+        candidate = candidate.resolve()
+    except OSError as exc:
+        raise ApiError(
+            "not-found",
+            f"the shipped {name} binary path cannot be resolved",
+            {"binary": name, "env_override": env_name, "error": str(exc)},
+        ) from exc
+    if not candidate.is_file():
+        raise ApiError(
+            "not-found",
+            f"the shipped {name} binary is unavailable",
+            {
+                "binary": name,
+                "path": relative_to(repo, candidate),
+                "env_override": env_name,
+            },
+        )
+    if not os.access(candidate, os.X_OK):
+        raise ApiError(
+            "not-found",
+            f"the shipped {name} binary is not executable",
+            {
+                "binary": name,
+                "path": relative_to(repo, candidate),
+                "env_override": env_name,
+            },
+        )
+    return candidate, override
+
+
+def run_binary(argv: list[str], repo: Path, timeout: int) -> subprocess.CompletedProcess:
+    """Run a shipped binary without a shell, in its own group, bounded."""
+    try:
+        proc = subprocess.Popen(
+            argv,
+            cwd=str(repo),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+        )
+    except OSError as exc:
+        raise ApiError(
+            "refused",
+            "the shipped binary could not be started",
+            {"binary": Path(argv[0]).name, "error": str(exc)},
+        ) from exc
+    try:
+        stdout_bytes, stderr_bytes = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+        try:
+            proc.communicate(timeout=5)
+        except Exception:
+            pass
+        raise ApiError(
+            "refused",
+            "the shipped binary exceeded the bounded timeout",
+            {"binary": Path(argv[0]).name, "timeout_seconds": timeout},
+        ) from exc
+    stdout = (stdout_bytes or b"").decode("utf-8", errors="replace")
+    stderr = (stderr_bytes or b"").decode("utf-8", errors="replace")
+    return subprocess.CompletedProcess(argv, proc.returncode, stdout, stderr)
+
+
+def tool_record(repo: Path, name: str, path: Path, override: str | None) -> dict:
+    return {
+        "name": name,
+        "path": relative_to(repo, path),
+        "env_override": override,
+    }
+
+
+def parse_refcheck_output(stdout: str) -> dict:
+    """Parse the refcheck stage/verdict output without re-checking anything."""
+    verdict = None
+    stages: list[dict] = []
+    blobs: list[dict] = []
+    annotated: int | None = None
+    in_table = False
+    in_blobs = False
+    for raw in stdout.splitlines():
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        if stripped.startswith("verdict:"):
+            verdict = stripped.split(":", 1)[1].strip()
+            in_table = False
+            in_blobs = False
+            continue
+        if stripped.startswith("annotated_deletions:"):
+            value = stripped.split(":", 1)[1].strip()
+            annotated = int(value) if value.isdigit() else None
+            in_blobs = False
+            continue
+        if stripped == "blobs: none":
+            in_blobs = False
+            in_table = False
+            continue
+        if stripped == "blobs:":
+            in_blobs = True
+            in_table = False
+            continue
+        if " | " in raw:
+            cells = [cell.strip() for cell in raw.split(" | ")]
+            if len(cells) >= 6 and cells[0] == "stage" and cells[2] == "measure":
+                in_table = True
+                in_blobs = False
+                continue
+            if in_table:
+                if all(set(cell) <= {"-"} for cell in cells if cell):
+                    continue
+                if len(cells) >= 6 and cells[0] and not set(cells[0]) <= {"-"}:
+                    try:
+                        ms: float | None = float(cells[-1])
+                    except ValueError:
+                        ms = None
+                    stages.append(
+                        {
+                            "stage": cells[0],
+                            "step": cells[1],
+                            "measure": cells[2],
+                            "outcome": cells[3],
+                            "detail": " | ".join(cells[4:-1]),
+                            "ms": ms,
+                        }
+                    )
+                continue
+        if in_blobs:
+            match = re.match(
+                r"^(?P<kind>\S+)\s+declared=(?P<declared>\S+)\s+"
+                r"computed=(?P<computed>\S+)\s+length=(?P<declared_len>\d+)/"
+                r"(?P<actual_len>\d+)\s+(?P<ok>ok|REFUSED)$",
+                stripped,
+            )
+            if match:
+                blobs.append(
+                    {
+                        "kind": match.group("kind"),
+                        "declared": match.group("declared"),
+                        "computed": match.group("computed"),
+                        "declared_len": int(match.group("declared_len")),
+                        "actual_len": int(match.group("actual_len")),
+                        "ok": match.group("ok") == "ok",
+                    }
+                )
+            continue
+    return {
+        "verdict": verdict,
+        "stages": stages,
+        "blobs": blobs,
+        "annotated_deletions": annotated,
+    }
+
+
+def parse_checked_verdict(stdout: str) -> dict | None:
+    match = re.search(
+        r"CheckedVerdict\s+theorem=(?P<theorem>\S+)\s+"
+        r"conclusion_sha256=(?P<conclusion>[0-9a-fA-F]{64})\s+"
+        r"answer_sha256=(?P<answer>[0-9a-fA-F]{64})\s+"
+        r"object_sha256=(?P<object>[0-9a-fA-F]{64})\s+"
+        r"hyp=(?P<hyp>\d+)\s+frees=(?P<frees>\d+)\s+"
+        r"mask=\[(?P<mask>[0-9,\s]*)\]\s+source=(?P<source>\S+)",
+        stdout,
+    )
+    if not match:
+        return None
+    mask = [int(part) for part in match.group("mask").split(",") if part.strip()]
+    source = match.group("source")
+    return {
+        "theorem": match.group("theorem"),
+        "conclusion_sha256": match.group("conclusion").lower(),
+        "answer_sha256": match.group("answer").lower(),
+        "object_sha256": match.group("object").lower(),
+        "hyp": int(match.group("hyp")),
+        "frees": int(match.group("frees")),
+        "mask": mask,
+        "source": None if source == "-" else source,
+    }
+
+
+def parse_cegis_output(stdout: str) -> dict | None:
+    cadical: str | None = None
+    goals: list[dict] = []
+    reuse: list[dict] = []
+    solver_calls: int | None = None
+    budget: int | None = None
+    exhausted: bool | None = None
+    reused: int | None = None
+    section: str | None = None
+    for raw in stdout.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("#"):
+            cad = re.match(r"^#\s*cadical:\s*(.+)$", line)
+            if cad:
+                cadical = cad.group(1).strip()
+            summary = re.match(
+                r"^#\s*solver_calls=(\d+)\s+budget=(\d+)\s+"
+                r"exhausted=(true|false)\s+reused=(\d+)$",
+                line,
+            )
+            if summary:
+                solver_calls = int(summary.group(1))
+                budget = int(summary.group(2))
+                exhausted = summary.group(3) == "true"
+                reused = int(summary.group(4))
+            continue
+        if line == "goal proved lemmas_used certificate_digest checker_accept":
+            section = "goals"
+            continue
+        if line == "reuse lemma times_used goals":
+            section = "reuse"
+            continue
+        tokens = line.split()
+        if section == "goals":
+            if len(tokens) != 5:
+                return None
+            name, proved, lemmas, digest, accept = tokens
+            if proved not in ("true", "false") or accept not in ("true", "false"):
+                return None
+            goals.append(
+                {
+                    "name": name,
+                    "proved": proved == "true",
+                    "lemmas_used": []
+                    if lemmas == "-"
+                    else [item for item in lemmas.split(",") if item],
+                    "certificate_digest": None if digest == "-" else digest,
+                    "checker_accept": accept == "true",
+                }
+            )
+        elif section == "reuse":
+            if len(tokens) != 4 or tokens[0] != "reuse":
+                return None
+            try:
+                times_used = int(tokens[2])
+            except ValueError:
+                return None
+            reuse.append(
+                {
+                    "lemma": tokens[1],
+                    "times_used": times_used,
+                    "goals": []
+                    if tokens[3] == "-"
+                    else [item for item in tokens[3].split(",") if item],
+                }
+            )
+    if (
+        solver_calls is None
+        or budget is None
+        or exhausted is None
+        or reused is None
+        or not goals
+    ):
+        return None
+    return {
+        "cadical": cadical,
+        "goals": goals,
+        "reuse": reuse,
+        "solver_calls": solver_calls,
+        "budget": budget,
+        "exhausted": exhausted,
+        "reused": reused,
+    }
+
+
 def assess_claim_file(repo: Path, claim_path: Path) -> tuple[int, dict, str]:
     """Run the shipped claim assessor and parse its JSON output."""
     if not CLAIM_TOOL.is_file():
@@ -858,47 +1756,49 @@ def suggestion(
     }
 
 
+def suggestion_from_residual(index: int, item: Any) -> dict | None:
+    """Build the explicit non-evidential suggestion for one residual item."""
+    if not isinstance(item, dict):
+        return None
+    cls = str(item.get("class") or "")
+    role = str(item.get("role") or "")
+    kind = str(item.get("kind") or "")
+    basis = f"residual[{index}]:{cls}"
+    if cls == "MissingEvidence":
+        action = (
+            f"obtain and bind a validated {kind or 'required'} record for role "
+            f"{role or '<unnamed>'}; the role is not evidence until it validates"
+        )
+        return suggestion("obtain-evidence", action, basis, role=role)
+    if cls == "MissingMechanism":
+        transition = str(item.get("transition") or "")
+        action = (
+            f"a validated record must support transition {transition!r}; prose "
+            "and a declared chain are not authority"
+        )
+        return suggestion("supply-mechanism", action, basis)
+    if cls == "MissingCapability":
+        capability = str(item.get("capability") or "")
+        action = (
+            f"declare and implement capability {capability!r}, or remove the "
+            "role; an unimplemented capability cannot establish anything"
+        )
+        return suggestion(
+            "implement-capability",
+            action,
+            basis,
+            role=role,
+            capability=capability,
+        )
+    return None
+
+
 def suggestions_from_residual(residual: list[dict]) -> list[dict]:
     suggestions: list[dict] = []
     for index, item in enumerate(residual):
-        if not isinstance(item, dict):
-            continue
-        cls = str(item.get("class") or "")
-        role = str(item.get("role") or "")
-        kind = str(item.get("kind") or "")
-        basis = f"residual[{index}]:{cls}"
-        if cls == "MissingEvidence":
-            action = (
-                f"obtain and bind a validated {kind or 'required'} record for role "
-                f"{role or '<unnamed>'}; the role is not evidence until it validates"
-            )
-            suggestions.append(
-                suggestion("obtain-evidence", action, basis, role=role)
-            )
-        elif cls == "MissingMechanism":
-            transition = str(item.get("transition") or "")
-            action = (
-                f"a validated record must support transition {transition!r}; prose "
-                "and a declared chain are not authority"
-            )
-            suggestions.append(
-                suggestion("supply-mechanism", action, basis)
-            )
-        elif cls == "MissingCapability":
-            capability = str(item.get("capability") or "")
-            action = (
-                f"declare and implement capability {capability!r}, or remove the "
-                "role; an unimplemented capability cannot establish anything"
-            )
-            suggestions.append(
-                suggestion(
-                    "implement-capability",
-                    action,
-                    basis,
-                    role=role,
-                    capability=capability,
-                )
-            )
+        built = suggestion_from_residual(index, item)
+        if built is not None:
+            suggestions.append(built)
     return suggestions
 
 
@@ -970,6 +1870,15 @@ def op_capabilities(repo: Path) -> dict:
             "withholding": "tools/evidence_dimensions.py --check-withholding",
             "failure_store": "dev/failure_store/store.py (imported, read-only)",
             "coverage": "research/axis-a/coverage-summary.json (read-only)",
+            "proof_check": "target/debug/refcheck (subprocess, thin structured wrapper)",
+            "adjudicate": "target/debug/adjudicate (subprocess, thin structured wrapper)",
+            "certificate_synthesis": (
+                "target/debug/cegis (subprocess, deterministic N2 CEGIS pilot over "
+                "fixed submitted goals)"
+            ),
+            "obligations": (
+                "target/debug/obligations (subprocess, --json and --dashboard --json)"
+            ),
             "reuse": "these authorities are reused, not duplicated",
         },
         "schemas": schema_rows,
@@ -1743,6 +2652,783 @@ def op_coverage_summary(repo: Path) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Shipped binary wrappers (proof, synthesis, diagnostics)
+# ---------------------------------------------------------------------------
+
+
+def file_identity(repo: Path, path: Path, what: str) -> dict:
+    try:
+        return {
+            "path": relative_to(repo, path),
+            "sha256": sha256_path(path),
+            "size": path.stat().st_size,
+        }
+    except OSError as exc:
+        raise ApiError(
+            "invalid-input",
+            f"{what} file is not readable",
+            {"path": relative_to(repo, path), "reason": str(exc)},
+        ) from exc
+
+
+def parse_hex64(raw: Any, what: str) -> str:
+    if not isinstance(raw, str) or not HEX64_PATTERN.match(raw.strip()):
+        raise ApiError(
+            "invalid-input",
+            f"{what} must be a 64-character hexadecimal SHA-256 digest",
+            {"value": raw},
+        )
+    return raw.strip().lower()
+
+
+def validate_theorem(raw: Any) -> str:
+    if not isinstance(raw, str) or not raw.strip():
+        raise ApiError("invalid-input", "--theorem must be a non-empty theorem name")
+    value = raw.strip()
+    if not THEOREM_PATTERN.match(value):
+        raise ApiError(
+            "invalid-input",
+            "--theorem contains unsupported characters",
+            {"value": raw},
+        )
+    return value
+
+
+def validate_exit_code(raw: Any) -> int:
+    if not isinstance(raw, str) or not re.fullmatch(r"-?\d+", raw.strip()):
+        raise ApiError("invalid-input", "--exit-code must be an integer")
+    value = int(raw.strip())
+    if value < -2147483648 or value > 2147483647:
+        raise ApiError("invalid-input", "--exit-code is outside the 32-bit signed range")
+    return value
+
+
+def op_proof_check(repo: Path, cert: str) -> dict:
+    cert_path = require_repo_file(cert, repo, "--cert")
+    binary, override = resolve_binary(repo, "refcheck")
+    proc = run_binary([str(binary), str(cert_path)], repo, REFCHECK_TIMEOUT)
+    stdout, out_truncated = bound_text(proc.stdout or "")
+    stderr, err_truncated = bound_text(proc.stderr or "")
+    truncated = out_truncated or err_truncated
+    if proc.returncode not in (0, 1):
+        detail = {
+            "returncode": proc.returncode,
+            "stdout": stdout,
+            "stderr": stderr,
+            "truncated": truncated,
+        }
+        if proc.returncode == 2:
+            raise ApiError("invalid-input", "refcheck rejected the invocation", detail)
+        raise ApiError("refused", "refcheck did not complete", detail)
+    parsed = parse_refcheck_output(proc.stdout or "")
+    if parsed["verdict"] is None or not parsed["stages"]:
+        raise ApiError(
+            "refused",
+            "refcheck output could not be parsed into the structured stage table",
+            {
+                "returncode": proc.returncode,
+                "stdout": stdout,
+                "stderr": stderr,
+                "truncated": truncated,
+            },
+        )
+    verdict = str(parsed["verdict"])
+    accepted = proc.returncode == 0 and verdict == "ACCEPTED"
+    result = {
+        "certificate": file_identity(repo, cert_path, "--cert"),
+        "tool": tool_record(repo, "refcheck", binary, override),
+        "verdict": verdict,
+        "accepted": accepted,
+        "returncode": proc.returncode,
+        "stages": parsed["stages"],
+        "blobs": parsed["blobs"],
+        "annotated_deletions": parsed["annotated_deletions"],
+        "stdout": stdout,
+        "stderr": stderr,
+        "truncated": truncated,
+    }
+    return {
+        "result": result,
+        "status": "ok" if accepted else "not-established",
+        "ok": True,
+        "schema_key": "proof-check-result",
+        "exit_code": EXIT_OK if accepted else EXIT_NOT_ESTABLISHED,
+        "error": None,
+    }
+
+
+def op_proof_adjudicate(repo: Path, values: dict[str, str]) -> dict:
+    transcript_raw = values.get("transcript")
+    if isinstance(transcript_raw, str) and transcript_raw.strip() == "-":
+        raise ApiError(
+            "invalid-input",
+            "--transcript must name a repository-relative file; stdin is not supported",
+        )
+    answer_path = require_repo_file(values.get("answer"), repo, "--answer")
+    transcript_path = require_repo_file(transcript_raw, repo, "--transcript")
+    theorem = validate_theorem(values.get("theorem"))
+    conclusion = parse_hex64(values.get("conclusion-sha256"), "--conclusion-sha256")
+    object_sha = parse_hex64(values.get("object-sha256"), "--object-sha256")
+    answer_digest_raw = values.get("answer-digest")
+    answer_digest = (
+        parse_hex64(answer_digest_raw, "--answer-digest")
+        if answer_digest_raw is not None
+        else None
+    )
+    source_raw = values.get("source")
+    source = validate_task(source_raw) if source_raw is not None else None
+    exit_code = validate_exit_code(values.get("exit-code"))
+
+    binary, override = resolve_binary(repo, "adjudicate")
+    argv = [
+        str(binary),
+        "--theorem",
+        theorem,
+        "--conclusion-sha256",
+        conclusion,
+        "--object-sha256",
+        object_sha,
+        "--answer",
+        str(answer_path),
+        "--transcript",
+        str(transcript_path),
+        "--exit-code",
+        str(exit_code),
+    ]
+    if answer_digest is not None:
+        argv += ["--answer-digest", answer_digest]
+    if source is not None:
+        argv += ["--source", source]
+    proc = run_binary(argv, repo, ADJUDICATE_TIMEOUT)
+    stdout, out_truncated = bound_text(proc.stdout or "")
+    stderr, err_truncated = bound_text(proc.stderr or "")
+    truncated = out_truncated or err_truncated
+    if proc.returncode not in (0, 1):
+        detail = {
+            "returncode": proc.returncode,
+            "stdout": stdout,
+            "stderr": stderr,
+            "truncated": truncated,
+        }
+        if proc.returncode == 2:
+            raise ApiError("invalid-input", "adjudicate rejected the invocation", detail)
+        raise ApiError("refused", "adjudicate did not complete", detail)
+
+    verdict_obj: dict | None = None
+    rejection: str | None = None
+    if proc.returncode == 0:
+        verdict_obj = parse_checked_verdict(proc.stdout or "")
+        if verdict_obj is None:
+            raise ApiError(
+                "refused",
+                "adjudicate output could not be parsed into a structured verdict",
+                {
+                    "returncode": proc.returncode,
+                    "stdout": stdout,
+                    "stderr": stderr,
+                    "truncated": truncated,
+                },
+            )
+    else:
+        lines = [line.strip() for line in (proc.stderr or "").splitlines() if line.strip()]
+        rejection_lines = [
+            line[len("Rejection:") :].strip()
+            for line in lines
+            if line.startswith("Rejection:")
+        ]
+        rejection = (
+            rejection_lines[0]
+            if rejection_lines
+            else (lines[0] if lines else "rejected")
+        )
+    admitted = proc.returncode == 0 and verdict_obj is not None
+    result = {
+        "inputs": {
+            "answer": file_identity(repo, answer_path, "--answer"),
+            "transcript": file_identity(repo, transcript_path, "--transcript"),
+            "theorem": theorem,
+            "conclusion_sha256": conclusion,
+            "object_sha256": object_sha,
+            "exit_code": exit_code,
+            "answer_digest": answer_digest,
+            "source": source,
+        },
+        "tool": tool_record(repo, "adjudicate", binary, override),
+        "returncode": proc.returncode,
+        "admitted": admitted,
+        "verdict": verdict_obj,
+        "rejection": rejection,
+        "stdout": stdout,
+        "stderr": stderr,
+        "truncated": truncated,
+    }
+    return {
+        "result": result,
+        "status": "ok" if admitted else "not-established",
+        "ok": True,
+        "schema_key": "proof-adjudicate-result",
+        "exit_code": EXIT_OK if admitted else EXIT_NOT_ESTABLISHED,
+        "error": None,
+    }
+
+
+def op_certificate_synthesize(repo: Path) -> dict:
+    binary, override = resolve_binary(repo, "cegis")
+    proc = run_binary([str(binary)], repo, CEGIS_TIMEOUT)
+    stdout, out_truncated = bound_text(proc.stdout or "")
+    stderr, err_truncated = bound_text(proc.stderr or "")
+    truncated = out_truncated or err_truncated
+    if proc.returncode != 0:
+        detail = {
+            "returncode": proc.returncode,
+            "stdout": stdout,
+            "stderr": stderr,
+            "truncated": truncated,
+        }
+        if "cadical" in (proc.stderr or "").lower():
+            raise ApiError(
+                "not-found",
+                "the CEGIS pilot backend (cadical) is unavailable",
+                detail,
+            )
+        raise ApiError("refused", "the certificate synthesis pilot did not complete", detail)
+    parsed = parse_cegis_output(proc.stdout or "")
+    if parsed is None:
+        raise ApiError(
+            "refused",
+            "the certificate synthesis pilot output could not be parsed",
+            {
+                "returncode": proc.returncode,
+                "stdout": stdout,
+                "stderr": stderr,
+                "truncated": truncated,
+            },
+        )
+    result = {
+        "capability": "exact-certificate-synthesis",
+        "scope": (
+            "existing N2 CEGIS pilot: exact certificate synthesis over fixed "
+            "submitted helper-lemma goals only; not arbitrary theorem proving "
+            "and not a new authority"
+        ),
+        "tool": tool_record(repo, "cegis", binary, override),
+        "goals": parsed["goals"],
+        "reuse": parsed["reuse"],
+        "solver_calls": parsed["solver_calls"],
+        "budget": parsed["budget"],
+        "exhausted": parsed["exhausted"],
+        "reused": parsed["reused"],
+        "cadical": parsed["cadical"],
+        "returncode": proc.returncode,
+        "stdout": stdout,
+        "stderr": stderr,
+        "truncated": truncated,
+    }
+    return {
+        "result": result,
+        "status": "ok",
+        "ok": True,
+        "schema_key": "certificate-synthesis-result",
+        "exit_code": EXIT_OK,
+        "error": None,
+    }
+
+
+def negative_row(module, store, entry_id: str, entry: dict) -> dict:
+    may_exclude, excluding = store.may_exclude(entry["domain"])
+    return {
+        "id": entry_id,
+        "kind": entry["kind"],
+        "authority": entry["authority"],
+        "domain": entry["domain"],
+        "statement": entry["statement"],
+        "attempts": entry["attempts"],
+        "scheduling_weight": entry["scheduling_weight"],
+        "events": entry["events"],
+        "may_exclude": may_exclude,
+        "excluding_entry": excluding,
+    }
+
+
+def negative_rows_matching(
+    module, store, task: str | None, event_ids: set[str]
+) -> list[dict]:
+    entries = store_read(module, store, "negative")
+    rows: list[dict] = []
+    for entry_id in sorted(entries):
+        entry = entries[entry_id]
+        text = " ".join(
+            str(entry.get(key) or "") for key in ("domain", "statement")
+        )
+        text_match = bool(task) and task in text
+        event_match = bool(set(entry.get("events") or []) & event_ids)
+        if not (text_match or event_match):
+            continue
+        rows.append(negative_row(module, store, entry_id, entry))
+    return rows
+
+
+def obligation_summary(repo: Path) -> tuple[dict, str, dict]:
+    binary, override = resolve_binary(repo, "obligations")
+    proc = run_binary([str(binary), "--json"], repo, OBLIGATIONS_TIMEOUT)
+    stdout, out_truncated = bound_text(proc.stdout or "")
+    stderr, err_truncated = bound_text(proc.stderr or "")
+    truncated = out_truncated or err_truncated
+    if proc.returncode != 0:
+        raise ApiError(
+            "refused",
+            "obligations --json did not complete",
+            {
+                "returncode": proc.returncode,
+                "stdout": stdout,
+                "stderr": stderr,
+                "truncated": truncated,
+            },
+        )
+    try:
+        summary = json.loads(proc.stdout or "")
+    except json.JSONDecodeError as exc:
+        raise ApiError(
+            "refused",
+            "obligations --json output was not JSON",
+            {
+                "error": str(exc),
+                "stdout": stdout,
+                "stderr": stderr,
+                "truncated": truncated,
+            },
+        ) from exc
+    required = ("counts", "actionable", "blocked_by", "satisfied")
+    if not isinstance(summary, dict) or any(key not in summary for key in required):
+        raise ApiError(
+            "refused",
+            "obligations --json result is missing required fields",
+            {
+                "missing": [key for key in required if not isinstance(summary, dict) or key not in summary],
+                "stdout": stdout,
+                "stderr": stderr,
+                "truncated": truncated,
+            },
+        )
+    return summary, stderr, tool_record(repo, "obligations", binary, override)
+
+
+def claim_obstructions(
+    repo: Path, claim_path: Path
+) -> tuple[dict, list[dict], list[dict]]:
+    try:
+        raw = json.loads(claim_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ApiError(
+            "invalid-input",
+            "claim file is not readable JSON",
+            {"path": relative_to(repo, claim_path), "reason": str(exc)},
+        ) from exc
+    if not isinstance(raw, dict):
+        raise ApiError(
+            "invalid-input",
+            "claim file must contain a JSON object",
+            {"path": relative_to(repo, claim_path)},
+        )
+    _, assessment, _ = assess_claim_file(repo, claim_path)
+    residual = assessment.get("residual")
+    if not isinstance(residual, list):
+        raise ApiError(
+            "internal",
+            "the claim assessment result is missing its residual",
+        )
+    obstructions: list[dict] = []
+    suggestions: list[dict] = []
+    for index, item in enumerate(residual):
+        built = suggestion_from_residual(index, item)
+        if built is not None:
+            suggestions.append(built)
+        cls = str(item.get("class") or "Unknown") if isinstance(item, dict) else "Unknown"
+        detail = (
+            str(item.get("detail") or "")
+            if isinstance(item, dict)
+            else str(item)
+        )
+        obstructions.append(
+            {
+                "class": cls,
+                "detail": detail,
+                "source": f"claim:{relative_to(repo, claim_path)}#residual[{index}]",
+                "suggestion": built,
+            }
+        )
+    subject = {
+        "id": str(raw.get("id") or assessment.get("id") or ""),
+        "path": relative_to(repo, claim_path),
+        "sha256": sha256_path(claim_path),
+        "status": assessment["status"],
+        "transition": str(raw.get("transition") or assessment.get("transition") or ""),
+        "target": raw.get("target") if isinstance(raw.get("target"), dict) else {},
+    }
+    return subject, obstructions, suggestions
+
+
+OBSTRUCTION_LIMITS = [
+    "read-only local reference interface; no new authority is introduced",
+    "suggestions are not evidence and are never admitted or checked",
+    "obstruction items are direct mappings from shipped claim residuals, failure-store records and obligations summaries; no new inference is performed",
+    "a failure event or negative-knowledge record retains its own authority and epistemic category",
+]
+
+
+def op_obstruction_analyze(
+    repo: Path, claim: str | None, task: str | None
+) -> dict:
+    if (claim is None) == (task is None):
+        raise ApiError(
+            "invalid-input",
+            "obstruction.analyze requires exactly one of --claim or --task",
+        )
+    notes: list[str] = []
+    if claim is not None:
+        claim_path = require_repo_file(claim, repo, "--claim")
+        claim_subject, obstructions, suggestions = claim_obstructions(repo, claim_path)
+        target = claim_subject.get("target") or {}
+        target_task = str(target.get("task") or "") or None
+        negative_rows: list[dict] = []
+        try:
+            module, store = load_failure_store(repo)
+            event_ids: set[str] = set()
+            if target_task and TASK_PATTERN.match(target_task):
+                superseded: list[dict] = []
+                supersession_status = load_supersession_status(repo, target_task)
+                if supersession_status is not None:
+                    superseded = supersession_status["superseded"]
+                matched_events = _mentioning_events(module, store, target_task, superseded)
+                event_ids = {row["id"] for row in matched_events}
+            negative_rows = negative_rows_matching(module, store, target_task, event_ids)
+        except ApiError as exc:
+            if exc.code != "not-found":
+                raise
+            notes.append(
+                "the failure store is unavailable; no negative knowledge was read"
+            )
+        if claim_subject["status"] != "ESTABLISHED":
+            notes.append(
+                f"claim {claim_subject['id']} has status {claim_subject['status']}"
+            )
+        result = {
+            "mode": "claim",
+            "subject": {"claim": claim_subject, "task": target_task},
+            "status": "clear" if not obstructions else "obstructed",
+            "obstructions": obstructions,
+            "suggestions": suggestions,
+            "negative_knowledge": negative_rows,
+            "promotion": promotion_record(suggestions),
+            "limits": list(OBSTRUCTION_LIMITS),
+            "notes": notes,
+        }
+        return {
+            "result": result,
+            "status": "ok",
+            "ok": True,
+            "schema_key": "obstruction-analysis-result",
+            "exit_code": EXIT_OK,
+            "error": None,
+        }
+
+    task_name = validate_task(task)
+    claims, claim_errors = _claims_for_task(repo, task_name)
+    coverage, coverage_present = _read_coverage_row(repo, task_name)
+    obstructions: list[dict] = []
+    suggestions: list[dict] = []
+    for error in claim_errors:
+        detail = str(error.get("error") or "unreadable-claim")
+        if error.get("detail"):
+            detail += f": {error['detail']}"
+        obstructions.append(
+            {
+                "class": "ClaimFileError",
+                "detail": detail,
+                "source": f"claim:{error.get('path', '')}",
+                "suggestion": None,
+            }
+        )
+    for row in claims:
+        if row.get("status") == "ESTABLISHED":
+            continue
+        claim_path = repo / str(row["path"])
+        try:
+            _, items, suggs = claim_obstructions(repo, claim_path)
+        except ApiError as exc:
+            obstructions.append(
+                {
+                    "class": "ClaimAssessmentError",
+                    "detail": exc.message,
+                    "source": f"claim:{row['path']}",
+                    "suggestion": None,
+                }
+            )
+            continue
+        obstructions.extend(items)
+        suggestions.extend(suggs)
+        if not items:
+            obstructions.append(
+                {
+                    "class": "UnresolvedClaim",
+                    "detail": f"claim {row.get('id')} has status {row.get('status')}",
+                    "source": f"claim:{row['path']}",
+                    "suggestion": None,
+                }
+            )
+
+    negative_rows: list[dict] = []
+    matched_events: list[dict] = []
+    try:
+        module, store = load_failure_store(repo)
+        superseded = []
+        supersession_status = load_supersession_status(repo, task_name)
+        if supersession_status is not None:
+            superseded = supersession_status["superseded"]
+        matched_events = _mentioning_events(module, store, task_name, superseded)
+        event_ids = {row["id"] for row in matched_events}
+        negative_rows = negative_rows_matching(module, store, task_name, event_ids)
+    except ApiError as exc:
+        if exc.code != "not-found":
+            raise
+        notes.append(
+            "the failure store is unavailable; no failure events or negative knowledge were read"
+        )
+    for row in matched_events:
+        if row.get("effective_status") == "superseded":
+            continue
+        obstructions.append(
+            {
+                "class": str(row.get("kind") or "failure_event"),
+                "detail": (
+                    f"{row.get('attempt')}: {row.get('obligation')} "
+                    f"(outcome={row.get('outcome_type')}, "
+                    f"epistemic_category={row.get('epistemic_category')}, "
+                    f"logical_invalidity={row.get('logical_invalidity')})"
+                ),
+                "source": f"failure_store.event:{row.get('id')}",
+                "suggestion": None,
+            }
+        )
+    for entry in negative_rows:
+        obstructions.append(
+            {
+                "class": str(entry.get("kind") or "negative_knowledge"),
+                "detail": str(entry.get("statement") or ""),
+                "source": f"failure_store.negative:{entry.get('id')}",
+                "suggestion": None,
+            }
+        )
+
+    obligation_context: dict | None = None
+    try:
+        summary, _stderr, tool = obligation_summary(repo)
+        obligation_context = {
+            "available": True,
+            "registry": "research/obligations.json",
+            "tool": tool,
+            "counts": summary.get("counts"),
+            "actionable_count": len(summary.get("actionable") or []),
+            "blocked_by_count": len(summary.get("blocked_by") or {}),
+            "satisfied_count": len(summary.get("satisfied") or []),
+            "mapping_note": (
+                "the obligations registry is global and has no task-keyed entries; "
+                "no task-level obligation mapping is inferred"
+            ),
+        }
+    except ApiError as exc:
+        if exc.code != "not-found":
+            raise
+        notes.append(
+            "the shipped obligations binary is unavailable; obligation_context is null"
+        )
+
+    if not coverage_present:
+        notes.append("research/axis-a/coverage.csv is absent")
+    elif coverage is None:
+        notes.append("the task has no coverage row")
+    unresolved = [row["id"] for row in claims if row.get("status") != "ESTABLISHED"]
+    superseded_events = [row["id"] for row in matched_events if row.get("effective_status") == "superseded"]
+    if unresolved:
+        notes.append(
+            f"{len(unresolved)} claim(s) are not ESTABLISHED: {', '.join(unresolved)}"
+        )
+    if superseded_events:
+        notes.append(
+            f"{len(superseded_events)} matching failure event(s) are superseded and are not listed as current obstructions"
+        )
+    if not claims and not obstructions:
+        status = "uncovered"
+    elif obstructions:
+        status = "obstructed"
+    else:
+        status = "clear"
+    result = {
+        "mode": "task",
+        "subject": {
+            "task": task_name,
+            "claims": claims,
+            "coverage": coverage,
+            "obligation_context": obligation_context,
+        },
+        "status": status,
+        "obstructions": obstructions,
+        "suggestions": suggestions,
+        "negative_knowledge": negative_rows,
+        "promotion": promotion_record(suggestions),
+        "limits": list(OBSTRUCTION_LIMITS),
+        "notes": notes,
+    }
+    return {
+        "result": result,
+        "status": "ok",
+        "ok": True,
+        "schema_key": "obstruction-analysis-result",
+        "exit_code": EXIT_OK,
+        "error": None,
+    }
+
+
+def op_verification_diagnostics(repo: Path) -> dict:
+    binary, override = resolve_binary(repo, "obligations")
+    summary_proc = run_binary([str(binary), "--json"], repo, OBLIGATIONS_TIMEOUT)
+    s_out, s_out_truncated = bound_text(summary_proc.stdout or "")
+    s_err, s_err_truncated = bound_text(summary_proc.stderr or "")
+    s_truncated = s_out_truncated or s_err_truncated
+    if summary_proc.returncode != 0:
+        raise ApiError(
+            "refused",
+            "obligations --json did not complete",
+            {
+                "returncode": summary_proc.returncode,
+                "stdout": s_out,
+                "stderr": s_err,
+                "truncated": s_truncated,
+            },
+        )
+    try:
+        summary = json.loads(summary_proc.stdout or "")
+    except json.JSONDecodeError as exc:
+        raise ApiError(
+            "refused",
+            "obligations --json output was not JSON",
+            {
+                "error": str(exc),
+                "stdout": s_out,
+                "stderr": s_err,
+                "truncated": s_truncated,
+            },
+        ) from exc
+    required_summary = ("counts", "actionable", "blocked_by", "satisfied")
+    summary_shape = (
+        isinstance(summary, dict)
+        and all(key in summary for key in required_summary)
+        and isinstance(summary.get("counts"), dict)
+        and isinstance(summary.get("actionable"), list)
+        and isinstance(summary.get("blocked_by"), dict)
+        and isinstance(summary.get("satisfied"), list)
+    )
+    if not summary_shape:
+        raise ApiError(
+            "refused",
+            "obligations --json result does not have the expected shape",
+            {"stdout": s_out, "stderr": s_err, "truncated": s_truncated},
+        )
+
+    dashboard_proc = run_binary(
+        [str(binary), "--dashboard", "--json"], repo, OBLIGATIONS_TIMEOUT
+    )
+    d_out, d_out_truncated = bound_text(dashboard_proc.stdout or "")
+    d_err, d_err_truncated = bound_text(dashboard_proc.stderr or "")
+    d_truncated = d_out_truncated or d_err_truncated
+    if dashboard_proc.returncode != 0:
+        raise ApiError(
+            "refused",
+            "obligations --dashboard --json did not complete",
+            {
+                "returncode": dashboard_proc.returncode,
+                "stdout": d_out,
+                "stderr": d_err,
+                "truncated": d_truncated,
+            },
+        )
+    try:
+        dashboard = json.loads(dashboard_proc.stdout or "")
+    except json.JSONDecodeError as exc:
+        raise ApiError(
+            "refused",
+            "obligations --dashboard --json output was not JSON",
+            {
+                "error": str(exc),
+                "stdout": d_out,
+                "stderr": d_err,
+                "truncated": d_truncated,
+            },
+        ) from exc
+    required_dashboard = ("counts", "actionable", "critical", "blockers")
+    dashboard_shape = (
+        isinstance(dashboard, dict)
+        and all(key in dashboard for key in required_dashboard)
+        and isinstance(dashboard.get("counts"), dict)
+        and isinstance(dashboard.get("actionable"), list)
+        and isinstance(dashboard.get("critical"), list)
+        and isinstance(dashboard.get("blockers"), dict)
+    )
+    if not dashboard_shape:
+        raise ApiError(
+            "refused",
+            "obligations --dashboard --json result does not have the expected shape",
+            {"stdout": d_out, "stderr": d_err, "truncated": d_truncated},
+        )
+
+    coverage_outcome = op_coverage_summary(repo)
+    coverage_result = coverage_outcome["result"]
+    coverage_consistent = coverage_result.get("status") == "consistent" and all(
+        bool(value) for value in (coverage_result.get("consistency") or {}).values()
+    )
+    checks = {
+        "obligations_summary_shape": bool(summary_shape),
+        "dashboard_shape": bool(dashboard_shape),
+        "actionable_matches_dashboard": summary.get("actionable")
+        == dashboard.get("actionable"),
+        "counts_match_dashboard": summary.get("counts") == dashboard.get("counts"),
+        "coverage_consistent": bool(coverage_consistent),
+    }
+    consistent = all(checks.values())
+    result = {
+        "obligations": {
+            "registry": "research/obligations.json",
+            "tool": tool_record(repo, "obligations", binary, override),
+            "returncode": summary_proc.returncode,
+            "dashboard_returncode": dashboard_proc.returncode,
+            "summary": {
+                key: summary.get(key) for key in required_summary
+            },
+            "dashboard": {
+                key: dashboard.get(key) for key in required_dashboard
+            },
+            "stderr": d_err,
+        },
+        "coverage": coverage_result,
+        "checks": checks,
+        "status": "consistent" if consistent else "inconsistent",
+        "limits": [
+            "read-only local diagnostics; no ledger, registry or coverage file is written",
+            "obligations data is the shipped target/debug/obligations JSON output; no new inference is added",
+            "coverage consistency is the existing coverage.summary check over research/axis-a/coverage-summary.json",
+        ],
+    }
+    return {
+        "result": result,
+        "status": "ok",
+        "ok": True,
+        "schema_key": "verification-diagnostics-result",
+        "exit_code": EXIT_OK,
+        "error": None,
+    }
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 
@@ -1765,7 +3451,7 @@ def parse_cli(argv: list[str]) -> tuple[str, dict[str, str], Path, bool]:
             pretty = True
         elif token == "--json":
             pass
-        elif token in ("--task", "--claim", "--id"):
+        elif token in VALUE_FLAGS:
             key = token[2:]
             index += 1
             if index >= len(argv):
@@ -1800,22 +3486,54 @@ def parse_cli(argv: list[str]) -> tuple[str, dict[str, str], Path, bool]:
             {"known_operations": sorted(OPERATIONS)},
         )
 
-    required = {"evidence.status": "task", "claim.assess": "claim", "failure.show": "id"}
-    if operation in required:
-        key = required[operation]
+    required = {
+        "evidence.status": ("task",),
+        "claim.assess": ("claim",),
+        "failure.show": ("id",),
+        "proof.check": ("cert",),
+        "proof.adjudicate": (
+            "answer",
+            "transcript",
+            "exit-code",
+            "theorem",
+            "conclusion-sha256",
+            "object-sha256",
+        ),
+        "obstruction.analyze": (),
+    }
+    allowed = {
+        "evidence.status": {"task"},
+        "claim.assess": {"claim"},
+        "failure.show": {"id"},
+        "proof.check": {"cert"},
+        "proof.adjudicate": {
+            "answer",
+            "transcript",
+            "exit-code",
+            "theorem",
+            "conclusion-sha256",
+            "object-sha256",
+            "answer-digest",
+            "source",
+        },
+        "obstruction.analyze": {"claim", "task"},
+    }
+    for key in required.get(operation, ()):
         if key not in values:
             raise ApiError(
                 "invalid-input",
                 f"{operation} requires --{key}",
             )
-        allowed = {key}
-    else:
-        allowed = set()
-    unexpected = sorted(set(values) - allowed)
+    unexpected = sorted(set(values) - allowed.get(operation, set()))
     if unexpected:
         raise ApiError(
             "invalid-input",
             f"{operation} does not accept {', '.join('--' + k for k in unexpected)}",
+        )
+    if operation == "obstruction.analyze" and ("claim" in values) == ("task" in values):
+        raise ApiError(
+            "invalid-input",
+            "obstruction.analyze requires exactly one of --claim or --task",
         )
 
     repo = resolve_repo(repo_raw)
@@ -1848,6 +3566,16 @@ def dispatch(operation: str, values: dict[str, str], repo: Path) -> dict:
         return op_withholding_status(repo)
     if operation == "coverage.summary":
         return op_coverage_summary(repo)
+    if operation == "proof.check":
+        return op_proof_check(repo, values["cert"])
+    if operation == "proof.adjudicate":
+        return op_proof_adjudicate(repo, values)
+    if operation == "certificate.synthesize":
+        return op_certificate_synthesize(repo)
+    if operation == "obstruction.analyze":
+        return op_obstruction_analyze(repo, values.get("claim"), values.get("task"))
+    if operation == "verification.diagnostics":
+        return op_verification_diagnostics(repo)
     raise ApiError(
         "unknown-operation",
         f"unknown operation {operation!r}",
@@ -1895,7 +3623,7 @@ def _operation_hint(argv: list[str]) -> str:
     ``parse_cli`` can fail before it returns, so the error response must still
     name the operation the caller asked for when one is present.
     """
-    takes_value = {"--repo", "--task", "--claim", "--id"}
+    takes_value = {"--repo", *VALUE_FLAGS}
     index = 0
     while index < len(argv):
         token = argv[index]

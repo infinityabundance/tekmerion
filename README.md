@@ -464,19 +464,28 @@ solver-assisted**. Items that add rows say so.
   validity only by the open assumptions A2/A6 and by testing. This restates the existing trust
   boundary and adds no new result
   ([`xcii467`](research/assessments/xcii467-rust-checker-tcb.md)).
-- **Development tooling for evidence review (XCII.469–XCII.472).** Four development-only tools read
-  committed evidence and add no proof, admission or authority: a typed-claim assessor
-  (`tools/claim_assessment.py`, `tekmerion.claim/1`; the established x86 fixture returns
-  `ESTABLISHED`, the variant-A generalisation fixture `UNRESOLVED` with `no-checked-verdict`), a
+- **Development tooling for evidence review (XCII.469–XCII.472; API exposure XCII.711).** Four
+  development-only tools read committed evidence and add no proof, admission or authority: a
+  typed-claim assessor (`tools/claim_assessment.py`, `tekmerion.claim/1`; the variant-A
+  generalisation fixture returns `UNRESOLVED` with `no-checked-verdict`, and the x86 checked-claim
+  fixture is `STALE` at the current tree because its construction-record digest changed), a
   content-addressed append-only failure store (`dev/failure_store/`, empirical negatives only), a
-  scoped read-only reference CLI over the assurance tools (`tools/tekmerion_api.py`, nine JSON
-  operations, `suggestions_are_evidence: false`), and a deterministic advisory research scheduler
-  (`dev/research_scheduler/`, uncalibrated priors, zero certified impossibilities). **Limit:** none
-  runs a kernel, changes coverage, or promotes a suggestion to evidence; the API is a local reference
-  CLI, not a network service ([`xcii469`](research/assessments/xcii469-claim-assessment.md),
+  scoped read-only reference CLI over the assurance tools (`tools/tekmerion_api.py`, fourteen JSON
+  operations, `suggestions_are_evidence: false`; version `1.2.0` adds thin structured wrappers
+  `proof.check` over the shipped `target/debug/refcheck`, `proof.adjudicate` over
+  `target/debug/adjudicate`, `certificate.synthesize` over the existing deterministic N2 CEGIS
+  pilot `target/debug/cegis` for fixed submitted goals only, `obstruction.analyze` over typed claim
+  residuals/failure-store records/obligations context, and `verification.diagnostics` over
+  `target/debug/obligations --json` and coverage-summary consistency), and a deterministic advisory
+  research scheduler (`dev/research_scheduler/`, uncalibrated priors, zero certified
+  impossibilities). **Limit:** none runs a kernel, changes coverage, or promotes a suggestion to
+  evidence; the API is a local reference CLI, not a network service or live mathematical reasoning
+  service, and the CEGIS pilot is not arbitrary theorem proving
+  ([`xcii469`](research/assessments/xcii469-claim-assessment.md),
   [`xcii470`](research/assessments/xcii470-failure-store.md),
   [`xcii471`](research/assessments/xcii471-ai-api.md),
-  [`xcii472`](research/assessments/xcii472-research-scheduler.md)).
+  [`xcii472`](research/assessments/xcii472-research-scheduler.md),
+  [`xcii711`](research/receipts/xcii711-ai-api-capability-exposure.md)).
 
 ## Results
 

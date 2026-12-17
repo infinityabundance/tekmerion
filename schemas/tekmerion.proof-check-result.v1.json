@@ -1,0 +1,162 @@
+{
+  "$id": "tekmerion.api-proof-check/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "accepted": {
+      "type": "boolean"
+    },
+    "annotated_deletions": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "blobs": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "actual_len": {
+            "type": "integer"
+          },
+          "computed": {
+            "type": "string"
+          },
+          "declared": {
+            "type": "string"
+          },
+          "declared_len": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "declared",
+          "computed",
+          "declared_len",
+          "actual_len",
+          "ok"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "certificate": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "size"
+      ],
+      "type": "object"
+    },
+    "returncode": {
+      "type": "integer"
+    },
+    "stages": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "measure": {
+            "type": "string"
+          },
+          "ms": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "step",
+          "measure",
+          "outcome",
+          "detail",
+          "ms"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "stderr": {
+      "type": "string"
+    },
+    "stdout": {
+      "type": "string"
+    },
+    "tool": {
+      "additionalProperties": false,
+      "properties": {
+        "env_override": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "env_override"
+      ],
+      "type": "object"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "verdict": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "certificate",
+    "tool",
+    "verdict",
+    "accepted",
+    "returncode",
+    "stages",
+    "blobs",
+    "annotated_deletions",
+    "stdout",
+    "stderr",
+    "truncated"
+  ],
+  "title": "Proof certificate check result",
+  "type": "object"
+}

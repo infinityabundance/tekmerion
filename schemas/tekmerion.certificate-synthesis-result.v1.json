@@ -1,0 +1,147 @@
+{
+  "$id": "tekmerion.api-certificate-synthesis/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "budget": {
+      "type": "integer"
+    },
+    "cadical": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "capability": {
+      "const": "exact-certificate-synthesis"
+    },
+    "exhausted": {
+      "type": "boolean"
+    },
+    "goals": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "certificate_digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checker_accept": {
+            "type": "boolean"
+          },
+          "lemmas_used": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "proved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "proved",
+          "lemmas_used",
+          "certificate_digest",
+          "checker_accept"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "returncode": {
+      "type": "integer"
+    },
+    "reuse": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "goals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lemma": {
+            "type": "string"
+          },
+          "times_used": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lemma",
+          "times_used",
+          "goals"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "reused": {
+      "type": "integer"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "solver_calls": {
+      "type": "integer"
+    },
+    "stderr": {
+      "type": "string"
+    },
+    "stdout": {
+      "type": "string"
+    },
+    "tool": {
+      "additionalProperties": false,
+      "properties": {
+        "env_override": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "env_override"
+      ],
+      "type": "object"
+    },
+    "truncated": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "capability",
+    "scope",
+    "tool",
+    "goals",
+    "reuse",
+    "solver_calls",
+    "budget",
+    "exhausted",
+    "reused",
+    "cadical",
+    "returncode",
+    "stdout",
+    "stderr",
+    "truncated"
+  ],
+  "title": "Exact certificate synthesis pilot result",
+  "type": "object"
+}

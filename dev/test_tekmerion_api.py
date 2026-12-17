@@ -120,6 +120,7 @@ class CapabilityTest(EnvelopeContract):
             names,
             [
                 "capabilities",
+                "certificate.synthesize",
                 "claim.assess",
                 "coverage.summary",
                 "evidence.status",
@@ -127,6 +128,10 @@ class CapabilityTest(EnvelopeContract):
                 "failure.list",
                 "failure.negative",
                 "failure.show",
+                "obstruction.analyze",
+                "proof.adjudicate",
+                "proof.check",
+                "verification.diagnostics",
                 "withholding.status",
             ],
         )
@@ -161,25 +166,36 @@ class CapabilityTest(EnvelopeContract):
 
 
 class ClaimTest(EnvelopeContract):
-    def test_established_x86_checked_claim(self) -> None:
+    def test_x86_checked_claim_is_stale_at_current_tree(self) -> None:
         proc = run_api(
             "claim.assess",
             "--claim",
             "research/assessments/claims/x86-bignum-madd-checked.claim.json",
         )
-        self.assertEqual(proc.returncode, 0, proc.stderr)
+        # The referenced construction record changed after the claim was written,
+        # so the shipped assessor returns STALE (not ESTABLISHED).
+        self.assertEqual(proc.returncode, 1, proc.stderr)
         body = self.assert_envelope(proc)
-        self.assertEqual(body["status"], "ok")
+        self.assertEqual(body["status"], "not-established")
         result = body["result"]
-        self.assertEqual(result["status"], "ESTABLISHED")
-        self.assertEqual(
-            result["validated_roles"],
-            ["construction_record", "evidence_bundle"],
-        )
-        self.assertEqual(result["residual"], [])
+        self.assertEqual(result["status"], "STALE")
+        self.assertEqual(result["validated_roles"], ["evidence_bundle"])
         self.assertIs(result["assessment"]["statement_is_authority"], False)
-        self.assertEqual(result["suggestions"], [])
-        self.assertEqual(result["promotion"]["suggestions_total"], 0)
+        self.assertGreaterEqual(len(result["residual"]), 1)
+        residual = result["residual"][0]
+        self.assertEqual(residual["class"], "MissingEvidence")
+        self.assertEqual(residual["kind"], "construction_record")
+        self.assertEqual(residual["reason"], "digest_mismatch")
+        for item in result["suggestions"]:
+            self.assertEqual(item["label"], "suggestion")
+            self.assertIs(item["is_evidence"], False)
+            self.assertIs(item["admitted"], False)
+            self.assertIs(item["checked"], False)
+        self.assertEqual(
+            result["promotion"]["suggestions_total"], len(result["suggestions"])
+        )
+        self.assertEqual(result["promotion"]["suggestions_admitted"], 0)
+        self.assertEqual(result["promotion"]["suggestions_checked"], 0)
         self.assertEqual(result["promotion"]["evidence_from_suggestions"], False)
         self.assertRegex(result["claim"]["sha256"], r"^[0-9a-f]{64}$")
         self.assertEqual(
@@ -305,19 +321,23 @@ class EvidenceStatusTest(EnvelopeContract):
         body = self.assert_envelope(proc)
         result = body["result"]
         self.assertEqual(result["task"], "x86.bignum_madd.BIGNUM_MADD_CORRECT")
-        # One claim is established and one is unresolved, so the aggregate is
-        # mixed and the unresolved claim is never hidden.
-        self.assertEqual(result["status"], "mixed")
+        # At the current tree the checked claim is STALE (construction record
+        # digest mismatch) and the variant-A claim is UNRESOLVED, so the
+        # aggregate is unresolved and neither claim is hidden.
+        self.assertEqual(result["status"], "unresolved")
         self.assertEqual(result["coverage"]["status"], "official_accepted")
         self.assertEqual(result["coverage"]["arch"], "x86")
         self.assertEqual(result["evidence_bundle"]["verdict_status"], "checked")
         self.assertIs(result["evidence_bundle"]["admitted"], False)
 
         claims = {row["id"]: row for row in result["claims"]}
-        self.assertEqual(claims["x86-bignum-madd-checked"]["status"], "ESTABLISHED")
+        self.assertEqual(claims["x86-bignum-madd-checked"]["status"], "STALE")
         self.assertEqual(claims["variant-a-generalises"]["status"], "UNRESOLVED")
-        self.assertEqual(result["established_claims"], ["x86-bignum-madd-checked"])
-        self.assertEqual(result["unresolved_claims"], ["variant-a-generalises"])
+        self.assertEqual(result["established_claims"], [])
+        self.assertEqual(
+            result["unresolved_claims"],
+            ["variant-a-generalises", "x86-bignum-madd-checked"],
+        )
 
         failure_ids = {row["id"] for row in result["failures"]}
         self.assertIn(VARIANT_EVENT, failure_ids)
@@ -534,8 +554,8 @@ class WithholdingAndCoverageTest(EnvelopeContract):
         result = body["result"]
         self.assertEqual(result["status"], "consistent")
         self.assertEqual(result["summary"]["total"], 898)
-        self.assertEqual(result["summary"]["official_accepted"], 256)
-        self.assertEqual(result["summary"]["unsupported"], 642)
+        self.assertEqual(result["summary"]["official_accepted"], 279)
+        self.assertEqual(result["summary"]["unsupported"], 619)
         self.assertEqual(set(result["summary"]["by_arch"]), {"arm", "x86"})
         for check, ok in result["consistency"].items():
             self.assertIs(ok, True, check)
@@ -638,6 +658,33 @@ class ErrorContractTest(EnvelopeContract):
             "failure.negative": ("failure.negative",),
             "withholding.status": ("withholding.status",),
             "coverage.summary": ("coverage.summary",),
+            "proof.check": (
+                "proof.check",
+                "--cert",
+                "tests/fixtures/native/add_comm_8.cert",
+            ),
+            "proof.adjudicate": (
+                "proof.adjudicate",
+                "--answer",
+                "tests/fixtures/api/adjudicate.answer.txt",
+                "--transcript",
+                "tests/fixtures/api/adjudicate.transcript.txt",
+                "--exit-code",
+                "0",
+                "--theorem",
+                "BIGNUM_ADD_CORRECT",
+                "--conclusion-sha256",
+                "1111111111111111111111111111111111111111111111111111111111111111",
+                "--object-sha256",
+                "2222222222222222222222222222222222222222222222222222222222222222",
+            ),
+            "certificate.synthesize": ("certificate.synthesize",),
+            "obstruction.analyze": (
+                "obstruction.analyze",
+                "--claim",
+                "research/assessments/claims/variant-a-generalises.claim.json",
+            ),
+            "verification.diagnostics": ("verification.diagnostics",),
         }
         schema_for = {
             "capabilities": "capabilities-result",
@@ -649,6 +696,11 @@ class ErrorContractTest(EnvelopeContract):
             "failure.negative": "failure-result",
             "withholding.status": "withholding-status-result",
             "coverage.summary": "coverage-summary-result",
+            "proof.check": "proof-check-result",
+            "proof.adjudicate": "proof-adjudicate-result",
+            "certificate.synthesize": "certificate-synthesis-result",
+            "obstruction.analyze": "obstruction-analysis-result",
+            "verification.diagnostics": "verification-diagnostics-result",
         }
         for operation, args in invocations.items():
             proc = run_api(*args)

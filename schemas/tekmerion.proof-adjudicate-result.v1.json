@@ -1,0 +1,191 @@
+{
+  "$id": "tekmerion.api-proof-adjudicate/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "admitted": {
+      "type": "boolean"
+    },
+    "inputs": {
+      "additionalProperties": false,
+      "properties": {
+        "answer": {
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "size": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "size"
+          ],
+          "type": "object"
+        },
+        "answer_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "conclusion_sha256": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "object_sha256": {
+          "type": "string"
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "theorem": {
+          "type": "string"
+        },
+        "transcript": {
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "size": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "size"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "answer",
+        "transcript",
+        "theorem",
+        "conclusion_sha256",
+        "object_sha256",
+        "exit_code"
+      ],
+      "type": "object"
+    },
+    "rejection": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "returncode": {
+      "type": "integer"
+    },
+    "stderr": {
+      "type": "string"
+    },
+    "stdout": {
+      "type": "string"
+    },
+    "tool": {
+      "additionalProperties": false,
+      "properties": {
+        "env_override": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "env_override"
+      ],
+      "type": "object"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "verdict": {
+      "additionalProperties": false,
+      "properties": {
+        "answer_sha256": {
+          "type": "string"
+        },
+        "conclusion_sha256": {
+          "type": "string"
+        },
+        "frees": {
+          "type": "integer"
+        },
+        "hyp": {
+          "type": "integer"
+        },
+        "mask": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "object_sha256": {
+          "type": "string"
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "theorem": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "theorem",
+        "conclusion_sha256",
+        "answer_sha256",
+        "object_sha256",
+        "hyp",
+        "frees",
+        "mask",
+        "source"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "inputs",
+    "tool",
+    "returncode",
+    "admitted",
+    "verdict",
+    "rejection",
+    "stdout",
+    "stderr",
+    "truncated"
+  ],
+  "title": "Proof adjudication result",
+  "type": "object"
+}

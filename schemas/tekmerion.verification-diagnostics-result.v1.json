@@ -1,0 +1,199 @@
+{
+  "$id": "tekmerion.api-verification-diagnostics/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "checks": {
+      "additionalProperties": false,
+      "properties": {
+        "actionable_matches_dashboard": {
+          "type": "boolean"
+        },
+        "counts_match_dashboard": {
+          "type": "boolean"
+        },
+        "coverage_consistent": {
+          "type": "boolean"
+        },
+        "dashboard_shape": {
+          "type": "boolean"
+        },
+        "obligations_summary_shape": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "obligations_summary_shape",
+        "dashboard_shape",
+        "actionable_matches_dashboard",
+        "counts_match_dashboard",
+        "coverage_consistent"
+      ],
+      "type": "object"
+    },
+    "coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "consistency": {
+          "type": "object"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "consistent",
+            "inconsistent"
+          ],
+          "type": "string"
+        },
+        "summary": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "summary",
+        "consistency",
+        "status"
+      ],
+      "type": "object"
+    },
+    "limits": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "obligations": {
+      "additionalProperties": false,
+      "properties": {
+        "dashboard": {
+          "additionalProperties": false,
+          "properties": {
+            "actionable": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "blockers": {
+              "type": "object"
+            },
+            "counts": {
+              "type": "object"
+            },
+            "critical": {
+              "items": {
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "counts",
+            "actionable",
+            "critical",
+            "blockers"
+          ],
+          "type": "object"
+        },
+        "dashboard_returncode": {
+          "type": "integer"
+        },
+        "registry": {
+          "type": "string"
+        },
+        "returncode": {
+          "type": "integer"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "summary": {
+          "additionalProperties": false,
+          "properties": {
+            "actionable": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "blocked_by": {
+              "type": "object"
+            },
+            "counts": {
+              "type": "object"
+            },
+            "satisfied": {
+              "items": {
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "counts",
+            "actionable",
+            "blocked_by",
+            "satisfied"
+          ],
+          "type": "object"
+        },
+        "tool": {
+          "additionalProperties": false,
+          "properties": {
+            "env_override": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "env_override"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "registry",
+        "tool",
+        "returncode",
+        "dashboard_returncode",
+        "summary",
+        "dashboard",
+        "stderr"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "enum": [
+        "consistent",
+        "inconsistent"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "obligations",
+    "coverage",
+    "checks",
+    "status",
+    "limits"
+  ],
+  "title": "Structured verification diagnostics result",
+  "type": "object"
+}

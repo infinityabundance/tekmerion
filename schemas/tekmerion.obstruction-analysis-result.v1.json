@@ -1,0 +1,148 @@
+{
+  "$id": "tekmerion.api-obstruction-analysis/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "limits": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "mode": {
+      "enum": [
+        "claim",
+        "task"
+      ],
+      "type": "string"
+    },
+    "negative_knowledge": {
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "obstructions": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "class": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "suggestion": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "class",
+          "detail",
+          "source",
+          "suggestion"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "promotion": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_from_suggestions": {
+          "type": "boolean"
+        },
+        "suggestions_admitted": {
+          "type": "integer"
+        },
+        "suggestions_checked": {
+          "type": "integer"
+        },
+        "suggestions_total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "suggestions_total",
+        "suggestions_admitted",
+        "suggestions_checked",
+        "evidence_from_suggestions"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "enum": [
+        "clear",
+        "obstructed",
+        "uncovered"
+      ],
+      "type": "string"
+    },
+    "subject": {
+      "additionalProperties": false,
+      "properties": {
+        "claim": {
+          "type": "object"
+        },
+        "claims": {
+          "type": "array"
+        },
+        "coverage": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "obligation_context": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "task": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "suggestions": {
+      "items": {
+        "required": [
+          "label",
+          "kind",
+          "action",
+          "is_evidence",
+          "admitted",
+          "checked"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "mode",
+    "subject",
+    "status",
+    "obstructions",
+    "suggestions",
+    "negative_knowledge",
+    "promotion",
+    "limits",
+    "notes"
+  ],
+  "title": "Obstruction and residual analysis result",
+  "type": "object"
+}

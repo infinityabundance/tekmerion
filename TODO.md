@@ -24477,7 +24477,7 @@ blocked by the historical blob recorded in T11.112.7).
   `research/receipts/xcii710-constant-time-loop-select.md`. No hardware
   constant-time, coverage or benchmark claim.
 
-- [ ] **T11.113.3 (P0) AI-facing reference API exposure.** The existing
+- [x] **T11.113.3 (P0) AI-facing reference API exposure.** The existing
   `tools/tekmerion_api.py` has nine read-only operations but does not expose
   exact certificate synthesis, proof checking, obstruction analysis, or
   structured verification diagnostics. Extend the reference API (schemas,
@@ -24485,7 +24485,21 @@ blocked by the historical blob recorded in T11.112.7).
   existing capabilities without inventing a new authority or claiming a
   production network service. *Acceptance:* new operations backed by shipped
   authorities/binaries, fixture tests incl. malformed/refusal paths, schema/
-  capability discovery, README/doc update, receipt.
+  capability discovery, README/doc update, receipt. Done: XCII.711 — API_VERSION
+  1.2.0 adds five read-only operations backed by shipped authorities/binaries:
+  `proof.check` (`target/debug/refcheck` structured stage table/verdict),
+  `proof.adjudicate` (`target/debug/adjudicate` structured verdict/refusal),
+  `certificate.synthesize` (existing deterministic N2 CEGIS pilot over fixed
+  submitted goals, labelled not arbitrary theorem proving), `obstruction.analyze`
+  (typed claim residuals/suggestions, failure-store events/negative knowledge,
+  obligations context; suggestions non-evidence) and `verification.diagnostics`
+  (`target/debug/obligations --json`/dashboard + coverage-summary consistency).
+  Five canonical schemas, capability discovery, strict CLI/path/refusal
+  handling, `tests/test_tekmerion_api_extensions.py` (29 tests), updated
+  `dev/test_tekmerion_api.py` (27 tests), README update and receipt
+  `research/receipts/xcii711-ai-api-capability-exposure.md`. Local read-only
+  reference CLI, not a live reasoning service or network service; no new
+  authority. Full Python suite 199 tests OK (6G cap).
 
 - [ ] **T11.113.4 (P0) Production Montgomery generalisation (0/80 classified
   set).** The 80 unsupported production `montmul`/`montsqr`/`amontmul`/
