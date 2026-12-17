@@ -24312,6 +24312,11 @@ often; no human proofs.
   item: 5/8 variants not emitted at close and 1 residual (`test -> and` tail);
   fix generically if possible or record exact named blockers. *Acceptance:*
   fresh per-variant verdict table, receipt; no coverage/synthesis claim.
+  *Prerequisite refreeze done in XCII.702* (`research/receipts/xcii702-engine-refreeze-current-head.md`):
+  release engine refrozen deterministically at `679e584c` (emit `60ded2b7…`,
+  emit_x86 `9a07c3db…`), artifacts stored/verified, baseline/regression
+  unchanged, census identity-only (279 rows, 233/46). This item remains open
+  for the fresh seed 6923 rerun and the substitution gap.
 
 - [ ] **T11.112.6 (P1) Montmul capture cost: preloaded HOL Light helper image.**
   ~623 s of each ~650–695 s capture is loading/evaluating `mont_help`. Build a
