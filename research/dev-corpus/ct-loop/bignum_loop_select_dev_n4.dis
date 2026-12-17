@@ -1,0 +1,14 @@
+Disassembly of section .text:
+0000000000000000 <bignum_loop_select_dev_n4>:
+       0:      	mov	x2, #0x4                // =4
+       4:      	mov	x3, x1
+       8:      	mov	x4, x0
+       c:      	ldp	x5, x6, [x3]
+      10:      	cmp	x5, x6
+      14:      	csel	x7, x5, x6, lo
+      18:      	str	x7, [x4]
+      1c:      	add	x3, x3, #0x10
+      20:      	add	x4, x4, #0x8
+      24:      	sub	x2, x2, #0x1
+      28:      	cbnz	x2, 0xc <bignum_loop_select_dev_n4+0xc>
+      2c:      	ret

@@ -283,13 +283,63 @@ pub enum LatencyClass {
     Variable,
 }
 
+/// A named caller-supplied microarchitectural assumption (defeater) for the
+/// latency of one mnemonic or instruction class.
+///
+/// This is a model assumption, **not** a proved hardware fact: it records that
+/// the caller asserts fixed latency for the named instruction class on the
+/// target microarchitecture (for example `mul`/`umulh` under an explicit
+/// data-independent-timing policy).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct LatencyAssumption {
+    pub mnemonic: String,
+    pub assumption: String,
+}
+
+impl LatencyAssumption {
+    pub fn new(
+        mnemonic: impl Into<String>,
+        assumption: impl Into<String>,
+    ) -> Result<LatencyAssumption, RelationalCtRefusal> {
+        let mnemonic = normalise_mnemonic(&mnemonic.into());
+        let assumption = assumption.into();
+        let item = LatencyAssumption {
+            mnemonic,
+            assumption,
+        };
+        item.validate()?;
+        Ok(item)
+    }
+
+    pub fn validate(&self) -> Result<(), RelationalCtRefusal> {
+        require_nonempty("latency_assumption", "mnemonic", &self.mnemonic)?;
+        require_nonempty("latency_assumption", "assumption", &self.assumption)
+    }
+
+    pub fn render(&self) -> String {
+        format!(
+            "latency-assumption({}): {} (caller-supplied model assumption, not proved from hardware)",
+            self.mnemonic, self.assumption
+        )
+    }
+}
+
 /// An explicit instruction-latency policy: a mnemonic is either named fixed,
 /// named variable, or missing (which is refused rather than inferred).
+///
+/// `assumptions` names caller-supplied microarchitectural assumptions
+/// (defeaters) for instruction classes whose fixed latency is asserted rather
+/// than proved.  `required_assumptions` names mnemonics that must carry an
+/// explicit assumption entry whenever they are decoded; a missing assumption is
+/// refused rather than inferred.  Both default empty so existing callers keep
+/// their exact behaviour.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LatencyPolicy {
     pub policy: String,
     pub fixed: BTreeSet<String>,
     pub variable: BTreeSet<String>,
+    pub assumptions: BTreeMap<String, String>,
+    pub required_assumptions: BTreeSet<String>,
 }
 
 impl LatencyPolicy {
@@ -325,9 +375,44 @@ impl LatencyPolicy {
             policy: policy.into(),
             fixed: fixed_set,
             variable: variable_set,
+            assumptions: BTreeMap::new(),
+            required_assumptions: BTreeSet::new(),
         };
         policy.validate()?;
         Ok(policy)
+    }
+
+    /// Attach a named caller-supplied latency/hardware assumption (defeater)
+    /// for one mnemonic.  This does not prove the assumption.
+    pub fn with_assumption(
+        mut self,
+        mnemonic: impl Into<String>,
+        assumption: impl Into<String>,
+    ) -> Result<LatencyPolicy, RelationalCtRefusal> {
+        let item = LatencyAssumption::new(mnemonic, assumption)?;
+        if let Some(previous) = self.assumptions.get(&item.mnemonic) {
+            if previous != &item.assumption {
+                return Err(RelationalCtRefusal::ConflictingLatencyAssumption {
+                    mnemonic: item.mnemonic,
+                });
+            }
+        }
+        self.assumptions.insert(item.mnemonic, item.assumption);
+        self.validate()?;
+        Ok(self)
+    }
+
+    /// Require an explicit named assumption for `mnemonic` whenever it is
+    /// decoded; certification refuses when it is absent.
+    pub fn require_assumption(
+        mut self,
+        mnemonic: impl Into<String>,
+    ) -> Result<LatencyPolicy, RelationalCtRefusal> {
+        let mnemonic = normalise_mnemonic(&mnemonic.into());
+        require_nonempty("latency_policy", "required_assumption", &mnemonic)?;
+        self.required_assumptions.insert(mnemonic);
+        self.validate()?;
+        Ok(self)
     }
 
     pub fn validate(&self) -> Result<(), RelationalCtRefusal> {
@@ -345,6 +430,13 @@ impl LatencyPolicy {
                 mnemonic: mnemonic.clone(),
             });
         }
+        for (mnemonic, assumption) in &self.assumptions {
+            require_nonempty("latency_policy", "assumption.mnemonic", mnemonic)?;
+            require_nonempty("latency_policy", "assumption.text", assumption)?;
+        }
+        for mnemonic in &self.required_assumptions {
+            require_nonempty("latency_policy", "required_assumption", mnemonic)?;
+        }
         Ok(())
     }
 
@@ -359,12 +451,41 @@ impl LatencyPolicy {
         }
     }
 
+    pub fn assumption_for(&self, mnemonic: &str) -> Option<&str> {
+        let mnemonic = normalise_mnemonic(mnemonic);
+        self.assumptions.get(&mnemonic).map(String::as_str)
+    }
+
+    pub fn assumption_records(&self) -> Vec<LatencyAssumption> {
+        self.assumptions
+            .iter()
+            .map(|(mnemonic, assumption)| LatencyAssumption {
+                mnemonic: mnemonic.clone(),
+                assumption: assumption.clone(),
+            })
+            .collect()
+    }
+
     pub fn render(&self) -> String {
+        let assumptions = self
+            .assumptions
+            .iter()
+            .map(|(mnemonic, assumption)| format!("{mnemonic}: {assumption}"))
+            .collect::<Vec<_>>()
+            .join("; ");
+        let required = self
+            .required_assumptions
+            .iter()
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", ");
         format!(
-            "policy `{}` fixed=[{}] variable=[{}]",
+            "policy `{}` fixed=[{}] variable=[{}] defeaters=[{}] required-defeaters=[{}]",
             self.policy,
             self.fixed.iter().cloned().collect::<Vec<_>>().join(", "),
-            self.variable.iter().cloned().collect::<Vec<_>>().join(", ")
+            self.variable.iter().cloned().collect::<Vec<_>>().join(", "),
+            assumptions,
+            required
         )
     }
 }
@@ -380,6 +501,8 @@ pub enum RelationalCtObligationClass {
     FlagPathIndependence,
     InstructionScheduleInvariance,
     FixedLatencyClass,
+    ConditionalSelectionIndependence,
+    LoopControlIndependence,
 }
 
 impl RelationalCtObligationClass {
@@ -395,6 +518,10 @@ impl RelationalCtObligationClass {
                 "instruction-schedule-invariance"
             }
             RelationalCtObligationClass::FixedLatencyClass => "fixed-latency-class",
+            RelationalCtObligationClass::ConditionalSelectionIndependence => {
+                "conditional-selection-independence"
+            }
+            RelationalCtObligationClass::LoopControlIndependence => "loop-control-independence",
         }
     }
 
@@ -408,6 +535,8 @@ impl RelationalCtObligationClass {
             RelationalCtObligationClass::FlagPathIndependence,
             RelationalCtObligationClass::InstructionScheduleInvariance,
             RelationalCtObligationClass::FixedLatencyClass,
+            RelationalCtObligationClass::ConditionalSelectionIndependence,
+            RelationalCtObligationClass::LoopControlIndependence,
         ]
     }
 }
@@ -431,6 +560,8 @@ pub enum RelationalCtObligation {
     FlagPathIndependence { subject: String, statement: String },
     InstructionScheduleInvariance { subject: String, statement: String },
     FixedLatencyClass { subject: String, statement: String },
+    ConditionalSelectionIndependence { subject: String, statement: String },
+    LoopControlIndependence { subject: String, statement: String },
 }
 
 impl RelationalCtObligation {
@@ -468,6 +599,12 @@ impl RelationalCtObligation {
             RelationalCtObligationClass::FixedLatencyClass => {
                 RelationalCtObligation::FixedLatencyClass { subject, statement }
             }
+            RelationalCtObligationClass::ConditionalSelectionIndependence => {
+                RelationalCtObligation::ConditionalSelectionIndependence { subject, statement }
+            }
+            RelationalCtObligationClass::LoopControlIndependence => {
+                RelationalCtObligation::LoopControlIndependence { subject, statement }
+            }
         })
     }
 
@@ -497,6 +634,12 @@ impl RelationalCtObligation {
             RelationalCtObligation::FixedLatencyClass { .. } => {
                 RelationalCtObligationClass::FixedLatencyClass
             }
+            RelationalCtObligation::ConditionalSelectionIndependence { .. } => {
+                RelationalCtObligationClass::ConditionalSelectionIndependence
+            }
+            RelationalCtObligation::LoopControlIndependence { .. } => {
+                RelationalCtObligationClass::LoopControlIndependence
+            }
         }
     }
 
@@ -509,7 +652,9 @@ impl RelationalCtObligation {
             | RelationalCtObligation::MemoryAccessIndependence { subject, .. }
             | RelationalCtObligation::FlagPathIndependence { subject, .. }
             | RelationalCtObligation::InstructionScheduleInvariance { subject, .. }
-            | RelationalCtObligation::FixedLatencyClass { subject, .. } => subject,
+            | RelationalCtObligation::FixedLatencyClass { subject, .. }
+            | RelationalCtObligation::ConditionalSelectionIndependence { subject, .. }
+            | RelationalCtObligation::LoopControlIndependence { subject, .. } => subject,
         }
     }
 
@@ -522,7 +667,9 @@ impl RelationalCtObligation {
             | RelationalCtObligation::MemoryAccessIndependence { statement, .. }
             | RelationalCtObligation::FlagPathIndependence { statement, .. }
             | RelationalCtObligation::InstructionScheduleInvariance { statement, .. }
-            | RelationalCtObligation::FixedLatencyClass { statement, .. } => statement,
+            | RelationalCtObligation::FixedLatencyClass { statement, .. }
+            | RelationalCtObligation::ConditionalSelectionIndependence { statement, .. }
+            | RelationalCtObligation::LoopControlIndependence { statement, .. } => statement,
         }
     }
 
@@ -545,11 +692,33 @@ impl RelationalCtObligation {
 /// facts; none is a kernel proof.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DischargeBasis {
-    ExplicitStateInvariant { detail: String },
-    ExplicitLatencyPolicy { policy: String },
-    OperandClassification { operand: String, class: DataClass },
-    DecodedStep { step_index: usize, mnemonic: String },
-    ScheduleInvariance { step_count: usize },
+    ExplicitStateInvariant {
+        detail: String,
+    },
+    ExplicitLatencyPolicy {
+        policy: String,
+    },
+    OperandClassification {
+        operand: String,
+        class: DataClass,
+    },
+    DecodedStep {
+        step_index: usize,
+        mnemonic: String,
+    },
+    ScheduleInvariance {
+        step_count: usize,
+    },
+    ExplicitConditionalSelection {
+        obligation: String,
+    },
+    ExplicitLoopControl {
+        condition: String,
+    },
+    LatencyAssumption {
+        mnemonic: String,
+        assumption: String,
+    },
 }
 
 impl DischargeBasis {
@@ -571,6 +740,16 @@ impl DischargeBasis {
             DischargeBasis::ScheduleInvariance { step_count } => {
                 format!("schedule-invariance(steps={step_count})")
             }
+            DischargeBasis::ExplicitConditionalSelection { obligation } => {
+                format!("conditional-selection-obligation({obligation})")
+            }
+            DischargeBasis::ExplicitLoopControl { condition } => {
+                format!("loop-control-obligation({condition})")
+            }
+            DischargeBasis::LatencyAssumption {
+                mnemonic,
+                assumption,
+            } => format!("latency-assumption({mnemonic}: {assumption})"),
         }
     }
 }
@@ -622,6 +801,19 @@ pub enum RelationalCtRefusal {
     },
     ConflictingLatencyClassification {
         mnemonic: String,
+    },
+    ConflictingLatencyAssumption {
+        mnemonic: String,
+    },
+    MissingLatencyAssumption {
+        step_index: usize,
+        mnemonic: String,
+        detail: String,
+    },
+    SecretDependentLoopBound {
+        step_index: usize,
+        mnemonic: String,
+        detail: String,
     },
     SecretDependentAddress {
         step_index: usize,
@@ -687,6 +879,26 @@ impl fmt::Display for RelationalCtRefusal {
             RelationalCtRefusal::ConflictingLatencyClassification { mnemonic } => write!(
                 f,
                 "relational-ct: mnemonic `{mnemonic}` is classified both fixed and variable latency"
+            ),
+            RelationalCtRefusal::ConflictingLatencyAssumption { mnemonic } => write!(
+                f,
+                "relational-ct: mnemonic `{mnemonic}` has conflicting named latency assumptions"
+            ),
+            RelationalCtRefusal::MissingLatencyAssumption {
+                step_index,
+                mnemonic,
+                detail,
+            } => write!(
+                f,
+                "relational-ct: step {step_index} `{mnemonic}` is missing a named latency/hardware assumption: {detail}"
+            ),
+            RelationalCtRefusal::SecretDependentLoopBound {
+                step_index,
+                mnemonic,
+                detail,
+            } => write!(
+                f,
+                "relational-ct: step {step_index} `{mnemonic}` has a secret-dependent loop bound: {detail}"
             ),
             RelationalCtRefusal::SecretDependentAddress {
                 step_index,
@@ -817,6 +1029,9 @@ pub struct RelationalCtCertificate {
     pub required: Vec<RelationalCtObligationClass>,
     pub obligations: Vec<RelationalCtObligation>,
     pub discharged: Vec<RelationalCtDischarge>,
+    pub latency_policy: String,
+    pub latency_assumptions: Vec<LatencyAssumption>,
+    pub latency_required_assumptions: Vec<String>,
 }
 
 impl RelationalCtCertificate {
@@ -835,6 +1050,16 @@ impl RelationalCtCertificate {
                 .collect::<Vec<_>>()
                 .join(", ")
         ));
+        lines.push(format!("latency-policy={}", self.latency_policy));
+        for assumption in &self.latency_assumptions {
+            lines.push(assumption.render());
+        }
+        if !self.latency_required_assumptions.is_empty() {
+            lines.push(format!(
+                "required-latency-assumptions=[{}]",
+                self.latency_required_assumptions.join(", ")
+            ));
+        }
         for obligation in &self.obligations {
             lines.push(obligation.render());
         }
@@ -902,6 +1127,8 @@ pub fn certify_relational_ct(
         memory_access: bool,
         control_flow: bool,
         conditional: bool,
+        selection: bool,
+        loop_branch: bool,
         flag_reading: bool,
         condition_register: Option<String>,
         implicit_control_registers: Vec<String>,
@@ -944,6 +1171,18 @@ pub fn certify_relational_ct(
                 })
             }
         }
+        if spec.latency.required_assumptions.contains(&mnemonic)
+            && spec.latency.assumption_for(&mnemonic).is_none()
+        {
+            return Err(RelationalCtRefusal::MissingLatencyAssumption {
+                step_index: index,
+                detail: format!(
+                    "policy `{}` requires a named caller-supplied latency/hardware assumption (defeater) for `{mnemonic}`; none was supplied",
+                    spec.latency.policy
+                ),
+                mnemonic,
+            });
+        }
 
         let memory_operands: Vec<String> = step
             .operands
@@ -962,15 +1201,46 @@ pub fn certify_relational_ct(
         }
 
         let conditional = is_conditional_control_flow(&mnemonic, arch);
+        let selection = is_fixed_latency_selection(&mnemonic, arch);
+        let loop_branch = is_loop_branch(&mnemonic, arch, step);
         let flag_reading = reads_flags_for_condition(&mnemonic, arch);
+        let condition_register = condition_register(&mnemonic, arch, step, &classes)?;
         if effects.control_flow || conditional {
             required.insert(RelationalCtObligationClass::ControlFlowIndependence);
         }
         if conditional || flag_reading {
             required.insert(RelationalCtObligationClass::FlagPathIndependence);
         }
+        if loop_branch {
+            required.insert(RelationalCtObligationClass::LoopControlIndependence);
+            if let Some(register) = &condition_register {
+                if classes.get(&StateAtom::register(register)) == Some(&DataClass::Secret) {
+                    return Err(RelationalCtRefusal::SecretDependentLoopBound {
+                        step_index: index,
+                        mnemonic,
+                        detail: format!("loop counter/condition register `{register}` is secret"),
+                    });
+                }
+            }
+            if flag_reading && classes.get(&StateAtom::carry()) == Some(&DataClass::Secret) {
+                return Err(RelationalCtRefusal::SecretDependentLoopBound {
+                    step_index: index,
+                    mnemonic,
+                    detail: "loop branch reads secret flags".to_string(),
+                });
+            }
+        }
+        if selection && flag_reading && classes.get(&StateAtom::carry()) == Some(&DataClass::Secret)
+        {
+            if !supplied.contains(&RelationalCtObligationClass::ConditionalSelectionIndependence) {
+                return Err(RelationalCtRefusal::SecretDependentFlagPath {
+                    step_index: index,
+                    mnemonic,
+                });
+            }
+            required.insert(RelationalCtObligationClass::ConditionalSelectionIndependence);
+        }
 
-        let condition_register = condition_register(&mnemonic, arch, step, &classes)?;
         let implicit_control_registers = implicit_control_registers(&mnemonic, arch);
 
         let mut registers = BTreeSet::new();
@@ -998,6 +1268,8 @@ pub fn certify_relational_ct(
             memory_access,
             control_flow: effects.control_flow,
             conditional,
+            selection,
+            loop_branch,
             flag_reading,
             condition_register,
             implicit_control_registers,
@@ -1059,16 +1331,33 @@ pub fn certify_relational_ct(
             analysis.mnemonic,
             analysis.step.operands.join(", ")
         );
+        let (latency_basis, latency_statement) =
+            match spec.latency.assumption_for(&analysis.mnemonic) {
+                Some(assumption) => (
+                    DischargeBasis::LatencyAssumption {
+                        mnemonic: analysis.mnemonic.clone(),
+                        assumption: assumption.to_string(),
+                    },
+                    format!(
+                        "`{}` is fixed-latency under policy `{}` and named caller-supplied assumption `{}` (not proved from hardware)",
+                        analysis.mnemonic, spec.latency.policy, assumption
+                    ),
+                ),
+                None => (
+                    DischargeBasis::ExplicitLatencyPolicy {
+                        policy: spec.latency.policy.clone(),
+                    },
+                    format!(
+                        "`{}` is explicitly fixed-latency under policy `{}`",
+                        analysis.mnemonic, spec.latency.policy
+                    ),
+                ),
+            };
         discharged.push(RelationalCtDischarge {
             class: RelationalCtObligationClass::FixedLatencyClass,
             subject: subject.clone(),
-            basis: DischargeBasis::ExplicitLatencyPolicy {
-                policy: spec.latency.policy.clone(),
-            },
-            statement: format!(
-                "`{}` is explicitly fixed-latency under policy `{}`",
-                analysis.mnemonic, spec.latency.policy
-            ),
+            basis: latency_basis,
+            statement: latency_statement,
         });
 
         if analysis.address_use {
@@ -1200,12 +1489,53 @@ pub fn certify_relational_ct(
             let flag_atom = StateAtom::carry();
             match classes.get(&flag_atom) {
                 Some(DataClass::Secret) => {
-                    return Err(RelationalCtRefusal::SecretDependentFlagPath {
-                        step_index: analysis.index,
-                        mnemonic: analysis.mnemonic.clone(),
-                    })
+                    if !analysis.selection
+                        || !supplied.contains(
+                            &RelationalCtObligationClass::ConditionalSelectionIndependence,
+                        )
+                    {
+                        return Err(RelationalCtRefusal::SecretDependentFlagPath {
+                            step_index: analysis.index,
+                            mnemonic: analysis.mnemonic.clone(),
+                        });
+                    }
+                    let obligation =
+                        obligation_for(RelationalCtObligationClass::ConditionalSelectionIndependence)
+                            .to_string();
+                    discharged.push(RelationalCtDischarge {
+                        class: RelationalCtObligationClass::FlagPathIndependence,
+                        subject: subject.clone(),
+                        basis: DischargeBasis::ExplicitConditionalSelection {
+                            obligation: obligation.clone(),
+                        },
+                        statement: format!(
+                            "`{}` is a fixed-latency data selection (no control-flow transfer) reading secret flags under explicit obligation",
+                            analysis.mnemonic
+                        ),
+                    });
+                    discharged.push(RelationalCtDischarge {
+                        class: RelationalCtObligationClass::ConditionalSelectionIndependence,
+                        subject: subject.clone(),
+                        basis: DischargeBasis::ExplicitConditionalSelection { obligation },
+                        statement: format!(
+                            "`{}` selects data in a fixed instruction/event sequence; its condition is secret but its control flow and event trace are unchanged",
+                            analysis.mnemonic
+                        ),
+                    });
                 }
-                Some(DataClass::Public) => {}
+                Some(DataClass::Public) => {
+                    discharged.push(RelationalCtDischarge {
+                        class: RelationalCtObligationClass::FlagPathIndependence,
+                        subject: subject.clone(),
+                        basis: DischargeBasis::DecodedStep {
+                            step_index: analysis.index,
+                            mnemonic: analysis.mnemonic.clone(),
+                        },
+                        statement:
+                            "flag-dependent conditional operation uses explicit public flags"
+                                .to_string(),
+                    });
+                }
                 None => {
                     return Err(RelationalCtRefusal::MissingRelationalSemantics {
                         detail: format!(
@@ -1215,16 +1545,6 @@ pub fn certify_relational_ct(
                     })
                 }
             }
-            discharged.push(RelationalCtDischarge {
-                class: RelationalCtObligationClass::FlagPathIndependence,
-                subject: subject.clone(),
-                basis: DischargeBasis::DecodedStep {
-                    step_index: analysis.index,
-                    mnemonic: analysis.mnemonic.clone(),
-                },
-                statement: "flag-dependent conditional operation uses explicit public flags"
-                    .to_string(),
-            });
         }
 
         if analysis.control_flow {
@@ -1274,6 +1594,25 @@ pub fn certify_relational_ct(
                 },
                 statement: "control-flow decision/target is explicit public".to_string(),
             });
+            if analysis.loop_branch {
+                let condition = if let Some(register) = &analysis.condition_register {
+                    format!("public counter register {register}")
+                } else if analysis.flag_reading {
+                    "public branch flags".to_string()
+                } else {
+                    "public branch target".to_string()
+                };
+                discharged.push(RelationalCtDischarge {
+                    class: RelationalCtObligationClass::LoopControlIndependence,
+                    subject: subject.clone(),
+                    basis: DischargeBasis::ExplicitLoopControl {
+                        condition: condition.clone(),
+                    },
+                    statement: format!(
+                        "loop branch condition and bound are explicit public loop-control state ({condition})"
+                    ),
+                });
+            }
         }
     }
 
@@ -1285,6 +1624,9 @@ pub fn certify_relational_ct(
         required: required.into_iter().collect(),
         obligations: spec.obligations.clone(),
         discharged,
+        latency_policy: spec.latency.policy.clone(),
+        latency_assumptions: spec.latency.assumption_records(),
+        latency_required_assumptions: spec.latency.required_assumptions.iter().cloned().collect(),
     })
 }
 
@@ -1464,6 +1806,70 @@ fn is_conditional_control_flow(mnemonic: &str, arch: &str) -> bool {
         (mnemonic.starts_with('j') && mnemonic != "jmp")
             || matches!(mnemonic, "loop" | "loope" | "loopne")
     }
+}
+
+/// Fixed-latency data selection: the instruction conditionally chooses between
+/// values but always executes the same instruction and event sequence.  It is
+/// *not* a control-flow branch, so secret-dependent selection is admissible
+/// when the caller supplies the explicit conditional-selection obligation and
+/// fixed-latency policy.
+fn is_fixed_latency_selection(mnemonic: &str, arch: &str) -> bool {
+    if arch == "arm" {
+        matches!(
+            mnemonic,
+            "csel" | "csinc" | "csinv" | "csneg" | "cinc" | "cinv" | "cneg" | "cset" | "csetm"
+        )
+    } else {
+        mnemonic.starts_with("cmov") || (mnemonic.starts_with("set") && mnemonic.len() > 3)
+    }
+}
+
+/// A direct branch whose decoded target is at or before the branch's own
+/// address is a loop-control branch.  Decoded `Step.address` values come from
+/// the object file; a `Step::new` with address 0 and a forward target is not a
+/// loop branch.
+fn is_loop_branch(mnemonic: &str, arch: &str, step: &Step) -> bool {
+    let branch = if arch == "arm" {
+        mnemonic == "b"
+            || mnemonic.starts_with("b.")
+            || matches!(mnemonic, "cbz" | "cbnz" | "tbz" | "tbnz")
+    } else {
+        (mnemonic.starts_with('j') || mnemonic == "jmp")
+            || matches!(mnemonic, "loop" | "loope" | "loopne")
+    };
+    if !branch {
+        return false;
+    }
+    match branch_target_address(step) {
+        Some(target) => target <= step.address,
+        None => false,
+    }
+}
+
+fn branch_target_address(step: &Step) -> Option<i64> {
+    for operand in &step.operands {
+        for raw in operand.split(|character: char| {
+            character.is_whitespace() || character == ',' || character == '<' || character == '>'
+        }) {
+            let token = raw.trim().trim_start_matches('#');
+            let Some(hex) = token
+                .strip_prefix("0x")
+                .or_else(|| token.strip_prefix("0X"))
+            else {
+                continue;
+            };
+            let digits: String = hex
+                .chars()
+                .take_while(|character| character.is_ascii_hexdigit())
+                .collect();
+            if !digits.is_empty() {
+                if let Ok(value) = i64::from_str_radix(&digits, 16) {
+                    return Some(value);
+                }
+            }
+        }
+    }
+    None
 }
 
 fn reads_flags_for_condition(mnemonic: &str, arch: &str) -> bool {
@@ -1885,6 +2291,251 @@ mod tests {
             certify_relational_ct("arm", &steps, &spec),
             Err(RelationalCtRefusal::MissingRelationalSemantics { detail }) if detail.contains("x2")
         ));
+    }
+
+    fn selection_spec(secret_flags: bool) -> RelationalCtSpec {
+        let mut spec = spec();
+        spec.classifications.push(
+            AtomClassification::new(StateAtom::register("x3"), DataClass::Public)
+                .expect("classification"),
+        );
+        spec.classifications.push(
+            AtomClassification::new(
+                StateAtom::carry(),
+                if secret_flags {
+                    DataClass::Secret
+                } else {
+                    DataClass::Public
+                },
+            )
+            .expect("classification"),
+        );
+        spec.obligations.push(
+            RelationalCtObligation::new(
+                RelationalCtObligationClass::FlagPathIndependence,
+                "test",
+                "flag paths are either public or explicit fixed-latency data selection",
+            )
+            .expect("obligation"),
+        );
+        spec.latency = LatencyPolicy::new(
+            "test-policy",
+            ["ldp", "mov", "mul", "csel"],
+            Vec::<String>::new(),
+        )
+        .expect("latency");
+        spec
+    }
+
+    #[test]
+    fn secret_csel_selection_is_admitted_only_with_explicit_obligation() {
+        let steps = vec![step("csel", &["x3", "x2", "x1", "eq"])];
+        let spec = selection_spec(true);
+        let refusal = certify_relational_ct("arm", &steps, &spec)
+            .expect_err("secret selection without explicit obligation");
+        assert!(matches!(
+            refusal,
+            RelationalCtRefusal::SecretDependentFlagPath { mnemonic, .. } if mnemonic == "csel"
+        ));
+
+        let mut admitted = spec;
+        admitted.obligations.push(
+            RelationalCtObligation::new(
+                RelationalCtObligationClass::ConditionalSelectionIndependence,
+                "test",
+                "csel is a fixed-latency data selection whose instruction/event trace is unchanged",
+            )
+            .expect("obligation"),
+        );
+        let certificate = certify_relational_ct("arm", &steps, &admitted).expect("certificate");
+        assert!(certificate
+            .required
+            .contains(&RelationalCtObligationClass::ConditionalSelectionIndependence));
+        assert!(certificate.discharged.iter().any(|discharge| {
+            discharge.class == RelationalCtObligationClass::ConditionalSelectionIndependence
+        }));
+        assert!(certificate
+            .render()
+            .contains("conditional-selection-independence"));
+        assert_eq!(
+            certificate.fingerprint(),
+            certify_relational_ct("arm", &steps, &admitted)
+                .expect("certificate")
+                .fingerprint()
+        );
+    }
+
+    #[test]
+    fn secret_x86_cmov_selection_is_admitted_only_with_explicit_obligation() {
+        let mut spec = spec();
+        for (register, class) in [("rax", DataClass::Public), ("rbx", DataClass::Secret)] {
+            spec.classifications.push(
+                AtomClassification::new(StateAtom::register(register), class)
+                    .expect("classification"),
+            );
+        }
+        spec.classifications.push(
+            AtomClassification::new(StateAtom::carry(), DataClass::Secret).expect("classification"),
+        );
+        spec.obligations.push(
+            RelationalCtObligation::new(
+                RelationalCtObligationClass::FlagPathIndependence,
+                "test",
+                "flag paths are either public or explicit fixed-latency data selection",
+            )
+            .expect("obligation"),
+        );
+        spec.obligations.push(
+            RelationalCtObligation::new(
+                RelationalCtObligationClass::ConditionalSelectionIndependence,
+                "test",
+                "cmov is a fixed-latency data selection whose instruction/event trace is unchanged",
+            )
+            .expect("obligation"),
+        );
+        spec.latency =
+            LatencyPolicy::new("test-policy", ["cmovne"], Vec::<String>::new()).expect("latency");
+        let steps = vec![step("cmovne", &["rax", "rbx"])];
+        let certificate = certify_relational_ct("x86", &steps, &spec).expect("certificate");
+        assert!(certificate
+            .required
+            .contains(&RelationalCtObligationClass::ConditionalSelectionIndependence));
+
+        let mut refused = spec;
+        refused.obligations.retain(|obligation| {
+            obligation.class() != RelationalCtObligationClass::ConditionalSelectionIndependence
+        });
+        assert!(matches!(
+            certify_relational_ct("x86", &steps, &refused),
+            Err(RelationalCtRefusal::SecretDependentFlagPath { mnemonic, .. }) if mnemonic == "cmovne"
+        ));
+    }
+
+    #[test]
+    fn public_loop_branch_is_admitted_and_secret_loop_bound_is_refused() {
+        let mut spec = spec();
+        spec.obligations.push(
+            RelationalCtObligation::new(
+                RelationalCtObligationClass::ControlFlowIndependence,
+                "test",
+                "control flow depends only on public loop state",
+            )
+            .expect("obligation"),
+        );
+        spec.obligations.push(
+            RelationalCtObligation::new(
+                RelationalCtObligationClass::FlagPathIndependence,
+                "test",
+                "branch condition paths depend only on public state",
+            )
+            .expect("obligation"),
+        );
+        spec.obligations.push(
+            RelationalCtObligation::new(
+                RelationalCtObligationClass::LoopControlIndependence,
+                "test",
+                "the loop bound is a public counter/fixed public trip count",
+            )
+            .expect("obligation"),
+        );
+        spec.latency = LatencyPolicy::new(
+            "test-policy",
+            ["ldp", "mov", "mul", "cbnz", "b.eq"],
+            Vec::<String>::new(),
+        )
+        .expect("latency");
+        let mut loop_step = step("cbnz", &["x1", "0x10"]);
+        loop_step.address = 0x20;
+        let certificate = certify_relational_ct("arm", std::slice::from_ref(&loop_step), &spec)
+            .expect("public loop branch");
+        assert!(certificate
+            .required
+            .contains(&RelationalCtObligationClass::LoopControlIndependence));
+        assert!(certificate.discharged.iter().any(|discharge| {
+            discharge.class == RelationalCtObligationClass::LoopControlIndependence
+        }));
+
+        let mut missing_loop = spec.clone();
+        missing_loop.obligations.retain(|obligation| {
+            obligation.class() != RelationalCtObligationClass::LoopControlIndependence
+        });
+        let refusal = certify_relational_ct("arm", &[loop_step.clone()], &missing_loop)
+            .expect_err("missing loop obligation");
+        assert!(matches!(
+            refusal,
+            RelationalCtRefusal::MissingExplicitObligation {
+                class: RelationalCtObligationClass::LoopControlIndependence,
+                ..
+            }
+        ));
+
+        let mut secret_counter = spec;
+        let mut secret_loop_step = step("cbnz", &["x2", "0x10"]);
+        secret_loop_step.address = 0x20;
+        let refusal = certify_relational_ct("arm", &[secret_loop_step], &secret_counter)
+            .expect_err("secret loop counter");
+        assert!(matches!(
+            refusal,
+            RelationalCtRefusal::SecretDependentLoopBound { mnemonic, detail, .. }
+                if mnemonic == "cbnz" && detail.contains("x2")
+        ));
+
+        secret_counter.classifications.push(
+            AtomClassification::new(StateAtom::carry(), DataClass::Secret).expect("classification"),
+        );
+        let mut secret_flag_loop = step("b.eq", &["0x10"]);
+        secret_flag_loop.address = 0x20;
+        let refusal = certify_relational_ct("arm", &[secret_flag_loop], &secret_counter)
+            .expect_err("secret loop flag");
+        assert!(matches!(
+            refusal,
+            RelationalCtRefusal::SecretDependentLoopBound { mnemonic, detail, .. }
+                if mnemonic == "b.eq" && detail.contains("secret flags")
+        ));
+    }
+
+    #[test]
+    fn missing_named_latency_assumption_is_refused_and_present_one_renders() {
+        let mut spec = spec();
+        spec.latency =
+            LatencyPolicy::new("test-policy", ["ldp", "mov", "mul"], Vec::<String>::new())
+                .expect("latency")
+                .require_assumption("mul")
+                .expect("require assumption");
+        let steps = vec![step("mul", &["x2", "x2", "x1"])];
+        let refusal =
+            certify_relational_ct("arm", &steps, &spec).expect_err("missing named assumption");
+        assert!(matches!(
+            refusal,
+            RelationalCtRefusal::MissingLatencyAssumption { mnemonic, .. } if mnemonic == "mul"
+        ));
+
+        spec.latency = spec
+            .latency
+            .with_assumption(
+                "mul",
+                "caller asserts data-independent fixed latency on the target microarchitecture (DIT/DOITM-class policy); not proved from hardware",
+            )
+            .expect("named assumption");
+        let certificate = certify_relational_ct("arm", &steps, &spec).expect("certificate");
+        assert_eq!(certificate.latency_assumptions.len(), 1);
+        assert_eq!(certificate.latency_assumptions[0].mnemonic, "mul");
+        let rendered = certificate.render();
+        assert!(rendered.contains("latency-assumption(mul)"));
+        assert!(rendered.contains("not proved from hardware"));
+        assert!(
+            certificate
+                .obligations
+                .iter()
+                .any(|obligation| obligation.class()
+                    == RelationalCtObligationClass::FixedLatencyClass)
+        );
+        assert_eq!(
+            certificate.fingerprint(),
+            certify_relational_ct("arm", &steps, &spec)
+                .expect("certificate")
+                .fingerprint()
+        );
     }
 
     #[test]

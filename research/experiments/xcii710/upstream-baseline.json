@@ -1,0 +1,81 @@
+{
+  "all": {
+    "both_s1_and_s2_token": 5,
+    "ensures2_word": 17,
+    "ensures_and_events": 1022,
+    "ensures_word": 1114,
+    "events_word": 1031,
+    "maychange_events": 1013,
+    "problems": 2622,
+    "read_events": 191,
+    "s1_or_s2_token": 28,
+    "state_pair_s1_annotation": 2
+  },
+  "arm_prefix": {
+    "both_s1_and_s2_token": 0,
+    "ensures2_word": 0,
+    "ensures_and_events": 496,
+    "ensures_word": 557,
+    "events_word": 500,
+    "maychange_events": 487,
+    "problems": 1106,
+    "read_events": 88,
+    "s1_or_s2_token": 15,
+    "state_pair_s1_annotation": 0
+  },
+  "categories": {
+    "bit_vector": 437,
+    "functional_correctness_arm": 463,
+    "functional_correctness_x86": 435,
+    "generic": 686,
+    "program_state": 601
+  },
+  "common_prefix": {
+    "both_s1_and_s2_token": 3,
+    "ensures2_word": 17,
+    "ensures_and_events": 0,
+    "ensures_word": 19,
+    "events_word": 0,
+    "maychange_events": 0,
+    "problems": 809,
+    "read_events": 0,
+    "s1_or_s2_token": 11,
+    "state_pair_s1_annotation": 0
+  },
+  "dataset_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+  "functional_correctness": {
+    "both_s1_and_s2_token": 0,
+    "ensures2_word": 0,
+    "ensures_and_events": 830,
+    "ensures_word": 898,
+    "events_word": 830,
+    "maychange_events": 830,
+    "problems": 898,
+    "read_events": 0,
+    "s1_or_s2_token": 0,
+    "state_pair_s1_annotation": 0,
+    "unique_filenames": 668,
+    "unique_theorem_names": 486,
+    "with_maychange_events_fraction_note": "event-trace-bearing safety-spec queries, not separate two-run CT theorems"
+  },
+  "notes": [
+    "ensures_word over arm.*+x86.* = 1095 matches the review's provisional count.",
+    "functional_correctness categories contain 898 problem queries (463 arm + 435 x86); 830 expose MAYCHANGE [events].",
+    "The review's provisional 11 s1/s2 two-state count matches common.* queries containing token s1 or s2 (11); it is not a count of functional routines with two-run event-trace theorems, which is 0 in this public query metadata.",
+    "SOUNDNESS.md A3 states formal constant-time proofs exist for all functions currently used by AWS-LC; that prose is not a count and those separate proofs are not exposed as problems.json queries."
+  ],
+  "source": "public problems.json metadata only (query/category/json fields); no proof file read",
+  "total_problems": 2622,
+  "x86_prefix": {
+    "both_s1_and_s2_token": 2,
+    "ensures2_word": 0,
+    "ensures_and_events": 526,
+    "ensures_word": 538,
+    "events_word": 531,
+    "maychange_events": 526,
+    "problems": 707,
+    "read_events": 103,
+    "s1_or_s2_token": 2,
+    "state_pair_s1_annotation": 2
+  }
+}

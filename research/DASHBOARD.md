@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `670c78471b67bd2e88b71c7d9e45a4cf3b988285bb5c1c68f8f8a33375462537` (128 rows); x86 `97f3dc90585f7331a9986f5c2ec91b3edec5c12cebf6cbe581052ec86b3ad164` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `f195d7dd704cc2392b387524f6a7336e8c652c32`; emitter_source_sha256 `7b1ff4c5d80abb3da39b237f8cd5aea21df29bcd35d9781d890ca73611ecb1b5` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `941d06549ef7dbf5fd60edd93c51dccb5d9ddd3c9ee115237cae3fab86729efe` (128 rows); x86 `56f342864d496d5d93e10e65ea1b6c470e3519c762dd1a74c3559f5983925a88` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `be460413ed05dcb630d7a2df2e6af763000ac0e8`; emitter_source_sha256 `3765ac331457a71c447e160b2f6c79100847de5f8cd488c2ea1ee8b94bec045f` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1913 open items in `TODO.md` (92 in review-intake sections; 7 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1912 open items in `TODO.md` (91 in review-intake sections; 6 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -92,7 +92,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 6 | 4 | 2 | 0 | 0 | 6 |
+| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 5 | 3 | 2 | 0 | 0 | 5 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -103,10 +103,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)
-
-- **T11.113.2 (P0; [ ] todo)** Constant-time beyond straight-line: loop/conditional selection, explicit latency assumption, upstream baseline, auto event-trace generation. The XCII.697 `bignum_demont_dev_n4` instance is straight-line and easy. Aim the relational layer at a loop with secret-dependent selection (`cmov` or mask, e.g. madd or the `conditional_select` deamont recipe); record the fixed-latency policy for `mul`/`umulh` as an explicit named assumption/defeater, not a proved hardware fact; count how many upstream s2n-bignum routines already carry event-trace theorems; and prototype/genuine automatic event-trace theorem generation for routines lacking one
-  - **Acceptance:** typed obligations/tests for loop+secret-select, named assumption in the certificate/defeater record, measured upstream count with method, one development-corpus kernel-checked or named-blocker instance, receipt; no unsupported constant-time claim.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.113.3 (P0; [ ] todo)** AI-facing reference API exposure. The existing `tools/tekmerion_api.py` has nine read-only operations but does not expose exact certificate synthesis, proof checking, obstruction analysis, or structured verification diagnostics. Extend the reference API (schemas, operations, canonical JSON, stable refusals, tests, docs) to expose those existing capabilities without inventing a new authority or claiming a production network service
   - **Acceptance:** new operations backed by shipped authorities/binaries, fixture tests incl. malformed/refusal paths, schema/ capability discovery, README/doc update, receipt.

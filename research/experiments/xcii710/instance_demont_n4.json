@@ -1,0 +1,20 @@
+{
+  "component": "bignum_demont_dev_n4",
+  "object": "research/dev-corpus/mont/bignum_demont_dev_n4.o",
+  "code_span": "0x68",
+  "post_offset": "0x64",
+  "input_limbs": 4,
+  "output_limbs": 4,
+  "read_bytes": 32,
+  "write_bytes": 32,
+  "maychange_regs": "PC; X2; X3; X4; X5; X6; X7; X8",
+  "public_args": "z; x",
+  "fe_type": "num->int64->int64->(uarch_event)list",
+  "nonoverlap": [
+    "nonoverlapping (word pc,0x68) (z,8 * 4)"
+  ],
+  "safety_name": "full_spec",
+  "safety_print_prefix": "CT_N4_SAFETY",
+  "two_run_name": "CT_N4_TWO_RUN",
+  "ok_line": "CT_N4_SAFETY_OK"
+}

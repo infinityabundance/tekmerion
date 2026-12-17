@@ -24459,19 +24459,23 @@ blocked by the historical blob recorded in T11.112.7).
   `tests/test_cargo_guard.py`; receipt
   `research/receipts/xcii709-oom-editor-scope-cargo-guard.md`.
 
-- [ ] **T11.113.2 (P0) Constant-time beyond straight-line: loop/conditional
+- [x] **T11.113.2 (P0) Constant-time beyond straight-line: loop/conditional
   selection, explicit latency assumption, upstream baseline, auto event-trace
-  generation.** The XCII.697 `bignum_demont_dev_n4` instance is straight-line
-  and easy. Aim the relational layer at a loop with secret-dependent
-  selection (`cmov` or mask, e.g. madd or the `conditional_select` deamont
-  recipe); record the fixed-latency policy for `mul`/`umulh` as an explicit
-  named assumption/defeater, not a proved hardware fact; count how many
-  upstream s2n-bignum routines already carry event-trace theorems; and
-  prototype/genuine automatic event-trace theorem generation for routines
-  lacking one. *Acceptance:* typed obligations/tests for loop+secret-select,
-  named assumption in the certificate/defeater record, measured upstream count
-  with method, one development-corpus kernel-checked or named-blocker
-  instance, receipt; no unsupported constant-time claim.
+  generation.** Done: XCII.710 — typed `conditional-selection-independence` and
+  `loop-control-independence` obligations/refusals in
+  `src/tools/arith_derive/relational_ct.rs` (secret `csel`/`cmov` admitted only
+  with explicit obligation + fixed-latency policy; secret branches/loop bounds
+  refused); named `LatencyAssumption`/defeater records and rendered certificate
+  assumptions with missing-assumption refusal; private loop+select routine
+  `research/dev-corpus/ct-loop/bignum_loop_select_dev_n4.o` kernel-checked
+  (`CT_LOOP_SELECT_SAFETY`/`CT_LOOP_SELECT_TWO_RUN hyps=0 stamp=[1; 2; 3]`);
+  public-metadata upstream baseline (`research/experiments/xcii710/upstream-baseline.json`:
+  2622 problems, 1095 arm/x86 ensures, 830/898 functional-correctness queries
+  with `MAYCHANGE [events]`, 0 functional queries with `s1`/`s2` tokens);
+  deterministic `gen_event_trace.py` generator verified on XCII.697 and the new
+  instance; decision 0007 and receipt
+  `research/receipts/xcii710-constant-time-loop-select.md`. No hardware
+  constant-time, coverage or benchmark claim.
 
 - [ ] **T11.113.3 (P0) AI-facing reference API exposure.** The existing
   `tools/tekmerion_api.py` has nine read-only operations but does not expose

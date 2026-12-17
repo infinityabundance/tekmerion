@@ -301,31 +301,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "f195d7dd704cc2392b387524f6a7336e8c652c32": 279
+      "be460413ed05dcb630d7a2df2e6af763000ac0e8": 279
     },
     "emission_path": {
       "standard": 279
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "670c78471b67bd2e88b71c7d9e45a4cf3b988285bb5c1c68f8f8a33375462537",
+        "emitter_sha256": "941d06549ef7dbf5fd60edd93c51dccb5d9ddd3c9ee115237cae3fab86729efe",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "97f3dc90585f7331a9986f5c2ec91b3edec5c12cebf6cbe581052ec86b3ad164",
+        "emitter_sha256": "56f342864d496d5d93e10e65ea1b6c470e3519c762dd1a74c3559f5983925a88",
         "rows": 151
       }
     },
     "emitter_bytes_sha256": {
-      "670c78471b67bd2e88b71c7d9e45a4cf3b988285bb5c1c68f8f8a33375462537": 128,
-      "97f3dc90585f7331a9986f5c2ec91b3edec5c12cebf6cbe581052ec86b3ad164": 151
+      "56f342864d496d5d93e10e65ea1b6c470e3519c762dd1a74c3559f5983925a88": 151,
+      "941d06549ef7dbf5fd60edd93c51dccb5d9ddd3c9ee115237cae3fab86729efe": 128
     },
     "emitter_sha256": {
-      "670c78471b67bd2e88b71c7d9e45a4cf3b988285bb5c1c68f8f8a33375462537": 128,
-      "97f3dc90585f7331a9986f5c2ec91b3edec5c12cebf6cbe581052ec86b3ad164": 151
+      "56f342864d496d5d93e10e65ea1b6c470e3519c762dd1a74c3559f5983925a88": 151,
+      "941d06549ef7dbf5fd60edd93c51dccb5d9ddd3c9ee115237cae3fab86729efe": 128
     },
     "emitter_source_sha256": {
-      "7b1ff4c5d80abb3da39b237f8cd5aea21df29bcd35d9781d890ca73611ecb1b5": 279
+      "3765ac331457a71c447e160b2f6c79100847de5f8cd488c2ea1ee8b94bec045f": 279
     },
     "matches": {
       "no": 46,
@@ -577,18 +577,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Residual executable-refinement code-to-model and G3. Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret or verified-translate `src/native/logic.rs` evaluator against the Lean model in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3 obligations (byte/text encoding, certificate/LRAT grammar, premise order, bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime trust, I/O/statement binding, name/parser refinement, full Rust checker refinement)"
-      },
-      {
-        "acceptance": "typed obligations/tests for loop+secret-select, named assumption in the certificate/defeater record, measured upstream count with method, one development-corpus kernel-checked or named-blocker instance, receipt; no unsupported constant-time claim.",
-        "id": "T11.113.2",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Constant-time beyond straight-line: loop/conditional selection, explicit latency assumption, upstream baseline, auto event-trace generation. The XCII.697 `bignum_demont_dev_n4` instance is straight-line and easy. Aim the relational layer at a loop with secret-dependent selection (`cmov` or mask, e.g. madd or the `conditional_select` deamont recipe); record the fixed-latency policy for `mul`/`umulh` as an explicit named assumption/defeater, not a proved hardware fact; count how many upstream s2n-bignum routines already carry event-trace theorems; and prototype/genuine automatic event-trace theorem generation for routines lacking one"
       },
       {
         "acceptance": "new operations backed by shipped authorities/binaries, fixture tests incl. malformed/refusal paths, schema/ capability discovery, README/doc update, receipt.",
@@ -945,13 +933,13 @@
         "blocked": 0,
         "heading": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
         "in_progress": 0,
-        "open": 6,
-        "p0": 4,
+        "open": 5,
+        "p0": 3,
         "p1": 2,
-        "todo": 6
+        "todo": 5
       }
     ],
-    "open_items_in_review_intakes": 92,
+    "open_items_in_review_intakes": 91,
     "priority_ordering": {
       "items": [
         {
@@ -1056,6 +1044,6 @@
     },
     "source": "TODO.md",
     "total_items": 3315,
-    "total_open_items": 1913
+    "total_open_items": 1912
   }
 }
