@@ -24556,3 +24556,132 @@ blocked by the historical blob recorded in T11.112.7).
   `6f62b503…`, main `ee5e93b7…`, zero tags, HF raw receipt retrieval HTTP 200;
   canonical history unchanged. Recorded decision 0008 and receipt
   `research/receipts/xcii714-hf-xet-sync.md`.
+
+## T11.114 — Review intake, 2026-12-17 (XCII.714 assessment, reserve Population A path, image trust fence, remaining cmadd/anmont/ct asks)
+
+Every new ask in the XCII.714 assessment and the latest reviewer message is
+recorded here.  Work is dispatched one subagent at a time under AGENTS.md,
+with every heavy command capped, human proofs denied, and every push made to
+Gitea/Bitbucket then fast-forwarded to the HF Xet mirror.  No item may be
+marked done without a receipt and, where applicable, kernel/evaluator evidence.
+
+- [ ] **T11.114.1 (P0) Private-corpus forward Montgomery conversion (`tomont`)
+  constructor and Population A same-shape witness.** The 33 remaining reserve
+  targets are all in Population B (previously unsupported shapes); none is
+  spendable.  Build private/development-corpus `tomont` routine(s) from
+  committed synthetic sources using the `tools/dev_corpus_mont.py` and
+  `research/dev-corpus/mont/` conventions, without reading or touching any
+  benchmark proof.  Implement a generic decoded constructor for the forward
+  Montgomery conversion shape `z = (R * a) MOD p` (the three reserve queries
+  are `arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`,
+  `arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT`, and
+  `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`).  Kernel-check the private
+  routine(s) sequentially via `tools/sealed_capture.sh` under the required cap
+  and record the actual verdict.  Extend the reserve-population tooling so a
+  same-shape private-corpus kernel witness makes those three ids eligible in
+  Population A without spending them or reading benchmark proofs.  Report
+  honest eligibility counts; do not update coverage without sanctioned
+  admission.  *Acceptance:* typed generic route, private-corpus object/kernel
+  receipt with `hyps=0` verdict (or named blocker), updated witness registry
+  and tests, receipt, TODO mark, canonical commits pushed to Gitea/Bitbucket
+  and mirrored to HF.
+
+- [ ] **T11.114.2 (P1) Private-corpus constant multiply mod (`cmul`) constructor
+  and same-shape witness.** Build private synthetic fixed-width `cmul`
+  routine(s) for `(val c * a) MOD p` with `a < p` on x86 (and ARM if the shape
+  is natural), following the existing dev-corpus conventions and no proof
+  consultation.  Kernel-check sequentially under the cap and record a
+  same-shape private witness for
+  `x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT` and
+  `x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT`.  Inspect the variable-length
+  Montgomery reduction reserve row (exact id) and record either a generic route
+  or an explicit named blocker; do not invent coverage.  *Acceptance:* generic
+  decoded constructor, private-corpus tests/kernel receipt, witness registry
+  update and honest eligibility count, receipt, TODO mark, pushed and mirrored.
+
+- [ ] **T11.114.3 (P0) Preloaded `Mont_help` image trust fence.** Loading 118
+  `thm` values with OCaml `Marshal` bypasses LCF/kernel replay (same class as
+  `Obj.magic`).  Keep the 13.6× speed-up for development sweeps only; any
+  admitted, sealed, or official-evaluator verdict must load helpers by kernel
+  replay, never from the preloaded image.  Add an enforceable guard/marker and
+  tests separating the development image path from the trusted replay path.
+  Add a periodic full-replay regeneration of the semantic table compared
+  against the image's semantic table as a firing control for the image itself.
+  Record decision 0009 (or amend 0005) and a receipt; do not weaken soundness
+  claims.  *Acceptance:* code guard/refusal tests, documented full-replay
+  control command and result, decision/receipt, TODO mark, pushed and mirrored.
+
+- [ ] **T11.114.4 (P1) Fresh-seed `cmadd` substitution sweep on the final engine.**
+  Register permutation is already 8/8 on fresh seed 6923 with the final engine;
+  substitution has not been run on a fresh seed against the final engine.  Use
+  the four-form/13-sound-candidate substitution catalogue from
+  `research/experiments/xcii691/generate_cmadd_variants.py` and the XCII.704
+  fresh-seed harness, choose a fresh seed, dedupe against all prior manifests,
+  emit 8 substitution variants with the frozen final `emit_x86`, run the kernel
+  sweep sequentially under the cap, and report per-variant results, rates, and
+  any failed variant defects.  This is development/harness evidence, not a
+  benchmark admission.  *Acceptance:* reproducible manifest/script, capped
+  kernel table with actual verdicts, receipt, TODO mark, pushed and mirrored.
+
+- [ ] **T11.114.5 (P0) Remaining almost-Montgomery square kernel checks and
+  official evaluation.** XCII.712 emitted four `_alt` rows but only
+  `arm.bignum_montsqr_p256_alt` was kernel-checked.  Kernel-check the other
+  three sequentially under the cap, using only public objects/queries/answers:
+  `arm.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT`,
+  `x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT`, and
+  `x86.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT`.  Then run
+  the official evaluator for all four and, only if accepted, follow the
+  sanctioned admission cycle with exact receipts/ledger updates.  If any step
+  fails or is unavailable, record the exact result and blocker honestly.
+  *Acceptance:* four actual kernel/evaluator records or blockers, sanctioned
+  admission only if valid, receipt, TODO mark, pushed and mirrored.
+
+- [ ] **T11.114.6 (P1) Automatic nonnegativity/carry-bound witness derivation.**
+  `relationship_discovery.rs` currently requires the caller to supply a
+  nonnegativity witness (`SuppliedNonnegativityWitness` /
+  `MachineSemantics::with_nonnegativity`).  Derive the nonnegativity/range
+  witness automatically from decoded machine types/semantics (carries and
+  borrows are bits/word masks; `0 <= atom <= bound`) so the concrete carry-bound
+  path no longer relies on manual supply, while preserving false/unverified/
+  zero-effect refusals.  Add unit/integration tests and a concrete decoded
+  instance; no unsupported claim.  *Acceptance:* decoded derivation code,
+  tests/refusals, receipt, TODO mark, pushed and mirrored.
+
+- [ ] **T11.114.7 (P1) Reserve registry OpenTimestamps anchor and XCII.705
+  footer erratum.** Stamp the exact bytes of
+  `research/sealed/reserve-populations.json` with OpenTimestamps (the XCII.705
+  receipt says it is not yet stamped), using an available/installed `ots`
+  client, verify/record the stamp status, and do not edit the anchored JSON
+  bytes afterward.  Correct the XCII.705 footer discrepancy
+  `kernel_sessions=1 elapsed_s=16.501` against the receipt's own "No kernel
+  run" by adding an honest erratum and ensuring future footers distinguish
+  harness/validation sessions from real HOL kernel sessions.  *Acceptance:*
+  `.ots` proof/stamp record and bytes check, erratum + tooling convention,
+  tests if applicable, receipt, TODO mark, pushed and mirrored.
+
+- [ ] **T11.114.8 (P1) Public constant-time event-trace target/generator report.**
+  XCII.710 established that 830 of 898 functional-correctness queries expose
+  `MAYCHANGE [events]`, giving the event-trace generator a large public target.
+  Run/extend `research/experiments/xcii710/gen_event_trace.py` against a safe
+  public/dev query specification and produce a deterministic applicability and
+  coverage report over the public event-exposing metadata (exact counts,
+  method, limits), verifying the generated two-run event-trace theorem shape
+  on one public/dev instance if feasible.  Do not read proofs or change
+  benchmark status.  *Acceptance:* reproducible script/report with exact counts
+  and one verified generator instance or named blocker, receipt, TODO mark,
+  pushed and mirrored.
+
+- [ ] **T11.114.9 (P1/P2) Remaining XCII.714 review integration asks and
+  pointers.** Track explicitly without marking open research done: production
+  Montgomery closure via new officially accepted rows (follows T11.114.1/.5);
+  automatic obstruction resolution (T11.113.5 plus T11.114.6); cross-family
+  reuse of shared primitives without modification (add a concrete cross-family
+  test if feasible); executable Rust↔Lean soundness (existing T11.111.7 / open
+  pointer); measured RSA-scale runtime/memory scaling for
+  `compact_certificate.rs` (XCII.708 was structural only; measure honestly);
+  complete API-mediated proof lifecycle using `tools/tekmerion_api.py` (add an
+  end-to-end lifecycle demo/test if feasible); independent synthesis protected
+  evaluation (T11.108.5; no reserve spend without new preregistration).
+  *Acceptance:* pointer audit plus small implementable demos/measurements with
+  receipts where performed; no coverage or frontier claim without evidence.
+  Pushed and mirrored.
