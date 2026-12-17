@@ -71,6 +71,9 @@ pub enum RelationshipClass {
     ProductDecomposition,
     /// Inductive recurrence `s_{i+1} = F(s_i, d_i)`.
     InductiveRecurrence,
+    /// Certified two-sided carry/borrow bound `0 <= atom <= upper` with an
+    /// explicit nonnegative residue witness `residue = upper - atom`.
+    CarryBound,
 }
 
 impl RelationshipClass {
@@ -84,6 +87,7 @@ impl RelationshipClass {
             RelationshipClass::Congruence => "congruence",
             RelationshipClass::ProductDecomposition => "product_decomposition",
             RelationshipClass::InductiveRecurrence => "inductive_recurrence",
+            RelationshipClass::CarryBound => "carry_bound",
         }
     }
 }
@@ -198,6 +202,22 @@ pub enum RelationshipCandidate {
         /// Step map `F`.
         step: RecurrenceStep,
     },
+    /// Carry/borrow bound `0 <= atom <= upper` certified by the exact
+    /// complement relation `atom + residue_atom = upper` together with a
+    /// supplied nonnegativity witness `0 <= residue_atom`.
+    ///
+    /// The witness is never inferred from syntax: the verifier refuses with
+    /// [`RelationshipRefusal::NeedsNonnegativityWitness`] unless the supplied
+    /// [`MachineSemantics`] carries an explicit nonnegativity witness for
+    /// `residue_atom`.
+    CarryBound {
+        /// Bounded carry/borrow atom.
+        atom: String,
+        /// Upper endpoint `upper = atom + residue_atom`.
+        upper: Fraction,
+        /// Explicit nonnegative complement atom `residue_atom = upper - atom`.
+        residue_atom: String,
+    },
 }
 
 impl RelationshipCandidate {
@@ -217,6 +237,7 @@ impl RelationshipCandidate {
             RelationshipCandidate::InductiveRecurrence { .. } => {
                 RelationshipClass::InductiveRecurrence
             }
+            RelationshipCandidate::CarryBound { .. } => RelationshipClass::CarryBound,
         }
     }
 
@@ -281,6 +302,14 @@ impl RelationshipCandidate {
                     format!("{next_state} = F({state}, {driver}) [{detail}]")
                 }
             },
+            RelationshipCandidate::CarryBound {
+                atom,
+                upper,
+                residue_atom,
+            } => format!(
+                "0 <= {atom} <= {} [residue {residue_atom}, {residue_atom} >= 0]",
+                render_fraction(upper)
+            ),
         }
     }
 
@@ -393,6 +422,41 @@ impl RelationshipCandidate {
                     })
                 }
             },
+            RelationshipCandidate::CarryBound {
+                atom,
+                upper,
+                residue_atom,
+            } => {
+                if fraction_cmp(upper, &Fraction::zero()) == Ordering::Less {
+                    return Err(RelationshipRefusal::InvalidCandidate {
+                        detail: format!(
+                            "carry bound for `{atom}` has negative upper endpoint {}",
+                            render_fraction(upper)
+                        ),
+                    });
+                }
+                if residue_atom.is_empty() {
+                    return Err(RelationshipRefusal::InvalidCandidate {
+                        detail: format!(
+                            "carry bound for `{atom}` has an empty residue witness atom"
+                        ),
+                    });
+                }
+                if residue_atom == atom {
+                    return Err(RelationshipRefusal::InvalidCandidate {
+                        detail: format!(
+                            "carry bound for `{atom}` uses the bounded atom itself as its residue witness"
+                        ),
+                    });
+                }
+                Ok(form_from_terms(
+                    &[
+                        (atom.as_str(), Fraction::one()),
+                        (residue_atom.as_str(), Fraction::one()),
+                    ],
+                    upper.neg(),
+                ))
+            }
         }
     }
 }
@@ -554,6 +618,69 @@ pub enum VerificationEvidence {
         /// Stable description of the supplied certification.
         detail: String,
     },
+    /// A carry/borrow bound certified by the exact linear witness relation
+    /// `atom + residue_atom - upper = 0` plus a supplied nonnegativity witness
+    /// for `residue_atom`.  The linear part is verified by the exact rational
+    /// span certificate; the inequality part is the explicit supplied witness,
+    /// never inferred.
+    CertifiedCarryBound(Box<CarryBoundCertificate>),
+}
+
+/// The typed certificate produced for an adopted [`RelationshipCandidate::CarryBound`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CarryBoundCertificate {
+    /// Bounded carry/borrow atom.
+    pub atom: String,
+    /// Upper endpoint.
+    pub upper: Fraction,
+    /// Explicit nonnegative complement atom.
+    pub residue_atom: String,
+    /// The supplied nonnegativity witness that certifies the residue.
+    pub witness: SuppliedNonnegativityWitness,
+    /// Number of supplied semantics facts.
+    pub semantics_facts: usize,
+    /// Rank of the semantics fact rows.
+    pub rank_facts: usize,
+    /// Rank after adjoining the candidate relation.
+    pub rank_with_relation: usize,
+    /// Exact rational certificate coefficients.
+    pub lambda: Vec<Fraction>,
+    /// Positive common denominator `D`.
+    pub denominator: ExactInt,
+    /// Denominator-cleared integer certificate coefficients `mu = D * lambda`.
+    pub mu: Vec<ExactInt>,
+}
+
+/// A caller-supplied nonnegativity witness for one atom: `lower <= atom`.
+///
+/// This is an explicit machine-semantics/invariant fact supplied by the caller,
+/// never derived or guessed by the relationship verifier.  A carry-bound
+/// candidate consumes it only when `lower >= 0`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SuppliedNonnegativityWitness {
+    /// The atom the witness bounds from below.
+    pub atom: String,
+    /// The certified lower endpoint (must be `>= 0` to certify nonnegativity).
+    pub lower: Fraction,
+    /// Stable description of the supplied invariant/source.
+    pub source: String,
+}
+
+impl SuppliedNonnegativityWitness {
+    /// A supplied `0 <= atom` witness with a stable source description.
+    pub fn new(atom: impl Into<String>, source: impl Into<String>) -> SuppliedNonnegativityWitness {
+        SuppliedNonnegativityWitness {
+            atom: atom.into(),
+            lower: Fraction::zero(),
+            source: source.into(),
+        }
+    }
+
+    /// Replace the supplied lower endpoint (builder style).
+    pub fn with_lower(mut self, lower: Fraction) -> SuppliedNonnegativityWitness {
+        self.lower = lower;
+        self
+    }
 }
 
 /// The result of asking a [`RelationshipVerifier`] about one candidate.
@@ -595,18 +722,37 @@ pub struct MachineSemantics {
     /// Exact rational linear equations the machine semantics/invariants
     /// establish.
     pub facts: Vec<LinearForm>,
+    /// Explicit supplied nonnegativity/range witnesses; these are never
+    /// inferred from the linear facts.
+    pub nonnegativity: Vec<SuppliedNonnegativityWitness>,
 }
 
 impl MachineSemantics {
     /// Construct a semantics context from exact linear facts.
     pub fn new(facts: Vec<LinearForm>) -> MachineSemantics {
-        MachineSemantics { facts }
+        MachineSemantics {
+            facts,
+            nonnegativity: Vec::new(),
+        }
     }
 
     /// Add one exact linear fact (builder style).
     pub fn with_fact(mut self, fact: LinearForm) -> MachineSemantics {
         self.facts.push(fact);
         self
+    }
+
+    /// Add one explicit supplied nonnegativity witness (builder style).
+    pub fn with_nonnegativity(mut self, witness: SuppliedNonnegativityWitness) -> MachineSemantics {
+        self.nonnegativity.push(witness);
+        self
+    }
+
+    /// The supplied nonnegativity witness for `atom`, if any.
+    pub fn nonnegativity_for(&self, atom: &str) -> Option<&SuppliedNonnegativityWitness> {
+        self.nonnegativity
+            .iter()
+            .find(|witness| witness.atom == atom)
     }
 
     /// The supplied exact linear facts.
@@ -641,6 +787,34 @@ impl RelationshipVerifier for MachineSemantics {
             Ok(relation) => relation,
             Err(refusal) => return Ok(VerificationOutcome::Refused(refusal)),
         };
+        let carry_bound_witness = match candidate {
+            RelationshipCandidate::CarryBound {
+                atom,
+                upper,
+                residue_atom,
+            } => match self.nonnegativity_for(residue_atom) {
+                Some(witness)
+                    if fraction_cmp(&witness.lower, &Fraction::zero()) != Ordering::Less =>
+                {
+                    Some((
+                        atom.clone(),
+                        upper.clone(),
+                        residue_atom.clone(),
+                        witness.clone(),
+                    ))
+                }
+                _ => {
+                    return Ok(VerificationOutcome::Refused(
+                        RelationshipRefusal::NeedsNonnegativityWitness {
+                            atom: atom.clone(),
+                            lower: Box::new(Fraction::zero()),
+                            upper: Box::new(upper.clone()),
+                        },
+                    ));
+                }
+            },
+            _ => None,
+        };
         let certificate = match find_certificate_with_budgets(&self.facts, &relation, budgets) {
             Ok(certificate) => certificate,
             Err(err) => return Err(ObstructionRefusal::Budget(err)),
@@ -664,9 +838,22 @@ impl RelationshipVerifier for MachineSemantics {
                     },
                 ));
             };
-            return Ok(VerificationOutcome::Certified {
-                relation,
-                verification: VerificationEvidence::ExactLinearSpan {
+            let verification = match carry_bound_witness {
+                Some((atom, upper, residue_atom, witness)) => {
+                    VerificationEvidence::CertifiedCarryBound(Box::new(CarryBoundCertificate {
+                        atom,
+                        upper,
+                        residue_atom,
+                        witness,
+                        semantics_facts: self.facts.len(),
+                        rank_facts: certificate.rank_facts,
+                        rank_with_relation: certificate.rank_with_target,
+                        lambda,
+                        denominator: certificate.denominator.clone(),
+                        mu,
+                    }))
+                }
+                None => VerificationEvidence::ExactLinearSpan {
                     semantics_facts: self.facts.len(),
                     rank_facts: certificate.rank_facts,
                     rank_with_relation: certificate.rank_with_target,
@@ -674,6 +861,10 @@ impl RelationshipVerifier for MachineSemantics {
                     denominator: certificate.denominator.clone(),
                     mu,
                 },
+            };
+            return Ok(VerificationOutcome::Certified {
+                relation,
+                verification,
             });
         }
 

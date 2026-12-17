@@ -1,9 +1,9 @@
 {
   "arith_boundary": {
     "arith_derive_all": {
-      "bytes": 3197197,
-      "files": 58,
-      "lines": 80690,
+      "bytes": 3221865,
+      "files": 59,
+      "lines": 81301,
       "proof_string_blocks": 8,
       "proof_string_bytes": 29005
     },

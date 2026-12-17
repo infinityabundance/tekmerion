@@ -719,6 +719,30 @@ fn render_verification(verification: &VerificationEvidence) -> String {
         VerificationEvidence::SuppliedExactWitness { detail } => {
             format!("SuppliedExactWitness({detail})")
         }
+        VerificationEvidence::CertifiedCarryBound(certificate) => format!(
+            "CertifiedCarryBound(atom={},upper={},residue={},witness={}@{},semantics_facts={},rank={}/{},lambda=[{}],D={},mu=[{}])",
+            certificate.atom,
+            render_fraction(&certificate.upper),
+            certificate.residue_atom,
+            certificate.witness.source,
+            render_fraction(&certificate.witness.lower),
+            certificate.semantics_facts,
+            certificate.rank_facts,
+            certificate.rank_with_relation,
+            certificate
+                .lambda
+                .iter()
+                .map(render_fraction)
+                .collect::<Vec<_>>()
+                .join(","),
+            certificate.denominator,
+            certificate
+                .mu
+                .iter()
+                .map(|value| value.to_string())
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
     }
 }
 

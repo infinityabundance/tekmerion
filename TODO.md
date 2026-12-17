@@ -24510,13 +24510,18 @@ blocked by the historical blob recorded in T11.112.7).
   the other 66 rows unchanged. No coverage/admission claim. Receipt
   `research/receipts/xcii712-amontsqr-production-generalisation.md`.
 
-- [ ] **T11.113.5 (P1) Obstruction-directed carry-bound discovery and canonical
-  relational IR-driven emission.** Verify/extend the existing typed
-  obstruction relationship discovery (XL/XCII.687) and shared state-transition
-  normaliser (XCII.690) with a concrete carry-bound relationship candidate and
-  a canonical-relational emission path or an exact named blocker; add tests and
-  a receipt. *Acceptance:* concrete dev-corpus instance/obligations, no new
-  unsupported claim.
+- [x] **T11.113.5 (P1) Obstruction-directed carry-bound discovery and canonical
+  relational IR-driven emission.** Extended typed relationship discovery with
+  `RelationshipClass::CarryBound` and `MachineSemantics` supplied nonnegativity
+  witnesses; concrete `bignum_demont_dev_n4` decoded `sbcs` borrow bound
+  instance, exact witness/certificate and false/unverified/zero-effect
+  refusals in `research/experiments/xcii713/`. Added typed
+  `CanonicalRelationSet`, `CanonicalTransitionForm` and `emit_preflight` API
+  with schedule/alias-invariance and mismatch refusal tests; production emit
+  wiring is deferred with the exact named blocker
+  `canonical-relational-preflight-unsupported-route-subset` recorded in the
+  receipt. Receipt
+  `research/receipts/xcii713-carry-bound-canonical-relational.md`.
 
 - [x] **T11.113.6 (P0) Already-satisfied asks from the same review thread.**
   Preloaded HOL helpers: XCII.706 (643.404→47.366 s). Shape-tested reserve and
@@ -24538,5 +24543,6 @@ blocked by the historical blob recorded in T11.112.7).
   instruction-level obligations: T11.77.24 / T11.104.18; hand-authored tactic
   text: T11.104.16 / T11.108.3; next reserve run: T11.108.5 (currently no
   eligible witness); canonical relational IR emission and obstruction carry
-  bound: T11.113.5. Keep these pointers current; do not mark done without
-  evidence.
+  bound: T11.113.5 (XCII.713; carry bound and typed pre-flight done, production
+  emit wiring blocked on `canonical-relational-preflight-unsupported-route-subset`).
+  Keep these pointers current; do not mark done without evidence.

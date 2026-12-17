@@ -1,0 +1,54 @@
+{
+  "demo": {
+    "body_sha256": "736d355a351c7548bef4771a132b37b098e95fb218c4b6d3b13d96265f4eca44",
+    "fields": {
+      "body_bytes": 3322,
+      "canonical_emission_fingerprint": "83191a35dc5eaf487afd29da58aafa861d8b067d51511001739255e8eaa68ccb",
+      "canonical_relation_fingerprint": "4a3971a2874ba24e95982719f9b0a1c868cc01d1758be48466a8505f4a772ae6",
+      "canonical_transition_fingerprint": "6081714cd4e773980443d86f4ed57821bb8332615a4597a89b5bfad80ca2b4bc",
+      "carry_recursions": "5",
+      "closed": "true",
+      "decoded_fact": "decoded_fact=-1*c1+18446744073709551616*c2+1*x4@0+-1*x4@1+-1*x6@2",
+      "decoded_step": "decoded_step=form=Sub result=x4@1 left=x4@0 right=x6@2 carry_in=c1 carry_out=c2",
+      "demo_file_sha256": "34ed5b1f807780c8215799f359ecfadfea85389f2cf2d8b74767b12854d002f0",
+      "input_fixture": "input_fixture=tests/fixtures/xcii707/bignum_demont_dev_n4.dis bytes=1074 sha256=36aa1b28e8e65f6acf0f94b5969938a6d1f1c6c1fe8bad07ba505e811cdc1c9b",
+      "input_fixture_x86": "input_fixture_x86=tests/fixtures/xcii707/bignum_demont_x86_lg_n4.dis bytes=1182 sha256=e73668f81942229ee33fd4f794f3db68197159707e3ad6724e81ecb391ff69f0",
+      "lifted_equations": "6",
+      "minimal": "true",
+      "obstruction": "obstruction class=MissingMachineStateRelation rule=structural:atom-absent-from-facts:r_borrow_complement witness=v = 1/18446744073709551616 * r_borrow_complement; e^T v = 1",
+      "relationships": "1",
+      "report_canonical_sha256": "736d355a351c7548bef4771a132b37b098e95fb218c4b6d3b13d96265f4eca44",
+      "target": "target=1*c1+18446744073709551616*r_borrow_complement+-1*x4@0+1*x4@1+1*x6@2+const=-18446744073709551616"
+    },
+    "path": "research/experiments/xcii713/rust-demo.txt"
+  },
+  "experiment": "XCII.713",
+  "scope": "development-corpus concrete carry-bound instance and canonical relational form; no coverage, synthesis or kernel-proof claim",
+  "sources": {
+    "research/dev-corpus/mont/bignum_demont_dev_n4.o": {
+      "bytes": 624,
+      "sha256": "cb096323781707c52fa6eecf6bdfd36d031e495a5a73efb42d3aa25fc3baaa6a"
+    },
+    "src/tools/arith_derive/relational_canonical.rs": {
+      "bytes": 16532,
+      "sha256": "e1cdcb9f04407f2e52791d73eba15991e756b8eba55afa3c3052b572785929d6"
+    },
+    "src/tools/arith_derive/relationship_discovery.rs": {
+      "bytes": 58195,
+      "sha256": "8aa0a3520b4c48478adce3ff5f85501f8547469bc226fa3707b7ec102568f5d5"
+    },
+    "tests/fixtures/xcii707/bignum_demont_dev_n4.dis": {
+      "bytes": 1074,
+      "sha256": "36aa1b28e8e65f6acf0f94b5969938a6d1f1c6c1fe8bad07ba505e811cdc1c9b"
+    },
+    "tests/fixtures/xcii707/bignum_demont_x86_lg_n4.dis": {
+      "bytes": 1182,
+      "sha256": "e73668f81942229ee33fd4f794f3db68197159707e3ad6724e81ecb391ff69f0"
+    },
+    "tests/xcii713_carry_bound_canonical.rs": {
+      "bytes": 31963,
+      "sha256": "51ee91578b764bad4493cb54d2f8948bc6515d322bf67737e14e77f7bbd78652"
+    }
+  },
+  "task": "T11.113.5"
+}

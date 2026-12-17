@@ -75,7 +75,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/receipts/xcii709-oom-editor-scope-cargo-guard.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `b7806fc6eaeaa11ad06eb28c4c2be3cfadd452acfdf0570c576375ecb908ada7` |
 | `research/receipts/xcii710-constant-time-loop-select.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `105fec08d1c1e4ec903c0f47098e5da73b3d78d0ea590cec4ce012569228f13b` |
 | `research/receipts/xcii711-ai-api-capability-exposure.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `1fca71c06422de166dbe5411ab456bbba3e8b640f73d0176789744f38ba19178` |
-| `research/receipts/xcii712-amontsqr-production-generalisation.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `06cb1d986efd8a0775ba04566cc223032c0561d99f71585d3820f168b9041fcb` |
+| `research/receipts/xcii712-amontsqr-production-generalisation.md` | HEAD | HEAD (unpinned commit) | measured-receipt-footer | `f33387d138c928c148a9c9538d3617fc1a93d69dfbff1e58f849861fd0af661f` |
 | `src/tools/arith_derive/pass_close_primitives.rs` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `753bd7ec21252e74fdc25771f59131759288041c99746c2cbd86ae3cb58d4c1c` |
 | `research/axis-a/coverage.csv` | v0.4.0 | fe74eabaab08bde749ae7d8da4c19edf51f025f7 | release-coverage-snapshot | `7baae2c9879a834a111a2489d56830943f6dea9ca5e1213d78cad49f4bb480b2` |
 | `research/axis-a/coverage.csv` | v0.4.1 | d9f3fc8d237031ba485e69fe5e6d5c6af4b1a191 | release-coverage-snapshot | `8f0bcfd738564149c635e8a942921e5e3d2cb84f73ed63a660d53e094177cba6` |

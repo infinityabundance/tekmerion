@@ -1,0 +1,25 @@
+experiment=XCII.713
+input_fixture=tests/fixtures/xcii707/bignum_demont_dev_n4.dis bytes=1074 sha256=36aa1b28e8e65f6acf0f94b5969938a6d1f1c6c1fe8bad07ba505e811cdc1c9b
+input_fixture_x86=tests/fixtures/xcii707/bignum_demont_x86_lg_n4.dis bytes=1182 sha256=e73668f81942229ee33fd4f794f3db68197159707e3ad6724e81ecb391ff69f0
+lifted_equations=6 carry_recursions=5
+decoded_step=form=Sub result=x4@1 left=x4@0 right=x6@2 carry_in=c1 carry_out=c2
+decoded_fact=-1*c1+18446744073709551616*c2+1*x4@0+-1*x4@1+-1*x6@2
+target=1*c1+18446744073709551616*r_borrow_complement+-1*x4@0+1*x4@1+1*x6@2+const=-18446744073709551616
+obstruction class=MissingMachineStateRelation rule=structural:atom-absent-from-facts:r_borrow_complement witness=v = 1/18446744073709551616 * r_borrow_complement; e^T v = 1
+closed=true minimal=true relationships=1
+adopted class=carry_bound candidate=0 <= c2 <= 1 [residue r_borrow_complement, r_borrow_complement >= 0] relation=1*c2+1*r_borrow_complement+const=-1 dot=1/18446744073709551616 verification=CertifiedCarryBound(atom=c2,upper=1,residue=r_borrow_complement,witness=decoded 64-bit subtract borrow is 0 or 1, so its complement 1 - borrow is nonnegative@0,semantics_facts=6,rank=6/6,lambda=[0,1,0,0,0,0],D=1,mu=[0,1,0,0,0,0])
+trace step=1 witness=v = 1/18446744073709551616 * r_borrow_complement; e^T v = 1 selected=carry_bound facts_after=3 retained=true
+  eval candidate=0 class=carry_bound render=0 <= c2 <= 1 [residue r_borrow_complement, r_borrow_complement >= 0] dot=1/18446744073709551616 outcome=adopted
+  eval candidate=1 class=carry_bound render=0 <= c1 <= 1 [residue r_borrow_in_complement, r_borrow_in_complement >= 0] dot=0 outcome=not_selected
+  eval candidate=2 class=carry_bound render=0 <= c2 <= 0 [residue r_false, r_false >= 0] dot=0 outcome=refused(candidate carry_bound `0 <= c2 <= 0 [residue r_false, r_false >= 0]` is false under the supplied exact facts: supplied semantics facts plus candidate derive 1 = 0 (refutation rank 7 -> 7))
+  eval candidate=3 class=carry_bound render=0 <= c2 <= 1 [residue r_unwitnessed, r_unwitnessed >= 0] dot=0 outcome=refused(bounds `0 <= c2 <= 1` need a supplied nonnegativity/range witness)
+  eval candidate=4 class=carry_bound render=0 <= c2 <= 1 [residue c2, c2 >= 0] dot=none outcome=refused(invalid relationship candidate: carry bound for `c2` uses the bounded atom itself as its residue witness)
+disposition candidate=0 class=carry_bound status=adopted(0)
+disposition candidate=1 class=carry_bound status=not_selected(dot=0)
+disposition candidate=2 class=carry_bound status=refused(candidate carry_bound `0 <= c2 <= 0 [residue r_false, r_false >= 0]` is false under the supplied exact facts: supplied semantics facts plus candidate derive 1 = 0 (refutation rank 7 -> 7))
+disposition candidate=3 class=carry_bound status=refused(bounds `0 <= c2 <= 1` need a supplied nonnegativity/range witness)
+disposition candidate=4 class=carry_bound status=refused(invalid relationship candidate: carry bound for `c2` uses the bounded atom itself as its residue witness)
+canonical_transition_fingerprint=6081714cd4e773980443d86f4ed57821bb8332615a4597a89b5bfad80ca2b4bc
+canonical_relation_fingerprint=4a3971a2874ba24e95982719f9b0a1c868cc01d1758be48466a8505f4a772ae6
+canonical_emission_fingerprint=83191a35dc5eaf487afd29da58aafa861d8b067d51511001739255e8eaa68ccb
+report_canonical_sha256=736d355a351c7548bef4771a132b37b098e95fb218c4b6d3b13d96265f4eca44

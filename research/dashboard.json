@@ -301,31 +301,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "b1d21bc6c0452f080d7584066c2eafa5b0a02a87": 279
+      "cb7d571c4d094cecbcd1075fa89ee79e36043e0e": 279
     },
     "emission_path": {
       "standard": 279
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "9583519410d75261be646801bbd485f2786dc9d5cb566a7e67d1b9a3dff9b498",
+        "emitter_sha256": "cc9e25a89c540f2cdeb3cbed4294a0e9ecac7c33a0c4eae17836ee391b052442",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "c39136a3463888305e4445c66b52a9b5ed9df756ed2bf8a9bf7c947ae628e71a",
+        "emitter_sha256": "48c86f396f28ca552b159eea0b65d1326f667cb492878f8bc8e64b1c6669eff8",
         "rows": 151
       }
     },
     "emitter_bytes_sha256": {
-      "9583519410d75261be646801bbd485f2786dc9d5cb566a7e67d1b9a3dff9b498": 128,
-      "c39136a3463888305e4445c66b52a9b5ed9df756ed2bf8a9bf7c947ae628e71a": 151
+      "48c86f396f28ca552b159eea0b65d1326f667cb492878f8bc8e64b1c6669eff8": 151,
+      "cc9e25a89c540f2cdeb3cbed4294a0e9ecac7c33a0c4eae17836ee391b052442": 128
     },
     "emitter_sha256": {
-      "9583519410d75261be646801bbd485f2786dc9d5cb566a7e67d1b9a3dff9b498": 128,
-      "c39136a3463888305e4445c66b52a9b5ed9df756ed2bf8a9bf7c947ae628e71a": 151
+      "48c86f396f28ca552b159eea0b65d1326f667cb492878f8bc8e64b1c6669eff8": 151,
+      "cc9e25a89c540f2cdeb3cbed4294a0e9ecac7c33a0c4eae17836ee391b052442": 128
     },
     "emitter_source_sha256": {
-      "f0e6b285dd018803b055198d03223cfb49c824112ba7a6fba6c1352094d9f957": 279
+      "84f1ef5b2ef673146274bec003fe4a28144f03244cb7c6535fcd81aecb5e63b1": 279
     },
     "matches": {
       "no": 46,
@@ -579,18 +579,6 @@
         "title": "Residual executable-refinement code-to-model and G3. Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret or verified-translate `src/native/logic.rs` evaluator against the Lean model in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3 obligations (byte/text encoding, certificate/LRAT grammar, premise order, bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime trust, I/O/statement binding, name/parser refinement, full Rust checker refinement)"
       },
       {
-        "acceptance": "concrete dev-corpus instance/obligations, no new unsupported claim.",
-        "id": "T11.113.5",
-        "latest_progress": null,
-        "priority": "P1",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Obstruction-directed carry-bound discovery and canonical relational IR-driven emission. Verify/extend the existing typed obstruction relationship discovery (XL/XCII.687) and shared state-transition normaliser (XCII.690) with a concrete carry-bound relationship candidate and a canonical-relational emission path or an exact named blocker; add tests and a receipt"
-      },
-      {
         "acceptance": "as T11.111.7; no unconditional claim until discharged.",
         "id": "T11.113.7",
         "latest_progress": null,
@@ -632,7 +620,7 @@
           },
           {
             "to": "T11.113.5",
-            "to_status": "open"
+            "to_status": "done"
           },
           {
             "to": "T11.77.24",
@@ -642,7 +630,7 @@
         "section": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
         "status": "todo",
         "status_marker": "[ ]",
-        "title": "Remaining review asks already tracked open. n25519 instruction-level obligations: T11.77.24 / T11.104.18; hand-authored tactic text: T11.104.16 / T11.108.3; next reserve run: T11.108.5 (currently no eligible witness); canonical relational IR emission and obstruction carry bound: T11.113.5. Keep these pointers current; do not mark"
+        "title": "Remaining review asks already tracked open. n25519 instruction-level obligations: T11.77.24 / T11.104.18; hand-authored tactic text: T11.104.16 / T11.108.3; next reserve run: T11.108.5 (currently no eligible witness); canonical relational IR emission and obstruction carry bound: T11.113.5 (XCII.713; carry bound and typed pre-flight"
       }
     ],
     "current_window": [
@@ -680,7 +668,7 @@
       {
         "from": "T11.113.8",
         "to": "T11.113.5",
-        "to_status": "open"
+        "to_status": "done"
       },
       {
         "from": "T11.113.8",
@@ -909,13 +897,13 @@
         "blocked": 0,
         "heading": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
         "in_progress": 0,
-        "open": 3,
+        "open": 2,
         "p0": 1,
-        "p1": 2,
-        "todo": 3
+        "p1": 1,
+        "todo": 2
       }
     ],
-    "open_items_in_review_intakes": 89,
+    "open_items_in_review_intakes": 88,
     "priority_ordering": {
       "items": [
         {
@@ -1020,6 +1008,6 @@
     },
     "source": "TODO.md",
     "total_items": 3315,
-    "total_open_items": 1910
+    "total_open_items": 1909
   }
 }

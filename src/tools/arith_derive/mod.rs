@@ -90,6 +90,7 @@ mod pass_conservation;
 mod positional;
 mod range;
 pub mod range_engine;
+mod relational_canonical;
 mod relational_ct;
 mod relational_ir;
 mod relationship_discovery;
@@ -198,15 +199,20 @@ pub use range_engine::{
     RangeEngine, RangeObligation as EngineRangeObligation, RangeSubject, RefusalKind,
     X86MaddBounds, GO_ADX_LIMBS,
 };
+pub use relational_canonical::{
+    carry_relation_from_step_equation, emit_preflight, CanonicalEmissionForm, CanonicalRefusal,
+    CanonicalRelationSet, CanonicalTransitionForm,
+};
 pub use relational_ct::*;
 pub use relational_ir::*;
 pub use relationship_discovery::{
     discover_relationships, discover_relationships_with_budgets,
     discover_relationships_with_candidates, discover_relationships_with_verifier,
     AdoptedRelationship, CandidateDecisionRecord, CandidateDisposition, CandidateOutcome,
-    CandidateStatus, DiscoveredRelationships, MachineSemantics, RecurrenceStep,
-    RelationshipCandidate, RelationshipClass, RelationshipDiscoveryStep, RelationshipRefusal,
-    RelationshipVerifier, VerificationEvidence, VerificationOutcome,
+    CandidateStatus, CarryBoundCertificate, DiscoveredRelationships, MachineSemantics,
+    RecurrenceStep, RelationshipCandidate, RelationshipClass, RelationshipDiscoveryStep,
+    RelationshipRefusal, RelationshipVerifier, SuppliedNonnegativityWitness, VerificationEvidence,
+    VerificationOutcome,
 };
 pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};

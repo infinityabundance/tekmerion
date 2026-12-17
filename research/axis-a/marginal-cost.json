@@ -7827,7 +7827,7 @@
       "roles": [
         "measured-receipt-footer"
       ],
-      "sha256": "06cb1d986efd8a0775ba04566cc223032c0561d99f71585d3820f168b9041fcb"
+      "sha256": "f33387d138c928c148a9c9538d3617fc1a93d69dfbff1e58f849861fd0af661f"
     },
     {
       "commit": null,
@@ -9412,7 +9412,7 @@
         "nonzero_rc": 12,
         "path": "research/receipts/xcii712-amontsqr-production-generalisation.md",
         "recorded_footer": null,
-        "sha256": "06cb1d986efd8a0775ba04566cc223032c0561d99f71585d3820f168b9041fcb",
+        "sha256": "f33387d138c928c148a9c9538d3617fc1a93d69dfbff1e58f849861fd0af661f",
         "status": "measured",
         "window": "v0.5.6..HEAD"
       }

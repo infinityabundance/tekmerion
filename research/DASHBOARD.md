@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `9583519410d75261be646801bbd485f2786dc9d5cb566a7e67d1b9a3dff9b498` (128 rows); x86 `c39136a3463888305e4445c66b52a9b5ed9df756ed2bf8a9bf7c947ae628e71a` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `b1d21bc6c0452f080d7584066c2eafa5b0a02a87`; emitter_source_sha256 `f0e6b285dd018803b055198d03223cfb49c824112ba7a6fba6c1352094d9f957` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `cc9e25a89c540f2cdeb3cbed4294a0e9ecac7c33a0c4eae17836ee391b052442` (128 rows); x86 `48c86f396f28ca552b159eea0b65d1326f667cb492878f8bc8e64b1c6669eff8` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `cb7d571c4d094cecbcd1075fa89ee79e36043e0e`; emitter_source_sha256 `84f1ef5b2ef673146274bec003fe4a28144f03244cb7c6535fcd81aecb5e63b1` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1910 open items in `TODO.md` (89 in review-intake sections; 4 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1909 open items in `TODO.md` (88 in review-intake sections; 3 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -92,7 +92,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 3 | 1 | 2 | 0 | 0 | 3 |
+| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 2 | 1 | 1 | 0 | 0 | 2 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -104,19 +104,15 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 #### T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)
 
-- **T11.113.5 (P1; [ ] todo)** Obstruction-directed carry-bound discovery and canonical relational IR-driven emission. Verify/extend the existing typed obstruction relationship discovery (XL/XCII.687) and shared state-transition normaliser (XCII.690) with a concrete carry-bound relationship candidate and a canonical-relational emission path or an exact named blocker; add tests and a receipt
-  - **Acceptance:** concrete dev-corpus instance/obligations, no new unsupported claim.
-  - **Latest progress:** None recorded in the open item.
-
 - **T11.113.7 (P0; [ ] todo)** Residual executable Rust↔Lean refinement (tracked as T11.111.7). The review repeatedly names executable checker soundness as foundational; keep this open and point to the existing A1–A11/G3 item rather than duplicating it
   - **Acceptance:** as T11.111.7; no unconditional claim until discharged.
   - **Latest progress:** None recorded in the open item.
   - **References:** `T11.111.7` (open)
 
-- **T11.113.8 (P1; [ ] todo)** Remaining review asks already tracked open. n25519 instruction-level obligations: T11.77.24 / T11.104.18; hand-authored tactic text: T11.104.16 / T11.108.3; next reserve run: T11.108.5 (currently no eligible witness); canonical relational IR emission and obstruction carry bound: T11.113.5. Keep these pointers current; do not mark
+- **T11.113.8 (P1; [ ] todo)** Remaining review asks already tracked open. n25519 instruction-level obligations: T11.77.24 / T11.104.18; hand-authored tactic text: T11.104.16 / T11.108.3; next reserve run: T11.108.5 (currently no eligible witness); canonical relational IR emission and obstruction carry bound: T11.113.5 (XCII.713; carry bound and typed pre-flight
   - **Acceptance:** No explicit *Acceptance:* line recorded.
   - **Latest progress:** None recorded in the open item.
-  - **References:** `T11.104.16` (open), `T11.104.18` (done), `T11.108.3` (done), `T11.108.5` (open), `T11.113.5` (open), `T11.77.24` (open)
+  - **References:** `T11.104.16` (open), `T11.104.18` (done), `T11.108.3` (done), `T11.108.5` (open), `T11.113.5` (done), `T11.77.24` (open)
 
 ## Dependency relationships
 
@@ -129,7 +125,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | `T11.113.8` | `T11.104.18` | done |
 | `T11.113.8` | `T11.108.3` | done |
 | `T11.113.8` | `T11.108.5` | open |
-| `T11.113.8` | `T11.113.5` | open |
+| `T11.113.8` | `T11.113.5` | done |
 | `T11.113.8` | `T11.77.24` | open |
 
 ### Bridge dependency aggregate (`research/axis-a/bridge-dependencies.json`)
