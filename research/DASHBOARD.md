@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1912 open items in `TODO.md` (91 in review-intake sections; 6 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1911 open items in `TODO.md` (90 in review-intake sections; 5 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -92,7 +92,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 5 | 3 | 2 | 0 | 0 | 5 |
+| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 4 | 2 | 2 | 0 | 0 | 4 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -103,10 +103,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)
-
-- **T11.113.3 (P0; [ ] todo)** AI-facing reference API exposure. The existing `tools/tekmerion_api.py` has nine read-only operations but does not expose exact certificate synthesis, proof checking, obstruction analysis, or structured verification diagnostics. Extend the reference API (schemas, operations, canonical JSON, stable refusals, tests, docs) to expose those existing capabilities without inventing a new authority or claiming a production network service
-  - **Acceptance:** new operations backed by shipped authorities/binaries, fixture tests incl. malformed/refusal paths, schema/ capability discovery, README/doc update, receipt.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.113.4 (P0; [ ] todo)** Production Montgomery generalisation (0/80 classified set). The 80 unsupported production `montmul`/`montsqr`/`amontmul`/ `amontsqr` rows are classified (XCII.694) but 0 are emitted. Choose the highest-leverage refusal cluster and implement a generic decoded/typed constructor extension (e.g. Karatsuba/product split, modulus propagation/n', typed `NatAMontSqr`, or variable-length induction), or record the exact named blocker with tests
   - **Acceptance:** deterministic selection and before/after classification, typed tests, kernel-checked development instance or exact blocker, receipt; no coverage claim without sanctioned admission.

@@ -579,18 +579,6 @@
         "title": "Residual executable-refinement code-to-model and G3. Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret or verified-translate `src/native/logic.rs` evaluator against the Lean model in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3 obligations (byte/text encoding, certificate/LRAT grammar, premise order, bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime trust, I/O/statement binding, name/parser refinement, full Rust checker refinement)"
       },
       {
-        "acceptance": "new operations backed by shipped authorities/binaries, fixture tests incl. malformed/refusal paths, schema/ capability discovery, README/doc update, receipt.",
-        "id": "T11.113.3",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "AI-facing reference API exposure. The existing `tools/tekmerion_api.py` has nine read-only operations but does not expose exact certificate synthesis, proof checking, obstruction analysis, or structured verification diagnostics. Extend the reference API (schemas, operations, canonical JSON, stable refusals, tests, docs) to expose those existing capabilities without inventing a new authority or claiming a production network service"
-      },
-      {
         "acceptance": "deterministic selection and before/after classification, typed tests, kernel-checked development instance or exact blocker, receipt; no coverage claim without sanctioned admission.",
         "id": "T11.113.4",
         "latest_progress": null,
@@ -933,13 +921,13 @@
         "blocked": 0,
         "heading": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
         "in_progress": 0,
-        "open": 5,
-        "p0": 3,
+        "open": 4,
+        "p0": 2,
         "p1": 2,
-        "todo": 5
+        "todo": 4
       }
     ],
-    "open_items_in_review_intakes": 91,
+    "open_items_in_review_intakes": 90,
     "priority_ordering": {
       "items": [
         {
@@ -1044,6 +1032,6 @@
     },
     "source": "TODO.md",
     "total_items": 3315,
-    "total_open_items": 1912
+    "total_open_items": 1911
   }
 }
