@@ -87,6 +87,7 @@ mod pass_conservation;
 mod positional;
 mod range;
 pub mod range_engine;
+mod relational_ct;
 mod relational_ir;
 mod relationship_discovery;
 mod remainder;
@@ -184,6 +185,7 @@ pub use range_engine::{
     RangeEngine, RangeObligation as EngineRangeObligation, RangeSubject, RefusalKind,
     X86MaddBounds, GO_ADX_LIMBS,
 };
+pub use relational_ct::*;
 pub use relational_ir::*;
 pub use relationship_discovery::{
     discover_relationships, discover_relationships_with_budgets,

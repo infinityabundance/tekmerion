@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `2fa9805d2c03a16ea0d67cabc03a5859ab4bdf37cc7d1218a10de9bd316476e0` (128 rows); x86 `ac1fa29a6a55d6b48bf40e238f6949286ad04ec5e74ddfbed8e085fbe3771854` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `150ee719041690fc3d26bd0f7e4a6535bde691cd`; emitter_source_sha256 `483e74da048e24555c3de8db114650e271a53d16227d585ac2a0f0abb3512c23` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `673f994d4e55183db13506e32e70bab7ed6fdde0aadf92fd28f130b2c7171acf` (128 rows); x86 `e006506a6c4d88c45ae73d77f8ba5ec22f2b5fd06371716ad4284622560229e2` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `ac67529c6bab2a409ca3e22f330351a9a2434cc0`; emitter_source_sha256 `c6b1410ed58b67e3554c9eafef1ddf2dcfc15ef841e589b1748e76c836db0924` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -60,9 +60,9 @@ Every value below is derived from committed repository files by the generator; n
 
 ## Active mathematical blockers
 
-Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline); T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
+Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections); T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1908 open items in `TODO.md` (87 in review-intake sections; 2 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1916 open items in `TODO.md` (95 in review-intake sections; 9 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -87,23 +87,52 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.103 — Review intake, 2026-12-14/15 (architecture assessment, public card, reserve anchoring) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.104 — Review intake, 2026-12-14 afternoon (parametric telescope, bridge v2 re-test, red test) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.105 — Review intake, 2026-12-15 (dashboard, adjudicator wording, obstruction witness, montmul terminal carry) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 2 | 0 | 1 | 0 | 0 | 2 |
+| T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline) | 1 | 0 | 1 | 0 | 0 | 1 |
 | T11.109 — Review intake, 2026-12-16 (post-0.5.5 assessment and reserve/literature corrections) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
+| T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 9 | 4 | 4 | 0 | 0 | 9 |
 
 ### Current P0/P1 blockers (last four review intakes)
-
-#### T11.108 — Review intake, 2026-12-16 (cmadd fresh-seed result, generality, regression discipline)
-
-- **T11.108.5 (P1; [ ] todo)** Next preregistered sealed reserve evaluation. After the constructor improvements are frozen, preregister and run another small reserve slice under the existing jail/preflight rules; report proved/refused honestly and update the reserve spend record
-  - **Acceptance:** `PREFLIGHT OK`, jailed CSV, spend record, receipt; no relaxation of blindness claims.
-  - **Latest progress:** None recorded in the open item.
 
 #### T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks)
 
 - **T11.111.7 (P0; [ ] todo)** Residual executable-refinement code-to-model and G3. Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret or verified-translate `src/native/logic.rs` evaluator against the Lean model in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3 obligations (byte/text encoding, certificate/LRAT grammar, premise order, bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime trust, I/O/statement binding, name/parser refinement, full Rust checker refinement)
   - **Acceptance:** a machine-checked refinement theorem with strictly fewer named assumptions, no sorry/extra axioms, receipt; no unconditional claim until all gaps close.
+  - **Latest progress:** None recorded in the open item.
+
+#### T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)
+
+- **T11.112.1 (P0; [ ] todo)** OOM prevention: incident analysis and hard guard. The 21:17 host OOM killed `zed-editor` (60,069,832 kB anon RSS) while a full-suite run was starting (`.bench/xcii697/fulltest.final.log`); an earlier ledgers show a 3.9 GB group peak and a 901 s session. Establish and enforce a hard guard: all cargo/test/python-heavy commands through `tools/cap.sh` with `CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1` and bounded test threads (`RUST_TEST_THREADS=1` for full suites), low caps (<=6G for cargo, <=8G for HOL, one HOL process at a time), mandatory `free -g` + `tools/mem_guard.sh` preflight and recorded ledger; no concurrent subagents or foreground heavy builds; add/record an explicit incident receipt and any guard script/tests
+  - **Acceptance:** incident receipt with journal evidence, enforced guard/tool or documented wrapper, no raw-cargo violation in this session's logs, memory checks recorded.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.112.2 (P0; [ ] todo)** Extract unguarded Montgomery proof operations into typed reusable primitives. The ~683 added lines around `MontReductionPlan::unguarded`, `MONT_UNGUARDED_MASK_TACTIC` and `MONT_UNGUARDED_CONDITIONAL_TACTIC` in `src/tools/emit.rs` embed reusable mathematics: mask identity `val(x & (-b)) = val(x)*b` for `b in {0,1}`, conditional selection, weighted carry-chain reconstruction, expression normalisation, correction-bound derivation. Extract them into typed, proof-producing first-class operators with tests, no task/modulus/register literal keys; preserve all emitted answers byte-identically (30/30 baseline, deamont answers) and existing ledger; refresh derived census identity-only if source changes
+  - **Acceptance:** typed primitives + tests + byte-identical emissions + receipt; no claim of new coverage.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.112.3 (P0; [ ] todo)** Two complementary protected evaluation populations. Design/preregister two distinct evaluation populations: (A) supported specification shapes (reliability/implementation generalisation) and (B) previously unsupported shapes (mathematical discovery/algorithmic generalisation), preserving the remaining 33 protected reserve tasks and the shape-tested rule. Do not spend reserve ids until a kernel-checked same-shape witness exists; record the design and exact selection policy
+  - **Acceptance:** design/preregistration document/script with tests; no spend without witnesses; honest limits.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.112.4 (P0; [ ] todo)** Proof-access lock review fixes. (a) The two adapter tests currently unlock the real tree and log to temporary logs; make tests use isolated temporary fixtures only, never the real tree, and require any real tree access to log to the real `research/axis-a/proof-consultations.jsonl`. (b) `tools/proof_access.py
+  - **Acceptance:** tests use fixtures only, status reads real modes, isolation mechanism or exact blocker documented; proof tree stays locked; tests green.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.112.5 (P1; [ ] todo)** Fresh-seed cmadd register rerun on the final engine and substitution gap. XCII.692's seed 6921 was first run under an earlier build before the compatibility fix, even though rerun fully under the final digest; run one more fresh seed (e.g. 6923) once on the final engine with 8 register variants, report honest rates/verdicts. Also address the substitution open item: 5/8 variants not emitted at close and 1 residual (`test -> and` tail); fix generically if possible or record exact named blockers
+  - **Acceptance:** fresh per-variant verdict table, receipt; no coverage/synthesis claim.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.112.6 (P1; [ ] todo)** Montmul capture cost: preloaded HOL Light helper image. ~623 s of each ~650–695 s capture is loading/evaluating `mont_help`. Build a checkpointed/saved HOL Light image (native image or process checkpoint as s2n-bignum does) with the helpers preloaded, verify identical verdicts, and measure before/after wall time; use capped commands, keep sources tracked and deterministic
+  - **Acceptance:** reproducible image/script + before/after timing evidence; no cap raise; receipt.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.112.7 (P1; [ ] todo)** HF primary mirror: canonical refs directly with LFS. Stop the single-commit-diff replay and mirror rewrite: configure Git LFS on the canonical side for the large files, push canonical refs directly to HF, verify HF staging hashes equal canonical hashes and only main+staging/zero tags, update/retire the mirror map honestly, and record the transition (including any conflict with decision 0001 and the exact handling)
+  - **Acceptance:** direct canonical push mechanism + verification; no further hash rewrite; receipt/decision update.
+  - **Latest progress:** None recorded in the open item.
+
+- **T11.112.8 (P1; [ ] todo)** `lg`/`adx` independent carry-chain dependency graph. The review's next Montgomery target: represent `ADCX`/`ADOX` independent carry chains through a certified arithmetic dependency graph, combine contributions only after each chain is certified, and apply to the remaining x86 `lg`/`adx` reduction family; also transfer newly extracted primitives to ARM constructors rather than growing separate libraries
+  - **Acceptance:** typed graph/obligations with tests and at least one concrete decoded/development instance or exact named blocker; no unsupported coverage claim.
   - **Latest progress:** None recorded in the open item.
 
 ## Dependency relationships

@@ -23839,12 +23839,23 @@ tracked below.
   honestly and update the reserve spend record. *Acceptance:* `PREFLIGHT OK`,
   jailed CSV, spend record, receipt; no relaxation of blindness claims.
 
-- [ ] **T11.108.6 (P2) Extend from functional correctness to relational /
-  constant-time obligations.** Identify a first routine/component where the
-  current arithmetic and memory invariants can certify relational (two-run) or
-  constant-time behaviour without a new diagnostic subsystem. *Acceptance:* a
-  named constructor/IR design plus one kernel-checked development-corpus
-  instance or exact blocker.
+- [x] **T11.108.6 (P2) Extend from functional correctness to relational /
+  constant-time obligations.** Done XCII.697: new typed
+  `src/tools/arith_derive/relational_ct.rs` (`DataClass`, `PublicInput`,
+  `SecretRelation`, `RelationalStatePair`, `AtomClassification`,
+  `LatencyPolicy`, obligation classes, `RelationalCtCertificate`/
+  `RelationalCtRefusal`, fail-closed `certify_relational_ct`);
+  `tests/relational_ct.rs` 4/4 (missing explicit obligation refused,
+  secret-dependent address refused, variable latency refused,
+  functional-correctness-alone refused; straight-line `bignum_demont_dev_n4`
+  certifies). HOL Light development instance
+  `research/experiments/xcii697/ct_n4.ml` + `run_ct_n4.sh` proves
+  `full_spec` safety (`uarch_event`/`memaccess_inbounds`) and
+  `CT_N4_TWO_RUN` two-run equal event trace/PC, both `hyps=0 stamp=[1;2;3]`,
+  `CT_N4_SAFETY_OK`; cap peak 159,388 kB / 31.288 s. Full Rust suite 2,547
+  passed / 0 failed / 9 ignored, Python 117/117, census identity-only (279
+  rows, matches 233/46), proof tree locked/exposure 0. Receipt
+  `research/receipts/xcii697-relational-constant-time.md`.
 
 - [x] **T11.108.7 (P2) Evidence-record gaps.** The 33 incomplete evidence
   records are classified permanently-unrecorded/policy-superseded; re-check for
@@ -24227,3 +24238,102 @@ verified before this intake is `7f3d228` (XCII.684); coverage is 279/898
   (XCII.676); held-out claim/answer-form corrections (XCII.677); evidence-gap
   visibility (XCII.677); exposure policy decision 0002 (XCII.677/684); madd
   fresh-seed 20/20 and normalisation transfer (XCII.670–672).
+
+
+## T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync)
+
+This intake records every remaining ask from the 2026-12-17 review and the
+OOM incident. One subagent at a time; every heavy command capped; push ultra
+often; no human proofs.
+
+- [ ] **T11.112.1 (P0) OOM prevention: incident analysis and hard guard.** The
+  21:17 host OOM killed `zed-editor` (60,069,832 kB anon RSS) while a full-suite
+  run was starting (`.bench/xcii697/fulltest.final.log`); an earlier ledgers show
+  a 3.9 GB group peak and a 901 s session. Establish and enforce a hard guard:
+  all cargo/test/python-heavy commands through `tools/cap.sh` with
+  `CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1` and
+  bounded test threads (`RUST_TEST_THREADS=1` for full suites), low caps
+  (<=6G for cargo, <=8G for HOL, one HOL process at a time), mandatory
+  `free -g` + `tools/mem_guard.sh` preflight and recorded ledger; no concurrent
+  subagents or foreground heavy builds; add/record an explicit incident receipt
+  and any guard script/tests. *Acceptance:* incident receipt with journal
+  evidence, enforced guard/tool or documented wrapper, no raw-cargo violation in
+  this session's logs, memory checks recorded.
+
+- [ ] **T11.112.2 (P0) Extract unguarded Montgomery proof operations into typed
+  reusable primitives.** The ~683 added lines around
+  `MontReductionPlan::unguarded`, `MONT_UNGUARDED_MASK_TACTIC` and
+  `MONT_UNGUARDED_CONDITIONAL_TACTIC` in `src/tools/emit.rs` embed reusable
+  mathematics: mask identity `val(x & (-b)) = val(x)*b` for `b in {0,1}`,
+  conditional selection, weighted carry-chain reconstruction, expression
+  normalisation, correction-bound derivation. Extract them into typed,
+  proof-producing first-class operators with tests, no task/modulus/register
+  literal keys; preserve all emitted answers byte-identically (30/30 baseline,
+  deamont answers) and existing ledger; refresh derived census identity-only if
+  source changes. *Acceptance:* typed primitives + tests + byte-identical
+  emissions + receipt; no claim of new coverage.
+
+- [ ] **T11.112.3 (P0) Two complementary protected evaluation populations.**
+  Design/preregister two distinct evaluation populations: (A) supported
+  specification shapes (reliability/implementation generalisation) and (B)
+  previously unsupported shapes (mathematical discovery/algorithmic
+  generalisation), preserving the remaining 33 protected reserve tasks and the
+  shape-tested rule. Do not spend reserve ids until a kernel-checked same-shape
+  witness exists; record the design and exact selection policy. *Acceptance:*
+  design/preregistration document/script with tests; no spend without
+  witnesses; honest limits.
+
+- [ ] **T11.112.4 (P0) Proof-access lock review fixes.** (a) The two adapter
+  tests currently unlock the real tree and log to temporary logs; make tests use
+  isolated temporary fixtures only, never the real tree, and require any real
+  tree access to log to the real `research/axis-a/proof-consultations.jsonl`.
+  (b) `tools/proof_access.py status` must derive lock state from actual file
+  modes (no reliance on the git-ignored state manifest; fresh checkout must be
+  accurate). (c) Add an isolated development environment/jail in which proof
+  files are physically absent for construction work (or a concrete tested
+  wrapper/decision if host constraints prevent containerization). *Acceptance:*
+  tests use fixtures only, status reads real modes, isolation mechanism or exact
+  blocker documented; proof tree stays locked; tests green.
+
+- [ ] **T11.112.5 (P1) Fresh-seed cmadd register rerun on the final engine and
+  substitution gap.** XCII.692's seed 6921 was first run under an earlier build
+  before the compatibility fix, even though rerun fully under the final digest;
+  run one more fresh seed (e.g. 6923) once on the final engine with 8 register
+  variants, report honest rates/verdicts. Also address the substitution open
+  item: 5/8 variants not emitted at close and 1 residual (`test -> and` tail);
+  fix generically if possible or record exact named blockers. *Acceptance:*
+  fresh per-variant verdict table, receipt; no coverage/synthesis claim.
+
+- [ ] **T11.112.6 (P1) Montmul capture cost: preloaded HOL Light helper image.**
+  ~623 s of each ~650–695 s capture is loading/evaluating `mont_help`. Build a
+  checkpointed/saved HOL Light image (native image or process checkpoint as
+  s2n-bignum does) with the helpers preloaded, verify identical verdicts, and
+  measure before/after wall time; use capped commands, keep sources tracked and
+  deterministic. *Acceptance:* reproducible image/script + before/after timing
+  evidence; no cap raise; receipt.
+
+- [ ] **T11.112.7 (P1) HF primary mirror: canonical refs directly with LFS.**
+  Stop the single-commit-diff replay and mirror rewrite: configure Git LFS on
+  the canonical side for the large files, push canonical refs directly to HF,
+  verify HF staging hashes equal canonical hashes and only main+staging/zero
+  tags, update/retire the mirror map honestly, and record the transition
+  (including any conflict with decision 0001 and the exact handling). *Acceptance:*
+  direct canonical push mechanism + verification; no further hash rewrite;
+  receipt/decision update.
+
+- [ ] **T11.112.8 (P1) `lg`/`adx` independent carry-chain dependency graph.**
+  The review's next Montgomery target: represent `ADCX`/`ADOX` independent carry
+  chains through a certified arithmetic dependency graph, combine contributions
+  only after each chain is certified, and apply to the remaining x86 `lg`/`adx`
+  reduction family; also transfer newly extracted primitives to ARM constructors
+  rather than growing separate libraries. *Acceptance:* typed graph/obligations
+  with tests and at least one concrete decoded/development instance or exact
+  named blocker; no unsupported coverage claim.
+
+- [ ] **T11.112.9 (P2) Structural certificate for RSA-sized widths and compiler
+  bloat control.** Record the rising local exponent (3.9 between widths 8–9)
+  and plan a compact-certificate/checking path beyond 9 limbs (sparse
+  per-limb local certificates rather than holding every derived theorem), and
+  keep arithmetic primitives in dedicated typed modules so `emit.rs` does not
+  become the architectural bottleneck. *Acceptance:* design/recorded plan with
+  concrete interfaces/tests or prototype; no invented RSA memory claim.
