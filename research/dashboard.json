@@ -301,31 +301,31 @@
   },
   "emission": {
     "compiler_revision": {
-      "be460413ed05dcb630d7a2df2e6af763000ac0e8": 279
+      "b1d21bc6c0452f080d7584066c2eafa5b0a02a87": 279
     },
     "emission_path": {
       "standard": 279
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "941d06549ef7dbf5fd60edd93c51dccb5d9ddd3c9ee115237cae3fab86729efe",
+        "emitter_sha256": "9583519410d75261be646801bbd485f2786dc9d5cb566a7e67d1b9a3dff9b498",
         "rows": 128
       },
       "x86": {
-        "emitter_sha256": "56f342864d496d5d93e10e65ea1b6c470e3519c762dd1a74c3559f5983925a88",
+        "emitter_sha256": "c39136a3463888305e4445c66b52a9b5ed9df756ed2bf8a9bf7c947ae628e71a",
         "rows": 151
       }
     },
     "emitter_bytes_sha256": {
-      "56f342864d496d5d93e10e65ea1b6c470e3519c762dd1a74c3559f5983925a88": 151,
-      "941d06549ef7dbf5fd60edd93c51dccb5d9ddd3c9ee115237cae3fab86729efe": 128
+      "9583519410d75261be646801bbd485f2786dc9d5cb566a7e67d1b9a3dff9b498": 128,
+      "c39136a3463888305e4445c66b52a9b5ed9df756ed2bf8a9bf7c947ae628e71a": 151
     },
     "emitter_sha256": {
-      "56f342864d496d5d93e10e65ea1b6c470e3519c762dd1a74c3559f5983925a88": 151,
-      "941d06549ef7dbf5fd60edd93c51dccb5d9ddd3c9ee115237cae3fab86729efe": 128
+      "9583519410d75261be646801bbd485f2786dc9d5cb566a7e67d1b9a3dff9b498": 128,
+      "c39136a3463888305e4445c66b52a9b5ed9df756ed2bf8a9bf7c947ae628e71a": 151
     },
     "emitter_source_sha256": {
-      "3765ac331457a71c447e160b2f6c79100847de5f8cd488c2ea1ee8b94bec045f": 279
+      "f0e6b285dd018803b055198d03223cfb49c824112ba7a6fba6c1352094d9f957": 279
     },
     "matches": {
       "no": 46,
@@ -577,18 +577,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Residual executable-refinement code-to-model and G3. Discharge the remaining `RustEvalRefinesModel` assumption (extract/interpret or verified-translate `src/native/logic.rs` evaluator against the Lean model in `verification/tnps/EvalRefinement.lean`) and the remaining A1–A11/G3 obligations (byte/text encoding, certificate/LRAT grammar, premise order, bit-blaster refinement, digest agreement, LRAT semantic match, Rust runtime trust, I/O/statement binding, name/parser refinement, full Rust checker refinement)"
-      },
-      {
-        "acceptance": "deterministic selection and before/after classification, typed tests, kernel-checked development instance or exact blocker, receipt; no coverage claim without sanctioned admission.",
-        "id": "T11.113.4",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Production Montgomery generalisation (0/80 classified set). The 80 unsupported production `montmul`/`montsqr`/`amontmul`/ `amontsqr` rows are classified (XCII.694) but 0 are emitted. Choose the highest-leverage refusal cluster and implement a generic decoded/typed constructor extension (e.g. Karatsuba/product split, modulus propagation/n', typed `NatAMontSqr`, or variable-length induction), or record the exact named blocker with tests"
       },
       {
         "acceptance": "concrete dev-corpus instance/obligations, no new unsupported claim.",
@@ -921,13 +909,13 @@
         "blocked": 0,
         "heading": "T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)",
         "in_progress": 0,
-        "open": 4,
-        "p0": 2,
+        "open": 3,
+        "p0": 1,
         "p1": 2,
-        "todo": 4
+        "todo": 3
       }
     ],
-    "open_items_in_review_intakes": 90,
+    "open_items_in_review_intakes": 89,
     "priority_ordering": {
       "items": [
         {
@@ -1032,6 +1020,6 @@
     },
     "source": "TODO.md",
     "total_items": 3315,
-    "total_open_items": 1911
+    "total_open_items": 1910
   }
 }

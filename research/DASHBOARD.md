@@ -28,8 +28,8 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Emission census rows | 279 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
 | Current-emission reproduction | matches yes 233 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm `941d06549ef7dbf5fd60edd93c51dccb5d9ddd3c9ee115237cae3fab86729efe` (128 rows); x86 `56f342864d496d5d93e10e65ea1b6c470e3519c762dd1a74c3559f5983925a88` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `be460413ed05dcb630d7a2df2e6af763000ac0e8`; emitter_source_sha256 `3765ac331457a71c447e160b2f6c79100847de5f8cd488c2ea1ee8b94bec045f` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Emitter identity by architecture | arm `9583519410d75261be646801bbd485f2786dc9d5cb566a7e67d1b9a3dff9b498` (128 rows); x86 `c39136a3463888305e4445c66b52a9b5ed9df756ed2bf8a9bf7c947ae628e71a` (151 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `b1d21bc6c0452f080d7584066c2eafa5b0a02a87`; emitter_source_sha256 `f0e6b285dd018803b055198d03223cfb49c824112ba7a6fba6c1352094d9f957` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -62,7 +62,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement); T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks); T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync); T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure). Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 1911 open items in `TODO.md` (90 in review-intake sections; 5 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 1910 open items in `TODO.md` (89 in review-intake sections; 4 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -92,7 +92,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.110 — Review intake, 2026-12-16/17 (shape-tested reserve selection, results schema, proof-access enforcement) | 0 | 0 | 0 | 0 | 0 | 0 |
 | T11.111 — Review intake and release, 2026-12-16/17 (post-XCII.684: 0.5.6 release, prompt reconciliation, next frontier asks) | 2 | 1 | 0 | 0 | 0 | 2 |
 | T11.112 — Review intake and OOM prevention, 2026-12-17 (v0.5.6 review, widened operators, scaling, proof-access, HF direct sync) | 0 | 0 | 0 | 0 | 0 | 0 |
-| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 4 | 2 | 2 | 0 | 0 | 4 |
+| T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure) | 3 | 1 | 2 | 0 | 0 | 3 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -103,10 +103,6 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
   - **Latest progress:** None recorded in the open item.
 
 #### T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)
-
-- **T11.113.4 (P0; [ ] todo)** Production Montgomery generalisation (0/80 classified set). The 80 unsupported production `montmul`/`montsqr`/`amontmul`/ `amontsqr` rows are classified (XCII.694) but 0 are emitted. Choose the highest-leverage refusal cluster and implement a generic decoded/typed constructor extension (e.g. Karatsuba/product split, modulus propagation/n', typed `NatAMontSqr`, or variable-length induction), or record the exact named blocker with tests
-  - **Acceptance:** deterministic selection and before/after classification, typed tests, kernel-checked development instance or exact blocker, receipt; no coverage claim without sanctioned admission.
-  - **Latest progress:** None recorded in the open item.
 
 - **T11.113.5 (P1; [ ] todo)** Obstruction-directed carry-bound discovery and canonical relational IR-driven emission. Verify/extend the existing typed obstruction relationship discovery (XL/XCII.687) and shared state-transition normaliser (XCII.690) with a concrete carry-bound relationship candidate and a canonical-relational emission path or an exact named blocker; add tests and a receipt
   - **Acceptance:** concrete dev-corpus instance/obligations, no new unsupported claim.

@@ -403,6 +403,19 @@ $ ... tools/cap.sh --timeout 600 6G -- python3 tools/research_dashboard.py --che
 research_dashboard: OK (accepted=279/898, unsupported=619; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
 ```
 
+Post-commit derived marginal-cost refresh (run after task commit `3827a048`,
+which is the commit that introduces this receipt and the 51-session footer):
+
+```text
+$ python3 tools/marginal_cost.py
+marginal_cost: accepted=279/898 windows=9 measured_receipts=41 measured_kernel_sessions=2407 measured_elapsed_s=100901.169 construction_linked_rows=5 unmeasured_rows=274 construction_records=7
+marginal_cost: wrote research/axis-a/marginal-cost.json bytes=469391
+marginal_cost: wrote research/axis-a/marginal-cost.md bytes=42667
+$ python3 tools/marginal_cost.py --check
+marginal_cost: accepted=279/898 windows=9 measured_receipts=41 measured_kernel_sessions=2407 measured_elapsed_s=100901.169 construction_linked_rows=5 unmeasured_rows=274 construction_records=7
+marginal_cost: check=ok json=research/axis-a/marginal-cost.json md=research/axis-a/marginal-cost.md
+```
+
 ## 5. Validation
 
 Full Rust suite (6G cap, single build job/test thread; `fulltest.log`):
