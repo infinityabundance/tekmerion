@@ -24349,13 +24349,24 @@ often; no human proofs.
   unchanged. Seed 6923 and these 8 variants are development-exposed by the run;
   no coverage or synthesis claim is made.
 
-- [ ] **T11.112.6 (P1) Montmul capture cost: preloaded HOL Light helper image.**
+- [x] **T11.112.6 (P1) Montmul capture cost: preloaded HOL Light helper image.**
   ~623 s of each ~650–695 s capture is loading/evaluating `mont_help`. Build a
   checkpointed/saved HOL Light image (native image or process checkpoint as
   s2n-bignum does) with the helpers preloaded, verify identical verdicts, and
   measure before/after wall time; use capped commands, keep sources tracked and
   deterministic. *Acceptance:* reproducible image/script + before/after timing
   evidence; no cap raise; receipt.
+  **Done XCII.706** (`research/receipts/xcii706-montmul-preloaded-image.md`;
+  decision `research/decisions/0005-preloaded-mont-help-image.md`): deterministic
+  marshaled image of all 118 committed `Mont_help` theorems (2,239,181 B,
+  sha256 `34b5c7ad…`; two full builds byte-identical; semantic table identical
+  for conclusions/hypotheses/masks, all masks subset {1,2,3}, load test OK);
+  generated preloaded module keeps non-theorem definitions verbatim and pins the
+  image SHA-256; matched width-4 capped 8G capture verdict identical
+  (`CheckedVerdict`, hyp=0, frees=0, mask=[1,2,3], conclusion `30d770e6…`) in
+  47.366 s vs 643.404 s baseline (13.58×), no cap raise; DMTCP absent and CRIU
+  unprivileged (rc=1) recorded as rejected checkpoint routes; development
+  corpus only, no coverage/generalisation claim.
 
 - [x] **T11.112.7 (P1) HF primary mirror: canonical refs directly with LFS.**
   Done XCII.701 as a named blocked outcome: direct canonical push

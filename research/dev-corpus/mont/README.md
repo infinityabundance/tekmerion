@@ -17,6 +17,12 @@ multiplication development corpus helpers.  Nothing here depends on git-ignored
 | `research/dev-corpus/mont/gen_layout.py` | deterministic instruction layout helper derived from committed `tools/dev_corpus_mont.py` (no scratch imports). |
 | `research/dev-corpus/mont/gen_tactics.py` | deterministic width-general montmul tactic constructor for widths 4..9; width 4 is the committed base template and widths 5..9 reproduce the kernel-checked answers (`sha256 29f9cefe…` .. `801fb26c…`).  Variants: `--variant base` (default, kernel-checked answers), `--variant profile` (RSS/heap probes), `--variant opt` (phase-local proof-state pruning; kernel-checked at widths 4–6 in XCII.695), `--variant opt_profile`. |
 | `research/dev-corpus/mont/test_constructor.py` | deterministic constructor tests: base/template bytes, widths 4..9 answer sha256s, repeatability, variants, CLI and no-scratch/no-proof guard. |
+| `research/dev-corpus/mont/gen_mont_help_image.py` | deterministic emitter for the preloaded-image generator, loader module and semantic checker (reads committed helper sources + `tools/w1_hol_capture.ml` helpers only). |
+| `research/dev-corpus/mont/build_mont_help_image.sh` | builds the preloaded helper library from committed sources (full real-kernel image build) or from the committed image with `--use-image`; verifies semantic equivalence, digest pin and load test; every OCaml step capped via `tools/cap.sh`. |
+| `research/dev-corpus/mont/mont_help.image` | deterministic marshaled image of the 118 committed `Mont_help` theorem values (2,239,181 B, `sha256 34b5c7adf78fb81188cee35c28043869bac075a83f0a5a9bafd47ddb6def1096`); pure HOL ADT data, no closures. |
+| `research/dev-corpus/mont/mont_help_image.semantics.txt` | canonical semantic table for all 118 theorems (conclusion/hypotheses SHA-256, axiom mask) compared against the loaded image table; `sha256 5fe7db983ddf325beb4d333775091f7b945edba7cc4dd9751887fdaa48e31a67`. |
+| `research/dev-corpus/mont/mont_help_image.digest` | pinned image/semantics digests and committed input hashes (trusted-base pin; see decision 0005). |
+| `tests/test_mont_help_preloaded_image.py` | deterministic unit tests for emitter repeatability, committed image/semantics pins, 118 bindings, axiom-mask/no-new-axiom and loader source invariants. |
 
 The generated `.S`, `.o`, query and manifest corpus files are produced by
 `tools/dev_corpus_mont.py` and were not modified by the helper promotion.
@@ -30,7 +36,45 @@ python3 research/dev-corpus/mont/gen_tactics.py --variant opt --width 5 --out /t
 python3 research/dev-corpus/mont/test_constructor.py -v
 python3 tools/dev_corpus_mont.py --out .bench/xcii657/regen_mont   # dev_moduli.ml determinism
 research/dev-corpus/mont/build_mont_help.sh .bench/xcii657/gen_lib --load-test
+
+# Preloaded Mont_help image (T11.112.6): fast library from the committed pin
+research/dev-corpus/mont/build_mont_help_image.sh .bench/xcii706/preloaded \
+  --use-image research/dev-corpus/mont/mont_help.image
+
+# Full deterministic rebuild from committed proof sources (one real kernel load, ~620 s)
+research/dev-corpus/mont/build_mont_help_image.sh .bench/xcii706/build_run
+
+# Unit tests (no HOL run)
+python3 -m unittest tests.test_mont_help_preloaded_image -v
 ```
+
+## Preloaded helper image (T11.112.6)
+
+Loading the committed `Mont_help` module normally evaluates all 118 top-level
+`prove`s at native-executable startup (~620 s of each capture).  The preloaded
+path keeps the original proof sources as the reproducible origin and replaces
+only the theorem-value bindings with a deterministic marshaled image:
+
+* the non-theorem definitions (`r_*`, `mont_*`, `mk_*` helpers) remain the
+  verbatim committed prefix of `mont_telescopes.ml`;
+* the image contains the `(name, thm)` pairs for all 118 committed theorem
+  bindings (`Sequent` of pure term/type ADTs + axiom mask, no closures);
+* the generated `mont_help.ml` embeds the expected image SHA-256, verifies the
+  bytes before `Marshal.from_string`, checks the 118 unique names and that no
+  theorem carries an axiom id outside `{1,2,3}`, then binds every original name;
+* the sealed capture invocation is unchanged (`--extra-module dev_moduli
+  --extra-module mont_help`); the capture manifest already hashes the generated
+  `mont_help.ml`/`.cmx`/`.cmi`, so the embedded digest pins the image bytes;
+* two independent full builds produced byte-identical images and semantic
+  tables; the loaded-image semantic table matches the real-kernel table
+  (conclusions, hypotheses, axiom masks) for all 118 theorems, and the width-4
+  sealed capture verdict is identical (XCII.706).
+
+Trust note: unmarshaling a theorem value bypasses kernel proof replay at
+startup, so the pinned image digest is a trusted-base addition recorded in
+`research/decisions/0005-preloaded-mont-help-image.md`.  No `new_axiom` is
+introduced, no kernel code is changed, and the image is development-corpus
+helper data only (no coverage or generalisation claim).
 
 The tactic constructor depends only on committed inputs: `gen_layout.py` →
 `tools/dev_corpus_mont.py`, and `montmul_n4_base.tactic`.  The width-5..9 helper
@@ -40,6 +84,8 @@ runtime.
 
 `Mont_help` is a single module so existing mont captures keep the invocation
 `--library-dir <dir> --extra-module dev_moduli --extra-module mont_help`.
+The unoptimised path remains available via `build_mont_help.sh`; the preloaded
+path is `build_mont_help_image.sh`.
 
 The stamped HOL Light kernel and approved prelude/defs are environment paths
 (`HOL_LIGHT_DIR`, `APPROVED_LIB_DIR`), defaulting to the repository's capture
