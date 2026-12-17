@@ -7154,7 +7154,7 @@
     },
     "path": "research/axis-a/current-emission.csv",
     "rows": 279,
-    "sha256": "f9b0a28d9d2d325e206be43abe316c1342a99855aac9f6e2d9a37b708a4a7e41",
+    "sha256": "a3c19e7b9dba46665a0e0e44b813eef1afaf052b8f9a74abb92d78879c098fff",
     "tasks_equal_accepted_set": true
   },
   "current_summary": {
@@ -7404,7 +7404,7 @@
       "roles": [
         "current-emission-census"
       ],
-      "sha256": "f9b0a28d9d2d325e206be43abe316c1342a99855aac9f6e2d9a37b708a4a7e41"
+      "sha256": "a3c19e7b9dba46665a0e0e44b813eef1afaf052b8f9a74abb92d78879c098fff"
     },
     {
       "commit": null,

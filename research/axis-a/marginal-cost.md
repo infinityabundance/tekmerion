@@ -28,7 +28,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `09835c10596332e8a4781f12d49211f46000509790ba6b86503e21d429ac2556` |
 | `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `a053d127e683d40588a02e5150176c126c9957a26579078f47872584d183af02` |
 | `research/axis-a/coverage.csv` | HEAD | HEAD (unpinned commit) | current-coverage | `200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4` |
-| `research/axis-a/current-emission.csv` | HEAD | HEAD (unpinned commit) | current-emission-census | `f9b0a28d9d2d325e206be43abe316c1342a99855aac9f6e2d9a37b708a4a7e41` |
+| `research/axis-a/current-emission.csv` | HEAD | HEAD (unpinned commit) | current-emission-census | `a3c19e7b9dba46665a0e0e44b813eef1afaf052b8f9a74abb92d78879c098fff` |
 | `research/axis-a/kernel-lemmas.json` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `656f14e7e8427d88263be109a876084111d0da81dac8464836c2d409b74ce510` |
 | `research/dev-corpus/shared/mont_telescopes.ml` | HEAD | HEAD (unpinned commit) | shared-library-file | `bd4dc20186602c88f2494a91d74c015c771ef6f1938416c2df1c5aaf24242e54` |
 | `research/dev-corpus/shared/x25_bridge.ml` | HEAD | HEAD (unpinned commit) | shared-library-file | `b1189d97d1033b0bf0dfaa2eaefedda40f5cfe39c0b5743dbea80ebed8c249b4` |
