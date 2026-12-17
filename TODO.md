@@ -24436,3 +24436,86 @@ often; no human proofs.
   baseline/fixture tests freezing `emit.rs` opaque proof-string blocks at
   78 / 367,828 B; release refreeze/artifacts/baseline 316f7887… 249,701 B /
   30/30 diff=0 / 279-row identity-only census rerun per XCII.702.
+
+## T11.113 — Review intake, 2026-12-17 (XCII.700 assessment, OOM editor cause, constant-time scope, API exposure)
+
+Every new ask in the XCII.700/v0.5.6 review thread is recorded here.  Items
+already satisfied by T11.112 are pointed at their receipts; genuinely new
+asks are worked one subagent at a time under AGENTS.md, with every heavy
+command capped and every push made to Gitea/Bitbucket (HF direct sync remains
+blocked by the historical blob recorded in T11.112.7).
+
+- [ ] **T11.113.1 (P0) OOM editor scoping and shell cargo guard.** The 21:17 OOM
+  killed `zed-editor` (~60 GB anon RSS; service peak 87.4 GB), not a proof.
+  Exclude `.bench/`, `research/sealed/artifacts/`, `target/`, and other large
+  generated trees from Zed file scanning and language servers; make the cargo
+  guard hard to forget by wrapping/aliasing `cargo` to `tools/cap_cargo.sh` in
+  the interactive shells. *Acceptance:* tracked Zed/project exclusion config
+  and/or installed-config application verified, cargo wrapper/alias verified,
+  tests/receipt; no heavy proof runs.
+
+- [ ] **T11.113.2 (P0) Constant-time beyond straight-line: loop/conditional
+  selection, explicit latency assumption, upstream baseline, auto event-trace
+  generation.** The XCII.697 `bignum_demont_dev_n4` instance is straight-line
+  and easy. Aim the relational layer at a loop with secret-dependent
+  selection (`cmov` or mask, e.g. madd or the `conditional_select` deamont
+  recipe); record the fixed-latency policy for `mul`/`umulh` as an explicit
+  named assumption/defeater, not a proved hardware fact; count how many
+  upstream s2n-bignum routines already carry event-trace theorems; and
+  prototype/genuine automatic event-trace theorem generation for routines
+  lacking one. *Acceptance:* typed obligations/tests for loop+secret-select,
+  named assumption in the certificate/defeater record, measured upstream count
+  with method, one development-corpus kernel-checked or named-blocker
+  instance, receipt; no unsupported constant-time claim.
+
+- [ ] **T11.113.3 (P0) AI-facing reference API exposure.** The existing
+  `tools/tekmerion_api.py` has nine read-only operations but does not expose
+  exact certificate synthesis, proof checking, obstruction analysis, or
+  structured verification diagnostics. Extend the reference API (schemas,
+  operations, canonical JSON, stable refusals, tests, docs) to expose those
+  existing capabilities without inventing a new authority or claiming a
+  production network service. *Acceptance:* new operations backed by shipped
+  authorities/binaries, fixture tests incl. malformed/refusal paths, schema/
+  capability discovery, README/doc update, receipt.
+
+- [ ] **T11.113.4 (P0) Production Montgomery generalisation (0/80 classified
+  set).** The 80 unsupported production `montmul`/`montsqr`/`amontmul`/
+  `amontsqr` rows are classified (XCII.694) but 0 are emitted. Choose the
+  highest-leverage refusal cluster and implement a generic decoded/typed
+  constructor extension (e.g. Karatsuba/product split, modulus propagation/n',
+  typed `NatAMontSqr`, or variable-length induction), or record the exact
+  named blocker with tests. *Acceptance:* deterministic selection and
+  before/after classification, typed tests, kernel-checked development
+  instance or exact blocker, receipt; no coverage claim without sanctioned
+  admission.
+
+- [ ] **T11.113.5 (P1) Obstruction-directed carry-bound discovery and canonical
+  relational IR-driven emission.** Verify/extend the existing typed
+  obstruction relationship discovery (XL/XCII.687) and shared state-transition
+  normaliser (XCII.690) with a concrete carry-bound relationship candidate and
+  a canonical-relational emission path or an exact named blocker; add tests and
+  a receipt. *Acceptance:* concrete dev-corpus instance/obligations, no new
+  unsupported claim.
+
+- [x] **T11.113.6 (P0) Already-satisfied asks from the same review thread.**
+  Preloaded HOL helpers: XCII.706 (643.404→47.366 s). Shape-tested reserve and
+  two capability-conditioned/unrestricted populations: XCII.705 + XCII.684;
+  33/33 reserve preserved and 0 spendable. Process-level proof absence/dev
+  isolation: XCII.699 dev jail + lock fixes. Proof-access default-deny and
+  decision 0002: XCII.677/684/699. Typed Montgomery primitives extraction:
+  XCII.700. Shared semantic normaliser: XCII.690. Constant-time relational
+  layer first instance: XCII.697. Reserve shape rule and no-spend discipline:
+  XCII.684/705. These are complete; no duplicate work is claimed.
+
+- [ ] **T11.113.7 (P0) Residual executable Rust↔Lean refinement (tracked as
+  T11.111.7).** The review repeatedly names executable checker soundness as
+  foundational; keep this open and point to the existing A1–A11/G3 item rather
+  than duplicating it. *Acceptance:* as T11.111.7; no unconditional claim until
+  discharged.
+
+- [ ] **T11.113.8 (P1) Remaining review asks already tracked open.** n25519
+  instruction-level obligations: T11.77.24 / T11.104.18; hand-authored tactic
+  text: T11.104.16 / T11.108.3; next reserve run: T11.108.5 (currently no
+  eligible witness); canonical relational IR emission and obstruction carry
+  bound: T11.113.5. Keep these pointers current; do not mark done without
+  evidence.
